@@ -2,133 +2,137 @@ library: highcharts
 language: javascript
 specification_id: star-chart-constellation
 created: '2026-06-17T00:10:28Z'
-updated: '2026-06-17T00:14:25Z'
-generated_by: claude-opus
-workflow_run: 27656247535
+updated: '2026-12-15T03:16:24Z'
+generated_by: claude-sonnet
+workflow_run: 49452388714
 issue: 4560
-language_version: 22.22.3
-library_version: 12.6.0
+language_version: 22.23.5
+library_version: 13.1.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/star-chart-constellation/javascript/highcharts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/star-chart-constellation/javascript/highcharts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/star-chart-constellation/javascript/highcharts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/star-chart-constellation/javascript/highcharts/plot-dark.html
-quality_score: 90
+quality_score: 85
 review:
   strengths:
-  - 'Real catalog data: actual RA/Dec positions and apparent magnitudes for ~96 named
-    stars (Vega 0.03, Arcturus -0.05, Deneb 1.25) across 17 northern constellations
-    — highly plausible and neutral.'
-  - Genuine north-polar azimuthal-equidistant projection with a circular celestial-equator
-    boundary, RA meridians + Dec parallels grid, labeled RA ticks (0h-22h) and Dec
-    ticks (+30/+60), plus a dashed amber ecliptic curve.
-  - Magnitude-to-radius mapping is inverted correctly (brighter = larger) and clearly
-    readable; faint deterministic field stars add depth without clutter.
-  - 'Clean theme-adaptive chrome: warm cream (#FAF8F1) light surface and warm near-black
-    (#1A1A17) dark surface with identical brand-green (#009E73) star data across both
-    renders.'
-  - Sophisticated layered z-index composition (stars, field, constellation lines,
-    ecliptic, equator, grid, label layers) — strong design polish and idiomatic Highcharts
-    scatter+line usage.
+  - 'Real catalogue: 21 northern constellations with true RA/Dec and magnitudes, and
+    stick figures built from the data''s links column.'
+  - 'Correct sky orientation: north-polar azimuthal-equidistant projection with RA
+    growing clockwise from 0h at the top, 6h on the right.'
+  - Magnitude drives per-point marker.radius (brighter = larger) with Vega, Arcturus,
+    Capella and Procyon as clear focal points.
+  - Dec tick labels placed on the empty 9h meridian and constellation names offset
+    outward so they clear their figures.
+  - Dashed amber ecliptic computed from the obliquity, correctly peaking at +23.4
+    deg at 6h.
+  - pointFormatter tooltip gives star name and magnitude in the HTML.
   weaknesses:
-  - 'Star/constellation count falls short of the spec''s stated range: ~96 real named
-    stars over 17 constellations vs the requested 200-500 stars covering 20-30 constellations
-    (the 165 random faint field stars pad the visual count but are not catalogued/constellation-bearing).
-    Consider adding ~3-6 more constellations (e.g. Aquila, Triangulum, Lacerta, Camelopardalis)
-    to reach the 20+ range.'
-  - Optional Milky Way faint band from the spec is not rendered — acceptable since
-    optional, but would add storytelling depth.
-  - A few constellation labels (Cas, Cep, And, Aur) sit very close to their stars;
-    readable but slightly crowded — minor only.
-  - Small chrome text (12px RA/Dec ticks) becomes borderline when the square render
-    is scaled to ~400px mobile width; title and constellation labels remain clear.
+  - 'SC-02 (dark): the stars are brand green #009E73 on the near-black sky, while
+    the spec''s C2 asks for white or pale-yellow stars in the dark theme → draw the
+    dark-theme stars in a pale ink tone (t.ink) or pale yellow; the light theme may
+    keep dark stars on the cream ground. Likely cause: fillColor: BRAND on both star
+    series regardless of t.theme.'
+  - 'VQ-02 (both): the CMi constellation name straddles the equator boundary ring
+    at about 7h40m, the ring line running through its letters → keep the name fully
+    inside the disc. Likely cause: the outward label offset k = 1 + 9/|centroid| pushes
+    edge figures past R_SKY.'
+  - 'Suggestion: the optional Milky Way as a faint filled band behind the stars would
+    add context.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white (~#FAF8F1), correct light surface — not pure white, not dark.
-      Chrome: bold dark title "star-chart-constellation · javascript · highcharts · anyplot.ai" fully visible at top; gray subtitle readable; RA tick labels (0h-22h) and Dec ticks (+30°,+60°) in soft gray, readable; italic dark constellation labels (UMa, UMi, Cas, Cep, Cyg, Lyr, Dra, Boo, CrB, Her, Peg, And, Per, Aur, Gem, Leo) all legible.
-      Data: brand green (#009E73) stars sized by magnitude; gray constellation stick-figure lines; dashed amber ecliptic on the right; gray equator boundary ring; subtle grid. First/only star series is #009E73. Confirmed.
+      Background: warm off-white #FAF8F1 page; the sky disc is bounded by a dark-gray equator ring.
+      Chrome: bold dark title 'star-chart-constellation · javascript · highcharts · anyplot.ai', gray subtitle naming the projection and size encoding, RA ticks 0h-22h around the rim, Dec ticks +30 deg/+60 deg on the 9h meridian, bold-italic dark constellation names (21: Peg, And, Tri, Cas, Per, Aur, Gem, CMi, Leo, UMa, UMi, Dra, Cep, Lac, Cyg, Lyr, Del, Aql, Her, CrB, Boo). All readable.
+      Data: brand-green #009E73 stars with thin ink outline sized by magnitude (Vega, Arcturus, Capella, Procyon largest), faint semi-transparent green field stars, gray semi-transparent stick figures, subtle gray RA/Dec grid, dashed amber ecliptic through Leo and Gem. CMi name straddles the boundary ring.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black (~#1A1A17), correct dark surface — not pure black, not light.
-      Chrome: white title fully visible; gray subtitle, RA/Dec ticks and white italic constellation labels all readable against the dark surface; no dark-on-dark failures.
-      Data: identical brand-green (#009E73) stars, same sizes/positions; only chrome flipped (lines/grid/equator/ticks lightened). Ecliptic dashed amber identical. Data colors match the light render exactly. Confirmed.
+      Background: warm near-black #1A1A17.
+      Chrome: light title, gray subtitle, light-gray RA/Dec tick labels and white bold-italic constellation names; boundary ring light gray; no dark-on-dark text.
+      Data: identical brand-green stars and field stars at the same positions and sizes; stick figures and grid lightened; amber ecliptic identical. Stars are green rather than the white/pale-yellow the spec asks for in the dark theme.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 29
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: Fonts explicitly set; all text readable both themes; 12px ticks borderline
-          at 400px mobile scale.
+        comment: Explicit sizes (title 22px, subtitle 14px, constellation names 14px
+          bold italic, ticks 12px); every text readable in the full-size render in
+          both themes.
       - id: VQ-02
         name: No Overlap
         score: 5
         max: 6
-        passed: true
-        comment: Minor crowding of a few constellation labels near stars; no severe
-          overlap.
+        passed: false
+        comment: Constellation names now sit just outward of the centroid and clear
+          their stars; Dec ticks on the empty 9h meridian. The CMi label crosses the
+          boundary ring line (defect line).
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Markers scale with magnitude; faint field stars intentionally small;
-          lines visible.
+        comment: Stars scale 1-6.2px by magnitude with an ink outline; faint field
+          stars small but visible; stick-figure lines and grid visible in both themes.
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green reads well on both surfaces; CVD-safe; no red-green sole signal.
+        comment: Single green star hue plus gray structure and amber ecliptic; no
+          red-green signal; good contrast on both surfaces.
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Exact 2400x2400 square; circular sky fills the canvas; nothing clipped.
+        comment: 2400x2400 square; the sky disc fills the canvas with room for the
+          RA ticks; nothing cut off.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Correct title format; descriptive subtitle; RA(h)/Dec(deg) ticks
-          with units.
+        comment: Mandated title; subtitle names projection and size encoding; RA ticks
+          in hours (h) and Dec ticks in degrees.
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73; amber ecliptic; chrome tokens; both backgrounds
-          theme-correct.'
+        comment: 'Star series #009E73 identical in both renders; ecliptic on the amber
+          anchor; chrome from theme tokens; backgrounds #FAF8F1 / #1A1A17.'
     design_excellence:
-      score: 17
+      score: 12
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 7
+        score: 5
         max: 8
-        passed: true
-        comment: Custom projection, layered composition, ecliptic + grid — well above
-          generic defaults.
+        passed: false
+        comment: 'Above baseline: bold-italic constellation names as a typographic
+          layer distinct from the regular tick labels, subtitle explaining the encoding,
+          a stronger equator ring framing the sky.'
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 4
         max: 6
-        passed: true
-        comment: Axes hidden, subtle grid, generous whitespace, clean chrome.
+        passed: false
+        comment: 'Raised: Dec tick labels placed on the empty 9h meridian clear of
+          all figures, names offset outward from their figures, axes hidden, grid
+          only at 30-deg/2h steps.'
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 3
         max: 6
-        passed: true
-        comment: Magnitude size hierarchy + labeled constellations guide the eye;
-          clear focal structure.
+        passed: false
+        comment: Size hierarchy makes Vega, Arcturus, Capella and Procyon the focal
+          points; the amber ecliptic adds an orientation thread through Leo and Gem.
     spec_compliance:
       score: 14
       max: 15
@@ -138,119 +142,130 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Star chart with constellation stick-figures on a sky projection —
-          exactly the spec.
+        comment: Star chart with constellation stick figures on an azimuthal-equidistant
+          projection.
       - id: SC-02
         name: Required Features
         score: 3
         max: 4
-        passed: true
-        comment: Projection, magnitude sizing, lines, grid, labels, ecliptic all present;
-          star/constellation count below spec range.
+        passed: false
+        comment: 'Projection, inverted magnitude sizing, thin semi-transparent stick
+          figures, centroid names, labeled RA/Dec grid and dashed ecliptic present;
+          missed C2: the dark-theme stars are brand green, not white or pale yellow
+          (defect line).'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: RA/Dec projected correctly; magnitude inverted to size.
+        comment: Stars at their projected RA/Dec; RA grows clockwise from 0h at the
+          top with 6h on the right (not mirrored); magnitude inverted to radius; no
+          displaced marks.
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format correct; legend appropriately disabled for single star
-          series.
+        comment: Title format correct; single star series needs no legend (N/A); constellation
+          names label the figures directly.
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Covers magnitudes, constellations, grid, ecliptic; constellation
-          count lower than spec range.
+        comment: 21 constellations plus ~160 field stars (~270 stars), inside the
+          spec's 200-500 stars / 20-30 constellations; ecliptic shown.
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Real star positions and magnitudes; neutral and plausible.
+        comment: Real star names, positions and magnitudes (Vega 0.03, Arcturus -0.05,
+          Capella 0.08); neutral.
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Realistic magnitudes, RA hours, Dec degrees.
+        comment: 'RA 0-24h, Dec 5-89 deg, magnitudes -0.05 to 6.4: real values; ecliptic
+          peaks at +23.4 deg at 6h as computed from the obliquity. No Check values
+          in the spec.'
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: Small data-gen helpers (project/radius/rnd) — reasonable for the
-          complexity, slight deviation from no-functions ideal.
+        comment: 'Reads top to bottom: columns, data, plot; only short helpers (rnd,
+          project, radius, pointOf) above first use.'
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fixed-seed LCG; fully deterministic.
+        comment: Fixed-seed LCG; deterministic.
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports; uses Highcharts global per contract.
+        comment: No imports; uses the Highcharts global and the harness tokens.
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean, well-commented, no fake UI.
+        comment: Appropriate complexity; projection written out is needed because
+          the polar module (highcharts-more) is not loaded.
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Harness saves plot-{theme}.png/.html; current API.
-    library_features:
-      score: 8
+        comment: Highcharts.chart('container', ...) with animation off; the harness
+          saves plot-{theme}.png/.html; current API.
+    library_mastery:
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 3
         max: 5
-        passed: true
-        comment: Proper chart config, series types, plotOptions, theme tokens.
+        passed: false
+        comment: Idiomatic scatter + line series with null-separated segments and
+          per-point options; default.
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 2
         max: 5
-        passed: true
-        comment: zIndex layering, per-point marker radius, dataLabel label layers,
-          custom tooltip formatter.
+        passed: false
+        comment: 'Raised by one: per-point marker.radius carrying magnitude, dataLabels-only
+          scatter series as label layers, pointFormatter tooltip with star name and
+          magnitude in the HTML.'
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-61624e3655
+  rendered_at: '2026-12-15T03:12:13Z'
 impl_tags:
   dependencies: []
   techniques:
-  - scatter-plot
-  - custom-projection
-  - layered-series
+  - layer-composition
+  - hover-tooltips
+  - html-export
   - annotations
-  - coordinate-grid
   patterns:
   - data-generation
   - iteration-over-groups
   dataprep:
-  - coordinate-transform
-  - azimuthal-projection
+  - coordinate-projection
   styling:
-  - theme-adaptive
   - publication-ready
-  - z-index-layering
+  - alpha-blending
