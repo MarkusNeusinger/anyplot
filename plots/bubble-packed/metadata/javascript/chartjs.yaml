@@ -2,60 +2,59 @@ library: chartjs
 language: javascript
 specification_id: bubble-packed
 created: '2026-08-24T18:52:40Z'
-updated: '2026-08-24T19:14:36Z'
+updated: '2026-12-15T05:41:42Z'
 generated_by: claude-sonnet
-workflow_run: 32762308139
+workflow_run: 49472220627
 issue: 992
-language_version: 22.23.2
-library_version: 4.4.7
+language_version: 22.23.5
+library_version: 4.6.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bubble-packed/javascript/chartjs/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bubble-packed/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/bubble-packed/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/bubble-packed/javascript/chartjs/plot-dark.html
-quality_score: 90
+quality_score: 83
 review:
   strengths:
-  - Canvas utilization substantially improved from attempt 1 (repositioned group anchors
-    toward the canvas corners, larger MAX_R) — measured ink coverage is now ~46-50%
-    of the canvas, up from well under 30%.
-  - Increased MAX_R lifted every bubble radius well above the old label-cramming issue;
-    even the smallest circle (SEO, $95k) now renders its name at the 16px font cap,
-    fixing the marginal small-bubble legibility flagged in review 1.
-  - Custom, deterministic circle-packing via iterative pairwise collision relaxation
-    with a seeded LCG (seed=42); radius scales by sqrt(value) so bubble AREA (not
-    radius) correctly encodes value, matching the spec.
-  - Per-bubble WCAG-luminance-based text-color selection keeps labels legible against
-    every fill color in both themes; correct Imprint palette in canonical order; theme-correct
-    chrome in both renders; verified no pixels touch the canvas border in either theme
-    (no AR-09 clipping).
-  - Realistic, neutral department-budget scenario with 3 clearly distinguished groups
-    and a wide, plausible value range.
+  - 'Area-true sizing: radius = MAX_R * sqrt(value / max), so a value twice as large
+    has twice the area'
+  - Per-fill label ink chosen by WCAG contrast keeps dark text on green and lavender
+    and light text on blue readable in both themes
+  - Chart.js bubble datasets, one per group, carry the marks; plugin hooks (afterDatasetsDraw)
+    read each element's x/y/radius for in-bubble name and value labels
+  - Three well-separated group clusters fill the square canvas with page-colored outlines
+    between neighbours
+  - Tooltip callback formats the $k value for the HTML view
+  - Adaptable data block with role constants; groups and colors derive from the records
   weaknesses:
-  - Canvas ink coverage measured at ~46-50%, still just under the 50-70% target the
-    prior review asked for — a noticeable blank void remains in the lower-right quadrant
-    (right of the Operations cluster, below Digital Ads) and in the vertical gap between
-    the top clusters and the Operations cluster.
-  - The VALUE_LINE_MIN_R=46 threshold added this round never actually triggers on
-    the current dataset (the smallest bubble, SEO, has r≈78) — harmless but effectively
-    dead code for this example.
-  - The manually-drawn legend still sits isolated near the very top of the canvas,
-    with a sizeable vertical gap before the Engineering/Marketing clusters begin below
-    it.
+  - 'SC-02 (both): circles of the same group visibly cross each other (Frontend/QA,
+    Mobile/Backend, Content/SEO, Brand/Digital Ads, HR/Legal, Legal/IT Support by
+    roughly 10-20 px each), breaking the spec''s ''none crossing another'' property
+    (C2) → circles that touch or leave a gap. Likely cause: the packing runs in a
+    1200x1200 layout space but the y-scale maps it onto a chart area about 60 CSS
+    px shorter (the title takes that height) while bubble radii stay in pixels, so
+    vertical distances shrink by ~5 % and neighbours overlap; size LAYOUT_H from chart.chartArea
+    height (or reserve the title height) so the y-scale is 1:1.'
+  - 'CQ-04 (code): the group legend is hand-drawn with ctx.arc/fillText in the bubbleLabels
+    afterDraw hook (about 20 lines) although Chart.js''s native legend draws it →
+    plugins.legend with labels.usePointStyle and pointStyle ''circle'', color t.ink,
+    font size 16. Likely cause: the legend was disabled to keep the scales 1:1, which
+    the title already breaks.'
+  - 'Suggestion: tighten the vertical gap between the legend and the top of the clusters.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white matching #FAF8F1 (verified: no non-background pixels touch any canvas edge).
-      Chrome: Title "bubble-packed · javascript · chartjs · anyplot.ai" is bold dark text, centered at top, clearly readable. A manually-drawn horizontal legend below the title lists "Engineering" (green dot), "Marketing" (lavender dot), "Operations" (blue dot) in dark text.
-      Data: Three packed-circle clusters reaching toward the canvas corners/edges — green cluster top-left (Backend $420k, Frontend $310k, Mobile $265k, DevOps $190k, QA $150k), lavender cluster top-right (Digital Ads $380k, Content $210k, Events $175k, Brand $140k, SEO $95k), blue cluster bottom-center (Facilities $260k, Finance $230k, HR $205k, IT Support $165k, Legal $120k). First series is the brand green #009E73 as required. Each circle carries a two-line label (name + $-value) with automatically chosen text color for contrast; all labels are legible at the 16px font cap even on the smallest circles.
+      Background: warm off-white #FAF8F1.
+      Chrome: title 'bubble-packed · javascript · chartjs · anyplot.ai' bold dark ink, centered; centered legend below it (green Engineering, lavender Marketing, blue Operations) in dark ink, in clear space above the clusters.
+      Data: 15 circles in three clusters - green Engineering top-left (Backend $420k largest), lavender Marketing right (Digital Ads $380k), blue Operations bottom-center. First group #009E73. Each circle carries a bold name and a $ value; dark text on green/lavender, light text on blue. Several same-group neighbours overlap by roughly 10-20 px (Frontend/QA, Content/SEO, HR/Legal).
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black matching #1A1A17 (verified: no non-background pixels touch any canvas edge).
-      Chrome: Title and legend text switch to light/white and remain clearly readable — no dark-on-dark failures.
-      Data: The three clusters retain identical fill colors to the light render (same green/lavender/blue), confirming Imprint palette consistency across themes. In-bubble label contrast logic still picks readable text per bubble. Canvas ink coverage matches the light render (measured ~46-50% of the canvas below the header) — a meaningfully larger fill than attempt 1, though still short of the 50-70% target the prior review requested; the remaining blank area sits mainly in the lower-right quadrant and the vertical gap above the Operations cluster.
+      Background: warm near-black #1A1A17.
+      Chrome: title and legend text flip to light ink, fully readable; no dark-on-dark text.
+      Data: identical fill colors and layout to the light render; outlines flip to the dark page color; in-bubble labels keep their per-fill ink and stay readable.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -63,76 +62,74 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit, dynamically-fitted font sizes; the larger MAX_R this round
-          pushes even the smallest bubble (SEO) to the 16px font cap, readable in
-          both themes
+        comment: Title 22px, legend 16px, in-bubble names up to 16px bold with value
+          line below; luminance-chosen label ink reads on every fill in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Collision-relaxation packing plus shrink-to-fit labels avoid any
-          overlap
+        comment: No text collides with text or marks; slight circle overlaps do not
+          hide any label or value
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Radius scales correctly by sqrt(value); all bubbles now comfortably
-          sized
+        comment: 15 large circles with page-colored outlines; legend dots match fills
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: CVD-safe hues, per-bubble luminance-based text contrast
+        comment: Green/lavender/blue are CVD-distinguishable; labels also name each
+          item
       - id: VQ-05
         name: Layout & Canvas
-        score: 2
+        score: 4
         max: 4
-        passed: false
-        comment: Improved from 0 (attempt 1) to ~46-50% measured ink coverage, but
-          still short of the 50-70% target; residual void in the lower-right quadrant
+        passed: true
+        comment: Clusters fill the square canvas; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Axes correctly hidden (position is meaningless per spec), title correctly
-          formatted
+        comment: N/A for axes (position carries no meaning, axes hidden as the spec
+          asks); title correct
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: Canonical Imprint order, theme-correct chrome verified in both renders
+        comment: 'Imprint positions 1-3 in order, first group #009E73; #FAF8F1 / #1A1A17
+          backgrounds, chrome flips correctly'
     design_excellence:
-      score: 15
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
-        passed: true
-        comment: Custom packing algorithm plus contrast-aware labeling stays clearly
-          above default styling
+        passed: false
+        comment: Two-level label hierarchy (bold name, regular $ value) with per-fill
+          WCAG-contrast ink choice
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
-        passed: true
-        comment: Whitespace balance is notably better than attempt 1; minor residual
-          imbalance remains in the lower-right quadrant
+        passed: false
+        comment: Page-colored circle outlines separate neighbours; legend centered
+          in clear space between title and clusters
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Grouping plus size variation communicates organizational budget structure
-          without annotations
+        passed: false
+        comment: Group clusters as the Notes allow; no further hierarchy chosen
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -140,26 +137,27 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct packed-bubble chart with no-overlap packing
+        comment: Packed bubble chart with grouped clusters
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: Area-based sizing, packing, in-circle labels, group color encoding
-          all present
+        passed: false
+        comment: 'C2 missed: several same-group circles visibly cross each other (defect
+          line); C1, C3, C4, C5 met'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Size=value, color=group, position correctly meaningless
+        comment: Radius ~ sqrt(value), so area is proportional; position from packing
+          only
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format exact match, legend labels correct
+        comment: Title format exact; group legend names every color
     data_quality:
       score: 15
       max: 15
@@ -169,79 +167,87 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 15 items, 3 groups, wide value range
+        comment: 15 items, 3 groups, 95-420 range shows clear size contrast
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral department-budget scenario
+        comment: Neutral department budget scenario with real department names
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Plausible, internally consistent budget figures
+        comment: Department budgets of $95k-$420k are plausible; no Check values in
+          the spec
     code_quality:
       score: 9
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: Necessary helper functions for packing/contrast logic given no native
-          Chart.js circle-packing
+        comment: Top-to-bottom; short helpers (lcg, luminance) and a Chart.js plugin
+          object, which the library asks for
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic seeded LCG (seed=42)
+        comment: Fixed-seed LCG(42), deterministic relaxation
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No extraneous imports
+        comment: No imports; Chart global only
       - id: CQ-04
         name: Code Elegance
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: No fake UI, appropriately complex for a manual packing simulation
+        passed: false
+        comment: Legend hand-drawn in afterDraw though Chart.js's native legend (usePointStyle)
+          draws it (defect line)
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'Correct mount-node contract, animation: false set'
+        comment: Mount-node contract, animation:false, Chart.js 4 API
     library_mastery:
-      score: 8
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 3
         max: 5
-        passed: true
-        comment: Clever repurposing of the bubble type as a positioned-circle renderer
+        passed: false
+        comment: Bubble datasets per group carry the marks; legend bypassed for a
+          hand-drawn one
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 2
         max: 5
-        passed: true
-        comment: Uses Chart.js's plugin/canvas-hook system (afterDatasetsDraw/afterDraw)
+        passed: false
+        comment: Chart.js plugin hooks (afterDatasetsDraw) read element props for
+          in-bubble labels; tooltip callbacks format $k values
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-5ee43a5243
+  rendered_at: '2026-12-15T05:38:17Z'
 impl_tags:
   dependencies: []
   techniques:
   - custom-legend
-  - circle-packing
+  - annotations
+  - hover-tooltips
   patterns:
-  - data-generation
   - iteration-over-groups
-  dataprep: []
+  dataprep:
+  - force-simulation
   styling:
-  - edge-highlighting
+  - minimal-chrome

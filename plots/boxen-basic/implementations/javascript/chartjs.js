@@ -1,38 +1,62 @@
 // anyplot.ai
 // boxen-basic: Basic Boxen Plot (Letter-Value Plot)
-// Library: chartjs 4.4.7 | JavaScript 22.23.2
-// Quality: 90/100 | Created: 2026-09-01
+// Library: chartjs 4.6.1 | JavaScript 22.23.5
+// Quality: 82/100 | Updated: 2026-12-15
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Deterministic PRNG (LCG) + Box-Muller normal sampler -------------------
-function makeLcg(seed) {
-  let state = seed >>> 0;
-  return function next() {
-    state = (Math.imul(1664525, state) + 1013904223) >>> 0;
-    return state / 4294967296;
+// Constants
+const NUM_LEVELS = 5; // fourths, eighths, sixteenths, 32nds, 64ths
+const THICKNESS = [104, 82, 62, 44, 28]; // bar width in px, level 0 (fourths) -> level 4 (64ths)
+const ALPHA = [0.85, 0.66, 0.5, 0.34, 0.2];
+
+// Columns: set these to your data's column names
+const SERVICE = "Service Endpoint"; // role: category
+const RESPONSE = "Response Time (ms)"; // role: value
+
+// Data: replace this block with your own records, one object per request
+const data = (() => {
+  // Deterministic PRNG (LCG) + Box-Muller normal sampler
+  const makeLcg = (seed) => {
+    let state = seed >>> 0;
+    return () => {
+      state = (Math.imul(1664525, state) + 1013904223) >>> 0;
+      return state / 4294967296;
+    };
   };
-}
+  const randNormal = (rng) => {
+    const u1 = Math.max(rng(), 1e-9);
+    const u2 = rng();
+    return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
+  };
+  // 1200 requests per backend service: enough that a boxen plot's extra
+  // letter values reveal real tail behavior
+  const services = [
+    { name: "API Gateway", meanLog: Math.log(90), sigmaLog: 0.35, seed: 11 },
+    { name: "Auth Service", meanLog: Math.log(60), sigmaLog: 0.45, seed: 23 },
+    { name: "Database", meanLog: Math.log(180), sigmaLog: 0.55, seed: 37 },
+    { name: "Cache Layer", meanLog: Math.log(15), sigmaLog: 0.3, seed: 53 },
+  ];
+  return services.flatMap((svc) => {
+    const rng = makeLcg(svc.seed);
+    return Array.from({ length: 1200 }, () => ({
+      [SERVICE]: svc.name,
+      [RESPONSE]: Math.exp(svc.meanLog + svc.sigmaLog * randNormal(rng)),
+    }));
+  });
+})();
 
-function randNormal(rng) {
-  const u1 = Math.max(rng(), 1e-9);
-  const u2 = rng();
-  return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
-}
-
-function hexToRgba(hex, alpha) {
-  const r = parseInt(hex.slice(1, 3), 16);
-  const g = parseInt(hex.slice(3, 5), 16);
-  const b = parseInt(hex.slice(5, 7), 16);
+// Plot: reads only data and the constants above
+const hexToRgba = (hex, alpha) => {
+  const [r, g, b] = [1, 3, 5].map((k) => parseInt(hex.slice(k, k + 2), 16));
   return `rgba(${r}, ${g}, ${b}, ${alpha})`;
-}
+};
 
-// --- Letter values (Tukey depths): nested boxes narrower than the previous
-// one at each recursion, from the fourths (innermost) outward -------------
-function letterValues(sorted, numLevels) {
+// Letter values (Tukey depths) of a sorted sample, from the fourths outward
+const letterValues = (sorted, numLevels) => {
   const n = sorted.length;
   const boxes = [];
-  let depth = (n + 1) / 2; // median depth
+  let depth = (n + 1) / 2;
   for (let level = 0; level < numLevels; level++) {
     depth = (Math.floor(depth) + 1) / 2;
     const loIdx = Math.max(0, Math.floor(depth) - 1);
@@ -41,42 +65,26 @@ function letterValues(sorted, numLevels) {
     boxes.push({ lo: sorted[loIdx], hi: sorted[hiIdx], coverage });
   }
   return boxes;
-}
+};
 
-function median(sorted) {
+const medianOf = (sorted) => {
   const n = sorted.length;
   return n % 2 === 1 ? sorted[(n - 1) / 2] : (sorted[n / 2 - 1] + sorted[n / 2]) / 2;
-}
+};
 
-// --- Data: response-time distributions (ms) across 4 backend services,
-// each 1200 requests — large enough that a boxen plot's extra letter
-// values (beyond a standard box plot) reveal real tail behavior ----------
-const services = [
-  { name: "API Gateway", meanLog: Math.log(90), sigmaLog: 0.35, seed: 11 },
-  { name: "Auth Service", meanLog: Math.log(60), sigmaLog: 0.45, seed: 23 },
-  { name: "Database", meanLog: Math.log(180), sigmaLog: 0.55, seed: 37 },
-  { name: "Cache Layer", meanLog: Math.log(15), sigmaLog: 0.3, seed: 53 },
-];
-
-const SAMPLE_SIZE = 1200;
-const NUM_LEVELS = 5; // fourths, eighths, sixteenths, 32nds, 64ths
-
-const perService = services.map((svc, i) => {
-  const rng = makeLcg(svc.seed);
-  const values = Array.from(
-    { length: SAMPLE_SIZE },
-    () => Math.exp(svc.meanLog + svc.sigmaLog * randNormal(rng)),
-  );
-  values.sort((a, b) => a - b);
-
+const services = [...new Set(data.map((d) => d[SERVICE]))];
+const perService = services.map((name, i) => {
+  const values = data
+    .filter((d) => d[SERVICE] === name && d[RESPONSE] != null)
+    .map((d) => d[RESPONSE])
+    .sort((a, b) => a - b);
   const boxes = letterValues(values, NUM_LEVELS);
   const outermost = boxes[NUM_LEVELS - 1];
-  const jitterRng = makeLcg(svc.seed * 997);
+  const jitterRng = ((s) => () => ((s = (Math.imul(1664525, s) + 1013904223) >>> 0) / 4294967296))((i + 1) * 997);
   const outliers = values
     .filter((v) => v < outermost.lo || v > outermost.hi)
     .map((v) => ({ x: i + 1 + (jitterRng() - 0.5) * 0.32, y: v }));
-
-  return { name: svc.name, catX: i + 1, boxes, median: median(values), outliers };
+  return { catX: i + 1, boxes, median: medianOf(values), outliers };
 });
 
 // --- Mount -------------------------------------------------------------------
@@ -86,8 +94,6 @@ document.getElementById("container").appendChild(canvas);
 // --- Datasets: outermost (widest range, thinnest bar) drawn first, each
 // narrower level drawn on top, ending with the median line and outliers ---
 const brand = t.palette[0];
-const thickness = [104, 82, 62, 44, 28]; // level 0 (fourths) -> level 4 (64ths)
-const alpha = [0.85, 0.66, 0.5, 0.34, 0.2];
 
 const boxDatasets = [];
 for (let level = NUM_LEVELS - 1; level >= 0; level--) {
@@ -95,9 +101,9 @@ for (let level = NUM_LEVELS - 1; level >= 0; level--) {
     type: "bar",
     label: `~${perService[0].boxes[level].coverage}% of data`,
     data: perService.map((svc) => ({ x: svc.catX, y: [svc.boxes[level].lo, svc.boxes[level].hi] })),
-    backgroundColor: hexToRgba(brand, alpha[level]),
+    backgroundColor: hexToRgba(brand, ALPHA[level]),
     borderWidth: 0,
-    barThickness: thickness[level],
+    barThickness: THICKNESS[level],
     grouped: false,
   });
 }
@@ -111,7 +117,7 @@ const medianDataset = {
   }),
   backgroundColor: t.ink,
   borderWidth: 0,
-  barThickness: thickness[0] + 16,
+  barThickness: THICKNESS[0] + 16,
   grouped: false,
 };
 
@@ -165,15 +171,15 @@ new Chart(canvas, {
         ticks: {
           color: t.inkSoft,
           font: { size: 16 },
-          callback: (value) => services[Math.round(value) - 1]?.name ?? "",
+          callback: (value) => services[Math.round(value) - 1] ?? "",
         },
         grid: { display: false },
-        title: { display: true, text: "Service Endpoint", color: t.ink, font: { size: 18 } },
+        title: { display: true, text: SERVICE, color: t.ink, font: { size: 18 } },
       },
       y: {
         ticks: { color: t.inkSoft, font: { size: 14 } },
         grid: { color: t.grid },
-        title: { display: true, text: "Response Time (ms)", color: t.ink, font: { size: 18 } },
+        title: { display: true, text: RESPONSE, color: t.ink, font: { size: 18 } },
       },
     },
   },
