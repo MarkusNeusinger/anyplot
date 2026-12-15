@@ -1,7 +1,7 @@
 // anyplot.ai
 // scatter-marginal: Scatter Plot with Marginal Distributions
 // Library: highcharts 13.1.1 | JavaScript 22.23.5
-// Quality: 84/100 | Updated: 2026-12-15
+// Quality: 78/100 | Updated: 2026-12-15
 //# anyplot-orientation: square
 const t = window.ANYPLOT_TOKENS;
 
@@ -201,6 +201,8 @@ Highcharts.chart(mainEl, {
   yAxis: {
     min: yAxisMin,
     max: yAxisMax,
+    startOnTick: false,
+    endOnTick: false,
     gridLineColor: t.grid,
     lineColor: t.inkSoft,
     tickColor: t.inkSoft,
@@ -226,6 +228,8 @@ Highcharts.chart(rightEl, {
   xAxis: {
     min: yAxisMin,
     max: yAxisMax,
+    startOnTick: false,
+    endOnTick: false,
     lineColor: t.inkSoft,
     tickLength: 0,
     gridLineColor: t.grid,
