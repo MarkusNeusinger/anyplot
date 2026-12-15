@@ -1,7 +1,7 @@
 // anyplot.ai
 // volcano-basic: Volcano Plot for Statistical Significance
 // Library: highcharts 13.1.1 | JavaScript 22.23.5
-// Quality: 85/100 | Updated: 2026-12-15
+// Quality: 84/100 | Updated: 2026-12-15
 
 const t = window.ANYPLOT_TOKENS;
 // ANYPLOT_TOKENS has no "muted" anchor — derive it per default-style-guide.md
@@ -34,7 +34,15 @@ const randn = () => {
   const u2 = rand();
   return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
 };
-const genePrefixes = ["BRCA", "TP53", "MYC", "EGFR", "KRAS", "PTEN", "AKT", "PIK3", "VEGF", "CDK"];
+// Gene-family symbols; family prefix plus a small member number gives symbols like CDK7 or KRT5.
+const genePrefixes = [
+  "BRCA", "TP53", "MYC", "EGFR", "KRAS", "PTEN", "AKT", "PIK3", "VEGF", "CDK",
+  "KRT", "IL", "TNF", "FOX", "SOX", "HOX", "MAPK", "JAK", "STAT", "SMAD",
+  "WNT", "FGF", "TGFB", "BCL", "CASP", "MMP", "CCN", "CXCL", "CCL", "ITG",
+  "COL", "LAMB", "SLC", "ABC", "CYP", "GST", "HSP", "RAB", "RHO", "RAS",
+  "NOTCH", "HIF", "NFK", "IRF", "TLR", "NLR", "CD", "HLA", "IGF", "MTOR",
+  "ATF", "FOS", "JUN", "E2F", "RB", "ATM", "CHEK", "MDM", "BAX", "SIRT",
+];
 const geneCount = 600;
 const data = Array.from({ length: geneCount }, (_, i) => {
   const logFc = randn() * 1.4;
@@ -44,7 +52,7 @@ const data = Array.from({ length: geneCount }, (_, i) => {
   return {
     [LOG2FC]: Number(logFc.toFixed(3)),
     [NEGLOGP]: Number(negLog10P.toFixed(3)),
-    [GENE]: `${genePrefixes[i % genePrefixes.length]}${i}`,
+    [GENE]: `${genePrefixes[i % genePrefixes.length]}${Math.floor(i / genePrefixes.length) + 1}`,
     [SIGNIFICANT]: negLog10P >= P_THRESHOLD && Math.abs(logFc) >= FC_THRESHOLD,
   };
 });
