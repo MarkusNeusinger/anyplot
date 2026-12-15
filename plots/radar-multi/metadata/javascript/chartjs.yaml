@@ -2,9 +2,9 @@ library: chartjs
 language: javascript
 specification_id: radar-multi
 created: '2026-08-17T16:58:02Z'
-updated: '2026-12-15T10:55:03Z'
+updated: '2026-12-15T11:02:04Z'
 generated_by: claude-sonnet
-workflow_run: 49522425863
+workflow_run: 49523870145
 issue: 2026
 language_version: 22.23.5
 library_version: 4.6.1
@@ -30,52 +30,46 @@ review:
   - Categories and models come from the records via new Set and values are looked
     up per row, so the chart follows any table handed to the Data block
   weaknesses:
-  - 'VQ-01 (both): the radial value tick labels (20-100) are set at 12 px, below the
-    library prompt''s ~14 px tick size, and read small beside the 16 px spoke labels,
-    weakest where they sit on the blue fill in the dark render → 14 px (+2 px). Likely
-    cause: scales.r.ticks.font.size: 12.'
   - 'Suggestion: a polygon-shaped grid (grid.circular: false) would echo the straight
     polygon edges; the circular rings are a valid alternative'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: bold dark title "radar-multi · javascript · chartjs · anyplot.ai" at the top; six spoke labels (Sound Quality, Battery Life, Comfort, Noise Cancelling, Build Quality, Value) in dark ink outside the outer ring; circular rings at 20/40/60/80/100 in a subtle warm gray with small gray value labels on the vertical spoke; legend with three swatches centered at the bottom. All text readable; the 12 px value labels read small next to the 16 px spoke labels.
-      Data: three translucent polygons with solid outlines: AuraSound Studio in #009E73 (thick outline, large circular points, drawn on top), PulseWave Air in lavender #C475FD (triangle points), EchoFit Sport in blue #4467A3 (rotated-square points); point rims in the page color. Overlaps keep every outline and the rings visible.
+      Chrome: bold dark title "radar-multi · javascript · chartjs · anyplot.ai" at the top; six spoke labels (Sound Quality, Battery Life, Comfort, Noise Cancelling, Build Quality, Value) in dark ink outside the outer ring; circular rings at 20/40/60/80/100 in subtle warm gray with 14 px gray value labels on the vertical spoke; legend with three fill+outline swatches centered at the bottom. All text readable.
+      Data: three translucent polygons with solid outlines: AuraSound Studio in #009E73 (4 px outline, large circular points, on top), PulseWave Air in lavender #C475FD (triangle points), EchoFit Sport in blue #4467A3 (rotated-square points); point rims in the page color. Overlaps keep every outline and the rings visible.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
-      Chrome: title, spoke labels and legend text in light ink, clearly readable; rings and spokes subtle dark gray; value labels in the soft light ink, readable though small and low in contrast where they sit on the blue fill. No dark-on-dark text.
-      Data: the same three categorical colors and point shapes as the light render; only chrome flipped, point rims now take the dark page color. Brand green reads clearly.
+      Chrome: title, spoke labels and legend text in light ink, clearly readable; rings and spokes subtle dark gray; ring values in soft light ink at 14 px, readable also where they sit on the blue fill. No dark-on-dark text.
+      Data: the same three categorical colors and point shapes as the light render; only chrome flipped, point rims take the dark page color. Brand green reads clearly.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
-        passed: false
-        comment: Explicit sizes (title 22, point labels/legend 16); all text readable
-          in both themes, but the radial value tick labels are set at 12 px, below
-          the library prompt's ~14 px tick reference, and read small beside the 16
-          px spoke labels (defect line)
+        passed: true
+        comment: 'Explicit sizes: title 22, spoke labels/legend 16, ring values 14
+          px; all text readable in both themes'
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
         comment: No text collides with text or data; spoke labels sit clear outside
-          the 100 ring, tick labels clear of vertices
+          the 100 ring
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Three polygons with outlines and page-colored point borders stay
-          visible in both themes; legend swatches match fill and outline
+        comment: Three outlined translucent polygons and page-rimmed points visible
+          in both themes; legend swatches match fill and outline
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -88,7 +82,7 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Radar fills the square canvas with title above and legend below;
+        comment: Radar fills the 2400x2400 square with title above and legend below;
           nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
@@ -96,7 +90,7 @@ review:
         max: 2
         passed: true
         comment: Every spoke carries a readable attribute name; 0-100 score scale
-          labeled on the rings
+          on the rings
       - id: VQ-07
         name: Palette Compliance
         score: 2
@@ -105,7 +99,7 @@ review:
         comment: 'Imprint order #009E73, #C475FD, #4467A3, identical in both renders;
           #FAF8F1 / #1A1A17 backgrounds and theme tokens for all chrome'
     design_excellence:
-      score: 12
+      score: 11
       max: 20
       items:
       - id: DE-01
@@ -113,25 +107,24 @@ review:
         score: 5
         max: 8
         passed: false
-        comment: 'Above baseline: the first model gets a deliberate weight hierarchy
+        comment: 'Above baseline: a deliberate weight hierarchy for the first model
           (4 px outline, 6 px points, 0.3 fill vs 2 px / 4 px / 0.2) and page-colored
-          point rims give a cutout look'
+          point rims for a cutout look'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: false
-        comment: 'Beyond baseline: tick backdrops made transparent so value labels
-          sit on the rings, circular grid chosen over polygon rings, page-colored
-          marker rims separating coinciding vertices'
+        comment: 'Beyond baseline: transparent tick backdrops so ring values sit directly
+          on the rings, page-colored marker rims separating near-coincident vertices'
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
         passed: false
-        comment: 'A focal series the implementation chose itself: AuraSound Studio
-          drawn bolder and on top (order 0), guiding the eye to its Sound Quality
-          / Noise Cancelling peaks'
+        comment: 'A focal series chosen by the implementation: AuraSound Studio drawn
+          bolder and on top (order 0), guiding the eye to its Sound Quality / Noise
+          Cancelling peaks'
     spec_compliance:
       score: 15
       max: 15
@@ -155,8 +148,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Vertices sit on their spokes at the data values on one shared 0-100
-          scale; straight edges, no smoothing
+        comment: Vertices on their spokes at the data values on one shared 0-100 scale;
+          straight edges, no smoothing
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -172,8 +165,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Six axes, three series with clearly different strength profiles,
-          crossing outlines and a near-coincident axis (Comfort)
+        comment: Six axes, three series with distinct strength profiles, crossing
+          outlines and a near-coincident axis (Comfort)
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -186,8 +179,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Scores 55-95 on a 0-100 scale, plausible for product ratings; no
-          Check values in the spec
+        comment: Scores 55-95 on a 0-100 scale, plausible for product ratings; the
+          spec has no Check values
     code_quality:
       score: 10
       max: 10
@@ -233,29 +226,28 @@ review:
         score: 4
         max: 5
         passed: false
-        comment: 'Idiomatic radar config: datasets built by map over models, values
-          looked up from the records with new Set ordering, `order` controls draw
-          stacking; the remaining gap to 5 is nothing more than standard config'
+        comment: 'Idiomatic radar config: datasets mapped over models from the records,
+          r-scale min/max/stepSize, grid.circular, dataset `order` for draw stacking'
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
         comment: Per-dataset pointStyle shapes and the `order` z-control are Chart.js-specific
-          touches beyond the mandated config; nothing beyond that
+          touches beyond the mandated config
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-5ee43a5243
-  rendered_at: '2026-12-15T10:51:20Z'
+  rendered_at: '2026-12-15T10:59:28Z'
 impl_tags:
   dependencies: []
   techniques:
   - polar-projection
   - hover-tooltips
+  - html-export
   patterns:
-  - data-generation
   - iteration-over-groups
   dataprep: []
   styling:
   - alpha-blending
-  - edge-highlighting
+  - publication-ready
