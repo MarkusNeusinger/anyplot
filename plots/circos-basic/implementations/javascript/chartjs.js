@@ -6,26 +6,42 @@
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data: structural-variant links across 8 chromosome segments -----------
-// Segment arc length is proportional to chromosome size (Mb, approximate
-// human karyotype lengths for chr1-chr8). An inner track carries a second
-// data layer (differential expression, log2 fold-change) rendered as a
-// diverging-color band, and ribbons bow through the centre to show
-// inter-chromosomal structural-variant links (supporting read count).
-const chromNames = ["Chr1", "Chr2", "Chr3", "Chr4", "Chr5", "Chr6", "Chr7", "Chr8"];
-const segmentSizes = [248, 242, 198, 190, 181, 170, 159, 145]; // Mb
-const expression = [1.8, -1.4, 0.6, -2.2, 1.1, -0.5, 2.4, -1.7]; // log2FC
+// Columns: set these to your data's column names
+const SOURCE = "Chromosome";  // role: source
+const TARGET = "Linked chromosome";  // role: target
+const VALUE = "Supporting reads";  // role: value
+const SIZE = "Size (Mb)";  // role: segment_size
+const EXPRESSION = "Expression (log2FC)";  // role: track_data
 
-// [from, to, supportingReads] — undirected structural-variant links.
-const links = [
-  [0, 1, 45], [0, 2, 12], [0, 4, 30], [0, 6, 8],
-  [1, 3, 55], [1, 5, 22], [1, 7, 14],
-  [2, 3, 18], [2, 5, 40], [2, 6, 10],
-  [3, 4, 25], [3, 7, 33],
-  [4, 5, 15], [4, 6, 48],
-  [5, 7, 20],
-  [6, 7, 28],
+// Data: replace this block with your own records, one object per link. The
+// size and the expression of a segment repeat on each row of that source.
+// Sizes are approximate human karyotype lengths for chr1-chr8; links are
+// undirected structural variants (supporting read count).
+const data = [
+  { [SOURCE]: "Chr1", [TARGET]: "Chr2", [VALUE]: 45, [SIZE]: 248, [EXPRESSION]: 1.8 },
+  { [SOURCE]: "Chr1", [TARGET]: "Chr3", [VALUE]: 12, [SIZE]: 248, [EXPRESSION]: 1.8 },
+  { [SOURCE]: "Chr1", [TARGET]: "Chr5", [VALUE]: 30, [SIZE]: 248, [EXPRESSION]: 1.8 },
+  { [SOURCE]: "Chr1", [TARGET]: "Chr7", [VALUE]: 8, [SIZE]: 248, [EXPRESSION]: 1.8 },
+  { [SOURCE]: "Chr2", [TARGET]: "Chr4", [VALUE]: 55, [SIZE]: 242, [EXPRESSION]: -1.4 },
+  { [SOURCE]: "Chr2", [TARGET]: "Chr6", [VALUE]: 22, [SIZE]: 242, [EXPRESSION]: -1.4 },
+  { [SOURCE]: "Chr3", [TARGET]: "Chr4", [VALUE]: 18, [SIZE]: 198, [EXPRESSION]: 0.6 },
+  { [SOURCE]: "Chr3", [TARGET]: "Chr6", [VALUE]: 40, [SIZE]: 198, [EXPRESSION]: 0.6 },
+  { [SOURCE]: "Chr3", [TARGET]: "Chr7", [VALUE]: 10, [SIZE]: 198, [EXPRESSION]: 0.6 },
+  { [SOURCE]: "Chr4", [TARGET]: "Chr5", [VALUE]: 25, [SIZE]: 190, [EXPRESSION]: -2.2 },
+  { [SOURCE]: "Chr4", [TARGET]: "Chr8", [VALUE]: 33, [SIZE]: 190, [EXPRESSION]: -2.2 },
+  { [SOURCE]: "Chr5", [TARGET]: "Chr6", [VALUE]: 15, [SIZE]: 181, [EXPRESSION]: 1.1 },
+  { [SOURCE]: "Chr5", [TARGET]: "Chr7", [VALUE]: 48, [SIZE]: 181, [EXPRESSION]: 1.1 },
+  { [SOURCE]: "Chr6", [TARGET]: "Chr8", [VALUE]: 20, [SIZE]: 170, [EXPRESSION]: -0.5 },
+  { [SOURCE]: "Chr7", [TARGET]: "Chr8", [VALUE]: 28, [SIZE]: 159, [EXPRESSION]: 2.4 },
+  { [SOURCE]: "Chr8", [TARGET]: "Chr2", [VALUE]: 14, [SIZE]: 145, [EXPRESSION]: -1.7 },
 ];
+
+// Plot: reads only data and the constants above
+// Segments in the order of their source rows, then any only ever a target.
+const chromNames = [...new Set([...data.map((d) => d[SOURCE]), ...data.map((d) => d[TARGET])])];
+const segmentSizes = chromNames.map((name) => data.find((d) => d[SOURCE] === name)?.[SIZE] ?? 0);
+const expression = chromNames.map((name) => data.find((d) => d[SOURCE] === name)?.[EXPRESSION] ?? 0);
+const links = data.map((d) => [chromNames.indexOf(d[SOURCE]), chromNames.indexOf(d[TARGET]), d[VALUE]]);
 
 const n = chromNames.length;
 const linkMatrix = Array.from({ length: n }, () => new Array(n).fill(0));
@@ -66,15 +82,12 @@ const hexToRgba = (hex, alpha) => {
 // the inner edge of the expression track (dataset 1) and bow through the
 // centre; ribbon end-width is proportional to link strength. Weak links get
 // an opacity/stroke floor so they stay legible under denser overlaps, and
-// the top 2 links by supporting-read count are redrawn last (on top of
-// everything) with a heavier stroke so the strongest relationships read as
-// a clear focal point. No external library, no community plugin: pure
+// links are layered strongest first. No external library, no community plugin: pure
 // Chart.js extensibility (same technique used for chord-basic's ribbons,
 // generalised here to a sparse link list plus a second concentric data
 // track).
 const linkValues = links.map(([, , value]) => value);
 const lowValueThreshold = Math.min(...linkValues) + (Math.max(...linkValues) - Math.min(...linkValues)) * 0.25;
-const focalLinkCount = 2;
 const circosRibbons = {
   id: "circosRibbons",
   afterDatasetsDraw(chart) {
@@ -101,9 +114,7 @@ const circosRibbons = {
 
     const pointAt = (angle, r) => [cx + r * Math.cos(angle), cy + r * Math.sin(angle)];
 
-    const pairsByValue = links.map(([i, j, value]) => [i, j, value]).sort((a, b) => b[2] - a[2]);
-    const focalPairs = pairsByValue.slice(0, focalLinkCount);
-    const normalPairs = pairsByValue.slice(focalLinkCount);
+    const pairsByValue = [...links].sort((a, b) => b[2] - a[2]);
 
     const ctx = chart.ctx;
     ctx.save();
@@ -123,7 +134,7 @@ const circosRibbons = {
       ctx.quadraticCurveTo(cx, cy, xi, yi); // bow back through the centre
       ctx.closePath();
 
-      const dominant = linkMatrix[i][j] >= linkMatrix[j][i] ? i : j;
+      const dominant = Math.min(i, j);
       ctx.fillStyle = hexToRgba(segmentColors[dominant], fillAlpha);
       ctx.lineWidth = lineWidth;
       ctx.strokeStyle = hexToRgba(segmentColors[dominant], strokeAlpha);
@@ -131,21 +142,15 @@ const circosRibbons = {
       ctx.stroke();
     };
 
-    // Strongest-of-the-rest first, weakest last (so weak links sit on top of
-    // the normal group); each weak link gets an opacity/stroke floor so it
-    // does not disappear under denser overlaps.
-    for (const [i, j, value] of normalPairs) {
+    // Strongest first, weakest last; each weak link gets an opacity/stroke
+    // floor so it does not disappear under denser overlaps.
+    for (const [i, j, value] of pairsByValue) {
       const isFaint = value <= lowValueThreshold;
       drawRibbon(i, j, {
         fillAlpha: isFaint ? 0.65 : 0.5,
         strokeAlpha: isFaint ? 0.95 : 0.85,
         lineWidth: isFaint ? 2 : 1.5,
       });
-    }
-    // Focal links redrawn last, on top of every other ribbon, with a
-    // heavier stroke so the strongest relationships read as a clear story.
-    for (const [i, j] of focalPairs) {
-      drawRibbon(i, j, { fillAlpha: 0.8, strokeAlpha: 1, lineWidth: 2.5 });
     }
     ctx.restore();
   },
@@ -163,7 +168,7 @@ new Chart(canvas, {
     labels: chromNames,
     datasets: [
       {
-        label: "Chromosome",
+        label: SOURCE,
         data: segmentSizes,
         backgroundColor: segmentColors,
         borderColor: t.pageBg,
@@ -172,7 +177,7 @@ new Chart(canvas, {
         cutout: "80%",
       },
       {
-        label: "Differential expression",
+        label: EXPRESSION,
         data: segmentSizes,
         backgroundColor: trackColors,
         borderColor: t.pageBg,
