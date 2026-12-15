@@ -170,6 +170,7 @@ priceChart = new Chart(priceCanvas, {
     responsive: true,
     maintainAspectRatio: false,
     animation: false,
+    layout: { padding: { right: 28 } },
     interaction: { mode: "index", intersect: false },
     plugins: {
       title: { display: true, text: TITLE, color: t.ink, font: { size: titleFontSize, weight: "500" } },
@@ -244,6 +245,7 @@ volumeChart = new Chart(volumeCanvas, {
     responsive: true,
     maintainAspectRatio: false,
     animation: false,
+    layout: { padding: { right: 28 } },
     interaction: { mode: "index", intersect: false },
     plugins: {
       title: { display: false },
