@@ -1,7 +1,7 @@
 // anyplot.ai
 // violin-swarm: Violin Plot with Overlaid Swarm Points
 // Library: chartjs 4.6.1 | JavaScript 22.23.5
-// Quality: 82/100 | Updated: 2026-12-15
+// Quality: 86/100 | Updated: 2026-12-15
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -104,31 +104,32 @@ function halfWidthAt(category, y) {
   return Math.max(0.015, (MAX_HALF_WIDTH * d) / category.maxDensity);
 }
 
-// Beeswarm-style jitter: bin observations along y, spread each bin outward
-// from the center, clipped so points never leave the violin boundary.
+// Beeswarm-style jitter: place observations in value order, each at the smallest
+// sideways offset that keeps it clear of the points already placed (distances
+// measured in approximate screen pixels), clipped to the violin boundary.
+const PX_PER_X_UNIT = 330; // approx. CSS pixels per category step
+const PX_PER_MS = 1.5; // approx. CSS pixels per value unit
+const MIN_GAP_PX = 10; // marker diameter plus ring
 function computeSwarm(category, center) {
-  const binCount = 32;
-  const binWidth = (domainMax - domainMin) / binCount;
-  const bins = Array.from({ length: binCount }, () => []);
-  category.values.forEach((v) => {
-    const b = Math.min(binCount - 1, Math.max(0, Math.floor((v - domainMin) / binWidth)));
-    bins[b].push(v);
-  });
-
-  const spacing = 0.06;
-  const points = [];
-  bins.forEach((bin) => {
-    bin.sort((a, b) => a - b);
-    bin.forEach((v, j) => {
-      const step = Math.ceil(j / 2);
-      const sign = j % 2 === 0 ? 1 : -1;
-      let offset = j === 0 ? 0 : sign * step * spacing;
+  const placed = [];
+  [...category.values]
+    .sort((a, b) => a - b)
+    .forEach((v) => {
       const maxOffset = halfWidthAt(category, v) * 0.9;
-      offset = Math.max(-maxOffset, Math.min(maxOffset, offset));
-      points.push({ x: center + offset, y: v });
+      const clear = (off) =>
+        placed.every((p) => Math.hypot((p.x - off) * PX_PER_X_UNIT, (p.y - v) * PX_PER_MS) >= MIN_GAP_PX);
+      let offset = 0;
+      for (let k = 0; !clear(offset) && k < 400; k++) {
+        const step = (Math.floor(k / 2) + 1) * (0.5 / PX_PER_X_UNIT);
+        offset = k % 2 === 0 ? step : -step;
+        if (Math.abs(offset) > maxOffset) {
+          offset = Math.max(-maxOffset, Math.min(maxOffset, offset));
+          break;
+        }
+      }
+      placed.push({ x: offset, y: v });
     });
-  });
-  return points;
+  return placed.map((p) => ({ x: center + p.x, y: p.y }));
 }
 
 // --- Mount -------------------------------------------------------------------
@@ -136,38 +137,30 @@ const canvas = document.createElement("canvas");
 document.getElementById("container").appendChild(canvas);
 
 // --- Chart ---------------------------------------------------------------
-// Each category contributes 3 datasets: an invisible-fill "left" boundary line,
-// a "right" boundary line that fills back to it (drawing the violin), and a
-// scatter dataset of jittered raw observations on top.
+// Each category contributes 3 datasets: a closed, translucent violin outline,
+// a scatter dataset of jittered raw observations, and a median tick.
 const datasets = [];
 categories.forEach((category, i) => {
   const center = i + 1;
-  const color = t.palette[i % t.palette.length];
+  const color = t.palette[i];
   const fillColor = `${color}66`; // ~40% alpha — keeps swarm points visible
 
-  const leftPoints = category.halfWidths.map((hw, gi) => ({ x: center - hw, y: category.yGrid[gi] }));
+  // One closed outline: down the right edge, back up the left edge, filled as a shape
   const rightPoints = category.halfWidths.map((hw, gi) => ({ x: center + hw, y: category.yGrid[gi] }));
+  const leftPoints = category.halfWidths.map((hw, gi) => ({ x: center - hw, y: category.yGrid[gi] }));
+  const outline = [...rightPoints, ...leftPoints.reverse()];
+  outline.push(outline[0]);
 
-  datasets.push({
-    type: "line",
-    label: `${category.name} (left edge)`,
-    data: leftPoints,
-    borderColor: color,
-    borderWidth: 1.5,
-    pointRadius: 0,
-    fill: false,
-    tension: 0.2,
-  });
   datasets.push({
     type: "line",
     label: category.name,
-    data: rightPoints,
+    data: outline,
     borderColor: color,
     borderWidth: 1.5,
     backgroundColor: fillColor,
     pointRadius: 0,
-    fill: "-1",
-    tension: 0.2,
+    fill: "shape",
+    tension: 0,
   });
   datasets.push({
     type: "scatter",
