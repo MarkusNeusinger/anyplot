@@ -1,7 +1,7 @@
 // anyplot.ai
 // pyramid-basic: Basic Pyramid Chart
 // Library: chartjs 4.6.1 | JavaScript 22.23.5
-// Quality: 84/100 | Updated: 2026-12-15
+// Quality: 85/100 | Updated: 2026-12-15
 
 //# anyplot-orientation: landscape
 const t = window.ANYPLOT_TOKENS;
@@ -100,6 +100,8 @@ new Chart(canvas, {
       },
       y: {
         stacked: true,
+        // youngest group at the bottom, so the pyramid stands on its base
+        reverse: true,
         ticks: { color: t.inkSoft, font: { size: 14 } },
         grid: { display: false },
         title: { display: true, text: AGE, color: t.ink, font: { size: 18 } },
