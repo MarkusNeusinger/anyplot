@@ -57,42 +57,31 @@ const luminanceOf = (hex) => {
 const canvas = document.createElement("canvas");
 document.getElementById("container").appendChild(canvas);
 
-// Custom plugin: draws the heatmap cells + a color-scale legend.
-// Chart.js core has no matrix/heatmap chart type (that lives in the unpinned
-// chartjs-chart-matrix plugin, out of scope here). A category-scale scatter
-// with invisible points supplies the axes, tick labels, and tooltips; this
-// inline plugin — plain Chart.js plugin-hook API, no external package — owns
-// the cell fills, the diagonal highlight, and the count labels.
-const heatmapPlugin = {
-  id: "confusionCells",
-  beforeDatasetsDraw(chart) {
-    const { ctx, scales } = chart;
-    const cellW = scales.x.getPixelForTick(1) - scales.x.getPixelForTick(0);
-    const cellH = scales.y.getPixelForTick(1) - scales.y.getPixelForTick(0);
-    const gap = 3;
+// Cell geometry from the laid-out category axes: a square sized to one cell minus a gutter.
+const GAP = 3;
+const cellHalf = (chart) => {
+  const { chartArea } = chart;
+  if (!chartArea) return 0; // before the first layout
+  const n = classNames.length;
+  return Math.min((chartArea.right - chartArea.left) / n, (chartArea.bottom - chartArea.top) / n) / 2 - GAP;
+};
+const cellFill = (c) => rampAt(t.seqFields, c.count / maxCount);
 
-    cells.forEach(({ row, col, count, pct }) => {
-      if (count == null) return;
-      const cx = scales.x.getPixelForTick(col);
-      const cy = scales.y.getPixelForTick(row);
-      const fill = rampAt(t.seqFields, count / maxCount);
-
-      ctx.fillStyle = fill;
-      ctx.fillRect(cx - cellW / 2 + gap, cy - cellH / 2 + gap, cellW - gap * 2, cellH - gap * 2);
-
-      if (row === col) {
-        ctx.strokeStyle = t.ink;
-        ctx.lineWidth = 4;
-        ctx.strokeRect(cx - cellW / 2 + gap, cy - cellH / 2 + gap, cellW - gap * 2, cellH - gap * 2);
-      }
-
-      ctx.fillStyle = luminanceOf(fill) > 0.55 ? "#1A1A17" : "#F0EFE8";
+// Plugin for what the dataset cannot carry: the count / recall text on each cell and the colorbar.
+// The cells themselves are the scatter dataset's own square points.
+const annotationPlugin = {
+  id: "confusionAnnotations",
+  afterDatasetsDraw(chart) {
+    const { ctx } = chart;
+    chart.getDatasetMeta(0).data.forEach((point, i) => {
+      const { count, pct } = cells[i];
+      ctx.fillStyle = luminanceOf(cellFill(cells[i])) > 0.55 ? "#1A1A17" : "#F0EFE8";
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
       ctx.font = "600 30px sans-serif";
-      ctx.fillText(String(count), cx, cy - 16);
+      ctx.fillText(String(count), point.x, point.y - 16);
       ctx.font = "500 18px sans-serif";
-      ctx.fillText(`${pct.toFixed(1)}%`, cx, cy + 22);
+      ctx.fillText(`${pct.toFixed(1)}%`, point.x, point.y + 22);
     });
   },
   afterDraw(chart) {
@@ -109,19 +98,25 @@ const heatmapPlugin = {
     ctx.lineWidth = 1;
     ctx.strokeRect(barX, top, barWidth, bottom - top);
 
+    // Round ticks across the range, positioned on the same 0..maxCount scale as the cell colors
     ctx.fillStyle = t.inkSoft;
     ctx.font = "14px sans-serif";
     ctx.textBaseline = "middle";
     ctx.textAlign = "left";
-    ctx.fillText("0", barX + barWidth + 8, bottom);
-    ctx.fillText(String(maxCount), barX + barWidth + 8, top);
+    const step = 20;
+    for (let v = 0; v <= maxCount; v += step) {
+      const y = bottom - (v / maxCount) * (bottom - top);
+      ctx.fillRect(barX + barWidth, y - 0.5, 5, 1);
+      ctx.fillText(String(v), barX + barWidth + 10, y);
+    }
 
     ctx.save();
-    ctx.translate(barX + barWidth + 34, (top + bottom) / 2);
+    ctx.translate(barX + barWidth + 54, (top + bottom) / 2);
     ctx.rotate(Math.PI / 2);
     ctx.textAlign = "center";
     ctx.fillStyle = t.ink;
-    ctx.fillText(COUNT, 0, 0);
+    ctx.font = "16px sans-serif";
+    ctx.fillText(`${COUNT} (count)`, 0, 0);
     ctx.restore();
   },
 };
@@ -133,17 +128,23 @@ new Chart(canvas, {
       {
         label: COUNT,
         data: cells,
-        pointRadius: 0,
-        pointHitRadius: 140,
+        pointStyle: "rect",
+        // 'rect' points draw a square of half-side radius / sqrt(2)
+        radius: (c) => cellHalf(c.chart) * Math.SQRT2,
+        backgroundColor: cells.map(cellFill),
+        borderColor: t.ink,
+        borderWidth: cells.map((c) => (c.row === c.col ? 4 : 0)),
+        hoverRadius: (c) => cellHalf(c.chart) * Math.SQRT2,
+        hoverBorderWidth: cells.map((c) => (c.row === c.col ? 4 : 0)),
       },
     ],
   },
-  plugins: [heatmapPlugin],
+  plugins: [annotationPlugin],
   options: {
     responsive: true,
     maintainAspectRatio: false,
     animation: false,
-    layout: { padding: { top: 10, right: 150, bottom: 10, left: 10 } },
+    layout: { padding: { top: 10, right: 170, bottom: 10, left: 10 } },
     plugins: {
       title: {
         display: true,
