@@ -5,57 +5,64 @@
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data: simulated BTC/USD daily close over 90 trading days --------------
-// Tiny fixed-seed LCG — the browser has no seeded RNG.
-function lcg(seed) {
-  let state = seed;
-  return () => {
+// Constants
+const WINDOW = 20; // standard Bollinger period
+const MULT = 2; // standard deviation multiple
+
+// Columns: set these to your data's column names
+const DAY = "Date"; // role: date
+const CLOSE = "Close Price"; // role: close
+
+// Data: replace this block with your own records, one object per row (dates as ISO strings)
+// Simulated BTC/USD daily close over 90 trading days, tiny fixed-seed LCG (no seeded RNG in the browser)
+const data = (() => {
+  let state = 1337;
+  const rand = () => {
     state = (state * 1664525 + 1013904223) % 4294967296;
     return state / 4294967296;
   };
-}
-const rand = lcg(1337);
-function randNormal() {
-  const u1 = Math.max(rand(), 1e-9);
-  const u2 = rand();
-  return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
-}
+  const randNormal = () => {
+    const u1 = Math.max(rand(), 1e-9);
+    const u2 = rand();
+    return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
+  };
+  const rows = [];
+  let price = 42000;
+  for (let i = 0; i < 90; i++) {
+    price *= 1 + (0.0006 + 0.028 * randNormal());
+    rows.push({ [DAY]: new Date(Date.UTC(2024, 2, 1 + i)).toISOString().slice(0, 10), [CLOSE]: price });
+  }
+  return rows;
+})();
 
-const N_DAYS = 90;
-const WINDOW = 20;
-
-const startDate = new Date(2024, 2, 1); // Mar 1 2024
-const labels = Array.from({ length: N_DAYS }, (_, i) => {
-  const d = new Date(startDate);
-  d.setDate(d.getDate() + i);
-  return d.toLocaleDateString("en-US", { month: "short", day: "numeric" });
+// Plot: reads only data and the constants above
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const dated = data.filter((d) => d[DAY] != null);
+const N_DAYS = dated.length;
+const labels = dated.map((d) => {
+  const dt = new Date(d[DAY]);
+  return `${MONTHS[dt.getUTCMonth()]} ${dt.getUTCDate()}`;
 });
+const close = dated.map((d) => d[CLOSE]);
 
-const close = [];
-let price = 42000;
-for (let i = 0; i < N_DAYS; i++) {
-  price *= 1 + (0.0006 + 0.028 * randNormal());
-  close.push(price);
-}
-
-// Rolling 20-day SMA + upper/lower bands (SMA ± 2 sample std dev)
+// Rolling SMA + upper/lower bands (SMA ± MULT sample std dev); null until a full window of values
 const sma = [];
 const upperBand = [];
 const lowerBand = [];
 for (let i = 0; i < N_DAYS; i++) {
-  if (i < WINDOW - 1) {
+  const slice = close.slice(Math.max(0, i - WINDOW + 1), i + 1);
+  if (i < WINDOW - 1 || slice.some((v) => v == null)) {
     sma.push(null);
     upperBand.push(null);
     lowerBand.push(null);
     continue;
   }
-  const slice = close.slice(i - WINDOW + 1, i + 1);
   const mean = slice.reduce((a, b) => a + b, 0) / WINDOW;
   const variance = slice.reduce((a, b) => a + (b - mean) ** 2, 0) / (WINDOW - 1);
   const std = Math.sqrt(variance);
   sma.push(mean);
-  upperBand.push(mean + 2 * std);
-  lowerBand.push(mean - 2 * std);
+  upperBand.push(mean + MULT * std);
+  lowerBand.push(mean - MULT * std);
 }
 
 function hexToRgba(hex, alpha) {
@@ -72,6 +79,7 @@ const smaColor = t.palette[1]; // lavender — middle band
 let squeezeIdx = -1;
 let minWidth = Infinity;
 for (let i = WINDOW - 1; i < N_DAYS; i++) {
+  if (upperBand[i] == null) continue;
   const w = upperBand[i] - lowerBand[i];
   if (w < minWidth) {
     minWidth = w;
@@ -82,6 +90,7 @@ for (let i = WINDOW - 1; i < N_DAYS; i++) {
 let breakoutIdx = -1;
 let maxDeviation = -Infinity;
 for (let i = WINDOW - 1; i < N_DAYS; i++) {
+  if (upperBand[i] == null) continue;
   const dev = Math.max(close[i] - upperBand[i], lowerBand[i] - close[i]);
   if (dev > maxDeviation) {
     maxDeviation = dev;
@@ -150,7 +159,7 @@ new Chart(canvas, {
         tension: 0.15,
       },
       {
-        label: "Bollinger Band (±2σ)",
+        label: `Bollinger Band (±${MULT}σ)`,
         data: lowerBand,
         borderColor: bandColor,
         backgroundColor: hexToRgba(bandColor, 0.2),
@@ -160,7 +169,7 @@ new Chart(canvas, {
         tension: 0.15,
       },
       {
-        label: "SMA (20-day)",
+        label: `SMA (${WINDOW}-day)`,
         data: sma,
         borderColor: smaColor,
         backgroundColor: "transparent",
@@ -171,7 +180,7 @@ new Chart(canvas, {
         tension: 0.15,
       },
       {
-        label: "Close Price",
+        label: CLOSE,
         data: close,
         borderColor: t.palette[0],
         backgroundColor: "transparent",
@@ -207,7 +216,7 @@ new Chart(canvas, {
     },
     scales: {
       x: {
-        title: { display: true, text: "Date", color: t.ink, font: { size: 18 } },
+        title: { display: true, text: DAY, color: t.ink, font: { size: 18 } },
         ticks: { color: t.inkSoft, font: { size: 14 }, maxTicksLimit: 10, autoSkip: true },
         grid: { display: false },
       },
