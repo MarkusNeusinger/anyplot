@@ -1,7 +1,7 @@
 // anyplot.ai
 // ks-test-comparison: Kolmogorov-Smirnov Plot for Distribution Comparison
 // Library: chartjs 4.6.1 | JavaScript 22.23.5
-// Quality: 82/100 | Updated: 2026-12-15
+// Quality: 84/100 | Updated: 2026-12-15
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -126,12 +126,12 @@ new Chart(canvas, {
           { x: ksX, y: ksYGood },
           { x: ksX, y: ksYBad },
         ],
-        borderColor: t.amber,
-        backgroundColor: t.amber,
+        borderColor: t.ink,
+        backgroundColor: t.ink,
         borderWidth: 3,
         borderDash: [8, 5],
         pointRadius: 6,
-        pointBackgroundColor: t.amber,
+        pointBackgroundColor: t.ink,
         pointBorderColor: t.pageBg,
         pointBorderWidth: 2,
         fill: false,

@@ -2,9 +2,9 @@ library: chartjs
 language: javascript
 specification_id: indicator-sma
 created: '2026-09-02T01:50:42Z'
-updated: '2026-12-15T08:40:08Z'
+updated: '2026-12-15T08:47:28Z'
 generated_by: claude-sonnet
-workflow_run: 49498475369
+workflow_run: 49499824528
 issue: 3651
 language_version: 22.23.5
 library_version: 4.6.1
@@ -19,31 +19,34 @@ review:
     and ''fill: 2'', so bullish and bearish regimes read at a glance'
   - Each SMA starts only where its window is full (SMA 200 from mid-October), never
     back-filled
-  - SMA stroke widths step up with the period and the Imprint positions 2 to 4 keep
-    the three SMAs distinct from each other and from the price in both themes
+  - SMA stroke widths step up with the period and Imprint positions 2 to 4 keep the
+    three SMAs distinct from each other and from the price in both themes
   - Theme tokens thread through all chrome; both renders are readable, with identical
     data colors
-  - Deterministic seeded random walk with an uptrend-then-sell-off regime, which gives
-    crossovers in both directions
+  - Deterministic seeded random walk with an uptrend-then-sell-off regime gives crossovers
+    in both directions
+  - The legend extends Chart.js's default generateLabels to key both Close states,
+    so the red segments are explained
   weaknesses:
-  - 'SC-04 (both): the Close line turns #AE3030 red wherever price is below SMA 50,
-    but the legend shows Close only as a green swatch, so the red state has no key
-    → give the red state a key (for example legend.labels.generateLabels adding a
-    ''Close below SMA 50'' entry) or keep Close in one color. Likely cause: segment.borderColor
-    callback without a matching legend entry.'
+  - 'LM-01 (code): the x labels are formatted with toLocaleDateString, which the chartjs
+    library prompt forbids for dates → cut the label from the ISO string (d[DATE].slice(0,
+    10)) or a UTC ISO formatter. Likely cause: the labels map at lines 75-77.'
+  - 'Suggestion: the warm-up stretch before SMA 50 exists is drawn green and so falls
+    under the ''Close, above SMA 50'' key; a neutral state there would make the key
+    exact.'
   - 'Suggestion: a slightly thicker Close stroke (2.5 to 3 px) would make the price
     as heavy as the SMA lines it is compared with.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: title "TechCorp Stock · indicator-sma · javascript · chartjs · anyplot.ai" centered in dark ink at about 70 % of the width; legend top right (Close, SMA 20, SMA 50, SMA 200) with thin line swatches in dark ink; axis titles "Date" and "Price (USD)" dark; tick labels in soft dark gray; subtle horizontal y-grid only. All readable.
-      Data: Close line in #009E73 where price is at or above SMA 50 and #AE3030 where below, with a translucent green/red fill band between Close and SMA 50; SMA 20 lavender #C475FD, SMA 50 blue #4467A3, SMA 200 ochre #BD8233. SMA 20 starts in late January, SMA 50 in mid-March, SMA 200 only in mid-October. Uptrend to about 169 in late July, a slide to about 130 in January, a recovery to about 141.
+      Chrome: title "TechCorp Stock · indicator-sma · javascript · chartjs · anyplot.ai" centered in dark ink at about 40 % of the width; legend row top right (Close, above SMA 50 / Close, below SMA 50 / SMA 20 / SMA 50 / SMA 200) with thin line swatches; axis titles "Date" and "Price (USD)" dark; tick labels soft dark gray; subtle horizontal y-grid only. All readable.
+      Data: Close line #009E73 where price is at or above SMA 50 and #AE3030 where below, with a translucent green/red band between Close and SMA 50; SMA 20 lavender #C475FD, SMA 50 blue #4467A3, SMA 200 ochre #BD8233. SMA 20 starts late January, SMA 50 mid-March, SMA 200 mid-October. Uptrend to about 169 in late July, slide to about 130 in January, recovery to about 141.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
       Chrome: title, legend text and axis titles in light ink, tick labels in light soft gray, grid subtle but visible. No dark-on-dark text.
-      Data: identical data colors to the light render (green/red Close, lavender, blue, ochre SMAs); the fill band is darker tinted but present. Only chrome flipped.
+      Data: identical data colors to the light render (green/red Close, lavender, blue, ochre SMAs); the fill band reads as a darker tint but is present. Only chrome flipped.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -56,14 +59,14 @@ review:
         max: 8
         passed: true
         comment: Title 22 px, axis titles 18 px, legend 16 px, ticks 14 px, all set
-          explicitly; readable in both themes
+          explicitly; all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; legend sits above the plot area clear of the
-          data
+        comment: No text collisions; the legend row sits above the plot area clear
+          of the data
       - id: VQ-03
         name: Element Visibility
         score: 6
@@ -97,7 +100,7 @@ review:
         max: 2
         passed: true
         comment: 'Close on #009E73 with #AE3030 bearish segments; SMAs at Imprint
-          positions 2 to 4; theme-correct backgrounds and chrome in both renders'
+          positions 2 to 4; #FAF8F1 / #1A1A17 backgrounds and theme-correct chrome'
     design_excellence:
       score: 12
       max: 20
@@ -106,7 +109,7 @@ review:
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: false
+        passed: true
         comment: 'Beyond the baseline: thin line legend swatches aligned to the end,
           medium-weight title, SMA stroke widths stepped by period'
       - id: DE-02
@@ -115,17 +118,17 @@ review:
         max: 6
         passed: false
         comment: 'Beyond the baseline: a translucent spread band between Close and
-          SMA 50 tuned per theme; otherwise the default grid treatment'
+          SMA 50 with theme-tinted alpha; x-grid removed, y-grid kept'
       - id: DE-03
         name: Data Storytelling
         score: 4
         max: 6
-        passed: false
+        passed: true
         comment: 'A focal point chosen by the implementation: Close segments and the
-          fill band colored by position against SMA 50 make the crossover regimes
+          fill band colored by position against SMA 50 make bullish and bearish regimes
           readable at a glance'
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -140,7 +143,8 @@ review:
         max: 4
         passed: true
         comment: Close prominent, distinct SMA colors, a legend with the periods,
-          SMAs start where their windows are full (C1 to C5), y-grid present
+          SMAs start where their windows are full, each SMA behaves like its period
+          (C1 to C5); y-grid present
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -150,10 +154,11 @@ review:
           to 170 fitted to the data
       - id: SC-04
         name: Title & Legend
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Title format correct; the red Close state has no key (defect line)
+        passed: true
+        comment: Title format correct with a descriptive prefix; legend keys Close
+          above and below SMA 50 plus each SMA period
     data_quality:
       score: 15
       max: 15
@@ -170,14 +175,15 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: A daily stock price over 320 trading days, neutral
+        comment: A daily stock price over 320 trading days, neutral and plausible
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Prices 130 to 170 USD with about 1 % daily moves; the SMAs are computed
-          from the closes (not placed). The spec has no Check values
+        comment: Prices 130 to 170 USD with about 1 % daily moves; SMAs computed from
+          the closes (rolling mean of the window), not placed. The spec has no Check
+          values
     code_quality:
       score: 10
       max: 10
@@ -187,7 +193,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Reads top to bottom: column constants, one Data block (an IIFE with
+        comment: 'Reads top to bottom: column constants, one Data block (IIFE with
           a seeded LCG), then the plot; crossState and hexToRgba are short helpers
           above their first use'
       - id: CQ-02
@@ -201,7 +207,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: No imports; Chart global
+        comment: No imports; Chart global only
       - id: CQ-04
         name: Code Elegance
         score: 2
@@ -213,39 +219,43 @@ review:
         score: 1
         max: 1
         passed: true
-        comment: 'Mount-node contract followed, animation: false'
+        comment: 'Mount-node contract followed, animation: false, current Chart.js
+          4 API'
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 3
         max: 5
-        passed: false
-        comment: 'Idiomatic Chart.js: per-segment style callbacks and dataset-index
-          fill targets instead of extra datasets'
+        passed: true
+        comment: Raised for per-segment style callbacks and a dataset-index fill target;
+          lowered by one for toLocaleDateString labels the chartjs prompt forbids
+          (defect line)
       - id: LM-02
         name: Distinctive Features
         score: 3
         max: 5
-        passed: false
+        passed: true
         comment: 'Chart.js ''segment'' scriptable options and ''fill: <datasetIndex>''
           between two lines'
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-5ee43a5243
-  rendered_at: '2026-12-15T08:36:41Z'
+  rendered_at: '2026-12-15T08:44:07Z'
 impl_tags:
   dependencies: []
   techniques:
-  - conditional-coloring
-  - fill-between
-  - legend
+  - layer-composition
+  - custom-legend
+  - hover-tooltips
   patterns:
   - data-generation
+  - iteration-over-groups
   dataprep:
   - rolling-window
+  - time-series
   styling:
   - alpha-blending
   - publication-ready
