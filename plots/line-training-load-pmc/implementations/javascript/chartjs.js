@@ -5,57 +5,55 @@
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data ---------------------------------------------------------------
-const N = 180;
+// Columns: set these to your data's column names
+const DAY = "Date";  // role: date
+const TSS = "Daily TSS";  // role: tss
+const CTL = "Fitness (CTL)";  // role: ctl
+const ATL = "Fatigue (ATL)";  // role: atl
+const TSB = "Form (TSB)";  // role: tsb
 
 // Deterministic LCG for reproducible day-to-day variation
-let lcgState = 7919;
-function lcg() {
-    lcgState = (lcgState * 1664525 + 1013904223) >>> 0;
-    return lcgState / 4294967295;
-}
+const makeLcg = (seed) => {
+    let state = seed;
+    return () => {
+        state = (state * 1664525 + 1013904223) >>> 0;
+        return state / 4294967295;
+    };
+};
 
-// Daily base TSS by day-of-week (Mon=0 … Sun=6): rest Mon, long Sat, rest Sun
-const dayBase = [0, 80, 90, 70, 100, 160, 0];
+// Data: replace this block with your own records, one object per day
+const data = (() => {
+    const lcg = makeLcg(7919);
+    // Daily base TSS by day-of-week: rest days, long Saturday
+    const dayBase = [0, 80, 90, 70, 100, 160, 0];
+    const startMs = Date.UTC(2025, 11, 14);
+    // CTL = 42-day EWMA (fitness), ATL = 7-day EWMA (fatigue), TSB = previous CTL - previous ATL
+    let ctl = 20, atl = 25;
+    return Array.from({ length: 180 }, (_, i) => {
+        const week = Math.floor(i / 7);
+        const cyclePhase = week % 4; // 0-2: build weeks, 3: recovery week
+        const loadFactor = cyclePhase === 3 ? 0.35 : 0.6 + cyclePhase * 0.15;
+        const taperFactor = week >= 24 ? Math.max(0.15, 1 - (week - 24) * 0.45) : 1;
+        const base = dayBase[i % 7];
+        const tss = base === 0 ? 0 : Math.max(0, Math.round(base * loadFactor * taperFactor + (lcg() - 0.5) * 22));
+        const tsb = Math.round((ctl - atl) * 10) / 10;
+        ctl += (tss - ctl) / 42;
+        atl += (tss - atl) / 7;
+        return {
+            [DAY]: new Date(startMs + i * 86400000).toISOString().slice(0, 10),
+            [TSS]: tss,
+            [CTL]: Math.round(ctl * 10) / 10,
+            [ATL]: Math.round(atl * 10) / 10,
+            [TSB]: tsb,
+        };
+    });
+})();
 
-const tssArr = [];
-for (let i = 0; i < N; i++) {
-    const week = Math.floor(i / 7);
-    const dow = i % 7;
-    const cyclePhase = week % 4; // 0-2: build weeks, 3: recovery week
-    const loadFactor = cyclePhase === 3 ? 0.35 : 0.60 + cyclePhase * 0.15;
-    const taperFactor = week >= 24 ? Math.max(0.15, 1 - (week - 24) * 0.45) : 1;
-    const base = dayBase[dow];
-    if (base === 0) {
-        tssArr.push(0);
-    } else {
-        const jitter = (lcg() - 0.5) * 22;
-        tssArr.push(Math.max(0, Math.round(base * loadFactor * taperFactor + jitter)));
-    }
-}
-
-// CTL = 42-day EWMA (fitness), ATL = 7-day EWMA (fatigue), TSB = CTL − ATL
-const ctlArr = [], atlArr = [], tsbArr = [];
-let ctlPrev = 20, atlPrev = 25;
-for (let i = 0; i < N; i++) {
-    tsbArr.push(Math.round((ctlPrev - atlPrev) * 10) / 10);
-    ctlPrev = ctlPrev + (tssArr[i] - ctlPrev) / 42;
-    atlPrev = atlPrev + (tssArr[i] - atlPrev) / 7;
-    ctlArr.push(Math.round(ctlPrev * 10) / 10);
-    atlArr.push(Math.round(atlPrev * 10) / 10);
-}
-
-// Date labels for x-axis
-const startDate = new Date("2025-12-14");
-const labels = Array.from({ length: N }, (_, i) => {
-    const d = new Date(startDate);
-    d.setDate(d.getDate() + i);
-    return d.toLocaleDateString("en-US", { month: "short", day: "numeric" });
-});
-
+// Plot: reads only data and the constants above
+const labels = data.map((d) => d[DAY]);
 // TSB split: separate positive (fresh) and negative (fatigued) for two-tone fill
-const tsbPos = tsbArr.map(v => v >= 0 ? v : 0);
-const tsbNeg = tsbArr.map(v => v <= 0 ? v : 0);
+const tsbPos = data.map((d) => (d[TSB] == null ? null : Math.max(d[TSB], 0)));
+const tsbNeg = data.map((d) => (d[TSB] == null ? null : Math.min(d[TSB], 0)));
 
 // --- Mount ---------------------------------------------------------------
 const canvas = document.createElement("canvas");
@@ -74,11 +72,12 @@ new Chart(canvas, {
             // Daily TSS bars — raw workout load, drawn as background layer
             {
                 type: "bar",
-                label: "Daily TSS",
-                data: tssArr,
+                label: TSS,
+                data: data.map((d) => d[TSS]),
                 yAxisID: "y",
-                backgroundColor: t.palette[2] + "66",
+                backgroundColor: t.palette[2] + "59",
                 borderWidth: 0,
+                barPercentage: 0.7,
             },
             // TSB positive fill — fresh / good form (blue, per spec and CVD safety)
             {
@@ -108,7 +107,7 @@ new Chart(canvas, {
             {
                 type: "line",
                 label: "_zero",
-                data: Array(N).fill(0),
+                data: data.map(() => 0),
                 yAxisID: "y1",
                 borderColor: t.inkSoft + "80",
                 borderWidth: 1,
@@ -119,8 +118,8 @@ new Chart(canvas, {
             // Form (TSB) outline
             {
                 type: "line",
-                label: "Form (TSB)",
-                data: tsbArr,
+                label: TSB,
+                data: data.map((d) => d[TSB]),
                 yAxisID: "y1",
                 borderColor: t.inkSoft,
                 borderWidth: 2,
@@ -131,8 +130,8 @@ new Chart(canvas, {
             // Fatigue (ATL) — 7-day EWMA, dashed to distinguish from CTL
             {
                 type: "line",
-                label: "Fatigue (ATL)",
-                data: atlArr,
+                label: ATL,
+                data: data.map((d) => d[ATL]),
                 yAxisID: "y",
                 borderColor: t.palette[1],
                 borderWidth: 2.5,
@@ -144,8 +143,8 @@ new Chart(canvas, {
             // Fitness (CTL) — 42-day EWMA, smoothest and thickest line
             {
                 type: "line",
-                label: "Fitness (CTL)",
-                data: ctlArr,
+                label: CTL,
+                data: data.map((d) => d[CTL]),
                 yAxisID: "y",
                 borderColor: t.palette[0],
                 borderWidth: 3.5,
@@ -196,7 +195,7 @@ new Chart(canvas, {
                 border: { color: t.inkSoft },
                 title: {
                     display: true,
-                    text: "Date",
+                    text: DAY,
                     color: t.ink,
                     font: { size: 14 },
                     padding: { top: 6 },
@@ -213,7 +212,7 @@ new Chart(canvas, {
                 border: { color: t.inkSoft },
                 title: {
                     display: true,
-                    text: "CTL / ATL / TSS",
+                    text: "Load (CTL / ATL / TSS)",
                     color: t.ink,
                     font: { size: 14 },
                 },
