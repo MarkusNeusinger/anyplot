@@ -1,12 +1,19 @@
 // anyplot.ai
 // frequency-polygon-basic: Frequency Polygon for Distribution Comparison
-// Library: chartjs 4.4.7 | JavaScript 22.23.2
-// Quality: 88/100 | Created: 2026-09-02
+// Library: chartjs 4.6.1 | JavaScript 22.23.5
+// Quality: 85/100 | Updated: 2026-12-15
 //# anyplot-orientation: landscape
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic) ----------------------------------------
+// Constants
+const BIN_WIDTH = 25; // bin width in the unit of the values
+
+// Columns: set these to your data's column names
+const REACTION = "Reaction Time (ms)"; // role: values
+const CONDITION = "Condition"; // role: group
+
+// Data: replace this block with your own records, one object per observation
 // Reaction times (ms) recorded across three experimental conditions in a
 // psychology response-time study.
 function makeLcg(seed) {
@@ -30,31 +37,37 @@ function normalSamples(rng, n, mean, std) {
 }
 
 const rng = makeLcg(42);
-const groups = [
+const conditions = [
   { name: "Control", n: 300, mean: 480, std: 55 },
   { name: "Caffeine", n: 260, mean: 420, std: 48 },
   { name: "Sleep-deprived", n: 240, mean: 545, std: 70 },
 ];
-const groupSamples = groups.map((g) => normalSamples(rng, g.n, g.mean, g.std));
+const data = conditions.flatMap((c) =>
+  normalSamples(rng, c.n, c.mean, c.std).map((v) => ({ [REACTION]: v, [CONDITION]: c.name })),
+);
+
+// Plot: reads only data and the constants above
+const groups = [...new Set(data.map((d) => d[CONDITION]))];
+const groupSamples = groups.map((g) => data.filter((d) => d[CONDITION] === g).map((d) => d[REACTION]));
 
 // Shared bin edges across all groups for accurate comparison
-const binWidth = 25;
-const allValues = groupSamples.flat();
-const minVal = Math.floor(Math.min(...allValues) / binWidth) * binWidth;
-const maxVal = Math.ceil(Math.max(...allValues) / binWidth) * binWidth;
-const binCount = Math.round((maxVal - minVal) / binWidth);
+const allValues = data.map((d) => d[REACTION]).filter((v) => v != null);
+const minVal = Math.floor(Math.min(...allValues) / BIN_WIDTH) * BIN_WIDTH;
+const maxVal = Math.ceil(Math.max(...allValues) / BIN_WIDTH) * BIN_WIDTH;
+const binCount = Math.max(1, Math.round((maxVal - minVal) / BIN_WIDTH));
 
 function frequencyPolygon(samples) {
   const counts = new Array(binCount).fill(0);
   samples.forEach((v) => {
-    const idx = Math.min(Math.max(Math.floor((v - minVal) / binWidth), 0), binCount - 1);
+    if (v == null) return;
+    const idx = Math.min(Math.max(Math.floor((v - minVal) / BIN_WIDTH), 0), binCount - 1);
     counts[idx] += 1;
   });
-  const midpoints = counts.map((_, i) => minVal + (i + 0.5) * binWidth);
+  const midpoints = counts.map((_, i) => minVal + (i + 0.5) * BIN_WIDTH);
   // Extend to zero at both ends to close the polygon shape
-  const points = [{ x: midpoints[0] - binWidth, y: 0 }];
+  const points = [{ x: midpoints[0] - BIN_WIDTH, y: 0 }];
   counts.forEach((c, i) => points.push({ x: midpoints[i], y: c }));
-  points.push({ x: midpoints[midpoints.length - 1] + binWidth, y: 0 });
+  points.push({ x: midpoints[midpoints.length - 1] + BIN_WIDTH, y: 0 });
   return points;
 }
 
@@ -64,7 +77,7 @@ const dashPatterns = [[], [10, 6], [3, 4]];
 const datasets = groups.map((g, i) => {
   const points = groupPoints[i];
   return {
-    label: g.name,
+    label: g,
     data: points,
     borderColor: t.palette[i],
     backgroundColor: `${t.palette[i]}26`,
@@ -107,11 +120,11 @@ new Chart(canvas, {
     scales: {
       x: {
         type: "linear",
-        min: minVal - binWidth / 2,
-        max: maxVal + binWidth / 2,
+        min: minVal - BIN_WIDTH / 2,
+        max: maxVal + BIN_WIDTH / 2,
         ticks: { color: t.inkSoft, font: { size: 14 } },
         grid: { display: false },
-        title: { display: true, text: "Reaction Time (ms)", color: t.ink, font: { size: 16 } },
+        title: { display: true, text: REACTION, color: t.ink, font: { size: 16 } },
       },
       y: {
         beginAtZero: true,
