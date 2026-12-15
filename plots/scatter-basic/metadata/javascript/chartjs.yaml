@@ -2,47 +2,44 @@ library: chartjs
 language: javascript
 specification_id: scatter-basic
 created: '2026-06-02T22:06:11Z'
-updated: '2026-06-25T01:45:57Z'
+updated: '2026-12-15T11:19:13Z'
 generated_by: claude-sonnet
-workflow_run: 28140991534
+workflow_run: 49526972970
 issue: 611
-language_version: 22.23.0
-library_version: 4.4.7
+language_version: 22.23.5
+library_version: 4.6.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/scatter-basic/javascript/chartjs/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-basic/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/scatter-basic/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-basic/javascript/chartjs/plot-dark.html
-quality_score: 91
+quality_score: 82
 review:
   strengths:
-  - bgPlugin correctly fills t.pageBg on every render cycle, ensuring both themes
-    display the warm off-white / near-black background correctly
-  - OLS trend line computed in-memory and overlaid as a Chart.js line dataset — turns
-    a plain scatter into a correlation story
-  - All font sizes explicitly set with a clear hierarchy (title 32 → axis title 22
-    → ticks 18); both themes fully legible
-  - Fixed-seed LCG ensures deterministic renders without external dependencies
-  - 'Agricultural rainfall/yield domain: neutral, realistic, and immediately comprehensible'
+  - 'Exactly the basic variant: 150 points in one color (Imprint #009E73) at their
+    exact (x, y) values, with no trend line, color channel or annotation layer'
+  - Moderate transparency (70% alpha) with a thin page-colored outline lets piled-up
+    points read darker without moving any mark
+  - Plausible agronomic scenario (annual rainfall vs wheat yield, r ≈ 0.7) whose cloud
+    scatters like real paired data, with visible noise and outliers
+  - 'Theme tokens threaded through every chrome element; both renders read cleanly
+    with correct #FAF8F1 / #1A1A17 surfaces'
+  - 'Adaptable structure: column-role constants above one Data block ending in const
+    data, plot code reading d[RAINFALL] / d[YIELD]; native Chart.js scatter type with
+    animation disabled'
   weaknesses:
-  - 'DE-01 and DE-02 have room to grow: consider adding generous layout.padding (e.g.
-    top/bottom 32, left/right 64) for more breathing room, and explore whether a minimal
-    legend or direct data labels could replace the subtitle for the trend line'
-  - LM-02 could be elevated by using Chart.js tooltip callbacks or annotation-style
-    labels (e.g. labelling the r-value directly on the trend line), though the subtitle
-    currently compensates
-  - Subtitle font size (16px CSS) is slightly small for mobile readability — consider
-    bumping to 18–20px CSS
+  - 'Suggestion: a slightly lighter grid on the dark render would let the green points
+    carry more of the visual weight.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 — correct theme surface
-      Chrome: Title "scatter-basic · javascript · chartjs · anyplot.ai" in dark ink, ~65% canvas width; italic subtitle in muted ink below; axis titles "Annual Rainfall (mm)" and "Wheat Yield (t/ha)" in dark ink; tick labels in secondary ink; all readable
-      Data: 150 scatter points in #009E73 (Imprint brand green) at 70% opacity; dashed amber trend line (#DDCC77) from lower-left to upper-right showing r≈0.7 slope
+      Background: warm off-white #FAF8F1 across the whole canvas
+      Chrome: title "scatter-basic · javascript · chartjs · anyplot.ai" centered in dark ink (~40% of width); axis titles "Annual Rainfall (mm)" and "Wheat Yield (t/ha)" in dark ink; tick labels 200–1,000 and 0–8 in soft ink; subtle grey grid; no axis border lines; all readable
+      Data: 150 points in #009E73 at 70% opacity with a thin page-colored outline; a positive cloud from lower left to upper right with wide noise and a few outliers (e.g. ~1000 mm / 7.3 t/ha); no legend (single series)
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17 — correct dark theme surface
-      Chrome: Title and subtitle in off-white/warm-light text; axis labels and tick labels in soft-light secondary ink — all clearly readable; no dark-on-dark failures detected
-      Data: Scatter markers remain identical #009E73 green; trend line remains identical amber #DDCC77 — data colors unchanged between themes
+      Background: warm near-black #1A1A17
+      Chrome: title, axis titles and tick labels in light ink, clearly readable; grid subtle grey; no dark-on-dark text
+      Data: identical #009E73 points at 70% opacity (reading slightly deeper over the dark surface), same positions as the light render
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -54,75 +51,66 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set (title 32px, subtitle 16px, axis titles
-          22px, ticks 18px); proportional hierarchy; both themes fully readable
+        comment: Explicit sizes (title 32, axis titles 22, ticks 18 CSS px); readable
+          in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text overlap; 70% opacity separates scatter points cleanly
+        comment: No text collisions; point overlap is light and permitted (C2)
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: pointRadius=5 well-matched to 150 points; 70% opacity appropriate;
-          trend line at borderWidth=3 clearly visible
+        comment: Radius 5 points with page outline suit 150 points; no legend needed
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint green and amber are CVD-safe and distinct; redundant encoding
-          (shape vs dashed line)
+        comment: Single green series, strong contrast on both surfaces
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed; plot fills ~70% of canvas; balanced margins;
-          bgPlugin correctly fills warm background
+        comment: Plot fills the 3200x1800 canvas with balanced margins
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'X: Annual Rainfall (mm), Y: Wheat Yield (t/ha) — both descriptive
-          with units'
+        comment: Descriptive axis titles with units (mm, t/ha)
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73 via t.palette[0]; trend line uses semantic
-          anchor t.amber; bgPlugin sets t.pageBg; all chrome tokens theme-adaptive'
+        comment: 'Imprint #009E73 first series; correct theme backgrounds'
     design_excellence:
-      score: 13
+      score: 8
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
-        passed: true
-        comment: 'Above well-configured defaults: Imprint palette, bgPlugin, borders
-          removed, subtitle narrative. Falls short of strong design — limited whitespace
-          budget'
+        passed: false
+        comment: Style-guide baseline, nothing beyond it
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: 'border: display false removes axis spines; grid uses t.grid rgba
-          15% opacity; canvas background via plugin; above defaults'
+        passed: false
+        comment: 'Axis borders hidden, subtle grid: the baseline, nothing beyond'
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: OLS trend line + subtitle creates immediate correlation readability;
-          agricultural domain gives purposeful context
+        passed: false
+        comment: Data displayed, no hierarchy chosen beyond the Notes
     spec_compliance:
       score: 15
       max: 15
@@ -132,28 +120,27 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Native Chart.js type scatter with mixed line overlay
+        comment: Plain scatter, x and y only, no unasked layers
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Points with ~70% opacity, axis labels, descriptive title, grid lines,
-          point size balancing
+        comment: Alpha ~0.7, axis labels, grid, balanced point size; C1, C3, C4, C5
+          all met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: x=rainfall (independent), y=yield (dependent); 150 points within
-          50-500 range
+        comment: Marks at their values; axes 200–1000 and 0–8 fit the data with readable
+          ticks
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title exactly matches scatter-basic · javascript · chartjs · anyplot.ai;
-          subtitle explains both series
+        comment: Mandated title format; legend N/A for a single series
     data_quality:
       score: 15
       max: 15
@@ -163,22 +150,20 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows positive correlation, realistic scatter, outliers above and
-          below trend
+        comment: Positive correlation, noise and outliers all visible
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Annual rainfall vs wheat yield — genuine agricultural science, neutral
-          domain
+        comment: 'Rainfall vs wheat yield across 150 regions: plausible and neutral'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Rainfall 250-1000mm realistic; yield 0.2-7.3 t/ha aligns with real-world
-          range; positive correlation agronomically sound
+        comment: 'Checked: rainfall 250–1000 mm and yields 0.2–7.3 t/ha are realistic
+          for wheat; no check values in spec'
     code_quality:
       score: 10
       max: 10
@@ -188,61 +173,57 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Linear: tokens → LCG → data → OLS → bgPlugin → canvas → chart; no
-          functions or classes'
+        comment: Top to bottom; makeLcg and the background plugin are harness/library-sanctioned
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fixed-seed LCG (seed=42) produces deterministic data
+        comment: Seeded LCG (42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports; only uses provided globals
+        comment: No imports; Chart global only
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean idiomatic JS; bgPlugin appropriate complexity; array methods
-          used cleanly
+        comment: 85 lines, no dead code
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'Chart.js 4.4.7 API; harness produces plot-{theme}.png and plot-{theme}.html;
-          animation: false present'
+        comment: 'Mount-node contract, animation: false, Chart.js 4 API'
     library_mastery:
-      score: 8
+      score: 4
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: Native scatter type; plugin API for background fill; mixed dataset
-          types; all three required options present
-      - id: LM-02
-        name: Distinctive Features
         score: 3
         max: 5
-        passed: true
-        comment: Plugin system beforeDraw hook, built-in subtitle plugin, and mixed-type
-          dataset are Chart.js-specific patterns
+        passed: false
+        comment: Native scatter type with dataset-level styling; nothing beyond the
+          library prompt
+      - id: LM-02
+        name: Distinctive Features
+        score: 1
+        max: 5
+        passed: false
+        comment: Nothing beyond what the library prompt mandates
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-5ee43a5243
+  rendered_at: '2026-12-15T11:16:16Z'
 impl_tags:
   dependencies: []
-  techniques:
-  - html-export
+  techniques: []
   patterns:
   - data-generation
-  dataprep:
-  - regression
+  dataprep: []
   styling:
   - alpha-blending
-  - edge-highlighting
