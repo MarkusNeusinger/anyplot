@@ -7,23 +7,28 @@
 
 const t = window.ANYPLOT_TOKENS;
 
-// Logistic map: x_{n+1} = r * x_n * (1 - x_n), chaotic regime r=3.9
-const N = 200;
-const r = 3.9;
-const series = new Array(N);
-series[0] = 0.4;
-for (let i = 1; i < N; i++) {
-  series[i] = r * series[i - 1] * (1 - series[i - 1]);
-}
+// Columns: set these to your data's column names
+const TIME = "Time index"; // role: time
+const STATE = "State"; // role: value
+const SHARE = "Threshold (share of state range)"; // role: threshold
 
-// Binary recurrence matrix — state pair (i,j) is recurrent when |x_i - x_j| < epsilon
-const epsilon = 0.12;
-const recMatrix = [];
-for (let i = 0; i < N; i++) {
-  recMatrix[i] = new Uint8Array(N);
-  for (let j = 0; j < N; j++) {
-    if (Math.abs(series[i] - series[j]) < epsilon) {
-      recMatrix[i][j] = 1;
+// Data: logistic map x_{n+1} = r * x_n * (1 - x_n) in its chaotic regime (r = 3.9), x_0 = 0.4
+const data = Array.from({ length: 200 }, (_, i) => ({
+  [TIME]: i,
+  [STATE]: [...Array(i)].reduce((x) => 3.9 * x * (1 - x), 0.4),
+  [SHARE]: 0.16,
+}));
+
+// Plot: a pair (i, j) recurs when |x_i - x_j| is below a threshold given as a share of the state range
+const states = data.map((d) => d[STATE]);
+const n = data.length;
+const epsilon = data[0][SHARE] * (Math.max(...states) - Math.min(...states));
+const pairs = [];
+for (let i = 0; i < n; i++) {
+  for (let j = 0; j < n; j++) {
+    if (Math.abs(states[i] - states[j]) < epsilon) {
+      // cell centre, so each square fills one unit cell of the axes
+      pairs.push({ x: data[i][TIME] + 0.5, y: data[j][TIME] + 0.5 });
     }
   }
 }
@@ -31,41 +36,24 @@ for (let i = 0; i < N; i++) {
 const canvas = document.createElement("canvas");
 document.getElementById("container").appendChild(canvas);
 
-// Plugin: draw plot area background then the recurrence matrix before datasets layer
-const recurrencePlugin = {
-  id: "recurrenceMatrix",
-  beforeDatasetsDraw(chart) {
-    const { ctx, chartArea } = chart;
-    const { left, top, right, bottom } = chartArea;
-    const cellW = (right - left) / N;
-    const cellH = (bottom - top) / N;
-
-    ctx.save();
-
-    // Plot area background
-    ctx.fillStyle = t.pageBg;
-    ctx.fillRect(left, top, right - left, bottom - top);
-
-    // Recurrent pairs in Imprint brand green
-    ctx.fillStyle = t.palette[0];
-    for (let i = 0; i < N; i++) {
-      const x = left + i * cellW;
-      for (let j = 0; j < N; j++) {
-        if (recMatrix[i][j]) {
-          // Canvas y increases downward; j=0 maps to bottom of chart area
-          ctx.fillRect(x, top + (N - 1 - j) * cellH, cellW + 0.5, cellH + 0.5);
-        }
-      }
-    }
-
-    ctx.restore();
-  },
-};
-
 new Chart(canvas, {
   type: "scatter",
-  data: { datasets: [] },
-  plugins: [recurrencePlugin],
+  data: {
+    datasets: [
+      {
+        data: pairs,
+        backgroundColor: t.palette[0],
+        borderWidth: 0,
+        pointStyle: "rect",
+        // a "rect" point is 2 * radius / sqrt(2) wide; size it to one cell plus a hair to avoid seams
+        radius: (c) => {
+          const area = c.chart.chartArea; // undefined during the first layout pass
+          return area ? ((area.right - area.left) / n + 0.5) / Math.SQRT2 : 2;
+        },
+        hoverRadius: 0,
+      },
+    ],
+  },
   options: {
     responsive: true,
     maintainAspectRatio: false,
@@ -84,32 +72,20 @@ new Chart(canvas, {
       x: {
         type: "linear",
         min: 0,
-        max: N,
+        max: n,
         ticks: { color: t.inkSoft, font: { size: 14 }, maxTicksLimit: 6 },
         grid: { color: t.grid },
         border: { color: t.inkSoft },
-        title: {
-          display: true,
-          text: "Time index i",
-          color: t.ink,
-          font: { size: 16 },
-          padding: { top: 8 },
-        },
+        title: { display: true, text: `${TIME} i`, color: t.ink, font: { size: 16 }, padding: { top: 8 } },
       },
       y: {
         type: "linear",
         min: 0,
-        max: N,
+        max: n,
         ticks: { color: t.inkSoft, font: { size: 14 }, maxTicksLimit: 6 },
         grid: { color: t.grid },
         border: { color: t.inkSoft },
-        title: {
-          display: true,
-          text: "Time index j",
-          color: t.ink,
-          font: { size: 16 },
-          padding: { bottom: 8 },
-        },
+        title: { display: true, text: `${TIME} j`, color: t.ink, font: { size: 16 }, padding: { bottom: 8 } },
       },
     },
   },
