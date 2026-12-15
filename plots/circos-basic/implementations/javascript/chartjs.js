@@ -1,7 +1,7 @@
 // anyplot.ai
 // circos-basic: Circos Plot
-// Library: chartjs 4.4.7 | JavaScript 22.23.2
-// Quality: pending | Created: 2026-09-04
+// Library: chartjs 4.6.1 | JavaScript 22.23.5
+// Quality: 79/100 | Updated: 2026-12-15
 //# anyplot-orientation: square
 
 const t = window.ANYPLOT_TOKENS;
