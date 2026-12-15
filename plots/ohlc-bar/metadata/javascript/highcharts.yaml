@@ -2,66 +2,53 @@ library: highcharts
 language: javascript
 specification_id: ohlc-bar
 created: '2026-09-02T04:47:42Z'
-updated: '2026-09-02T05:01:59Z'
+updated: '2026-12-15T00:57:51Z'
 generated_by: claude-sonnet
-workflow_run: 33591809401
+workflow_run: 49432942171
 issue: 3293
-language_version: 22.23.2
-library_version: 12.6.0
+language_version: 22.23.5
+library_version: 13.1.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/ohlc-bar/javascript/highcharts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/ohlc-bar/javascript/highcharts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/ohlc-bar/javascript/highcharts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/ohlc-bar/javascript/highcharts/plot-dark.html
-quality_score: 93
+quality_score: 84
 review:
   strengths:
-  - 'Creative, correct workaround for the missing OHLC/candlestick module: each bar
-    is built from null-separated line strokes (high-low range plus left-open/right-close
-    ticks) using only the core bundle, matching the spec''s ''thin vertical lines
-    with horizontal ticks'' requirement exactly.'
-  - Finance-semantic color mapping (brand green for up, matte red for down) matches
-    the style guide's documented profit/loss exception, reinforced with redundant
-    triangle-direction markers (up/down) at the close tick for CVD-safety beyond color
-    alone.
-  - 'Data storytelling: a dashed xAxis plotLine with a label highlights the single
-    sharpest daily move, giving the chart a clear focal point instead of a flat data
-    dump.'
-  - Explicit, well-proportioned font sizing throughout (title 22px, axis titles 16px,
-    ticks/legend 14px); both themes are fully readable with correctly flipped chrome
-    and identical data colors.
-  - Custom tooltip formatter surfaces full OHLC values per bar despite the underlying
-    series type not natively supporting OHLC tooltips.
-  - Deterministic LCG-seeded data produces a realistic WTI crude oil price path with
-    both bullish and bearish stretches.
+  - 'Builds true OHLC bars from the core bundle: null-separated line series draw the
+    high-low range, the left open tick and the right close tick at their data values
+    on a datetime axis'
+  - 'Finance-semantic colors (#009E73 up, #AE3030 down) plus a triangle at the close
+    tick, so direction does not rely on hue alone; identical data colors in both themes'
+  - Pins palette.colorScheme to the theme, so the HTML tooltip and default colors
+    follow the render's theme rather than the viewer's OS
+  - Custom tooltip formatter shows the full OHLC record per bar in the HTML view
+  - 'Adaptable data block: column constants with roles, one record per row, ISO dates,
+    null-safe filtering'
   weaknesses:
-  - 'Library Mastery is solid but a bit generic in one respect: since the native OHLC
-    series type isn''t in the core bundle, the chart relies on a ''line'' series workaround
-    rather than a more distinctive Highcharts-only feature; consider layering in something
-    harder to replicate elsewhere (e.g., plotBands for session shading, or a custom
-    SVGRenderer overlay).'
-  - 'Visual refinement is good but not maximal: only the x-axis draws a line/tick
-    color, the y-axis relies on gridlines and labels alone with no explicit axis line
-    — a fine minimalist choice, but combined with the plain gridlines it reads closer
-    to ''well-configured'' than ''every-detail-polished''.'
-  - Element sizing (lineWidth 3px, triangle radius 5px) is adequate but not maximized
-    for a sparse ~42-point series; per the data-density heuristic, sparse data benefits
-    from more prominent markers — a slightly larger tick width/triangle radius would
-    improve visibility further at mobile scale.
+  - 'CQ-01 (code): barStrokes() is a ~27-line function holding the construction of
+    every bar''s strokes (range, open tick, close tick with marker) → build the stroke
+    points at the top level, e.g. one flatMap over the bars with the point list inline,
+    or keep a helper of a few lines. Likely cause: the per-bar stroke list wrapped
+    in a named function.'
+  - 'Suggestion: the ''Sharpest move'' label sits tight under the title; placing it
+    inside the plot area beside the dashed line would give the title more breathing
+    room.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 — not pure white.
-      Chrome: Bold dark title "Crude Oil Futures · ohlc-bar · javascript · highcharts · anyplot.ai" with a lighter "Sharpest move: -1.7%" subtitle-style annotation label; dark X-axis title "Trading Date" and Y-axis title "Price per Barrel (USD)"; soft dark-gray tick labels on both axes; subtle horizontal gridlines at each price level; legend at bottom center reads "Up (Close ≥ Open)" (green) and "Down (Close < Open)" (red). All text is clearly readable against the light background.
-      Data: 42 OHLC bars spanning early Feb to late Mar. First (and only) categorical series is brand green #009E73 for bullish bars, matte red #AE3030 for bearish bars — each bar shows a vertical high-low line, a left tick at the open price, and a right tick at the close price with a small triangle (pointing up for bullish, down for bearish) marking the close. A dashed vertical plot-line marks the day with the sharpest single-day move, with a small dark label above it.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: bold dark title 'Crude Oil Futures · ohlc-bar · javascript · highcharts · anyplot.ai', small 'Sharpest move: -1.7%' label under it above a dashed vertical line at Feb 19; dark-grey axis titles 'Trading Date' and 'Price per Barrel (USD)', tick labels Feb 1 ... Mar 28 every two days and 74-84; subtle horizontal grid; legend at the bottom 'Up (Close ≥ Open)' green, 'Down (Close < Open)' red. All readable.
+      Data: 42 OHLC bars, thin vertical high-low lines with a short left open tick and a right close tick carrying a small triangle (up/down); up bars #009E73, down bars #AE3030; weekend gaps visible; ticks of neighbouring bars do not touch.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 — not pure black.
-      Chrome: Title and axis titles render in light/white text, tick labels in light gray, gridlines are faint light-colored horizontal lines, legend text is light-colored — all chrome has correctly flipped from the light render with no dark-on-dark or light-on-light failures.
-      Data: Bar colors are visually identical to the light render — same brand green (#009E73) for up bars and matte red (#AE3030) for down bars, confirming data colors are constant across themes; only the chrome (background, text, grid) adapted to the dark theme.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title, axis titles, ticks, legend and plotLine label in light ink; grid faint; no dark-on-dark text.
+      Data: identical green/red bar colors and geometry to the light render; brand green clearly visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -69,75 +56,73 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set (title 22px, axis titles 16px, ticks/legend
-          14px); readable in both themes, title fits without overflow
+        comment: Title 22px, axis titles 16px, ticks/legend 14px, plotLine label 13px;
+          all readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text or tick-mark collisions, even in the densest clusters of
-          adjacent trading days
+        comment: No text collisions; the 'Sharpest move' label sits clear below the
+          title; ticks of neighbouring bars stay separate
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Ticks/triangles visible and distinguishable but could be slightly
-          larger given only ~42 sparse data points
+        comment: 42 bars at 3px stroke with 5px close triangles are clearly visible
+          for sparse data; legend line samples match the series colors
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Triangle direction markers give a redundant non-color encoding on
-          top of the red/green semantic colors
+        comment: Up/down encoded by color plus triangle direction at the close tick,
+          not hue alone
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Balanced margins, legend sits directly below the plot, nothing cut
+        comment: Plot fills the 3200x1800 canvas, legend directly below, nothing cut
           off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Y-axis has units (USD), X-axis is descriptive (Trading Date)
+        comment: '''Trading Date'' and ''Price per Barrel (USD)'' with units'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series is #009E73 brand green; down series uses the documented
-          finance semantic-exception matte red; theme-correct backgrounds and chrome
-          in both renders'
+        comment: 'Up = #009E73, down = #AE3030 (finance semantic exception); #FAF8F1
+          / #1A1A17 backgrounds; data colors identical across themes'
     design_excellence:
-      score: 16
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: Thoughtful semantic color use, direction markers, and an annotation-driven
-          focal point clearly above library defaults
+        comment: 'Above baseline: redundant up/down triangle glyph at the close tick,
+          consistent typographic hierarchy'
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 2
         max: 6
-        passed: true
-        comment: Minimalist axis treatment, subtle gridlines, generous whitespace;
-          not every micro-detail is maximally polished
+        passed: false
+        comment: Style-guide spine and grid rules met, nothing beyond
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: Sharpest-move plotLine annotation gives the viewer an immediate focal
-          point beyond a raw data dump
+        comment: 'Self-chosen focal point: a dashed plotLine marks the sharpest single-day
+          move (-1.7%)'
     spec_compliance:
       score: 15
       max: 15
@@ -147,28 +132,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct OHLC bar construction: high-low range, left-open tick, right-close
-          tick'
+        comment: 'Correct OHLC bars: high-low line, left open tick, right close tick'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Date-formatted time axis, gridlines, up/down color distinction all
-          present
+        comment: Thin range lines, left/right ticks, up/down colors, date-formatted
+          axis, grid lines; C1-C4 all shown
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X = trading date, Y = price, all data visible within axis bounds
+        comment: Bars at their dates and prices; price axis 74-84 spans lows/highs,
+          not forced to zero
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches '{Descriptive Title} · {spec-id} · {language} · {library}
-          · anyplot.ai' format; legend labels match the up/down semantics
+        comment: '''Crude Oil Futures · ohlc-bar · javascript · highcharts · anyplot.ai'';
+          legend ''Up (Close ≥ Open)'' / ''Down (Close < Open)'''
     data_quality:
       score: 15
       max: 15
@@ -178,48 +163,50 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Both bullish and bearish bars present with clear variation in range/direction
+        comment: Up and down bars, weekend gaps, varying ranges, open/close at different
+          and similar levels
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral, real-world WTI crude oil futures scenario
+        comment: Neutral WTI crude oil futures scenario
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Price range (~$75-83/barrel) and OHLC internal consistency (high
-          >= max(open,close), low <= min(open,close)) are factually sound
+        comment: ~$75-83/bbl realistic for early 2024; high >= max(open,close), low
+          <= min(open,close) by construction; no Check values in the spec
     code_quality:
-      score: 10
+      score: 9
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 3
+        score: 2
         max: 3
         passed: true
-        comment: Flat imports-data-chart script, no functions/classes
+        comment: barStrokes() is a ~27-line function that holds the construction of
+          every bar (defect line)
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fixed-seed LCG (seed=42)
+        comment: Fixed-seed LCG (seed 42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Only uses the provided ANYPLOT_TOKENS and Highcharts globals
+        comment: Only the provided globals
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriately complex given the core-bundle constraint, no fake UI
+        comment: Appropriate for the core-bundle constraint; no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
@@ -227,32 +214,34 @@ review:
         passed: true
         comment: Mount-node contract respected, animation disabled on chart and series
     library_mastery:
-      score: 8
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 3
         max: 5
         passed: true
-        comment: Solid core-API usage (datetime axis, plotLines, custom tooltip formatter,
-          crosshair) working around the missing OHLC module
+        comment: Datetime axis, null-separated line series, plotLines, palette.colorScheme
+          pinned to the theme; the library draws the data
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 2
         max: 5
-        passed: true
-        comment: Per-point marker overrides, plotLines with label, and custom tooltip
-          formatter are distinctly Highcharts features
+        passed: false
+        comment: Per-point marker overrides, plotLine label and a custom tooltip formatter
+          reading point.custom
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-61624e3655
+  rendered_at: '2026-12-15T00:54:41Z'
 impl_tags:
   dependencies: []
   techniques:
+  - hover-tooltips
   - annotations
   patterns:
   - data-generation
-  - iteration-over-groups
-  dataprep:
-  - time-series
+  dataprep: []
   styling:
-  - publication-ready
+  - minimal-chrome
