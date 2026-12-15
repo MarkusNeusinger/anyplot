@@ -12,129 +12,126 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/spiral-ti
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/spiral-timeseries/javascript/highcharts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/spiral-timeseries/javascript/highcharts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/spiral-timeseries/javascript/highcharts/plot-dark.html
-quality_score: 91
+quality_score: 78
 review:
   strengths:
-  - Genuine Archimedean spiral construction (radius scales linearly with point index/theta)
-    with the earliest data placed at the center, exactly matching the spec's core
-    geometric requirement
-  - 'Value encoded via the correct imprint_seq gradient (#009E73 to #4467A3), verified
-    pixel-identical between light and dark renders'
-  - Hand-built colorbar drawn via chart.renderer since the core Highcharts bundle
-    has no colorAxis/heatmap module -- a smart, idiomatic workaround given the core-bundle-only
-    constraint
-  - Radial day-of-week spokes plus dotted per-cycle rings deliver exactly the 'radial
-    grid lines mark subdivisions within each cycle' requirement from the spec
-  - Cycle-start labels ('Week 1' ... 'Week 8') are clearly placed and never collide
-    with the spiral, spokes, or each other
-  - 'Both renders are fully theme-correct: chrome (background, text, grid) flips between
-    #FAF8F1 and #1A1A17 while data colors stay identical'
-  - Realistic, neutral dataset (website page views) shows clear daily and weekly seasonality
-    plus a gradual growth trend, well within the spec's 2-10 cycle / 100-3000 point
-    bounds
+  - 'Genuine Archimedean spiral: radius grows linearly with time, earliest data at
+    the center, one revolution per week'
+  - Cycle-start labels Week 1-8 on the start spoke, each directly at its start point
+  - Dotted per-cycle rings and subtle spokes lighter than the spiral
+  - Chrome theme-correct in both renders
+  - Tooltip formatter shows week, weekday/hour and value per point in the HTML output
   weaknesses:
-  - Innermost ring (Week 1) markers are tightly packed since point density per unit
-    arc length is naturally higher near the origin -- scaling marker radius down slightly
-    toward the center would improve clarity there
-  - The manually drawn colorbar sits in the bottom-right canvas corner, somewhat detached
-    from the spiral body -- nudging it closer to the plot would tie the composition
-    together more tightly
-  - Data storytelling relies entirely on the color gradient to communicate the growth
-    trend; a small annotation calling out the week-over-week growth would sharpen
-    the insight further (not spec-required, minor polish only)
+  - 'VQ-01 (both): the color-bar title renders at 13px and its end labels at 12px,
+    below the 14px reference used for the cycle labels → 14px (+1 / +2 px). Likely
+    cause: the fontSize in the chart.renderer.text(...).css calls.'
+  - 'VQ-02 (both): the ''Week 1'' label overlaps the markers of the innermost revolution
+    → keep it clear of the spiral (a page-colored text outline or an offset off the
+    marks). Likely cause: dataLabels align right, x: -14, y: 2 with textOutline: none.'
+  - 'VQ-07 (both): markers use the legacy two-stop t.seq ramp (#009E73 to #4467A3),
+    identical in both themes → the theme''s imprint_seq marks stops t.seqMarks. Likely
+    cause: mixColor(t.seq[0], t.seq[1], ...).'
+  - 'SC-02 (both): the seven day spokes carry no labels around the rim, so the subdivision
+    of the cycle cannot be read → label each spoke (Mon-Sun) at the rim. Likely cause:
+    no label series or dataLabels on the spoke ends.'
+  - 'SC-03 (both): the color bar shows only its endpoints 33 and 149 → ticks at round
+    steps (e.g. 50, 75, 100, 125). Likely cause: only two renderer.text labels under
+    the gradient rect.'
+  - 'Suggestion: placing the color bar nearer the spiral would tie it to the marks
+    it explains.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, matches #FAF8F1 -- not pure white, not dark.
-      Chrome: Title "spiral-timeseries · javascript · highcharts · anyplot.ai" in bold dark ink, subtitle "Website page views · every 2 hours · 8 weekly cycles" in softer ink, both clearly legible. "Week 1" through "Week 8" labels sit to the left of each cycle's start spoke in dark, readable text. The manual colorbar bottom-right ("Page views", range 33-149) uses dark ink text on the light background. Radial spokes and dotted concentric rings render as subtle light-gray lines.
-      Data: An Archimedean spiral of ~670 small circular markers, colored on the imprint_seq gradient from #009E73 (green, near center / low values) to #4467A3 (blue, outer rings / high values), connected by a faint gray structure line. Color visibly shifts outward as the week-over-week growth trend raises values.
-      Legibility verdict: PASS -- all text (title, subtitle, week labels, colorbar) is clearly readable against the light background, no light-on-light issues.
+      Background: warm off-white #FAF8F1.
+      Chrome: bold dark title, subtitle 'Website page views · every 2 hours · 8 weekly cycles', bold 'Week 1'-'Week 8' labels left of the top spoke, color bar 'Page views' 33-149 bottom right; all readable. Seven spokes and dotted rings, with no weekday labels around the rim.
+      Data: ~670 markers along an 8-turn Archimedean spiral on a two-stop green #009E73 -> blue #4467A3 gradient, faint grey connecting path. The 'Week 1' label sits on top of the innermost revolution's markers.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, matches #1A1A17 -- not pure black, not light.
-      Chrome: Title and subtitle render in light ink (white/off-white), clearly visible against the dark background. "Week 1"-"Week 8" labels and the colorbar text ("Page views", 33/149) are also light-colored and easily readable. Radial spokes and dotted rings remain visible as subtle light-gray lines against the dark surface.
-      Data: Same spiral geometry and marker positions as the light render. Marker colors are identical to the light render (#009E73 → #4467A3 gradient) -- only the chrome (background, text, grid) flipped.
-      Legibility verdict: PASS -- no dark-on-dark failures; every title, label, and tick is clearly visible against the dark background.
+      Background: warm near-black #1A1A17.
+      Chrome: title, subtitle, week labels and color-bar text in light ink, readable; no dark-on-dark text.
+      Data: identical green -> blue marker colors as in the light render (the legacy two-stop ramp, no theme-specific stops); markers stay visible.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 27
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 8
+        score: 7
         max: 8
-        passed: true
-        comment: All font sizes explicitly set (title 22px, subtitle 14px, labels
-          14px, colorbar 12-13px); well-proportioned and readable in both themes
+        passed: false
+        comment: Title 22px, rim and cycle labels 14px, all readable in both themes;
+          the color-bar title (13px) and end labels (12px) sit below the 14px reference
+          (defect line)
       - id: VQ-02
         name: No Overlap
+        score: 5
+        max: 6
+        passed: false
+        comment: The 'Week 1' label overlaps the innermost revolution's markers (defect
+          line)
+      - id: VQ-03
+        name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Week labels, colorbar text, and spiral markers never collide
-      - id: VQ-03
-        name: Element Visibility
-        score: 5
-        max: 6
-        passed: true
-        comment: Markers (radius 4) are visible throughout; innermost ring is tightly
-          packed due to the geometry, but circles remain individually distinguishable
+        comment: 672 points at radius 4 stay individually visible on both surfaces;
+          faint connecting path keeps continuity
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green-to-blue sequential gradient, not red-green, good contrast on
-          both surfaces
+        comment: Lightness-ordered sequential ramp, no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Spiral fills roughly 65-70% of the square canvas with balanced margins;
-          nothing cut off
+        comment: Square canvas, spiral fills it with balanced margins, nothing cut
+          off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: No literal x/y axes (by design for a spiral layout), but colorbar
-          ('Page views', 33-149) and cycle labels provide clear descriptive context
+        comment: No cartesian axes by design; subtitle names the measure, cadence
+          and cycle
       - id: VQ-07
         name: Palette Compliance
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: 'Confirmed marker gradient exactly matches imprint_seq (#009E73 ->
-          #4467A3); backgrounds match #FAF8F1/#1A1A17; chrome theme-correct in both
-          renders'
+        passed: false
+        comment: 'Markers use the legacy two-stop t.seq ramp (#009E73 to #4467A3),
+          identical in both themes instead of the theme''s imprint_seq marks stops
+          (defect line)'
     design_excellence:
-      score: 15
+      score: 8
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 4
         max: 8
-        passed: true
-        comment: Custom radial geometry, intentional color hierarchy, and a bespoke
-          colorbar go clearly beyond a configured default
+        passed: false
+        comment: 'Style-guide baseline: hidden axes, subtle spokes and dotted rings,
+          explicit sizes'
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 2
         max: 6
-        passed: true
-        comment: Axes fully hidden, grid reduced to subtle dotted rings/spokes, generous
-          whitespace around the spiral
+        passed: false
+        comment: Spine and grid rules met, nothing beyond
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Color gradient and radial alignment visually surface both the weekly
-          seasonality and the growth trend, guiding the reader without extra annotation
+        passed: false
+        comment: Data displayed with the encoding the Notes ask for; no focal point
+          chosen beyond that
     spec_compliance:
-      score: 15
+      score: 12
       max: 15
       items:
       - id: SC-01
@@ -142,54 +139,51 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Genuine Archimedean spiral (radius linear in point index), matching
-          the spec exactly
+        comment: Archimedean spiral, one revolution per week
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 2
         max: 4
-        passed: true
-        comment: Value-to-color encoding, radial subdivision grid, cycle-start labels,
-          center-outward expansion, and colorbar are all present
+        passed: false
+        comment: Spokes mark the seven days but carry no labels around the rim, a
+          required part of the radial grid (defect line)
       - id: SC-03
         name: Data Mapping
-        score: 3
+        score: 2
         max: 3
-        passed: true
-        comment: Angle maps time-within-cycle, radius maps elapsed time, color maps
-          value magnitude
+        passed: false
+        comment: Angle = time within week, radius = elapsed time, color = value; the
+          color bar shows only its two endpoints 33 and 149 (defect line)
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title exactly matches 'spiral-timeseries · javascript · highcharts
-          · anyplot.ai'; colorbar substitutes correctly for a legend per the spec
-          notes
+        comment: Title matches the mandated format; color bar titled 'Page views'
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Shows daily peak pattern, weekday/weekend dip, and week-over-week
-          growth simultaneously
+        comment: Shows daily peaks, weekend dips aligned along Sat/Sun radii, and
+          week-over-week growth
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Website page views is a neutral, comprehensible, real-world scenario
+        comment: Neutral website-traffic scenario with readable labels
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 33-149 views per 2-hour bucket with a modest ~3.5/week growth trend
-          is a plausible small/medium-site traffic magnitude
+        comment: 33-149 page views per 2-hour bucket, plausible for a small site;
+          no Check values in the spec
     code_quality:
       score: 10
       max: 10
@@ -199,53 +193,62 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Data -> geometry -> chart flow; the two small color-math helpers
-          are necessary utilities, not over-engineering
+        comment: Columns -> data -> geometry -> chart, short helpers (toXY, rampColor)
+          above first use
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fixed-seed LCG (seed = 42)
+        comment: Seeded LCG (seed 42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports needed; only the provided Highcharts/token globals are
-          used
+        comment: No imports; only harness globals
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity for a custom spiral projection; no fake UI
-          or simulated interactivity
+        comment: Proportionate code for a custom projection
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Mount-node contract respected, animation disabled on chart and series
+        comment: Mount-node contract, animation disabled, current API with palette.colorScheme
+          pinned
     library_mastery:
-      score: 8
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: Correct use of scatter/line series and chart.renderer within the
-          core-bundle-only constraint
+        passed: false
+        comment: Scatter series holds the data with per-point marker.fillColor and
+          per-point dataLabels for cycle starts
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 2
         max: 5
-        passed: true
-        comment: Direct SVG renderer API for the manual colorbar is a Highcharts-specific
-          capability not trivially replicated in other libraries
+        passed: false
+        comment: Tooltip formatter reading custom point fields and the SVG renderer
+          for the color bar the core bundle lacks
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-61624e3655
+  last_kept:
+    pr: 21738
+    code: regression
+    note: '#21738 was kept because the review found it worse than the live version
+      here: Cycle-start labels moved off their start points: each now sits closer
+      to the next revolution''s crossing than to its own, where the predecessor''s
+      labels sat directly at their start point (''Week 2''-''Wee. Keep these as the
+      live version has them.'
 impl_tags:
   dependencies: []
   techniques:

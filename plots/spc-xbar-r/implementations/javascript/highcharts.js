@@ -1,7 +1,7 @@
 // anyplot.ai
 // spc-xbar-r: Statistical Process Control Chart (X-bar/R)
 // Library: highcharts 13.1.1 | JavaScript 22.23.5
-// Quality: 84/100 | Updated: 2026-12-15
+// Quality: 87/100 | Updated: 2026-12-15
 //# anyplot-orientation: landscape
 
 const t = window.ANYPLOT_TOKENS;
@@ -91,7 +91,7 @@ Highcharts.chart("container", {
   palette: { colorScheme: t.theme },
   chart: {
     backgroundColor: "transparent", animation: false, style: { fontFamily: "inherit" },
-    marginTop: 80, marginBottom: 110, marginLeft: 100, marginRight: 50,
+    marginTop: 60, marginBottom: 110, marginLeft: 100, marginRight: 50,
   },
   credits: { enabled: false },
   colors: t.palette,
@@ -110,8 +110,8 @@ Highcharts.chart("container", {
     title: { text: SAMPLE, ...axisTitle },
   },
   yAxis: [
-    { ...yAxisBase, title: { text: MEAN, ...axisTitle }, top: "7%", height: "41%" },
-    { ...yAxisBase, title: { text: RANGE, ...axisTitle }, top: "54%", height: "40%", min: 0 },
+    { ...yAxisBase, title: { text: MEAN, ...axisTitle }, top: "0%", height: "46%" },
+    { ...yAxisBase, title: { text: RANGE, ...axisTitle }, top: "54%", height: "46%", min: 0, startOnTick: false, minPadding: 0 },
   ],
   legend: {
     enabled: true, layout: "horizontal", verticalAlign: "bottom", align: "center",
@@ -130,6 +130,11 @@ Highcharts.chart("container", {
     aux("UCL / LCL (±3σ)", xUCL, OOC, "Dash", 1.5, 0, 2),
     aux("LCL", xLCL, OOC, "Dash", 1.5, 0),
     aux("Warning (±2σ)", xUWL, "#DDCC77", "ShortDash", 1.5, 0, 3),
+    {
+      name: "Out of control", type: "line", data: [], yAxis: 0, legendIndex: 4, lineWidth: 0,
+      marker: { enabled: true, symbol: "circle", radius: 8, fillColor: OOC, lineWidth: 2, lineColor: OOC },
+      enableMouseTracking: false,
+    },
     aux("LWL", xLWL, "#DDCC77", "ShortDash", 1.5, 0),
     // R panel
     {
@@ -138,6 +143,7 @@ Highcharts.chart("container", {
     },
     aux("R̄", rb, t.palette[2], "Solid", 3, 1),
     aux("UCL (R)", rUCL, OOC, "Dash", 1.5, 1),
+    aux("LCL (R)", rLCL, OOC, "Dash", 1.5, 1),
     aux("Warning (R)", rUWL, "#DDCC77", "ShortDash", 1.5, 1),
   ],
 });
