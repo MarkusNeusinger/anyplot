@@ -1,55 +1,63 @@
 // anyplot.ai
 // confusion-matrix: Confusion Matrix Heatmap
-// Library: chartjs 4.4.7 | JavaScript 22.23.2
-// Quality: 91/100 | Created: 2026-09-04
+// Library: chartjs 4.6.1 | JavaScript 22.23.5
+// Quality: 79/100 | Updated: 2026-12-15
 
 //# anyplot-orientation: square
 
 const t = window.ANYPLOT_TOKENS;
+// Columns: set these to your data's column names
+const TRUE_LABEL = "True Label"; // role: true_labels
+const PREDICTED_LABEL = "Predicted Label"; // role: predicted_labels
 
-// --- Data (in-memory, deterministic) ----------------------------------------
-// Wildlife camera-trap classifier: true vs. predicted species over 400 test images.
-const classNames = ["Deer", "Fox", "Rabbit", "Owl"];
-const matrix = [
+// Data: wildlife camera-trap classifier, one row per test image (400 images)
+const species = ["Deer", "Fox", "Rabbit", "Owl"];
+const confusion = [
   [96, 4, 2, 1], // true: Deer
   [5, 91, 6, 3], // true: Fox
   [3, 7, 90, 5], // true: Rabbit
   [1, 4, 9, 93], // true: Owl
 ];
-const maxCount = Math.max(...matrix.flat());
+const data = confusion.flatMap((rowCounts, i) =>
+  rowCounts.flatMap((n, j) =>
+    Array.from({ length: n }, () => ({ [TRUE_LABEL]: species[i], [PREDICTED_LABEL]: species[j] })),
+  ),
+);
 
-// Row-normalized percentages (recall per true class) shown as a secondary
-// annotation per cell, covering the spec's normalization-options note.
-const cells = [];
-matrix.forEach((rowCounts, row) => {
-  const rowTotal = rowCounts.reduce((sum, c) => sum + c, 0);
-  rowCounts.forEach((count, col) => {
-    const pct = (count / rowTotal) * 100;
-    cells.push({ x: classNames[col], y: classNames[row], row, col, count, pct });
+// Plot: reads only data and the constants above
+const COUNT = "Samples";
+const classNames = [...new Set([...data.map((d) => d[TRUE_LABEL]), ...data.map((d) => d[PREDICTED_LABEL])])];
+
+// Count per (true, predicted) cell, plus row-normalized percentages (recall per true class)
+// as a secondary annotation, covering the spec's normalization-options note.
+const cells = classNames.flatMap((trueName, row) => {
+  const rowTotal = data.filter((d) => d[TRUE_LABEL] === trueName).length;
+  return classNames.map((predName, col) => {
+    const count = data.filter((d) => d[TRUE_LABEL] === trueName && d[PREDICTED_LABEL] === predName).length;
+    return { x: predName, y: trueName, row, col, count, pct: rowTotal ? (count / rowTotal) * 100 : 0 };
   });
 });
+const maxCount = Math.max(...cells.map((c) => c.count));
 
-// --- Color scale: imprint_seq (brand green -> blue), low -> high count -----
-function hexToRgb(hex) {
-  const num = parseInt(hex.slice(1), 16);
-  return { r: (num >> 16) & 255, g: (num >> 8) & 255, b: num & 255 };
-}
-const seqLow = hexToRgb(t.seq[0]);
-const seqHigh = hexToRgb(t.seq[1]);
-function cellFill(count) {
-  const ratio = count / maxCount;
-  const r = Math.round(seqLow.r + (seqHigh.r - seqLow.r) * ratio);
-  const g = Math.round(seqLow.g + (seqHigh.g - seqLow.g) * ratio);
-  const b = Math.round(seqLow.b + (seqHigh.b - seqLow.b) * ratio);
-  const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
-  return { rgb: `rgb(${r}, ${g}, ${b})`, luminance };
-}
+// Imprint sequential ramp for fields (cells fill the plot), low -> high count.
+const rampAt = (stops, v) => {
+  if (!Number.isFinite(v)) return "transparent";
+  const x = Math.min(1, Math.max(0, v));
+  const i = Math.max(1, stops.findIndex(([p]) => p >= x));
+  const [[p0, c0], [p1, c1]] = [stops[i - 1], stops[i]];
+  const f = (x - p0) / (p1 - p0);
+  const ch = (c, k) => parseInt(c.slice(1 + 2 * k, 3 + 2 * k), 16);
+  return "#" + [0, 1, 2].map((k) => Math.round(ch(c0, k) + (ch(c1, k) - ch(c0, k)) * f).toString(16).padStart(2, "0")).join("");
+};
+const luminanceOf = (hex) => {
+  const ch = (k) => parseInt(hex.slice(1 + 2 * k, 3 + 2 * k), 16);
+  return (0.299 * ch(0) + 0.587 * ch(1) + 0.114 * ch(2)) / 255;
+};
 
-// --- Mount -------------------------------------------------------------------
 const canvas = document.createElement("canvas");
 document.getElementById("container").appendChild(canvas);
 
-// --- Custom plugin: draws the heatmap cells + a color-scale legend ----------
+// Custom plugin: draws the heatmap cells + a color-scale legend.
 // Chart.js core has no matrix/heatmap chart type (that lives in the unpinned
 // chartjs-chart-matrix plugin, out of scope here). A category-scale scatter
 // with invisible points supplies the axes, tick labels, and tooltips; this
@@ -64,11 +72,12 @@ const heatmapPlugin = {
     const gap = 3;
 
     cells.forEach(({ row, col, count, pct }) => {
+      if (count == null) return;
       const cx = scales.x.getPixelForTick(col);
       const cy = scales.y.getPixelForTick(row);
-      const { rgb, luminance } = cellFill(count);
+      const fill = rampAt(t.seqFields, count / maxCount);
 
-      ctx.fillStyle = rgb;
+      ctx.fillStyle = fill;
       ctx.fillRect(cx - cellW / 2 + gap, cy - cellH / 2 + gap, cellW - gap * 2, cellH - gap * 2);
 
       if (row === col) {
@@ -77,8 +86,7 @@ const heatmapPlugin = {
         ctx.strokeRect(cx - cellW / 2 + gap, cy - cellH / 2 + gap, cellW - gap * 2, cellH - gap * 2);
       }
 
-      const textColor = luminance > 0.55 ? "#1A1A17" : "#F0EFE8";
-      ctx.fillStyle = textColor;
+      ctx.fillStyle = luminanceOf(fill) > 0.55 ? "#1A1A17" : "#F0EFE8";
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
       ctx.font = "600 30px sans-serif";
@@ -94,8 +102,7 @@ const heatmapPlugin = {
     const { top, bottom } = chartArea;
 
     const gradient = ctx.createLinearGradient(0, bottom, 0, top);
-    gradient.addColorStop(0, t.seq[0]);
-    gradient.addColorStop(1, t.seq[1]);
+    t.seqFields.forEach(([p, hex]) => gradient.addColorStop(p, hex));
     ctx.fillStyle = gradient;
     ctx.fillRect(barX, top, barWidth, bottom - top);
     ctx.strokeStyle = t.inkSoft;
@@ -114,18 +121,17 @@ const heatmapPlugin = {
     ctx.rotate(Math.PI / 2);
     ctx.textAlign = "center";
     ctx.fillStyle = t.ink;
-    ctx.fillText("Samples", 0, 0);
+    ctx.fillText(COUNT, 0, 0);
     ctx.restore();
   },
 };
 
-// --- Chart -------------------------------------------------------------------
 new Chart(canvas, {
   type: "scatter",
   data: {
     datasets: [
       {
-        label: "Samples",
+        label: COUNT,
         data: cells,
         pointRadius: 0,
         pointHitRadius: 140,
@@ -157,7 +163,7 @@ new Chart(canvas, {
         callbacks: {
           label: (context) => {
             const { x, y, count } = context.raw;
-            return `True: ${y}  Predicted: ${x}  Count: ${count}`;
+            return `${TRUE_LABEL}: ${y}  ${PREDICTED_LABEL}: ${x}  ${COUNT}: ${count}`;
           },
         },
       },
@@ -167,7 +173,7 @@ new Chart(canvas, {
         type: "category",
         labels: classNames,
         offset: true,
-        title: { display: true, text: "Predicted Label", color: t.ink, font: { size: 16, weight: "500" } },
+        title: { display: true, text: PREDICTED_LABEL, color: t.ink, font: { size: 16, weight: "500" } },
         ticks: { color: t.inkSoft, font: { size: 14 } },
         grid: { display: false },
         border: { display: false },
@@ -176,7 +182,7 @@ new Chart(canvas, {
         type: "category",
         labels: classNames,
         offset: true,
-        title: { display: true, text: "True Label", color: t.ink, font: { size: 16, weight: "500" } },
+        title: { display: true, text: TRUE_LABEL, color: t.ink, font: { size: 16, weight: "500" } },
         ticks: { color: t.inkSoft, font: { size: 14 } },
         grid: { display: false },
         border: { display: false },
