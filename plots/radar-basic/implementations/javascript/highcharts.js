@@ -11,21 +11,31 @@
 // gauge-basic implementation uses for its needle overlay.
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (Employee performance review, two review cycles) -----------------
-const categories = [
-  "Communication",
-  "Technical Skills",
-  "Teamwork",
-  "Leadership",
-  "Problem Solving",
-  "Adaptability",
+// Columns: set these to your data's column names
+const COMPETENCY = "Competency"; // role: category
+const REVIEWS = ["Q3 Review", "Q4 Review"]; // role: value
+
+// Data: employee performance review, two review cycles (one column per review)
+const data = [
+  { [COMPETENCY]: "Communication", "Q3 Review": 78, "Q4 Review": 88 },
+  { [COMPETENCY]: "Technical Skills", "Q3 Review": 85, "Q4 Review": 82 },
+  { [COMPETENCY]: "Teamwork", "Q3 Review": 90, "Q4 Review": 92 },
+  { [COMPETENCY]: "Leadership", "Q3 Review": 65, "Q4 Review": 75 },
+  { [COMPETENCY]: "Problem Solving", "Q3 Review": 72, "Q4 Review": 85 },
+  { [COMPETENCY]: "Adaptability", "Q3 Review": 80, "Q4 Review": 78 },
 ];
-const series = [
-  { name: "Q3 Review", color: t.palette[0], values: [78, 85, 90, 65, 72, 80] },
-  { name: "Q4 Review", color: t.palette[1], values: [88, 82, 92, 75, 85, 78] },
-];
-const MAX_VALUE = 100;
-const RING_LEVELS = [20, 40, 60, 80, 100];
+
+// Plot: reads only data and the constants above
+const categories = data.map((d) => d[COMPETENCY]);
+const series = REVIEWS.map((name, k) => ({
+  name,
+  color: t.palette[k % t.palette.length],
+  values: data.map((d) => d[name]),
+}));
+const RING_STEP = 20;
+const MAX_VALUE =
+  Math.ceil(Math.max(...series.flatMap((s) => s.values).filter((v) => v != null)) / RING_STEP) * RING_STEP;
+const RING_LEVELS = Array.from({ length: MAX_VALUE / RING_STEP }, (_, k) => (k + 1) * RING_STEP);
 const n = categories.length;
 
 const TITLE = "radar-basic · javascript · highcharts · anyplot.ai";
