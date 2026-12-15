@@ -110,6 +110,7 @@ const isoF1Series = isoF1Values.map((f1) => {
 
 // --- Chart -------------------------------------------------------------------
 Highcharts.chart("container", {
+  palette: { colorScheme: t.theme },
   chart: {
     type: "line",
     backgroundColor: "transparent",
