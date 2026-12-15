@@ -2,180 +2,177 @@ library: chartjs
 language: javascript
 specification_id: smith-chart-basic
 created: '2026-09-02T06:11:18Z'
-updated: '2026-09-02T06:17:58Z'
+updated: '2026-12-15T12:02:13Z'
 generated_by: claude-sonnet
-workflow_run: 33596756409
+workflow_run: 49534094695
 issue: 3792
-language_version: 22.23.2
-library_version: 4.4.7
+language_version: 22.23.5
+library_version: 4.6.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/smith-chart-basic/javascript/chartjs/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/smith-chart-basic/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/smith-chart-basic/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/smith-chart-basic/javascript/chartjs/plot-dark.html
-quality_score: 92
+quality_score: 83
 review:
   strengths:
-  - Fully custom, geometrically-correct Smith chart grid (constant-resistance circles,
-    constant-reactance arcs, VSWR reference circle) hand-drawn via Chart.js plugin
-    hooks — a genuine engineering feat since Chart.js has no native Smith-chart or
-    polar-impedance support.
-  - Equal-aspect-ratio correction plugin measures px-per-unit on both axes after layout
-    and expands the tighter one so the resistance/reactance circles render as true
-    circles instead of ellipses — a correctness detail many hand-rolled Smith charts
-    get wrong.
-  - 'Realistic, physics-grounded RF data: a series-inductance + parasitic-capacitance
-    antenna feed model drives the impedance sweep, with the self-resonant frequency
-    computed analytically and the best-match point highlighted.'
-  - Theme-adaptive chrome is executed cleanly — data color (#009E73) and layout are
-    identical between light and dark renders, while text, grid, and the matched-condition
-    crosshair correctly flip token colors.
-  - 'Strong data storytelling: the matched-condition crosshair, the emphasized best-match
-    marker with callout label, and evenly spaced frequency labels along the locus
-    guide the viewer straight to the insight.'
+  - The impedance locus is a Chart.js scatter dataset with showLine, so the library
+    draws and hit-tests every sweep point, and a tooltip label callback reports Z
+    = R ± jX ohm and |Gamma| for each point in the HTML view
+  - An equal-aspect afterLayout pass keeps the resistance circles, reactance arcs
+    and the |Gamma|=1 boundary true circles
+  - Geometrically correct standard grid (r = 0, 0.2, 0.5, 1, 2, 5; x = ±0.2 … ±5)
+    with values printed on their circles and at their arc ends, light enough to stay
+    behind the locus in both themes
+  - 'Physically grounded data: the self-resonant frequency falls out of L and C, and
+    the locus passes near the matched center there'
+  - Data block with named columns and a plot block that reads only the data, so a
+    user's S11 sweep drops in
   weaknesses:
-  - No descriptive axis title clarifies that the grid numbers (0.2, 0.5, 2, 5 / +j1,
-    +j0.5, ...) are normalized resistance and reactance values — a viewer unfamiliar
-    with Smith-chart convention has no textual anchor for what the numbers mean.
-  - The smallest canvas-drawn labels (13px CSS reactance-arc labels) are on the small
-    side; at ~400px mobile scale-down they may become hard to read — consider bumping
-    the smallest labels to 14-15px.
-  - The '4.0 GHz' frequency label sits very close to the dashed VSWR reference circle,
-    causing minor visual crowding at that point on the curve.
-  - The implementation defines a helper function plus two multi-method plugin objects;
-    justified by Chart.js's plugin architecture (the only way to draw custom geometry),
-    but it moves further from a minimal 'no functions' structure than a simpler chart
-    type would need.
+  - 'SC-01 (both): a dark 9 px best-match marker and a bold ''best match — 3.17 GHz''
+    callout highlight one point, a highlight and callout the basic variant excludes
+    (C5) → remove both and draw that point like the other sweep points. Likely cause:
+    bestMatchIndex in the scriptable pointBackgroundColor/pointRadius and the fillText
+    at the end of afterDatasetsDraw.'
+  - 'VQ-02 (both): the ''1.0 GHz'' label is crossed by the |Gamma|=1 boundary stroke
+    and the ''3.0 GHz'' label''s last letter touches the locus line → keep every frequency
+    label at least 4 px clear of lines. Likely cause: the fixed 28 px radial offset
+    with textAlign chosen only by sign, so a label near the boundary straddles it
+    and one below the center abuts the vertical locus.'
+  - 'SC-04 (both): the dashed amber VSWR circle has no key or direct label, so a reader
+    cannot tell it means VSWR = 2 → label it directly (e.g. ''VSWR 2'' on the circle).
+    Likely cause: smithChartPlugin strokes the circle and prints no text for it.'
+  - 'Suggestion: the reactance labels sit about 9 % outside the boundary; anchoring
+    them just at the arc ends would tie each closer to its arc.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 — not pure white, not dark.
-      Chrome: Title "smith-chart-basic · javascript · chartjs · anyplot.ai" in dark ink at top, clearly readable. The Smith chart's constant-resistance circles and constant-reactance arcs are drawn in subtle light-gray grid lines, with numeric labels (0.2, 0.5, 2, 5 on the real axis; +j1, +j0.5, +j0.2, +j2, +j5 and their negative counterparts around the boundary) in dark ink. A dashed amber VSWR=2 reference circle is clearly distinct from the gray grid. A small crosshair marks the "Z0 matched" center point.
-      Data: Impedance locus is a solid green (#009E73) curve with circular markers of varying size — small dots for regular sweep points, larger dots at labeled 1.0-6.0 GHz frequency points, and the largest (dark-filled) marker at the best-match point (3.17 GHz), called out with a bold text label.
-      Legibility verdict: PASS — all title, grid-value, and frequency-label text is clearly readable against the light background; no light-on-light issues observed.
+      Background: warm off-white, #FAF8F1; square 2400x2400 canvas.
+      Chrome: title 'smith-chart-basic · javascript · chartjs · anyplot.ai' in dark ink at top, centred. Smith grid in light grey: resistance circles r=0.2/0.5/1/2/5 all touching the right end of the real axis, reactance arcs ±0.2…±5 curving from that point, a darker |Gamma|=1 boundary circle. Grid values 0.2, 0.5, 2, 5 below the real axis; +j0.2…+j5 / −j0.2…−j5 just outside the boundary. Dashed amber VSWR=2 circle (unlabelled), small crosshair with 'Z0 matched' at the centre. No Cartesian axes. All text readable.
+      Data: #009E73 locus from 1.0 GHz (lower right, capacitive) through the centre near 3.17 GHz up to 6.0 GHz (inductive), with small dots at every sweep point and larger dots at 1.0-6.0 GHz, each labelled in dark ink. A dark 9 px best-match marker at the centre with a bold 'best match — 3.17 GHz' callout placed below-right, beside the 3.0 GHz dot. '1.0 GHz' is crossed by the boundary stroke; '3.0 GHz' touches the locus.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 — not pure black.
-      Chrome: Same title, grid geometry, and VSWR dashed circle, now rendered in light ink / light gray so they read clearly against the dark surface. The best-match marker fill flips from black to white (a theme-adaptive highlight, not a data color) while its position and the green locus color are unchanged.
-      Data: The impedance locus and all markers are the identical #009E73 green as the light render — confirming palette compliance between themes.
-      Legibility verdict: PASS — all text (title, grid labels, frequency labels, "Z0 matched" and "best match" callouts) is rendered in light color against the dark background; no dark-on-dark failures observed. Brand green remains clearly visible on the dark surface.
+      Background: warm near-black, #1A1A17.
+      Chrome: same title, grid and labels in light ink / soft light ink, boundary circle light grey, grid lines dim grey but traceable; amber dashed VSWR circle; no dark-on-dark text anywhere.
+      Data: locus and dots the identical #009E73 as in light; the best-match marker flips to a light fill (ink token). Layout identical to the light render.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 29
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set (22px title, 14/13px canvas-drawn labels);
-          readable in both themes at full size. Smallest reactance-arc labels (13px)
-          could be marginal once scaled to mobile width.
+        comment: 'Every text size set explicitly: title 22 px, grid values and frequency
+          labels 14 px (the library prompt''s tick reference), all readable at full
+          size in both themes'
       - id: VQ-02
         name: No Overlap
-        score: 6
+        score: 5
         max: 6
-        passed: true
-        comment: No text-on-text overlap; the 'Z0 matched' and 'best match' callouts
-          sit cleanly separated from each other and from the frequency labels.
+        passed: false
+        comment: The '1.0 GHz' label is crossed by the |Gamma|=1 boundary stroke and
+          the '3.0 GHz' label touches the locus line (defect line)
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 31-point sweep uses appropriately prominent markers, with size escalation
-          for labeled points and the best-match point — well adapted to the sparse
-          data density.
+        comment: Locus at 3.5 px with small sweep dots and larger dots at the labelled
+          frequencies; adapted to 31 points, clear in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Strong green-on-cream / green-on-near-black contrast; amber VSWR
-          circle is distinct from both the grid gray and the data green; no red-green-only
-          signal.
+        comment: Single green locus on a neutral grey grid, amber dashed VSWR circle
+          distinguished by dash as well as hue; good contrast in both themes
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Smith chart circle fills a large, balanced portion of the square
-          canvas with even margins; nothing is cut off.
+        comment: Square drawing on the square canvas; the margins carry the title
+          and the reactance labels outside the boundary, balanced on all sides
       - id: VQ-06
         name: Axis Labels & Title
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: No cartesian axes are shown (appropriate for a normalized Gamma-plane
-          chart), but there is also no textual label explaining that the grid numbers
-          are normalized resistance/reactance values — relies entirely on reader familiarity
-          with Smith-chart convention.
+        passed: true
+        comment: 'N/A: a Smith chart carries no Cartesian axes or axis titles (permitted
+          by the spec); grid values are printed on their circles and arcs'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series is #009E73 in both renders; backgrounds are theme-correct
-          (#FAF8F1 / #1A1A17); amber semantic anchor used appropriately for the VSWR
-          reference threshold; all chrome flips correctly with theme.'
+        comment: 'Locus #009E73 identical in both themes, amber semantic anchor for
+          the VSWR reference, backgrounds #FAF8F1 / #1A1A17, theme-correct ink and
+          grid tokens'
     design_excellence:
-      score: 16
+      score: 12
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: Thoughtful, restrained palette (brand green + amber accent) and intentional
-          hierarchy via marker emphasis — clearly above a configured default, short
-          of full publication-grade polish.
+        comment: 'Beyond the baseline: a decided text hierarchy (frequency labels
+          in ink, grid values in soft ink, the |Gamma|=1 boundary drawn heavier than
+          the interior grid)'
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 4
         max: 6
         passed: true
-        comment: Subtle grid, generous whitespace, no stray chrome; detail polish
-          visible in angle-aware label anchoring and the dashed VSWR circle.
+        comment: 'Beyond the baseline: grid values placed where each resistance circle
+          crosses the real axis and at each reactance arc''s end outside the boundary;
+          an equal-aspect pass keeps every circle a true circle'
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: Matched-condition crosshair plus a clearly emphasized, labeled best-match
-          point give the viewer an immediate answer to 'where is this antenna best
-          matched,' though it requires some Smith-chart familiarity to fully parse.
+        comment: Larger dots at the labelled 1 GHz steps set a reading path along
+          the sweep; the best-match highlight is variant creep and earns no credit
     spec_compliance:
-      score: 15
+      score: 12
       max: 15
       items:
       - id: SC-01
         name: Plot Type
-        score: 5
+        score: 3
         max: 5
-        passed: true
-        comment: Correct Smith chart with resistance circles, reactance arcs, and
-          reflection-coefficient plane.
+        passed: false
+        comment: Correct Smith chart, but the dark best-match marker and bold 'best
+          match' callout are a highlight and callout the basic variant excludes (C5)
+          (defect line)
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Grid, normalization to Z0, impedance locus, frequency labels, optional
-          VSWR circle, |Gamma|=1 boundary, and matched-condition center are all present.
+        comment: Resistance circles and reactance arcs, Z/Z0 normalization, connected
+          locus in frequency order, frequency labels at key points, optional VSWR
+          circle, |Gamma|=1 boundary and matched-center mark all present
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Gamma real/imag parts correctly mapped to x/y; full sweep visible
-          within chart bounds.
+        comment: Gamma real/imag mapped to x/y with equal scale; every point at its
+          computed reflection coefficient; tension 0.3 over 31 dense points shows
+          no visible overshoot
       - id: SC-04
         name: Title & Legend
-        score: 3
+        score: 2
         max: 3
-        passed: true
-        comment: Title matches the mandated format exactly; legend correctly omitted
-          for the single labeled series.
+        passed: false
+        comment: Title in the mandated format; single series, no legend needed; the
+          dashed amber VSWR circle has no key or label (defect line)
     data_quality:
       score: 15
       max: 15
@@ -185,91 +182,94 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows both inductive and capacitive reactance regions, a resistance
-          peak near resonance, VSWR reference, and a highlighted best-match — full
-          feature coverage for the plot type.
+        comment: The locus crosses from capacitive to inductive reactance and passes
+          close to the matched center, covering the features of the plot type
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral, plausible antenna-feed RF engineering scenario grounded
-          in real component values.
+        comment: 'Neutral, real RF scenario: an antenna feed''s S11 sweep 1-6 GHz
+          with 3 nH series inductance and 0.8 pF parasitic capacitance'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Z0=50Ω, 1-6GHz sweep, and nH/pF component values are realistic; self-resonant
-          frequency is computed with the correct closed-form formula and matches the
-          plotted curve.
+        comment: 'Checked: self-resonance 1/(2*pi*sqrt(LC)) = 3.25 GHz computed in
+          code; resistance peaks at 50 ohm there; nearest sweep point 3.17 GHz sits
+          at the center as labelled; at 1 GHz X = -180 ohm (x = -3.6) plots between
+          the -j2 and -j5 arcs as drawn'
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: A math helper plus two multi-method Chart.js plugin objects are defined
-          — necessary for custom canvas drawing, but more structure than the simplest
-          possible script.
+        comment: Top to bottom; one short formula helper above its first use and Chart.js
+          plugin objects (asked for by the library)
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic, analytically generated data — no randomness.
+        comment: Deterministic, analytically generated data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports beyond the provided globals; nothing unused.
+        comment: No imports; only the harness globals Chart and ANYPLOT_TOKENS
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: No fake UI or simulated interactivity; complexity is proportional
-          to drawing a genuinely custom chart type.
+        comment: Appropriate complexity; nothing an available call computes is written
+          out
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Follows the mount-node contract exactly; animation disabled; current
-          Chart.js API used throughout.
+        comment: 'Mount-node contract, animation: false, current Chart.js 4 API'
     library_mastery:
-      score: 9
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
+        score: 3
         max: 5
         passed: true
-        comment: Uses Chart.js's documented plugin-hook extension mechanism plus per-point
-          context callbacks — the correct, idiomatic way to build a chart type the
-          library doesn't ship natively.
+        comment: A scatter dataset with showLine carries the locus and Chart.js draws
+          it; correct usage, the grid is the file's own plugin drawing (no credit)
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 2
         max: 5
         passed: true
-        comment: Leverages Chart.js-specific plugin lifecycle hooks (afterLayout,
-          beforeDatasetsDraw, afterDatasetsDraw) and function-valued per-point style
-          callbacks — features distinctive to Chart.js's API design.
+        comment: Tooltip label callback reporting Z and |Gamma| per point and scriptable
+          per-point options are Chart.js-specific; the best-match styling is excluded
+          and earns nothing
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-5ee43a5243
+  rendered_at: '2026-12-15T11:57:50Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
-  - manual-ticks
+  - hover-tooltips
+  - html-export
+  - polar-projection
   patterns:
   - data-generation
   dataprep:
   - normalization
   styling:
-  - grid-styling
+  - minimal-chrome
+  - edge-highlighting
