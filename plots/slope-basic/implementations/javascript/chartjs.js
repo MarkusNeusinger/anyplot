@@ -5,23 +5,34 @@
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic) ----------------------------------------
-// Reading tutoring program: student scores (out of 100) before and after.
-const students = [
-  "Ava", "Liam", "Sophia", "Mason", "Isabella",
-  "Ethan", "Mia", "Noah", "Amelia", "Lucas",
+// Columns: set these to your data's column names
+const ENTITY = "Student";  // role: entity
+const PRE = "Pre-Test";  // role: value_start
+const POST = "Post-Test";  // role: value_end
+
+// Data: reading tutoring program, student scores (out of 100) before and after
+const data = [
+  { [ENTITY]: "Ava", [PRE]: 62, [POST]: 78 },
+  { [ENTITY]: "Liam", [PRE]: 58, [POST]: 65 },
+  { [ENTITY]: "Sophia", [PRE]: 71, [POST]: 74 },
+  { [ENTITY]: "Mason", [PRE]: 45, [POST]: 52 },
+  { [ENTITY]: "Isabella", [PRE]: 80, [POST]: 88 },
+  { [ENTITY]: "Ethan", [PRE]: 55, [POST]: 70 },
+  { [ENTITY]: "Mia", [PRE]: 67, [POST]: 66 },
+  { [ENTITY]: "Noah", [PRE]: 73, [POST]: 90 },
+  { [ENTITY]: "Amelia", [PRE]: 49, [POST]: 61 },
+  { [ENTITY]: "Lucas", [PRE]: 61, [POST]: 59 },
 ];
-const preTest = [62, 58, 71, 45, 80, 55, 67, 73, 49, 61];
-const postTest = [78, 65, 74, 52, 88, 70, 66, 90, 61, 59];
 
-const INCREASE = t.palette[0]; // #009E73 brand green — up/gain (semantic exception)
-const DECREASE = "#AE3030"; // matte red — down/loss (semantic anchor, slot 5)
+// Plot: reads only data and the constants above
+const INCREASE = t.palette[0]; // #009E73 brand green, up/gain (semantic exception)
+const DECREASE = t.palette[4]; // #AE3030 matte red, down/loss (semantic anchor)
 
-const datasets = students.map((name, i) => {
-  const color = postTest[i] >= preTest[i] ? INCREASE : DECREASE;
+const datasets = data.map((d) => {
+  const color = d[POST] >= d[PRE] ? INCREASE : DECREASE;
   return {
-    label: name,
-    data: [preTest[i], postTest[i]],
+    label: d[ENTITY],
+    data: [d[PRE], d[POST]],
     borderColor: color,
     backgroundColor: color,
     pointBackgroundColor: color,
@@ -66,7 +77,7 @@ Chart.register(endpointLabels);
 new Chart(canvas, {
   type: "line",
   data: {
-    labels: ["Pre-Test", "Post-Test"],
+    labels: [PRE, POST],
     datasets,
   },
   options: {
@@ -88,8 +99,8 @@ new Chart(canvas, {
           color: t.ink,
           font: { size: 16 },
           generateLabels: () => [
-            { text: "Increase", fillStyle: INCREASE, strokeStyle: INCREASE, lineWidth: 0 },
-            { text: "Decrease", fillStyle: DECREASE, strokeStyle: DECREASE, lineWidth: 0 },
+            { text: "Increase", fontColor: t.ink, fillStyle: INCREASE, strokeStyle: INCREASE, lineWidth: 0 },
+            { text: "Decrease", fontColor: t.ink, fillStyle: DECREASE, strokeStyle: DECREASE, lineWidth: 0 },
           ],
         },
         onClick: () => {},
@@ -106,6 +117,7 @@ new Chart(canvas, {
       },
       y: {
         display: false,
+        grace: "6%",
       },
     },
   },
