@@ -2,9 +2,9 @@ library: highcharts
 language: javascript
 specification_id: scatter-regression-polynomial
 created: '2026-08-11T12:57:29Z'
-updated: '2026-12-15T02:33:38Z'
+updated: '2026-12-15T02:40:35Z'
 generated_by: claude-sonnet
-workflow_run: 49446851867
+workflow_run: 49447898221
 issue: 2028
 language_version: 22.23.5
 library_version: 13.1.1
@@ -12,40 +12,34 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/scatter-r
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-regression-polynomial/javascript/highcharts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/scatter-regression-polynomial/javascript/highcharts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-regression-polynomial/javascript/highcharts/plot-dark.html
-quality_score: 86
+quality_score: 88
 review:
   strengths:
   - 'Theme fully threaded through tokens: ink/inkSoft chrome, grid token, palette.colorScheme
     bound to the theme; both renders read cleanly'
-  - The optional band is now built from two stacked Highcharts area series (a transparent
-    lower bound plus the width), so the library draws it and the legend shows a matching
-    rectangle swatch
-  - R² and the fitted equation sit in the subtitle, clear of points and curve, as
-    C3 asks
-  - Brand-green points at alpha 0.65 with page-coloured outlines; a solid lavender
-    quadratic curve sampled at 101 points is smooth with no end swings
-  - Columns/Data/Plot structure with role-tagged column constants; deterministic seeded
-    LCG
+  - The optional band is drawn by Highcharts as two stacked area series (a transparent
+    lower bound plus the width), and the legend shows a matching rectangle swatch
+  - R² and the fitted equation sit in the subtitle, clear of points and curve
+  - Brand-green points at alpha 0.65 with page-coloured outlines; a smooth lavender
+    quadratic sampled at 101 points with no end swings
+  - The 'Diminishing returns' plotBand is derived from the fitted marginal slope,
+    not typed in, and frames the plateau
   weaknesses:
-  - 'DQ-03 (both): the band labelled ''90% Prediction Band'' is about ±0.3 t/ha wide
-    while the residual SE is about 0.9 t/ha, so most points sit outside it; its half-width
-    uses sqrt(1/n + (x−x̄)²/Sxx), the confidence-of-the-mean formula → either label
-    it a confidence band, or widen it to the prediction band with sqrt(1 + 1/n + …)
-    (about ±1.5 t/ha). Likely cause: the missing ''1 +'' term in the half-width formula
-    against the legend name.'
   - 'Suggestion: a descriptive title prefix such as ''Crop Yield vs Fertilizer · ''
     would name the regression story before the spec id.'
+  - 'Suggestion: the x² coefficient prints as -0.0002, so the equation loses a digit
+    of its curvature; scientific notation or more decimals would show it more exactly.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: bold dark title 'scatter-regression-polynomial · javascript · highcharts · anyplot.ai', grey subtitle 'y = -0.0002x² + 0.092x + 1.73 | R² = 0.899', axis titles 'Fertilizer Applied (kg/hectare)' and 'Crop Yield (tons/hectare)', ticks 10–200 and 0–14, subtle grid; legend at the bottom (Field Trials, Quadratic Fit, 90% Prediction Band with a rectangle swatch). All readable.
-      Data: 80 translucent #009E73 points, a solid lavender quadratic curve rising and flattening near 10.7 t/ha, a narrow grey band around the curve, and a muted 'Diminishing returns' region from ~149 kg/ha with an italic label at the top.
+      Chrome: bold dark title 'scatter-regression-polynomial · javascript · highcharts · anyplot.ai', grey subtitle 'y = -0.0002x² + 0.092x + 1.73 | R² = 0.899', axis titles 'Fertilizer Applied (kg/hectare)' and 'Crop Yield (tons/hectare)', ticks 10–200 and 0–14, subtle grid, bottom legend (Field Trials, Quadratic Fit, 90% Prediction Band with a rectangle swatch). All readable.
+      Data: 80 translucent #009E73 points, a solid lavender (#C475FD) quadratic curve rising and flattening near 10.7 t/ha, a wide grey 90% prediction band (about ±1.5 t/ha, widening toward the ends) that contains most points, and a muted 'Diminishing returns' region from about 149 kg/ha with an italic label at the top.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
-      Chrome: title, subtitle, axis titles, ticks and legend in light ink; grid subtle; no dark-on-dark text.
-      Data: identical green points and lavender curve as the light render; the band and the diminishing-returns region use the dark muted stop and stay visible.
+      Chrome: title, subtitle, axis titles, ticks and legend in light ink; subtle grid; no dark-on-dark text.
+      Data: identical green points and lavender curve as the light render; the band and diminishing-returns region use the dark muted stop and remain visible, points inside the band stay clear.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -57,8 +51,8 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 22px, subtitle 16px, axis titles 16px, ticks 14px, all set
-          explicitly; every text element reads clearly in both themes
+        comment: Title 22px, subtitle 16px, axis titles 16px, ticks and legend 14px,
+          all set explicitly; every text element reads clearly in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
@@ -72,21 +66,21 @@ review:
         max: 6
         passed: true
         comment: 80 points at radius 5.5 with alpha 0.65 suit the density; the band's
-          legend swatch is a rectangle that matches the shaded band in both themes
+          rectangle legend swatch matches the shaded band in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: 'Green points against a lavender curve and a neutral band: no red-green
-          pair, good contrast in both themes'
+        comment: 'Green points, lavender curve, neutral band: no red-green pair, good
+          contrast in both themes'
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
         comment: Plot area fills the landscape canvas with balanced margins; nothing
-          is cut off or overflowing
+          cut off or overflowing
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -99,34 +93,33 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73, fit #C475FD (Imprint position 2), band and
-          plot band in the theme''s muted anchor; backgrounds #FAF8F1 / #1A1A17'
+        comment: 'First series #009E73, fit in Imprint position 2 (#C475FD), band
+          and plot band in the theme''s muted anchor; backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 11
+      score: 12
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
-        comment: 'Beyond the baseline: a two-level title/subtitle hierarchy carrying
-          the equation and R², the theme-adaptive muted anchor for both bands so they
-          recede behind the data'
+        passed: false
+        comment: 'Beyond the baseline: a title/subtitle hierarchy that carries the
+          equation and R², muted neutral bands that recede behind the data'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: true
-        comment: Page-coloured 0.5px marker outlines keep overlapping points separable;
-          the band and plot band stay quiet below the data layers (zIndex ordering)
+        passed: false
+        comment: Page-coloured 0.5px marker outlines separate overlapping points;
+          the band and curve sit under the points via zIndex
       - id: DE-03
         name: Data Storytelling
-        score: 3
+        score: 4
         max: 6
-        passed: true
-        comment: The shaded 'Diminishing returns' region derived from the fitted slope
-          gives the chart a focal point on the plateau
+        passed: false
+        comment: 'A focal point the implementation chose: the diminishing-returns
+          region computed from the fit''s marginal slope frames the plateau'
     spec_compliance:
       score: 15
       max: 15
@@ -136,31 +129,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Scatter with a quadratic regression curve, the asked-for plot type
+        comment: Scatter with a fitted quadratic regression curve, as specified
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Translucent points, solid contrasting quadratic curve, R² and the
-          equation on the plot, the optional semi-transparent band, axis labels; C1–C4
-          met
+        comment: R² and equation shown, curve solid and contrasting, points translucent,
+          optional band semi-transparent, axis labels present; C1–C4 all met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Points at their exact (x, y) values; axes cover all data with readable
-          ticks
+        comment: Points at their exact values; the curve is sampled at 101 points
+          of the fitted quadratic, so no spline overshoot; axes cover all data
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title format; legend entries readable and present for every
-          encoded layer
+        comment: Mandated title format; legend entries Field Trials, Quadratic Fit,
+          90% Prediction Band match the marks
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -168,24 +160,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 80 points with clear curvature, a plateau and scatter on both sides
-          of the curve show every aspect of polynomial regression
+        comment: Shows the curved trend, scatter on both sides, the fit, R², the equation
+          and the optional band
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: 'Fertilizer dose against crop yield: a real, neutral agronomic scenario
-          with real units'
+        comment: Fertilizer dose vs crop yield is a plausible, neutral agronomy scenario
       - id: DQ-03
         name: Appropriate Scale
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: Doses 5–200 kg/ha and yields 2–12 t/ha are plausible; R² 0.899 and
-          the equation fall out of the fit. But the band labelled '90% Prediction
-          Band' is the confidence band of the mean, about ±0.3 t/ha, while residual
-          SE is about 0.9 (defect line)
+        comment: Yields 2–12 t/ha over 5–200 kg/ha are realistic; the band, labelled
+          a 90% prediction band, is computed with sqrt(1 + 1/n + (x−x̄)²/Sxx) and
+          is about ±1.5 t/ha, matching its label; R² 0.899 falls out of the fit
     code_quality:
       score: 10
       max: 10
@@ -195,35 +185,34 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Reads top to bottom: two short helpers (makeLcg, polyfit) above
-          their first use, then Columns, Data, Plot; no function holds the chart'
+        comment: Top-to-bottom Columns → Data → Plot; polyfit and makeLcg are math/seed
+          helpers above their first use
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fixed-seed LCG; deterministic
+        comment: Fixed-seed LCG makes the data deterministic
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Only the ANYPLOT_TOKENS and Highcharts globals are used
+        comment: No imports; uses the Highcharts global only
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: 'Appropriate: polyfit is hand-written because the core bundle has
-          no stats helpers (library prompt allows this); Highcharts.color for alpha;
-          band as stacked area series'
+        comment: Hand-written polyfit is allowed (the core bundle has no stats helpers);
+          no dead code
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
         comment: 'Renders into #container, animation disabled on chart and series,
-          current Highcharts 12 API'
+          current API'
     library_mastery:
       score: 6
       max: 10
@@ -232,29 +221,33 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
+        passed: false
         comment: 'Idiomatic: palette.colorScheme bound to the theme, Highcharts.color().setOpacity(),
-          the band built from two stacked area series instead of a renderer workaround,
-          xAxis.plotBands with label'
+          the band from two stacked area series, a spline series for the fit'
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: xAxis.plotBands with an in-band label is a Highcharts-specific way
-          to mark a region; the rest is standard series config
+        comment: xAxis.plotBands with an in-band label marks the region natively;
+          the rest is standard series config
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-61624e3655
-  rendered_at: '2026-12-15T02:30:23Z'
+  rendered_at: '2026-12-15T02:37:29Z'
 impl_tags:
   dependencies: []
   techniques:
+  - regression-fit
+  - confidence-band
+  - plot-bands
   - annotations
-  - layer-composition
   patterns:
   - data-generation
+  - columns-constants
   dataprep:
+  - polynomial-fit
   - regression
   styling:
   - alpha-blending
+  - theme-adaptive
