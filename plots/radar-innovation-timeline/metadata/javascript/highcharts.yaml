@@ -2,9 +2,9 @@ library: highcharts
 language: javascript
 specification_id: radar-innovation-timeline
 created: '2026-08-26T09:54:16Z'
-updated: '2026-12-15T01:42:10Z'
+updated: '2026-12-15T01:51:08Z'
 generated_by: claude-sonnet
-workflow_run: 49439314704
+workflow_run: 49440683937
 issue: 4301
 language_version: 22.23.5
 library_version: 13.1.1
@@ -12,55 +12,40 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/radar-inn
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/radar-innovation-timeline/javascript/highcharts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/radar-innovation-timeline/javascript/highcharts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/radar-innovation-timeline/javascript/highcharts/plot-dark.html
-quality_score: 81
+quality_score: 85
 review:
   strengths:
-  - Three-quarter (270°) layout with the open top quarter holding the ring-label column,
+  - Three-quarter (270°) layout whose open top quarter carries the ring-name column,
     as the spec asks
-  - Radar chrome (ring bands, boundary rings, sector spokes, headers) drawn with Highcharts'
-    SVGRenderer in chart.events.load and kept in lockstep with the scatter series
-    through the axes' toPixels conversion
-  - Sector encoded by both Imprint color and marker shape (circle/diamond/triangle/square),
-    with a legend matching both, identical across themes
-  - All 20 item names are drawn and every marker sits in its own ring/sector cell;
-    alternating subtle ring bands stop cleanly at the gap
-  - Data block is a records list keyed by named column constants, sectors derived
+  - Every item name sits directly beside its own marker, anchored away from the centre
+    line, with no label colliding with another label or marker
+  - Sector encoded by both Imprint color and marker shape (circle, diamond, triangle,
+    square) with a legend matching both, identical across themes
+  - Data block is a records list keyed by named column constants; sectors are derived
     from the data, deterministic and adaptable
   - Tooltip pointFormat shows name, sector and ring in the HTML view
   weaknesses:
-  - 'VQ-02, SC-02 (both): point labels are pushed a fixed 24 px radially while items
-    alternate ±0.3 ring-depth, so labels land beside neighbouring markers rather than
-    their own — ''Multimodal Assistants'' sits just under the Generative Search marker
-    about 150 px from its own circle, ''Serverless GPU Pools'' sits on the Edge Caching
-    Mesh diamond, ''Edge Caching Mesh'' sits between the Edge and Confidential markers;
-    labels such as ''Carbon-aware Compute'' and ''Serverless GPU Pools'' run across
-    ring/sector lines, and the ''Sustainability'' header crowds ''Direct Air Capture
-    Tech'' (~10 px) → each name directly beside its own marker (offset about one marker
-    radius, side chosen toward the free space) and clear of other markers and headers.
-    Likely cause: dataLabels x/y = ±24 px radial offset combined with the alternating
-    ringMid depth (line 73) and allowOverlap: true.'
-  - 'CQ-01 (code): line 155 `function drawRadarChrome(chart)` holds about 85 lines
-    of the chrome drawing and nests the helpers toPx, arcPoints and pathFromPoints
-    (lines 163–186) inside it → define those three helpers at the top level above
-    use and write the band/ring/spoke/label drawing as top-level steps run from the
-    load event. Likely cause: a builder function wrapping the renderer drawing.'
-  - 'Suggestion: the legend could move into the open top quarter beside the ring-label
+  - 'Suggestion: labels near a spoke or ring line run across it (Zero Trust Mesh into
+    the Sustainability sector, Neuromorphic Chips and Fusion Power Grids across the
+    outer ring); choosing the label side toward the cell''s free space would keep
+    each name inside its cell.'
+  - 'Suggestion: the legend could move into the open top quarter beside the ring-name
     column, using the space the three-quarter layout frees.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 across the canvas.
-      Chrome: bold dark title 'radar-innovation-timeline · javascript · highcharts · anyplot.ai' at top; three-quarter radar with a 90° open gap at 12 o'clock holding the ring labels 'Now', 'Next 6 Months', '1-2 Years', '3+ Years' in soft ink; bold sector headers 'AI & ML', 'Cloud Infrastructure', 'Cybersecurity', 'Sustainability' outside the outer ring; subtle grey ring boundaries and spokes; alternating faint ring bands (Now, 1-2 Years) stopping at the gap; legend at bottom center.
-      Data: 20 markers — #009E73 circles (AI & ML), lavender diamonds (Cloud), blue triangles (Cyber), ochre squares (Sustainability), each inside its ring/sector cell with its name in soft-ink 13px text; several labels sit closer to a neighbour's marker than their own (Multimodal Assistants, Serverless GPU Pools) and some cross ring lines.
+      Background: warm off-white #FAF8F1 across the square canvas.
+      Chrome: bold dark title 'radar-innovation-timeline · javascript · highcharts · anyplot.ai' at top; three-quarter radar with a 90° open gap at 12 o'clock holding the ring names 'Now', 'Next 6 Months', '1-2 Years', '3+ Years' in soft ink; bold sector headers 'AI & ML', 'Cloud Infrastructure', 'Cybersecurity', 'Sustainability' outside the outer ring; subtle grey ring boundaries and spokes; alternating faint ring bands; legend centred at the bottom. All text readable.
+      Data: 20 markers — #009E73 circles (AI & ML), lavender diamonds (Cloud), blue triangles (Cybersecurity), ochre squares (Sustainability) — each inside its ring/sector cell with its name directly beside it, right of the marker on the right half and left of it on the left half; no label collides with another label or a marker. A few labels run across a spoke or ring line (Zero Trust Mesh, Neuromorphic Chips, Fusion Power Grids).
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, sector headers, ring labels, point labels and legend all in light ink, readable; grid lines and elevated ring bands subtle but visible; no dark-on-dark text.
+      Chrome: title, sector headers, ring names, item labels and legend in light ink, all readable; grid lines and elevated ring bands subtle but visible; no dark-on-dark text.
       Data: identical marker colors, shapes and positions to the light render; markers get a dark page-colored outline; brand green clearly visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -68,50 +53,49 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 22px, sector headers 15px bold, ring and point labels 13px,
-          legend 14px; all readable in both themes
+        comment: 'All sizes set explicitly: title 22px, sector headers 15px bold,
+          ring and item labels 13px, legend 14px; every text readable in both themes'
       - id: VQ-02
         name: No Overlap
-        score: 4
+        score: 6
         max: 6
-        passed: false
-        comment: Point labels land beside neighbouring markers (Multimodal Assistants
-          under Generative Search, Serverless GPU Pools over Edge Caching Mesh), cross
-          ring/sector lines, and the Sustainability header crowds Direct Air Capture
-          Tech (defect line)
+        passed: true
+        comment: No text overlaps other text or markers; each item name sits right
+          beside its own marker
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Radius-9 markers with page-colored outline, clearly visible for 20
-          items; legend glyphs match marks in both themes
+        comment: Radius-9 markers with a page-colored outline, clearly visible for
+          20 items; legend glyphs match the marks in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Shape redundantly encodes sector next to color; CVD-safe
+        comment: Sector encoded by shape as well as color; CVD-safe
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square canvas, three-quarter radar fills the width, legend bottom,
-          nothing clipped
+        comment: Square canvas for the round chart; the three-quarter radar spans
+          nearly the full width, legend close below, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Ring names and sector headers act as the axis labels; descriptive
+        comment: Ring names and sector headers serve as the axis labels; descriptive
+          (no units apply)
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73, Imprint order, correct #FAF8F1/#1A1A17 backgrounds,
-          identical data colors across themes'
+        comment: 'First series #009E73, then Imprint positions 2-4 in order; #FAF8F1
+          / #1A1A17 backgrounds; identical data colors across themes'
     design_excellence:
       score: 10
       max: 20
@@ -120,16 +104,17 @@ review:
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
-        comment: 'Clear type hierarchy: bold ink sector headers, soft-ink ring labels
-          set in the open gap, softer point labels; shape+color pairing'
+        passed: false
+        comment: 'Clear type hierarchy chosen for this chart: bold ink sector headers,
+          soft-ink ring column set in the open quarter, soft item labels; color and
+          shape paired per sector'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: true
-        comment: Alternating subtle elevated ring bands that stop at the gap, the
-          ring-label column placed in the open quarter
+        passed: false
+        comment: Alternating subtle ring bands that stop cleanly at the gap, item
+          labels anchored away from the centre line so they face open space
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -137,7 +122,7 @@ review:
         passed: false
         comment: Data displayed, no hierarchy chosen beyond the Notes
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -145,15 +130,16 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Innovation radar with time-horizon rings and sectors
+        comment: Innovation radar with time-horizon rings and sectors, three-quarter
+          layout
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: Three-quarter layout, labeled rings, sector headers, legend, subtle
-          ring fills present; C5 (name beside its own marker) missed in the crowded
-          inner AI & ML and Cloud cells (defect line)
+        passed: true
+        comment: 'C1-C5 met: three-quarter layout with open quarter, labeled rings
+          nearest-innermost with subtle bands, equal sectors with outer headers, color+shape
+          legend, every name beside its own marker'
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -166,7 +152,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Title in mandated format; legend maps colors and shapes to sectors
+        comment: Title in mandated format; legend maps colors and shapes to the four
+          sectors
     data_quality:
       score: 15
       max: 15
@@ -176,48 +163,50 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 20 items, 4 rings, 4 sectors, mix of full and empty cells
+        comment: 20 items across 4 rings and 4 sectors with full and sparse cells
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible, neutral technology-radar items
+        comment: Real, neutral technology-radar scenario with recognisable technologies
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Sensible distribution; no Check values in spec
+        comment: Horizons plausible for each technology (passwordless auth now, post-quantum
+          crypto and fusion 3+ years); no Check values in the spec
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: drawRadarChrome (line 155) holds ~85 lines of chrome drawing with
-          nested arrow helpers (defect line)
+        passed: true
+        comment: 'Top to bottom: data, layout constants, series, chart, then the chrome
+          as top-level steps; toXY, toPx, arcPoints, pathFromPoints are short top-level
+          helpers'
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic hardcoded data
+        comment: Hard-coded deterministic data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Only Highcharts global and tokens
+        comment: Only the Highcharts global and the tokens
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Polygon arcs justified by the non-square plot area; no dead code
+        comment: Polygon arcs justified by unequal x/y pixel scales; no dead code
       - id: CQ-05
         name: Output & API
         score: 1
@@ -232,19 +221,20 @@ review:
         name: Idiomatic Usage
         score: 3
         max: 5
-        passed: true
-        comment: Scatter series per sector with per-point dataLabels; default
+        passed: false
+        comment: Scatter series per sector with per-point data; the radar chrome is
+          drawn with the renderer (a small extra, no credit)
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: Highcharts SVGRenderer in chart.events.load drawing chrome in lockstep
-          with axis toPixels; tooltip pointFormat with custom point fields
+        comment: Per-point dataLabels alignment and a tooltip pointFormat reading
+          custom point fields ({point.sector}, {point.ring})
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-61624e3655
-  rendered_at: '2026-12-15T01:37:55Z'
+  rendered_at: '2026-12-15T01:47:20Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -255,4 +245,6 @@ impl_tags:
   patterns:
   - iteration-over-groups
   dataprep: []
-  styling: []
+  styling:
+  - minimal-chrome
+  - edge-highlighting
