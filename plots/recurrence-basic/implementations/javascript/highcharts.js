@@ -1,45 +1,59 @@
 // anyplot.ai
 // recurrence-basic: Recurrence Plot for Nonlinear Time Series
-// Library: highcharts 12.6.0 | JavaScript 22.22.3
-// Quality: 88/100 | Created: 2026-06-10
+// Library: highcharts 13.1.1 | JavaScript 22.23.5
+// Quality: 82/100 | Updated: 2026-12-15
 
 //# anyplot-orientation: square
 
 const t = window.ANYPLOT_TOKENS;
 
-// Logistic map in chaotic regime (r = 3.82, x0 = 0.4)
-const N = 200;
-const r = 3.82;
-const ts = new Array(N);
-ts[0] = 0.4;
-for (let i = 1; i < N; i++) {
-    ts[i] = r * ts[i - 1] * (1 - ts[i - 1]);
-}
+// Constants
+const EMBED_DIM = 2; // time-delay embedding dimension d
+const EMBED_DELAY = 1; // embedding delay tau
+const EPSILON = 0.15; // distance threshold below which two states recur
 
-// Time-delay embedding: dimension d=2, delay tau=1
-// Embedded vector at index i: [ts[i], ts[i+1]]
-const M = N - 1;
-const emb = new Array(M);
-for (let i = 0; i < M; i++) {
-    emb[i] = [ts[i], ts[i + 1]];
-}
+// Columns: set these to your data's column names
+const TIME = "Time index"; // role: time
+const VALUE = "State value"; // role: value
+const THRESHOLD = "Threshold"; // role: threshold
 
-// Binary recurrence matrix: mark (i,j) where Euclidean distance < epsilon
-const eps = 0.15;
-const epsSq = eps * eps;
+// Data: replace this block with your own records, one object per row (logistic map, r = 3.82, x0 = 0.4)
+let state = 0.4;
+const data = Array.from({ length: 200 }, (_, i) => {
+    const row = { [TIME]: i, [VALUE]: state };
+    state = 3.82 * state * (1 - state);
+    return row;
+});
+
+// Plot: reads only data and the constants above
+const rows = data.filter((d) => d[TIME] != null && d[VALUE] != null);
+const times = rows.map((d) => d[TIME]);
+const values = rows.map((d) => d[VALUE]);
+
+// Time-delay embedding: the vector at index i is [x(i), x(i + tau), ..., x(i + (d-1) tau)]
+const M = rows.length - (EMBED_DIM - 1) * EMBED_DELAY;
+const emb = Array.from({ length: M }, (_, i) =>
+    Array.from({ length: EMBED_DIM }, (_, k) => values[i + k * EMBED_DELAY])
+);
+
+// Binary recurrence matrix: mark (i, j) where the Euclidean distance is below epsilon
 const recData = [];
 for (let i = 0; i < M; i++) {
     for (let j = 0; j < M; j++) {
-        const dx = emb[i][0] - emb[j][0];
-        const dy = emb[i][1] - emb[j][1];
-        if (dx * dx + dy * dy < epsSq) {
-            recData.push([i, j]);
+        let distSq = 0;
+        for (let k = 0; k < EMBED_DIM; k++) {
+            distSq += (emb[i][k] - emb[j][k]) ** 2;
+        }
+        if (distSq < EPSILON * EPSILON) {
+            recData.push([times[i], times[j]]);
         }
     }
 }
+const tMin = times[0];
+const tMax = times[M - 1];
 
-// Chart
 const chart = Highcharts.chart("container", {
+    palette: { colorScheme: t.theme },
     chart: {
         type: "scatter",
         backgroundColor: "transparent",
@@ -55,33 +69,33 @@ const chart = Highcharts.chart("container", {
         style: { color: t.ink, fontSize: "22px", fontWeight: "600" }
     },
     subtitle: {
-        text: "Diagonal lines = determinism · block structures = regime changes (logistic map, r = 3.82)",
-        style: { color: t.inkSoft, fontSize: "13px" }
+        text: `Diagonal lines = determinism · block structures = regime changes · ${THRESHOLD} ε = ${EPSILON}`,
+        style: { color: t.inkSoft, fontSize: "14px" }
     },
     xAxis: {
         title: {
-            text: "Time Index i",
+            text: TIME + " i",
             style: { color: t.inkSoft, fontSize: "16px" }
         },
         lineColor: t.inkSoft,
         tickColor: t.inkSoft,
         gridLineColor: t.grid,
         labels: { style: { color: t.inkSoft, fontSize: "14px" } },
-        min: 0,
-        max: M - 1,
+        min: tMin,
+        max: tMax,
         endOnTick: false
     },
     yAxis: {
         title: {
-            text: "Time Index j",
+            text: TIME + " j",
             style: { color: t.inkSoft, fontSize: "16px" }
         },
         lineColor: t.inkSoft,
         tickColor: t.inkSoft,
         gridLineColor: t.grid,
         labels: { style: { color: t.inkSoft, fontSize: "14px" } },
-        min: 0,
-        max: M - 1,
+        min: tMin,
+        max: tMax,
         endOnTick: false
     },
     legend: { enabled: false },
@@ -98,7 +112,7 @@ const chart = Highcharts.chart("container", {
         }
     },
     series: [{
-        name: "Recurrent",
+        name: "Recurrent pairs",
         data: recData,
         color: t.palette[0]
     }]
@@ -109,8 +123,8 @@ const chart = Highcharts.chart("container", {
 const ax = chart.xAxis[0];
 const ay = chart.yAxis[0];
 chart.renderer.path([
-    "M", ax.toPixels(0), ay.toPixels(0),
-    "L", ax.toPixels(M - 1), ay.toPixels(M - 1)
+    "M", ax.toPixels(tMin), ay.toPixels(tMin),
+    "L", ax.toPixels(tMax), ay.toPixels(tMax)
 ]).attr({
     "stroke-width": 3,
     stroke: t.amber,
