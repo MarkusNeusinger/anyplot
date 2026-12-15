@@ -20,7 +20,7 @@ const CALLOUTS = [
   { text: "Cardioid", label: [-0.3, 0.85], target: [-0.3, 0.35] },
   { text: "Period-2 bulb", label: [-1, 0.6], target: [-1, 0.2] },
 ];
-const PIXEL_BUDGET = 480000; // grid resolution budget, spent proportional to aspect
+const PIXEL_BUDGET = 300000; // number of grid cells, spent proportional to aspect
 
 // the color at v (0..1) along [position, hex] stops, blended linearly in sRGB
 const rampAt = (stops, v) => {
@@ -42,11 +42,6 @@ const data = {
 };
 
 // Plot: reads only data and the constants above
-// 256-step lookup table along the Imprint sequential "fields" ramp so the
-// per-pixel loop never parses hex strings.
-const PALETTE = new Uint8ClampedArray(256 * 3);
-for (let i = 0; i < 256; i++) PALETTE.set(rampAt(t.seqFields, i / 255), i * 3);
-
 // Draws a short leader line from a labeled point down to a target point inside
 // a fractal structure, plus a small dot marking the target — a lightweight
 // callout so the teaching-tool framing names the cardioid and period-2 bulb.
@@ -75,80 +70,38 @@ function drawCallout(ctx, scaleX, scaleY, { text, label: [labelCx, labelCy], tar
   ctx.restore();
 }
 
-// Renders the Mandelbrot set into an offscreen canvas using smooth (continuous)
-// escape-time coloring — no discrete iteration bands. Points that never escape
-// (bounded, inside the set) render solid black, per the spec.
-function renderMandelbrot(xMin, xMax, yMin, yMax, maxIter, w, h) {
-  const canvas = document.createElement("canvas");
-  canvas.width = w;
-  canvas.height = h;
-  const ctx = canvas.getContext("2d");
-  const img = ctx.createImageData(w, h);
-  const data = img.data;
-  const xRange = xMax - xMin;
-  const yRange = yMax - yMin;
-  const log2 = Math.log(2);
-
-  for (let py = 0; py < h; py++) {
-    const ci = yMax - (py / h) * yRange;
-    for (let px = 0; px < w; px++) {
-      const cr = xMin + (px / w) * xRange;
-      let zr = 0;
-      let zi = 0;
-      let zr2 = 0;
-      let zi2 = 0;
-      let n = 0;
-      while (zr2 + zi2 <= 4 && n < maxIter) {
-        zi = 2 * zr * zi + ci;
-        zr = zr2 - zi2 + cr;
-        zr2 = zr * zr;
-        zi2 = zi * zi;
-        n++;
-      }
-      const idx = (py * w + px) * 4;
-      if (n >= maxIter) {
-        data[idx] = 0;
-        data[idx + 1] = 0;
-        data[idx + 2] = 0;
-      } else {
-        // Continuous escape count avoids the banding a raw integer n gives.
-        const zn = Math.sqrt(zr2 + zi2);
-        const nu = Math.log(Math.log(zn) / log2) / log2;
-        const smoothN = n + 1 - nu;
-        let ft = smoothN / maxIter;
-        if (ft < 0) ft = 0;
-        if (ft > 1) ft = 1;
-        ft = Math.pow(ft, 0.6); // gamma-lift the low end so the ramp stays visible far from the boundary
-        const pi = Math.round(ft * 255);
-        data[idx] = PALETTE[pi * 3];
-        data[idx + 1] = PALETTE[pi * 3 + 1];
-        data[idx + 2] = PALETTE[pi * 3 + 2];
-      }
-      data[idx + 3] = 255;
-    }
+// Escape-time value for one point c = (cr, ci): smooth (continuous) iteration
+// count in 0..1, or null when the orbit stays bounded (inside the set).
+function escapeValue(cr, ci, maxIter) {
+  let zr = 0;
+  let zi = 0;
+  let zr2 = 0;
+  let zi2 = 0;
+  let n = 0;
+  while (zr2 + zi2 <= 4 && n < maxIter) {
+    zi = 2 * zr * zi + ci;
+    zr = zr2 - zi2 + cr;
+    zr2 = zr * zr;
+    zi2 = zi * zi;
+    n++;
   }
-  ctx.putImageData(img, 0, 0);
-  return canvas;
+  if (n >= maxIter) return null;
+  const smoothN = n + 1 - Math.log(Math.log(Math.sqrt(zr2 + zi2)) / Math.log(2)) / Math.log(2);
+  return Math.pow(Math.min(1, Math.max(0, smoothN / maxIter)), 0.6); // gamma-lift keeps the ramp visible far out
 }
 
 // --- Mount -------------------------------------------------------------------
 const canvas = document.createElement("canvas");
 document.getElementById("container").appendChild(canvas);
 
-let mandelbrotCanvas = null;
-
-const mandelbrotPlugin = {
-  id: "mandelbrotPlugin",
+const annotationPlugin = {
+  id: "mandelbrotAnnotations",
   afterDraw(chart) {
     const { ctx, chartArea } = chart;
     const areaW = chartArea.right - chartArea.left;
     const areaH = chartArea.bottom - chartArea.top;
 
     ctx.save();
-    if (mandelbrotCanvas) {
-      ctx.imageSmoothingEnabled = true;
-      ctx.drawImage(mandelbrotCanvas, chartArea.left, chartArea.top, areaW, areaH);
-    }
     // Enclosed frame — a heatmap grid reads better with all four spines.
     ctx.strokeStyle = t.inkSoft;
     ctx.lineWidth = 2;
@@ -197,11 +150,13 @@ const mandelbrotPlugin = {
 };
 
 // --- Chart ---------------------------------------------------------------
-// A scatter chart with no data supplies a real-valued linear x/y coordinate
-// system (the complex plane) for the mandelbrotPlugin to draw the raster into.
+// A scatter chart whose points are filled squares, one per grid cell, colored
+// along the Imprint ramp; its linear x/y scales are the complex plane.
 const chart = new Chart(canvas, {
   type: "scatter",
-  data: { datasets: [{ data: [] }] },
+  data: {
+    datasets: [{ data: [], pointStyle: "rect", borderWidth: 0, hoverRadius: 0, hitRadius: 0, backgroundColor: [] }],
+  },
   options: {
     responsive: true,
     maintainAspectRatio: false,
@@ -237,7 +192,7 @@ const chart = new Chart(canvas, {
       },
     },
   },
-  plugins: [mandelbrotPlugin],
+  plugins: [annotationPlugin],
 });
 
 // Widen the real-axis range (never the imaginary one, which must keep the full
@@ -255,9 +210,25 @@ const xMax2 = xCenter + desiredXRange / 2;
 chart.options.scales.x.min = xMin2;
 chart.options.scales.x.max = xMax2;
 
+// One square point per grid cell, sized to tile the chart area without seams.
 const gridH = Math.round(Math.sqrt(PIXEL_BUDGET / areaAspect));
 const gridW = Math.round(gridH * areaAspect);
-mandelbrotCanvas = renderMandelbrot(xMin2, xMax2, data.yMin, data.yMax, data.maxIterations, gridW, gridH);
+const cellPx = (area.right - area.left) / gridW;
+const points = [];
+const colors = [];
+for (let row = 0; row < gridH; row++) {
+  const ci = data.yMax - ((row + 0.5) / gridH) * yRange;
+  for (let col = 0; col < gridW; col++) {
+    const cr = xMin2 + ((col + 0.5) / gridW) * desiredXRange;
+    const v = escapeValue(cr, ci, data.maxIterations);
+    points.push({ x: cr, y: ci });
+    colors.push(v === null ? "#000000" : `rgb(${rampAt(t.seqFields, v).join(",")})`);
+  }
+}
+const series = chart.data.datasets[0];
+series.data = points;
+series.backgroundColor = colors;
+series.radius = (cellPx * 1.12) / Math.SQRT2; // a rect point is 2·√½·radius wide
 
 chart.update("none");
 
