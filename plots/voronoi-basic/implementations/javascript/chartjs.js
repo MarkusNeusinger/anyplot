@@ -14,22 +14,22 @@ const LABEL = "Store"; // role: label
 
 // Data: retail store locations across a 100 km x 100 km metro region
 const data = [
-  { [LABEL]: "A", [X]: 15.5, [Y]: 8.5 },
-  { [LABEL]: "B", [X]: 32.5, [Y]: 14.5 },
-  { [LABEL]: "C", [X]: 66.5, [Y]: 17.5 },
-  { [LABEL]: "D", [X]: 85.5, [Y]: 9.5 },
-  { [LABEL]: "E", [X]: 14.5, [Y]: 40.5 },
-  { [LABEL]: "F", [X]: 33.5, [Y]: 35.5 },
-  { [LABEL]: "G", [X]: 67.5, [Y]: 32.5 },
-  { [LABEL]: "H", [X]: 84.5, [Y]: 41.5 },
-  { [LABEL]: "I", [X]: 10.5, [Y]: 67.5 },
-  { [LABEL]: "J", [X]: 40.5, [Y]: 59.5 },
-  { [LABEL]: "K", [X]: 57.5, [Y]: 58.5 },
-  { [LABEL]: "L", [X]: 91.5, [Y]: 64.5 },
-  { [LABEL]: "M", [X]: 13.5, [Y]: 82.5 },
-  { [LABEL]: "N", [X]: 33.5, [Y]: 90.5 },
-  { [LABEL]: "O", [X]: 67.5, [Y]: 91.5 },
-  { [LABEL]: "P", [X]: 84.5, [Y]: 85.5 },
+  { [LABEL]: "Harborview", [X]: 15.5, [Y]: 8.5 },
+  { [LABEL]: "Millbrook", [X]: 32.5, [Y]: 14.5 },
+  { [LABEL]: "Southgate", [X]: 66.5, [Y]: 17.5 },
+  { [LABEL]: "Lakeside", [X]: 85.5, [Y]: 9.5 },
+  { [LABEL]: "Westfield", [X]: 14.5, [Y]: 40.5 },
+  { [LABEL]: "Old Town", [X]: 33.5, [Y]: 35.5 },
+  { [LABEL]: "Riverside", [X]: 67.5, [Y]: 32.5 },
+  { [LABEL]: "Eastport", [X]: 84.5, [Y]: 41.5 },
+  { [LABEL]: "Pinewood", [X]: 10.5, [Y]: 67.5 },
+  { [LABEL]: "Central", [X]: 40.5, [Y]: 59.5 },
+  { [LABEL]: "Maple Hill", [X]: 57.5, [Y]: 58.5 },
+  { [LABEL]: "Brighton", [X]: 91.5, [Y]: 64.5 },
+  { [LABEL]: "Oakridge", [X]: 13.5, [Y]: 82.5 },
+  { [LABEL]: "Northgate", [X]: 33.5, [Y]: 90.5 },
+  { [LABEL]: "Fairview", [X]: 67.5, [Y]: 91.5 },
+  { [LABEL]: "Summit", [X]: 84.5, [Y]: 85.5 },
 ];
 
 // Plot: reads only data and the constants above
