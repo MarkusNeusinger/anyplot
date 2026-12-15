@@ -6,27 +6,37 @@
 //# anyplot-orientation: square
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic): average wind speed by compass direction
-const directions = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"];
-const windSpeeds = [8.2, 6.5, 5.1, 7.8, 11.4, 14.2, 12.6, 9.3];
-const maxSpeed = Math.max(...windSpeeds);
-const prevailingIndex = windSpeeds.indexOf(maxSpeed);
+// Columns: set these to your data's column names
+const DIRECTION = "Compass direction"; // role: theta
+const WIND_SPEED = "Average wind speed (km/h)"; // role: radius
 
-// --- Mount -----------------------------------------------------------------
+// Data: replace this block with your own records, one object per row
+const data = [
+  { [DIRECTION]: "N", [WIND_SPEED]: 8.2 },
+  { [DIRECTION]: "NE", [WIND_SPEED]: 6.5 },
+  { [DIRECTION]: "E", [WIND_SPEED]: 5.1 },
+  { [DIRECTION]: "SE", [WIND_SPEED]: 7.8 },
+  { [DIRECTION]: "S", [WIND_SPEED]: 11.4 },
+  { [DIRECTION]: "SW", [WIND_SPEED]: 14.2 },
+  { [DIRECTION]: "W", [WIND_SPEED]: 12.6 },
+  { [DIRECTION]: "NW", [WIND_SPEED]: 9.3 },
+];
+
+// Plot: reads only data and the constants above
 const canvas = document.createElement("canvas");
 document.getElementById("container").appendChild(canvas);
 
-// --- Chart -----------------------------------------------------------------
 new Chart(canvas, {
   type: "polarArea",
   data: {
-    labels: directions,
+    labels: data.map((d) => d[DIRECTION]),
     datasets: [
       {
-        data: windSpeeds,
-        backgroundColor: directions.map((_, i) => t.palette[i % t.palette.length]),
-        borderColor: directions.map((_, i) => (i === prevailingIndex ? t.ink : t.pageBg)),
-        borderWidth: directions.map((_, i) => (i === prevailingIndex ? 3 : 2)),
+        label: WIND_SPEED,
+        data: data.map((d) => d[WIND_SPEED]),
+        backgroundColor: data.map((_, i) => t.palette[i]),
+        borderColor: t.pageBg,
+        borderWidth: 2,
       },
     ],
   },
@@ -43,7 +53,7 @@ new Chart(canvas, {
       },
       subtitle: {
         display: true,
-        text: "Average Wind Speed (km/h) by Compass Direction — SW prevails",
+        text: `${WIND_SPEED} by ${DIRECTION.toLowerCase()}`,
         color: t.inkSoft,
         font: { size: 14, style: "italic" },
         padding: { bottom: 12 },
@@ -53,12 +63,10 @@ new Chart(canvas, {
     scales: {
       r: {
         beginAtZero: true,
-        max: 15,
         ticks: {
           color: t.inkSoft,
           backdropColor: "transparent",
           font: { size: 14 },
-          stepSize: 5,
         },
         grid: { color: t.grid },
         angleLines: { color: t.grid },
