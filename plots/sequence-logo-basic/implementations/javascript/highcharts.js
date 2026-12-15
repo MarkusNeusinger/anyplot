@@ -46,64 +46,53 @@ const stacks = positions.map((pos) => {
 
 // Standard DNA colors (A green / C blue / G orange / T red) on the closest
 // Imprint hues (semantic exception), keyed by the alphabet's own order.
-const LETTER_COLOR = { A: t.palette[0], C: t.palette[2], G: t.palette[3], T: t.palette[4] };
+const DNA_COLOR = { A: t.palette[0], C: t.palette[2], G: t.palette[3], T: t.palette[4] };
+const LETTER_COLOR = Object.fromEntries(alphabet.map((l, i) => [l, DNA_COLOR[l] ?? t.palette[i % t.palette.length]]));
 
-// Letters are drawn as SVG glyphs scaled to fill their box (translate + scale),
+// Each letter is a stacked-column segment whose data label is an SVG glyph
+// stretched (viewBox + preserveAspectRatio="none") over the segment's ink box,
 // so a letter's drawn height is its value in bits.
-let glyphs = [];
 const INK_PX = 100;
 const inkCtx = document.createElement("canvas").getContext("2d");
 inkCtx.font = `700 ${INK_PX}px Arial, Helvetica, sans-serif`;
 
-function drawLetters(chart) {
-  glyphs.forEach((el) => el.destroy());
-  glyphs = [];
-
-  const xAxis = chart.xAxis[0];
-  const yAxis = chart.yAxis[0];
-  const letterWidth = (xAxis.toPixels(1) - xAxis.toPixels(0)) * 0.8;
-
-  stacks.forEach((stack, i) => {
-    const boxLeft = xAxis.toPixels(i) - letterWidth / 2;
-    let bottomBits = 0;
-
-    stack.forEach(({ letter, height }) => {
-      if (height > MIN_DRAWN_BITS) {
-        const yTop = yAxis.toPixels(bottomBits + height);
-        const boxHeight = yAxis.toPixels(bottomBits) - yTop;
-
-        const glyph = chart.renderer
-          .text(letter, 0, 0)
-          .attr({ x: 0, y: 0, fill: LETTER_COLOR[letter] })
-          .css({ fontFamily: "Arial, Helvetica, sans-serif", fontWeight: "700", fontSize: `${INK_PX}px` })
-          .add();
-
-        // Scale by the glyph's ink extent (not the padded text box), so the
-        // drawn letter spans exactly its allocated height.
-        const ink = inkCtx.measureText(letter);
-        const inkWidth = ink.actualBoundingBoxLeft + ink.actualBoundingBoxRight;
-        const inkHeight = ink.actualBoundingBoxAscent + ink.actualBoundingBoxDescent;
-        const scaleX = letterWidth / inkWidth;
-        const scaleY = boxHeight / inkHeight;
-        glyph.attr({
-          translateX: boxLeft + scaleX * ink.actualBoundingBoxLeft,
-          translateY: yTop + scaleY * ink.actualBoundingBoxAscent,
-          scaleX,
-          scaleY,
-        });
-        glyphs.push(glyph);
-      }
-      bottomBits += height;
-    });
-  });
+function glyphLabel() {
+  const { letter, ink: fill } = this.point.options;
+  const yAxis = this.series.yAxis;
+  const width = this.series.columnMetrics.width;
+  const height = yAxis.toPixels(0) - yAxis.toPixels(this.y);
+  if (!letter || height < 1) return "";
+  const ink = inkCtx.measureText(letter);
+  const inkWidth = ink.actualBoundingBoxLeft + ink.actualBoundingBoxRight;
+  const inkHeight = ink.actualBoundingBoxAscent + ink.actualBoundingBoxDescent;
+  // The glyph's ink box is moved to the origin and stretched to width x height.
+  const lineHeight = ink.fontBoundingBoxAscent + ink.fontBoundingBoxDescent;
+  const shiftY = ink.fontBoundingBoxAscent - ink.actualBoundingBoxAscent;
+  return (
+    `<div style="position:relative;width:${width}px;height:${height}px;overflow:visible">` +
+    `<div style="position:absolute;left:0;top:0;white-space:nowrap;color:${fill};` +
+    `font:700 ${INK_PX}px/${lineHeight}px Arial,Helvetica,sans-serif;transform-origin:0 0;` +
+    `transform:scale(${width / inkWidth},${height / inkHeight}) translate(${ink.actualBoundingBoxLeft}px,${-shiftY}px)">${letter}</div></div>`
+  );
 }
 
+// One series per stack rank (lowest letter first); each point is one letter.
+const series = Array.from({ length: Math.max(...stacks.map((s) => s.length)) }, (_, rank) => ({
+  type: "column",
+  name: `Rank ${rank + 1}`,
+  data: stacks.map((stack, i) => {
+    const { letter, height } = stack[rank] ?? { letter: null, height: 0 };
+    return { x: i, y: height > MIN_DRAWN_BITS ? height : 0, letter, ink: LETTER_COLOR[letter] };
+  }),
+}));
+
 Highcharts.chart("container", {
+  palette: { colorScheme: t.theme },
   chart: {
+    type: "column",
     backgroundColor: "transparent",
     animation: false,
     style: { fontFamily: "inherit" },
-    events: { render() { drawLetters(this); } },
   },
   credits: { enabled: false },
   title: {
@@ -112,8 +101,6 @@ Highcharts.chart("container", {
   },
   xAxis: {
     categories: positions.map(String),
-    min: 0,
-    max: positions.length - 1,
     lineColor: t.inkSoft,
     tickColor: t.inkSoft,
     labels: { style: { color: t.inkSoft, fontSize: "14px" } },
@@ -123,22 +110,36 @@ Highcharts.chart("container", {
     min: 0,
     max: MAX_BITS,
     tickInterval: 0.5,
+    reversedStacks: false,
     gridLineColor: t.grid,
     labels: { style: { color: t.inkSoft, fontSize: "14px" } },
     title: { text: "Information content (bits)", style: { color: t.inkSoft, fontSize: "16px" } },
   },
   legend: { enabled: false },
-  plotOptions: { series: { animation: false } },
-  // Invisible series: gives Highcharts real data extremes so it reserves
-  // proper margins for the axis titles/labels (letters are drawn separately).
-  series: [
-    {
-      type: "scatter",
-      data: positions.map((_, i) => [i, 0]),
-      marker: { enabled: false },
-      lineWidth: 0,
-      enableMouseTracking: false,
-      showInLegend: false,
+  tooltip: { enabled: false },
+  plotOptions: {
+    series: { animation: false, enableMouseTracking: false },
+    column: {
+      stacking: "normal",
+      groupPadding: 0.1,
+      pointPadding: 0,
+      borderWidth: 0,
+      colorByPoint: false,
+      color: "transparent",
+      dataLabels: {
+        enabled: true,
+        useHTML: true,
+        inside: true,
+        crop: false,
+        overflow: "allow",
+        allowOverlap: true,
+        padding: 0,
+        distance: 0,
+        verticalAlign: "middle",
+        align: "center",
+        formatter: glyphLabel,
+      },
     },
-  ],
+  },
+  series,
 });
