@@ -66,6 +66,7 @@ for (let b = 0; b < binCount; b++) {
 
 // --- Chart -------------------------------------------------------------------
 Highcharts.chart("container", {
+  palette: { colorScheme: t.theme },
   chart: {
     type: "scatter",
     backgroundColor: "transparent",
@@ -145,7 +146,7 @@ Highcharts.chart("container", {
           return (this.y < 0 ? "-$" : "$") + Math.abs(this.y).toFixed(1) + "k";
         },
         y: -12,
-        style: { color: t.ink, fontSize: "11px", fontWeight: "600", textOutline: "none" },
+        style: { color: t.ink, fontSize: "14px", fontWeight: "600", textOutline: "none" },
       },
     },
     {
