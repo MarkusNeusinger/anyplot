@@ -2,9 +2,9 @@ library: chartjs
 language: javascript
 specification_id: point-and-figure-basic
 created: '2026-09-02T05:11:20Z'
-updated: '2026-12-15T10:27:32Z'
+updated: '2026-12-15T10:35:32Z'
 generated_by: claude-sonnet
-workflow_run: 49517195479
+workflow_run: 49518893284
 issue: 3755
 language_version: 22.23.5
 library_version: 4.6.1
@@ -12,55 +12,48 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/point-and
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/point-and-figure-basic/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/point-and-figure-basic/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/point-and-figure-basic/javascript/chartjs/plot-dark.html
-quality_score: 76
+quality_score: 83
 review:
   strengths:
-  - 'Correct P&F construction: close-based $1 boxes, a classic 3-box reversal that
-    starts each new column one box beyond the prior extreme, and an x axis that counts
+  - 'Correct P&F construction: close-based $2 boxes, a classic 3-box reversal, each
+    new column starting one box beyond the prior extreme, and an x axis that counts
     reversal columns, not time'
   - 'Native Chart.js pointStyle glyphs (crossRot X in #009E73, hollow circle O in
-    Imprint red) draw the P&F symbols directly from scatter data'
-  - '45° support/resistance lines advance one box per column and restart after a break,
-    drawn as segmented line datasets with NaN gaps and spanGaps: false'
+    Imprint red) draw every symbol straight from the scatter data, and at radius 8
+    on a $2 box each symbol sits in its own row as a separate, countable glyph'
+  - '45° support and resistance lines advance exactly one box per column and restart
+    after a break, drawn as segmented line datasets joined by NaN points with spanGaps:
+    false'
+  - 'Axes fitted to the data: the x scale ends at columns.length + 1 and the $110-$180
+    price axis holds every column with a little headroom'
   - 'Both themes are correct: #FAF8F1 / #1A1A17 backgrounds, ink tokens on all text,
     identical data colors'
-  - 'Adaptable data block: role constants and a single records array drive the construction'
+  - 'Adaptable data block: role constants and one records array drive the whole construction'
   weaknesses:
-  - 'VQ-03, SC-02 (both): each X/O glyph is about 44 px tall (pointRadius 11 at 2x)
-    while a $1 box row is only about 22 px, so stacked O''s fuse into chains and X''s
-    into a continuous zigzag. Single symbols cannot be counted and C2 (each symbol
-    in its own box) is missed → one glyph per box with a visible gap, about 0.8 of
-    the row height: raise boxSize to about $2-3 for this $116-$178 range or lower
-    pointRadius to about 5 (-6). Likely cause: pointRadius 11 with boxSize = 1.'
-  - 'VQ-03, SC-04 (both): the ''Support (45°)'' and ''Resistance (45°)'' legend entries
-    are grey filled circles, not the dashed and dotted line samples they explain,
-    so the legend does not tell the two line styles apart → line-style legend glyphs.
-    Likely cause: legend usePointStyle: true with the trend datasets falling back
-    to the default circle; set pointStyle: ''line'' on those datasets.'
-  - 'SC-03 (both): the x axis runs to 30 while the last column is 25, leaving an empty
-    band of about 15 % on the right → max at columns.length + 1 (-4 columns of empty
-    range). Likely cause: suggestedMax lets Chart.js round the scale up to 30; use
-    max instead.'
-  - 'CQ-01 (code): lines 107-133 define a nested flush() arrow inside the trend-line
-    .map callback → write the segment flush inline or as a short top-level helper.
-    Likely cause: closure-based segment builder.'
-  - 'Suggestion: optional $1 box-size gridlines (the Notes allow them) would make
-    each box readable as a price.'
+  - 'VQ-03 (both): the ''Support (45°)'' and ''Resistance (45°)'' legend entries are
+    both drawn as the same solid line sample, while the lines on the chart are dashed
+    and dotted, so the legend glyphs do not match the marks they explain → line samples
+    that carry each dataset''s dash pattern. Likely cause: legend usePointStyle: true
+    renders pointStyle ''line'' through the point drawer, which ignores borderDash;
+    use usePointStyle: false for those entries (a thin box with the dataset''s lineDash)
+    or a legend labels filter/generateLabels that keeps lineDash.'
+  - 'Suggestion: horizontal grid lines at every $2 box (the Notes allow them) would
+    let each box be read as a price.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1), not pure white.
-      Chrome: Title "point-and-figure-basic · javascript · chartjs · anyplot.ai" centered in dark ink. Legend below it: "X — rising", "O — falling", "Support (45°)", "Resistance (45°)"; the last two show grey filled circles. Y axis "Price ($)" with $110-$180 ticks every $10 and subtle horizontal grid; x axis "Column (price reversal sequence)" from 0 to 30, ticks every 5, no x grid. All text readable.
-      Data: 25 alternating columns. Rising X columns use green #009E73 crossRot markers and falling O columns red #AE3030 hollow circles. The glyphs overlap their neighbours vertically, so columns read as chains and zigzags rather than separate boxes. Grey dashed support segments (cols 2-4, 8-10, 12-25) and dotted resistance segments (cols 5-13, 23-25). Columns end at 25, leaving the 25-30 band empty.
+      Background: Warm off-white #FAF8F1, not pure white.
+      Chrome: Title "point-and-figure-basic · javascript · chartjs · anyplot.ai" centered in dark ink; legend below it: green X "X — rising", red circle "O — falling", and two solid grey line samples "Support (45°)" and "Resistance (45°)". Y axis "Price ($)" with $110-$180 ticks every $10 and a subtle horizontal grid; x axis "Column (price reversal sequence)" 0-24, ticks every 5 plus 24, no x grid. All text readable.
+      Data: 23 alternating columns. Rising columns are green #009E73 crossRot X's, falling columns red hollow O's. On the $2 box every symbol sits in its own row with a clear gap, so symbols can be counted. Grey dashed support segments (cols 10-14, 16-22) rise one box per column; dotted resistance segments (cols 5-7, 21-23) fall one box per column. Columns fill the x range from 1 to 23.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17), not pure black.
-      Chrome: Same title, legend, and axis titles in light ink; tick labels in a soft light grey; grid subtle but visible. No dark-on-dark text.
-      Data: Green X and red O colors are identical to the light render. Trend lines switch to light grey ink; the legend circles for Support/Resistance are outlined in light grey. Layout matches the light render.
+      Background: Warm near-black #1A1A17, not pure black.
+      Chrome: Same title, legend and axis titles in light ink; tick labels in soft light grey; grid subtle but visible. No dark-on-dark text.
+      Data: Green X and red O colors are identical to the light render; the trend lines switch to the light inkSoft grey and stay visible. Layout identical to the light render.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 26
+      score: 29
       max: 30
       items:
       - id: VQ-01
@@ -75,31 +68,30 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; legend sits clear of the data; the thin trend
-          lines leave the symbols readable
+        comment: No text collisions; symbols in separate rows; the thin trend lines
+          run beside or through single end symbols without hiding them
       - id: VQ-03
         name: Element Visibility
-        score: 2
+        score: 5
         max: 6
         passed: false
-        comment: Radius-11 glyphs on a $1 box (about 22 px per row at full size) cover
-          about two rows each, so O's fuse into chains and X's into a zigzag. The
-          Support/Resistance legend glyphs are grey circles, not line samples (defect
-          lines)
+        comment: Radius-8 glyphs on the $2 box leave a clear gap per row. The Support/Resistance
+          legend samples are solid lines while the chart lines are dashed and dotted
+          (defect line)
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
         comment: X vs O shape coding backs up green/red; trend lines differ by dash
-          pattern
+          pattern and direction
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Plot area fills the canvas, balanced margins, legend near the title
-          (empty x range is scored in SC-03)
+        comment: Plot area fills the canvas; columns span the full x range; balanced
+          margins
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -111,8 +103,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'X in #009E73, O in Imprint red #AE3030 (semantic up/down), identical
-          across themes; #FAF8F1 / #1A1A17 backgrounds, theme-correct chrome'
+        comment: 'X in #009E73, O in Imprint red (semantic up/down), identical across
+          themes; #FAF8F1 / #1A1A17 backgrounds, theme-correct chrome'
     design_excellence:
       score: 8
       max: 20
@@ -121,24 +113,24 @@ review:
         name: Aesthetic Sophistication
         score: 4
         max: 8
-        passed: true
-        comment: Style-guide baseline (Imprint, tokens, explicit sizes) and nothing
-          decided beyond it
+        passed: false
+        comment: Style-guide baseline (Imprint, tokens, explicit sizes), nothing decided
+          beyond it
       - id: DE-02
         name: Visual Refinement
         score: 2
         max: 6
-        passed: true
+        passed: false
         comment: 'Subtle $10 grid, x grid off: the baseline, nothing beyond it'
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
-        passed: true
-        comment: Data is displayed, with no hierarchy chosen beyond the Notes; the
-          trend lines are required by the Notes
+        passed: false
+        comment: Data displayed; the trend lines are required by the Notes, no hierarchy
+          chosen beyond them
     spec_compliance:
-      score: 12
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -146,29 +138,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'A true P&F chart: close-based $1 boxes, 3-box reversal, and the
-          x axis is the column sequence. No variant creep'
+        comment: 'True P&F chart: close-based $2 boxes, 3-box reversal, column-sequence
+          x axis; no variant creep'
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: 'C1, C3, C4 and C5 are met. C2 is missed: stacked symbols do not
-          stay separate glyphs in their own boxes (defect line)'
+        passed: true
+        comment: 'C1-C5 met: alternating single-symbol X/O columns green/red, one
+          symbol per box row, columns one even step apart, 45° support/resistance
+          lines one box per column, no extra layers'
       - id: SC-03
         name: Data Mapping
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Mapping is correct, but the x axis runs to 30 while the last column
-          is 25, leaving an empty band on the right (defect line)
+        passed: true
+        comment: Symbols at their box prices; x max = columns.length + 1, y $110-$180
+          covers all columns
       - id: SC-04
         name: Title & Legend
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Title format is correct. The Support/Resistance legend entries show
-          circles, so their dashed and dotted line styles have no key (defect line)
+        passed: true
+        comment: Title format correct; legend names X, O, support and resistance
     data_quality:
       score: 15
       max: 15
@@ -178,34 +170,35 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 25 alternating columns, short and long, revisited levels, and broken
-          and restarted support/resistance segments
+        comment: 23 alternating columns of very different heights, revisited levels,
+          broken and restarted support/resistance segments
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: '300 daily closes of a fictitious stock with highs and lows: a neutral,
-          real-world trading scenario'
+        comment: '300 daily closes of a fictitious stock with highs and lows: neutral
+          trading scenario'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: each new O column starts one box below the prior X top
-          (col 2 top $144, col 3 top $143) and each reversal is at least 3 boxes;
-          $116-$178 with a $1 box is sensible. No Check values in the spec'
+        comment: 'Checked: each new column starts one box beyond the prior extreme
+          (col 4 top $154, col 5 top $152; col 1 bottom $116, col 2 bottom $118),
+          every reversal spans at least 3 boxes, support from col 10 $120 reaches
+          $128 at col 14 (+$2 per column). No Check values in the spec'
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: The trend-line .map callback (lines 107-133) defines a nested flush()
-          function inside it (defect line)
+        passed: true
+        comment: 'Top-to-bottom: constants, data block, P&F construction, trend segments,
+          chart; only lambdas passed to iterators'
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -223,8 +216,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: P&F boxing and trend segments are domain logic that Chart.js does
-          not provide; no fake UI
+        comment: P&F boxing and trend segments are domain logic Chart.js does not
+          provide; no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
@@ -239,31 +232,28 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: Native pointStyle markers (crossRot for X, hollow circle for O) on
-          a linear scatter, mixed with showLine datasets; tick callback for $ labels
+        passed: false
+        comment: Native pointStyle markers (crossRot X, hollow circle O) on a linear
+          scatter mixed with showLine datasets; tick callback for $ labels
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
-        passed: true
-        comment: NaN points with spanGaps:false break each trend-line dataset into
-          separate segments
+        passed: false
+        comment: 'NaN points with spanGaps: false split each trend-line dataset into
+          separate segments'
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-5ee43a5243
-  rendered_at: '2026-12-15T10:23:33Z'
+  rendered_at: '2026-12-15T10:31:46Z'
 impl_tags:
   dependencies: []
   techniques:
-  - custom-markers
-  - trend-lines
-  - custom-legend
+  - layer-composition
+  - html-export
+  - hover-tooltips
   patterns:
   - data-generation
-  - iteration-over-groups
   dataprep:
   - binning
-  - cumulative
-  styling:
-  - minimal-chrome
+  styling: []

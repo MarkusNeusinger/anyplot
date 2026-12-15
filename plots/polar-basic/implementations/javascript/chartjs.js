@@ -1,7 +1,7 @@
 // anyplot.ai
 // polar-basic: Basic Polar Chart
 // Library: chartjs 4.6.1 | JavaScript 22.23.5
-// Quality: 80/100 | Updated: 2026-12-15
+// Quality: 83/100 | Updated: 2026-12-15
 
 //# anyplot-orientation: square
 const t = window.ANYPLOT_TOKENS;
@@ -34,7 +34,7 @@ new Chart(canvas, {
       {
         label: WIND_SPEED,
         data: data.map((d) => d[WIND_SPEED]),
-        backgroundColor: data.map((_, i) => t.palette[i]),
+        backgroundColor: t.palette[0],
         borderColor: t.pageBg,
         borderWidth: 2,
       },
@@ -64,8 +64,10 @@ new Chart(canvas, {
       r: {
         beginAtZero: true,
         ticks: {
-          color: t.inkSoft,
-          backdropColor: "transparent",
+          z: 1,
+          color: t.ink,
+          backdropColor: t.pageBg,
+          backdropPadding: 2,
           font: { size: 14 },
         },
         grid: { color: t.grid },

@@ -1,13 +1,13 @@
 // anyplot.ai
 // point-and-figure-basic: Point and Figure Chart
 // Library: chartjs 4.6.1 | JavaScript 22.23.5
-// Quality: 76/100 | Updated: 2026-12-15
+// Quality: 83/100 | Updated: 2026-12-15
 
 //# anyplot-orientation: landscape
 const t = window.ANYPLOT_TOKENS;
 
 // Constants
-const boxSize = 1; // $1 per box
+const boxSize = 2; // $2 per box
 const reversalBoxes = 3; // classic 3-box reversal method
 
 // Columns: set these to your data's column names
@@ -105,14 +105,8 @@ const trendDefs = [
 ];
 const trendDatasets = trendDefs
   .map(({ label, colDir, slope, edge, dash }) => {
-    const points = [];
+    const segments = [];
     let seg = null;
-    const flush = () => {
-      if (seg && seg.length > 1) {
-        if (points.length) points.push({ x: seg[0].x, y: NaN });
-        points.push(...seg.map(({ x, y }) => ({ x, y })));
-      }
-    };
     columns.forEach((col, i) => {
       const x = i + 1;
       if (!seg) {
@@ -122,13 +116,17 @@ const trendDatasets = trendDefs
       const projected = seg[0].v + slope * (x - seg[0].x);
       const broken = slope > 0 ? edge(col) < projected : edge(col) > projected;
       if (broken) {
-        flush();
+        segments.push(seg);
         seg = col.dir === colDir ? [{ x, y: edge(col) * boxSize, v: edge(col) }] : null;
       } else {
         seg.push({ x, y: projected * boxSize });
       }
     });
-    flush();
+    if (seg) segments.push(seg);
+    // Segments are joined by NaN points so spanGaps: false breaks the line between them
+    const points = segments
+      .filter((s) => s.length > 1)
+      .flatMap((s, k) => [...(k ? [{ x: s[0].x, y: NaN }] : []), ...s.map(({ x, y }) => ({ x, y }))]);
     return { label, dash, points };
   })
   .filter((d) => d.points.length)
@@ -142,6 +140,7 @@ const trendDatasets = trendDefs
     borderWidth: 2,
     borderDash: dash,
     pointRadius: 0,
+    pointStyle: "line",
   }));
 
 const canvas = document.createElement("canvas");
@@ -155,8 +154,8 @@ new Chart(canvas, {
         label: "X — rising",
         data: risingBoxes,
         pointStyle: "crossRot",
-        pointRadius: 11,
-        pointBorderWidth: 3,
+        pointRadius: 8,
+        pointBorderWidth: 2.5,
         pointBorderColor: t.palette[0],
         pointBackgroundColor: t.palette[0],
         showLine: false,
@@ -165,8 +164,8 @@ new Chart(canvas, {
         label: "O — falling",
         data: fallingBoxes,
         pointStyle: "circle",
-        pointRadius: 11,
-        pointBorderWidth: 3,
+        pointRadius: 8,
+        pointBorderWidth: 2.5,
         pointBorderColor: t.palette[4],
         pointBackgroundColor: "transparent",
         showLine: false,
@@ -193,7 +192,7 @@ new Chart(canvas, {
       x: {
         type: "linear",
         min: 0,
-        suggestedMax: columns.length + 1,
+        max: columns.length + 1,
         ticks: { color: t.inkSoft, font: { size: 14 } },
         grid: { display: false },
         title: {
