@@ -1,64 +1,62 @@
 // anyplot.ai
 // contour-filled: Filled Contour Plot
-// Library: chartjs 4.4.7 | JavaScript 22.23.2
-// Quality: 94/100 | Created: 2026-09-04
+// Library: chartjs 4.6.1 | JavaScript 22.23.5
+// Quality: 76/100 | Updated: 2026-12-15
 
 //# anyplot-orientation: landscape
 
-const t = window.ANYPLOT_TOKENS;
-
-// --- Data: precipitation-intensity field over a regional grid --------------
 // Chart.js has no native contour/isoband chart type (that lives in unpinned
 // community plugins, out of scope). Instead this samples the field on a
-// regular grid — exactly what the spec calls for — then rasterizes bilinearly
-// interpolated, level-quantized bands via Chart.js's own draw-hook `plugins`
-// API (native, not a plugin package) onto a real linear x/y coordinate system.
-const N = 60;
-const X_MIN = 0, X_MAX = 120; // km east
-const Y_MIN = 0, Y_MAX = 70; // km north
+// regular grid, then rasterizes bilinearly interpolated, level-quantized bands
+// via Chart.js's own draw-hook `plugins` API onto a real linear x/y system.
+
+// Constants
 const NUM_LEVELS = 14;
 
-const xArr = [];
-for (let i = 0; i < N; i++) xArr.push(X_MIN + ((X_MAX - X_MIN) * i) / (N - 1));
-const yArr = [];
-for (let j = 0; j < N; j++) yArr.push(Y_MIN + ((Y_MAX - Y_MIN) * j) / (N - 1));
+// Columns: set these to your data's column names
+const EAST = "Distance east (km)"; // role: x
+const NORTH = "Distance north (km)"; // role: y
+const RAIN = "Precipitation (mm/hr)"; // role: z
 
-function gaussianBump(x, y, cx, cy, sx, sy, amp) {
-  const dx = (x - cx) / sx;
-  const dy = (y - cy) / sy;
-  return amp * Math.exp(-0.5 * (dx * dx + dy * dy));
-}
+// Data: replace this block with your own grid, one record per grid point.
+// Three storm cells of different size/intensity over ambient drizzle (mm/hr).
+const GRID_N = 60;
+const bump = (x, y, cx, cy, sx, sy, amp) => amp * Math.exp(-0.5 * (((x - cx) / sx) ** 2 + ((y - cy) / sy) ** 2));
+const data = Array.from({ length: GRID_N * GRID_N }, (_, k) => {
+  const x = (120 * Math.floor(k / GRID_N)) / (GRID_N - 1);
+  const y = (70 * (k % GRID_N)) / (GRID_N - 1);
+  const z = 1.4 + bump(x, y, 42, 48, 16, 12, 44) + bump(x, y, 88, 22, 13, 10, 24) + bump(x, y, 18, 18, 9, 7, 12);
+  return { [EAST]: x, [NORTH]: y, [RAIN]: z };
+});
 
-// Three storm cells of different size/intensity over ambient drizzle — mm/hr,
-// always >= 0 — for a more textured field than a symmetric two-bump pair.
-let Z_MIN = Infinity, Z_MAX = -Infinity;
-const zGrid = [];
-for (let i = 0; i < N; i++) {
-  zGrid.push([]);
-  for (let j = 0; j < N; j++) {
-    const x = xArr[i], y = yArr[j];
-    const z =
-      1.4 +
-      gaussianBump(x, y, 42, 48, 16, 12, 44) +
-      gaussianBump(x, y, 88, 22, 13, 10, 24) +
-      gaussianBump(x, y, 18, 18, 9, 7, 12);
-    zGrid[i].push(z);
-    if (z < Z_MIN) Z_MIN = z;
-    if (z > Z_MAX) Z_MAX = z;
-  }
-}
+// Plot: reads only data and the constants above
+const t = window.ANYPLOT_TOKENS;
+
+const xArr = [...new Set(data.map((d) => d[EAST]))].sort((a, b) => a - b);
+const yArr = [...new Set(data.map((d) => d[NORTH]))].sort((a, b) => a - b);
+const N = xArr.length, M = yArr.length;
+const X_MIN = xArr[0], X_MAX = xArr[N - 1];
+const Y_MIN = yArr[0], Y_MAX = yArr[M - 1];
+
+const xIndex = new Map(xArr.map((v, i) => [v, i]));
+const yIndex = new Map(yArr.map((v, j) => [v, j]));
+const zGrid = xArr.map(() => yArr.map(() => NaN));
+for (const d of data) zGrid[xIndex.get(d[EAST])][yIndex.get(d[NORTH])] = d[RAIN] ?? NaN;
+
+const zValues = data.map((d) => d[RAIN]).filter((v) => Number.isFinite(v));
+const Z_MIN = Math.min(...zValues), Z_MAX = Math.max(...zValues);
 const LEVEL_STEP = (Z_MAX - Z_MIN) / NUM_LEVELS;
 
-// --- Bilinear interpolation over the sampled grid ---------------------------
 function gridFraction(v, vMin, vMax, count) {
   const f = ((v - vMin) / (vMax - vMin)) * (count - 1);
   const i0 = Math.max(0, Math.min(count - 2, Math.floor(f)));
   return { i0, frac: f - i0 };
 }
 
+// Bilinear interpolation over the sampled grid
 function interpZ(x, y) {
   const gx = gridFraction(x, X_MIN, X_MAX, N);
-  const gy = gridFraction(y, Y_MIN, Y_MAX, N);
+  const gy = gridFraction(y, Y_MIN, Y_MAX, M);
   const z00 = zGrid[gx.i0][gy.i0];
   const z10 = zGrid[gx.i0 + 1][gy.i0];
   const z01 = zGrid[gx.i0][gy.i0 + 1];
@@ -68,27 +66,24 @@ function interpZ(x, y) {
   return zTop + (zBot - zTop) * gy.frac;
 }
 
-// --- Imprint sequential colormap (t.seq), quantized into level bands -------
-function hexToRgb(hex) {
-  return [parseInt(hex.slice(1, 3), 16), parseInt(hex.slice(3, 5), 16), parseInt(hex.slice(5, 7), 16)];
-}
-const SEQ_LO = hexToRgb(t.seq[0]);
-const SEQ_HI = hexToRgb(t.seq[1]);
+// Imprint sequential ramp for fields (t.seqFields), quantized into level bands
+const rampAt = (stops, v) => {
+  if (!Number.isFinite(v)) return null;
+  const x = Math.min(1, Math.max(0, v));
+  const i = Math.max(1, stops.findIndex(([p]) => p >= x));
+  const [[p0, c0], [p1, c1]] = [stops[i - 1], stops[i]];
+  const f = (x - p0) / (p1 - p0);
+  const ch = (c, k) => parseInt(c.slice(1 + 2 * k, 3 + 2 * k), 16);
+  return [0, 1, 2].map((k) => Math.round(ch(c0, k) + (ch(c1, k) - ch(c0, k)) * f));
+};
 
 function levelOf(z) {
-  let level = Math.floor((z - Z_MIN) / LEVEL_STEP);
-  if (level >= NUM_LEVELS) level = NUM_LEVELS - 1;
-  if (level < 0) level = 0;
-  return level;
+  if (!Number.isFinite(z)) return NaN;
+  return Math.max(0, Math.min(NUM_LEVELS - 1, Math.floor((z - Z_MIN) / LEVEL_STEP)));
 }
 
 function bandRgb(level) {
-  const frac = (level + 0.5) / NUM_LEVELS;
-  return [
-    Math.round(SEQ_LO[0] + (SEQ_HI[0] - SEQ_LO[0]) * frac),
-    Math.round(SEQ_LO[1] + (SEQ_HI[1] - SEQ_LO[1]) * frac),
-    Math.round(SEQ_LO[2] + (SEQ_HI[2] - SEQ_LO[2]) * frac),
-  ];
+  return rampAt(t.seqFields, (level + 0.5) / NUM_LEVELS);
 }
 
 // Renders the level-banded field into an offscreen raster canvas at a fixed
@@ -99,17 +94,18 @@ function renderBands(gridW, gridH) {
   canvas.height = gridH;
   const ctx = canvas.getContext("2d");
   const img = ctx.createImageData(gridW, gridH);
-  const data = img.data;
+  const px4 = img.data;
   for (let py = 0; py < gridH; py++) {
     const y = Y_MAX - (py / (gridH - 1)) * (Y_MAX - Y_MIN);
     for (let px = 0; px < gridW; px++) {
       const x = X_MIN + (px / (gridW - 1)) * (X_MAX - X_MIN);
-      const [r, g, b] = bandRgb(levelOf(interpZ(x, y)));
+      const rgb = bandRgb(levelOf(interpZ(x, y)));
+      if (!rgb) continue;
       const idx = (py * gridW + px) * 4;
-      data[idx] = r;
-      data[idx + 1] = g;
-      data[idx + 2] = b;
-      data[idx + 3] = 255;
+      px4[idx] = rgb[0];
+      px4[idx + 1] = rgb[1];
+      px4[idx + 2] = rgb[2];
+      px4[idx + 3] = 255;
     }
   }
   ctx.putImageData(img, 0, 0);
@@ -174,7 +170,7 @@ const contourPlugin = {
     ctx.globalAlpha = 0.3;
     for (const thresh of isoThresholds) {
       for (let i = 0; i < N - 1; i++) {
-        for (let j = 0; j < N - 1; j++) {
+        for (let j = 0; j < M - 1; j++) {
           const z00 = zGrid[i][j], z10 = zGrid[i + 1][j];
           const z11 = zGrid[i + 1][j + 1], z01 = zGrid[i][j + 1];
           const code =
@@ -223,7 +219,7 @@ const contourPlugin = {
     ctx.fillStyle = t.ink;
     ctx.font = "bold 15px sans-serif";
     ctx.textAlign = "center";
-    ctx.fillText("mm/hr", barX + barW / 2, ca.top - 10);
+    ctx.fillText(RAIN.slice(RAIN.indexOf("(") + 1, -1), barX + barW / 2, ca.top - 10);
 
     ctx.strokeStyle = t.inkSoft;
     ctx.fillStyle = t.inkSoft;
@@ -281,7 +277,7 @@ const chart = new Chart(canvas, {
         max: X_MAX,
         ticks: { color: t.inkSoft, font: { size: 14 } },
         grid: { display: false },
-        title: { display: true, text: "Distance east (km)", color: t.ink, font: { size: 16 } },
+        title: { display: true, text: EAST, color: t.ink, font: { size: 16 } },
       },
       y: {
         type: "linear",
@@ -289,7 +285,7 @@ const chart = new Chart(canvas, {
         max: Y_MAX,
         ticks: { color: t.inkSoft, font: { size: 14 } },
         grid: { display: false },
-        title: { display: true, text: "Distance north (km)", color: t.ink, font: { size: 16 } },
+        title: { display: true, text: NORTH, color: t.ink, font: { size: 16 } },
       },
     },
   },

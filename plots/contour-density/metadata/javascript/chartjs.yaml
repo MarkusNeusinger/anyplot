@@ -12,137 +12,116 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/contour-d
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/contour-density/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/contour-density/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/contour-density/javascript/chartjs/plot-dark.html
-quality_score: 93
+quality_score: 84
 review:
   strengths:
-  - 'All four weaknesses from the Attempt-1 review are demonstrably fixed: a density-level
-    legend now maps each contour ring to its percentage, the two clusters are explicitly
-    named via a custom afterDatasetsDraw plugin ("Stable operation" / "High-load operation"),
-    the raw-scatter alpha was nudged from 0.25 to ~0.35 (`${t.inkSoft}59` = 0.349
-    alpha), and the marching-squares geometry helpers are now grouped under a clearly
-    delimited `====` comment block'
-  - Creative from-scratch marching-squares contour renderer built purely on Chart.js's
-    mixed scatter+line dataset types and the public afterDatasetsDraw plugin hook
-    - genuine library mastery since Chart.js has no native contour chart type
-  - Correct Imprint imprint_seq continuous colormap (brand green -> blue) applied
-    across the 5 density levels via lerpColor, matching the spec's requirement that
-    'multiple contour levels show density gradients'
-  - Deterministic, seeded LCG + Box-Muller data generation - fully reproducible with
-    no external RNG dependency
-  - Realistic, neutral bivariate scenario (reactor temperature vs. pressure across
-    two operating modes) that naturally produces a bimodal density surface, directly
-    showcasing the spec's clustering use case
-  - Theme-adaptive chrome correctly threaded through title, subtitle, axis titles,
-    ticks, grid, legend, and the custom cluster-label plugin - both renders are clean
-    and the data colors (scatter + contour gradient) are pixel-identical between light
-    and dark
-  - 'Correct mandated title format, mount-node contract compliance (animation: false,
-    single canvas append, no fixed sizing), and idiomatic use of Chart.js''s public
-    plugin API rather than an unpinned community plugin'
+  - 'Contours are drawn by Chart.js itself: line datasets of marching-squares segments
+    separated by NaN gaps, mixed with a scatter dataset'
+  - Clusters named by operating mode ('Stable operation', 'High-load operation') give
+    the two density peaks a meaning
+  - Nested rings that follow the KDE keep the two clusters apart while the outer contour
+    joins them
+  - Subtitle and line-swatch legend state which way density rises
+  - Theme tokens are applied to all chrome; seeded, deterministic data
   weaknesses:
-  - Cluster-name annotations ('Stable operation', 'High-load operation') are drawn
-    directly over the densest part of each scatter cluster, sitting close to the innermost
-    88% contour ring - legible but slightly crowded; a touch more vertical offset
-    or a small background chip behind the text would give it more breathing room
-  - The from-scratch marching-squares implementation is still necessarily helper-function-heavy
-    (lcg, gaussian, edgeInterp, marchingSquares, hexToRgb, lerpColor, mean) - the
-    complexity is justified by the algorithm and is already well-sectioned, but it
-    keeps CQ-01 (KISS structure) from a perfect score versus a flatter script
-  - Raw scatter markers (pointRadius 2.5) blend into the background at the densest
-    cluster cores under the innermost contour ring - a marginally smaller radius or
-    slightly lower alpha specifically inside the 88% ring would keep the raw texture
-    legible without competing with the tightest contour line
+  - 'VQ-02 (both): the 70% contour ring runs through the letters of ''Stable operation''
+    → the label must sit clear of contour lines. Likely cause: the fixed −55px offset
+    in clusterLabelPlugin.'
+  - 'VQ-07 (both): the contours interpolate the deprecated two-stop t.seq in both
+    themes, so the dark render uses the light-theme blue for the inner rings → t.seqMarks,
+    which holds the theme''s imprint_seq stops. Likely cause: lerpColor(t.seq[0],
+    t.seq[1], frac).'
+  - 'VQ-01 (both): legend text at 12px reads small beside the 14px tick labels and
+    is below the 14–16px legend reference → 14px (+2px). Likely cause: legend.labels.font.size:
+    12.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, matches #FAF8F1 (not pure white, not dark).
-      Chrome: Title "contour-density · javascript · chartjs · anyplot.ai" centered at top in dark ink; subtitle "Contours light green → blue as point density rises" below it in secondary gray. Axis titles "Reactor Temperature (°C)" (x) and "Reactor Pressure (bar)" (y) are descriptive with units. Tick labels and subtle gridlines on both axes are clearly visible against the light background. A right-side legend lists all 5 density levels (12%/30%/50%/70%/88%) with color swatches matching the contour gradient.
-      Data: ~1100 semi-transparent gray scatter points form the raw-data context layer, revealing two overlapping clusters - one centered near 70°C/4.3 bar labeled "Stable operation", one near 86°C/6.1 bar labeled "High-load operation" (both labels rendered in bold dark ink, legible against the light background and the underlying points). Five nested contour lines per cluster follow a green-to-blue gradient (outer = lightest green, inner = most blue), correctly using the Imprint imprint_seq sequential colormap for the continuous density signal. First/outermost contour reads as brand green #009E73.
-      Legibility verdict: PASS - no light-on-light or unreadable text found; cluster labels are slightly crowded against the underlying scatter but remain fully legible.
+      Background: warm off-white, #FAF8F1.
+      Chrome: mandated title and subtitle 'Contours light green → blue as point density rises'; axis titles 'Reactor Temperature (°C)' and 'Reactor Pressure (bar)' with units; subtle grid; right-side legend of five density levels (12px). All readable.
+      Data: about 1100 faint gray scatter points in two clusters; five nested contours run from green #009E73 to steel blue; the stable cluster has five rings and the high-load cluster three. Bold labels 'Stable operation' and 'High-load operation' sit above the cluster centers; the 70% ring runs through the 'Stable operation' text.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, matches #1A1A17 (not pure black, not light).
-      Chrome: Same title/subtitle now rendered in light text (white/light-gray), axis titles and tick labels also light-colored and fully legible against the dark background - no dark-on-dark failures observed. Gridlines are faint light lines, still visible but subtle. Legend swatches and labels are light-colored and legible; cluster labels ("Stable operation" / "High-load operation") render in light ink, correctly flipped from the light render's dark ink.
-      Data: Scatter points and the green→blue contour gradient are visually identical in hue/position to the light render - confirms only chrome (background, text, grid, legend/label ink) flips between themes while the 8-position Imprint colors and the imprint_seq gradient stay pixel-identical.
-      Legibility verdict: PASS - no dark-on-dark failures; all text (title, subtitle, axis labels, ticks, legend, cluster labels) is clearly readable against the near-black surface.
+      Background: warm near-black, #1A1A17.
+      Chrome: title, subtitle, axes, ticks, legend and cluster labels in light ink, all readable; no dark-on-dark text.
+      Data: same geometry; the contour colors are the same green→steel-blue as in the light render (no dark-theme stops), so the inner rings are mid-blue with lower contrast on the dark surface, though still visible.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 26
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 8
+        score: 7
         max: 8
         passed: true
-        comment: All font sizes explicitly set (title 22px, subtitle 14px, axis titles
-          16px, ticks 14px, legend 12px, cluster labels 13px); well-proportioned and
-          readable in both themes
+        comment: Title, axes and ticks readable in both themes; legend text at 12px
+          is below the 14–16px reference (defect line)
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 4
         max: 6
         passed: true
-        comment: No text-on-text overlap; cluster-name labels sit close to dense scatter/innermost
-          contour but remain fully legible
+        comment: The 70% contour ring runs through the letters of 'Stable operation'
+          (defect line)
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Contour lines (width 2.5) clearly visible; scatter alpha ~0.35 /
-          radius 2.5 appropriate for ~1100 points, though markers blend slightly at
-          the densest cluster cores
+        comment: Contours at 2.5px clear; ~1100 scatter points small and faint
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green-to-blue gradient plus muted gray scatter gives good contrast
-          and CVD-safe distinguishability
+        comment: Sequential ramp plus nesting order; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Plot fills a large, balanced share of the canvas; legend sits close
-          to the plot, nothing cut off
+        comment: Plot fills the canvas; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive axis titles with units (°C, bar)
+        comment: Descriptive axis titles with units
       - id: VQ-07
         name: Palette Compliance
-        score: 2
+        score: 1
         max: 2
         passed: true
-        comment: Correct imprint_seq continuous colormap for density levels, theme-correct
-          chrome in both renders
+        comment: The contours interpolate the deprecated two-stop t.seq in both themes
+          instead of the theme's imprint_seq stops (defect line); backgrounds are
+          correct
     design_excellence:
-      score: 17
+      score: 12
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: Custom gradient-colored contours, thoughtful legend and cluster annotations
-          - clearly above defaults
+        comment: Subtitle that states the direction of the color ramp, thin-line legend
+          swatches, bold cluster labels
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: Subtle grid, generous whitespace, refined thin-swatch legend
+        comment: Legend swatches match the contour marks; scatter faded so the contours
+          lead
       - id: DE-03
         name: Data Storytelling
-        score: 6
+        score: 4
         max: 6
         passed: true
-        comment: Explicit cluster naming plus density gradient gives an immediate,
-          clear insight into the bimodal process behavior
+        comment: Clusters named by operating mode ('Stable operation', 'High-load
+          operation') give the density peaks a meaning beyond the Notes
     spec_compliance:
       score: 15
       max: 15
@@ -152,28 +131,25 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct density-contour plot with scatter overlay for context, per
-          spec notes
+        comment: KDE density contour with an optional scatter overlay
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: KDE-based density, 5 contour levels showing gradient, bandwidth/smoothing
-          parameter used, scatter overlay present
+        comment: C1–C4 met; C5 n/a
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Temperature on X, pressure on Y, axes cover full data range
+        comment: Correct axes; marks at their values
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches mandated format exactly; legend labels correctly map
-          to density percentages
+        comment: Mandated title; legend names each density level
     data_quality:
       score: 15
       max: 15
@@ -183,77 +159,82 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Bimodal density, multiple gradient levels, raw scatter context -
-          covers all spec notes
+        comment: Bimodal density with unequal peaks, tail points
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral, comprehensible reactor temperature/pressure scenario
+        comment: Neutral reactor process scenario
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Plausible temperature/pressure ranges and cluster separation for
-          an industrial process
+        comment: Plausible temperature and pressure ranges
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: Necessarily helper-function-heavy for a from-scratch marching-squares
-          contour; well-sectioned but not a flat script
+        comment: Linear script; marching squares and color interpolation are math
+          helpers
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Seeded LCG, fully deterministic
+        comment: Seeded LCG
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No unused imports, only browser globals
+        comment: Only browser globals
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: No fake functionality; complexity is appropriate for the algorithm
+        comment: Hand-written KDE is allowed for Chart.js
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Correct mount-node contract, animation disabled, current Chart.js
-          API
+        comment: 'Mount-node contract, animation: false'
     library_mastery:
-      score: 9
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: Mixed scatter+line datasets and the public afterDatasetsDraw plugin
-          hook used idiomatically
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
         passed: true
-        comment: Bespoke contour rendering built on Chart.js's plugin system and mixed
-          dataset types - distinctive integration, though the marching-squares algorithm
-          itself is library-agnostic
+        comment: 'Contours as line datasets with NaN gaps and spanGaps: false, mixed
+          with a scatter dataset'
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: Legend labels.filter callback, subtitle plugin, afterDatasetsDraw
+          hook
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-5ee43a5243
+  last_kept:
+    pr: 21920
+    code: regression
+    note: '#21920 was kept because the review found it worse than the live version
+      here: The cluster labels lost their domain meaning: ''Stable operation'' / ''High-load
+      operation'' became the generic ''Density peak 1'' / ''Density peak 2'' (both
+      cluster labels, both renders). Keep these as the live version has them.'
 impl_tags:
   dependencies: []
   techniques:
