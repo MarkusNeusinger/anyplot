@@ -2,9 +2,9 @@ library: chartjs
 language: javascript
 specification_id: candlestick-basic
 created: '2026-08-24T19:52:57Z'
-updated: '2026-12-15T05:54:31Z'
+updated: '2026-12-15T06:01:16Z'
 generated_by: claude-sonnet
-workflow_run: 49473946701
+workflow_run: 49474935506
 issue: 812
 language_version: 22.23.5
 library_version: 4.6.1
@@ -12,7 +12,7 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/candlesti
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/candlestick-basic/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/candlestick-basic/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/candlestick-basic/javascript/chartjs/plot-dark.html
-quality_score: 83
+quality_score: 85
 review:
   strengths:
   - 'Candles built idiomatically from two overlaid floating-bar datasets (wick [low,
@@ -22,35 +22,28 @@ review:
     or callouts'
   - Bearish bodies carry an ink outline and the legend swatch repeats it, a shape
     cue beside the green/red pair for colour-blind readers
-  - Legend labels take t.ink through fontColor, readable in both themes
+  - Y-axis bounds rounded out to the $2 step, so the ticks run evenly from $140 to
+    $156 and each carries its value
   - Index-mode tooltip filtered to the body dataset with an OHLC label callback for
     the HTML view
   - 'Adaptable layout: role constants, one records Data block, plot code reading only
     data and the constants'
   weaknesses:
-  - 'SC-03 (both): y.min/max sit at the unrounded priceMin − pad and priceMax + pad,
-    so Chart.js adds edge ticks at about $139.7 and $155.9 that read ''$140'' and
-    ''$156'', marking values they do not carry and breaking the even tick spacing
-    at the bottom → round the bounds out to the tick step (e.g. Math.floor/Math.ceil
-    to 2) or use suggestedMin/suggestedMax. Likely cause: min/max with a toFixed(0)
-    tick callback.'
-  - 'LM-01 (code): date labels are formatted with toLocaleDateString, which the Chart.js
-    library prompt rules out → cut the label from the ISO string (d[DAY].slice(0,
-    10) or a UTC month/day built from it). Likely cause: toLocaleDateString in the
-    labels map.'
-  - 'Suggestion: x tick autoSkip spacing lands on irregular dates (Jan 2, Jan 5, Jan
-    10, Jan 15, Jan 18); one label per week would read more evenly.'
+  - 'Suggestion: the full ISO dates at 45 degrees take more room than a daily axis
+    needs; a shorter UTC month/day cut from the ISO string would read lighter.'
+  - 'Suggestion: x tick autoSkip lands on irregular dates (01-02, 01-05, 01-10, 01-15,
+    01-18); one label per week would read more evenly.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: title 'candlestick-basic · javascript · chartjs · anyplot.ai' bold dark ink, centred; legend 'Bullish (close ≥ open)' (green swatch) and 'Bearish (close < open)' (red swatch with dark outline) in dark ink; y ticks $140 ... $156 every $2, axis title 'Price (USD)'; 45-degree date ticks Jan 2 ... Feb 5, axis title 'Date'. Subtle horizontal grid only. All readable.
-      Data: 26 daily candles; bullish bodies #009E73, bearish bodies Imprint red with a thin dark outline; 3 px wicks through the body centres, 18 px bodies separated from their neighbours. Price rises from ~$144 to a ~$154.8 high around Jan 19, then falls back to ~$142-146.
+      Chrome: bold dark title 'candlestick-basic · javascript · chartjs · anyplot.ai' centred; legend 'Bullish (close ≥ open)' (green swatch) and 'Bearish (close < open)' (red swatch with dark outline) in dark ink; y ticks $140 ... $156 every $2, evenly spaced, axis title 'Price (USD)'; 45-degree ISO date ticks 2024-01-02 ... 2024-02-05, axis title 'Date'. Subtle horizontal grid only. All readable.
+      Data: 26 daily candles; bullish bodies #009E73, bearish bodies Imprint red with a thin dark outline; 3 px wicks through body centres, 18 px bodies separated from neighbours. Price rises from ~$144 to a ~$154.8 high around 2024-01-19, then falls back to ~$142-146.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
-      Chrome: title, legend labels, ticks and axis titles in light ink — no dark-on-dark text; grid lines subtle but visible.
-      Data: candle colours identical to the light render (#009E73 / Imprint red); the bearish outline flips to light ink, as chrome. Green reads well on the dark surface.
+      Chrome: title, legend labels, ticks and axis titles in light ink, no dark-on-dark text; grid subtle but visible.
+      Data: candle colours identical to the light render (#009E73 / Imprint red); the bearish outline flips to light ink as chrome. Green reads well on the dark surface.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -63,8 +56,7 @@ review:
         max: 8
         passed: true
         comment: All sizes set explicitly (title 22, legend 16, axis titles 16, ticks
-          14); legend text uses t.ink via fontColor, so every label is readable in
-          both themes
+          14); text in t.ink / t.inkSoft, readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
@@ -77,9 +69,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 26 candles with 18 px bodies and 3 px wicks, separated from their
-          neighbours; legend swatches match the marks, bearish swatch outlined like
-          the bodies
+        comment: 26 candles with 18 px bodies and 3 px wicks, separated from neighbours;
+          legend swatches match the marks, bearish swatch outlined like the bodies
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -92,7 +83,7 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800, plot area fills the canvas, balanced margins, nothing
+        comment: 3200x1800, plot area fills the canvas with balanced margins, nothing
           cut off
       - id: VQ-06
         name: Axis Labels & Title
@@ -123,9 +114,9 @@ review:
         score: 3
         max: 6
         passed: false
-        comment: 'Beyond the spine/grid rules: the bearish bodies'' ink outline is
-          carried into the legend swatch, and x-gridlines are dropped so only price
-          levels are ruled'
+        comment: 'Beyond the spine/grid rules: the bearish ink outline is carried
+          into the legend swatch, and x-gridlines are dropped so only price levels
+          are ruled'
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -133,7 +124,7 @@ review:
         passed: false
         comment: Data displayed cleanly; no hierarchy chosen beyond the spec
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -152,12 +143,12 @@ review:
           labels, subtle y-grid; C1-C5 all shown
       - id: SC-03
         name: Data Mapping
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Bodies and wicks at their values, axis not forced to zero; but the
-          edge ticks sit at the unrounded min/max and are labelled as round values
-          (defect line)
+        passed: true
+        comment: Bodies and wicks at their values; y-axis bounds rounded out to the
+          $2 tick step so every tick ($140-$156) carries its labelled value, axis
+          not forced to zero
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -173,8 +164,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Both bullish and bearish candles, short and long bodies, wicks of
-          varying lengths, an up-then-down arc
+        comment: Bullish and bearish candles, short and long bodies, wicks of varying
+          lengths, an up-then-down arc
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -216,7 +207,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 151 lines, nothing dead, no fake UI
+        comment: 154 lines, nothing dead, no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
@@ -224,17 +215,16 @@ review:
         passed: true
         comment: 'Mount-node contract, animation: false, Chart.js 4 API'
     library_mastery:
-      score: 5
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 3
+        score: 4
         max: 5
-        passed: true
+        passed: false
         comment: 'Floating bars with grouped: false and per-bar color arrays; dates
-          formatted with toLocaleDateString, which the library prompt rules out (defect
-          line)'
+          cut from the ISO string as the library prompt asks'
       - id: LM-02
         name: Distinctive Features
         score: 2
@@ -245,11 +235,13 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-5ee43a5243
-  rendered_at: '2026-12-15T05:50:40Z'
+  rendered_at: '2026-12-15T05:58:20Z'
 impl_tags:
   dependencies: []
   techniques:
+  - layer-composition
   - custom-legend
+  - hover-tooltips
   - html-export
   patterns:
   - data-generation
