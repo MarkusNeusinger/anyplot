@@ -9,6 +9,7 @@ const t = window.ANYPLOT_TOKENS;
 
 // Constants
 const ICON_VALUE = 7; // one icon = 7 million 60 kg bags
+const ICON_RADIUS = 34; // icon radius in CSS px
 
 // Columns: set these to your data's column names
 const COUNTRY = "Country";  // role: category
@@ -27,32 +28,40 @@ const data = [
 const categories = data.map((d) => d[COUNTRY]);
 const values = data.map((d) => d[PRODUCTION]);
 const maxCols = Math.ceil(Math.max(...values) / ICON_VALUE);
+const unitLabel = PRODUCTION.replace(/^Production \(|\)$/g, "");
 
-// Mount
-const canvas = document.createElement("canvas");
-document.getElementById("container").appendChild(canvas);
-
-// Draw a fully filled circle icon
-function filledCircle(ctx, cx, cy, r, color) {
-  ctx.beginPath();
-  ctx.arc(cx, cy, r, 0, Math.PI * 2);
-  ctx.fillStyle = color;
-  ctx.fill();
-}
-
-// Draw a partially filled circle (left-to-right fill) with dim ghost behind it
-function partialCircle(ctx, cx, cy, r, color, fraction) {
-  ctx.save();
-  ctx.globalAlpha = 0.32;
-  filledCircle(ctx, cx, cy, r, color);
-  ctx.restore();
-  ctx.save();
-  ctx.beginPath();
-  ctx.rect(cx - r, cy - r - 1, r * 2 * fraction, r * 2 + 2);
-  ctx.clip();
-  filledCircle(ctx, cx, cy, r, color);
-  ctx.restore();
-}
+// Full icons: one scatter point per icon, row index on y, icon centre on x
+const fullPoints = [];
+// Partial icons: one scatter point per fractional remainder
+const partialPoints = [];
+const partialStyles = [];
+values.forEach((v, i) => {
+  const full = Math.floor(v / ICON_VALUE);
+  const frac = (v % ICON_VALUE) / ICON_VALUE;
+  for (let j = 0; j < full; j++) fullPoints.push({ x: (j + 0.5) * ICON_VALUE, y: i });
+  if (frac > 0.01) {
+    partialPoints.push({ x: (full + 0.5) * ICON_VALUE, y: i });
+    // Partial icon: a 32 % ghost of the full circle with the filled share clipped left-to-right
+    const size = ICON_RADIUS * 2 + 4;
+    const icon = document.createElement("canvas");
+    icon.width = size;
+    icon.height = size;
+    const c = icon.getContext("2d");
+    c.fillStyle = t.palette[0];
+    c.globalAlpha = 0.32;
+    c.beginPath();
+    c.arc(size / 2, size / 2, ICON_RADIUS, 0, Math.PI * 2);
+    c.fill();
+    c.globalAlpha = 1;
+    c.beginPath();
+    c.rect(size / 2 - ICON_RADIUS, 0, ICON_RADIUS * 2 * frac, size);
+    c.clip();
+    c.beginPath();
+    c.arc(size / 2, size / 2, ICON_RADIUS, 0, Math.PI * 2);
+    c.fill();
+    partialStyles.push(icon);
+  }
+});
 
 // Fill entire canvas with the page background before Chart.js renders
 const bgPlugin = {
@@ -66,69 +75,34 @@ const bgPlugin = {
   },
 };
 
-// Draw pictogram icons and footnote after Chart.js axes are rendered
-const pictogramPlugin = {
-  id: "pictogram",
-  afterDraw(chart) {
-    const { ctx, scales, chartArea } = chart;
-    const meta = chart.getDatasetMeta(0);
-    const rowH = chartArea.height / categories.length;
-    const unitPx = scales.x.getPixelForValue(ICON_VALUE) - scales.x.getPixelForValue(0);
-    const r = Math.min(rowH * 0.28, unitPx * 0.38);
-
-    categories.forEach((_, i) => {
-      const cy = meta.data[i].y;
-      const color = t.palette[i];
-      const full = Math.floor(values[i] / ICON_VALUE);
-      const frac = (values[i] % ICON_VALUE) / ICON_VALUE;
-
-      for (let j = 0; j < full; j++) {
-        const cx = scales.x.getPixelForValue((j + 0.5) * ICON_VALUE);
-        filledCircle(ctx, cx, cy, r, color);
-        ctx.beginPath();
-        ctx.arc(cx, cy, r, 0, Math.PI * 2);
-        ctx.strokeStyle = t.pageBg;
-        ctx.lineWidth = 2;
-        ctx.stroke();
-      }
-
-      if (frac > 0.01) {
-        const cx = scales.x.getPixelForValue((full + 0.5) * ICON_VALUE);
-        partialCircle(ctx, cx, cy, r, color, frac);
-      }
-    });
-
-    // Footnote explaining icon value and partial icons
-    ctx.save();
-    ctx.font = `16px sans-serif`;
-    ctx.fillStyle = t.inkSoft;
-    ctx.textAlign = "left";
-    ctx.textBaseline = "bottom";
-    ctx.fillText(
-      "● = " + ICON_VALUE + " " + PRODUCTION.replace(/^Production \(|\)$/g, "") + "  ·  partial circle = fractional unit",
-      chartArea.left,
-      chart.height - 14
-    );
-    ctx.restore();
-  },
-};
+const canvas = document.createElement("canvas");
+document.getElementById("container").appendChild(canvas);
 
 new Chart(canvas, {
-  type: "bar",
-  plugins: [bgPlugin, pictogramPlugin],
+  type: "scatter",
+  plugins: [bgPlugin],
   data: {
-    labels: categories,
     datasets: [
       {
-        data: values.map(() => 0),
-        backgroundColor: "transparent",
-        borderWidth: 0,
-        hoverBackgroundColor: "transparent",
+        label: "1 icon = " + ICON_VALUE + " " + unitLabel,
+        data: fullPoints,
+        pointStyle: "circle",
+        pointRadius: ICON_RADIUS,
+        pointHoverRadius: ICON_RADIUS,
+        backgroundColor: t.palette[0],
+        borderColor: t.pageBg,
+        borderWidth: 2,
+      },
+      {
+        label: "partial icon = fractional remainder",
+        data: partialPoints,
+        pointStyle: partialStyles,
+        pointRadius: ICON_RADIUS,
+        pointHoverRadius: ICON_RADIUS,
       },
     ],
   },
   options: {
-    indexAxis: "y",
     responsive: true,
     maintainAspectRatio: false,
     animation: false,
@@ -140,35 +114,56 @@ new Chart(canvas, {
         font: { size: 22, weight: "bold" },
         padding: { top: 16, bottom: 20 },
       },
-      legend: { display: false },
+      legend: {
+        position: "bottom",
+        align: "start",
+        labels: {
+          color: t.ink,
+          font: { size: 18 },
+          usePointStyle: true,
+          pointStyle: "circle",
+          boxWidth: ICON_RADIUS,
+          boxHeight: ICON_RADIUS,
+          padding: 22,
+          generateLabels: (chart) => [
+            {
+              text: chart.data.datasets[0].label,
+              fillStyle: t.palette[0],
+              strokeStyle: t.palette[0],
+              pointStyle: "circle",
+              fontColor: t.ink,
+              datasetIndex: 0,
+            },
+          ],
+        },
+      },
       tooltip: { enabled: false },
     },
     scales: {
       y: {
-        ticks: { color: t.inkSoft, font: { size: 16 } },
+        type: "linear",
+        reverse: true,
+        min: -0.6,
+        max: categories.length - 0.4,
+        afterBuildTicks: (axis) => {
+          axis.ticks = categories.map((_, i) => ({ value: i }));
+        },
+        ticks: {
+          color: t.ink,
+          font: { size: 18 },
+          callback: (v) => categories[v],
+        },
         grid: { display: false },
         border: { display: false },
       },
       x: {
         min: 0,
-        max: maxCols * ICON_VALUE + ICON_VALUE * 0.4,
-        ticks: {
-          color: t.inkSoft,
-          font: { size: 14 },
-          stepSize: ICON_VALUE,
-        },
-        grid: { color: t.grid },
-        border: { display: false },
-        title: {
-          display: true,
-          text: PRODUCTION,
-          color: t.ink,
-          font: { size: 16 },
-        },
+        max: maxCols * ICON_VALUE,
+        display: false,
       },
     },
     layout: {
-      padding: { top: 10, bottom: 70, left: 10, right: 30 },
+      padding: { top: 10, bottom: 20, left: 20, right: 30 },
     },
   },
 });
