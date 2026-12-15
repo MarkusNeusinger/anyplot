@@ -2,135 +2,134 @@ library: highcharts
 language: javascript
 specification_id: voronoi-basic
 created: '2026-09-02T10:34:59Z'
-updated: '2026-09-02T10:49:27Z'
+updated: '2026-12-15T04:14:32Z'
 generated_by: claude-sonnet
-workflow_run: 33619499016
+workflow_run: 49460635297
 issue: 3415
-language_version: 22.23.2
-library_version: 12.6.0
+language_version: 22.23.5
+library_version: 13.1.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/voronoi-basic/javascript/highcharts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/voronoi-basic/javascript/highcharts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/voronoi-basic/javascript/highcharts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/voronoi-basic/javascript/highcharts/plot-dark.html
-quality_score: 89
+quality_score: 80
 review:
   strengths:
-  - Custom Voronoi diagram built from scratch via half-plane intersection + Sutherland-Hodgman
-    polygon clipping, correctly avoiding the forbidden highcharts-more/modules add-ons
-    that aren't vendored
-  - Adjacency-aware greedy graph coloring ensures no two neighboring cells share a
-    color, meaningfully improving cell distinguishability beyond a flat index-mod-palette
-    cycle
-  - Data colors (cell fills, seed markers) are pixel-identical between light and dark
-    renders; only chrome (background, text, strokes) adapts to theme
-  - Seed points are inset from the bounding-box edges (SITE_MARGIN) so data labels
-    never collide with the plot border, and pageBg-colored cell strokes give crisp
-    separation between regions
-  - Descriptive, unit-bearing axis titles ('Distance east/north (km)') and correctly
-    formatted spec title
+  - 'Exact Voronoi geometry via half-plane clipping against a data-derived bounding
+    box: convex cells, straight bisector edges, full tiling with outer cells clipped
+    at the box'
+  - Greedy graph coloring over shared edges keeps every pair of adjacent cells on
+    different Imprint hues, identical in both themes
+  - Seed labels placed per seed on the free side (above, below, right, left), so no
+    label touches a neighbor's marker, while markers stay at their exact coordinates
+  - Theme tokens threaded through all chrome; page-colored cell gutters and ringed
+    seed markers read cleanly on both backgrounds
+  - Native tooltip showing store name and coordinates in the HTML output
   weaknesses:
-  - The 'Riverside' data label overlaps the neighboring 'Maple Grove' seed marker
-    in both themes (the 'R' glyph is partially covered by the marker's white stroke)
-    because the two sites sit close together and the fixed y:-14 label offset isn't
-    enough to clear a nearby marker — add pairwise-distance-aware label placement
-    (flip offset direction, or set dataLabels.allowOverlap:false with collision avoidance)
-    for closely spaced sites
-  - The central cluster (Maple Grove/Riverside/Cedar Park/Northgate/Meadowbrook/Summit/Hillcrest)
-    is dense with 7 of the 16 sites in a small area; still readable but has little
-    margin — consider a slightly smaller marker radius or label font in dense regions
+  - 'CQ-01 (code): two small nested functions, side() inside clipHalfPlane (line 48)
+    and hits() inside the labelSlots .map callback (line 121) → lift them to short
+    top-level helpers above their first use. Likely cause: closures written inline.'
+  - 'LM-01 (code): the Voronoi cells, the plot''s main content, are drawn by the file
+    with chart.renderer.path inside chart.events.load (lines 145-163) while the scatter
+    series holds only the seeds → core Highcharts has no polygon series (it lives
+    in highcharts-more, not loaded), so hand the cells to a core series if one can
+    carry them (for example one closed ''line''/''area'' series per cell) or accept
+    the route. Likely cause: no core polygon/voronoi series.'
+  - 'Suggestion: the label-placement block (lines 107-136) could be trimmed by testing
+    only the neighboring markers, keeping the same render.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white, measured RGB (250,248,241) = #FAF8F1 exactly, matches spec.
-      Chrome: title "voronoi-basic · javascript · highcharts · anyplot.ai" in bold dark ink, clearly visible; axis titles "Distance east (km)" / "Distance north (km)" and tick labels in soft dark gray, all fully legible against the light background; grid lines disabled (gridLineWidth:0), which is fine since cell boundaries already provide structure.
-      Data: 16 Voronoi cells fill the plot in pastel tints drawn from the Imprint palette at 0.4 opacity, separated by warm-off-white (#FAF8F1) strokes; 16 dark (ink-colored) seed markers with white outlines mark store locations, each labeled with its store name. Adjacent cells never share the same hue (confirmed via the code's greedy graph-coloring pass).
-      Legibility verdict: PASS, with one localized exception — the "Riverside" data label partially overlaps the "Maple Grove" marker (see weaknesses).
+      Background: warm off-white #FAF8F1 around a square plot.
+      Chrome: bold dark title 'voronoi-basic · javascript · highcharts · anyplot.ai', axis titles 'Distance east (km)' / 'Distance north (km)' and 0-100 ticks in soft dark gray, all readable; no grid.
+      Data: 16 Voronoi cells in translucent Imprint green (#009E73), blue-gray, lavender and tan, separated by off-white 3px gutters; dark ink seed markers with a light ring, each labelled with its store name. Riverside's label sits to the right of its marker and Cedar Park's below it; no label touches another marker.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black, measured RGB (26,26,23) = #1A1A17 exactly, matches spec.
-      Chrome: title, axis titles, and tick labels render in light cream text, clearly legible against the dark background — no dark-on-dark failures observed. Cell strokes flip to the dark pageBg color, keeping separation crisp.
-      Data: identical cell colors and identical seed-marker positions/labels as the light render — only the chrome (background, text, strokes) adapted; the underlying data hues (teal-green, blue-gray, purple, tan/brown) are unchanged between themes, confirming palette compliance.
-      Legibility verdict: PASS, same isolated "Riverside"/"Maple Grove" marker overlap as in the light render (consistent, not theme-specific).
+      Background: warm near-black #1A1A17.
+      Chrome: title, axis titles and ticks in light cream/gray, all readable; no dark-on-dark text. Cell gutters flip to the dark page color.
+      Data: same cell hues in the same positions as the light render (darker on the dark surface through the 0.4 opacity), light seed markers with a dark ring, light labels. Same label positions; no overlaps.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 26
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: Explicit font sizes (title 22px, axis titles 16px, ticks 14px, data
-          labels 13px); readable in both themes with no dark-on-dark or light-on-light
-          failures
+        comment: Explicit sizes (title 22px, axis titles 16px, ticks 14px, seed labels
+          13px); all text readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 4
-        max: 6
-        passed: false
-        comment: '''Riverside'' data label partially overlaps the ''Maple Grove''
-          seed marker in both renders (confirmed via pixel crop); otherwise clean'
-      - id: VQ-03
-        name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Markers (radius 9, white stroke) clearly visible on all cell colors;
-          central cluster of 7 sites is dense but still distinguishable
+        comment: No text collides with text or markers; every seed label clears the
+          neighboring markers in both themes
+      - id: VQ-03
+        name: Element Visibility
+        score: 6
+        max: 6
+        passed: true
+        comment: 16 seed markers at radius 9 with a page-colored ring stand out on
+          every cell fill in both themes; cell gutters visible
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Adjacency-aware graph coloring avoids same-hue neighboring cells;
-          no red-green-only signal
+        comment: Four well-separated Imprint hues at 0.4 opacity; no red-green signal;
+          dark/light seed markers contrast with every fill
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed (2400x2400 exact); title ~65% width; nothing clipped
-          or overflowing
+        comment: Square 2400x2400 canvas; the partition fills the plot area; nothing
+          clipped or overflowing
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Distance east (km)'' / ''Distance north (km)'' are descriptive
-          with units'
+        comment: '''Distance east (km)'' / ''Distance north (km)'', descriptive with
+          units'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Cell fills drawn from Imprint palette; backgrounds measured exactly
-          #FAF8F1 / #1A1A17; data colors identical between themes'
+        comment: 'Cell fills from Imprint positions 1-4 (#009E73 first), identical
+          in both themes; backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 17
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 7
+        score: 5
         max: 8
-        passed: true
-        comment: Custom half-plane-intersection Voronoi + Sutherland-Hodgman clipping
-          written from scratch since core Highcharts has no polygon/voronoi series;
-          well beyond default styling
+        passed: false
+        comment: 'Beyond baseline: translucent fills with page-colored 3px gutters
+          between cells and ink-colored seeds with a page-colored ring give a calm,
+          map-like hierarchy'
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 4
         max: 6
-        passed: true
-        comment: Grid disabled, generous margin via SITE_MARGIN inset, clean pageBg-colored
-          cell strokes
+        passed: false
+        comment: 'Beyond the spine/grid rules: grid dropped because the cell edges
+          carry structure, and each seed label is placed on the side (above, below,
+          right, left) that clears its neighbors'
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 2
         max: 6
-        passed: true
-        comment: Dark seed markers pop against pastel cells; graph coloring itself
-          aids at-a-glance region distinction
+        passed: false
+        comment: 'Default: the partition is shown; no focal point chosen beyond the
+          Notes'
     spec_compliance:
       score: 15
       max: 15
@@ -140,49 +139,53 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct Voronoi diagram
+        comment: Correct Voronoi diagram, basic variant; no overlays
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Cells clipped to bbox, visually distinguishable, seed points marked,
-          palette differentiates adjacent regions
+        comment: Cells clipped to the bounding box, adjacent cells differ in color
+          (C4), seeds marked at their coordinates (C3), straight bisector edges (C2),
+          full tiling (C1)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X/Y correctly mapped over full 0-100 bounds
+        comment: Axes 0-100 km fitted to the seeds' extent with readable 10-km ticks;
+          seeds at their exact x/y
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format correct; no legend needed given per-site labels
+        comment: Title in the mandated format; single series, legend N/A; seeds labelled
+          directly
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: 16 seed points within spec's 10-50 range, all cells rendered with
-          labels
+        comment: 16 seeds (inside 10-50) with a cluster and sparse border sites, showing
+          small crowded and large elongated border cells
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Retail store service-area scenario, plausible and neutral
+        comment: Retail store service areas, plausible and neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 0-100 km grid is a sensible city-scale distance range
+        comment: 0-100 km service area is a sensible scale; no Check values in the
+          Notes
     code_quality:
       score: 9
       max: 10
@@ -191,60 +194,68 @@ review:
         name: KISS Structure
         score: 2
         max: 3
-        passed: true
-        comment: Several small functions used, but justified by genuine algorithmic
-          need (polygon clipping, adjacency detection) absent from Highcharts core
+        passed: false
+        comment: 'Mostly top to bottom with short helpers, but two small nested functions:
+          side() inside clipHalfPlane (line 48) and hits() inside the labelSlots map
+          callback (line 121) (defect line)'
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fixed-seed LCG (seed 42)
+        comment: Seeded LCG (seed 42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports; uses global Highcharts only
+        comment: No imports; only the Highcharts global and harness tokens
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clear comments explaining why a custom polygon approach was needed;
-          no fake UI
+        comment: Half-plane clipping needed since core Highcharts has no voronoi/polygon
+          series; no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Mount-node contract respected, animation disabled on chart and series
+        comment: Mount-node contract respected; animations disabled on chart and series;
+          current API
     library_mastery:
-      score: 8
+      score: 0
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 0
         max: 5
-        passed: true
-        comment: Correctly falls back to renderer.path for polygons since core Highcharts
-          has no voronoi/polygon series, as the library rules document anticipates
+        passed: false
+        comment: 'The Voronoi cells, the plot''s main content, are drawn with chart.renderer.path
+          in events.load while the series holds only the seeds: the file draws the
+          data (defect line)'
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 0
         max: 5
-        passed: true
-        comment: Custom SVG renderer group, adjacency-aware graph coloring, interactive
-          tooltip/dataLabels
+        passed: false
+        comment: '0: the file draws the main content, so no Library Mastery credit'
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-61624e3655
+  rendered_at: '2026-12-15T04:11:18Z'
+  drawn_by_file: file
 impl_tags:
   dependencies: []
   techniques:
   - patches
+  - annotations
+  - hover-tooltips
+  - html-export
   patterns:
   - data-generation
-  - iteration-over-groups
   dataprep: []
   styling:
   - alpha-blending
