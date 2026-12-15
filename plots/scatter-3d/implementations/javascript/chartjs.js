@@ -1,40 +1,51 @@
 // anyplot.ai
 // scatter-3d: 3D Scatter Plot
-// Library: chartjs 4.4.7 | JavaScript 22.23.2
-// Quality: 89/100 | Created: 2026-09-10
+// Library: chartjs 4.6.1 | JavaScript 22.23.5
+// Quality: 85/100 | Updated: 2026-12-15
 
 //# anyplot-orientation: landscape
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data: air-quality sensor readings, three continuous dimensions --------
-// Deterministic seeded LCG (no Math.random — reproducible across renders).
-let seed = 42;
-const rand = () => {
-  seed = (seed * 1664525 + 1013904223) >>> 0;
-  return seed / 0x100000000;
-};
-const gaussian = (mean, std) => {
-  const u1 = Math.max(rand(), 1e-9);
-  const u2 = rand();
-  return mean + std * Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
-};
-const clip = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+// Columns: set these to your data's column names
+const TEMPERATURE = "Temperature (°C)"; // role: x
+const ALTITUDE = "Altitude (m)"; // role: y
+const HUMIDITY = "Humidity (%)"; // role: z
+const PM25 = "PM2.5 (µg/m³)"; // role: color
 
-const TEMP_MIN = 5, TEMP_MAX = 35; // deg C
-const HUM_MIN = 20, HUM_MAX = 95; // %
-const ALT_MIN = 0, ALT_MAX = 2000; // m
+// Data: air-quality sensor readings, replace this block with your own records
+const data = (() => {
+  // Deterministic seeded LCG (no Math.random, reproducible across renders)
+  let seed = 42;
+  const rand = () => {
+    seed = (seed * 1664525 + 1013904223) >>> 0;
+    return seed / 0x100000000;
+  };
+  const gaussian = (mean, std) => {
+    const u1 = Math.max(rand(), 1e-9);
+    const u2 = rand();
+    return mean + std * Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
+  };
+  const clip = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+  const rows = [];
+  for (let i = 0; i < 160; i++) {
+    const temperature = clip(gaussian(20, 7), 5, 35);
+    const humidity = clip(75 - 0.9 * (temperature - 20) + gaussian(0, 9), 20, 95);
+    const altitude = rand() * 2000;
+    const pm25 = clip(52 - altitude * 0.021 + (temperature - 20) * 0.35 + gaussian(0, 5), 2, 80);
+    rows.push({ [TEMPERATURE]: temperature, [ALTITUDE]: altitude, [HUMIDITY]: humidity, [PM25]: pm25 });
+  }
+  return rows;
+})();
 
-const N = 160;
-const readings = [];
-for (let i = 0; i < N; i++) {
-  const temperature = clip(gaussian(20, 7), TEMP_MIN, TEMP_MAX);
-  const humidity = clip(75 - 0.9 * (temperature - 20) + gaussian(0, 9), HUM_MIN, HUM_MAX);
-  const altitude = clip(rand() * ALT_MAX, ALT_MIN, ALT_MAX);
-  const pm25 = clip(52 - altitude * 0.021 + (temperature - 20) * 0.35 + gaussian(0, 5), 2, 80);
-  readings.push({ temperature, humidity, altitude, pm25 });
-}
-const PM_MIN = Math.min(...readings.map((r) => r.pm25));
-const PM_MAX = Math.max(...readings.map((r) => r.pm25));
+// Plot: reads only data and the constants above
+const extent = (key) => {
+  const v = data.map((d) => d[key]).filter((x) => x != null);
+  return [Math.min(...v), Math.max(...v)];
+};
+const [TEMP_MIN, TEMP_MAX] = extent(TEMPERATURE);
+const [ALT_MIN, ALT_MAX] = extent(ALTITUDE);
+const [HUM_MIN, HUM_MAX] = extent(HUMIDITY);
+const [PM_MIN, PM_MAX] = extent(PM25);
 
 // --- Isometric 3D -> 2D projection ------------------------------------------
 // x = temperature (floor axis), z = humidity (floor axis), y = altitude (vertical).
@@ -48,24 +59,24 @@ const AXIS_OVERSHOOT = WORLD_SCALE + 1;
 const COS30 = Math.cos(Math.PI / 6);
 const SIN30 = Math.sin(Math.PI / 6);
 const toWorld = (r) => ({
-  wx: ((r.temperature - TEMP_MIN) / (TEMP_MAX - TEMP_MIN)) * WORLD_SCALE,
-  wy: (r.altitude / ALT_MAX) * WORLD_SCALE,
-  wz: ((r.humidity - HUM_MIN) / (HUM_MAX - HUM_MIN)) * WORLD_SCALE,
+  wx: ((r[TEMPERATURE] - TEMP_MIN) / (TEMP_MAX - TEMP_MIN)) * WORLD_SCALE,
+  wy: ((r[ALTITUDE] - ALT_MIN) / (ALT_MAX - ALT_MIN)) * WORLD_SCALE,
+  wz: ((r[HUMIDITY] - HUM_MIN) / (HUM_MAX - HUM_MIN)) * WORLD_SCALE,
 });
 const project = (wx, wy, wz) => ({ x: (wx - wz) * COS30, y: wy - (wx + wz) * SIN30 });
 
-// --- Imprint sequential colormap for the 4th variable (PM2.5) --------------
-const hexToRgb = (hex) => [
-  parseInt(hex.slice(1, 3), 16),
-  parseInt(hex.slice(3, 5), 16),
-  parseInt(hex.slice(5, 7), 16),
-];
-const lerpColor = (hexA, hexB, frac, alpha = 1) => {
-  const a = hexToRgb(hexA);
-  const b = hexToRgb(hexB);
-  const mix = a.map((c, i) => Math.round(c + (b[i] - c) * frac));
-  return `rgba(${mix[0]}, ${mix[1]}, ${mix[2]}, ${alpha})`;
+// --- Imprint sequential ramp (marks stops) for the color variable ---------
+const rampAt = (stops, v) => {
+  if (!Number.isFinite(v)) return "transparent";
+  const x = Math.min(1, Math.max(0, v));
+  const i = Math.max(1, stops.findIndex(([p]) => p >= x));
+  const [[p0, c0], [p1, c1]] = [stops[i - 1], stops[i]];
+  const f = (x - p0) / (p1 - p0);
+  const ch = (c, k) => parseInt(c.slice(1 + 2 * k, 3 + 2 * k), 16);
+  const mix = [0, 1, 2].map((k) => Math.round(ch(c0, k) + (ch(c1, k) - ch(c0, k)) * f));
+  return `rgba(${mix[0]}, ${mix[1]}, ${mix[2]}, ${BUBBLE_ALPHA})`;
 };
+const BUBBLE_ALPHA = 0.8;
 
 // --- Floor grid (subtle depth cue on the temperature/humidity plane) -------
 const GRID_DIVS = [0, WORLD_SCALE * 0.25, WORLD_SCALE * 0.5, WORLD_SCALE * 0.75, WORLD_SCALE];
@@ -84,13 +95,12 @@ const axisDatasets = [
 // --- Data points, painter's-algorithm sorted back-to-front ------------------
 // Alpha (~0.8) on the bubble fill reduces overplotting in the densest cluster
 // while keeping the border for separation between overlapping bubbles.
-const BUBBLE_ALPHA = 0.8;
-const points = readings
+const points = data
   .map((r) => {
     const { wx, wy, wz } = toWorld(r);
     const { x, y } = project(wx, wy, wz);
-    const frac = (r.pm25 - PM_MIN) / (PM_MAX - PM_MIN);
-    return { x, y, r: 4 + frac * 10, depth: wx + wz, color: lerpColor(t.seq[0], t.seq[1], frac, BUBBLE_ALPHA), raw: r };
+    const frac = (r[PM25] - PM_MIN) / (PM_MAX - PM_MIN);
+    return { x, y, r: 4 + frac * 10, depth: wx + wz, color: rampAt(t.seqMarks, frac), raw: r };
   })
   .sort((a, b) => a.depth - b.depth);
 
@@ -129,13 +139,13 @@ const axisLabelPlugin = {
     // therefore bubble size -- rises with temperature, so the largest bubbles
     // sit closest to this edge of the cube.
     const tempTip = toPx(AXIS_OVERSHOOT, 0, 0);
-    label("Temperature (°C)", `${TEMP_MIN}–${TEMP_MAX}`, tempTip.px + 34, tempTip.py, "left");
+    label(TEMPERATURE, `${Math.round(TEMP_MIN)}–${Math.round(TEMP_MAX)}`, tempTip.px + 34, tempTip.py, "left");
 
     const humTip = toPx(0, 0, AXIS_OVERSHOOT);
-    label("Humidity (%)", `${HUM_MIN}–${HUM_MAX}`, humTip.px - 10, humTip.py, "right");
+    label(HUMIDITY, `${Math.round(HUM_MIN)}–${Math.round(HUM_MAX)}`, humTip.px - 10, humTip.py, "right");
 
     const altTip = toPx(0, AXIS_OVERSHOOT, 0);
-    label("Altitude (m)", `${ALT_MIN}–${ALT_MAX}`, altTip.px, altTip.py - 32, "center");
+    label(ALTITUDE, `${Math.round(ALT_MIN)}–${Math.round(ALT_MAX)}`, altTip.px, altTip.py - 32, "center");
 
     ctx.restore();
   },
@@ -152,8 +162,7 @@ const colorbarPlugin = {
 
     ctx.save();
     const gradient = ctx.createLinearGradient(0, barTop, 0, barTop + barHeight);
-    gradient.addColorStop(0, t.seq[1]);
-    gradient.addColorStop(1, t.seq[0]);
+    t.seqMarks.forEach(([p, hex]) => gradient.addColorStop(1 - p, hex));
     ctx.fillStyle = gradient;
     ctx.fillRect(barX, barTop, barWidth, barHeight);
     ctx.strokeStyle = t.grid;
@@ -171,7 +180,7 @@ const colorbarPlugin = {
     ctx.textAlign = "center";
     ctx.fillStyle = t.ink;
     ctx.font = "600 13px sans-serif";
-    ctx.fillText("PM2.5 (µg/m³)", 0, 0);
+    ctx.fillText(PM25, 0, 0);
     ctx.restore();
   },
 };
@@ -207,10 +216,10 @@ new Chart(canvas, {
           label: (ctx) => {
             const raw = ctx.raw.raw;
             return [
-              `Temperature: ${raw.temperature.toFixed(1)} °C`,
-              `Humidity: ${raw.humidity.toFixed(0)} %`,
-              `Altitude: ${raw.altitude.toFixed(0)} m`,
-              `PM2.5: ${raw.pm25.toFixed(1)} µg/m³`,
+              `${TEMPERATURE}: ${raw[TEMPERATURE].toFixed(1)}`,
+              `${HUMIDITY}: ${raw[HUMIDITY].toFixed(0)}`,
+              `${ALTITUDE}: ${raw[ALTITUDE].toFixed(0)}`,
+              `${PM25}: ${raw[PM25].toFixed(1)}`,
             ];
           },
         },
