@@ -1,7 +1,7 @@
 // anyplot.ai
 // bar-heart-rate-zones: Time in Heart Rate Zones Bar Chart
 // Library: chartjs 4.6.1 | JavaScript 22.23.5
-// Quality: 85/100 | Updated: 2026-12-15
+// Quality: 86/100 | Updated: 2026-12-15
 //# anyplot-orientation: landscape
 
 const t = window.ANYPLOT_TOKENS;
@@ -41,7 +41,7 @@ const bounds = (d) => {
 };
 const labels = data.map((d) => [d[ZONE], bounds(d)]);
 const minutes = data.map((d) => d[MINUTES]);
-const yMax = Math.ceil(Math.max(...minutes.filter((v) => v != null)) * 1.3 / 5) * 5;
+const yMax = Math.ceil(Math.max(...minutes.filter((v) => v != null)) * 1.2 / 5) * 5;
 
 // Mount canvas
 const canvas = document.createElement('canvas');
