@@ -2,75 +2,59 @@ library: highcharts
 language: javascript
 specification_id: pictogram-basic
 created: '2026-08-20T22:52:32Z'
-updated: '2026-08-20T23:06:51Z'
+updated: '2026-12-15T01:09:33Z'
 generated_by: claude-sonnet
-workflow_run: 32425712654
+workflow_run: 49434739948
 issue: 4674
-language_version: 22.23.2
-library_version: 12.6.0
+language_version: 22.23.5
+library_version: 13.1.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/pictogram-basic/javascript/highcharts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/pictogram-basic/javascript/highcharts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/pictogram-basic/javascript/highcharts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/pictogram-basic/javascript/highcharts/plot-dark.html
-quality_score: 90
+quality_score: 88
 review:
   strengths:
-  - Clever scatter + dataLabels technique produces authentic pictogram/isotype icons
-    using only the core Highcharts bundle, since the add-on pictogram module isn't
-    loaded
-  - Partial-icon fractional remainders are rendered via reduced dataLabel opacity
-    plus an ink-color textOutline stroke, keeping faint partial icons visible against
-    the light background
-  - Category labels embed both name and value+unit ("Apples — 47k t"), doubling as
-    descriptive axis labels without a separate legend
-  - Alternating row plotBands add subtle visual rhythm beyond icon count/opacity,
-    without competing with the data
-  - Data sorted descending with a larger dataLabel font on the top category creates
-    a clear visual hierarchy / focal point
-  - Correct Imprint palette in canonical order with brand green as the first series;
-    chrome (background, text, grid) is theme-correct in both light and dark renders
-  - Clean, deterministic, KISS-structured code with no imports needed and animation
-    disabled per the harness contract
+  - Partial icons are real cut circles drawn by a custom marker symbol, each cut in
+    exact proportion to its remainder (0.2-0.8), so they read as part of an icon
+  - Custom marker shapes registered on Highcharts.SVGRenderer.prototype.symbols keep
+    every icon a native point of a single scatter series
+  - Single icon type and single brand-green color across all rows, exactly the basic
+    variant
+  - Native series legend shows the green circle with '1 icon = 5,000 tons of annual
+    production'
+  - Category labels embed value and unit, so each row's total reads directly without
+    a value axis
+  - Theme-correct chrome in both renders, animation disabled, License header present
   weaknesses:
-  - 'Header comment block is missing the required `// License: Highcharts — commercial
-    license, free for non-commercial use (highcharts.com/license)` line mandated by
-    prompts/library/highcharts.md for every Highcharts snippet — restore it.'
-  - Partial-icon opacity formula (0.45 + 0.15 × remainder) compresses to a narrow
-    0.48–0.57 range across all rows, so a 20%-full icon and an 80%-full icon look
-    almost identical — widen the range (e.g. 0.25 + 0.65 × remainder) so fractional
-    magnitude reads more clearly at a glance.
-  - Icon dataLabel sizing is comparatively modest for such sparse rows (max 10 icons
-    per category); per the data-density heuristic (<50 points → larger, prominent
-    markers) a slightly larger font would give the icons more pictogram-like visual
-    weight.
-  - No per-category icon differentiation beyond color (spec explicitly allows a single
-    default icon type, so this is acceptable, but distinct icon glyphs per fruit would
-    strengthen the isotype metaphor further — optional enhancement, not a requirement).
+  - 'Suggestion: the legend circle is drawn at half the row icons'' radius (symbolRadius
+    12 vs marker radius 24); matching it would tie the key to the rows even more directly.'
+  - 'Suggestion: the space between the title and the first row and below the last
+    row could be tightened so the rows sit more centrally around the legend.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, matches #FAF8F1 — not pure white.
-      Chrome: Title "pictogram-basic · javascript · highcharts · anyplot.ai" in bold dark ink at top, clearly legible. Category labels ("Apples — 47k t", "Bananas — 38k t", "Oranges — 29k t", "Grapes — 21k t", "Strawberries — 14k t") on the left in soft dark gray, all readable. Caption at bottom-left ("Each ● represents 5,000 tons of annual fruit production") in smaller soft-gray italic-weight text, readable. Alternating light-grey plotBands behind the Bananas and Grapes rows for rhythm.
-      Data: Each category is a left-aligned row of colored dot icons (●), one dot per 5k tons, with a final partially-transparent dot for the fractional remainder plus a thin dark outline for contrast. Apples = brand green (#009E73, first series), Bananas = lavender, Oranges = blue, Grapes = ochre, Strawberries = matte red — canonical Imprint palette order.
-      Legibility verdict: PASS — all text is clearly readable against the light background, no light-on-light issues.
+      Background: Warm off-white #FAF8F1, not pure white.
+      Chrome: Bold dark title 'pictogram-basic · javascript · highcharts · anyplot.ai' centered at top; left category labels 'Apples — 47k t', 'Bananas — 38k t', 'Oranges — 29k t', 'Grapes — 21k t', 'Strawberries — 14k t' in soft dark ink; bottom-left legend with a green circle and '1 icon = 5,000 tons of annual production'. No value axis, ticks or gridlines. All readable.
+      Data: Five left-aligned rows of identical brand-green (#009E73) circles, evenly spaced: 9, 7, 5, 4, 2 full icons, each row ending in a circle cut vertically in proportion to the remainder (Apples 0.4, Bananas 0.6, Oranges 0.8, Grapes a thin 0.2 sliver, Strawberries 0.8).
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, matches #1A1A17 — not pure black.
-      Chrome: Same title now rendered in light/off-white ink, clearly legible. Category labels rendered in light soft-gray, fully readable. Caption text also light-colored and legible. plotBands now render as a slightly lighter dark-grey band, still subtle.
-      Data: Same dot-icon layout and counts as the light render. Colors are pixel-identical to the light render (green/lavender/blue/ochre/red) — only the chrome (background, text, band fill) flipped to the dark theme.
-      Legibility verdict: PASS — no dark-on-dark failures; all title/label/caption text is clearly visible against the near-black background, and the brand green remains vivid on both surfaces.
+      Background: Warm near-black #1A1A17, not pure black.
+      Chrome: Title in light ink, category labels and legend text in light soft gray, all clearly readable; no dark-on-dark text.
+      Data: Identical layout, counts and cuts; the icons are the same #009E73 as in the light render and stay vivid on the dark surface.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set (title 22px, category labels 16px,
-          caption 14px, dataLabel icons 34/30px); well-proportioned and readable in
-          both themes
+        comment: Title 22px, category labels 18px, legend 16px, all explicitly set
+          and readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
@@ -79,63 +63,63 @@ review:
         comment: No text or icon collisions in either render
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Icons clearly visible and distinguishable; could be slightly larger
-          given the very sparse per-row point counts
+        comment: Icons at radius 24 CSS px are prominent for 31 sparse marks; legend
+          swatch visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Ink-color textOutline stroke on partial icons keeps low-contrast
-          hues (lavender, ochre) visible; no red-green-only encoding
+        comment: Single brand-green series; no color-only distinction needed
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Balanced margins, generous vertical use of canvas across the 5 rows,
-          nothing cut off
+        comment: Rows span the width, nothing cut off, balanced margins
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Category labels include value + unit ("47k t"); caption states the
-          icon-to-unit mapping
+        comment: Category labels carry value and unit ("47k t"); legend states the
+          unit
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Canonical Imprint order, first series #009E73, theme-correct chrome
-          in both renders'
+        comment: 'One series in #009E73; backgrounds #FAF8F1 / #1A1A17; chrome theme-correct'
     design_excellence:
-      score: 15
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
-        passed: true
-        comment: Thoughtful icon-based encoding, opacity for fractional remainders,
-          emphasized top row — clearly above defaults
+        passed: false
+        comment: 'Values folded into the category labels ("Apples — 47k t") and a
+          unit legend in a quiet inkSoft weight: a typographic hierarchy chosen beyond
+          the baseline'
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
-        passed: true
-        comment: No spines/gridlines, subtle row banding, generous whitespace
+        passed: false
+        comment: Wide even icon pitch with padded x-range (-0.6..max-0.4) so the first
+          icon and the cut remainders sit cleanly; crisp geometric cuts instead of
+          faded marks
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
-        passed: true
-        comment: Descending sort plus larger top-row font creates visual hierarchy
-          and an immediate focal point
+        passed: false
+        comment: Rows ordered by descending value so the eye reads the ranking top
+          to bottom
     spec_compliance:
       score: 15
       max: 15
@@ -145,53 +129,54 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Genuine pictogram/isotype chart
+        comment: 'Genuine pictogram: one icon type, one color, left-aligned rows,
+          no bands or highlights'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Unit legend/caption, partial icons, left-aligned grid rows, left-side
-          category labels — all present
+        comment: C1 identical icons of one size; C2 unit legend with the same green
+          circle; C3 partial icons cut in proportion (0.4, 0.6, 0.8, 0.2, 0.8); C4
+          basic rows only; labels on the left
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Icon count and category rows correctly encode the data; values echoed
-          in labels
+        comment: Icon counts times 5k give 47/38/29/21/14; no displacement
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format exact; per-row labels substitute correctly for a legend
+        comment: Exact title format; legend reads '1 icon = 5,000 tons of annual production'
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Shows full icons and fractional remainders across all 5 categories;
-          single default icon type used (spec-allowed)
+        comment: Full icons plus a fractional remainder on every row, with fractions
+          from 0.2 to 0.8
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Fruit production tonnage — real, neutral, comprehensible scenario
+        comment: Fruit production by type in thousand tons, neutral and plausible
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Values and unit (thousand tons) are plausible for a fruit production
-          report
+        comment: Values 14-47k t at 5k t per icon give 3-10 icons per row, within
+          readability
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
@@ -199,61 +184,62 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Data -> derived icon counts -> chart, no functions/classes
+        comment: Constants, data, a short cutSymbol helper, chart; no wrapper functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Hard-coded deterministic data
+        comment: Hard-coded data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports needed, only the global Highcharts
+        comment: Only the Highcharts global and tokens
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity, no fake UI/interactivity
+        comment: Appropriate complexity; the arc path is the minimal geometry for
+          a cut circle
       - id: CQ-05
         name: Output & API
-        score: 0
+        score: 1
         max: 1
-        passed: false
-        comment: 'Missing the mandatory ''// License: Highcharts …'' header line required
-          by prompts/library/highcharts.md'
+        passed: true
+        comment: Mount-node contract, License header line present, animation disabled
     library_mastery:
-      score: 9
+      score: 7
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: Correctly works around the unavailable pictogram module using the
-          core scatter + dataLabels API, matching the library docs' problem-solving
-          guidance
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
-        passed: true
-        comment: Per-point dataLabels styling (opacity, textOutline) and plotBands
-          are genuinely Highcharts-flavored techniques
+        passed: false
+        comment: One scatter series with per-point marker overrides; categories axis
+          carries the labels; legend is the series' native legend item
+      - id: LM-02
+        name: Distinctive Features
+        score: 3
+        max: 5
+        passed: false
+        comment: Registers custom marker shapes on Highcharts.SVGRenderer.prototype.symbols
+          so the partial icons are native markers of the series
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-61624e3655
+  rendered_at: '2026-12-15T01:05:50Z'
 impl_tags:
   dependencies: []
   techniques:
-  - annotations
-  - custom-legend
+  - patches
+  - manual-ticks
+  - html-export
   patterns:
   - data-generation
   dataprep: []
   styling:
-  - publication-ready
-  - alpha-blending
-  - edge-highlighting
+  - minimal-chrome
