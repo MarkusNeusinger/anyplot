@@ -91,7 +91,7 @@ const chart = Highcharts.chart("container", {
     {
       name: "Constant performance index",
       type: "line",
-      color: t.ink,
+      color: Highcharts.color(t.inkSoft).setOpacity(0.55).get(),
       dashStyle: "Dash",
       lineWidth: 1.5,
       marker: { enabled: false },
