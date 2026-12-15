@@ -1,7 +1,7 @@
 // anyplot.ai
 // logistic-regression: Logistic Regression Curve Plot
 // Library: highcharts 13.1.1 | JavaScript 22.23.5
-// Quality: pending | Updated: 2026-12-01
+// Quality: 87/100 | Updated: 2026-12-15
 
 // Constants
 const MIDPOINT = 52; // engagement score at 50% conversion probability
