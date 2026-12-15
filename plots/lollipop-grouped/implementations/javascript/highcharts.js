@@ -77,16 +77,22 @@ Highcharts.chart("container", {
     style: { color: t.ink, fontSize: "26px", fontWeight: "700" },
   },
   xAxis: {
-    categories,
     min: -0.5,
     max: categories.length - 0.5,
     startOnTick: false,
     endOnTick: false,
+    minPadding: 0,
+    maxPadding: 0,
     tickPositions: categories.map((_, ci) => ci),
     lineColor: t.inkSoft,
     tickColor: t.inkSoft,
     gridLineColor: t.grid,
-    labels: { style: { color: t.inkSoft, fontSize: "14px" } },
+    labels: {
+      formatter: function () {
+        return categories[this.value];
+      },
+      style: { color: t.inkSoft, fontSize: "14px" },
+    },
     title: { text: REGION, style: { color: t.inkSoft, fontSize: "16px" } },
   },
   yAxis: {
