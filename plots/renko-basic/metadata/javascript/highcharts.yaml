@@ -2,55 +2,54 @@ library: highcharts
 language: javascript
 specification_id: renko-basic
 created: '2026-09-02T05:40:25Z'
-updated: '2026-09-02T05:45:59Z'
+updated: '2026-12-15T01:48:48Z'
 generated_by: claude-sonnet
-workflow_run: 33594723278
+workflow_run: 49440543243
 issue: 3294
-language_version: 22.23.2
-library_version: 12.6.0
+language_version: 22.23.5
+library_version: 13.1.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/renko-basic/javascript/highcharts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/renko-basic/javascript/highcharts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/renko-basic/javascript/highcharts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/renko-basic/javascript/highcharts/plot-dark.html
-quality_score: 90
+quality_score: 78
 review:
   strengths:
-  - Genuine, algorithmically correct Renko brick construction (fixed-price-step reversal
-    logic) rather than a re-skinned candlestick or column chart
-  - 'Clean, idiomatic workaround for core Highcharts'' missing columnrange/candlestick
-    series: chart.events.render + renderer.rect + axis.toPixels, with a code comment
-    explaining why the direct-draw approach was chosen over a stacked-column hack'
-  - 'Correct semantic color mapping: bullish = Imprint brand green (#009E73, palette
-    position 1), bearish = Imprint matte red (#AE3030, palette position 5) — matches
-    the style guide''s finance semantic exception exactly'
-  - Both themes render correctly with identical data colors and fully theme-adaptive
-    chrome (ink/inkSoft/grid tokens threaded through title, subtitle, axes, and legend)
-  - Subtle horizontal-only gridline, generous margins, and uniform brick sizing with
-    a visible gap between bricks as the spec requests
-  - Helpful subtitle context (brick size and brick count) and a data series with multiple
-    clear uptrend/downtrend reversal cycles, giving good feature coverage of what
-    a Renko chart is meant to reveal
+  - 'Algorithmically correct Renko construction: a fixed $4 step, multi-brick moves,
+    and direction reversals, producing true diagonal staircases with one column per
+    brick'
+  - 'Semantic Imprint colors: bullish #009E73 and bearish matte red #AE3030, identical
+    in both themes'
+  - Theme tokens (ink, inkSoft, grid) are threaded through the title, subtitle, axes,
+    and legend, so both renders read cleanly
+  - The subtitle states the brick size and brick count, which tells the reader how
+    the chart was constructed
+  - 'Adaptable data block: the column constants DATE and CLOSE sit above an IIFE that
+    builds one row object per day, and the y-axis title comes from the CLOSE constant'
   weaknesses:
-  - Bullish/bearish direction is communicated primarily through green/red hue; while
-    brick position also encodes direction, a subtle secondary cue (e.g. a slightly
-    different corner treatment or outline) would strengthen CVD accessibility
-  - The price series is generic ('Price ($)') with no labeled instrument/ticker context
-    — naming the asset in the subtitle would add a touch more real-world flavor for
-    Data Quality/Storytelling
-  - Visual treatment is competent house-style but introduces no distinguishing aesthetic
-    flourish beyond the mandated defaults — solid but not yet publication-level design
-    polish
+  - 'CQ-01 (code): the chart.events.render callback (lines 87-104) holds the drawing
+    of every brick, the plot''s whole data content, so the reader cannot follow the
+    drawing from top to bottom → hand the bricks to a series in the top-level chart
+    options and drop the callback. Likely cause: the renderer-based brick drawing.'
+  - 'LM-01 (code): the bricks are drawn by chart.renderer.rect(...) (lines 98-101)
+    beside two empty legend series (lines 140-141), so Highcharts draws none of the
+    data → give each brick to a core series: a stacked ''column'' series with a transparent
+    base point and a BRICK_SIZE-tall point per brick, colored by direction. Columns
+    below yAxis.min are clipped. Likely cause: the belief that stacked columns break
+    above a non-zero axis minimum.'
+  - 'Suggestion: a light outline in the page color around each brick would sharpen
+    the gaps between bricks at the reversal tops.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, matching #FAF8F1 — not pure white.
-      Chrome: Title "renko-basic · javascript · highcharts · anyplot.ai" in bold dark ink at top; subtitle "Brick size: $4.00 · 42 bricks" in soft gray beneath it; "Price ($)" y-axis title and "Brick Sequence" x-axis title in soft ink; tick labels on both axes in soft gray; subtle horizontal-only gridlines; legend ("Bullish" / "Bearish") centered at the bottom. All text is clearly legible against the light background.
-      Data: 42 discrete rectangular bricks tracing two full uptrend/downtrend cycles between ~$146 and ~$190. Up bricks render in Imprint brand green (#009E73), down bricks in Imprint matte red (#AE3030). Bricks are uniform height, evenly spaced with a small visible gap, and have subtly rounded corners.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: bold dark title 'renko-basic · javascript · highcharts · anyplot.ai' centred at the top; soft-ink subtitle 'Brick size: $4.00 · 42 bricks'; y-axis title 'Close price ($)' with ticks 140-195 every 5; x-axis title 'Brick Sequence' with ticks 3-42 every 3; subtle horizontal-only gridlines; legend 'Bullish' (green circle) and 'Bearish' (red circle) centred at the bottom. All readable.
+      Data: 42 uniform $4 bricks, one per column with a clear gap: a green staircase from 150 to 190, a red run down to 166, green back up to 190, a red run down to 146, and a green recovery to 182. Bullish #009E73, bearish #AE3030.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, matching #1A1A17 — not pure black.
-      Chrome: Same title/subtitle/axis-title/tick-label/legend layout, all rendered in light ink (white/light-gray) against the dark background. Gridlines are a faint light overlay, still subtle but visible. No dark-on-dark or light-on-light text was found.
-      Data: Identical brick sequence and colors to the light render — green (#009E73) and matte red (#AE3030) unchanged, confirming only chrome (not data colors) flips between themes.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: same layout; the title, subtitle, axis titles, ticks, and legend text are in light ink; the gridlines are a faint light overlay. No dark-on-dark text.
+      Data: same bricks with the same green #009E73 and red #AE3030 as in the light render; only the chrome flips.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -62,74 +61,75 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set (title 22px, subtitle/labels 14px,
-          axis titles 16px); readable in both themes, well-proportioned title for
-          its length
+        comment: Font sizes set explicitly (title 22px, axis titles 16px, ticks/subtitle/legend
+          14px); all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text or brick collisions in either render
+        comment: No text collisions; bricks separated by a clear gap, nothing overlaps
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 42 bricks at a medium-gap column width — clearly visible and well
-          separated
+        comment: 42 bricks at ~78% column width are prominent; legend circles in green
+          and red visible on both backgrounds
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green/red direction encoding is redundantly readable via brick vertical
-          position (up-step vs down-step); Imprint palette hues are CVD-distance validated
+        comment: Imprint green vs red is CVD-validated, and direction is also carried
+          by each brick's position one step above or below the last
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Plot area fills the large majority of the canvas with balanced margins;
-          legend sits close to the plot
+        comment: Plot area fills the canvas with balanced margins; legend sits close
+          under the x-axis title; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '"Price ($)" carries units; "Brick Sequence" is descriptive'
+        comment: '''Close price ($)'' carries its unit; ''Brick Sequence'' describes
+          the construction index'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73, bearish uses semantic anchor #AE3030 (finance
-          loss convention); backgrounds and chrome theme-correct in both renders'
+        comment: 'Bullish = #009E73 (position 1), bearish = #AE3030 matte red, the
+          finance semantic exception; backgrounds #FAF8F1 / #1A1A17, chrome theme-correct'
     design_excellence:
-      score: 12
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 4
+        score: 5
         max: 8
-        passed: false
-        comment: Well-configured house style; clean but no distinguishing flourish
-          beyond defaults
+        passed: true
+        comment: 'Raised one point: the subtitle carries the construction parameters
+          (brick size $4.00, 42 bricks) as a second, softer typographic level under
+          the mandated title'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 2
         max: 6
         passed: true
-        comment: Y-axis-only subtle grid, rounded brick corners, generous whitespace,
-          minimal chrome
+        comment: Style-guide baseline (horizontal-only subtle grid, no frame); nothing
+          beyond it
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
         passed: true
-        comment: Color contrast on the double-hump trend/reversal pattern creates
-          clear visual emphasis without requiring annotations
+        comment: Data displayed with no hierarchy or focal point chosen beyond the
+          Notes
     spec_compliance:
       score: 15
       max: 15
@@ -139,31 +139,32 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Genuine fixed-brick-size Renko construction, not a mislabeled column/candlestick
-          chart
+        comment: Genuine fixed-step Renko construction; bricks alone, no price line,
+          wicks, signals or reference layers
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Bullish/bearish colors, uniform bricks with gap, brick-index x-axis,
-          subtle grid — all present
+        comment: 'C1 uniform bricks with a gap, C2 one column per brick stepping up
+          or down, C3 green/red, C4 brick-index x-axis, C5 bricks alone plus subtle
+          grid: all present'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X = brick sequence, Y = price; axis range covers all bricks with
-          padding
+        comment: X = brick index, Y = price; every brick spans exactly $4 at its computed
+          level; y-axis 140-195 fitted to the bricks with readable 5-dollar ticks
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches the mandated format exactly; legend labels "Bullish"/"Bearish"
-          match the data semantics
+        comment: Title matches 'renko-basic · javascript · highcharts · anyplot.ai';
+          legend 'Bullish'/'Bearish' keys both colors
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -171,85 +172,87 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Both bullish and bearish bricks across multiple full trend/reversal
-          cycles
+        comment: 'Two full rise/fall cycles plus a recovery: long staircases, reversals
+          at the tops and bottoms, price levels revisited'
       - id: DQ-02
         name: Realistic Context
-        score: 4
+        score: 5
         max: 5
         passed: true
-        comment: Plausible, neutral stock-price scenario, though the instrument is
-          unnamed/generic
+        comment: Daily closing prices of a stock, the spec's own example scenario;
+          neutral and comprehensible
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: $4 brick size against a $146-190 price range is a realistic Renko
-          configuration
+        comment: 'Checked: 221 daily closes (inside 100-500), $4 bricks, 42 bricks
+          (inside 20-50), prices $146-190 plausible for a stock; subtitle count matches
+          the 42 bricks drawn. No Check values in the spec'
     code_quality:
-      score: 10
+      score: 9
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 3
+        score: 2
         max: 3
-        passed: true
-        comment: Linear data-generation → brick-building → chart flow; the one helper
-          (lcg) is a minimal RNG utility
+        passed: false
+        comment: The chart.events.render callback (lines 87-104) holds the drawing
+          of every brick, the plot's whole data content (defect line)
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic seeded LCG (seed=42)
+        comment: Deterministic LCG seeded with 42
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No unused imports; relies only on the provided globals
+        comment: No imports; only the Highcharts global and the harness tokens
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Necessary complexity for a real API limitation, clearly commented,
-          no fake UI
+        comment: Renko construction is short and no available core call computes it
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Follows the mount-node contract; animation disabled on chart and
-          series
+        comment: 'Renders into #container, animation disabled, current Highcharts
+          12 API; the harness writes the PNG and HTML'
     library_mastery:
-      score: 9
+      score: 0
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
+        score: 0
         max: 5
-        passed: true
-        comment: Uses the documented Highcharts pattern (events.render + renderer
-          + axis.toPixels) for custom chart types not covered by the core bundle
+        passed: false
+        comment: 'The file draws the data: chart.renderer.rect (lines 98-101) beside
+          two empty series (lines 140-141); route answer ''file'' (defect line)'
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 0
         max: 5
-        passed: true
-        comment: Low-level SVG renderer draw synced to axis pixels is a Highcharts-specific
-          technique, not a generic config change
+        passed: false
+        comment: The file draws the data, so no Library Mastery points (drawing route)
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-61624e3655
+  rendered_at: '2026-12-15T01:45:31Z'
+  drawn_by_file: file
 impl_tags:
   dependencies: []
   techniques:
-  - patches
+  - custom-legend
+  - html-export
   patterns:
   - data-generation
-  dataprep:
-  - binning
-  styling:
-  - grid-styling
+  dataprep: []
+  styling: []
