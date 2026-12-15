@@ -1,38 +1,51 @@
 // anyplot.ai
 // line-stepwise: Step Line Plot
-// Library: chartjs 4.4.7 | JavaScript 22.23.2
-// Quality: 90/100 | Created: 2026-09-05
+// Library: chartjs 4.6.1 | JavaScript 22.23.5
+// Quality: 85/100 | Updated: 2026-12-15
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic) ---------------------------------------
-// Number of elevators actively in service, sampled hourly
-const hours = [
-  "06:00", "07:00", "08:00", "09:00", "10:00", "11:00", "12:00",
-  "13:00", "14:00", "15:00", "16:00", "17:00", "18:00", "19:00",
-  "20:00", "21:00",
-];
-const activeElevators = [
-  2, 2, 4, 4, 4, 3, 3,
-  3, 3, 3, 4, 5, 5, 4,
-  3, 2,
-];
-// Peak coverage window (5 elevators, 17:00-18:00) gets a larger point marker
-const peakRadius = activeElevators.map((v) => (v === 5 ? 7 : 4));
+// Columns: set these to your data's column names
+const HOUR = "Time of Day";  // role: x
+const IN_SERVICE = "Elevators in Service";  // role: y
 
-// --- Mount -----------------------------------------------------------------
+// Data: replace this block with your own records, one object per row
+const data = [
+  { [HOUR]: "06:00", [IN_SERVICE]: 2 },
+  { [HOUR]: "07:00", [IN_SERVICE]: 2 },
+  { [HOUR]: "08:00", [IN_SERVICE]: 4 },
+  { [HOUR]: "09:00", [IN_SERVICE]: 4 },
+  { [HOUR]: "10:00", [IN_SERVICE]: 4 },
+  { [HOUR]: "11:00", [IN_SERVICE]: 3 },
+  { [HOUR]: "12:00", [IN_SERVICE]: 3 },
+  { [HOUR]: "13:00", [IN_SERVICE]: 3 },
+  { [HOUR]: "14:00", [IN_SERVICE]: 3 },
+  { [HOUR]: "15:00", [IN_SERVICE]: 3 },
+  { [HOUR]: "16:00", [IN_SERVICE]: 4 },
+  { [HOUR]: "17:00", [IN_SERVICE]: 5 },
+  { [HOUR]: "18:00", [IN_SERVICE]: 5 },
+  { [HOUR]: "19:00", [IN_SERVICE]: 4 },
+  { [HOUR]: "20:00", [IN_SERVICE]: 3 },
+  { [HOUR]: "21:00", [IN_SERVICE]: 2 },
+];
+
+// Plot: reads only data and the constants above
+const values = data.map((d) => d[IN_SERVICE]);
+const peak = Math.max(...values.filter((v) => v != null));
+// Peak coverage window gets a larger point marker
+const peakRadius = values.map((v) => (v === peak ? 7 : 4));
+
 const canvas = document.createElement("canvas");
 document.getElementById("container").appendChild(canvas);
 
-// --- Chart -----------------------------------------------------------------
 new Chart(canvas, {
   type: "line",
   data: {
-    labels: hours,
+    labels: data.map((d) => d[HOUR]),
     datasets: [
       {
-        label: "Elevators in service",
-        data: activeElevators,
+        label: IN_SERVICE,
+        data: values,
         stepped: "before",
         borderColor: t.palette[0],
         backgroundColor: t.palette[0],
@@ -66,14 +79,14 @@ new Chart(canvas, {
       x: {
         ticks: { color: t.inkSoft, font: { size: 14 }, maxRotation: 0, autoSkip: true, maxTicksLimit: 10 },
         grid: { display: false },
-        title: { display: true, text: "Time of Day", color: t.ink, font: { size: 16 } },
+        title: { display: true, text: HOUR, color: t.ink, font: { size: 16 } },
       },
       y: {
         ticks: { color: t.inkSoft, font: { size: 14 }, stepSize: 1 },
         grid: { color: t.grid },
-        title: { display: true, text: "Elevators in Service", color: t.ink, font: { size: 16 } },
+        title: { display: true, text: IN_SERVICE, color: t.ink, font: { size: 16 } },
         beginAtZero: true,
-        suggestedMax: 6,
+        suggestedMax: peak + 1,
       },
     },
   },
