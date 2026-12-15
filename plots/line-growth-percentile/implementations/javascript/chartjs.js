@@ -1,7 +1,7 @@
 // anyplot.ai
 // line-growth-percentile: Pediatric Growth Chart with Percentile Curves
 // Library: chartjs 4.6.1 | JavaScript 22.23.5
-// Quality: 84/100 | Updated: 2026-12-15
+// Quality: 89/100 | Updated: 2026-12-15
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -102,6 +102,7 @@ new Chart(canvas, {
         borderColor: p === P50 ? t.palette[2] : `rgba(${B},${Math.abs(i - medianIndex) > 1 ? 0.45 : 0.35})`,
         borderWidth: p === P50 ? 2.5 : 1,
         pointRadius: 0,
+        pointStyle: "line",
         fill: i === 0 ? false : "-1",
         backgroundColor: i === 0 ? undefined : `rgba(${B},${BAND_ALPHA[i - 1]})`,
         tension: 0.4,
@@ -141,7 +142,7 @@ new Chart(canvas, {
         labels: {
           filter: (item) => item.datasetIndex === medianIndex || item.datasetIndex === patientIndex,
           color: t.ink,
-          font: { size: 14 },
+          font: { size: 16 },
           usePointStyle: true,
           padding: 20,
         },
@@ -153,15 +154,15 @@ new Chart(canvas, {
         min: minAge,
         max: maxAge,
         title: { display: true, text: AGE, color: t.ink, font: { size: 15 } },
-        ticks: { color: t.inkSoft, font: { size: 13 }, stepSize: 3, callback: (v) => `${v}m` },
+        ticks: { color: t.inkSoft, font: { size: 14 }, stepSize: 3, callback: (v) => `${v}m` },
         grid: { color: t.grid },
         border: { display: false },
       },
       y: {
-        min: Math.floor(bottom / 5) * 5,
-        max: Math.ceil(top / 5) * 5,
+        min: Math.floor(bottom / 2) * 2,
+        max: Math.ceil(top / 2) * 2,
         title: { display: true, text: WEIGHT, color: t.ink, font: { size: 15 } },
-        ticks: { color: t.inkSoft, font: { size: 13 }, callback: (v) => `${v} kg` },
+        ticks: { color: t.inkSoft, font: { size: 14 }, callback: (v) => `${v} kg` },
         grid: { color: t.grid },
         border: { display: false },
       },

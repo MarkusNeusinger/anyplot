@@ -12,125 +12,140 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-para
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-parametric/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/line-parametric/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/line-parametric/javascript/chartjs/plot-dark.html
-quality_score: 93
+quality_score: 77
 review:
   strengths:
-  - Per-segment color gradient using Chart.js 4.x segment callback — a sophisticated
-    and idiomatic use of the Chart.js API for continuous direction encoding
-  - Custom lShapePlugin removes top/right spines cleanly via canvas overdraw — idiomatic
-    Chart.js plugin extension pattern
-  - Imprint sequential palette (t.seq[0]→t.seq[1]) applied correctly for continuous
-    color encoding; theme-adaptive chrome flips perfectly in both renders
-  - Both Lissajous and Archimedean spiral are implemented with correct math, 600-point
-    density, and proper parameter ranges
-  - Direction encoding is explained clearly in the custom DOM-based legend (gradient
-    swatch + t=0/t=T dot markers)
-  - All font sizes explicitly set across all layers (outer title 22px, panel title
-    16px, axis labels 14px, ticks 13px, legend 14px) with good visual proportions
+  - Per-segment scriptable segment.borderColor colors each segment by its index along
+    t — a distinctive Chart.js 4 way to encode traversal direction
+  - Start and end markers sit on the curves' true first and last points, ringed in
+    the page color, with a t = 0 / t = T key
+  - 'Clear three-level typography: mandated title, panel subtitles that state each
+    formula, axis titles'
+  - Theme chrome threads ink, inkSoft, grid and pageBg tokens through every element;
+    both renders fully readable
   weaknesses:
-  - True equal aspect ratio is not precisely enforced — Chart.js lacks a native aspect-ratio-lock
-    option; using a 700×700px container + equal axis ranges approximates it, but axis
-    label/tick regions consume differing widths/heights causing slight pixel-level
-    distortion of the geometric curves
-  - Design storytelling (DE-03) could be elevated by adding one or two mathematical
-    annotations, e.g., annotating the 3:2 frequency ratio relationship on the Lissajous
-    panel or labelling specific revolutions on the spiral
-  - 'DE-02 visual refinement is good but not fully polished: the Chart.js layout padding
-    (12px) plus the 40px horizontal container padding produce non-symmetric effective
-    whitespace between the two panels and the outer edge'
+  - 'DQ-01 (both): the Lissajous x = sin(3t + pi/4), y = sin(2t) is degenerate - it
+    reverses at t = 3pi/4 and 7pi/4 and retraces one open arc twice, so the 3:2 figure''s
+    lobes and closed self-crossing shape never appear and the second pass hides the
+    first half of its color gradient → a non-degenerate 3:2 curve, the spec''s x =
+    sin(3t), y = sin(2t) (phase 0). Likely cause: the + Math.PI / 4 phase in the Lissajous
+    data loop.'
+  - 'VQ-07 (both): the direction gradient uses the legacy two-stop t.seq (#009E73
+    → #4467A3), the same in both themes, instead of the imprint_seq marks stops of
+    the render''s theme → rampAt(t.seqMarks, v) for segments, markers and key swatch.
+    Likely cause: cs = t.seq[0], ce = t.seq[1] with a hand lerp.'
+  - 'SC-03 (both): the Lissajous panel''s outermost ticks read "1.3" at axis limits
+    of ±1.25, a value the axis does not have → limits on a tick multiple (for example
+    ±1.5 with stepSize 0.5) or ticks that show 1.25. Likely cause: range [-1.25, 1.25]
+    with the default formatter rounding to one decimal.'
+  - 'VQ-03, SC-02 (both): small stubs stick out of the line at the curve''s turning
+    points (spiral near x ≈ −0.8, 0.35, 0.7; Lissajous at (±1, 0.5)), visible corners
+    where the Notes ask for a smooth trace → a seamless stroke. Likely cause: segment.borderColor
+    strokes every segment separately with butt caps; set borderCapStyle: "round" and
+    borderJoinStyle: "round".'
+  - 'SC-02 (both): the chart areas are about 768 × 740 px for equal x and y ranges,
+    so the curves are about 4 % wider than tall, short of the equal aspect ratio the
+    Notes ask for → a square chart area. Likely cause: the fixed 700 × 700 px div
+    includes axis titles and tick labels of different width and height.'
+  - 'VQ-01 (both): tick labels at 13 px and legend text at 14 px sit below the library
+    prompt''s 14 px / 16 px references and read small beside the 22 px title → 14
+    px (+1) and 16 px (+2). Likely cause: ticks font size 13 and font:14px in the
+    legend div.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1) filling the entire canvas — correct light theme surface.
-      Chrome: Main title "line-parametric · javascript · chartjs · anyplot.ai" rendered in dark ink at 22px bold across ~50% of the canvas width — clearly readable. Each panel has a subtitle title ("Lissajous — x = sin(3t + π/4), y = sin(2t)" and "Archimedean Spiral — 3 revolutions") in dark ink at 16px. Axis labels "x(t)" and "y(t)" in dark ink at 14px. Tick labels at 13px in secondary ink (#4A4A44 equivalent). Grid lines are subtle. Bottom legend shows a teal-to-blue gradient swatch with t=0 (teal dot) and t=T (blue dot) labels in secondary ink.
-      Data: Two panels side by side. Left panel: Lissajous figure with a colour gradient from teal/green (#009E73) at t=0 to blue (#4467A3) at t=T, with a teal dot marking the start and a blue dot marking the end. Right panel: Archimedean spiral with the same directional gradient; 3 concentric revolutions visible with the blue end point at approximately (1, 0). L-shaped axes (top/right spines removed via plugin).
-      Legibility verdict: PASS — all text is clearly readable against the warm off-white background; no "light on light" issues.
+      Background: warm off-white #FAF8F1.
+      Chrome: centred title "line-parametric · javascript · chartjs · anyplot.ai"; panel subtitles with the Lissajous formula and "Archimedean Spiral — 3 revolutions"; axis titles x(t)/y(t); ticks in soft ink (Lissajous −1.3…1.3, where 1.3 marks a limit of 1.25; spiral −1.1…1.1); subtle grid; L-shaped frame; bottom key with gradient swatch and t = 0 / t = T dots. All readable.
+      Data: Lissajous traced as an open arc retraced twice (fish shape, crossing at (0, −0.5)) with a green #009E73 → blue #4467A3 gradient; green start dot at (0.71, 0). Spiral of 3 turns from a green dot at the origin to a blue dot at (1, 0). Tiny stubs at some turning points.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17) filling the entire canvas — correct dark theme surface.
-      Chrome: Main title and panel subtitles rendered in light cream text — clearly readable against the dark background. Tick labels and axis labels in secondary light ink. Bottom legend text in secondary light ink. Grid lines are subtle (lighter semi-transparent strokes). No dark-on-dark failures observed.
-      Data: Identical teal-to-blue gradient on both curves — data colors match the light render exactly (only chrome flipped). The teal (#009E73) start dots and blue (#4467A3) end dots are clearly visible on the dark surface. L-shaped axes maintained. The overall chart is readable and visually consistent with the light render.
-      Legibility verdict: PASS — all text uses theme-adaptive light tokens; no "dark on dark" failures; brand green #009E73 is distinctly visible on the dark background.
+      Background: warm near-black #1A1A17.
+      Chrome: all text in light ink, subtle grid, no dark-on-dark.
+      Data: identical geometry and the identical green→blue gradient as the light render — the continuous ramp does not take dark-theme stops.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 30
+      score: 27
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 8
+        score: 7
         max: 8
-        passed: true
-        comment: All font sizes explicitly set across all layers; outer title 22px,
-          panel titles 16px, axis labels 14px, ticks 13px, legend 14px; readable in
-          both themes
+        passed: false
+        comment: All text readable in both themes, but tick labels (13px) and legend
+          text (14px) sit below the library prompt's 14/16px reference and read small
+          (defect line)
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No overlapping elements in either render; panels well-separated
+        comment: No text collisions; the closed-curve start/end markers coinciding
+          on the Lissajous is permitted by the spec
       - id: VQ-03
         name: Element Visibility
-        score: 6
+        score: 5
         max: 6
-        passed: true
-        comment: Lines visible with 2.5px width at 600 points; start/end dots at pointRadius=8
-          clearly visible
+        passed: false
+        comment: 2.5px lines at 600 points per curve and 8px start/end markers are
+          clearly visible; small stubs at the curve's turning points where per-segment
+          strokes meet (defect line)
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: 'Imprint sequential palette (#009E73 to #4467A3) is CVD-safe; high
-          contrast gradient visible in both themes'
+        comment: Sequential ramp varies in lightness as well as hue; no red-green
+          signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Two-panel layout fills landscape canvas well; balanced whitespace;
-          nothing cut off
+        comment: Two square panels fill the landscape canvas; the empty bands above
+          and below come from the equal aspect ratio (permitted); nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Axis labels x(t) and y(t) are descriptive for parametric curves;
-          panel subtitles give mathematical context
+        comment: x(t) and y(t) are the right axis names for a parametric plot; panel
+          subtitles state the formulas
       - id: VQ-07
         name: Palette Compliance
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: imprint_seq gradient (t.seq[0]=#009E73 to t.seq[1]=#4467A3) used
-          correctly; theme-adaptive chrome; data colors identical between renders
+        passed: false
+        comment: 'Gradient uses the legacy two-stop t.seq (#009E73 -> #4467A3, same
+          in both themes) instead of the theme''s imprint_seq marks stops (defect
+          line)'
     design_excellence:
-      score: 14
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: 'Strong design: custom DOM title/legend structure, gradient direction
-          encoding, above defaults; not quite FiveThirtyEight-level publication-ready'
+        comment: Three-level type hierarchy (22px title, 16px panel subtitles carrying
+          the formulas, 14px axis titles) beyond the baseline
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: 'Good refinement: spines removed via plugin, subtle grid, custom
-          HTML legend; not fully polished in terms of symmetric panel whitespace'
+        passed: false
+        comment: Style-guide baseline (L-shaped frame, subtle grid); nothing beyond
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: 'Good storytelling: gradient direction encoding provides clear visual
-          narrative; start/end markers add meaning; mathematical panel subtitles educate'
+        passed: false
+        comment: Start/end markers and the gradient are what the Notes require; no
+          hierarchy chosen beyond them
     spec_compliance:
-      score: 15
+      score: 13
       max: 15
       items:
       - id: SC-01
@@ -138,54 +153,57 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct parametric curve plot using scatter+showLine with gradient
-          color encoding
+        comment: 'Correct parametric curve plot: scatter + showLine through points
+          in t order'
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: Color gradient for direction, two curves (Lissajous + Archimedean
-          spiral), start/end point markers, 600-point density
+        passed: false
+        comment: Gradient, two curves, start/end markers and 600-point density are
+          present; the chart area is about 4% wider than tall for equal ranges, and
+          per-segment stubs show at turning points (defect lines)
       - id: SC-03
         name: Data Mapping
-        score: 3
+        score: 2
         max: 3
-        passed: true
-        comment: x(t) on x-axis, y(t) on y-axis; correct curves with symmetric axis
-          ranges
+        passed: false
+        comment: x(t)/y(t) mapped correctly and all data visible; the Lissajous end
+          ticks are labelled 1.3 at axis limits of 1.25 (defect line)
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title 'line-parametric · javascript · chartjs · anyplot.ai' correct;
-          legend labels match data
+        comment: Title format correct; HTML key explains the gradient direction and
+          the t = 0 / t = T markers; each panel labelled
     data_quality:
-      score: 15
+      score: 12
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 6
+        score: 3
         max: 6
-        passed: true
-        comment: Shows closed curve (Lissajous with self-intersections) and open curve
-          (spiral), demonstrating different parametric behaviors
+        passed: false
+        comment: 'The spiral shows its turns, but the Lissajous phase pi/4 makes the
+          3:2 figure degenerate: it retraces one open arc twice, so its lobes and
+          closed self-crossing shape never appear (defect line)'
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Classical physics/math curves (Lissajous = signal analysis, Archimedean
-          spiral = antenna design); neutral scientific context
+        comment: Classical mathematical curves (signal analysis, antenna design);
+          neutral science context
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Lissajous correctly in [-1,1]; spiral radius normalized to [0,1]
-          for 3 revolutions; 600 points ensures smooth rendering
+        comment: 'Checked: Lissajous start at (sin(pi/4)=0.71, 0) read off the axes;
+          spiral ends at (1.0, 0) after 3 revolutions; panel formulas match the data
+          code'
     code_quality:
       score: 10
       max: 10
@@ -195,54 +213,61 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Linear structure: tokens → data → DOM setup → chart loop; no functions
-          or classes'
+        comment: Top to bottom; lShapePlugin is a Chart.js plugin object; panel loop
+          at top level, no helper functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Purely deterministic mathematical data; no random numbers
+        comment: Fully deterministic closed-form data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Chart.js is a global; no imports needed; all tokens from window.ANYPLOT_TOKENS
+        comment: Only the Chart.js global and theme tokens
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Segment callback, plugin system, and panel loop are all clean Chart.js
-          idioms; hex lerp pre-parsing is a reasonable optimization
+        comment: Appropriate complexity
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Output handled by harness; animation:false set; correct API usage
-          throughout
+        comment: 'Renders into #container, animation: false, current Chart.js 4 API'
     library_mastery:
-      score: 9
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: Expertly uses scatter+showLine, segment callback, plugin system,
-          scale border options — all idiomatic Chart.js 4.x patterns
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
         passed: true
-        comment: Per-segment color callback for gradient line is distinctively Chart.js;
-          custom afterDraw plugin for spine removal is Chart.js-specific; both features
-          would require significantly different approaches in other libraries
+        comment: scatter + showLine for a non-monotonic {x, y} curve and scriptable
+          segment.borderColor - idiomatic Chart.js 4
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: true
+        comment: Per-segment scriptable styling (segment.borderColor with p0DataIndex)
+          is a distinctive Chart.js feature for the t gradient
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-5ee43a5243
+  last_kept:
+    pr: 22084
+    code: regression
+    note: '#22084 was kept because the review found it worse than the live version
+      here: Spiral panel axes now end at ±1.25 labelled "1.3", a value the axis does
+      not have, where the predecessor''s ±1.1 limits were labelled correctly; the
+      spiral is also drawn slightly smaller in its panel (. Keep these as the live
+      version has them.'
 impl_tags:
   dependencies: []
   techniques:
