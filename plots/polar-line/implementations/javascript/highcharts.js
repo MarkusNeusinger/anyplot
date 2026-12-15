@@ -1,7 +1,7 @@
 // anyplot.ai
 // polar-line: Polar Line Plot
 // Library: highcharts 13.1.1 | JavaScript 22.23.5
-// Quality: 84/100 | Updated: 2026-12-15
+// Quality: 85/100 | Updated: 2026-12-15
 //# anyplot-orientation: square
 
 const t = window.ANYPLOT_TOKENS;
@@ -55,6 +55,7 @@ const seriesList = RADIUS.map((name) => {
 });
 
 Highcharts.chart("container", {
+  palette: { colorScheme: t.theme },
   chart: {
     type: "line",
     backgroundColor: "transparent",
@@ -85,7 +86,7 @@ Highcharts.chart("container", {
           const labelAt = polarPoint(r, 15);
           chart.renderer
             .text(`${r.toFixed(1)} kWh`, xAxis.toPixels(labelAt.x) + 4, yAxis.toPixels(labelAt.y) - 4)
-            .css({ color: t.inkSoft, fontSize: "12px" })
+            .css({ color: t.inkSoft, fontSize: "14px" })
             .add(group);
         });
 
