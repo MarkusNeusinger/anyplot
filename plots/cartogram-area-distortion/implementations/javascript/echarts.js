@@ -28,7 +28,23 @@ const countries = [
   [27.0, 64.5,  305,  55.5, "FI", "Finland"],
 ];
 
-const maxGdp   = Math.max(...countries.map(c => c[2]));
+// Imprint sequential ramp for marks, sampled at 256 even steps for visualMap
+const rampAt = (stops, v) => {
+  const x = Math.min(1, Math.max(0, v));
+  const i = Math.max(1, stops.findIndex(([p]) => p >= x));
+  const [[p0, c0], [p1, c1]] = [stops[i - 1], stops[i]];
+  const f = (x - p0) / (p1 - p0);
+  const ch = (c, k) => parseInt(c.slice(1 + 2 * k, 3 + 2 * k), 16);
+  return "#" + [0, 1, 2].map((k) => Math.round(ch(c0, k) + (ch(c1, k) - ch(c0, k)) * f).toString(16).padStart(2, "0")).join("");
+};
+const seqColors = Array.from({ length: 256 }, (_, k) => rampAt(t.seqMarks, k / 255));
+// Country codes: pick dark or light text by the luminance of the bubble color
+const lum = (hex) => {
+  const c = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
+  return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+};
+
+const maxGdp   =Math.max(...countries.map(c => c[2]));
 const gdppcMin = Math.min(...countries.map(c => c[3]));
 const gdppcMax = Math.max(...countries.map(c => c[3]));
 
@@ -36,6 +52,7 @@ const gdppcMax = Math.max(...countries.map(c => c[3]));
 const scatterData = countries.map(c => ({
   value: [c[0], c[1], c[2], c[3], c[4], c[5]],
   symbolSize: Math.max(16, Math.sqrt(c[2] / maxGdp) * 80),
+  label: { color: lum(seqColors[Math.round(((c[3] - gdppcMin) / (gdppcMax - gdppcMin)) * 255)]) > 0.45 ? "#1A1A17" : "#FAF8F1" },
 }));
 
 // Reference inset: true geographic positions, uniform dot size for comparison
@@ -143,7 +160,7 @@ chart.setOption({
     dimension: 3,
     min: gdppcMin,
     max: gdppcMax,
-    inRange: { color: t.seq },
+    inRange: { color: seqColors },
     text: ["$108k", "$20k"],
     textStyle: { color: t.inkSoft, fontSize: 12 },
     itemWidth: 16,
@@ -219,10 +236,10 @@ chart.setOption({
       label: {
         show: true,
         formatter: (params) => params.value[4],
-        fontSize: 11,
+        fontSize: 12,
         fontWeight: "bold",
-        color: "#ffffff",
       },
+      itemStyle: { opacity: 1 },
       emphasis: { focus: "self", scale: true },
     },
     {
