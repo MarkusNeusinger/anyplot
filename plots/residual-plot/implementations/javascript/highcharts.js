@@ -6,10 +6,12 @@
 //# anyplot-orientation: landscape
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic LCG) ------------------------------------
-// Simulated house-price regression: fitted values (predicted price, $k) vs.
-// residuals (observed - predicted), with mild heteroscedasticity so the
-// diagnostic value of the plot is visible (funnel-shaped spread).
+// Columns: set these to your data's column names
+const Y_TRUE = "Observed price ($k)"; // role: y_true
+const Y_PRED = "Fitted value ($k)"; // role: y_pred
+
+// Data: replace this block with your own records, one object per row
+// Simulated house-price regression with mild heteroscedasticity (funnel-shaped spread).
 function lcg(seed) {
   let state = seed;
   return () => {
@@ -22,41 +24,33 @@ function gaussian(rand) {
   const u2 = rand();
   return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
 }
-
 const rand = lcg(42);
-const n = 220;
-const fitted = [];
-const residuals = [];
-for (let i = 0; i < n; i++) {
-  const price = 150 + rand() * 500; // fitted house price, $k
-  const noiseScale = 8 + price * 0.08; // variance grows with fitted value
-  const residual = gaussian(rand) * noiseScale;
-  fitted.push(Number(price.toFixed(1)));
-  residuals.push(Number(residual.toFixed(1)));
-}
+const data = Array.from({ length: 220 }, () => {
+  const predicted = Number((150 + rand() * 500).toFixed(1));
+  const noiseScale = 8 + predicted * 0.08;
+  const residual = Number((gaussian(rand) * noiseScale).toFixed(1));
+  return { [Y_PRED]: predicted, [Y_TRUE]: Number((predicted + residual).toFixed(1)) };
+});
 
-const mean = residuals.reduce((a, b) => a + b, 0) / n;
-const variance = residuals.reduce((a, b) => a + (b - mean) ** 2, 0) / n;
-const sd = Math.sqrt(variance);
+// Plot: reads only data and the constants above
+const rows = data
+  .filter((d) => d[Y_TRUE] != null && d[Y_PRED] != null)
+  .map((d) => ({ x: d[Y_PRED], y: Number((d[Y_TRUE] - d[Y_PRED]).toFixed(1)) }));
+const n = rows.length;
+const mean = rows.reduce((a, p) => a + p.y, 0) / n;
+const sd = Math.sqrt(rows.reduce((a, p) => a + (p.y - mean) ** 2, 0) / n);
 const threshold = 2 * sd;
 
-const inlierPoints = [];
-const outlierPoints = [];
-for (let i = 0; i < n; i++) {
-  const point = { x: fitted[i], y: residuals[i] };
-  if (Math.abs(residuals[i]) > threshold) {
-    outlierPoints.push(point);
-  } else {
-    inlierPoints.push(point);
-  }
-}
+const inlierPoints = rows.filter((p) => Math.abs(p.y) <= threshold);
+const outlierPoints = rows.filter((p) => Math.abs(p.y) > threshold);
 
-const xMin = Math.min(...fitted);
-const xMax = Math.max(...fitted);
+const xs = rows.map((p) => p.x);
+const xMin = Math.min(...xs);
+const xMax = Math.max(...xs);
+const xPad = (xMax - xMin) * 0.04;
 
-// Binned-mean smoothing line: makes the heteroscedastic (funnel-shaped) trend
-// explicit without pulling in a full LOWESS implementation.
-const sortedPoints = fitted.map((x, i) => ({ x, y: residuals[i] })).sort((a, b) => a.x - b.x);
+// Binned-mean smoothing line: makes the local average of the residuals explicit.
+const sortedPoints = [...rows].sort((a, b) => a.x - b.x);
 const binCount = 10;
 const binWidth = (xMax - xMin) / binCount;
 const trendPoints = [];
@@ -90,8 +84,8 @@ Highcharts.chart("container", {
     tickColor: t.inkSoft,
     gridLineColor: t.grid,
     gridLineWidth: 1,
-    min: xMin - 20,
-    max: xMax + 20,
+    min: xMin - xPad,
+    max: xMax + xPad,
     labels: { style: { color: t.inkSoft, fontSize: "14px" } },
   },
   yAxis: {
