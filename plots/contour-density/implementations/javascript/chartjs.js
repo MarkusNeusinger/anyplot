@@ -5,7 +5,11 @@
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data: reactor temperature vs. pressure readings, two operating modes ---
+// Columns: set these to your data's column names
+const TEMPERATURE = "Reactor Temperature (°C)"; // role: x
+const PRESSURE = "Reactor Pressure (bar)"; // role: y
+
+// Data: reactor temperature vs. pressure readings, two operating modes (stable, high-load)
 let seed = 42;
 function lcg() {
   seed = (seed * 1103515245 + 12345) & 0x7fffffff;
@@ -16,43 +20,40 @@ function gaussian() {
   const u2 = lcg();
   return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
 }
+const modes = [
+  { name: "stable", count: 650, temp: 72, tempSd: 3.2, press: 4.2, pressSd: 0.55 },
+  { name: "high-load", count: 450, temp: 85, tempSd: 3.8, press: 6.1, pressSd: 0.65 },
+];
+const data = modes.flatMap((m) =>
+  Array.from({ length: m.count }, () => ({
+    [TEMPERATURE]: m.temp + gaussian() * m.tempSd,
+    [PRESSURE]: m.press + gaussian() * m.pressSd,
+  }))
+);
 
-const stableCount = 650;
-const highLoadCount = 450;
-const temperature = [];
-const pressure = [];
-for (let i = 0; i < stableCount; i++) {
-  temperature.push(72 + gaussian() * 3.2); // stable operation
-  pressure.push(4.2 + gaussian() * 0.55);
-}
-for (let i = 0; i < highLoadCount; i++) {
-  temperature.push(85 + gaussian() * 3.8); // high-load operation
-  pressure.push(6.1 + gaussian() * 0.65);
-}
-
-// Cluster centroids (sample means), used to place the operating-mode labels.
-const mean = (arr) => arr.reduce((s, v) => s + v, 0) / arr.length;
-const stableCentroid = {
-  x: mean(temperature.slice(0, stableCount)),
-  y: mean(pressure.slice(0, stableCount)),
-};
-const highLoadCentroid = {
-  x: mean(temperature.slice(stableCount)),
-  y: mean(pressure.slice(stableCount)),
-};
+// Plot: reads only data and the constants above
+const rows = data.filter((d) => d[TEMPERATURE] != null && d[PRESSURE] != null);
+const temperature = rows.map((d) => d[TEMPERATURE]);
+const pressure = rows.map((d) => d[PRESSURE]);
 
 // --- Kernel density estimate on a grid --------------------------------------
-const xMin = Math.min(...temperature) - 3;
-const xMax = Math.max(...temperature) + 3;
-const yMin = Math.min(...pressure) - 0.5;
-const yMax = Math.max(...pressure) + 0.5;
-const hx = (xMax - xMin) / 14;
-const hy = (yMax - yMin) / 14;
+const xMin = Math.min(...temperature);
+const xMax = Math.max(...temperature);
+const yMin = Math.min(...pressure);
+const yMax = Math.max(...pressure);
+const xPad = (xMax - xMin) * 0.06;
+const yPad = (yMax - yMin) * 0.08;
+const gridX0 = xMin - xPad;
+const gridX1 = xMax + xPad;
+const gridY0 = yMin - yPad;
+const gridY1 = yMax + yPad;
+const hx = (gridX1 - gridX0) / 14;
+const hy = (gridY1 - gridY0) / 14;
 
 const nx = 60;
 const ny = 60;
-const xs = Array.from({ length: nx }, (_, i) => xMin + (i * (xMax - xMin)) / (nx - 1));
-const ys = Array.from({ length: ny }, (_, j) => yMin + (j * (yMax - yMin)) / (ny - 1));
+const xs = Array.from({ length: nx }, (_, i) => gridX0 + (i * (gridX1 - gridX0)) / (nx - 1));
+const ys = Array.from({ length: ny }, (_, j) => gridY0 + (j * (gridY1 - gridY0)) / (ny - 1));
 
 const grid = Array.from({ length: ny }, () => new Array(nx).fill(0));
 for (let j = 0; j < ny; j++) {
@@ -67,6 +68,24 @@ for (let j = 0; j < ny; j++) {
   }
 }
 const maxDensity = Math.max(...grid.map((row) => Math.max(...row)));
+
+// Density peaks: grid cells above all 8 neighbours and above 30% of the maximum, used to place labels.
+const peaks = [];
+for (let j = 1; j < ny - 1; j++) {
+  for (let i = 1; i < nx - 1; i++) {
+    const v = grid[j][i];
+    if (v < 0.3 * maxDensity) continue;
+    let isPeak = true;
+    for (let dj = -1; dj <= 1; dj++) {
+      for (let di = -1; di <= 1; di++) {
+        if ((di || dj) && grid[j + dj][i + di] >= v) isPeak = false;
+      }
+    }
+    if (isPeak) peaks.push({ x: xs[i], y: ys[j] });
+  }
+}
+peaks.sort((a, b) => a.x - b.x);
+const clusters = peaks.map((p, k) => ({ ...p, text: `Density peak ${k + 1}` }));
 
 // =============================================================================
 // Marching-squares geometry helpers (extract iso-density line segments)
@@ -153,19 +172,15 @@ function marchingSquares(level) {
 }
 // =============================================================================
 
-// --- Sequential Imprint gradient (imprint_seq) for the density levels ------
-function hexToRgb(hex) {
-  const n = parseInt(hex.slice(1), 16);
-  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
-}
-function lerpColor(hex1, hex2, frac) {
-  const [r1, g1, b1] = hexToRgb(hex1);
-  const [r2, g2, b2] = hexToRgb(hex2);
-  const r = Math.round(r1 + (r2 - r1) * frac);
-  const g = Math.round(g1 + (g2 - g1) * frac);
-  const b = Math.round(b1 + (b2 - b1) * frac);
-  return `rgb(${r}, ${g}, ${b})`;
-}
+// --- Sequential Imprint gradient (imprint_seq, marks stops) -------------------
+const rampAt = (stops, v) => {
+  const x = Math.min(1, Math.max(0, v));
+  const i = Math.max(1, stops.findIndex(([p]) => p >= x));
+  const [[p0, c0], [p1, c1]] = [stops[i - 1], stops[i]];
+  const f = (x - p0) / (p1 - p0);
+  const ch = (c, k) => parseInt(c.slice(1 + 2 * k, 3 + 2 * k), 16);
+  return "#" + [0, 1, 2].map((k) => Math.round(ch(c0, k) + (ch(c1, k) - ch(c0, k)) * f).toString(16).padStart(2, "0")).join("");
+};
 
 const levelFractions = [0.12, 0.3, 0.5, 0.7, 0.88];
 const contourDatasets = levelFractions.map((frac) => {
@@ -176,7 +191,7 @@ const contourDatasets = levelFractions.map((frac) => {
     type: "line",
     label: `${Math.round(frac * 100)}% density`,
     data: points,
-    borderColor: lerpColor(t.seq[0], t.seq[1], frac),
+    borderColor: rampAt(t.seqMarks, frac),
     borderWidth: 2.5,
     pointRadius: 0,
     fill: false,
@@ -188,7 +203,7 @@ const contourDatasets = levelFractions.map((frac) => {
 const rawReadings = {
   type: "scatter",
   label: "Process readings",
-  data: temperature.map((value, i) => ({ x: value, y: pressure[i] })),
+  data: rows.map((d) => ({ x: d[TEMPERATURE], y: d[PRESSURE] })),
   backgroundColor: `${t.inkSoft}59`,
   borderWidth: 0,
   pointRadius: 2.5,
@@ -201,17 +216,17 @@ const clusterLabelPlugin = {
   id: "clusterLabels",
   afterDatasetsDraw(chart) {
     const { ctx, scales } = chart;
-    const labels = [
-      { text: "Stable operation", point: stableCentroid },
-      { text: "High-load operation", point: highLoadCentroid },
-    ];
     ctx.save();
     ctx.font = "600 13px sans-serif";
     ctx.fillStyle = t.ink;
     ctx.textAlign = "center";
-    labels.forEach(({ text, point }) => {
-      const px = scales.x.getPixelForValue(point.x);
-      const py = scales.y.getPixelForValue(point.y) - 55;
+    clusters.forEach(({ text, x, y }) => {
+      const px = scales.x.getPixelForValue(x);
+      const py = scales.y.getPixelForValue(y) - 55;
+      const w = ctx.measureText(text).width;
+      ctx.fillStyle = t.pageBg;
+      ctx.fillRect(px - w / 2 - 6, py - 15, w + 12, 22);
+      ctx.fillStyle = t.ink;
       ctx.fillText(text, px, py);
     });
     ctx.restore();
@@ -240,7 +255,7 @@ new Chart(canvas, {
       },
       subtitle: {
         display: true,
-        text: "Contours light green → blue as point density rises",
+        text: "Contours run from green to blue as point density rises",
         color: t.inkSoft,
         font: { size: 14 },
         padding: { bottom: 12 },
@@ -260,13 +275,13 @@ new Chart(canvas, {
     scales: {
       x: {
         type: "linear",
-        title: { display: true, text: "Reactor Temperature (°C)", color: t.ink, font: { size: 16 } },
+        title: { display: true, text: TEMPERATURE, color: t.ink, font: { size: 16 } },
         ticks: { color: t.inkSoft, font: { size: 14 } },
         grid: { color: t.grid },
       },
       y: {
         type: "linear",
-        title: { display: true, text: "Reactor Pressure (bar)", color: t.ink, font: { size: 16 } },
+        title: { display: true, text: PRESSURE, color: t.ink, font: { size: 16 } },
         ticks: { color: t.inkSoft, font: { size: 14 } },
         grid: { color: t.grid },
       },
