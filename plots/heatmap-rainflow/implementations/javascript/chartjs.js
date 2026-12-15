@@ -1,263 +1,177 @@
 // anyplot.ai
 // heatmap-rainflow: Rainflow Counting Matrix for Fatigue Analysis
-// Library: chartjs 4.4.7 | JavaScript 22.23.2
-// Quality: 88/100 | Created: 2026-08-25
+// Library: chartjs 4.6.1 | JavaScript 22.23.5
+// Quality: 85/100 | Updated: 2026-12-15
 //# anyplot-orientation: square
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data: synthetic turbine blade root bending-moment load history --------
-// Deterministic LCG — the browser has no seeded RNG.
-function lcg(seed) {
-  let s = seed;
-  return () => {
+// Columns: set these to your data's column names
+const AMPLITUDE = "Cycle Amplitude (MPa)"; // role: amplitude
+const MEAN = "Cycle Mean (MPa)"; // role: mean
+const COUNT = "Cycle Count"; // role: count
+
+// Data: synthetic turbine blade root stress history, rainflow-counted and binned
+// into an amplitude x mean matrix (one record per bin, empty bins included)
+const data = (() => {
+  // Deterministic LCG, because the browser has no seeded RNG.
+  let s = 42;
+  const rand = () => {
     s = (s * 1664525 + 1013904223) % 4294967296;
     return s / 4294967296;
   };
-}
-const rand = lcg(42);
 
-const N_SAMPLES = 4000;
-const signal = new Array(N_SAMPLES);
-for (let i = 0; i < N_SAMPLES; i++) {
-  const tt = i / 40;
-  const gust = rand() < 0.01 ? (rand() - 0.5) * 90 : 0;
-  signal[i] =
-    60 * Math.sin(tt * 0.31) +
-    25 * Math.sin(tt * 1.7 + 1.1) +
-    12 * Math.sin(tt * 4.3 + 0.4) +
-    18 * (rand() - 0.5) +
-    gust;
-}
+  const N_SAMPLES = 4000;
+  const signal = new Array(N_SAMPLES);
+  for (let i = 0; i < N_SAMPLES; i++) {
+    const tt = i / 40;
+    const gust = rand() < 0.01 ? (rand() - 0.5) * 90 : 0;
+    signal[i] =
+      60 * Math.sin(tt * 0.31) +
+      25 * Math.sin(tt * 1.7 + 1.1) +
+      12 * Math.sin(tt * 4.3 + 0.4) +
+      18 * (rand() - 0.5) +
+      gust;
+  }
 
-// Turning points (local extrema) — rainflow counting operates on peaks/valleys.
-const turningPoints = [signal[0]];
-for (let i = 1; i < N_SAMPLES - 1; i++) {
-  const prev = signal[i - 1];
-  const cur = signal[i];
-  const next = signal[i + 1];
-  if ((cur - prev) * (next - cur) < 0) turningPoints.push(cur);
-}
-turningPoints.push(signal[N_SAMPLES - 1]);
+  // Turning points (local extrema): rainflow counting works on peaks and valleys.
+  const turningPoints = [signal[0]];
+  for (let i = 1; i < N_SAMPLES - 1; i++) {
+    if ((signal[i] - signal[i - 1]) * (signal[i + 1] - signal[i]) < 0) turningPoints.push(signal[i]);
+  }
+  turningPoints.push(signal[N_SAMPLES - 1]);
 
-// --- Rainflow cycle counting (ASTM E1049 four-point stack algorithm) -------
-const cycles = [];
-const stack = [];
-for (const point of turningPoints) {
-  stack.push(point);
-  while (stack.length >= 4) {
-    const k = stack.length;
-    const b = stack[k - 4];
-    const c = stack[k - 3];
-    const d = stack[k - 2];
-    const e = stack[k - 1];
-    const innerRange = Math.abs(d - c);
-    const outerRange = Math.abs(e - d);
-    if (outerRange >= innerRange) {
-      cycles.push({ amplitude: innerRange / 2, mean: (c + d) / 2, weight: 1 });
+  // Rainflow counting (ASTM E1049 four-point stack algorithm)
+  const cycles = [];
+  const stack = [];
+  for (const point of turningPoints) {
+    stack.push(point);
+    while (stack.length >= 4) {
+      const k = stack.length;
+      const innerRange = Math.abs(stack[k - 2] - stack[k - 3]);
+      const outerRange = Math.abs(stack[k - 1] - stack[k - 2]);
+      if (outerRange < innerRange) break;
+      cycles.push({ amplitude: innerRange / 2, mean: (stack[k - 3] + stack[k - 2]) / 2, weight: 1 });
       stack.splice(k - 3, 2);
-    } else {
-      break;
     }
   }
-}
-// Points left on the stack close as residual half-cycles.
-for (let i = 0; i < stack.length - 1; i++) {
-  const range = Math.abs(stack[i + 1] - stack[i]);
-  cycles.push({
-    amplitude: range / 2,
-    mean: (stack[i] + stack[i + 1]) / 2,
-    weight: 0.5,
-  });
-}
+  // Points left on the stack close as residual half-cycles.
+  for (let i = 0; i < stack.length - 1; i++) {
+    cycles.push({
+      amplitude: Math.abs(stack[i + 1] - stack[i]) / 2,
+      mean: (stack[i] + stack[i + 1]) / 2,
+      weight: 0.5,
+    });
+  }
 
-// --- Bin cycles into an amplitude x mean matrix -----------------------------
-const N_BINS = 20;
-const maxAmplitude = Math.max(...cycles.map((cy) => cy.amplitude));
-const meanMin = Math.min(...cycles.map((cy) => cy.mean));
-const meanMax = Math.max(...cycles.map((cy) => cy.mean));
-const ampStep = maxAmplitude / N_BINS;
-const meanStep = (meanMax - meanMin) / N_BINS;
+  // Bin into an amplitude x mean matrix; records carry the bin centers.
+  const N_BINS = 20;
+  const maxAmplitude = Math.max(...cycles.map((c) => c.amplitude));
+  const meanMin = Math.min(...cycles.map((c) => c.mean));
+  const meanMax = Math.max(...cycles.map((c) => c.mean));
+  const ampStep = maxAmplitude / N_BINS;
+  const meanStep = (meanMax - meanMin) / N_BINS;
+  const counts = new Array(N_BINS * N_BINS).fill(0);
+  for (const { amplitude, mean, weight } of cycles) {
+    const a = Math.min(N_BINS - 1, Math.floor(amplitude / ampStep));
+    const m = Math.min(N_BINS - 1, Math.floor((mean - meanMin) / meanStep));
+    counts[a * N_BINS + m] += weight;
+  }
+  return counts.map((count, i) => ({
+    [AMPLITUDE]: (Math.floor(i / N_BINS) + 0.5) * ampStep,
+    [MEAN]: meanMin + ((i % N_BINS) + 0.5) * meanStep,
+    [COUNT]: count,
+  }));
+})();
 
-const matrix = Array.from({ length: N_BINS }, () => new Array(N_BINS).fill(0));
-for (const { amplitude, mean, weight } of cycles) {
-  const ampIdx = Math.min(N_BINS - 1, Math.floor(amplitude / ampStep));
-  const meanIdx = Math.min(N_BINS - 1, Math.floor((mean - meanMin) / meanStep));
-  matrix[ampIdx][meanIdx] += weight;
-}
+// Plot: reads only data and the constants above
+// the color at v (0..1) along [position, hex] stops, blended linearly in sRGB
+const rampAt = (stops, v) => {
+  const x = Math.min(1, Math.max(0, v));
+  const i = Math.max(1, stops.findIndex(([p]) => p >= x));
+  const [[p0, c0], [p1, c1]] = [stops[i - 1], stops[i]];
+  const f = (x - p0) / (p1 - p0);
+  const ch = (c, k) => parseInt(c.slice(1 + 2 * k, 3 + 2 * k), 16);
+  return "#" + [0, 1, 2].map((k) => Math.round(ch(c0, k) + (ch(c1, k) - ch(c0, k)) * f).toString(16).padStart(2, "0")).join("");
+};
 
-const ampLabels = Array.from({ length: N_BINS }, (_, i) =>
-  String(Math.round((i + 0.5) * ampStep)),
-);
-const meanLabels = Array.from({ length: N_BINS }, (_, i) =>
-  String(Math.round(meanMin + (i + 0.5) * meanStep)),
-);
-
-const maxCount = Math.max(...matrix.flat());
+const ampCenters = [...new Set(data.map((d) => d[AMPLITUDE]))].sort((a, b) => a - b);
+const meanCenters = [...new Set(data.map((d) => d[MEAN]))].sort((a, b) => a - b);
+const ampStep = ampCenters[1] - ampCenters[0];
+const meanStep = meanCenters[1] - meanCenters[0];
+const maxCount = Math.max(...data.map((d) => d[COUNT]));
 const maxLog = Math.log10(maxCount + 1);
-let maxAmpIdx = 0;
-let maxMeanIdx = 0;
-for (let ampIdx = 0; ampIdx < N_BINS; ampIdx++) {
-  for (let meanIdx = 0; meanIdx < N_BINS; meanIdx++) {
-    if (matrix[ampIdx][meanIdx] === maxCount) {
-      maxAmpIdx = ampIdx;
-      maxMeanIdx = meanIdx;
-    }
-  }
-}
+// Empty bins are left out: no mark, so they stay the page color.
+const counted = data.filter((d) => d[COUNT] > 0);
+const peak = counted.find((d) => d[COUNT] === maxCount);
+const isPeak = (ctx) => counted[ctx.dataIndex] === peak;
 
-// --- Color helpers (Imprint imprint_seq, single-polarity) ------------------
-function hexToRgb(hex) {
-  const num = parseInt(hex.replace("#", ""), 16);
-  return [(num >> 16) & 255, (num >> 8) & 255, num & 255];
-}
-function lerp(a, b, f) {
-  return Math.round(a + (b - a) * f);
-}
-function sequentialRgb(frac) {
-  const [lo, hi] = t.seq;
-  const a = hexToRgb(lo);
-  const b = hexToRgb(hi);
-  return [lerp(a[0], b[0], frac), lerp(a[1], b[1], frac), lerp(a[2], b[2], frac)];
-}
-function rgbToCss(rgb) {
-  return `rgb(${rgb[0]}, ${rgb[1]}, ${rgb[2]})`;
-}
+// Cell side in CSS pixels; a "rect" point is drawn sqrt(2) * radius wide.
+const cellRadius = (ctx) => {
+  const { chartArea, scales } = ctx.chart;
+  if (!chartArea) return 0;
+  const w = chartArea.width / (scales.x.max - scales.x.min) * meanStep;
+  const h = chartArea.height / (scales.y.max - scales.y.min) * ampStep;
+  return (Math.min(w, h) - 3) / Math.SQRT2;
+};
 
-// --- Mount -------------------------------------------------------------------
-const canvas = document.createElement("canvas");
-document.getElementById("container").appendChild(canvas);
-
-const cellData = [];
-for (let ampIdx = 0; ampIdx < N_BINS; ampIdx++) {
-  for (let meanIdx = 0; meanIdx < N_BINS; meanIdx++) {
-    cellData.push({ x: meanIdx, y: ampIdx, count: matrix[ampIdx][meanIdx] });
-  }
-}
-
-// --- Chart --------------------------------------------------------------
-// Chart.js has no native matrix/heatmap type; a scatter chart supplies
-// properly scaled category axes while a custom plugin paints the cells and
-// colorbar directly on the canvas. Zero-count bins are left unpainted so
-// they blend into the page background, per the spec's "visually distinct"
-// note for empty amplitude-mean combinations.
-const heatmapPlugin = {
-  id: "rainflowHeatmap",
+// Chart.js has no heatmap type: each counted bin is a square scatter point at
+// its bin center, colored by log count. Only the colorbar is painted by a plugin.
+const colorbarPlugin = {
+  id: "countColorbar",
   afterDraw(chart) {
-    const { ctx, chartArea, scales } = chart;
-    const xScale = scales.x;
-    const yScale = scales.y;
-    const cellW = xScale.getPixelForValue(1) - xScale.getPixelForValue(0);
-    const cellH = yScale.getPixelForValue(1) - yScale.getPixelForValue(0);
-
-    const cellRadius = Math.min(4, Math.abs(cellH) / 4, cellW / 4);
-
-    ctx.save();
-    for (const { x: col, y: row, count } of cellData) {
-      const cx = xScale.getPixelForValue(col);
-      const cy = yScale.getPixelForValue(row);
-      ctx.fillStyle =
-        count > 0
-          ? rgbToCss(sequentialRgb(Math.log10(count + 1) / maxLog))
-          : t.pageBg;
-      ctx.beginPath();
-      ctx.roundRect(
-        cx - cellW / 2,
-        cy - Math.abs(cellH) / 2,
-        cellW,
-        Math.abs(cellH),
-        cellRadius,
-      );
-      ctx.fill();
-    }
-    ctx.strokeStyle = t.pageBg;
-    ctx.lineWidth = 1;
-    for (const { x: col, y: row } of cellData) {
-      const cx = xScale.getPixelForValue(col);
-      const cy = yScale.getPixelForValue(row);
-      ctx.beginPath();
-      ctx.roundRect(
-        cx - cellW / 2,
-        cy - Math.abs(cellH) / 2,
-        cellW,
-        Math.abs(cellH),
-        cellRadius,
-      );
-      ctx.stroke();
-    }
-
-    // Highlight the peak cell — the single most-populated amplitude-mean
-    // combination, i.e. the dominant fatigue-damage contributor.
-    const peakCx = xScale.getPixelForValue(maxMeanIdx);
-    const peakCy = yScale.getPixelForValue(maxAmpIdx);
-    ctx.strokeStyle = t.ink;
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.roundRect(
-      peakCx - cellW / 2 + 1,
-      peakCy - Math.abs(cellH) / 2 + 1,
-      cellW - 2,
-      Math.abs(cellH) - 2,
-      cellRadius,
-    );
-    ctx.stroke();
-
-    // --- Colorbar (log-scaled cycle count) ----------------------------------
+    const { ctx, chartArea } = chart;
     const barW = 34;
     const barX = chartArea.right + 60;
-    const barTop = chartArea.top;
-    const barBottom = chartArea.bottom;
-
-    const gradient = ctx.createLinearGradient(0, barTop, 0, barBottom);
-    const STOPS = 12;
-    for (let s = 0; s <= STOPS; s++) {
-      gradient.addColorStop(s / STOPS, rgbToCss(sequentialRgb(1 - s / STOPS)));
-    }
-    const barRadius = 6;
+    const { top, bottom } = chartArea;
+    const gradient = ctx.createLinearGradient(0, top, 0, bottom);
+    for (let s = 0; s <= 12; s++) gradient.addColorStop(s / 12, rampAt(t.seqFields, 1 - s / 12));
+    ctx.save();
     ctx.fillStyle = gradient;
     ctx.beginPath();
-    ctx.roundRect(barX, barTop, barW, barBottom - barTop, barRadius);
+    ctx.roundRect(barX, top, barW, bottom - top, 6);
     ctx.fill();
     ctx.strokeStyle = t.inkSoft;
     ctx.lineWidth = 1.5;
-    ctx.beginPath();
-    ctx.roundRect(barX, barTop, barW, barBottom - barTop, barRadius);
     ctx.stroke();
-
     ctx.font = "16px sans-serif";
     ctx.fillStyle = t.inkSoft;
     ctx.textAlign = "left";
     ctx.textBaseline = "middle";
     for (const frac of [0, 1 / 3, 2 / 3, 1]) {
-      const value = Math.round(10 ** (frac * maxLog) - 1);
-      const y = barBottom - frac * (barBottom - barTop);
-      ctx.fillText(String(value), barX + barW + 10, y);
+      ctx.fillText(String(Math.round(10 ** (frac * maxLog) - 1)), barX + barW + 10, bottom - frac * (bottom - top));
     }
-
-    ctx.save();
-    ctx.translate(barX + barW + 58, (barTop + barBottom) / 2);
+    ctx.translate(barX + barW + 58, (top + bottom) / 2);
     ctx.rotate(-Math.PI / 2);
     ctx.textAlign = "center";
     ctx.font = "18px sans-serif";
     ctx.fillStyle = t.ink;
-    ctx.fillText("Cycle Count (log scale)", 0, 0);
-    ctx.restore();
-
+    ctx.fillText(`${COUNT} (log scale)`, 0, 0);
     ctx.restore();
   },
 };
+
+// ticks sit on the bin centers they name, every other bin
+const binTicks = (centers) => (scale) => {
+  scale.ticks = centers.filter((_, i) => i % 2 === 0).map((value) => ({ value }));
+};
+
+const canvas = document.createElement("canvas");
+document.getElementById("container").appendChild(canvas);
 
 new Chart(canvas, {
   type: "scatter",
   data: {
     datasets: [
       {
-        data: [
-          { x: 0, y: 0 },
-          { x: N_BINS - 1, y: N_BINS - 1 },
-        ],
-        pointStyle: false,
-        showLine: false,
+        label: COUNT,
+        data: counted.map((d) => ({ x: d[MEAN], y: d[AMPLITUDE] })),
+        pointStyle: "rectRounded",
+        radius: cellRadius,
+        hoverRadius: cellRadius,
+        backgroundColor: counted.map((d) => rampAt(t.seqFields, Math.log10(d[COUNT] + 1) / maxLog)),
+        borderColor: (ctx) => (isPeak(ctx) ? t.ink : "transparent"),
+        borderWidth: (ctx) => (isPeak(ctx) ? 3 : 0),
       },
     ],
   },
@@ -265,9 +179,7 @@ new Chart(canvas, {
     responsive: true,
     maintainAspectRatio: false,
     animation: false,
-    layout: {
-      padding: { top: 10, right: 210, bottom: 10, left: 10 },
-    },
+    layout: { padding: { top: 10, right: 210, bottom: 10, left: 10 } },
     plugins: {
       title: {
         display: true,
@@ -281,38 +193,27 @@ new Chart(canvas, {
     },
     scales: {
       x: {
-        type: "category",
-        labels: meanLabels,
-        bounds: "ticks",
-        offset: true,
-        position: "bottom",
-        grid: { display: false, drawTicks: false },
+        type: "linear",
+        min: meanCenters[0] - meanStep / 2,
+        max: meanCenters[meanCenters.length - 1] + meanStep / 2,
+        afterBuildTicks: binTicks(meanCenters),
+        grid: { display: false },
         border: { display: false },
-        ticks: { color: t.inkSoft, font: { size: 14 }, autoSkip: true, maxTicksLimit: 10 },
-        title: {
-          display: true,
-          text: "Cycle Mean (MPa)",
-          color: t.ink,
-          font: { size: 16 },
-        },
+        ticks: { color: t.inkSoft, font: { size: 14 }, callback: (v) => String(Math.round(v)) },
+        title: { display: true, text: MEAN, color: t.ink, font: { size: 16 } },
       },
       y: {
-        type: "category",
-        labels: ampLabels,
-        bounds: "ticks",
-        offset: true,
+        type: "linear",
         reverse: true,
-        grid: { display: false, drawTicks: false },
+        min: ampCenters[0] - ampStep / 2,
+        max: ampCenters[ampCenters.length - 1] + ampStep / 2,
+        afterBuildTicks: binTicks(ampCenters),
+        grid: { display: false },
         border: { display: false },
-        ticks: { color: t.inkSoft, font: { size: 14 }, autoSkip: true, maxTicksLimit: 10 },
-        title: {
-          display: true,
-          text: "Cycle Amplitude (MPa)",
-          color: t.ink,
-          font: { size: 16 },
-        },
+        ticks: { color: t.inkSoft, font: { size: 14 }, callback: (v) => String(Math.round(v)) },
+        title: { display: true, text: AMPLITUDE, color: t.ink, font: { size: 16 } },
       },
     },
   },
-  plugins: [heatmapPlugin],
+  plugins: [colorbarPlugin],
 });

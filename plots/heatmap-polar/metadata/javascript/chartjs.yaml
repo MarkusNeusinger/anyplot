@@ -2,182 +2,184 @@ library: chartjs
 language: javascript
 specification_id: heatmap-polar
 created: '2026-09-05T03:34:30Z'
-updated: '2026-09-05T03:39:56Z'
+updated: '2026-12-15T07:52:45Z'
 generated_by: claude-sonnet
-workflow_run: 33941511739
+workflow_run: 49490954665
 issue: 5244
-language_version: 22.23.2
-library_version: 4.4.7
+language_version: 22.23.5
+library_version: 4.6.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-polar/javascript/chartjs/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-polar/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-polar/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-polar/javascript/chartjs/plot-dark.html
-quality_score: 92
+quality_score: 85
 review:
   strengths:
-  - Correctly builds a true polar heatmap from Chart.js's doughnut primitive by stacking
-    7 rings (one per day) and reversing dataset order so Monday lands innermost as
-    the spec requires
-  - Custom afterDraw plugin adds angular hour ticks at readable cardinal intervals
-    (12am/6am/12pm/6pm), radial day-ring pill labels placed on a dedicated spoke to
-    avoid any collision with the hour ticks, and a hand-built gradient colorbar with
-    labeled min/max — all matching the spec's suggested chrome (colorbar, borders
-    between cells, readable angular labels)
-  - imprint_seq (brand green → blue) used correctly for this single-polarity continuous
-    metric, with identical data colors between light and dark renders and fully theme-adaptive
-    chrome (title, ticks, colorbar text, pill backgrounds)
-  - Deterministic fixed-seed LCG generates a realistic e-commerce traffic scenario
-    with distinct weekday (after-hours peak) vs. weekend (broad afternoon peak) patterns,
-    matching the valueMin/valueMax shown on the colorbar
-  - 'Clean adherence to the mount-node contract: animation disabled, no canvas sizing,
-    single canvas appended, tooltip callbacks wired for the interactive HTML view'
+  - 'Builds the polar heatmap from Chart.js''s own doughnut type: one stacked dataset
+    per day with equal-weight arcs, reversed so Monday lands innermost, so every cell
+    is a library-drawn arc that tiles its ring with the angular axis closing seamlessly
+    at 12am'
+  - Uses the theme's imprint_seq fields stops (t.seqFields via the library prompt's
+    rampAt) for both the cells and the colorbar gradient, so the weekend-afternoon
+    peak stands out as the darkest violet cells on light and the brightest pale-blue
+    cells on dark
+  - afterDraw plugin reads arc geometry from getDatasetMeta to place the cardinal
+    hour labels and the day-name pills on a dedicated spoke, clear of every other
+    label, in theme-adaptive ink and elevated-background pills
+  - Page-colored 2 px cell borders separate the 168 cells without competing with the
+    cell colors
+  - Tidy data with named column constants, deterministic fixed-seed LCG, animation
+    disabled, tooltips naming day, hour and visits for the HTML view
   weaknesses:
-  - Colorbar min/max labels ('132', '3,103') and the radial day-ring pill text sit
-    at the smaller end (14-15px CSS in the mount) — bumping them up slightly would
-    add extra legibility margin at the 400px mobile thumbnail
-  - The peak-traffic band (weekend afternoon) is only conveyed through color intensity;
-    a small direct callout/annotation on the darkest cell would push data storytelling
-    from 'good' to 'excellent'
-  - The 8% cutout leaves the innermost ring (Monday) quite thin, making its band harder
-    to compare at a glance against the outer rings — a slightly larger cutout (~12-15%)
-    would even out ring widths
-  - Data pattern is smooth/gaussian-only across all 168 cells; a touch of real-world
-    irregularity (e.g. one anomalous spike) would demonstrate fuller feature coverage
-    of the value range
+  - 'SC-03 (both): the colorbar carries only its two raw endpoint labels (132 and
+    3,103), so no intermediate value can be read off a cell color → labelled round
+    ticks spanning the range (e.g. 500, 1,000, 1,500, 2,000, 2,500, 3,000) along the
+    bar. Likely cause: the colorbar block in afterDraw draws only valueMin and valueMax.'
+  - 'Suggestion: label all four quarter-day boundaries at the spoke edges rather than
+    at the middle of the first bin, so 12am sits exactly on the vertical seam.'
+  - 'Suggestion: a slightly larger cutout would give the Monday ring a little more
+    room for its colors.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1) — not pure white, matches the Imprint light surface.
-      Chrome: Title "Hourly Website Traffic · heatmap-polar · javascript · chartjs · anyplot.ai" in dark ink at the top, fully readable. Four angular hour tick labels (12am top, 6am right, 12pm bottom, 6pm left) in soft dark ink outside the ring. Seven day-name pills (Mon innermost through Sun outermost) on a diagonal spoke, dark text on a light elevated-background pill, all legible. Colorbar at the bottom with "132" / "3,103" endpoint labels and a "Visits per hour" caption, all in soft dark ink. Thin light-colored (page-bg-colored) borders separate every cell.
-      Data: 7 concentric rings × 24 angular wedges rendered in the imprint_seq green-to-blue continuous scale. A clear darker-blue band is visible in the outer (weekend) rings around the 12pm-6pm arc, consistent with the coded weekend-afternoon traffic peak; inner (weekday) rings show a subtler band near 6pm-12am (evening peak).
-      Legibility verdict: PASS — all text is clearly readable against the light background, no light-on-light issues.
+      Background: Warm off-white #FAF8F1, not pure white.
+      Chrome: Title "Hourly Website Traffic · heatmap-polar · javascript · chartjs · anyplot.ai" in dark ink, centered at the top. Hour labels 12am (top), 6am (right), 12pm (bottom), 6pm (left) in soft dark ink just outside the outer ring. Day pills Mon (innermost) to Sun (outermost) on a diagonal spoke in the upper right, dark bold text on light pills. Horizontal colorbar at the bottom with "132" and "3,103" endpoint labels and the caption "Visits per hour". All text readable.
+      Data: 7 concentric rings x 24 equal wedges with a small central hole, separated by thin page-colored borders. imprint_seq fields ramp: pale mint (low, night hours) through brand green to deep blue and dark violet (peak Saturday/Sunday around 11am-2pm in the outer rings). Weekday rings show a green evening band around 6pm-10pm. The ring closes seamlessly at 12am.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17) — not pure black, matches the Imprint dark surface.
-      Chrome: Same title now in light ink, fully readable against the dark background. Angular hour ticks in soft light ink. Day-name pills now use a dark elevated-background pill with light text, remaining legible. Colorbar endpoint labels and caption rendered in soft light ink. Cell border lines rendered in the dark page-background color, still providing visible separation against the surrounding hue-saturated cells.
-      Data: Colors are pixel-identical to the light render — same green-to-blue imprint_seq gradient, same weekend-afternoon dark-blue band and weekday evening band. Confirms data colors are held constant across themes.
-      Legibility verdict: PASS — no dark-on-dark failures; all title, tick, pill, and colorbar text is clearly visible against the near-black surface.
+      Background: Warm near-black #1A1A17, not pure black.
+      Chrome: Title, hour labels and colorbar text in light ink; day pills dark with light bold text. No dark-on-dark text.
+      Data: Same layout; the continuous ramp correctly uses the dark fields stops: dark olive (low, receding into the page) through brand green to pale blue (weekend midday peak, brightest). Cell borders in the dark page color. Colorbar shows the same dark ramp.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set (title 20px, ticks/labels 14-15px);
-          readable in both themes; colorbar/pill text is on the smaller side for the
-          400px thumbnail
+        comment: Title 20px, hour labels and pills 15px, colorbar 14px; all readable
+          in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Day-ring pills placed on a dedicated spoke avoid any collision with
-          the cardinal hour ticks
+        comment: Day pills on their own spoke, hour labels outside the ring; no collisions
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: All 168 cells clearly visible and distinguishable via border lines
+        comment: All 168 cells clearly visible with subordinate page-colored borders
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: imprint_seq is CVD-safe, no red-green reliance
+        comment: Sequential ramp, no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Circle fills most of the 2400x2400 canvas, balanced margins, colorbar
-          tucked neatly in the reserved bottom padding
+        comment: Disc fills the square canvas, colorbar in the reserved bottom margin;
+          nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Colorbar caption 'Visits per hour' plus explicit numeric range labels
+        comment: Colorbar caption 'Visits per hour', hour and day labels readable
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: imprint_seq (green->blue) correctly used for single-polarity data;
-          identical data colors across themes; theme-correct chrome in both renders
+        comment: 'Cells and colorbar use t.seqFields (imprint_seq fields stops of
+          each theme): mint->green->blue->violet on light, olive->green->pale blue
+          on dark'
     design_excellence:
-      score: 15
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
-        comment: Fully custom radial chrome (no library default exists for this chart
-          type) — thoughtful color and typographic hierarchy, clearly above a generic
-          build
+        passed: false
+        comment: Rounded elevated-background pills with bold day names and a clear
+          title > pills > ticks type hierarchy, beyond the baseline
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
-        comment: Subtle cell-separator borders, generous whitespace around the ring,
-          colorbar integrated cleanly
+        passed: false
+        comment: Day labels placed on a dedicated 45-degree spoke between the 12am
+          and 6am ticks; page-colored cell borders as the only grid
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        comment: Color-intensity band clearly signals the weekend-afternoon peak;
-          no explicit callout/annotation pointing to it
+        passed: false
+        comment: Data displayed; no hierarchy chosen beyond the Notes
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
         name: Plot Type
         score: 5
         max: 5
-        comment: Correctly implements a polar heatmap via stacked doughnut rings
+        passed: true
+        comment: 'Polar heatmap: concentric rings x equal angular wedges'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
-        comment: Colorbar, cell borders, angular interval labels, correct innermost/outermost
-          radial ordering all present
+        passed: true
+        comment: Cyclic closure, Monday innermost, ring labels, cardinal hour labels,
+          sequential ramp, colorbar, cell borders all present (C1-C4 met)
       - id: SC-03
         name: Data Mapping
-        score: 3
+        score: 2
         max: 3
-        comment: Angular=hour (24), radial=day (7), all 168 cells rendered and visible
+        passed: false
+        comment: Hour angular, day radial, color = visits; the colorbar has only raw
+          endpoint labels, no round ticks to read a value off (defect line)
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
-        comment: Title matches '{Descriptive Title} · {spec-id} · {language} · {library}
-          · anyplot.ai'; colorbar functions as the legend for continuous data
+        passed: true
+        comment: Descriptive prefix + mandated title; colorbar caption serves as the
+          legend
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
-        comment: Full min-max range shown with distinct weekday/weekend patterns;
-          smooth gaussian-only shape leaves out any anomaly/spike
+        passed: true
+        comment: Full value range with distinct weekday evening and weekend midday
+          patterns, night floor
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
-        comment: Neutral, plausible e-commerce hourly traffic scenario
+        passed: true
+        comment: Neutral e-commerce hourly traffic
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
-        comment: Visit counts and weekday/weekend proportions are internally consistent
-          and realistic
+        passed: true
+        comment: 132-3,103 visits per hour, plausible; the Notes carry no Check values
     code_quality:
       score: 10
       max: 10
@@ -186,59 +188,68 @@ review:
         name: KISS Structure
         score: 3
         max: 3
-        comment: Flat data->mount->chart structure; helper functions are the minimum
-          needed for LCG/color-mapping/chrome
+        passed: true
+        comment: Top-to-bottom data -> color mapping -> datasets -> plugin -> chart;
+          the plugin object is what Chart.js asks for
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
-        comment: Fixed-seed LCG (seed=42)
+        passed: true
+        comment: Fixed-seed LCG
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
-        comment: No unused imports; uses only the provided globals
+        passed: true
+        comment: Only the window tokens and the Chart global
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
-        comment: No fake UI or over-engineering; complexity is proportionate to the
-          custom chart type
+        passed: true
+        comment: Complexity proportionate to a chart type Chart.js has no native form
+          for
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
-        comment: 'Correct mount-node contract, animation: false set'
+        passed: true
+        comment: 'Mount-node contract, animation: false'
     library_mastery:
-      score: 9
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        comment: Idiomatic use of the doughnut type + plugin system, the recommended
-          path for chart types Chart.js has no native support for
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
-        comment: afterDraw plugin building custom polar chrome and a hand-drawn gradient
-          colorbar is genuinely distinctive to Chart.js's canvas API
+        passed: false
+        comment: Stacked doughnut datasets with per-arc backgroundColor and tooltip
+          callbacks, the Chart.js route for radial segment charts
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: Inline afterDraw plugin reading arc geometry via getDatasetMeta to
+          anchor ring and hour labels
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-5ee43a5243
+  rendered_at: '2026-12-15T07:49:10Z'
 impl_tags:
   dependencies: []
   techniques:
-  - colorbar
   - polar-projection
-  - manual-ticks
+  - colorbar
+  - custom-legend
   - annotations
+  - hover-tooltips
   patterns:
   - data-generation
-  - matrix-construction
   - iteration-over-groups
-  dataprep:
-  - normalization
+  dataprep: []
   styling:
   - custom-colormap
-  - gradient-fill
+  - edge-highlighting
