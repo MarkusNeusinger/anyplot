@@ -1,42 +1,50 @@
 // anyplot.ai
 // streamgraph-basic: Basic Stream Graph
-// Library: chartjs 4.4.7 | JavaScript 22.23.1
-// Quality: 93/100 | Created: 2026-08-05
+// Library: chartjs 4.6.1 | JavaScript 22.23.5
+// Quality: 82/100 | Updated: 2026-12-15
 
 //# anyplot-orientation: landscape
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic) ---------------------------------------
-const months = [
-  "Jan 24", "Feb 24", "Mar 24", "Apr 24", "May 24", "Jun 24",
-  "Jul 24", "Aug 24", "Sep 24", "Oct 24", "Nov 24", "Dec 24",
-  "Jan 25", "Feb 25", "Mar 25", "Apr 25", "May 25", "Jun 25",
-  "Jul 25", "Aug 25", "Sep 25", "Oct 25", "Nov 25", "Dec 25",
-];
-const genres = ["Pop", "Hip-Hop", "Electronic", "Rock", "Jazz"];
+// Columns: set these to your data's column names
+const MONTH = "Month";  // role: time
+const GENRE = "Genre";  // role: category
+const HOURS = "Listening hours (thousands)";  // role: value
 
-// Smooth seasonal listening-hour trends (thousands of hours) per genre
-const baseHours = [42, 35, 28, 24, 14];
-const amplitude = [10, 14, 9, 6, 4];
-const periodMonths = [12, 9, 6, 14, 18];
-const phaseShift = [0, 2, 5, 8, 3];
-const series = genres.map((_, i) =>
-  months.map((_, m) =>
-    Math.max(
-      2,
-      Math.round(
-        baseHours[i] +
-          amplitude[i] * Math.sin((2 * Math.PI * (m + phaseShift[i])) / periodMonths[i])
-      )
-    )
-  )
+// Data: replace this block with your own records, one object per row
+const data = (() => {
+  const monthLabels = [
+    "Jan 24", "Feb 24", "Mar 24", "Apr 24", "May 24", "Jun 24",
+    "Jul 24", "Aug 24", "Sep 24", "Oct 24", "Nov 24", "Dec 24",
+    "Jan 25", "Feb 25", "Mar 25", "Apr 25", "May 25", "Jun 25",
+    "Jul 25", "Aug 25", "Sep 25", "Oct 25", "Nov 25", "Dec 25",
+  ];
+  // Smooth seasonal listening-hour trends per genre, deterministic
+  const trends = [
+    { name: "Pop", base: 42, amp: 10, period: 12, phase: 0 },
+    { name: "Hip-Hop", base: 35, amp: 14, period: 9, phase: 2 },
+    { name: "Electronic", base: 28, amp: 9, period: 6, phase: 5 },
+    { name: "Rock", base: 24, amp: 6, period: 14, phase: 8 },
+    { name: "Jazz", base: 14, amp: 4, period: 18, phase: 3 },
+  ];
+  return trends.flatMap((g) =>
+    monthLabels.map((label, m) => ({
+      [MONTH]: label,
+      [GENRE]: g.name,
+      [HOURS]: Math.max(2, Math.round(g.base + g.amp * Math.sin((2 * Math.PI * (m + g.phase)) / g.period))),
+    }))
+  );
+})();
+
+// Plot: reads only data and the constants above
+const months = [...new Set(data.map((d) => d[MONTH]))];
+const genres = [...new Set(data.map((d) => d[GENRE]))];
+const series = genres.map((genre) =>
+  months.map((m) => data.find((d) => d[MONTH] === m && d[GENRE] === genre)?.[HOURS] ?? 0)
 );
 
 // Centered (symmetric) baseline so the stack reads as a river, not a bar stack
-const baseline = months.map((_, m) => {
-  const total = series.reduce((sum, s) => sum + s[m], 0);
-  return -total / 2;
-});
+const baseline = months.map((_, m) => -series.reduce((sum, s) => sum + s[m], 0) / 2);
 
 let cumulative = baseline.slice();
 const layerTops = series.map((s) => {
@@ -44,20 +52,12 @@ const layerTops = series.map((s) => {
   return cumulative.slice();
 });
 
-// Storytelling focal point: the genre with the largest combined listening
-// hours gets a defined ink outline so the flow has a clear point of entry.
-const totals = series.map((s) => s.reduce((sum, v) => sum + v, 0));
-const heroIndex = totals.indexOf(Math.max(...totals));
+// Some palette colors fall below 3:1 contrast on the page — a thin ink stroke
+// on every band keeps all band edges legible.
 
-// Lavender (Hip-Hop) and ochre (Rock) fall below WCAG 3:1 contrast on the
-// cream background — a thin ink stroke keeps their band edges legible.
-const lowContrast = new Set(["Hip-Hop", "Rock"]);
-
-// --- Mount -------------------------------------------------------------------
 const canvas = document.createElement("canvas");
 document.getElementById("container").appendChild(canvas);
 
-// --- Chart ---------------------------------------------------------------
 const datasets = [
   {
     label: "",
@@ -71,9 +71,9 @@ const datasets = [
   ...genres.map((genre, i) => ({
     label: genre,
     data: layerTops[i],
-    borderColor: i === heroIndex || lowContrast.has(genre) ? t.ink : t.palette[i % t.palette.length],
-    backgroundColor: t.palette[i % t.palette.length],
-    borderWidth: i === heroIndex ? 2 : lowContrast.has(genre) ? 1 : 0,
+    borderColor: t.ink,
+    backgroundColor: t.palette[i],
+    borderWidth: 1,
     pointRadius: 0,
     fill: i,
     tension: 0.4,
@@ -94,19 +94,13 @@ new Chart(canvas, {
         display: true,
         text: "streamgraph-basic · javascript · chartjs · anyplot.ai",
         color: t.ink,
-        font: { size: 25 },
-      },
-      subtitle: {
-        display: true,
-        text: `${genres[heroIndex]} led combined listening hours across all 24 months`,
-        color: t.inkSoft,
-        font: { size: 15, weight: "normal" },
-        padding: { bottom: 12 },
+        font: { size: 28 },
+        padding: { bottom: 14 },
       },
       legend: {
         labels: {
           color: t.ink,
-          font: { size: 17 },
+          font: { size: 20 },
           filter: (item) => item.text !== "",
         },
       },
@@ -116,13 +110,13 @@ new Chart(canvas, {
         type: "category",
         ticks: {
           color: t.inkSoft,
-          font: { size: 15 },
+          font: { size: 17 },
           maxRotation: 0,
           autoSkip: true,
           maxTicksLimit: 12,
         },
         grid: { display: false },
-        title: { display: true, text: "Month", color: t.ink, font: { size: 17 } },
+        title: { display: true, text: MONTH, color: t.ink, font: { size: 20 } },
       },
       y: {
         display: false,

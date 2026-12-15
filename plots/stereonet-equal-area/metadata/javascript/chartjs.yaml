@@ -2,138 +2,137 @@ library: chartjs
 language: javascript
 specification_id: stereonet-equal-area
 created: '2026-06-16T21:38:03Z'
-updated: '2026-06-16T21:52:29Z'
-generated_by: claude-opus
-workflow_run: 27649257986
+updated: '2026-12-15T12:28:48Z'
+generated_by: claude-sonnet
+workflow_run: 49538569903
 issue: 4576
-language_version: 22.22.3
-library_version: 4.4.7
+language_version: 22.23.5
+library_version: 4.6.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/stereonet-equal-area/javascript/chartjs/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/stereonet-equal-area/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/stereonet-equal-area/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/stereonet-equal-area/javascript/chartjs/plot-dark.html
-quality_score: 90
+quality_score: 85
 review:
   strengths:
-  - 'Genuine lower-hemisphere equal-area (Schmidt) projection: poles plotted as the
-    plane normal (90deg to plane), great circles drawn for each plane, and a full
-    equatorial reference net every 10deg - mathematically correct, not faked.'
-  - Kamb density contours computed via marching-squares over a 64x64 sigma field highlight
-    the three preferred orientations exactly as the spec requests.
-  - 'Imprint palette used correctly: Bedding=#009E73 (brand, first series), Joint
-    set=#C475FD, Fault=#4467A3 in canonical order; data colors identical across light/dark,
-    only chrome flips.'
-  - 'Theme-adaptive chrome is clean in both renders - warm off-white #FAF8F1 / near-black
-    #1A1A17 surfaces, an elevated net card, readable title/subtitle/legend, and a
-    subtle grid that never competes with the data.'
-  - 'Strong visual hierarchy: faint feature-colored great circles (alpha 0.22) recede
-    so the solid poles and density contours stay the focal point; perimeter degree
-    ticks (major every 30deg) and a North arrow orient the reader.'
-  - Idiomatic Chart.js plugin (afterDatasetsDraw) plus generateLabels custom legend
-    - extends the library through its supported API rather than reaching for another
-    library.
+  - 'Genuine lower-hemisphere Schmidt projection: poles at the plane normal (trend
+    dip-direction+180, plunge 90-dip) sit opposite their dip direction, steep-plane
+    poles at the rim and gentle ones near the center; great circles bow toward their
+    dip directions'
+  - All data layers are Chart.js scatter datasets - the equal-area net, four Kamb
+    density levels, per-feature great circles as NaN-separated polylines, and the
+    poles - with plugins only for the net card, primitive circle, ticks and N arrow
+  - Kamb density (counting circle k=3 sigma) contoured by marching squares closes
+    around all three clusters and stays inside the primitive
+  - 'Imprint palette in canonical order with Bedding #009E73 first; data colors identical
+    across themes, only chrome flips'
+  - 'Layering hierarchy: an elevated net card, faint great circles at alpha 0.22,
+    graded contour weights and solid outlined poles on top'
   weaknesses:
-  - Perimeter degree labels (15px) and the subtitle (14px) are on the small side and
-    would be hard to read when the PNG is scaled to ~400px mobile width - consider
-    bumping perimeter labels to ~17-18px.
-  - The faint great-circle bundle near the 120-150 perimeter is geologically inherent
-    (steeply dipping planes) but reads as slight clutter at the lower-right edge;
-    a touch lower alpha or thinner stroke there would tidy it.
-  - Implementation is a long custom-canvas plugin with several geometry helpers -
-    necessary for a stereonet, but it leans on raw canvas drawing rather than Chart.js's
-    own chart types (datasets is empty).
+  - 'CQ-01 (code): line 153 `contourSegments` nests `edgePt` (line 155), which nests
+    `lerp` (line 157) - functions inside nested functions → hoist the edge interpolation
+    to one top-level helper above `contourSegments`. Likely cause: the marching-squares
+    interpolation written as closures.'
+  - 'SC-04 (both): the four Kamb contour levels (2, 4, 6, 8 sigma) are told apart
+    only by gray stroke weight and opacity, with no key or direct label, so a reader
+    cannot tell which ring is which density → add a contour-level key or label each
+    level. Likely cause: generateLabels lists only the feature types.'
+  - 'Suggestion: the `squareArea` plugin keeps the net round by writing private scale
+    fields (`_startPixel`, `_length`); balancing `layout.padding` so the chart area
+    is square would stay on the documented API.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white (#FAF8F1) page surface with a slightly lighter elevated card (#FFFDF6) filling the net circle.
-      Chrome: title "stereonet-equal-area · javascript · chartjs · anyplot.ai" in dark ink, subtitle below it, perimeter degree labels (030..330) and "N" arrow in soft ink, bottom legend (Bedding / Joint set / Fault) - all clearly readable against the light surface.
-      Data: three pole clusters - green (#009E73) Bedding at center, lavender (#C475FD) Joint set upper-right, blue (#4467A3) Fault lower-left; faint feature-colored great circles; gray Kamb density contours ringing each cluster; subtle equal-area net grid. First series renders #009E73.
+      Background: warm off-white #FAF8F1 page with a slightly lighter elevated card filling the round net.
+      Chrome: title "stereonet-equal-area · javascript · chartjs · anyplot.ai" in dark ink, gray subtitle, zero-padded azimuth labels every 30 degrees (030..330) with ticks every 10 degrees, black N arrow at top, bottom legend Bedding / Joint set / Fault - all readable.
+      Data: green #009E73 Bedding poles clustered NW of center, lavender #C475FD Joint set poles near the NNE rim, blue #4467A3 Fault poles SW mid-net; faint feature-colored great circles (green arcs along the SE rim, lavender near-straight WNW-ESE lines); gray Kamb contours of graded weight around each cluster; thin gray equal-area net.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black (#1A1A17) page surface with elevated near-black card (#242420) for the net.
-      Chrome: title, subtitle, degree labels, "N" arrow, and legend all in light ink - fully readable, no dark-on-dark failures.
-      Data: identical pole colors to the light render (green/lavender/blue), identical contours and net; only chrome flipped. Brand green stays visible.
+      Background: warm near-black #1A1A17 page with a slightly lighter near-black net card.
+      Chrome: title, subtitle, azimuth labels, N arrow and legend in light ink - all readable, no dark-on-dark text.
+      Data: pole and great-circle colors identical to the light render; contours and net in light gray; brand green clearly visible. Great circles are faint but still visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: Fonts explicitly set and readable in both themes; perimeter degree
-          labels (15px) and subtitle slightly small for ~400px mobile width
+        comment: Title 22px, perimeter labels 18px, subtitle 16px, legend 18px - at
+          or above the JS references, readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text/data overlap; degree labels sit outside the primitive circle,
-          legend below
+        comment: Degree labels outside the primitive, legend below; crossing great
+          circles are permitted (C6)
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Poles (5.5px, page-colored stroke) prominent for ~48 points; great
-          circles faint by design
+        comment: 48 poles at 5.5px with page-colored outline stand out; faint great
+          circles stay visible in both themes; legend glyphs match the poles
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: CVD-safe Imprint hues plus spatial clustering; not hue-alone
+        comment: Imprint green/lavender/blue plus spatial clustering; no red-green
+          signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square 2400x2400, net fills canvas well, balanced margins, nothing
-          clipped
+        comment: 2400x2400 square, round net fills the canvas with balanced margins;
+          nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Title + subtitle descriptive; perimeter degrees and N arrow serve
-          as the coordinate reference
+        comment: Title + descriptive subtitle; azimuth labels and N arrow are the
+          coordinate reference
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73; canonical Imprint order; correct theme backgrounds;
+        comment: 'Bedding #009E73 first, then #C475FD, #4467A3; backgrounds #FAF8F1/#1A1A17;
           data colors identical across themes'
     design_excellence:
-      score: 15
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: Custom Schmidt net, elevated card, refined typography - clearly above
-          defaults
+        comment: Elevated net card behind the grid, major/minor perimeter tick hierarchy
+          with zero-padded azimuths, bold N arrow
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Subtle grid, no spines, generous whitespace; faint great-circle bundle
-          at lower-right slightly cluttered
+        comment: Contour stroke weight and opacity graded by level; great circles
+          at alpha 0.22 recede behind the poles
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: Density contours + focal poles vs receding great circles guide the
-          eye to preferred orientations
+        comment: 'Chosen hierarchy: solid outlined poles and darker inner contours
+          as the focal layer over faint great circles'
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -141,26 +140,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct lower-hemisphere equal-area stereonet
+        comment: Lower-hemisphere Schmidt equal-area stereonet
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Great circles, poles, Kamb contours, primitive circle, 10deg ticks,
-          N label, feature colors+legend, subtle net - all present
+        comment: Great circles, poles, Kamb contours, primitive, 10-degree ticks,
+          N arrow, feature colors + legend, subtle net - all Notes and C1-C5 present
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Equal-area projection correct; poles at 90deg to plane
+        comment: 'Projection checked: bedding (dd 118/24) poles NW near center, joints
+          (207/79) poles near NNE rim, faults (43/58) poles SW mid-net; arcs bowed
+          toward dip directions'
       - id: SC-04
         name: Title & Legend
-        score: 3
+        score: 2
         max: 3
         passed: true
-        comment: Title format correct; legend labels match feature types
+        comment: Title format correct; legend matches feature types, but the four
+          graded Kamb contour levels have no key (defect line)
     data_quality:
       score: 15
       max: 15
@@ -170,19 +172,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Three clusters with distinct orientations, scatter, and density variation
+        comment: Gentle, steep and moderate clusters show near-center, rim and mid-net
+          poles, arcs of every curvature, and contour peaks
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: 'Neutral field-campaign geology: bedding, joint set, fault'
+        comment: Bedding, joint set and fault from a field campaign - neutral geology
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Dip 0-90, azimuth 0-360, plausible orientations
+        comment: Dips 2-88, azimuths 0-360, plausible scatter; no Check values in
+          the spec
     code_quality:
       score: 9
       max: 10
@@ -192,34 +196,36 @@ review:
         score: 2
         max: 3
         passed: true
-        comment: Several geometry helpers + plugin object - warranted for a stereonet
-          but beyond strictly minimal
+        comment: 'contourSegments (line 153) nests edgePt (line 155), which nests
+          lerp (line 157): functions inside nested functions in a pure math helper;
+          the rest reads top to bottom (defect line)'
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic fixed-seed LCG
+        comment: Fixed-seed LCG
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports; uses browser globals only
+        comment: No imports; browser globals only
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean, no fake UI; complexity appropriate to the projection math
+        comment: Projection, Kamb counting and marching squares are written out where
+          Chart.js has no computation; no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Harness emits plot-{theme}.png/html; animation:false set
-    library_features:
-      score: 7
+        comment: Mount-node contract, responsive, animation:false
+    library_mastery:
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -227,31 +233,34 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Uses Chart.js plugin API (afterDatasetsDraw) + generateLabels custom
-          legend correctly
+        comment: 'Every data layer is a Chart.js scatter dataset: net, four Kamb levels,
+          great circles (showLine, NaN-gap polylines) and poles; plugin hooks only
+          for the net card, primitive, ticks and N arrow; generateLabels legend'
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
-        passed: true
-        comment: Custom plugin + theme-token-driven legend distinctive, though core
-          is raw canvas drawing
+        passed: false
+        comment: NaN-separated points so one line dataset draws many curves, and the
+          beforeDatasetsDraw/afterDatasetsDraw plugin lifecycle to layer chrome under
+          and over the datasets
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-5ee43a5243
+  rendered_at: '2026-12-15T12:25:07Z'
 impl_tags:
   dependencies: []
   techniques:
-  - polar-projection
-  - annotations
+  - 3d-projection
   - custom-legend
+  - layer-composition
   - html-export
   patterns:
   - data-generation
   - iteration-over-groups
   - matrix-construction
   dataprep:
-  - kde
-  - binning
+  - interpolation
   styling:
-  - publication-ready
   - alpha-blending
-  - minimal-chrome
+  - publication-ready
