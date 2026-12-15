@@ -2,9 +2,9 @@ library: highcharts
 language: javascript
 specification_id: timeseries-decomposition
 created: '2026-09-09T20:38:03Z'
-updated: '2026-12-15T03:47:37Z'
+updated: '2026-12-15T03:55:14Z'
 generated_by: claude-sonnet
-workflow_run: 49457012169
+workflow_run: 49457973246
 issue: 2992
 language_version: 22.23.5
 library_version: 13.1.1
@@ -12,115 +12,100 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/timeserie
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/timeseries-decomposition/javascript/highcharts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/timeseries-decomposition/javascript/highcharts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/timeseries-decomposition/javascript/highcharts/plot-dark.html
-quality_score: 81
+quality_score: 86
 review:
   strengths:
-  - Correct classical additive decomposition (centered 2x12 moving average trend,
-    mean monthly seasonal index centred to zero, residual = value − trend − seasonal),
-    computed in the file because the Highcharts core bundle has no statistics helpers
+  - Correct classical additive decomposition (centred 2x12 moving average trend, mean
+    monthly seasonal index centred on zero, residual = value − trend − seasonal),
+    written out because the Highcharts core bundle has no statistics helpers
   - 'Idiomatic Highcharts multi-pane layout: a yAxis array with percentage top/height
     places four panes on one shared datetime xAxis, so every date lines up from Original
     down to Residual'
-  - Each pane has its own y scale, so the seasonal and residual components are not
-    flattened by the range of the original series
-  - 'Imprint palette applied with brand green #009E73 on the Original series; the
-    residual is drawn as muted-ink columns, which keeps the noise visually below the
-    three component lines'
-  - 'Yearly x-axis ticks (units: [[''year'', [1]]]) give clean, untruncated labels
-    2017–2025'
-  - 'Color scheme pinned with palette: { colorScheme: t.theme }, and both themes render
-    with correct backgrounds and readable chrome'
-  - Deterministic seeded LCG data, column constants and a marked Data block keep the
-    file adaptable
-  - Shared tooltip with an %b %Y date format adds per-month inspection across all
-    four panes in the HTML output
+  - Each pane has its own y scale; the Residual pane is fitted symmetrically to the
+    residual extent, so the noise fills its pane instead of being flattened
+  - 'Clear typographic hierarchy: bold ''Original · Retail sales index'' over lighter
+    Trend/Seasonal/Residual titles, each clear of the tick labels'
+  - Residual drawn as muted-ink columns that switch to the light muted ink on dark,
+    keeping the noise below the three component lines
+  - Shared tooltip with %b %Y dates gives per-month inspection across all four panes
+    in the HTML output
   weaknesses:
-  - 'VQ-01 (both): the Trend, Seasonal and Residual pane titles are set at 13 px,
-    below the 14 px tick labels directly under them, so the required component names
-    read smaller than the numbers → at least the tick-label size, 14–16 px (+1 to
-    +3 px). Likely cause: paneTitleSecondary fontSize "13px".'
-  - 'VQ-02 (both): each pane title sits on top of its pane''s top tick label ("Original"
-    over "350", "Trend" over "325", "Seasonal" over "20", "Residual" over "10"), and
-    the panes abut so "Seasonal" also crowds the Trend pane''s "200" tick → a clear
-    gap between title and tick label, about 6–10 px. Likely cause: yAxis.title y:
-    -8 with panes at 3/27/51/75 % and 19 % height leaving no gap between panes.'
-  - 'VQ-06 (both): no pane names the measured quantity or its unit; the value column
-    "Retail sales index" never appears on the chart → name it once, e.g. "Original
-    · Retail sales index". Likely cause: the VALUE constant is never used in an axis
-    title.'
-  - 'SC-03 (both): the Residual pane runs from about −15 to 10 while the residuals
-    stay within ±5, so the columns use about a third of the pane height → fit the
-    pane to the data (roughly ±6). Likely cause: default yAxis min/max padding on
-    the column series; set softMax/softMin or a symmetric max from the residual extent.'
-  - 'Suggestion: the ''One full seasonal cycle'' plot band is an annotation the spec
-    does not ask for; it earns no credit and could be dropped for a cleaner panel
-    stack.'
+  - 'VQ-07 (both): the Trend line takes Imprint position 3 (blue, palette[2]) and
+    the Seasonal line position 2 (lavender, palette[1]), skipping the canonical order
+    → Trend palette[1], Seasonal palette[2]. Likely cause: the series color indices
+    on the Trend and Seasonal series.'
+  - 'Suggestion: the residual pane ends at 92 % of the plot height, leaving a blank
+    strip above the x-axis; letting the four panes share the full height would tighten
+    the stack.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: title "timeseries-decomposition · javascript · highcharts · anyplot.ai" in dark ink, subtitle "Additive decomposition · 12-month centered moving average" in soft ink; four stacked panes with left-aligned pane titles (Original bold/larger, Trend/Seasonal/Residual smaller soft ink); y tick labels per pane; shared datetime x-axis at the bottom with yearly ticks 2017–2025, untruncated; subtle grey grid lines in every pane. The pane titles sit right on top of each pane's top tick label.
-      Data: Original = brand green #009E73 line rising from ~210 to ~320 with holiday spikes; Trend = blue line, smooth, starting Jul 2017 and ending mid 2024 (edges unestimated); Seasonal = lavender line repeating the same yearly shape eight times between about −13 and +17; Residual = muted grey columns within ±5 in a pane scaled about −15 to 10. A 5 % ink-tint plot band labelled "One full seasonal cycle" spans 2020 across all panes.
-      Legibility verdict: PASS — all text readable; pane titles slightly small and crowded against the top tick labels.
+      Chrome: title "timeseries-decomposition · javascript · highcharts · anyplot.ai" in dark ink, subtitle "Additive decomposition · 12-month centered moving average" in soft ink; four stacked panes with left-aligned pane titles ("Original · Retail sales index" bold 17 px ink, Trend/Seasonal/Residual 15 px soft ink), each clear of the tick labels around it; per-pane y ticks (200–350, 200–350, −20–20, −5–5); shared datetime x-axis with yearly ticks 2017–2025; subtle grey grid in every pane.
+      Data: Original = brand green #009E73 line rising ~207 → 323 with holiday peaks; Trend = blue line, smooth, Jul 2017 to mid 2024 (edges unestimated); Seasonal = lavender line repeating the same yearly shape eight times between about −13 and +17; Residual = muted grey columns within ±5 in a pane fitted to ±5.4. A 5 % ink-tint band labelled "One full seasonal cycle" spans 2020 across all panes. A blank strip of about 8 % plot height sits between the Residual pane and the x-axis.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
-      Chrome: title, subtitle, pane titles and tick labels all in light ink, clearly readable; subtle grid lines; the band label reads in soft light ink. No dark-on-dark text.
-      Data: line colors identical to the light render (green, blue, lavender); residual columns switch to the light muted ink #A8A79F, as the theme-derived muted token intends.
-      Legibility verdict: PASS — all text readable against the dark background.
+      Chrome: title, subtitle, pane titles, tick labels and band label all in light ink and clearly readable; subtle grid lines; no dark-on-dark text.
+      Data: line colors identical to the light render (green, blue, lavender); residual columns switch to the light muted ink #A8A79F as the theme-derived muted token intends.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 27
+      score: 29
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
-        passed: false
-        comment: Pane titles Trend/Seasonal/Residual at 13 px read smaller than the
-          14 px ticks (defect line)
+        passed: true
+        comment: All text readable in both themes; pane titles at 15–17 px sit at
+          or above the 14 px tick labels
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: Pane titles sit on top of each pane's top tick label; panes abut
-          (defect line)
+        passed: true
+        comment: Pane titles sit clear of the tick labels above and below them; no
+          text collisions
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Lines 2.5–3 px and residual columns clearly visible for 96 monthly
-          points
+        comment: 2.5–3 px lines and solid residual columns clearly visible for 96
+          monthly points in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Distinct hues with good contrast; no red-green signal
+        comment: Distinct hues (green, blue, lavender, muted grey) in separate panes;
+          no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: The four panes fill the canvas; title near the top; nothing cut off
+        comment: Four panes fill the landscape canvas; title, subtitle and axis fully
+          inside; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
-        score: 1
-        max: 2
-        passed: false
-        comment: Pane titles name the components, but no pane names the measured quantity
-          or unit (defect line)
-      - id: VQ-07
-        name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Original is #009E73; Imprint palette order; correct backgrounds
-          in both themes'
+        comment: Top pane names the measured quantity ('Original · Retail sales index');
+          x-axis is self-evident yearly dates
+      - id: VQ-07
+        name: Palette Compliance
+        score: 1
+        max: 2
+        passed: false
+        comment: 'Original is #009E73 and backgrounds are correct in both themes,
+          but the Trend takes Imprint position 3 (blue) and the Seasonal position
+          2 (lavender), out of canonical order (defect line)'
     design_excellence:
-      score: 10
+      score: 11
       max: 20
       items:
       - id: DE-01
@@ -128,24 +113,26 @@ review:
         score: 5
         max: 8
         passed: false
-        comment: 'Typographic hierarchy chosen beyond the baseline: bold larger ''Original''
-          pane title against lighter secondary component titles, plus a method subtitle'
+        comment: 'Typographic hierarchy chosen beyond the baseline: bold, larger ink
+          ''Original'' pane title against lighter soft-ink component titles, plus
+          a method subtitle'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: false
-        comment: Residual deliberately de-emphasised as muted-ink columns against
-          colored component lines; otherwise baseline grid and spine treatment
+        comment: Residual deliberately de-emphasised as muted-ink columns beneath
+          the three colored component lines; otherwise baseline grid and spine treatment
       - id: DE-03
         name: Data Storytelling
-        score: 2
+        score: 3
         max: 6
         passed: false
-        comment: The seasonal-cycle plot band is an annotation the spec does not ask
-          for and earns no credit; the data is displayed without further chosen hierarchy
+        comment: A low-opacity band marks one full seasonal cycle (2020) across all
+          four panes, letting the eye compare the same year from original to residual;
+          a modest focal point
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -153,28 +140,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Four vertically stacked decomposition panes
+        comment: Four vertically stacked decomposition panes — correct plot type
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Original, Trend, Seasonal, Residual in order, each labeled; shared
-          time axis; light grid lines in every pane (C1, C2, C5 met)
+        comment: Original, Trend, Seasonal, Residual in order, each labelled; shared
+          time axis; light grid lines in every pane (C1, C2, C4, C5 met)
       - id: SC-03
         name: Data Mapping
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Shared x-axis correct and each pane on its own scale, but the Residual
-          pane is scaled about −15 to 10 for residuals within ±5 (defect line)
+        passed: true
+        comment: Shared x-axis correct; each pane on its own y scale, the Residual
+          pane fitted symmetrically to the residual extent (±5.4) (C3 met)
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
         comment: Title in the required format; no legend needed as each pane holds
-          one labeled series
+          one labelled series
     data_quality:
       score: 15
       max: 15
@@ -184,23 +171,24 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: All four components shown; trend and residual stop short of both
-          ends where the moving average is unestimated (permitted)
+        comment: All four components shown; trend and residual stop six months short
+          of both ends where the centred moving average is unestimated (permitted
+          by the spec)
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Monthly retail sales index with holiday seasonality — plausible and
-          neutral
+        comment: Monthly retail sales index with a holiday build-up and January dip
+          — plausible and neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Index values ~210–320 with ~0.85/month growth and a ±15 seasonal
-          swing; seasonal index centred on zero; checked against the data code (no
-          Check values in the spec)
+        comment: Index ~207–323 with 0.85/month growth and a seasonal swing of about
+          −13 to +17; seasonal index centred on zero and residuals within ±5, checked
+          against the data code (no Check values in the spec)
     code_quality:
       score: 10
       max: 10
@@ -210,20 +198,20 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top-to-bottom with column constants and a marked Data block; the
-          short pane() helper costs nothing
+        comment: 'Reads top to bottom: constants, column constants, Data block, decomposition,
+          chart; the short pane() helper costs nothing'
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Seeded LCG
+        comment: Seeded LCG — deterministic
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports beyond the global Highcharts
+        comment: No imports beyond the harness-provided Highcharts global
       - id: CQ-04
         name: Code Elegance
         score: 2
@@ -236,9 +224,10 @@ review:
         score: 1
         max: 1
         passed: true
-        comment: 'Renders into #container, animation disabled, current API'
+        comment: 'Renders into #container, animation disabled on chart and series,
+          current API'
     library_mastery:
-      score: 5
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -246,32 +235,31 @@ review:
         score: 4
         max: 5
         passed: false
-        comment: Canonical yAxis-array multi-pane layout with percentage top/height,
-          datetime units option, palette colorScheme pinned
+        comment: Canonical yAxis-array multi-pane layout with percentage top/height
+          sharing one datetime xAxis, datetime units option, palette.colorScheme pinned
+          to the theme
       - id: LM-02
         name: Distinctive Features
-        score: 1
+        score: 2
         max: 5
         passed: false
-        comment: Shared datetime axis across panes and shared tooltip — nothing beyond
-          what the library prompt mandates
+        comment: An xAxis plotBand that spans all four panes of the shared axis and
+          a shared %b %Y tooltip across the panes in the HTML output
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-61624e3655
-  rendered_at: '2026-12-15T03:44:00Z'
+  rendered_at: '2026-12-15T03:51:44Z'
 impl_tags:
   dependencies: []
   techniques:
-  - multi-panel
-  - shared-axis
-  - plot-band
+  - subplots
+  - annotations
+  - hover-tooltips
   - html-export
   patterns:
   - data-generation
-  - explicit-figure
   dataprep:
-  - moving-average
-  - seasonal-decomposition
+  - rolling-window
+  - time-series
   styling:
-  - minimal-chrome
-  - theme-tokens
+  - grid-styling
