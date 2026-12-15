@@ -15,12 +15,12 @@ const LANDMARK = "Landmark";  // role: landmark_name
 
 // Data: replace this block with your own records, one object per row
 const data = (() => {
-  // Alpine trail: control points (distance km, elevation m), smoothed by a cubic Hermite spline
+  // Alpine trail: control points (distance km, elevation m), smoothed by a monotone cubic Hermite spline
   const ctrl = [
     [0, 940], [6, 1120], [14, 1620], [20, 2100], [27, 1820], [33, 2450], [40, 2200],
     [47, 1700], [56, 2300], [63, 1880], [70, 1280], [76, 1050], [80, 880],
   ];
-  const landmarkAt = { 20: "First Pass", 33: "Summit Peak", 47: "Mountain Hut", 56: "Second Pass" };
+  const landmarkAt = { 20: "Falkenjoch", 33: "Hochgrat Summit", 47: "Eibsee Hut", 56: "Rotwand Pass" };
   const hermite = (x) => {
     const n = ctrl.length;
     if (x <= ctrl[0][0]) return ctrl[0][1];
@@ -28,16 +28,20 @@ const data = (() => {
     let i = 1;
     while (i < n - 1 && ctrl[i][0] < x) i++;
     i--;
-    const [d0, e0] = ctrl[Math.max(0, i - 1)];
     const [d1, e1] = ctrl[i];
     const [d2, e2] = ctrl[i + 1];
-    const [d3, e3] = ctrl[Math.min(n - 1, i + 2)];
     const s = (x - d1) / (d2 - d1);
     const dt = d2 - d1;
-    const m1 = (e2 - e0) / (d2 - d0);
-    const m2 = (e3 - e1) / (d3 - d1);
-    return (2 * s ** 3 - 3 * s ** 2 + 1) * e1 + (s ** 3 - 2 * s ** 2 + s) * dt * m1
-      + (-2 * s ** 3 + 3 * s ** 2) * e2 + (s ** 3 - s ** 2) * dt * m2;
+    // Tangents are zero at local peaks and dips, so the curve never overshoots a sample
+    const tangent = (k) => {
+      if (k === 0 || k === n - 1) return 0;
+      const [da, ea] = ctrl[k - 1];
+      const ek = ctrl[k][1];
+      const [db, eb] = ctrl[k + 1];
+      return (ek - ea) * (eb - ek) <= 0 ? 0 : (eb - ea) / (db - da);
+    };
+    return (2 * s ** 3 - 3 * s ** 2 + 1) * e1 + (s ** 3 - 2 * s ** 2 + s) * dt * tangent(i)
+      + (-2 * s ** 3 + 3 * s ** 2) * e2 + (s ** 3 - s ** 2) * dt * tangent(i + 1);
   };
   // 200 evenly spaced samples plus the landmark distances
   const grid = Array.from({ length: 200 }, (_, i) => +((i / 199) * 80).toFixed(3));
@@ -45,8 +49,8 @@ const data = (() => {
   return distances.map((d) => ({
     [DISTANCE]: d,
     [ELEVATION]: Math.round(hermite(d)),
-    [START_NAME]: "Trailhead",
-    [END_NAME]: "Trail End",
+    [START_NAME]: "Lindau Trailhead",
+    [END_NAME]: "Seewald Village",
     [LANDMARK]: landmarkAt[d] ?? null,
   }));
 })();
@@ -124,9 +128,9 @@ const landmarkPlugin = {
       const boxW = Math.max(nameW, elevW) + pad * 2;
       const boxH = lineH * 2 + pad;
 
-      // Place label above dot; flip below if too close to chart top
-      const flipBelow = (yPx - gap - boxH) < chartArea.top + 5;
-      const boxTop = flipBelow ? yPx + gap : yPx - gap - boxH;
+      // Peaks take their label above the dot; dips and the two ends take it below, clear of the line
+      const isPeak = rows.every((r) => Math.abs(r[DISTANCE] - lm.d) > 6 || r[ELEVATION] <= lm.e);
+      const boxTop = isPeak ? yPx - gap - boxH : yPx + gap;
 
       // Clamp box horizontally to stay within chart area (handles edge landmarks)
       let boxLeft = xPx - boxW / 2;
@@ -134,7 +138,7 @@ const landmarkPlugin = {
       const boxCenterX = boxLeft + boxW / 2;
 
       // Background box for readability
-      c.fillStyle = t.elevatedBg;
+      c.fillStyle = t.elevatedBg + "D9";
       c.beginPath();
       c.roundRect(boxLeft, boxTop, boxW, boxH, 3);
       c.fill();
@@ -175,7 +179,7 @@ new Chart(canvas, {
         return grad;
       },
       pointRadius: 0,
-      tension: 0.3,
+      tension: 0,
     }],
   },
   options: {
