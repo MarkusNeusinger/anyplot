@@ -2,142 +2,130 @@ library: chartjs
 language: javascript
 specification_id: heatmap-mandelbrot
 created: '2026-08-25T00:31:40Z'
-updated: '2026-08-25T00:45:01Z'
+updated: '2026-12-15T07:48:44Z'
 generated_by: claude-sonnet
-workflow_run: 32793338962
+workflow_run: 49490378024
 issue: 4431
-language_version: 22.23.2
-library_version: 4.4.7
+language_version: 22.23.5
+library_version: 4.6.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-mandelbrot/javascript/chartjs/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-mandelbrot/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-mandelbrot/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-mandelbrot/javascript/chartjs/plot-dark.html
-quality_score: 90
+quality_score: 81
 review:
   strengths:
-  - 'All four weaknesses from the attempt-1 review are directly addressed: title font
-    bumped 22px→28px and now sits at a legible ~44% of canvas width, x-axis ticks
-    use an explicit stepSize so endpoints read as clean integers (-3… 2) instead of
-    aspect-widened decimals (-3.59, 2.09), leader-line callouts now label the Cardioid
-    and Period-2 bulb, and the colorbar cap was widened (420→560px) for better balance
-    under the chart.'
-  - Correctly works around Chart.js's lack of a native heatmap/matrix type by using
-    the library's own `plugins` afterDraw hook to paint a raster onto a real linear
-    scatter coordinate system — no forbidden community plugin, honest complex-plane
-    axes with true Re(c)/Im(c) tick values.
-  - Smooth (continuous) escape-time coloring with a gamma-lift (`Math.pow(ft, 0.6)`)
-    avoids the discrete color banding the spec explicitly warns against.
-  - Correct Imprint `imprint_seq` continuous colormap (green→blue) with the right
-    single-polarity semantics for escape-time data; data colors are pixel-identical
-    between light and dark renders, chrome is theme-correct in both.
-  - Widens only the real-axis range to match the chart area's aspect ratio (never
-    touching the imaginary range), directly satisfying the spec's 'aspect ratio should
-    preserve the mathematical proportions of the complex plane' requirement.
-  - New callouts anchor at mathematically verified points (-0.3, 0.35 inside the cardioid;
-    -1, 0.2 inside the period-2 bulb) with leader lines that don't collide with any
-    other chrome, raising the educational value of the teaching-tool framing.
+  - 'Uses the imprint_seq fields ramp through t.seqFields, sampled with the rampAt
+    helper into a 256-step lookup table, so each theme gets its own stops: pale mint→green→deep
+    blue→violet on light, dark olive→green→pale blue on dark'
+  - Smooth normalized-iteration coloring (n + 1 − log2(log|z|)) gives continuous transitions
+    without banding (C3)
+  - Widens only the real range about its centre to the chart area's aspect, so Re
+    and Im units are equal and the full set stays uncropped (C1, C4)
+  - Hand-built colorbar with 0/100+ endpoints and a black 'In the set' swatch explains
+    both parts of the encoding, theme-correct in both renders
+  - Data block names the plane region and iteration limit in one object, and the colorbar
+    end label reads data.maxIterations
   weaknesses:
-  - Title still occupies only ~44% of canvas width — better than attempt 1's ~30-35%
-    but still under the 50-70% soft target. Not a deduction-worthy overflow/squeeze
-    case per the style guide's counter-example rule, but there is still headroom to
-    grow the fontsize a couple more points for extra visual weight.
-  - The `hexToRgb`/`buildPalette`/`renderMandelbrot`/`drawCallout` helper-function
-    split is a deviation from strict single-block KISS structure; justified by the
-    per-pixel computation but keeps CQ-01 shy of full marks.
-  - LM-02 (Distinctive Features) is solid but not maximal — the canvas-overlay-on-real-axes
-    technique is clever, but nothing here is unique to Chart.js beyond its plugin/draw-hook
-    API (the same raster-overlay trick would work in any canvas-based library).
+  - 'LM-01 (code): the data is painted by the file — renderMandelbrot() (lines 81–132)
+    builds an ImageData raster and the inline mandelbrotPlugin.afterDraw drawImage()s
+    it beside an empty scatter dataset (line 204, data: []) → Chart.js core has no
+    dataset type that takes a pixel field (the matrix chart is an uninstalled plugin),
+    so no Chart.js call can take this data. Likely cause: no core heatmap type.'
+  - 'Suggestion: the colorbar could apply the same 0.6 gamma the pixels use, so its
+    midpoint matches the raster.'
+  - 'Suggestion: a tick or two inside the colorbar (25, 50) would let a reader read
+    an escape count off the fringe.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 — not pure white, not dark.
-      Chrome: Bold dark-ink title "heatmap-mandelbrot · javascript · chartjs · anyplot.ai" centered at top (~44% of canvas width, no overflow/clipping). "Real axis — Re(c)" / "Imaginary axis — Im(c)" axis titles in dark ink. Tick labels are now clean round integers/decimals (-3, -2, -1, 0, 1, 2 on x; 1.25, 1.00, 0.50, 0.00, -0.50, -1.00, -1.25 on y) — fixed from attempt 1's irregular aspect-widened endpoints. A thin dark frame encloses the plot area on all four sides (intentional, reads well for an enclosed heatmap grid). Two new leader-line callouts labeled "Cardioid" and "Period-2 bulb" point into the correct fractal structures without overlapping any other element. All chrome text is clearly readable against the light background.
-      Data: Full Mandelbrot set rendered — large cardioid, period-2 bulb top/bottom, smaller bulb to the left along the real axis, plus fine self-similar boundary fringe detail. Escape-time region is a smooth green-to-blue gradient (Imprint imprint_seq, brand green #009E73 at 0 escape iterations transitioning to blue at 100+), no banding. Points inside the set (never escape) are solid black, per spec. A colorbar gradient + black swatch legend sits directly below the plot, labeled "Escape iterations (smooth-colored)" with "0" / "100+" endpoints and "In the set (bounded, never escapes)".
-      Legibility verdict: PASS — all text and legend elements are clearly readable, no light-on-light issues, no edge clipping.
+      Background: warm off-white #FAF8F1 around the plot and legend.
+      Chrome: bold dark title 'heatmap-mandelbrot · javascript · chartjs · anyplot.ai' (~50% width), 'Real axis — Re(c)' and 'Imaginary axis — Im(c)' in dark ink, ticks -3..2 and -1.25..1.25, dark frame around the raster, bold 'Cardioid' and 'Period-2 bulb' callouts with soft-ink leaders; all readable.
+      Data: exterior on the imprint_seq light fields ramp: pale mint far out, brand green in rings nearer the set, deep blue/violet speckle in the fringe; black interior with cardioid, period-2 bulb, period-3 bulbs, antenna and filaments, mirror-symmetric and uncropped. Colorbar below runs mint→green→blue→violet with 0 / 100+, plus a black 'In the set' swatch.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 — not pure black, not light.
-      Chrome: Identical title, axis titles, tick labels, and callout text, all rendered in light ink/off-white against the dark background; the enclosing frame border switches to a light soft tone. No dark-on-dark failures — every label is clearly legible against the dark surface.
-      Data: Identical green-to-blue gradient and black "in-set" region as the light render — confirms only chrome flipped between themes, data colors are pixel-for-pixel unchanged. The fractal shape, callout leader lines, and colorbar all match the light render exactly in position and content.
-      Legibility verdict: PASS — all text and legend elements legible against the dark surface; brand green remains vivid on the dark background.
+      Background: warm near-black #1A1A17.
+      Chrome: same title, axis titles, ticks and callouts in light ink; light frame; no dark-on-dark text.
+      Data: exterior on the dark fields ramp: dark olive far out, green rings, bright mint/pale-blue fringe that stands out against the black interior; same geometry as light. Colorbar runs olive→green→pale blue. The continuous ramp correctly uses the dark stops; the black interior is identical.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set, readable in both themes; title bumped
-          22px→28px and now ~44% width, still shy of the 50-70% soft target
+        comment: Explicit sizes (title, axis titles 16, ticks 14, legend 14, callouts
+          bold 16); all readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No collisions between title, axis text, callouts, or legend
+        comment: No text collisions; callout labels sit on the exterior field clear
+          of the set
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Raster detail, gradient, colorbar, and callouts all clearly visible
-          and well-sized
+        comment: Raster resolved at ~480k pixels, colorbar and in-set swatch visible
+          in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green-to-blue sequential gradient plus solid black, CVD-safe, no
-          red-green reliance
+        comment: Sequential ramp plus black interior; no red-green reliance
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Chart fills a large, balanced share of the canvas; legend sits directly
-          below the plot; nothing overflows or clips
+        comment: Raster fills the plot width, colorbar below aligned to the plot's
+          left edge, nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive axis titles with mathematical notation (Re(c), Im(c));
-          ticks now clean round values
+        comment: '''Real axis — Re(c)'' / ''Imaginary axis — Im(c)'''
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: imprint_seq used with correct single-polarity semantics; identical
-          data colors across themes; theme-correct backgrounds and chrome
+        comment: 'imprint_seq fields ramp via t.seqFields with the theme''s stops
+          (pale mint→green→deep blue→violet on light, dark olive→green→pale blue on
+          dark); backgrounds #FAF8F1/#1A1A17; black interior'
     design_excellence:
-      score: 15
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
-        passed: true
-        comment: Custom gradient, hand-built legend, and new mathematically-anchored
-          callouts push clearly past library defaults
+        passed: false
+        comment: Hand-built colorbar with an 'In the set' swatch and a framed raster,
+          clear typographic hierarchy between title, axis titles and legend text
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
-        passed: true
-        comment: No competing grid, deliberate all-four-spine frame (justified exception
-          for enclosed heatmap grid), generous margins
+        passed: false
+        comment: No grid over the raster, enclosed frame suited to a field, colorbar
+          aligned with the plot's left edge
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 3
         max: 6
-        passed: true
-        comment: Color gradient and black interior create a clear focal point; Cardioid/Period-2
-          bulb callouts now give explicit narrative structure, fixing attempt 1's
-          gap
+        passed: false
+        comment: Callouts name the cardioid and period-2 bulb, giving the viewer an
+          entry point
     spec_compliance:
       score: 15
       max: 15
@@ -147,29 +135,27 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Best-available heatmap/raster representation given Chart.js's lack
-          of a native heatmap type, using the library's own draw-hook API rather than
-          a forbidden plugin
+        comment: Escape-time raster on the complex plane
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Cardioid, period-2 bulb (now labeled), smooth coloring, black interior,
-          axis labels all present
+        comment: C1 full set uncropped and symmetric; C2 black interior; C3 smooth
+          normalized-iteration coloring; C4 equal scaling; C5 fine pixel grid
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Real/imaginary axes correctly mapped; full required region shown
+        comment: Real range widened about the centre to keep equal units; imaginary
+          range exact; clean integer real ticks
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format exact; legend clearly labels the escape-time scale and
-          the in-set swatch
+        comment: Exact title format; colorbar and in-set swatch explain the encoding
     data_quality:
       score: 15
       max: 15
@@ -179,88 +165,85 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows full set including cardioid, period-2 bulb, and finer surrounding
-          bulbs/boundary detail
+        comment: Cardioid, period-2 bulb, period-3 bulbs, antenna and filaments shown
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral, real mathematical scenario
+        comment: Canonical mathematical object, neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Uses the spec's exact default ranges and max_iterations
+        comment: 'Checked in code: x -2.5..1.0 (widened for aspect, still covering
+          it), y -1.25..1.25, 100 iterations, ~800x600-equivalent grid'
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: Uses a few small helper functions (hexToRgb, buildPalette, renderMandelbrot,
-          drawCallout), justified by per-pixel computation but a deviation from strict
-          linear KISS structure
+        comment: Top to bottom; the escape-time math and callout helper sit above
+          their use, the rest is the Chart.js plugin
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic, no randomness
+        comment: Deterministic
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No unused imports; browser globals only
+        comment: Browser globals only
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity for a fractal renderer, no fake UI or fake
-          interactivity
+        comment: Escape-time loop has no library call to replace it
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Follows the mount-node contract, animation disabled
+        comment: 'Mount-node contract, animation: false, Chart.js 4 API'
     library_mastery:
-      score: 7
+      score: 0
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 0
         max: 5
-        passed: true
-        comment: Uses Chart.js's official plugin/draw-hook extension mechanism and
-          native scale/chartArea system rather than a low-level bypass
+        passed: false
+        comment: 'The file draws the data: an inline plugin paints a raster beside
+          an empty scatter dataset (defect line)'
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 0
         max: 5
-        passed: true
-        comment: Leverages Chart.js's canvas-based plugin architecture to overlay
-          a precomputed raster onto real linear axes, distinctive to canvas-based
-          rendering but not unique beyond that
+        passed: false
+        comment: The file draws the data; no LM credit
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-5ee43a5243
+  rendered_at: '2026-12-15T07:45:00Z'
+  drawn_by_file: no_data
 impl_tags:
   dependencies: []
   techniques:
   - colorbar
-  - custom-legend
   - annotations
+  - custom-legend
   patterns:
   - data-generation
-  - matrix-construction
-  dataprep:
-  - normalization
+  dataprep: []
   styling:
-  - custom-colormap
-  - gradient-fill
+  - publication-ready
