@@ -2,64 +2,62 @@ library: highcharts
 language: javascript
 specification_id: scatter-text
 created: '2026-09-02T06:12:09Z'
-updated: '2026-09-02T06:35:06Z'
+updated: '2026-12-15T02:37:38Z'
 generated_by: claude-sonnet
-workflow_run: 33597161575
+workflow_run: 49447357946
 issue: 3482
-language_version: 22.23.2
-library_version: 12.6.0
+language_version: 22.23.5
+library_version: 13.1.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/scatter-text/javascript/highcharts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-text/javascript/highcharts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/scatter-text/javascript/highcharts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-text/javascript/highcharts/plot-dark.html
-quality_score: 92
+quality_score: 85
 review:
   strengths:
-  - 'Faithful to the spec''s core requirement: markers are fully replaced by dataLabels
-    text rendered at each point''s exact coordinates (marker.enabled: false + dataLabels),
-    never a simulated overlay.'
-  - 'Attempt-1 feedback is fully addressed: the matte-red ''Scripting & ops'' cluster
-    now gets a theme-adaptive ink-colored textOutline on dark (instead of a page-background
-    outline that added no contrast), visibly lifting Bash/Perl/Lua/PowerShell/Groovy
-    off the near-black surface.'
-  - New low-opacity focus-halo behind the 'Data & scientific' cluster gives the chart
-    a genuine single focal point instead of five visually equal groups, directly resolving
-    the prior data-storytelling weakness — and it is drawn first so z-order keeps
-    it beneath every text label in both themes.
-  - Correct canonical Imprint palette assignment across all 5 language-family clusters
-    (green, lavender, blue, ochre, matte red in canonical order), identical data colors
-    between light and dark renders.
-  - 'Clever legend workaround for a marker-free scatter series: since Highcharts draws
-    no swatch when markers are disabled, the legend''s labelFormatter renders each
-    family name in its own series color via useHTML, keeping the color key legible
-    without a fake swatch.'
-  - 'Clean, deterministic, dependency-free code: hardcoded synthetic t-SNE-style embedding
-    data, no functions/classes, idiomatic disable-marker + dataLabels pattern for
-    the ''text instead of point'' technique. All 25 labels are visible with no overlap
-    and no edge clipping in either render.'
+  - 'Native text-as-mark route: scatter series with marker.enabled false and dataLabels
+    format ''{point.name}'' centered (align center, verticalAlign middle) on each
+    point''s exact (x, y).'
+  - Legend keys the five families by coloring each family name in its series color
+    through legend.labelFormatter with useHTML, which suits a marker-free chart with
+    no swatches.
+  - Imprint positions 1-5 in canonical order via t.palette[i], brand green first,
+    data colors identical in both themes with chrome from the theme tokens.
+  - 'Adaptable code: column constants above a single Data block, axis limits and halo
+    centre derived from the data rather than literals.'
+  - All 25 labels readable at 15px bold in both themes, with no collisions and nothing
+    clipped.
   weaknesses:
-  - 'Data storytelling is still fairly modest: only the single ''Data & scientific''
-    cluster gets the focus-halo treatment, so while there is now one clear focal point,
-    the other 4 clusters remain undifferentiated flat color groups with no secondary
-    hierarchy (e.g. size or weight variation).'
-  - Visual refinement stays close to the style-guide baseline outside of the new halo
-    — subtle grid and generous spacing are present, but no further custom typography,
-    annotation, or chrome touch was added beyond what attempt 1 already had.
+  - 'SC-03 (both): neither axis carries tick labels, so no coordinate of the 25 labels
+    can be read off the 15 vertical and 14 horizontal grid lines → labelled round
+    ticks on both axes (for example every 2 units) at 14px in inkSoft. Likely cause:
+    xAxis.labels and yAxis.labels set to { enabled: false }.'
+  - 'VQ-04 (dark): the ''Scripting & ops'' legend entry is matte red #AE3030 on #1A1A17
+    at about 2.7:1 and reads faint beside the other entries, while its data labels
+    get the ink outline that lifts them → bring the legend text to at least 3:1 like
+    the data labels. Likely cause: the labelFormatter span uses this.color without
+    the textOutline the i === 4 dark branch gives the data labels.'
+  - 'Suggestion: the halo has a fixed 130px radius and leaves Julia, a member of the
+    featured family, outside it; sizing it from the family''s spread would make it
+    enclose the whole cluster.'
+  - 'Suggestion: dataLabels.allowOverlap: false makes Highcharts hide a label that
+    collides with another, so on denser data names would vanish instead of overlapping
+    translucently as the spec''s Notes suggest.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 — not pure white.
-      Chrome: Title "scatter-text · javascript · highcharts · anyplot.ai" in dark bold text, axis titles "t-SNE dimension 1" / "t-SNE dimension 2" in soft dark ink, subtle light gray gridlines on both axes, a legend titled "Language family" below the plot with 5 color-coded text entries (no swatches, since the marker-free series draw none). A new soft green focus-halo (low-opacity brand-green circle) sits behind the "Data & scientific" cluster (Python, R, Julia, MATLAB, SAS), giving that group a clear focal point. All chrome is clearly legible against the light background.
-      Data: 25 programming-language names rendered as bold colored text directly at their (x, y) coordinates instead of markers, grouped into 5 clusters: "Data & scientific" in brand green #009E73 (inside the halo), "Web & frontend" (JavaScript, TypeScript, PHP, Ruby, Dart) in lavender, "Systems programming" (C, C++, Rust, Go, Zig) in blue, "JVM & enterprise" (Java, Kotlin, Scala, C#, VB.NET) in ochre, "Scripting & ops" (Bash, Perl, Lua, PowerShell, Groovy) in matte red. First series is confirmed #009E73. No overlapping text, no clipped labels at any canvas edge.
-      Legibility verdict: PASS — all text (title, axis titles, legend, all 25 data labels) is clearly readable against the off-white background.
+      Background: warm off-white consistent with #FAF8F1, not pure white.
+      Chrome: title "scatter-text · javascript · highcharts · anyplot.ai" in dark bold ink at the top centre (about 31% of the width); axis titles "t-SNE dimension 1" (bottom) and "t-SNE dimension 2" (left, rotated) in soft dark ink; no tick labels or tick marks on either axis; a fairly dense light-gray grid; legend below the plot titled "Language family" with five entries written in their series colors (no swatches). All chrome readable.
+      Data: 25 programming-language names as bold colored text at their coordinates instead of markers, in five clusters: Data & scientific in brand green #009E73 (Python, R, Julia, MATLAB, SAS) top centre, with a pale green translucent halo behind R/MATLAB/Python/SAS (Julia sits just outside it); Web & frontend in lavender (TypeScript, JavaScript, Dart, PHP, Ruby) right; Systems programming in blue (Go, Rust, C++, C, Zig) left centre; JVM & enterprise in ochre (Kotlin, Java, C#, Scala, VB.NET) bottom right; Scripting & ops in matte red (PowerShell, Perl, Lua, Groovy, Bash) top left. No overlaps, nothing clipped. Lavender is the faintest but readable.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 — not pure black.
-      Chrome: Same title and axis titles now rendered in light ink, gridlines flipped to a light-on-dark subtle tone, legend text and title flipped to light chrome. The focus-halo is now a low-opacity dark-green disc, still visibly distinct from the near-black background behind "Data & scientific". Layout, spacing, and content are otherwise pixel-identical to the light render other than chrome color.
-      Data: The same 25 labels in the same positions with identical data colors to the light render (green, lavender, blue, ochre, matte red) — confirmed no data-color drift between themes. The matte-red "Scripting & ops" labels (Bash, Perl, Lua, PowerShell, Groovy) now carry a visible light ink-colored text outline instead of the previous background-matched outline, clearly lifting them off the near-black surface — this directly fixes the attempt-1 low-contrast weakness. No dark-on-dark failures anywhere.
-      Legibility verdict: PASS — all chrome text and all 5 clusters, including the previously borderline matte-red cluster, are clearly legible against the near-black background.
+      Background: warm near-black consistent with #1A1A17, not pure black.
+      Chrome: title in light ink, axis titles and legend title in light soft ink, grid lines flipped to subtle light gray; no dark-on-dark text anywhere.
+      Data: same positions and same categorical colors as the light render (green, lavender, blue, ochre, matte red). The matte-red Scripting & ops labels carry a light ink text outline that lifts them off the dark page; the blue Systems labels are dimmer but readable. The legend entry "Scripting & ops" is matte red without that outline and reads faint (about 2.7:1). The halo is a dark translucent green disc.
+      Legibility verdict: PASS (the red legend entry is low-contrast but readable)
   criteria_checklist:
     visual_quality:
-      score: 30
+      score: 29
       max: 30
       items:
       - id: VQ-01
@@ -67,80 +65,80 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit font sizes (title 22px, axis titles 16px, data labels 15px/600
-          weight, legend 14px); all readable in both themes.
+        comment: All sizes set explicitly (title 22px, axis titles 16px, data labels
+          15px/600, legend 14px); every label readable in both themes; title about
+          31% of the width, no overflow
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: All 25 labels visible, no collisions with each other, gridlines,
-          the focus-halo, or the legend.
+        comment: All 25 labels stand clear of each other, of the halo edge and of
+          the legend in both renders
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Markers correctly disabled in favor of text-as-mark per spec; 25
-          points is sparse, and 15px bold text is prominent and appropriate.
+        comment: 25 sparse labels at 15px bold are prominent; the legend's colored
+          text keys are visible in both themes
       - id: VQ-04
         name: Color Accessibility
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: 'Attempt-1 fix applied: matte red on dark now uses an ink-colored
-          textOutline instead of a page-background one, visibly lifting contrast above
-          the prior floor.'
+        passed: false
+        comment: Dark legend entry 'Scripting & ops' is matte red at about 2.7:1 without
+          the outline its data labels get (defect line)
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate not triggered (3200x1800 landscape). Generous margins,
-          no overflow/clipping, balanced axis titles, short title well under 70% width.
+        comment: Canvas gate passed (3200x1800); the plot area fills the canvas, balanced
+          margins, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive axis titles ('t-SNE dimension 1/2'); numeric ticks intentionally
-          omitted, standard practice for arbitrary embedding coordinates.
+        comment: '''t-SNE dimension 1/2'' and the legend title ''Language family''
+          are reader text; embedding axes are unitless'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Canonical Imprint order for 5 categories (green, lavender, blue,
-          ochre, matte red), identical across themes; backgrounds correctly #FAF8F1
-          / #1A1A17.'
+        comment: 'Imprint positions 1-5 in canonical order from t.palette[i], first
+          series #009E73, identical across themes; transparent chart over #FAF8F1
+          / #1A1A17'
     design_excellence:
-      score: 15
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: The new focus-halo plus the clever marker-free legend trick lift
-          this above generic-baseline execution.
+        comment: The legend's family names are set in their series color as the key
+          itself, matching the text-as-mark idea of the chart; bold 600 weight for
+          data labels and legend
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Subtle grid, no visible spines/tick marks, generous spacing, plus
-          the soft halo treatment; still a fairly restrained overall palette of refinements.
+        comment: Tick marks removed, a page-colored text outline keeps labels clean
+          where they cross grid lines
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: The focus-halo now gives one cluster a clear focal point, directly
-          resolving the attempt-1 'flat hierarchy' weakness; the other 4 clusters
-          remain undifferentiated among themselves.
+        comment: A low-opacity brand-green halo at the centroid of the first family
+          gives the chart one focal point
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -148,54 +146,52 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Exactly a scatter plot with text labels replacing markers, as specified.
+        comment: Scatter with text labels in place of markers
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Labels positioned at coordinates, no marker glyphs, color used for
-          extra categorical encoding — all spec notes addressed.
+        comment: C1 labels centered on (x, y); C2 legible 15px bold; C3 no dense region
+          in this data, nothing moved; C4 colors keyed by a legend
       - id: SC-03
         name: Data Mapping
-        score: 3
+        score: 2
         max: 3
-        passed: true
-        comment: x/y correctly mapped to plot axes; axis min/max cover the full data
-          extent with margin.
+        passed: false
+        comment: Mapping and limits fit the data, but neither axis has tick labels,
+          so no coordinate can be read off (defect line)
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title exactly matches 'scatter-text · javascript · highcharts · anyplot.ai';
-          legend labels match the 5 cluster names.
+        comment: Title matches the mandated format; legend title and five family names
+          are reader text
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Covers the core text-as-mark technique plus multi-cluster categorical
-          coloring; no rotation/alpha-for-density variant shown, but not required
-          at 25 points.
+        comment: Text-as-mark, labels of different lengths, five clusters with empty
+          space between them, color by category
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Well-known, neutral, non-controversial domain (programming languages
-          grouped by family).
+        comment: Programming languages in a 2D embedding, neutral and plausible
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Coordinate ranges and cluster separation are sensible for a synthetic
-          t-SNE-style embedding.
+        comment: Coordinates in a t-SNE-like range of about -5 to 7; no Check values
+          in the spec
     code_quality:
       score: 10
       max: 10
@@ -205,35 +201,36 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No functions/classes; flat data arrays and a single chart config.
+        comment: Column constants, one Data block, flat plot config; the short mean()
+          helper costs nothing
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully hardcoded, deterministic data.
+        comment: Hard-coded deterministic records
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports needed beyond the global Highcharts; nothing unused.
+        comment: No imports; global Highcharts and tokens only
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: No fake interactivity/UI; the legend labelFormatter and focus-halo
-          are elegant, minimal solutions.
+        comment: Axis limits and halo centre derived from the data; no dead code,
+          no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: No filesystem writes (harness owns output); animation disabled on
-          chart and series; current Highcharts 12.x API.
+        comment: 'Renders into #container, animation disabled on chart and series,
+          current API'
     library_mastery:
-      score: 8
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -241,26 +238,31 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: marker.enabled:false + dataLabels is the recommended Highcharts pattern
-          for text-as-point charts.
+        comment: marker.enabled:false with dataLabels format '{point.name}' centered
+          on the point is the native Highcharts route for text-as-mark
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 2
         max: 5
         passed: true
-        comment: The useHTML color-coded legend labelFormatter plus the invisible-marker
-          focus-halo (radius + low-alpha fillColor, enableMouseTracking off) are genuine
-          distinctive touches.
+        comment: legend.labelFormatter with useHTML colors each entry by series; dataLabels
+          textOutline as a halo
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-61624e3655
+  rendered_at: '2026-12-15T02:33:58Z'
 impl_tags:
   dependencies: []
   techniques:
-  - custom-legend
   - annotations
+  - custom-legend
+  - hover-tooltips
+  - html-export
   patterns:
   - data-generation
   - iteration-over-groups
   dataprep: []
   styling:
-  - minimal-chrome
   - alpha-blending
+  - edge-highlighting
+  - grid-styling
