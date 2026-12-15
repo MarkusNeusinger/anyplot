@@ -1,7 +1,7 @@
 // anyplot.ai
 // candlestick-volume: Stock Candlestick Chart with Volume
 // Library: chartjs 4.6.1 | JavaScript 22.23.5
-// Quality: 84/100 | Updated: 2026-12-15
+// Quality: 85/100 | Updated: 2026-12-15
 
 const t = window.ANYPLOT_TOKENS;
 const upColor = t.palette[0]; // #009E73 brand green — bullish (close >= open)
@@ -170,6 +170,7 @@ priceChart = new Chart(priceCanvas, {
     responsive: true,
     maintainAspectRatio: false,
     animation: false,
+    layout: { padding: { right: 28 } },
     interaction: { mode: "index", intersect: false },
     plugins: {
       title: { display: true, text: TITLE, color: t.ink, font: { size: titleFontSize, weight: "500" } },
@@ -244,6 +245,7 @@ volumeChart = new Chart(volumeCanvas, {
     responsive: true,
     maintainAspectRatio: false,
     animation: false,
+    layout: { padding: { right: 28 } },
     interaction: { mode: "index", intersect: false },
     plugins: {
       title: { display: false },

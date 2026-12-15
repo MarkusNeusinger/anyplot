@@ -12,123 +12,124 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/chord-bas
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/chord-basic/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/chord-basic/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/chord-basic/javascript/chartjs/plot-dark.html
-quality_score: 90
+quality_score: 79
 review:
   strengths:
-  - Builds a genuine chord diagram from a core Chart.js doughnut plus a custom afterDatasetsDraw
-    plugin that reads the live arc geometry (getProps for start/end angles, innerRadius,
-    centre) and bows ribbons through the centre — no D3, no community plugin, exactly
-    the 'pure Chart.js extensibility' path the library prompt asks for.
-  - 'Imprint palette in canonical order with brand green #009E73 leading (Africa);
-    data colours are pixel-identical across light and dark, only chrome flips.'
-  - Bidirectional flows are encoded as asymmetric ribbon ends (slot[i][j] vs slot[j][i]),
-    the standard Circos/d3-chord convention, with ribbon width proportional to flow
-    value and arc length proportional to total outgoing flow.
-  - Largest-pair-first draw order keeps thin ribbons readable on top of thick ones;
-    alpha 0.6 fill with a 0.9 stroke gives clean layering in both themes.
-  - Square 2400x2400 canvas via the //# anyplot-orientation directive; title matches
-    the mandated 'chord-basic · javascript · chartjs · anyplot.ai' format; deterministic
-    hard-coded data, animation:false, no filesystem/network access.
+  - Builds the chord on a core Chart.js doughnut whose arcs carry each entity's total
+    outgoing flow, reading the live arc geometry (getDatasetMeta, getProps) so ribbons
+    anchor exactly on the ring.
+  - The ring fills almost the whole square canvas between the title and the legend.
+  - Bidirectional flows appear as one ribbon whose two ends have each direction's
+    width, drawn largest-first in the dominant direction's colour.
+  - 'Imprint palette in canonical order with Africa #009E73 first; data colours identical
+    across light and dark.'
   weaknesses:
-  - Spec notes suggest hover tooltips showing exact flow values for interactive libraries,
-    but the ribbons are drawn in the plugin layer and are not hit-testable — the tooltip
-    only reports each arc's total outgoing flow ('X k outgoing'), so hovering a ribbon
-    does not reveal its directional flow values in the HTML render.
-  - Ribbons are coloured solely by the dominant direction's entity, so a pair's minor-direction
-    entity has no colour cue; a reader cannot always tell which two entities a faint
-    ribbon connects without tracing it to both arcs.
-  - Each arc is tiled only by its outgoing slots, so incoming flow is not separately
-    reserved on the destination arc (a simplification vs a full Circos in+out segmented
-    arc); geometrically consistent but slightly less precise as a flow-balance readout.
+  - 'SC-02 (both): the six entities are named only in a bottom legend, so a reader
+    must match colours to find which arc is which, against the spec''s bullet that
+    each entity arc is labelled at its arc → draw each entity''s name outside the
+    ring at its arc''s midpoint. Likely cause: no label drawing in the afterDatasetsDraw
+    plugin; the legend stands in for it.'
+  - 'LM-01 (code): the chords, the plot''s main content, are painted by the file''s
+    own afterDatasetsDraw plugin (ctx.arc / quadraticCurveTo / fill, lines 51–109),
+    while the doughnut dataset holds only per-entity totals → Chart.js has no core
+    chart type that takes pairwise flows as data. Likely cause: chord type absent
+    from core Chart.js.'
+  - 'Suggestion: ribbons could carry a hover tooltip with each direction''s exact
+    flow; today only the arcs report their outgoing totals.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white (#FAF8F1), no pure-white plot area.
-      Chrome: title "chord-basic · javascript · chartjs · anyplot.ai" in dark ink, fully readable above the circle; bottom legend (Africa, Asia, Europe, N. America, S. America, Oceania) in dark text with matching colour swatches, all readable. PASS.
-      Data: doughnut ring of 6 arcs — Africa green #009E73 (first), Asia lavender #C475FD, Europe blue #4467A3, N. America ochre #BD8233, S. America matte red #AE3030, Oceania cyan #2ABCCD — canonical Imprint order. Translucent ribbons (alpha ~0.6) bow through the centre, widths proportional to flow. First series is #009E73.
+      Background: warm off-white #FAF8F1.
+      Chrome: title 'chord-basic · javascript · chartjs · anyplot.ai' in dark ink; single-row bottom legend (Africa, Asia, Europe, N. America, S. America, Oceania) with colour swatches in dark ink; no labels at the arcs. All readable.
+      Data: doughnut ring in Imprint canonical order with Africa #009E73 first, filling almost the whole canvas; translucent ribbons (alpha 0.6, stroked) through the centre, one per pair, coloured by the dominant direction, each end's width equal to that direction's flow.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black (#1A1A17), not pure black.
-      Chrome: title and legend in light ink (#F0EFE8), clearly readable against the dark surface; no dark-on-dark text. PASS.
-      Data: identical arc and ribbon colours to the light render (Africa still #009E73, etc.) — only the background and text colour flipped. Ribbons remain distinguishable on the dark surface.
+      Background: warm near-black #1A1A17.
+      Chrome: title and legend in light ink, clearly readable; no dark-on-dark text.
+      Data: arc and ribbon colours identical to the light render; ribbons distinguishable on the dark surface.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: Title 22px / legend 16px (2x at dpr) readable in both themes; entities
-          identified by legend only, no on-arc labels.
+        comment: Title 22 px and bottom legend 16 px (×2) set explicitly; readable
+          in both themes.
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Single-row bottom legend, no text collisions; ribbon overlap handled
-          by alpha.
+        comment: Single-row bottom legend, no text collisions; ribbon crossings permitted
+          and handled with alpha 0.6.
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: alpha 0.6 fill + 0.9 stroke; thin Oceania ribbons small but visible.
+        comment: Ribbons at alpha 0.6 with a 1.5 px stroke at alpha 0.9 stay visible
+          down to the thin Oceania flows in both themes.
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint CVD-safe palette, good contrast both themes.
+        comment: Imprint hues are CVD-separated; no red-green-only signal; contrast
+          good on both surfaces.
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 2400x2400 square (gate passed), centred, generous padding, nothing
-          clipped.
+        comment: Square 2400×2400 canvas; the ring fills almost the whole canvas between
+          title and legend; nothing clipped.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: No cartesian axes (chord); title descriptive, legend labels entities.
+        comment: 'N/A: no cartesian axes; the title follows the mandated format.'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Africa #009E73 first, canonical order; backgrounds #FAF8F1 / #1A1A17
-          correct.'
+        comment: 'Imprint canonical order with Africa #009E73 first; arc and ribbon
+          colours identical in both renders; backgrounds #FAF8F1 / #1A1A17.'
     design_excellence:
-      score: 12
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
         passed: true
-        comment: Custom chord built from doughnut + plugin; thoughtful colour-by-dominant-direction
-          and layering.
+        comment: 'Style-guide baseline: Imprint palette, theme tokens, explicit fonts;
+          nothing beyond it.'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: No chartjunk; page-bg arc borders separate segments cleanly.
+        comment: 'Raised by one: page-coloured 3 px separators between ring segments
+          and ribbons ending flush on the ring''s inner edge with a matching stroke
+          give a clean, crafted join.'
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: Big-first draw order + arc length = total outgoing creates hierarchy;
-          minor-direction colour cue absent.
+        comment: 'Raised by one: each ribbon takes the colour of its dominant direction
+          and the ribbons are drawn largest-first, so the reader sees which side of
+          each pair dominates and thin flows stay on top.'
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -136,28 +137,31 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Genuine chord diagram — entities on a ring, ribbons proportional
-          to flow.
+        comment: 'Correct chord diagram: entity ring plus ribbons; no extra tracks,
+          highlights or callouts.'
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
         passed: true
-        comment: Distinct entity colours, width ~ value, bidirectional via asymmetric
-          ribbon ends (Circos convention).
+        comment: Distinct colours, width ∝ flow and bidirectional ribbon ends are
+          met, but the entities are named only in a bottom legend, not labelled at
+          their arcs as the spec's first 'A good version shows' bullet asks (defect
+          line).
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: source/target/value mapped via flow matrix; 6 continents, directed
-          flows.
+        comment: Each ribbon end sits in the slot of its source entity with width
+          ∝ that direction's flow; arc length ∝ the entity's total outgoing flow.
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title exact format; legend matches the 6 entities.
+        comment: Title exactly 'chord-basic · javascript · chartjs · anyplot.ai';
+          bottom legend names all six entities with matching swatches.
     data_quality:
       score: 15
       max: 15
@@ -167,20 +171,20 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Multiple entities, asymmetric bidirectional flows, varied widths
-          — full chord feature set.
+        comment: 6 entities, 30 directed flows, every pair bidirectional with unequal
+          ends; widths range from hair-thin to dominant.
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Continental migration flows — plausible and neutral.
+        comment: 'Continental migration flows in thousand/year: plausible and neutral.'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Flow values 4–138k/year, sensible domain scale.
+        comment: Flows 4–138 k/year are sensible magnitudes for continental migration.
     code_quality:
       score: 10
       max: 10
@@ -190,8 +194,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Plugin object + small helpers are the idiomatic way to extend Chart.js;
-          no classes.
+        comment: Data matrix → plugin → mount reads top to bottom; a plugin object
+          is what the library asks for, hexToRgba is a short helper.
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -203,38 +207,49 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: No imports — Chart is a global, per harness contract.
+        comment: No imports; Chart is the harness global.
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Well-commented, appropriate complexity, no fake UI.
+        comment: Appropriate complexity, no dead code, no fake UI.
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: No savefig (harness owns output); current Chart.js v4 API; animation:false.
-    library_features:
-      score: 10
+        comment: 'Mount-node contract kept: canvas appended to #container, responsive,
+          maintainAspectRatio false, animation false; Chart.js 4 API.'
+    library_mastery:
+      score: 0
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
+        score: 0
         max: 5
-        passed: true
-        comment: Plugin API (afterDatasetsDraw, getDatasetMeta, getProps), doughnut
-          type, mount-node contract all used correctly.
+        passed: false
+        comment: 'The file draws the data: the chords, the plot''s main content, are
+          painted by the file''s own afterDatasetsDraw plugin with ctx.arc/quadraticCurveTo;
+          the doughnut holds only per-entity totals.'
       - id: LM-02
         name: Distinctive Features
-        score: 5
+        score: 0
         max: 5
-        passed: true
-        comment: Synthesises a chord from core Chart.js + live canvas geometry — the
-          distinctive extensibility the library prompt celebrates.
+        passed: false
+        comment: '0 by the drawing route: the file draws the data.'
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-5ee43a5243
+  last_kept:
+    pr: 21901
+    code: regression
+    note: '#21901 was kept because the review found it worse than the live version
+      here: The chord ring shrank from about 87 % to about 68 % of the canvas width,
+      leaving large empty bands above and below (whole layout, both renders). Keep
+      these as the live version has them.'
+  drawn_by_file: file
 impl_tags:
   dependencies: []
   techniques:
