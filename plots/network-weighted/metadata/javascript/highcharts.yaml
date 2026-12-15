@@ -2,9 +2,9 @@ library: highcharts
 language: javascript
 specification_id: network-weighted
 created: '2026-09-02T04:31:02Z'
-updated: '2026-12-15T00:53:15Z'
+updated: '2026-12-15T01:00:07Z'
 generated_by: claude-sonnet
-workflow_run: 49432184879
+workflow_run: 49433424870
 issue: 3290
 language_version: 22.23.5
 library_version: 13.1.1
@@ -12,7 +12,7 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/network-w
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/network-weighted/javascript/highcharts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/network-weighted/javascript/highcharts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/network-weighted/javascript/highcharts/plot-dark.html
-quality_score: 84
+quality_score: 87
 review:
   strengths:
   - Edge width (1.25-9 px) and opacity both scale continuously with trade volume,
@@ -25,29 +25,26 @@ review:
   - Realistic, neutral bilateral-trade data with plausible magnitudes
   - Highcharts series-level `custom` options feed one tooltip formatter that gives
     edges and nodes distinct hover read-outs in the HTML
+  - Page-colored textOutline halo keeps each node label legible where edges pass beneath
+    it, in both themes
   weaknesses:
-  - 'VQ-02 (both): edges run straight through the node labels USA, China, Germany
-    and South Korea (e.g. the USA-Mexico lane crosses ''USA'', the USA-China lane
-    crosses ''China''), which have no halo → keep each label clear of the edge strokes,
-    e.g. a page-colored text outline. Likely cause: dataLabels style textOutline:
-    ''none''.'
   - 'Suggestion: a small key of two or three sample line widths labeled with their
     trade volumes would let readers read weights off the edges.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: bold dark title "network-weighted · javascript · highcharts · anyplot.ai" with a gray subtitle "Trade volume (USD billions) drives edge thickness & opacity — node size = weighted trade degree"; Region legend at the bottom (North America, South America, Europe, Asia, Oceania). All readable; no axes or grid.
-      Data: 15 country nodes from a force-directed layout, sized by weighted degree (USA and China largest). North America #009E73 circles, South America lavender square, Europe blue diamonds, Asia ochre triangles, Oceania red down-triangle. 29 gray edges whose width and opacity grow with trade volume; USA-Mexico and USA-Canada darkest/thickest. Edges pass through the labels USA, China, Germany and South Korea.
+      Chrome: bold dark title "network-weighted · javascript · highcharts · anyplot.ai" with a gray subtitle naming trade volume (USD billions) as edge thickness/opacity and node size as weighted trade degree; Region legend at the bottom (North America, South America, Europe, Asia, Oceania). No axes or grid. All text readable.
+      Data: 15 country nodes from a force-directed layout, sized by weighted degree (USA and China largest). North America #009E73 circles, South America lavender square, Europe blue diamonds, Asia ochre triangles, Oceania red down-triangle. 29 gray edges whose width and opacity grow with trade volume; USA-Mexico and USA-Canada darkest/thickest. Node labels carry a page-colored halo, so edges break cleanly under 'USA', 'China', 'Germany' and 'South Korea'.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
       Chrome: title, subtitle, legend and node labels in light ink, all readable; no dark-on-dark text.
-      Data: node colors and shapes identical to the light render; edges in the light grid token so heavy lanes read as bright strokes; brand green clearly visible. Same edge-through-label crossings at USA, China, Germany.
+      Data: node colors and shapes identical to the light render; edges in the light grid token so heavy lanes read as bright strokes; brand green clearly visible; labels haloed in the dark page color.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -59,11 +56,11 @@ review:
           labels 13px); every label readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 4
+        score: 6
         max: 6
         passed: true
-        comment: Edges run straight through the node labels USA, China, Germany and
-          South Korea, which have no halo (defect line)
+        comment: Page-colored text halo keeps every node label clear of the edges
+          passing under it
       - id: VQ-03
         name: Element Visibility
         score: 6
@@ -76,7 +73,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Region is encoded by color and marker shape, so it does not depend
+        comment: Region encoded by Imprint color and marker shape, so it never depends
           on hue alone
       - id: VQ-05
         name: Layout & Canvas
@@ -90,8 +87,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: N/A for axes (hidden as the spec requires); subtitle names the units
-          of the weight
+        comment: N/A for axes (hidden, as the spec requires); subtitle names the weight
+          and its unit
       - id: VQ-07
         name: Palette Compliance
         score: 2
@@ -100,7 +97,7 @@ review:
         comment: 'Imprint canonical order (North America #009E73, then lavender, blue,
           ochre, red); edges in the grid token; backgrounds #FAF8F1/#1A1A17'
     design_excellence:
-      score: 11
+      score: 12
       max: 20
       items:
       - id: DE-01
@@ -112,11 +109,11 @@ review:
           page color so they separate cleanly from edges'
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
         passed: true
-        comment: 'Beyond baseline: edge opacity scales with weight so thin ties recede
-          and the uniform label size keeps a calm hierarchy'
+        comment: 'Beyond baseline: edge opacity scales with weight so thin ties recede;
+          uniform label size keeps a calm hierarchy'
       - id: DE-03
         name: Data Storytelling
         score: 3
@@ -140,8 +137,9 @@ review:
         max: 4
         passed: true
         comment: Thickness scales with weight (C1), force-directed layout with weight-driven
-          attraction (C2), node size = weighted degree named in the subtitle (C4);
-          weight-scale legend is optional (C3)
+          attraction (C2), node size = weighted degree named in the subtitle and color
+          = region in the legend (C4), labels on top of edges (C5); weight-scale legend
+          optional (C3)
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -154,8 +152,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Title in the mandated format; Region legend matches the node colors
-          and shapes; edge width explained in the subtitle
+        comment: Title in the mandated format; Region legend matches node colors and
+          shapes; edge width explained in the subtitle
     data_quality:
       score: 15
       max: 15
@@ -172,7 +170,7 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Real bilateral goods-trade among 15 economies, neutral
+        comment: Bilateral goods trade among 15 economies, neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
@@ -189,14 +187,14 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top to bottom; only short helpers (nodeRadius, edgeWidth, edgeAlpha)
-          above first use; layout loop at top level
+        comment: Top to bottom; only short helpers (nodeRadius, weightNorm, edgeWidth,
+          edgeAlpha) above first use; layout loop at top level
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic (circular initial layout, no randomness)
+        comment: 'Deterministic: circular initial layout, no randomness'
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -226,31 +224,31 @@ review:
         score: 3
         max: 5
         passed: true
-        comment: The library draws the data as line and scatter series; per-point
-          marker radius and dataLabels, zIndex layering; correct but a workaround
-          of many two-point series
+        comment: The library draws the data as line and scatter series with per-point
+          marker radius, dataLabels and zIndex layering; a workaround of many two-point
+          series
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
         comment: Series-level `custom` options read back by one tooltip formatter
-          to give edges and nodes different hover read-outs
+          give edges and nodes distinct hover read-outs in the HTML
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-61624e3655
-  rendered_at: '2026-12-15T00:49:59Z'
+  rendered_at: '2026-12-15T00:57:23Z'
 impl_tags:
   dependencies: []
   techniques:
-  - layer-composition
   - hover-tooltips
   - html-export
   patterns:
+  - data-generation
   - iteration-over-groups
+  - explicit-figure
   dataprep:
   - normalization
   styling:
-  - minimal-chrome
   - alpha-blending
   - edge-highlighting
