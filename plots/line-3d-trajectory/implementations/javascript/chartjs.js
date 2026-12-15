@@ -9,28 +9,30 @@ const t = window.ANYPLOT_TOKENS;
 // Columns: set these to your data's column names
 const X = "X position (1000 km)"; // role: x
 const Y = "Y position (1000 km)"; // role: y
-const Z = "Altitude (1000 km)"; // role: z
+const Z = "Height above equator (1000 km)"; // role: z
 const ELAPSED = "Elapsed time (h)"; // role: color
 
-// Data: replace this block with your own records, one object per row
-// A decaying satellite orbit spiraling inward and down toward re-entry
+// Data
+// Replace this block with your own records, one object per row
+// A decaying satellite orbit in an Earth-centered frame: X and Y lie in the equatorial plane, Z is the
+// height above it; the radius never falls below the Earth's 6.371 (1000 km), so re-entry ends at the surface
 const POINT_COUNT = 260;
 const REVOLUTIONS = 3.5;
 const DURATION_H = 18;
-const data = [];
-for (let i = 0; i < POINT_COUNT; i++) {
+const data = Array.from({ length: POINT_COUNT }, (_, i) => {
   const progress = i / (POINT_COUNT - 1);
   const angle = progress * REVOLUTIONS * 2 * Math.PI;
-  const radius = 6.4 - 5.2 * progress;
-  data.push({
+  const radius = 6.9 - 0.5 * progress;
+  return {
     [X]: radius * Math.cos(angle),
     [Y]: radius * Math.sin(angle),
     [Z]: 5.5 * Math.pow(1 - progress, 1.3),
     [ELAPSED]: progress * DURATION_H,
-  });
-}
+  };
+});
 
-// Plot: reads only data and the constants above
+// Plot
+// Reads only data and the constants above
 // Chart.js has no 3D chart type, so every (x, y, z) point is projected onto the 2D canvas with an
 // orthographic camera; dragging changes the camera angles and the wheel zooms, both re-projecting.
 const AXIS_COLUMNS = [X, Y, Z];
@@ -138,6 +140,27 @@ const axisLabelPlugin = {
       ctx.textBaseline = uy < -0.3 ? "bottom" : uy > 0.3 ? "top" : "middle";
       ctx.fillText(axis.name, tx + ux * 12, ty + uy * 12);
     }
+    // Color bar: the segment ramp from the first to the last elapsed time
+    const { chartArea } = chart;
+    const barX = chartArea.right + 24;
+    const barTop = chartArea.top + chartArea.height * 0.3;
+    const barBottom = chartArea.top + chartArea.height * 0.75;
+    const ramp = ctx.createLinearGradient(0, barBottom, 0, barTop);
+    ramp.addColorStop(0, `rgb(${seqRgb[0].join(",")})`);
+    ramp.addColorStop(1, `rgb(${seqRgb[1].join(",")})`);
+    ctx.fillStyle = ramp;
+    ctx.fillRect(barX, barTop, 26, barBottom - barTop);
+    ctx.strokeStyle = t.inkSoft;
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(barX, barTop, 26, barBottom - barTop);
+    ctx.fillStyle = t.ink;
+    ctx.font = "18px sans-serif";
+    ctx.textAlign = "left";
+    ctx.textBaseline = "middle";
+    ctx.fillText(`${timeHigh.toFixed(0)} h`, barX + 36, barTop);
+    ctx.fillText(`${timeLow.toFixed(0)} h`, barX + 36, barBottom);
+    ctx.textBaseline = "bottom";
+    ctx.fillText(ELAPSED, barX, barTop - 16);
     ctx.restore();
   },
 };
@@ -206,7 +229,7 @@ const chart = new Chart(canvas, {
     responsive: true,
     maintainAspectRatio: false,
     animation: false,
-    layout: { padding: 24 },
+    layout: { padding: { top: 24, left: 24, bottom: 24, right: 190 } },
     parsing: { xAxisKey: "x", yAxisKey: "y" },
     onResize: (c) => requestAnimationFrame(() => layoutScene(c)),
     plugins: {
