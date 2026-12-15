@@ -6,6 +6,11 @@
 
 const t = window.ANYPLOT_TOKENS;
 
+// Constants
+const QR_TEXT = "https://anyplot.ai"; // content to encode
+const MASK_IDX = 0; // mask pattern 0: (row + col) % 2 === 0
+
+// Data: a QR code is generated, so the block encodes QR_TEXT into a 25x25 module matrix (1 = dark)
 // ── GF(256) arithmetic for Reed-Solomon (primitive poly 0x11D) ───────────────
 const GF_EXP = new Uint8Array(512);
 const GF_LOG = new Uint8Array(256);
@@ -174,11 +179,10 @@ function buildMatrix(text, maskIdx) {
   return mat;
 }
 
-// ── Build QR matrix ───────────────────────────────────────────────────────────
-const QR_TEXT = "https://anyplot.ai";
-const QR_N = 25;
-const MASK_IDX = 0; // mask pattern 0: (row+col) % 2 === 0
-const matrix = buildMatrix(QR_TEXT, MASK_IDX);
+const data = buildMatrix(QR_TEXT, MASK_IDX);
+
+// Plot
+const QR_N = data.length;
 
 // ── Chart.js plugin: renders QR code inside the chart canvas ─────────────────
 const qrPlugin = {
@@ -197,7 +201,7 @@ const qrPlugin = {
     const QUIET = 4;
     const totalModules = QR_N + QUIET * 2; // 33 modules (incl. quiet zone)
     const PAD = 16;
-    const LABEL_H = 72; // vertical space for URL + version note below QR
+    const LABEL_H = 90; // vertical space for URL + version note below QR
 
     const availForQR = Math.min(caW - PAD * 2, caH - LABEL_H - PAD);
     const cellSize = Math.floor(availForQR / totalModules);
@@ -213,7 +217,7 @@ const qrPlugin = {
     ctx.fillStyle = "#000000";
     for (let r = 0; r < QR_N; r++) {
       for (let c = 0; c < QR_N; c++) {
-        if (matrix[r][c] === 1) {
+        if (data[r][c] === 1) {
           ctx.fillRect(
             qrLeft + (QUIET + c) * cellSize,
             qrTop + (QUIET + r) * cellSize,
@@ -224,23 +228,17 @@ const qrPlugin = {
       }
     }
 
-    // Brand accent: thin #009E73 border framing the QR card
-    const bp = 5;
-    ctx.strokeStyle = t.palette[0]; // #009E73
-    ctx.lineWidth = 3;
-    ctx.strokeRect(qrLeft - bp + 0.5, qrTop - bp + 0.5, qrPx + bp * 2 - 1, qrPx + bp * 2 - 1);
-
     // URL label below QR
     const centerX = ca.left + caW / 2;
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     ctx.fillStyle = t.inkSoft;
-    ctx.font = `16px "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace`;
-    ctx.fillText(QR_TEXT, centerX, qrTop + qrPx + 30);
+    ctx.font = `20px "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace`;
+    ctx.fillText(QR_TEXT, centerX, qrTop + qrPx + 36);
 
     // Version + EC level note
-    ctx.font = `14px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif`;
-    ctx.fillText("Version 2 · Error Correction M (15%)", centerX, qrTop + qrPx + 56);
+    ctx.font = `18px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif`;
+    ctx.fillText("Version 2 · Error Correction M (15%)", centerX, qrTop + qrPx + 70);
   }
 };
 
