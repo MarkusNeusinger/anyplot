@@ -16,6 +16,8 @@ const LETTER_COLORS = {
   T: t.palette[4], // red
 };
 
+const letterColor = (letter) => LETTER_COLORS[letter] ?? t.palette[Object.keys(LETTER_COLORS).length];
+
 // Columns: set these to your data's column names
 const POSITION = "Position"; // role: position
 const LETTER = "Letter"; // role: letter
@@ -71,70 +73,61 @@ const rankedLetters = frequencies.map((freqs) =>
   letters.map((letter, idx) => ({ letter, freq: freqs[idx] })).sort((a, b) => a.freq - b.freq),
 );
 
-// One Chart.js dataset per stack rank; each bar segment's height is that
-// rank's letter frequency scaled by the position's information content.
-// Segments are transparent: Chart.js supplies the stacked layout, the glyphs
-// are drawn by the plugin below.
+// Custom element: a bar whose draw() paints its letter stretched
+// (non-uniform scale) to fill the bar's rectangle. Chart.js computes the
+// stacked geometry and calls draw() for every data point.
+class GlyphElement extends Chart.BarElement {
+  draw(ctx) {
+    const { x, y, base, width, options } = this;
+    const rectWidth = width * 0.88;
+    const rectTop = y + 0.5;
+    const rectBottom = base - 0.5;
+    const rectHeight = rectBottom - rectTop;
+    if (rectHeight <= 0) return;
+    ctx.save();
+    ctx.font = '800 100px "Arial", "Helvetica Neue", sans-serif';
+    ctx.textAlign = "center";
+    ctx.textBaseline = "alphabetic";
+    const metrics = ctx.measureText(options.letter);
+    // Shadow (unlike stroke) isn't stretched by the non-uniform scale below,
+    // so it gives a crisp, undistorted separation edge.
+    ctx.shadowColor = t.pageBg;
+    ctx.shadowBlur = 3;
+    ctx.translate(x, rectBottom);
+    ctx.scale(rectWidth / metrics.width, rectHeight / (metrics.actualBoundingBoxAscent || 72));
+    ctx.fillStyle = options.backgroundColor;
+    ctx.fillText(options.letter, 0, 0);
+    ctx.restore();
+  }
+}
+GlyphElement.id = "glyph";
+GlyphElement.defaults = { ...Chart.BarElement.defaults, letter: "" };
+
+class LogoController extends Chart.BarController {}
+LogoController.id = "logo";
+LogoController.defaults = { ...Chart.BarController.defaults, dataElementType: "glyph" };
+LogoController.overrides = Chart.BarController.overrides;
+Chart.register(GlyphElement, LogoController);
+
+// One dataset per stack rank; each point's value is that rank's letter
+// frequency scaled by the position's information content, and its letter and
+// color are resolved per point.
 const datasets = letters.map((_, rank) => ({
+  type: "logo",
   data: positions.map((_, i) => rankedLetters[i][rank].freq * infoContent[i]),
   stack: "logo",
-  backgroundColor: "transparent",
+  letter: (c) => rankedLetters[c.dataIndex][rank].letter,
+  backgroundColor: (c) => letterColor(rankedLetters[c.dataIndex][rank].letter),
   borderWidth: 0,
   categoryPercentage: 1.0,
   barPercentage: 0.86,
 }));
 
-// Draws each letter as a glyph stretched (non-uniform scale) to exactly fill
-// its stack segment's rectangle, using the pixel geometry Chart.js computed.
-const sequenceLogoGlyphs = {
-  id: "sequenceLogoGlyphs",
-  afterDatasetsDraw(chart) {
-    const ctx = chart.ctx;
-    ctx.save();
-    ctx.textAlign = "center";
-    ctx.textBaseline = "alphabetic";
-    ctx.font = '800 100px "Arial", "Helvetica Neue", sans-serif';
-    for (let rank = 0; rank < letters.length; rank++) {
-      const meta = chart.getDatasetMeta(rank);
-      for (let i = 0; i < positions.length; i++) {
-        const value = chart.data.datasets[rank].data[i];
-        if (!value) continue;
-        const el = meta.data[i];
-        if (!el) continue;
-
-        const rectWidth = el.width * 0.88;
-        const rectTop = el.y + 0.5;
-        const rectBottom = el.base - 0.5;
-        const rectHeight = rectBottom - rectTop;
-        if (rectHeight <= 0) continue;
-
-        const letter = rankedLetters[i][rank].letter;
-        const metrics = ctx.measureText(letter);
-        const naturalWidth = metrics.width;
-        const naturalHeight = metrics.actualBoundingBoxAscent || 72;
-
-        // Shadow (unlike stroke) isn't stretched by the non-uniform glyph
-        // scale below, so it gives a crisp, undistorted separation edge.
-        ctx.save();
-        ctx.shadowColor = t.pageBg;
-        ctx.shadowBlur = 3;
-        ctx.translate(el.x, rectBottom);
-        ctx.scale(rectWidth / naturalWidth, rectHeight / naturalHeight);
-        ctx.fillStyle = LETTER_COLORS[letter] ?? t.palette[letters.indexOf(letter)];
-        ctx.fillText(letter, 0, 0);
-        ctx.restore();
-      }
-    }
-    ctx.restore();
-  },
-};
-
 const canvas = document.createElement("canvas");
 document.getElementById("container").appendChild(canvas);
 
 new Chart(canvas, {
-  type: "bar",
-  plugins: [sequenceLogoGlyphs],
+  type: "logo",
   data: {
     labels: positions.map(String),
     datasets,
