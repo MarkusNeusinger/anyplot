@@ -2,9 +2,9 @@ library: chartjs
 language: javascript
 specification_id: indicator-bollinger
 created: '2026-09-02T01:24:25Z'
-updated: '2026-12-15T08:30:22Z'
+updated: '2026-12-15T08:36:50Z'
 generated_by: claude-sonnet
-workflow_run: 49496972815
+workflow_run: 49498187570
 issue: 3237
 language_version: 22.23.5
 library_version: 4.6.1
@@ -12,7 +12,7 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/indicator
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/indicator-bollinger/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/indicator-bollinger/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/indicator-bollinger/javascript/chartjs/plot-dark.html
-quality_score: 87
+quality_score: 88
 review:
   strengths:
   - 'Dataset-relative fill: ''-1'' between the upper- and lower-band datasets draws
@@ -26,10 +26,6 @@ review:
   - Interaction mode 'index' gives the HTML view a combined tooltip of price, SMA
     and both bands per date
   weaknesses:
-  - 'VQ-05 (both): the plot area and the close/band lines run flush into the right
-    canvas edge (0 px margin) while the left side keeps ~120 px for the y-axis, so
-    the last date''s marks touch the border and the final x tick is dropped → a right
-    margin of about 24-32 px (+24 to +32 px). Likely cause: no options.layout.padding.right.'
   - 'Suggestion: legend items drawn as boxes could use usePointStyle with a line style
     so the Close Price and SMA entries read as lines.'
   - 'Suggestion: a band-width secondary panel (which the Notes allow) would make the
@@ -37,18 +33,18 @@ review:
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: bold dark title 'indicator-bollinger · javascript · chartjs · anyplot.ai' centered top; legend row (Bollinger Band (±2σ) filled blue box, SMA (20-day) dashed lavender box, Close Price green box); dark 'Date' and 'Price (USD)' axis titles; $34,000-$46,000 y ticks, Mar 1-May 21 x ticks in soft ink; subtle horizontal grid only; bold 'Squeeze' label below the lower band near Apr 2 and 'Breakout' label above the price near Apr 11 with dotted leaders. Plot area runs flush to the right canvas edge.
-      Data: 3 px #009E73 close line over 90 days; dashed lavender SMA starting Mar 20; blue band edges with a light blue-grey 0.2-alpha fill from Mar 20, narrowing in early April and widening from mid-April; price pierces the upper band on Apr 11 and the lower band mid-May.
+      Chrome: bold dark title 'indicator-bollinger · javascript · chartjs · anyplot.ai' centered top; legend row (Bollinger Band (±2σ) filled blue box, SMA (20-day) dashed lavender box, Close Price green box); dark 'Date' and 'Price (USD)' axis titles; $34,000-$46,000 y ticks and Mar 1-May 21 x ticks in soft ink; subtle horizontal grid only; bold 'Squeeze' label below the lower band near Apr 2 and 'Breakout' label above the price near Apr 11 with dotted leaders. A right margin of about 35 px keeps the plot area off the canvas edge.
+      Data: 3 px #009E73 close line over 90 days; dashed lavender SMA from Mar 20; blue band edges with a light blue-grey 0.2-alpha fill from Mar 20, narrowing in early April and widening from mid-April; price pierces the upper band on Apr 11 and the lower band in mid-May.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
-      Chrome: title, legend text, axis titles, tick labels and callout labels in light ink, all clearly readable; no dark-on-dark text; grid subtle but visible.
+      Chrome: title, legend text, axis titles, tick labels and callout labels in light ink, all clearly readable; no dark-on-dark text; grid subtle but visible; same right margin.
       Data: green close line, lavender dashed SMA and blue band edges identical to the light render; the band fill reads as a dark navy tint through which the price and SMA stay visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -56,8 +52,8 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All font sizes explicit (22/18/16/14 px at 2x); title, axis titles,
-          ticks, legend and callout labels readable in both themes
+        comment: All font sizes explicit (22/18/16/14 px); title, axis titles, ticks,
+          legend and callout labels readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
@@ -71,7 +67,7 @@ review:
         max: 6
         passed: true
         comment: 3 px close line, 2.5 px dashed SMA, 1.5 px band edges and 0.2-alpha
-          fill all visible on both surfaces; legend swatches match the marks
+          fill visible on both surfaces; legend swatches match the marks
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -81,11 +77,11 @@ review:
           differ by weight and dash
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: Plot area runs flush against the right canvas edge with no padding
-          while the left has ~120 px (defect line)
+        passed: true
+        comment: Right padding keeps the lines and the final date clear of the canvas
+          edge; drawing fills the canvas with balanced margins
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -108,23 +104,22 @@ review:
         score: 5
         max: 8
         passed: false
-        comment: Role-based weight hierarchy (3 / 2.5 / 1.5 px) puts the price first,
-          band edges recede behind a light fill; the redundant Upper Band legend entry
-          is filtered out
+        comment: 'Deliberate weight hierarchy: 3 px price over 2.5 px dashed SMA over
+          1.5 px band edges, with the band pair collapsed into one legend entry'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: false
-        comment: x-grid removed and y-grid tuned to 10 % ink chosen for a time series;
-          generous legend padding
+        comment: Vertical grid switched off, horizontal grid at 10% ink, x ticks thinned
+          to about 10
       - id: DE-03
         name: Data Storytelling
         score: 4
         max: 6
         passed: false
-        comment: Squeeze and Breakout callouts, located by computation, give two focal
-          points that teach how to read the bands
+        comment: Breakout point (largest band pierce) computed from the data and marked
+          as a focal point beside the squeeze the Notes suggest
     spec_compliance:
       score: 15
       max: 15
@@ -134,29 +129,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Bollinger Bands line chart on one price axis
+        comment: Price line with Bollinger envelope on one price axis
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Prominent close line, shared-color bands with semi-transparent fill,
-          dashed SMA, 20/2 parameters in the legend, squeeze annotation at the narrowest
-          band (C1-C5 met)
+        comment: Prominent price, shared band color with semi-transparent fill, dashed
+          SMA, parameters in the legend (20-day, ±2σ), squeeze noted (C1-C5 met)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Date on x, price on y, bands start after the 20-day window; axis
-          fitted to the data with round $2,000 ticks
+        comment: Rolling 20-period SMA and ±2 sample std computed per date; bands
+          start at the first full window; light tension 0.15 shows no visible overshoot
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title; legend entries Bollinger Band (±2σ), SMA (20-day),
-          Close Price
+        comment: Mandated title; legend entries readable, upper-band duplicate filtered
+          out
     data_quality:
       score: 15
       max: 15
@@ -166,22 +160,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows a squeeze, band expansion, a price riding and piercing both
-          bands
+        comment: Narrowing in quiet stretches, widening in volatile ones, touches
+          and pierces of both bands
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Simulated crypto-style daily close with ~2.8 % daily volatility,
-          neutral
+        comment: Daily close prices in USD over 90 trading days, plausible crypto-like
+          volatility
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Prices $35k-$44.5k and band widths plausible for the daily volatility;
-          SMA is midway between the bands on every date
+        comment: Prices $34k-$46k, band width consistent with 2.8% daily volatility;
+          90 periods inside the 60-200 range
     code_quality:
       score: 10
       max: 10
@@ -191,28 +185,27 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Top to bottom: constants, column roles, Data block (IIFE with the
-          LCG), rolling bands, short hexToRgba helper, plugin object, chart; nothing
-          hides the drawing'
+        comment: Constants, Data, Plot, Mount, Chart top to bottom; seeded generator
+          in the Data block and the callout plugin are allowed forms
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fixed-seed LCG, deterministic
+        comment: Fixed-seed LCG
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports; browser globals only
+        comment: No imports; Chart global and tokens only
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Rolling mean/std written out (no JS stats helper available); no dead
-          code
+        comment: 'Written-out rolling statistics are fine: Chart.js has no statistics
+          helpers'
       - id: CQ-05
         name: Output & API
         score: 1
@@ -228,9 +221,9 @@ review:
         score: 4
         max: 5
         passed: false
-        comment: 'Chart.js idioms: dataset-relative fill: ''-1'' between the band
-          datasets, legend labels.filter to hide the upper-band entry, interaction
-          mode ''index'' for the HTML tooltips'
+        comment: 'Chart.js idioms: dataset-relative fill ''-1'' between the band datasets,
+          legend labels.filter to hide the upper-band entry, interaction mode ''index''
+          for the HTML tooltips'
       - id: LM-02
         name: Distinctive Features
         score: 2
@@ -241,17 +234,17 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-5ee43a5243
-  rendered_at: '2026-12-15T08:26:45Z'
+  rendered_at: '2026-12-15T08:34:04Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
-  - html-export
+  - custom-legend
+  - hover-tooltips
   patterns:
   - data-generation
   dataprep:
   - rolling-window
-  - time-series
   styling:
   - alpha-blending
-  - grid-styling
+  - minimal-chrome
