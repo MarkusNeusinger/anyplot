@@ -30,27 +30,44 @@ const eigenvalues = (upper, lower, coupling) => {
 // crossover and the diagram needs no crossover line.
 const groundTerm = (dq) => eigenvalues(-5 - 8 * dq, 4 + 2 * dq, 6)[0];
 
+const T = 2 * Math.sqrt(3);
 const terms = [
     { label: "³T₁g(F)", spinAllowed: true, energy: groundTerm },
     { label: "³T₂g", spinAllowed: true, energy: (dq) => -8 + 2 * dq },
     { label: "³T₁g(P)", spinAllowed: true, energy: (dq) => eigenvalues(-5 - 8 * dq, 4 + 2 * dq, 6)[1] },
     { label: "³A₂g", spinAllowed: true, energy: (dq) => -8 + 12 * dq },
     {
-        label: "¹Eg",
+        label: "¹Eg(D)",
         spinAllowed: false,
-        energy: (dq) => eigenvalues(1 + 2 * RACAH_C - 8 * dq, 2 * RACAH_C + 12 * dq, 2 * Math.sqrt(3))[0],
+        energy: (dq) => eigenvalues(1 + 2 * RACAH_C - 8 * dq, 2 * RACAH_C + 12 * dq, T)[0],
     },
     {
-        label: "¹T₂g",
+        label: "¹Eg(G)",
         spinAllowed: false,
-        energy: (dq) => eigenvalues(1 + 2 * RACAH_C - 8 * dq, 2 * RACAH_C + 2 * dq, 2 * Math.sqrt(3))[0],
+        energy: (dq) => eigenvalues(1 + 2 * RACAH_C - 8 * dq, 2 * RACAH_C + 12 * dq, T)[1],
+    },
+    {
+        label: "¹T₂g(D)",
+        spinAllowed: false,
+        energy: (dq) => eigenvalues(1 + 2 * RACAH_C - 8 * dq, 2 * RACAH_C + 2 * dq, T)[0],
+    },
+    {
+        label: "¹T₂g(G)",
+        spinAllowed: false,
+        energy: (dq) => eigenvalues(1 + 2 * RACAH_C - 8 * dq, 2 * RACAH_C + 2 * dq, T)[1],
     },
     { label: "¹T₁g", spinAllowed: false, energy: (dq) => 4 + 2 * RACAH_C + 2 * dq },
     {
-        label: "¹A₁g",
+        label: "¹A₁g(G)",
         spinAllowed: false,
         energy: (dq) =>
             eigenvalues(10 + 5 * RACAH_C - 8 * dq, 8 + 4 * RACAH_C + 12 * dq, Math.sqrt(6) * (2 + RACAH_C))[0],
+    },
+    {
+        label: "¹A₁g(S)",
+        spinAllowed: false,
+        energy: (dq) =>
+            eigenvalues(10 + 5 * RACAH_C - 8 * dq, 8 + 4 * RACAH_C + 12 * dq, Math.sqrt(6) * (2 + RACAH_C))[1],
     },
 ];
 
@@ -71,12 +88,18 @@ const data = terms.flatMap((term) =>
 // sharing the ground term's triplet multiplicity, so the strong absorptions) are
 // thick and solid, spin-forbidden singlets thin and dashed.
 const termNames = [...new Set(data.map((d) => d[TERM]))];
-const datasets = termNames.map((name, i) => {
-    const rows = data.filter((d) => d[TERM] === name);
+// the two roots of one symmetry share a colour; the y axis tops out at the highest
+// spin-allowed curve, so roots that leave that range end where they cross it
+const yMax = Math.ceil(Math.max(...data.filter((d) => d[SPIN_ALLOWED]).map((d) => d[ENERGY])) / 10) * 10;
+// the singlet roots "¹Eg(D)" and "¹Eg(G)" share one colour; the triplets keep their own
+const colorKey = (name) => (name.startsWith("¹") ? name.replace(/\(.\)$/, "") : name);
+const families = [...new Set(termNames.map((name) => colorKey(name)))];
+const datasets = termNames.map((name) => {
+    const rows = data.filter((d) => d[TERM] === name && d[ENERGY] <= yMax);
     return {
         label: name,
         data: rows.map((d) => ({ x: d[FIELD], y: d[ENERGY] })),
-        borderColor: t.palette[i],
+        borderColor: t.palette[families.indexOf(colorKey(name))],
         borderWidth: rows[0][SPIN_ALLOWED] ? 6 : 3,
         borderDash: rows[0][SPIN_ALLOWED] ? [] : [13, 10],
         pointRadius: 0,
@@ -85,7 +108,6 @@ const datasets = termNames.map((name, i) => {
     };
 });
 const xMax = Math.max(...data.map((d) => d[FIELD]));
-const yMax = Math.ceil(Math.max(...data.map((d) => d[ENERGY])) / 10) * 10;
 
 const canvas = document.createElement("canvas");
 document.getElementById("container").appendChild(canvas);
