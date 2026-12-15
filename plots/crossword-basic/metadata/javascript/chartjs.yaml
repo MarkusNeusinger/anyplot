@@ -2,131 +2,131 @@ library: chartjs
 language: javascript
 specification_id: crossword-basic
 created: '2026-09-02T00:03:38Z'
-updated: '2026-09-02T00:16:46Z'
+updated: '2026-12-15T06:28:02Z'
 generated_by: claude-sonnet
-workflow_run: 33572680025
+workflow_run: 49478698748
 issue: 3805
-language_version: 22.23.2
-library_version: 4.4.7
+language_version: 22.23.5
+library_version: 4.6.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/crossword-basic/javascript/chartjs/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/crossword-basic/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/crossword-basic/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/crossword-basic/javascript/chartjs/plot-dark.html
-quality_score: 89
+quality_score: 77
 review:
   strengths:
-  - 'Correct 180-degree rotational symmetry: black cells are built from a primary
-    half-list plus an automatically-derived mirror partner, matching real newspaper-crossword
-    conventions.'
-  - Standard clue-numbering algorithm (across/down start detection with run-length
-    checks) matches how real crosswords number cells.
-  - Custom Chart.js plugin (afterLayout + afterDatasetsDraw) forces a true square
-    chart area and re-runs scale.configure() so cell fills, grid lines, and numbers
-    all share one synced pixel mapping.
-  - Deliberate, well-commented design choice to keep the puzzle board monochrome/paper-like
-    across both themes (matching the spec's 'optimized for printing' note) while still
-    correctly theming the title and outer canvas background.
-  - Clean, deterministic, in-memory data generation; correct mount-node contract;
-    animation disabled; no stray imports or fake interactivity.
-  - Invisible hit-target scatter points give the HTML detail view working tooltips
-    (row/col + clue number) without affecting the static PNG.
+  - Black-cell pattern built from a primary half plus its computed rotational partner,
+    so 180-degree symmetry is guaranteed
+  - Clue numbering computed from the grid with the standard across/down run rules,
+    landing 1-70 in reading order
+  - afterLayout plugin hook shrinks the chart area to a true square and re-runs scale.configure(),
+    so cells are exactly 1:1
+  - Library-native tooltips in the HTML view report row, column and clue number per
+    cell
+  - Data block isolated at the top with a clear replace-this-block contract and a
+    derived gridSize
   weaknesses:
-  - Clue numbers are sized at cellSize*0.24 (~35px on the 2400px canvas) — legible
-    at full resolution, but on this fine 15x15 grid they become very small once scaled
-    to a ~400px mobile thumbnail. Consider bumping to ~0.30 of cell size or a heavier
-    font weight for small-scale legibility.
-  - The outer board frame stroke reuses PAPER_BLOCK (#1A1A17), which is nearly the
-    same hex as the dark-theme canvas background — harmless visually since the cream/black
-    cell contrast already defines the edge, but the explicit outer stroke is functionally
-    redundant in dark mode.
+  - 'VQ-03 (dark): blocking cells on the board edge and the outer frame are drawn
+    in #1A1A17, the dark page color, so they vanish into the background and the board
+    outline reads ragged → keep the board edge visible in dark, e.g. a frame or block
+    color distinct from the page (still darker than the entry cells). Likely cause:
+    PAPER_BLOCK reused for frame and blocks while the page uses the same token.'
+  - 'LM-01 (code): the dataset''s points are transparent hit targets (backgroundColor
+    ''transparent'', pointBorderWidth 0, lines 178-198) and the crosswordGrid plugin
+    draws every cell, grid line and number with canvas calls (lines 114-164) → let
+    Chart.js draw the cells from the dataset (e.g. a scatter with pointStyle ''rect''
+    sized to the cell, backgroundColor per cell from isBlocked, or the chartjs-chart-matrix-style
+    approach via the dataset), leaving the plugin only the numbers. Likely cause:
+    the plugin fills cells itself to share one pixel mapping.'
+  - 'Suggestion: a slightly lighter grid-line alpha would make the black blocks stand
+    out more as the board''s structure.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1) fills the canvas outside the puzzle board, matching the required light-theme page surface.
-      Chrome: Title "crossword-basic · javascript · chartjs · anyplot.ai" is centered at the top in dark ink, clearly readable against the cream background. No axis labels, ticks, or legend are shown — correctly omitted, since this is a grid, not a cartesian chart.
-      Data: A 15x15 crossword grid fills most of the canvas — cream entry cells, solid near-black blocking cells, a crisp black outer frame, and subtle pale-gray grid lines separating every cell. Bold clue numbers sit in the top-left corner of each cell that starts an across or down entry (verified via a zoomed crop — numbers are crisp and unambiguous at full resolution). The black-cell pattern shows clear 180-degree rotational symmetry (e.g. the block at row 0/col 3 is mirrored at row 14/col 11). No clipping, overlap, or overflow at the canvas edges (verified via zoomed crops of the top-left and bottom-right corners and the title band).
+      Background: warm off-white #FAF8F1 around the board.
+      Chrome: title 'crossword-basic · javascript · chartjs · anyplot.ai' centered in dark ink, fully readable; no axes, ticks or legend (permitted).
+      Data: 15x15 grid, cream entry cells, solid near-black blocking cells with 180-degree rotational symmetry, thin translucent grid lines, a dark outer frame, bold clue numbers 1-70 in the top-left corners of word-start cells in reading order.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17) fills the canvas outside the puzzle board, matching the required dark-theme page surface.
-      Chrome: Title is rendered in light ink, clearly readable against the near-black background — no dark-on-dark issue.
-      Data: The puzzle board itself is intentionally rendered identically to the light render (same cream/black cells, same grid lines and numbers, pixel-identical via zoomed-crop comparison) — a deliberate design choice explained in code comments, since the spec calls for a "monochrome design optimized for printing" (a physical newspaper crossword page doesn't invert for dark mode). Only the chrome (title, surrounding canvas background) adapts to theme; the puzzle grid itself is treated as the "data" layer and stays fixed, analogous to how Imprint palette data colors don't flip with theme.
+      Background: warm near-black #1A1A17.
+      Chrome: title in light ink, fully readable; no dark-on-dark text.
+      Data: the board is identical to the light render (paper-style, fixed cream/black); clue numbers dark on cream, readable. Blocking cells on the board edge (row 1 col 4, row 4 col 1, etc.) and the outer frame are the same #1A1A17 as the page, so they merge into the background and the board outline reads ragged.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 29
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 6
+        score: 8
         max: 8
         passed: true
-        comment: Title and numbers readable at full size in both themes; explicit
-          sizes set, but numbers (cellSize*0.24) will be hard to read at a ~400px
-          mobile thumbnail on this fine 15x15 grid
+        comment: Title 26 px and bold clue numbers (cellSize*0.24) readable at full
+          size in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No collisions between numbers, grid lines, or cell fills
+        comment: Numbers sit in the top-left corners with room for a letter; no collisions
       - id: VQ-03
         name: Element Visibility
-        score: 6
+        score: 5
         max: 6
-        passed: true
-        comment: Cell fills, grid lines, and numbers all clearly visible and appropriately
-          sized for a 225-cell grid
+        passed: false
+        comment: 'Dark render: edge blocking cells and the outer frame are #1A1A17,
+          the page color, so they merge into the background and the board edge reads
+          ragged (defect line)'
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: High-contrast monochrome board, no red-green reliance
+        comment: High-contrast monochrome, no hue reliance
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square-crop plugin keeps the board perfectly square with clean, balanced
-          margins; nothing cut off (verified via zoomed corner crops)
+        comment: Square board fills the 2400x2400 canvas below the title; nothing
+          cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: No cartesian axes needed for a grid; title matches mandated format
-          exactly
+        comment: N/A for axes (grid has none, permitted); title in mandated format
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: Canvas background correctly themed (#FAF8F1/#1A1A17) in both renders,
-          title uses ink token; monochrome board is a justified data-layer choice
-          per the spec's printing note
+        comment: 'Page #FAF8F1 / #1A1A17, title in ink token; monochrome board as
+          the spec asks, black stays darker than entry cells in both themes'
     design_excellence:
-      score: 13
+      score: 8
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 4
         max: 8
-        comment: Deliberate newspaper-style puzzle aesthetic backed by a technically
-          sound square-crop plugin; clearly above generic-default territory
+        passed: false
+        comment: 'Style-guide baseline: clean newspaper look, nothing decided beyond
+          it'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 2
         max: 6
-        comment: Subtle grid lines, no axes/spines shown, generous outer margins;
-          solid but not exceptional polish
+        passed: false
+        comment: Grid lines and frame meet the spec's own requirements; nothing beyond
       - id: DE-03
         name: Data Storytelling
-        score: 3
+        score: 2
         max: 6
-        comment: Limited storytelling opportunity for a structural puzzle grid; hierarchy
-          is inherent (black/white/numbers) rather than authored
+        passed: false
+        comment: Data displayed, no hierarchy chosen beyond the Notes
     spec_compliance:
       score: 15
       max: 15
@@ -136,26 +136,27 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct crossword grid
+        comment: Empty 15x15 crossword grid, no unasked additions
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Blocked/entry cells, numbering, 180-degree symmetry, uniform grid
-          lines, monochrome design all present
+        comment: C1 square cells + uniform lines, C2 numbers 1-70 in reading order
+          only on word starts, C3 180-degree symmetry, C4 one connected white area,
+          C5 monochrome empty grid - all met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: 1:1 square cell aspect ratio as required, all 225 cells rendered
+        comment: All 225 cells at their row/col, 1:1 cells
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches mandated format exactly; legend correctly omitted
+        comment: Title exact; no legend needed (permitted)
     data_quality:
       score: 15
       max: 15
@@ -165,19 +166,20 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows blocking, entries, numbering, and rotational symmetry together
+        comment: Blocks, entries, across/down numbering and symmetry all shown
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible, neutral 15x15 grid resembling a real published crossword
+        comment: Plausible newspaper-style 15x15 pattern, neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 15x15 within the spec's stated 10x10-15x15 range
+        comment: '15x15 within the 10-15 range; numbering computed from the grid (checked:
+          70 clue starts, sequential); no Check values in Notes'
     code_quality:
       score: 10
       max: 10
@@ -187,58 +189,64 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Imports/data/plugin/plot structure; helper logic is the minimum needed
-          for symmetry/numbering and the Chart.js plugin API
+        comment: Data -> plot top to bottom; the Chart.js plugin object is harness/library-asked
+          and not scored
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic, hard-coded data
+        comment: Deterministic hard-coded grid
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No unused imports; Chart is the global
+        comment: Chart global only
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: No fake UI/interactivity, appropriate complexity for the visual result
+        comment: No fake UI; complexity matches the result
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Follows the mount-node contract; animation disabled
+        comment: Mount-node contract, animation disabled, Chart.js 4 API
     library_mastery:
-      score: 8
+      score: 0
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 0
         max: 5
-        comment: Best-available idiomatic path given Chart.js has no native grid type
-          — scatter chart + plugin system used correctly
+        passed: false
+        comment: 'LM-01 (code): the dataset''s points are transparent hit targets
+          (backgroundColor ''transparent'', pointBorderWidth 0, lines 178-198) and
+          the crosswordGrid plugin draws every cell, grid line and number with canvas
+          calls (lines 114-164)'
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 0
         max: 5
-        comment: Creative use of afterLayout/afterDatasetsDraw plugin hooks, scale.configure()
-          re-sync, and a per-point dynamic pointRadius callback
+        passed: false
+        comment: The file draws the data, so LM-02 is 0
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-5ee43a5243
+  rendered_at: '2026-12-15T06:25:16Z'
+  drawn_by_file: file
 impl_tags:
   dependencies: []
   techniques:
   - annotations
   - hover-tooltips
+  - html-export
   patterns:
-  - data-generation
   - matrix-construction
-  - iteration-over-groups
   dataprep: []
   styling:
   - minimal-chrome

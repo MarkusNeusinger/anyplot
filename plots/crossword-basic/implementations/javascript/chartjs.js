@@ -1,12 +1,12 @@
 // anyplot.ai
 // crossword-basic: Crossword Puzzle Grid
-// Library: chartjs 4.4.7 | JavaScript 22.23.2
-// Quality: 89/100 | Created: 2026-09-02
+// Library: chartjs 4.6.1 | JavaScript 22.23.5
+// Quality: 77/100 | Updated: 2026-12-15
 
 //# anyplot-orientation: square
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic) ----------------------------------------
+// Data: replace this block with your own grid, one record per cell (row, col, isBlocked, number)
 // Standard 15x15 grid with 180-degree rotational symmetry: only the "primary"
 // half is listed below, and each entry's rotational partner
 // (SIZE-1-row, SIZE-1-col) is added automatically. Row 0 is the top row.
@@ -58,7 +58,11 @@ for (let r = 0; r < SIZE; r++) {
     });
   }
 }
-const numberedCells = cells.filter((cell) => cell.number !== null);
+const data = cells;
+
+// Plot: reads only data and the tokens above
+const gridSize = Math.round(Math.sqrt(data.length));
+const numberedCells = data.filter((cell) => cell.number !== null);
 
 // Monochrome design (spec: "optimized for printing") — the board itself
 // renders as printed paper, so cell fills and grid lines stay fixed
@@ -108,7 +112,7 @@ const crosswordGrid = {
     // state from before the afterLayout square-crop above, which desynced
     // the fills from the grid lines drawn here.
     ctx.save();
-    cells.forEach((cell) => {
+    data.forEach((cell) => {
       const left = x.getPixelForValue(cell.x - 0.5);
       const right = x.getPixelForValue(cell.x + 0.5);
       const top = y.getPixelForValue(cell.y + 0.5);
@@ -123,7 +127,7 @@ const crosswordGrid = {
     ctx.save();
     ctx.strokeStyle = PAPER_GRID;
     ctx.lineWidth = 1.5;
-    for (let i = 0; i <= SIZE; i++) {
+    for (let i = 0; i <= gridSize; i++) {
       const gx = x.getPixelForValue(i - 0.5);
       ctx.beginPath();
       ctx.moveTo(gx, area.top);
@@ -173,7 +177,7 @@ new Chart(canvas, {
   data: {
     datasets: [
       {
-        data: cells,
+        data,
         showLine: false,
         pointStyle: "rect",
         // Invisible — the crosswordGrid plugin draws the actual cell fills
@@ -222,7 +226,7 @@ new Chart(canvas, {
       x: {
         type: "linear",
         min: -0.5,
-        max: SIZE - 0.5,
+        max: gridSize - 0.5,
         ticks: { display: false },
         grid: { display: false },
         border: { display: false },
@@ -230,7 +234,7 @@ new Chart(canvas, {
       y: {
         type: "linear",
         min: -0.5,
-        max: SIZE - 0.5,
+        max: gridSize - 0.5,
         ticks: { display: false },
         grid: { display: false },
         border: { display: false },
