@@ -2,9 +2,9 @@ library: chartjs
 language: javascript
 specification_id: venn-basic
 created: '2026-09-09T21:22:15Z'
-updated: '2026-12-15T13:04:43Z'
+updated: '2026-12-15T13:13:12Z'
 generated_by: claude-sonnet
-workflow_run: 49545461762
+workflow_run: 49546884345
 issue: 2444
 language_version: 22.23.5
 library_version: 4.6.1
@@ -12,47 +12,44 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/venn-basi
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/venn-basic/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/venn-basic/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/venn-basic/javascript/chartjs/plot-dark.html
-quality_score: 79
+quality_score: 84
 review:
   strengths:
-  - 'Proportional geometry: radii follow sqrt(set size) and each pairwise centre distance
-    is bisected so the lens area matches the pairwise size, the third circle trilaterated'
-  - Exclusive counts derived by inclusion-exclusion from inclusive rows read through
-    column constants, so the block adapts to two or three sets
-  - Imprint positions 1-3 at 0.5 alpha with matched outlines; overlaps read as blends
-    and colors are identical across themes
-  - Two-tier region labels (bold count, softer caption) and radially placed set names
-    stay legible on every fill in both themes
-  - Mount-node contract kept with animation disabled
+  - 'The Chart.js scatter datasets draw the circles themselves: one point per set
+    with a scriptable pointRadius that turns the data-unit radius into pixels'
+  - 'Proportional geometry: radii follow sqrt(set size), pairwise centre distances
+    bisected so lens areas match the pairwise sizes, third circle trilaterated'
+  - Exclusive counts derived by inclusion-exclusion from the inclusive rows via column
+    constants, so the block adapts to two or three sets
+  - afterLayout hook refits the layout to the real chart-area aspect, so the cluster
+    fills the square canvas
+  - Imprint positions 1-3 at 0.5 alpha with matched outlines; identical across themes,
+    all text legible on every fill
   weaknesses:
-  - 'VQ-05 (both): the three circles fill only about the middle 60 % of the canvas
-    height, leaving an empty band of about 350 px between the subtitle and ''Memoir
-    readers'' and about 450 px below the circles → let the cluster grow until the
-    set names sit near the subtitle and the bottom margin (about +20 % scale). Likely
-    cause: radii fixed at height*0.34 with fitScale capped at 1 and labelMargin =
-    170.'
-  - 'LM-01 (code): lines 161-220 paint the circles, set names and region counts on
-    the canvas in the vennDiagram plugin, while the bubble datasets at lines 233-238
-    hold transparent r = 1 placeholders → Chart.js has no Venn or circle-area series
-    that takes these values, so the library cannot carry the data. Likely cause: no
-    native Venn geometry in Chart.js.'
-  - 'Suggestion: the 13px region captions could match the 14px tick-label reference
-    for balance with the 26px counts.'
+  - 'SC-02 (both): two of the three pairwise counts sit in the triple-overlap region,
+    not in the region they count: ''25 Fiction & Memoir'' lies inside the Nonfiction
+    circle and ''35 Nonfiction & Memoir'' straddles the Fiction outline, so three
+    numbers crowd the triple zone and the Fiction-Memoir-only and Nonfiction-Memoir-only
+    lenses stay empty → place each pairwise label inside its own lens, outside the
+    third circle (C2). Likely cause: anchor() uses the midpoint of the two centres
+    pushed only 22 px away from the third circle.'
+  - 'Suggestion: the region captions could carry a percentage of the 450 readers next
+    to the count.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, square 2400x2400.
-      Chrome: title 'venn-basic · javascript · chartjs · anyplot.ai' in dark ink, subtitle 'Reading habits: 450 adults read at least one genre' in soft gray; set names 'Fiction readers' (lower left), 'Nonfiction readers' (lower right), 'Memoir readers' (top) in bold dark ink outside their circles - all readable.
-      Data: three translucent circles - Fiction #009E73 green (largest), Nonfiction lavender, Memoir blue (smallest) - with thin matching outlines; overlaps blend to teal, violet and slate. Seven region labels: 160 Fiction only, 80 Nonfiction only, 55 Memoir only, 60 Fiction & Nonfiction, 25 Fiction & Memoir, 35 Nonfiction & Memoir, 35 All three, bold counts over small gray captions, all legible on their fills. A wide empty band sits between subtitle and cluster and below the circles.
+      Chrome: title 'venn-basic · javascript · chartjs · anyplot.ai' in dark ink, subtitle 'Reading habits: 450 adults read at least one genre' in soft gray; set names 'Memoir readers' (above top circle), 'Fiction readers' and 'Nonfiction readers' (below their circles) in bold dark ink, fully outside the circles - all readable.
+      Data: three translucent circles filling most of the canvas - Fiction #009E73 green (largest), Nonfiction lavender, Memoir blue (smallest) - with thin matching outlines; overlaps blend to teal and slate-blue. Seven region labels (bold count over small gray caption): 160 Fiction only, 80 Nonfiction only, 55 Memoir only, 60 Fiction & Nonfiction, 25 Fiction & Memoir, 35 Nonfiction & Memoir, 35 All three. The 25 and the Nonfiction & Memoir 35 sit inside/at the edge of the triple overlap rather than their own lenses.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, subtitle and set names flip to light ink; no dark-on-dark text anywhere.
-      Data: same green, lavender and blue circle colors as the light render (alpha over the dark page makes them deeper); counts in light ink and captions in light gray read clearly on every fill, including the triple zone.
+      Chrome: title, subtitle and set names in light ink; no dark-on-dark text.
+      Data: same green, blue and lavender circle colors as the light render (deeper over the dark page); counts in light ink and captions in light gray read on every fill, including the triple zone.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -60,50 +57,47 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 22px, set names bold 24px, region counts bold 26px, captions
-          13px in inkSoft; every text reads clearly in the full-size render on both
-          backgrounds and on every fill
+        comment: Title 22px, set names bold 24px, counts bold 26px, captions 14px;
+          all readable on every fill in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collides with other text; the triple-zone counts and captions
-          sit clear of each other
+        comment: No text-on-text collisions; set names sit fully outside the circles
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Circles at 0.5 alpha with 1.5px matching outlines; every region and
-          outline visible in both themes
+        comment: Circles at 0.5 alpha with 1.5px matching outlines; all regions and
+          outlines visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green, lavender and blue differ in hue and lightness; no red-green
-          signal; counts carry the values
+        comment: Green, blue, lavender differ in hue and lightness; counts carry values
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: Square 2400x2400 canvas, nothing cut off, but the cluster leaves
-          a wide empty band below the subtitle and below the circles (defect line)
+        comment: Cluster refit to the chart area fills the square canvas; nothing
+          cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: N/A axes for a Venn diagram; title and subtitle descriptive
+        comment: N/A axes; subtitle and set names descriptive
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Imprint positions 1-3 (#009E73 first) identical in both renders;
-          #FAF8F1 / #1A1A17 backgrounds; chrome from ink tokens'
+        comment: 'Imprint positions 1-3 (#009E73 first), identical across themes;
+          #FAF8F1 / #1A1A17 backgrounds'
     design_excellence:
       score: 10
       max: 20
@@ -113,24 +107,24 @@ review:
         score: 5
         max: 8
         passed: false
-        comment: Two-tier region typography (bold ink count over a smaller inkSoft
-          caption) and bold set names give a clear hierarchy beyond the baseline
+        comment: Two-tier region typography (bold ink count over inkSoft caption)
+          and bold set names give a hierarchy beyond the baseline
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: false
-        comment: Set names placed radially outward from the cluster centre so they
-          clear neighbouring circles; matched-alpha thin outlines; no chart chrome
+        comment: Cluster refit to the real chart-area aspect; set names placed above/below
+          their circles clear of all outlines; no chart chrome
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: All regions carry equal weight; no hierarchy chosen beyond the Notes
-          (correct for a basic variant)
+        comment: Subtitle total; all regions equal weight, no hierarchy chosen beyond
+          the Notes
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -138,29 +132,27 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct three-set proportional Venn diagram with no unasked layers
+        comment: Three-set proportional Venn diagram, no unasked layers
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: 'Notes: 3 circles, area-proportional sizes, exclusive counts per
-          region, translucent distinct colors, readable labels - all present; C1-C5
-          all met'
+        passed: false
+        comment: 'C1, C3, C4, C5 met; C2 missed: two pairwise counts sit in the triple
+          region (defect line)'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Radii follow sqrt(set size); pairwise centre distances solved so
-          lens areas match the pairwise sizes; larger set is the larger circle
+        comment: Radii follow sqrt(set size) (590:512:432 px ~ 1:0.866:0.732); lens
+          areas solved to pairwise sizes
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title in the mandated format; sets named directly at their circles,
-          so no legend is needed
+        comment: Mandated title; sets named directly at their circles
     data_quality:
       score: 15
       max: 15
@@ -170,21 +162,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: All seven regions (3 exclusive, 3 pairwise-only, triple) shown
+        comment: All seven regions present
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral, plausible reading-habit survey with genre sets
+        comment: Neutral, plausible reading-habit survey
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked the exclusive counts against the inclusive rows: Fiction
-          only 280-95-60+35=160, Nonfiction only 80, Memoir only 55, F&N 60, F&M 25,
-          N&M 35, all three 35 - all match the render'
+        comment: 'Checked inclusion-exclusion: Fiction only 280-95-60+35=160, Nonfiction
+          only 80, Memoir only 55, F&N 60, F&M 25, N&M 35, all three 35, total 450
+          - all match the render'
     code_quality:
       score: 10
       max: 10
@@ -194,56 +186,56 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top to bottom; short geometry helpers above first use; the drawing
-          sits in a Chart.js plugin object, which CQ-01 does not score
+        comment: Top to bottom; short geometry helpers above first use; labels in
+          a Chart.js plugin, which CQ-01 does not score
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic hard-coded data
+        comment: Hard-coded deterministic data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports; only harness globals
+        comment: No imports; harness globals only
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Lens-area bisection and trilateration are the geometry a proportional
+        comment: Lens bisection and trilateration are the geometry a proportional
           Venn needs; Chart.js has no call for it
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Mount-node contract kept, responsive, maintainAspectRatio false,
-          animation false
+        comment: Mount-node contract, responsive, maintainAspectRatio false, animation
+          false
     library_mastery:
-      score: 0
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 0
+        score: 3
         max: 5
         passed: false
-        comment: 'The file draws the data: the plugin paints the circles and labels
-          while the bubble datasets are transparent placeholders (defect line)'
+        comment: 'The scatter datasets draw the circles: one point per set at its
+          centre, data-unit radius on linear scales'
       - id: LM-02
         name: Distinctive Features
-        score: 0
+        score: 2
         max: 5
         passed: false
-        comment: No Chart.js feature draws or encodes data; the file draws it
+        comment: Scriptable pointRadius callbacks convert data-unit radii to pixels;
+          afterLayout plugin hook refits the scales to the real chart-area aspect
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-5ee43a5243
-  rendered_at: '2026-12-15T13:01:42Z'
-  drawn_by_file: file
+  rendered_at: '2026-12-15T13:09:38Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -251,9 +243,7 @@ impl_tags:
   - annotations
   patterns:
   - data-generation
-  - iteration-over-groups
-  dataprep:
-  - set-operations
+  dataprep: []
   styling:
   - alpha-blending
   - minimal-chrome
