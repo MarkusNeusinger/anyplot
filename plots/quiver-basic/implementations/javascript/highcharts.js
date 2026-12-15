@@ -1,15 +1,58 @@
 // anyplot.ai
 // quiver-basic: Basic Quiver Plot
-// Library: highcharts 12.6.0 | JavaScript 22.23.1
-// Quality: 92/100 | Created: 2026-07-24
+// Library: highcharts 13.1.1 | JavaScript 22.23.5
+// Quality: 75/100 | Updated: 2026-12-15
 //# anyplot-orientation: square
 
 const t = window.ANYPLOT_TOKENS;
 
-// Distinctive Highcharts feature: register a reusable custom arrowhead shape
-// via the SVGRenderer symbol registry, then draw it with a rotation transform
-// per vector — this is Highcharts' idiomatic mechanism for custom markers,
-// not just a generic path drawn by hand.
+// Columns: set these to your data's column names
+const X = "Grid x"; // role: x
+const Y = "Grid y"; // role: y
+const U = "u"; // role: u
+const V = "v"; // role: v
+
+// Data: idealized vortex/eddy flow field u = -y + 0.2x, v = x + 0.2y on a
+// 12x12 grid (a rotating current with a slight outward drift, as in eddies)
+const GRID = 12;
+const data = Array.from({ length: GRID * GRID }, (_, n) => {
+  const x = -6 + Math.floor(n / GRID) * (12 / (GRID - 1));
+  const y = -6 + (n % GRID) * (12 / (GRID - 1));
+  return { [X]: x, [Y]: y, [U]: -y + 0.2 * x, [V]: x + 0.2 * y };
+});
+
+// Plot: reads only data and the constants above
+const magnitudes = data.map((d) => Math.hypot(d[U], d[V]));
+const maxMagnitude = Math.max(...magnitudes);
+const xs = data.map((d) => d[X]);
+const ys = data.map((d) => d[Y]);
+const xMin = Math.min(...xs);
+const xMax = Math.max(...xs);
+const yMin = Math.min(...ys);
+const yMax = Math.max(...ys);
+const stepX = (xMax - xMin) / Math.max(1, new Set(xs).size - 1) || 1;
+const stepY = (yMax - yMin) / Math.max(1, new Set(ys).size - 1) || 1;
+
+// One scale for the whole field: the longest arrow spans ~90% of the grid
+// spacing, so no arrow reaches its neighbor.
+const ARROW_SCALE = (Math.min(stepX, stepY) * 0.9) / maxMagnitude;
+
+// Imprint sequential ramp for marks, interpolated between its stops
+const hexToRgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+const colorForMagnitude = (magnitude) => {
+  const f = magnitude / maxMagnitude;
+  const k = Math.max(1, t.seqMarks.findIndex(([pos]) => pos >= f));
+  const [p0, h0] = t.seqMarks[k - 1];
+  const [p1, h1] = t.seqMarks[k];
+  const g = Math.min(1, Math.max(0, (f - p0) / (p1 - p0)));
+  const [r0, g0, b0] = hexToRgb(h0);
+  const [r1, g1, b1] = hexToRgb(h1);
+  return `rgb(${Math.round(r0 + (r1 - r0) * g)}, ${Math.round(g0 + (g1 - g0) * g)}, ${Math.round(b0 + (b1 - b0) * g)})`;
+};
+
+// The core bundle has no vector-field series type: the axes fix the
+// coordinate system, and every arrow is a path plus a rotated arrowhead symbol
+// drawn through chart.renderer on each render pass.
 Highcharts.SVGRenderer.prototype.symbols.quiverArrowhead = (x, y, w, h) => [
   "M", x, y,
   "L", x + w, y + h / 2,
@@ -17,80 +60,35 @@ Highcharts.SVGRenderer.prototype.symbols.quiverArrowhead = (x, y, w, h) => [
   "Z",
 ];
 
-// --- Data: idealized vortex/eddy flow field u = -y + 0.2x, v = x + 0.2y, ---
-// --- on a 12x12 grid (a rotating current with a slight outward drift, as ---
-// --- seen in atmospheric/ocean eddies) -------------------------------------
-const GRID = 12;
-const EXTENT = 6;
-const STEP = (2 * EXTENT) / (GRID - 1);
-
-const vectors = [];
-let maxMagnitude = 0;
-for (let i = 0; i < GRID; i++) {
-  for (let j = 0; j < GRID; j++) {
-    const x = -EXTENT + i * STEP;
-    const y = -EXTENT + j * STEP;
-    const u = -y + 0.2 * x;
-    const v = x + 0.2 * y;
-    const magnitude = Math.hypot(u, v);
-    maxMagnitude = Math.max(maxMagnitude, magnitude);
-    vectors.push({ x, y, u, v, magnitude });
-  }
-}
-
-// Scale every vector so the longest arrow spans ~90% of the grid spacing —
-// keeps arrows from overlapping their neighbors regardless of field strength.
-const ARROW_SCALE = (STEP * 0.9) / maxMagnitude;
-
-// --- Color: imprint_seq (brand green -> blue), driven by vector magnitude -
-const hexToRgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
-const [r0, g0, b0] = hexToRgb(t.seq[0]);
-const [r1, g1, b1] = hexToRgb(t.seq[1]);
-const colorForMagnitude = (magnitude) => {
-  const f = magnitude / maxMagnitude;
-  const r = Math.round(r0 + (r1 - r0) * f);
-  const g = Math.round(g0 + (g1 - g0) * f);
-  const b = Math.round(b0 + (b1 - b0) * f);
-  return `rgb(${r}, ${g}, ${b})`;
-};
-
-// --- Chart ------------------------------------------------------------------
-// The core bundle has no vector-field series type, so the axes below only fix
-// the coordinate system; every arrow is drawn as a native SVG path through
-// chart.renderer (toPixels() converts data coords to screen space) on each
-// render pass — no add-on module, no other library involved.
 Highcharts.chart("container", {
+  palette: { colorScheme: t.theme },
   chart: {
     backgroundColor: "transparent",
     animation: false,
-    marginRight: 100,
+    marginRight: 110,
     style: { fontFamily: "inherit" },
     events: {
       render() {
         if (this.arrowGroup) this.arrowGroup.destroy();
         this.arrowGroup = this.renderer.g("arrows").add();
 
-        vectors.forEach(({ x, y, u, v, magnitude }) => {
-          const dx = (u * ARROW_SCALE) / 2;
-          const dy = (v * ARROW_SCALE) / 2;
-          const x0 = this.xAxis[0].toPixels(x - dx);
-          const y0 = this.yAxis[0].toPixels(y - dy);
-          const x1 = this.xAxis[0].toPixels(x + dx);
-          const y1 = this.yAxis[0].toPixels(y + dy);
-          const color = colorForMagnitude(magnitude);
+        data.forEach((d, n) => {
+          const dx = (d[U] * ARROW_SCALE) / 2;
+          const dy = (d[V] * ARROW_SCALE) / 2;
+          const x0 = this.xAxis[0].toPixels(d[X] - dx);
+          const y0 = this.yAxis[0].toPixels(d[Y] - dy);
+          const x1 = this.xAxis[0].toPixels(d[X] + dx);
+          const y1 = this.yAxis[0].toPixels(d[Y] + dy);
+          const color = colorForMagnitude(magnitudes[n]);
 
           this.renderer
             .path(["M", x0, y0, "L", x1, y1])
             .attr({ stroke: color, "stroke-width": 2.2, opacity: 0.9 })
             .add(this.arrowGroup);
 
-          // Reusable arrowhead symbol, rotated to the vector's angle and
-          // pivoted around its tip — Highcharts' renderer.symbol() registry
-          // plus the rotation/rotationOriginX/Y transform is the idiomatic
-          // way to place oriented custom markers.
+          // Arrowhead symbol rotated to the vector's angle, pivoted at the tip
           const angleDeg = (Math.atan2(y1 - y0, x1 - x0) * 180) / Math.PI;
-          const shaftLength = Math.hypot(x1 - x0, y1 - y0);
-          const headLength = Math.min(10, shaftLength * 0.45);
+          const headLength = Math.min(10, Math.hypot(x1 - x0, y1 - y0) * 0.45);
 
           this.renderer
             .symbol("quiverArrowhead", x1 - headLength, y1 - headLength / 2, headLength, headLength)
@@ -104,7 +102,7 @@ Highcharts.chart("container", {
             .add(this.arrowGroup);
         });
 
-        // --- Magnitude color scale (reserved in the marginRight strip) ----
+        // Magnitude color scale in the reserved right margin
         if (this.magnitudeScale) this.magnitudeScale.destroy();
         this.magnitudeScale = this.renderer.g("magnitude-scale").add();
 
@@ -115,12 +113,10 @@ Highcharts.chart("container", {
         const segments = 32;
 
         for (let s = 0; s < segments; s++) {
-          const value = (maxMagnitude * (s + 0.5)) / segments;
           const segHeight = barHeight / segments;
-          const segY = barTop + barHeight - (s + 1) * segHeight;
           this.renderer
-            .rect(barX, segY, barWidth, segHeight + 0.5)
-            .attr({ fill: colorForMagnitude(value), stroke: "none" })
+            .rect(barX, barTop + barHeight - (s + 1) * segHeight, barWidth, segHeight + 0.5)
+            .attr({ fill: colorForMagnitude((maxMagnitude * (s + 0.5)) / segments), stroke: "none" })
             .add(this.magnitudeScale);
         }
         this.renderer
@@ -128,18 +124,20 @@ Highcharts.chart("container", {
           .attr({ stroke: t.inkSoft, "stroke-width": 1, fill: "none" })
           .add(this.magnitudeScale);
 
+        [0, 0.25, 0.5, 0.75, 1].forEach((f) => {
+          const y = barTop + barHeight * (1 - f);
+          this.renderer
+            .path(["M", barX + barWidth, y, "L", barX + barWidth + 4, y])
+            .attr({ stroke: t.inkSoft, "stroke-width": 1 })
+            .add(this.magnitudeScale);
+          this.renderer
+            .text((maxMagnitude * f).toFixed(f === 0 ? 0 : 1), barX + barWidth + 8, y + 4)
+            .attr({ align: "left" })
+            .css({ color: t.inkSoft, fontSize: "12px" })
+            .add(this.magnitudeScale);
+        });
         this.renderer
-          .text(maxMagnitude.toFixed(1), barX + barWidth + 6, barTop + 10)
-          .attr({ align: "left" })
-          .css({ color: t.inkSoft, fontSize: "12px" })
-          .add(this.magnitudeScale);
-        this.renderer
-          .text("0", barX + barWidth + 6, barTop + barHeight)
-          .attr({ align: "left" })
-          .css({ color: t.inkSoft, fontSize: "12px" })
-          .add(this.magnitudeScale);
-        this.renderer
-          .text("‖v‖", barX + barWidth / 2, barTop - 12)
+          .text("‖v‖ (speed)", barX + barWidth / 2, barTop - 12)
           .attr({ align: "center" })
           .css({ color: t.inkSoft, fontSize: "12px" })
           .add(this.magnitudeScale);
@@ -153,26 +151,27 @@ Highcharts.chart("container", {
     style: { color: t.ink, fontSize: "22px", fontWeight: "600" },
   },
   subtitle: {
-    text: "Idealized vortex/eddy flow field · arrow color + scale encode vector magnitude",
+    text: "Idealized vortex/eddy flow field · arrow color + length encode vector magnitude",
     style: { color: t.inkSoft, fontSize: "14px" },
   },
   xAxis: {
-    min: -EXTENT - STEP,
-    max: EXTENT + STEP,
+    min: xMin - stepX,
+    max: xMax + stepX,
     startOnTick: false,
     endOnTick: false,
-    title: { text: "Grid X", style: { color: t.inkSoft, fontSize: "16px" } },
+    gridLineWidth: 1,
+    title: { text: X + " position", style: { color: t.inkSoft, fontSize: "16px" } },
     lineColor: t.inkSoft,
     tickColor: t.inkSoft,
     gridLineColor: t.grid,
     labels: { style: { color: t.inkSoft, fontSize: "14px" } },
   },
   yAxis: {
-    min: -EXTENT - STEP,
-    max: EXTENT + STEP,
+    min: yMin - stepY,
+    max: yMax + stepY,
     startOnTick: false,
     endOnTick: false,
-    title: { text: "Grid Y", style: { color: t.inkSoft, fontSize: "16px" } },
+    title: { text: Y + " position", style: { color: t.inkSoft, fontSize: "16px" } },
     lineColor: t.inkSoft,
     tickColor: t.inkSoft,
     gridLineColor: t.grid,
@@ -185,7 +184,7 @@ Highcharts.chart("container", {
     {
       type: "scatter",
       name: "Grid",
-      data: vectors.map((p) => [p.x, p.y]),
+      data: data.map((d) => [d[X], d[Y]]),
       marker: { enabled: false },
       showInLegend: false,
     },
