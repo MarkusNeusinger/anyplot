@@ -2,9 +2,9 @@ library: chartjs
 language: javascript
 specification_id: sparkline-basic
 created: '2026-09-09T18:13:11Z'
-updated: '2026-12-15T12:06:59Z'
+updated: '2026-12-15T12:14:28Z'
 generated_by: claude-sonnet
-workflow_run: 49535037644
+workflow_run: 49536404525
 issue: 1011
 language_version: 22.23.5
 library_version: 4.6.1
@@ -12,45 +12,40 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/sparkline
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/sparkline-basic/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/sparkline-basic/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/sparkline-basic/javascript/chartjs/plot-dark.html
-quality_score: 82
+quality_score: 84
 review:
   strengths:
   - 'Straight segments (tension: 0) pass exactly through every value, so the trend
     shape is shown without smoothing past the data'
+  - The plot area is now a wide, short strip (about 4.5:1) spanning the canvas width,
+    the sparkline proportion the spec asks for
   - Each highlight dot is a per-point entry in the one Chart.js dataset (pointRadius
     / pointBackgroundColor / pointBorderColor arrays), so the dots sit exactly on
     the line at their values
-  - Amber min dot carries a theme-adaptive ink ring and stays visible on both the
-    light and the dark page
+  - The last/max dot is filled with the theme ink and ringed in the page color, so
+    it stands out from the green line in both themes; the amber min dot carries an
+    ink ring
   - Y range fitted to the series' own min/max with small padding, so the line uses
     the full height of its frame
   - 'True sparkline minimalism: both scales, legend and tooltip disabled; animation
     off per the harness contract'
   weaknesses:
-  - 'SC-02 (both): the line''s plot area fills the whole 16:9 canvas (about 1.8:1),
-    so the sparkline is not drawn in the wide, short frame the spec asks for (C1,
-    Notes: typically 4:1 to 8:1) → a plot area of about 4:1 to 6:1, centred vertically
-    on the landscape canvas. Likely cause: layout.padding top/bottom of only 10/20
-    px; raise the top and bottom padding so the chart area is about a quarter of its
-    width tall.'
-  - 'SC-02 (both): the max dot (which is also the last point) is drawn in #009E73,
-    the same green as the line, so it does not stand out from the line as the spec''s
-    C3 asks → a contrasting fill such as the amber anchor or the ink color, keeping
-    the page-colored ring. Likely cause: pointBackgroundColor uses t.palette[0] for
-    lastIndex.'
   - 'Suggestion: the Notes allow the series name and its last value as text beside
     the line''s end (Tufte''s convention), which would anchor the sparkline.'
+  - 'Suggestion: the bottom padding (300 px) and the title gap (210 px) leave the
+    strip sitting slightly above the canvas centre; equalising them would centre it
+    exactly.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
       Chrome: bold dark-ink title 'sparkline-basic · javascript · chartjs · anyplot.ai' centred at the top, about 31 % of the width, fully readable. No axes, ticks, gridlines or legend, as the spec asks.
-      Data: one thin #009E73 line of 45 straight segments rising with noise from bottom-left to top-right across the full canvas width and most of its height. An amber dot with a dark ink ring marks the first point (also the minimum) at the bottom-left; a green dot with a page-colored ring marks the last point (also the maximum) at the top-right. The plot area is the whole 16:9 canvas, not a wide, short strip.
+      Data: one thin #009E73 line of 45 straight segments rising with noise from left to right, drawn in a wide, short strip (about 4.5:1) across the full width in the vertical middle of the canvas, with generous empty page above and below. An amber dot with a dark ink ring marks the first point (also the minimum) at the left; a dark-ink dot with a page-colored ring marks the last point (also the maximum) at the right, clearly distinct from the green line.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
       Chrome: the title is in light ink and clearly readable; no dark-on-dark text.
-      Data: identical #009E73 line and green end dot as the light render; the amber min dot is the same amber, now with a light ink ring; only chrome flipped.
+      Data: identical #009E73 line and amber min dot as the light render; the amber dot's ring flips to light ink and the last/max dot is filled with the light ink, so it stands out from the line. Only chrome and ink-derived marks flipped.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -75,22 +70,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Thin 3 px line suits 45 points; markers only on the highlighted points,
-          each 10 px with a ring, visible in both themes
+        comment: 3 px line suits 45 points; markers only on the highlighted points,
+          10 px with a 3 px ring, visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Amber min dot carries an ink ring (dark on light, light on dark)
-          as the style guide recommends for amber's low light-page contrast
+        comment: Amber dot carries an ink ring (dark on light, light on dark) for
+          amber's low light-page contrast; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Line spans nearly the full canvas width and height with small, balanced
-          margins; nothing cut off
+        comment: The sparkline is a wide, short strip (about 4.5:1) across the full
+          width, roughly centred vertically under the title, as the spec requires;
+          nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -102,8 +98,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Line #009E73 in both renders, amber anchor for the highlight, #FAF8F1
-          / #1A1A17 backgrounds, theme-correct chrome'
+        comment: 'Line #009E73 in both renders, amber highlight, #FAF8F1 / #1A1A17
+          backgrounds, theme-correct chrome'
     design_excellence:
       score: 9
       max: 20
@@ -120,17 +116,17 @@ review:
         score: 3
         max: 6
         passed: false
-        comment: The last-point dot is punched out with a page-colored ring and the
-          amber dot carries an ink ring, a marker treatment decided for this chart
+        comment: 'Marker treatment decided for this chart: the amber dot carries an
+          ink ring and the end dot is punched out with a page-colored ring'
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Data displayed; the min/last highlights are the spec's optional dots,
+        comment: Data displayed; the highlight dots are the spec's optional dots,
           no hierarchy beyond the Notes
     spec_compliance:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -141,12 +137,12 @@ review:
         comment: Single-line sparkline, no axes, no unasked layers
       - id: SC-02
         name: Required Features
-        score: 2
+        score: 4
         max: 4
-        passed: false
-        comment: 'Misses two ''A good version shows'' properties: the plot area fills
-          the 16:9 canvas instead of a wide, short frame (C1), and the max/last dot
-          is the same green as the line (C3) (defect lines)'
+        passed: true
+        comment: 'All features present: wide, short plot area (C1), own-range scaling
+          (C2), min/first and max/last dots that stand out from the line (C3), no
+          excluded layers (C4)'
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -183,8 +179,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Sessions around 7,500–12,000 per day are sensible for a mid-size
-          site; no Check values in the spec
+        comment: Sessions of about 8,000-12,000 per day are sensible for a mid-size
+          site; the spec has no Check values
     code_quality:
       score: 10
       max: 10
@@ -213,7 +209,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Concise, no fake UI
+        comment: Concise, no fake UI, nothing a shorter call replaces
       - id: CQ-05
         name: Output & API
         score: 1
@@ -229,8 +225,9 @@ review:
         score: 4
         max: 5
         passed: false
-        comment: Idiomatic Chart.js line dataset with per-point arrays for pointRadius
-          / colors and hidden scales with explicit min/max
+        comment: Idiomatic Chart.js line dataset with per-point option arrays for
+          pointRadius / pointBackgroundColor / pointBorderColor and hidden scales
+          with explicit min/max
       - id: LM-02
         name: Distinctive Features
         score: 1
@@ -240,14 +237,15 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-5ee43a5243
-  rendered_at: '2026-12-15T12:03:17Z'
+  rendered_at: '2026-12-15T12:11:22Z'
 impl_tags:
   dependencies: []
   techniques:
   - html-export
   patterns:
   - data-generation
-  dataprep: []
+  dataprep:
+  - time-series
   styling:
   - minimal-chrome
   - edge-highlighting
