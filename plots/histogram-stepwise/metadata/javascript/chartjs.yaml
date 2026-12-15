@@ -2,54 +2,50 @@ library: chartjs
 language: javascript
 specification_id: histogram-stepwise
 created: '2026-09-05T04:50:03Z'
-updated: '2026-09-05T05:04:46Z'
+updated: '2026-12-15T08:21:38Z'
 generated_by: claude-sonnet
-workflow_run: 33945390941
+workflow_run: 49495519807
 issue: 2645
-language_version: 22.23.2
-library_version: 4.4.7
+language_version: 22.23.5
+library_version: 4.6.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/histogram-stepwise/javascript/chartjs/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/histogram-stepwise/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/histogram-stepwise/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/histogram-stepwise/javascript/chartjs/plot-dark.html
-quality_score: 91
+quality_score: 87
 review:
   strengths:
-  - 'Now uses Chart.js''s native `stepped: "after"` line option instead of manual
-    point-doubling — directly addresses the attempt-1 Library Mastery feedback and
-    is the idiomatic way to draw a step outline in this library'
-  - 'Imprint palette applied correctly: first series (API v1) is #009E73, second (API
-    v2) is canonical position-2 lavender #C475FD, identical between light and dark
-    renders'
-  - Theme-adaptive chrome threaded through correctly — all text legible in both renders,
-    no dark-on-dark/light-on-light failures, gridlines subtle
-  - New adaptive borderWidth (2.75 vs 4.5) gives the rewrite's tighter/faster distribution
-    visual prominence, adding a clear focal point that was explicitly requested in
-    the previous review
-  - 'Step-outline construction correctly satisfies the spec: no fill, horizontal segments
-    at each bin''s count connected by vertical segments, outline closes to zero at
-    both ends'
-  - 'Clean layout: no overlap, no clipping, generous canvas utilization, realistic
-    API-latency scenario with well-chosen scale'
+  - 'Uses Chart.js''s native line dataset with stepped: ''after'' on a linear scale,
+    so the library draws the horizontal-then-vertical step outline from the binned
+    points'
+  - 'Imprint palette correct and identical across themes (#009E73 first, #C475FD second);
+    all chrome threaded through theme tokens, readable in both renders'
+  - Shared 12 ms bin edges for both endpoints and a count axis from zero, so the overlaid
+    outlines compare directly
+  - Line-weight hierarchy (4.5 vs 2.75 px) makes the rewrite's tighter, faster distribution
+    the focal point
+  - 'Adaptable data block: role constants, one record per row, groups and axis titles
+    derived from the data'
   weaknesses:
-  - Still reads as a well-executed but not fully distinctive Chart.js showcase — the
-    `stepped` line option, while now idiomatic, is a fairly common step-line feature
-    across charting libraries rather than something unique to Chart.js
-  - Visual hierarchy relies on a single technique (line-weight contrast); a secondary
-    cue (e.g. a subtle annotation or shaded percentile band) could deepen the storytelling
-    further for a top-tier score
+  - 'SC-03 (both): the x axis runs 0-450 ms while the data spans about 48-408 ms,
+    so the left ~11% of the plot area stays empty → limits a little outside the outer
+    bin edges (min about 48, max about 408; roughly −48 ms on the left). Likely cause:
+    Chart.js''s nice-rounding of the linear x scale with no min/max taken from edges[0]
+    and edges[binCount].'
+  - 'Suggestion: a subtle dashed line style for the legacy series would separate the
+    two outlines without relying on color and weight alone.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 — not pure white.
-      Chrome: Title "API Latency · histogram-stepwise · javascript · chartjs · anyplot.ai" in bold dark ink centered at top (~40% of canvas width, well within bounds). Legend below title with two line-style swatches ("API v1 (legacy)", "API v2 (rewrite)") in soft dark text. Axis titles "Response Time (ms)" / "Number of Requests" in dark ink; tick labels in softer dark gray. Subtle horizontal-only gridlines (y-axis), x-axis grid off.
-      Data: Two unfilled step-outline lines — brand green #009E73 (API v1, thinner ~2.75px) and lavender #C475FD (API v2, thicker ~4.5px, deliberately emphasized as the focal point). Colors match Imprint palette positions 1 and 2.
-      Legibility verdict: PASS — all text clearly readable against the light background, no light-on-light issues.
+      Background: warm off-white, consistent with #FAF8F1 (not pure white).
+      Chrome: bold title "API Latency · histogram-stepwise · javascript · chartjs · anyplot.ai" centered at the top (~39% of the width); legend with line-style swatches "API v1 (legacy)" / "API v2 (rewrite)" under it; axis titles "Response Time (ms)" and "Number of Requests" in dark ink, ticks in soft dark gray; horizontal gridlines only, subtle. All text readable.
+      Data: two unfilled step outlines on shared 12 ms bins: API v1 in brand green #009E73 (thinner, broad peak ~62 near 220 ms, right tail to ~408 ms) and API v2 in lavender #C475FD (heavier line, tall peak 123 at 120-132 ms). Both close to 0 at the outer edges; y axis starts at 0. x axis runs 0-450 while the data spans ~48-408 ms.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 — not pure black.
-      Chrome: Title, legend, and axis titles flip to light ink; tick labels to softer light gray; gridlines remain subtle but visible. Layout identical to light render.
-      Data: Data colors are identical to the light render (#009E73 and #C475FD, same relative line weights) — only chrome flipped, confirming palette compliance across themes.
-      Legibility verdict: PASS — all text clearly readable against the dark background, no dark-on-dark failures anywhere. Brand green remains clearly visible on the dark surface.
+      Background: warm near-black, consistent with #1A1A17 (not pure black).
+      Chrome: title, legend text, axis titles and ticks flip to light ink; gridlines subtle but visible. No dark-on-dark text anywhere.
+      Data: identical #009E73 and #C475FD outlines with the same line weights as the light render; only chrome flipped. Brand green clearly visible.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
       score: 30
@@ -60,71 +56,73 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All font sizes explicit, readable in both themes, title fits comfortably
+        comment: All sizes set explicitly (title 20, axis titles 16, ticks 13, legend
+          14 px); readable in both themes, balanced X/Y
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No overlap anywhere
+        comment: No text collisions; crossing outlines are permitted by the spec
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Line weights adapted to create emphasis, both series clearly visible
+        comment: Outlines 2.75 / 4.5 px carry the plot without fill in both themes;
+          legend line swatches match the marks
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Good contrast, CVD-safe, no red-green reliance
+        comment: Green vs lavender, also separated by line weight; CVD-safe
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Balanced margins, good canvas utilization
+        comment: Plot area fills the canvas with balanced margins; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive with units (ms), requests count
+        comment: Response Time (ms) / Number of Requests, with unit
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73, second canonical position-2 lavender, theme-correct
-          chrome in both renders'
+        comment: '#009E73 first, #C475FD second, identical across themes; theme-correct
+          backgrounds and chrome'
     design_excellence:
-      score: 14
+      score: 12
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: Thoughtful typography hierarchy and intentional line-weight emphasis,
-          clearly above defaults
+        comment: 'Beyond baseline: deliberate line-weight hierarchy (2.75 vs 4.5 px)
+          and line-style legend swatches'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Subtle single-axis grid, refined line-style legend swatches, custom
-          padding
+        comment: 'Beyond baseline: x grid dropped for a cleaner step read, legend
+          pointStyle ''line'', tuned layout padding'
       - id: DE-03
         name: Data Storytelling
         score: 4
         max: 6
         passed: true
-        comment: Adaptive borderWidth creates a clear visual focal point on the rewrite's
-          tighter distribution
+        comment: Heavier outline makes the rewrite's tighter, faster distribution
+          the focal point, a hierarchy chosen beyond the Notes
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -132,49 +130,51 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct step-histogram outline via stepped line chart
+        comment: Correct step histogram (outline only)
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: No fill, horizontal+vertical step segments, closes to zero at both
-          ends
+        comment: No fill, horizontal segment per bin, vertical joins at edges (C1);
+          count axis from zero (C2); strong outline (C3); shared edges + legend (C4)
       - id: SC-03
         name: Data Mapping
-        score: 3
+        score: 2
         max: 3
-        passed: true
-        comment: Shared bin edges across both series, x/y correctly assigned
+        passed: false
+        comment: Mapping correct, y from zero; x axis runs 0-450 while data spans
+          ~48-408 ms, leaving the left ~11% empty (defect line)
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format correct, legend labels match data
+        comment: Title format correct with descriptive prefix; legend names both endpoints
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Shows two clearly distinct distributions, but both are unimodal (no
-          multimodal/skew variation)
+        comment: Two overlaid distributions with different location and spread, crossing
+          outlines, empty tail bins
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Realistic, neutral API-latency scenario
+        comment: Neutral, plausible API-latency comparison
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Plausible latency means/stdevs and sample sizes
+        comment: 'Latency means 140/220 ms with SD 30/55, 700 requests each: sensible;
+          no Check values in the spec'
     code_quality:
       score: 10
       max: 10
@@ -184,54 +184,60 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Simple linear flow, helper functions only for required deterministic
-          RNG and binning
+        comment: Top-to-bottom; makeLcg and the binning helper stepOutline are allowed
+          helpers
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fixed-seed LCG, deterministic
+        comment: Fixed-seed LCG
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports, uses global Chart
+        comment: No imports, uses the global Chart
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean, simplified further by switching to native stepped option
+        comment: Short written-out binning is allowed for Chart.js; native stepped
+          option instead of point doubling
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Correct mount-node contract, animation disabled
+        comment: 'Mount-node contract, animation: false, responsive with maintainAspectRatio
+          false'
     library_mastery:
-      score: 8
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
+        score: 4
         max: 5
         passed: true
-        comment: 'Now uses native stepped: ''after'' line option instead of manual
-          point-doubling'
+        comment: 'Native line dataset with {x,y} points on a linear scale and stepped:
+          ''after'''
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
         passed: true
-        comment: Uses stepped line option plus adaptive per-series borderWidth, some
-          library-specific feature use
+        comment: stepped line option and legend pointStyle 'line' swatches
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-5ee43a5243
+  rendered_at: '2026-12-15T08:18:39Z'
 impl_tags:
   dependencies: []
-  techniques: []
+  techniques:
+  - hover-tooltips
+  - html-export
   patterns:
   - data-generation
   - iteration-over-groups

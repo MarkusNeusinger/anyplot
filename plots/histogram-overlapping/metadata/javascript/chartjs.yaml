@@ -2,9 +2,9 @@ library: chartjs
 language: javascript
 specification_id: histogram-overlapping
 created: '2026-08-18T11:00:56Z'
-updated: '2026-12-15T08:16:26Z'
+updated: '2026-12-15T08:24:01Z'
 generated_by: claude-sonnet
-workflow_run: 49494626379
+workflow_run: 49495891837
 issue: 2010
 language_version: 22.23.5
 library_version: 4.6.1
@@ -12,11 +12,14 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/histogram
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/histogram-overlapping/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/histogram-overlapping/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/histogram-overlapping/javascript/chartjs/plot-dark.html
-quality_score: 86
+quality_score: 87
 review:
   strengths:
   - 'Idiomatic Chart.js overlap: grouped:false with barPercentage and categoryPercentage
     at 1.0 puts both sections on one zero baseline with touching bins'
+  - 'Linear x scale with {x: bin center, y: count} points puts round tick values on
+    the bin edges (30-100), so values read off the axis are exact and the mean markers
+    land at 72 and 80'
   - Shared 5-point bins computed from all scores, so both groups cover identical intervals
   - Alpha 0.55 fills with 1.5 px series-colored outlines keep the rear group readable
     through the overlap in both themes
@@ -24,23 +27,15 @@ review:
     shows location and shape
   - Inline afterDatasetsDraw plugin draws series-colored dashed mean markers that
     point the viewer at the gap between sections
-  - Column constants and a marked Data block make the snippet adaptable; seeded LCG
-    keeps it deterministic
   - Interactive HTML keeps Chart.js tooltips and a clickable legend
   weaknesses:
-  - 'SC-03 (both): the x tick labels name each bin''s left edge (''70'' for 70-75)
-    but Chart.js places them at the bin center, so a value read off the axis is 2.5
-    points low; the ''mean 72'' marker sits on the ''70'' tick → labels at the bin
-    edges, or range labels such as ''70-75''. Likely cause: category x scale with
-    binLabels = `${minEdge + i * binWidth}`; a linear x scale with bar data as {x:
-    bin center} and ticks stepSize 5 would put round values on the edges.'
-  - 'Suggestion: the ''mean 80'' marker almost meets the border of the tallest Afternoon
-    bar; a top-only tick or a lighter tint would keep it distinct.'
+  - 'Suggestion: the ''mean 80'' marker runs close to the right border of the tallest
+    Afternoon bar; a slightly lighter dash would keep it distinct from the bar outline.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white, #FAF8F1.
-      Chrome: title "histogram-overlapping · javascript · chartjs · anyplot.ai" top-centered in dark ink; legend below it (Morning Section, Afternoon Section) in inkSoft with rounded swatches; axis titles "Exam Score" and "Number of Students"; ticks 30-95 on x and 0-90 on y; subtle horizontal grid only. All readable.
-      Data: Morning Section in #009E73 at alpha 0.55 with solid green outlines, Afternoon Section in Imprint lavender, overlapping into a teal blend from 60 to 95. Dashed series-colored mean markers labelled "mean 72" (green) and "mean 80" (lavender) near the top.
+      Chrome: title "histogram-overlapping · javascript · chartjs · anyplot.ai" top-centered in dark ink; legend below it (Morning Section, Afternoon Section) in inkSoft with rounded swatches; axis titles "Exam Score" and "Number of Students"; x ticks 30-100 every 5 on the bin edges, y ticks 0-90; subtle horizontal grid only. All readable.
+      Data: Morning Section in #009E73 at alpha 0.55 with solid green outlines spanning 30-100, Afternoon Section in Imprint lavender concentrated 60-100 with a peak of 87 at 75-80, overlapping into a teal blend. Dashed series-colored mean markers at 72.3 ('mean 72', green, label left) and 79.5 ('mean 80', lavender, label right) near the top.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
@@ -65,26 +60,27 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; mean labels sit clear of the legend and the bars
+        comment: No text collisions; mean labels sit clear of the legend and bars
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Bars with 1.5 px outlines in the series color; both groups visible
-          through the overlap; legend swatches match the marks
+        comment: 600 observations in 14 bins with 1.5 px series-colored outlines;
+          rear group visible through the overlap; legend swatches match the marks
+          in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green vs lavender is CVD-safe, outlines reinforce the separation
+        comment: Green vs lavender is CVD-safe; outlines reinforce the separation
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Plot fills the canvas, balanced margins, nothing cut off
+        comment: Plot fills the landscape canvas, balanced margins, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -107,24 +103,25 @@ review:
         name: Aesthetic Sophistication
         score: 4
         max: 8
-        passed: true
-        comment: Style-guide baseline with clean type hierarchy; nothing beyond it
+        passed: false
+        comment: Style-guide baseline with a clean type hierarchy; nothing beyond
+          it
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: true
-        comment: Legend softened to inkSoft with rounded swatches, extra right padding
-          so the last bin breathes, vertical grid dropped for the binned axis
+        passed: false
+        comment: Legend softened to inkSoft with rounded swatches, vertical grid dropped
+          for the binned axis, extra right padding
       - id: DE-03
         name: Data Storytelling
         score: 4
         max: 6
-        passed: true
-        comment: Series-colored dashed mean markers point the viewer at the 8-point
-          gap between sections; chosen by the implementation, not the Notes
+        passed: false
+        comment: Series-colored dashed mean markers, chosen by the implementation,
+          point the viewer at the 8-point gap between sections
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -139,15 +136,15 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Alpha 0.55 fills (C2), distinct colors with legend (C3), shared bin
-          edges and width (C4), common baseline (C1)
+        comment: Alpha 0.55 fills (C2), distinct colors with legend (C3), shared 5-point
+          bin edges (C4), common zero baseline (C1)
       - id: SC-03
         name: Data Mapping
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Tick labels name each bin's left edge but sit at the bin center,
-          so values read off the axis are 2.5 points low (defect line)
+        passed: true
+        comment: 'Linear x scale with bars at bin centers: ticks 30..100 fall on the
+          bin edges, and the mean markers sit at 72.3 and 79.5 on the axis'
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -170,14 +167,15 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Neutral, plausible exam scores of two class sections
+        comment: Neutral, plausible exam scores of a morning and an afternoon class
+          section
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
         comment: Scores clamped to 0-100, 300 students per section, 5-point bins;
-          no Check values in the spec
+          the spec has no Check values
     code_quality:
       score: 10
       max: 10
@@ -187,8 +185,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Column constants, marked Data block, top-to-bottom flow; short helpers
-          and a Chart.js plugin object only
+        comment: Column constants, marked Data block, top-to-bottom flow; seeded LCG,
+          short helpers and a Chart.js plugin object only
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -206,7 +204,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Binning by hand is required: Chart.js has no histogram computation'
+        comment: 'Hand binning is allowed: Chart.js has no histogram computation'
       - id: CQ-05
         name: Output & API
         score: 1
@@ -221,26 +219,24 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: grouped:false with barPercentage/categoryPercentage 1.0 is the idiomatic
-          Chart.js overlap construction
+        passed: false
+        comment: grouped:false with barPercentage/categoryPercentage 1.0 on a linear
+          x scale fed {x, y} points is the idiomatic Chart.js histogram construction
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
-        passed: true
+        passed: false
         comment: Inline plugin on the afterDatasetsDraw hook places the mean markers
           through scales.x.getPixelForValue
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-5ee43a5243
-  rendered_at: '2026-12-15T08:13:09Z'
+  rendered_at: '2026-12-15T08:20:32Z'
 impl_tags:
   dependencies: []
   techniques:
-  - custom-plugin
   - annotations
-  - html-export
   patterns:
   - data-generation
   - iteration-over-groups
@@ -248,4 +244,3 @@ impl_tags:
   - binning
   styling:
   - alpha-blending
-  - edge-highlighting
