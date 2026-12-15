@@ -2,131 +2,130 @@ library: chartjs
 language: javascript
 specification_id: mohr-circle
 created: '2026-08-26T08:55:50Z'
-updated: '2026-08-26T09:00:49Z'
+updated: '2026-12-15T09:50:45Z'
 generated_by: claude-sonnet
-workflow_run: 32949750769
+workflow_run: 49510876859
 issue: 4432
-language_version: 22.23.2
-library_version: 4.4.7
+language_version: 22.23.5
+library_version: 4.6.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/mohr-circle/javascript/chartjs/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/mohr-circle/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/mohr-circle/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/mohr-circle/javascript/chartjs/plot-dark.html
-quality_score: 92
+quality_score: 87
 review:
   strengths:
-  - Custom equalAspect plugin correctly forces a true circle by expanding the tighter
-    axis after layout, solving Chart.js's lack of a native equal-aspect option
-  - 'Custom afterDatasetsDraw annotation plugin adds all the mechanics-specific reading
-    aids the spec asks for: center marker, dashed 2θp angle arc, and labeled A/B/σ1/σ2/τmax/τmin
-    points'
-  - 'Correct Imprint palette usage: circle in brand green #009E73, stress points/principal
-    stresses/shear extremes following canonical palette order 2→3→4, identical across
-    themes'
-  - Legend and tooltip cleanly filtered to hide the internal helper datasets (diameter
-    line, axis reference lines) via the leading-underscore label convention
-  - Deterministic, hard-coded stress state with correctly derived center/radius/principal-stress/τmax
-    math
+  - Equal-aspect plugin (afterLayout hook) expands the tighter axis so the stress
+    circle renders as a true circle
+  - 'All Mohr quantities are computed from the one-row data block: center, radius,
+    σ1/σ2, τmax and the 2θp arc spanning exactly 45°'
+  - Round-tick filter via afterBuildTicks keeps clean 20-MPa tick sequences on both
+    axes despite the padded, aspect-corrected ranges
+  - Helper series (diameter, reference lines) are filtered from the legend and tooltips
+    with Chart.js filter callbacks
+  - 'Imprint palette in canonical order with #009E73 first; chrome threads ink/inkSoft/grid
+    tokens so both themes read cleanly'
   weaknesses:
-  - Chart.js auto-generates axis ticks that include the padded min/max, producing
-    awkward non-round boundary labels (-12.7, 112.7 on X; -59.4, 59.4 on Y) that stand
-    out against the otherwise round tick values (0, 20, 40, ...) and hurt overall
-    polish
-  - Data storytelling relies entirely on the mandated engineering annotations rather
-    than any additional visual hierarchy device (e.g. emphasizing the principal-stress
-    axis or fading the construction lines further) that would push it into 'excellent'
-    territory
+  - 'Suggestion: restore the 0 and 100 MPa x-axis ticks that fall inside the aspect-widened
+    range, so σ2 = 7.6 has a nearer reference tick.'
+  - 'Suggestion: extend the horizontal reference line to the full aspect-widened x-range;
+    it currently stops about 4 MPa short of both plot edges.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 - not pure white.
-      Chrome: Title "mohr-circle · javascript · chartjs · anyplot.ai" in dark ink, clearly visible; axis titles "Normal Stress σ (MPa)" and "Shear Stress τ (MPa)" in dark ink; tick labels in a softer dark gray; light gray/beige grid lines subtle but visible; bottom legend with 4 entries readable.
-      Data: Circle rendered in brand green (#009E73); dashed diameter line and horizontal/vertical reference lines in soft ink gray; stress points A/B in lavender/purple; principal stresses σ1/σ2 in blue; τmax/τmin in ochre/tan. Point and angle-arc labels in dark ink, all legible and non-overlapping.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: title 'mohr-circle · javascript · chartjs · anyplot.ai' in dark ink; axis titles 'Normal Stress σ (MPa)' / 'Shear Stress τ (MPa)'; ticks 20, 40, 60, 80 (x) and -40..40 step 20 (y) in inkSoft; subtle grid; bottom legend with four entries - all readable.
+      Data: green #009E73 circle centered at σ = 50 with radius 42.4; lavender A (80, 30) and B (20, -30) joined by a dashed diameter through a dark center dot; blue σ1/σ2 on the horizontal axis; ochre τmax/τmin at top and bottom; dashed 2θp arc from the σ1 axis to the diameter with a soft '2θp' label; bold point labels clear of markers.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 - not pure black.
-      Chrome: Title, axis titles, and tick labels all rendered in light off-white/gray tones, clearly readable against the dark background; grid lines are subtle light gray at low opacity; legend text is light and readable.
-      Data: Circle, stress-point, principal-stress, and shear-extreme colors are identical to the light render (green, lavender, blue, ochre) - only the chrome (background, text, grid) flipped as expected. No dark-on-dark or light-on-light failures observed; all point labels (A, B, σ1, σ2, τmax, τmin, 2θp) are legible.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title, axis titles, ticks and legend in light ink tones, all readable; grid subtle; no dark-on-dark text.
+      Data: circle, stress-point, principal-stress and shear-extreme colors identical to the light render; diameter, center dot and arc flip to light gray; labels light and legible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set and readable in both themes; minor
-          deduction for the awkward non-round boundary tick labels (-12.7, 112.7,
-          ±59.4)
+        comment: All text explicitly sized (title 22, axis titles 16, ticks 14, point
+          labels 17 bold) and readable in both themes; no dark-on-dark
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text/data collisions in either render
+        comment: No text collides with other text or data; A, B, sigma and tau labels
+          sit clear of their markers
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: pointRadius 9 markers and 3px circle line are well-sized for a single-stress-state
-          plot
+        comment: 3 px circle and 9 px markers with page-colored outline are well sized
+          for a single stress state; legend glyphs visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Good contrast, CVD-safe Imprint hues, white/pageBg-stroked markers
-          for definition
+        comment: Green, lavender, blue and ochre are distinguishable and carry text
+          labels, so color is never the sole signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Circle diagram fills a well-balanced share of the square canvas with
-          title above and legend below, no cut-off
+        comment: Square canvas, circle centered and dominant; empty margins come from
+          the equal aspect ratio, which the spec permits
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '"Normal Stress σ (MPa)" / "Shear Stress τ (MPa)" - descriptive with
-          units'
+        comment: '''Normal Stress σ (MPa)'' and ''Shear Stress τ (MPa)'' exactly as
+          the Notes ask'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73, palette positions 2-4 in canonical order,
-          theme-correct backgrounds and chrome in both renders'
+        comment: 'Circle in #009E73 (palette[0]), further series palette positions
+          2-4 in canonical order; backgrounds #FAF8F1 / #1A1A17; categorical colors
+          identical across themes'
     design_excellence:
-      score: 14
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: Custom equal-aspect and annotation plugins show clear design intent
-          well above library defaults
+        comment: 'Deliberate typographic hierarchy beyond the baseline: bold ink labels
+          for the readable quantities (A, B, σ1, σ2, τmax, τmin) against a softer,
+          lighter 2θp label and inkSoft construction marks'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Subtle grid, generous whitespace; docked for the unrounded boundary
-          tick labels breaking the otherwise clean numeric sequence
+        comment: 'Refinement beyond the baseline: an afterBuildTicks filter keeps
+          only round tick values so the padded axis ends add no odd labels; construction
+          lines dashed and thin'
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Visual hierarchy via color and labeled construction elements guides
-          the reader through the mechanics reading, without an extra emphasis device
+        comment: 'The implementation chose its own focal hierarchy: the green circle
+          dominates, the dashed A-B diameter and center dot are visibly secondary
+          construction, which leads the eye from the stress points to the principal
+          axis'
     spec_compliance:
       score: 15
       max: 15
@@ -136,29 +135,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Scatter+line composition is the correct idiomatic way to draw Mohr's
-          circle in a library with no native circle/annotation chart type
+        comment: Correct Mohr's circle on a σ-τ plane
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Circle, points A/B, σ1/σ2, τmax/τmin, 2θp angle, equal aspect, grid
-          + reference lines all present
+        comment: Circle at the mean with the Notes radius, σ1/σ2 on the axis, τmax/τmin
+          top and bottom, A and B on a diameter, 2θp arc at the center, equal aspect,
+          light grid and reference lines through the center - all present
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: σ on X, τ on Y, full circle and all points visible within axis bounds
+        comment: σ on x, τ on y, marks at their computed values; ticks are a clean
+          20-MPa sequence
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format matches exactly; legend labels ("Mohr's circle", "Stress
-          points A, B", "Principal stresses σ1, σ2", "Max/min shear τmax") are correct
-          and descriptive
+        comment: Title 'mohr-circle · javascript · chartjs · anyplot.ai' matches the
+          format; legend entries are reader text and helper series are filtered out
     data_quality:
       score: 15
       max: 15
@@ -168,21 +167,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Single stress state exercises every mechanical element the spec requires
+        comment: 'One stress state exercises every element: off-axis A/B, both principal
+          stresses, both shear extremes and a non-trivial 2θp'
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral mechanical-engineering stress state (80/20/30 MPa), fully
-          real and comprehensible
+        comment: σx = 80, σy = 20, τxy = 30 MPa is a plausible, neutral combined-loading
+          state
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Values and derived principal stresses/shear are physically consistent
-          and correctly computed
+        comment: 'Checked: center 50, radius √(30²+30²)=42.4, σ1 = 92.4 and σ2 = 7.6
+          sit where the circle meets the axis, τmax = ±42.4 at top/bottom, 2θp = atan(30/30)
+          = 45° and the arc spans exactly 45°; all computed, not placed'
     code_quality:
       score: 10
       max: 10
@@ -192,61 +193,66 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear data->mount->chart flow; the two plugin objects are the idiomatic
-          Chart.js mechanism for this spec's annotation needs, not over-structuring
+        comment: Reads top to bottom; the two Chart.js plugins are what the library
+          asks for and the tick filter is a short helper above its use
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic hard-coded stress values
+        comment: Fully deterministic hard-coded stress state
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports beyond the global Chart.js runtime
+        comment: No imports; uses the Chart global
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriately complex for the plugin-driven requirements, no fake
-          UI
+        comment: Appropriate complexity, no fake UI, no hand-written algorithm a call
+          replaces
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: animation:false set, mount-node contract respected, current Chart.js
-          API
+        comment: 'Mount-node contract respected, animation: false, current Chart.js
+          4 API'
     library_mastery:
-      score: 9
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: Uses Chart.js's plugin hook system (afterLayout, afterDatasetsDraw)
-          exactly as recommended for custom drawing
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
         passed: true
-        comment: The equal-aspect and canvas-annotation plugins are genuinely Chart.js-specific
-          techniques, not a generic pattern portable unchanged to another library
+        comment: Scatter datasets with showLine carry the circle, diameter and points;
+          uses the afterLayout and afterDatasetsDraw plugin hooks and legend/tooltip
+          filter callbacks idiomatically
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: Chart.js plugin API used to override scale min/max after layout for
+          a true equal aspect - a library-specific technique; nothing further distinctive
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-5ee43a5243
+  rendered_at: '2026-12-15T09:47:02Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
   - layer-composition
-  patterns:
-  - data-generation
+  - manual-ticks
+  - hover-tooltips
+  - html-export
+  patterns: []
   dataprep: []
   styling:
-  - edge-highlighting
-  - publication-ready
+  - grid-styling
