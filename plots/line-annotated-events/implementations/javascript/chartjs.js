@@ -112,6 +112,7 @@ new Chart(canvas, {
         backgroundColor: t.palette[0],
         borderWidth: 3,
         pointRadius: 0,
+        pointStyle: "line",
         tension: 0.15,
         order: 2,
       },
@@ -144,7 +145,7 @@ new Chart(canvas, {
         font: { size: 22 },
       },
       legend: {
-        labels: { color: t.ink, font: { size: 16 }, sort: (a, b) => a.datasetIndex - b.datasetIndex },
+        labels: { color: t.ink, font: { size: 16 }, usePointStyle: true, pointStyleWidth: 28, sort: (a, b) => a.datasetIndex - b.datasetIndex },
       },
     },
     scales: {
