@@ -2,9 +2,9 @@ library: highcharts
 language: javascript
 specification_id: skewt-logp-atmospheric
 created: '2026-08-26T11:59:57Z'
-updated: '2026-12-15T02:46:05Z'
+updated: '2026-12-15T02:54:03Z'
 generated_by: claude-sonnet
-workflow_run: 49448602600
+workflow_run: 49449652034
 issue: 3802
 language_version: 22.23.5
 library_version: 13.1.1
@@ -12,54 +12,50 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/skewt-log
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/skewt-logp-atmospheric/javascript/highcharts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/skewt-logp-atmospheric/javascript/highcharts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/skewt-logp-atmospheric/javascript/highcharts/plot-dark.html
-quality_score: 84
+quality_score: 89
 review:
   strengths:
   - 'Reference families computed from real thermodynamics: dry adiabats from Poisson''s
-    equation, moist adiabats by integrating the saturated lapse rate, mixing-ratio
-    lines by inverting the saturation vapor pressure.'
-  - Logarithmic reversed Highcharts yAxis gives the correct inverted log-pressure
-    scale with isobars spreading upward.
-  - Highcharts series.zones (zoneAxis 'y') restyle segments of one series by pressure
-    range without splitting it.
-  - 'Clear visual hierarchy: faint reference families under bold 3px profiles with
-    markers; legend de-duplicated to one entry per family; reference lines excluded
-    from mouse tracking.'
-  - Sounding includes a surface inversion, a near-saturated layer and a tropopause,
-    with dewpoint left of temperature at every level.
+    equation, moist adiabats by numerically integrating the saturated lapse rate,
+    mixing-ratio lines by inverting the saturation vapor pressure.'
+  - Logarithmic, reversed Highcharts yAxis (100-1000 hPa) gives the inverted log-pressure
+    scale with isobars spreading apart upward.
+  - Isotherms rise at 45° on the square canvas (SKEW = 74 °C per decade against the
+    -40..40 °C axis), so every level reads along correctly skewed isotherms.
+  - Highcharts series.zones with zoneAxis 'y' recolor the 650-750 hPa segment of the
+    single dewpoint series amber, and a legend entry keys that near-saturated layer.
+  - 'Clear weight hierarchy: the four reference families at opacity 0.3-0.6 and width
+    1-1.25, each told apart by color and dash pattern, under 3 px profiles with markers;
+    the solid green temperature and dashed lavender dewpoint stay distinct in both
+    themes.'
+  - The sounding carries a surface inversion, a near-saturated layer and a tropopause,
+    with the dewpoint left of the temperature at all 21 levels.
   weaknesses:
-  - 'VQ-07, VQ-03 (both): the six mixing-ratio lines use color t.muted, a token window.ANYPLOT_TOKENS
-    does not define, so Highcharts falls back to the categorical cycle and draws one
-    reference family in six hues (green, lavender, blue, ochre, red, cyan) that at
-    opacity 0.4 nearly vanish on the dark background → one defined token for the whole
-    family (e.g. t.inkSoft or a single Imprint position) at about opacity 0.5-0.6
-    like the adiabats. Likely cause: color: t.muted in mixingRatioSeries.'
-  - 'SC-02 (both): isotherms rise at about 62° from horizontal (≈890 px across per
-    ≈1645 px pressure decade), not at the 45° the Notes and characteristic bullet
-    C2 ask for → 45°, i.e. horizontal shift per decade equal to the decade height.
-    Likely cause: SKEW = 45 °C per decade against a 90 °C-wide x range on a square
-    plot; about 83 °C per decade (or a narrower x range) gives 45°.'
-  - 'SC-04 (both): the amber dewpoint segment (650-750 hPa) and the dashed temperature
-    segment above 200 hPa have no key, and the dashed temperature borrows the dewpoint''s
-    line style → key the zone styles (legend entry or direct label) or keep each profile
-    in one style. Likely cause: zones on both profile series without a matching legend
-    entry.'
+  - 'LM-01 (code): each reference family is up to 13 separate series with showInLegend
+    on only the first, so clicking the ''Isotherms'', ''Dry adiabats'', ''Moist adiabats''
+    or ''Mixing ratio'' legend item in the HTML hides one line of the family and leaves
+    the rest → group each family under its legend item with linkedTo: '':previous''
+    on the following series. Likely cause: showInLegend: tempC === -80 (and the like)
+    instead of linkedTo.'
+  - 'Suggestion: the tooltip of the temperature and dewpoint series shows only the
+    pressure; un-skewing the x value (x - SKEW·log10(1000/p)) would show the temperature
+    in °C too.'
   - 'Suggestion: optional wind barbs along the right edge would round out the diagram.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1.
-      Chrome: title 'skewt-logp-atmospheric · javascript · highcharts · anyplot.ai' bold dark ink, subtitle in soft ink; y axis 'Pressure (hPa)' log, inverted 100-1000; x axis 'Temperature (°C)' -40..40; legend row at the bottom (Isotherms, Dry adiabats, Moist adiabats, Mixing ratio, Dewpoint, Temperature). All readable.
-      Data: grey solid isotherms slanting right (~62° from horizontal), tan dashed dry adiabats, blue dotted moist adiabats, faint dotted mixing-ratio lines in mixed hues below 400 hPa; solid green #009E73 temperature with markers (dashed above 200 hPa), lavender dashed dewpoint with markers and an amber segment 650-750 hPa.
+      Background: warm off-white, #FAF8F1.
+      Chrome: bold dark title 'skewt-logp-atmospheric · javascript · highcharts · anyplot.ai' (about half the width), soft-ink subtitle 'Synthetic radiosonde sounding — isotherms skewed 45° against log-pressure'; y axis 'Pressure (hPa)', logarithmic and inverted, 100 at the top to 1000 at the bottom with ticks every 50 hPa; x axis 'Temperature (°C)' -40..40 every 5; one-row legend at the bottom (Isotherms, Dry adiabats, Moist adiabats, Mixing ratio, Near-saturated layer (650–750 hPa), Dewpoint, Temperature). All text readable, nothing clipped.
+      Data: grey solid isotherms at 45°, ochre dashed dry adiabats curving up-left, blue dotted moist adiabats, grey dotted mixing-ratio lines below 400 hPa; solid green #009E73 temperature with markers (surface inversion to 950 hPa, tropopause near 200 hPa), dashed lavender dewpoint with markers, its 650-750 hPa segment amber and thicker; dewpoint left of temperature at every level.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17.
-      Chrome: title, subtitle, axis titles, ticks and legend in light ink; grid faint light lines; no dark-on-dark text.
-      Data: profile and reference colors identical to the light render; the mixing-ratio lines are nearly invisible on the dark surface.
+      Background: warm near-black, #1A1A17.
+      Chrome: title, subtitle, axis titles, tick labels and legend in light ink; isobar grid faint light lines; no dark-on-dark text.
+      Data: identical colors to the light render (green temperature, lavender dewpoint, amber segment, ochre and blue reference families); the grey dotted mixing-ratio lines and blue moist adiabats are dim but visible and stay lighter than the profiles.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -67,29 +63,28 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 22px, axis titles 16px, ticks and legend 14px, all explicitly
-          set and readable in both themes.
+        comment: Title 22px, subtitle and ticks 14px, axis titles 16px, legend 14px;
+          all readable in both themes.
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; tick labels, legend and subtitle are cleanly
-          spaced. Crossing reference lines are permitted by the spec.
+        comment: No text collisions; the crossing reference web is permitted by the
+          spec (C6).
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Profiles prominent; the six mixing-ratio lines (dotted, width 1,
-          opacity 0.4, in cycling palette hues) nearly vanish on the dark background
-          (defect line).
+        comment: Profiles prominent with 4 px markers; every reference family visible
+          in both themes, the mixing-ratio lines now one grey token at opacity 0.55.
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Temperature and dewpoint differ by color and line style; reference
+        comment: Temperature and dewpoint differ by hue and line style; reference
           families differ by dash pattern as well as hue.
       - id: VQ-05
         name: Layout & Canvas
@@ -106,15 +101,13 @@ review:
         comment: '''Temperature (°C)'' and ''Pressure (hPa)'' with units.'
       - id: VQ-07
         name: Palette Compliance
-        score: 1
+        score: 2
         max: 2
         passed: true
-        comment: 'Temperature #009E73, dewpoint #C475FD, backgrounds theme-correct;
-          but the mixing-ratio family reads an undefined token t.muted and falls back
-          to the categorical cycle, so one reference family is drawn in six different
-          hues including the red anchor (defect line).'
+        comment: 'Temperature #009E73, dewpoint palette[1], reference families from
+          palette positions and inkSoft, amber token for the zone; backgrounds theme-correct.'
     design_excellence:
-      score: 11
+      score: 13
       max: 20
       items:
       - id: DE-01
@@ -122,27 +115,24 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Deliberate weight hierarchy: reference families at opacity 0.3-0.6
-          and width 1-1.25 under 3px profiles with markers; an explanatory subtitle
-          under the mandated title.'
+        comment: 'Deliberate weight hierarchy: four reference families at opacity
+          0.3-0.6 and width 1-1.25 under 3 px profiles with markers; explanatory subtitle.'
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
         passed: true
-        comment: Grid reduced to horizontal isobars only, letting the slanted isotherm
-          series act as the temperature grid; single-row legend de-duplicated per
-          family.
+        comment: x grid removed so the isotherm series serve as the temperature grid;
+          horizontal isobars only; single-row legend de-duplicated per family.
       - id: DE-03
         name: Data Storytelling
-        score: 3
+        score: 4
         max: 6
         passed: true
-        comment: 'Self-chosen focal points: series zones mark the near-saturated 650-750
-          hPa layer (amber) and the tropopause (dashed above 200 hPa); the emphasis
-          is unkeyed (see SC-04).'
+        comment: 'Self-chosen focal point: the near-saturated 650-750 hPa layer is
+          marked amber on the dewpoint and keyed in the legend.'
     spec_compliance:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -150,16 +140,15 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Skew-T log-P diagram with log, inverted pressure axis and skewed
-          isotherms.
+        comment: Skew-T log-P diagram with log inverted pressure axis and skewed isotherms.
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: 'Isotherms, dry and moist adiabats, mixing-ratio lines, solid temperature
-          and dashed dewpoint present (C1, C3, C4 met); C2 missed: the isotherms rise
-          at about 62° from horizontal, not the 45° the Notes ask for (defect line).'
+        comment: C1 log inverted axis, C2 isotherms at 45°, C3 dry/moist adiabats
+          and mixing-ratio lines told apart and lighter than the profiles, C4 solid
+          temperature and dashed dewpoint; wind barbs optional (C5 not applicable).
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -169,12 +158,10 @@ review:
           hPa range; no displacement.
       - id: SC-04
         name: Title & Legend
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: Title correct; but the amber dewpoint segment and the dashed temperature
-          segment above 200 hPa have no key, and the dashed temperature reads like
-          the dewpoint's line style (defect line).
+        comment: Mandated title; every family and the amber zone have a legend entry.
     data_quality:
       score: 15
       max: 15
@@ -184,8 +171,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Surface inversion, near-saturated layer, tropopause isothermal layer;
-          wind barbs optional.
+        comment: Surface inversion, near-saturated layer, tropopause; all reference
+          families.
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -197,9 +184,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: dewpoint <= temperature at all 21 levels; lapse rates and
-          100 hPa temperature (-61 °C) plausible; adiabats computed from Poisson''s
-          equation and integrated moist lapse rate. The spec has no Check values.'
+        comment: 'Checked: dewpoint <= temperature at all 21 levels; 100 hPa temperature
+          -61 °C and lapse rates plausible. The spec has no Check values.'
     code_quality:
       score: 10
       max: 10
@@ -209,7 +195,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top-to-bottom; the functions are pure thermodynamic math helpers,
+        comment: Top to bottom; the functions are pure thermodynamic math helpers,
           which CQ-01 does not deduct.
       - id: CQ-02
         name: Reproducibility
@@ -222,7 +208,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: No imports.
+        comment: No imports; Highcharts global only.
       - id: CQ-04
         name: Code Elegance
         score: 2
@@ -234,40 +220,43 @@ review:
         score: 1
         max: 1
         passed: true
-        comment: 'Mounts on #container, animation disabled on chart and series.'
+        comment: 'Mounts on #container, animation disabled on chart and series, color
+          scheme pinned.'
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 3
         max: 5
         passed: true
-        comment: Logarithmic reversed yAxis, reference families as line series with
-          enableMouseTracking false and showInLegend de-duplication.
+        comment: Logarithmic reversed yAxis and line series are idiomatic, but families
+          are grouped by showInLegend on the first series instead of linkedTo, so
+          legend toggling hides one line only (defect line).
       - id: LM-02
         name: Distinctive Features
         score: 3
         max: 5
         passed: true
-        comment: series.zones with zoneAxis 'y' restyle segments of a single series
-          by pressure range.
+        comment: series.zones with zoneAxis 'y' restyle one pressure band of the dewpoint
+          series without splitting it.
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-61624e3655
-  rendered_at: '2026-12-15T02:42:24Z'
+  rendered_at: '2026-12-15T02:50:18Z'
 impl_tags:
   dependencies: []
   techniques:
   - layer-composition
+  - custom-legend
   - hover-tooltips
   - html-export
   patterns:
   - data-generation
   - iteration-over-groups
-  dataprep: []
+  dataprep:
+  - coordinate-transformation
   styling:
   - alpha-blending
-  - linewidth
-  - grid-styling
+  - publication-ready

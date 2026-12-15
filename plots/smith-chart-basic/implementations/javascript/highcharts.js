@@ -1,49 +1,75 @@
 // anyplot.ai
 // smith-chart-basic: Smith Chart for RF/Impedance
-// Library: highcharts 12.6.0 | JavaScript 22.23.2
-// Quality: 91/100 | Created: 2026-09-02
+// Library: highcharts 13.1.1 | JavaScript 22.23.5
+// Quality: 83/100 | Updated: 2026-12-15
 //# anyplot-orientation: square
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Smith chart grid geometry -----------------------------------------
+// Constants
 // The grid lives entirely in the reflection-coefficient (Gamma) plane, where
-// constant-resistance contours and constant-reactance contours are literal
-// circles/arcs — no polar chart module needed, just Cartesian x/y series.
+// constant-resistance and constant-reactance contours are literal circles and
+// arcs, so plain Cartesian line/scatter series draw it without a polar module.
+const Z0 = 50; // reference impedance in ohms (spec default)
 const ARC_STEPS = 240;
 const RESISTANCE_VALUES = [0.2, 0.5, 1, 2, 5];
 const REACTANCE_VALUES = [0.2, 0.5, 1, 2, 5];
+const REACTANCE_LABEL_OFFSET_PX = 14;
+const LABEL_COUNT = 6; // frequency labels along the locus, first and last included
 
 const resistanceCircle = (r, steps) => {
   const cx = r / (1 + r);
   const radius = 1 / (1 + r);
-  const points = [];
-  for (let i = 0; i <= steps; i++) {
+  return Array.from({ length: steps + 1 }, (_, i) => {
     const theta = (2 * Math.PI * i) / steps;
-    points.push([cx + radius * Math.cos(theta), radius * Math.sin(theta)]);
-  }
-  return points;
+    return [cx + radius * Math.cos(theta), radius * Math.sin(theta)];
+  });
 };
 
-// Reactance arcs pass through (1, 0) and only the portion inside |Gamma| <= 1
-// is drawn — the circle's other side always sits outside the chart boundary.
+// Reactance arcs pass through (1, 0); only the part inside |Gamma| <= 1 is drawn.
 const reactanceArc = (x, steps) => {
-  const cx = 1;
   const cy = 1 / x;
   const radius = Math.abs(1 / x);
   const inside = [];
   for (let i = 0; i <= steps; i++) {
     const theta = (2 * Math.PI * i) / steps;
-    const px = cx + radius * Math.cos(theta);
+    const px = 1 + radius * Math.cos(theta);
     const py = cy + radius * Math.sin(theta);
-    if (px * px + py * py <= 1 + 1e-6) {
-      inside.push({ theta, xy: [px, py] });
-    }
+    if (px * px + py * py <= 1 + 1e-6) inside.push([px, py]);
   }
-  inside.sort((a, b) => a.theta - b.theta);
-  return inside.map((p) => p.xy);
+  return inside;
 };
 
+// Each reactance arc meets the boundary circle where resistance = 0 (z = jx).
+const reactanceBoundaryPoint = (x) => {
+  const denom = 1 + x * x;
+  return { gammaReal: (x * x - 1) / denom, gammaImag: (2 * x) / denom };
+};
+
+// Columns: set these to your data's column names
+const FREQUENCY = "Frequency (Hz)"; // role: frequency
+const Z_REAL = "Resistance (Ω)"; // role: z_real
+const Z_IMAG = "Reactance (Ω)"; // role: z_imag
+
+// Data: replace this block with your own records, one object per frequency point
+// Simplified series-RLC antenna feedpoint swept from 2 to 5 GHz.
+const seriesResistanceOhm = 40;
+const inductanceH = 3e-9;
+const capacitanceF = 6.893e-13; // tuned so reactance crosses zero near 3.5 GHz
+const freqStartHz = 2e9;
+const freqEndHz = 5e9;
+const freqPoints = 40;
+const data = Array.from({ length: freqPoints }, (_, i) => {
+  const f = freqStartHz + ((freqEndHz - freqStartHz) * i) / (freqPoints - 1);
+  const omega = 2 * Math.PI * f;
+  return {
+    [FREQUENCY]: f,
+    [Z_REAL]: seriesResistanceOhm,
+    [Z_IMAG]: omega * inductanceH - 1 / (omega * capacitanceF),
+  };
+});
+
+// Plot: reads only data and the constants above
 const boundaryCircle = resistanceCircle(0, ARC_STEPS);
 const realAxis = [
   [-1, 0],
@@ -56,14 +82,6 @@ const resistanceAxisLabels = RESISTANCE_VALUES.map((r) => ({
   y: 0,
   name: String(r),
 }));
-
-// Each constant-reactance arc leaves the boundary circle at the point where
-// resistance = 0 (pure reactance, z = jx) — the conventional spot to label it.
-const reactanceBoundaryPoint = (x) => {
-  const denom = 1 + x * x;
-  return { gammaReal: (x * x - 1) / denom, gammaImag: (2 * x) / denom };
-};
-const REACTANCE_LABEL_OFFSET_PX = 14;
 const reactanceLabels = REACTANCE_VALUES.flatMap((x) =>
   [x, -x].map((signedX) => {
     const { gammaReal, gammaImag } = reactanceBoundaryPoint(signedX);
@@ -73,8 +91,7 @@ const reactanceLabels = REACTANCE_VALUES.flatMap((x) =>
       y: gammaImag,
       name: `${signedX > 0 ? "+" : "-"}j${Math.abs(signedX)}`,
       dataLabels: {
-        // push the label radially outward past the boundary circle so it
-        // never sits on top of the arc/boundary line it identifies
+        // push the label radially outward past the boundary circle
         x: (gammaReal / norm) * REACTANCE_LABEL_OFFSET_PX,
         y: -(gammaImag / norm) * REACTANCE_LABEL_OFFSET_PX,
       },
@@ -82,40 +99,27 @@ const reactanceLabels = REACTANCE_VALUES.flatMap((x) =>
   })
 );
 
-// --- Impedance locus: simplified series-RLC antenna feedpoint sweep -----
-const z0 = 50;
-const seriesResistanceOhm = 40;
-const inductanceH = 3e-9;
-const capacitanceF = 6.893e-13; // tuned so reactance crosses zero near 3.5 GHz
-const freqStartHz = 2e9;
-const freqEndHz = 5e9;
-const freqPoints = 40;
-
-const frequenciesHz = Array.from(
-  { length: freqPoints },
-  (_, i) => freqStartHz + ((freqEndHz - freqStartHz) * i) / (freqPoints - 1)
-);
-
-const locusData = frequenciesHz.map((f) => {
-  const omega = 2 * Math.PI * f;
-  const reactanceOhm = omega * inductanceH - 1 / (omega * capacitanceF);
-  const zr = seriesResistanceOhm / z0;
-  const zi = reactanceOhm / z0;
+// Normalize Z / Z0 and map to the reflection coefficient Gamma = (z - 1) / (z + 1)
+const locusData = data.map((d) => {
+  const zr = d[Z_REAL] / Z0;
+  const zi = d[Z_IMAG] / Z0;
   const denom = (zr + 1) * (zr + 1) + zi * zi;
-  const gammaReal = (zr * zr - 1 + zi * zi) / denom;
-  const gammaImag = (2 * zi) / denom;
-  return { x: gammaReal, y: gammaImag, freqGHz: f / 1e9 };
+  return { x: (zr * zr - 1 + zi * zi) / denom, y: (2 * zi) / denom, freqGHz: d[FREQUENCY] / 1e9 };
 });
 
-const labelIndices = [0, 8, 16, 24, 32, 39];
+const labelStep = Math.max(1, Math.round((locusData.length - 1) / (LABEL_COUNT - 1)));
+const labelIndices = [...new Set([...locusData.keys()].filter((i) => i % labelStep === 0).concat(locusData.length - 1))];
 const labeledPoints = labelIndices.map((i) => ({
   x: locusData[i].x,
   y: locusData[i].y,
   name: `${locusData[i].freqGHz.toFixed(1)} GHz`,
 }));
 
-// --- Chart ---------------------------------------------------------------
+const freqLow = Math.min(...data.map((d) => d[FREQUENCY])) / 1e9;
+const freqHigh = Math.max(...data.map((d) => d[FREQUENCY])) / 1e9;
+
 Highcharts.chart("container", {
+  palette: { colorScheme: t.theme },
   chart: {
     type: "line",
     backgroundColor: "transparent",
@@ -123,7 +127,7 @@ Highcharts.chart("container", {
     style: { fontFamily: "inherit" },
     events: {
       // Keep resistance circles circular: force equal Gamma-units-per-pixel
-      // on both axes regardless of how title/legend margins shape the plot area.
+      // on both axes regardless of how title margins shape the plot area.
       load: function () {
         const chart = this;
         const xAxis = chart.xAxis[0];
@@ -145,14 +149,16 @@ Highcharts.chart("container", {
   },
   credits: { enabled: false },
   legend: { enabled: false },
+  colors: t.palette,
   title: {
     text: "smith-chart-basic · javascript · highcharts · anyplot.ai",
     style: { color: t.ink, fontSize: "22px", fontWeight: "600" },
   },
   subtitle: {
-    text: `Antenna feedpoint S11, 2–5 GHz · Z₀ = ${z0} Ω`,
+    text: `Antenna feedpoint S11, ${freqLow.toFixed(0)}–${freqHigh.toFixed(0)} GHz · Z₀ = ${Z0} Ω`,
     style: { color: t.inkSoft, fontSize: "14px" },
   },
+  // Gamma lies inside the unit disc; the fixed limits leave room for the labels
   xAxis: {
     min: -1.15,
     max: 1.15,
@@ -175,18 +181,17 @@ Highcharts.chart("container", {
     series: { animation: false, enableMouseTracking: false, showInLegend: false },
   },
   series: [
-    // r=1 is the most diagnostically important resistance circle (matches Z0
-    // on the real axis at both ends), so it renders heavier than the rest.
-    ...resistanceGrid.map((data, i) => ({
+    // r=1 passes through the matched point, so it renders heavier than the rest.
+    ...resistanceGrid.map((points, i) => ({
       type: "line",
-      data,
+      data: points,
       color: RESISTANCE_VALUES[i] === 1 ? t.inkSoft : t.grid,
       lineWidth: RESISTANCE_VALUES[i] === 1 ? 2 : 1,
       marker: { enabled: false },
     })),
-    ...reactanceGrid.map((data) => ({
+    ...reactanceGrid.map((points) => ({
       type: "line",
-      data,
+      data: points,
       color: t.grid,
       lineWidth: 1,
       marker: { enabled: false },
@@ -214,6 +219,8 @@ Highcharts.chart("container", {
         enabled: true,
         format: "{point.name}",
         align: "center",
+        // below the real axis and to the right of the circle's vertical tangent
+        x: 8,
         y: 16,
         style: { color: t.inkSoft, fontSize: "12px", textOutline: "none" },
       },
@@ -223,7 +230,6 @@ Highcharts.chart("container", {
       data: reactanceLabels,
       color: t.inkSoft,
       marker: { enabled: false },
-      enableMouseTracking: false,
       dataLabels: {
         enabled: true,
         format: "{point.name}",
@@ -233,13 +239,10 @@ Highcharts.chart("container", {
       },
     },
     {
-      // matched condition: Z = Z0, so Gamma = 0 at the chart's center — the
-      // "1" resistance-circle label already occupies the space below this
-      // point, so the Z0 label sits above it instead to avoid colliding
+      // matched condition: Z = Z0, so Gamma = 0 at the chart's center
       type: "scatter",
       data: [{ x: 0, y: 0, name: "Z₀" }],
       color: t.inkSoft,
-      enableMouseTracking: false,
       marker: { symbol: "circle", radius: 4, fillColor: t.pageBg, lineColor: t.inkSoft, lineWidth: 1.5 },
       dataLabels: {
         enabled: true,
