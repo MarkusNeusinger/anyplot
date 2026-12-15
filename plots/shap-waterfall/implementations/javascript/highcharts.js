@@ -1,7 +1,7 @@
 // anyplot.ai
 // shap-waterfall: SHAP Waterfall Plot for Feature Attribution
 // Library: highcharts 13.1.1 | JavaScript 22.23.5
-// Quality: 85/100 | Updated: 2026-12-15
+// Quality: 86/100 | Updated: 2026-12-15
 
 //# anyplot-orientation: landscape
 const t = window.ANYPLOT_TOKENS;
@@ -68,7 +68,7 @@ const chart = Highcharts.chart("container", {
   },
   yAxis: {
     title: {
-      text: "Contribution to Predicted Default Probability",
+      text: "Predicted Default Probability (model output)",
       style: { color: t.inkSoft, fontSize: "16px" },
     },
     gridLineColor: t.grid,
