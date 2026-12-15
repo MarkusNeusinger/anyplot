@@ -2,47 +2,54 @@ library: highcharts
 language: javascript
 specification_id: point-basic
 created: '2026-09-05T10:58:40Z'
-updated: '2026-09-05T11:11:30Z'
+updated: '2026-12-15T01:15:05Z'
 generated_by: claude-sonnet
-workflow_run: 33961638449
+workflow_run: 49435574708
 issue: 2551
-language_version: 22.23.2
-library_version: 12.6.0
+language_version: 22.23.5
+library_version: 13.1.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/point-basic/javascript/highcharts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/point-basic/javascript/highcharts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/point-basic/javascript/highcharts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/point-basic/javascript/highcharts/plot-dark.html
-quality_score: 92
+quality_score: 81
 review:
   strengths:
-  - 'All three attempt-1 weaknesses are cleanly fixed: yAxis line/tick color now tokenized
-    (t.inkSoft), categories sorted descending by estimate for a top-to-bottom narrative,
-    and CI intervals crossing zero now render in a muted opacity to visually separate
-    significant from not-significant results.'
-  - Custom SVGRenderer-based CI whiskers with proper end caps remain a correct, well-executed
-    workaround for the missing highcharts-more errorbar module.
-  - 'Correct Imprint palette application -- first series #009E73, identical across
-    light/dark renders -- with theme-correct backgrounds and readable text in both
-    themes.'
-  - Realistic, neutral educational-intervention dataset with a good spread of positive/negative
-    estimates and varying CI widths.
-  - Single-series legend correctly omitted; would be redundant.
+  - Confidence intervals are native Highcharts line series (lower, upper, null gap)
+    with a custom 'cap' endpoint symbol registered on SVGRenderer.prototype.symbols
+    - the library draws every data mark, within the core-only constraint.
+  - Inverted scatter with categories sorted by estimate gives the common horizontal
+    layout and a meaningful top-to-bottom order.
+  - Theme tokens threaded through title, axis lines, ticks, grid and the dashed zero
+    reference line; both renders read cleanly.
+  - Data block with column-role constants and explicit lower/upper bounds, so the
+    file adapts to a user's own table.
+  - Tooltip formatter shows estimate and 95% CI per category in the HTML view.
   weaknesses:
-  - Aesthetic treatment is still close to baseline token-mapping outside of the significance-opacity
-    touch -- a bit more typographic or color hierarchy (e.g. a subtitle summarizing
-    the strongest/weakest effect) would push Design Excellence further.
+  - 'SC-01 (both): Peer Review and Sleep Coaching are muted (marker alpha 0.5, interval
+    alpha 0.3) because their intervals cross zero - a derived significance channel
+    the -basic spec neither requires nor offers → one opacity for every estimate and
+    interval, the zero line alone carries the comparison. Likely cause: isSignificant
+    (line 36) driving the split into two interval series (lines 135-136) and the muted
+    fillColor (line 144).'
+  - 'VQ-03 (dark): the muted Peer Review / Sleep Coaching marker and interval read
+    dim against #1A1A17 (interval at 0.3 alpha is barely brighter than the grid) →
+    the same full-strength marker and 0.55-alpha interval as the other rows. Likely
+    cause: intervalColorMuted / markerColorMuted.'
+  - 'Suggestion: the 16px value-axis title could carry the 95% CI note so the interval
+    meaning is readable without the tooltip.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, matches #FAF8F1 -- not pure white.
-      Chrome: Title "point-basic · javascript · highcharts · anyplot.ai" in bold dark ink, clearly readable at top center. Category labels now sorted descending by estimate (Tutoring, Practice Tests, Study Group, Online Course, Flashcards, Peer Review, Sleep Coaching). Value axis (bottom, since chart is inverted) shows -3 through 9 with title "Effect on Exam Score (points)", now correctly tokenized with t.inkSoft line/tick color (fixed from attempt 1). Dashed vertical reference line at x=0.
-      Data: All 7 points in Imprint brand green (#009E73), radius-8 circular markers with horizontal CI whiskers and capped endpoints. Intervals crossing zero (Peer Review, Sleep Coaching) now render in a visibly muted, lower-opacity green for both marker and whisker, distinguishing significance without relying solely on the reference line.
-      Legibility verdict: PASS -- all title, axis title, tick labels, and category labels are clearly readable against the light background; no light-on-light issues.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: title 'point-basic · javascript · highcharts · anyplot.ai' bold dark ink, centered; category labels Tutoring..Sleep Coaching on the left in dark grey; value axis -3..9 with title 'Effect on Exam Score (points)'; subtle vertical grid; dashed dark zero reference line. All readable.
+      Data: seven #009E73 circular markers (radius 8) on horizontal CI lines (0.55 alpha green, 3px) with vertical end caps; Peer Review and Sleep Coaching muted (lighter marker and interval).
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, matches #1A1A17 -- not pure black.
-      Chrome: Title in light/off-white ink, still bold and centered. Category and tick labels flip to light grey, remain legible. Grid and axis lines subtle, now correctly tokenized on the value axis too (previously fell back to Highcharts default grey -- fixed). Dashed zero-reference line renders in light dashed stroke, clearly visible.
-      Data: Data markers and CI whiskers are the identical Imprint green (#009E73) as the light render -- confirmed unchanged, only chrome flipped. The muted-vs-full-opacity significance distinction is preserved identically. No dark-on-dark failures observed anywhere.
-      Legibility verdict: PASS -- no dark-on-dark or light-on-light failures in either render. Data colors are identical between the two themes.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title, category labels, ticks and axis title in light ink; grid subtle; dashed zero line light. No dark-on-dark text.
+      Data: same #009E73 markers and intervals as the light render; the muted rows (Peer Review, Sleep Coaching) read dim against the dark surface but remain visible.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
       score: 29
@@ -50,110 +57,105 @@ review:
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set (title 22px, axis titles 16px, ticks
-          14px); readable in both themes; title occupies ~30% of plot width.
+        comment: Title 22px, axis title 16px, ticks 14px set explicitly; all text
+          readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No overlapping text or data elements observed.
+        comment: No text or mark collisions
       - id: VQ-03
         name: Element Visibility
-        score: 6
+        score: 5
         max: 6
-        passed: true
-        comment: 7 sparse points with radius-8 markers and 3px whiskers with visible
-          caps -- appropriately prominent for low data density.
+        passed: false
+        comment: Full-opacity marks prominent; the muted Peer Review / Sleep Coaching
+          marker and interval (0.5 / 0.3 alpha) read dim on the dark background (defect
+          line)
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Single brand-green hue with opacity-coded significance plus positional
-          cue (reference line) -- not solely color-dependent; no red-green reliance.
+        comment: Single hue, no red-green reliance
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas exactly 3200x1800; balanced margins; nothing clipped.
+        comment: 3200x1800, plot fills the canvas, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Value axis labeled 'Effect on Exam Score (points)' -- descriptive
-          with units.
+        comment: '''Effect on Exam Score (points)'' with units; categories readable'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73, identical across themes; backgrounds #FAF8F1/#1A1A17
-          correct; chrome theme-correct in both renders, including the now-fixed yAxis
-          line/tick color.'
+        comment: '#009E73 identical in both renders; #FAF8F1 / #1A1A17 surfaces; chrome
+          theme-correct'
     design_excellence:
-      score: 15
+      score: 8
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
-        passed: true
-        comment: Correct token mapping plus a genuine semantic touch (opacity-coded
-          significance), but still short of an elevated typography/color treatment
-          beyond that.
+        passed: false
+        comment: Style-guide baseline; nothing beyond it
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 2
         max: 6
-        passed: true
-        comment: 'Previous chrome inconsistency fixed: yAxis now carries lineColor/tickColor
-          matching xAxis; subtle single-axis grid, generous whitespace.'
+        passed: false
+        comment: Spine and grid rules met, nothing beyond
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 2
         max: 6
-        passed: true
-        comment: Descending sort by estimate plus muted color for zero-crossing intervals
-          creates a clear, scannable visual hierarchy beyond the reference line alone.
+        passed: false
+        comment: Sort by estimate is required (C4); the significance muting is an
+          excluded addition and earns no credit
     spec_compliance:
-      score: 15
+      score: 13
       max: 15
       items:
       - id: SC-01
         name: Plot Type
-        score: 5
+        score: 3
         max: 5
-        passed: true
-        comment: Correct point-estimate plot with markers, CI whiskers, and capped
-          endpoints.
+        passed: false
+        comment: Opacity-coded significance (intervals crossing zero muted, lines
+          36, 135-136, 144) is a derived channel the -basic spec does not ask for
+          (defect line)
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Category, estimate, lower/upper bound, capped error bars, and a zero-reference
-          line all present.
+        comment: Horizontal layout, distinct markers, 95% CIs, zero reference line,
+          caps at both ends; C1-C4 met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Categories on one axis, effect estimate on the value axis; all 7
-          categories visible.
+        comment: Markers at their estimates, axis -3..9 spans every interval, zero
+          reference needed
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format exactly matches the mandated pattern; legend correctly
-          omitted for single series.
+        comment: Mandated title; legend N/A for single estimate series
     data_quality:
       score: 15
       max: 15
@@ -163,21 +165,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Mix of positive and negative estimates, varying CI widths, and an
-          interval crossing zero -- covers the plot type's key scenarios.
+        comment: Positive and negative estimates, varied widths, intervals crossing
+          zero
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral, plausible educational-intervention study context.
+        comment: Neutral education-intervention effects with real intervention names
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Effect sizes and margins of error are realistic for exam-score point
-          differences.
+        comment: Effects of -0.6 to 6.8 exam points with CIs of +/-1.1 to 1.9 are
+          plausible; checked bounds against data block
     code_quality:
       score: 10
       max: 10
@@ -187,61 +189,62 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat imports/data/chart structure; the load-event handler is a necessary,
-          well-scoped exception, not gratuitous abstraction.
+        comment: Top to bottom; intervalPoints / intervalSeries are short helpers
+          used twice; cap symbol is a library extension
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic, hard-coded data.
+        comment: Hard-coded data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports; only the Highcharts global is used.
+        comment: Only the Highcharts global
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean, well-commented, no fake UI or interactivity.
+        comment: Appropriate complexity, no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Uses Highcharts.chart('container', ...) per the mount-node contract;
-          animation disabled; no deprecated API.
+        comment: Highcharts.chart('container'), animation off, current API
     library_mastery:
-      score: 8
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: Correct handling of the highcharts-core module constraint (no errorbar/columnrange)
-          via the renderer API keyed off axis.toPixels(), instead of an unavailable
-          series type.
+        passed: false
+        comment: Intervals as native line series with null gaps and endpoint markers
+          instead of renderer paths, within the core-only constraint
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 2
         max: 5
-        passed: true
-        comment: chart.events.load + renderer.path + an invisible axis-extending series
-          to draw custom CI whiskers is a genuinely Highcharts-specific technique,
-          not a generic pattern portable across libraries.
+        passed: false
+        comment: Registers a custom 'cap' marker via Highcharts.SVGRenderer.prototype.symbols
+          - a Highcharts-specific extension point
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-61624e3655
+  rendered_at: '2026-12-15T01:11:32Z'
 impl_tags:
   dependencies: []
   techniques:
-  - error-bars
-  - reference-line
+  - hover-tooltips
+  - html-export
   patterns:
   - data-generation
   dataprep: []
   styling:
   - alpha-blending
+  - minimal-chrome

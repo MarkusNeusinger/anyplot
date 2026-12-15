@@ -1,7 +1,7 @@
 // anyplot.ai
 // phase-diagram-pt: Thermodynamic Phase Diagram (Pressure-Temperature)
 // Library: highcharts 13.1.1 | JavaScript 22.23.5
-// Quality: 85/100 | Updated: 2026-12-15
+// Quality: 86/100 | Updated: 2026-12-15
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -77,7 +77,7 @@ const triple = rows.find((d) => shared.has(pointKey(d)));
 const tempSpan = critical[TEMPERATURE] - minT;
 
 const referencePoints = [
-  triple && { x: triple[TEMPERATURE], y: triple[PRESSURE], name: "Triple Point", dataLabels: { align: "left", x: 10, y: -6 } },
+  triple && { x: triple[TEMPERATURE], y: triple[PRESSURE], name: "Triple Point", dataLabels: { align: "left", x: 12, y: 16 } },
   { x: critical[TEMPERATURE], y: critical[PRESSURE], name: "Critical Point", dataLabels: { align: "right", x: -12, y: -10 } },
 ].filter(Boolean);
 
