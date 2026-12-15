@@ -1,7 +1,7 @@
 // anyplot.ai
 // roc-curve: ROC Curve with AUC
 // Library: highcharts 13.1.1 | JavaScript 22.23.5
-// Quality: 86/100 | Updated: 2026-12-15
+// Quality: 89/100 | Updated: 2026-12-15
 
 //# anyplot-orientation: square
 const t = window.ANYPLOT_TOKENS;
@@ -51,6 +51,12 @@ Highcharts.chart("container", {
     backgroundColor: "transparent",
     animation: false,
     style: { fontFamily: "inherit" },
+    // equal side and top/bottom margins on the square mount give a square plot area,
+    // so the random-classifier diagonal runs at slope 1
+    marginLeft: 100,
+    marginRight: 100,
+    marginTop: 80,
+    marginBottom: 120,
   },
   credits: { enabled: false },
   colors: t.palette,
@@ -81,7 +87,7 @@ Highcharts.chart("container", {
         zIndex: 5,
         label: {
           text: `FPR = ${thresholdFpr.toFixed(2)}`,
-          style: { color: t.inkSoft, fontSize: "12px" },
+          style: { color: t.inkSoft, fontSize: "14px" },
           align: "left",
           x: 6,
           y: 14,
@@ -145,8 +151,10 @@ Highcharts.chart("container", {
       dataLabels: {
         enabled: true,
         format: `TPR = ${thresholdTpr.toFixed(2)}`,
-        style: { color: t.ink, fontSize: "12px", fontWeight: "600", textOutline: "none" },
-        y: -14,
+        style: { color: t.ink, fontSize: "14px", fontWeight: "600", textOutline: "none" },
+        align: "left",
+        x: 14,
+        y: 18,
       },
       showInLegend: false,
       enableMouseTracking: false,
