@@ -75,14 +75,19 @@ const freq = directionDegs.map((deg) =>
 const directionTotals = freq.map((bins) => bins.reduce((sum, v) => sum + v, 0));
 const maxTotal = Math.max(...directionTotals);
 
-// Imprint sequential ramp (calm -> strong) for the stacked speed bins —
-// position 1 (`t.seq[0]`) is `#009E73`, so the calm bin stays brand green.
-const lerpHex = (hexA, hexB, frac) => {
-  const a = [1, 3, 5].map((p) => parseInt(hexA.slice(p, p + 2), 16));
-  const b = [1, 3, 5].map((p) => parseInt(hexB.slice(p, p + 2), 16));
-  return `#${a.map((v, i) => Math.round(v + (b[i] - v) * frac).toString(16).padStart(2, "0")).join("")}`;
+// Imprint sequential marks ramp (calm -> strong) for the stacked speed bins:
+// the theme's `t.seqMarks` stops, sampled evenly (wedges are bars on the page).
+const rampAt = (stops, frac) => {
+  const hi = stops.findIndex(([pos]) => pos >= frac);
+  if (hi <= 0) return stops[Math.max(hi, 0)][1];
+  const [p0, c0] = stops[hi - 1];
+  const [p1, c1] = stops[hi];
+  const a = [1, 3, 5].map((p) => parseInt(c0.slice(p, p + 2), 16));
+  const b = [1, 3, 5].map((p) => parseInt(c1.slice(p, p + 2), 16));
+  const f = (frac - p0) / (p1 - p0);
+  return `#${a.map((v, i) => Math.round(v + (b[i] - v) * f).toString(16).padStart(2, "0")).join("")}`;
 };
-const speedColors = SPEED_BINS.map((_, k) => lerpHex(t.seq[0], t.seq[1], SPEED_BINS.length > 1 ? k / (SPEED_BINS.length - 1) : 0));
+const speedColors = SPEED_BINS.map((_, k) => rampAt(t.seqMarks, SPEED_BINS.length > 1 ? k / (SPEED_BINS.length - 1) : 0));
 
 const TITLE = "windrose-basic · javascript · highcharts · anyplot.ai";
 const titleFs = Math.max(15, Math.round(22 * Math.min(1, 67 / TITLE.length))) + "px";
