@@ -1,12 +1,19 @@
 // anyplot.ai
 // scatter-regression-polynomial: Scatter Plot with Polynomial Regression
-// Library: chartjs 4.4.7 | JavaScript 22.23.1
-// Quality: 94/100 | Created: 2026-08-11
+// Library: chartjs 4.6.1 | JavaScript 22.23.5
+// Quality: 84/100 | Updated: 2026-12-15
 
 const t = window.ANYPLOT_TOKENS;
 const THEME = window.ANYPLOT_THEME || "light";
 const MUTED = THEME === "light" ? "#6B6A63" : "#A8A79F"; // Imprint muted anchor (theme-adaptive)
 
+// Columns: set these to your data's column names
+const SPEND = "Advertising Spend ($ thousands)"; // role: x
+const LIFT = "Revenue Lift ($ thousands)"; // role: y
+
+// Data: advertising spend vs. revenue lift — an inverted-U ("diminishing
+// returns then over-saturation") shape that only a degree-2 fit captures.
+// Replace this block with your own records, one object per row.
 // Tiny deterministic LCG + Box-Muller — the browser has no seeded RNG
 let seed = 42;
 function lcg() {
@@ -18,17 +25,16 @@ function gaussian() {
   const u2 = lcg();
   return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
 }
-
-// Data: advertising spend vs. revenue lift — an inverted-U ("diminishing
-// returns then over-saturation") shape that only a degree-2 fit captures.
 const N_POINTS = 90;
-const points = [];
-for (let i = 0; i < N_POINTS; i++) {
+const data = Array.from({ length: N_POINTS }, (_, i) => {
   const spend = 2 + 96 * (i / (N_POINTS - 1)) + (lcg() - 0.5) * 3;
   const trueLift = -0.045 * spend * spend + 5.2 * spend + 15;
-  const lift = trueLift + gaussian() * 14;
-  points.push({ x: spend, y: lift });
-}
+  return { [SPEND]: spend, [LIFT]: trueLift + gaussian() * 14 };
+});
+
+// Plot: reads only data and the constants above
+const points = data.map((d) => ({ x: d[SPEND], y: d[LIFT] }));
+const POINT_LABEL = "Ad campaigns (spend vs. revenue lift)";
 
 // Least-squares polynomial fit (degree 2) via normal equations
 function polyfit(pts, degree) {
@@ -173,7 +179,7 @@ new Chart(canvas, {
         fill: "-1",
       },
       {
-        label: "Ad campaigns (spend vs. revenue lift)",
+        label: POINT_LABEL,
         data: points,
         backgroundColor: hexToRgba(t.palette[0], 0.65),
         borderColor: t.pageBg,
@@ -234,7 +240,7 @@ new Chart(canvas, {
       tooltip: {
         callbacks: {
           label(ctx) {
-            if (ctx.dataset.label !== "Ad campaigns (spend vs. revenue lift)") {
+            if (ctx.dataset.label !== POINT_LABEL) {
               return ctx.dataset.label;
             }
             const { x, y } = ctx.raw;
@@ -249,7 +255,7 @@ new Chart(canvas, {
       x: {
         title: {
           display: true,
-          text: "Advertising Spend ($ thousands)",
+          text: SPEND,
           color: t.ink,
           font: { size: 18 },
         },
@@ -260,7 +266,7 @@ new Chart(canvas, {
       y: {
         title: {
           display: true,
-          text: "Revenue Lift ($ thousands)",
+          text: LIFT,
           color: t.ink,
           font: { size: 18 },
         },
