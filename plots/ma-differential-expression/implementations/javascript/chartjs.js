@@ -8,7 +8,9 @@ const t = window.ANYPLOT_TOKENS;
 
 // Constants
 const FOLD_THRESHOLD = 1; // 2-fold change reference lines (log2 scale)
-const SIGNIFICANCE_CUTOFF = 1.5; // |M| above this counts as significant
+const ALPHA = 0.05; // adjusted p-value threshold for significance
+const N_BACKGROUND = 9500;
+const N_DE = 500;
 
 // Columns: set these to your data's column names
 const MEAN_EXPRESSION = "Mean average expression (log₂)"; // role: mean_expression
@@ -31,24 +33,40 @@ function randn(rng) {
   return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
 }
 
+// Standard error of a log fold change: large at low expression, small at high
+const noiseSd = (a) => 0.12 + 0.55 * Math.exp(-a / 4.5);
+
+// Two-sided normal tail probability (Abramowitz-Stegun 7.1.26 erfc approximation)
+function normalTail(z) {
+  const x = Math.abs(z) / Math.SQRT2;
+  const k = 1 / (1 + 0.3275911 * x);
+  const poly = k * (0.254829592 + k * (-0.284496736 + k * (1.421413741 + k * (-1.453152027 + k * 1.061405429))));
+  return poly * Math.exp(-x * x);
+}
+
 // Data: replace this block with your own records, one object per row
 const rng = lcg(42);
 const rng2 = lcg(7919);
-const record = (a, m) => ({ [MEAN_EXPRESSION]: a, [LOG_FOLD_CHANGE]: m, [SIGNIFICANT]: Math.abs(m) > SIGNIFICANCE_CUTOFF });
+// significant = Bonferroni-adjusted p-value of the Wald test M / se below ALPHA
+const record = (a, m) => ({
+  [MEAN_EXPRESSION]: a,
+  [LOG_FOLD_CHANGE]: m,
+  [SIGNIFICANT]: Math.min(1, normalTail(m / noiseSd(a)) * (N_BACKGROUND + N_DE)) < ALPHA,
+});
 
-// 9500 background genes (noise increases at low expression) and 500 true
-// differentially expressed genes at medium-high expression
+// 9500 background genes (noise increases at low expression) and 500 truly
+// differentially expressed genes with effect sizes from small to large
 const data = [
-  ...Array.from({ length: 9500 }, () => {
+  ...Array.from({ length: N_BACKGROUND }, () => {
     const a = 0.5 + Math.pow(rng(), 0.65) * 13.5;
-    const sigma = 0.12 + 0.55 * Math.exp(-a / 4.5);
     const bias = -0.28 * Math.exp(-a / 2.8);
-    return record(a, randn(rng) * sigma + bias);
+    return record(a, randn(rng) * noiseSd(a) + bias);
   }),
-  ...Array.from({ length: 500 }, () => {
-    const a = 2.5 + rng2() * 10;
+  ...Array.from({ length: N_DE }, () => {
+    const a = 2 + rng2() * 11;
     const up = rng2() > 0.45;
-    return record(a, (up ? 1 : -1) * (1.8 + rng2() * 2.5) + randn(rng2) * 0.35);
+    const effect = 0.4 - Math.log(rng2() + 1e-9) * 0.9;
+    return record(a, (up ? 1 : -1) * effect + randn(rng2) * noiseSd(a));
   }),
 ];
 
@@ -119,6 +137,7 @@ new Chart(canvas, {
       {
         label: "M = 0",
         type: "line",
+        pointStyle: "line",
         data: refLine(0),
         borderColor: t.ink + "99",
         borderWidth: 1.5,
@@ -128,6 +147,7 @@ new Chart(canvas, {
       {
         label: "±" + FOLD_THRESHOLD + " fold change",
         type: "line",
+        pointStyle: "line",
         data: refLine(FOLD_THRESHOLD),
         borderColor: t.inkSoft + "99",
         borderWidth: 1.5,
@@ -148,6 +168,7 @@ new Chart(canvas, {
       {
         label: "LOESS trend",
         type: "line",
+        pointStyle: "line",
         data: smooth,
         borderColor: t.palette[2],
         borderWidth: 4,
