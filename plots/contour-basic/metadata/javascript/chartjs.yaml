@@ -2,56 +2,48 @@ library: chartjs
 language: javascript
 specification_id: contour-basic
 created: '2026-06-25T03:56:01Z'
-updated: '2026-11-08T22:22:56Z'
-generated_by: claude-opus-5-5
-adopted_from: c068cb93c786cb497786be1328c2a9436c8d59b9 (c068cb93c786cb497786be1328c2a9436c8d59b9)
-workflow_run: 42529146516
+updated: '2026-12-15T06:20:21Z'
+generated_by: claude-sonnet
+workflow_run: 49477442847
 issue: 855
-language_version: 22.23.4
+language_version: 22.23.5
 library_version: 4.6.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/contour-basic/javascript/chartjs/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/contour-basic/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/contour-basic/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/contour-basic/javascript/chartjs/plot-dark.html
-quality_score: 88
+quality_score: 87
 review:
   strengths:
   - Filled bands and isolines come from the same Catmull-Rom-refined grid (marching
-    squares for the lines, bilinear sampling for the per-pixel band fill), so every
-    band edge sits exactly on its isoline and all curves are smooth, closed or run
-    to the plot edge, with no stair-stepping
+    squares for the lines, bilinear sampling for the device-pixel band fill), so every
+    band edge sits on its isoline and all curves are smooth, closed or run to the
+    plot edge
   - imprint_div is centered on zero for the two-signed elevation anomaly (red basins,
-    blue peaks, the theme-adaptive midpoint for flat ground), and the same palette
-    is identical in both themes
-  - Evenly stepped levels at a round step of 1 m are computed from the data range,
-    and the color bar repeats the exact bands with a tick at every isoline level and
-    the quantity 'Elevation anomaly (m)' as its title
-  - 'Idiomatic Chart.js extension: scatter datasets with showLine and null breaks
-    for isoline segments, a beforeDatasetsDraw plugin for the fill and an afterDraw
-    plugin for the color bar, scale.getValueForPixel for pixel-to-data mapping, and
-    axis borders lifted above the fill with border.z'
-  - Per-isoline tooltips ('Elevation anomaly (m) = 3') in the HTML view; animation
-    disabled, mount-node contract respected
-  - 'The data shows every aspect of the plot type: two peaks, two basins, a saddle
-    region, closed rings and lines cut off at the plot edge on a 70 x 70 grid'
+    blue peaks, the page midpoint for flat ground), with the field stops of each theme
+  - Evenly stepped levels at a round 1 m step computed from the data range; the color
+    bar repeats the exact bands with a tick at every level and the quantity 'Elevation
+    anomaly (m)' as its title
+  - 'Idiomatic Chart.js: scatter datasets with showLine, null breaks and tension for
+    isoline segments, plugin hooks for fill and color bar, scale.getValueForPixel,
+    and axis borders lifted above the fill with border.z'
+  - Per-isoline tooltips in the HTML view; animation disabled, mount-node contract
+    respected
   weaknesses:
-  - 'Suggestion: inline value labels on a few key levels (for example 0, ±4, 8) would
-    let the reader read the field without consulting the color bar; the Notes allow
-    them when practical.'
-  - 'Suggestion: in the dark render the bands between -1 and +1 sit very close to
-    the plot-area midpoint color; a slightly stronger isoline alpha would separate
-    the near-zero contours more clearly.'
+  - 'Suggestion: inline value labels on a few key levels (for example 0, +/-4, 8)
+    would let the reader read the field without consulting the color bar; the Notes
+    allow them when practical.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 page; the plot area is filled by the imprint_div midpoint (pale neutral) for near-zero elevation.
-      Chrome: bold title "contour-basic · javascript · chartjs · anyplot.ai" centered at top, axis titles "Easting (km)" and "Northing (km)", tick labels -3..3 on both axes, color-bar ticks -6..8 and the rotated color-bar title "Elevation anomaly (m)" — all dark ink, all readable. No grid (the fill covers the plot area); left and bottom axis lines drawn above the fill.
-      Data: square 2400x2400 filled contour plot of the "peaks" surface, 14 levels at 1 m step. Blue rings for the main peak (top center, ~8 m), a secondary blue lobe right and a small blue lobe lower-center; red rings for the deep basin at lower center (~-6.5 m) and a basin at left; thin translucent dark isolines over the bands, smooth and non-crossing, closing on themselves or running to the edge. Color bar on the right with matching discrete bands. Diverging imprint_div red–mid–blue centered on 0.
+      Background: warm off-white #FAF8F1 page; the plot area takes the imprint_div page midpoint for flat ground.
+      Chrome: bold title "contour-basic · javascript · chartjs · anyplot.ai" centered at the top, axis titles "Easting (km)" and "Northing (km)", ticks -3..3 on both axes, color-bar ticks -6..8 and the rotated title "Elevation anomaly (m)", all in dark ink and readable.
+      Data: square filled contour of the "peaks" surface at a 1 m step: blue rings for the main peak (top center, about 8 m) and a secondary lobe right and lower-center, red rings for the deep basin (lower center, about -6.5 m) and a basin left; thin translucent dark isolines, smooth, non-crossing, closed or running to the edge. Discrete color bar on the right matches the bands.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17 page; plot area filled by the dark imprint_div midpoint.
-      Chrome: title, axis titles, tick labels and color-bar labels in light ink, all readable; no dark-on-dark text.
-      Data: same geometry and the same red and blue anchor colors as the light render (only the theme-adaptive midpoint flips, as t.div specifies); isolines switch to translucent light ink and stay visible. Near-zero bands sit close to the background but remain distinguishable by their isolines.
+      Background: warm near-black #1A1A17 page; plot area at the dark page midpoint.
+      Chrome: title, axis titles, ticks and color-bar labels in light ink, all readable; no dark-on-dark text.
+      Data: same geometry and the same red and blue poles; only the ramp midpoint flips to the dark page as the field stops specify; isolines switch to translucent light ink and stay visible over every band.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -63,48 +55,50 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit sizes (title 22 bold, axis titles 16, ticks 14, color-bar
-          title 16, ticks 14); all text readable in both themes
+        comment: 'Explicit sizes: title 22 px bold, axis titles 16, ticks 14, color-bar
+          title 16 and ticks 14; all text readable in both themes'
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; color-bar labels clear of the bar and its title
+        comment: No text collisions; color-bar tick labels clear of the bar and of
+          its rotated title
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Isolines at 1.25 px translucent ink visible over the fills in both
-          themes; bands clearly stepped
+        comment: 1.25 px translucent ink isolines stay visible over every band in
+          both themes; bands clearly stepped
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Red-blue diverging ramp is CVD-safe; lightness steps carry the order
+        comment: Red-blue diverging ramp with lightness steps is CVD-safe; red-green
+          is not the only signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed (2400x2400 square); balanced plot area and color
-          bar, nothing cut off
+        comment: Canvas gate passed (2400x2400 square); plot area and color bar fill
+          the canvas, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Easting (km), Northing (km), Elevation anomaly (m) — descriptive
-          with units
+        comment: 'Easting (km), Northing (km), Elevation anomaly (m): descriptive
+          with units'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'imprint_div from t.div centered on zero for a two-signed field;
-          correct #FAF8F1 / #1A1A17 backgrounds; chrome theme-correct'
+        comment: 'imprint_div from t.divFields (page midpoint) centered on zero for
+          a two-signed field; #FAF8F1 / #1A1A17 backgrounds, theme-correct chrome'
     design_excellence:
       score: 11
       max: 20
@@ -114,7 +108,7 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Translucent ink isolines over discrete bands give a refined cartographic
+        comment: Translucent ink isolines over opaque discrete bands give a cartographic
           look beyond the baseline
       - id: DE-02
         name: Visual Refinement
@@ -122,8 +116,8 @@ review:
         max: 6
         passed: true
         comment: Color bar drawn as the exact discrete bands with a tick at every
-          isoline level; axis borders lifted above the fill; grid dropped because
-          the fill covers the area
+          isoline level; axis borders lifted above the fill (border.z); grid dropped
+          because the fill covers the area
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -146,21 +140,23 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Colorbar, lines + fills, evenly stepped levels, smooth non-crossing
-          curves, diverging map centered on 0; level labels are optional and not drawn
+        comment: Color bar, lines and fills, evenly stepped levels (C1), smooth non-crossing
+          curves (C2), diverging map centered on 0 with a titled color bar (C3); key-level
+          labels are optional and not drawn (C4 conditional)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: x/y span the full grid -3..3; isolines and band edges coincide
+        comment: x and y span the full grid -3..3; band edges coincide with their
+          isolines; color-bar ticks at every level
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
         comment: Mandated title format; color bar titled with the quantity; legend
-          N/A
+          N/A for a single field
     data_quality:
       score: 15
       max: 15
@@ -178,13 +174,14 @@ review:
         max: 5
         passed: true
         comment: Terrain elevation anomaly over a 6 km x 6 km survey area; neutral
+          and plausible
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: -6.5..8 m anomaly over ±3 km is sensible; no Check values in the
-          spec
+        comment: -6.5..8 m anomaly over +/-3 km is sensible; the spec carries no Check
+          values
     code_quality:
       score: 10
       max: 10
@@ -194,7 +191,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear script; only small arrow helpers and the Chart.js plugin objects
+        comment: Top-to-bottom script; only short arrow helpers and Chart.js plugin
+          objects, which CQ-01 does not score
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -206,7 +204,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: No imports; globals only
+        comment: No imports; harness globals only
       - id: CQ-04
         name: Code Elegance
         score: 2
@@ -219,9 +217,10 @@ review:
         score: 1
         max: 1
         passed: true
-        comment: 'Mount-node contract, animation: false, Chart.js 4 API'
+        comment: 'Mount-node contract, animation: false, Chart.js 4 API, current t.divFields
+          token'
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -229,26 +228,28 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Scatter + showLine with null breaks for segments, linear scales with
-          data-driven limits, border.z, tooltip callbacks
+        comment: Scatter datasets with showLine, null breaks and tension for the isolines,
+          linear scales with data-driven limits, border.z, tooltip callbacks
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
         passed: true
-        comment: Plugin hooks (beforeDatasetsDraw, afterDraw), scale.getValueForPixel
-          and currentDevicePixelRatio for a device-pixel band fill
+        comment: Plugin hooks (beforeDatasetsDraw, afterDraw) with scale.getValueForPixel
+          and currentDevicePixelRatio for a device-pixel band fill; per-isoline tooltips
+          in the HTML view
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-899b86ffde.aqr-869a70087c.sg-c73b4641dd.lib-d315357327
-  rendered_at: '2026-11-08T22:20:00Z'
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-5ee43a5243
+  rendered_at: '2026-12-15T06:17:23Z'
 impl_tags:
   dependencies: []
   techniques:
   - colorbar
-  - layer-composition
+  - custom-colormap
   - hover-tooltips
   - html-export
+  - layer-composition
   patterns:
   - data-generation
   - matrix-construction
@@ -256,3 +257,5 @@ impl_tags:
   - interpolation
   styling:
   - alpha-blending
+  - publication-ready
+  - minimal-chrome

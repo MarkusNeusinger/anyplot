@@ -1,7 +1,7 @@
 // anyplot.ai
 // circos-basic: Circos Plot
 // Library: chartjs 4.6.1 | JavaScript 22.23.5
-// Quality: 79/100 | Updated: 2026-12-15
+// Quality: 82/100 | Updated: 2026-12-15
 //# anyplot-orientation: square
 
 const t = window.ANYPLOT_TOKENS;
@@ -63,12 +63,15 @@ const rgbToHex = ([r, g, b]) =>
   `#${[r, g, b].map((v) => Math.round(v).toString(16).padStart(2, "0")).join("")}`;
 const lerpRgb = (a, b, f) => a.map((v, i) => v + (b[i] - v) * f);
 
-const [divNeg, divMid, divPos] = t.div.map(hexToRgb);
-const maxAbsExpression = Math.max(...expression.map(Math.abs));
-const divergingColor = (value) => {
-  const u = 0.5 + 0.5 * (value / maxAbsExpression); // 0..1, 0.5 = midpoint
-  return u < 0.5 ? rgbToHex(lerpRgb(divNeg, divMid, u / 0.5)) : rgbToHex(lerpRgb(divMid, divPos, (u - 0.5) / 0.5));
+// The color at v (0..1) along [position, hex] stops, blended linearly in sRGB.
+const rampAt = (stops, v) => {
+  const x = Math.min(1, Math.max(0, v));
+  const i = Math.max(1, stops.findIndex(([p]) => p >= x));
+  const [[p0, c0], [p1, c1]] = [stops[i - 1], stops[i]];
+  return rgbToHex(lerpRgb(hexToRgb(c0), hexToRgb(c1), (x - p0) / (p1 - p0)));
 };
+const maxAbsExpression = Math.max(...expression.map(Math.abs));
+const divergingColor = (value) => rampAt(t.divMarks, 0.5 + 0.5 * (value / maxAbsExpression)); // 0.5 = midpoint
 const trackColors = expression.map(divergingColor);
 
 const hexToRgba = (hex, alpha) => {
@@ -98,17 +101,19 @@ const circosRibbons = {
     const { x: cx, y: cy } = segmentArcs[0].getProps(["x", "y"], true);
     const innerR = trackArcs[0].getProps(["innerRadius"], true).innerRadius;
 
-    // Angular interval [a0, a1] of every ordered slot (i -> j) inside arc i,
-    // sized proportional to that link's share of node i's total link value.
-    const slot = segmentArcs.map((arc, i) => {
-      const { startAngle, endAngle } = arc.getProps(["startAngle", "endAngle"], true);
-      const span = endAngle - startAngle;
-      let acc = 0;
+    // One global scale for every slot: radians per supporting read, the largest
+    // that still fits each segment's links inside its own arc (with a margin).
+    const arcProps = segmentArcs.map((arc) => arc.getProps(["startAngle", "endAngle"], true));
+    const radPerRead = 0.88 * Math.min(...arcProps.map((p, i) => (p.endAngle - p.startAngle) / nodeTotal[i]));
+
+    // Angular interval [a0, a1] of every ordered slot (i -> j), packed in the
+    // middle of arc i; its width is the link value times the global scale.
+    const slot = arcProps.map(({ startAngle, endAngle }, i) => {
+      let a = (startAngle + endAngle) / 2 - (nodeTotal[i] * radPerRead) / 2;
       return linkMatrix[i].map((value) => {
-        const a0 = startAngle + (acc / nodeTotal[i]) * span;
-        acc += value;
-        const a1 = startAngle + (acc / nodeTotal[i]) * span;
-        return [a0, a1];
+        const a0 = a;
+        a += value * radPerRead;
+        return [a0, a];
       });
     });
 
@@ -129,7 +134,7 @@ const circosRibbons = {
       ctx.beginPath();
       ctx.moveTo(xi, yi);
       ctx.arc(cx, cy, innerR, si0, si1);    // ride segment i's inner edge
-      ctx.lineTo(xj, yj);
+      ctx.quadraticCurveTo(cx, cy, xj, yj); // bow through the centre to j
       ctx.arc(cx, cy, innerR, sj0, sj1);    // ride segment j's inner edge
       ctx.quadraticCurveTo(cx, cy, xi, yi); // bow back through the centre
       ctx.closePath();
@@ -208,7 +213,24 @@ new Chart(canvas, {
           padding: 18,
           boxWidth: 16,
           boxHeight: 16,
+          // Chromosome entries plus a key for the diverging expression track.
+          generateLabels: (chart) => [
+            ...Chart.overrides.doughnut.plugins.legend.labels.generateLabels(chart),
+            ...[
+              [`${EXPRESSION} < 0`, t.divMarks[0][1]],
+              [`${EXPRESSION} > 0`, t.divMarks[t.divMarks.length - 1][1]],
+            ].map(([text, color]) => ({
+              text,
+              fillStyle: color,
+              strokeStyle: color,
+              fontColor: t.ink,
+              lineWidth: 0,
+              hidden: false,
+              datasetIndex: 1,
+            })),
+          ],
         },
+        onClick: () => {},
       },
       tooltip: {
         callbacks: {
