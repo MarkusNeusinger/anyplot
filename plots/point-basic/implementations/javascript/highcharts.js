@@ -1,84 +1,83 @@
 // anyplot.ai
 // point-basic: Point Estimate Plot
 // Library: highcharts 12.6.0 | JavaScript 22.23.2
+// License: Highcharts — commercial license, free for non-commercial use (highcharts.com/license)
 // Quality: 92/100 | Created: 2026-09-05
 
 //# anyplot-orientation: landscape
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic) ----------------------------------------
-// Estimated effect of study interventions on exam score, points gained/lost
-// vs. a no-intervention baseline, with 95% confidence intervals. Sorted
-// descending by estimate so the chart reads top-to-bottom from strongest to
-// weakest effect.
-const rows = [
-  { category: "Tutoring", estimate: 6.8, marginOfError: 1.4 },
-  { category: "Study Group", estimate: 4.1, marginOfError: 1.9 },
-  { category: "Practice Tests", estimate: 5.6, marginOfError: 1.1 },
-  { category: "Flashcards", estimate: 2.3, marginOfError: 1.6 },
-  { category: "Online Course", estimate: 3.4, marginOfError: 1.3 },
-  { category: "Peer Review", estimate: 1.2, marginOfError: 1.8 },
-  { category: "Sleep Coaching", estimate: -0.6, marginOfError: 1.5 },
-].sort((a, b) => b.estimate - a.estimate);
+// Columns: set these to your data's column names
+const CATEGORY = "Intervention"; // role: category
+const ESTIMATE = "Estimate"; // role: estimate
+const LOWER = "Lower bound"; // role: lower_bound
+const UPPER = "Upper bound"; // role: upper_bound
+const AXIS_TITLE = "Effect on Exam Score (points)";
 
-const categories = rows.map((r) => r.category);
-const estimate = rows.map((r) => r.estimate);
-const lowerBound = rows.map((r) => r.estimate - r.marginOfError);
-const upperBound = rows.map((r) => r.estimate + r.marginOfError);
-// An interval crossing zero is not statistically significant — render it in a
-// muted tone (same hue, lower opacity) so the eye separates the two groups
-// without leaning on the reference line alone.
-const isSignificant = rows.map((_, i) => lowerBound[i] > 0 || upperBound[i] < 0);
+// Data: replace this block with your own records, one object per row.
+// Effect of study interventions on exam score (points vs. no intervention),
+// with 95% confidence intervals.
+const data = [
+  { [CATEGORY]: "Tutoring", [ESTIMATE]: 6.8, [LOWER]: 5.4, [UPPER]: 8.2 },
+  { [CATEGORY]: "Study Group", [ESTIMATE]: 4.1, [LOWER]: 2.2, [UPPER]: 6.0 },
+  { [CATEGORY]: "Practice Tests", [ESTIMATE]: 5.6, [LOWER]: 4.5, [UPPER]: 6.7 },
+  { [CATEGORY]: "Flashcards", [ESTIMATE]: 2.3, [LOWER]: 0.7, [UPPER]: 3.9 },
+  { [CATEGORY]: "Online Course", [ESTIMATE]: 3.4, [LOWER]: 2.1, [UPPER]: 4.7 },
+  { [CATEGORY]: "Peer Review", [ESTIMATE]: 1.2, [LOWER]: -0.6, [UPPER]: 3.0 },
+  { [CATEGORY]: "Sleep Coaching", [ESTIMATE]: -0.6, [LOWER]: -2.1, [UPPER]: 0.9 },
+];
 
-// Highcharts core has no errorbar/columnrange series (those live in the
-// unloaded highcharts-more module) — draw the CI whiskers natively with the
-// SVGRenderer once the axes are laid out, keyed off the same pixel space the
-// scatter points use.
-const intervalColor = Highcharts.color(t.palette[0]).setOpacity(0.55).get();
-const intervalColorMuted = Highcharts.color(t.palette[0])
-  .setOpacity(0.3)
-  .get();
-const markerColorMuted = Highcharts.color(t.palette[0]).setOpacity(0.5).get();
-const capHalfPx = 9;
+// Plot: reads only data and the constants above
+// Strongest effect on top.
+const rows = [...data].sort((a, b) => b[ESTIMATE] - a[ESTIMATE]);
+const categories = rows.map((d) => d[CATEGORY]);
+// An interval crossing zero is not statistically significant: same hue, lower
+// opacity, so the eye separates the two groups beyond the reference line.
+const isSignificant = rows.map((d) => d[LOWER] > 0 || d[UPPER] < 0);
+const green = Highcharts.color(t.palette[0]);
+const intervalColor = green.setOpacity(0.55).get();
+const intervalColorMuted = green.setOpacity(0.3).get();
+const markerColorMuted = green.setOpacity(0.5).get();
 
-// --- Chart -------------------------------------------------------------
+// Interval end cap: a short stroke across the interval (inverted chart, so the
+// cap is vertical in pixel space), drawn as the line series' endpoint marker.
+Highcharts.SVGRenderer.prototype.symbols.cap = (x, y, w, h) => [
+  "M",
+  x + w / 2,
+  y - h / 2,
+  "L",
+  x + w / 2,
+  y + h * 1.5,
+];
+
+// Each interval is lower, upper, then a null gap; solid and muted intervals
+// are two line series.
+const intervalPoints = (significant) =>
+  rows.flatMap((d, i) =>
+    isSignificant[i] === significant
+      ? [{ x: i, y: d[LOWER] }, { x: i, y: d[UPPER] }, null]
+      : [],
+  );
+const intervalSeries = (name, significant, color) => ({
+  type: "line",
+  name,
+  data: intervalPoints(significant),
+  color,
+  lineWidth: 3,
+  marker: { enabled: true, symbol: "cap", radius: 5, lineColor: color, lineWidth: 3 },
+  states: { hover: { lineWidthPlus: 0 }, inactive: { opacity: 1 } },
+  enableMouseTracking: false,
+  zIndex: 4,
+});
+
 Highcharts.chart("container", {
+  palette: { colorScheme: t.theme },
   chart: {
     type: "scatter",
     inverted: true,
     backgroundColor: "transparent",
     animation: false,
     style: { fontFamily: "inherit" },
-    events: {
-      load() {
-        const chart = this;
-        const xAxis = chart.xAxis[0];
-        const yAxis = chart.yAxis[0];
-        categories.forEach((_, i) => {
-          const rowPixel = xAxis.toPixels(i);
-          const lowPixel = yAxis.toPixels(lowerBound[i]);
-          const highPixel = yAxis.toPixels(upperBound[i]);
-          const stroke = isSignificant[i] ? intervalColor : intervalColorMuted;
-          chart.renderer
-            .path(["M", lowPixel, rowPixel, "L", highPixel, rowPixel])
-            .attr({ "stroke-width": 3, stroke, zIndex: 4 })
-            .add();
-          [lowPixel, highPixel].forEach((xPixel) => {
-            chart.renderer
-              .path([
-                "M",
-                xPixel,
-                rowPixel - capHalfPx,
-                "L",
-                xPixel,
-                rowPixel + capHalfPx,
-              ])
-              .attr({ "stroke-width": 3, stroke, zIndex: 4 })
-              .add();
-          });
-        });
-      },
-    },
   },
   credits: { enabled: false },
   colors: t.palette,
@@ -96,7 +95,7 @@ Highcharts.chart("container", {
   },
   yAxis: {
     title: {
-      text: "Effect on Exam Score (points)",
+      text: AXIS_TITLE,
       style: { color: t.inkSoft, fontSize: "16px" },
     },
     minPadding: 0.06,
@@ -118,11 +117,11 @@ Highcharts.chart("container", {
   legend: { enabled: false },
   tooltip: {
     formatter() {
-      const i = this.point.x;
+      const d = rows[this.point.x];
       return (
-        `<b>${categories[i]}</b><br/>` +
-        `Estimate: ${estimate[i].toFixed(1)}<br/>` +
-        `95% CI: [${lowerBound[i].toFixed(1)}, ${upperBound[i].toFixed(1)}]`
+        `<b>${d[CATEGORY]}</b><br/>` +
+        `Estimate: ${d[ESTIMATE].toFixed(1)}<br/>` +
+        `95% CI: [${d[LOWER].toFixed(1)}, ${d[UPPER].toFixed(1)}]`
       );
     },
   },
@@ -133,28 +132,18 @@ Highcharts.chart("container", {
     },
   },
   series: [
+    intervalSeries("95% CI", true, intervalColor),
+    intervalSeries("95% CI (crosses zero)", false, intervalColorMuted),
     {
-      name: "Estimate",
-      data: estimate.map((v, i) => ({
+      type: "scatter",
+      name: ESTIMATE,
+      color: t.palette[0],
+      data: rows.map((d, i) => ({
         x: i,
-        y: v,
+        y: d[ESTIMATE],
         marker: isSignificant[i] ? undefined : { fillColor: markerColorMuted },
       })),
       zIndex: 5,
-    },
-    {
-      // Invisible — only extends the value axis to cover the CI whiskers,
-      // which are custom-drawn (see chart.events.load) and outside any
-      // series Highcharts would otherwise use for axis-extent calculation.
-      name: "CI bounds",
-      data: [...lowerBound, ...upperBound].map((v, j) => [
-        j % categories.length,
-        v,
-      ]),
-      marker: { enabled: false },
-      lineWidth: 0,
-      enableMouseTracking: false,
-      showInLegend: false,
     },
   ],
 });
