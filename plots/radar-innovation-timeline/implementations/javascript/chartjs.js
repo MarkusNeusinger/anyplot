@@ -7,44 +7,51 @@
 const t = window.ANYPLOT_TOKENS;
 const FONT = "system-ui, -apple-system, 'Segoe UI', sans-serif";
 
-// --- Data (in-memory, deterministic) ----------------------------------------
-// Rings = time-to-impact horizon (inner = nearer term), sectors = theme.
-const RINGS = ["Now", "Near-Term", "Mid-Term", "Future"];
-const RING_BOUNDS = [0, 0.28, 0.54, 0.78, 1.0]; // radius fractions, inner -> outer
+// Constants
+const SECTOR_SHAPES = ["circle", "triangle", "rectRot", "rect"]; // cycled per sector
 
-const SECTORS = ["AI & ML", "Cloud & Infrastructure", "Cybersecurity", "Sustainability Tech"];
-const SECTOR_SHAPES = ["circle", "triangle", "rectRot", "rect"];
+// Columns: set these to your data's column names
+const NAME = "name"; // role: name
+const RING = "ring"; // role: ring
+const SECTOR = "sector"; // role: sector
 
-// Most cells hold exactly one item, but a few (the ones with the roomiest
-// angular lanes — Near-Term/Mid-Term/Future, where ring radius is larger)
-// deliberately host 2-3 items to exercise the shared-cell crowding-avoidance
-// logic below (lane subdivision + radial stagger), matching the spec's Notes
-// on jittering/offsetting labels within a ring.
-const ITEMS = [
-  { name: "LLM Assistants", sector: "AI & ML", ring: "Now" },
-  { name: "Multimodal Models", sector: "AI & ML", ring: "Near-Term" },
-  { name: "AI Agents", sector: "AI & ML", ring: "Mid-Term" },
-  { name: "Neuromorphic Chips", sector: "AI & ML", ring: "Future" },
+// Data: replace this block with your own records, one object per row
+const data = [
+  { [NAME]: "LLM Assistants", [SECTOR]: "AI & ML", [RING]: "Now" },
+  { [NAME]: "Multimodal Models", [SECTOR]: "AI & ML", [RING]: "Near-Term" },
+  { [NAME]: "AI Agents", [SECTOR]: "AI & ML", [RING]: "Mid-Term" },
+  { [NAME]: "Neuromorphic Chips", [SECTOR]: "AI & ML", [RING]: "Future" },
 
-  { name: "Kubernetes Ops", sector: "Cloud & Infrastructure", ring: "Now" },
-  { name: "Edge Computing", sector: "Cloud & Infrastructure", ring: "Near-Term" },
-  { name: "5G Network Slicing", sector: "Cloud & Infrastructure", ring: "Near-Term" },
-  { name: "WebAssembly Runtimes", sector: "Cloud & Infrastructure", ring: "Mid-Term" },
-  { name: "Quantum Cloud APIs", sector: "Cloud & Infrastructure", ring: "Future" },
+  { [NAME]: "Kubernetes Ops", [SECTOR]: "Cloud & Infrastructure", [RING]: "Now" },
+  { [NAME]: "Edge Computing", [SECTOR]: "Cloud & Infrastructure", [RING]: "Near-Term" },
+  { [NAME]: "5G Network Slicing", [SECTOR]: "Cloud & Infrastructure", [RING]: "Near-Term" },
+  { [NAME]: "WebAssembly Runtimes", [SECTOR]: "Cloud & Infrastructure", [RING]: "Mid-Term" },
+  { [NAME]: "Quantum Cloud APIs", [SECTOR]: "Cloud & Infrastructure", [RING]: "Future" },
 
-  { name: "Zero Trust Networks", sector: "Cybersecurity", ring: "Now" },
-  { name: "AI Threat Detection", sector: "Cybersecurity", ring: "Near-Term" },
-  { name: "Post-Quantum Crypto", sector: "Cybersecurity", ring: "Mid-Term" },
-  { name: "Confidential Computing", sector: "Cybersecurity", ring: "Mid-Term" },
-  { name: "Homomorphic Encryption", sector: "Cybersecurity", ring: "Future" },
+  { [NAME]: "Zero Trust Networks", [SECTOR]: "Cybersecurity", [RING]: "Now" },
+  { [NAME]: "AI Threat Detection", [SECTOR]: "Cybersecurity", [RING]: "Near-Term" },
+  { [NAME]: "Post-Quantum Crypto", [SECTOR]: "Cybersecurity", [RING]: "Mid-Term" },
+  { [NAME]: "Confidential Computing", [SECTOR]: "Cybersecurity", [RING]: "Mid-Term" },
+  { [NAME]: "Homomorphic Encryption", [SECTOR]: "Cybersecurity", [RING]: "Future" },
 
-  { name: "Carbon Accounting Tools", sector: "Sustainability Tech", ring: "Now" },
-  { name: "Green Cloud Regions", sector: "Sustainability Tech", ring: "Near-Term" },
-  { name: "Solid-State Batteries", sector: "Sustainability Tech", ring: "Mid-Term" },
-  { name: "Direct Air Capture", sector: "Sustainability Tech", ring: "Future" },
-  { name: "Fusion Energy Pilots", sector: "Sustainability Tech", ring: "Future" },
-  { name: "Circular Electronics Recycling", sector: "Sustainability Tech", ring: "Future" },
+  { [NAME]: "Carbon Accounting Tools", [SECTOR]: "Sustainability Tech", [RING]: "Now" },
+  { [NAME]: "Green Cloud Regions", [SECTOR]: "Sustainability Tech", [RING]: "Near-Term" },
+  { [NAME]: "Solid-State Batteries", [SECTOR]: "Sustainability Tech", [RING]: "Mid-Term" },
+  { [NAME]: "Direct Air Capture", [SECTOR]: "Sustainability Tech", [RING]: "Future" },
+  { [NAME]: "Fusion Energy Pilots", [SECTOR]: "Sustainability Tech", [RING]: "Future" },
+  { [NAME]: "Circular Electronics Recycling", [SECTOR]: "Sustainability Tech", [RING]: "Future" },
 ];
+
+// Plot: reads only data and the constants above
+// Rings = time-to-impact horizon (inner = nearer term), sectors = theme; both
+// in order of appearance in the records.
+const RINGS = [...new Set(data.map((d) => d[RING]))];
+const SECTORS = [...new Set(data.map((d) => d[SECTOR]))];
+// Radius fractions, inner -> outer; inner rings are slightly wider.
+const RING_RAW = RINGS.map((_, i) => RINGS.length + 10 - i);
+const RING_RAW_SUM = RING_RAW.reduce((a, b) => a + b, 0);
+const RING_BOUNDS = [0];
+RING_RAW.forEach((w) => RING_BOUNDS.push(RING_BOUNDS[RING_BOUNDS.length - 1] + w / RING_RAW_SUM));
 
 // --- Angular layout: three-quarter circle, 90deg gap at top for ring labels -
 const SECTOR_START_DEG = -45; // sector band runs from here clockwise (screen y-down)
@@ -67,25 +74,25 @@ RING_WEIGHT.forEach((w) => RING_CUM.push(RING_CUM[RING_CUM.length - 1] + w / RIN
 // Cells that hold more than one item split their angular lane into equal
 // sub-slots (one per item) and additionally stagger those items' radii
 // slightly within the ring band. The combined diagonal jitter keeps
-// same-cell markers — and their labels — from colliding.
+// same-cell markers, and their labels, from colliding.
 const CELL_COUNTS = new Map();
-ITEMS.forEach((item) => {
-  const key = `${item.sector}|${item.ring}`;
+data.forEach((d) => {
+  const key = `${d[SECTOR]}|${d[RING]}`;
   CELL_COUNTS.set(key, (CELL_COUNTS.get(key) || 0) + 1);
 });
 const CELL_SEEN = new Map();
 const RADIAL_STAGGER = 0.035; // fraction of R, per step away from the cell's mean radius
 
-const PLACED = ITEMS.map((item, i) => {
-  const sectorIdx = SECTORS.indexOf(item.sector);
-  const ringIdx = RINGS.indexOf(item.ring);
+const PLACED = data.map((d, i) => {
+  const sectorIdx = SECTORS.indexOf(d[SECTOR]);
+  const ringIdx = RINGS.indexOf(d[RING]);
   const sectorFrom = SECTOR_START_DEG + sectorIdx * SECTOR_WIDTH_DEG + SECTOR_MARGIN_DEG;
   const sectorTo = SECTOR_START_DEG + (sectorIdx + 1) * SECTOR_WIDTH_DEG - SECTOR_MARGIN_DEG;
   const sectorSpan = sectorTo - sectorFrom;
   const laneFrom = sectorFrom + RING_CUM[ringIdx] * sectorSpan + RING_PAD_DEG;
   const laneTo = sectorFrom + RING_CUM[ringIdx + 1] * sectorSpan - RING_PAD_DEG;
 
-  const cellKey = `${item.sector}|${item.ring}`;
+  const cellKey = `${d[SECTOR]}|${d[RING]}`;
   const cellCount = CELL_COUNTS.get(cellKey);
   const cellIdx = CELL_SEEN.get(cellKey) || 0;
   CELL_SEEN.set(cellKey, cellIdx + 1);
@@ -95,7 +102,7 @@ const PLACED = ITEMS.map((item, i) => {
   const radialJitter = cellCount > 1 ? (cellIdx - (cellCount - 1) / 2) * RADIAL_STAGGER : 0;
   const radiusFrac = (RING_BOUNDS[ringIdx] + RING_BOUNDS[ringIdx + 1]) / 2 + radialJitter;
 
-  return { ...item, sectorIdx, ringIdx, angleDeg, radiusFrac, cellIdx, cellCount, order: i };
+  return { name: d[NAME], sectorIdx, ringIdx, angleDeg, radiusFrac, cellIdx, cellCount, order: i };
 });
 
 // --- Mount -------------------------------------------------------------------
@@ -170,7 +177,7 @@ const innovationRadar = {
       const dy = Math.sin(toRad(mid));
       ctx.textAlign = dx > 0.3 ? "left" : dx < -0.3 ? "right" : "center";
       ctx.textBaseline = dy > 0.3 ? "top" : dy < -0.3 ? "bottom" : "middle";
-      ctx.fillStyle = t.palette[idx % t.palette.length];
+      ctx.fillStyle = t.palette[idx];
       ctx.fillText(name, pos.x, pos.y);
     });
     ctx.restore();
@@ -191,7 +198,7 @@ const innovationRadar = {
     // Item markers + labels
     PLACED.forEach((d) => {
       const p = at(d.angleDeg, R * d.radiusFrac);
-      const color = t.palette[d.sectorIdx % t.palette.length];
+      const color = t.palette[d.sectorIdx];
       const mr = 9;
 
       ctx.save();
@@ -199,7 +206,7 @@ const innovationRadar = {
       ctx.strokeStyle = t.pageBg;
       ctx.lineWidth = 1.5;
       ctx.beginPath();
-      const shape = SECTOR_SHAPES[d.sectorIdx];
+      const shape = SECTOR_SHAPES[d.sectorIdx % SECTOR_SHAPES.length];
       if (shape === "circle") {
         ctx.arc(p.x, p.y, mr, 0, Math.PI * 2);
       } else if (shape === "triangle") {
@@ -270,9 +277,9 @@ new Chart(canvas, {
     datasets: SECTORS.map((name, idx) => ({
       label: name,
       data: [{ x: 0, y: 0 }],
-      backgroundColor: t.palette[idx % t.palette.length],
-      borderColor: t.palette[idx % t.palette.length],
-      pointStyle: SECTOR_SHAPES[idx],
+      backgroundColor: t.palette[idx],
+      borderColor: t.palette[idx],
+      pointStyle: SECTOR_SHAPES[idx % SECTOR_SHAPES.length],
       pointRadius: 0,
       showLine: false,
     })),
