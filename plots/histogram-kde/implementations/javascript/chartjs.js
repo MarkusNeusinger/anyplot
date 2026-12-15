@@ -1,12 +1,15 @@
 // anyplot.ai
 // histogram-kde: Histogram with KDE Overlay
-// Library: chartjs 4.4.7 | JavaScript 22.23.1
-// Quality: 83/100 | Created: 2026-08-05
+// Library: chartjs 4.6.1 | JavaScript 22.23.5
+// Quality: 81/100 | Updated: 2026-12-15
 
 //# anyplot-orientation: landscape
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data: simulated daily portfolio returns (%), deterministic LCG ---------
+// Columns: set these to your data's column names
+const RETURN = "Daily Return (%)"; // role: values
+
+// Data: simulated daily portfolio returns (%), deterministic LCG
 function makeLcg(seed) {
   let state = seed >>> 0;
   return function rand() {
@@ -24,15 +27,17 @@ function randNormal() {
   return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
 }
 
-const n = 600;
-const returns = [];
-for (let i = 0; i < n; i++) {
+const data = Array.from({ length: 600 }, () => {
   // 92% calm-market days, 8% drawdown days (fat left tail)
   const isDrawdown = rand() < 0.08;
-  returns.push(
-    isDrawdown ? -3.2 + randNormal() * 2.0 : 0.15 + randNormal() * 1.1,
-  );
-}
+  return {
+    [RETURN]: isDrawdown ? -3.2 + randNormal() * 2.0 : 0.15 + randNormal() * 1.1,
+  };
+});
+
+// Plot: reads only data and the constants above
+const returns = data.map((d) => d[RETURN]).filter((v) => v != null);
+const n = returns.length;
 
 // --- Histogram (density-scaled) ---------------------------------------------
 const dataMin = Math.min(...returns);
@@ -66,8 +71,8 @@ function kde(x) {
 }
 
 const gridPoints = 200;
-const gridMin = dataMin - 3 * bandwidth;
-const gridMax = dataMax + 3 * bandwidth;
+const gridMin = dataMin - 1.5 * bandwidth;
+const gridMax = dataMax + 1.5 * bandwidth;
 const gridStep = (gridMax - gridMin) / (gridPoints - 1);
 const kdeData = Array.from({ length: gridPoints }, (_, i) => {
   const x = gridMin + i * gridStep;
@@ -131,13 +136,14 @@ new Chart(canvas, {
     scales: {
       x: {
         type: "linear",
+        offset: false,
         min: gridMin,
         max: gridMax,
         ticks: { color: t.inkSoft, font: { size: 14 } },
         grid: { display: false },
         title: {
           display: true,
-          text: "Daily Return (%)",
+          text: RETURN,
           color: t.ink,
           font: { size: 16 },
         },
