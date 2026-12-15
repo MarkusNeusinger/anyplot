@@ -2,9 +2,9 @@ library: highcharts
 language: javascript
 specification_id: violin-basic
 created: '2026-08-26T17:15:45Z'
-updated: '2026-12-15T04:04:13Z'
+updated: '2026-12-15T04:10:51Z'
 generated_by: claude-sonnet
-workflow_run: 49459158740
+workflow_run: 49460199285
 issue: 722
 language_version: 22.23.5
 library_version: 13.1.1
@@ -16,39 +16,35 @@ quality_score: 86
 review:
   strengths:
   - 'Every violin is built from core Highcharts series: two area series per category
-    on an inverted chart with threshold set to the category center, so the library
-    draws all data marks without highcharts-more'
+    on an inverted chart with threshold at the category center, so the library draws
+    all data marks without highcharts-more'
   - Quartiles (dashed ink) and median (page-colored cut) are line series sized to
-    the violin's local half-width, visible on every fill in both themes
+    the violin's local half-width, visible on the fill in both themes
   - Silhouettes end at each group's own data range, so tails do not trail beyond the
     data
   - Bimodal 40-49 group and the age-related slowdown give the data a clear story
-  - 'Adaptable structure: role constants, one Data block of records, plot code reading
-    only data'
+  - One brand-green color for all five ordered age bands, so no unordered hue implies
+    unrelated groups
   weaknesses:
-  - 'VQ-07 (both): the five age bands (20-29 … 60+), ordered categories, are drawn
-    in the unordered categorical palette (green, lavender, blue, ochre, red) → one
-    color for all violins (C5 allows it) or ordered steps of the imprint_seq marks
-    ramp in age order. Likely cause: color: t.palette[i] per violin (line 64).'
   - 'Suggestion: plotOptions.area.fillOpacity repeats the per-series fillOpacity of
     0.82; one of the two can go.'
-  - 'Suggestion: the abrupt flat caps at each violin''s data min/max could be softened
-    by closing the area at zero half-width.'
+  - 'Suggestion: the flat caps at each violin''s data min/max could be softened by
+    closing the area at zero half-width.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white consistent with #FAF8F1.
-      Chrome: bold dark title "violin-basic · javascript · highcharts · anyplot.ai" centered at top; y-axis title "Marathon Finish Time (minutes)", ticks 175-400 every 25; x-axis title "Runner Age Group" with categories 20-29, 30-39, 40-49, 50-59, 60+; soft ink axis lines on left and bottom, subtle horizontal grid. All readable.
-      Data: five mirrored violins in #009E73, #C475FD, #4467A3, #BD8233, #AE3030 with dark ink outlines; dashed dark quartile lines and a white (page-colored) median bar inside each; 40-49 clearly bimodal (~225 and ~290); silhouettes end flat at each group's min/max.
+      Chrome: bold dark title "violin-basic · javascript · highcharts · anyplot.ai" centered at top; y-axis title "Marathon Finish Time (minutes)", ticks 175-400 every 25; x-axis title "Runner Age Group" with 20-29, 30-39, 40-49, 50-59, 60+; soft ink axis lines left and bottom, subtle horizontal grid. All readable.
+      Data: five mirrored violins all in brand green #009E73 with dark ink outlines; dashed dark quartile lines and a white (page-colored) median bar inside each; 40-49 clearly bimodal (~225 and ~290); silhouettes end flat at each group's min/max.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black consistent with #1A1A17.
       Chrome: title, axis titles and ticks in light ink, clearly readable; grid subtle; no dark-on-dark text.
-      Data: same five Imprint colors as light (fills read darker only through the 0.82 opacity over the dark page); light outlines, light-gray dashed quartiles, near-black median cut, all visible against every fill.
+      Data: same #009E73 as light (reads slightly deeper through the 0.82 opacity over the dark page); light outlines, light-gray dashed quartiles, near-black median cut, all visible against the fill.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -56,8 +52,8 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Sizes set explicitly (title 22px, axis titles 16px, ticks 14px);
-          all text readable in both themes, title ~31% of width
+        comment: Sizes set explicitly (title 22px, axis titles 16px, ticks 14px per
+          the library prompt); all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
@@ -70,20 +66,21 @@ review:
         max: 6
         passed: true
         comment: Violins at 0.82 opacity with ink outline; 2px dashed quartiles and
-          4px page-colored median clearly visible on every fill in both themes
+          4px page-colored median visible on every fill in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Categories separated by position and axis labels, not hue alone;
-          good contrast
+        comment: Categories separated by position and axis labels; good contrast of
+          marks against fill
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Plot fills the canvas with balanced margins; nothing cut off
+        comment: Plot fills the 3200x1800 canvas with balanced margins; nothing cut
+          off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -92,38 +89,36 @@ review:
         comment: '''Marathon Finish Time (minutes)'' with unit; ''Runner Age Group'''
       - id: VQ-07
         name: Palette Compliance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Chrome theme-correct and Imprint colors identical across themes,
-          but the five ordered age bands use the unordered categorical palette (defect
-          line)
+        passed: true
+        comment: Chrome theme-correct in both renders; one color (#009E73) for all
+          five ordered age bands, which C5 allows and which hides no order
     design_excellence:
-      score: 11
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 4
         max: 8
-        passed: true
+        passed: false
         comment: 'Style-guide baseline: Imprint, theme tokens, explicit sizes; nothing
           decided beyond it'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
-        passed: true
+        passed: false
         comment: 'Beyond baseline: median as a page-colored cut through the fill,
-          quartile/median marks sized to the violin''s local half-width, ink outline
-          on silhouettes, silhouettes ending at each group''s data range'
+          quartile/median marks sized to the violin''s local half-width'
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
-        passed: true
-        comment: 'Data choice gives a story: a bimodal 40-49 group (competitive masters
-          vs recreational) and an age-related slowdown across bands'
+        passed: false
+        comment: 'Data chosen with a story: bimodal 40-49 group (competitive masters
+          vs recreational) and an age-related slowdown'
     spec_compliance:
       score: 15
       max: 15
@@ -139,23 +134,22 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Quartile markers, median line, mirrored density all present (Notes,
-          C1, C3); shared non-zero axis with tails ending at data range (C4); basic
-          colors only (C5)
+        comment: Quartile markers, median line, mirrored density (Notes, C1, C3);
+          shared non-zero axis with tails ending at data range (C4); basic colors
+          only (C5)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Value axis 160-400 fitted to data (min ~163, max ~381), round ticks
-          every 25
+        comment: Value axis 160-400 fitted to data (~163 to ~381), round ticks every
+          25
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format exact; no legend needed, colors only repeat the axis
-          categories
+        comment: Title format exact; no legend needed (N/A)
     data_quality:
       score: 15
       max: 15
@@ -178,7 +172,7 @@ review:
         max: 4
         passed: true
         comment: 'Checked: medians read off the axis (~248, 238, 250, 262, 289 min)
-          agree with the mixture means in lines 23-27; 160-380 min range plausible'
+          agree with the mixture means in lines 22-26; 160-380 min plausible'
     code_quality:
       score: 10
       max: 10
@@ -206,7 +200,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Short KDE allowed (no stats helpers in core bundle)
+        comment: 'Short KDE allowed: core bundle has no statistics helpers (library
+          prompt Computation line)'
       - id: CQ-05
         name: Output & API
         score: 1
@@ -221,24 +216,26 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
+        passed: false
         comment: 'Violins carried by core series: each half an area series, quartiles/median
           line series, all data in series'
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
-        passed: true
+        passed: false
         comment: chart.inverted plus area threshold set to the category center to
           fill each half back to its axis
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-61624e3655
-  rendered_at: '2026-12-15T04:00:25Z'
+  rendered_at: '2026-12-15T04:08:04Z'
 impl_tags:
   dependencies: []
   techniques:
+  - manual-ticks
   - layer-composition
+  - html-export
   patterns:
   - data-generation
   - iteration-over-groups
@@ -247,3 +244,4 @@ impl_tags:
   styling:
   - alpha-blending
   - edge-highlighting
+  - grid-styling
