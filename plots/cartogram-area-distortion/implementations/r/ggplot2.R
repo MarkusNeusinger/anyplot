@@ -1,7 +1,7 @@
 #' anyplot.ai
 #' cartogram-area-distortion: Cartogram with Area Distortion by Data Value
 #' Library: ggplot2 | R
-#' Quality: 82/100 | Created: 2026-06-08
+#' Quality: pending | Created: 2026-06-08
 
 library(ggplot2)
 library(dplyr)
