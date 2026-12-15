@@ -9,6 +9,7 @@ const DURATION = 5.0;
 const DB_MIN = -80;
 const DB_MAX = 0;
 const LOW_HZ = 20;
+const F0_HZ = 140; // fundamental of the voiced segments
 
 // Columns: set these to your data's column names
 const POWER = "Power (dB)"; // role: audio_signal
@@ -16,6 +17,10 @@ const SAMPLE_RATE = "Sample rate (Hz)"; // role: sample_rate
 const N_MELS = "Mel bands"; // role: n_mels
 const FRAME = "Frame"; // role: extra
 const BAND = "Mel band"; // role: extra
+
+// Mel scale: the filter bands span LOW_HZ to Nyquist
+const hzToMel = (hz) => 2595 * Math.log10(1 + hz / 700);
+const melToHz = (mel) => 700 * (Math.pow(10, mel / 2595) - 1);
 
 // Deterministic PRNG (LCG): the browser has no seeded Math.random()
 function makeLcg(seed) {
@@ -32,6 +37,11 @@ const data = (() => {
   // Synthetic speech-like audio: voiced harmonics and formants, unvoiced fricatives
   const nMels = 64;
   const nFrames = 250;
+  const rate = 22050;
+  const melLo = hzToMel(LOW_HZ);
+  const melHi = hzToMel(rate / 2);
+  // Fractional mel band whose centre sits at a frequency in Hz
+  const hzToBand = (hz) => ((hzToMel(hz) - melLo) / (melHi - melLo)) * (nMels - 1);
   const rand = makeLcg(42);
   for (let f = 0; f < nFrames; f++) {
     const tNorm = f / nFrames;
@@ -41,9 +51,9 @@ const data = (() => {
     for (let m = 0; m < nMels; m++) {
       let db = -68 + rand() * 10;
       if (isVoiced) {
-        for (let h = 1; h <= 7; h++) {
-          const hBand = 7 * h;
-          if (hBand < nMels) db += (22 - h * 2.5) * Math.exp(-((m - hBand) ** 2) / 8);
+        // Harmonic h sits at h * F0_HZ, so the lines crowd together toward the top
+        for (let h = 1; h * F0_HZ < rate / 2; h++) {
+          db += 22 * Math.exp(-h / 9) * Math.exp(-((m - hzToBand(h * F0_HZ)) ** 2) / 1.5);
         }
         db += 20 * Math.exp(-((m - formant1) ** 2) / 18);
         db += 14 * Math.exp(-((m - formant2) ** 2) / 30);
@@ -54,7 +64,7 @@ const data = (() => {
         [FRAME]: f,
         [BAND]: m,
         [POWER]: Math.max(DB_MIN, Math.min(DB_MAX, db)),
-        [SAMPLE_RATE]: 22050,
+        [SAMPLE_RATE]: rate,
         [N_MELS]: nMels,
       });
     }
@@ -63,93 +73,52 @@ const data = (() => {
 })();
 
 // Plot: reads only data and the constants above
-const nMels = data.reduce((m, d) => Math.max(m, d[N_MELS]), 0);
-const nFrames = data.reduce((m, d) => Math.max(m, d[FRAME] + 1), 0);
+// Frames and bands are ranked by their values, so any numbering of them works
+const rank = (key) => new Map([...new Set(data.map((d) => d[key]))].sort((a, b) => a - b).map((v, i) => [v, i]));
+const bandIdx = rank(BAND);
+const frameIdx = rank(FRAME);
+const nMels = bandIdx.size;
+const nFrames = frameIdx.size;
 const nyquist = data[0][SAMPLE_RATE] / 2;
-const specData = new Float32Array(nMels * nFrames);
-for (const d of data) specData[d[BAND] * nFrames + d[FRAME]] = d[POWER];
-
-// Mel scale: filter banks span LOW_HZ to Nyquist
-const MEL_MIN_VAL = 2595 * Math.log10(1 + LOW_HZ / 700);
-const MEL_MAX_VAL = 2595 * Math.log10(1 + nyquist / 700);
-const melToHz = (mel) => 700 * (Math.pow(10, mel / 2595) - 1);
+const MEL_MIN_VAL = hzToMel(LOW_HZ);
+const MEL_MAX_VAL = hzToMel(nyquist);
+const power = new Float32Array(nMels * nFrames).fill(NaN);
+for (const d of data) power[bandIdx.get(d[BAND]) * nFrames + frameIdx.get(d[FRAME])] = d[POWER];
 
 // Imprint sequential ramp for fields: the color at v (0..1) along [position, hex] stops
 const rampAt = (stops, v) => {
+  if (!Number.isFinite(v)) return "transparent";
   const x = Math.min(1, Math.max(0, v));
   const i = Math.max(1, stops.findIndex(([p]) => p >= x));
   const [[p0, c0], [p1, c1]] = [stops[i - 1], stops[i]];
   const f = (x - p0) / (p1 - p0);
   const ch = (c, k) => parseInt(c.slice(1 + 2 * k, 3 + 2 * k), 16);
-  return [0, 1, 2].map((k) => Math.round(ch(c0, k) + (ch(c1, k) - ch(c0, k)) * f));
+  return "#" + [0, 1, 2].map((k) => Math.round(ch(c0, k) + (ch(c1, k) - ch(c0, k)) * f).toString(16).padStart(2, "0")).join("");
 };
 const dbToColor = (db) => rampAt(t.seqFields, (db - DB_MIN) / (DB_MAX - DB_MIN));
 
-// --- Custom plugin: spectrogram raster + colorbar -------------------------
-const spectrogramPlugin = {
-  id: 'spectrogram',
+// One stacked bar series per mel band: every frame is a bar of height 1, colored by its power,
+// so the cells tile the plot area as flat blocks
+const frames = Array.from({ length: nFrames }, (_, f) => f);
+const datasets = Array.from({ length: nMels }, (_, m) => ({
+  label: `Mel band ${m}`,
+  data: frames.map(() => 1),
+  backgroundColor: frames.map((f) => dbToColor(power[m * nFrames + f])),
+  borderWidth: 0,
+  barPercentage: 1,
+  categoryPercentage: 1,
+}));
+
+// Color bar beside the plot (a legend for the dB scale, the data itself is drawn by the datasets)
+const colorBarPlugin = {
+  id: 'colorBar',
   afterDraw(chart) {
     const ctx = chart.ctx;
-    const { left, top, right, bottom } = chart.chartArea;
-    const W = Math.floor(right - left);
-    const H = Math.floor(bottom - top);
-
-    // Render spectrogram pixels to an offscreen canvas
-    const off = document.createElement('canvas');
-    off.width = W;
-    off.height = H;
-    const offCtx = off.getContext('2d');
-    const imgData = offCtx.createImageData(W, H);
-    const px = imgData.data;
-
-    for (let py = 0; py < H; py++) {
-      const mFrac = (1 - py / (H - 1)) * (nMels - 1);
-      const m0 = Math.floor(mFrac);
-      const m1 = Math.min(m0 + 1, nMels - 1);
-      const dm = mFrac - m0;
-
-      for (let pxX = 0; pxX < W; pxX++) {
-        const fFrac = (pxX / (W - 1)) * (nFrames - 1);
-        const f0 = Math.floor(fFrac);
-        const f1 = Math.min(f0 + 1, nFrames - 1);
-        const df = fFrac - f0;
-
-        // Bilinear interpolation for smooth rendering
-        const db =
-          specData[m0 * nFrames + f0] * (1 - dm) * (1 - df) +
-          specData[m0 * nFrames + f1] * (1 - dm) * df +
-          specData[m1 * nFrames + f0] * dm * (1 - df) +
-          specData[m1 * nFrames + f1] * dm * df;
-
-        const [r, g, b] = dbToColor(db);
-        const i = (py * W + pxX) * 4;
-        px[i] = r; px[i + 1] = g; px[i + 2] = b; px[i + 3] = 255;
-      }
-    }
-    offCtx.putImageData(imgData, 0, 0);
-
-    // Blit spectrogram into chart area with clip guard
-    ctx.save();
-    ctx.beginPath();
-    ctx.rect(left, top, W, H);
-    ctx.clip();
-    ctx.drawImage(off, left, top);
-    ctx.restore();
-
-    // Redraw chart border over spectrogram — thicker for visual weight
-    ctx.strokeStyle = t.ink;
-    ctx.lineWidth = 2;
-    ctx.strokeRect(left, top, W, H);
-
-    // --- Colorbar ---------------------------------------------------------
-    const cbX = right + 20;
+    const { right, top, bottom } = chart.chartArea;
+    const cbX = right + 24;
     const cbW = 24;
-    const cbH = H;
-    const fs = Math.max(11, Math.round(H / 36));
-
-    // Elevated background separating the colorbar column from the plot
-    ctx.fillStyle = t.elevatedBg;
-    ctx.fillRect(right + 8, top - 6, 138, cbH + 12);
+    const cbH = bottom - top;
+    const fs = 14;
 
     const grad = ctx.createLinearGradient(0, top, 0, top + cbH);
     for (const [pos, hex] of t.seqFields) grad.addColorStop(1 - pos, hex);
@@ -159,27 +128,22 @@ const spectrogramPlugin = {
     ctx.lineWidth = 1;
     ctx.strokeRect(cbX, top, cbW, cbH);
 
-    // Colorbar tick marks and dB labels
     ctx.fillStyle = t.inkSoft;
     ctx.font = `${fs}px sans-serif`;
     ctx.textAlign = 'left';
-    const dbLabels = [0, -20, -40, -60, -80];
-    for (const db of dbLabels) {
+    for (const db of [0, -20, -40, -60, -80]) {
       const yPos = top + ((DB_MAX - db) / (DB_MAX - DB_MIN)) * cbH;
       ctx.beginPath();
       ctx.moveTo(cbX + cbW, yPos);
       ctx.lineTo(cbX + cbW + 5, yPos);
-      ctx.strokeStyle = t.inkSoft;
-      ctx.lineWidth = 1;
       ctx.stroke();
-      ctx.fillText(`${db}`, cbX + cbW + 7, yPos + fs * 0.35);
+      ctx.fillText(`${db}`, cbX + cbW + 9, yPos + fs * 0.35);
     }
 
-    // Rotated "Power (dB)" label
     ctx.fillStyle = t.ink;
-    ctx.font = `bold ${fs}px sans-serif`;
+    ctx.font = `16px sans-serif`;
     ctx.save();
-    ctx.translate(cbX + cbW + fs * 3.4, top + cbH / 2);
+    ctx.translate(cbX + cbW + 62, top + cbH / 2);
     ctx.rotate(-Math.PI / 2);
     ctx.textAlign = 'center';
     ctx.fillText(POWER, 0, 0);
@@ -187,77 +151,65 @@ const spectrogramPlugin = {
   },
 };
 
-// --- Title ----------------------------------------------------------------
-const titleText = 'spectrogram-mel · javascript · chartjs · anyplot.ai';
-const titleSize = 26;
-
-// --- Mount ----------------------------------------------------------------
+// Mount
 const canvas = document.createElement('canvas');
 document.getElementById('container').appendChild(canvas);
 
-// --- Chart ----------------------------------------------------------------
 new Chart(canvas, {
-  type: 'scatter',
-  data: { datasets: [{ data: [] }] },
-  plugins: [spectrogramPlugin],
+  type: 'bar',
+  data: { labels: frames, datasets },
+  plugins: [colorBarPlugin],
   options: {
     responsive: true,
     maintainAspectRatio: false,
     animation: false,
-    layout: {
-      padding: { right: 145, top: 10, bottom: 10, left: 10 },
-    },
+    layout: { padding: { right: 130, top: 10, bottom: 10, left: 10 } },
     plugins: {
       title: {
         display: true,
-        text: titleText,
+        text: 'spectrogram-mel · javascript · chartjs · anyplot.ai',
         color: t.ink,
-        font: { size: titleSize, weight: '500' },
+        font: { size: 26, weight: '500' },
         padding: { bottom: 14 },
       },
       legend: { display: false },
+      tooltip: { enabled: false },
     },
     scales: {
       x: {
-        type: 'linear',
-        min: 0,
-        max: DURATION,
+        stacked: true,
         ticks: {
           color: t.inkSoft,
           font: { size: 14 },
-          callback: (v) => v.toFixed(1) + 's',
-          maxTicksLimit: 7,
+          autoSkip: false,
+          maxRotation: 0,
+          callback: (_, f) => (f % 50 === 0 ? ((f * DURATION) / nFrames).toFixed(1) + 's' : ''),
         },
         grid: { display: false },
-        title: {
-          display: true,
-          text: 'Time (s)',
-          color: t.ink,
-          font: { size: 16 },
-        },
+        title: { display: true, text: 'Time (s)', color: t.ink, font: { size: 16 } },
         border: { color: t.inkSoft },
       },
       y: {
-        type: 'linear',
+        stacked: true,
         min: 0,
-        max: nMels - 1,
+        max: nMels,
+        afterBuildTicks: (axis) => {
+          // Ticks at fixed frequencies, placed at their mel band
+          axis.ticks = [20, 500, 1000, 2000, 4000, 8000].map((hz) => ({
+            value: ((hzToMel(hz) - MEL_MIN_VAL) / (MEL_MAX_VAL - MEL_MIN_VAL)) * nMels,
+            hz,
+          }));
+        },
         ticks: {
           color: t.inkSoft,
           font: { size: 14 },
-          maxTicksLimit: 7,
           callback: (v) => {
-            const mel = MEL_MIN_VAL + (v / (nMels - 1)) * (MEL_MAX_VAL - MEL_MIN_VAL);
-            const hz = Math.round(melToHz(mel));
-            return hz >= 1000 ? (Math.round(hz / 100) / 10) + 'k' : `${hz}`;
+            const hz = Math.round(melToHz(MEL_MIN_VAL + (v / nMels) * (MEL_MAX_VAL - MEL_MIN_VAL)));
+            return hz >= 1000 ? Math.round(hz / 100) / 10 + 'k' : `${hz}`;
           },
         },
         grid: { display: false },
-        title: {
-          display: true,
-          text: 'Frequency (Hz, mel scale)',
-          color: t.ink,
-          font: { size: 16 },
-        },
+        title: { display: true, text: 'Frequency (Hz, mel scale)', color: t.ink, font: { size: 16 } },
         border: { color: t.inkSoft },
       },
     },
