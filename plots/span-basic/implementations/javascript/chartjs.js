@@ -136,7 +136,7 @@ const spanHighlight = {
       ctx.fillStyle = t.inkSoft;
       ctx.font = "600 13px sans-serif";
       ctx.textAlign = "left";
-      ctx.textBaseline = "top";
+      ctx.textBaseline = "bottom"; // rotated 90°, the glyph body then extends to the right of the edge
       ctx.save();
       ctx.translate(left + 10, chartArea.top + 12);
       ctx.rotate(Math.PI / 2);
@@ -173,7 +173,7 @@ new Chart(canvas, {
     responsive: true,
     maintainAspectRatio: false,
     animation: false,
-    layout: { padding: { top: 8 } },
+    layout: { padding: { top: 8, right: 32 } },
     plugins: {
       title: {
         display: true,
