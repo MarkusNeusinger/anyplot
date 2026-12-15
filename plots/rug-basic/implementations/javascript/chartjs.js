@@ -70,6 +70,7 @@ new Chart(canvas, {
         data: histogram,
         backgroundColor: `${t.inkSoft}40`, // translucent context shape, not a data series
         borderWidth: 0,
+        pointStyle: "rect", // filled swatch in the legend, matching the bars
         barThickness: "flex",
         categoryPercentage: 1.0,
         barPercentage: 0.95,
@@ -99,13 +100,13 @@ new Chart(canvas, {
         text: title,
         color: t.ink,
         font: { size: titleFontSize },
-        padding: { bottom: 20 },
+        padding: { top: 22, bottom: 20 },
       },
       legend: {
         display: true,
         position: "top",
         align: "end",
-        labels: { color: t.inkSoft, font: { size: 14 }, boxWidth: 20, boxHeight: 3 },
+        labels: { color: t.inkSoft, font: { size: 14 }, usePointStyle: true, pointStyleWidth: 24, boxHeight: 14 },
       },
       tooltip: { enabled: false },
     },
