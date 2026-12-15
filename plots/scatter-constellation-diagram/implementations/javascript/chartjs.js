@@ -43,9 +43,16 @@ for (const d of data) {
   }
 }
 
-// Symmetric axis limits around the origin, 50% beyond the outermost ideal point
+// Symmetric axis limits around the origin, about 50% beyond the outermost ideal point
 const extent = Math.max(...idealPoints.map((p) => Math.max(Math.abs(p.x), Math.abs(p.y))));
-const lim = extent * 1.5;
+const lim = Math.ceil(extent * 1.5);
+
+// Integer ticks, so the ideal levels and the decision boundaries each sit on a tick
+const integerTicks = (scale) => {
+  const ticks = [];
+  for (let v = Math.ceil(scale.min); v <= Math.floor(scale.max); v++) ticks.push({ value: v });
+  scale.ticks = ticks;
+};
 
 // Decision boundaries run midway between neighbouring ideal levels on each axis
 const midpoints = (vals) => {
@@ -59,13 +66,14 @@ const boundaryLine = (a, b) => ({
   borderColor: t.inkSoft,
   borderWidth: 1.5,
   borderDash: [8, 5],
+  order: 2,
   pointRadius: 0,
   fill: false,
   tension: 0,
 });
 const boundaries = [
-  ...midpoints(idealPoints.map((p) => p.x)).map((v) => boundaryLine({ x: v, y: -lim }, { x: v, y: lim })),
-  ...midpoints(idealPoints.map((p) => p.y)).map((v) => boundaryLine({ x: -lim, y: v }, { x: lim, y: v })),
+  ...midpoints(idealPoints.map((p) => p.x)).map((v) => boundaryLine({ x: v, y: -3 * lim }, { x: v, y: 3 * lim })),
+  ...midpoints(idealPoints.map((p) => p.y)).map((v) => boundaryLine({ x: -3 * lim, y: v }, { x: 3 * lim, y: v })),
 ];
 
 // RMS EVM: error vector power against the mean ideal power
@@ -90,6 +98,7 @@ new Chart(canvas, {
         borderWidth: 0.5,
         pointRadius: 5,
         pointHoverRadius: 5,
+        order: 1,
       },
       {
         label: 'Ideal Points (16-QAM)',
@@ -100,6 +109,7 @@ new Chart(canvas, {
         pointRadius: 12,
         pointBorderWidth: 4,
         pointHoverRadius: 12,
+        order: 0,
       },
       ...boundaries,
     ],
@@ -123,7 +133,8 @@ new Chart(canvas, {
           font: { size: 16 },
           filter: (item) => item.text !== '',
           usePointStyle: true,
-          pointStyleWidth: 14,
+          boxWidth: 16,
+          boxHeight: 16,
           padding: 20,
         },
       },
@@ -133,7 +144,8 @@ new Chart(canvas, {
         type: 'linear',
         min: -lim,
         max: lim,
-        ticks: { color: t.inkSoft, font: { size: 14 }, stepSize: 1 },
+        ticks: { color: t.inkSoft, font: { size: 14 } },
+        afterBuildTicks: integerTicks,
         grid: { color: t.grid },
         border: { display: false },
         title: {
@@ -147,7 +159,8 @@ new Chart(canvas, {
         type: 'linear',
         min: -lim,
         max: lim,
-        ticks: { color: t.inkSoft, font: { size: 14 }, stepSize: 1 },
+        ticks: { color: t.inkSoft, font: { size: 14 } },
+        afterBuildTicks: integerTicks,
         grid: { color: t.grid },
         border: { display: false },
         title: {
@@ -171,21 +184,22 @@ new Chart(canvas, {
       },
     },
     {
-      // Force inner chartArea to a square so the I/Q geometry is preserved 1:1
-      id: 'squareAspect',
+      // Equal aspect: widen the longer axis range until one unit spans the same pixels on x and y
+      id: 'equalAspect',
       afterLayout(chart) {
-        const ca = chart.chartArea;
+        const { chartArea: ca, scales } = chart;
         const w = ca.right - ca.left;
         const h = ca.bottom - ca.top;
-        if (w > h) {
-          const d = (w - h) / 2;
-          ca.left += d;
-          ca.right -= d;
-        } else if (h > w) {
-          const d = (h - w) / 2;
-          ca.top += d;
-          ca.bottom -= d;
+        const kx = Math.max(w / h, 1);
+        const ky = Math.max(h / w, 1);
+        if (Math.abs(scales.x.max - lim * kx) < 1e-6 && Math.abs(scales.y.max - lim * ky) < 1e-6) return;
+        chart._fitRounds = (chart._fitRounds || 0) + 1;
+        if (chart._fitRounds > 4) return;
+        for (const [axis, k] of [['x', kx], ['y', ky]]) {
+          scales[axis].options.min = -lim * k;
+          scales[axis].options.max = lim * k;
         }
+        chart.update('none');
       },
     },
     {
