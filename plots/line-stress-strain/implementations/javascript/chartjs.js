@@ -195,6 +195,7 @@ new Chart(mainCanvas, {
         backgroundColor: "transparent",
         borderWidth: 3.5,
         pointRadius: 0,
+        pointStyle: "line",
         tension: 0,
       },
       {
@@ -234,7 +235,13 @@ new Chart(mainCanvas, {
       },
       legend: {
         position: "bottom",
-        labels: { color: t.ink, font: { size: 13 }, boxWidth: 24, padding: 16 },
+        labels: {
+          color: t.ink,
+          font: { size: 13 },
+          boxWidth: 24,
+          padding: 16,
+          usePointStyle: true,
+        },
       },
       tooltip: { enabled: false },
     },
@@ -299,7 +306,7 @@ const zoomCallouts = [
     x: yieldPoint.x,
     y: yieldPoint.y,
     text: `Yield (${OFFSET * 100}% offset)`,
-    color: t.amber,
+    color: t.ink,
     dx: 10,
     dy: -20,
   },
