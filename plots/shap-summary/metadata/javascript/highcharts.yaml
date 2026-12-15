@@ -2,63 +2,54 @@ library: highcharts
 language: javascript
 specification_id: shap-summary
 created: '2026-09-09T07:35:38Z'
-updated: '2026-09-09T07:47:53Z'
+updated: '2026-12-15T02:40:52Z'
 generated_by: claude-sonnet
-workflow_run: 34323825916
+workflow_run: 49447861688
 issue: 2923
-language_version: 22.23.2
-library_version: 12.6.0
+language_version: 22.23.5
+library_version: 13.1.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/shap-summary/javascript/highcharts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/shap-summary/javascript/highcharts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/shap-summary/javascript/highcharts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/shap-summary/javascript/highcharts/plot-dark.html
-quality_score: 89
+quality_score: 85
 review:
   strengths:
-  - Correctly implements a SHAP beeswarm summary sorted by mean |SHAP| importance
-    (most important feature at top), matching the spec exactly
-  - Builds a hand-rolled colorbar via chart.renderer SVG primitives to work around
-    the missing coloraxis module, with clear code comments documenting the constraint
-    and the workaround
-  - Marker radius increased to 5px per the attempt-1 feedback, improving beeswarm
-    dot visibility at 180 samples/row
-  - New plotBand on the top-importance feature row (Living Area) adds a clear focal
-    point, directly addressing the attempt-1 storytelling feedback
-  - Dashed zero-reference vertical line cleanly separates positive/negative impact
-    as the spec requests
-  - Models House Age as a non-linear (quadratic) SHAP contribution, illustrating the
-    spec's 'non-linear relationships' application
-  - Theme-correct chrome in both renders with identical data colors between light/dark,
-    and no clipping at either canvas edge
-  - Correctly chooses imprint_seq (sequential) over a diverging colormap since feature-value
-    color has no meaningful zero-midpoint, just a low-to-high ordering
+  - Features sorted by mean absolute SHAP value with Living Area on top, one jittered
+    row per feature, every dot at its SHAP value
+  - 'Imprint imprint_div with the theme''s marks stops (t.divMarks): grey mid-scale
+    dots stay visible on both pages, and the colorbar is built from the same interpolation'
+  - Dashed zero line at zIndex 3 in inkSoft separates positive and negative impact
+    in both themes without hiding dots
+  - House Age modeled as a non-linear effect where both old and new homes push the
+    price up, and Distance as a negative-direction feature
+  - Data block in the adaptable form (role constants, records keyed by them) with
+    the ranking computed from the records
+  - Tooltip reads point.custom for feature name and raw value in the HTML view
   weaknesses:
-  - 'Header block is missing the required ''// License: Highcharts — commercial license,
-    free for non-commercial use (highcharts.com/license)'' line that prompts/library/highcharts.md
-    mandates keeping visible in every generated snippet — every other highcharts.js
-    implementation in the repo carries this line'
-  - The four small helper functions (rand, randNormal, zscore, minMaxNorm, hexToRgb,
-    valueColor) are justified by the custom color-mapping workaround but still push
-    past a minimal KISS structure
-  - Living Area (sqft) row is dense enough that dots overlap significantly even after
-    the jitter/opacity tuning — a slightly wider jitter band or smaller marker radius
-    specifically for the top row would improve readability without losing the sparser
-    rows' visibility
+  - 'SC-02 (both): the dot colors run red for low and blue for high feature values,
+    the reverse of the spec''s blue-to-red scale from low to high (C3) → low values
+    blue, high values red, colorbar ends flipped to match. Likely cause: valueColor()
+    fed the plain ratio (d[FEATURE_VALUE] - lo) / (hi - lo) and the bands'' (i + 0.5)
+    / BAR_BANDS against t.divMarks, whose position 0 is red; use 1 - ratio in both
+    places.'
+  - 'Suggestion: a few numeric ticks on the colorbar would let the reader see that
+    each row is normalized to its own min and max.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, matching #FAF8F1 — not pure white.
-      Chrome: Title "shap-summary · javascript · highcharts · anyplot.ai" and subtitle "Gradient-boosted house-price model · 180 samples" render in dark ink / soft gray, both clearly legible. Seven y-axis feature labels (Living Area (sqft), Bathrooms, Distance to Downtown (km), House Age (years), Garage Spaces, Walk Score, Lot Size (acres)) are fully visible with no clipping at the left edge. X-axis title "SHAP value (impact on predicted price, $1,000s)" and numeric ticks (-70 to 90) are legible in soft gray. A dashed vertical zero-reference line separates positive/negative impact. A faint plotBand highlights the top-importance row (Living Area).
-      Data: Beeswarm dots colored on a green-to-blue sequential gradient (imprint_seq) for low-to-high feature value, matched by a hand-drawn colorbar with "High"/"Low" labels and a "Feature value" axis label on the right, fully inside the canvas.
+      Background: warm off-white matching #FAF8F1, not pure white.
+      Chrome: title "shap-summary · javascript · highcharts · anyplot.ai" in dark ink, subtitle "Gradient-boosted house-price model · 180 samples", seven feature labels on the left (Living Area (sqft), Bathrooms, Distance to Downtown (km), House Age (years), Garage Spaces, Lot Size (acres), Walk Score), x-axis "SHAP value (impact on predicted price, $1,000s)" with ticks -70 to 90, colorbar on the right with High/Low and a rotated "Feature value" label. All readable, nothing clipped.
+      Data: 180 jittered dots per row colored on the Imprint diverging marks ramp, red (#AE3030, low) through grey (#6B6A63) to blue (#4467A3, high); dashed zero line; faint elevated band behind the Living Area row. Single continuous series, so no categorical first-series check.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, matching #1A1A17 — not pure black.
-      Chrome: Title, subtitle, axis labels, tick labels, and colorbar labels all flip to light ink / soft-gray and remain clearly legible — no dark-on-dark failures found. The dashed zero line and the focal-point plotBand remain visible against the dark surface.
-      Data: Dot colors and the colorbar gradient are pixel-identical to the light render; only chrome flipped, as required.
+      Background: warm near-black matching #1A1A17, not pure black.
+      Chrome: title in light ink, subtitle, feature labels, ticks, axis title and colorbar labels in light soft ink; no dark-on-dark text. Zero line drawn light and visible; the top-row band is a slightly lighter elevated surface.
+      Data: same dot positions; ramp uses the dark marks stops (grey midpoint #686762), red and blue poles identical to light; grey mid-scale dots remain visible against the page.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -66,77 +57,75 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set (title 22px, subtitle/labels 14-16px);
-          readable in both themes; title fits comfortably without overflow
+        comment: Title 22px, axis titles 16px, ticks and feature labels 14px; all
+          readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text overlap; y-axis feature labels, colorbar labels, and axis
-          titles are all clear of each other
+        comment: No text collisions; dot overlap in dense rows is permitted by the
+          spec (C5)
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Marker radius 5px with 0.75 fill opacity is visible for 180 samples/row,
-          though the densest row (Living Area) still shows notable dot overlap
+        comment: Radius-5 dots at 0.75 opacity with a page-colored outline; grey mid-scale
+          dots stay visible on both pages
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Sequential green-to-blue gradient with adequate contrast and CVD-safe
-          encoding
+        comment: Red-grey-blue ramp is CVD-safe; position carries the SHAP value
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Plot area fills most of the canvas, balanced margins, colorbar integrated
-          on the right, nothing cut off
+        comment: Plot area fills the canvas; colorbar aligned to the plot height;
+          nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: X-axis label descriptive with units ($1,000s); colorbar labeled 'Feature
-          value' with High/Low anchors
+        comment: X-axis title with units ($1,000s); colorbar titled Feature value
+          with High/Low ends
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: Uses imprint_seq (t.seq[0] to t.seq[1]) correctly for single-polarity
-          continuous feature-value data; theme-correct chrome in both renders
+        comment: Imprint imprint_div with the theme's marks stops (t.divMarks, grey
+          midpoint); backgrounds and chrome theme-correct
     design_excellence:
-      score: 14
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 4
         max: 8
-        passed: true
-        comment: Hand-built colorbar and focal-point plotBand show thoughtful polish
-          clearly above library defaults
+        passed: false
+        comment: The style-guide baseline, nothing beyond it
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
-        passed: true
-        comment: Subtle grid, generous whitespace, faint row highlight; some refinement
-          visible beyond defaults
+        passed: false
+        comment: Colorbar spans exactly the plot height and sits flush with it; page-colored
+          marker outlines separate dense dots
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
-        passed: true
-        comment: Importance sort, zero line, and the new top-row plotBand create a
-          visual hierarchy that guides the reader to the most important feature
+        passed: false
+        comment: Faint elevated band on the most important row adds a focal point
+          beyond the Notes' sort
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -144,28 +133,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct beeswarm/scatter SHAP summary form
+        comment: SHAP beeswarm summary on a core scatter series
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: Importance sort, low-to-high color scale, zero line, and vertical
-          jitter all present
+        passed: false
+        comment: 'Sort, jitter, zero line and colorbar present (C1, C2, C4 met); C3
+          missed in direction: low values red, high values blue, reversed from the
+          spec''s blue-low/red-high (defect line)'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X=SHAP value, Y=feature (importance-sorted), color=feature value
-          — correctly mapped
+        comment: Dots at their SHAP values; vertical jitter is layout only and stays
+          inside each row
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format exactly matches spec; legend correctly omitted in favor
-          of the colorbar for the single continuous-colored series
+        comment: Mandated title; color keyed by the colorbar; single series has no
+          legend (N/A)
     data_quality:
       score: 15
       max: 15
@@ -175,81 +165,85 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows importance ranking, spread per feature, non-linear (quadratic)
-          House Age effect, and color-coded direction
+        comment: Wide top feature, tight lower rows, negative-direction feature (Distance),
+          non-linear House Age with both extremes pushing up
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Real-world, neutral gradient-boosted house-price model scenario
+        comment: Neutral house-price model with real feature names and plausible units
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: SHAP values in plausible $1,000s range; feature ranges (sqft, bathrooms,
-          age, etc.) all realistic
+        comment: SHAP magnitudes in $1,000s plausible for house prices; no Check values
+          in the spec
     code_quality:
-      score: 8
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: Several small helper functions beyond pure Imports->Data->Plot->Save,
-          justified by the color-mapping workaround
+        comment: Constants, Data block ending in const data, Plot; short helpers above
+          first use; colorbar drawn in the load event the API asks for
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic fixed-seed LCG
+        comment: Fixed-seed LCG
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No unused imports; only globals used
+        comment: No imports; only harness globals
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean, well-commented, no fake functionality
+        comment: Color interpolation needed because the coloraxis module is not loaded;
+          compact
       - id: CQ-05
         name: Output & API
-        score: 0
+        score: 1
         max: 1
-        passed: false
-        comment: Missing the required '// License:' header line for Highcharts (present
-          in every other highcharts.js implementation in the repo)
+        passed: true
+        comment: Mount-node contract, animation off, palette.colorScheme pinned, License
+          header present
     library_mastery:
-      score: 8
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: Correct use of plotBands, plotLines, tickPositions, and core scatter
-          series options
+        passed: false
+        comment: Per-point color on a core scatter series, reversed category axis
+          with tickPositions, plotLines for zero, plotBands for the focal row
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 2
         max: 5
-        passed: true
-        comment: Hand-built SVG colorbar via chart.renderer to compensate for the
-          unavailable coloraxis module is a genuinely Highcharts-specific technique
+        passed: false
+        comment: Tooltip pointFormat reading point.custom fields for the HTML view
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-61624e3655
+  rendered_at: '2026-12-15T02:37:12Z'
 impl_tags:
   dependencies: []
   techniques:
   - colorbar
-  - manual-ticks
+  - hover-tooltips
+  - html-export
   patterns:
   - data-generation
   - iteration-over-groups
@@ -257,4 +251,4 @@ impl_tags:
   - normalization
   styling:
   - alpha-blending
-  - custom-colormap
+  - edge-highlighting

@@ -1,17 +1,19 @@
 // anyplot.ai
 // sequence-logo-basic: Sequence Logo for Motif Visualization
-// Library: highcharts 12.6.0 | JavaScript 22.23.2
-// Quality: 90/100 | Created: 2026-08-26
+// Library: highcharts 13.1.1 | JavaScript 22.23.5
+// Quality: 77/100 | Updated: 2026-12-15
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic) ----------------------------------------
-// A 10-position DNA transcription-factor binding motif (TATA-box-like core),
-// highly conserved at positions 2-6, more variable at the flanks, and a
-// zero-information (perfectly flat) position 8 to show a position with no
-// informative letters — the standard behaviour of a real sequence logo.
-const letters = ["A", "C", "G", "T"];
-const freqMatrix = [
+// Columns: set these to your data's column names
+const POSITION = "Position";  // role: position
+const LETTER = "Base";  // role: letter
+const FREQUENCY = "Frequency";  // role: frequency
+
+// Data: replace this block with your own records, one object per row.
+// A 10-position DNA binding motif (TATA-box-like core), conserved at
+// positions 2-6, variable at the flanks, with a flat position 8.
+const data = [
   [0.7, 0.1, 0.1, 0.1],
   [0.05, 0.05, 0.05, 0.85],
   [0.85, 0.05, 0.05, 0.05],
@@ -22,45 +24,36 @@ const freqMatrix = [
   [0.25, 0.25, 0.25, 0.25],
   [0.4, 0.2, 0.15, 0.25],
   [0.45, 0.25, 0.15, 0.15],
-];
-const positions = freqMatrix.map((_, i) => String(i + 1));
-const MAX_BITS = 2; // log2(4) — the DNA information-content ceiling
+].flatMap((freqs, i) =>
+  ["A", "C", "G", "T"].map((base, j) => ({ [POSITION]: i + 1, [LETTER]: base, [FREQUENCY]: freqs[j] })),
+);
+
+// Plot: reads only data and the constants above
+const positions = [...new Set(data.map((d) => d[POSITION]))];
+const alphabet = [...new Set(data.map((d) => d[LETTER]))];
+const MAX_BITS = Math.log2(alphabet.length); // information ceiling for the alphabet
+const MIN_DRAWN_BITS = 0.01; // stack heights below this are not drawn
 
 // Shannon information content per position, then each letter's stack height
 // (frequency * information content), sorted ascending so the most frequent
 // letter lands on top of the stack.
-const stacks = freqMatrix.map((freqs) => {
-  const entropy = freqs.reduce((sum, p) => (p > 0 ? sum - p * Math.log2(p) : sum), 0);
+const stacks = positions.map((pos) => {
+  const rows = data.filter((d) => d[POSITION] === pos);
+  const entropy = rows.reduce((sum, d) => (d[FREQUENCY] > 0 ? sum - d[FREQUENCY] * Math.log2(d[FREQUENCY]) : sum), 0);
   const infoContent = Math.max(0, MAX_BITS - entropy);
-  return letters
-    .map((letter, i) => ({ letter, height: freqs[i] * infoContent }))
-    .sort((a, b) => a.height - b.height);
+  return rows.map((d) => ({ letter: d[LETTER], height: d[FREQUENCY] * infoContent })).sort((a, b) => a.height - b.height);
 });
 
-// Standard DNA color convention (A green / C blue / G orange / T red),
-// mapped onto the closest Imprint categorical hues (semantic exception).
-const LETTER_COLOR = {
-  A: t.palette[0], // brand green
-  C: t.palette[2], // blue
-  G: t.palette[3], // ochre (orange)
-  T: t.palette[4], // matte red
-};
+// Standard DNA colors (A green / C blue / G orange / T red) on the closest
+// Imprint hues (semantic exception), keyed by the alphabet's own order.
+const LETTER_COLOR = { A: t.palette[0], C: t.palette[2], G: t.palette[3], T: t.palette[4] };
 
-// --- Chart -------------------------------------------------------------------
-// No data series is used for the visible marks — the axes only establish the
-// position/bits coordinate system. Each letter is drawn as an SVG glyph via
-// the core Highcharts renderer, scaled with translateX/Y + scaleX/Y so it
-// exactly fills its allocated position/height box (per spec: "letters
-// rendered as scaled glyphs, stretched to fill their allocated height").
+// Letters are drawn as SVG glyphs scaled to fill their box (translate + scale),
+// so a letter's drawn height is its value in bits.
 let glyphs = [];
-
-// Very-low-information letters (e.g. minor bases at positions 9-10) would
-// otherwise scale down to a near-invisible sliver. Give every drawn letter a
-// minimum on-screen height, converted from px into bits via the y-axis
-// scale, so it still reads as a distinct glyph. The floor is applied to the
-// stacking cursor too (not just the render box), so heights stay additive
-// and no glyph overlaps its neighbor.
-const MIN_GLYPH_PX = 8;
+const INK_PX = 100;
+const inkCtx = document.createElement("canvas").getContext("2d");
+inkCtx.font = `700 ${INK_PX}px Arial, Helvetica, sans-serif`;
 
 function drawLetters(chart) {
   glyphs.forEach((el) => el.destroy());
@@ -68,44 +61,39 @@ function drawLetters(chart) {
 
   const xAxis = chart.xAxis[0];
   const yAxis = chart.yAxis[0];
-  const bandWidth = xAxis.toPixels(1) - xAxis.toPixels(0);
-  const letterWidth = bandWidth * 0.8;
-  const pxPerBit = yAxis.toPixels(0) - yAxis.toPixels(1);
-  const minBits = MIN_GLYPH_PX / pxPerBit;
+  const letterWidth = (xAxis.toPixels(1) - xAxis.toPixels(0)) * 0.8;
 
   stacks.forEach((stack, i) => {
-    const xCenter = xAxis.toPixels(i);
-    const boxLeft = xCenter - letterWidth / 2;
+    const boxLeft = xAxis.toPixels(i) - letterWidth / 2;
     let bottomBits = 0;
 
     stack.forEach(({ letter, height }) => {
-      if (height > 0.01) {
-        const renderHeight = Math.max(height, minBits);
-        const topBits = bottomBits + renderHeight;
-        const yTop = yAxis.toPixels(topBits);
-        const yBottom = yAxis.toPixels(bottomBits);
-        const boxHeight = yBottom - yTop;
+      if (height > MIN_DRAWN_BITS) {
+        const yTop = yAxis.toPixels(bottomBits + height);
+        const boxHeight = yAxis.toPixels(bottomBits) - yTop;
 
         const glyph = chart.renderer
           .text(letter, 0, 0)
           .attr({ x: 0, y: 0, fill: LETTER_COLOR[letter] })
-          .css({ fontFamily: "Arial, Helvetica, sans-serif", fontWeight: "700" })
+          .css({ fontFamily: "Arial, Helvetica, sans-serif", fontWeight: "700", fontSize: `${INK_PX}px` })
           .add();
 
-        const bbox = glyph.getBBox(true);
-        const scaleX = letterWidth / bbox.width;
-        const scaleY = boxHeight / bbox.height;
+        // Scale by the glyph's ink extent (not the padded text box), so the
+        // drawn letter spans exactly its allocated height.
+        const ink = inkCtx.measureText(letter);
+        const inkWidth = ink.actualBoundingBoxLeft + ink.actualBoundingBoxRight;
+        const inkHeight = ink.actualBoundingBoxAscent + ink.actualBoundingBoxDescent;
+        const scaleX = letterWidth / inkWidth;
+        const scaleY = boxHeight / inkHeight;
         glyph.attr({
-          translateX: boxLeft - scaleX * bbox.x,
-          translateY: yTop - scaleY * bbox.y,
+          translateX: boxLeft + scaleX * ink.actualBoundingBoxLeft,
+          translateY: yTop + scaleY * ink.actualBoundingBoxAscent,
           scaleX,
           scaleY,
         });
         glyphs.push(glyph);
-        bottomBits += renderHeight;
-      } else {
-        bottomBits += height;
       }
+      bottomBits += height;
     });
   });
 }
@@ -123,30 +111,13 @@ Highcharts.chart("container", {
     style: { color: t.ink, fontSize: "22px", fontWeight: "600" },
   },
   xAxis: {
-    categories: positions,
+    categories: positions.map(String),
     min: 0,
     max: positions.length - 1,
     lineColor: t.inkSoft,
     tickColor: t.inkSoft,
     labels: { style: { color: t.inkSoft, fontSize: "14px" } },
-    title: { text: "Position", style: { color: t.inkSoft, fontSize: "16px" } },
-    // Subtle band calling out the highly-conserved TATA-box-like core
-    // (positions 2-6) so the motif's story reads at a glance, without
-    // competing with the letter glyphs drawn on top.
-    plotBands: [
-      {
-        from: 0.5,
-        to: 5.5,
-        color: `${t.amber}1f`,
-        label: {
-          text: "Conserved core",
-          align: "center",
-          verticalAlign: "top",
-          y: 14,
-          style: { color: t.inkSoft, fontSize: "12px" },
-        },
-      },
-    ],
+    title: { text: POSITION, style: { color: t.inkSoft, fontSize: "16px" } },
   },
   yAxis: {
     min: 0,
