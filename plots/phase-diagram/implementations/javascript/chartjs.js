@@ -1,7 +1,7 @@
 // anyplot.ai
 // phase-diagram: Phase Diagram (State Space Plot)
 // Library: chartjs 4.6.1 | JavaScript 22.23.5
-// Quality: 83/100 | Updated: 2026-12-15
+// Quality: 86/100 | Updated: 2026-12-15
 
 //# anyplot-orientation: square
 const t = window.ANYPLOT_TOKENS;
@@ -90,11 +90,11 @@ const trajectoryDatasets = trajectories.map((traj) => ({
   pointRadius: 0,
   tension: 0,
   segment: {
-    // Fade each segment in from 25% to 100% opacity along the trajectory so
+    // Fade each segment in from 50% to 100% opacity along the trajectory so
     // the flow direction toward the equilibrium is visible at a glance.
     borderColor: (ctx) => {
       const progress = ctx.p0DataIndex / (traj.points.length - 1);
-      return withAlpha(traj.color, 0.25 + 0.75 * progress);
+      return withAlpha(traj.color, 0.5 + 0.5 * progress);
     },
   },
 }));
@@ -117,6 +117,7 @@ const equilibriumDataset = {
   pointStyle: "crossRot",
   pointRadius: 12,
   borderWidth: 3,
+  order: -1, // lower order is drawn on top, so the marker stays visible where the spirals converge
   backgroundColor: t.ink,
   borderColor: t.ink,
 };
@@ -137,6 +138,12 @@ new Chart(canvas, {
         text: "phase-diagram · javascript · chartjs · anyplot.ai",
         color: t.ink,
         font: { size: 22 },
+      },
+      subtitle: {
+        display: true,
+        text: "Line fades from faint (start) to solid (later in time)",
+        color: t.inkSoft,
+        font: { size: 16 },
       },
       legend: {
         labels: {
