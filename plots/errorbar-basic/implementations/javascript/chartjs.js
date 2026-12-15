@@ -5,15 +5,26 @@
 
 const t = window.ANYPLOT_TOKENS;
 
-// Temperature × plant growth study: mean stem length (cm) ± 1 SD across 5 conditions
-const labels = ["15 °C", "20 °C", "25 °C", "30 °C", "35 °C"];
-const means  = [12.3, 18.7, 24.2, 21.5, 16.1];
-const errors = [2.1,  1.8,  2.3,  2.9,  3.4];
+// Columns: set these to your data's column names
+const TEMPERATURE = "Growth temperature";  // role: x
+const LENGTH = "Stem length (cm)";  // role: y
+const ERROR = "Standard deviation (cm)";  // role: error
 
-// Peak at 25°C — full opacity to draw the eye to the inverted-U apex
-const peakIdx = 2;
+// Data: temperature x plant growth study, mean stem length +/- 1 SD per condition
+const data = [
+  { [TEMPERATURE]: "15 °C", [LENGTH]: 12.3, [ERROR]: 2.1 },
+  { [TEMPERATURE]: "20 °C", [LENGTH]: 18.7, [ERROR]: 1.8 },
+  { [TEMPERATURE]: "25 °C", [LENGTH]: 24.2, [ERROR]: 2.3 },
+  { [TEMPERATURE]: "30 °C", [LENGTH]: 21.5, [ERROR]: 2.9 },
+  { [TEMPERATURE]: "35 °C", [LENGTH]: 16.1, [ERROR]: 3.4 },
+];
 
-// Plugin: fill canvas with theme background before anything is drawn
+// Plot: reads only data and the constants above
+const labels = data.map((d) => d[TEMPERATURE]);
+const lower = data.map((d) => d[LENGTH] - d[ERROR]);
+const upper = data.map((d) => d[LENGTH] + d[ERROR]);
+
+// Fill the canvas with the theme background before anything is drawn
 const bgPlugin = {
   id: "bg",
   beforeDraw(chart) {
@@ -25,86 +36,52 @@ const bgPlugin = {
   },
 };
 
-// Plugin: draw L-shaped frame (left + bottom spines only) — Chart.js border.display is
-// disabled on both scales so this replaces the default 4-sided box with a clean L-shape
-const spinePlugin = {
-  id: "spine",
-  afterDraw(chart) {
-    const { ctx, chartArea } = chart;
-    ctx.save();
-    ctx.strokeStyle = t.ink;
-    ctx.lineWidth = 1.5;
-    ctx.beginPath();
-    ctx.moveTo(chartArea.left, chartArea.top);
-    ctx.lineTo(chartArea.left, chartArea.bottom);
-    ctx.lineTo(chartArea.right, chartArea.bottom);
-    ctx.stroke();
-    ctx.restore();
-  },
-};
-
-// Plugin: I-bar error whiskers drawn over each bar after bars are rendered
-const errorBarPlugin = {
-  id: "errorBar",
-  afterDatasetsDraw(chart) {
-    const { ctx, scales } = chart;
-    const meta = chart.getDatasetMeta(0);
-
-    ctx.save();
-    ctx.strokeStyle = t.ink;
-    ctx.lineWidth = 2.5;
-    ctx.lineCap = "square";
-
-    meta.data.forEach((bar, i) => {
-      const x   = bar.x;
-      const CAP = bar.width * 0.35; // cap width proportional to bar width
-      const yHi = scales.y.getPixelForValue(means[i] + errors[i]);
-      const yLo = scales.y.getPixelForValue(means[i] - errors[i]);
-
-      // Vertical stem
-      ctx.beginPath();
-      ctx.moveTo(x, yHi);
-      ctx.lineTo(x, yLo);
-      ctx.stroke();
-
-      // Top cap
-      ctx.beginPath();
-      ctx.moveTo(x - CAP, yHi);
-      ctx.lineTo(x + CAP, yHi);
-      ctx.stroke();
-
-      // Bottom cap
-      ctx.beginPath();
-      ctx.moveTo(x - CAP, yLo);
-      ctx.lineTo(x + CAP, yLo);
-      ctx.stroke();
-    });
-
-    ctx.restore();
-  },
-};
-
-// Mount
 const canvas = document.createElement("canvas");
 document.getElementById("container").appendChild(canvas);
 
-// Chart
+// Caps are horizontal-dash point markers, so every cap shares one width and weight
+const capDataset = (values) => ({
+  type: "line",
+  data: values,
+  showLine: false,
+  pointStyle: "line",
+  pointRadius: 22,
+  pointHoverRadius: 22,
+  borderWidth: 4,
+  borderColor: t.ink,
+  order: 2,
+});
+
 new Chart(canvas, {
-  type: "bar",
-  plugins: [bgPlugin, spinePlugin, errorBarPlugin],
+  plugins: [bgPlugin],
   data: {
     labels,
     datasets: [
       {
-        label: "Mean stem length (cm)",
-        data: means,
-        // Peak bar (25°C) at full opacity; remaining bars at 60% to guide attention
-        backgroundColor: means.map((_, i) => i === peakIdx ? t.palette[0] : t.palette[0] + "99"),
-        borderColor: t.palette[0],
-        borderWidth: means.map((_, i) => i === peakIdx ? 3 : 1),
-        borderRadius: 3,
-        barPercentage: 0.55,
-        categoryPercentage: 0.85,
+        // Error bar stems: thin floating bars from lower to upper bound
+        type: "bar",
+        label: ERROR,
+        data: data.map((d, i) => [lower[i], upper[i]]),
+        backgroundColor: t.ink,
+        borderWidth: 0,
+        barThickness: 4,
+        order: 3,
+      },
+      capDataset(upper),
+      capDataset(lower),
+      {
+        // Mean markers drawn on top of the stems
+        type: "line",
+        label: LENGTH,
+        data: data.map((d) => d[LENGTH]),
+        showLine: false,
+        pointStyle: "circle",
+        pointRadius: 13,
+        pointHoverRadius: 13,
+        backgroundColor: t.palette[0],
+        borderColor: t.pageBg,
+        borderWidth: 3,
+        order: 1,
       },
     ],
   },
@@ -121,34 +98,23 @@ new Chart(canvas, {
         font: { size: 22, weight: "500" },
         padding: { top: 12, bottom: 18 },
       },
-      legend: {
-        labels: { color: t.inkSoft, font: { size: 16 }, boxWidth: 14 },
-      },
+      legend: { display: false },
     },
     scales: {
       x: {
-        border: { display: false }, // spinePlugin draws the L-frame instead
+        offset: true,
         ticks: { color: t.inkSoft, font: { size: 14 } },
-        grid: { display: false },   // Y-axis only grid for bar charts
-        title: {
-          display: true,
-          text: "Growth Temperature",
-          color: t.ink,
-          font: { size: 15 },
-        },
+        grid: { display: false },
+        border: { color: t.ink },
+        title: { display: true, text: TEMPERATURE, color: t.ink, font: { size: 15 } },
       },
       y: {
-        border: { display: false }, // spinePlugin draws the L-frame instead
-        min: 0,
-        suggestedMax: 30,
+        beginAtZero: false,
+        grace: "8%",
         ticks: { color: t.inkSoft, font: { size: 14 } },
         grid: { color: t.grid },
-        title: {
-          display: true,
-          text: "Stem Length (cm)",
-          color: t.ink,
-          font: { size: 15 },
-        },
+        border: { color: t.ink },
+        title: { display: true, text: LENGTH + ", mean ± 1 SD", color: t.ink, font: { size: 15 } },
       },
     },
   },
