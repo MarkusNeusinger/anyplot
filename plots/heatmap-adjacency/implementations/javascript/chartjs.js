@@ -91,15 +91,27 @@ const colorbarPlugin = {
     ctx.lineWidth = 1;
     ctx.strokeRect(barX, barTop, barWidth, barHeight);
 
+    // round ticks across the weight range, placed by their position on the ramp
+    const rawStep = (hi - lo) / 4;
+    const magnitude = 10 ** Math.floor(Math.log10(rawStep));
+    const step = [1, 2, 2.5, 5, 10].map((m) => m * magnitude).find((s) => s >= rawStep);
+    const ticks = [];
+    for (let v = Math.ceil(lo / step) * step; v <= hi + 1e-9; v += step) ticks.push(v);
+    ctx.strokeStyle = t.inkSoft;
     ctx.fillStyle = t.inkSoft;
-    ctx.font = "13px sans-serif";
+    ctx.font = "14px sans-serif";
     ctx.textAlign = "left";
-    ctx.textBaseline = "top";
-    ctx.fillText(hi.toFixed(2), barX + barWidth + 8, barTop - 2);
-    ctx.textBaseline = "bottom";
-    ctx.fillText(lo.toFixed(2), barX + barWidth + 8, barTop + barHeight + 2);
+    ctx.textBaseline = "middle";
+    ticks.forEach((v) => {
+      const ty = barTop + barHeight * (1 - (v - lo) / (hi - lo));
+      ctx.beginPath();
+      ctx.moveTo(barX + barWidth, ty);
+      ctx.lineTo(barX + barWidth + 5, ty);
+      ctx.stroke();
+      ctx.fillText(v.toFixed(2), barX + barWidth + 9, ty);
+    });
 
-    ctx.translate(barX + barWidth + 58, barTop + barHeight / 2);
+    ctx.translate(barX + barWidth + 62, barTop + barHeight / 2);
     ctx.rotate(-Math.PI / 2);
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
@@ -159,7 +171,7 @@ new Chart(canvas, {
     responsive: true,
     maintainAspectRatio: false,
     animation: false,
-    layout: { padding: { right: 140, bottom: 6 } },
+    layout: { padding: { right: 150, bottom: 6 } },
     plugins: {
       title: {
         display: true,
@@ -186,7 +198,7 @@ new Chart(canvas, {
         offset: true,
         grid: { display: false },
         border: { display: false },
-        ticks: { color: t.inkSoft, font: { size: 12 }, autoSkip: false, maxRotation: 90, minRotation: 90 },
+        ticks: { color: t.inkSoft, font: { size: 14 }, autoSkip: false, maxRotation: 90, minRotation: 90 },
         title: { display: true, text: TARGET, color: t.ink, font: { size: 14 } },
       },
       y: {
@@ -196,7 +208,7 @@ new Chart(canvas, {
         offset: true,
         grid: { display: false },
         border: { display: false },
-        ticks: { color: t.inkSoft, font: { size: 12 }, autoSkip: false },
+        ticks: { color: t.inkSoft, font: { size: 14 }, autoSkip: false },
         title: { display: true, text: SOURCE, color: t.ink, font: { size: 14 } },
       },
     },
