@@ -2,9 +2,9 @@ library: chartjs
 language: javascript
 specification_id: alluvial-basic
 created: '2026-09-02T11:04:58Z'
-updated: '2026-12-15T04:32:29Z'
+updated: '2026-12-15T04:39:52Z'
 generated_by: claude-sonnet
-workflow_run: 49462828773
+workflow_run: 49463990391
 issue: 1878
 language_version: 22.23.5
 library_version: 4.6.1
@@ -12,50 +12,44 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/alluvial-
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/alluvial-basic/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/alluvial-basic/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/alluvial-basic/javascript/chartjs/plot-dark.html
-quality_score: 86
+quality_score: 87
 review:
   strengths:
-  - Every block is named with its tier and size in every column ("Honors · 45"), so
-    categories and values read directly off the diagram; the label ink switches between
-    dark and light by the fill's luminance and stays readable on all four tier colors
+  - Every block is named with its tier and size in every column ('Honors · 45'), with
+    ink chosen by fill luminance, so categories and values read directly off the diagram
     in both themes.
-  - 'Blocks are real Chart.js stacked-bar datasets (stack: "cohort", barPercentage/categoryPercentage
-    tuned so the gaps leave room for the bands), and the bands read each block''s
-    pixel span from chart.getDatasetMeta() in a beforeDatasetsDraw plugin, so every
-    band attaches exactly to the blocks it leaves and enters.'
-  - 'The tier sizes are computed from the flow records rather than typed separately,
-    so the conserved 240-student cohort is consistent by construction: every block
-    height equals the sum of its outgoing (or, for the last semester, incoming) flows.'
-  - 'A plausible, neutral education scenario: Honors grows 30→45→65→90 while Needs
-    Support shrinks 70→50→35→20, with moves limited to adjacent tiers in both directions.'
-  - Theme-adaptive chrome in both renders, with identical tier colors across themes;
-    animation off and the mount-node contract followed.
+  - Blocks are real Chart.js stacked-bar datasets (stack 'cohort', tuned barPercentage/categoryPercentage),
+    and the bands read each block's pixel span from chart.getDatasetMeta() in a beforeDatasetsDraw
+    plugin, so every band attaches exactly to the blocks it leaves and enters.
+  - The ordered tiers take discrete steps of a green→grey→red ramp built with the
+    library prompt's rampAt over t.palette and the theme's divMarks midpoint, so Honors
+    > Proficient > Developing > Needs Support reads as an order, with brand green
+    on the best and matte red on the worst tier.
+  - Tier sizes are computed from the flow records, so the conserved 240-student cohort
+    is consistent by construction.
+  - 'Plausible, neutral education scenario: Honors grows 30→45→65→90 while Needs Support
+    shrinks 70→50→35→20, with moves limited to adjacent tiers.'
+  - Theme-adaptive chrome in both renders; animation off and the mount-node contract
+    followed.
   weaknesses:
-  - 'VQ-07 (both): the four performance tiers are ordered categories (Honors > Proficient
-    > Developing > Needs Support), but the middle tiers take unrelated categorical
-    hues (lavender #C475FD, blue #4467A3) between the green and red poles, which presents
-    them as unrelated groups → color the tiers with ordered steps of the imprint_div
-    marks ramp (t.divMarks), keeping #009E73 on Honors and #AE3030 on Needs Support,
-    with the middle steps between them in order. Likely cause: tierColors takes t.palette[i]
-    by position.'
   - 'Suggestion: the last column''s header is made up from a template (`Semester ${numColumns}`)
     instead of coming from the records; a to-step column in the data would name the
     final time point from the data itself.'
   image_description: |-
     Light render (plot-light.png):
       Background: Warm off-white, matching #FAF8F1; not pure white.
-      Chrome: Title "alluvial-basic · javascript · chartjs · anyplot.ai" centered at the top in dark ink; y-axis title "Students in tier" and ticks 0–250 in soft dark ink; x tick labels Semester 1–4; bottom legend Honors / Proficient / Developing / Needs Support. All readable, no light-on-light text.
-      Data: Four stacked columns of 240 students each. Honors is #009E73 (first series), Proficient is lavender #C475FD, Developing is blue #4467A3, Needs Support is matte red #AE3030. Each block carries a bold label "Tier · N" (for example "Honors · 30", "Needs Support · 20"), dark text on green and lavender and light text on blue and red. Translucent (0.45 alpha) bezier bands connect neighbouring columns, colored by source tier, with widths proportional to the flows. Bands cross where students move between tiers, and a few hair-thin bands show the rare one-student moves.
+      Chrome: Title "alluvial-basic · javascript · chartjs · anyplot.ai" centered at the top in dark ink; y-axis title "Students in tier" and ticks 0–250 in soft dark ink; x ticks Semester 1–4; bottom legend Honors / Proficient / Developing / Needs Support. All readable, no light-on-light text.
+      Data: Four stacked columns of 240 students. Honors is brand green #009E73, Proficient a muted green-grey, Developing a muted brown-grey, Needs Support matte red #AE3030 — ordered steps of a green→grey→red ramp. Each block carries a bold "Tier · N" label (dark ink on Honors, light ink on the others). Translucent (0.45) bezier bands connect neighbouring columns, colored by source tier, with widths proportional to the flows; bands cross and a few hair-thin bands show one-student moves.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: Warm near-black, matching #1A1A17; not pure black.
-      Chrome: Title, y-axis title, tick labels and legend all render in light ink and are clearly readable; no dark-on-dark text. Block borders take the page color.
-      Data: Tier colors identical to the light render (green / lavender / blue / red). The translucent bands sit darker on the dark page but stay distinguishable by hue. The block labels keep their fill-dependent ink and stay readable on every block.
+      Chrome: Title, y-axis title, ticks and legend render in light ink, clearly readable; no dark-on-dark text. Block borders take the page color.
+      Data: Tier colors identical to the light render (the ramp's grey midpoint takes the dark stop, visually the same). Bands sit darker on the dark page but remain distinguishable by hue; block labels stay readable on every block.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -64,8 +58,8 @@ review:
         max: 8
         passed: true
         comment: All sizes explicit (title 22, axis title 16, ticks 14-15, legend
-          16, block labels 14 bold); block-label ink follows the fill and stays readable
-          in both themes
+          16, block labels 600-weight 14); block-label ink chosen by fill luminance
+          stays readable on every tier color in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
@@ -78,36 +72,38 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Blocks and bands clearly visible in both themes; hair-thin bands
-          for rare moves are permitted by the spec
+        comment: Blocks and 0.45-alpha bands visible in both themes; hair-thin rare-move
+          bands are permitted by the spec (C6)
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Four well-separated hues, direct labels on every block remove reliance
-          on hue alone
+        comment: Every block is directly labelled with its tier name, so the red/green
+          poles are never the sole signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Diagram fills the canvas, legend below near the plot, balanced margins
+        comment: Diagram fills the landscape canvas, legend below, balanced margins,
+          nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Students in tier'' names quantity and unit (students); x ticks
-          name the semesters'
+        comment: '''Students in tier'' names the quantity and unit; x ticks name the
+          semesters'
       - id: VQ-07
         name: Palette Compliance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Chrome correct in both themes and red/green poles on the right sides,
-          but the ordered tiers use unrelated categorical hues in the middle instead
-          of ordered ramp steps (defect line)
+        passed: true
+        comment: Ordered tiers in discrete steps of a green→grey→red ramp (brand green
+          on Honors, the theme's divMarks grey midpoint, matte red on Needs Support),
+          the semantic red/green exception on the matching sides; chrome correct in
+          both themes
     design_excellence:
       score: 11
       max: 20
@@ -117,23 +113,23 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Beyond the baseline: ''Tier · value'' block labels in a bold weight
-          with luminance-chosen ink give a clean typographic hierarchy over the translucent
+        comment: 'Beyond the baseline: ''Tier · value'' block labels in a 600 weight
+          with luminance-chosen ink form a clear typographic layer over the translucent
           bands'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: Page-colored block borders separate tiers, bands attach flush to
-          the block edges, x grid removed and the bar width tuned to leave the bands
-          room
+        comment: Page-colored block borders separate the tiers, bands attach flush
+          to the block edges, x grid removed and bar width tuned (categoryPercentage
+          0.4) to give the bands room
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: The data choice tells a clear upward-mobility story (Honors 30→90,
+        comment: The chosen data carries a clear upward-mobility story (Honors 30→90,
           Needs Support 70→20) that the block values make readable; no extra emphasis
           layer
     spec_compliance:
@@ -145,28 +141,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: A single alluvial diagram, no highlights, reference lines or callouts
+        comment: A single alluvial diagram; no highlights, reference lines or callouts
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: C1 columns in order, C2 bands between neighbours proportional to
-          flow, C3 consistent tier colors with translucency, C4 column headers and
-          labels at every block, C5 basic only
+        comment: C1 columns in order, C2 neighbour-only bands proportional to flow,
+          C3 consistent tier colors with translucency, C4 column headers and labels
+          at every block, C5 basic only; all Notes bullets met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
         comment: Block heights on a zero-based count axis 0-250 for 240 students;
-          readable round ticks
+          readable round ticks; bands sized from the flows
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Exact mandated title; legend entries match tier names
+        comment: Exact mandated title; legend entries match the tier names
     data_quality:
       score: 15
       max: 15
@@ -190,8 +186,8 @@ review:
         max: 4
         passed: true
         comment: 'Checked: Semester 2 Honors 27+18=45, Semester 4 Honors 64+26=90,
-          Semester 4 Needs Support 3+17=20, every column sums to 240; labels match
-          the computed sums'
+          Semester 4 Needs Support 3+17=20; every column sums to 240 and the labels
+          match the computed sums'
     code_quality:
       score: 10
       max: 10
@@ -201,7 +197,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top to bottom; the Chart.js plugin object is library-asked; luminance/labelInk
+        comment: Top to bottom; the Chart.js plugin object is library-asked, rampAt/luminance/labelInk
           are short helpers above first use
       - id: CQ-02
         name: Reproducibility
@@ -227,7 +223,7 @@ review:
         score: 1
         max: 1
         passed: true
-        comment: 'Mount-node contract, animation: false, Chart.js 4 API'
+        comment: 'Mount-node contract, animation: false, current Chart.js 4 API'
     library_mastery:
       score: 6
       max: 10
@@ -237,33 +233,30 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Blocks as stacked bar datasets with a shared stack group and tuned
+        comment: Blocks are real stacked-bar datasets sharing a stack group with tuned
           barPercentage/categoryPercentage; plugin hooks beforeDatasetsDraw/afterDatasetsDraw
-          used as documented
+          as documented
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
-        passed: true
-        comment: Reads element geometry via chart.getDatasetMeta() so the plugin layers
+        passed: false
+        comment: Reads element geometry via chart.getDatasetMeta() so the plugin bands
           stay attached to Chart.js's own bar layout
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-5ee43a5243
-  rendered_at: '2026-12-15T04:28:48Z'
+  rendered_at: '2026-12-15T04:36:33Z'
 impl_tags:
   dependencies: []
   techniques:
-  - bezier-curves
-  - custom-plugin
-  - stacked-bars
   - annotations
+  - bezier-curves
   patterns:
   - data-generation
-  - matrix-construction
   - iteration-over-groups
   dataprep:
-  - aggregation
+  - groupby-aggregation
   styling:
   - alpha-blending
   - publication-ready
