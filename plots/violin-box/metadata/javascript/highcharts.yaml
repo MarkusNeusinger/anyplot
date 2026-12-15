@@ -12,110 +12,128 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/violin-bo
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/violin-box/javascript/highcharts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/violin-box/javascript/highcharts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/violin-box/javascript/highcharts/plot-dark.html
-quality_score: 93
+quality_score: 81
 review:
   strengths:
-  - 'All three attempt-1 weaknesses were fixed directly and precisely: unit hint on
-    the x-axis, a subtitle calling out the bimodal insight, and a Highcharts-distinctive
-    dataLabels stat chip'
-  - Manual construction of violin + box + whiskers + outliers purely from core area/line/scatter
-    series (no highcharts-more) fully replicates the required plot type within the
-    library's real constraints
-  - Theme-adaptive box fill (t.ink) and median line (t.pageBg) invert cleanly between
-    light/dark so contrast is always maintained
-  - Categorical palette correctly applied in canonical order with brand green first,
-    identical across both renders
-  - New stat chips are well-positioned (no overlap with violin geometry or each other)
-    and theme-adaptive (elevatedBg/grid/inkSoft tokens)
+  - Violin, embedded box, whiskers, median notch and outlier built from core area/line/scatter
+    series without highcharts-more
+  - Theme-adaptive box fill and median invert cleanly between light and dark
+  - Bimodal Self-Study data called out in the subtitle makes the violin's value visible
+  - Imprint palette in canonical order, identical across themes
+  - Violins fill the canvas height with balanced margins
   weaknesses:
-  - 'Design Excellence is solid but not top-tier: chrome/whitespace could be pushed
-    further (e.g. a subtler grid or refined tick density) for a true publication-grade
-    feel'
-  - Only Group Study shows an outlier tooltip in this sample; Self-Study and Tutored
-    have none, so the outlier/tooltip path is only exercised once
+  - 'VQ-02 (both): the Group Study and Tutored stat chips sit on their violins'' upper
+    outline, covering the peak of each by a few pixels → clear the outline by at least
+    4px. Likely cause: the fixed dataLabels y offset of -100 px against rows that
+    are taller than that.'
+  - 'SC-02 (both): the Self-Study box runs from its violin''s axis downward (whisker
+    line at its top edge, median line sticking out above), not centered on the axis
+    (C1) → center the box on the baseline. Likely cause: yAxis startOnTick/endOnTick
+    left on with min -0.6, which moves the axis limits and clips the box area''s offset
+    threshold.'
+  - 'SC-02 (both): each violin''s KDE is drawn over the whole shared grid, so its
+    tail continues as a flat 2px line along the baseline to the axis ends — Tutored''s
+    runs from 30 to about 66 while its data starts near 70 → end each violin near
+    its data range (C4). Likely cause: curves built from the shared grid without trimming
+    near-zero density.'
+  - 'VQ-01 (both): the Q1/Med/Q3 stat chips are set at 11px, below the 14px tick-label
+    reference, and read small → 13–14px (+2 to +3px). Likely cause: dataLabels.style.fontSize
+    ''11px''.'
+  - 'Suggestion: hexToRgba could be Highcharts.color(color).setOpacity(0.32).get(''rgba'').'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white, matches #FAF8F1
-      Chrome: title "violin-box · javascript · highcharts · anyplot.ai" in bold dark ink; subtitle "Self-Study is bimodal — disengaged and independently-thriving students form two distinct peaks" in soft dark gray; x-axis title "Exam Score (0–100)" now carries the unit hint; category labels (Self-Study, Group Study, Tutored) and tick labels all fully legible
-      Data: violins colored in Imprint canonical order (green, lavender, blue), first series #009E73; dark charcoal box (Q1-Q3) with white median tick; new dataLabel stat chips above each violin peak show "Q1 59 · Med 70 · Q3 81" style summaries; one purple outlier dot on Group Study
+      Background: warm off-white #FAF8F1
+      Chrome: bold dark title, soft-gray subtitle on the bimodal Self-Study insight, x-axis 'Exam Score (0–100)' with ticks 30–100 every 5, category labels; all readable. Q1/Med/Q3 chips at 11px
+      Data: three horizontal violins in #009E73, #C475FD, #4467A3 filling the plot height; dark charcoal boxes with white median; the Self-Study box hangs below its violin axis with the median line protruding above it; Group Study and Tutored chips sit on their violins' top outline; one lavender outlier near 44; tails continue as flat baseline lines to the axis ends
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black, matches #1A1A17
-      Chrome: title, subtitle, and axis title in light cream/gray text; tick and category labels in softer light gray; no dark-on-dark failures
-      Data: identical violin hues to light render; box fill inverts to light cream with dark median tick; stat chips use dark elevated background with light text, readable against page background; same outlier dot visible on Group Study
+      Background: warm near-black #1A1A17
+      Chrome: light title, subtitle, axis and category labels; chips on dark elevated fill; no dark-on-dark text
+      Data: identical violin hues; box fill light cream with near-black median; same off-center Self-Study box and chip/outline collisions
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 30
+      score: 27
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 8
+        score: 7
         max: 8
-        passed: true
-        comment: All text readable in both themes
+        passed: false
+        comment: Sizes explicitly set (title 22px, axis title 16px, ticks 14px) and
+          readable in both themes; the Q1/Med/Q3 stat chips at 11px read small (defect
+          line)
       - id: VQ-02
         name: No Overlap
-        score: 6
+        score: 4
         max: 6
-        passed: true
-        comment: No collisions, including new stat chips
+        passed: false
+        comment: The Group Study and Tutored stat chips sit on top of their violins'
+          upper outline (defect line)
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Box/median/whiskers/outliers all clearly visible
+        comment: Violin outlines 2px, box, whiskers, caps, page-colored median and
+          the single outlier all clearly visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Adequate contrast, no red-green sole signal
+        comment: Green/lavender/blue are CVD-distinct, groups also labelled on the
+          axis; box contrast high in both themes
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed, good proportions, nothing clipped
+        comment: Violins fill the vertical space between subtitle and axis; balanced
+          margins
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'Fixed: x-axis title now includes unit hint (0-100)'
+        comment: X axis 'Exam Score (0–100)' carries its scale; category axis self-explanatory
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Canonical Imprint order, first series #009E73, theme-correct chrome'
+        comment: 'Imprint canonical order, identical across themes; #FAF8F1 / #1A1A17
+          chrome'
     design_excellence:
-      score: 16
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 7
+        score: 5
         max: 8
-        passed: true
-        comment: Stat chips add a thoughtful data layer, restrained execution
+        passed: false
+        comment: 'Beyond baseline: theme-inverting box (ink fill, page-colored median
+          notch) reads as a deliberate typographic hierarchy with the elevated stat
+          chips'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Minimal chrome, generous whitespace, not maximal polish
+        passed: false
+        comment: 'Baseline: no category gridlines and thin caps, but the stat chips
+          collide with the violins they label'
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 4
         max: 6
-        passed: true
-        comment: 'Fixed: subtitle now explicitly calls out the bimodal insight'
+        passed: false
+        comment: Data chosen to make the bimodal Self-Study group the focal point,
+          called out in the subtitle; violin vs. box contrast tells the story
     spec_compliance:
-      score: 15
+      score: 13
       max: 15
       items:
       - id: SC-01
@@ -123,25 +141,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Violin with embedded box plot
+        comment: Violin plot with embedded box plot, horizontal orientation
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 2
         max: 4
-        passed: true
-        comment: Box, median, quartiles, whiskers, KDE shape, outliers all present
+        passed: false
+        comment: Self-Study box sits below its violin's axis instead of centered (C1),
+          and tails trail as a flat line to the axis ends (C4) (defect lines)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Groups on category axis, values on continuous axis
+        comment: Groups on category axis, scores on a shared linear axis 30–100, not
+          forced to zero; ticks every 5
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format correct, no legend needed (groups labeled on axis)
+        comment: Title in mandated format; no legend needed, each color labelled directly
+          on the category axis
     data_quality:
       score: 15
       max: 15
@@ -151,71 +172,86 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows density, box, quartiles, whiskers, outliers
+        comment: 'Bimodal, unimodal-wide and tight-skewed groups, different spreads,
+          an outlier: all aspects shown'
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible, neutral exam-score-by-study-method scenario
+        comment: 'Exam scores by study method: real, neutral education scenario'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 0-100 exam score scale is sensible
+        comment: 'Checked: scores clamped to 0–100, medians 70/70/84 and quartiles
+          in the chips agree with the axis positions'
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: Necessary helper functions substituting for numpy/scipy in browser
+        comment: Top to bottom; quantile/boxStats/gaussianKde/hexToRgba are short
+          math helpers, makeLcg is the allowed seeded RNG
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fixed-seed LCG PRNG
+        comment: Fixed-seed LCG (42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports beyond global Highcharts
+        comment: No imports; Highcharts global only
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: No fake UI/interactivity
+        comment: KDE, quartiles written out because the core bundle has no stats helpers
+          (allowed); no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Correct mount-node contract, animation disabled
+        comment: Highcharts.chart('container'), animation disabled on chart and series
     library_mastery:
-      score: 8
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 3
         max: 5
-        passed: true
-        comment: Creative constrained use of core area/line/scatter series
+        passed: false
+        comment: Correct core series use; violins built from area series with a row
+          threshold, box from a thresholded area — sound but not beyond the default
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 2
         max: 5
-        passed: true
-        comment: 'Fixed: dataLabels stat chip with custom background/border/format
-          is Highcharts-distinctive'
+        passed: false
+        comment: 'dataLabels badges with format strings reading point.custom ({point.custom.q1:.0f}),
+          linkedTo for the mirrored half: Highcharts-specific'
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-61624e3655
+  last_kept:
+    pr: 21791
+    code: regression
+    note: '#21791 was kept because the review found it worse than the live version
+      here: Worse layout: the violins are about a quarter shorter, with empty bands
+      between the subtitle and Self-Study and below Tutored where the predecessor
+      filled the plot height (plot area top and bottom, bo. Keep these as the live
+      version has them.'
 impl_tags:
   dependencies: []
   techniques:
