@@ -2,9 +2,9 @@ library: highcharts
 language: javascript
 specification_id: tree-decision
 created: '2026-08-26T17:11:17Z'
-updated: '2026-12-15T03:54:32Z'
+updated: '2026-12-15T04:01:18Z'
 generated_by: claude-sonnet
-workflow_run: 49457735985
+workflow_run: 49458905837
 issue: 4569
 language_version: 22.23.5
 library_version: 13.1.1
@@ -12,26 +12,25 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/tree-deci
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/tree-decision/javascript/highcharts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/tree-decision/javascript/highcharts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/tree-decision/javascript/highcharts/plot-dark.html
-quality_score: 86
+quality_score: 87
 review:
   strengths:
-  - Tree layout is computed from parent_id (depth for x, mean child row for y), so
-    the file adapts to other trees instead of hand-placed coordinates
+  - Tree layout computed from parent_id (depth for x, mean child row for y), so the
+    file adapts to other trees instead of hand-placed coordinates
   - Branch labels sit on page-colored chips, so no connector strikes through them
     in either theme
   - EMV rollback is exactly right at every node and probabilities sum to 1.0 at each
     chance node
-  - Custom right-pointing triangle registered as a Highcharts marker symbol, and the
-    branch overlay is redrawn in the render event through axis.toPixels() so it stays
-    aligned with the scatter nodes
+  - Custom right-pointing triangle registered as a Highcharts marker symbol; branch
+    overlay redrawn in the render event through axis.toPixels() so it stays aligned
+    with the scatter nodes
   - 'Redundant encoding: shape plus color for node type, dash plus cross plus opacity
     for pruned branches; both themes pass readability with identical data colors'
   weaknesses:
-  - 'VQ-02 (both): the EMV and payoff labels touch the lower edge of their markers
-    ("EMV: $421k" under the root square, "Payoff: -$300k" under the R&D Failure triangle,
-    "Payoff: $1200k" under High Demand) with no gap → at least 4 px clear of the marker
-    (about +6 px offset). Likely cause: the second dataLabels entry''s y: 34 with
-    marker radius 19-21 and 13px text.'
+  - 'CQ-04 (code): hexToRgba (lines 24-29) parses the hex string by hand to build
+    an rgba() fill → use Highcharts.color(TERMINAL_COLOR).setOpacity(0.4).get() and
+    delete the helper. Likely cause: the faded-terminal fill written without the library''s
+    color utility.'
   - 'Suggestion: place the ✖ on the pruned branch itself rather than 22 px below its
     midpoint, so it reads as striking the branch.'
   - 'Suggestion: stop the dashed pruned connector at the edge of the translucent terminal
@@ -39,7 +38,7 @@ review:
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white
-      Chrome: title "tree-decision · javascript · highcharts · anyplot.ai" in dark ink, soft-ink subtitle explaining $ thousands and the dashed-red pruning; bold node names above each node, soft-ink EMV/payoff labels below; branch labels on page-colored chips; legend at the bottom; no axes or grid. All readable.
+      Chrome: title "tree-decision · javascript · highcharts · anyplot.ai" in dark ink, soft-ink subtitle explaining $ thousands and the dashed-red pruning; bold node names above each node, soft-ink EMV/payoff labels below each marker with a clear gap; branch labels on page-colored chips; legend at the bottom; no axes or grid. All readable.
       Data: decision squares #009E73, chance circles lavender (Imprint 2), terminal right-pointing triangles in dark ink; pruned branches dashed matte red with a red ✖ and faded grey terminal triangles. Root at left, leaves at right.
       Legibility verdict: PASS
 
@@ -50,7 +49,7 @@ review:
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -59,15 +58,14 @@ review:
         max: 8
         passed: true
         comment: Fonts set explicitly (title 22px, node names 14px bold, branch/value
-          labels 13px); all text readable in both themes
+          labels 13px, legend 14px); all text readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: EMV and payoff labels sit flush against the markers' lower edges
-          (defect line); branch labels sit on page-colored chips so no connector strikes
-          through them
+        passed: true
+        comment: EMV and payoff labels sit clear of their markers; branch labels on
+          page-colored chips so no connector strikes through them
       - id: VQ-03
         name: Element Visibility
         score: 6
@@ -80,22 +78,22 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Node type is encoded by shape as well as color; pruned status by
-          dash, cross mark and opacity
+        comment: Node type encoded by shape as well as color; pruned status by dash,
+          cross mark and opacity
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
         comment: Tree spans the canvas from root at left to leaves at right; nothing
-          clipped; legend centered at the bottom
+          clipped; legend centered at the bottom; empty corners permitted (C6)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: N/A axes (layout-positioned tree, hidden by design); title and explanatory
-          subtitle with units ($ thousands)
+        comment: N/A axes (layout-positioned tree, hidden by design); subtitle states
+          units ($ thousands)
       - id: VQ-07
         name: Palette Compliance
         score: 2
@@ -104,31 +102,31 @@ review:
         comment: 'Decision #009E73 (Imprint 1), chance Imprint 2, pruned Imprint red,
           terminals on the ink token; backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 11
+      score: 12
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
+        passed: false
         comment: 'Typographic hierarchy: bold ink node names above, soft-ink EMV/payoff
-          values below; a semantic color system (green decision, lavender chance,
-          neutral terminal, red rejection)'
+          values below; semantic color system (green decision, lavender chance, neutral
+          terminal, red rejection)'
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
-        passed: true
-        comment: Page-colored chips under the branch labels keep the connectors from
-          striking through the text; pruned terminals faded; axes and grid removed
+        passed: false
+        comment: Page-colored chips under the branch labels; value labels with a clear
+          gap below each marker; pruned terminals faded; axes and grid removed
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
-        passed: true
-        comment: Pruned terminal triangles are faded on top of the required dashed
-          branch, so the optimal path's solid dark terminals carry the focus
+        passed: false
+        comment: Pruned terminal triangles additionally faded, so the solid dark terminals
+          of the optimal path carry the focus
     spec_compliance:
       score: 15
       max: 15
@@ -154,7 +152,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Layout-positioned type: positions come from the tree layout'
+        comment: 'Layout-positioned type: positions come from the tree layout computed
+          from parent_id'
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -189,7 +188,7 @@ review:
           Launch max(730,-50)=730; Technical Success 0.7*730+0.3*(-300)=421; root
           max(421,0)=421; probabilities sum to 1.0 at both chance nodes'
     code_quality:
-      score: 10
+      score: 9
       max: 10
       items:
       - id: CQ-01
@@ -197,8 +196,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top to bottom; short helpers above use; the branch drawing is the
-          render-event callback the library calls
+        comment: Top to bottom; short helpers above use; branch drawing is the render-event
+          callback the library calls
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -213,10 +212,11 @@ review:
         comment: Only the provided globals
       - id: CQ-04
         name: Code Elegance
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: Appropriate complexity; no fake UI
+        passed: false
+        comment: hexToRgba (lines 24-29) hand-parses hex where Highcharts.color(hex).setOpacity(a).get()
+          computes it (defect line)
       - id: CQ-05
         name: Output & API
         score: 1
@@ -231,31 +231,27 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
+        passed: false
         comment: Scatter series per node type with an array of two dataLabels per
           point and point.custom formatters; render-event overlay synced through axis.toPixels()
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
-        passed: true
+        passed: false
         comment: Registers a custom marker symbol on Highcharts.SVGRenderer.prototype.symbols
           for the right-pointing triangle
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-61624e3655
-  rendered_at: '2026-12-15T03:51:02Z'
+  rendered_at: '2026-12-15T03:58:24Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
-  - layer-composition
-  - custom-marker-symbol
-  patterns:
-  - data-generation
-  - iteration-over-groups
-  dataprep:
-  - tree-layout
+  - html-export
+  patterns: []
+  dataprep: []
   styling:
-  - publication-ready
+  - minimal-chrome
   - alpha-blending
