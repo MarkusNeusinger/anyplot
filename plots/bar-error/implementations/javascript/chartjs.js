@@ -1,19 +1,29 @@
 // anyplot.ai
 // bar-error: Bar Chart with Error Bars
-// Library: chartjs 4.4.7 | JavaScript 22.23.2
-// Quality: 90/100 | Created: 2026-09-02
+// Library: chartjs 4.6.1 | JavaScript 22.23.5
+// Quality: 82/100 | Updated: 2026-12-15
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic) ---------------------------------------
-// Plant height (cm) by fertilizer treatment, error bars show +/-1 SD.
-const treatments = ["Control", "Nitrogen", "Phosphorus", "Potassium", "N+P", "NPK Combined"];
-const heights = [24.5, 31.2, 27.8, 26.1, 34.6, 39.8];
-const stdDevs = [2.1, 2.8, 2.3, 2.0, 3.1, 3.4];
+// Columns: set these to your data's column names
+const TREATMENT = "Fertilizer Treatment"; // role: category
+const HEIGHT = "Plant Height (cm)"; // role: value
+const SD = "Standard Deviation (cm)"; // role: error
 
-const maxWithError = Math.max(...heights.map((h, i) => h + stdDevs[i]));
+// Data: replace this block with your own records, one object per row
+const data = [
+  { [TREATMENT]: "Control", [HEIGHT]: 24.5, [SD]: 2.1 },
+  { [TREATMENT]: "Nitrogen", [HEIGHT]: 31.2, [SD]: 2.8 },
+  { [TREATMENT]: "Phosphorus", [HEIGHT]: 27.8, [SD]: 2.3 },
+  { [TREATMENT]: "Potassium", [HEIGHT]: 26.1, [SD]: 2.0 },
+  { [TREATMENT]: "N+P", [HEIGHT]: 34.6, [SD]: 3.1 },
+  { [TREATMENT]: "NPK Combined", [HEIGHT]: 39.8, [SD]: 3.4 },
+];
 
-// --- Error bar plugin (native Chart.js plugin API, drawn on canvas) --------
+// Plot: reads only data and the constants above
+const maxWithError = Math.max(...data.map((d) => d[HEIGHT] + d[SD]));
+
+// Error bars: native Chart.js plugin API, drawn on the canvas
 const errorBarsPlugin = {
   id: "errorBars",
   afterDatasetsDraw(chart) {
@@ -28,8 +38,8 @@ const errorBarsPlugin = {
 
     meta.data.forEach((bar, i) => {
       const xCenter = bar.x;
-      const yTop = y.getPixelForValue(heights[i] + stdDevs[i]);
-      const yBottom = y.getPixelForValue(heights[i] - stdDevs[i]);
+      const yTop = y.getPixelForValue(data[i][HEIGHT] + data[i][SD]);
+      const yBottom = y.getPixelForValue(data[i][HEIGHT] - data[i][SD]);
 
       ctx.beginPath();
       ctx.moveTo(xCenter, yTop);
@@ -51,19 +61,17 @@ const errorBarsPlugin = {
   },
 };
 
-// --- Mount -------------------------------------------------------------------
 const canvas = document.createElement("canvas");
 document.getElementById("container").appendChild(canvas);
 
-// --- Chart -------------------------------------------------------------------
 new Chart(canvas, {
   type: "bar",
   data: {
-    labels: treatments,
+    labels: data.map((d) => d[TREATMENT]),
     datasets: [
       {
-        label: "Mean Plant Height",
-        data: heights,
+        label: "Mean " + HEIGHT,
+        data: data.map((d) => d[HEIGHT]),
         backgroundColor: t.palette[0],
         borderWidth: 0,
         barPercentage: 0.6,
@@ -95,14 +103,14 @@ new Chart(canvas, {
     },
     scales: {
       x: {
-        title: { display: true, text: "Fertilizer Treatment", color: t.ink, font: { size: 18 } },
+        title: { display: true, text: TREATMENT, color: t.ink, font: { size: 18 } },
         ticks: { color: t.inkSoft, font: { size: 14 } },
         grid: { display: false },
       },
       y: {
         beginAtZero: true,
         suggestedMax: Math.ceil(maxWithError * 1.1),
-        title: { display: true, text: "Plant Height (cm)", color: t.ink, font: { size: 18 } },
+        title: { display: true, text: HEIGHT, color: t.ink, font: { size: 18 } },
         ticks: { color: t.inkSoft, font: { size: 14 } },
         grid: { color: t.grid },
       },
