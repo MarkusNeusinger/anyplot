@@ -6,57 +6,64 @@
 //# anyplot-orientation: square
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data: damped pendulum phase portrait -----------------------------------
-// d(theta)/dt = omega
-// d(omega)/dt = -2*zeta*omega0*omega - omega0^2*sin(theta)
-// RK4 integration, fixed dt, fully deterministic. Each trajectory uses its own
-// damping ratio to reveal contrasting qualitative behavior (slow lingering
-// spiral vs quick collapse) rather than three copies of the same regime.
+// Physics constants of the damped pendulum
 const omega0 = 1.5;
 const dt = 0.02;
 
+// d(theta)/dt = omega
+// d(omega)/dt = -2*zeta*omega0*omega - omega0^2*sin(theta)
 function derivatives(theta, omega, zeta) {
   return [omega, -2 * zeta * omega0 * omega - omega0 * omega0 * Math.sin(theta)];
 }
 
 // Run each trajectory for ~5 damping time-constants so lightly-damped
 // (slow-converging) and heavily-damped (fast-converging) cases both settle
-// near the equilibrium visually, instead of using one fixed step count that
-// under-runs slow trajectories and over-runs fast ones. Clamped to the
-// spec's 200-2000 point guidance.
+// near the equilibrium visually. Clamped to the spec's 200-2000 point guidance.
 function stepsFor(zeta) {
   const timeConstant = 1 / (zeta * omega0);
   return Math.min(2000, Math.max(200, Math.round((5 * timeConstant) / dt)));
 }
 
-function integrate(theta0, omegaState0, zeta) {
-  let theta = theta0;
-  let omega = omegaState0;
-  const points = [{ x: theta, y: omega }];
-  const steps = stepsFor(zeta);
+// Columns: set these to your data's column names
+const TRAJECTORY = "Initial condition"; // one trajectory per initial condition
+const POSITION = "Position θ (rad)"; // role: x
+const VELOCITY = "Angular velocity dθ/dt (rad/s)"; // role: dx_dt
+
+// Data: damped pendulum, RK4 integration with fixed dt (fully deterministic),
+// one block of rows (trajectory, theta, omega) in time order.
+const initialConditions = [
+  { theta0: 2.6, omegaStart: 0.0, zeta: 0.15, label: "θ₀ = 2.6 rad, ω₀ = 0, ζ = 0.15" },
+  { theta0: -2.4, omegaStart: 1.6, zeta: 0.05, label: "θ₀ = -2.4 rad, ω₀ = 1.6, ζ = 0.05" },
+  { theta0: 1.0, omegaStart: -2.0, zeta: 0.4, label: "θ₀ = 1.0 rad, ω₀ = -2.0, ζ = 0.4" },
+];
+const data = initialConditions.flatMap((ic) => {
+  let theta = ic.theta0;
+  let omega = ic.omegaStart;
+  const rows = [{ [TRAJECTORY]: ic.label, [POSITION]: theta, [VELOCITY]: omega }];
+  const steps = stepsFor(ic.zeta);
   for (let i = 0; i < steps; i++) {
-    const [k1t, k1o] = derivatives(theta, omega, zeta);
-    const [k2t, k2o] = derivatives(theta + (dt / 2) * k1t, omega + (dt / 2) * k1o, zeta);
-    const [k3t, k3o] = derivatives(theta + (dt / 2) * k2t, omega + (dt / 2) * k2o, zeta);
-    const [k4t, k4o] = derivatives(theta + dt * k3t, omega + dt * k3o, zeta);
+    const [k1t, k1o] = derivatives(theta, omega, ic.zeta);
+    const [k2t, k2o] = derivatives(theta + (dt / 2) * k1t, omega + (dt / 2) * k1o, ic.zeta);
+    const [k3t, k3o] = derivatives(theta + (dt / 2) * k2t, omega + (dt / 2) * k2o, ic.zeta);
+    const [k4t, k4o] = derivatives(theta + dt * k3t, omega + dt * k3o, ic.zeta);
     theta += (dt / 6) * (k1t + 2 * k2t + 2 * k3t + k4t);
     omega += (dt / 6) * (k1o + 2 * k2o + 2 * k3o + k4o);
-    points.push({ x: theta, y: omega });
+    rows.push({ [TRAJECTORY]: ic.label, [POSITION]: theta, [VELOCITY]: omega });
   }
-  return points;
-}
+  return rows;
+});
 
-const initialConditions = [
-  { theta0: 2.6, omega0State: 0.0, zeta: 0.15, label: "θ₀ = 2.6 rad, ω₀ = 0, ζ = 0.15" },
-  { theta0: -2.4, omega0State: 1.6, zeta: 0.05, label: "θ₀ = -2.4 rad, ω₀ = 1.6, ζ = 0.05" },
-  { theta0: 1.0, omega0State: -2.0, zeta: 0.4, label: "θ₀ = 1.0 rad, ω₀ = -2.0, ζ = 0.4" },
-];
-
-const trajectories = initialConditions.map((ic, i) => ({
-  color: t.palette[i],
-  label: ic.label,
-  points: integrate(ic.theta0, ic.omega0State, ic.zeta),
+// Plot: reads only data and the constants above
+const groups = [...new Set(data.map((d) => d[TRAJECTORY]))];
+const trajectories = groups.map((label, i) => ({
+  color: t.palette[Math.min(i, t.palette.length - 1)],
+  label,
+  points: data.filter((d) => d[TRAJECTORY] === label).map((d) => ({ x: d[POSITION], y: d[VELOCITY] })),
 }));
+
+// Square, symmetric axes sized to the data with a little headroom
+const extent = Math.max(...data.map((d) => Math.max(Math.abs(d[POSITION]), Math.abs(d[VELOCITY]))));
+const limit = Math.ceil(extent * 1.08 * 5) / 5;
 
 // Convert a hex color to rgba() with a given alpha, so each trajectory's
 // segments can fade in from faint (start) to fully opaque (equilibrium) as a
@@ -142,18 +149,18 @@ new Chart(canvas, {
     },
     scales: {
       x: {
-        min: -3.2,
-        max: 3.2,
+        min: -limit,
+        max: limit,
         ticks: { color: t.inkSoft, font: { size: 14 } },
         grid: { color: t.grid },
-        title: { display: true, text: "Position θ (rad)", color: t.ink, font: { size: 16 } },
+        title: { display: true, text: POSITION, color: t.ink, font: { size: 16 } },
       },
       y: {
-        min: -3.2,
-        max: 3.2,
+        min: -limit,
+        max: limit,
         ticks: { color: t.inkSoft, font: { size: 14 } },
         grid: { color: t.grid },
-        title: { display: true, text: "Angular velocity dθ/dt (rad/s)", color: t.ink, font: { size: 16 } },
+        title: { display: true, text: VELOCITY, color: t.ink, font: { size: 16 } },
       },
     },
   },
