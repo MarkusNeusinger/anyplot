@@ -12,43 +12,35 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/spirometr
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/spirometry-flow-volume/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/spirometry-flow-volume/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/spirometry-flow-volume/javascript/chartjs/plot-dark.html
-quality_score: 90
+quality_score: 86
 review:
   strengths:
-  - 'First categorical series is brand green #009E73; predicted-normal overlay uses
-    a neutral dashed INK_SOFT line — clean, CVD-safe two-curve contrast that holds
-    in both themes.'
-  - 'Closed flow-volume loop is anatomically correct: sharp sqrt rise to PEF, near-linear
-    expiratory decline, symmetric U-shaped inspiratory limb below the emphasized zero-flow
-    line.'
-  - Custom afterDatasetsDraw plugin renders a rounded elevated clinical-values card
-    (FVC / FEV1 / PEF, Measured vs Predicted) plus a labeled PEF marker — genuine
-    Chart.js mastery, not fake interactivity.
-  - Zero-flow y=0 gridline is emphasized via a per-tick grid color/width callback,
-    reinforcing the expiratory-above / inspiratory-below split.
-  - Theme tokens threaded through every chrome element; data colours identical light/dark,
-    only background/text/grid flip. Title matches the mandated anyplot format exactly.
+  - 'Closed flow-volume loop drawn by Chart.js: two scatter datasets with showLine
+    carry measured and predicted loops in draw order.'
+  - Scriptable y-grid callbacks emphasize the zero-flow line natively.
+  - Clinical card tints measured values in the series green and predicted in INK_SOFT;
+    theme tokens threaded through all chrome, both renders readable.
+  - Measured solid green loop stays more prominent than the dashed neutral predicted
+    loop.
   weaknesses:
-  - Single buildLoop() helper arrow function is used for data generation — acceptable
-    and idiomatic for the closed-loop construction, but slightly above the strict
-    KISS no-functions ideal (CQ-01).
-  - Title at 22px is long (~57 chars); legible at full size but margins are tight
-    when scaled toward ~400px mobile — could verify it does not crowd at small widths
-    (VQ-01).
-  - Inspiratory limb is a mathematically perfect half-ellipse; clinically plausible
-    but slightly idealized versus a real effort-dependent inspiratory curve (minor
-    DQ realism).
+  - 'VQ-03 (both): the ''Predicted normal'' legend glyph is a filled grey box with
+    a jagged dashed outline instead of a dashed line sample, so it does not match
+    the dashed line it explains → a line-style sample (e.g. pointStyle ''line'' with
+    usePointStyle and the dataset''s borderDash). Likely cause: default box legend
+    with backgroundColor set to PREDICTED.'
+  - 'Suggestion: an obstruction-style scooped measured limb would show the diagnostic
+    contrast the spec mentions.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white (~#FAF8F1), no pure-white plot panel.
-      Chrome: dark title "spirometry-flow-volume · javascript · chartjs · anyplot.ai", grey subtitle, axis titles "Volume (L)" / "Flow (L/s)", soft-grey tick labels, subtle grid, emphasized darker zero-flow line — all clearly readable.
-      Data: measured loop in brand green #009E73 (solid, ~3.5px); predicted-normal loop in neutral grey dashed; green PEF dot with "PEF" label; rounded elevated clinical card top-right with Meas. values in green and Pred. in grey.
+      Background: warm off-white (~#FAF8F1), not pure white.
+      Chrome: dark title "spirometry-flow-volume · javascript · chartjs · anyplot.ai" with grey subtitle, axis titles "Volume (L)" and "Flow (L/s)", soft-grey tick labels (x: 0,1,2,3,4,5,5.6; y: -7.5,-6…10,11), subtle grid, darker emphasized zero-flow line; rounded elevated clinical card top-right (FVC 4.6/5.2, FEV1 3.8/4.2, PEF 8.6/10.2); bottom legend Measured / Predicted normal. All text readable.
+      Data: measured loop solid brand green #009E73 with a green PEF dot labelled "PEF" at the peak (~0.6 L, 8.6 L/s); predicted loop dashed dark grey, larger and enclosing the measured loop; loops closed through zero at both ends.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black (~#1A1A17), not pure black.
-      Chrome: light/white title, subtitle, axis titles, light-grey ticks, subtle grid, light-grey emphasized zero line — all readable, no dark-on-dark text. Clinical card sits on an elevated dark surface with light-grey/green text legible.
-      Data: identical to light render — green #009E73 measured loop and grey dashed predicted loop; only chrome flipped.
+      Chrome: light title, subtitle, axis titles and ticks, subtle grid, light-grey zero line, card on an elevated dark surface with light/green text; no dark-on-dark text.
+      Data: measured loop identical #009E73 green as in light; predicted dashed line flips to light grey (neutral ink token, chrome-like); PEF dot and label readable.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -57,72 +49,72 @@ review:
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All fonts explicitly sized and readable in both themes; long 22px
-          title slightly tight at mobile scale.
+        comment: All fonts set explicitly (22/14/17/14/16 px); readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Clinical card, PEF label, legend and curves never collide.
+        comment: Card, PEF label, legend and loops never collide
       - id: VQ-03
         name: Element Visibility
-        score: 6
+        score: 5
         max: 6
-        passed: true
-        comment: Solid 3.5px / dashed 2.5px lines and 7px PEF marker all prominent.
+        passed: false
+        comment: Lines and PEF marker prominent; predicted legend glyph is a filled
+          box with jagged dashed outline, not a dashed line sample (defect line)
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green vs neutral dashed; CVD-safe, no red-green reliance.
+        comment: Green solid vs neutral dashed; CVD-safe
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Balanced proportions, nothing clipped; canvas gate not triggered.
+        comment: Plot fills the canvas, nothing clipped; canvas gate passed
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Volume (L) / Flow (L/s) with units; correct title.
+        comment: Volume (L) / Flow (L/s) with units
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Series 1 = #009E73; backgrounds #FAF8F1 / #1A1A17; both themes correct.'
+        comment: 'Measured = #009E73; backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 14
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
-        passed: true
-        comment: Clinical-values card, PEF annotation, dashed reference overlay —
-          clear intentional polish.
+        passed: false
+        comment: 'Card typography hierarchy: bold header row, measured values tinted
+          in the series green, predicted in INK_SOFT'
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
-        passed: true
-        comment: Subtle grid, emphasized zero line, rounded elevated card, generous
-          whitespace.
+        passed: false
+        comment: Emphasized zero-flow line, rounded elevated card, PEF legend entry
+          filtered out
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
-        passed: true
-        comment: Green measured loop is the focal point against dashed predicted normal;
-          card guides interpretation.
+        passed: false
+        comment: Measured vs predicted columns side by side turn the card into a comparison
+          the viewer reads at once
     spec_compliance:
       score: 15
       max: 15
@@ -132,26 +124,27 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct closed flow-volume loop (scatter + showLine).
+        comment: Closed flow-volume loop
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: PEF marker, FEV1/FVC/PEF values, dashed predicted overlay, closed
-          loop, axis labels all present.
+        comment: PEF marked, FEV1/FVC/PEF values in a box, dashed predicted overlay,
+          closed loop, required axis labels; C1–C5 met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Volume on x, flow on y; expiratory above, inspiratory below zero.
+        comment: Volume on x, flow on y, marks at their values; integer ticks 0–5
+          labelled, end labels 5.6 / -7.5 / 11 readable
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title exact; legend Measured / Predicted normal, PEF filtered.
+        comment: Title exact; legend Measured / Predicted normal
     data_quality:
       score: 15
       max: 15
@@ -161,74 +154,84 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Rise-to-PEF, linear decline, inspiratory U, predicted overlay, closed
-          loop all shown.
+        comment: Sharp rise to PEF, linear decline, U-shaped inspiration, predicted
+          overlay
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Clinically plausible neutral values (FVC 4.6/5.2, PEF 8.6/10.2, FEV1
-          3.8/4.2).
+        comment: Plausible adult spirometry, mildly reduced vs predicted
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Volumes and flows in realistic spirometry ranges.
+        comment: 'Checked: PEF 8.6 matches the marked peak on the y axis, FVC 4.6
+          matches the loop''s right end; FEV1/FVC 0.83 plausible'
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: One buildLoop() data-gen helper + annotation plugin; idiomatic but
-          above strict no-function ideal.
+        comment: Top to bottom; short data helpers and a Chart.js plugin object only
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic hard-coded parameters.
+        comment: Deterministic
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports; Chart is a provided global.
+        comment: No imports; Chart global
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean canvas drawing; no fake UI/interactivity.
+        comment: No fake UI; appropriate complexity
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: animation:false, responsive, harness owns output files.
-    library_features:
-      score: 8
+        comment: Mount-node contract, animation:false, Chart.js 4 API
+    library_mastery:
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: scatter + showLine datasets, options/scales/plugins structured idiomatically.
+        passed: false
+        comment: Scatter datasets with showLine carry both loops; scriptable grid
+          callbacks and a legend filter are idiomatic Chart.js 4
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 2
         max: 5
-        passed: true
-        comment: Custom afterDatasetsDraw plugin, per-tick grid color/width callback,
-          roundRect card.
+        passed: false
+        comment: Inline afterDatasetsDraw plugin for the PEF label and clinical card
+          plus scriptable per-tick grid options
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-5ee43a5243
+  last_kept:
+    pr: 22262
+    code: regression
+    note: '#22262 was kept because the review found it worse than the live version
+      here: x-axis tick 5 is no longer labelled (autoskipped beside the 5.6 end label)
+      and the y axis now ends at 11.0 / -7.7, so the predicted FVC near 5.2 has no
+      nearby labelled tick (x axis right end, both ren. Keep these as the live version
+      has them.'
 impl_tags:
   dependencies: []
   techniques:
