@@ -60,7 +60,7 @@ const violins = categories.map((name, i) => {
   const grid = Array.from({ length: STEPS }, (_, k) => lo + ((hi - lo) * k) / (STEPS - 1));
   const peak = Math.max(...grid.map((y) => kde(values, bandwidth, y)));
   const halfAt = (y) => (Math.min(kde(values, bandwidth, y), peak) / peak) * HALF_WIDTH;
-  return { name, center: i, color: t.palette[i], grid, halfAt, q1: quantile(sorted, 0.25), median: quantile(sorted, 0.5), q3: quantile(sorted, 0.75) };
+  return { name, center: i, color: t.palette[0], grid, halfAt, q1: quantile(sorted, 0.25), median: quantile(sorted, 0.5), q3: quantile(sorted, 0.75) };
 });
 const allValues = data.map((d) => d[FINISH]);
 const yMin = Math.floor(Math.min(...allValues) / 20) * 20;
