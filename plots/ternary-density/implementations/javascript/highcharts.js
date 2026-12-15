@@ -1,30 +1,14 @@
 // anyplot.ai
 // ternary-density: Ternary Density Plot
-// Library: highcharts 12.6.0 | JavaScript 22.23.2
-// Quality: 91/100 | Created: 2026-09-02
+// Library: highcharts 13.1.1 | JavaScript 22.23.5
+// Quality: 76/100 | Updated: 2026-12-15
 //# anyplot-orientation: square
 
 const t = window.ANYPLOT_TOKENS;
 const TITLE_TEXT = 'ternary-density · javascript · highcharts · anyplot.ai';
-const SUBTITLE_TEXT = 'Simulated soil-texture composition — 1,280 sediment samples (clay · sand · silt), Gaussian KDE overlay';
 
-// --- Deterministic PRNG (LCG) — the browser has no seeded RNG --------------
-function makeLcg(seed) {
-  let state = seed >>> 0;
-  return () => {
-    state = (state * 1664525 + 1013904223) >>> 0;
-    return state / 4294967296;
-  };
-}
-const rand = makeLcg(7);
-function gaussian() {
-  const u1 = Math.max(rand(), 1e-9);
-  const u2 = rand();
-  return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
-}
-
-// --- Ternary geometry (unit triangle: x in [0,1], y in [0, H_UNIT]) --------
-// Vertices: clay (top, fa=1), sand (bottom-left, fb=1), silt (bottom-right, fc=1)
+// Constants: ternary geometry of the unit triangle (x in [0,1], y in [0, H_UNIT]).
+// Vertices: first component on top, second bottom-left, third bottom-right.
 const H_UNIT = Math.sqrt(3) / 2;
 function baryToXY(fa, fb, fc) {
   return [fc + fa * 0.5, fa * H_UNIT];
@@ -41,32 +25,54 @@ function insideAt(x, y) {
   return fa >= -INSIDE_EPS && fb >= -INSIDE_EPS && fc >= -INSIDE_EPS;
 }
 
-// --- Data: three soil-texture clusters, sampled around their centroid ------
-// (fa=clay fraction, fb=sand fraction, fc=silt fraction)
-const CLUSTERS = [
-  { fa: 0.1, fb: 0.65, fc: 0.25, n: 480, spread: 0.065 }, // sandy loam
-  { fa: 0.3, fb: 0.15, fc: 0.55, n: 420, spread: 0.07 }, // silty clay loam
-  { fa: 0.6, fb: 0.2, fc: 0.2, n: 380, spread: 0.06 }, // clay
-];
-const CLAMP_MIN = 0.01;
+// Columns: set these to your data's column names (proportions that sum to 100)
+const CLAY = 'Clay (%)'; // role: component_a
+const SAND = 'Sand (%)'; // role: component_b
+const SILT = 'Silt (%)'; // role: component_c
 
-const points = [];
-CLUSTERS.forEach(({ fa, fb, fc, n, spread }) => {
-  const [ccx, ccy] = baryToXY(fa, fb, fc);
-  for (let i = 0; i < n; i++) {
-    let x = ccx + gaussian() * spread;
-    let y = ccy + gaussian() * spread;
-    let [pa, pb, pc] = xyToBary(x, y);
-    if (pa < CLAMP_MIN || pb < CLAMP_MIN || pc < CLAMP_MIN) {
-      pa = Math.max(pa, CLAMP_MIN);
-      pb = Math.max(pb, CLAMP_MIN);
-      pc = Math.max(pc, CLAMP_MIN);
+// Data: simulated soil-texture composition, one object per sediment sample.
+// Replace this block with your own records, one object per row.
+const data = (() => {
+  let state = 7;
+  const rand = () => {
+    state = (state * 1664525 + 1013904223) >>> 0;
+    return state / 4294967296;
+  };
+  const gaussian = () => {
+    const u1 = Math.max(rand(), 1e-9);
+    const u2 = rand();
+    return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
+  };
+  // (fa=clay fraction, fb=sand fraction, fc=silt fraction)
+  const clusters = [
+    { fa: 0.1, fb: 0.65, fc: 0.25, n: 480, spread: 0.065 }, // sandy loam
+    { fa: 0.3, fb: 0.15, fc: 0.55, n: 420, spread: 0.07 }, // silty clay loam
+    { fa: 0.6, fb: 0.2, fc: 0.2, n: 380, spread: 0.06 }, // clay
+  ];
+  const clampMin = 0.01;
+  const rows = [];
+  clusters.forEach(({ fa, fb, fc, n, spread }) => {
+    const [ccx, ccy] = baryToXY(fa, fb, fc);
+    for (let i = 0; i < n; i++) {
+      let [pa, pb, pc] = xyToBary(ccx + gaussian() * spread, ccy + gaussian() * spread);
+      pa = Math.max(pa, clampMin);
+      pb = Math.max(pb, clampMin);
+      pc = Math.max(pc, clampMin);
       const s = pa + pb + pc;
-      [x, y] = baryToXY(pa / s, pb / s, pc / s);
+      rows.push({ [CLAY]: (100 * pa) / s, [SAND]: (100 * pb) / s, [SILT]: (100 * pc) / s });
     }
-    points.push([x, y]);
-  }
-});
+  });
+  return rows;
+})();
+
+// Plot: reads only data and the constants above
+const SUBTITLE_TEXT = `Simulated soil-texture composition — ${data.length.toLocaleString('en-US')} sediment samples, Gaussian KDE overlay`;
+const points = data
+  .filter((d) => d[CLAY] != null && d[SAND] != null && d[SILT] != null)
+  .map((d) => {
+    const total = d[CLAY] + d[SAND] + d[SILT];
+    return baryToXY(d[CLAY] / total, d[SAND] / total, d[SILT] / total);
+  });
 
 // --- Kernel density estimate over a regular grid covering the triangle -----
 const NX = 96;
@@ -99,11 +105,9 @@ for (let i = 0; i <= NX; i++) {
 }
 const normDensity = density.map((col) => col.map((v) => v / maxDensity));
 
-// --- Filled density cells (only where all 4 corners lie inside the triangle) -
-// Color/opacity interpolate continuously with the cell's average density
-// (rather than quantizing into discrete bands) so adjacent cells blend into
-// a smooth gradient instead of showing stair-stepped edges.
-const CUTOFF = 0.035;
+// --- Filled density cells (any cell touching the triangle; a page-colored mask trims the overshoot) -
+// Color interpolates continuously with the cell's average density (rather than
+// quantizing into discrete bands) so adjacent cells blend smoothly.
 const cells = [];
 for (let i = 0; i < NX; i++) {
   for (let j = 0; j < NY; j++) {
@@ -111,9 +115,8 @@ for (let i = 0; i < NX; i++) {
       x1 = gx[i + 1],
       y0 = gy[j],
       y1 = gy[j + 1];
-    if (!insideAt(x0, y0) || !insideAt(x1, y0) || !insideAt(x0, y1) || !insideAt(x1, y1)) continue;
+    if (!insideAt(x0, y0) && !insideAt(x1, y0) && !insideAt(x0, y1) && !insideAt(x1, y1)) continue;
     const avg = (normDensity[i][j] + normDensity[i + 1][j] + normDensity[i][j + 1] + normDensity[i + 1][j + 1]) / 4;
-    if (avg < CUTOFF) continue;
     cells.push({ x0, y0, x1, y1, avg });
   }
 }
@@ -177,23 +180,24 @@ function contourSegments(level) {
 }
 const contourSegs = CONTOUR_LEVELS.map((level) => contourSegments(level));
 
-// --- Colors: Imprint imprint_seq — density is single-polarity -------------
-function lerpColor(c1, c2, tt) {
-  const parse = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
-  const [r1, g1, b1] = parse(c1);
-  const [r2, g2, b2] = parse(c2);
+// --- Colors: Imprint imprint_seq, fields stops (density cells fill the plot) -
+function hexToRgb(h) {
+  return [1, 3, 5].map((k) => parseInt(h.slice(k, k + 2), 16));
+}
+function rampColor(v) {
+  const stops = t.seqFields;
+  const k = Math.max(1, stops.findIndex(([p]) => p >= v));
+  const [p0, c0] = stops[v >= stops[stops.length - 1][0] ? stops.length - 2 : k - 1];
+  const [p1, c1] = stops[v >= stops[stops.length - 1][0] ? stops.length - 1 : k];
+  const f = Math.min(1, Math.max(0, (v - p0) / (p1 - p0)));
+  const [r0, g0, b0] = hexToRgb(c0);
+  const [r1, g1, b1] = hexToRgb(c1);
   return (
     '#' +
-    [r1 + tt * (r2 - r1), g1 + tt * (g2 - g1), b1 + tt * (b2 - b1)]
-      .map((v) => Math.round(v).toString(16).padStart(2, '0'))
+    [r0 + f * (r1 - r0), g0 + f * (g1 - g0), b0 + f * (b1 - b0)]
+      .map((x) => Math.round(x).toString(16).padStart(2, '0'))
       .join('')
   );
-}
-function cellColor(v) {
-  return lerpColor(t.seq[0], t.seq[1], v);
-}
-function cellAlpha(v) {
-  return 0.32 + 0.6 * v;
 }
 
 // --- Sparse hover layer (native Highcharts tooltip) — subsample the fine ---
@@ -204,7 +208,6 @@ for (let i = 0; i <= NX; i += HOVER_STRIDE) {
   for (let j = 0; j <= NY; j += HOVER_STRIDE) {
     if (!insideAt(gx[i], gy[j])) continue;
     const norm = normDensity[i][j];
-    if (norm < CUTOFF) continue;
     const [fa, fb, fc] = xyToBary(gx[i], gy[j]);
     hoverPoints.push({ x: gx[i], y: gy[j], clay: fa * 100, sand: fb * 100, silt: fc * 100, density: norm * 100 });
   }
@@ -246,8 +249,37 @@ function drawTernary() {
   const toPx = (xu, yu) => [xAxis.toPixels(xu, false), yAxis.toPixels(yu, false)];
   const baryPx = (fa, fb, fc) => toPx(fc + fa * 0.5, fa * H_UNIT);
 
-  // Ternary gridlines (drawn first — the density layer's transparency lets
-  // them show through in low-density cells and at the empty triangle edges).
+  // Filled density cells (KDE heatmap overlay, continuous color per cell).
+  const cellGroup = r.g('density-cells').add();
+  cells.forEach(({ x0, y0, x1, y1, avg }) => {
+    const [px0] = toPx(x0, 0);
+    const [px1] = toPx(x1, 0);
+    const [, py0] = toPx(0, y0);
+    const [, py1] = toPx(0, y1);
+    r.rect(Math.min(px0, px1), Math.min(py0, py1), Math.abs(px1 - px0), Math.abs(py1 - py0))
+      .attr({ fill: rampColor(avg), 'shape-rendering': 'crispEdges', stroke: rampColor(avg), 'stroke-width': 0.6 })
+      .add(cellGroup);
+  });
+  drawn.push(cellGroup);
+
+  // Mask: page color outside the triangle (even-odd hole) trims the cells to its edges.
+  const mApex = baryPx(1, 0, 0);
+  const mLeft = baryPx(0, 1, 0);
+  const mRight = baryPx(0, 0, 1);
+  const pad = 30;
+  drawn.push(
+    r
+      .path([
+        'M', mLeft[0] - pad, mApex[1] - pad, 'L', mRight[0] + pad, mApex[1] - pad,
+        'L', mRight[0] + pad, mLeft[1] + pad, 'L', mLeft[0] - pad, mLeft[1] + pad, 'Z',
+        'M', mApex[0], mApex[1], 'L', mLeft[0], mLeft[1], 'L', mRight[0], mRight[1], 'Z',
+      ])
+      .attr({ fill: t.pageBg, 'fill-rule': 'evenodd' })
+      .add()
+  );
+
+  // Ternary gridlines (drawn over the opaque density cells with the translucent grid token,
+  // so they stay visible where the density is high).
   const gridGroup = r.g('ternary-gridlines').add();
   [0.2, 0.4, 0.6, 0.8].forEach((k) => {
     [
@@ -262,28 +294,18 @@ function drawTernary() {
   });
   drawn.push(gridGroup);
 
-  // Filled density cells (KDE heatmap overlay, continuous color per cell).
-  const cellGroup = r.g('density-cells').add();
-  cells.forEach(({ x0, y0, x1, y1, avg }) => {
-    const [px0] = toPx(x0, 0);
-    const [px1] = toPx(x1, 0);
-    const [, py0] = toPx(0, y0);
-    const [, py1] = toPx(0, y1);
-    r.rect(Math.min(px0, px1), Math.min(py0, py1), Math.abs(px1 - px0), Math.abs(py1 - py0))
-      .attr({ fill: cellColor(avg), opacity: cellAlpha(avg) })
-      .add(cellGroup);
-  });
-  drawn.push(cellGroup);
-
   // Contour lines at key density levels.
   const contourGroup = r.g('contour-lines').add();
   CONTOUR_LEVELS.forEach((level, li) => {
-    const color = lerpColor(t.seq[0], t.seq[1], level);
     contourSegs[li].forEach(([p1, p2]) => {
       const [x1p, y1p] = toPx(p1[0], p1[1]);
       const [x2p, y2p] = toPx(p2[0], p2[1]);
+      // Page-colored halo under an ink line: readable on any fill of the ramp.
       r.path(['M', x1p, y1p, 'L', x2p, y2p])
-        .attr({ stroke: color, 'stroke-width': 1.5, opacity: 0.85 })
+        .attr({ stroke: t.pageBg, 'stroke-width': 4, opacity: 0.55 })
+        .add(contourGroup);
+      r.path(['M', x1p, y1p, 'L', x2p, y2p])
+        .attr({ stroke: t.ink, 'stroke-width': 1.5 })
         .add(contourGroup);
     });
   });
@@ -332,22 +354,22 @@ function drawTernary() {
   // Vertex labels.
   drawn.push(
     r
-      .text('Clay', apex[0], apex[1] - 28)
+      .text(CLAY, apex[0], apex[1] - 28)
       .attr({ align: 'center' })
       .css({ color: t.ink, fontSize: '17px', fontWeight: '600' })
       .add()
   );
   drawn.push(
     r
-      .text('Sand', baseLeft[0] - 14, baseLeft[1] + 46)
-      .attr({ align: 'right' })
+      .text(SAND, baseLeft[0], baseLeft[1] + 56)
+      .attr({ align: 'center' })
       .css({ color: t.ink, fontSize: '17px', fontWeight: '600' })
       .add()
   );
   drawn.push(
     r
-      .text('Silt', baseRight[0] + 14, baseRight[1] + 46)
-      .attr({ align: 'left' })
+      .text(SILT, baseRight[0], baseRight[1] + 56)
+      .attr({ align: 'center' })
       .css({ color: t.ink, fontSize: '17px', fontWeight: '600' })
       .add()
   );
@@ -363,10 +385,7 @@ function drawTernary() {
       .attr({
         fill: {
           linearGradient: { x1: 0, y1: 1, x2: 0, y2: 0 },
-          stops: [
-            [0, t.seq[0]],
-            [1, t.seq[1]],
-          ],
+          stops: t.seqFields,
         },
         stroke: t.inkSoft,
         'stroke-width': 1,
@@ -405,6 +424,7 @@ function drawTernary() {
 
 // --- Chart -------------------------------------------------------------
 Highcharts.chart('container', {
+  palette: { colorScheme: t.theme },
   chart: {
     type: 'scatter',
     backgroundColor: 'transparent',
@@ -427,7 +447,7 @@ Highcharts.chart('container', {
     style: { color: t.ink, fontSize: '13px' },
     formatter: function () {
       const p = this.point;
-      return `<b>Clay ${p.clay.toFixed(0)}% · Sand ${p.sand.toFixed(0)}% · Silt ${p.silt.toFixed(0)}%</b><br/>Relative density: ${p.density.toFixed(0)}%`;
+      return `<b>${CLAY} ${p.clay.toFixed(0)} · ${SAND} ${p.sand.toFixed(0)} · ${SILT} ${p.silt.toFixed(0)}</b><br/>Relative density: ${p.density.toFixed(0)}%`;
     },
   },
   plotOptions: {

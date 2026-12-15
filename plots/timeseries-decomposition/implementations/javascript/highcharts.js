@@ -1,70 +1,76 @@
 // anyplot.ai
 // timeseries-decomposition: Time Series Decomposition Plot
-// Library: highcharts 12.6.0 | JavaScript 22.23.2
-// Quality: 92/100 | Created: 2026-09-09
+// Library: highcharts 13.1.1 | JavaScript 22.23.5
+// Quality: 81/100 | Updated: 2026-12-15
 
+//# anyplot-orientation: landscape
 const t = window.ANYPLOT_TOKENS;
 // "muted" semantic anchor (other/rest) — not in ANYPLOT_TOKENS, derive from theme
 // per prompts/default-style-guide.md "Theme-adaptive Chrome".
 const INK_MUTED = t.theme === "dark" ? "#A8A79F" : "#6B6A63";
 
-// --- Data (in-memory, deterministic) ----------------------------------------
+// Constants
+const PERIOD = 12; // seasonal period in observations (monthly data, yearly cycle)
+
+// Columns: set these to your data's column names
+const DATE = "Month"; // role: date
+const VALUE = "Retail sales index"; // role: value
+
+// Data: replace this block with your own records, one object per row
 // Monthly retail sales index, 8 years — long enough for several seasonal cycles.
 const N_MONTHS = 96;
 const START_YEAR = 2017;
-const PERIOD = 12;
 const BASE_LEVEL = 220;
 const MONTHLY_GROWTH = 0.85;
 // Holiday-retail seasonal shape: winter dip, autumn/holiday build-up.
 const SEASONAL_PATTERN = [-9, -11, -5, 1, 3, 5, 2, 0, -3, 4, 14, 19];
-
 let lcgSeed = 42;
-function nextRandom() {
+const data = Array.from({ length: N_MONTHS }, (_, i) => {
   lcgSeed = (lcgSeed * 1664525 + 1013904223) % 4294967296;
-  return lcgSeed / 4294967296;
-}
+  const noise = (lcgSeed / 4294967296 - 0.5) * 8;
+  const day = new Date(Date.UTC(START_YEAR + Math.floor(i / PERIOD), i % PERIOD, 1));
+  return {
+    [DATE]: day.toISOString().slice(0, 10),
+    [VALUE]: BASE_LEVEL + MONTHLY_GROWTH * i + SEASONAL_PATTERN[i % PERIOD] + noise,
+  };
+});
 
-const timestamps = [];
-const values = [];
-for (let i = 0; i < N_MONTHS; i++) {
-  const year = START_YEAR + Math.floor(i / PERIOD);
-  const month = i % PERIOD;
-  timestamps.push(Date.UTC(year, month, 1));
-
-  const trendTrue = BASE_LEVEL + MONTHLY_GROWTH * i;
-  const seasonalTrue = SEASONAL_PATTERN[month];
-  const noise = (nextRandom() - 0.5) * 8;
-  values.push(trendTrue + seasonalTrue + noise);
-}
-
+// Plot: reads only data and the constants above
 // --- Additive decomposition (centered 2x12 moving average) -----------------
+const rows = data.filter((d) => d[DATE] != null);
+const n = rows.length;
+const timestamps = rows.map((d) => new Date(d[DATE]).getTime());
+const values = rows.map((d) => d[VALUE]);
 const half = PERIOD / 2;
-const trend = new Array(N_MONTHS).fill(null);
-for (let i = half; i <= N_MONTHS - 1 - half; i++) {
-  let sum = 0.5 * values[i - half] + 0.5 * values[i + half];
-  for (let k = i - half + 1; k <= i + half - 1; k++) sum += values[k];
-  trend[i] = sum / PERIOD;
+const trend = new Array(n).fill(null);
+for (let i = half; i <= n - 1 - half; i++) {
+  const win = values.slice(i - half, i + half + 1);
+  if (win.some((v) => v == null)) continue;
+  trend[i] = (0.5 * win[0] + 0.5 * win[PERIOD] + win.slice(1, PERIOD).reduce((a, b) => a + b, 0)) / PERIOD;
 }
 
 const seasonalSums = new Array(PERIOD).fill(0);
 const seasonalCounts = new Array(PERIOD).fill(0);
-for (let i = 0; i < N_MONTHS; i++) {
-  if (trend[i] === null) continue;
-  const m = i % PERIOD;
-  seasonalSums[m] += values[i] - trend[i];
-  seasonalCounts[m] += 1;
+for (let i = 0; i < n; i++) {
+  if (trend[i] === null || values[i] == null) continue;
+  seasonalSums[i % PERIOD] += values[i] - trend[i];
+  seasonalCounts[i % PERIOD] += 1;
 }
-const seasonalRaw = seasonalSums.map((s, m) => s / seasonalCounts[m]);
+const seasonalRaw = seasonalSums.map((s, m) => (seasonalCounts[m] ? s / seasonalCounts[m] : 0));
 const seasonalMean = seasonalRaw.reduce((a, b) => a + b, 0) / PERIOD;
 const seasonalIndex = seasonalRaw.map((s) => s - seasonalMean);
 
 const seasonal = timestamps.map((_, i) => seasonalIndex[i % PERIOD]);
-const residual = values.map((v, i) => (trend[i] === null ? null : v - trend[i] - seasonal[i]));
+const residual = values.map((v, i) => (trend[i] === null || v == null ? null : v - trend[i] - seasonal[i]));
 
 const originalSeries = timestamps.map((ts, i) => [ts, values[i]]);
 const trendSeries = timestamps.map((ts, i) => [ts, trend[i]]);
 const seasonalSeries = timestamps.map((ts, i) => [ts, seasonal[i]]);
 const residualSeries = timestamps.map((ts, i) => [ts, residual[i]]);
+
+// One full seasonal cycle (the fourth year of the series) for the reference band.
+const bandStart = Math.min(3 * PERIOD, Math.max(n - PERIOD - 1, 0));
+const bandEnd = Math.min(bandStart + PERIOD, n - 1);
 
 // --- Chart -------------------------------------------------------------------
 // Typographic hierarchy: "Original" is the primary reference series, so its
@@ -97,6 +103,7 @@ function pane(top, text, primary) {
 }
 
 Highcharts.chart("container", {
+  palette: { colorScheme: t.theme },
   chart: {
     backgroundColor: "transparent",
     animation: false,
@@ -115,6 +122,7 @@ Highcharts.chart("container", {
   },
   xAxis: {
     type: "datetime",
+    units: [["year", [1]]],
     gridLineColor: t.grid,
     gridLineWidth: 1,
     lineColor: t.inkSoft,
@@ -125,8 +133,8 @@ Highcharts.chart("container", {
     // (baseline/reference role) rendered as a low-opacity tint of the ink color.
     plotBands: [
       {
-        from: Date.UTC(2020, 0, 1),
-        to: Date.UTC(2021, 0, 1),
+        from: timestamps[bandStart],
+        to: timestamps[bandEnd],
         color: Highcharts.color(t.ink).setOpacity(0.05).get(),
         label: {
           text: "One full seasonal cycle",
