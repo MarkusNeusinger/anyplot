@@ -5,51 +5,59 @@
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data: 30-day weather station dashboard (deterministic LCG) ------------
-function lcg(seed) {
-  let state = seed >>> 0;
-  return function () {
+// Constants
+// Layout: "AAA;BBC;DEF" mosaic string -> CSS grid-template-areas. Repeated
+// letters span cells, each unique letter becomes one Chart.js canvas.
+const MOSAIC = "AAA;BBC;DEF";
+// Air-quality tiers use the traffic-light semantic exception (good/warning/bad)
+const SEMANTIC = { Good: t.palette[0], Moderate: t.amber, Poor: t.palette[4] };
+
+// Columns: set these to your data's column names
+const PANEL = "Panel"; // role: extra
+const X = "Category or reading"; // role: x
+const Y = "Value"; // role: y
+
+// Data: 30-day weather station dashboard, one row per mark, tagged with its panel (deterministic LCG)
+const data = (() => {
+  let state = 11;
+  const rand = () => {
     state = (1103515245 * state + 12345) & 0x7fffffff;
     return state / 0x7fffffff;
   };
-}
-const rand = lcg(11);
-
-const numDays = 30;
-const dayLabels = Array.from({ length: numDays }, (_, i) => `Day ${i + 1}`);
-const temperatures = Array.from({ length: numDays }, (_, i) =>
-  Number((14 + 6 * Math.sin((i / numDays) * Math.PI) + (rand() - 0.5) * 3).toFixed(1))
-);
-
-const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun"];
-const rainfallMm = months.map(() => Math.round(40 + rand() * 60));
-
-const windHumidityPoints = Array.from({ length: 35 }, () => {
-  const windSpeed = Number((5 + rand() * 25).toFixed(1));
-  const humidity = Number(
-    Math.max(20, Math.min(95, 75 - windSpeed * 1.1 + (rand() - 0.5) * 25)).toFixed(1)
+  const rows = [];
+  const numDays = 30;
+  for (let i = 0; i < numDays; i++) {
+    const temp = 14 + 6 * Math.sin((i / numDays) * Math.PI) + (rand() - 0.5) * 3;
+    rows.push({ [PANEL]: "A", [X]: `Day ${i + 1}`, [Y]: Number(temp.toFixed(1)) });
+  }
+  ["Jan", "Feb", "Mar", "Apr", "May", "Jun"].forEach((m) =>
+    rows.push({ [PANEL]: "B", [X]: m, [Y]: Math.round(40 + rand() * 60) })
   );
-  return { x: windSpeed, y: humidity };
-});
+  for (let i = 0; i < 35; i++) {
+    const wind = Number((5 + rand() * 25).toFixed(1));
+    const humidity = Math.max(20, Math.min(95, 75 - wind * 1.1 + (rand() - 0.5) * 25));
+    rows.push({ [PANEL]: "C", [X]: String(wind), [Y]: Number(humidity.toFixed(1)) });
+  }
+  // day counts per category, each panel sums to the 30 days
+  [["D", "Sunny", 13], ["D", "Cloudy", 9], ["D", "Rainy", 6], ["D", "Snow", 2],
+   ["E", "N", 8], ["E", "E", 11], ["E", "S", 6], ["E", "W", 5],
+   ["F", "Good", 18], ["F", "Moderate", 9], ["F", "Poor", 3]].forEach(([p, label, n]) =>
+    rows.push({ [PANEL]: p, [X]: label, [Y]: n })
+  );
+  return rows;
+})();
 
-const conditionLabels = ["Sunny", "Cloudy", "Rainy", "Snow"];
-const conditionCounts = [13, 9, 6, 2]; // sums to numDays
-
-const directionLabels = ["N", "E", "S", "W"];
-const directionCounts = [8, 11, 6, 5]; // sums to numDays
-
-// Air-quality tiers use the traffic-light semantic exception (good/warning/bad)
-const aqiLabels = ["Good", "Moderate", "Poor"];
-const aqiCounts = [18, 9, 3]; // sums to numDays
-const aqiColors = [t.palette[0], t.amber, t.palette[4]];
-
-// --- Layout: "AAA;BBC;DEF" mosaic string -> CSS grid-template-areas --------
-// Mirrors the ASCII-art mosaic syntax from the spec (e.g. matplotlib's
-// subplot_mosaic "AB;CC"): repeated letters span cells, each unique letter
-// becomes one independently-sized Chart.js canvas.
-const mosaicPattern = "AAA;BBC;DEF";
-const mosaicRows = mosaicPattern.split(";");
+// Plot: reads only data and the constants above
+const panelRows = (id) => data.filter((d) => d[PANEL] === id && d[Y] != null);
+const mosaicRows = MOSAIC.split(";");
 const gridTemplateAreas = mosaicRows.map((row) => `"${row.split("").join(" ")}"`).join(" ");
+const rowsA = panelRows("A");
+const rowsB = panelRows("B");
+const rowsC = panelRows("C");
+const rowsD = panelRows("D");
+const rowsE = panelRows("E");
+const rowsF = panelRows("F");
+const dayStep = Math.ceil(rowsA.length / 6);
 
 const root = document.createElement("div");
 root.style.cssText = `
@@ -107,11 +115,11 @@ const axisTitle = (text, size) => ({ display: true, text, color: t.inkSoft, font
 new Chart(makeCell("A"), {
   type: "line",
   data: {
-    labels: dayLabels,
+    labels: rowsA.map((d) => d[X]),
     datasets: [
       {
         label: "Avg Temperature",
-        data: temperatures,
+        data: rowsA.map((d) => d[Y]),
         borderColor: t.palette[0],
         backgroundColor: (context) => {
           const { ctx, chartArea } = context.chart;
@@ -138,7 +146,7 @@ new Chart(makeCell("A"), {
     },
     scales: {
       x: {
-        ticks: { ...axisTicks(11), autoSkip: false, callback: (_v, i) => (i % 5 === 0 ? dayLabels[i] : null) },
+        ticks: { ...axisTicks(11), autoSkip: false, callback: (_v, i) => (i % dayStep === 0 ? rowsA[i][X] : null) },
         grid: { display: false },
       },
       y: { ticks: axisTicks(12), grid: { color: t.grid }, title: axisTitle("°C", 13) },
@@ -150,8 +158,8 @@ new Chart(makeCell("A"), {
 new Chart(makeCell("B"), {
   type: "bar",
   data: {
-    labels: months,
-    datasets: [{ label: "Rainfall", data: rainfallMm, backgroundColor: t.palette[0], borderWidth: 0 }],
+    labels: rowsB.map((d) => d[X]),
+    datasets: [{ label: "Rainfall", data: rowsB.map((d) => d[Y]), backgroundColor: t.palette[0], borderWidth: 0 }],
   },
   options: {
     responsive: true,
@@ -169,7 +177,7 @@ new Chart(makeCell("B"), {
 new Chart(makeCell("C"), {
   type: "scatter",
   data: {
-    datasets: [{ label: "Reading", data: windHumidityPoints, backgroundColor: t.palette[0], pointRadius: 6.5 }],
+    datasets: [{ label: "Reading", data: rowsC.map((d) => ({ x: Number(d[X]), y: d[Y] })), backgroundColor: t.palette[0], pointRadius: 6.5 }],
   },
   options: {
     responsive: true,
@@ -187,8 +195,8 @@ new Chart(makeCell("C"), {
 new Chart(makeCell("D"), {
   type: "doughnut",
   data: {
-    labels: conditionLabels,
-    datasets: [{ data: conditionCounts, backgroundColor: t.palette.slice(0, 4), borderColor: t.pageBg, borderWidth: 2 }],
+    labels: rowsD.map((d) => d[X]),
+    datasets: [{ data: rowsD.map((d) => d[Y]), backgroundColor: rowsD.map((_, i) => t.palette[i]), borderColor: t.pageBg, borderWidth: 2 }],
   },
   options: {
     responsive: true,
@@ -205,8 +213,8 @@ new Chart(makeCell("D"), {
 new Chart(makeCell("E"), {
   type: "polarArea",
   data: {
-    labels: directionLabels,
-    datasets: [{ data: directionCounts, backgroundColor: t.palette.slice(0, 4).map((c) => `${c}CC`), borderColor: t.pageBg, borderWidth: 1.5 }],
+    labels: rowsE.map((d) => d[X]),
+    datasets: [{ data: rowsE.map((d) => d[Y]), backgroundColor: rowsE.map((_, i) => `${t.palette[i]}CC`), borderColor: t.pageBg, borderWidth: 1.5 }],
   },
   options: {
     responsive: true,
@@ -224,8 +232,8 @@ new Chart(makeCell("E"), {
 new Chart(makeCell("F"), {
   type: "bar",
   data: {
-    labels: aqiLabels,
-    datasets: [{ data: aqiCounts, backgroundColor: aqiColors, borderWidth: 0, categoryPercentage: 0.7 }],
+    labels: rowsF.map((d) => d[X]),
+    datasets: [{ data: rowsF.map((d) => d[Y]), backgroundColor: rowsF.map((d, i) => SEMANTIC[d[X]] ?? t.palette[i]), borderWidth: 0, categoryPercentage: 0.7 }],
   },
   options: {
     indexAxis: "y",
