@@ -1,70 +1,61 @@
 // anyplot.ai
 // quiver-basic: Basic Quiver Plot
-// Library: chartjs 4.4.7 | JavaScript 22.23.1
-// Quality: 91/100 | Created: 2026-07-24
+// Library: chartjs 4.6.1 | JavaScript 22.23.5
+// Quality: 78/100 | Updated: 2026-12-15
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data: circular ocean-current rotation field, u = -y, v = x ------------
-// (rigid rotation: |velocity| = sqrt(u^2+v^2) = distance from the eddy center)
-const X_MIN = -7,
-  X_MAX = 7,
-  X_STEP = 1;
-const Y_MIN = -4,
-  Y_MAX = 4,
-  Y_STEP = 1;
+// Columns: set these to your data's column names
+const X = "Eastward distance (km)"; // role: x
+const Y = "Northward distance (km)"; // role: y
+const U = "Eastward current (km/h)"; // role: u
+const V = "Northward current (km/h)"; // role: v
 
-const vectors = [];
-for (let y = Y_MIN; y <= Y_MAX; y += Y_STEP) {
-  for (let x = X_MIN; x <= X_MAX; x += X_STEP) {
-    const u = -y; // eastward current component (km/h)
-    const v = x; // northward current component (km/h)
-    vectors.push({ x, y, u, v, mag: Math.sqrt(u * u + v * v) });
-  }
-}
+// Data: circular ocean-current rotation field, u = -y, v = x (rigid rotation)
+const data = Array.from({ length: 9 }, (_, i) => i - 4).flatMap((y) =>
+  Array.from({ length: 15 }, (_, j) => j - 7).map((x) => ({ [X]: x, [Y]: y, [U]: -y, [V]: x })),
+);
 
-const maxMag = Math.max(...vectors.map((p) => p.mag));
-const ARROW_SCALE = 0.8 / maxMag; // longest arrow spans 0.8 grid units, avoids overlap
+// Plot: reads only data and the constants above
+const speed = (d) => Math.hypot(d[U], d[V]);
+const xs = [...new Set(data.map((d) => d[X]))].sort((a, b) => a - b);
+const ys = [...new Set(data.map((d) => d[Y]))].sort((a, b) => a - b);
+const maxSpeed = Math.max(...data.map(speed));
+// the longest arrow spans 0.8 of the grid spacing, so no arrow reaches its neighbor
+const ARROW_SCALE = (0.8 * (xs.length > 1 ? xs[1] - xs[0] : 1)) / maxSpeed;
 
-function hexToRgb(hex) {
-  const n = parseInt(hex.slice(1), 16);
-  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
-}
-function lerpColor(hexA, hexB, f) {
-  const a = hexToRgb(hexA);
-  const b = hexToRgb(hexB);
-  const c = a.map((channel, i) => Math.round(channel + (b[i] - channel) * f));
-  return `rgb(${c[0]}, ${c[1]}, ${c[2]})`;
-}
+// the color at v (0..1) along the Imprint marks ramp stops, blended linearly in sRGB
+const rampAt = (stops, v) => {
+  const x = Math.min(1, Math.max(0, v));
+  const i = Math.max(1, stops.findIndex(([p]) => p >= x));
+  const [[p0, c0], [p1, c1]] = [stops[i - 1], stops[i]];
+  const f = (x - p0) / (p1 - p0);
+  const ch = (c, k) => parseInt(c.slice(1 + 2 * k, 3 + 2 * k), 16);
+  return "#" + [0, 1, 2].map((k) => Math.round(ch(c0, k) + (ch(c1, k) - ch(c0, k)) * f).toString(16).padStart(2, "0")).join("");
+};
+const colorOf = (d) => rampAt(t.seqMarks, speed(d) / maxSpeed);
 
-// Color encodes current speed via the Imprint sequential scale (single-polarity).
-vectors.forEach((p) => {
-  p.color = lerpColor(t.seq[0], t.seq[1], p.mag / maxMag);
-});
-
-// --- Mount -------------------------------------------------------------------
 const canvas = document.createElement("canvas");
 document.getElementById("container").appendChild(canvas);
 
-// --- Arrow-drawing plugin (native Chart.js plugin API, no community deps) ---
+// Chart.js has no arrow mark: an inline plugin draws shafts and heads at the dataset's points,
+// and a color bar for the speed encoding
 const quiverArrowsPlugin = {
   id: "quiverArrows",
   afterDatasetsDraw(chart) {
-    const { ctx, scales } = chart;
-    const xScale = scales.x;
-    const yScale = scales.y;
+    const { ctx, scales, chartArea } = chart;
     const headLen = 9; // px, screen space
 
     ctx.save();
-    vectors.forEach((p) => {
-      const tailX = xScale.getPixelForValue(p.x);
-      const tailY = yScale.getPixelForValue(p.y);
-      const tipX = xScale.getPixelForValue(p.x + p.u * ARROW_SCALE);
-      const tipY = yScale.getPixelForValue(p.y + p.v * ARROW_SCALE);
+    data.forEach((d) => {
+      const tailX = scales.x.getPixelForValue(d[X]);
+      const tailY = scales.y.getPixelForValue(d[Y]);
+      const tipX = scales.x.getPixelForValue(d[X] + d[U] * ARROW_SCALE);
+      const tipY = scales.y.getPixelForValue(d[Y] + d[V] * ARROW_SCALE);
       const angle = Math.atan2(tipY - tailY, tipX - tailX);
 
-      ctx.strokeStyle = p.color;
-      ctx.fillStyle = p.color;
+      ctx.strokeStyle = colorOf(d);
+      ctx.fillStyle = colorOf(d);
       ctx.lineWidth = 1.8;
       ctx.lineCap = "round";
 
@@ -75,30 +66,49 @@ const quiverArrowsPlugin = {
 
       ctx.beginPath();
       ctx.moveTo(tipX, tipY);
-      ctx.lineTo(
-        tipX - headLen * Math.cos(angle - Math.PI / 7),
-        tipY - headLen * Math.sin(angle - Math.PI / 7),
-      );
-      ctx.lineTo(
-        tipX - headLen * Math.cos(angle + Math.PI / 7),
-        tipY - headLen * Math.sin(angle + Math.PI / 7),
-      );
+      ctx.lineTo(tipX - headLen * Math.cos(angle - Math.PI / 7), tipY - headLen * Math.sin(angle - Math.PI / 7));
+      ctx.lineTo(tipX - headLen * Math.cos(angle + Math.PI / 7), tipY - headLen * Math.sin(angle + Math.PI / 7));
       ctx.closePath();
       ctx.fill();
     });
+
+    // color bar right of the plot area: low speed at the bottom, high speed at the top
+    const barX = chartArea.right + 28;
+    const barW = 22;
+    const barTop = chartArea.top + 40;
+    const barBottom = chartArea.bottom - 40;
+    const gradient = ctx.createLinearGradient(0, barBottom, 0, barTop);
+    t.seqMarks.forEach(([p, hex]) => gradient.addColorStop(p, hex));
+    ctx.fillStyle = gradient;
+    ctx.fillRect(barX, barTop, barW, barBottom - barTop);
+    ctx.strokeStyle = t.grid;
+    ctx.lineWidth = 1;
+    ctx.strokeRect(barX, barTop, barW, barBottom - barTop);
+
+    ctx.fillStyle = t.inkSoft;
+    ctx.font = "14px sans-serif";
+    ctx.textAlign = "left";
+    ctx.textBaseline = "middle";
+    [0, 0.5, 1].forEach((f) => {
+      ctx.fillText((f * maxSpeed).toFixed(1), barX + barW + 8, barBottom - f * (barBottom - barTop));
+    });
+    ctx.fillStyle = t.ink;
+    ctx.font = "16px sans-serif";
+    ctx.textAlign = "left";
+    ctx.textBaseline = "bottom";
+    ctx.fillText("Speed (km/h)", barX - 4, barTop - 12);
     ctx.restore();
   },
 };
 
-// --- Chart ---------------------------------------------------------------
 new Chart(canvas, {
   type: "scatter",
   data: {
     datasets: [
       {
         label: "Grid points",
-        data: vectors.map((p) => ({ x: p.x, y: p.y })),
-        backgroundColor: vectors.map((p) => p.color),
+        data: data.map((d) => ({ x: d[X], y: d[Y] })),
+        backgroundColor: data.map(colorOf),
         pointRadius: 3,
         pointHoverRadius: 3,
         showLine: false,
@@ -109,6 +119,7 @@ new Chart(canvas, {
     responsive: true,
     maintainAspectRatio: false,
     animation: false,
+    layout: { padding: { right: 130 } },
     plugins: {
       title: {
         display: true,
@@ -127,28 +138,18 @@ new Chart(canvas, {
     },
     scales: {
       x: {
-        min: -9,
-        max: 9,
+        min: xs[0] - 2,
+        max: xs[xs.length - 1] + 2,
         ticks: { color: t.inkSoft, font: { size: 14 } },
         grid: { color: t.grid },
-        title: {
-          display: true,
-          text: "Eastward distance (km)",
-          color: t.ink,
-          font: { size: 16 },
-        },
+        title: { display: true, text: X, color: t.ink, font: { size: 16 } },
       },
       y: {
-        min: -5,
-        max: 5,
+        min: ys[0] - 1,
+        max: ys[ys.length - 1] + 1,
         ticks: { color: t.inkSoft, font: { size: 14 } },
         grid: { color: t.grid },
-        title: {
-          display: true,
-          text: "Northward distance (km)",
-          color: t.ink,
-          font: { size: 16 },
-        },
+        title: { display: true, text: Y, color: t.ink, font: { size: 16 } },
       },
     },
   },
