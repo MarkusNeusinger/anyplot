@@ -1,68 +1,53 @@
 // anyplot.ai
 // timeline-basic: Event Timeline
-// Library: highcharts 12.6.0 | JavaScript 22.23.2
-// Quality: 92/100 | Created: 2026-09-09
+// Library: highcharts 13.1.1 | JavaScript 22.23.5
+// Quality: 84/100 | Updated: 2026-12-15
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic) ---------------------------------------
-// Software product roadmap for 2024, grouped by phase category.
-const events = [
-  { date: Date.UTC(2024, 0, 15), name: "Kickoff", category: "Planning" },
-  { date: Date.UTC(2024, 1, 10), name: "Requirements Finalized", category: "Planning" },
-  { date: Date.UTC(2024, 2, 5), name: "Design Review", category: "Planning" },
-  { date: Date.UTC(2024, 2, 25), name: "Alpha Build", category: "Development" },
-  { date: Date.UTC(2024, 3, 20), name: "Core Features Complete", category: "Development" },
-  { date: Date.UTC(2024, 4, 15), name: "Beta Release", category: "Development" },
-  { date: Date.UTC(2024, 5, 10), name: "User Testing Begins", category: "Development" },
-  { date: Date.UTC(2024, 6, 8), name: "Performance Optimization", category: "Development" },
-  { date: Date.UTC(2024, 7, 1), name: "Feature Freeze", category: "Development" },
-  { date: Date.UTC(2024, 7, 25), name: "Release Candidate", category: "Release" },
-  { date: Date.UTC(2024, 8, 15), name: "Marketing Launch", category: "Release" },
-  { date: Date.UTC(2024, 9, 1), name: "General Availability", category: "Release" },
-  { date: Date.UTC(2024, 10, 5), name: "Post-Launch Review", category: "Release" },
-  { date: Date.UTC(2024, 11, 1), name: "Version 1.1 Planning", category: "Planning" },
+// Columns: set these to your data's column names
+const DATE = "Date";  // role: date
+const EVENT = "Event";  // role: event
+const PHASE = "Phase";  // role: category
+
+// Data: replace this block with your own records, one object per row
+const data = [
+  { [DATE]: "2024-01-15", [EVENT]: "Kickoff", [PHASE]: "Planning" },
+  { [DATE]: "2024-02-10", [EVENT]: "Requirements Finalized", [PHASE]: "Planning" },
+  { [DATE]: "2024-03-05", [EVENT]: "Design Review", [PHASE]: "Planning" },
+  { [DATE]: "2024-03-25", [EVENT]: "Alpha Build", [PHASE]: "Development" },
+  { [DATE]: "2024-04-20", [EVENT]: "Core Features Complete", [PHASE]: "Development" },
+  { [DATE]: "2024-05-15", [EVENT]: "Beta Release", [PHASE]: "Development" },
+  { [DATE]: "2024-06-10", [EVENT]: "User Testing Begins", [PHASE]: "Development" },
+  { [DATE]: "2024-07-08", [EVENT]: "Performance Optimization", [PHASE]: "Development" },
+  { [DATE]: "2024-08-01", [EVENT]: "Feature Freeze", [PHASE]: "Development" },
+  { [DATE]: "2024-08-25", [EVENT]: "Release Candidate", [PHASE]: "Release" },
+  { [DATE]: "2024-09-15", [EVENT]: "Marketing Launch", [PHASE]: "Release" },
+  { [DATE]: "2024-10-01", [EVENT]: "General Availability", [PHASE]: "Release" },
+  { [DATE]: "2024-11-05", [EVENT]: "Post-Launch Review", [PHASE]: "Release" },
+  { [DATE]: "2024-12-01", [EVENT]: "Version 1.1 Planning", [PHASE]: "Planning" },
 ];
 
-// The two pivotal milestones get a larger, ink-outlined marker and a bolder
-// label so the timeline has a focal point instead of reading as 14 uniform dots.
-const EMPHASIZED = new Set(["Beta Release", "General Availability"]);
+// Plot: reads only data and the constants above
+const DAY_MS = 24 * 3600 * 1000;
+const events = data
+  .filter((d) => d[DATE] != null)
+  .map((d) => ({ date: new Date(d[DATE]).getTime(), name: d[EVENT], phase: d[PHASE] }))
+  .sort((a, b) => a.date - b.date);
+const times = events.map((e) => e.date);
+const axisMin = Math.min(...times) - 20 * DAY_MS;
+const axisMax = Math.max(...times) + 20 * DAY_MS;
+const phases = [...new Set(events.map((e) => e.phase))];
 
-// Alternate marker/label sides in chronological order so neighboring events
-// never compete for the same vertical space, regardless of category. Markers
-// sit off the axis line (not on it) and a thin connector stem bridges the gap
-// so the timeline band uses the full canvas height instead of a thin strip.
+// Alternate marker/label sides in chronological order so neighbouring labels
+// never compete for the same space. Markers sit off the axis line and a thin
+// stem connects each to it; the marker's x stays at its date.
 const ABOVE = { markerY: 1.1, labelY: -16, verticalAlign: "bottom" };
 const BELOW = { markerY: -1.1, labelY: 16, verticalAlign: "top" };
 events.forEach((event, index) => {
   event.side = index % 2 === 0 ? ABOVE : BELOW;
 });
 
-// Quarterly plot bands give the timeline a Highcharts-distinctive backdrop
-// (instead of a generic scatter+line) and fill the vertical whitespace with
-// intentional structure rather than empty margins.
-const quarterBg = Highcharts.color(t.ink).setOpacity(0.05).get();
-const plotBands = [
-  { from: Date.UTC(2024, 0, 1), to: Date.UTC(2024, 3, 1), label: "Q1" },
-  { from: Date.UTC(2024, 3, 1), to: Date.UTC(2024, 6, 1), label: "Q2" },
-  { from: Date.UTC(2024, 6, 1), to: Date.UTC(2024, 9, 1), label: "Q3" },
-  { from: Date.UTC(2024, 9, 1), to: Date.UTC(2024, 11, 31), label: "Q4" },
-].map((quarter, index) => ({
-  from: quarter.from,
-  to: quarter.to,
-  color: index % 2 === 0 ? quarterBg : "transparent",
-  label: {
-    text: quarter.label,
-    verticalAlign: "top",
-    align: "left",
-    x: 6,
-    y: 6,
-    style: { color: t.inkSoft, fontSize: "12px", fontWeight: "600" },
-  },
-}));
-
-// Thin stems connecting the axis to each marker — the visual weight that
-// fills the band instead of leaving markers floating in blank space.
 const stems = events.map((event) => ({
   type: "line",
   data: [
@@ -78,38 +63,28 @@ const stems = events.map((event) => ({
   dataLabels: { enabled: false },
 }));
 
-const categories = ["Planning", "Development", "Release"];
-const categoryColors = { Planning: t.palette[0], Development: t.palette[1], Release: t.palette[2] };
-const series = categories.map((category) => ({
-  name: category,
+const phaseSeries = phases.map((phase) => ({
+  name: phase,
   type: "scatter",
-  color: categoryColors[category],
-  marker: { radius: 8, lineColor: t.pageBg, lineWidth: 2 },
+  marker: { radius: 9, lineColor: t.pageBg, lineWidth: 2 },
   data: events
-    .filter((event) => event.category === category)
+    .filter((event) => event.phase === phase)
     .map((event) => ({
       x: event.date,
       y: event.side.markerY,
       name: event.name,
-      marker: EMPHASIZED.has(event.name)
-        ? { radius: 15, lineColor: t.ink, lineWidth: 3 }
-        : undefined,
-      dataLabels: {
-        y: event.side.labelY,
-        verticalAlign: event.side.verticalAlign,
-        style: EMPHASIZED.has(event.name) ? { fontSize: "16px", fontWeight: "700" } : undefined,
-      },
+      dataLabels: { y: event.side.labelY, verticalAlign: event.side.verticalAlign },
     })),
   dataLabels: {
     enabled: true,
     format: "{point.name}",
     align: "center",
-    style: { color: t.ink, fontSize: "14px", fontWeight: "600", textOutline: "none" },
+    style: { color: t.ink, fontSize: "15px", fontWeight: "600", textOutline: "none" },
   },
 }));
 
-// --- Chart -----------------------------------------------------------------
 Highcharts.chart("container", {
+  palette: { colorScheme: t.theme },
   chart: { type: "scatter", backgroundColor: "transparent", animation: false,
            style: { fontFamily: "inherit" } },
   credits: { enabled: false },
@@ -120,14 +95,14 @@ Highcharts.chart("container", {
               style: { color: t.inkSoft, fontSize: "14px" } },
   xAxis: {
     type: "datetime",
-    min: Date.UTC(2024, 0, 1),
-    max: Date.UTC(2024, 11, 31),
+    min: axisMin,
+    max: axisMax,
+    title: { text: DATE, style: { color: t.inkSoft, fontSize: "16px" } },
     lineColor: t.inkSoft,
     tickColor: t.inkSoft,
     gridLineWidth: 0,
     dateTimeLabelFormats: { month: "%b" },
     labels: { style: { color: t.inkSoft, fontSize: "14px" } },
-    plotBands,
   },
   yAxis: {
     visible: false,
@@ -137,6 +112,7 @@ Highcharts.chart("container", {
   legend: {
     align: "center",
     verticalAlign: "bottom",
+    title: { text: PHASE, style: { color: t.inkSoft, fontSize: "14px" } },
     itemStyle: { color: t.inkSoft, fontSize: "14px" },
     itemHoverStyle: { color: t.ink },
   },
@@ -151,8 +127,8 @@ Highcharts.chart("container", {
       name: "Timeline",
       type: "line",
       data: [
-        [Date.UTC(2024, 0, 1), 0],
-        [Date.UTC(2024, 11, 31), 0],
+        [axisMin, 0],
+        [axisMax, 0],
       ],
       color: t.inkSoft,
       lineWidth: 2,
@@ -162,6 +138,6 @@ Highcharts.chart("container", {
       dataLabels: { enabled: false },
     },
     ...stems,
-    ...series,
+    ...phaseSeries,
   ],
 });
