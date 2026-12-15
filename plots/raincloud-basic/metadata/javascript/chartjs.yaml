@@ -2,9 +2,9 @@ library: chartjs
 language: javascript
 specification_id: raincloud-basic
 created: '2026-08-26T10:26:28Z'
-updated: '2026-12-15T10:57:08Z'
+updated: '2026-12-15T11:04:42Z'
 generated_by: claude-sonnet
-workflow_run: 49522742452
+workflow_run: 49524201747
 issue: 1876
 language_version: 22.23.5
 library_version: 4.6.1
@@ -12,40 +12,35 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/raincloud
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/raincloud-basic/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/raincloud-basic/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/raincloud-basic/javascript/chartjs/plot-dark.html
-quality_score: 80
+quality_score: 86
 review:
   strengths:
-  - 'Correct raincloud anatomy in both renders: the half-violin cloud rises from each
-    baseline with its flat edge on it, the IQR box with whiskers and median sits on
-    the baseline, and the translucent rain falls in a narrow band below.'
-  - 'Sound statistics written out where Chart.js has none: Silverman-bandwidth KDE
-    per group, Tukey 1.5x IQR whiskers, seeded LCG + Box-Muller sampling.'
-  - Axis limits derived from each cloud's evaluation range, so every density tail
-    visibly tapers back to its baseline inside the plot.
-  - Theme tokens threaded through every chrome element and the median knockout (pageBg),
-    so both renders read cleanly with identical Imprint data colors.
-  - 'Adaptable layout: column constants, one Data block of records, and categories
-    taken from the data in order of appearance.'
+  - 'Correct raincloud anatomy in both renders: half-violin cloud rising from each
+    baseline with its flat edge on it, IQR box with whiskers and median on the baseline,
+    translucent rain in a narrow band below'
+  - 'Every layer is a Chart.js dataset on shared linear scales: filled line datasets
+    for the clouds, scatter datasets for the rain, line datasets with null gaps for
+    boxes, whiskers and medians'
+  - 'Sound statistics written out where Chart.js has none: Silverman-bandwidth KDE,
+    Tukey 1.5x IQR whiskers, seeded LCG + Box-Muller sampling'
+  - Theme tokens threaded through all chrome and the median knockout (pageBg), so
+    both renders read cleanly with identical Imprint data colors
+  - Rain points are native scatter elements, so the HTML view gives each observation
+    a hover tooltip
   weaknesses:
-  - 'LM-01 (code): the afterDatasetsDraw plugin paints the clouds (lines 128-147),
-    the rain points (153-159), whiskers and medians with raw canvas calls, while the
-    only dataset holds the IQR boxes, so the file draws the plot''s main content →
-    hand the rain to a `scatter` dataset and each cloud to a `line` dataset with `fill`
-    on a linear y axis (category index as offset), keeping the floating bar for the
-    box. Likely cause: the whole raincloud built inside one canvas plugin.'
-  - 'Suggestion: with the rain as a Chart.js dataset, the HTML view would gain per-point
-    tooltips for free.'
+  - 'Suggestion: a tooltip callback that shows only the reaction time would hide the
+    jitter offset the default tooltip prints as y'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: bold dark title 'raincloud-basic · javascript · chartjs · anyplot.ai', dark axis titles 'Reaction Time (ms)' and 'Distraction Condition', soft-ink x ticks 240-800 and four category labels in one style; all readable, subtle vertical grid.
-      Data: four rows, each a translucent half-violin cloud rising from the baseline, an IQR box with ink border, ink whiskers with caps and a page-colored median, and alpha-0.6 rain in a narrow band below; first series #009E73, then lavender, blue, ochre. Every cloud tail tapers to its baseline inside the axis.
+      Chrome: bold dark title 'raincloud-basic · javascript · chartjs · anyplot.ai', dark axis titles 'Reaction Time (ms)' and 'Distraction Condition', soft-ink x ticks 240-800 and four category labels (No Distraction, Phone Call, Texting, Passenger Talk); subtle vertical grid only; all readable.
+      Data: four rows, each a translucent half-violin cloud rising from its baseline, a solid IQR box with ink border, ink whiskers with caps and a page-colored median line, and alpha-0.6 rain in a narrow band below; first series #009E73, then lavender, blue, ochre. Cloud tails taper inside the axis; rows stay clear of each other.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
       Chrome: title, axis titles and ticks in light ink; whiskers and box borders flip to light ink; no dark-on-dark text.
-      Data: categorical colors identical to the light render; median knockout flips to the dark page color and stays visible on the colored boxes.
+      Data: categorical colors identical to the light render; the median knockout flips to the dark page color and stays visible on every colored box.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -57,8 +52,8 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 26, axis titles 16, ticks 14 set explicitly; ink/inkSoft tokens
-          read clearly on both backgrounds
+        comment: 'Title 26, axis titles 16, ticks 14 set explicitly; ink/inkSoft tokens
+          read clearly on #FAF8F1 and #1A1A17'
       - id: VQ-02
         name: No Overlap
         score: 6
@@ -71,22 +66,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Rain at 4 px radius, alpha 0.6, suits 110-130 points per row; clouds
-          at 0.35 fill with solid outline
+        comment: Rain at 4 px radius and alpha 0.6 suits 110-130 points per row; clouds
+          at about 0.35 fill under a solid outline
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint colors are CVD-safe; categories are also labelled on the
-          axis
+        comment: Imprint colors are CVD-safe; categories are also named on the axis
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Rows fill the 3200x1800 canvas evenly; every cloud tail ends inside
-          the axis range
+        comment: Four rows fill the 3200x1800 canvas evenly; every cloud tail ends
+          inside the axis range
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -98,8 +92,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Green #009E73 first, then lavender, blue, ochre in Imprint order;
-          backgrounds #FAF8F1 / #1A1A17'
+        comment: '#009E73 first, then lavender, blue, ochre in Imprint order; backgrounds
+          #FAF8F1 / #1A1A17; data colors identical across themes'
     design_excellence:
       score: 10
       max: 20
@@ -108,16 +102,17 @@ review:
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: false
-        comment: 'Deliberate layer hierarchy: 0.35 cloud fill under a solid outline,
-          solid box with ink border, 0.6 rain; median drawn as a page-colored knockout'
+        passed: true
+        comment: 'Deliberate layer hierarchy: translucent cloud fill under a solid
+          outline, solid box with ink border, 0.6-alpha rain, median as a page-colored
+          knockout'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: false
-        comment: Cloud and rain heights proportioned to the row spacing (0.36 / 0.24)
-          so rows breathe; y grid off, rounded box corners
+        passed: true
+        comment: Cloud and rain heights proportioned to the row spacing so rows breathe;
+          y grid off, x grid only
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -140,15 +135,15 @@ review:
         max: 4
         passed: true
         comment: Horizontal (C1); cloud above, box on, rain below the baseline (C2);
-          half clipped with flat edge on the baseline, rows clear (C3); translucent
+          half cloud with flat edge on the baseline, rows clear (C3); translucent
           narrow rain band (C4); no extras (C5); median and quartiles shown
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Rain at its values; x axis 240-800 spans every cloud down to its
-          tapered tail
+        comment: Rain at its values; x axis 240-800 spans every cloud to its tapered
+          tail
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -165,22 +160,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Four groups with different spread and a right-shifted, wide Texting
-          group show what the raincloud reveals
+        comment: Four groups with different centers and spreads, a wide right-shifted
+          Texting cloud, points beyond the whiskers
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Driving-simulator reaction time by distraction condition - plausible,
-          neutral
+        comment: 'Driver reaction times under distraction conditions: plausible and
+          neutral'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Reaction times about 270-720 ms with means 380-590 ms, plausible;
-          no Check values in the Notes
+        comment: Means 380-590 ms with SD 40-90 ms are realistic braking reaction
+          times; no Check values in the Notes
     code_quality:
       score: 10
       max: 10
@@ -190,68 +185,70 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Top to bottom: helpers, column constants, Data block, Plot; lcg
-          and plugin object are library/harness asks, quantile/stdDev/kde short math
-          helpers'
+        comment: Imports-free top-to-bottom flow; short math helpers (lcg, randNormal,
+          quantile, stdDev, kde) above first use
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fixed-seed LCG (42)
+        comment: Seeded LCG
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports; only window globals used
+        comment: No imports; only the Chart global and tokens
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Chart.js has no statistics helpers; short KDE and quantiles are endorsed
+        comment: Written-out KDE and box statistics are allowed (Chart.js has no statistics
+          helpers)
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'Canvas appended to #container, responsive, maintainAspectRatio false,
-          animation false'
+        comment: Mount-node contract kept, animation false, Chart.js 4 API
     library_mastery:
-      score: 0
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 0
+        score: 4
         max: 5
-        passed: false
-        comment: Plugin afterDatasetsDraw paints the clouds (lines 128-147), the rain
-          (153-159), the whiskers and the medians; the one dataset holds only the
-          IQR boxes, so the file draws the main content (defect line)
+        passed: true
+        comment: 'The library draws every layer: clouds as line datasets with fill
+          to a value target, rain as scatter datasets, box, whiskers and medians as
+          line datasets with null gaps, all on shared linear scales in one mixed chart'
       - id: LM-02
         name: Distinctive Features
-        score: 0
+        score: 2
         max: 5
         passed: false
-        comment: The file draws the data (route), so no Library Mastery points
+        comment: Filler-plugin targets ({target:{value:b}} and 'shape') close each
+          cloud on its baseline and fill the box; afterBuildTicks places category
+          labels on a linear y axis
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-5ee43a5243
-  rendered_at: '2026-12-15T10:53:30Z'
-  drawn_by_file: file
+  rendered_at: '2026-12-15T11:01:25Z'
 impl_tags:
   dependencies: []
   techniques:
   - layer-composition
-  - hover-tooltips
+  - manual-ticks
   - html-export
   patterns:
   - data-generation
   - iteration-over-groups
   dataprep:
   - kde
+  - normalization
   styling:
   - alpha-blending
-  - minimal-chrome
+  - edge-highlighting
+  - grid-styling
