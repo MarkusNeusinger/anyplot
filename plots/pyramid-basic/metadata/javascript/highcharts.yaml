@@ -2,54 +2,44 @@ library: highcharts
 language: javascript
 specification_id: pyramid-basic
 created: '2026-09-05T12:24:48Z'
-updated: '2026-09-05T12:37:12Z'
+updated: '2026-12-15T01:30:25Z'
 generated_by: claude-sonnet
-workflow_run: 33965758576
+workflow_run: 49437960541
 issue: 1000
-language_version: 22.23.2
-library_version: 12.6.0
+language_version: 22.23.5
+library_version: 13.1.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/pyramid-basic/javascript/highcharts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/pyramid-basic/javascript/highcharts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/pyramid-basic/javascript/highcharts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/pyramid-basic/javascript/highcharts/plot-dark.html
-quality_score: 89
+quality_score: 83
 review:
   strengths:
-  - 'Fixed both attempt-1 weaknesses cleanly: the y-axis title no longer double-encodes
-    the scale (dropped ''(thousands)'', kept the single ''k'' tick-suffix convention),
-    and a peak-age-group data label (''3280k peak'' / ''3210k peak'') now highlights
-    the bulge at 50-59, adding a genuine data-storytelling touch beyond the bare textbook
-    recipe.'
-  - 'Correct Imprint palette usage: Male (first series) is brand green #009E73, Female
-    is lavender #C475FD, identical data colors across both themes.'
-  - 'Full theme-adaptive chrome: title/axis/tick/legend colors pull from tokens, backgrounds
-    transparent so the page surface shows through correctly in light and dark.'
-  - Symmetric value-axis scale keeps the left/right comparison fair, and the linked
-    opposite category axis mirrors age-group labels on both edges for readability.
-  - Clean, deterministic, dependency-free code that correctly follows the Highcharts
-    JS mount-node contract (transparent background, animation and credits disabled,
-    no explicit width/height).
+  - 'Native Highcharts pyramid: stacked bar with negated left values and a symmetric
+    ±4000k axis whose label formatter shows magnitudes on both sides'
+  - 'Linked opposite category axis (linkedTo: 0) mirrors the age-group labels on both
+    edges, level with each bar pair'
+  - 'Imprint palette with Male = #009E73 and Female = position 2; chrome threaded
+    through tokens so both themes read cleanly'
+  - Column-name constants and a computed symmetric limit make the chart adapt to new
+    data without edits to the chart block
+  - Tooltip formatter shows the absolute value per side in the HTML view
   weaknesses:
-  - 'yAxis min/max are set to -3500/3500, but Highcharts'' default startOnTick/endOnTick
-    extends the rendered range to ±4000 (visible ''4000k'' end labels) — purely cosmetic
-    extra margin since it stays symmetric, but if exact configured bounds matter,
-    add startOnTick: false, endOnTick: false to yAxis.'
-  - 'Design excellence is still modest: the chart largely follows the canonical Highcharts
-    population-pyramid recipe (stacked bar + negated values + linked axis); the new
-    peak label is a good, small step but the overall composition remains close to
-    a textbook example.'
+  - 'Suggestion: set yAxis startOnTick/endOnTick to false with max = limit, or pick
+    the tick interval from the data, so the outer 3300-4000k band of empty space shrinks
+    and the bars use more width.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white (~#FAF8F1), not pure white.
-      Chrome: Title "pyramid-basic · javascript · highcharts · anyplot.ai" in bold dark ink, clearly readable. Y-axis category labels (age groups 0-9 through 80+) mirrored on both the left and right edges via a linked opposite axis. X-axis title "Population" and tick labels (0k-4000k on each side, formatted with a single 'k' suffix) in soft dark gray. Legend at bottom with "Male" (green) and "Female" (lavender) swatches. Subtle vertical gridlines.
-      Data: Male bars extend left in brand green #009E73, Female bars extend right in lavender #C475FD, both meeting at the shared central axis, forming a clear pyramid/bulge shape peaking at age 50-59, where a bold "3280k peak" / "3210k peak" data label calls out the widest bars.
-      Legibility verdict: PASS - all text is clearly readable against the light background, no light-on-light issues.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: title 'pyramid-basic · javascript · highcharts · anyplot.ai' bold dark ink at top center; age-group labels 0-9 … 80+ mirrored on left and right edges; 'Age Group' axis title on the left; value ticks 4000k … 0k … 4000k with 'Population' axis title; legend Male/Female at bottom center; subtle vertical grid. All readable.
+      Data: Male bars in #009E73 extend left, Female bars in lavender #C475FD extend right from a shared center; bulge at 50-59, female-heavy 80+. No data labels or callouts.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black (~#1A1A17), not pure black.
-      Chrome: Same title, axis title, tick labels, and legend, now rendered in light ink/off-white and soft light gray, clearly legible against the dark background. Gridlines remain subtle. The peak data labels remain in high-contrast ink on top of the green/lavender bars.
-      Data: Male and Female bar colors are identical to the light render (#009E73 and #C475FD) — confirmed unchanged, only chrome (text/background) flipped.
-      Legibility verdict: PASS - no dark-on-dark failures; all title, axis, tick, legend, and data-label text is clearly visible against the near-black surface.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: same title, axis titles, ticks and legend in light ink / soft light gray; grid subtle but visible. No dark-on-dark text.
+      Data: bar colors identical to the light render (#009E73 / #C475FD); only chrome flipped.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
       score: 30
@@ -60,73 +50,72 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All text (title, axis titles, tick labels, legend, peak data labels)
-          explicitly sized and clearly readable in both themes
+        comment: Title 22px, axis titles 16px, ticks/legend 14px (library-prompt sizes);
+          all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text or data collisions in either render, including the new peak
-          data labels
+        comment: No text collisions in either render
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 9 bar pairs are sparse enough that each is clearly visible and distinguishable
+        comment: Nine sparse bar pairs, wide and clearly visible; legend swatches
+          match the bars in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green vs lavender (Imprint positions 1 and 2) is high-contrast and
-          CVD-safe
+        comment: 'Green #009E73 vs lavender #C475FD differ strongly in hue and lightness;
+          CVD-safe'
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed; symmetric bars, generous margins, nothing clipped
+        comment: Canvas gate passed; plot fills the 16:9 canvas with balanced margins,
+          nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'Fixed from attempt 1: axis title now reads ''Population'' with a
-          single consistent ''k'' tick-suffix convention, no more double-encoding'
+        comment: '''Age Group'' and ''Population'' with a ''k'' (thousands) tick suffix;
+          descriptive'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series is brand green #009E73, identical data colors across
-          both themes, correct theme-adaptive backgrounds'
+        comment: 'Male = #009E73 (first series), Female = Imprint position 2; data
+          colors identical across themes; transparent background shows #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 12
+      score: 8
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
         passed: false
-        comment: Clean pyramid with a new peak-callout label; still close to the standard
-          Highcharts population-pyramid recipe overall
+        comment: Style-guide baseline typography and tokens; nothing beyond it
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 2
         max: 6
         passed: false
-        comment: Subtle gridlines, borderless bars, mirrored axis labels add refinement
-          beyond bare default
+        comment: 'Borderless bars, subtle grid: the spine and grid rules met, nothing
+          beyond'
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
         passed: false
-        comment: New bold 'peak' data labels on the widest bars give the pyramid a
-          clear focal point beyond the shape alone, an improvement over attempt 1
+        comment: Data displayed, no hierarchy chosen beyond the Notes
     spec_compliance:
       score: 15
       max: 15
@@ -136,28 +125,27 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correctly implements a pyramid chart via stacked bars with negated
-          left-side values sharing a central axis
+        comment: Correct pyramid of two mirrored bar series, no additions
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Symmetric axis scale, distinct colors per side, legend, shared category
-          axis all present
+        comment: Opposing bars from a shared axis, symmetric scale with absolute-value
+          ticks, distinct side colors, legend, category labels level with bars (C1-C4)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Male negative (left), Female positive (right), categories centered
+        comment: Male negated to the left, Female right; symmetric ±4000k axis with
+          zero at the center; age groups ascending bottom to top
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches required format; legend labels 'Male'/'Female' match
-          the data series
+        comment: Title in the mandated format; legend Male/Female names the sides
     data_quality:
       score: 15
       max: 15
@@ -167,21 +155,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 9 age groups (within 5-15 spec range), full bidirectional pyramid
-          shape shown
+        comment: Nine age groups with a bulge at 50-59 and a female-heavy 80+ tail
+          show the full pyramid shape and asymmetry
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible, neutral population-by-age-and-gender data
+        comment: Plausible, neutral population-by-age-and-sex scenario
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Values and progression (rising then falling bulge around 50-59) are
-          sensible for demographic data
+        comment: Values in thousands (≈1-3.3 million per group) sensible for a national
+          population; no Check values in the spec
     code_quality:
       score: 10
       max: 10
@@ -191,7 +179,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No functions/classes, flat script
+        comment: 'Flat script: tokens, constants, data, chart call'
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -203,45 +191,49 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: No unused imports; uses only the Highcharts global
+        comment: Only the Highcharts and token globals
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity, no fake UI or simulated interactivity
+        comment: Appropriate complexity, no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'Follows the mount-node contract: no explicit width/height, animation
-          and credits disabled'
+        comment: 'Mount-node contract followed: no width/height, animation and credits
+          off; harness saves PNG + HTML'
     library_mastery:
-      score: 7
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: Idiomatic use of stacked bar with negated values, standard high-level
-          Highcharts API
+        passed: false
+        comment: Idiomatic stacked bar with negated values, linkedTo opposite category
+          axis mirroring labels, label/tooltip formatters for absolute values
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 1
         max: 5
         passed: false
-        comment: Linked opposite axis plus conditional peak data-label formatter are
-          nice touches, though built on the well-known Highcharts pyramid demo pattern
+        comment: Nothing beyond the standard Highcharts pyramid pattern; tooltip formatter
+          is library-native interactivity
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-61624e3655
+  rendered_at: '2026-12-15T01:27:20Z'
 impl_tags:
   dependencies: []
   techniques:
   - twin-axes
-  - annotations
-  patterns:
-  - data-generation
+  - hover-tooltips
+  - html-export
+  patterns: []
   dataprep: []
-  styling: []
+  styling:
+  - grid-styling

@@ -2,59 +2,62 @@ library: highcharts
 language: javascript
 specification_id: psychrometric-basic
 created: '2026-06-16T23:16:01Z'
-updated: '2026-06-16T23:31:45Z'
-generated_by: claude-opus
-workflow_run: 27654015394
+updated: '2026-12-15T01:29:53Z'
+generated_by: claude-sonnet
+workflow_run: 49437693757
 issue: 4583
-language_version: 22.22.3
-library_version: 12.6.0
+language_version: 22.23.5
+library_version: 13.1.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/psychrometric-basic/javascript/highcharts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/psychrometric-basic/javascript/highcharts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/psychrometric-basic/javascript/highcharts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/psychrometric-basic/javascript/highcharts/plot-dark.html
-quality_score: 90
+quality_score: 85
 review:
   strengths:
-  - 'Comprehensive feature coverage: saturation curve (bold green hero), RH curves
-    10-100%, constant-enthalpy, wet-bulb, and specific-volume families all present,
-    plus a highlighted cooling-and-dehumidification process path with arrowhead and
-    a shaded comfort-zone polygon'
-  - Physically grounded data from ASHRAE RP-1485 saturation-pressure formula at sea-level
-    pressure (101.325 kPa) over -10 to 50 C, giving a realistic, neutral domain
-  - Direct on-chart labeling of every property family with PAGE_BG text-outline halos
-    so labels stay legible over crossing lines, exactly as the spec demands (not a
-    legend)
-  - 'Distinctive Highcharts mastery: chart.events.load uses this.renderer + axis.toPixels
-    to draw the comfort polygon, arrowhead, and rotated upper-left property key at
-    exact data coordinates'
-  - 'Strong theme adaptation: data colors identical across light/dark, chrome flips
-    correctly, backgrounds are warm off-white / near-black; line families separated
-    by color AND dash style (CVD-friendly)'
-  - Canvas exactly 3200x1800; title matches the mandated format
+  - Every property line is a real Highcharts series (spline for RH and saturation,
+    line for enthalpy, wet-bulb and specific volume) computed from ASHRAE RP-1485
+    at 101.325 kPa, with per-point dataLabels carrying the direct value labels
+  - Saturation curve is the bold 4 px brand-green hero; the families are told apart
+    by both color and dash style (solid blue RH, ochre ShortDash enthalpy, cyan Dot
+    wet-bulb, rose LongDash specific volume), which also holds for CVD
+  - Labels sit at line ends with page-colored textOutline halos, and the family key
+    uses the empty area above the saturation curve instead of a legend box
+  - Process path drawn at its true state coordinates (32 °C/60 % RH → 13 °C/90 % RH)
+    with state labels and an arrowhead; comfort zone is a polygon bounded by true
+    30 %/60 % RH curves rather than a rectangle
+  - 'Theme threading is complete: palette pinned via palette.colorScheme, chrome from
+    tokens, identical data colors in both renders, comfort fill opacity tuned per
+    theme'
   weaknesses:
-  - 'Duplicated header comment block: lines 1-4 (rewritten quality header) and lines
-    6-10 (original header) both ship, leaving a redundant ''anyplot.ai / psychrometric-basic
-    / Library:'' block. Harmless (all comments) but sloppy - collapse to one header
-    above the //# anyplot-orientation directive.'
-  - 'Information density hurts mobile (400px) readability: the many small 13px diagonal-line
-    labels and tick labels are illegible when scaled down, though the macro structure
-    (saturation curve, process path, comfort zone) stays clear. Inherent to psychrometric
-    charts but worth noting.'
-  - Minor label crowding where enthalpy/wet-bulb/specific-volume diagonals cross in
-    the mid-chart; halos keep them readable but a few endpoint labels sit close to
-    crossing lines.
+  - 'VQ-02 (both): the ''Cooling & Dehumidification'' label starts on the process
+    path near 22.5 °C and its 3 px page-colored halo cuts a visible gap into the red
+    line → place the label clear of the segment (at least ~10 px off the line, e.g.
+    below-right of the midpoint). Likely cause: renderer.text at the segment midpoint
+    with only +8/−6 px offset (line 382).'
+  - 'VQ-03 (both): the constant wet-bulb lines are 1 px dotted at opacity 0.7 and
+    nearly vanish, most of all on the light page against the page and the grid → about
+    1.5 px at full opacity (+0.5 px, +0.3 opacity), keeping the Dot style. Likely
+    cause: lineWidth: 1, opacity: 0.7 on the wet-bulb series (lines 237–239).'
+  - 'SC-02 (both): five of the nine RH curves (10, 30, 50, 70, 90 %) carry no direct
+    label, while the Notes ask for all property lines to be labeled on the chart →
+    label every RH curve (+5 labels). Likely cause: data.rhLabelled lists only 20,
+    40, 60, 80.'
+  - 'Suggestion: the ''Comfort Zone'' label is crossed by the 40 kJ/kg enthalpy and
+    a wet-bulb line; moving it to a cleaner spot inside the polygon would read more
+    calmly.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white (~#FAF8F1), correct - not pure white.
-      Chrome: title "psychrometric-basic · javascript · highcharts · anyplot.ai" and subtitle dark and readable; x-axis "Dry-bulb Temperature (°C)" bottom, y-axis "Humidity Ratio (g water / kg dry air)" on the right (opposite), all tick labels dark and crisp. Subtle grid.
-      Data: saturation curve bold green (#009E73 = palette[0], hero); RH curves blue; constant-enthalpy ochre dashed; wet-bulb cyan dotted; specific-volume rose long-dashed; red process path (State 1 -> State 2) with circular markers and arrowhead; lavender shaded comfort zone with "Comfort Zone" label. Upper-left rotated property-family key in matching colors.
-      Legibility verdict: PASS - all text readable at full size; halos keep direct labels clear over lines.
+      Background: warm off-white (~#FAF8F1), not pure white.
+      Chrome: title "psychrometric-basic · javascript · highcharts · anyplot.ai" bold dark, subtitle "Moist-air properties at 101.325 kPa (sea level)"; x-axis "Dry-bulb Temperature (°C)" -10..50 step 5; y-axis on the right "Humidity Ratio (g water / kg dry air)" 0..30 step 5; subtle grid; all text dark and readable.
+      Data: bold #009E73 saturation curve as the upper boundary with "Saturation · 100% RH" label; nine blue RH curves (20/40/60/80 % labelled); ochre dashed enthalpy lines 20–100 kJ/kg labelled at their saturation ends; faint cyan dotted wet-bulb lines 5–25 °C labelled at lower-right ends; rose long-dashed specific-volume lines 0.82–0.94 (0.82 labelled at its lower end, clear of State 2); red process path State 1 (32 °C, 60 % RH) → State 2 (13 °C, 90 % RH) with markers, arrowhead and "Cooling & Dehumidification" label (its halo cuts the line); lavender comfort-zone polygon 20–26 °C, 30–60 % RH. Upper-left colored family key.
+      Legibility verdict: PASS (wet-bulb lines faint but present).
 
     Dark render (plot-dark.png):
-      Background: warm near-black (~#1A1A17), correct - not pure black.
-      Chrome: title, subtitle, axis titles, and tick labels all light/readable against dark; no dark-on-dark failures. Grid subtle but visible.
-      Data: colors identical to light render (green saturation, blue RH, ochre enthalpy, cyan wet-bulb, rose specific volume, red process path, lavender comfort zone) - only chrome flipped. White State 1/State 2 and "Comfort Zone" labels readable. Rose "Specific volume (m³/kg)" key label verified readable on dark.
-      Legibility verdict: PASS - brand green and all property families visible; no dark-on-dark text.
+      Background: warm near-black (~#1A1A17), not pure black.
+      Chrome: title, subtitle, axis titles and ticks in light ink, all readable; no dark-on-dark text; grid subtle.
+      Data: data colors identical to the light render (green, blue, ochre, cyan, rose, red, lavender); state labels and "Comfort Zone" in light ink with dark halos; comfort fill slightly stronger to read on dark.
+      Legibility verdict: PASS.
   criteria_checklist:
     visual_quality:
       score: 28
@@ -62,77 +65,77 @@ review:
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: Fonts explicitly set, readable in both themes; small 13px diagonal
-          labels suffer at 400px mobile scale
+        comment: Fonts set explicitly (22/16/14/13 px); all text readable in both
+          themes
       - id: VQ-02
         name: No Overlap
         score: 5
         max: 6
         passed: true
-        comment: Halos keep direct labels legible; minor crowding where diagonals
-          cross mid-chart
+        comment: The 'Cooling & Dehumidification' label's halo cuts a gap into the
+          process line (defect line); other labels clear with halos
       - id: VQ-03
         name: Element Visibility
-        score: 6
+        score: 5
         max: 6
         passed: true
-        comment: Line families separated by color, weight, and dash; saturation curve
-          prominent
+        comment: Wet-bulb lines 1 px dotted at opacity 0.7 nearly vanish, mostly in
+          light (defect line)
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Families distinguished by dash style as well as color (CVD-safe)
+        comment: Families separated by color and dash style; no red-green-only signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Exactly 3200x1800, nothing clipped, marginRight reserves space for
-          right y-axis and key
+        comment: 3200x1800, chart fills canvas, nothing clipped; empty area above
+          saturation is expected
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Both axes labeled with units
+        comment: Both axes descriptive with units
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Saturation = #009E73 palette[0]; Imprint palette; backgrounds theme-correct
-          in both renders'
+        comment: 'Saturation #009E73 first; Imprint roles; backgrounds #FAF8F1/#1A1A17'
     design_excellence:
-      score: 16
+      score: 12
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 7
+        score: 5
         max: 8
         passed: true
-        comment: Semantic color roles, custom SVG overlays, refined typography - well
-          above defaults
+        comment: Semantic Imprint roles per family, bold/regular typographic hierarchy
+          with subtitle and colored family key
       - id: DE-02
         name: Visual Refinement
-        score: 5
-        max: 6
-        passed: true
-        comment: Subtle grid, intentional dash styles, label halos, generous whitespace
-      - id: DE-03
-        name: Data Storytelling
         score: 4
         max: 6
         passed: true
-        comment: Red process path and shaded comfort zone create a clear focal point
-          and narrative
+        comment: Per-family dash styles and weights, halos on labels, key placed in
+          the empty region above saturation, right-hand y-axis per chart convention
+      - id: DE-03
+        name: Data Storytelling
+        score: 3
+        max: 6
+        passed: true
+        comment: Secondary families softened (thin, opacity 0.7) so the red process
+          and state annotations read as the focal point
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -140,27 +143,27 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct psychrometric chart
+        comment: Correct psychrometric chart, no unasked layers
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
         passed: true
-        comment: Saturation, RH, wet-bulb, enthalpy, specific volume, process path
-          with arrow, comfort zone, direct labels - all present
+        comment: All families, process path, comfort zone present; five RH curves
+          unlabeled against the 'all property lines labeled' Note (defect line)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Dry-bulb x, humidity ratio y, full -10..50 C range
+        comment: Dry-bulb x, humidity ratio y; process states at true coordinates;
+          axes cover -10..50 °C, 0..30 g/kg
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format correct; legend disabled in favor of mandated direct
-          labeling
+        comment: Mandated title; colored on-chart family key instead of legend
     data_quality:
       score: 15
       max: 15
@@ -170,56 +173,59 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: All aspects of a psychrometric chart shown
+        comment: Saturation, RH 10-90 %, enthalpy, wet-bulb, specific volume, process,
+          comfort zone
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: ASHRAE formulas at sea-level pressure; neutral, plausible
+        comment: Real HVAC cooling/dehumidification case at sea level; neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: -10..50 C, 0..30 g/kg sensible for HVAC
+        comment: 'Checked: saturation ~27.3 g/kg at 30 °C and ~14.7 at 20 °C in the
+          render; 25 °C wet-bulb line starts at ~20 g/kg on saturation; 60 kJ/kg meets
+          saturation near 21 °C'
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: Helper functions used, but genuinely needed for psychrometric math
+        comment: Top to bottom; short math helpers above use; load callback holds
+          only the small overlays
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic computed data
+        comment: Deterministic computed data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports; uses Highcharts global
+        comment: No imports; Highcharts global
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean and well-commented; no fake UI. Duplicated header block is
-          a minor blemish
+        comment: Appropriate complexity; no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Harness owns output; current Highcharts.chart API
-    library_features:
-      score: 7
+        comment: Highcharts.chart('container'), animation off, harness owns output
+    library_mastery:
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -227,27 +233,32 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Idiomatic spline/line series, plotOptions, per-point dataLabels
+        comment: Data as spline/line series with per-point dataLabels, dashStyle,
+          zIndex layering, plotOptions-level hover/inactive states off
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
-        passed: true
-        comment: chart.events.load + this.renderer + axis.toPixels for data-coordinate
-          SVG overlays
+        passed: false
+        comment: Highcharts dataLabels with textOutline halos attached to individual
+          points; renderer overlays are small extras earning no credit
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-61624e3655
+  rendered_at: '2026-12-15T01:26:16Z'
 impl_tags:
   dependencies: []
   techniques:
-  - direct-labeling
-  - custom-svg-overlay
   - annotations
-  - dashed-lines
+  - custom-renderer
+  - direct-labeling
+  - polygon-overlay
   patterns:
   - data-generation
   - iteration-over-groups
   dataprep:
-  - psychrometric-equations
+  - physical-formulas
   styling:
   - publication-ready
-  - theme-adaptive
+  - alpha-blending
+  - dash-styles

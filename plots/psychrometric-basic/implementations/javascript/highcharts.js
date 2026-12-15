@@ -1,7 +1,7 @@
 // anyplot.ai
 // psychrometric-basic: Psychrometric Chart for HVAC
-// Library: highcharts 12.6.0 | JavaScript 22.22.3
-// Quality: 90/100 | Created: 2026-06-16
+// Library: highcharts 13.1.1 | JavaScript 22.23.5
+// Quality: 85/100 | Updated: 2026-12-15
 //# anyplot-orientation: landscape
 
 const t = window.ANYPLOT_TOKENS;
@@ -24,9 +24,12 @@ const ROSE = t.palette[6]; // constant specific-volume family
 const COMFORT_FILL =
   THEME === "light" ? "rgba(196,117,253,0.16)" : "rgba(196,117,253,0.22)";
 
-// --- Psychrometrics (ASHRAE, standard sea-level pressure) -------------------
+// Constants: the physics of moist air at standard sea-level pressure (ASHRAE)
 const P = 101.325; // kPa
 const YMAX = 30; // humidity-ratio axis cap (g water / kg dry air)
+const T_MIN = -10; // dry-bulb range of the chart (°C)
+const T_MAX = 50;
+const T_STEP = 0.5; // sampling step along each curve (°C)
 
 // Saturation vapor pressure over water (kPa), T in °C — ASHRAE RP-1485
 function pws(T) {
@@ -47,11 +50,10 @@ function humidityRatio(T, rh) {
   return (1000 * 0.621945 * pw) / (P - pw);
 }
 
-// --- Curve builders ---------------------------------------------------------
 // Relative-humidity curve (constant RH) across the dry-bulb range
 function rhCurve(rh) {
   const pts = [];
-  for (let T = -10; T <= 50; T += 0.5) {
+  for (let T = T_MIN; T <= T_MAX; T += T_STEP) {
     const w = humidityRatio(T, rh);
     if (w >= 0 && w <= YMAX) pts.push([T, w]);
   }
@@ -61,7 +63,7 @@ function rhCurve(rh) {
 // Constant-enthalpy line, clipped to the valid region below saturation
 function enthalpyLine(h) {
   const pts = [];
-  for (let T = -10; T <= 50; T += 0.5) {
+  for (let T = T_MIN; T <= T_MAX; T += T_STEP) {
     const wg = (1000 * (h - 1.006 * T)) / (2501 + 1.86 * T);
     const wsat = humidityRatio(T, 1.0);
     if (wg >= 0 && wg <= YMAX && wg <= wsat + 0.01) pts.push([T, wg]);
@@ -74,7 +76,7 @@ function enthalpyLine(h) {
 function wetBulbLine(twb) {
   const wsatWb = humidityRatio(twb, 1.0) / 1000; // kg/kg at saturation
   const pts = [];
-  for (let T = twb; T <= 50; T += 0.5) {
+  for (let T = twb; T <= T_MAX; T += T_STEP) {
     const w =
       ((2501 - 2.326 * twb) * wsatWb - 1.006 * (T - twb)) /
       (2501 + 1.86 * T - 4.186 * twb); // kg/kg dry air
@@ -89,7 +91,7 @@ function wetBulbLine(twb) {
 function specVolumeLine(v) {
   const Ra = 0.287042;
   const pts = [];
-  for (let T = -10; T <= 50; T += 0.5) {
+  for (let T = T_MIN; T <= T_MAX; T += T_STEP) {
     const w = ((v * P) / (Ra * (T + 273.15)) - 1) / 1.6078; // kg/kg dry air
     const wg = w * 1000;
     const wsat = humidityRatio(T, 1.0);
@@ -98,7 +100,26 @@ function specVolumeLine(v) {
   return pts;
 }
 
-// Label styling: ink halo so direct labels stay legible over crossing lines
+// Data: replace this block with your own chart definition. The chart is computed
+// from the psychrometric equations above, so the block holds its parameters:
+// which property lines to draw, the process path, and the comfort zone.
+const data = {
+  rhPercents: [10, 20, 30, 40, 50, 60, 70, 80, 90], // curves below the 100% saturation curve
+  rhLabelled: { 20: 0.82, 40: 0.82, 60: 0.55, 80: 0.82 }, // % → label position along the curve
+  enthalpies: [20, 40, 60, 80, 100], // kJ/kg
+  wetBulbs: [5, 10, 15, 20, 25], // °C
+  specVolumes: [0.82, 0.86, 0.9, 0.94], // m³/kg
+  labelAtEnd: 0.82, // specific-volume line labelled at its lower end
+  // HVAC process: cooling and dehumidification between two air states
+  stateA: { T: 32, rh: 0.6 },
+  stateB: { T: 13, rh: 0.9 },
+  // Comfort zone: dry-bulb range and relative-humidity range
+  comfort: { tMin: 20, tMax: 26, rhMin: 0.3, rhMax: 0.6 },
+};
+
+// Plot: reads only data and the constants above
+
+// Label styling: page-colored halo so direct labels stay legible over crossing lines
 function labelStyle(color) {
   return {
     color,
@@ -108,27 +129,20 @@ function labelStyle(color) {
   };
 }
 
-// --- Series -----------------------------------------------------------------
 const series = [];
 
-// Relative-humidity curves (10%–100%); 100% saturation is the bold hero curve
-// Label fraction along each curve; 60% sits lower-left so it clears State 1.
-const rhLabels = {
-  20: { text: "20%", frac: 0.82 },
-  40: { text: "40%", frac: 0.82 },
-  60: { text: "60%", frac: 0.55 },
-  80: { text: "80%", frac: 0.82 },
-};
-for (let pct = 10; pct <= 90; pct += 10) {
+// Relative-humidity curves; the 100% saturation curve below is the bold hero
+data.rhPercents.forEach((pct) => {
   const pts = rhCurve(pct / 100);
-  if (rhLabels[pct]) {
-    const i = Math.round(pts.length * rhLabels[pct].frac);
+  const frac = data.rhLabelled[pct];
+  if (frac !== undefined) {
+    const i = Math.round(pts.length * frac);
     pts[i] = {
       x: pts[i][0],
       y: pts[i][1],
       dataLabels: {
         enabled: true,
-        format: rhLabels[pct].text,
+        format: `${pct}%`,
         align: "center",
         verticalAlign: "bottom",
         y: -2,
@@ -144,7 +158,7 @@ for (let pct = 10; pct <= 90; pct += 10) {
     enableMouseTracking: false,
     zIndex: 2,
   });
-}
+});
 
 // Saturation curve (100% RH) — visually prominent upper boundary
 const satPts = rhCurve(1.0);
@@ -171,8 +185,7 @@ series.push({
 });
 
 // Constant-enthalpy lines (diagonal, upper-left → lower-right), dashed
-const enthalpies = [20, 40, 60, 80, 100];
-for (const h of enthalpies) {
+for (const h of data.enthalpies) {
   const pts = enthalpyLine(h);
   if (pts.length < 2) continue;
   pts[0] = {
@@ -200,8 +213,7 @@ for (const h of enthalpies) {
 
 // Constant wet-bulb lines (diagonal, springing off the saturation curve).
 // Drawn thin & dotted so they stay distinct from the enthalpy diagonals.
-const wetBulbs = [5, 10, 15, 20, 25];
-for (const twb of wetBulbs) {
+for (const twb of data.wetBulbs) {
   const pts = wetBulbLine(twb);
   if (pts.length < 2) continue;
   const li = pts.length - 1;
@@ -230,19 +242,21 @@ for (const twb of wetBulbs) {
 }
 
 // Constant specific-volume lines (steeper diagonal). Thin & long-dashed.
-const specVolumes = [0.82, 0.86, 0.9, 0.94];
-for (const v of specVolumes) {
+for (const v of data.specVolumes) {
   const pts = specVolumeLine(v);
   if (pts.length < 2) continue;
-  pts[0] = {
-    x: pts[0][0],
-    y: pts[0][1],
+  // The line that starts at the process path's end state is labelled at its
+  // lower end instead, so the label clears the State 2 marker and arrowhead.
+  const li = v === data.labelAtEnd ? pts.length - 1 : 0;
+  pts[li] = {
+    x: pts[li][0],
+    y: pts[li][1],
     dataLabels: {
       enabled: true,
       format: v.toFixed(2),
       align: "left",
-      x: 2,
-      y: -2,
+      x: 4,
+      y: li === 0 ? -2 : -4,
       style: labelStyle(ROSE),
     },
   };
@@ -258,11 +272,12 @@ for (const v of specVolumes) {
   });
 }
 
-// HVAC process path: cooling & dehumidification between two state points
-const stateA = { T: 32, rh: 0.6 };
-const stateB = { T: 13, rh: 0.9 };
+// HVAC process path between the two state points
+const stateA = data.stateA;
+const stateB = data.stateB;
 const wA = humidityRatio(stateA.T, stateA.rh);
 const wB = humidityRatio(stateB.T, stateB.rh);
+const stateText = (s, n) => `State ${n} · ${s.T} °C, ${Math.round(s.rh * 100)}% RH`;
 series.push({
   type: "line",
   color: RED,
@@ -276,7 +291,7 @@ series.push({
       y: wA,
       dataLabels: {
         enabled: true,
-        format: "State 1 · 32 °C, 60% RH",
+        format: stateText(stateA, 1),
         align: "left",
         x: 12,
         y: -16,
@@ -288,7 +303,7 @@ series.push({
       y: wB,
       dataLabels: {
         enabled: true,
-        format: "State 2 · 13 °C, 90% RH",
+        format: stateText(stateB, 2),
         align: "right",
         x: -10,
         y: 20,
@@ -298,8 +313,8 @@ series.push({
   ],
 });
 
-// --- Chart ------------------------------------------------------------------
 Highcharts.chart("container", {
+  palette: { colorScheme: t.theme },
   chart: {
     type: "spline",
     backgroundColor: "transparent",
@@ -307,8 +322,8 @@ Highcharts.chart("container", {
     style: { fontFamily: "inherit" },
     marginRight: 110,
     events: {
-      // Comfort zone (≈20–26 °C, 30–60% RH), process arrowhead, and zone label
-      // are drawn with the SVG renderer so they sit at exact data coordinates.
+      // Comfort zone, process arrowhead, and zone label are drawn with the SVG
+      // renderer so they sit at exact data coordinates.
       load() {
         const ax = this.xAxis[0];
         const ay = this.yAxis[0];
@@ -316,11 +331,12 @@ Highcharts.chart("container", {
         const py = (v) => ay.toPixels(v);
 
         // Comfort zone polygon — sample its RH/temperature boundary
+        const cz = data.comfort;
         const zone = [];
-        for (let T = 20; T <= 26; T += 0.5) zone.push([T, humidityRatio(T, 0.3)]);
-        for (let r = 0.3; r <= 0.6; r += 0.05) zone.push([26, humidityRatio(26, r)]);
-        for (let T = 26; T >= 20; T -= 0.5) zone.push([T, humidityRatio(T, 0.6)]);
-        for (let r = 0.6; r >= 0.3; r -= 0.05) zone.push([20, humidityRatio(20, r)]);
+        for (let T = cz.tMin; T <= cz.tMax; T += T_STEP) zone.push([T, humidityRatio(T, cz.rhMin)]);
+        for (let r = cz.rhMin; r <= cz.rhMax; r += 0.05) zone.push([cz.tMax, humidityRatio(cz.tMax, r)]);
+        for (let T = cz.tMax; T >= cz.tMin; T -= T_STEP) zone.push([T, humidityRatio(T, cz.rhMax)]);
+        for (let r = cz.rhMax; r >= cz.rhMin; r -= 0.05) zone.push([cz.tMin, humidityRatio(cz.tMin, r)]);
         const path = [];
         zone.forEach((p, idx) => {
           path.push(idx === 0 ? "M" : "L", px(p[0]), py(p[1]));
@@ -330,8 +346,10 @@ Highcharts.chart("container", {
           .path(path)
           .attr({ fill: COMFORT_FILL, stroke: LAV, "stroke-width": 2, zIndex: 1 })
           .add();
+        const czT = (cz.tMin + cz.tMax) / 2;
+        const czRh = (cz.rhMin + cz.rhMax) / 2;
         this.renderer
-          .text("Comfort<br/>Zone", px(23), py(humidityRatio(23, 0.45)) + 4)
+          .text("Comfort<br/>Zone", px(czT), py(humidityRatio(czT, czRh)) + 4)
           .attr({ align: "center", zIndex: 2 })
           .css({
             color: INK,
@@ -373,7 +391,7 @@ Highcharts.chart("container", {
         // Property-family key (upper-left, where the diagonal lines originate)
         const note = (label, color, w) =>
           this.renderer
-            .text(label, px(-9), py(w))
+            .text(label, px(T_MIN + 1), py(w))
             .css({
               color,
               fontSize: "13px",
@@ -381,9 +399,9 @@ Highcharts.chart("container", {
               textOutline: `3px ${PAGE_BG}`,
             })
             .add();
-        note("Constant enthalpy (kJ/kg)", OCHRE, 28.5);
-        note("Constant wet-bulb (°C)", CYAN, 26.6);
-        note("Specific volume (m³/kg)", ROSE, 24.7);
+        note("Constant enthalpy (kJ/kg)", OCHRE, YMAX * 0.95);
+        note("Constant wet-bulb (°C)", CYAN, YMAX * 0.887);
+        note("Specific volume (m³/kg)", ROSE, YMAX * 0.823);
       },
     },
   },
@@ -398,8 +416,8 @@ Highcharts.chart("container", {
     style: { color: INK_SOFT, fontSize: "14px" },
   },
   xAxis: {
-    min: -10,
-    max: 50,
+    min: T_MIN,
+    max: T_MAX,
     tickInterval: 5,
     title: {
       text: "Dry-bulb Temperature (°C)",
