@@ -78,20 +78,20 @@ function bandGradient(hex) {
   };
 }
 
-// Each series is a solid slice from the previous band's top up to its own lower bound,
-// topped by a translucent band from lower to upper bound, so bands never bleed into the next series.
+// Each series is a solid layer filled from the previous series' central line up to its own central line;
+// its translucent band (lower to upper bound) is drawn over the layers, and the central lines sit on top.
 const datasets = [];
-let prevBandTop = "origin";
 
 lines.forEach((line, i) => {
   const solidIndex = datasets.length;
   datasets.push({
     label: line,
-    data: stacked[i].map((s) => s?.lower ?? null),
+    data: stacked[i].map((s) => s?.central ?? null),
     borderWidth: 0,
     pointRadius: 0,
     backgroundColor: hexToRgba(t.palette[i], 0.85),
-    fill: prevBandTop,
+    fill: i === 0 ? "origin" : solidIndex - 4,
+    order: 2,
     isBand: false,
   });
 
@@ -103,21 +103,31 @@ lines.forEach((line, i) => {
     pointRadius: 0,
     tension: 0,
     fill: false,
+    order: 0,
     isBand: true,
   });
 
-  const bandTopIndex = datasets.length;
+  const lowerIndex = datasets.length;
+  datasets.push({
+    label: `${line} lower`,
+    data: stacked[i].map((s) => s?.lower ?? null),
+    borderWidth: 0,
+    pointRadius: 0,
+    fill: false,
+    order: 1,
+    isBand: true,
+  });
+
   datasets.push({
     label: `${line} interval`,
     data: stacked[i].map((s) => s?.upper ?? null),
     borderWidth: 0,
     pointRadius: 0,
     backgroundColor: bandGradient(t.palette[i]),
-    fill: solidIndex,
+    fill: lowerIndex,
+    order: 1,
     isBand: true,
   });
-
-  prevBandTop = bandTopIndex;
 });
 
 // Legend-only entry so the bands' meaning does not rest on the subtitle alone
@@ -128,6 +138,7 @@ datasets.push({
   pointRadius: 0,
   backgroundColor: hexToRgba(t.inkSoft, 0.35),
   fill: false,
+  order: 3,
   isBand: false,
 });
 
