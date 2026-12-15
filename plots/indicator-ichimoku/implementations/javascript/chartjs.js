@@ -6,103 +6,111 @@
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (deterministic OHLC + Ichimoku indicators) -----------------------
-const N      = 180;   // trading periods
-const FUTURE = 26;    // Ichimoku look-forward shift
-const TOTAL  = N + FUTURE;
+// Constants: standard Ichimoku parameters, true for any data
+const TENKAN_PERIOD = 9;
+const KIJUN_PERIOD = 26;
+const SPAN_B_PERIOD = 52;
+const SHIFT = 26; // spans run this many periods ahead, the Chikou Span this many behind
 
-// Seeded LCG for reproducible pseudo-random data (no seedable Math.random in browser)
-let seed = 42;
-function rng() {
-  seed = (seed * 1664525 + 1013904223) & 0xffffffff;
-  return (seed >>> 0) / 0xffffffff;
-}
-function randn() {
-  const u = rng() + 1e-10;
-  return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * rng());
-}
+// Columns: set these to your data's column names
+const DATE = "Trading Date";  // role: date
+const OPEN = "Open";  // role: open
+const HIGH = "High";  // role: high
+const LOW = "Low";  // role: low
+const CLOSE = "Close";  // role: close
+const TENKAN = "Tenkan-sen";  // role: tenkan_sen
+const KIJUN = "Kijun-sen";  // role: kijun_sen
+const SPAN_A = "Senkou Span A";  // role: senkou_span_a
+const SPAN_B = "Senkou Span B";  // role: senkou_span_b
+const CHIKOU = "Chikou Span";  // role: chikou_span
+const PRICE = "Price (USD)";  // role: extra
 
-// Simulated equity OHLC price series
-const opens  = new Array(N);
-const closes = new Array(N);
-const highs  = new Array(N);
-const lows   = new Array(N);
-let price = 150;
-for (let i = 0; i < N; i++) {
-  const drift = randn() * 2.5;
-  const range = (Math.abs(randn()) + 0.5) * 1.8;
-  opens[i]  = price;
-  closes[i] = price + drift;
-  highs[i]  = Math.max(opens[i], closes[i]) + range * rng();
-  lows[i]   = Math.min(opens[i], closes[i]) - range * rng();
-  price     = closes[i];
-}
+// Data: replace this block with your own records, one object per row.
+// Each indicator value sits on the row it is computed at; the plot shifts it.
+const data = (() => {
+  // Seeded LCG for reproducible pseudo-random data
+  let seed = 42;
+  const rng = () => {
+    seed = (seed * 1664525 + 1013904223) & 0xffffffff;
+    return (seed >>> 0) / 0xffffffff;
+  };
+  const randn = () => Math.sqrt(-2 * Math.log(rng() + 1e-10)) * Math.cos(2 * Math.PI * rng());
 
-// Period high/low helpers for Ichimoku computation
-function hiN(arr, end, n) {
-  let m = -Infinity;
-  for (let j = Math.max(0, end - n + 1); j <= end; j++) m = Math.max(m, arr[j]);
-  return m;
-}
-function loN(arr, end, n) {
-  let m = Infinity;
-  for (let j = Math.max(0, end - n + 1); j <= end; j++) m = Math.min(m, arr[j]);
-  return m;
-}
+  const n = 180;
+  const opens = [], closes = [], highs = [], lows = [];
+  let price = 150;
+  for (let i = 0; i < n; i++) {
+    const range = (Math.abs(randn()) + 0.5) * 1.8;
+    opens.push(price);
+    closes.push(price + randn() * 2.5);
+    highs.push(Math.max(opens[i], closes[i]) + range * rng());
+    lows.push(Math.min(opens[i], closes[i]) - range * rng());
+    price = closes[i];
+  }
 
-// Ichimoku components (standard 9 / 26 / 52 parameters)
-const tenkan = new Array(TOTAL).fill(null);
-const kijun  = new Array(TOTAL).fill(null);
-const spanA  = new Array(TOTAL).fill(null);
-const spanB  = new Array(TOTAL).fill(null);
-const chikou = new Array(TOTAL).fill(null);
+  // Midpoint of the highest high and lowest low over the last `period` rows
+  const mid = (end, period) =>
+    (Math.max(...highs.slice(Math.max(0, end - period + 1), end + 1)) +
+      Math.min(...lows.slice(Math.max(0, end - period + 1), end + 1))) / 2;
+  const tenkan = closes.map((_, i) => (i >= TENKAN_PERIOD - 1 ? mid(i, TENKAN_PERIOD) : null));
+  const kijun = closes.map((_, i) => (i >= KIJUN_PERIOD - 1 ? mid(i, KIJUN_PERIOD) : null));
 
-for (let i = 0; i < N; i++) {
-  if (i >= 8)
-    tenkan[i] = (hiN(highs, i, 9)  + loN(lows, i, 9))  / 2;
-  if (i >= 25)
-    kijun[i]  = (hiN(highs, i, 26) + loN(lows, i, 26)) / 2;
-  if (tenkan[i] !== null && kijun[i] !== null)
-    spanA[i + FUTURE] = (tenkan[i] + kijun[i]) / 2;
-  if (i >= 51)
-    spanB[i + FUTURE] = (hiN(highs, i, 52) + loN(lows, i, 52)) / 2;
-  if (i >= FUTURE)
-    chikou[i - FUTURE] = closes[i];
-}
+  return closes.map((_, i) => ({
+    [DATE]: new Date(Date.UTC(2023, 0, 3 + i)).toISOString().slice(0, 10),
+    [OPEN]: opens[i],
+    [HIGH]: highs[i],
+    [LOW]: lows[i],
+    [CLOSE]: closes[i],
+    [TENKAN]: tenkan[i],
+    [KIJUN]: kijun[i],
+    [SPAN_A]: tenkan[i] !== null && kijun[i] !== null ? (tenkan[i] + kijun[i]) / 2 : null,
+    [SPAN_B]: i >= SPAN_B_PERIOD - 1 ? mid(i, SPAN_B_PERIOD) : null,
+    [CHIKOU]: closes[i],
+  }));
+})();
 
-// X-axis labels (sequential calendar dates starting 2023-01-03)
-const dateStart = new Date('2023-01-03');
-const labels = Array.from({ length: TOTAL }, (_, i) => {
-  const d = new Date(dateStart);
-  d.setDate(d.getDate() + i);
-  return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+// Plot: reads only data and the constants above
+const n = data.length;
+const total = n + SHIFT;
+
+// Calendar-day axis in UTC: the rows' dates, then SHIFT more days for the cloud
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const day0 = new Date(data[0][DATE]).getTime();
+const labels = Array.from({ length: total }, (_, i) => {
+  const d = new Date(day0 + i * 86400000);
+  return MONTHS[d.getUTCMonth()] + " " + d.getUTCDate();
 });
 
-// Floating-bar arrays for candlestick simulation
-const wickData   = Array.from({ length: TOTAL }, (_, i) =>
-  i < N ? [lows[i], highs[i]] : null);
-const bodyUpData = Array.from({ length: TOTAL }, (_, i) =>
-  i < N && closes[i] >= opens[i] ? [opens[i], closes[i]] : null);
-const bodyDnData = Array.from({ length: TOTAL }, (_, i) =>
-  i < N && closes[i] <  opens[i] ? [closes[i], opens[i]] : null);
+// Place a column on the axis, `shift` periods later (negative = earlier)
+const placed = (key, shift) =>
+  Array.from({ length: total }, (_, i) => data[i - shift]?.[key] ?? null);
+const floating = (lo, hi, keep) =>
+  Array.from({ length: total }, (_, i) => {
+    const d = data[i];
+    return d && d[OPEN] != null && d[CLOSE] != null && keep(d) ? [d[lo], d[hi]] : null;
+  });
+
+const wickData = Array.from({ length: total }, (_, i) =>
+  data[i] && data[i][LOW] != null && data[i][HIGH] != null ? [data[i][LOW], data[i][HIGH]] : null);
+const bodyUpData = floating(OPEN, CLOSE, (d) => d[CLOSE] >= d[OPEN]);
+const bodyDnData = floating(CLOSE, OPEN, (d) => d[CLOSE] < d[OPEN]);
 
 // Per-bar wick colour (Imprint: green = up / matte-red = down, semantic exception)
-const wickColors = Array.from({ length: TOTAL }, (_, i) =>
-  i < N ? (closes[i] >= opens[i] ? t.palette[0] : t.palette[4]) : 'transparent');
+const wickColors = Array.from({ length: total }, (_, i) =>
+  data[i] ? (data[i][CLOSE] >= data[i][OPEN] ? t.palette[0] : t.palette[4]) : "transparent");
 
-// --- Mount ------------------------------------------------------------------
-document.getElementById('container').style.backgroundColor = t.pageBg;
-const canvas = document.createElement('canvas');
-document.getElementById('container').appendChild(canvas);
+// Mount
+document.getElementById("container").style.backgroundColor = t.pageBg;
+const canvas = document.createElement("canvas");
+document.getElementById("container").appendChild(canvas);
 
-// --- Chart ------------------------------------------------------------------
-const titleText = 'indicator-ichimoku · javascript · chartjs · anyplot.ai';
+const titleText = "indicator-ichimoku · javascript · chartjs · anyplot.ai";
 const titleSize = Math.max(14, Math.round(22 * Math.min(1, 67 / titleText.length)));
 
 new Chart(canvas, {
-  type: 'bar',
+  type: "bar",
   plugins: [{
-    id: 'bgFill',
+    id: "bgFill",
     beforeDraw(chart) {
       const ctx = chart.ctx;
       ctx.save();
@@ -114,75 +122,12 @@ new Chart(canvas, {
   data: {
     labels,
     datasets: [
-      // ── Ichimoku Kumo cloud (rendered behind price data) ─────────────────
+      // Signal lines first, so the brand green leads the legend
       {
-        type: 'line',
-        label: 'Senkou Span B',
-        data: spanB,
-        borderColor: t.palette[3],        // #BD8233 ochre — cloud boundary
-        borderWidth: 1,
-        borderDash: [4, 4],
-        pointRadius: 0,
-        spanGaps: false,
-        fill: false,
-        order: 10,
-      },
-      {
-        type: 'line',
-        label: 'Senkou Span A',
-        data: spanA,
-        borderColor: t.palette[7],        // #99B314 lime — cloud boundary
-        borderWidth: 1,
-        borderDash: [4, 4],
-        pointRadius: 0,
-        spanGaps: false,
-        // Fill between Span A and Span B (dataset index 0):
-        // above = Span A > Span B = bullish Kumo (green)
-        // below = Span A < Span B = bearish Kumo (red)
-        fill: {
-          target: 0,
-          above: 'rgba(0,158,115,0.22)',
-          below: 'rgba(174,48,48,0.22)',
-        },
-        order: 10,
-      },
-      // ── Candlestick wicks (thin floating bars: low → high) ───────────────
-      {
-        type: 'bar',
-        label: '_wick',
-        data: wickData,
-        backgroundColor: wickColors,
-        borderWidth: 0,
-        barThickness: 1,
-        order: 5,
-      },
-      // ── Candlestick bodies (floating bars: open → close) ─────────────────
-      {
-        type: 'bar',
-        label: 'Bullish',
-        data: bodyUpData,
-        backgroundColor: 'rgba(0,158,115,0.85)',
-        borderColor: t.palette[0],
-        borderWidth: 1,
-        barThickness: 5,
-        order: 4,
-      },
-      {
-        type: 'bar',
-        label: 'Bearish',
-        data: bodyDnData,
-        backgroundColor: 'rgba(174,48,48,0.85)',
-        borderColor: t.palette[4],
-        borderWidth: 1,
-        barThickness: 5,
-        order: 4,
-      },
-      // ── Tenkan-sen & Kijun-sen (primary Ichimoku signal lines) ────────────
-      {
-        type: 'line',
-        label: 'Tenkan-sen',
-        data: tenkan,
-        borderColor: t.palette[0],        // #009E73 brand green — first categorical series
+        type: "line",
+        label: TENKAN,
+        data: placed(TENKAN, 0),
+        borderColor: t.palette[0],        // #009E73 brand green
         borderWidth: 2,
         pointRadius: 0,
         spanGaps: false,
@@ -190,9 +135,9 @@ new Chart(canvas, {
         order: 1,
       },
       {
-        type: 'line',
-        label: 'Kijun-sen',
-        data: kijun,
+        type: "line",
+        label: KIJUN,
+        data: placed(KIJUN, 0),
         borderColor: t.palette[1],        // #C475FD lavender
         borderWidth: 2,
         pointRadius: 0,
@@ -200,11 +145,11 @@ new Chart(canvas, {
         fill: false,
         order: 1,
       },
-      // ── Chikou Span (lagging line: close plotted 26 periods in the past) ──
+      // Chikou Span: close plotted SHIFT periods in the past
       {
-        type: 'line',
-        label: 'Chikou Span',
-        data: chikou,
+        type: "line",
+        label: CHIKOU,
+        data: placed(CHIKOU, -SHIFT),
         borderColor: t.palette[5],        // #2ABCCD cyan
         borderWidth: 1.5,
         borderDash: [6, 3],
@@ -212,6 +157,68 @@ new Chart(canvas, {
         spanGaps: false,
         fill: false,
         order: 1,
+      },
+      // Kumo cloud boundaries, drawn behind the price data
+      {
+        type: "line",
+        label: SPAN_B,
+        data: placed(SPAN_B, SHIFT),
+        borderColor: t.palette[3],        // #BD8233 ochre
+        borderWidth: 1,
+        borderDash: [4, 4],
+        pointRadius: 0,
+        spanGaps: false,
+        fill: false,
+        order: 10,
+      },
+      {
+        type: "line",
+        label: SPAN_A,
+        data: placed(SPAN_A, SHIFT),
+        borderColor: t.palette[7],        // #99B314 lime
+        borderWidth: 1,
+        borderDash: [4, 4],
+        pointRadius: 0,
+        spanGaps: false,
+        // Fill between Span A and Span B (dataset index 3):
+        // above = Span A > Span B = bullish Kumo (green), below = bearish (red)
+        fill: {
+          target: 3,
+          above: "rgba(0,158,115,0.22)",
+          below: "rgba(174,48,48,0.22)",
+        },
+        order: 10,
+      },
+      // Candlestick wicks (thin floating bars: low to high)
+      {
+        type: "bar",
+        label: "_wick",
+        data: wickData,
+        backgroundColor: wickColors,
+        borderWidth: 0,
+        barThickness: 1,
+        order: 5,
+      },
+      // Candlestick bodies (floating bars: open to close)
+      {
+        type: "bar",
+        label: "Bullish",
+        data: bodyUpData,
+        backgroundColor: "rgba(0,158,115,0.85)",
+        borderColor: t.palette[0],
+        borderWidth: 1,
+        barThickness: 6,
+        order: 4,
+      },
+      {
+        type: "bar",
+        label: "Bearish",
+        data: bodyDnData,
+        backgroundColor: "rgba(174,48,48,0.85)",
+        borderColor: t.palette[4],
+        borderWidth: 1,
+        barThickness: 6,
+        order: 4,
       },
     ],
   },
@@ -232,7 +239,7 @@ new Chart(canvas, {
         labels: {
           color: t.ink,
           font: { size: 14 },
-          filter: (item) => !item.text.startsWith('_'),
+          filter: (item) => !item.text.startsWith("_"),
           boxWidth: 24,
         },
       },
@@ -249,7 +256,7 @@ new Chart(canvas, {
         border: { display: false },
         title: {
           display: true,
-          text: 'Trading Date',
+          text: DATE,
           color: t.ink,
           font: { size: 13 },
         },
@@ -259,13 +266,13 @@ new Chart(canvas, {
         ticks: {
           color: t.inkSoft,
           font: { size: 14 },
-          callback: (v) => '$' + v.toFixed(0),
+          callback: (v) => "$" + v.toFixed(0),
         },
         grid: { color: t.grid },
         border: { display: false },
         title: {
           display: true,
-          text: 'Price (USD)',
+          text: PRICE,
           color: t.ink,
           font: { size: 13 },
         },
