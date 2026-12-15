@@ -2,9 +2,9 @@ library: chartjs
 language: javascript
 specification_id: line-arrhenius
 created: '2026-06-24T09:52:27Z'
-updated: '2026-12-15T08:52:58Z'
+updated: '2026-12-15T09:00:04Z'
 generated_by: claude-sonnet
-workflow_run: 49500614468
+workflow_run: 49501966926
 issue: 4408
 language_version: 22.23.5
 library_version: 4.6.1
@@ -12,38 +12,34 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-arrh
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-arrhenius/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/line-arrhenius/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/line-arrhenius/javascript/chartjs/plot-dark.html
-quality_score: 84
+quality_score: 85
 review:
   strengths:
-  - 'Fit line in the second Imprint position #C475FD with the #009E73 scatter first,
-    identical across themes'
-  - '`order: 1` vs `order: 2` puts the markers above the regression line, and page-colored
-    outlines keep each point distinct where the line crosses it'
+  - Slope annotation sits at the fit line with a leader to it and reads 'slope = −Eₐ/R
+    = -8953 K', Eₐ = 74.4 kJ/mol and R², all computed from the data
+  - 'Mixed Chart.js chart: per-dataset type with `order: 1`/`order: 2` puts the markers
+    above the regression line, and page-colored outlines keep each point distinct
+    where the line crosses it'
   - 'afterBuildTicks ties the top temperature axis to the data: one tick per measured
-    temperature at its exact 1/T position, decreasing left to right'
-  - Activation energy and R² are computed from the data (Eₐ = 74.4 kJ/mol), not typed
-    in
-  - 'Theme tokens throughout: both renders read cleanly, no dark-on-dark text'
+    temperature at its exact 1/T, decreasing left to right'
+  - 'Theme tokens throughout: Imprint #009E73 scatter and #C475FD fit identical in
+    both themes, no dark-on-dark text'
   weaknesses:
-  - 'SC-02 (both): the Eₐ annotation is a box in the bottom-left corner of the plot
-    area, far from the fit line, and reads ''Eₐ/R = 8953 K'' without tying the line''s
-    slope to −Eₐ/R (C3) → place the label along the fit line and state the slope,
-    e.g. ''slope = −Eₐ/R = −8953 K → Eₐ = 74.4 kJ/mol''. Likely cause: the afterDraw
-    plugin anchors at ca.left + 14 / ca.bottom − 74 and line1 prints −slope as Eₐ/R.'
-  - 'Suggestion: the y-axis title could carry the rate constant''s unit, e.g. ''ln(k
-    / s⁻¹)''.'
-  - 'Suggestion: hiding the y scale''s border (border: { display: false }) would lighten
-    the frame.'
+  - 'Suggestion: the slope value prints with an ASCII hyphen (''-8953 K'') beside
+    the typographic minus of ''−Eₐ/R''; formatting it with U+2212 would match.'
+  - 'Suggestion: the small purple dot where the leader meets the fit line sits close
+    to the 360 K marker; ending the leader without a dot would keep it from reading
+    as an extra point.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, correct.
-      Chrome: title 'line-arrhenius · javascript · chartjs · anyplot.ai' dark ink centered at top; legend (Experimental ln(k) green swatch, Arrhenius fit purple outline) below it; top axis title 'Temperature (K)' with 12 tick labels 550…300 at each measured temperature; left axis 'ln(k)' -2…14; bottom axis '1/T (K⁻¹)' ticks 1.77e-3, 2.00e-3, 2.50e-3, 3.00e-3, 3.45e-3. Subtle grid. Annotation box bottom-left: 'Eₐ/R = 8953 K → Eₐ = 74.4 kJ/mol', 'R² = 0.9988' in bold dark ink. All readable.
-      Data: 12 #009E73 markers with page-colored outlines drawn above a straight falling #C475FD regression line spanning the full x range.
+      Chrome: title 'line-arrhenius · javascript · chartjs · anyplot.ai' in dark ink at top center; legend (Experimental ln(k) green swatch, Arrhenius fit purple outline) below it; top axis title 'Temperature (K)' with 12 tick labels 550…300 at each measured temperature; left axis 'ln(k)' -2…14; bottom axis '1/T (K⁻¹)' ticks 1.77e-3, 2.00e-3, 2.50e-3, 3.00e-3, 3.45e-3; subtle grid. Annotation box with a purple border above the fit line near 1/T ≈ 2.75e-3, a vertical leader down to a small purple dot on the line, reading 'slope = −Eₐ/R = -8953 K', 'Eₐ = 74.4 kJ/mol', 'R² = 0.9988' in bold dark ink. All text readable.
+      Data: 12 #009E73 markers with page-colored outlines drawn above a straight falling #C475FD regression line across the full x range.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, correct.
-      Chrome: title, legend, axis titles and ticks in light ink; grid subtle grey; annotation box on the elevated dark surface with light text. No dark-on-dark text.
+      Chrome: title, legend, axis titles and ticks in light ink; grid subtle grey; annotation box on the elevated dark surface with light text and the same purple border. No dark-on-dark text.
       Data: identical #009E73 markers and #C475FD line as the light render; markers above the line.
       Legibility verdict: PASS
   criteria_checklist:
@@ -56,50 +52,51 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All sizes explicit (title 22, axis titles 15, ticks 13, legend 14,
-          annotation bold 14); readable in both themes, title ~55% of width
+        comment: Sizes explicit (title 22, axis titles 15, ticks 13, legend 14, annotation
+          bold 15 CSS px), at the JS reference sizes; all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
         comment: No text collisions; the 12 top-axis temperature labels are well spaced;
-          annotation box sits clear of the data
+          annotation box above the fit line sits clear of the markers and the line;
+          its leader ends on the line
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
         comment: 12 sparse markers at radius 9 with page-colored outlines are prominent;
-          3 px fit line clear in both themes
+          3 px fit line clear in both themes; legend swatches match the marks
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green markers vs purple line differ in hue and luminance; outlines
-          separate them
+        comment: Green markers against the purple line differ in hue and luminance;
+          outlines separate them
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed; plot fills the canvas with balanced margins,
-          nothing clipped
+        comment: Canvas gate passed; plot area fills the canvas with balanced margins,
+          nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '1/T (K⁻¹), Temperature (K), ln(k): descriptive, with units where
-          they exist'
+        comment: '''1/T (K⁻¹)'', ''Temperature (K)'', ''ln(k)'': descriptive, with
+          units where they exist'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Scatter #009E73 (first), fit line #C475FD (second Imprint position);
-          backgrounds #FAF8F1 / #1A1A17; chrome from tokens in both renders'
+        comment: 'Scatter #009E73 (first Imprint position), fit #C475FD (second),
+          identical in both renders; backgrounds #FAF8F1 / #1A1A17; chrome from tokens'
     design_excellence:
       score: 9
       max: 20
@@ -109,25 +106,25 @@ review:
         score: 4
         max: 8
         passed: false
-        comment: 'The style-guide baseline: tokens, Imprint, explicit sizes; nothing
-          typographically decided beyond it'
+        comment: 'The style-guide baseline: tokens, Imprint, explicit sizes; no typographic
+          decision beyond it'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: false
         comment: 'Beyond baseline: page-colored marker halos lift the points off the
-          fit line, the top temperature axis has its grid and border suppressed so
-          it reads as a label row'
+          fit line, and the top temperature axis has its grid and border suppressed
+          so it reads as a label row'
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Data displayed; the Ea annotation is required by the Notes, no emphasis
-          chosen beyond it
+        comment: Data displayed; the slope/Eₐ annotation is required by the Notes,
+          no emphasis chosen beyond it
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -135,21 +132,21 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct Arrhenius plot: ln(k) scatter vs 1/T with linear fit'
+        comment: 'Correct Arrhenius plot: ln(k) scatter against 1/T with linear fit'
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: Fit, R², Ea, secondary temperature axis and markers on top are present;
-          the Ea annotation sits in the corner, not at the line, and does not tie
-          the slope to -Ea/R (defect line, C3)
+        passed: true
+        comment: 'All Notes met: fit line, R² displayed, slope annotation at the line
+          reading ''slope = −Eₐ/R = -8953 K'' with Eₐ = 74.4 kJ/mol (C3), top temperature
+          axis at each 1/T (C4), markers drawn above the line (C2)'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X = 1/T, Y = ln(k); every point at its own 1/T; ticks at 2.00e-3,
+        comment: X = 1/T, Y = ln(k); every point at its own 1/T and ln(k); ticks 2.00e-3,
           2.50e-3, 3.00e-3 readable
       - id: SC-04
         name: Title & Legend
@@ -167,8 +164,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows scatter about the fit, fit line, R², Ea and the inverted temperature
-          axis
+        comment: Shows scatter about the fit, the falling fit line, R², Eₐ and the
+          inverted temperature axis
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -180,10 +177,10 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: Ea/R = 8953 K and Ea = 8953 × 8.314 / 1000 = 74.4 kJ/mol
-          fall out of the regression (lines 37-45); two-point slope 300→550 K gives
-          ~8800 K, consistent; R² = 0.9988 matches near-linear data. No check values
-          in the spec'
+        comment: 'Checked: slope −8953 K and Eₐ = 8953 × 8.314 / 1000 = 74.4 kJ/mol
+          fall out of the regression (lines 33-45); two-point slope 300→550 K is about
+          −8800 K, consistent; R² 0.9988 fits near-linear data. No check values in
+          the spec'
     code_quality:
       score: 10
       max: 10
@@ -193,8 +190,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Top to bottom: column constants, Data, regression, Chart; the plugin
-          object is a library callback'
+        comment: 'Top to bottom: column constants, Data, regression, Chart; the annotation
+          plugin object is a Chart.js plugin, which CQ-01 does not score'
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -212,7 +209,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Closed-form least squares is a handful of lines with no JS alternative;
+        comment: Closed-form least squares in a few lines (Chart.js has no fit helper);
           no dead code
       - id: CQ-05
         name: Output & API
@@ -229,19 +226,19 @@ review:
         score: 4
         max: 5
         passed: false
-        comment: Mixed chart with per-dataset type and `order` to put the scatter
-          above the line; second linear scale bound to the same range
+        comment: Mixed chart with per-dataset type and `order` putting the scatter
+          above the line; a second linear scale x2 bound to the same range
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: afterBuildTicks callback replaces the top scale's ticks with one
-          per measured temperature, a Chart.js scale hook
+        comment: afterBuildTicks scale hook replaces the top scale's ticks with one
+          per measured temperature at its exact 1/T
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-5ee43a5243
-  rendered_at: '2026-12-15T08:49:08Z'
+  rendered_at: '2026-12-15T08:56:53Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -251,9 +248,9 @@ impl_tags:
   - layer-composition
   - hover-tooltips
   - html-export
-  patterns: []
+  patterns:
+  - data-generation
   dataprep:
   - regression
   styling:
   - edge-highlighting
-  - alpha-blending
