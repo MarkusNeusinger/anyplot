@@ -115,7 +115,7 @@ new Chart(canvas, {
       y: {
         min: 0,
         max: 1,
-        ticks: { color: t.inkSoft, font: { size: 14 }, stepSize: 0.25 },
+        ticks: { color: t.inkSoft, font: { size: 14 }, stepSize: 0.25, callback: (v) => v.toFixed(2) },
         grid: { display: false },
         title: {
           display: true,
