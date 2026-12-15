@@ -1,7 +1,7 @@
 // anyplot.ai
 // line-pca-variance-cumulative: Cumulative Explained Variance for PCA Component Selection
 // Library: highcharts 13.1.1 | JavaScript 22.23.5
-// Quality: 83/100 | Updated: 2026-12-15
+// Quality: 84/100 | Updated: 2026-12-15
 
 //# anyplot-orientation: landscape
 const t = window.ANYPLOT_TOKENS;
@@ -78,9 +78,10 @@ Highcharts.chart("container", {
           return Math.round(this.value * 100) + "%";
         },
       },
-      gridLineColor: t.grid,
+      gridLineWidth: 0,
       min: 0,
       max: 1,
+      endOnTick: false,
       opposite: true,
       plotLines: THRESHOLDS.map((value) => ({
         value,
