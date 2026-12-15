@@ -2,7 +2,7 @@
 // polar-basic: Basic Polar Chart
 // Library: highcharts 12.6.0 | JavaScript 22.23.1
 // License: Highcharts — commercial license, free for non-commercial use (highcharts.com/license)
-// Quality: 89/100 | Updated: 2026-07-25
+// Quality: pending | Updated: 2026-07-25
 //# anyplot-orientation: square
 
 // Only the core `highcharts` bundle is loaded (no highcharts-more), so the
