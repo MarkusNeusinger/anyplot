@@ -93,10 +93,14 @@ const NUM_BINS = 10;
 // a column, and as Y range whenever it sits in a row, so the matrix reads
 // consistently down columns and across rows.
 function getDomain(values) {
-  const min = Math.min(...values);
-  const max = Math.max(...values);
-  const pad = (max - min) * 0.08 || 1;
-  return { min: min - pad, max: max + pad };
+  const lo = Math.min(...values);
+  const hi = Math.max(...values);
+  const pad = (hi - lo) * 0.06 || 1;
+  const rough = (hi - lo + 2 * pad) / 5;
+  const step = [0.5, 1, 2, 5].find((s) => s >= rough) ?? 5;
+  let min = Math.floor((lo - pad) / step) * step;
+  if (lo >= 0) min = Math.max(0, min);
+  return { min, max: Math.ceil((hi + pad) / step) * step, step };
 }
 const domainByKey = {};
 for (const v of variables) {
@@ -142,10 +146,8 @@ function histogramBySpecies(key) {
     );
     counts[r[SPECIES]][idx] += 1;
   }
-  const binLabels = Array.from({ length: NUM_BINS }, (_, i) =>
-    (min + binWidth * (i + 0.5)).toFixed(1),
-  );
-  return { binLabels, counts };
+  const centers = Array.from({ length: NUM_BINS }, (_, i) => min + binWidth * (i + 0.5));
+  return { centers, counts };
 }
 
 // --- Scaffolding -------------------------------------------------------------
@@ -266,14 +268,15 @@ variables.forEach((rowVar, rowIdx) => {
 
     if (isDiagonal) {
       // Diagonal: stacked histogram showing the univariate distribution
-      const { binLabels, counts } = histogramBySpecies(rowVar.key);
+      const { centers, counts } = histogramBySpecies(rowVar.key);
       new Chart(canvas, {
         type: "bar",
         data: {
-          labels: binLabels,
           datasets: speciesSpecs.map((spec) => ({
             label: spec.name,
-            data: counts[spec.name],
+            data: centers.map((x, i) => ({ x, y: counts[spec.name][i] })),
+            barPercentage: 1,
+            categoryPercentage: 1,
             backgroundColor: spec.color,
             borderColor: t.pageBg,
             borderWidth: 1,
@@ -289,29 +292,29 @@ variables.forEach((rowVar, rowIdx) => {
             title: { display: false },
             tooltip: {
               callbacks: {
-                title: (items) => `${rowVar.label} ≈ ${items[0].label}`,
+                title: (items) => `${rowVar.label} ≈ ${items[0].parsed.x.toFixed(2)}`,
               },
             },
           },
           scales: {
             x: {
+              type: "linear",
               stacked: true,
+              min: domainByKey[rowVar.key].min,
+              max: domainByKey[rowVar.key].max,
+              offset: false,
               ticks: {
                 display: isBottomRow,
                 color: t.inkSoft,
                 font: { size: 14 },
-                maxTicksLimit: 4,
+                stepSize: domainByKey[rowVar.key].step,
               },
               grid: { display: false },
             },
+            // Counts live on a hidden axis: the row's ticks belong to its variable.
             y: {
               stacked: true,
-              ticks: {
-                display: isLeftCol,
-                color: t.inkSoft,
-                font: { size: 14 },
-                maxTicksLimit: 3,
-              },
+              display: false,
               grid: { color: t.grid },
             },
           },
@@ -360,18 +363,21 @@ variables.forEach((rowVar, rowIdx) => {
                 display: isBottomRow,
                 color: t.inkSoft,
                 font: { size: 14 },
-                maxTicksLimit: 4,
+                stepSize: domainByKey[colVar.key].step,
               },
               grid: { color: t.grid },
             },
+            // Row 0 has no scatter in the left column (its cell is the histogram),
+            // so its variable's ticks sit on the right edge of the row.
             y: {
               min: domainByKey[rowVar.key].min,
               max: domainByKey[rowVar.key].max,
+              position: rowIdx === 0 ? "right" : "left",
               ticks: {
-                display: isLeftCol,
+                display: isLeftCol || (rowIdx === 0 && colIdx === N - 1),
                 color: t.inkSoft,
                 font: { size: 14 },
-                maxTicksLimit: 4,
+                stepSize: domainByKey[rowVar.key].step,
               },
               grid: { color: t.grid },
             },
