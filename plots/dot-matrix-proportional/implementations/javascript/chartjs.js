@@ -9,53 +9,56 @@ const t = window.ANYPLOT_TOKENS;
 // browser harness token set does not expose it, so it is derived here.
 const MUTED = t.theme === "light" ? "#6B6A63" : "#A8A79F";
 
-// --- Data (in-memory, deterministic) ----------------------------------------
+// Columns: set these to your data's column names
+const CATEGORY = "Response"; // role: category
+const COUNT = "Respondents"; // role: count
+const TOTAL = "Total respondents"; // role: total
+
+// Data: replace this block with your own records, one object per row
 // Survey: "Should the city expand the downtown bike-lane network?"
-const total = 100;
-const cols = 10;
-const rows = 10;
-const categories = [
-  { label: "Agreed", count: 47, color: t.palette[0] }, // positive sentiment -> brand green
-  { label: "Disagreed", count: 34, color: t.palette[4] }, // negative sentiment -> semantic red
-  { label: "No opinion", count: 19, color: MUTED }, // neutral sentiment -> muted anchor
+const data = [
+  { [CATEGORY]: "Agreed", [COUNT]: 47, [TOTAL]: 100 },
+  { [CATEGORY]: "Disagreed", [COUNT]: 34, [TOTAL]: 100 },
+  { [CATEGORY]: "No opinion", [COUNT]: 19, [TOTAL]: 100 },
 ];
 
-// Assign each of the `total` grid cells to a category, filled in category
-// order, left-to-right then top-to-bottom.
-const dotIndexToCategory = new Array(total);
-let cursor = 0;
-categories.forEach((cat, catIndex) => {
-  for (let i = 0; i < cat.count; i += 1) {
-    dotIndexToCategory[cursor] = catIndex;
-    cursor += 1;
-  }
-});
+// Plot: reads only data and the constants above
+const total = Math.max(...data.map((d) => d[TOTAL]));
+const cols = Math.ceil(Math.sqrt(total));
+const rows = Math.ceil(total / cols);
+// Semantic colors for the first three categories (green positive, red negative,
+// muted neutral); further categories continue through the Imprint order.
+const colors = [t.palette[0], t.palette[4], MUTED, t.palette[1], t.palette[2], t.palette[3], t.palette[5], t.palette[6], t.palette[7]];
+// Unassigned dots (counts below the total) stay in the grid as a muted remainder.
+const assigned = data.reduce((sum, d) => sum + d[COUNT], 0);
+const groups = data.map((d, i) => ({ label: `${d[CATEGORY]} (${d[COUNT]})`, count: d[COUNT], color: colors[i] }));
+if (assigned < total) {
+  groups.push({ label: `Remainder (${total - assigned})`, count: total - assigned, color: MUTED });
+}
 
-const datasets = categories.map((cat, catIndex) => {
+// Fill cells in category order, left to right then top to bottom.
+let cursor = 0;
+const datasets = groups.map((g) => {
   const points = [];
-  for (let i = 0; i < total; i += 1) {
-    if (dotIndexToCategory[i] !== catIndex) continue;
-    const row = Math.floor(i / cols);
-    const col = i % cols;
-    points.push({ x: col, y: rows - 1 - row });
+  for (let i = cursor; i < cursor + g.count; i += 1) {
+    points.push({ x: i % cols, y: rows - 1 - Math.floor(i / cols) });
   }
+  cursor += g.count;
   return {
-    label: `${cat.label} (${cat.count})`,
+    label: g.label,
     data: points,
-    backgroundColor: cat.color,
+    backgroundColor: g.color,
     borderColor: t.pageBg,
     borderWidth: 1.5,
     pointStyle: "circle",
-    pointRadius: 30,
-    pointHoverRadius: 30,
+    pointRadius: (300 / Math.max(cols, rows)),
+    pointHoverRadius: (300 / Math.max(cols, rows)),
   };
 });
 
-// --- Mount -------------------------------------------------------------------
 const canvas = document.createElement("canvas");
 document.getElementById("container").appendChild(canvas);
 
-// --- Chart ---------------------------------------------------------------
 new Chart(canvas, {
   type: "scatter",
   data: { datasets },
