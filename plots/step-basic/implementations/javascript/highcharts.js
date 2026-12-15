@@ -1,7 +1,7 @@
 // anyplot.ai
 // step-basic: Basic Step Plot
 // Library: highcharts 12.6.0 | JavaScript 22.23.1
-// Quality: 89/100 | Updated: 2026-12-15
+// Quality: pending | Updated: 2026-12-15
 
 const t = window.ANYPLOT_TOKENS;
 
