@@ -69,22 +69,60 @@ function fit4PL(pts) {
     }
     if (!improved) step = step.map((s) => s * 0.7);
   }
-  return { bot: best[0], top: best[1], ec50: Math.pow(10, best[2]), hill: best[3] };
+  return { bot: best[0], top: best[1], ec50: Math.pow(10, best[2]), hill: best[3], sse: bestErr };
+}
+
+// Invert a small square matrix by Gauss-Jordan elimination
+function invert(m) {
+  const n = m.length;
+  const a = m.map((row, i) => [...row, ...Array.from({ length: n }, (_, j) => (i === j ? 1 : 0))]);
+  for (let i = 0; i < n; i++) {
+    let p = i;
+    for (let r = i + 1; r < n; r++) if (Math.abs(a[r][i]) > Math.abs(a[p][i])) p = r;
+    [a[i], a[p]] = [a[p], a[i]];
+    const d = a[i][i];
+    for (let j = 0; j < 2 * n; j++) a[i][j] /= d;
+    for (let r = 0; r < n; r++) {
+      if (r === i) continue;
+      const f = a[r][i];
+      for (let j = 0; j < 2 * n; j++) a[r][j] -= f * a[i][j];
+    }
+  }
+  return a.map((row) => row.slice(n));
+}
+
+// Gradient of the 4PL with respect to (bottom, top, log10 EC50, Hill slope), by finite differences
+function gradient(c, q) {
+  const f = (v) => fourPL(c, v[0], v[1], Math.pow(10, v[2]), v[3]);
+  return q.map((_, k) => {
+    const h = 1e-5;
+    const up = q.slice();
+    const dn = q.slice();
+    up[k] += h;
+    dn[k] -= h;
+    return (f(up) - f(dn)) / (2 * h);
+  });
 }
 
 const series = compounds.map((name, i) => {
   const pts = data
     .filter((d) => d[COMPOUND] === name && d[CONCENTRATION] != null && d[RESPONSE] != null)
     .map((d) => ({ c: d[CONCENTRATION], r: d[RESPONSE], sem: d[SEM] ?? 0 }));
-  return { name, color: t.palette[i], pts, ...fit4PL(pts) };
+  const fit = fit4PL(pts);
+  const q = [fit.bot, fit.top, Math.log10(fit.ec50), fit.hill];
+  // parameter covariance = residual variance x (J'J)^-1, J = gradient at each observed concentration
+  const J = pts.map((p) => gradient(p.c, q));
+  const JtJ = q.map((_, a) => q.map((__, b) => J.reduce((s, row) => s + row[a] * row[b], 0)));
+  const resVar = fit.sse / Math.max(1, pts.length - 4);
+  const cov = invert(JtJ).map((row) => row.map((v) => v * resVar));
+  return { name, color: t.palette[i], pts, q, cov, ...fit };
 });
 
-// 95% CI half-width: widest near the inflection point of the sigmoid
+// 95% CI half-width of the fitted curve at concentration c (delta method, t quantile for 6 df)
 function ciHW(c, cpd) {
-  const r = fourPL(c, cpd.bot, cpd.top, cpd.ec50, cpd.hill);
-  const mid = (cpd.bot + cpd.top) / 2;
-  const half = (cpd.top - cpd.bot) / 2;
-  return 3 + (1 - Math.abs(r - mid) / half) * 5.5;
+  const g = gradient(c, cpd.q);
+  const variance = g.reduce((s, gi, a) => s + gi * g.reduce((u, gj, b) => u + gj * cpd.cov[a][b], 0), 0);
+  return 2.45 * Math.sqrt(Math.max(0, variance));
 }
 
 // EC50 label: nM below 1000, μM above
@@ -93,9 +131,12 @@ function fmtEC50(ec50) {
   return nM < 1000 ? `EC₅₀ = ${Math.round(nM)} nM` : `EC₅₀ = ${+(nM / 1000).toFixed(2)} μM`;
 }
 
-const CURVE_C = Array.from({ length: 200 }, (_, i) => Math.pow(10, lo + ((hi - lo) * i) / 199));
-const yLow = Math.floor(Math.min(...series.map((s) => s.bot), ...series.flatMap((s) => s.pts.map((p) => p.r - p.sem))) - 8);
-const yHigh = Math.ceil(Math.max(...series.map((s) => s.top), ...series.flatMap((s) => s.pts.map((p) => p.r + p.sem))) + 12);
+// Axis range: a quarter decade of padding either side of the data keeps the end markers whole
+const PAD = 0.25;
+const CURVE_C = Array.from({ length: 200 }, (_, i) => Math.pow(10, lo - PAD + ((hi - lo + 2 * PAD) * i) / 199));
+const Y_STEP = 20;
+const yLow = Math.floor(Math.min(...series.map((s) => s.bot), ...series.flatMap((s) => s.pts.map((p) => p.r - p.sem))) / Y_STEP) * Y_STEP;
+const yHigh = Math.ceil(Math.max(...series.map((s) => s.top), ...series.flatMap((s) => s.pts.map((p) => p.r + p.sem))) / Y_STEP) * Y_STEP;
 
 // Fitted curve (in legend) + observed scatter (hidden from legend) per compound
 const datasets = series.flatMap((cpd, ci) => [
@@ -267,16 +308,28 @@ new Chart(canvas, {
       legend: {
         labels: {
           usePointStyle: true,
-          generateLabels: () => series.map((cpd, i) => ({
-            text: cpd.name,
-            strokeStyle: cpd.color,
-            fillStyle: cpd.color,
-            lineWidth: 3.5,
-            fontColor: t.ink,
-            pointStyle: "line",
-            hidden: false,
-            datasetIndex: i * 2,
-          })),
+          generateLabels: () => [
+            ...series.map((cpd, i) => ({
+              text: cpd.name,
+              strokeStyle: cpd.color,
+              fillStyle: cpd.color,
+              lineWidth: 3.5,
+              fontColor: t.ink,
+              pointStyle: "line",
+              hidden: false,
+              datasetIndex: i * 2,
+            })),
+            {
+              text: "95 % CI band",
+              strokeStyle: t.inkSoft,
+              fillStyle: t.grid,
+              lineWidth: 1.5,
+              fontColor: t.ink,
+              pointStyle: "rect",
+              hidden: false,
+              datasetIndex: 0,
+            },
+          ],
           font: { size: 16 },
           color: t.ink,
         },
@@ -285,8 +338,8 @@ new Chart(canvas, {
     scales: {
       x: {
         type: "logarithmic",
-        min: Math.pow(10, Math.floor(lo)),
-        max: Math.pow(10, Math.ceil(hi) + 1),
+        min: Math.pow(10, lo - PAD),
+        max: Math.pow(10, hi + PAD),
         title: {
           display: true,
           text: CONCENTRATION,
@@ -306,10 +359,12 @@ new Chart(canvas, {
           },
         },
         grid: { color: t.grid },
+        border: { color: t.inkSoft },
       },
       y: {
         min: yLow,
         max: yHigh,
+        border: { color: t.inkSoft },
         title: {
           display: true,
           text: RESPONSE,
@@ -320,9 +375,11 @@ new Chart(canvas, {
         ticks: {
           color: t.inkSoft,
           font: { size: 14 },
+          stepSize: Y_STEP,
           callback: (v) => `${v}%`,
         },
-        grid: { color: t.grid },
+        // no line on the top tick, so the frame stays L-shaped
+        grid: { color: (ctx) => (ctx.tick.value === yHigh ? "transparent" : t.grid) },
       },
     },
   },
