@@ -5,114 +5,122 @@
 
 //# anyplot-orientation: square
 
-// Chart.js has no native waffle/matrix chart type (chartjs-chart-matrix is an
-// unpinned community plugin and out of scope). We draw the 10x10 grid and its
-// legend ourselves in a plugin's `afterDraw` hook, anchored to `chart.chartArea`
-// so the built-in title plugin still reserves its own space above the grid.
+// Chart.js has no waffle chart type, so the squares are the points of a scatter
+// chart: one dataset per category, square point markers on a 10x10 lattice, and
+// Chart.js's own legend carries the category names and percentages.
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic) — quarterly marketing budget, % of total
-const categories = [
-  { label: "Digital ads", value: 32 },
-  { label: "Content & SEO", value: 24 },
-  { label: "Events", value: 18 },
-  { label: "Sponsorships", value: 14 },
-  { label: "Email & CRM", value: 8 },
-  { label: "Other", value: 4 },
+// Columns: set these to your data's column names
+const CATEGORY = "Channel"; // role: category
+const SHARE = "Share of budget (%)"; // role: value
+
+// Data: quarterly marketing budget by channel
+const data = [
+  { [CATEGORY]: "Digital ads", [SHARE]: 32 },
+  { [CATEGORY]: "Content & SEO", [SHARE]: 24 },
+  { [CATEGORY]: "Events", [SHARE]: 18 },
+  { [CATEGORY]: "Sponsorships", [SHARE]: 14 },
+  { [CATEGORY]: "Email & CRM", [SHARE]: 8 },
+  { [CATEGORY]: "Other", [SHARE]: 4 },
 ];
-// Values sum to 100 -> one square per percentage point, no rounding drift.
-categories.forEach((c, i) => {
-  c.color = t.palette[i % t.palette.length];
+
+// Plot: a 10x10 grid where each square is 1% of the total
+const GRID_SIDE = 10;
+const total = data.reduce((s, d) => s + d[SHARE], 0);
+const exact = data.map((d) => (d[SHARE] / total) * GRID_SIDE * GRID_SIDE);
+const counts = exact.map(Math.floor);
+// Largest remainder: hand the leftover squares to the biggest fractions so the
+// categories together fill the grid exactly.
+exact
+  .map((v, i) => [v - Math.floor(v), i])
+  .sort((a, b) => b[0] - a[0])
+  .slice(0, GRID_SIDE * GRID_SIDE - counts.reduce((s, c) => s + c, 0))
+  .forEach(([, i]) => counts[i]++);
+
+// Fill row by row, one contiguous block per category (row 0 at the top).
+let next = 0;
+const datasets = data.map((d, i) => {
+  const points = Array.from({ length: counts[i] }, (_, k) => {
+    const cellIdx = next + k;
+    return { x: cellIdx % GRID_SIDE, y: Math.floor(cellIdx / GRID_SIDE) };
+  });
+  next += counts[i];
+  return {
+    label: `${d[CATEGORY]} — ${d[SHARE]}%`,
+    data: points,
+    backgroundColor: t.palette[i],
+    borderWidth: 0,
+    pointStyle: "rect",
+    // A square marker is SQRT2 * radius wide: size it to fill 92 % of a lattice cell.
+    radius: (c) => {
+      const a = c.chart.chartArea;
+      if (!a) return 1;
+      const cell = Math.min(a.right - a.left, a.bottom - a.top) / GRID_SIDE;
+      return (cell * 0.92) / Math.SQRT2;
+    },
+    hoverRadius: (c) => {
+      const a = c.chart.chartArea;
+      if (!a) return 1;
+      const cell = Math.min(a.right - a.left, a.bottom - a.top) / GRID_SIDE;
+      return (cell * 0.92) / Math.SQRT2;
+    },
+  };
 });
 
-const GRID_SIDE = 10; // 10x10 = 100 squares, each worth 1%
-const cells = categories.flatMap((c, i) => Array(c.value).fill(i));
-
-// --- Mount -------------------------------------------------------------------
 const canvas = document.createElement("canvas");
 document.getElementById("container").appendChild(canvas);
 
-// --- Waffle grid + legend plugin ---------------------------------------------
-const wafflePlugin = {
-  id: "wafflePlugin",
-  afterDraw(chart) {
-    const { ctx, chartArea } = chart;
-    const areaW = chartArea.right - chartArea.left;
-    const areaH = chartArea.bottom - chartArea.top;
-
-    const legendW = Math.min(areaW * 0.34, 460);
-    const gutter = areaW * 0.05;
-    const gridBoxW = areaW - legendW - gutter;
-    const gridSize = Math.min(gridBoxW, areaH);
-    const cell = gridSize / GRID_SIDE;
-    const gap = cell * 0.08;
-
-    const gridLeft = chartArea.left + (gridBoxW - gridSize) / 2;
-    const gridTop = chartArea.top + (areaH - gridSize) / 2;
-
-    ctx.save();
-    cells.forEach((catIdx, i) => {
-      const row = Math.floor(i / GRID_SIDE);
-      const col = i % GRID_SIDE;
-      const x = gridLeft + col * cell;
-      const y = gridTop + row * cell;
-      ctx.fillStyle = categories[catIdx].color;
-      ctx.fillRect(x + gap / 2, y + gap / 2, cell - gap, cell - gap);
-    });
-
-    // --- Legend: swatch + label + percentage, vertically centered ------------
-    const legendX = gridLeft + gridSize + gutter;
-    const rowH = Math.min(areaH / categories.length, cell * 1.3);
-    const legendH = rowH * categories.length;
-    const legendTop = chartArea.top + (areaH - legendH) / 2;
-    const swatch = rowH * 0.42;
-
-    ctx.textBaseline = "middle";
-    categories.forEach((c, idx) => {
-      const y = legendTop + idx * rowH + rowH / 2;
-      ctx.fillStyle = c.color;
-      ctx.fillRect(legendX, y - swatch / 2, swatch, swatch);
-      // Largest category (first, since data is sorted descending) gets a
-      // heavier weight + slightly larger size to anchor the reading order.
-      const isFocal = idx === 0;
-      ctx.font = `${isFocal ? 700 : 500} ${Math.round(swatch * (isFocal ? 0.68 : 0.6))}px sans-serif`;
-      ctx.fillStyle = t.ink;
-      ctx.fillText(`${c.label} — ${c.value}%`, legendX + swatch * 1.4, y);
-    });
-    ctx.restore();
+// Keep the lattice square: widen the side padding until the plot area is as wide as it is tall.
+const squareArea = {
+  id: "squareArea",
+  afterLayout(chart) {
+    const a = chart.chartArea;
+    const extra = (a.right - a.left - (a.bottom - a.top)) / 2;
+    const pad = chart.options.layout.padding;
+    if (Math.abs(extra) > 0.5) {
+      pad.left = Math.max(0, pad.left + extra);
+      pad.right = Math.max(0, pad.right + extra);
+      chart.update("none");
+    }
   },
 };
 
-// --- Chart ---------------------------------------------------------------
 new Chart(canvas, {
-  type: "bar",
-  data: { labels: [], datasets: [] },
-  plugins: [wafflePlugin],
+  type: "scatter",
+  data: { datasets },
+  plugins: [squareArea],
   options: {
     responsive: true,
     maintainAspectRatio: false,
     animation: false,
-    layout: { padding: 16 },
+    layout: { padding: { left: 24, right: 24, top: 8, bottom: 24 } },
     plugins: {
       title: {
         display: true,
         text: "waffle-basic · javascript · chartjs · anyplot.ai",
         color: t.ink,
-        font: { size: 22 },
-        padding: { bottom: 24 },
+        font: { size: 26 },
+        padding: { top: 16, bottom: 24 },
       },
-      legend: { display: false },
+      legend: {
+        position: "bottom",
+        labels: {
+          color: t.ink,
+          font: { size: 22 },
+          usePointStyle: true,
+          pointStyle: "rect",
+          boxWidth: 22,
+          boxHeight: 22,
+          padding: 22,
+        },
+      },
       tooltip: { enabled: false },
     },
-    // The dummy bar-chart host would otherwise auto-generate default x/y
-    // cartesian scales (even with empty labels/datasets), whose reserved
-    // tick space shrinks chart.chartArea and confines the plugin's drawing
-    // to the upper portion of the canvas. Hiding both scales lets
-    // chartArea span the full area below the title.
+    // Position is layout, not data: both axes are hidden, row 0 sits at the top.
     scales: {
-      x: { display: false },
-      y: { display: false },
+      x: { display: false, min: -0.5, max: GRID_SIDE - 0.5, grid: { display: false } },
+      y: { display: false, reverse: true, min: -0.5, max: GRID_SIDE - 0.5, grid: { display: false } },
     },
   },
 });
