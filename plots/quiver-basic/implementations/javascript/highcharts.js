@@ -33,6 +33,14 @@ const yMax = Math.max(...ys);
 const stepX = (xMax - xMin) / Math.max(1, new Set(xs).size - 1) || 1;
 const stepY = (yMax - yMin) / Math.max(1, new Set(ys).size - 1) || 1;
 
+// Fixed plot margins make the pixel size of a data unit known up front, so the
+// arrowheads can be drawn with a true angle in data coordinates.
+const MARGIN = { top: 90, right: 170, bottom: 80, left: 80 };
+const plotWidth = window.ANYPLOT_SIZE.width - MARGIN.left - MARGIN.right;
+const plotHeight = window.ANYPLOT_SIZE.height - MARGIN.top - MARGIN.bottom;
+const pxPerX = plotWidth / (xMax - xMin + 2 * stepX);
+const pxPerY = plotHeight / (yMax - yMin + 2 * stepY);
+
 // One scale for the whole field: the longest arrow spans ~90% of the grid
 // spacing, so no arrow reaches its neighbor.
 const ARROW_SCALE = (Math.min(stepX, stepY) * 0.9) / maxMagnitude;
@@ -40,7 +48,7 @@ const ARROW_SCALE = (Math.min(stepX, stepY) * 0.9) / maxMagnitude;
 // Imprint sequential ramp for marks, interpolated between its stops
 const hexToRgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
 const colorForMagnitude = (magnitude) => {
-  const f = magnitude / maxMagnitude;
+  const f = Math.min(1, magnitude / maxMagnitude);
   const k = Math.max(1, t.seqMarks.findIndex(([pos]) => pos >= f));
   const [p0, h0] = t.seqMarks[k - 1];
   const [p1, h1] = t.seqMarks[k];
@@ -50,99 +58,55 @@ const colorForMagnitude = (magnitude) => {
   return `rgb(${Math.round(r0 + (r1 - r0) * g)}, ${Math.round(g0 + (g1 - g0) * g)}, ${Math.round(b0 + (b1 - b0) * g)})`;
 };
 
-// The core bundle has no vector-field series type: the axes fix the
-// coordinate system, and every arrow is a path plus a rotated arrowhead symbol
-// drawn through chart.renderer on each render pass.
-Highcharts.SVGRenderer.prototype.symbols.quiverArrowhead = (x, y, w, h) => [
-  "M", x, y,
-  "L", x + w, y + h / 2,
-  "L", x, y + h,
-  "Z",
-];
+// Each arrow is one line series colored by its magnitude: shaft from tail to
+// tip, then the two barbs of the head back from the tip.
+const arrowSeries = data.map((d, n) => {
+  const dx = (d[U] * ARROW_SCALE) / 2;
+  const dy = (d[V] * ARROW_SCALE) / 2;
+  const tipX = d[X] + dx;
+  const tipY = d[Y] + dy;
+  const lenPx = Math.hypot(2 * dx * pxPerX, 2 * dy * pxPerY);
+  const angle = Math.atan2(2 * dy * pxPerY, 2 * dx * pxPerX);
+  const barbPx = Math.min(11, lenPx * 0.45);
+  const barb = (side) => ({
+    [X]: tipX - (Math.cos(angle + side * 0.45) * barbPx) / pxPerX,
+    [Y]: tipY - (Math.sin(angle + side * 0.45) * barbPx) / pxPerY,
+  });
+  return {
+    type: "line",
+    name: "Vector",
+    color: colorForMagnitude(magnitudes[n]),
+    lineWidth: 2.2,
+    marker: { enabled: false },
+    data: [
+      [d[X] - dx, d[Y] - dy],
+      [tipX, tipY],
+      [barb(1)[X], barb(1)[Y]],
+      [tipX, tipY],
+      [barb(-1)[X], barb(-1)[Y]],
+    ],
+  };
+});
+
+// Color bar: a thick vertical line on its own axes in the right margin,
+// colored by y-zones taken from the same ramp.
+const BAR_STEPS = 48;
+const barMax = Math.ceil(maxMagnitude);
+const barZones = Array.from({ length: BAR_STEPS }, (_, s) => ({
+  value: (barMax * (s + 1)) / BAR_STEPS,
+  color: colorForMagnitude((barMax * (s + 0.5)) / BAR_STEPS),
+}));
 
 Highcharts.chart("container", {
   palette: { colorScheme: t.theme },
   chart: {
     backgroundColor: "transparent",
     animation: false,
-    marginRight: 110,
+    marginTop: MARGIN.top,
+    marginRight: MARGIN.right,
+    marginBottom: MARGIN.bottom,
+    marginLeft: MARGIN.left,
     style: { fontFamily: "inherit" },
-    events: {
-      render() {
-        if (this.arrowGroup) this.arrowGroup.destroy();
-        this.arrowGroup = this.renderer.g("arrows").add();
-
-        data.forEach((d, n) => {
-          const dx = (d[U] * ARROW_SCALE) / 2;
-          const dy = (d[V] * ARROW_SCALE) / 2;
-          const x0 = this.xAxis[0].toPixels(d[X] - dx);
-          const y0 = this.yAxis[0].toPixels(d[Y] - dy);
-          const x1 = this.xAxis[0].toPixels(d[X] + dx);
-          const y1 = this.yAxis[0].toPixels(d[Y] + dy);
-          const color = colorForMagnitude(magnitudes[n]);
-
-          this.renderer
-            .path(["M", x0, y0, "L", x1, y1])
-            .attr({ stroke: color, "stroke-width": 2.2, opacity: 0.9 })
-            .add(this.arrowGroup);
-
-          // Arrowhead symbol rotated to the vector's angle, pivoted at the tip
-          const angleDeg = (Math.atan2(y1 - y0, x1 - x0) * 180) / Math.PI;
-          const headLength = Math.min(10, Math.hypot(x1 - x0, y1 - y0) * 0.45);
-
-          this.renderer
-            .symbol("quiverArrowhead", x1 - headLength, y1 - headLength / 2, headLength, headLength)
-            .attr({
-              fill: color,
-              opacity: 0.9,
-              rotation: angleDeg,
-              rotationOriginX: x1,
-              rotationOriginY: y1,
-            })
-            .add(this.arrowGroup);
-        });
-
-        // Magnitude color scale in the reserved right margin
-        if (this.magnitudeScale) this.magnitudeScale.destroy();
-        this.magnitudeScale = this.renderer.g("magnitude-scale").add();
-
-        const barX = this.plotLeft + this.plotWidth + 30;
-        const barWidth = 14;
-        const barTop = this.plotTop + 10;
-        const barHeight = this.plotHeight - 20;
-        const segments = 32;
-
-        for (let s = 0; s < segments; s++) {
-          const segHeight = barHeight / segments;
-          this.renderer
-            .rect(barX, barTop + barHeight - (s + 1) * segHeight, barWidth, segHeight + 0.5)
-            .attr({ fill: colorForMagnitude((maxMagnitude * (s + 0.5)) / segments), stroke: "none" })
-            .add(this.magnitudeScale);
-        }
-        this.renderer
-          .rect(barX, barTop, barWidth, barHeight)
-          .attr({ stroke: t.inkSoft, "stroke-width": 1, fill: "none" })
-          .add(this.magnitudeScale);
-
-        [0, 0.25, 0.5, 0.75, 1].forEach((f) => {
-          const y = barTop + barHeight * (1 - f);
-          this.renderer
-            .path(["M", barX + barWidth, y, "L", barX + barWidth + 4, y])
-            .attr({ stroke: t.inkSoft, "stroke-width": 1 })
-            .add(this.magnitudeScale);
-          this.renderer
-            .text((maxMagnitude * f).toFixed(f === 0 ? 0 : 1), barX + barWidth + 8, y + 4)
-            .attr({ align: "left" })
-            .css({ color: t.inkSoft, fontSize: "12px" })
-            .add(this.magnitudeScale);
-        });
-        this.renderer
-          .text("‖v‖ (speed)", barX + barWidth / 2, barTop - 12)
-          .attr({ align: "center" })
-          .css({ color: t.inkSoft, fontSize: "12px" })
-          .add(this.magnitudeScale);
-      },
-    },
   },
   credits: { enabled: false },
   colors: t.palette,
@@ -154,39 +118,68 @@ Highcharts.chart("container", {
     text: "Idealized vortex/eddy flow field · arrow color + length encode vector magnitude",
     style: { color: t.inkSoft, fontSize: "14px" },
   },
-  xAxis: {
+  xAxis: [{
     min: xMin - stepX,
     max: xMax + stepX,
     startOnTick: false,
     endOnTick: false,
+    tickInterval: stepX,
+    tickPositions: [...new Set(xs)],
     gridLineWidth: 1,
     title: { text: X + " position", style: { color: t.inkSoft, fontSize: "16px" } },
     lineColor: t.inkSoft,
     tickColor: t.inkSoft,
     gridLineColor: t.grid,
-    labels: { style: { color: t.inkSoft, fontSize: "14px" } },
-  },
-  yAxis: {
+    labels: { format: "{value:.1f}", style: { color: t.inkSoft, fontSize: "13px" } },
+  }, {
+    left: MARGIN.left + plotWidth + 20,
+    width: 24,
+    min: -1,
+    max: 1,
+    visible: false,
+  }],
+  yAxis: [{
     min: yMin - stepY,
     max: yMax + stepY,
     startOnTick: false,
     endOnTick: false,
+    tickPositions: [...new Set(ys)],
     title: { text: Y + " position", style: { color: t.inkSoft, fontSize: "16px" } },
     lineColor: t.inkSoft,
     tickColor: t.inkSoft,
     gridLineColor: t.grid,
-    labels: { style: { color: t.inkSoft, fontSize: "14px" } },
-  },
+    labels: { format: "{value:.1f}", style: { color: t.inkSoft, fontSize: "13px" } },
+  }, {
+    top: MARGIN.top + 10,
+    height: plotHeight - 20,
+    min: 0,
+    max: barMax,
+    opposite: true,
+    startOnTick: false,
+    endOnTick: false,
+    tickInterval: 2,
+    gridLineWidth: 0,
+    lineWidth: 0,
+    tickLength: 0,
+    title: { text: "‖v‖ (speed)", rotation: 0, align: "high", textAlign: "center", x: -34, y: -24, style: { color: t.inkSoft, fontSize: "14px" } },
+    labels: { style: { color: t.inkSoft, fontSize: "13px" } },
+  }],
   legend: { enabled: false },
   tooltip: { enabled: false },
   plotOptions: { series: { animation: false, enableMouseTracking: false } },
   series: [
+    ...arrowSeries,
     {
-      type: "scatter",
-      name: "Grid",
-      data: data.map((d) => [d[X], d[Y]]),
+      type: "line",
+      name: "‖v‖ (speed)",
+      xAxis: 1,
+      yAxis: 1,
+      data: [[0, 0], [0, barMax]],
+      zones: barZones,
+      color: barZones[BAR_STEPS - 1].color,
+      lineWidth: 16,
+      linecap: "butt",
       marker: { enabled: false },
-      showInLegend: false,
     },
   ],
 });
