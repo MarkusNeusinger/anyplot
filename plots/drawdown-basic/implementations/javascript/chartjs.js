@@ -1,57 +1,58 @@
 // anyplot.ai
 // drawdown-basic: Drawdown Chart
-// Library: chartjs 4.4.7 | JavaScript 22.23.2
-// Quality: 91/100 | Created: 2026-08-24
+// Library: chartjs 4.6.1 | JavaScript 22.23.5
+// Quality: 83/100 | Updated: 2026-12-15
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic fixed-seed LCG) -------------------------
+// Columns: set these to your data's column names
+const DAY = "Date"; // role: date
+const VALUE = "Portfolio Value"; // role: price
+
+// Data: replace this block with your own records, one object per row
 let seed = 42;
-function nextUniform() {
+const nextUniform = () => {
   seed = (seed * 1103515245 + 12345) & 0x7fffffff;
   return seed / 0x7fffffff;
-}
-function nextGaussian() {
+};
+const nextGaussian = () => {
   const u1 = Math.max(nextUniform(), 1e-9);
   const u2 = nextUniform();
   return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
+};
+const tradingDays = [];
+const cursor = new Date(Date.UTC(2024, 0, 2));
+while (tradingDays.length < 504) {
+  const weekday = cursor.getUTCDay();
+  if (weekday !== 0 && weekday !== 6) tradingDays.push(cursor.toISOString().slice(0, 10));
+  cursor.setUTCDate(cursor.getUTCDate() + 1);
 }
+let level = 100;
+const data = tradingDays.map((day, i) => {
+  if (i > 0) level *= 1 + 0.00035 + 0.011 * nextGaussian();
+  return { [DAY]: day, [VALUE]: level };
+});
 
-const TRADING_DAYS = 504; // ~2 years of daily data
-const DRIFT = 0.00035; // ~9%/yr annualized
-const VOLATILITY = 0.011; // ~17.5%/yr annualized
+// Plot: reads only data and the constants above
+const valid = data.filter((d) => d[DAY] != null && d[VALUE] != null);
+const portfolioValue = valid.map((d) => d[VALUE]);
+const n = valid.length;
 
-const dates = [];
-const cursor = new Date(2024, 0, 2);
-while (dates.length < TRADING_DAYS) {
-  const weekday = cursor.getDay();
-  if (weekday !== 0 && weekday !== 6) dates.push(new Date(cursor));
-  cursor.setDate(cursor.getDate() + 1);
-}
-
-const portfolioValue = [100];
-for (let i = 1; i < TRADING_DAYS; i++) {
-  const dailyReturn = DRIFT + VOLATILITY * nextGaussian();
-  portfolioValue.push(portfolioValue[i - 1] * (1 + dailyReturn));
-}
-
-const runningMax = [];
 const drawdown = [];
-let peak = portfolioValue[0];
-for (let i = 0; i < TRADING_DAYS; i++) {
+let peak = -Infinity;
+for (let i = 0; i < n; i++) {
   peak = Math.max(peak, portfolioValue[i]);
-  runningMax.push(peak);
   drawdown.push(((portfolioValue[i] - peak) / peak) * 100);
 }
 
 let troughIndex = 0;
-for (let i = 1; i < TRADING_DAYS; i++) {
+for (let i = 1; i < n; i++) {
   if (drawdown[i] < drawdown[troughIndex]) troughIndex = i;
 }
 let peakIndex = troughIndex;
 while (peakIndex > 0 && drawdown[peakIndex] < -1e-9) peakIndex--;
 let recoveryIndex = -1;
-for (let i = troughIndex + 1; i < TRADING_DAYS; i++) {
+for (let i = troughIndex + 1; i < n; i++) {
   if (drawdown[i] >= -1e-9) {
     recoveryIndex = i;
     break;
@@ -66,7 +67,10 @@ const recoveryText =
 const subtitleText = `Max drawdown ${drawdown[troughIndex].toFixed(1)}% · ${durationDays} trading days to trough · ${recoveryText}`;
 
 const monthNames = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-const labels = dates.map((d) => `${monthNames[d.getMonth()]} ${d.getFullYear()}`);
+const labels = valid.map((d) => {
+  const day = new Date(d[DAY]);
+  return `${monthNames[day.getUTCMonth()]} ${day.getUTCFullYear()}`;
+});
 
 const maxDrawdownPoint = drawdown.map((v, i) => (i === troughIndex ? v : null));
 const recoveryPoint = drawdown.map((v, i) => (i === recoveryIndex ? v : null));
@@ -82,7 +86,7 @@ new Chart(canvas, {
     labels,
     datasets: [
       {
-        label: "Portfolio Value",
+        label: VALUE,
         data: portfolioValue,
         borderColor: t.inkSoft,
         backgroundColor: "transparent",
@@ -161,7 +165,7 @@ new Chart(canvas, {
       x: {
         ticks: { color: t.inkSoft, font: { size: 20 }, maxTicksLimit: 10, autoSkip: true },
         grid: { display: false },
-        title: { display: true, text: "Date", color: t.ink, font: { size: 22 } },
+        title: { display: true, text: DAY, color: t.ink, font: { size: 22 } },
       },
       y: {
         position: "left",
@@ -178,7 +182,7 @@ new Chart(canvas, {
         position: "right",
         ticks: { color: t.inkSoft, font: { size: 20 } },
         grid: { display: false },
-        title: { display: true, text: "Portfolio Value", color: t.ink, font: { size: 22 } },
+        title: { display: true, text: VALUE, color: t.ink, font: { size: 22 } },
       },
     },
   },
