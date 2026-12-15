@@ -6,32 +6,45 @@
 const t = window.ANYPLOT_TOKENS;
 const MUTED = window.ANYPLOT_THEME === "dark" ? "#A8A79F" : "#6B6A63";
 
-// --- Data (in-memory, deterministic) ----------------------------------------
+// Columns: set these to your data's column names
+const STUDY = "Study";  // role: study
+const EFFECT = "Odds ratio";  // role: effect_size
+const CI_LOWER = "CI lower";  // role: ci_lower
+const CI_UPPER = "CI upper";  // role: ci_upper
+const WEIGHT = "Weight (%)";  // role: weight
+
+// Constants
+const NULL_EFFECT = 1;  // odds ratio of no effect
+
+// Data: replace this block with your own records, one object per row.
 // Meta-analysis of 11 randomized controlled trials comparing a new therapy
-// against placebo on treatment response (odds ratio > 1 favors the therapy).
-const studies = [
-  { study: "Anderson 2014", effect: 1.35, ciLower: 0.82, ciUpper: 2.22, weight: 5.4 },
-  { study: "Bianchi 2015", effect: 1.62, ciLower: 1.05, ciUpper: 2.5, weight: 6.8 },
-  { study: "Castillo 2016", effect: 0.95, ciLower: 0.58, ciUpper: 1.56, weight: 5.1 },
-  { study: "Dubois 2017", effect: 1.88, ciLower: 1.2, ciUpper: 2.94, weight: 7.2 },
-  { study: "Eriksson 2018", effect: 1.41, ciLower: 1.02, ciUpper: 1.95, weight: 11.5 },
-  { study: "Fujimoto 2018", effect: 2.05, ciLower: 1.18, ciUpper: 3.56, weight: 4.6 },
-  { study: "Gupta 2019", effect: 1.22, ciLower: 0.88, ciUpper: 1.69, weight: 10.3 },
-  { study: "Haddad 2020", effect: 1.55, ciLower: 1.15, ciUpper: 2.09, weight: 12.7 },
-  { study: "Ivanov 2021", effect: 1.1, ciLower: 0.71, ciUpper: 1.7, weight: 6.9 },
-  { study: "Jensen 2022", effect: 1.78, ciLower: 1.28, ciUpper: 2.48, weight: 9.8 },
-  { study: "Kowalski 2023", effect: 1.48, ciLower: 1.18, ciUpper: 1.86, weight: 19.7 },
+// against placebo on treatment response (odds ratio > 1 favors the therapy);
+// the last row is the pooled estimate and carries no weight.
+const data = [
+  { [STUDY]: "Anderson 2014", [EFFECT]: 1.35, [CI_LOWER]: 0.82, [CI_UPPER]: 2.22, [WEIGHT]: 5.4 },
+  { [STUDY]: "Bianchi 2015", [EFFECT]: 1.62, [CI_LOWER]: 1.05, [CI_UPPER]: 2.5, [WEIGHT]: 6.8 },
+  { [STUDY]: "Castillo 2016", [EFFECT]: 0.95, [CI_LOWER]: 0.58, [CI_UPPER]: 1.56, [WEIGHT]: 5.1 },
+  { [STUDY]: "Dubois 2017", [EFFECT]: 1.88, [CI_LOWER]: 1.2, [CI_UPPER]: 2.94, [WEIGHT]: 7.2 },
+  { [STUDY]: "Eriksson 2018", [EFFECT]: 1.41, [CI_LOWER]: 1.02, [CI_UPPER]: 1.95, [WEIGHT]: 11.5 },
+  { [STUDY]: "Fujimoto 2018", [EFFECT]: 2.05, [CI_LOWER]: 1.18, [CI_UPPER]: 3.56, [WEIGHT]: 4.6 },
+  { [STUDY]: "Gupta 2019", [EFFECT]: 1.22, [CI_LOWER]: 0.88, [CI_UPPER]: 1.69, [WEIGHT]: 10.3 },
+  { [STUDY]: "Haddad 2020", [EFFECT]: 1.55, [CI_LOWER]: 1.15, [CI_UPPER]: 2.09, [WEIGHT]: 12.7 },
+  { [STUDY]: "Ivanov 2021", [EFFECT]: 1.1, [CI_LOWER]: 0.71, [CI_UPPER]: 1.7, [WEIGHT]: 6.9 },
+  { [STUDY]: "Jensen 2022", [EFFECT]: 1.78, [CI_LOWER]: 1.28, [CI_UPPER]: 2.48, [WEIGHT]: 9.8 },
+  { [STUDY]: "Kowalski 2023", [EFFECT]: 1.48, [CI_LOWER]: 1.18, [CI_UPPER]: 1.86, [WEIGHT]: 19.7 },
+  { [STUDY]: "Pooled Effect", [EFFECT]: 1.45, [CI_LOWER]: 1.28, [CI_UPPER]: 1.65, [WEIGHT]: null },
 ];
-const pooled = { study: "Pooled Effect", effect: 1.45, ciLower: 1.28, ciUpper: 1.65 };
-const nullEffect = 1;
 
-const labels = [...studies.map((s) => s.study), pooled.study];
+// Plot: reads only data and the constants above
+const studies = data.filter((d) => d[WEIGHT] != null);
+const pooled = data.filter((d) => d[WEIGHT] == null);
+const labels = data.map((d) => d[STUDY]);
+const axisMin = Math.floor(Math.min(...data.map((d) => d[CI_LOWER])) * 0.69 * 10) / 10;
+const axisMax = Math.ceil(Math.max(...data.map((d) => d[CI_UPPER])) * 1.12 * 10) / 10;
 
-// --- Mount -------------------------------------------------------------------
 const canvas = document.createElement("canvas");
 document.getElementById("container").appendChild(canvas);
 
-// --- Chart --------------------------------------------------------------------
 const title = "forest-basic · javascript · chartjs · anyplot.ai";
 
 new Chart(canvas, {
@@ -42,7 +55,7 @@ new Chart(canvas, {
       {
         label: "Null effect (OR = 1)",
         type: "line",
-        data: labels.map((label) => ({ x: nullEffect, y: label })),
+        data: labels.map((label) => ({ x: NULL_EFFECT, y: label })),
         borderColor: MUTED,
         borderDash: [8, 5],
         borderWidth: 2,
@@ -52,7 +65,7 @@ new Chart(canvas, {
       },
       {
         label: "95% confidence interval",
-        data: [...studies.map((s) => [s.ciLower, s.ciUpper]), [pooled.ciLower, pooled.ciUpper]],
+        data: data.map((d) => [d[CI_LOWER], d[CI_UPPER]]),
         backgroundColor: MUTED,
         barThickness: 4,
         borderSkipped: false,
@@ -60,17 +73,17 @@ new Chart(canvas, {
       {
         label: "Study OR (marker size ∝ weight)",
         type: "scatter",
-        data: studies.map((s) => ({ x: s.effect, y: s.study })),
+        data: studies.map((d) => ({ x: d[EFFECT], y: d[STUDY] })),
         pointStyle: "rect",
-        pointRadius: studies.map((s) => 5 + s.weight * 0.75),
-        pointHoverRadius: studies.map((s) => 5 + s.weight * 0.75),
+        pointRadius: studies.map((d) => 5 + d[WEIGHT] * 0.75),
+        pointHoverRadius: studies.map((d) => 5 + d[WEIGHT] * 0.75),
         backgroundColor: t.palette[0],
         borderWidth: 0,
       },
       {
         label: "Pooled OR",
         type: "scatter",
-        data: [{ x: pooled.effect, y: pooled.study }],
+        data: pooled.map((d) => ({ x: d[EFFECT], y: d[STUDY] })),
         pointStyle: "rectRot",
         pointRadius: 20,
         pointHoverRadius: 20,
@@ -102,15 +115,15 @@ new Chart(canvas, {
     scales: {
       x: {
         type: "logarithmic",
-        min: 0.4,
-        max: 4,
+        min: axisMin,
+        max: axisMax,
         ticks: {
           color: t.inkSoft,
           font: { size: 14 },
           callback: (value) => {
-            const allowed = [0.4, 0.5, 1, 2, 4];
-            const rounded = Math.round(value * 100) / 100;
-            return allowed.includes(rounded) ? rounded : null;
+            // label only 1, 2, 4 and 5 times a power of ten
+            const mantissa = Math.round((value / 10 ** Math.floor(Math.log10(value))) * 100) / 100;
+            return [1, 2, 4, 5].includes(mantissa) ? Math.round(value * 100) / 100 : null;
           },
         },
         grid: { color: t.grid },
