@@ -15,47 +15,41 @@
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data: annual department budget by cost center (USD thousands) --------
-const DEPARTMENTS = [
-  {
-    name: "Engineering",
-    items: [
-      { name: "Cloud Infrastructure", value: 850 },
-      { name: "Contractor Dev", value: 420 },
-      { name: "R&D Prototypes", value: 260 },
-      { name: "Tooling & Licenses", value: 180 },
-    ],
-  },
-  {
-    name: "Sales & Marketing",
-    items: [
-      { name: "Digital Advertising", value: 610 },
-      { name: "Sales Commissions", value: 480 },
-      { name: "Trade Shows", value: 240 },
-      { name: "Content & Creative", value: 190 },
-    ],
-  },
-  {
-    name: "Operations",
-    items: [
-      { name: "Customer Support", value: 340 },
-      { name: "Facilities", value: 320 },
-      { name: "Logistics", value: 275 },
-    ],
-  },
-  {
-    name: "G&A",
-    items: [
-      { name: "HR & Recruiting", value: 210 },
-      { name: "Legal & Compliance", value: 150 },
-      { name: "Finance & Accounting", value: 130 },
-    ],
-  },
+// Columns: set these to your data's column names
+const DEPARTMENT = "Department"; // role: category
+const COST_CENTER = "Cost center"; // role: subcategory
+const BUDGET = "Budget (USD thousands)"; // role: value
+
+// Data: annual department budget by cost center, one row per cost center
+const data = [
+  { [DEPARTMENT]: "Engineering", [COST_CENTER]: "Cloud Infrastructure", [BUDGET]: 850 },
+  { [DEPARTMENT]: "Engineering", [COST_CENTER]: "Contractor Dev", [BUDGET]: 420 },
+  { [DEPARTMENT]: "Engineering", [COST_CENTER]: "R&D Prototypes", [BUDGET]: 260 },
+  { [DEPARTMENT]: "Engineering", [COST_CENTER]: "Tooling & Licenses", [BUDGET]: 180 },
+  { [DEPARTMENT]: "Sales & Marketing", [COST_CENTER]: "Digital Advertising", [BUDGET]: 610 },
+  { [DEPARTMENT]: "Sales & Marketing", [COST_CENTER]: "Sales Commissions", [BUDGET]: 480 },
+  { [DEPARTMENT]: "Sales & Marketing", [COST_CENTER]: "Trade Shows", [BUDGET]: 240 },
+  { [DEPARTMENT]: "Sales & Marketing", [COST_CENTER]: "Content & Creative", [BUDGET]: 190 },
+  { [DEPARTMENT]: "Operations", [COST_CENTER]: "Customer Support", [BUDGET]: 340 },
+  { [DEPARTMENT]: "Operations", [COST_CENTER]: "Facilities", [BUDGET]: 320 },
+  { [DEPARTMENT]: "Operations", [COST_CENTER]: "Logistics", [BUDGET]: 275 },
+  { [DEPARTMENT]: "G&A", [COST_CENTER]: "HR & Recruiting", [BUDGET]: 210 },
+  { [DEPARTMENT]: "G&A", [COST_CENTER]: "Legal & Compliance", [BUDGET]: 150 },
+  { [DEPARTMENT]: "G&A", [COST_CENTER]: "Finance & Accounting", [BUDGET]: 130 },
 ];
 
-DEPARTMENTS.forEach((dept, i) => {
-  dept.color = t.palette[i]; // canonical order — abstract departments, no semantic hue
-  dept.total = dept.items.reduce((s, d) => s + d.value, 0);
+// Plot: group rows into departments (first-appearance order sets the palette order)
+const rows = data.filter((d) => d[DEPARTMENT] != null && d[COST_CENTER] != null && d[BUDGET] != null);
+const DEPARTMENTS = [...new Set(rows.map((d) => d[DEPARTMENT]))].map((name, i) => {
+  const items = rows
+    .filter((d) => d[DEPARTMENT] === name)
+    .map((d) => ({ name: d[COST_CENTER], value: d[BUDGET] }));
+  return {
+    name,
+    items,
+    color: t.palette[i % t.palette.length], // canonical order — abstract departments, no semantic hue
+    total: items.reduce((s, d) => s + d.value, 0),
+  };
 });
 const GRAND_TOTAL = DEPARTMENTS.reduce((s, d) => s + d.total, 0);
 // Largest single cost center overall — gets a bolder border below as the
