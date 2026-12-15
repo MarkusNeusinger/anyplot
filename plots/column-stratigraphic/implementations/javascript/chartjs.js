@@ -1,7 +1,7 @@
 // anyplot.ai
 // column-stratigraphic: Stratigraphic Column with Lithology Patterns
-// Library: chartjs 4.4.7 | JavaScript 22.22.3
-// Quality: 93/100 | Created: 2026-06-17
+// Library: chartjs 4.6.1 | JavaScript 22.23.5
+// Quality: 75/100 | Updated: 2026-12-15
 //# anyplot-orientation: landscape
 
 const t = window.ANYPLOT_TOKENS;
@@ -9,35 +9,52 @@ const THEME = window.ANYPLOT_THEME;
 const INK = t.ink;
 const INK_SOFT = t.inkSoft;
 
-// --- Lithology types (>=5 distinct FGDC-style fill patterns) ----------------
-// First-appearing lithology (sandstone) takes Imprint position 1 (#009E73);
-// the rest follow the canonical Imprint order.
-const LITHOS = [
-  { key: "sandstone", label: "Sandstone", color: t.palette[0], kind: "dots" },
-  { key: "shale", label: "Shale", color: t.palette[1], kind: "hlines" },
-  { key: "limestone", label: "Limestone", color: t.palette[2], kind: "brick" },
-  { key: "siltstone", label: "Siltstone", color: t.palette[3], kind: "dashes" },
-  { key: "conglomerate", label: "Conglomerate", color: t.palette[4], kind: "pebbles" },
+// Constants
+const UNCONFORMITY_DEPTH = 220; // angular unconformity (Jurassic over Triassic), in metres
+
+// Columns: set these to your data's column names
+const TOP = "Top (m)"; // role: top
+const BOTTOM = "Bottom (m)"; // role: bottom
+const LITHOLOGY = "Lithology"; // role: lithology
+const FORMATION = "Formation"; // role: formation
+const AGE = "Age"; // role: age
+
+// Data: synthetic borehole BH-01, surface downward (depth increases down)
+const data = [
+  { [TOP]: 0, [BOTTOM]: 42, [LITHOLOGY]: "Sandstone", [FORMATION]: "Dune Sandstone", [AGE]: "Neogene" },
+  { [TOP]: 42, [BOTTOM]: 106, [LITHOLOGY]: "Shale", [FORMATION]: "Bayfield Shale", [AGE]: "Paleogene" },
+  { [TOP]: 106, [BOTTOM]: 156, [LITHOLOGY]: "Limestone", [FORMATION]: "Hawk Ridge Limestone", [AGE]: "Cretaceous" },
+  { [TOP]: 156, [BOTTOM]: 192, [LITHOLOGY]: "Siltstone", [FORMATION]: "Gray Mesa Siltstone", [AGE]: "Cretaceous" },
+  { [TOP]: 192, [BOTTOM]: 220, [LITHOLOGY]: "Conglomerate", [FORMATION]: "Ironcliff Conglomerate", [AGE]: "Jurassic" },
+  { [TOP]: 220, [BOTTOM]: 278, [LITHOLOGY]: "Limestone", [FORMATION]: "Redwall Limestone", [AGE]: "Triassic" },
+  { [TOP]: 278, [BOTTOM]: 324, [LITHOLOGY]: "Sandstone", [FORMATION]: "Echo Sandstone", [AGE]: "Permian" },
+  { [TOP]: 324, [BOTTOM]: 378, [LITHOLOGY]: "Shale", [FORMATION]: "Slate Creek Shale", [AGE]: "Permian" },
+  { [TOP]: 378, [BOTTOM]: 418, [LITHOLOGY]: "Siltstone", [FORMATION]: "Foundation Siltstone", [AGE]: "Carboniferous" },
 ];
 
-// --- Data: synthetic borehole BH-01, surface downward (depth increases down) -
-// Layers ordered top (shallowest) -> bottom (deepest).
-const layers = [
-  { formation: "Dune Sandstone", litho: "sandstone", thickness: 42, age: "Neogene" },
-  { formation: "Bayfield Shale", litho: "shale", thickness: 64, age: "Paleogene" },
-  { formation: "Hawk Ridge Limestone", litho: "limestone", thickness: 50, age: "Cretaceous" },
-  { formation: "Gray Mesa Siltstone", litho: "siltstone", thickness: 36, age: "Cretaceous" },
-  { formation: "Ironcliff Conglomerate", litho: "conglomerate", thickness: 28, age: "Jurassic" },
-  { formation: "Redwall Limestone", litho: "limestone", thickness: 58, age: "Triassic" },
-  { formation: "Echo Sandstone", litho: "sandstone", thickness: 46, age: "Permian" },
-  { formation: "Slate Creek Shale", litho: "shale", thickness: 54, age: "Permian" },
-  { formation: "Foundation Siltstone", litho: "siltstone", thickness: 40, age: "Carboniferous" },
-];
+// Plot: reads only data and the constants above
+// --- Lithology types (FGDC-style fill patterns) -----------------------------
+// Lithologies take Imprint positions in order of appearance (the first, sandstone, is #009E73).
+const KIND_BY_NAME = { Sandstone: "dots", Shale: "hlines", Limestone: "brick", Siltstone: "dashes", Conglomerate: "pebbles" };
+const KINDS = ["dots", "hlines", "brick", "dashes", "pebbles"];
+const LITHOS = [...new Set(data.map((d) => d[LITHOLOGY]))].map((name, i) => ({
+  key: name,
+  label: name,
+  color: t.palette[i % t.palette.length],
+  kind: KIND_BY_NAME[name] ?? KINDS[i % KINDS.length],
+}));
 
-// Angular unconformity sits below this layer index (Jurassic over Triassic).
-const UNCONFORMITY_BELOW = 4;
+const layers = data.map((d) => ({
+  formation: d[FORMATION],
+  litho: d[LITHOLOGY],
+  thickness: d[BOTTOM] - d[TOP],
+  age: d[AGE],
+}));
 
-const totalDepth = layers.reduce((s, l) => s + l.thickness, 0);
+// Angular unconformity sits at the bottom of the layer that ends at that depth.
+const UNCONFORMITY_BELOW = data.findIndex((d) => d[BOTTOM] === UNCONFORMITY_DEPTH);
+
+const totalDepth = Math.max(...data.map((d) => d[BOTTOM]));
 
 // --- Mount ------------------------------------------------------------------
 const canvas = document.createElement("canvas");
@@ -175,7 +192,7 @@ const annotate = {
     });
 
     // Angular unconformity — wavy boundary line drawn over the straight border
-    const uncBar = chart.getDatasetMeta(UNCONFORMITY_BELOW).data[0];
+    const uncBar = UNCONFORMITY_BELOW >= 0 ? chart.getDatasetMeta(UNCONFORMITY_BELOW).data[0] : null;
     if (uncBar) {
       const yU = Math.max(uncBar.y, uncBar.base);
       ctx.strokeStyle = INK;
