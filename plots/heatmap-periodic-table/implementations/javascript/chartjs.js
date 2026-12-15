@@ -1,238 +1,226 @@
 // anyplot.ai
 // heatmap-periodic-table: Periodic Table Property Heatmap
-// Library: chartjs 4.4.7 | JavaScript 22.22.3
-// Quality: 90/100 | Created: 2026-06-15
+// Library: chartjs 4.6.1 | JavaScript 22.23.5
+// Quality: 85/100 | Updated: 2026-12-15
 //# anyplot-orientation: square
 
 const t = window.ANYPLOT_TOKENS;
 
-// Element data: [symbol, Z, col(1-18), row(1-7 main | 8=lanthanides | 9=actinides), EN|null]
-const ELEMENTS = [
-  ["H",1,1,1,2.20],["He",2,18,1,null],
-  ["Li",3,1,2,0.98],["Be",4,2,2,1.57],["B",5,13,2,2.04],["C",6,14,2,2.55],["N",7,15,2,3.04],["O",8,16,2,3.44],["F",9,17,2,3.98],["Ne",10,18,2,null],
-  ["Na",11,1,3,0.93],["Mg",12,2,3,1.31],["Al",13,13,3,1.61],["Si",14,14,3,1.90],["P",15,15,3,2.19],["S",16,16,3,2.58],["Cl",17,17,3,3.16],["Ar",18,18,3,null],
-  ["K",19,1,4,0.82],["Ca",20,2,4,1.00],["Sc",21,3,4,1.36],["Ti",22,4,4,1.54],["V",23,5,4,1.63],["Cr",24,6,4,1.66],["Mn",25,7,4,1.55],["Fe",26,8,4,1.83],["Co",27,9,4,1.88],["Ni",28,10,4,1.91],["Cu",29,11,4,1.90],["Zn",30,12,4,1.65],["Ga",31,13,4,1.81],["Ge",32,14,4,2.01],["As",33,15,4,2.18],["Se",34,16,4,2.55],["Br",35,17,4,2.96],["Kr",36,18,4,3.00],
-  ["Rb",37,1,5,0.82],["Sr",38,2,5,0.95],["Y",39,3,5,1.22],["Zr",40,4,5,1.33],["Nb",41,5,5,1.60],["Mo",42,6,5,2.16],["Tc",43,7,5,1.90],["Ru",44,8,5,2.20],["Rh",45,9,5,2.28],["Pd",46,10,5,2.20],["Ag",47,11,5,1.93],["Cd",48,12,5,1.69],["In",49,13,5,1.78],["Sn",50,14,5,1.96],["Sb",51,15,5,2.05],["Te",52,16,5,2.10],["I",53,17,5,2.66],["Xe",54,18,5,2.60],
-  ["Cs",55,1,6,0.79],["Ba",56,2,6,0.89],["Hf",72,4,6,1.30],["Ta",73,5,6,1.50],["W",74,6,6,2.36],["Re",75,7,6,1.90],["Os",76,8,6,2.20],["Ir",77,9,6,2.20],["Pt",78,10,6,2.28],["Au",79,11,6,2.54],["Hg",80,12,6,2.00],["Tl",81,13,6,1.62],["Pb",82,14,6,2.33],["Bi",83,15,6,2.02],["Po",84,16,6,2.00],["At",85,17,6,2.20],["Rn",86,18,6,2.20],
-  ["Fr",87,1,7,0.70],["Ra",88,2,7,0.90],["Rf",104,4,7,null],["Db",105,5,7,null],["Sg",106,6,7,null],["Bh",107,7,7,null],["Hs",108,8,7,null],["Mt",109,9,7,null],["Ds",110,10,7,null],["Rg",111,11,7,null],["Cn",112,12,7,null],["Nh",113,13,7,null],["Fl",114,14,7,null],["Mc",115,15,7,null],["Lv",116,16,7,null],["Ts",117,17,7,null],["Og",118,18,7,null],
-  // Lanthanides — f-block row 8, cols 3–17
-  ["La",57,3,8,1.10],["Ce",58,4,8,1.12],["Pr",59,5,8,1.13],["Nd",60,6,8,1.14],["Pm",61,7,8,null],["Sm",62,8,8,1.17],["Eu",63,9,8,null],["Gd",64,10,8,1.20],["Tb",65,11,8,null],["Dy",66,12,8,1.22],["Ho",67,13,8,1.23],["Er",68,14,8,1.24],["Tm",69,15,8,1.25],["Yb",70,16,8,null],["Lu",71,17,8,1.27],
-  // Actinides — f-block row 9, cols 3–17
-  ["Ac",89,3,9,1.10],["Th",90,4,9,1.30],["Pa",91,5,9,1.50],["U",92,6,9,1.38],["Np",93,7,9,1.36],["Pu",94,8,9,1.28],["Am",95,9,9,1.30],["Cm",96,10,9,1.30],["Bk",97,11,9,null],["Cf",98,12,9,null],["Es",99,13,9,null],["Fm",100,14,9,null],["Md",101,15,9,null],["No",102,16,9,null],["Lr",103,17,9,null],
+// Columns: set these to your data's column names (period 8 and 9 are the lanthanide and actinide rows)
+const SYM = "Symbol"; // role: symbol
+const Z = "Atomic number"; // role: atomic_number
+const GRP = "Group"; // role: group
+const PER = "Period"; // role: period
+const EN = "Electronegativity (Pauling scale)"; // role: value
+
+// Data: replace this block with your own records, one object per element
+const data = [
+  { [SYM]: "H", [Z]: 1, [GRP]: 1, [PER]: 1, [EN]: 2.2 }, { [SYM]: "He", [Z]: 2, [GRP]: 18, [PER]: 1, [EN]: null },
+  { [SYM]: "Li", [Z]: 3, [GRP]: 1, [PER]: 2, [EN]: 0.98 }, { [SYM]: "Be", [Z]: 4, [GRP]: 2, [PER]: 2, [EN]: 1.57 }, { [SYM]: "B", [Z]: 5, [GRP]: 13, [PER]: 2, [EN]: 2.04 }, { [SYM]: "C", [Z]: 6, [GRP]: 14, [PER]: 2, [EN]: 2.55 }, { [SYM]: "N", [Z]: 7, [GRP]: 15, [PER]: 2, [EN]: 3.04 }, { [SYM]: "O", [Z]: 8, [GRP]: 16, [PER]: 2, [EN]: 3.44 }, { [SYM]: "F", [Z]: 9, [GRP]: 17, [PER]: 2, [EN]: 3.98 }, { [SYM]: "Ne", [Z]: 10, [GRP]: 18, [PER]: 2, [EN]: null },
+  { [SYM]: "Na", [Z]: 11, [GRP]: 1, [PER]: 3, [EN]: 0.93 }, { [SYM]: "Mg", [Z]: 12, [GRP]: 2, [PER]: 3, [EN]: 1.31 }, { [SYM]: "Al", [Z]: 13, [GRP]: 13, [PER]: 3, [EN]: 1.61 }, { [SYM]: "Si", [Z]: 14, [GRP]: 14, [PER]: 3, [EN]: 1.9 }, { [SYM]: "P", [Z]: 15, [GRP]: 15, [PER]: 3, [EN]: 2.19 }, { [SYM]: "S", [Z]: 16, [GRP]: 16, [PER]: 3, [EN]: 2.58 }, { [SYM]: "Cl", [Z]: 17, [GRP]: 17, [PER]: 3, [EN]: 3.16 }, { [SYM]: "Ar", [Z]: 18, [GRP]: 18, [PER]: 3, [EN]: null },
+  { [SYM]: "K", [Z]: 19, [GRP]: 1, [PER]: 4, [EN]: 0.82 }, { [SYM]: "Ca", [Z]: 20, [GRP]: 2, [PER]: 4, [EN]: 1 }, { [SYM]: "Sc", [Z]: 21, [GRP]: 3, [PER]: 4, [EN]: 1.36 }, { [SYM]: "Ti", [Z]: 22, [GRP]: 4, [PER]: 4, [EN]: 1.54 }, { [SYM]: "V", [Z]: 23, [GRP]: 5, [PER]: 4, [EN]: 1.63 }, { [SYM]: "Cr", [Z]: 24, [GRP]: 6, [PER]: 4, [EN]: 1.66 }, { [SYM]: "Mn", [Z]: 25, [GRP]: 7, [PER]: 4, [EN]: 1.55 }, { [SYM]: "Fe", [Z]: 26, [GRP]: 8, [PER]: 4, [EN]: 1.83 }, { [SYM]: "Co", [Z]: 27, [GRP]: 9, [PER]: 4, [EN]: 1.88 }, { [SYM]: "Ni", [Z]: 28, [GRP]: 10, [PER]: 4, [EN]: 1.91 }, { [SYM]: "Cu", [Z]: 29, [GRP]: 11, [PER]: 4, [EN]: 1.9 }, { [SYM]: "Zn", [Z]: 30, [GRP]: 12, [PER]: 4, [EN]: 1.65 }, { [SYM]: "Ga", [Z]: 31, [GRP]: 13, [PER]: 4, [EN]: 1.81 }, { [SYM]: "Ge", [Z]: 32, [GRP]: 14, [PER]: 4, [EN]: 2.01 }, { [SYM]: "As", [Z]: 33, [GRP]: 15, [PER]: 4, [EN]: 2.18 }, { [SYM]: "Se", [Z]: 34, [GRP]: 16, [PER]: 4, [EN]: 2.55 }, { [SYM]: "Br", [Z]: 35, [GRP]: 17, [PER]: 4, [EN]: 2.96 }, { [SYM]: "Kr", [Z]: 36, [GRP]: 18, [PER]: 4, [EN]: 3 },
+  { [SYM]: "Rb", [Z]: 37, [GRP]: 1, [PER]: 5, [EN]: 0.82 }, { [SYM]: "Sr", [Z]: 38, [GRP]: 2, [PER]: 5, [EN]: 0.95 }, { [SYM]: "Y", [Z]: 39, [GRP]: 3, [PER]: 5, [EN]: 1.22 }, { [SYM]: "Zr", [Z]: 40, [GRP]: 4, [PER]: 5, [EN]: 1.33 }, { [SYM]: "Nb", [Z]: 41, [GRP]: 5, [PER]: 5, [EN]: 1.6 }, { [SYM]: "Mo", [Z]: 42, [GRP]: 6, [PER]: 5, [EN]: 2.16 }, { [SYM]: "Tc", [Z]: 43, [GRP]: 7, [PER]: 5, [EN]: 1.9 }, { [SYM]: "Ru", [Z]: 44, [GRP]: 8, [PER]: 5, [EN]: 2.2 }, { [SYM]: "Rh", [Z]: 45, [GRP]: 9, [PER]: 5, [EN]: 2.28 }, { [SYM]: "Pd", [Z]: 46, [GRP]: 10, [PER]: 5, [EN]: 2.2 }, { [SYM]: "Ag", [Z]: 47, [GRP]: 11, [PER]: 5, [EN]: 1.93 }, { [SYM]: "Cd", [Z]: 48, [GRP]: 12, [PER]: 5, [EN]: 1.69 }, { [SYM]: "In", [Z]: 49, [GRP]: 13, [PER]: 5, [EN]: 1.78 }, { [SYM]: "Sn", [Z]: 50, [GRP]: 14, [PER]: 5, [EN]: 1.96 }, { [SYM]: "Sb", [Z]: 51, [GRP]: 15, [PER]: 5, [EN]: 2.05 }, { [SYM]: "Te", [Z]: 52, [GRP]: 16, [PER]: 5, [EN]: 2.1 }, { [SYM]: "I", [Z]: 53, [GRP]: 17, [PER]: 5, [EN]: 2.66 }, { [SYM]: "Xe", [Z]: 54, [GRP]: 18, [PER]: 5, [EN]: 2.6 },
+  { [SYM]: "Cs", [Z]: 55, [GRP]: 1, [PER]: 6, [EN]: 0.79 }, { [SYM]: "Ba", [Z]: 56, [GRP]: 2, [PER]: 6, [EN]: 0.89 }, { [SYM]: "Hf", [Z]: 72, [GRP]: 4, [PER]: 6, [EN]: 1.3 }, { [SYM]: "Ta", [Z]: 73, [GRP]: 5, [PER]: 6, [EN]: 1.5 }, { [SYM]: "W", [Z]: 74, [GRP]: 6, [PER]: 6, [EN]: 2.36 }, { [SYM]: "Re", [Z]: 75, [GRP]: 7, [PER]: 6, [EN]: 1.9 }, { [SYM]: "Os", [Z]: 76, [GRP]: 8, [PER]: 6, [EN]: 2.2 }, { [SYM]: "Ir", [Z]: 77, [GRP]: 9, [PER]: 6, [EN]: 2.2 }, { [SYM]: "Pt", [Z]: 78, [GRP]: 10, [PER]: 6, [EN]: 2.28 }, { [SYM]: "Au", [Z]: 79, [GRP]: 11, [PER]: 6, [EN]: 2.54 }, { [SYM]: "Hg", [Z]: 80, [GRP]: 12, [PER]: 6, [EN]: 2 }, { [SYM]: "Tl", [Z]: 81, [GRP]: 13, [PER]: 6, [EN]: 1.62 }, { [SYM]: "Pb", [Z]: 82, [GRP]: 14, [PER]: 6, [EN]: 2.33 }, { [SYM]: "Bi", [Z]: 83, [GRP]: 15, [PER]: 6, [EN]: 2.02 }, { [SYM]: "Po", [Z]: 84, [GRP]: 16, [PER]: 6, [EN]: 2 }, { [SYM]: "At", [Z]: 85, [GRP]: 17, [PER]: 6, [EN]: 2.2 }, { [SYM]: "Rn", [Z]: 86, [GRP]: 18, [PER]: 6, [EN]: 2.2 },
+  { [SYM]: "Fr", [Z]: 87, [GRP]: 1, [PER]: 7, [EN]: 0.7 }, { [SYM]: "Ra", [Z]: 88, [GRP]: 2, [PER]: 7, [EN]: 0.9 }, { [SYM]: "Rf", [Z]: 104, [GRP]: 4, [PER]: 7, [EN]: null }, { [SYM]: "Db", [Z]: 105, [GRP]: 5, [PER]: 7, [EN]: null }, { [SYM]: "Sg", [Z]: 106, [GRP]: 6, [PER]: 7, [EN]: null }, { [SYM]: "Bh", [Z]: 107, [GRP]: 7, [PER]: 7, [EN]: null }, { [SYM]: "Hs", [Z]: 108, [GRP]: 8, [PER]: 7, [EN]: null }, { [SYM]: "Mt", [Z]: 109, [GRP]: 9, [PER]: 7, [EN]: null }, { [SYM]: "Ds", [Z]: 110, [GRP]: 10, [PER]: 7, [EN]: null }, { [SYM]: "Rg", [Z]: 111, [GRP]: 11, [PER]: 7, [EN]: null }, { [SYM]: "Cn", [Z]: 112, [GRP]: 12, [PER]: 7, [EN]: null }, { [SYM]: "Nh", [Z]: 113, [GRP]: 13, [PER]: 7, [EN]: null }, { [SYM]: "Fl", [Z]: 114, [GRP]: 14, [PER]: 7, [EN]: null }, { [SYM]: "Mc", [Z]: 115, [GRP]: 15, [PER]: 7, [EN]: null }, { [SYM]: "Lv", [Z]: 116, [GRP]: 16, [PER]: 7, [EN]: null }, { [SYM]: "Ts", [Z]: 117, [GRP]: 17, [PER]: 7, [EN]: null }, { [SYM]: "Og", [Z]: 118, [GRP]: 18, [PER]: 7, [EN]: null },
+  { [SYM]: "La", [Z]: 57, [GRP]: 3, [PER]: 8, [EN]: 1.1 }, { [SYM]: "Ce", [Z]: 58, [GRP]: 4, [PER]: 8, [EN]: 1.12 }, { [SYM]: "Pr", [Z]: 59, [GRP]: 5, [PER]: 8, [EN]: 1.13 }, { [SYM]: "Nd", [Z]: 60, [GRP]: 6, [PER]: 8, [EN]: 1.14 }, { [SYM]: "Pm", [Z]: 61, [GRP]: 7, [PER]: 8, [EN]: null }, { [SYM]: "Sm", [Z]: 62, [GRP]: 8, [PER]: 8, [EN]: 1.17 }, { [SYM]: "Eu", [Z]: 63, [GRP]: 9, [PER]: 8, [EN]: null }, { [SYM]: "Gd", [Z]: 64, [GRP]: 10, [PER]: 8, [EN]: 1.2 }, { [SYM]: "Tb", [Z]: 65, [GRP]: 11, [PER]: 8, [EN]: null }, { [SYM]: "Dy", [Z]: 66, [GRP]: 12, [PER]: 8, [EN]: 1.22 }, { [SYM]: "Ho", [Z]: 67, [GRP]: 13, [PER]: 8, [EN]: 1.23 }, { [SYM]: "Er", [Z]: 68, [GRP]: 14, [PER]: 8, [EN]: 1.24 }, { [SYM]: "Tm", [Z]: 69, [GRP]: 15, [PER]: 8, [EN]: 1.25 }, { [SYM]: "Yb", [Z]: 70, [GRP]: 16, [PER]: 8, [EN]: null }, { [SYM]: "Lu", [Z]: 71, [GRP]: 17, [PER]: 8, [EN]: 1.27 },
+  { [SYM]: "Ac", [Z]: 89, [GRP]: 3, [PER]: 9, [EN]: 1.1 }, { [SYM]: "Th", [Z]: 90, [GRP]: 4, [PER]: 9, [EN]: 1.3 }, { [SYM]: "Pa", [Z]: 91, [GRP]: 5, [PER]: 9, [EN]: 1.5 }, { [SYM]: "U", [Z]: 92, [GRP]: 6, [PER]: 9, [EN]: 1.38 }, { [SYM]: "Np", [Z]: 93, [GRP]: 7, [PER]: 9, [EN]: 1.36 }, { [SYM]: "Pu", [Z]: 94, [GRP]: 8, [PER]: 9, [EN]: 1.28 }, { [SYM]: "Am", [Z]: 95, [GRP]: 9, [PER]: 9, [EN]: 1.3 }, { [SYM]: "Cm", [Z]: 96, [GRP]: 10, [PER]: 9, [EN]: 1.3 }, { [SYM]: "Bk", [Z]: 97, [GRP]: 11, [PER]: 9, [EN]: null }, { [SYM]: "Cf", [Z]: 98, [GRP]: 12, [PER]: 9, [EN]: null }, { [SYM]: "Es", [Z]: 99, [GRP]: 13, [PER]: 9, [EN]: null }, { [SYM]: "Fm", [Z]: 100, [GRP]: 14, [PER]: 9, [EN]: null }, { [SYM]: "Md", [Z]: 101, [GRP]: 15, [PER]: 9, [EN]: null }, { [SYM]: "No", [Z]: 102, [GRP]: 16, [PER]: 9, [EN]: null }, { [SYM]: "Lr", [Z]: 103, [GRP]: 17, [PER]: 9, [EN]: null },
 ];
 
-// --- Colormap utilities (imprint_seq: #009E73 → #4467A3) ---
-function hexToRgb(h) {
-  return [parseInt(h.slice(1,3),16), parseInt(h.slice(3,5),16), parseInt(h.slice(5,7),16)];
-}
+// Plot: reads only data and the constants above
+const MAIN_PERIODS = Math.max(...data.map((d) => d[PER]).filter((p) => p <= 7));
+const F_ROW_GAP = 0.5; // extra row of space that sets the f-block apart
+const rowOf = (p) => (p > MAIN_PERIODS ? p + F_ROW_GAP : p);
+const GROUPS = Math.max(...data.map((d) => d[GRP]));
+const LAST_ROW = rowOf(Math.max(...data.map((d) => d[PER])));
 
-function lerpHex(hex1, hex2, u) {
-  const [r1,g1,b1] = hexToRgb(hex1);
-  const [r2,g2,b2] = hexToRgb(hex2);
-  return `rgb(${Math.round(r1+(r2-r1)*u)},${Math.round(g1+(g2-g1)*u)},${Math.round(b1+(b2-b1)*u)})`;
-}
+// Tile geometry: one grid step in CSS pixels, square tiles with a small gap
+const MARGIN_X = 24;
+const STEP = Math.floor((window.ANYPLOT_SIZE.width - 2 * MARGIN_X) / GROUPS);
+const TILE = STEP - 6;
+const AXIS_W = 22; // width reserved for the period labels
+const AXIS_H = 26; // height reserved for the group labels
 
-function enToColor(en, minV, maxV) {
-  return lerpHex(t.seq[0], t.seq[1], (en - minV) / (maxV - minV));
-}
+// Colour at v (0..1) along the Imprint fields ramp (colored cells fill the plot)
+const rampAt = (stops, v) => {
+  const x = Math.min(1, Math.max(0, v));
+  const i = Math.max(1, stops.findIndex(([p]) => p >= x));
+  const [[p0, c0], [p1, c1]] = [stops[i - 1], stops[i]];
+  const f = (x - p0) / (p1 - p0);
+  const ch = (c, k) => parseInt(c.slice(1 + 2 * k, 3 + 2 * k), 16);
+  return "#" + [0, 1, 2].map((k) => Math.round(ch(c0, k) + (ch(c1, k) - ch(c0, k)) * f).toString(16).padStart(2, "0")).join("");
+};
 
-function fgForBg(rgbStr) {
-  const m = rgbStr.match(/rgb\((\d+),(\d+),(\d+)\)/);
-  const lum = (0.299 * +m[1] + 0.587 * +m[2] + 0.114 * +m[3]) / 255;
-  return lum > 0.45 ? '#1A1A17' : '#F0EFE8';
-}
+// Text colour with the higher contrast against the tile (dark ink or light ink)
+const DARK_TEXT = "#1A1A17";
+const LIGHT_TEXT = "#F0EFE8";
+const luminance = (hex) => {
+  const lin = (k) => {
+    const c = parseInt(hex.slice(1 + 2 * k, 3 + 2 * k), 16) / 255;
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  };
+  return 0.2126 * lin(0) + 0.7152 * lin(1) + 0.0722 * lin(2);
+};
+const textOn = (hex) => {
+  const l = luminance(hex);
+  return (l + 0.05) / (luminance(DARK_TEXT) + 0.05) >= (luminance(LIGHT_TEXT) + 0.05) / (l + 0.05) ? DARK_TEXT : LIGHT_TEXT;
+};
 
-// --- Layout (width-constrained; table centered in square canvas) ---
-const TILE = 60;
-const GAP = 3;
-const STEP = TILE + GAP;
-const TABLE_W = 18 * TILE + 17 * GAP;  // 1131 px
+const values = data.map((d) => d[EN]).filter((v) => v != null);
+const lo = Math.min(...values);
+const hi = Math.max(...values);
+const NULL_BG = window.ANYPLOT_THEME === "light" ? "#D4D1CA" : "#2C2C29";
+const tileColor = (d) => (d[EN] == null ? NULL_BG : rampAt(t.seqFields, (d[EN] - lo) / (hi - lo)));
 
-const enValues = ELEMENTS.map(e => e[4]).filter(v => v !== null);
-const MIN_EN = Math.min(...enValues);   // 0.70 (Fr)
-const MAX_EN = Math.max(...enValues);   // 3.98 (F)
+// Gaps in group 3 of periods 6 and 7 hold a marker that points to the f-block rows
+const markers = [...new Set(data.filter((d) => d[PER] > MAIN_PERIODS).map((d) => d[PER]))].map((p, i) => ({
+  x: Math.min(...data.filter((d) => d[PER] === p).map((d) => d[GRP])),
+  y: MAIN_PERIODS - 1 + i,
+  label: "*".repeat(i + 1),
+}));
 
-const NULL_BG = window.ANYPLOT_THEME === 'light' ? '#D4D1CA' : '#2C2C29';
-
-// Vertical centering
-const TITLE_H  = 52;
-const MAIN_H   = 7 * STEP - GAP;           // 438 px (top-of-row-1 to bottom-of-row-7)
-const F_GAP    = Math.round(TILE * 0.5);   // 30 px separator before f-block
-const F_H      = 2 * STEP - GAP;           // 123 px (two f-block rows)
-const CB_H     = 52;                        // colorbar + label area
-const CONTENT_H = TITLE_H + MAIN_H + F_GAP + F_H + CB_H;  // 695 px
-
-const CANVAS_W = window.ANYPLOT_SIZE.width;   // 1200
-const CANVAS_H = window.ANYPLOT_SIZE.height;  // 1200
-
-const TOP_PAD  = Math.round((CANVAS_H - CONTENT_H) / 2);   // ~252
-const LEFT_PAD = Math.round((CANVAS_W - TABLE_W) / 2);     // ~34
-
-const TITLE_Y    = TOP_PAD + 17;
-const SUBTITLE_Y = TOP_PAD + 38;
-const ORIGIN_Y   = TOP_PAD + TITLE_H;
-const F_Y        = ORIGIN_Y + MAIN_H + GAP + F_GAP;
-const CB_Y       = F_Y + F_H + GAP + 14;
-
-// --- Plugin: renders the full periodic table via Canvas 2D ---
-const periodicPlugin = {
-  id: 'periodicTable',
-
-  beforeDraw(chart) {
+// Text on tiles, f-block row names and the colorbar, drawn on the chart's canvas
+const tileText = {
+  id: "tileText",
+  afterDatasetsDraw(chart) {
     const ctx = chart.ctx;
-    ctx.fillStyle = t.pageBg;
-    ctx.fillRect(0, 0, chart.width, chart.height);
-  },
-
-  afterDraw(chart) {
-    const ctx = chart.ctx;
+    const font = (px, bold) => `${bold ? "bold " : ""}${px}px system-ui, sans-serif`;
     ctx.save();
-
-    // Title + subtitle
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillStyle = t.ink;
-    ctx.font = 'bold 20px system-ui, sans-serif';
-    ctx.fillText('heatmap-periodic-table · javascript · chartjs · anyplot.ai', CANVAS_W / 2, TITLE_Y);
-    ctx.font = '13px system-ui, sans-serif';
-    ctx.fillStyle = t.inkSoft;
-    ctx.fillText('Electronegativity — Pauling Scale (all 118 elements)', CANVAS_W / 2, SUBTITLE_Y);
-
-    // Period labels (left of main table)
-    ctx.textAlign = 'right';
-    ctx.textBaseline = 'middle';
-    ctx.fillStyle = t.inkSoft;
-    ctx.font = '11px system-ui, sans-serif';
-    for (let p = 1; p <= 7; p++) {
-      ctx.fillText(String(p), LEFT_PAD - 6, ORIGIN_Y + (p - 1) * STEP + TILE / 2);
-    }
-
-    // Group labels (above main table)
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'bottom';
-    ctx.font = '10px system-ui, sans-serif';
-    for (let g = 1; g <= 18; g++) {
-      ctx.fillText(String(g), LEFT_PAD + (g - 1) * STEP + TILE / 2, ORIGIN_Y - 3);
-    }
-
-    // Element tiles
-    ELEMENTS.forEach(([sym, z, col, row, en]) => {
-      const isF = row >= 8;
-      const tx = LEFT_PAD + (col - 1) * STEP;
-      const ty = isF ? F_Y + (row - 8) * STEP : ORIGIN_Y + (row - 1) * STEP;
-
-      const bgColor = en !== null ? enToColor(en, MIN_EN, MAX_EN) : NULL_BG;
-      ctx.fillStyle = bgColor;
-      ctx.beginPath();
-      ctx.roundRect(tx, ty, TILE, TILE, 3);
-      ctx.fill();
-
-      const fg = en !== null ? fgForBg(bgColor) : t.inkSoft;
-
-      // Atomic number (top-left corner)
+    chart.getDatasetMeta(0).data.forEach((pt, i) => {
+      const d = data[i];
+      const fg = d[EN] == null ? t.inkSoft : textOn(tileColor(d));
       ctx.fillStyle = fg;
-      ctx.font = `${Math.round(TILE * 0.21)}px system-ui, sans-serif`;
-      ctx.textAlign = 'left';
-      ctx.textBaseline = 'top';
-      ctx.fillText(String(z), tx + 3, ty + 2);
-
-      // Element symbol (center, bold)
-      ctx.font = `bold ${Math.round(TILE * 0.33)}px system-ui, sans-serif`;
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(sym, tx + TILE / 2, ty + TILE * 0.57);
-
-      // EN value (bottom, small)
-      if (en !== null) {
-        ctx.font = `${Math.round(TILE * 0.19)}px system-ui, sans-serif`;
-        ctx.textBaseline = 'bottom';
-        ctx.fillText(en.toFixed(2), tx + TILE / 2, ty + TILE - 2);
+      ctx.textAlign = "left";
+      ctx.textBaseline = "top";
+      ctx.font = font(Math.round(TILE * 0.21));
+      ctx.fillText(String(d[Z]), pt.x - TILE / 2 + 4, pt.y - TILE / 2 + 3);
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.font = font(Math.round(TILE * 0.37), true);
+      ctx.fillText(d[SYM], pt.x, pt.y + TILE * 0.07);
+      if (d[EN] != null) {
+        ctx.textBaseline = "bottom";
+        ctx.font = font(Math.round(TILE * 0.19));
+        ctx.fillText(d[EN].toFixed(2), pt.x, pt.y + TILE / 2 - 3);
       }
     });
-
-    // Placeholder tiles at group 3 for periods 6 and 7 (La/Ac pulled to f-block)
-    [[6, '*'], [7, '**']].forEach(([period, lbl]) => {
-      const tx = LEFT_PAD + 2 * STEP;
-      const ty = ORIGIN_Y + (period - 1) * STEP;
-      ctx.fillStyle = NULL_BG;
-      ctx.beginPath();
-      ctx.roundRect(tx, ty, TILE, TILE, 3);
-      ctx.fill();
+    chart.getDatasetMeta(1).data.forEach((pt, i) => {
       ctx.fillStyle = t.inkSoft;
-      ctx.font = `bold ${Math.round(TILE * 0.26)}px system-ui, sans-serif`;
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(lbl, tx + TILE / 2, ty + TILE / 2);
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.font = font(Math.round(TILE * 0.3), true);
+      ctx.fillText(markers[i].label, pt.x, pt.y + 3);
     });
-
-    // f-block row labels
+    // names of the two detached rows, left of group 3
+    const xs = chart.scales.x;
+    const ys = chart.scales.y;
+    const fRows = [...new Set(data.filter((d) => d[PER] > MAIN_PERIODS).map((d) => d[PER]))];
     ctx.fillStyle = t.inkSoft;
-    ctx.font = '11px system-ui, sans-serif';
-    ctx.textAlign = 'right';
-    ctx.textBaseline = 'middle';
-    ctx.fillText('Ln', LEFT_PAD + 2 * STEP - 5, F_Y + TILE / 2);
-    ctx.fillText('An', LEFT_PAD + 2 * STEP - 5, F_Y + STEP + TILE / 2);
+    ctx.textAlign = "right";
+    ctx.textBaseline = "middle";
+    ctx.font = font(14);
+    fRows.forEach((p, i) => ctx.fillText(["Ln", "An"][i] ?? "", xs.getPixelForValue(3) - TILE / 2 - 6, ys.getPixelForValue(rowOf(p))));
 
-    // Colorbar — gradient from seq[0] (#009E73) to seq[1] (#4467A3)
-    const cbX = LEFT_PAD;
-    const cbW = TABLE_W;
-    const grad = ctx.createLinearGradient(cbX, 0, cbX + cbW, 0);
-    grad.addColorStop(0, t.seq[0]);
-    grad.addColorStop(1, t.seq[1]);
+    // colorbar under the table, same ramp as the tiles
+    const { left, right, bottom } = chart.chartArea;
+    const barY = bottom + 26;
+    const grad = ctx.createLinearGradient(left, 0, right, 0);
+    t.seqFields.forEach(([p, hex]) => grad.addColorStop(p, hex));
     ctx.fillStyle = grad;
-    ctx.fillRect(cbX, CB_Y, cbW, 16);
-
-    // Colorbar tick lines
-    const ticks = [0, 0.25, 0.5, 0.75, 1.0];
-    ctx.strokeStyle = t.pageBg;
+    ctx.fillRect(left, barY, right - left, 18);
+    ctx.strokeStyle = t.inkSoft;
     ctx.lineWidth = 1;
-    ticks.forEach(u => {
-      const tx2 = cbX + u * cbW;
-      ctx.beginPath();
-      ctx.moveTo(tx2, CB_Y);
-      ctx.lineTo(tx2, CB_Y + 16);
-      ctx.stroke();
-    });
-
-    // Colorbar labels
+    ctx.strokeRect(left + 0.5, barY + 0.5, right - left - 1, 17);
+    ctx.font = font(14);
+    ctx.textBaseline = "top";
     ctx.fillStyle = t.inkSoft;
-    ctx.font = '12px system-ui, sans-serif';
-    ctx.textBaseline = 'top';
-
-    ctx.textAlign = 'left';
-    ctx.fillText(`${MIN_EN.toFixed(2)} (Fr)`, cbX, CB_Y + 20);
-
-    ctx.textAlign = 'center';
-    ctx.fillText('Electronegativity (Pauling Scale)', cbX + cbW / 2, CB_Y + 20);
-
-    ctx.textAlign = 'right';
-    ctx.fillText(`${MAX_EN.toFixed(2)} (F)`, cbX + cbW, CB_Y + 20);
-
+    const at = (v) => left + ((v - lo) / (hi - lo)) * (right - left);
+    for (let v = Math.ceil(lo * 2) / 2; v < hi; v += 0.5) {
+      if (v - lo < 0.25) continue;
+      ctx.beginPath();
+      ctx.moveTo(at(v), barY + 18);
+      ctx.lineTo(at(v), barY + 24);
+      ctx.stroke();
+      ctx.textAlign = "center";
+      ctx.fillText(v.toFixed(1), at(v), barY + 27);
+    }
+    const lowEl = data.find((d) => d[EN] === lo)[SYM];
+    const highEl = data.find((d) => d[EN] === hi)[SYM];
+    ctx.textAlign = "left";
+    ctx.fillText(`${lo.toFixed(2)} (${lowEl})`, left, barY + 27);
+    ctx.textAlign = "right";
+    ctx.fillText(`${hi.toFixed(2)} (${highEl})`, right, barY + 27);
+    ctx.textAlign = "center";
+    ctx.fillStyle = t.ink;
+    ctx.font = font(16);
+    ctx.fillText(`${EN}`, (left + right) / 2, barY + 52);
     ctx.restore();
   },
 };
 
-// --- Mount ---
-const canvas = document.createElement('canvas');
-document.getElementById('container').appendChild(canvas);
+const canvas = document.createElement("canvas");
+document.getElementById("container").appendChild(canvas);
 
-// --- Chart (periodic table rendered entirely via plugin; Chart.js provides the canvas) ---
+const tickStyle = { color: t.inkSoft, font: { size: 14 }, padding: 4 };
+const gridRows = Array.from({ length: MAIN_PERIODS }, (_, i) => i + 1);
+const gridCols = Array.from({ length: GROUPS }, (_, i) => i + 1);
+
 new Chart(canvas, {
-  type: 'scatter',
-  data: { datasets: [] },
+  type: "scatter",
+  data: {
+    datasets: [
+      {
+        label: "Elements",
+        data: data.map((d) => ({ x: d[GRP], y: rowOf(d[PER]) })),
+        pointStyle: "rect",
+        radius: TILE / Math.SQRT2,
+        hoverRadius: TILE / Math.SQRT2,
+        backgroundColor: data.map(tileColor),
+        borderWidth: 0,
+      },
+      {
+        label: "Group 3 markers",
+        data: markers.map((m) => ({ x: m.x, y: m.y })),
+        pointStyle: "rect",
+        radius: TILE / Math.SQRT2,
+        hoverRadius: TILE / Math.SQRT2,
+        backgroundColor: NULL_BG,
+        borderWidth: 0,
+      },
+    ],
+  },
   options: {
     responsive: true,
     maintainAspectRatio: false,
     animation: false,
-    layout: { padding: 0 },
+    layout: { padding: { left: MARGIN_X - AXIS_W, right: MARGIN_X, top: 212, bottom: 297 } },
     plugins: {
+      title: { display: true, text: "heatmap-periodic-table · javascript · chartjs · anyplot.ai", color: t.ink, font: { size: 24 }, padding: { top: 0, bottom: 4 } },
+      subtitle: { display: true, text: "Electronegativity of all 118 elements, Pauling scale; grey tiles have no defined value", color: t.inkSoft, font: { size: 15, weight: "normal" }, padding: { bottom: 8 } },
       legend: { display: false },
       tooltip: { enabled: false },
     },
     scales: {
-      x: { display: false },
-      y: { display: false },
+      x: {
+        position: "top",
+        min: 0.5,
+        max: GROUPS + 0.5,
+        grid: { display: false },
+        border: { display: false },
+        ticks: tickStyle,
+        afterBuildTicks: (s) => { s.ticks = gridCols.map((value) => ({ value })); },
+        afterFit: (s) => { s.height = AXIS_H; },
+      },
+      y: {
+        reverse: true,
+        min: 0.5,
+        max: LAST_ROW + 0.5,
+        grid: { display: false },
+        border: { display: false },
+        ticks: tickStyle,
+        afterBuildTicks: (s) => { s.ticks = gridRows.map((value) => ({ value })); },
+        afterFit: (s) => { s.width = AXIS_W; },
+      },
     },
   },
-  plugins: [periodicPlugin],
+  plugins: [tileText],
 });
