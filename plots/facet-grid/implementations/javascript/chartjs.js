@@ -69,8 +69,9 @@ const xPad = (Math.max(...allX) - Math.min(...allX)) * 0.08;
 const yPad = (Math.max(...allY) - Math.min(...allY)) * 0.08;
 const X_MIN = Math.floor(Math.min(...allX) - xPad);
 const X_MAX = Math.ceil(Math.max(...allX) + xPad);
-const Y_MIN = Math.floor(Math.min(...allY) - yPad);
-const Y_MAX = Math.ceil(Math.max(...allY) + yPad);
+const Y_STEP = 10;
+const Y_MIN = Math.floor((Math.min(...allY) - yPad) / Y_STEP) * Y_STEP;
+const Y_MAX = Math.ceil((Math.max(...allY) + yPad) / Y_STEP) * Y_STEP;
 
 // Scaffolding
 const style = document.createElement("style");
@@ -236,7 +237,7 @@ vehicleClasses.forEach((vehicleClass, rowIdx) => {
               display: isBottomRow,
               color: t.inkSoft,
               font: { size: 14 },
-              maxTicksLimit: 5,
+              stepSize: 1,
             },
             grid: { color: t.grid },
           },
@@ -247,7 +248,7 @@ vehicleClasses.forEach((vehicleClass, rowIdx) => {
               display: isLeftCol,
               color: t.inkSoft,
               font: { size: 14 },
-              maxTicksLimit: 5,
+              stepSize: Y_STEP,
             },
             grid: { color: t.grid },
           },
@@ -281,3 +282,19 @@ xAxisLabel.style.fontSize = "16px";
 xAxisLabel.style.textAlign = "center";
 xAxisLabel.style.marginTop = "10px";
 gridArea.appendChild(xAxisLabel);
+
+// Figure-level key for the dashed per-panel line
+const key = document.createElement("div");
+key.style.display = "flex";
+key.style.alignItems = "center";
+key.style.justifyContent = "center";
+key.style.gap = "10px";
+key.style.marginTop = "6px";
+key.style.color = t.ink;
+key.style.fontSize = "16px";
+const keyLine = document.createElement("div");
+keyLine.style.width = "40px";
+keyLine.style.borderTop = `2px dashed ${t.inkSoft}`;
+key.appendChild(keyLine);
+key.appendChild(document.createTextNode("Linear fit per panel"));
+gridArea.appendChild(key);
