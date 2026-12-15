@@ -18,22 +18,26 @@ function gaussian(mean, std) {
   return mean + std * z;
 }
 
-// --- Data: ad-spend saturation curve with fatigue dip -----------------------
-// Weekly sales response to advertising spend: steep early gains, diminishing
-// returns as spend saturates the audience, then a mild ad-fatigue decline —
-// a non-monotonic relationship no single parametric curve captures cleanly.
-const POINT_COUNT = 200;
-const adSpend = [];
-const weeklySales = [];
-for (let i = 0; i < POINT_COUNT; i++) {
+// Columns: set these to your data's column names
+const SPEND = "Advertising Spend ($1,000s)"; // role: x
+const SALES = "Weekly Sales (units)"; // role: y
+
+// Data
+// Weekly sales response to advertising spend: steep early gains,
+// diminishing returns as spend saturates the audience, then a mild ad-fatigue
+// decline, a non-monotonic relationship no single parametric curve captures.
+const data = Array.from({ length: 200 }, () => {
   const spend = uniform() * 100;
   const saturation = 22 + 58 * (1 - Math.exp(-spend / 22));
   const fatigue = spend > 65 ? 0.22 * (spend - 65) : 0;
   const sales = saturation - fatigue + gaussian(0, 5.5);
-  adSpend.push(Math.round(spend * 10) / 10);
-  weeklySales.push(Math.round(Math.max(sales, 0) * 10) / 10);
-}
+  return {
+    [SPEND]: Math.round(spend * 10) / 10,
+    [SALES]: Math.round(Math.max(sales, 0) * 10) / 10,
+  };
+});
 
+// Plot
 // --- LOWESS smoothing (local weighted linear regression) -------------------
 // Tricube-weighted local linear fit evaluated on a dense grid across the
 // x-range; frac controls the neighborhood fraction used at each grid point.
@@ -74,6 +78,8 @@ function lowess(xs, ys, frac, gridSize) {
   return fitted;
 }
 
+const adSpend = data.map((d) => d[SPEND]);
+const weeklySales = data.map((d) => d[SALES]);
 const lowessCurve = lowess(adSpend, weeklySales, 0.35, 120);
 
 // --- Story markers: find where the LOWESS curve peaks (saturation point) ---
@@ -88,6 +94,7 @@ const peakX = lowessCurve[peakIndex][0];
 
 // --- Chart -------------------------------------------------------------------
 Highcharts.chart("container", {
+  palette: { colorScheme: t.theme },
   chart: {
     type: "scatter",
     backgroundColor: "transparent",
@@ -106,7 +113,7 @@ Highcharts.chart("container", {
   },
   xAxis: {
     title: {
-      text: "Advertising Spend ($1,000s)",
+      text: SPEND,
       style: { color: t.inkSoft, fontSize: "16px" },
     },
     lineWidth: 0,
@@ -145,7 +152,7 @@ Highcharts.chart("container", {
   },
   yAxis: {
     title: {
-      text: "Weekly Sales (units)",
+      text: SALES,
       style: { color: t.inkSoft, fontSize: "16px" },
     },
     lineWidth: 0,
@@ -177,7 +184,7 @@ Highcharts.chart("container", {
     {
       type: "scatter",
       name: "Weekly observations",
-      data: adSpend.map((x, i) => [x, weeklySales[i]]),
+      data: data.map((d) => [d[SPEND], d[SALES]]),
       color: t.palette[0],
     },
     {
