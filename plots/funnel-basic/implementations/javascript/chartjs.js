@@ -1,25 +1,31 @@
 // anyplot.ai
 // funnel-basic: Basic Funnel Chart
-// Library: chartjs 4.4.7 | JavaScript 22.23.2
-// Quality: 92/100 | Created: 2026-09-05
+// Library: chartjs 4.6.1 | JavaScript 22.23.5
+// Quality: 78/100 | Updated: 2026-12-15
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic) ----------------------------------------
-// E-commerce checkout funnel: visitors thinning out at each subsequent step.
-const stages = [
-  "Website Visitors",
-  "Product Page Views",
-  "Added to Cart",
-  "Checkout Started",
-  "Purchase Completed",
+// Columns: set these to your data's column names
+const STAGE = "Stage";  // role: stage
+const VALUE = "Visitors";  // role: value
+
+// Data: E-commerce checkout funnel, visitors thinning out at each step
+const data = [
+  { [STAGE]: "Website Visitors", [VALUE]: 12000 },
+  { [STAGE]: "Product Page Views", [VALUE]: 6400 },
+  { [STAGE]: "Added to Cart", [VALUE]: 3100 },
+  { [STAGE]: "Checkout Started", [VALUE]: 1450 },
+  { [STAGE]: "Purchase Completed", [VALUE]: 820 },
 ];
-const values = [12000, 6400, 3100, 1450, 820];
+
+// Plot: reads only data and the constants above
+const stages = data.map((d) => d[STAGE]);
+const values = data.map((d) => d[VALUE]);
 
 // Floating (centered) horizontal bars: each spans [-value/2, value/2], so
 // stacking them by decreasing value produces the tapering funnel silhouette.
 const segments = values.map((v) => [-v / 2, v / 2]);
-const maxHalfWidth = values[0] / 2;
+const maxHalfWidth = Math.max(...values) / 2;
 const colors = stages.map((_, i) => t.palette[i % t.palette.length]);
 
 // --- Mount -------------------------------------------------------------------
@@ -80,6 +86,7 @@ const funnelShape = {
     ctx.shadowOffsetY = 1;
     meta.data.forEach((bar, i) => {
       const { x, y } = bar.getCenterPoint();
+      if (values[i] == null) return;
       const share = Math.round((values[i] / values[0]) * 100);
       const label = `${values[i].toLocaleString()} (${share}%)`;
       ctx.fillText(label, x, y);
