@@ -1,7 +1,7 @@
 // anyplot.ai
 // bar-stacked-labeled: Stacked Bar Chart with Total Labels
 // Library: chartjs 4.6.1 | JavaScript 22.23.5
-// Quality: 86/100 | Updated: 2026-12-15
+// Quality: 89/100 | Updated: 2026-12-15
 
 const t = window.ANYPLOT_TOKENS;
 const FONT_STACK = "-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif";
@@ -48,16 +48,6 @@ const fastestGrowingIndex = growthRates.indexOf(Math.max(...growthRates));
 const canvas = document.createElement("canvas");
 document.getElementById("container").appendChild(canvas);
 
-function drawRoundedRect(ctx, x, y, w, h, r) {
-  ctx.beginPath();
-  ctx.moveTo(x + r, y);
-  ctx.arcTo(x + w, y, x + w, y + h, r);
-  ctx.arcTo(x + w, y + h, x, y + h, r);
-  ctx.arcTo(x, y + h, x, y, r);
-  ctx.arcTo(x, y, x + w, y, r);
-  ctx.closePath();
-}
-
 // --- Total-label plugin ------------------------------------------------------
 // Core Chart.js has no built-in data-label rendering; drawing text in an
 // `afterDatasetsDraw` hook is the idiomatic Chart.js way to annotate bars
@@ -82,7 +72,8 @@ const totalLabelsPlugin = {
       ctx.fillStyle = t.elevatedBg;
       ctx.strokeStyle = t.grid;
       ctx.lineWidth = 1;
-      drawRoundedRect(ctx, cx - textWidth / 2 - paddingX, cy - paddingY - 8, textWidth + paddingX * 2, paddingY * 2 + 16, 8);
+      ctx.beginPath();
+      ctx.roundRect(cx - textWidth / 2 - paddingX, cy - paddingY - 8, textWidth + paddingX * 2, paddingY * 2 + 16, 8);
       ctx.fill();
       ctx.stroke();
       ctx.fillStyle = t.ink;

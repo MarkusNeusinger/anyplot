@@ -2,66 +2,52 @@ library: chartjs
 language: javascript
 specification_id: barcode-ean13
 created: '2026-09-01T18:32:33Z'
-updated: '2026-09-01T18:54:43Z'
+updated: '2026-12-15T05:21:10Z'
 generated_by: claude-sonnet
-workflow_run: 33543396457
+workflow_run: 49469538596
 issue: 3808
-language_version: 22.23.2
-library_version: 4.4.7
+language_version: 22.23.5
+library_version: 4.6.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/barcode-ean13/javascript/chartjs/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/barcode-ean13/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/barcode-ean13/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/barcode-ean13/javascript/chartjs/plot-dark.html
-quality_score: 90
+quality_score: 84
 review:
   strengths:
-  - Deterministic, byte-correct EAN-13 encoding — the L/G/R code tables, parity table,
-    and check-digit calculation are textbook-correct, verified against the well-known
-    4006381333931 checksum (payload 400638133393 → check digit 1).
-  - 'Every spec requirement is present: 9-module quiet zones on both sides, distinct
-    start/center/end guard patterns, correct 1–4 module bar widths from the real encoding
-    tables, and human-readable digits with the first digit sitting outside the left
-    guard.'
-  - Uses a real, neutral German retail EAN-13 prefix (400) for an authentic, scannable-looking
-    example rather than an abstract placeholder.
-  - 'Creative, idiomatic Chart.js technique: a floating/range bar dataset for the
-    module bars plus a custom afterDraw plugin that reads chart.scales.x/y.getPixelForValue()
-    to place digit labels precisely.'
-  - 'Well-reasoned, explicitly documented exception to the brand-green rule: bars
-    render in theme-adaptive ink because a barcode''s contrast is functional (scannability),
-    not categorical data.'
-  - 'Repair attempt directly addressed both prior weaknesses: layout.padding.bottom
-    raised from 20 to 64 to rebalance the vertical margins, and a new faint quiet-zone
-    strokeRect (drawn in the grid token) was added around the bars as the requested
-    subtle refinement touch — confirmed present in the rendered PNG as a hairline
-    frame from y≈127 to y≈1316.'
+  - 'Byte-correct EAN-13 encoding: L/G/R tables, parity table and check digit computed
+    in code (400638133393 → 1).'
+  - Floating range bars per module with categoryPercentage/barPercentage 1 give sharp,
+    gapless module strips drawn by Chart.js itself.
+  - Guard bars extend down between the digit groups and the first digit sits in the
+    left quiet zone, as on a printed symbol.
+  - Theme-adaptive ink and page tokens give maximal bar/space contrast in both themes.
+  - Data block with a CODE column constant accepts a 12- or 13-digit record, so the
+    snippet adapts to a user's own code.
   weaknesses:
-  - Bottom margin is now larger than the top margin (measured ~66px top vs ~128px
-    bottom on the 1800px-tall canvas) — the padding fix overcorrected slightly in
-    the opposite direction. Nothing is clipped and the imbalance is much milder than
-    before, but a small trim of layout.padding.bottom (e.g. 64 -> ~40) would center
-    it more precisely.
-  - Design Excellence remains inherently limited by the plot type — a monochrome barcode
-    has little room for color harmony, and the new quiet-zone frame is a refinement
-    touch rather than a storytelling device, so Data Storytelling stays at the default
-    score.
+  - 'VQ-05 (both): the quiet-zone frame starts at the centre of the first module and
+    ends half a module past the last, so it sits ~0.5 module right of the symbol and
+    its right edge runs off the canvas while the left edge keeps a ~13 px gap → align
+    it to the module edges (shift left by half a module). Likely cause: strokeRect
+    x from x.getPixelForValue(0) (a category centre) instead of x.getPixelForValue(0)
+    - moduleWidth/2.'
+  - 'Suggestion: shorten the guard-bar extension to about half the digit height below
+    the digit baseline; it currently reaches well below the digits.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, matches #FAF8F1 — not pure white, not dark.
-      Chrome: Title "German Retail Product · barcode-ean13 · javascript · chartjs · anyplot.ai" renders in dark ink, centered at the top, clearly readable. No cartesian axes/ticks (correctly hidden — a barcode has no meaningful X/Y axes). A new faint hairline frame (grid-token color) traces the full quiet-zone + bar region, confirmed present via pixel inspection (y≈127 top edge, y≈1316 bottom edge, x≈13-15 left edge) — subtle enough to never compete with the bars' scannable contrast.
-      Data: Vertical bars in solid dark ink represent the encoded modules, with widths visibly varying between 1 and 4 modules, matching real EAN-13 encoding. Start, center, and end guard bars are visibly taller, extending through the human-readable digit strip, exactly as on a real printed barcode. 9-module quiet zones are visible as blank margins on both edges. All 13 digits ("4 0 0 6 3 8 1 3 3 3 9 3 1") sit below the bars, evenly spaced, first digit "4" correctly placed outside the left guard.
-      Legibility verdict: PASS — title and all digits are crisp and unambiguous against the light background; no light-on-light issues.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: centered title 'German Retail Product · barcode-ean13 · javascript · chartjs · anyplot.ai' in dark ink, readable; no axes (correct for a barcode); a faint grid-token hairline frame around bars and quiet zones, offset so its right edge runs off the canvas.
+      Data: dark-ink bars of 1-4 module widths; start, center and end guards drawn longer, reaching down past the digit strip; 9-module quiet zones; bold digits 4 | 006381 | 333931 below, the 4 outside the left guard. Margins top and bottom balanced (~50 px displayed each).
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, matches #1A1A17 — not pure black, not light.
-      Chrome: Title and digit labels flip to light ink, fully legible against the dark surface. The hairline quiet-zone frame is present in the same position, flipped to the theme-adaptive grid color.
-      Data: Bars flip from dark ink to light ink (theme-adaptive chrome, not a data color) while retaining identical widths and positions to the light render — correct, since these bars function as a scannable mark rather than Imprint categorical data. Guard-bar heights, digit positions, and quiet-zone margins are unchanged from the light render.
-      Legibility verdict: PASS — no dark-on-dark or light-on-light failures; all digits and the title are clearly visible.
-
-    Both renders confirm the padding rebalance (top≈66px, bottom≈128px measured on the 3200x1800 canvas) is a clear improvement over the prior attempt's more extreme asymmetry, and the requested quiet-zone frame refinement is genuinely present, not just claimed.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title and digits in light ink, fully readable; no dark-on-dark text; the frame flips to the dark grid token.
+      Data: bars flip to light ink (theme ink, monochrome symbol) with identical positions and widths; guard extensions and quiet zones unchanged.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 30
+      score: 29
       max: 30
       items:
       - id: VQ-01
@@ -69,80 +55,73 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title fontsize explicitly computed via the proportional-scaling formula
-          (round(22 × 67/len(title))); digits at a fixed 26px canvas font remain crisp
-          even scaled to the 400px mobile thumbnail in both themes.
+        comment: Title, bold 13 digits all crisp in both themes; digit size clearly
+          set (600 26px).
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No collisions between bars, digits, title, or the new quiet-zone
-          frame.
+        comment: No text collides with bars or other text; each digit sits in the
+          gap between guard extensions and data bars.
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: All module bar widths (1-4 modules) are individually distinguishable
-          at full size and thumbnail scale.
+        comment: Solid full-module bars, guards and thin 1-module bars all clearly
+          visible in both themes.
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Maximal ink-vs-background contrast in both themes, no red-green reliance.
+        comment: Monochrome ink-on-page, maximal contrast; no color signal at all.
       - id: VQ-05
         name: Layout & Canvas
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: Padding rebalanced (layout.padding.bottom 20 -> 64); measured margins
-          ~66px top vs ~128px bottom on the 1800px canvas, a clear improvement over
-          the prior asymmetry. Nothing clipped, barcode fills the canvas well.
+        passed: false
+        comment: Symbol fills the canvas well, but the quiet-zone frame is offset
+          half a module to the right and runs off the right canvas edge (defect line).
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: N/A for cartesian axis labels — a barcode has none; title is descriptive
-          and correctly formatted.
+        comment: 'N/A: a barcode has no data axes; the descriptive title prefix names
+          the product.'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: Bars intentionally use theme-adaptive ink rather than Imprint brand
-          green — justified exception since bars are a functional scannable mark,
-          not categorical data; backgrounds and chrome are theme-correct in both renders.
+        comment: Page backgrounds correct in both themes; bars in theme ink, which
+          the spec's monochrome permission covers; no categorical series.
     design_excellence:
-      score: 13
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
-        passed: false
-        comment: Clearly above a naive default (accurate module rendering, correct
-          guard-bar heights, subtle frame), but a monochrome barcode inherently has
-          little room for color harmony or typographic flourish.
+        passed: true
+        comment: 'Style-guide baseline: theme tokens, explicit sizes; a weight step
+          between title and digits but nothing more decided.'
       - id: DE-02
         name: Visual Refinement
-        score: 6
+        score: 3
         max: 6
         passed: true
-        comment: No grid, no spines, generous and now well-balanced whitespace, plus
-          a new hairline quiet-zone frame — a genuine polish detail confirmed present
-          via pixel inspection.
+        comment: '+1 over default: a hairline grid-token frame marks the quiet-zone
+          extent, a refinement chosen for this chart (its offset is scored in VQ-05).'
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Default — the plot faithfully encodes the number but adds no visual
-          hierarchy or emphasis beyond correctness, which is expected for this plot
-          type; the new frame is refinement, not narrative.
+        comment: The symbol is displayed; no hierarchy chosen beyond the spec's structure.
     spec_compliance:
       score: 15
       max: 15
@@ -152,28 +131,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct EAN-13 barcode rendering.
+        comment: Correct EAN-13 linear barcode.
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Quiet zones, guard patterns, correct bar-width ratios, and human-readable
-          digits with first digit outside the left guard are all present.
+        comment: '9-module quiet zones, start/center/end guards, 1-4 module bar widths,
+          digits below with the first outside the left guard: all Notes and C1-C5
+          met.'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Module index -> X position and bar height -> guard/data distinction
-          are both correctly mapped.
+        comment: Each module is a floating bar at its module position; widths follow
+          the encoding exactly.
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches '{Descriptive Title} · {spec-id} · {language} · {library}
-          · anyplot.ai'; legend correctly omitted (single non-categorical series).
+        comment: Title 'German Retail Product · barcode-ean13 · javascript · chartjs
+          · anyplot.ai' correct; legend N/A.
     data_quality:
       score: 15
       max: 15
@@ -183,22 +163,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Shows all structural aspects of an EAN-13: varying bar widths, all
-          three guard types, quiet zones, digit strip.'
+        comment: 'Shows every aspect: guards, L/G parity left group, R right group,
+          quiet zones, digit strip.'
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Real, neutral German retail EAN-13 prefix, presented as a generic
-          'German Retail Product'.
+        comment: Real, neutral German EAN-13 (prefix 400), labelled as a retail product.
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Check digit and module encoding are mathematically correct for the
-          given payload.
+        comment: 'Checked: payload 400638133393 yields check digit 1 (4006381333931),
+          computed by checkDigit(); the left group uses the parity row LGLLGG for
+          leading digit 4 from the PARITY table, and the right group the R codes.'
     code_quality:
       score: 10
       max: 10
@@ -208,36 +188,34 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Helper functions (checkDigit, encodeModules) are justified by the
-          algorithmic nature of EAN-13 encoding, not over-engineering.
+        comment: Top to bottom; two short pure helpers (checkDigit, encodeModules)
+          above first use; the inline Chart.js plugin is library-asked.
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic, hardcoded payload, no randomness.
+        comment: Fully deterministic.
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports beyond the Chart.js global.
+        comment: No imports; uses the Chart global and the token global only.
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean, well-commented, appropriate complexity for the domain problem;
-          no fake UI.
+        comment: Appropriate complexity; no dead code or fake UI.
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'Correct mount-node contract, animation: false, current Chart.js
-          API.'
+        comment: 'Mount-node contract kept, animation: false, current Chart.js 4 API.'
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -245,22 +223,26 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Uses Chart.js's high-level Chart API and floating/range bar dataset
-          feature correctly.
+        comment: '+1: floating range bars ([low, high] data) with categoryPercentage/barPercentage
+          1 turn a bar chart into exact module strips — the library draws every bar.'
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
         passed: true
-        comment: Custom afterDraw plugin reading chart.scales pixel mapping to place
-          digit labels and draw the quiet-zone frame is a distinctive use of Chart.js's
-          plugin architecture.
+        comment: '+1: inline afterDraw plugin reading scales.getPixelForValue to place
+          the digit strip in data coordinates.'
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-5ee43a5243
+  rendered_at: '2026-12-15T05:17:58Z'
 impl_tags:
   dependencies: []
   techniques:
+  - custom-plugin
   - annotations
-  patterns: []
+  patterns:
+  - data-generation
   dataprep: []
   styling:
   - minimal-chrome
