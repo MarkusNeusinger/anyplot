@@ -7,10 +7,18 @@
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data: 2D stress state on a steel shaft under combined bending + torsion (MPa) ---
-const sigmaX = 120;
-const sigmaY = 40;
-const tauXY = 55;
+// Columns: set these to your table's column names
+const SIGMA_X = "sigma_x"; // role: sigma_x
+const SIGMA_Y = "sigma_y"; // role: sigma_y
+const TAU_XY = "tau_xy"; // role: tau_xy
+
+// Data: 2D stress state on a steel shaft under combined bending + torsion (MPa)
+const data = [{ [SIGMA_X]: 120, [SIGMA_Y]: 40, [TAU_XY]: 55 }];
+
+// Plot: reads only data and the constants above
+const sigmaX = data[0][SIGMA_X];
+const sigmaY = data[0][SIGMA_Y];
+const tauXY = data[0][TAU_XY];
 
 const center = (sigmaX + sigmaY) / 2;
 const radius = Math.sqrt(((sigmaX - sigmaY) / 2) ** 2 + tauXY ** 2);
@@ -33,6 +41,7 @@ const pointB = [sigmaY, -tauXY];
 
 // --- Chart -------------------------------------------------------------------
 Highcharts.chart("container", {
+  palette: { colorScheme: t.theme },
   chart: {
     type: "line",
     backgroundColor: "transparent",
@@ -160,7 +169,7 @@ Highcharts.chart("container", {
       },
       data: [
         { x: pointA[0], y: pointA[1], label: `A(${sigmaX}, ${tauXY})`, dataLabels: { align: "left", x: 10, y: -8 } },
-        { x: pointB[0], y: pointB[1], label: `B(${sigmaY}, -${tauXY})`, dataLabels: { align: "right", x: -10, y: 18 } },
+        { x: pointB[0], y: pointB[1], label: `B(${sigmaY}, ${-tauXY})`, dataLabels: { align: "right", x: -10, y: 18 } },
       ],
     },
     {
@@ -208,7 +217,7 @@ Highcharts.chart("container", {
       // run straight through the text.
       data: [
         { x: center, y: tauMax, label: `τmax = ${tauMax.toFixed(1)}`, dataLabels: { align: "left", x: 10, y: -10 } },
-        { x: center, y: -tauMax, label: `-τmax`, dataLabels: { align: "left", x: 10, y: 22 } },
+        { x: center, y: -tauMax, label: `-τmax`, dataLabels: { align: "left", x: 10, y: 34 } },
       ],
     },
     {
