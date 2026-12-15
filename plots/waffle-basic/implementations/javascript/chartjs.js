@@ -38,6 +38,14 @@ exact
   .slice(0, GRID_SIDE * GRID_SIDE - counts.reduce((s, c) => s + c, 0))
   .forEach(([, i]) => counts[i]++);
 
+// A square marker is SQRT2 * radius wide: size it to fill 92 % of a lattice cell.
+const squareRadius = (c) => {
+  const a = c.chart.chartArea;
+  if (!a) return 1;
+  const cell = Math.min(a.right - a.left, a.bottom - a.top) / GRID_SIDE;
+  return (cell * 0.92) / Math.SQRT2;
+};
+
 // Fill row by row, one contiguous block per category (row 0 at the top).
 let next = 0;
 const datasets = data.map((d, i) => {
@@ -52,19 +60,8 @@ const datasets = data.map((d, i) => {
     backgroundColor: t.palette[i],
     borderWidth: 0,
     pointStyle: "rect",
-    // A square marker is SQRT2 * radius wide: size it to fill 92 % of a lattice cell.
-    radius: (c) => {
-      const a = c.chart.chartArea;
-      if (!a) return 1;
-      const cell = Math.min(a.right - a.left, a.bottom - a.top) / GRID_SIDE;
-      return (cell * 0.92) / Math.SQRT2;
-    },
-    hoverRadius: (c) => {
-      const a = c.chart.chartArea;
-      if (!a) return 1;
-      const cell = Math.min(a.right - a.left, a.bottom - a.top) / GRID_SIDE;
-      return (cell * 0.92) / Math.SQRT2;
-    },
+    radius: squareRadius,
+    hoverRadius: squareRadius,
   };
 });
 
