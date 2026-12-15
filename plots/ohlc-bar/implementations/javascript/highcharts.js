@@ -1,7 +1,7 @@
 // anyplot.ai
 // ohlc-bar: OHLC Bar Chart
-// Library: highcharts 12.6.0 | JavaScript 22.23.2
-// Quality: pending | Created: 2026-09-02
+// Library: highcharts 13.1.1 | JavaScript 22.23.5
+// Quality: 84/100 | Updated: 2026-12-15
 
 // The core bundle (no highcharts-more / modules/stock) has no "ohlc" series —
 // that type ships in modules/ohlc.js / modules/stock.js, neither of which is
