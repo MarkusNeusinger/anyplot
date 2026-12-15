@@ -136,7 +136,7 @@ document.getElementById("container").appendChild(canvas);
 const title = "root-locus-basic · javascript · chartjs · anyplot.ai";
 const titleSize = title.length > 67 ? Math.round(22 * 67 / title.length) : 22;
 
-new Chart(canvas, {
+const chart = new Chart(canvas, {
   type: "scatter",
   data: {
     datasets: [
@@ -151,6 +151,7 @@ new Chart(canvas, {
         backgroundColor: "transparent",
         showLine: true,
         borderWidth: 2.5,
+        pointStyle: "line",
         pointRadius: 0,
         tension: 0,
       })),
@@ -311,3 +312,10 @@ new Chart(canvas, {
     },
   },
 });
+
+// Equal pixels per unit on both axes: size the x range to the measured plot area
+for (let pass = 0; pass < 3; pass++) {
+  const { width, height } = chart.chartArea;
+  chart.options.scales.x.max = X_MIN + (Y_MAX - Y_MIN) * (width / height);
+  chart.update();
+}
