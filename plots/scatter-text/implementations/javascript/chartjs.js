@@ -1,7 +1,7 @@
 // anyplot.ai
 // scatter-text: Scatter Plot with Text Labels Instead of Points
 // Library: chartjs 4.6.1 | JavaScript 22.23.5
-// Quality: 81/100 | Updated: 2026-12-15
+// Quality: 82/100 | Updated: 2026-12-15
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -32,52 +32,56 @@ const data = clusters.flatMap((c) =>
 );
 
 // Plot: reads only data and the constants above
-const domains = [...new Set(data.map((d) => d[DOMAIN]))];
-const datasets = domains.map((domain, i) => ({
-  label: domain,
-  data: data.filter((d) => d[DOMAIN] === domain).map((d) => ({ x: d[X], y: d[Y], label: d[LABEL] })),
-  backgroundColor: t.palette[i],
-  borderColor: t.palette[i],
-  pointRadius: 0,
-  pointHoverRadius: 0,
-  pointHitRadius: 14,
-}));
-
-// --- Plugin: draw each point as its text label instead of a marker ---------
-const textLabelPlugin = {
-  id: "textLabels",
-  afterDatasetsDraw(chart) {
-    const { ctx } = chart;
-    chart.data.datasets.forEach((dataset, datasetIndex) => {
-      const meta = chart.getDatasetMeta(datasetIndex);
-      meta.data.forEach((point, index) => {
-        const { x, y } = point.getProps(["x", "y"], true);
-        const label = dataset.data[index].label;
-        ctx.save();
-        ctx.font = "600 15px sans-serif";
-        ctx.textAlign = "center";
-        ctx.textBaseline = "middle";
-        // Halo in the page background keeps text legible where labels crowd or cross gridlines.
-        ctx.lineWidth = 3;
-        ctx.strokeStyle = t.pageBg;
-        ctx.strokeText(label, x, y);
-        ctx.fillStyle = dataset.backgroundColor;
-        ctx.fillText(label, x, y);
-        ctx.restore();
-      });
-    });
-  },
+// Chart.js has no text mark, so each point's pointStyle is its own word, pre-rendered
+// at device resolution onto an offscreen canvas and shown as an image at CSS size.
+const FONT_PX = 17;
+const SCALE = window.devicePixelRatio || 1;
+const wordImage = (word, color) => {
+  const probe = document.createElement("canvas").getContext("2d");
+  const font = `600 ${FONT_PX * SCALE}px sans-serif`;
+  probe.font = font;
+  const pad = 4 * SCALE;
+  const off = document.createElement("canvas");
+  off.width = Math.ceil(probe.measureText(word).width + 2 * pad);
+  off.height = Math.ceil(FONT_PX * SCALE * 1.5);
+  const c = off.getContext("2d");
+  c.font = font;
+  c.textAlign = "center";
+  c.textBaseline = "middle";
+  // Halo in the page background keeps text legible where labels crowd.
+  c.lineJoin = "round";
+  c.lineWidth = 3 * SCALE;
+  c.strokeStyle = t.pageBg;
+  c.strokeText(word, off.width / 2, off.height / 2);
+  c.fillStyle = color;
+  c.fillText(word, off.width / 2, off.height / 2);
+  const img = new Image();
+  img.src = off.toDataURL();
+  img.width = off.width / SCALE;
+  img.height = off.height / SCALE;
+  return img;
 };
+const domains = [...new Set(data.map((d) => d[DOMAIN]))];
+const datasets = domains.map((domain, i) => {
+  const rows = data.filter((d) => d[DOMAIN] === domain);
+  return {
+    label: domain,
+    data: rows.map((d) => ({ x: d[X], y: d[Y], label: d[LABEL] })),
+    pointStyle: rows.map((d) => wordImage(d[LABEL], t.palette[i])),
+    backgroundColor: t.palette[i],
+    borderColor: t.palette[i],
+    pointHitRadius: 14,
+  };
+});
 
 // --- Mount -------------------------------------------------------------------
 const canvas = document.createElement("canvas");
 document.getElementById("container").appendChild(canvas);
 
 // --- Chart ---------------------------------------------------------------------
-new Chart(canvas, {
+const render = () => new Chart(canvas, {
   type: "scatter",
   data: { datasets },
-  plugins: [textLabelPlugin],
   options: {
     responsive: true,
     maintainAspectRatio: false,
@@ -119,3 +123,6 @@ new Chart(canvas, {
     },
   },
 });
+// The images decode asynchronously; the chart is built once every word is ready.
+const images = datasets.flatMap((ds) => ds.pointStyle);
+Promise.all(images.map((img) => img.decode())).then(render);
