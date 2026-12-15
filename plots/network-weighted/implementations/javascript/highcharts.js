@@ -1,6 +1,7 @@
 // anyplot.ai
 // network-weighted: Weighted Network Graph with Edge Thickness
 // Library: highcharts 13.1.1 | JavaScript 22.23.5
+// License: Highcharts — commercial license, free for non-commercial use (highcharts.com/license)
 // Quality: 84/100 | Updated: 2026-12-15
 //# anyplot-orientation: square
 
@@ -250,7 +251,8 @@ const nodeSeries = REGIONS.map((region, i) => ({
     enabled: true,
     format: "{point.name}",
     allowOverlap: false,
-    style: { color: t.ink, fontWeight: "normal", textOutline: "none" },
+    // Page-colored halo keeps each label legible where an edge passes under it
+    style: { color: t.ink, fontWeight: "normal", textOutline: `3px ${t.pageBg}` },
   },
   zIndex: 1,
 }));
