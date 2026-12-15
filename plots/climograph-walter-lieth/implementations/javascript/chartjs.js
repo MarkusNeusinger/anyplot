@@ -1,29 +1,48 @@
 // anyplot.ai
 // climograph-walter-lieth: Walter-Lieth Climate Diagram
-// Library: chartjs 4.4.7 | JavaScript 22.22.3
-// Quality: 92/100 | Created: 2026-06-15
+// Library: chartjs 4.6.1 | JavaScript 22.23.5
+// Quality: 81/100 | Updated: 2026-12-15
 
 const t = window.ANYPLOT_TOKENS;
 const THEME = window.ANYPLOT_THEME || 'light';
 
-// Station: Kızılırmak Basin, Turkey — continental Anatolia, 1991–2020 normals
-const STATION  = "Kızılırmak Basin, Turkey";
-const ELEVATION = 1050;
-const PERIOD    = "1991–2020";
+// Columns: set these to your data's column names
+const MONTH = "Month";  // role: month
+const TEMPERATURE = "Temperature (°C)";  // role: temperature
+const PRECIPITATION = "Precipitation (mm)";  // role: precipitation
+const STATION = "Station";  // role: station_name
+const ELEVATION = "Elevation (m a.s.l.)";  // role: elevation
 
-const months = ["J","F","M","A","M","J","J","A","S","O","N","D"];
+// Data: Kızılırmak Basin, Turkey — continental Anatolia, 1991–2020 normals
+const data = [
+  { [MONTH]: "J", [TEMPERATURE]: -3, [PRECIPITATION]: 48, [STATION]: "Kızılırmak Basin, Turkey", [ELEVATION]: 1050 },
+  { [MONTH]: "F", [TEMPERATURE]: -1, [PRECIPITATION]: 46, [STATION]: "Kızılırmak Basin, Turkey", [ELEVATION]: 1050 },
+  { [MONTH]: "M", [TEMPERATURE]: 5, [PRECIPITATION]: 50, [STATION]: "Kızılırmak Basin, Turkey", [ELEVATION]: 1050 },
+  { [MONTH]: "A", [TEMPERATURE]: 11, [PRECIPITATION]: 55, [STATION]: "Kızılırmak Basin, Turkey", [ELEVATION]: 1050 },
+  { [MONTH]: "M", [TEMPERATURE]: 16, [PRECIPITATION]: 48, [STATION]: "Kızılırmak Basin, Turkey", [ELEVATION]: 1050 },
+  { [MONTH]: "J", [TEMPERATURE]: 21, [PRECIPITATION]: 28, [STATION]: "Kızılırmak Basin, Turkey", [ELEVATION]: 1050 },
+  { [MONTH]: "J", [TEMPERATURE]: 25, [PRECIPITATION]: 12, [STATION]: "Kızılırmak Basin, Turkey", [ELEVATION]: 1050 },
+  { [MONTH]: "A", [TEMPERATURE]: 25, [PRECIPITATION]: 10, [STATION]: "Kızılırmak Basin, Turkey", [ELEVATION]: 1050 },
+  { [MONTH]: "S", [TEMPERATURE]: 20, [PRECIPITATION]: 19, [STATION]: "Kızılırmak Basin, Turkey", [ELEVATION]: 1050 },
+  { [MONTH]: "O", [TEMPERATURE]: 13, [PRECIPITATION]: 40, [STATION]: "Kızılırmak Basin, Turkey", [ELEVATION]: 1050 },
+  { [MONTH]: "N", [TEMPERATURE]: 6, [PRECIPITATION]: 42, [STATION]: "Kızılırmak Basin, Turkey", [ELEVATION]: 1050 },
+  { [MONTH]: "D", [TEMPERATURE]: 0, [PRECIPITATION]: 52, [STATION]: "Kızılırmak Basin, Turkey", [ELEVATION]: 1050 },
+];
 
-// Monthly mean temperature (°C) and total precipitation (mm)
-const temperature  = [-3, -1, 5, 11, 16, 21, 25, 25, 20, 13, 6, 0];
-const precipitation = [48, 46, 50, 55, 48, 28, 12, 10, 19, 40, 42, 52];
+// Plot
+const PERIOD = "1991–2020";
+const months = data.map((d) => d[MONTH]);
+const temperature = data.map((d) => d[TEMPERATURE]);
+const precipitation = data.map((d) => d[PRECIPITATION]);
 
-// Annual statistics
-const tempMean    = (temperature.reduce((a, b) => a + b, 0) / 12).toFixed(1);
+// Annual statistics for the header
+const tempMean = (temperature.reduce((a, b) => a + b, 0) / temperature.length).toFixed(1);
 const precipTotal = precipitation.reduce((a, b) => a + b, 0);
 
 // Walter-Lieth axis bounds: precipitation scale = 2× temperature (10°C ↔ 20mm)
-const TEMP_MIN = -10, TEMP_MAX = 40;
-const PRCP_MIN = TEMP_MIN * 2, PRCP_MAX = TEMP_MAX * 2;  // -20, 80
+const TEMP_MIN = Math.min(0, Math.floor(Math.min(...temperature) / 10) * 10);
+const TEMP_MAX = Math.max(Math.ceil(Math.max(...temperature) / 10), Math.ceil(Math.max(...precipitation) / 20)) * 10 + 10;
+const PRCP_MIN = TEMP_MIN * 2, PRCP_MAX = TEMP_MAX * 2;
 
 // Colors — semantic: temperature = red (#AE3030), precipitation = blue (#4467A3)
 const TEMP_COL  = t.palette[4]; // #AE3030 matte red
@@ -94,7 +113,8 @@ const frostPlugin = {
         const cx = d0[i].x;
         const dx = i < n - 1 ? d0[i + 1].x - cx : cx - d0[i - 1].x;
         ctx.fillStyle = FROST_CLR;
-        ctx.fillRect(cx - dx * 0.45, chartArea.bottom - bandH, dx * 0.9, bandH);
+        const x0 = Math.max(cx - dx * 0.45, chartArea.left);
+        ctx.fillRect(x0, chartArea.bottom - bandH, cx + dx * 0.45 - x0, bandH);
       }
     }
   },
@@ -130,7 +150,7 @@ new Chart(canvas, {
     labels: months,
     datasets: [
       {
-        label: 'Temperature (°C)',
+        label: TEMPERATURE,
         data: temperature,
         yAxisID: 'yTemp',
         borderColor: TEMP_COL,
@@ -144,7 +164,7 @@ new Chart(canvas, {
         tension: 0,
       },
       {
-        label: 'Precipitation (mm)',
+        label: PRECIPITATION,
         data: precipitation,
         yAxisID: 'yPrec',
         borderColor: PRCP_COL,
@@ -175,7 +195,7 @@ new Chart(canvas, {
       subtitle: {
         display: true,
         text: [
-          STATION + '  ·  ' + ELEVATION + ' m a.s.l.  ·  ' + PERIOD,
+          data[0][STATION] + '  ·  ' + data[0][ELEVATION] + ' m a.s.l.  ·  ' + PERIOD,
           'Annual mean: ' + tempMean + ' °C   ·   Annual precipitation: ' + precipTotal + ' mm',
         ],
         color: t.inkSoft,
@@ -206,7 +226,7 @@ new Chart(canvas, {
         max: TEMP_MAX,
         title: {
           display: true,
-          text: 'Temperature (°C)',
+          text: TEMPERATURE,
           color: TEMP_COL,
           font: { size: 14, weight: 'bold' },
         },
@@ -225,7 +245,7 @@ new Chart(canvas, {
         max: PRCP_MAX,
         title: {
           display: true,
-          text: 'Precipitation (mm)',
+          text: PRECIPITATION,
           color: PRCP_COL,
           font: { size: 14, weight: 'bold' },
         },
