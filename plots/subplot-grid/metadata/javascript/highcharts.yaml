@@ -12,126 +12,136 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/subplot-g
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/subplot-grid/javascript/highcharts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/subplot-grid/javascript/highcharts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/subplot-grid/javascript/highcharts/plot-dark.html
-quality_score: 87
+quality_score: 80
 review:
   strengths:
-  - 'Well-executed asymmetric dashboard layout: a full-width hero combo chart (spline
-    + column, dual y-axis, shared tooltip) spans the top row above three independently-scaled
-    panels, giving the grid a genuine focal point instead of four equally-weighted
-    cells.'
-  - 'Correct Imprint palette compliance across all four panels: first series is consistently
-    #009E73, the colorByPoint bar chart follows the canonical palette order (green/lavender/blue/ochre/red),
-    and data colors are identical between the light and dark renders.'
-  - 'Theme-adaptive chrome (title, axis labels, gridlines, legend) reads clearly in
-    both renders with correct #FAF8F1/#1A1A17 backgrounds — no dark-on-dark or light-on-light
-    failures.'
-  - Deterministic, seeded data generation (fixed-seed LCG) producing realistic, varied
-    datasets across four distinct chart types (combo/dual-axis, horizontal bar, scatter,
-    histogram) — strong feature-coverage demonstration for the spec's 'different plot
-    type per cell' requirement.
-  - 'Clean multi-chart mount handling for a grid spec: a custom DOM grid is built
-    inside #container and four independent Highcharts.chart() calls render into it,
-    with animation disabled everywhere so the harness never screenshots mid-animation.'
+  - Full-width hero combo panel (spline + column, shared month axis, two independent
+    y axes) above three independent-axis panels gives a clear dashboard hierarchy.
+  - Four distinct plot types in one grid with a title on every panel, readable in
+    both themes.
+  - 'Imprint palette applied correctly: #009E73 first in every panel, canonical order
+    for the colorByPoint bars, data colors identical across themes.'
+  - Panels written out at the top level one by one, with a small shared chrome helper;
+    animation disabled everywhere.
   weaknesses:
-  - The 'Revenue by Category' panel's value axis (bottom, ticks 0-350) has no axis
-    title/unit label — the 'Revenue (thousand $)' string is set in baseOptions() but
-    then explicitly nulled on xAxis.title and never applied to yAxis (the true value
-    axis for a 'bar' type), so the unit is only discoverable via tooltip. Set panel2.yAxis.title.text
-    to a units label instead of leaving both axis titles null.
-  - The scatter panel ('Price vs. Customer Rating') only renders horizontal gridlines
-    — the style guide recommends grid on both axes for scatter plots so precise x-values
-    are easier to read. panel3's xAxis never gets a gridLineWidth, only baseOptions()'s
-    yAxis grid applies; add a subtle vertical gridLineColor/gridLineWidth to panel3.xAxis.
+  - 'VQ-03 (both): the Visits spline and its markers are drawn beneath the 0.85-opacity
+    ''New signups'' columns, so inside every bar the line and markers turn purple
+    and blend into the bars → draw the line above the columns. Likely cause: the spline
+    series has no zIndex and the column series is added after it.'
+  - 'VQ-01 (both): tick and legend labels at 12px and axis titles at 13px, below the
+    library prompt''s 14px / 16px, read small beside the 22px header → 14px ticks/legend
+    (+2px) and 16px axis titles (+3px). Likely cause: the font sizes in baseOptions().'
+  - 'VQ-06 (both): the Revenue by Category panel has no axis titles: the value axis
+    (0-350) gives no unit and the category axis no name → ''Revenue (thousand $)''
+    on the value axis and ''Product category'' on the category axis. Likely cause:
+    panel2.xAxis.title set to null and the yAxis title left null.'
+  - 'SC-03 (both): the ''Price vs. Customer Rating'' y axis runs from 2 to 6 although
+    ratings are on a 1-5 scale → cap the axis at 5 (about -1 unit). Likely cause:
+    yAxis has no max.'
+  - 'SC-02 (both): bottom-row plot areas do not line up (C2): x axes at about y=1065
+    (bar), 1040 (scatter) and 1005 (histogram) in the 2000 px view → align the plot-area
+    bottoms with a shared marginBottom. Likely cause: each Highcharts instance auto-sizes
+    its margins.'
+  - 'Suggestion: add vertical grid lines to the scatter panel so price values are
+    easier to read off.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, matches #FAF8F1 — not pure white, not dark.
-      Chrome: Top-left custom header "subplot-grid · javascript · highcharts · anyplot.ai" in bold dark ink. Four panel titles ("Monthly Visits & New Signups", "Revenue by Category", "Price vs. Customer Rating", "Order Value Distribution") are dark, bold, centered, and clearly legible. Axis titles and tick labels render in a softer dark-gray ink, all readable against the light surface. Gridlines are faint horizontal lines, subtle and non-competing.
-      Data: First/primary series (Visits line, Electronics bar, scatter dots, histogram bars) is the Imprint brand green #009E73. Second series (New signups columns, Apparel bar) is lavender. Home & Garden bar is blue, Sporting Goods is ochre, Books is matte red — canonical Imprint order. All colors read clearly against the cream background.
-      Legibility verdict: PASS — every title, axis label, and tick label is legible; no light-on-light text found. One exception (not a legibility issue): the Revenue panel's value axis has no title text at all (see weaknesses), but the numbers themselves are still fully readable.
+      Background: warm off-white #FAF8F1.
+      Chrome: bold header and four panel titles in dark ink; axis titles and ticks in soft ink at small sizes (12-13px), still readable; subtle grid. The Revenue by Category panel has no axis titles.
+      Data: hero combo panel spans the top row: green spline (Visits) whose segments and markers inside each bar are tinted purple because the 0.85-opacity lavender columns (New signups) are drawn over it; horizontal bars in Imprint order; green scatter with horizontal grid only, y axis 2-6; green histogram in 20 $ bins with rotated labels.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, matches #1A1A17 — not pure black, not light.
-      Chrome: Same header and four panel titles now render in light/off-white ink, clearly legible against the dark surface. Axis titles and tick labels use a lighter soft-gray tone that stays readable. Gridlines are faint light-colored horizontal lines, subtle against the dark background.
-      Data: Colors are pixel-identical to the light render — brand green, lavender, blue, ochre, matte red all unchanged, confirming only chrome (not data hues) flips between themes.
-      Legibility verdict: PASS — no dark-on-dark failures observed; every text element (header, panel titles, axis titles, tick labels, legend) is clearly visible against the near-black surface.
+      Background: warm near-black #1A1A17.
+      Chrome: header, panel titles, axis titles, ticks and legend in light ink, readable; no dark-on-dark text. The revenue bars carry thin white borders.
+      Data: categorical colors identical to the light render; the spline is again tinted where it passes under the columns.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 26
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 6
         max: 8
-        passed: true
-        comment: All titles, axis labels, tick labels legible in both themes at explicit
-          CSS-px sizes.
+        passed: false
+        comment: 'Fonts below the library prompt''s sizes: ticks/legend 12px (guide
+          14px), axis titles 13px (guide 16px), panel titles 16px; they read small
+          beside the 22px header (defect line).'
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text/data collisions across any of the four panels.
+        comment: No text collisions; rotated histogram bin labels clear each other;
+          spline drawn above the columns without hiding text.
       - id: VQ-03
         name: Element Visibility
-        score: 6
+        score: 5
         max: 6
-        passed: true
-        comment: Markers/lines/bars sized appropriately for each panel's data density.
+        passed: false
+        comment: The Visits spline and its markers are drawn beneath the 0.85-opacity
+          signup columns, so inside every bar the line and its markers are tinted
+          purple (defect line).
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Good contrast; no red-green-only encoding.
+        comment: Good contrast in both themes; no red-green-only encoding (bar colors
+          are backed by category labels).
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed; generous, well-balanced grid gaps; nothing cut
-          off.
+        comment: Canvas gate passed; the grid fills the canvas with even gaps; nothing
+          cut off.
       - id: VQ-06
         name: Axis Labels & Title
         score: 1
         max: 2
         passed: false
-        comment: Revenue by Category panel's value axis has no unit label — 'Revenue
-          (thousand $)' is set then nulled and never reapplied to the correct axis.
+        comment: 'The revenue bar panel has no axis titles at all: neither the value
+          axis (0-350) nor the category axis says what it shows (defect line).'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series always #009E73; canonical palette order; correct theme
-          backgrounds in both renders.'
+        comment: 'First series #009E73 in every panel; colorByPoint bars in canonical
+          Imprint order; #FAF8F1 / #1A1A17 backgrounds; data colors identical across
+          themes.'
     design_excellence:
-      score: 14
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
-        passed: true
-        comment: Custom asymmetric dashboard grid with a deliberate featured/hero
-          panel, not generic defaults.
+        passed: false
+        comment: A full-width hero combo panel above three equal cells gives a deliberate
+          dashboard hierarchy with a consistent three-level type scale (header, panel
+          titles, axes).
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Subtle grid, generous whitespace, L-shaped implicit spines; scatter
-          panel missing vertical gridlines is a minor gap.
+        passed: false
+        comment: Style-guide baseline (subtle grid, suppressed second grid); the line
+          buried under the columns and the white bar borders in the dark render keep
+          it at the default.
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
-        passed: true
-        comment: Full-width hero panel creates a clear focal point and visual hierarchy
-          across the grid, documented intentionally in code comments.
+        passed: false
+        comment: The hero panel makes the monthly trend the focal point of the dashboard,
+          with the three supporting views below it.
     spec_compliance:
-      score: 15
+      score: 13
       max: 15
       items:
       - id: SC-01
@@ -139,68 +149,74 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Genuine multi-panel subplot grid with distinct plot types per cell.
+        comment: A genuine subplot grid with a different plot type per cell (spline+column
+          combo, horizontal bar, scatter, histogram).
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: Configurable asymmetric grid, shared-x/independent-y demonstrated
-          in panel 1, distinct plot types, consistent spacing, clear per-panel titles.
+        passed: false
+        comment: 'Grid, mixed plot types, shared x with independent y axes, per-panel
+          titles present; C2 only partly met: the bottom row''s plot-area bottoms
+          are uneven (bar ~1065 px, scatter ~1040 px, histogram ~1005 px in the 2000
+          px view) (defect line).'
       - id: SC-03
         name: Data Mapping
-        score: 3
+        score: 2
         max: 3
-        passed: true
-        comment: X/Y correctly mapped in every panel.
+        passed: false
+        comment: Marks at their data values; the rating y axis runs to 6 on a 1-5
+          scale (defect line).
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Exact mandated title format; legend labels ('Visits', 'New signups')
-          match series names.
+        comment: Title in the mandated format; combo legend entries 'Visits' / 'New
+          signups' match the series; single-series panels need no legend.
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Four genuinely different chart types (dual-axis combo, bar, scatter,
-          histogram) covering diverse subplot-grid use cases.
+        comment: Four distinct plot types demonstrate both shared and independent
+          axes.
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible, neutral business-dashboard data (traffic, revenue, price/rating,
-          order values).
+        comment: 'Neutral, plausible e-commerce dashboard: visits, signups, revenue
+          by category, price vs rating, order values.'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: All value ranges are sensible for their domain.
+        comment: 'Checked: visits 42-75k/month, signups 0-320, revenue 87-312k$, ratings
+          3-5, right-skewed order values mostly 20-60 $; all plausible. Spec has no
+          Check values.'
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: Three small helper functions (lcg, randNormal, baseOptions) — justified
-          for 4-panel reuse but not strictly function-free.
+        comment: Top to bottom per panel; `baseOptions()` is a chrome helper, the
+          panels are written out at the top level.
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fixed-seed LCG, fully deterministic.
+        comment: Fixed-seed LCG, deterministic.
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -212,33 +228,43 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: No fake UI; well-organized, well-commented.
+        comment: No fake UI, no hand-written algorithm a call replaces (binning into
+          a column chart is the documented approach without the histogram module).
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Correct mount-node contract adapted sensibly for a multi-chart grid
-          spec; animation disabled everywhere.
+        comment: 'Mounts into #container with animation disabled; harness writes the
+          PNG/HTML.'
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: Dual y-axis combo, shared tooltip formatter, colorByPoint, categories
-          — solid idiomatic Highcharts usage.
+        passed: false
+        comment: Multiple yAxis with `opposite`, per-series `type` for a spline+column
+          combo, colorByPoint, category axes, shared tooltip.
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
-        passed: true
-        comment: Shared/opposite-axis combo chart and per-panel custom tooltip formatters
-          go beyond generic usage.
+        passed: false
+        comment: Mixed-series dual-axis combo with shared tooltip formatter; no other
+          distinctive feature.
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-61624e3655
+  last_kept:
+    pr: 21754
+    code: criterion_below
+    note: '#21754 was kept because it scored below the live version''s re-score on
+      these criteria: CQ-01 2 < 3: Line 69 function panelOptions(panel, kind) (~75
+      lines) holds every panel''s drawing (defect line).. Do not score lower than
+      the live version on them.'
 impl_tags:
   dependencies: []
   techniques:
