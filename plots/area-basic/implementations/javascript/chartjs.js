@@ -6,29 +6,29 @@
 //# anyplot-orientation: landscape
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data: daily website visitors over a 30-day month -----------------------
-// Deterministic seeded LCG so the silhouette is identical across renders.
-const SEED = 42;
-let _s = SEED;
-const rand = () => {
-  _s = (_s * 1664525 + 1013904223) >>> 0;
-  return _s / 0x100000000;
-};
+// Columns: set these to your data's column names
+const DAY = "Date (September 2025)"; // role: x
+const VISITORS = "Visitors per day"; // role: y
 
-const days = 30;
-const labels = [];
-const visitors = [];
-const baseline = 2200;
-const growth = 38;
-const weekendLift = 520;
-for (let i = 0; i < days; i++) {
-  const date = new Date(2025, 8, i + 1);
-  labels.push(date.toLocaleDateString("en-US", { month: "short", day: "numeric" }));
-  const dow = date.getDay();
-  const weekend = dow === 0 || dow === 6 ? weekendLift : 0;
+// Data: daily website visitors over a 30-day month; replace with your own records
+// Deterministic seeded LCG so the silhouette is identical across renders.
+let seed = 42;
+const rand = () => {
+  seed = (seed * 1664525 + 1013904223) >>> 0;
+  return seed / 0x100000000;
+};
+const data = Array.from({ length: 30 }, (_, i) => {
+  const date = new Date(Date.UTC(2025, 8, i + 1));
+  const weekend = date.getUTCDay() === 0 || date.getUTCDay() === 6 ? 520 : 0;
   const noise = (rand() - 0.5) * 600;
-  visitors.push(Math.round(baseline + growth * i + weekend + noise));
-}
+  return { [DAY]: date.toISOString().slice(0, 10), [VISITORS]: Math.round(2200 + 38 * i + weekend + noise) };
+});
+
+// Plot: reads only data and the constants above
+const labels = data.map((d) =>
+  new Date(d[DAY]).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" }),
+);
+const visitors = data.map((d) => d[VISITORS]);
 
 // --- Imprint brand-green fill, vertical gradient for depth ------------------
 function hexToRgba(hex, alpha) {
@@ -59,7 +59,7 @@ new Chart(canvas, {
     labels,
     datasets: [
       {
-        label: "Daily visitors",
+        label: VISITORS,
         data: visitors,
         borderColor: BRAND,
         backgroundColor: areaGradient,
@@ -103,7 +103,7 @@ new Chart(canvas, {
       x: {
         title: {
           display: true,
-          text: "Date (September 2025)",
+          text: DAY,
           color: t.ink,
           font: { size: 20 },
           padding: { top: 14 },
@@ -121,7 +121,7 @@ new Chart(canvas, {
       y: {
         title: {
           display: true,
-          text: "Visitors per day",
+          text: VISITORS,
           color: t.ink,
           font: { size: 20 },
           padding: { bottom: 14 },
