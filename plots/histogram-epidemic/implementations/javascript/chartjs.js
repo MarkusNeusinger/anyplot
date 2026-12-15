@@ -5,70 +5,62 @@
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic) ----------------------------------------
-// Simulates a 70-day foodborne-then-propagated outbreak of symptom-onset dates:
-// a sharp point-source peak (contaminated batch) followed by a broader second
-// wave (person-to-person spread). Confirmed/probable/suspect mirrors real
-// surveillance triage; the confirmed share rises over time as lab capacity
-// catches up with the caseload.
+// Columns: set these to your data's column names
+const ONSET_DATE = "Symptom onset date"; // role: onset_date
+const CASE_TYPE = "Case type"; // role: case_type
+const CASE_COUNT = "New cases per day"; // role: case_count
+const EVENT = "Intervention"; // role: events
+
+// Data: replace this block with your own records, one object per date and case type;
+// a row whose Intervention is set marks an event on that date, absent is null
+// A 70-day foodborne-then-propagated outbreak: a sharp point-source peak
+// (contaminated batch) followed by a broader second wave (person-to-person
+// spread). The confirmed share rises as lab capacity catches up.
 let seed = 42;
 const nextRand = () => {
   seed = (seed * 1103515245 + 12345) & 0x7fffffff;
   return seed / 0x7fffffff;
 };
-
-const DAYS = 70;
-const START_DATE = new Date("2024-04-01T00:00:00Z");
-const MONTH_ABBR = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-
 const gaussian = (x, mean, std, amplitude) => amplitude * Math.exp(-((x - mean) ** 2) / (2 * std * std));
+const DAYS = 70;
+const INTERVENTIONS = { "2024-04-17": "Contaminated batch recalled", "2024-05-17": "Contact-tracing expanded" };
+const data = Array.from({ length: DAYS }, (_, day) => day).flatMap((day) => {
+  const date = new Date(Date.UTC(2024, 3, 1 + day)).toISOString().slice(0, 10);
+  const dailyTotal = Math.max(
+    0,
+    Math.round(gaussian(day, 12, 3.5, 38) + gaussian(day, 42, 10, 52) + (nextRand() - 0.5) * 5),
+  );
+  const confirmedCount = Math.round(dailyTotal * (0.45 + 0.35 * (day / (DAYS - 1))));
+  const probableCount = Math.round((dailyTotal - confirmedCount) * 0.6);
+  return [
+    { [ONSET_DATE]: date, [CASE_TYPE]: "Confirmed", [CASE_COUNT]: confirmedCount, [EVENT]: INTERVENTIONS[date] ?? null },
+    { [ONSET_DATE]: date, [CASE_TYPE]: "Probable", [CASE_COUNT]: probableCount, [EVENT]: null },
+    { [ONSET_DATE]: date, [CASE_TYPE]: "Suspect", [CASE_COUNT]: dailyTotal - confirmedCount - probableCount, [EVENT]: null },
+  ];
+});
 
-const dateLabels = [];
-const confirmed = [];
-const probable = [];
-const suspect = [];
-const cumulative = [];
+// Plot: reads only data and the constants above
+const events = data.filter((d) => d[EVENT] != null);
+const dates = [...new Set(data.map((d) => d[ONSET_DATE]))];
+const caseTypes = [...new Set(data.map((d) => d[CASE_TYPE]))];
+const MONTH_ABBR = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const dayLabel = (iso) => `${MONTH_ABBR[new Date(iso).getUTCMonth()]} ${new Date(iso).getUTCDate()}`;
+
+const dailyTotals = dates.map((date) =>
+  data.filter((d) => d[ONSET_DATE] === date).reduce((sum, d) => sum + d[CASE_COUNT], 0),
+);
 let runningTotal = 0;
+const cumulative = dailyTotals.map((n) => (runningTotal += n));
 
-for (let day = 0; day < DAYS; day++) {
-  const d = new Date(START_DATE);
-  d.setUTCDate(d.getUTCDate() + day);
-  dateLabels.push(`${MONTH_ABBR[d.getUTCMonth()]} ${d.getUTCDate()}`);
-
-  const pointSource = gaussian(day, 12, 3.5, 38);
-  const propagatedWave = gaussian(day, 42, 10, 52);
-  const dailyTotal = Math.max(0, Math.round(pointSource + propagatedWave + (nextRand() - 0.5) * 5));
-
-  // Lab confirmation capacity improves as the outbreak matures.
-  const confirmedShare = 0.45 + 0.35 * (day / (DAYS - 1));
-  const confirmedCount = Math.round(dailyTotal * confirmedShare);
-  const remaining = dailyTotal - confirmedCount;
-  const probableCount = Math.round(remaining * 0.6);
-  const suspectCount = remaining - probableCount;
-
-  confirmed.push(confirmedCount);
-  probable.push(probableCount);
-  suspect.push(suspectCount);
-
-  runningTotal += confirmedCount + probableCount + suspectCount;
-  cumulative.push(runningTotal);
-}
-
-// Intervention events called out on the epi curve, per surveillance convention.
-const interventions = [
-  { dayIndex: 16, label: "Contaminated batch recalled" },
-  { dayIndex: 46, label: "Contact-tracing expanded" },
-];
-
-// Dashed vertical markers + labels for the intervention events, drawn with
-// Chart.js's native per-chart plugin hook (no external annotation plugin).
+// Dashed vertical markers + labels for the events, drawn with Chart.js's
+// native per-chart plugin hook (no external annotation plugin).
 const interventionMarkerPlugin = {
   id: "interventionMarkers",
   afterDraw(chart) {
     const { ctx, chartArea, scales } = chart;
     ctx.save();
-    interventions.forEach((event, i) => {
-      const x = scales.x.getPixelForValue(dateLabels[event.dayIndex], event.dayIndex);
+    events.forEach((event, i) => {
+      const x = scales.x.getPixelForValue(dates.indexOf(event[ONSET_DATE]));
       ctx.strokeStyle = t.amber;
       ctx.lineWidth = 2;
       ctx.setLineDash([6, 4]);
@@ -82,54 +74,44 @@ const interventionMarkerPlugin = {
       ctx.font = "600 14px sans-serif";
       ctx.textAlign = "left";
       ctx.textBaseline = "top";
-      ctx.fillText(event.label, x + 8, chartArea.top + 8 + i * 20);
+      ctx.fillText(event[EVENT], x + 8, chartArea.top + 8 + i * 20);
     });
     ctx.restore();
   },
 };
 
-// --- Mount -------------------------------------------------------------------
+// Mount
 const canvas = document.createElement("canvas");
 document.getElementById("container").appendChild(canvas);
 
-// --- Chart -------------------------------------------------------------------
 new Chart(canvas, {
   data: {
-    labels: dateLabels,
+    labels: dates,
     datasets: [
-      {
+      ...caseTypes.map((type, i) => ({
         type: "bar",
-        label: "Confirmed",
-        data: confirmed,
-        backgroundColor: t.palette[0],
+        label: type,
+        data: dates.map((date) =>
+          data.filter((d) => d[ONSET_DATE] === date && d[CASE_TYPE] === type).reduce((s, d) => s + d[CASE_COUNT], 0),
+        ),
+        backgroundColor: t.palette[i],
+        borderWidth: 0,
+        barPercentage: 1,
+        categoryPercentage: 1,
         stack: "cases",
+        order: 1,
         yAxisID: "y",
-      },
-      {
-        type: "bar",
-        label: "Probable",
-        data: probable,
-        backgroundColor: t.palette[1],
-        stack: "cases",
-        yAxisID: "y",
-      },
-      {
-        type: "bar",
-        label: "Suspect",
-        data: suspect,
-        backgroundColor: t.palette[2],
-        stack: "cases",
-        yAxisID: "y",
-      },
+      })),
       {
         type: "line",
         label: "Cumulative cases",
         data: cumulative,
         borderColor: t.palette[3],
         backgroundColor: t.palette[3],
-        borderWidth: 2.5,
+        borderWidth: 3,
         pointRadius: 0,
         tension: 0.2,
+        order: 0,
         yAxisID: "y1",
       },
     ],
@@ -150,15 +132,21 @@ new Chart(canvas, {
         padding: { top: 4, bottom: 18 },
       },
       legend: {
-        labels: { color: t.ink, font: { size: 16 }, usePointStyle: true, pointStyle: "rectRounded", padding: 18 },
+        labels: { color: t.ink, font: { size: 16 }, usePointStyle: true, pointStyle: "rectRounded", padding: 18, sort: (a, b) => a.datasetIndex - b.datasetIndex },
       },
     },
     scales: {
       x: {
         stacked: true,
-        ticks: { color: t.inkSoft, font: { size: 14 }, maxTicksLimit: 12, maxRotation: 0 },
+        ticks: {
+          color: t.inkSoft,
+          font: { size: 14 },
+          maxTicksLimit: 12,
+          maxRotation: 0,
+          callback: (value) => dayLabel(dates[value]),
+        },
         grid: { display: false },
-        title: { display: true, text: "Symptom onset date", color: t.ink, font: { size: 16 } },
+        title: { display: true, text: ONSET_DATE, color: t.ink, font: { size: 16 } },
       },
       y: {
         stacked: true,
@@ -166,7 +154,7 @@ new Chart(canvas, {
         position: "left",
         ticks: { color: t.inkSoft, font: { size: 14 } },
         grid: { color: t.grid },
-        title: { display: true, text: "New cases per day", color: t.ink, font: { size: 16 } },
+        title: { display: true, text: CASE_COUNT, color: t.ink, font: { size: 16 } },
       },
       y1: {
         beginAtZero: true,
