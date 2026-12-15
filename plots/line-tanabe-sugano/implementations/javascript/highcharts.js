@@ -1,6 +1,7 @@
 // anyplot.ai
 // line-tanabe-sugano: Tanabe-Sugano Diagram for Crystal Field Theory
 // Library: highcharts 13.1.1 | JavaScript 22.23.5
+// License: Highcharts — commercial license, free for non-commercial use (highcharts.com/license)
 // Quality: 85/100 | Updated: 2026-12-15
 
 //# anyplot-orientation: square
@@ -93,11 +94,19 @@ for (let field = 0; field <= 40; field += 0.125) {
         quartetT2: -2 * dq - 15 - groundTerm,
         quartetT1F: quartetT1[0] - groundTerm,
         quartetT1P: quartetT1[1] - groundTerm,
-        doubletE: doubletE[0] - groundTerm,
-        doubletT1: doubletT1[0] - groundTerm,
-        doubletT2: doubletT2[0] - groundTerm,
         doubletA1: -2 * dq - 11 + 3 * C - groundTerm,
     };
+    // Every root of each doublet block is its own curve; roots are numbered
+    // from the lowest, so ²Eg(2) is the second root of the ²Eg block.
+    [
+        ["doubletE", doubletE],
+        ["doubletT1", doubletT1],
+        ["doubletT2", doubletT2],
+    ].forEach(([block, roots]) => {
+        roots.forEach((root, i) => {
+            energies[`${block}${i + 1}`] = root - groundTerm;
+        });
+    });
     for (const [term, energy] of Object.entries(energies)) {
         data.push({ [TERM]: term, [FIELD]: field, [ENERGY]: energy });
     }
@@ -105,19 +114,59 @@ for (let field = 0; field <= 40; field += 0.125) {
 
 // Plot: reads only data and the constants above
 // Imprint palette order; spin-allowed = the ⁴A₂g ground term's multiplicity.
-// labelShift nudges the two labels apart where ²Eg and ²T₁g nearly coincide.
+// Doublet roots of one symmetry share that symmetry's color and are numbered.
 const terms = [
-    { key: "quartetA2", symbol: "<sup>4</sup>A<sub>2g</sub>", spinAllowed: true, labelShift: 0 },
-    { key: "quartetT2", symbol: "<sup>4</sup>T<sub>2g</sub>", spinAllowed: true, labelShift: 0 },
-    { key: "quartetT1F", symbol: "<sup>4</sup>T<sub>1g</sub>(F)", spinAllowed: true, labelShift: 0 },
-    { key: "quartetT1P", symbol: "<sup>4</sup>T<sub>1g</sub>(P)", spinAllowed: true, labelShift: 0 },
-    { key: "doubletE", symbol: "<sup>2</sup>E<sub>g</sub>", spinAllowed: false, labelShift: 15 },
-    { key: "doubletT1", symbol: "<sup>2</sup>T<sub>1g</sub>", spinAllowed: false, labelShift: -15 },
-    { key: "doubletT2", symbol: "<sup>2</sup>T<sub>2g</sub>", spinAllowed: false, labelShift: 0 },
-    { key: "doubletA1", symbol: "<sup>2</sup>A<sub>1g</sub>", spinAllowed: false, labelShift: 0 },
+    { key: "quartetA2", symbol: "<sup>4</sup>A<sub>2g</sub>", spinAllowed: true, color: 0 },
+    { key: "quartetT2", symbol: "<sup>4</sup>T<sub>2g</sub>", spinAllowed: true, color: 1 },
+    { key: "quartetT1F", symbol: "<sup>4</sup>T<sub>1g</sub>(F)", spinAllowed: true, color: 2 },
+    { key: "quartetT1P", symbol: "<sup>4</sup>T<sub>1g</sub>(P)", spinAllowed: true, color: 3 },
+    { key: "doubletA1", symbol: "<sup>2</sup>A<sub>1g</sub>", spinAllowed: false, color: 7 },
 ];
+[
+    ["doubletE", "E<sub>g</sub>", 4],
+    ["doubletT1", "T<sub>1g</sub>", 5],
+    ["doubletT2", "T<sub>2g</sub>", 6],
+].forEach(([key, label, color]) => {
+    for (let root = 1; data.some((d) => d[TERM] === `${key}${root}`); root++) {
+        terms.push({
+            key: `${key}${root}`,
+            symbol: `<sup>2</sup>${label}${root > 1 ? `(${root})` : ""}`,
+            spinAllowed: false,
+            color,
+        });
+    }
+});
 const fieldMax = Math.max(...data.map((d) => d[FIELD]));
-const energyMax = Math.max(...data.map((d) => d[ENERGY]));
+const energyMax = 90;
+
+const curves = terms
+    .map((term) => ({
+        term,
+        curve: data
+            .filter((d) => d[TERM] === term.key && d[ENERGY] <= energyMax)
+            .map((d) => [d[FIELD], d[ENERGY]]),
+    }))
+    .filter(({ curve }) => curve.length > 0);
+curves.forEach((c) => (c.end = c.curve[c.curve.length - 1]));
+// Spread labels apart: right-edge labels vertically (min gap in E/B units),
+// labels of curves that leave through the top horizontally (min gap in Δo/B).
+const MIN_GAP_Y = 2.6;
+const MIN_GAP_X = 2.9;
+const spread = (items, key, gap) => {
+    const sorted = items.slice().sort((p, q) => p.end[key] - q.end[key]);
+    sorted.forEach((c, i) => {
+        c.pos = i === 0 ? c.end[key] : Math.max(c.end[key], sorted[i - 1].pos + gap);
+    });
+    // pull the packed group back toward the true centre of its curves
+    const shift =
+        sorted.reduce((sum, c) => sum + (c.pos - c.end[key]), 0) / (sorted.length || 1);
+    sorted.forEach((c) => (c.pos -= shift));
+};
+spread(curves.filter((c) => c.end[0] >= fieldMax), 1, MIN_GAP_Y);
+spread(curves.filter((c) => c.end[0] < fieldMax), 0, MIN_GAP_X);
+
+const PX_PER_X = 25; // CSS pixels per Δo/B unit in the plot area
+const PX_PER_Y = 11; // CSS pixels per E/B unit
 
 Highcharts.chart("container", {
     palette: { colorScheme: t.theme },
@@ -125,6 +174,7 @@ Highcharts.chart("container", {
         type: "line",
         backgroundColor: "transparent",
         animation: false,
+        marginTop: 120,
         marginRight: 112, // room for the term labels past the right edge
         spacingBottom: 18,
         style: { fontFamily: "inherit" },
@@ -186,31 +236,32 @@ Highcharts.chart("container", {
             states: { inactive: { opacity: 1 } },
         },
     },
-    series: terms.map((term, index) => {
-        const curve = data.filter((d) => d[TERM] === term.key).map((d) => [d[FIELD], d[ENERGY]]);
-        const rightEdge = curve[curve.length - 1];
+    series: curves.map(({ term, curve, end, pos }) => {
+        const leavesTop = end[0] < fieldMax;
         return {
             name: term.symbol,
+            color: t.palette[term.color],
             lineWidth: term.spinAllowed ? 4 : 2.2,
             dashStyle: term.spinAllowed ? "Solid" : "ShortDash",
             data: [
                 ...curve.slice(0, -1),
                 {
-                    x: rightEdge[0],
-                    y: rightEdge[1],
+                    x: end[0],
+                    y: end[1],
                     dataLabels: {
                         enabled: true,
                         useHTML: true,
+                        allowOverlap: true,
                         format: "{series.name}",
-                        align: "left",
-                        verticalAlign: "middle",
-                        x: 12,
-                        y: term.labelShift,
+                        align: leavesTop ? "center" : "left",
+                        verticalAlign: leavesTop ? "bottom" : "middle",
+                        x: leavesTop ? (pos - end[0]) * PX_PER_X : 12,
+                        y: leavesTop ? -4 : -(pos - end[1]) * PX_PER_Y,
                         crop: false,
                         overflow: "allow",
                         style: {
-                            color: t.palette[index],
-                            fontSize: "19px",
+                            color: t.palette[term.color],
+                            fontSize: leavesTop ? "15px" : "19px",
                             fontWeight: "600",
                             textOutline: "none",
                         },
