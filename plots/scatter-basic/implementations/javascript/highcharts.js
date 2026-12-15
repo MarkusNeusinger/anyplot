@@ -1,7 +1,8 @@
 // anyplot.ai
 // scatter-basic: Basic Scatter Plot
-// Library: highcharts 13.1.1 | JavaScript 22.23.5
-// Quality: 83/100 | Updated: 2026-12-15
+// Library: Highcharts | Node
+// License: Highcharts — commercial license, free for non-commercial use (highcharts.com/license)
+// Quality: pending | Created: 2026-12-15
 
 //# anyplot-orientation: landscape
 const t = window.ANYPLOT_TOKENS;
@@ -24,7 +25,7 @@ const REVENUE = "Sales Revenue ($ thousands)"; // role: y
 // Data: marketing spend vs sales revenue, 120 companies, r ≈ 0.7
 const data = Array.from({ length: 120 }, () => {
     const spend = 10 + lcg() * 90;
-    const revenue = 200 + 8 * spend + randn() * 100;
+    const revenue = 350 + 8 * spend + randn() * 210;
     return {
         [SPEND]: Math.round(spend * 10) / 10,
         [REVENUE]: Math.round(revenue * 10) / 10
