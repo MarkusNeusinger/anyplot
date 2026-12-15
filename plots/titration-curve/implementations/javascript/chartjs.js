@@ -42,22 +42,9 @@ derivatives.forEach((d, i) => { if (d > derivatives[equivIdx]) equivIdx = i; });
 const equivVol = volumes[equivIdx];
 const equivPH = pHValues[equivIdx];
 
-// Transition zone ±3 mL around equivalence point (steep pH-change region)
-const shadeStart = equivVol - 3;
-const shadeEnd = equivVol + 3;
-
-// Inline Chart.js plugin for dashed equivalence line and zone shading
+// Inline Chart.js plugin for the dashed equivalence line and its label
 const annotationPlugin = {
     id: 'titrationAnnotations',
-    beforeDraw(chart) {
-        const { ctx, scales: { x, y } } = chart;
-        const x1 = x.getPixelForValue(shadeStart);
-        const x2 = x.getPixelForValue(shadeEnd);
-        ctx.save();
-        ctx.fillStyle = 'rgba(0, 158, 115, 0.09)';
-        ctx.fillRect(x1, y.top, x2 - x1, y.bottom - y.top);
-        ctx.restore();
-    },
     afterDraw(chart) {
         const { ctx, scales: { x, y } } = chart;
         const xPixel = x.getPixelForValue(equivVol);
@@ -80,8 +67,8 @@ const annotationPlugin = {
         ctx.textBaseline = 'middle';
         ctx.fillText(
             `Equiv. point: ${equivVol} mL, pH ${equivPH.toFixed(1)}`,
-            xPixel + 10,
-            y.getPixelForValue(9.5)
+            xPixel + 32,
+            y.getPixelForValue(equivPH)
         );
         ctx.restore();
     },
