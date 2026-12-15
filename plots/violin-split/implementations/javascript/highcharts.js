@@ -2,7 +2,7 @@
 // violin-split: Split Violin Plot
 // Library: highcharts 12.6.0 | JavaScript 22.23.2
 // License: Highcharts — commercial license, free for non-commercial use (highcharts.com/license)
-// Quality: 87/100 | Created: 2026-09-09
+// Quality: pending | Created: 2026-09-09
 
 // Only the core Highcharts bundle is loaded (no highcharts-more), so there is
 // no native arearange/violin series. Instead each half-violin is a plain
