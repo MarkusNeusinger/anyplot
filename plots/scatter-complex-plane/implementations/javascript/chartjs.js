@@ -80,13 +80,13 @@ document.getElementById("container").appendChild(canvas);
 // own pixel geometry — the documented way to extend core Chart.js rendering.
 const argandFurniture = {
   id: "argandFurniture",
-  beforeDatasetsDraw(chart) {
-    const { ctx, scales, chartArea } = chart;
+  beforeDraw(chart) {
+    // Unit circle — dashed reference for |z| = 1. Drawn before the scales so
+    // the tick labels (with their page-colored backdrop) sit on top of it.
+    const { ctx, scales } = chart;
     const ox = scales.x.getPixelForValue(0);
     const oy = scales.y.getPixelForValue(0);
     const unitPx = Math.abs(scales.x.getPixelForValue(1) - ox);
-
-    // Unit circle — dashed reference for |z| = 1.
     ctx.save();
     ctx.setLineDash([6, 6]);
     ctx.lineWidth = 1.5;
@@ -96,6 +96,11 @@ const argandFurniture = {
     ctx.arc(ox, oy, unitPx, 0, Math.PI * 2);
     ctx.stroke();
     ctx.restore();
+  },
+  beforeDatasetsDraw(chart) {
+    const { ctx, scales, chartArea } = chart;
+    const ox = scales.x.getPixelForValue(0);
+    const oy = scales.y.getPixelForValue(0);
 
     // Parallelogram guide: dashed edges from z1 to z1+z2 and from z2 to
     // z1+z2 (each edge is a translated copy of the *other* vector, since
@@ -185,14 +190,22 @@ const argandFurniture = {
         ctx.textAlign = "center";
         ctx.textBaseline = above ? "bottom" : "top";
 
-        ctx.font = "600 16px -apple-system, Helvetica, Arial, sans-serif";
-        ctx.fillStyle = dataset.borderColor;
-        ctx.fillText(raw.label, point.x, baseY);
-
-        ctx.font = "14px -apple-system, Helvetica, Arial, sans-serif";
-        ctx.fillStyle = t.inkSoft;
-        ctx.fillText(formatRectangular(raw), point.x, baseY + dir * lineHeight);
-        ctx.fillText(formatPolar(raw), point.x, baseY + dir * lineHeight * 2);
+        // Page-colored halo keeps the unit circle's dashes out of the text.
+        ctx.strokeStyle = t.pageBg;
+        ctx.lineWidth = 6;
+        ctx.lineJoin = "round";
+        const lines = [
+          ["600 16px -apple-system, Helvetica, Arial, sans-serif", dataset.borderColor, raw.label],
+          ["14px -apple-system, Helvetica, Arial, sans-serif", t.inkSoft, formatRectangular(raw)],
+          ["14px -apple-system, Helvetica, Arial, sans-serif", t.inkSoft, formatPolar(raw)],
+        ];
+        lines.forEach(([font, color, text], n) => {
+          ctx.font = font;
+          ctx.fillStyle = color;
+          const y = baseY + dir * lineHeight * n;
+          ctx.strokeText(text, point.x, y);
+          ctx.fillText(text, point.x, y);
+        });
         ctx.restore();
       });
     });
@@ -267,7 +280,7 @@ new Chart(canvas, {
         position: { y: 0 },
         min: -axisLimit,
         max: axisLimit,
-        ticks: { stepSize: tickStep, includeBounds: false, color: t.inkSoft, font: { size: 14 } },
+        ticks: { stepSize: tickStep, includeBounds: false, color: t.inkSoft, font: { size: 14 }, showLabelBackdrop: true, backdropColor: t.pageBg, backdropPadding: 2 },
         grid: { color: softGrid },
         border: { color: t.inkSoft, width: 1.5 },
       },
@@ -283,6 +296,9 @@ new Chart(canvas, {
           includeBounds: false,
           color: t.inkSoft,
           font: { size: 14 },
+          showLabelBackdrop: true,
+          backdropColor: t.pageBg,
+          backdropPadding: 2,
           callback: (value) => (value === 0 ? "" : value),
         },
         grid: { color: softGrid },
