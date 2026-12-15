@@ -1,11 +1,12 @@
 // anyplot.ai
 // sparkline-basic: Basic Sparkline
 // Library: highcharts 12.6.0 | JavaScript 22.23.2
+// License: Highcharts — commercial license, free for non-commercial use (highcharts.com/license)
 // Quality: 90/100 | Created: 2026-09-09
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic LCG — daily active users, thousands) --
+// Deterministic LCG (the browser has no seeded RNG)
 function lcg(seed) {
   let state = seed % 2147483647;
   if (state <= 0) state += 2147483646;
@@ -14,19 +15,25 @@ function lcg(seed) {
     return (state - 1) / 2147483646;
   };
 }
-const rand = lcg(42);
-const days = 60;
-const values = [];
-let level = 58;
-for (let i = 0; i < days; i++) {
-  level = Math.max(30, level + 0.35 + (rand() - 0.5) * 4.5);
-  values.push(Math.round(level * 10) / 10);
-}
 
-const minIndex = values.indexOf(Math.min(...values));
-const maxIndex = values.indexOf(Math.max(...values));
+// Columns: set these to your data's column names
+const USERS = "Daily active users (thousands)"; // role: values
+
+// Data: replace this block with your own records, one object per row
+const rand = lcg(42);
+let level = 58;
+const data = Array.from({ length: 60 }, () => {
+  level = Math.max(30, level + 0.35 + (rand() - 0.5) * 4.5);
+  return { [USERS]: Math.round(level * 10) / 10 };
+});
+
+// Plot: reads only data and the constants above
+const values = data.map((d) => d[USERS]);
+const lowest = Math.min(...values.filter((v) => v != null));
+const highest = Math.max(...values.filter((v) => v != null));
+const minIndex = values.indexOf(lowest);
+const maxIndex = values.indexOf(highest);
 const lastIndex = values.length - 1;
-const dataRange = values[maxIndex] - values[minIndex];
 
 const referenceMarker = {
   enabled: true,
@@ -53,7 +60,7 @@ const seriesData = values.map((value, index) => {
       },
     };
   }
-  if (index === minIndex || index === maxIndex) {
+  if (index === 0 || index === minIndex || index === maxIndex) {
     return { y: value, marker: referenceMarker };
   }
   return value;
@@ -62,13 +69,14 @@ const seriesData = values.map((value, index) => {
 const title = "Daily Active Users · sparkline-basic · javascript · highcharts · anyplot.ai";
 const titleFontSize = Math.round(22 * Math.min(1, 67 / title.length));
 
-// --- Chart -------------------------------------------------------------
 Highcharts.chart("container", {
+  palette: { colorScheme: t.theme },
   chart: {
-    type: "areaspline",
+    type: "area",
     backgroundColor: "transparent",
     animation: false,
-    margin: [90, 90, 30, 30],
+    // Wide and short plot area (about 5:1) centred on the canvas
+    margin: [300, 120, 300, 40],
     style: { fontFamily: "inherit" },
   },
   credits: { enabled: false },
@@ -76,6 +84,8 @@ Highcharts.chart("container", {
   title: {
     text: title,
     align: "left",
+    x: 40,
+    y: 40,
     style: { color: t.ink, fontSize: `${titleFontSize}px`, fontWeight: "600" },
   },
   xAxis: { visible: false },
@@ -83,11 +93,9 @@ Highcharts.chart("container", {
     visible: false,
     startOnTick: false,
     endOnTick: false,
-    // Pad by a full data-range width on each side so the trend line occupies
-    // roughly the middle third of the plot area — a compact sparkline band
-    // rather than a full-bleed area chart.
-    min: Math.floor(Math.min(...values) - dataRange),
-    max: Math.ceil(Math.max(...values) + dataRange),
+    min: lowest,
+    max: highest,
+    // The data's own range, so the line spans the full height of the frame
   },
   legend: { enabled: false },
   tooltip: {
@@ -98,13 +106,10 @@ Highcharts.chart("container", {
   },
   plotOptions: {
     series: { animation: false },
-    areaspline: {
+    area: {
       lineWidth: 2.5,
       color: t.palette[0],
-      // Cap the fill's baseline close to the data minimum instead of the
-      // default 0 (which sits far below the padded yAxis min and would
-      // otherwise render the fill all the way to the bottom of the canvas).
-      threshold: Math.floor(Math.min(...values) - dataRange * 0.15),
+      threshold: lowest,
       fillColor: {
         linearGradient: { x1: 0, y1: 0, x2: 0, y2: 1 },
         stops: [
@@ -115,5 +120,5 @@ Highcharts.chart("container", {
       marker: { enabled: false },
     },
   },
-  series: [{ name: "Daily active users", data: seriesData }],
+  series: [{ name: USERS, data: seriesData }],
 });
