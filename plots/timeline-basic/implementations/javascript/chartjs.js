@@ -1,46 +1,52 @@
 // anyplot.ai
 // timeline-basic: Event Timeline
-// Library: chartjs 4.4.7 | JavaScript 22.23.2
-// Quality: 91/100 | Created: 2026-09-09
+// Library: chartjs 4.6.1 | JavaScript 22.23.5
+// Quality: 84/100 | Updated: 2026-12-15
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic) ---------------------------------------
-// Cloud platform product roadmap, chronological, alternating above/below the
-// spine to avoid label overlap.
-const roadmap = [
-  { date: "2024-01-15", event: "Public API v2 Launch", category: "API" },
-  { date: "2024-03-10", event: "Multi-Region Deployment", category: "Platform" },
-  { date: "2024-04-25", event: "Android Widget Support", category: "Mobile" },
-  { date: "2024-06-05", event: "GraphQL Endpoint", category: "API" },
-  { date: "2024-07-18", event: "Zero-Downtime Migrations", category: "Platform" },
-  { date: "2024-09-02", event: "Offline Mode", category: "Mobile" },
-  { date: "2024-10-14", event: "Rate Limiting v2", category: "API" },
-  { date: "2024-12-01", event: "Auto-Scaling Clusters", category: "Platform" },
-  { date: "2025-01-20", event: "Dark Mode Rollout", category: "Mobile" },
-  { date: "2025-03-08", event: "Webhooks GA", category: "API" },
-  { date: "2025-05-15", event: "Edge Caching Layer", category: "Platform" },
-  { date: "2025-07-10", event: "Cross-Platform Sync", category: "Mobile" },
+// Columns: set these to your data's column names
+const DATE = "Date"; // role: date
+const EVENT = "Event"; // role: event
+const CATEGORY = "Category"; // role: category
+
+// Data: cloud platform product roadmap, one object per event
+const data = [
+  { [DATE]: "2024-01-15", [EVENT]: "Public API v2 Launch", [CATEGORY]: "API" },
+  { [DATE]: "2024-03-10", [EVENT]: "Multi-Region Deployment", [CATEGORY]: "Platform" },
+  { [DATE]: "2024-04-25", [EVENT]: "Android Widget Support", [CATEGORY]: "Mobile" },
+  { [DATE]: "2024-06-05", [EVENT]: "GraphQL Endpoint", [CATEGORY]: "API" },
+  { [DATE]: "2024-07-18", [EVENT]: "Zero-Downtime Migrations", [CATEGORY]: "Platform" },
+  { [DATE]: "2024-09-02", [EVENT]: "Offline Mode", [CATEGORY]: "Mobile" },
+  { [DATE]: "2024-10-14", [EVENT]: "Rate Limiting v2", [CATEGORY]: "API" },
+  { [DATE]: "2024-12-01", [EVENT]: "Auto-Scaling Clusters", [CATEGORY]: "Platform" },
+  { [DATE]: "2025-01-20", [EVENT]: "Dark Mode Rollout", [CATEGORY]: "Mobile" },
+  { [DATE]: "2025-03-08", [EVENT]: "Webhooks GA", [CATEGORY]: "API" },
+  { [DATE]: "2025-05-15", [EVENT]: "Edge Caching Layer", [CATEGORY]: "Platform" },
+  { [DATE]: "2025-07-10", [EVENT]: "Cross-Platform Sync", [CATEGORY]: "Mobile" },
 ];
 
+// Plot: reads only data and the constants above
 const MS_PER_DAY = 86_400_000;
-const baseDate = new Date(roadmap[0].date);
-const dayOffset = (isoDate) => Math.round((new Date(isoDate) - baseDate) / MS_PER_DAY);
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const dated = data.filter((d) => d[DATE] != null);
+const baseDate = Math.min(...dated.map((d) => new Date(d[DATE]).getTime()));
+const dayOffset = (isoDate) => Math.round((new Date(isoDate).getTime() - baseDate) / MS_PER_DAY);
 const formatDate = (days) => {
-  const d = new Date(baseDate.getTime() + days * MS_PER_DAY);
-  return d.toLocaleDateString("en-US", { month: "short", year: "numeric" });
+  const d = new Date(baseDate + days * MS_PER_DAY);
+  return `${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}`;
 };
 
-const categories = ["API", "Platform", "Mobile"];
-const points = roadmap.map((row, i) => ({
-  x: dayOffset(row.date),
+const categories = [...new Set(dated.map((d) => d[CATEGORY]))];
+const points = dated.map((row, i) => ({
+  x: dayOffset(row[DATE]),
   y: i % 2 === 0 ? 1 : -1,
-  event: row.event,
-  dateLabel: formatDate(dayOffset(row.date)),
-  category: row.category,
+  event: row[EVENT],
+  dateLabel: formatDate(dayOffset(row[DATE])),
+  category: row[CATEGORY],
 }));
 
-const lastDay = points[points.length - 1].x;
+const lastDay = Math.max(...points.map((p) => p.x));
 const xPadding = Math.round(lastDay * 0.08);
 
 const datasets = categories.map((category, i) => ({
@@ -49,8 +55,8 @@ const datasets = categories.map((category, i) => ({
   backgroundColor: t.palette[i],
   borderColor: t.pageBg,
   borderWidth: 2,
-  pointRadius: 9,
-  pointHoverRadius: 9,
+  pointRadius: 11,
+  pointHoverRadius: 11,
   showLine: false,
 }));
 
@@ -151,7 +157,7 @@ new Chart(canvas, {
         },
         grid: { display: false },
         border: { color: t.inkSoft },
-        title: { display: true, text: "Date", color: t.ink, font: { size: 16 } },
+        title: { display: true, text: DATE, color: t.ink, font: { size: 16 } },
       },
       y: {
         display: false,
