@@ -1,192 +1,154 @@
 // anyplot.ai
 // flamegraph-basic: Flame Graph for Performance Profiling
-// Library: chartjs 4.4.7 | JavaScript 22.22.3
-// Quality: 93/100 | Created: 2026-06-08
+// Library: chartjs 4.6.1 | JavaScript 22.23.5
+// Quality: 80/100 | Updated: 2026-12-15
 //# anyplot-orientation: landscape
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data: simulated CPU profile of a web API request handler --------------
-// Tree of call stacks. `self` = samples spent in the function itself (not in
-// its children). A node's *total* = self + sum(children.total) and becomes the
-// width of its flame-graph bar. Children sit above the parent and fill it
-// left-to-right; any leftover width at depth+1 is the parent's `self` time.
-const profile = {
-  name: "main", self: 1, children: [
-    { name: "runServer", self: 2, children: [
-      { name: "handleRequest", self: 4, children: [
-        { name: "parseHeaders", self: 3, children: [
-          { name: "decodeUtf8", self: 12, children: [] },
-          { name: "lowercaseKeys", self: 8, children: [] },
-          { name: "splitCookies", self: 6, children: [] },
-        ] },
-        { name: "routeRequest", self: 2, children: [
-          { name: "authMiddleware", self: 3, children: [
-            { name: "verifyToken", self: 4, children: [
-              { name: "parseJwt", self: 8, children: [] },
-              { name: "validateSig", self: 14, children: [] },
-            ] },
-            { name: "loadUser", self: 3, children: [
-              { name: "cacheGet", self: 4, children: [] },
-              { name: "dbFetch", self: 22, children: [] },
-            ] },
-          ] },
-          { name: "rateLimitCheck", self: 2, children: [
-            { name: "bucketLookup", self: 6, children: [] },
-            { name: "bucketUpdate", self: 8, children: [] },
-          ] },
-          { name: "dispatchHandler", self: 4, children: [
-            { name: "queryDB", self: 5, children: [
-              { name: "openConn", self: 10, children: [] },
-              { name: "executeQuery", self: 92, children: [] },
-              { name: "parseRows", self: 18, children: [] },
-              { name: "closeConn", self: 6, children: [] },
-            ] },
-            { name: "renderTemplate", self: 3, children: [
-              { name: "loadTemplate", self: 10, children: [] },
-              { name: "compileTemplate", self: 28, children: [] },
-              { name: "renderHTML", self: 24, children: [] },
-              { name: "escapeHTML", self: 12, children: [] },
-            ] },
-            { name: "serialize", self: 4, children: [
-              { name: "jsonStringify", self: 16, children: [] },
-              { name: "gzipCompress", self: 22, children: [] },
-            ] },
-          ] },
-        ] },
-        { name: "writeResponse", self: 3, children: [
-          { name: "setHeaders", self: 6, children: [] },
-          { name: "flushBuffer", self: 14, children: [] },
-        ] },
-      ] },
-      { name: "gcMinor", self: 6, children: [
-        { name: "markRefs", self: 10, children: [] },
-        { name: "sweepHeap", self: 14, children: [] },
-      ] },
-      { name: "logRequest", self: 2, children: [
-        { name: "formatLog", self: 4, children: [] },
-        { name: "writeLog", self: 8, children: [] },
-      ] },
-    ] },
-    { name: "backgroundJobs", self: 2, children: [
-      { name: "cronTick", self: 3, children: [
-        { name: "scanJobs", self: 6, children: [] },
-        { name: "claimJob", self: 4, children: [] },
-      ] },
-      { name: "workerLoop", self: 3, children: [
-        { name: "fetchJob", self: 8, children: [] },
-        { name: "runJob", self: 4, children: [
-          { name: "emailSend", self: 18, children: [] },
-          { name: "imageResize", self: 3, children: [
-            { name: "decodeImg", self: 12, children: [] },
-            { name: "resampleImg", self: 26, children: [] },
-            { name: "encodeImg", self: 14, children: [] },
-          ] },
-          { name: "dataExport", self: 18, children: [] },
-        ] },
-      ] },
-    ] },
-  ],
-};
+// Columns: set these to your data's column names
+const FUNCTION = "Function";  // role: function
+const STACK = "Stack";  // role: stack
+const SAMPLES = "Self samples";  // role: value
 
-// Flatten the tree into (depth, start, end, total, self) frames via DFS.
+// Data: simulated CPU profile of a web API request handler, one row per frame
+const data = [
+  { [FUNCTION]: "main", [STACK]: "main", [SAMPLES]: 1 },
+  { [FUNCTION]: "runServer", [STACK]: "main;runServer", [SAMPLES]: 2 },
+  { [FUNCTION]: "handleRequest", [STACK]: "main;runServer;handleRequest", [SAMPLES]: 4 },
+  { [FUNCTION]: "parseHeaders", [STACK]: "main;runServer;handleRequest;parseHeaders", [SAMPLES]: 3 },
+  { [FUNCTION]: "decodeUtf8", [STACK]: "main;runServer;handleRequest;parseHeaders;decodeUtf8", [SAMPLES]: 12 },
+  { [FUNCTION]: "lowercaseKeys", [STACK]: "main;runServer;handleRequest;parseHeaders;lowercaseKeys", [SAMPLES]: 8 },
+  { [FUNCTION]: "splitCookies", [STACK]: "main;runServer;handleRequest;parseHeaders;splitCookies", [SAMPLES]: 6 },
+  { [FUNCTION]: "routeRequest", [STACK]: "main;runServer;handleRequest;routeRequest", [SAMPLES]: 2 },
+  { [FUNCTION]: "authMiddleware", [STACK]: "main;runServer;handleRequest;routeRequest;authMiddleware", [SAMPLES]: 3 },
+  { [FUNCTION]: "verifyToken", [STACK]: "main;runServer;handleRequest;routeRequest;authMiddleware;verifyToken", [SAMPLES]: 4 },
+  { [FUNCTION]: "parseJwt", [STACK]: "main;runServer;handleRequest;routeRequest;authMiddleware;verifyToken;parseJwt", [SAMPLES]: 8 },
+  { [FUNCTION]: "validateSig", [STACK]: "main;runServer;handleRequest;routeRequest;authMiddleware;verifyToken;validateSig", [SAMPLES]: 14 },
+  { [FUNCTION]: "loadUser", [STACK]: "main;runServer;handleRequest;routeRequest;authMiddleware;loadUser", [SAMPLES]: 3 },
+  { [FUNCTION]: "cacheGet", [STACK]: "main;runServer;handleRequest;routeRequest;authMiddleware;loadUser;cacheGet", [SAMPLES]: 4 },
+  { [FUNCTION]: "dbFetch", [STACK]: "main;runServer;handleRequest;routeRequest;authMiddleware;loadUser;dbFetch", [SAMPLES]: 22 },
+  { [FUNCTION]: "rateLimitCheck", [STACK]: "main;runServer;handleRequest;routeRequest;rateLimitCheck", [SAMPLES]: 2 },
+  { [FUNCTION]: "bucketLookup", [STACK]: "main;runServer;handleRequest;routeRequest;rateLimitCheck;bucketLookup", [SAMPLES]: 6 },
+  { [FUNCTION]: "bucketUpdate", [STACK]: "main;runServer;handleRequest;routeRequest;rateLimitCheck;bucketUpdate", [SAMPLES]: 8 },
+  { [FUNCTION]: "dispatchHandler", [STACK]: "main;runServer;handleRequest;routeRequest;dispatchHandler", [SAMPLES]: 4 },
+  { [FUNCTION]: "queryDB", [STACK]: "main;runServer;handleRequest;routeRequest;dispatchHandler;queryDB", [SAMPLES]: 5 },
+  { [FUNCTION]: "openConn", [STACK]: "main;runServer;handleRequest;routeRequest;dispatchHandler;queryDB;openConn", [SAMPLES]: 10 },
+  { [FUNCTION]: "executeQuery", [STACK]: "main;runServer;handleRequest;routeRequest;dispatchHandler;queryDB;executeQuery", [SAMPLES]: 92 },
+  { [FUNCTION]: "parseRows", [STACK]: "main;runServer;handleRequest;routeRequest;dispatchHandler;queryDB;parseRows", [SAMPLES]: 18 },
+  { [FUNCTION]: "closeConn", [STACK]: "main;runServer;handleRequest;routeRequest;dispatchHandler;queryDB;closeConn", [SAMPLES]: 6 },
+  { [FUNCTION]: "renderTemplate", [STACK]: "main;runServer;handleRequest;routeRequest;dispatchHandler;renderTemplate", [SAMPLES]: 3 },
+  { [FUNCTION]: "loadTemplate", [STACK]: "main;runServer;handleRequest;routeRequest;dispatchHandler;renderTemplate;loadTemplate", [SAMPLES]: 10 },
+  { [FUNCTION]: "compileTemplate", [STACK]: "main;runServer;handleRequest;routeRequest;dispatchHandler;renderTemplate;compileTemplate", [SAMPLES]: 28 },
+  { [FUNCTION]: "renderHTML", [STACK]: "main;runServer;handleRequest;routeRequest;dispatchHandler;renderTemplate;renderHTML", [SAMPLES]: 24 },
+  { [FUNCTION]: "escapeHTML", [STACK]: "main;runServer;handleRequest;routeRequest;dispatchHandler;renderTemplate;escapeHTML", [SAMPLES]: 12 },
+  { [FUNCTION]: "serialize", [STACK]: "main;runServer;handleRequest;routeRequest;dispatchHandler;serialize", [SAMPLES]: 4 },
+  { [FUNCTION]: "jsonStringify", [STACK]: "main;runServer;handleRequest;routeRequest;dispatchHandler;serialize;jsonStringify", [SAMPLES]: 16 },
+  { [FUNCTION]: "gzipCompress", [STACK]: "main;runServer;handleRequest;routeRequest;dispatchHandler;serialize;gzipCompress", [SAMPLES]: 22 },
+  { [FUNCTION]: "writeResponse", [STACK]: "main;runServer;handleRequest;writeResponse", [SAMPLES]: 3 },
+  { [FUNCTION]: "setHeaders", [STACK]: "main;runServer;handleRequest;writeResponse;setHeaders", [SAMPLES]: 6 },
+  { [FUNCTION]: "flushBuffer", [STACK]: "main;runServer;handleRequest;writeResponse;flushBuffer", [SAMPLES]: 14 },
+  { [FUNCTION]: "gcMinor", [STACK]: "main;runServer;gcMinor", [SAMPLES]: 6 },
+  { [FUNCTION]: "markRefs", [STACK]: "main;runServer;gcMinor;markRefs", [SAMPLES]: 10 },
+  { [FUNCTION]: "sweepHeap", [STACK]: "main;runServer;gcMinor;sweepHeap", [SAMPLES]: 14 },
+  { [FUNCTION]: "logRequest", [STACK]: "main;runServer;logRequest", [SAMPLES]: 2 },
+  { [FUNCTION]: "formatLog", [STACK]: "main;runServer;logRequest;formatLog", [SAMPLES]: 4 },
+  { [FUNCTION]: "writeLog", [STACK]: "main;runServer;logRequest;writeLog", [SAMPLES]: 8 },
+  { [FUNCTION]: "backgroundJobs", [STACK]: "main;backgroundJobs", [SAMPLES]: 2 },
+  { [FUNCTION]: "cronTick", [STACK]: "main;backgroundJobs;cronTick", [SAMPLES]: 3 },
+  { [FUNCTION]: "scanJobs", [STACK]: "main;backgroundJobs;cronTick;scanJobs", [SAMPLES]: 6 },
+  { [FUNCTION]: "claimJob", [STACK]: "main;backgroundJobs;cronTick;claimJob", [SAMPLES]: 4 },
+  { [FUNCTION]: "workerLoop", [STACK]: "main;backgroundJobs;workerLoop", [SAMPLES]: 3 },
+  { [FUNCTION]: "fetchJob", [STACK]: "main;backgroundJobs;workerLoop;fetchJob", [SAMPLES]: 8 },
+  { [FUNCTION]: "runJob", [STACK]: "main;backgroundJobs;workerLoop;runJob", [SAMPLES]: 4 },
+  { [FUNCTION]: "emailSend", [STACK]: "main;backgroundJobs;workerLoop;runJob;emailSend", [SAMPLES]: 18 },
+  { [FUNCTION]: "imageResize", [STACK]: "main;backgroundJobs;workerLoop;runJob;imageResize", [SAMPLES]: 3 },
+  { [FUNCTION]: "decodeImg", [STACK]: "main;backgroundJobs;workerLoop;runJob;imageResize;decodeImg", [SAMPLES]: 12 },
+  { [FUNCTION]: "resampleImg", [STACK]: "main;backgroundJobs;workerLoop;runJob;imageResize;resampleImg", [SAMPLES]: 26 },
+  { [FUNCTION]: "encodeImg", [STACK]: "main;backgroundJobs;workerLoop;runJob;imageResize;encodeImg", [SAMPLES]: 14 },
+  { [FUNCTION]: "dataExport", [STACK]: "main;backgroundJobs;workerLoop;runJob;dataExport", [SAMPLES]: 18 },
+];
+
+// Plot: reads only data and the constants above
+// A frame's width is its own samples plus those of every frame below it in the
+// stack; children sit left to right above the parent and the parent's own
+// samples are the leftover width at its right end.
+const rows = data.filter((d) => d[STACK] != null && d[SAMPLES] != null);
 const frames = [];
-let maxDepth = 0;
-function visit(node, depth, x) {
-  if (depth > maxDepth) maxDepth = depth;
-  let childX = x;
-  let kidsTotal = 0;
-  for (const child of node.children) {
-    const ct = visit(child, depth + 1, childX);
-    childX += ct;
-    kidsTotal += ct;
-  }
-  const total = node.self + kidsTotal;
-  frames.push({ name: node.name, depth, start: x, end: x + total, total, self: node.self });
-  return total;
+const byPath = new Map();
+for (const d of rows) {
+  const path = d[STACK];
+  const parts = path.split(";");
+  const total = rows
+    .filter((r) => r[STACK] === path || r[STACK].startsWith(path + ";"))
+    .reduce((sum, r) => sum + r[SAMPLES], 0);
+  const parent = byPath.get(parts.slice(0, -1).join(";"));
+  const start = parent ? parent.start + parent.cursor : 0;
+  if (parent) parent.cursor += total;
+  const frame = { name: d[FUNCTION], depth: parts.length - 1, start, end: start + total, self: d[SAMPLES], cursor: 0 };
+  byPath.set(path, frame);
+  frames.push(frame);
 }
-const totalSamples = visit(profile, 0, 0);
+const totalSamples = Math.max(...frames.map((f) => f.end));
+const depthLabels = Array.from({ length: Math.max(...frames.map((f) => f.depth)) + 1 }, (_, i) => String(i));
 
-// --- Warm palette tiered by self-samples (hotness encoding) ----------------
-// Imprint's three warm anchors map to a self-time tier so the eye lands on
-// the actual hotspot (the matte-red frame) instead of color being decorative.
-// Dark text rides on the lighter amber/ochre tiers; light text on matte red.
-// Thresholds: low ≤10 (cool amber), medium ≤24 (ochre), high >24 (matte red).
-function colorFor(self) {
-  if (self > 24) return { fill: "#AE3030", text: "#FFFDF6" };
-  if (self > 10) return { fill: "#BD8233", text: "#1A1A17" };
-  return { fill: "#DDCC77", text: "#1A1A17" };
-}
+// Warm Imprint anchors tiered by self samples, so the eye lands on the hotspots.
+// Dark text rides on the lighter amber/ochre tiers, light text on matte red.
+const colorFor = (self) =>
+  self > 24 ? { fill: "#AE3030", text: "#FFFDF6" }
+  : self > 10 ? { fill: "#BD8233", text: "#1A1A17" }
+  : { fill: "#DDCC77", text: "#1A1A17" };
 
-// --- Mount -----------------------------------------------------------------
-const canvas = document.createElement("canvas");
-document.getElementById("container").appendChild(canvas);
+// One floating-bar dataset per frame: [start, end] on its depth row.
+const datasets = frames.map((f) => {
+  const { fill, text } = colorFor(f.self);
+  return {
+    label: f.name,
+    data: depthLabels.map((_, i) => (i === f.depth ? [f.start, f.end] : null)),
+    grouped: false, // frames of one depth share the row instead of splitting it
+    barPercentage: 0.94,
+    categoryPercentage: 1,
+    backgroundColor: fill,
+    borderColor: t.pageBg, // hairline separates adjacent siblings on both themes
+    borderWidth: 1,
+    borderSkipped: false,
+    textColor: text,
+  };
+});
 
-// --- Custom flame-graph renderer ------------------------------------------
-// Chart.js core has no flame-graph type, so we run a `type: 'bar'` chart for
-// its axes / title chrome and draw the per-frame rectangles ourselves in an
-// `afterDatasetsDraw` plugin. y-pixel positions are computed from chartArea
-// rather than the category scale so reverse / band alignment stay exact.
-const flamePlugin = {
-  id: "flamegraph",
+// Frame names inside the bars wide enough to hold them.
+const labelPlugin = {
+  id: "frameLabels",
   afterDatasetsDraw(chart) {
-    const { ctx, chartArea, scales: { x } } = chart;
-    const rows = maxDepth + 1;
-    const bandPx = (chartArea.bottom - chartArea.top) / rows;
-    const gap = 2;
-    const barH = Math.max(2, bandPx - gap);
-
+    const { ctx } = chart;
     ctx.save();
     ctx.font = "600 14px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
     ctx.textBaseline = "middle";
-
-    for (const f of frames) {
-      const xLeft = x.getPixelForValue(f.start);
-      const xRight = x.getPixelForValue(f.end);
-      // depth 0 at the bottom band; depth N at the top.
-      const yCenter = chartArea.bottom - (f.depth + 0.5) * bandPx;
-      const top = yCenter - barH / 2;
-      const w = Math.max(1, xRight - xLeft - 1);
-
-      const { fill, text } = colorFor(f.self);
-      ctx.fillStyle = fill;
-      ctx.fillRect(xLeft, top, w, barH);
-      // pageBg-coloured hairline separates adjacent siblings on both themes.
-      ctx.strokeStyle = t.pageBg;
-      ctx.lineWidth = 1;
-      ctx.strokeRect(xLeft + 0.5, top + 0.5, w - 1, barH - 1);
-
-      if (w >= 60) {
-        ctx.fillStyle = text;
-        let label = f.name;
-        const maxText = w - 12;
-        if (ctx.measureText(label).width > maxText) {
-          while (label.length > 2 && ctx.measureText(label + "…").width > maxText) {
-            label = label.slice(0, -1);
-          }
-          label = label + "…";
-        }
-        ctx.fillText(label, xLeft + 6, yCenter);
+    chart.data.datasets.forEach((ds, di) => {
+      const f = frames[di];
+      const bar = chart.getDatasetMeta(di).data[f.depth];
+      const { x, y, base } = bar.getProps(["x", "y", "base"], true);
+      const w = x - base;
+      if (w < 60) return;
+      const maxText = w - 12;
+      let label = ds.label;
+      if (ctx.measureText(label).width > maxText) {
+        while (label.length > 2 && ctx.measureText(label + "…").width > maxText) label = label.slice(0, -1);
+        label += "…";
       }
-    }
+      ctx.fillStyle = ds.textColor;
+      ctx.fillText(label, base + 6, y);
+    });
     ctx.restore();
   },
 };
 
-// --- Chart -----------------------------------------------------------------
-const depthLabels = Array.from({ length: maxDepth + 1 }, (_, i) => String(i));
+const canvas = document.createElement("canvas");
+document.getElementById("container").appendChild(canvas);
 
 new Chart(canvas, {
   type: "bar",
-  data: {
-    labels: depthLabels,
-    datasets: [{
-      label: "Stack frames",
-      data: depthLabels.map(() => 0), // placeholder; real bars are drawn by the plugin
-      backgroundColor: "rgba(0,0,0,0)",
-      borderColor: "rgba(0,0,0,0)",
-    }],
-  },
+  data: { labels: depthLabels, datasets },
   options: {
     indexAxis: "y",
     responsive: true,
@@ -216,13 +178,7 @@ new Chart(canvas, {
         type: "linear",
         min: 0,
         max: totalSamples,
-        title: {
-          display: true,
-          text: "Samples",
-          color: t.ink,
-          font: { size: 14 },
-          padding: { top: 8 },
-        },
+        title: { display: true, text: "Samples", color: t.ink, font: { size: 14 }, padding: { top: 8 } },
         ticks: { color: t.inkSoft, font: { size: 12 } },
         grid: { color: t.grid, drawTicks: false },
         border: { color: t.grid },
@@ -231,19 +187,12 @@ new Chart(canvas, {
         type: "category",
         labels: depthLabels,
         reverse: true, // depth 0 (root) at the bottom
-        title: {
-          display: true,
-          text: "Call stack depth  (root → leaf)",
-          color: t.ink,
-          font: { size: 14 },
-        },
-        // Hide numeric tick labels — visible bar stacking + axis title already
-        // convey depth; numeric ticks would just add chrome noise.
-        ticks: { display: false },
+        title: { display: true, text: "Call stack depth  (root → leaf)", color: t.ink, font: { size: 14 } },
+        ticks: { display: false }, // stacking and the axis title already convey depth
         grid: { display: false, drawTicks: false },
         border: { color: t.grid },
       },
     },
   },
-  plugins: [flamePlugin],
+  plugins: [labelPlugin],
 });

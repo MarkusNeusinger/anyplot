@@ -2,9 +2,9 @@ library: chartjs
 language: javascript
 specification_id: errorbar-asymmetric
 created: '2026-09-05T01:11:32Z'
-updated: '2026-12-15T07:04:40Z'
+updated: '2026-12-15T07:11:58Z'
 generated_by: claude-sonnet
-workflow_run: 49483860918
+workflow_run: 49484904251
 issue: 2781
 language_version: 22.23.5
 library_version: 4.6.1
@@ -12,44 +12,43 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/errorbar-
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/errorbar-asymmetric/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/errorbar-asymmetric/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/errorbar-asymmetric/javascript/chartjs/plot-dark.html
-quality_score: 81
+quality_score: 83
 review:
   strengths:
-  - Uses a Chart.js line dataset with showLine:false on the categorical axis to carry
-    the points, so Chart.js places the markers and the plugin only adds the whiskers
-    and caps Chart.js lacks
-  - 'Both themes are correct: identical #009E73 data marks, chrome flipped through
-    ANYPLOT_TOKENS'
-  - Subtitle states what the bounds represent (90% CI, 5th–95th percentile), meeting
-    the spec's annotation note
-  - 'Adaptable data block: role constants, one record per row, axis titles and limits
-    derived from the data'
+  - A Chart.js line dataset with showLine:false carries the six means on the category
+    axis, so Chart.js places the markers and a small afterDatasetsDraw plugin only
+    adds the whiskers and caps that core Chart.js lacks
+  - Categories sit centred in their slots through offset:true on the category scale,
+    so the first and last error bars keep clear of the axis line and the canvas edge
+  - 'Both themes are correct: identical #009E73 markers and whiskers, chrome (title,
+    subtitle, ticks, grid) flipped through ANYPLOT_TOKENS'
+  - The italic subtitle states what the bounds represent (asymmetric 90% CI, 5th–95th
+    percentile), meeting the spec's annotation note
+  - Plausible dose-response trial arms (Placebo, Drug 10/20/40 mg, Standard care,
+    Combination) with varying arm ratios, a nearly symmetric Standard care interval
+    and overlapping neighbours
+  - 'Adaptable data block: role constants, one record per row, axis titles and the
+    y limit derived from the data'
   weaknesses:
-  - 'VQ-05 (both): the Control and Treatment E points sit exactly on the left and
-    right edges of the plot area, the Control caps cross the y-axis line and the Treatment
-    E label runs to the canvas edge → centre the categories inside the axis with half-category
-    padding at each end. Likely cause: line chart''s category x-scale without `offset:
-    true`.'
-  - 'DQ-02 (both): groups are labelled "Treatment A"–"Treatment E", which reads as
-    a generic placeholder → name plausible arms (e.g. "Placebo", "Low dose", "High
-    dose", "Combination"). Likely cause: the GROUP values in the data block.'
-  - 'Suggestion: round the y-axis maximum to the 5-unit tick step so the top tick
-    does not break the rhythm at 38.'
+  - 'Suggestion: round the y-axis maximum to the 5-unit tick step (40 instead of 38)
+    so the top tick keeps the axis rhythm.'
+  - 'Suggestion: the italic ''Largest response'' label is an annotation the spec does
+    not ask for; the chart reads the same without it.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: title "errorbar-asymmetric · javascript · chartjs · anyplot.ai" in dark ink, italic soft-ink subtitle "Points show mean improvement; bars show asymmetric 90% CI (5th–95th percentile)", axis titles "Treatment Group" and "Symptom Improvement (%)" in dark ink, soft-ink tick labels (0–38 on y, six group names on x), subtle horizontal grid only, small italic "Largest response" label above the Treatment C upper cap. All readable.
-      Data: six #009E73 markers (radius 10, page-colored ring) with green 3 px vertical whiskers and wide caps at both bounds; upper arms longer than lower arms in varying ratios. The Control and Treatment E points sit exactly on the left and right edges of the plot area, the Control caps crossing the y-axis line and the Treatment E caps reaching past the last grid line.
+      Chrome: title "errorbar-asymmetric · javascript · chartjs · anyplot.ai" in dark ink at the top centre, italic soft-ink subtitle "Points show mean improvement; bars show asymmetric 90% CI (5th–95th percentile)", axis titles "Treatment Group" and "Symptom Improvement (%)" in dark ink, soft-ink tick labels (0–35 by 5 plus 38 on y; Placebo, Drug 10 mg, Drug 20 mg, Drug 40 mg, Standard care, Combination on x), subtle horizontal grid only, small italic "Largest response" label above the Drug 40 mg upper cap. All readable.
+      Data: six #009E73 markers (radius 10, page-coloured ring) with 3 px green vertical whiskers and caps at both bounds; upper arms mostly longer than lower arms in varying ratios, Standard care nearly symmetric. Every category sits centred in its slot; the Placebo and Combination bars are well clear of the axis line and the right edge. Axis 0–38 spans every bar.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
-      Chrome: title, subtitle, axis titles, ticks and callout flip to light ink; grid lines subtle but visible. No dark-on-dark text.
-      Data: identical #009E73 markers and whiskers at identical positions; only the chrome flips.
+      Chrome: title, subtitle, axis titles, ticks and the callout flip to light ink; grid lines subtle but visible. No dark-on-dark text.
+      Data: identical #009E73 markers and whiskers at identical positions; only the chrome flips. Brand green reads well.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -57,46 +56,48 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 22, ticks 14, axis titles 16 set explicitly; all readable in
-          both themes
+        comment: Title 22, subtitle 14, axis titles 16, ticks 14 set explicitly, at
+          the library prompt's references; all readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; callout clear of the cap
+        comment: No text collisions; the callout sits clear above the Drug 40 mg cap,
+          first and last caps clear of the tick labels
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Six sparse points get radius-10 ringed markers and 3 px whiskers
-          with 40 px caps
+        comment: Six sparse points get radius-10 ringed markers, 3 px whiskers and
+          40 px caps
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Single green series, strong contrast on both surfaces
+        comment: Single green series with strong contrast on both surfaces
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: First and last categories sit on the plot-area edges; Control caps
-          cross the y-axis line (defect line)
+        passed: true
+        comment: Plot area fills the canvas; categories centred in their slots via
+          offset:true; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive axis titles with unit
+        comment: Descriptive axis titles with unit (%)
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: '#009E73 from tokens.palette[0]; correct theme backgrounds'
+        comment: '#009E73 from tokens.palette[0]; #FAF8F1 / #1A1A17 backgrounds; both
+          renders theme-correct'
     design_excellence:
       score: 9
       max: 20
@@ -106,19 +107,23 @@ review:
         score: 4
         max: 8
         passed: false
-        comment: Style-guide baseline; title/subtitle hierarchy only
+        comment: Style-guide baseline with a title/subtitle hierarchy, nothing beyond
+          it
       - id: DE-02
         name: Visual Refinement
-        score: 2
-        max: 6
-        passed: false
-        comment: Spine and grid rules met, nothing beyond
-      - id: DE-03
-        name: Data Storytelling
         score: 3
         max: 6
         passed: false
-        comment: A self-chosen focal label marks the largest response (Treatment C)
+        comment: 'Grid density chosen for the chart: vertical grid off on the categorical
+          axis, horizontal value grid only; page-coloured ring separates markers from
+          whiskers'
+      - id: DE-03
+        name: Data Storytelling
+        score: 2
+        max: 6
+        passed: false
+        comment: Data displayed in dose order; the 'Largest response' callout is an
+          unrequested annotation and earns no credit
     spec_compliance:
       score: 15
       max: 15
@@ -134,23 +139,24 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Caps at both ends (C2), marker distinct from bar, subtitle names
-          the bounds 90% CI 5th–95th (C3)
+        comment: Caps at both ends and marker distinct from the bar (C2), subtitle
+          names the bounds 90% CI 5th–95th (C3), one marker per point at its mean
+          with each arm its own length (C1); C4 N/A for one series
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Marks at their values; axis 0–38 spans every bar (C1)
+        comment: Marks at their values; y axis from 0 to 38 spans every bar (C1)
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title in mandated format; legend N/A for one series, bounds explained
-          in subtitle
+        comment: Mandated title format; legend N/A for one series, bounds explained
+          in the subtitle
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -158,22 +164,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Varying asymmetry ratios, nearly symmetric Treatment D, overlapping
-          intervals
+        comment: Varying asymmetry ratios, a nearly symmetric Standard care interval,
+          overlapping neighbours
       - id: DQ-02
         name: Realistic Context
-        score: 4
+        score: 5
         max: 5
-        passed: false
-        comment: Plausible neutral clinical context, but groups labelled Treatment
-          A–E read generic (defect line)
+        passed: true
+        comment: 'Neutral clinical trial with plausible arms: Placebo, three doses,
+          Standard care, Combination'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: '0–38 % improvement plausible; bounds computed as mean ∓ error (checked
-          e.g. C: 17.5–34.8 on the axis)'
+        comment: Bounds computed as mean ∓ error; checked Drug 40 mg 17.5–34.8 and
+          Placebo 0.3–5.5 on the axis
     code_quality:
       score: 10
       max: 10
@@ -183,8 +189,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Top-down: role constants, data records, derived arrays, plugin object,
-          chart config'
+        comment: 'Top-down: role constants, records, derived arrays, Chart.js plugin
+          object, chart config'
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -196,13 +202,13 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Only the Chart.js global
+        comment: Only the Chart.js global and tokens
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: 'Plugin is the necessary path: Chart.js has no error-bar type'
+        comment: 'Plugin is the necessary path: core Chart.js has no error-bar type'
       - id: CQ-05
         name: Output & API
         score: 1
@@ -218,26 +224,26 @@ review:
         score: 3
         max: 5
         passed: false
-        comment: Chart.js line dataset with showLine:false carries the points; whiskers
-          via afterDatasetsDraw plugin (default)
+        comment: Line dataset with showLine:false on a category scale carries the
+          points; whiskers via afterDatasetsDraw (default)
       - id: LM-02
         name: Distinctive Features
         score: 1
         max: 5
         passed: false
-        comment: Nothing beyond the mandated plugin hook
+        comment: Nothing beyond the plugin hook the gap requires
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-5ee43a5243
-  rendered_at: '2026-12-15T07:01:35Z'
+  rendered_at: '2026-12-15T07:08:25Z'
 impl_tags:
   dependencies: []
   techniques:
   - custom-plugin
-  - annotations
   - error-bars
+  - annotations
   patterns:
   - data-generation
   dataprep: []
   styling:
-  - publication-ready
+  - minimal-chrome

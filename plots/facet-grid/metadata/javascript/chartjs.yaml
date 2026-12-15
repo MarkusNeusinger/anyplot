@@ -2,132 +2,130 @@ library: chartjs
 language: javascript
 specification_id: facet-grid
 created: '2026-09-05T01:18:30Z'
-updated: '2026-09-05T01:31:32Z'
+updated: '2026-12-15T07:10:29Z'
 generated_by: claude-sonnet
-workflow_run: 33935358312
+workflow_run: 49484674125
 issue: 2696
-language_version: 22.23.2
-library_version: 4.4.7
+language_version: 22.23.5
+library_version: 4.6.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/facet-grid/javascript/chartjs/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/facet-grid/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/facet-grid/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/facet-grid/javascript/chartjs/plot-dark.html
-quality_score: 89
+quality_score: 85
 review:
   strengths:
-  - Per-facet linear regression trend line adds genuine data storytelling — viewer
-    can compare slope and scatter spread across facets at a glance
-  - Elevated pill-style row/column facet headers (rounded corners, background fill)
-    lift visual polish above a bare library-default look
-  - Marker size increased (3.2px to 4-5px) with added ~70% alpha transparency, better
-    tuned to the ~140-points-per-facet density
-  - Custom per-facet tooltip callbacks (title shows Class · Drivetrain, formatted
-    'X L to Y mpg' label) demonstrate genuine Chart.js mixed-dataset and tooltip-filter
-    usage, visible in the interactive HTML view
-  - Shared axis scales are computed once from the full dataset and applied identically
-    to every cell, matching the spec's 'same axes scales by default' requirement
-  - 'Both renders remain fully theme-correct: identical #009E73 data color and dashed
-    trend line color in both themes, correctly flipped chrome, no clipping at any
-    canvas edge'
+  - Shared x/y scales computed once from all rows and applied to every panel, so positions
+    compare directly across facets
+  - Column and row facet strips as elevated pills with bold labels naming variable
+    and category, readable in both themes
+  - Tick labels only on the outer panels with one shared axis title per axis, keeping
+    the grid uncluttered
+  - Marker radius 4 with ~70% alpha suits ~140 points per panel
+  - Per-panel Chart.js instances with mixed scatter + line datasets and tooltip filter/callbacks
+    for the HTML view
+  - 'Theme-correct in both renders: identical #009E73 marks, chrome from tokens'
   weaknesses:
-  - Design Excellence still centers on a single accent color (green) plus a neutral
-    gray trend line; no secondary hue or highlighted facet to create a stronger focal
-    point
-  - At mobile-thumbnail scale (~400px wide), the 13px tick labels are still quite
-    small — bumping to ~14-15px would improve readability at reduced sizes
-  - No legend or small caption explains what the dashed line represents — a 'Trend'
-    legend entry or brief note would remove ambiguity for a first-time viewer
+  - 'SC-03 (both): y-axis tick labels read 7, 20, 40, 45 at uneven steps (gaps of
+    13, 20 and 5 mpg), so values are hard to read off → evenly spaced round ticks
+    (e.g. 10, 20, 30, 40). Likely cause: Y_MIN/Y_MAX floored/ceiled to arbitrary integers
+    (7, 45) with maxTicksLimit: 5, so Chart.js keeps the bounds and skips inner ticks;
+    round the bounds to multiples of 10 or set ticks.stepSize.'
+  - 'SC-04 (both): the dashed line in each panel has no key or label, so a reader
+    cannot tell it is a linear fit → a figure-level key or direct label naming it.
+    Likely cause: legend display: false on every panel with no shared key.'
+  - 'Suggestion: limit each trend line to its panel''s data range instead of extrapolating
+    across 0–6 L, where it runs off the panel bottom.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1-like), each facet cell sits on a subtly lighter elevated tone with a thin light-gray border and rounded corners.
-      Chrome: Title "facet-grid · javascript · chartjs · anyplot.ai" is bold dark text, centered, fully legible with comfortable margin above and below. Column headers ("Drivetrain: FWD/AWD/RWD") render as dark bold text inside rounded elevated pills. Row labels ("Class: Sedan"/"Class: SUV") are rotated, bold, dark, and fully visible with generous margin from the right canvas edge. Axis titles "Engine Size (L)" and "Fuel Economy (mpg)" are dark and legible; tick labels (dark gray) appear only on the bottom row / leftmost column, avoiding redundant repetition.
-      Data: All six facets use brand-green (#009E73, ~70% alpha) scatter markers, plus a dashed neutral-gray linear-regression trend line per facet, showing a consistent negative correlation between engine size and fuel economy with visibly different spreads per facet.
-      Legibility verdict: PASS — all text is readable against the light background, no clipping at any edge (checked title top, axis-label bottom, row-label right, y-axis-label left).
+      Background: warm off-white #FAF8F1 page; six panels on a slightly lighter elevated card with thin borders and rounded corners.
+      Chrome: bold dark title 'facet-grid · javascript · chartjs · anyplot.ai' centered; column strips 'Drivetrain: FWD/AWD/RWD' and rotated row strips 'Class: Sedan/SUV' in dark bold text; axis titles 'Engine Size (L)' and 'Fuel Economy (mpg)' dark; gray tick labels on outer panels only (x 0-6, y 7/20/40/45 unevenly spaced). All readable.
+      Data: #009E73 scatter markers (~70% alpha) in a 2x3 grid, dashed dark-gray linear trend line per panel running across 0-6 L and off the panel bottom; shared scales.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17-like), same elevated-cell structure as the light render, thin dark-gray borders.
-      Chrome: Title, column-header pills, row labels, axis titles, and tick labels all render in light/off-white color, clearly legible — no dark-on-dark text anywhere, confirmed at both the right-edge row labels and the bottom-edge axis label crop.
-      Data: Marker color is identical #009E73 green (same alpha) to the light render; the trend line renders in a light gray dash, still readable against the dark cell background — only chrome flipped.
-      Legibility verdict: PASS — all text readable against the dark background, no dark-on-dark or clipping issues found.
+      Background: warm near-black #1A1A17 page with slightly lighter elevated panels and strips.
+      Chrome: title, strips, axis titles and tick labels in light ink; no dark-on-dark text.
+      Data: identical #009E73 markers; trend line in light gray dashes, visible.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set; readable in both themes; thumbnail-scale
-          tick labels (13px) still on the small side
+        comment: Title 22px, strips 15px, axis titles 16px, ticks 14px (library reference);
+          all readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No overlap anywhere; verified edge crops at title, axis label, and
-          row-label regions
+        comment: No text collisions; strips, ticks and axis titles stay apart
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Marker radius increased to 4-5px with ~70% alpha, well tuned for
-          ~140 points per facet
+        comment: 140 points per panel at radius 4 with ~70% alpha, well suited to
+          the density
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green markers vs. neutral-gray dashed trend line give good contrast
-          without relying on hue alone
+        comment: Single green series plus neutral dashed line; no hue-only distinction
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Grid fills the canvas well, balanced margins, nothing cut off
+        comment: 3x2 grid fills the landscape canvas, balanced margins, nothing cut
+          off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'Units present: ''Engine Size (L)'', ''Fuel Economy (mpg)'''
+        comment: '''Engine Size (L)'' and ''Fuel Economy (mpg)'' with units'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series is #009E73, backgrounds match Imprint tokens, identical
-          data color across themes'
+        comment: '#009E73 first series, identical in both themes; #FAF8F1 / #1A1A17
+          pages, theme tokens for chrome'
     design_excellence:
       score: 12
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 4
+        score: 5
         max: 8
         passed: false
-        comment: Rounded pill headers and trend line lift it slightly, but still a
-          single-accent-color design with no broader palette or hierarchy
+        comment: Panels as rounded elevated cards with matching pill strips for column
+          and row headers, clear bold-strip / regular-tick hierarchy
       - id: DE-02
         name: Visual Refinement
         score: 4
         max: 6
         passed: false
-        comment: Rounded corners, elevated cell backgrounds, and pill headers show
-          real refinement above bare defaults
+        comment: Outer-only tick labels, single shared axis titles, tight 6px gutters,
+          column strips aligned to panel widths with a spacer for the row-strip column
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
         passed: false
-        comment: Per-facet regression trend line creates a genuine cross-facet visual
-          guide for the viewer
+        comment: Per-panel trend line makes slope and offset across drivetrain/class
+          directly comparable
     spec_compliance:
-      score: 15
+      score: 13
       max: 15
       items:
       - id: SC-01
@@ -135,50 +133,51 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct faceted scatter grid, 2x3 row/column split
+        comment: Faceted scatter grid by row and column facet
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Row facet, column facet, shared axes, per-facet labels all present
+        comment: 'C1-C5 met: same base plot, shared scales, row and column labels,
+          equal aligned panels, single color'
       - id: SC-03
         name: Data Mapping
-        score: 3
+        score: 2
         max: 3
-        passed: true
-        comment: X/Y correctly assigned, all data visible within shared axis ranges
+        passed: false
+        comment: Shared scales correct, marks at data values; y ticks read 7, 20,
+          40, 45 at uneven steps (defect line)
       - id: SC-04
         name: Title & Legend
-        score: 3
+        score: 2
         max: 3
-        passed: true
-        comment: Title matches required format exactly; no legend needed given self-explanatory
-          facet labels
+        passed: false
+        comment: Title format correct, strips name each facet; dashed line has no
+          key or label (defect line)
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Visible variation across facets in slope and spread; not every edge
-          case (e.g. an outlier-heavy facet) is emphasized
+        comment: Both facet dimensions, visible shifts between rows (SUV larger engines)
+          and columns (AWD/RWD penalty)
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral, realistic automotive engine-size vs. fuel-economy scenario
+        comment: Vehicle class x drivetrain fuel economy, neutral and plausible
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Engine sizes, mpg values, and drivetrain penalties are all realistic
-          and directionally correct
+        comment: 'Engines 1-5.5 L, 12-42 mpg: plausible; no Check values in the spec'
     code_quality:
       score: 10
       max: 10
@@ -188,57 +187,59 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Straightforward data-gen -> scaffold -> per-cell chart flow, no over-engineering
+        comment: Top to bottom; makeLcg/randNormal/linearRegression are short helpers
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fixed-seed LCG (seed=42) deterministic data generation
+        comment: Seeded LCG (42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports; uses only the provided globals
+        comment: No imports; harness globals only
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean, appropriate complexity; tooltip logic is genuine, not fake
-          UI
+        comment: 'Written-out regression is allowed: Chart.js has no statistics helpers'
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: animation:false set, mounts a single canvas per cell per the harness
-          contract
+        comment: 'Renders into #container, animation: false, Chart.js 4 API'
     library_mastery:
-      score: 9
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
+        score: 3
         max: 5
-        passed: true
-        comment: Idiomatic mixed-dataset (scatter + line) chart per cell, correct
-          use of dataset `order` and per-axis tick display toggling
+        passed: false
+        comment: 'One Chart instance per panel with shared min/max and ticks.display
+          toggled for outer panels: the idiomatic small-multiples pattern'
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 2
         max: 5
-        passed: true
-        comment: Custom tooltip filter + per-facet dynamic title/label callbacks are
-          a genuine Chart.js-specific touch beyond generic usage
+        passed: false
+        comment: Mixed scatter + line datasets with draw order, tooltip filter and
+          per-panel callbacks in the HTML
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-5ee43a5243
+  rendered_at: '2026-12-15T07:07:23Z'
 impl_tags:
   dependencies: []
   techniques:
   - faceting
-  - hover-tooltips
+  - subplots
+  - html-export
   patterns:
   - data-generation
   - iteration-over-groups
@@ -246,3 +247,4 @@ impl_tags:
   - regression
   styling:
   - alpha-blending
+  - minimal-chrome
