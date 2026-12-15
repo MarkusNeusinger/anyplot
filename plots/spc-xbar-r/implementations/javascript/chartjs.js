@@ -1,7 +1,7 @@
 // anyplot.ai
 // spc-xbar-r: Statistical Process Control Chart (X-bar/R)
 // Library: chartjs 4.6.1 | JavaScript 22.23.5
-// Quality: 85/100 | Updated: 2026-12-15
+// Quality: 87/100 | Updated: 2026-12-15
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -124,11 +124,12 @@ container.appendChild(botDiv);
 const legendFilter = item => !item.text.startsWith("_");
 
 // Y-axis ranges with enough headroom for OOC points and limit labels
-const xSpan = xucl - xlcl;
-const xPad  = xSpan * 0.45;
-const xMin  = Math.min(xlcl, ...sampleMeans) - xPad;
-const xMax  = Math.max(xucl, ...sampleMeans) + xPad;
-const rMax  = Math.max(rucl, ...sampleRanges) + rucl * 0.25;
+const X_STEP = 0.5, R_STEP = 0.25;
+const xMin  = Math.floor((Math.min(xlcl, ...sampleMeans) - 0.1) / X_STEP) * X_STEP;
+const xMax  = Math.ceil((Math.max(xucl, ...sampleMeans) + 0.1) / X_STEP) * X_STEP;
+const rMax  = Math.ceil((Math.max(rucl, ...sampleRanges) + 0.05) / R_STEP) * R_STEP;
+// Same y-axis width in both panels so the plot areas share left and right edges
+const alignY = (scale) => { scale.width = 80; };
 
 // X-bar chart (top panel) — x-axis ticks/title suppressed; shared x-axis lives on bottom panel
 new Chart(topCanvas, {
@@ -166,8 +167,8 @@ new Chart(topCanvas, {
         title:  { display: false },
       },
       y: {
-        min: xMin, max: xMax,
-        ticks:  { color: t.inkSoft, font: { size: 14 }, maxTicksLimit: 6 },
+        min: xMin, max: xMax, afterFit: alignY,
+        ticks:  { color: t.inkSoft, font: { size: 14 }, stepSize: X_STEP },
         grid:   { color: t.grid },
         border: { display: false },
         title:  { display: true, text: MEAN, color: t.ink, font: { size: 16 } },
@@ -210,8 +211,8 @@ new Chart(botCanvas, {
         title:  { display: true, text: SAMPLE, color: t.ink, font: { size: 16 } },
       },
       y: {
-        min: 0, max: rMax,
-        ticks:  { color: t.inkSoft, font: { size: 14 }, maxTicksLimit: 6 },
+        min: 0, max: rMax, afterFit: alignY,
+        ticks:  { color: t.inkSoft, font: { size: 14 }, stepSize: R_STEP, callback: (v) => v.toFixed(2) },
         grid:   { color: t.grid },
         border: { display: false },
         title:  { display: true, text: RANGE, color: t.ink, font: { size: 16 } },

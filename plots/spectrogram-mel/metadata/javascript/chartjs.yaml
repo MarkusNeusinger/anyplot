@@ -2,56 +2,61 @@ library: chartjs
 language: javascript
 specification_id: spectrogram-mel
 created: '2026-06-03T18:20:31Z'
-updated: '2026-06-03T18:42:50Z'
+updated: '2026-12-15T12:15:26Z'
 generated_by: claude-sonnet
-workflow_run: 26903795847
+workflow_run: 49535983609
 issue: 4672
-language_version: 22.22.3
-library_version: 4.4.7
+language_version: 22.23.5
+library_version: 4.6.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/spectrogram-mel/javascript/chartjs/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/spectrogram-mel/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/spectrogram-mel/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/spectrogram-mel/javascript/chartjs/plot-dark.html
-quality_score: 91
+quality_score: 75
 review:
   strengths:
-  - Custom Chart.js plugin (afterDraw hook) renders a pixel-perfect spectrogram via
-    Canvas 2D with bilinear interpolation — smooth and visually sharp
-  - Speech-like data synthesis with voiced/unvoiced alternation, harmonic series,
-    and F1/F2 formant resonances gives the spectrogram a realistic and instructive
-    structure
-  - Deterministic LCG PRNG (seed 42) ensures full reproducibility without browser
-    Math.random()
-  - 'imprint_seq colormap correctly implemented: background → seq[0] (#009E73) → seq[1]
-    (#4467A3), with theme-adaptive base color so silence fades into the page surface
-    on both themes'
-  - Colorbar fully labeled ('Power (dB)', dB tick marks) with elevated background
-    separating it from the plot area — professional visual grouping
-  - Mel-to-Hz tick callback on Y-axis correctly converts mel band indices back to
-    Hz for human-readable frequency labels (20, 1k, 3.5k, 7k, 11k)
+  - Field colored with the Imprint sequential fields ramp from the theme tokens (t.seqFields),
+    so the low end recedes and the formants stand out in both themes
+  - Y axis warped to the mel scale with ticks converted back to Hz (20 Hz to 11 kHz),
+    showing the compression toward the top
+  - Color bar with dB ticks and a 'Power (dB)' title, chrome threaded through t.ink
+    / t.inkSoft in both themes
+  - Speech-like data with alternating voiced segments (formant bands) and unvoiced
+    fricative noise gives a clear time structure
+  - Deterministic seeded LCG and a data block of one record per cell that can be swapped
+    for real data
   weaknesses:
-  - hzToMelBand() is defined (lines 23-27) but never called — unused dead code should
-    be removed
-  - 'CQ-01: Several helper functions (melToHz, hzToMelBand, makeLcg, generateSpec,
-    dbToColor) push past the KISS flat-script ideal; acceptable for this complexity
-    but worth noting'
-  - 'DE-03: No annotations or labeled regions to guide the viewer''s interpretation
-    — e.g., marking a voiced vs. unvoiced segment with a subtle bracket or text callout
-    would improve storytelling'
-  - 'DE-02: The 2px box border around the chart area adds visual weight but the overall
-    whitespace is tight (top/bottom padding=10 is minimal for a 3200x1800 canvas)'
+  - 'SC-02 (both): bilinear interpolation blends neighbouring bands and frames into
+    a smooth gradient, so the 64 mel bands and 250 frames do not show as contiguous
+    cells tiling the image (C3) → draw each cell as a flat block at its frame and
+    band. Likely cause: the bilinear interpolation in the afterDraw pixel loop (lines
+    113-118).'
+  - 'VQ-05 (both): color-bar tick labels at about 27 px are nearly twice the 14 px
+    axis tick labels → about 14 px, matching the axis ticks (about -13 px). Likely
+    cause: fs = Math.max(11, Math.round(H / 36)) used for the color-bar ticks.'
+  - 'DQ-03 (code): the voiced harmonics sit every 7 mel bands (band 7h), so on the
+    Hz scale they fall at about 330, 775, 1300, 2380 Hz instead of integer multiples
+    of one fundamental, and the harmonics do not crowd toward the top as on a real
+    mel axis → place harmonic h at the mel band of h·f0 in Hz. Likely cause: const
+    hBand = 7 * h.'
+  - 'LM-01 (code): the file draws the data — an empty scatter dataset (line 197) and
+    an afterDraw plugin that paints every pixel with Canvas 2D (lines 85-133); Chart.js
+    has no heatmap dataset in core, so no call of the library takes the matrix. Likely
+    cause: the plugin route.'
+  - 'Suggestion: give the elevated color-bar panel the page color or a narrower width
+    so it does not read as a separate pale slab beside the field.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1) — correct page surface, not pure white.
-      Chrome: Title "spectrogram-mel · javascript · chartjs · anyplot.ai" clearly readable in dark ink at top center. Y-axis title "Frequency (Hz, mel scale)" readable (sideways, left). X-axis title "Time (s)" readable at bottom center. Tick labels on both axes (Y: 20, 1k, 3.5k, 7k, 11k Hz; X: 0.0s–5.0s) readable in medium-dark text. Colorbar on right with dB labels (0, -20, -40, -60, -80) in medium text, "Power (dB)" rotated label present.
-      Data: Spectrogram fills the main area — warm teal/green (#009E73) for high-energy voiced regions (alternating bright rectangles), fading to warm off-white for near-silence, with blue (#4467A3) for peak energy near top. Voiced vs. unvoiced alternation is visually striking.
-      Legibility verdict: PASS — all text readable, no light-on-light failures.
+      Background: warm off-white #FAF8F1 page; the color-bar column sits on a paler elevated panel.
+      Chrome: title 'spectrogram-mel · javascript · chartjs · anyplot.ai' centered in dark ink; y axis 'Frequency (Hz, mel scale)' with ticks 20, 1k, 3.5k, 9.6k, 11k; x axis 'Time (s)' with 0.0s-5.0s; color bar 0 to -80 with a bold 'Power (dB)' title. All dark text, all readable.
+      Data: mel-spectrogram field in the imprint_seq light fields ramp — pale mint background (~-65 dB), four voiced blocks (0-0.7 s, 1.45-2.15 s, 2.9-3.6 s, 4.35-5 s) with deep-blue formant bands near 600-900 Hz and 2-3 kHz, unvoiced stretches with slightly greener noise in the upper bands; a 2 px ink frame around the plot area. Smooth (bilinear) rendering.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17) — correct dark page surface, not pure black.
-      Chrome: Title, axis labels, and tick labels are all light-colored and clearly readable against the dark background. No dark-on-dark failures detected. Colorbar dB labels and "Power (dB)" label are light-colored and visible.
-      Data: Spectrogram data colors are identical to the light render — same teal/green (#009E73) and blue (#4467A3) for high-energy regions. The darkest (near-silence) areas now fade to near-black (#1A1A17) rather than off-white, which correctly uses the dark pageBg as the base of the colormap. The voiced/unvoiced pattern is equally clear on the dark surface.
-      Legibility verdict: PASS — all text readable, chrome correctly adapts to dark theme.
+      Background: warm near-black #1A1A17; color bar on the #242420-like elevated panel.
+      Chrome: title, axis titles and ticks in light ink; color-bar ticks and 'Power (dB)' light. No dark-on-dark text.
+      Data: same field in the dark fields stops — dark olive background, brand-green voiced blocks, pale blue-white formant peaks; the ramp correctly runs dark to bright. Light 2 px frame around the plot area.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
       score: 29
@@ -59,84 +64,78 @@ review:
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: 'All font sizes explicitly set (title=26, axis labels=16, ticks=14,
-          colorbar=dynamic). Readable in both themes. Minor: colorbar tick font is
-          dynamically computed (may be small on some renders).'
+        comment: Title 26 px, axis titles 16 px, ticks 14 px (the library prompt's
+          reference sizes); all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No overlapping elements. Colorbar has its own elevated background
-          region preventing overlap with chart content.
+        comment: No text collides with text or data; 9.6k and 11k sit close at the
+          top of the y axis but stay apart
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Spectrogram pixels rendered with bilinear interpolation — smooth,
-          high-contrast. Voiced/unvoiced regions are clearly distinct.
+        comment: Raster field fills the plot area; color bar visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: imprint_seq (green→blue) is CVD-safe. Sequential colormap has good
-          luminance gradient for colorblind viewers.
+        comment: Single sequential ramp with a monotone lightness change; no red-green
+          signal
       - id: VQ-05
         name: Layout & Canvas
-        score: 4
+        score: 3
         max: 4
         passed: true
-        comment: Canvas gate passed. Landscape 3200×1800. Plot fills the frame well
-          with right padding for colorbar. No clipping.
+        comment: Color-bar tick labels (about 27 px) are nearly twice the 14 px axis
+          tick labels (defect line); canvas otherwise well used, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'X: ''Time (s)'', Y: ''Frequency (Hz, mel scale)'', colorbar: ''Power
-          (dB)'' — all descriptive with units.'
+        comment: '''Time (s)'' and ''Frequency (Hz, mel scale)'', ''Power (dB)'' on
+          the color bar'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'imprint_seq correctly used for continuous data (t.seq[0]=#009E73
-          → t.seq[1]=#4467A3 with t.pageBg as base). Backgrounds correct: #FAF8F1
-          light / #1A1A17 dark. All chrome is theme-adaptive.'
+        comment: 'Field colored with t.seqFields (imprint_seq fields stops, own stops
+          per theme); backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 14
+      score: 8
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 4
         max: 8
         passed: true
-        comment: 'Strong design: custom plugin, imprint_seq colormap, elevated colorbar
-          background, theme-adaptive base color. Clearly above defaults.'
+        comment: The style-guide baseline, nothing beyond it
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 2
         max: 6
         passed: true
-        comment: Grid disabled (clean), elevated colorbar background, thoughtful layout
-          padding. 2px border around chart area adds visual structure. Top/bottom
-          padding is tight (10px for 1800px canvas).
+        comment: Grid off and a framed plot area; the elevated color-bar panel reads
+          as a separate pale slab rather than a refinement; nothing beyond the baseline
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
         passed: true
-        comment: Voiced/unvoiced alternation creates strong visual rhythm. Color contrast
-          effectively shows energy distribution. No annotation callouts to label the
-          regions — storytelling could be enhanced.
+        comment: Data displayed; the voiced/unvoiced rhythm comes from the data, no
+          hierarchy chosen beyond the Notes
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -144,32 +143,31 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Mel-spectrogram: frequency vs. time with dB-encoded color. Mel scale
-          on Y-axis. Correct.'
+        comment: 'Mel-spectrogram: time x, mel band y, dB color'
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
         passed: true
-        comment: dB scale ✓, sequential colormap ✓, time X-axis ✓, mel-scale Y-axis
-          with Hz labels ✓, colorbar labeled in dB ✓, synthesized speech-like audio
-          ✓, N_MELS=64 (within spec range).
+        comment: 'dB scale, sequential ramp, time in seconds, Hz labels on a mel axis
+          and a dB color bar are present; C3 missed: bilinear interpolation blends
+          neighbouring cells, so the bands and frames do not show as contiguous cells
+          (defect line)'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X=time in seconds, Y=mel band index mapped to Hz, color=power in
-          dB. Correct.
+        comment: Frame index mapped linearly to 0-5 s, band index to the mel-warped
+          axis whose ticks are converted to Hz
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: 'Title: ''spectrogram-mel · javascript · chartjs · anyplot.ai'' ✓.
-          No legend (single colormap dataset) — appropriate.'
+        comment: Mandated title exact; single field, the color bar is the key
     data_quality:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: DQ-01
@@ -177,91 +175,88 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows voiced segments (harmonics + formants), unvoiced fricative
-          (broadband upper-mel energy), dynamic range from -80 to 0 dB. Full feature
-          set.
+        comment: Voiced segments with formants and harmonics, unvoiced fricative noise
+          in the upper bands, quiet background
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Speech-like audio synthesis with fundamental harmonics, F1/F2 formant
-          resonances, and unvoiced fricative segments. Realistic for an ASR/audio
-          ML context.
+        comment: Speech-like audio for ASR, neutral
       - id: DQ-03
         name: Appropriate Scale
-        score: 4
+        score: 3
         max: 4
         passed: true
-        comment: 5s @ 22050 Hz SR, 64 mel bands, -80 to 0 dB range, formant positions
-          in correct mel band ranges for speech. Factually correct.
+        comment: 'Checked: Nyquist 11.025 kHz at the top tick (11k) and 20 Hz at the
+          bottom; dB clamped to -80..0. Harmonics are placed every 7 mel bands, so
+          they are not integer multiples of a fundamental in Hz (defect line)'
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: Multiple helper functions (melToHz, hzToMelBand, makeLcg, generateSpec,
-          dbToColor) exceed KISS flat-script ideal. Justified by complexity but noteworthy.
-          Also hzToMelBand is defined but unused.
+        comment: Constants, data block, plotting top to bottom; rampAt and makeLcg
+          are short helpers; the plugin is what Chart.js asks for
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic LCG PRNG with seed 42. Fully reproducible.
+        comment: Seeded LCG (42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports — uses globals (window.ANYPLOT_TOKENS, Chart). Clean.
+        comment: No imports; only harness globals
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: 'Well-organized: config → PRNG → data generation → colormap → plugin
-          → mount → chart. No fake UI. Bilinear interpolation is appropriate complexity.'
+        comment: Appropriate; Chart.js has no colormap, so the ramp lookup is needed
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'animation: false ✓, responsive: true ✓, maintainAspectRatio: false
-          ✓, no canvas.width/height set ✓. Correct harness contract.'
+        comment: 'Mount into #container, animation: false, current Chart.js 4 API'
     library_mastery:
-      score: 9
+      score: 0
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
+        score: 0
         max: 5
-        passed: true
-        comment: Custom plugin via afterDraw hook is the idiomatic Chart.js extension
-          pattern. Uses chartArea bounds, clip guards, offscreen canvas. Correct plugin
-          contract.
+        passed: false
+        comment: 'The file draws the data: an empty scatter dataset (line 197) and
+          an afterDraw plugin that paints the raster with Canvas 2D (lines 85-133)'
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 0
         max: 5
-        passed: true
-        comment: Chart.js plugin API for custom Canvas 2D rendering within the chart
-          lifecycle is a distinctive and advanced Chart.js pattern. Bilinear interpolation
-          and offscreen canvas blit for performance are clever uses of the platform.
+        passed: false
+        comment: The file draws the data; no Chart.js feature carries it
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-5ee43a5243
+  rendered_at: '2026-12-15T12:11:13Z'
+  drawn_by_file: no_data
 impl_tags:
   dependencies: []
   techniques:
   - colorbar
-  - manual-ticks
+  - custom-plugin
   patterns:
   - data-generation
   - matrix-construction
-  dataprep: []
+  dataprep:
+  - interpolation
   styling:
   - custom-colormap
