@@ -92,16 +92,19 @@ for (const d of rows) {
 const totalSamples = Math.max(...frames.map((f) => f.end));
 const depthLabels = Array.from({ length: Math.max(...frames.map((f) => f.depth)) + 1 }, (_, i) => String(i));
 
-// Warm Imprint anchors tiered by self samples, so the eye lands on the hotspots.
-// Dark text rides on the lighter amber/ochre tiers, light text on matte red.
-const colorFor = (self) =>
-  self > 24 ? { fill: "#AE3030", text: "#FFFDF6" }
-  : self > 10 ? { fill: "#BD8233", text: "#1A1A17" }
-  : { fill: "#DDCC77", text: "#1A1A17" };
+// Warm Imprint anchors assigned per function name (a small hash), so neighbours
+// differ in hue without the color carrying any metric.
+// Dark text rides on the lighter amber/ochre fills, light text on matte red.
+const warm = [
+  { fill: "#DDCC77", text: "#1A1A17" },
+  { fill: "#BD8233", text: "#1A1A17" },
+  { fill: "#AE3030", text: "#FFFDF6" },
+];
+const colorFor = (name) => warm[[...String(name ?? "")].reduce((h, c) => h * 31 + c.charCodeAt(0), 7) % warm.length];
 
 // One floating-bar dataset per frame: [start, end] on its depth row.
 const datasets = frames.map((f) => {
-  const { fill, text } = colorFor(f.self);
+  const { fill, text } = colorFor(f.name);
   return {
     label: f.name,
     data: depthLabels.map((_, i) => (i === f.depth ? [f.start, f.end] : null)),
@@ -165,7 +168,7 @@ new Chart(canvas, {
       },
       subtitle: {
         display: true,
-        text: "Simulated CPU profile · bar width = samples · color = self-time tier · horizontal order is arbitrary, not temporal",
+        text: "Simulated CPU profile · bar width = samples · horizontal order is arbitrary, not temporal",
         color: t.inkSoft,
         font: { size: 14, style: "italic" },
         padding: { bottom: 16 },
@@ -179,7 +182,7 @@ new Chart(canvas, {
         min: 0,
         max: totalSamples,
         title: { display: true, text: "Samples", color: t.ink, font: { size: 14 }, padding: { top: 8 } },
-        ticks: { color: t.inkSoft, font: { size: 12 } },
+        ticks: { color: t.inkSoft, font: { size: 14 } },
         grid: { color: t.grid, drawTicks: false },
         border: { color: t.grid },
       },
