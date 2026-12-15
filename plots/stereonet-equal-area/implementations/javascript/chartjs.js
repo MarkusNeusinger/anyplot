@@ -1,7 +1,7 @@
 // anyplot.ai
 // stereonet-equal-area: Structural Geology Stereonet (Equal-Area Projection)
 // Library: chartjs 4.6.1 | JavaScript 22.23.5
-// Quality: 85/100 | Updated: 2026-12-15
+// Quality: 87/100 | Updated: 2026-12-15
 //# anyplot-orientation: square
 
 const t = window.ANYPLOT_TOKENS;
@@ -150,19 +150,20 @@ const MS_EDGES = {
   9: [[2, 0]], 10: [[0, 1], [2, 3]], 11: [[2, 1]], 12: [[1, 3]],
   13: [[1, 0]], 14: [[0, 3]],
 };
+// Point where the level crosses one edge of a grid cell (linear interpolation).
+const edgePoint = (level, edge, i, j, v) => {
+  const [x0, x1, y0, y1] = [gridPos[i], gridPos[i + 1], gridPos[j], gridPos[j + 1]];
+  const [xa, ya, va, xb, yb, vb] = [
+    [x0, y0, v[0], x1, y0, v[1]],
+    [x1, y0, v[1], x1, y1, v[2]],
+    [x1, y1, v[2], x0, y1, v[3]],
+    [x0, y1, v[3], x0, y0, v[0]],
+  ][edge];
+  const f = (level - va) / (vb - va);
+  return { x: xa + f * (xb - xa), y: ya + f * (yb - ya) };
+};
 const contourSegments = (level) => {
   const segs = [];
-  const edgePt = (edge, i, j, v) => {
-    const [x0, x1, y0, y1] = [gridPos[i], gridPos[i + 1], gridPos[j], gridPos[j + 1]];
-    const lerp = (xa, ya, va, xb, yb, vb) => {
-      const f = (level - va) / (vb - va);
-      return { x: xa + f * (xb - xa), y: ya + f * (yb - ya) };
-    };
-    if (edge === 0) return lerp(x0, y0, v[0], x1, y0, v[1]);
-    if (edge === 1) return lerp(x1, y0, v[1], x1, y1, v[2]);
-    if (edge === 2) return lerp(x1, y1, v[2], x0, y1, v[3]);
-    return lerp(x0, y1, v[3], x0, y0, v[0]);
-  };
   for (let j = 0; j < GN - 1; j++) {
     for (let i = 0; i < GN - 1; i++) {
       const v = [
@@ -173,7 +174,7 @@ const contourSegments = (level) => {
       ];
       if (v.some(Number.isNaN)) continue;
       const ci = v.reduce((acc, val, k) => acc | (val > level ? 1 << k : 0), 0);
-      (MS_EDGES[ci] || []).forEach(([e1, e2]) => segs.push([edgePt(e1, i, j, v), edgePt(e2, i, j, v)]));
+      (MS_EDGES[ci] || []).forEach(([e1, e2]) => segs.push([edgePoint(level, e1, i, j, v), edgePoint(level, e2, i, j, v)]));
     }
   }
   return segs;
@@ -322,19 +323,28 @@ new Chart(canvas, {
         labels: {
           color: INK,
           font: { size: 18 },
-          padding: 18,
-          boxWidth: 14,
+          padding: 16,
+          boxWidth: 22,
           boxHeight: 14,
           usePointStyle: true,
           pointStyle: "circle",
-          generateLabels: () =>
-            features.map((f) => ({
+          generateLabels: () => [
+            ...features.map((f) => ({
               text: f,
               fillStyle: colorOf(f),
               strokeStyle: PAGE,
               lineWidth: 1.2,
               fontColor: INK,
             })),
+            ...DENSITY_LEVELS.map((lv, idx) => ({
+              text: `Kamb ${lv}σ`,
+              pointStyle: "line",
+              fillStyle: "transparent",
+              strokeStyle: hexA(INK_SOFT, 0.28 + idx * 0.16),
+              lineWidth: 1 + idx * 0.25,
+              fontColor: INK,
+            })),
+          ],
         },
       },
       tooltip: { enabled: false },
