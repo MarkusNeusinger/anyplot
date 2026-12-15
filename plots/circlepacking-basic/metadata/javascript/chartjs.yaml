@@ -2,140 +2,140 @@ library: chartjs
 language: javascript
 specification_id: circlepacking-basic
 created: '2026-09-02T15:50:33Z'
-updated: '2026-09-02T16:11:00Z'
+updated: '2026-12-15T06:09:29Z'
 generated_by: claude-sonnet
-workflow_run: 33649026730
+workflow_run: 49475675939
 issue: 2498
-language_version: 22.23.2
-library_version: 4.4.7
+language_version: 22.23.5
+library_version: 4.6.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/circlepacking-basic/javascript/chartjs/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/circlepacking-basic/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/circlepacking-basic/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/circlepacking-basic/javascript/chartjs/plot-dark.html
-quality_score: 91
+quality_score: 78
 review:
   strengths:
-  - 'The synthetic hover-target fix works correctly: leaf circles'' already-drawn
-    pixel centers are back-mapped through chart.scales.x/y.getValueForPixel using
-    the same computeTransform() the canvas plugin uses, so the invisible bubble dataset
-    lines up exactly with the visible circles - a real fix for the spec''s ''labels
-    on hover'' requirement, not a cosmetic patch.'
-  - Font-shrink-before-truncate labeling (steps the leaf font size down toward a 9px
-    floor before falling back to ellipsis) measurably reduces truncation versus the
-    prior attempt - 'International Index' and 'Healthcare Sector' now render in full
-    where they were previously cut short.
-  - Genuine from-scratch circle-packing algorithm (front-chain tangent-circle placement
-    + Ritter bounding-circle recentring) remains a real engineering solution to Chart.js
-    having no native circle-packing type.
-  - 'Correct, well-reasoned palette application: skips the deferred semantic-red anchor
-    since no category carries loss/error meaning, matching the Imprint palette''s
-    documented rule.'
-  - Both themes render pixel-identical data colors with fully theme-adaptive chrome;
-    the dashed root ring, title, and category labels all sit with comfortable margin
-    from every canvas edge - no clipping.
+  - Leaf radius is sqrt(value)*LEAF_SCALE, so leaf area is proportional to value as
+    the spec asks
+  - Front-chain tangent packing keeps siblings close and every circle inside its parent
+    with padding
+  - 'Imprint palette applied by category with #009E73 first and the red loss anchor
+    skipped; data colors identical in both themes'
+  - Three-tier typography and translucent category tints make each nesting level distinguishable
+    in both themes
+  - 'Library-native hover: an invisible bubble dataset back-mapped through getValueForPixel
+    gives tooltips with name and value on every leaf in the HTML'
   weaknesses:
-  - Several of the smallest leaf circles still ellipsis-truncate their labels in the
-    static render ('Small Cap Va...', 'Emerging Mark...', 'High Yield B...', 'Commercial
-    Pro...', 'Industrial W...', 'Residential R...', 'Agricultur...', 'Oil Futures
-    ...', 'Venture ...') - now mitigated by working hover tooltips per the spec's
-    'smaller circles may show labels on hover' fallback, so this is a minor remaining
-    polish item rather than a compliance gap.
-  - The implementation still leans on 10+ helper functions; largely justified by the
-    packing-algorithm and hover-alignment complexity, but enclosingCircle's multi-pass
-    loop and the separate placeAbsolute tree walk could still fold into layout for
-    a flatter structure.
+  - 'VQ-01 (both): leaf labels shrink to 9-13 CSS px ("Hedge Funds", "International
+    Index", "Small Cap Va…") against the 14 px tick-label reference, and white text
+    on the light lilac #C475FD and cyan #2ABCCD fills reads at roughly 2.3:1 → leaf
+    labels at 14 px or more where they fit, and dark ink on the lighter fills. Likely
+    cause: the 9 px font floor and Math.min(15, r*0.42) sizing (lines 338-342), and
+    the 0.45 luminance threshold in contrastText (line 233).'
+  - 'SC-02 (both): labels of mid-size leaves are truncated, so the spec''s ''labels
+    for the larger circles'' (C4) are incomplete: "Commercial Pro…" (21), "Emerging
+    Mark…" (18), "Residential R…" (16), "Small Cap Va…" (15), "High Yield B…" (14)
+    → full names, wrapped to two lines inside the circle where one line does not fit.
+    Likely cause: single-line fitText truncation at r*1.8 (line 345).'
+  - 'LM-01 (code): the plugin''s afterDraw paints every circle with ctx.arc (lines
+    285-314) while the only dataset is transparent and serves hover → hand the leaves
+    to Chart.js as bubble dataset points with x, y, r and per-point backgroundColor
+    so the library draws them (Chart.js has no packing layout; the containers can
+    stay a small plugin extra). Likely cause: drawing route through a plugin.'
+  - 'Suggestion: a minimal enclosing circle (Welzl) instead of the Ritter pass would
+    tighten the root and category rings so the holdings fill more of the canvas.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, matches #FAF8F1 - not pure white.
-      Chrome: Dark-ink title "Investment Portfolio Composition · circlepacking-basic · javascript · chartjs · anyplot.ai" reads clearly across the top, comfortably inside the canvas margin (checked via pixel crop - no clipping at top/bottom/left/right edges). "Total Portfolio" label on the dashed root ring is legible gray. Five bold dark-ink category labels (Equities, Fixed Income, Real Estate, Commodities, Alternatives) sit atop their translucent tinted discs, fully readable.
-      Data: First category (Equities) uses #009E73 brand green; Fixed Income/Real Estate/Commodities/Alternatives use palette[1,2,3,5] (lavender, blue, ochre, cyan) - correctly skipping the semantic-red anchor. Leaf circles are solid-filled in their category color, sized by value (area-proportional). Medium/short labels ("REIT Index", "TIPS", "Gold ETF", "International Index", "Healthcare Sector") now render in full thanks to the font-shrink-before-truncate pass; the smallest circles still truncate their longest labels ("Small Cap Va...", "High Yield B...", "Commercial Pro...", "Industrial W...", "Residential R...", "Agricultur...", "Oil Futures ...", "Venture ...").
-      Legibility verdict: PASS (all chrome text readable; remaining truncation on the smallest leaves is now backed by a working hover tooltip).
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: title "Investment Portfolio Composition · circlepacking-basic · javascript · chartjs · anyplot.ai" in dark ink at the top, about half the width; "Total Portfolio" in muted grey under the dashed dark-grey root ring; bold dark category names (Equities, Fixed Income, Real Estate, Commodities, Alternatives) inside each ring's top margin. No clipping at any edge.
+      Data: five category discs with translucent tints and solid outlines in #009E73, #C475FD, #4467A3, #BD8233, #2ABCCD; 22 solid leaf circles in their category color with thin page-colored separators and centered white labels; several mid and small leaves truncated with an ellipsis. Large empty band inside the root ring above the cluster.
+      Legibility verdict: PASS (white leaf text on lilac and cyan fills is low-contrast and the smallest labels read small, but all is readable).
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, matches #1A1A17 - not pure black.
-      Chrome: Title and category labels flip to light/white text, fully legible against the dark surface. Dashed root ring flips to a light dashed stroke, again with comfortable margin from all four canvas edges. Category tint fills darken correspondingly while remaining distinguishable from the page background.
-      Data: All five leaf-circle fill colors are pixel-identical to the light render (green/lavender/blue/ochre/cyan) - only chrome flipped, as required. Leaf-circle separator strokes use the theme's pageBg color, reading as thin dark gaps rather than competing lines.
-      Legibility verdict: PASS (no dark-on-dark failures found; every title/label/tick-equivalent element is clearly visible against the near-black background).
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title, category names and root caption flip to light ink; the dashed root ring flips to light grey. No dark-on-dark text.
+      Data: leaf and outline colors identical to the light render; category tints darken over the page and stay distinguishable; leaf separators take the dark page color.
+      Legibility verdict: PASS.
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 28
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 6
         max: 8
-        passed: true
-        comment: Font-shrink-before-truncate pass recovers several previously-truncated
-          labels (e.g. 'International Index', 'Healthcare Sector'); only the smallest
-          leaf circles still truncate their longest labels.
+        passed: false
+        comment: Leaf labels drop to 9-13 CSS px below the 14 px reference and white
+          text on the lilac/cyan fills is low contrast (defect line)
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text/text or text/data collisions in either theme.
+        comment: No text collisions; category labels sit in the margin ring clear
+          of leaves
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 28 nodes get prominent, well-separated circles; sizing clearly reflects
-          value via area.
+        comment: 22 leaves as prominent filled circles, category discs tinted, root
+          dashed
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Luminance-based contrast-text routine picks dark or light label color
-          per circle fill.
+        comment: Categories also separated spatially and labelled directly; hue is
+          not the only signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square orientation correctly declared and matches the saved 2400x2400
-          PNG exactly; verified no clipping at any of the four edges via pixel crop.
+        comment: Square canvas for a round drawing; root ring fills the canvas under
+          the title; inner empty space is permitted by the spec
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: No cartesian axes needed; title descriptive and correctly formatted.
+        comment: 'N/A: no axes; descriptive title prefix'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First category is #009E73; remaining categories correctly skip the
-          deferred semantic-red anchor; backgrounds match spec exactly.'
+        comment: 'Equities #009E73 first, then Imprint #C475FD, #4467A3, #BD8233,
+          #2ABCCD (red anchor skipped); #FAF8F1/#1A1A17 backgrounds, theme-correct
+          chrome'
     design_excellence:
-      score: 16
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
-        passed: true
-        comment: Bespoke circle-packing algorithm and deliberate semantic palette
-          reasoning show real design intent beyond defaults.
+        passed: false
+        comment: 'Beyond baseline: three-tier typography (muted root caption, bold
+          category names, leaf labels sized by radius) and translucent category tints'
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 4
         max: 6
-        passed: true
-        comment: Depth-based chrome and background-colored leaf separators keep the
-          composition clean.
+        passed: false
+        comment: 'Beyond baseline: page-colored leaf separators, dashed root ring,
+          category names set inside the padding ring'
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 2
         max: 6
-        passed: true
-        comment: Three-tier nesting with escalating fill intensity guides the eye
-          from whole portfolio to individual holdings.
+        passed: false
+        comment: Data displayed; no hierarchy chosen beyond what the packing gives
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -143,122 +143,116 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Genuine non-overlapping nested circle packing.
+        comment: Nested circle packing, no axes or added layers
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: 'Fixed this attempt: leaf circles now bind an invisible bubble dataset
-          back-mapped through getValueForPixel, so the spec''s ''smaller circles may
-          show labels on hover'' fallback is now reachable via a working tooltip with
-          title/value callbacks.'
+        passed: false
+        comment: 'Area scaling, nesting, color by category, padding all present; C4
+          missed in part: labels of mid-size leaves truncated (defect line)'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: id/parent/value/label schema followed; values correctly aggregate
-          bottom-up.
+        comment: Layout-positioned type; leaf radius = sqrt(value)
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches mandated format; direct on-circle labeling substitutes
-          for a legend.
+        comment: Title format correct; categories labelled directly so no legend needed
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: 28 nodes across 3 hierarchy levels sits within spec range, toward
-          the simpler end.
+        comment: 3 levels, 5 categories of 3-6 leaves, values 8-42
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible, neutral investment-portfolio composition.
+        comment: Neutral investment portfolio with realistic fund names
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Dollar-million values are sensible and internally consistent.
+        comment: $M holdings plausible; checked radius = sqrt(value)*LEAF_SCALE (line
+          195) and bottom-up totals (line 206); no check values in the spec
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: 10+ helper functions; the two added this attempt (computeTransform,
-          collectLeaves) are small and eliminate duplication between the draw pass
-          and the hover-point mapping rather than adding net complexity, but the function
-          count is still high.
+        passed: true
+        comment: Top to bottom; packing/layout helpers are pure layout math, the plugin
+          object is library-asked
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic hardcoded data, no RNG.
+        comment: Deterministic hard-coded data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No unused imports.
+        comment: No imports; Chart global
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: No fake UI/interactivity; complexity matches the plot type's genuine
-          needs.
+        comment: Circle packing written out; Chart.js has no pack layout
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'Correct mount contract, animation: false, current Chart.js API.'
+        comment: 'Mount-node contract, animation: false, current API'
     library_mastery:
-      score: 8
+      score: 0
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
+        score: 0
         max: 5
-        passed: true
-        comment: Uses the afterDraw plugin hook, an empty-dataset bubble chart as
-          a host, and chart.scales.x/y.getValueForPixel to align a real interaction
-          layer with hand-drawn pixels - idiomatic, correct use of Chart.js's scale
-          API to extend past native chart types.
+        passed: false
+        comment: 'The file draws the data: plugin afterDraw ctx.arc paints every circle
+          beside a transparent hover-only dataset (defect line)'
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 0
         max: 5
-        passed: true
-        comment: Genuine circle-packing layout algorithm in vanilla JS is distinctive;
-          now paired with working hover data-binding.
+        passed: false
+        comment: The file draws the data, so no Library Mastery points
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-5ee43a5243
+  rendered_at: '2026-12-15T06:05:57Z'
+  drawn_by_file: file
 impl_tags:
   dependencies: []
   techniques:
   - annotations
-  - canvas-plugin-rendering
   - hover-tooltips
+  - html-export
   patterns:
-  - data-generation
-  - recursive-traversal
+  - groupby-aggregation
   dataprep: []
   styling:
-  - edge-highlighting
+  - minimal-chrome
   - alpha-blending
+  - edge-highlighting
