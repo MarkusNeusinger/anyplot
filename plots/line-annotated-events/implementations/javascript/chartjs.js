@@ -5,7 +5,13 @@
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic fixed-seed LCG) -------------------------
+// Columns: set these to your data's column names
+const DATE = "Trading Date";  // role: date
+const PRICE = "Closing Price (USD)";  // role: value
+const EVENT_DATE = "Event Date";  // role: event_date
+const EVENT_LABEL = "Event";  // role: event_label
+
+// Data: replace this block with your own records, one object per row
 // Daily closing price of a fictional tech company over one trading year, with
 // quarterly earnings and other corporate milestones marked as events.
 let seed = 20260905;
@@ -13,40 +19,42 @@ function lcg() {
   seed = (seed * 1664525 + 1013904223) % 4294967296;
   return seed / 4294967296;
 }
-
-const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-const TRADING_DAYS = 252;
-const labels = [];
-const prices = [];
+const EVENT_ROWS = { 20: "Product Launch", 47: "Q1 Earnings", 95: "Q2 Earnings", 128: "Supply Chain Disruption", 150: "Q3 Earnings", 205: "Q4 Earnings", 228: "Analyst Downgrade" };
+const dates = [];
+const closes = [];
+const day = new Date(Date.UTC(2025, 0, 2));
 let price = 148;
-for (let i = 0; i < TRADING_DAYS; i += 1) {
-  const month = Math.floor(i / 21);
-  const day = (i % 21) + 1;
-  labels.push(`${MONTHS[Math.min(month, 11)]} ${day}`);
-  price += (lcg() - 0.48) * 4.2;
-  price = Math.max(price, 60);
-  prices.push(Math.round(price * 100) / 100);
+while (dates.length < 252) {
+  if (day.getUTCDay() % 6 !== 0) {
+    price += (lcg() - 0.48) * 4.2;
+    price = Math.max(price, 60);
+    dates.push(day.toISOString().slice(0, 10));
+    closes.push(Math.round(price * 100) / 100);
+  }
+  day.setUTCDate(day.getUTCDate() + 1);
 }
+const data = dates.map((date, i) => ({
+  [DATE]: date,
+  [PRICE]: closes[i],
+  [EVENT_DATE]: EVENT_ROWS[i] ? date : null,
+  [EVENT_LABEL]: EVENT_ROWS[i] ?? null,
+}));
 
-const events = [
-  { index: 20, label: "Product Launch" },
-  { index: 47, label: "Q1 Earnings" },
-  { index: 95, label: "Q2 Earnings" },
-  { index: 128, label: "Supply Chain Disruption" },
-  { index: 150, label: "Q3 Earnings" },
-  { index: 205, label: "Q4 Earnings" },
-  { index: 228, label: "Analyst Downgrade" },
-];
-
+// Plot: reads only data and the constants above
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const labels = data.map((d) => d[DATE]);
+const prices = data.map((d) => d[PRICE]);
+const events = data.filter((d) => d[EVENT_DATE] != null);
+const eventIndex = events.map((e) => labels.indexOf(e[EVENT_DATE]));
 const eventMarkers = labels.map(() => null);
-events.forEach((event) => {
-  eventMarkers[event.index] = prices[event.index];
+eventIndex.forEach((idx) => {
+  eventMarkers[idx] = prices[idx];
 });
 
-const maxPrice = Math.max(...prices);
-const minPrice = Math.min(...prices);
+const validPrices = prices.filter((v) => v != null);
+const maxPrice = Math.max(...validPrices);
+const minPrice = Math.min(...validPrices);
 
-// --- Mount -------------------------------------------------------------------
 const canvas = document.createElement("canvas");
 document.getElementById("container").appendChild(canvas);
 
@@ -64,7 +72,8 @@ const eventLinePlugin = {
     const labelBandHeight = 18 + labelRows * 26;
     ctx.save();
     events.forEach((event, i) => {
-      const xPixel = xScale.getPixelForValue(event.index);
+      if (eventIndex[i] < 0) return;
+      const xPixel = xScale.getPixelForValue(eventIndex[i]);
       if (xPixel < chartArea.left || xPixel > chartArea.right) return;
 
       // Line starts below the label band so dashes never cross the text.
@@ -84,7 +93,7 @@ const eventLinePlugin = {
       ctx.fillStyle = t.ink;
       ctx.font = "600 15px sans-serif";
       ctx.textAlign = "center";
-      ctx.fillText(event.label, xPixel, labelY);
+      ctx.fillText(event[EVENT_LABEL], xPixel, labelY);
     });
     ctx.restore();
   },
@@ -97,7 +106,7 @@ new Chart(canvas, {
     labels,
     datasets: [
       {
-        label: "Closing Price",
+        label: PRICE,
         data: prices,
         borderColor: t.palette[0],
         backgroundColor: t.palette[0],
@@ -107,7 +116,7 @@ new Chart(canvas, {
         order: 2,
       },
       {
-        label: "Event",
+        label: EVENT_LABEL,
         data: eventMarkers,
         showLine: false,
         pointStyle: "triangle",
@@ -135,19 +144,19 @@ new Chart(canvas, {
         font: { size: 22 },
       },
       legend: {
-        labels: { color: t.ink, font: { size: 16 } },
+        labels: { color: t.ink, font: { size: 16 }, sort: (a, b) => a.datasetIndex - b.datasetIndex },
       },
     },
     scales: {
       x: {
-        ticks: { color: t.inkSoft, font: { size: 13 }, autoSkip: true, maxTicksLimit: 13, maxRotation: 0 },
+        ticks: { color: t.inkSoft, font: { size: 13 }, autoSkip: true, callback(v) { const s = labels[v]; return `${MONTHS[Number(s.slice(5, 7)) - 1]} ${Number(s.slice(8, 10))}`; }, maxTicksLimit: 13, maxRotation: 0 },
         grid: { display: false },
-        title: { display: true, text: "Trading Date", color: t.ink, font: { size: 16 } },
+        title: { display: true, text: DATE, color: t.ink, font: { size: 16 } },
       },
       y: {
         ticks: { color: t.inkSoft, font: { size: 14 } },
         grid: { color: t.grid },
-        title: { display: true, text: "Closing Price (USD)", color: t.ink, font: { size: 16 } },
+        title: { display: true, text: PRICE, color: t.ink, font: { size: 16 } },
         min: Math.floor((minPrice - 8) / 10) * 10,
         suggestedMax: Math.ceil((maxPrice + (maxPrice - minPrice) * 0.28) / 10) * 10,
       },
