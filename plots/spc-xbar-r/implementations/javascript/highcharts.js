@@ -1,293 +1,143 @@
 // anyplot.ai
 // spc-xbar-r: Statistical Process Control Chart (X-bar/R)
-// Library: highcharts 12.6.0 | JavaScript 22.22.3
-// Quality: 87/100 | Created: 2026-06-20
+// Library: highcharts 13.1.1 | JavaScript 22.23.5
+// Quality: 84/100 | Updated: 2026-12-15
 //# anyplot-orientation: landscape
 
 const t = window.ANYPLOT_TOKENS;
 
-// Deterministic LCG random number generator
-let _seed = 42;
-function lcgRand() {
-  _seed = ((_seed * 1664525 + 1013904223) >>> 0);
-  return _seed / 0x100000000;
-}
+// Columns: set these to your data's column names
+const SAMPLE = "Sample number";  // role: sample_id
+const MEAN = "Subgroup mean (mm)";  // role: sample_mean
+const RANGE = "Subgroup range (mm)";  // role: sample_range
+const CENTER = "X-bar center (mm)";  // role: center_line
+const UCL = "X-bar UCL (mm)";  // role: ucl
+const LCL = "X-bar LCL (mm)";  // role: lcl
+const UWL = "X-bar upper warning (mm)";  // role: upper_warning
+const LWL = "X-bar lower warning (mm)";  // role: lower_warning
 
-// Standard normal via polar Box-Muller
-let _spare = null;
-function randN() {
-  if (_spare !== null) { const s = _spare; _spare = null; return s; }
-  let u, v, r;
-  do { u = lcgRand() * 2 - 1; v = lcgRand() * 2 - 1; r = u * u + v * v; } while (r >= 1 || r === 0);
-  const c = Math.sqrt(-2 * Math.log(r) / r);
-  _spare = v * c;
-  return u * c;
-}
-
-// Generate 28 subgroups of n=5 shaft diameter measurements (target 25.00mm, σ=0.06mm)
-const N = 28;
-const N_SUB = 5;
-const TARGET = 25.0;
-const SIGMA = 0.06;
-
-const xbarVals = [], rVals = [];
-for (let i = 0; i < N; i++) {
-  const sub = [];
-  // Sample 25 (i=24): tooling wear causes elevated variability → OOC range event
-  const localSigma = (i === 24) ? SIGMA * 4 : SIGMA;
-  for (let j = 0; j < N_SUB; j++) {
-    // Inject upward shifts to create realistic OOC signals
-    let shift = 0;
-    if (i >= 9 && i <= 11) shift = 0.22;  // process drift (samples 10-12)
-    if (i === 19) shift = 0.30;            // isolated spike (sample 20)
-    sub.push(TARGET + shift + randN() * localSigma);
+// Data: 28 subgroups of n=5 shaft diameters (target 25.00 mm, sigma 0.06 mm), seeded LCG + polar Box-Muller
+const data = (() => {
+  let seed = 42;
+  const rand = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 0x100000000; };
+  let spare = null;
+  const randN = () => {
+    if (spare !== null) { const s = spare; spare = null; return s; }
+    let u, v, r;
+    do { u = rand() * 2 - 1; v = rand() * 2 - 1; r = u * u + v * v; } while (r >= 1 || r === 0);
+    const c = Math.sqrt(-2 * Math.log(r) / r);
+    spare = v * c;
+    return u * c;
+  };
+  const rows = [];
+  for (let i = 0; i < 28; i++) {
+    // Sample 25 has tooling wear (wider spread); samples 10-12 drift, sample 20 spikes
+    const sigma = i === 24 ? 0.24 : 0.06;
+    const shift = i >= 9 && i <= 11 ? 0.22 : i === 19 ? 0.3 : 0;
+    const sub = Array.from({ length: 5 }, () => 25 + shift + randN() * sigma);
+    rows.push({
+      [SAMPLE]: i + 1,
+      [MEAN]: sub.reduce((a, b) => a + b, 0) / sub.length,
+      [RANGE]: Math.max(...sub) - Math.min(...sub),
+    });
   }
-  xbarVals.push(sub.reduce((a, b) => a + b, 0) / N_SUB);
-  rVals.push(Math.max(...sub) - Math.min(...sub));
-}
+  // X-bar limits: X-bar-bar +/- A2*R-bar (A2 = 0.577 for n=5), warning limits at two thirds of that
+  const xbb = rows.reduce((a, r) => a + r[MEAN], 0) / rows.length;
+  const rb = rows.reduce((a, r) => a + r[RANGE], 0) / rows.length;
+  const A2 = 0.577;
+  return rows.map((r) => ({
+    ...r,
+    [CENTER]: xbb,
+    [UCL]: xbb + A2 * rb,
+    [LCL]: xbb - A2 * rb,
+    [UWL]: xbb + (2 / 3) * A2 * rb,
+    [LWL]: xbb - (2 / 3) * A2 * rb,
+  }));
+})();
 
-// Control chart constants for n=5: A2=0.577, D3=0, D4=2.115
-const A2 = 0.577, D3 = 0, D4 = 2.115;
-const xbb = xbarVals.reduce((a, b) => a + b, 0) / N;
-const rb  = rVals.reduce((a, b) => a + b, 0) / N;
-
-const xUCL = xbb + A2 * rb;
-const xLCL = xbb - A2 * rb;
-const xUWL = xbb + (2 / 3) * A2 * rb;
-const xLWL = xbb - (2 / 3) * A2 * rb;
+// Plot: control limits from the data with the n=5 constants A2, D3, D4
+const D3 = 0, D4 = 2.115;  // n=5 range-chart constants
+const OOC = "#AE3030";  // Imprint semantic red: control limits and signals
+const n = data.length;
+const xbb = data[0][CENTER];
+const xUCL = data[0][UCL];
+const xLCL = data[0][LCL];
+const xUWL = data[0][UWL];
+const xLWL = data[0][LWL];
+const rb = data.reduce((a, d) => a + d[RANGE], 0) / n;
 const rUCL = D4 * rb;
+const rLCL = D3 * rb;
 const rUWL = rb + (2 / 3) * (rUCL - rb);
 
-const fix3 = v => Math.round(v * 1000) / 1000;
-const flat  = (v, n) => Array(n).fill(fix3(v));
-const cats  = Array.from({length: N}, (_, i) => `S${i + 1}`);
-
-// Build X-bar series data with OOC point highlighting
-const xbarData = xbarVals.map(v => {
-  const ooc = v > xUCL || v < xLCL;
-  return {
-    y: fix3(v),
-    marker: ooc
-      ? { fillColor: '#AE3030', radius: 8, lineWidth: 2, lineColor: '#AE3030', symbol: 'circle' }
-      : { symbol: 'circle', radius: 4, fillColor: t.palette[2] }
-  };
-});
-
-// Build R series data with OOC point highlighting
-const rData = rVals.map(v => {
-  const ooc = v > rUCL;
-  return {
-    y: fix3(v),
-    marker: ooc
-      ? { fillColor: '#AE3030', radius: 8, lineWidth: 2, lineColor: '#AE3030', symbol: 'circle' }
-      : { symbol: 'circle', radius: 4, fillColor: t.palette[2] }
-  };
+const flat = (v) => Array(n).fill(v);
+const points = (key, lo, hi) => data.map((d) => ({
+  y: d[key],
+  marker: d[key] > hi || d[key] < lo
+    ? { symbol: "circle", radius: 8, fillColor: OOC, lineWidth: 2, lineColor: OOC }
+    : { symbol: "circle", radius: 4, fillColor: t.palette[0] },
+}));
+const axisTitle = { style: { color: t.inkSoft, fontSize: "16px" } };
+const yAxisBase = {
+  labels: { style: { color: t.inkSoft, fontSize: "14px" }, format: "{value:.2f}" },
+  gridLineColor: t.grid, lineColor: t.inkSoft, tickColor: t.inkSoft, offset: 0,
+};
+const aux = (name, y, color, dash, width, yAxis, legendIndex) => ({
+  name, type: "line", data: flat(y), color, dashStyle: dash, lineWidth: width, yAxis,
+  marker: { enabled: false }, enableMouseTracking: false,
+  ...(legendIndex === undefined ? { showInLegend: false } : { legendIndex }),
 });
 
 Highcharts.chart("container", {
+  palette: { colorScheme: t.theme },
   chart: {
-    backgroundColor: "transparent",
-    animation: false,
-    style: { fontFamily: "inherit" },
-    marginTop: 80,
-    marginBottom: 100,
-    marginLeft: 100,
-    marginRight: 50
+    backgroundColor: "transparent", animation: false, style: { fontFamily: "inherit" },
+    marginTop: 80, marginBottom: 110, marginLeft: 100, marginRight: 50,
   },
   credits: { enabled: false },
   colors: t.palette,
   title: {
     text: "spc-xbar-r · javascript · highcharts · anyplot.ai",
-    style: { color: t.ink, fontSize: "22px", fontWeight: "600" }
+    style: { color: t.ink, fontSize: "22px", fontWeight: "600" },
   },
   subtitle: {
-    text: "Shaft Diameter (mm) — CNC Machining Process | 28 Subgroups, n=5",
-    style: { color: t.inkSoft, fontSize: "14px" }
+    text: `Shaft diameter (mm), CNC machining process | ${n} subgroups, n=5`,
+    style: { color: t.inkSoft, fontSize: "14px" },
   },
   xAxis: {
-    categories: cats,
-    lineColor: t.inkSoft,
-    tickColor: t.inkSoft,
-    gridLineColor: t.grid,
-    gridLineWidth: 0,
-    labels: {
-      style: { color: t.inkSoft, fontSize: "13px" },
-      step: 2
-    },
-    title: {
-      text: "Sample Number",
-      style: { color: t.inkSoft, fontSize: "14px" }
-    }
+    categories: data.map((d) => String(d[SAMPLE])),
+    lineColor: t.inkSoft, tickColor: t.inkSoft, gridLineWidth: 0,
+    labels: { style: { color: t.inkSoft, fontSize: "14px" }, step: 2 },
+    title: { text: SAMPLE, ...axisTitle },
   },
   yAxis: [
-    {
-      title: {
-        text: "X-bar (mm)",
-        style: { color: t.inkSoft, fontSize: "14px" }
-      },
-      labels: {
-        style: { color: t.inkSoft, fontSize: "13px" },
-        formatter: function () { return this.value.toFixed(3); }
-      },
-      gridLineColor: t.grid,
-      lineColor: t.inkSoft,
-      tickColor: t.inkSoft,
-      top: "7%",
-      height: "43%",
-      offset: 0
-    },
-    {
-      title: {
-        text: "Range (mm)",
-        style: { color: t.inkSoft, fontSize: "14px" }
-      },
-      labels: {
-        style: { color: t.inkSoft, fontSize: "13px" },
-        formatter: function () { return this.value.toFixed(3); }
-      },
-      gridLineColor: t.grid,
-      lineColor: t.inkSoft,
-      tickColor: t.inkSoft,
-      top: "53%",
-      height: "42%",
-      offset: 0,
-      min: 0
-    }
+    { ...yAxisBase, title: { text: MEAN, ...axisTitle }, top: "7%", height: "41%" },
+    { ...yAxisBase, title: { text: RANGE, ...axisTitle }, top: "54%", height: "40%", min: 0 },
   ],
   legend: {
-    enabled: true,
-    layout: "horizontal",
-    verticalAlign: "bottom",
-    align: "center",
-    itemStyle: { color: t.inkSoft, fontSize: "13px" },
-    itemHoverStyle: { color: t.ink },
-    symbolWidth: 24,
-    margin: 16
+    enabled: true, layout: "horizontal", verticalAlign: "bottom", align: "center",
+    itemStyle: { color: t.inkSoft, fontSize: "14px" }, itemHoverStyle: { color: t.ink },
+    symbolWidth: 28, margin: 16,
   },
   tooltip: { enabled: false },
-  plotOptions: {
-    series: {
-      animation: false,
-      lineWidth: 2,
-      states: { hover: { lineWidthPlus: 0 } }
-    }
-  },
+  plotOptions: { series: { animation: false, lineWidth: 2, states: { hover: { lineWidthPlus: 0 } } } },
   series: [
-    // --- X-bar chart ---
+    // X-bar panel
     {
-      name: "X-bar",
-      type: "line",
-      data: xbarData,
-      color: t.palette[2],
-      yAxis: 0,
-      zIndex: 3,
-      legendIndex: 0,
-      enableMouseTracking: false
+      name: "Subgroup mean", type: "line", data: points(MEAN, xLCL, xUCL), color: t.palette[0],
+      yAxis: 0, zIndex: 3, legendIndex: 0, enableMouseTracking: false,
     },
+    aux("Center line (X̄̄, R̄)", xbb, t.palette[2], "Solid", 3, 0, 1),
+    aux("UCL / LCL (±3σ)", xUCL, OOC, "Dash", 1.5, 0, 2),
+    aux("LCL", xLCL, OOC, "Dash", 1.5, 0),
+    aux("Warning (±2σ)", xUWL, "#DDCC77", "ShortDash", 1.5, 0, 3),
+    aux("LWL", xLWL, "#DDCC77", "ShortDash", 1.5, 0),
+    // R panel
     {
-      name: "Center (X̄)",
-      type: "line",
-      data: flat(xbb, N),
-      color: t.palette[0],
-      lineWidth: 3,
-      yAxis: 0,
-      marker: { enabled: false },
-      legendIndex: 1,
-      enableMouseTracking: false
+      name: "Subgroup range", type: "line", data: points(RANGE, rLCL, rUCL), color: t.palette[0],
+      yAxis: 1, zIndex: 3, showInLegend: false, enableMouseTracking: false,
     },
-    {
-      name: "UCL / LCL (±3σ)",
-      type: "line",
-      data: flat(xUCL, N),
-      color: '#AE3030',
-      dashStyle: "Dash",
-      lineWidth: 1.5,
-      yAxis: 0,
-      marker: { enabled: false },
-      legendIndex: 2,
-      enableMouseTracking: false
-    },
-    {
-      name: "",
-      type: "line",
-      data: flat(xLCL, N),
-      color: '#AE3030',
-      dashStyle: "Dash",
-      lineWidth: 1.5,
-      yAxis: 0,
-      marker: { enabled: false },
-      showInLegend: false,
-      enableMouseTracking: false
-    },
-    {
-      name: "Warning (±2σ)",
-      type: "line",
-      data: flat(xUWL, N),
-      color: '#DDCC77',
-      dashStyle: "ShortDash",
-      lineWidth: 1,
-      yAxis: 0,
-      marker: { enabled: false },
-      legendIndex: 3,
-      enableMouseTracking: false
-    },
-    {
-      name: "",
-      type: "line",
-      data: flat(xLWL, N),
-      color: '#DDCC77',
-      dashStyle: "ShortDash",
-      lineWidth: 1,
-      yAxis: 0,
-      marker: { enabled: false },
-      showInLegend: false,
-      enableMouseTracking: false
-    },
-    // --- R chart ---
-    {
-      name: "",
-      type: "line",
-      data: rData,
-      color: t.palette[2],
-      yAxis: 1,
-      zIndex: 3,
-      showInLegend: false,
-      enableMouseTracking: false
-    },
-    {
-      name: "",
-      type: "line",
-      data: flat(rb, N),
-      color: t.palette[0],
-      lineWidth: 3,
-      yAxis: 1,
-      marker: { enabled: false },
-      showInLegend: false,
-      enableMouseTracking: false
-    },
-    {
-      name: "",
-      type: "line",
-      data: flat(rUCL, N),
-      color: '#AE3030',
-      dashStyle: "Dash",
-      lineWidth: 1.5,
-      yAxis: 1,
-      marker: { enabled: false },
-      showInLegend: false,
-      enableMouseTracking: false
-    },
-    {
-      name: "",
-      type: "line",
-      data: flat(rUWL, N),
-      color: '#DDCC77',
-      dashStyle: "ShortDash",
-      lineWidth: 1,
-      yAxis: 1,
-      marker: { enabled: false },
-      showInLegend: false,
-      enableMouseTracking: false
-    }
-  ]
+    aux("R̄", rb, t.palette[2], "Solid", 3, 1),
+    aux("UCL (R)", rUCL, OOC, "Dash", 1.5, 1),
+    aux("Warning (R)", rUWL, "#DDCC77", "ShortDash", 1.5, 1),
+  ],
 });

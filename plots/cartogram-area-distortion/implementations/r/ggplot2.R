@@ -1,7 +1,7 @@
 #' anyplot.ai
 #' cartogram-area-distortion: Cartogram with Area Distortion by Data Value
 #' Library: ggplot2 4.0.3 | R 4.6.1
-#' Quality: 82/100 | Updated: 2026-12-15
+#' Quality: 86/100 | Updated: 2026-12-15
 
 library(ggplot2)
 library(dplyr)
@@ -30,6 +30,14 @@ LON        <- "Longitude"                      # role: x
 LAT        <- "Latitude"                       # role: y
 POPULATION <- "Population (millions)"          # role: size
 GDP_PC     <- "GDP per capita (USD thousands)" # role: color
+X_LAYOUT   <- "Layout longitude"               # role: x (Dorling position)
+Y_LAYOUT   <- "Layout latitude"                # role: y (Dorling position)
+
+# Constants: circle sizing shared by the layout and the plot
+PANEL_W_IN <- 6.0   # panel width in inches, fixed so degrees convert to points exactly
+MAX_SIZE   <- 19    # ggplot size (mm) of the largest circle
+Y_RATIO    <- 1.3   # one degree of latitude is drawn 1.3 times as long as one of longitude
+STROKE     <- 0.5   # circle outline width
 
 # Data: 48 contiguous US states, approximate centroids, 2023 population and
 # approximate GDP per capita (~2022); replace with your own table, for example
@@ -72,9 +80,35 @@ df <- tibble::tibble(
   )
 )
 
+# Dorling layout: circle area is proportional to population, so the radius (in degrees
+# of longitude) follows the rendered point size; overlapping circles are pushed apart
+# while a weak pull keeps each one near its true centroid
+x_lim <- c(min(df[[LON]], na.rm = TRUE) - 8, max(df[[LON]], na.rm = TRUE) + 5.4)
+pt_per_deg <- PANEL_W_IN * 72.27 / diff(x_lim)
+size_mm    <- MAX_SIZE * sqrt(df[[POPULATION]] / max(df[[POPULATION]], na.rm = TRUE))
+radius     <- (size_mm * 72.27 / 25.4 + STROKE * 96 / 25.4 / 2) / 2 / pt_per_deg + 0.12
+px <- df[[LON]]
+py <- df[[LAT]] * Y_RATIO
+for (iter in 1:600) {
+  dx <- outer(px, px, "-")
+  dy <- outer(py, py, "-")
+  dist <- sqrt(dx^2 + dy^2)
+  gap <- outer(radius, radius, "+") - dist
+  gap[gap < 0 | diag(nrow(df)) == 1] <- 0
+  dist[dist == 0] <- 1e-9
+  w <- outer(radius^2, radius^2, function(a, b) b / (a + b))
+  px <- px + rowSums(gap * dx / dist * w) * 0.5
+  py <- py + rowSums(gap * dy / dist * w) * 0.5
+  px <- px + (df[[LON]] - px) * 0.01
+  py <- py + (df[[LAT]] * Y_RATIO - py) * 0.01
+}
+df[[X_LAYOUT]] <- px
+df[[Y_LAYOUT]] <- py / Y_RATIO
+
+
 # Plot: reads only df and the constants above
 # Label the most populous states (top half of the population range) for coverage
-labeled <- df |> filter(.data[[POPULATION]] >= 5)
+labeled <- df |> filter(.data[[POPULATION]] >= 5.5)
 
 # Label colour follows the fill it sits on: white on dark fills, ink on light ones
 ramp_fill <- scales::gradient_n_pal(SEQ_MARKS$colours, SEQ_MARKS$values)(
@@ -86,53 +120,78 @@ labeled$label_color <- ifelse(fill_lum > 0.45, "#1A1A17", "#FAF8F1")
 plot_title <- "US States by Population · cartogram-area-distortion · r · ggplot2 · anyplot.ai"
 title_size <- max(8L, round(12 * 67 / nchar(plot_title)))
 
-# Map extent from the data, with room for the reference inset in the lower left
-lon_lo <- min(df[[LON]], na.rm = TRUE) - 8
-lon_hi <- max(df[[LON]], na.rm = TRUE) + 5.4
-lat_lo <- min(df[[LAT]], na.rm = TRUE) - 6
-lat_hi <- max(df[[LAT]], na.rm = TRUE) + 3.5
+# Map extent from the layout, with room for the reference inset in the lower left
+lon_lo <- x_lim[1]
+lon_hi <- x_lim[2]
+lat_lo <- min(df[[Y_LAYOUT]] - radius / Y_RATIO) - 2.5
+lat_hi <- max(df[[Y_LAYOUT]] + radius / Y_RATIO) + 1.5
+inset_h <- 9.5
 
-# Reference inset: equal-size dots at the true centroids (no population distortion)
+# Approximate outline of the contiguous United States (true, undistorted geography)
+outline <- tibble::tibble(
+  lon = c(-124.7, -123.0, -122.8, -95.2, -89.6, -84.5, -82.5, -82.4, -83.1, -79.0,
+          -76.8, -75.0, -71.5, -70.0, -67.8, -67.0, -70.2, -70.8, -70.0, -71.5,
+          -73.9, -74.0, -75.5, -75.9, -75.5, -77.0, -79.0, -80.9, -81.4, -80.0,
+          -80.4, -81.2, -82.8, -82.7, -84.0, -85.4, -87.5, -89.4, -89.4, -91.0,
+          -93.8, -95.0, -97.2, -97.4, -99.1, -99.5, -101.0, -102.4, -103.2, -104.5,
+          -106.5, -108.2, -108.2, -111.0, -114.8, -117.1, -118.5, -120.6, -121.9,
+          -122.5, -123.8, -124.4, -124.1, -124.1),
+  lat = c(48.4, 48.3, 49.0, 49.0, 48.0, 46.5, 45.3, 43.0, 42.0, 42.8,
+          43.6, 45.0, 45.0, 46.7, 47.1, 44.8, 43.6, 42.6, 41.8, 41.3,
+          40.6, 39.7, 38.5, 37.0, 35.3, 34.6, 33.5, 32.0, 30.5, 27.0,
+          25.2, 25.6, 27.8, 29.0, 30.0, 29.7, 30.3, 30.2, 29.0, 29.2,
+          29.7, 29.2, 27.6, 25.9, 26.4, 27.5, 29.4, 29.8, 29.0, 29.7,
+          31.8, 31.8, 31.3, 31.3, 32.5, 32.5, 34.0, 34.6, 36.6,
+          37.8, 39.5, 40.4, 43.0, 46.2)
+)
+
+# Reference inset: the real outline with equal-size dots at the true centroids
 ref_grob <- ggplotGrob(
-  ggplot(df, aes(x = .data[[LON]], y = .data[[LAT]])) +
-    geom_point(
-      fill = INK_MUTED, color = PAGE_BG,
-      shape = 21, size = 1.8, stroke = 0.3, alpha = 0.85
+  ggplot() +
+    geom_polygon(
+      data = outline, aes(x = lon, y = lat),
+      fill = NA, color = INK_SOFT, linewidth = 0.3
     ) +
-    coord_fixed(ratio = 1.3) +
-    labs(title = "Reference:\nequal-area") +
-    theme_void(base_size = 5) +
+    geom_point(
+      data = df, aes(x = .data[[LON]], y = .data[[LAT]]),
+      fill = INK_MUTED, color = PAGE_BG,
+      shape = 21, size = 1.4, stroke = 0.2, alpha = 0.85
+    ) +
+    coord_fixed(ratio = Y_RATIO) +
+    labs(title = "Reference: true positions,\nequal-size dots") +
+    theme_void(base_size = 8) +
     theme(
       plot.background  = element_rect(fill = ELEVATED_BG, color = INK_SOFT, linewidth = 0.4),
       panel.background = element_rect(fill = ELEVATED_BG, color = NA),
-      plot.title       = element_text(color = INK_SOFT, size = 4.5, hjust = 0.5,
-                                      margin = margin(t = 2, b = 1)),
-      plot.margin      = margin(2, 3, 3, 3, "pt")
+      plot.title       = element_text(color = INK_SOFT, size = 8, hjust = 0.5,
+                                      margin = margin(t = 3, b = 2)),
+      plot.margin      = margin(2, 4, 4, 4, "pt")
     )
 )
 
-# Dorling cartogram: circles at geographic centroids, area proportional to population
-p <- ggplot(df, aes(x = .data[[LON]], y = .data[[LAT]])) +
+# Dorling cartogram: non-overlapping circles near their true positions, area proportional to population
+p <- ggplot(df, aes(x = .data[[X_LAYOUT]], y = .data[[Y_LAYOUT]])) +
   annotation_custom(
     grob = ref_grob,
-    xmin = lon_lo, xmax = lon_lo + 19, ymin = lat_lo, ymax = lat_lo + 10
+    xmin = lon_lo + 0.5, xmax = lon_lo + 22.5, ymin = lat_lo + 0.3, ymax = lat_lo + 0.3 + inset_h
   ) +
   geom_point(
     aes(size = .data[[POPULATION]], fill = .data[[GDP_PC]]),
     shape  = 21,
     color  = PAGE_BG,
-    stroke = 0.5,
+    stroke = STROKE,
     alpha  = 0.9
   ) +
   geom_text(
     data     = labeled,
     aes(label = .data[[STATE]]),
     color    = labeled$label_color,
-    size     = 2.2,
+    size     = 2.8,
     fontface = "bold"
   ) +
   scale_size_area(
-    max_size = 20,
+    max_size = MAX_SIZE,
+    limits   = c(0, max(df[[POPULATION]], na.rm = TRUE)),
     breaks   = c(2, 5, 10, 20, 40)
   ) +
   scale_fill_gradientn(
@@ -147,7 +206,7 @@ p <- ggplot(df, aes(x = .data[[LON]], y = .data[[LAT]])) +
     ),
     fill = guide_colourbar(order = 2)
   ) +
-  coord_fixed(ratio = 1.3, xlim = c(lon_lo, lon_hi), ylim = c(lat_lo, lat_hi)) +
+  coord_fixed(ratio = Y_RATIO, xlim = c(lon_lo, lon_hi), ylim = c(lat_lo, lat_hi), expand = FALSE) +
   labs(
     title = plot_title,
     x     = LON,
@@ -162,6 +221,8 @@ p <- ggplot(df, aes(x = .data[[LON]], y = .data[[LAT]])) +
     panel.border      = element_blank(),
     panel.grid.major  = element_line(color = GRID, linewidth = 0.3),
     panel.grid.minor  = element_blank(),
+    panel.widths      = unit(PANEL_W_IN, "in"),
+    panel.heights     = unit(PANEL_W_IN * Y_RATIO * (lat_hi - lat_lo) / (lon_hi - lon_lo), "in"),
     axis.title        = element_text(color = INK,       size = 10),
     axis.text         = element_text(color = INK_SOFT,  size = 8),
     plot.title        = element_text(color = INK,       size = title_size,
