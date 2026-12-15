@@ -35,7 +35,9 @@ const data = [
 const topValue = Math.max(
   ...data.flatMap((d) => [d[ACTUAL], d[TARGET], ...RANGES.map((r) => d[r])]).filter((v) => v != null),
 );
-const axisMax = Math.ceil((topValue * 1.05) / 10) * 10;
+// The axis ends on a tick of the step, so the last interval is a full one
+const TICK_STEP = 20;
+const axisMax = Math.ceil((topValue * 1.05) / TICK_STEP) * TICK_STEP;
 
 // --- Mount -------------------------------------------------------------------
 const canvas = document.createElement("canvas");
@@ -86,14 +88,11 @@ const bulletExtrasPlugin = {
       ctx.lineTo(targetX, row.y + half);
       ctx.stroke();
 
-      // Shape-coded (not hue-coded) over/under-target cue — keeps the CVD-safe
-      // all-ink text while still calling out which metrics missed target.
-      const arrow = d[ACTUAL] >= d[TARGET] ? "▲" : "▼";
       ctx.fillStyle = t.ink;
       ctx.font = "600 16px sans-serif";
       ctx.textBaseline = "middle";
       ctx.textAlign = "left";
-      ctx.fillText(`${arrow} ${d[ACTUAL]}%`, row.x + 10, row.y);
+      ctx.fillText(`${d[ACTUAL]}%`, row.x + 10, row.y);
     });
     ctx.restore();
   },
@@ -145,7 +144,7 @@ new Chart(canvas, {
       x: {
         min: 0,
         max: axisMax,
-        ticks: { color: t.inkSoft, font: { size: 14 }, callback: (v) => `${v}%` },
+        ticks: { color: t.inkSoft, font: { size: 14 }, stepSize: TICK_STEP, callback: (v) => `${v}%` },
         grid: { color: t.grid },
         title: { display: true, text: "Percent of Quarterly Target", color: t.ink, font: { size: 16 } },
       },
