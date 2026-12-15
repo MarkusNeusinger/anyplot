@@ -70,7 +70,7 @@ new Chart(canvas, {
         ticks: {
           stepSize: 20,
           color: t.inkSoft,
-          font: { size: 12 },
+          font: { size: 14 },
           backdropColor: "transparent",
         },
         grid: { color: t.grid },
