@@ -5,231 +5,139 @@
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Deterministic PRNG (LCG) + samplers ------------------------------------
-function makeLcg(seed) {
-  let state = seed >>> 0;
-  return function next() {
+// Columns: set these to your data's column names
+const SUBJECT = "Subject"; // role: category
+const SCORE = "Exam score (points, 0-100)"; // role: value
+const COHORT = "Cohort"; // role: split_group
+
+// Data: replace this block with your own records, one object per row
+const data = (() => {
+  const rows = [];
+  // Deterministic LCG, since the browser has no seeded RNG
+  let state = 2026;
+  const rng = () => {
     state = (Math.imul(1664525, state) + 1013904223) >>> 0;
     return state / 4294967296;
   };
-}
-
-function randNormal(rng, mean, std) {
-  const u1 = Math.max(rng(), 1e-9);
-  const u2 = rng();
-  const z = Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
-  return mean + z * std;
-}
-
-function clamp(value, min, max) {
-  return Math.min(max, Math.max(min, value));
-}
-
-// --- Data: exam scores by subject, control vs. new-teaching-method cohort --
-const rng = makeLcg(2026);
-const sampleSize = 130;
-
-function sampleGroup(mean, std) {
-  return Array.from({ length: sampleSize }, () => clamp(randNormal(rng, mean, std), 20, 100));
-}
-
-const subjects = [
-  { name: "Reading", control: [68, 10], treatment: [74, 9] },
-  { name: "Writing", control: [65, 12], treatment: [71, 8] },
-  { name: "Math", control: [60, 14], treatment: [60, 14] },
-  { name: "Science", control: [70, 9], treatment: [82, 7] },
-  { name: "History", control: [72, 11], treatment: [75, 13] },
-];
-
-// --- Stats helpers -----------------------------------------------------------
-function mean(values) {
-  return values.reduce((sum, v) => sum + v, 0) / values.length;
-}
-
-function std(values, m) {
-  const variance = values.reduce((sum, v) => sum + (v - m) ** 2, 0) / (values.length - 1);
-  return Math.sqrt(variance);
-}
-
-function silvermanBandwidth(values) {
-  return 1.06 * std(values, mean(values)) * values.length ** (-1 / 5);
-}
-
-function gaussianKde(values, evalPoints, bandwidth) {
-  const norm = 1 / (values.length * bandwidth * Math.sqrt(2 * Math.PI));
-  return evalPoints.map((point) => {
-    let sum = 0;
-    for (const v of values) {
-      const u = (point - v) / bandwidth;
-      sum += Math.exp(-0.5 * u * u);
-    }
-    return sum * norm;
-  });
-}
-
-function quantile(sortedValues, q) {
-  const idx = q * (sortedValues.length - 1);
-  const lower = Math.floor(idx);
-  const upper = Math.ceil(idx);
-  if (lower === upper) return sortedValues[lower];
-  return sortedValues[lower] + (sortedValues[upper] - sortedValues[lower]) * (idx - lower);
-}
-
-// --- Build a mirrored KDE half for each cohort, sharing one y-grid per subject
-// so the two halves meet exactly at the category's center line -------------
-const gridSize = 110;
-const maxHalfWidth = 0.42;
-const innerOffset = 0.09; // quartile/median marker distance from the center line
-
-const violins = subjects.map((subject, i) => {
-  const catX = i + 1;
-  const control = sampleGroup(...subject.control);
-  const treatment = sampleGroup(...subject.treatment);
-  const sortedControl = [...control].sort((a, b) => a - b);
-  const sortedTreatment = [...treatment].sort((a, b) => a - b);
-
-  const combinedMin = Math.min(sortedControl[0], sortedTreatment[0]);
-  const combinedMax = Math.max(sortedControl[sortedControl.length - 1], sortedTreatment[sortedTreatment.length - 1]);
-  const pad = (combinedMax - combinedMin) * 0.12;
-  const yMin = combinedMin - pad;
-  const yMax = combinedMax + pad;
-  const step = (yMax - yMin) / (gridSize - 1);
-  const evalPoints = Array.from({ length: gridSize }, (_, j) => yMin + j * step);
-
-  const densityControl = gaussianKde(control, evalPoints, silvermanBandwidth(sortedControl));
-  const densityTreatment = gaussianKde(treatment, evalPoints, silvermanBandwidth(sortedTreatment));
-  const scaleControl = maxHalfWidth / Math.max(...densityControl);
-  const scaleTreatment = maxHalfWidth / Math.max(...densityTreatment);
-
-  const statsFor = (sorted) => ({
-    q1: quantile(sorted, 0.25),
-    median: quantile(sorted, 0.5),
-    q3: quantile(sorted, 0.75),
-  });
-
-  return {
-    catX,
-    evalPoints,
-    densityControl,
-    scaleControl,
-    densityTreatment,
-    scaleTreatment,
-    stats: { control: statsFor(sortedControl), treatment: statsFor(sortedTreatment) },
-    raw: [...control, ...treatment],
+  const randNormal = (mean, sd) => {
+    const u1 = Math.max(rng(), 1e-9);
+    const u2 = rng();
+    return mean + Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2) * sd;
   };
+  const subjects = [
+    { name: "Reading", control: [68, 10], treatment: [74, 9] },
+    { name: "Writing", control: [65, 12], treatment: [71, 8] },
+    { name: "Math", control: [60, 14], treatment: [60, 14] },
+    { name: "Science", control: [70, 9], treatment: [82, 7] },
+    { name: "History", control: [72, 11], treatment: [75, 13] },
+  ];
+  for (const s of subjects) {
+    for (const [cohort, [mean, sd]] of [["Control", s.control], ["New method", s.treatment]]) {
+      for (let i = 0; i < 130; i++) {
+        rows.push({ [SUBJECT]: s.name, [COHORT]: cohort, [SCORE]: Math.min(100, Math.max(20, randNormal(mean, sd))) });
+      }
+    }
+  }
+  return rows;
+})();
+
+// Plot: reads only data and the constants above
+const subjects = [...new Set(data.map((d) => d[SUBJECT]))];
+const cohorts = [...new Set(data.map((d) => d[COHORT]))];
+const GRID_SIZE = 110;
+const MAX_HALF_WIDTH = 0.42; // widest point of a half, in category units
+const MARKER_OFFSET = 0.09; // distance of the quartile markers from the center line
+
+function quantile(sorted, q) {
+  const idx = q * (sorted.length - 1);
+  const lo = Math.floor(idx);
+  const hi = Math.ceil(idx);
+  return sorted[lo] + (sorted[hi] - sorted[lo]) * (idx - lo);
+}
+
+// Gaussian KDE with Silverman's bandwidth
+function gaussianKde(values, points) {
+  const n = values.length;
+  const m = values.reduce((s, v) => s + v, 0) / n;
+  const sd = Math.sqrt(values.reduce((s, v) => s + (v - m) ** 2, 0) / (n - 1));
+  const h = 1.06 * sd * n ** (-1 / 5);
+  const norm = 1 / (n * h * Math.sqrt(2 * Math.PI));
+  return points.map((p) => values.reduce((s, v) => s + Math.exp(-0.5 * ((p - v) / h) ** 2), 0) * norm);
+}
+
+const hexToRgba = (hex, alpha) =>
+  `rgba(${parseInt(hex.slice(1, 3), 16)}, ${parseInt(hex.slice(3, 5), 16)}, ${parseInt(hex.slice(5, 7), 16)}, ${alpha})`;
+
+const allScores = data.map((d) => d[SCORE]).filter((v) => v != null);
+const dataMin = Math.min(...allScores);
+const dataMax = Math.max(...allScores);
+const axisPad = (dataMax - dataMin) * 0.02;
+
+const halfDatasets = [];
+const iqrPoints = cohorts.map(() => []);
+const medianPoints = cohorts.map(() => []);
+
+subjects.forEach((subject, si) => {
+  const center = si + 1;
+  const groups = cohorts.map((c) =>
+    data
+      .filter((d) => d[SUBJECT] === subject && d[COHORT] === c && d[SCORE] != null)
+      .map((d) => d[SCORE])
+      .sort((a, b) => a - b),
+  );
+  const lo = Math.min(...groups.map((g) => g[0]));
+  const hi = Math.max(...groups.map((g) => g[g.length - 1]));
+  const grid = Array.from({ length: GRID_SIZE }, (_, j) => lo + (j * (hi - lo)) / (GRID_SIZE - 1));
+
+  groups.forEach((values, gi) => {
+    const side = gi === 0 ? -1 : 1; // first cohort left, second right
+    const density = gaussianKde(values, grid);
+    const scale = MAX_HALF_WIDTH / Math.max(...density);
+    halfDatasets.push({
+      type: "line",
+      indexAxis: "y",
+      label: si === 0 ? cohorts[gi] : "",
+      data: grid.map((y, j) => ({ x: center + side * density[j] * scale, y })),
+      fill: { target: { value: center } },
+      backgroundColor: hexToRgba(t.palette[gi], 0.55),
+      borderColor: t.palette[gi],
+      borderWidth: 2.5,
+      pointRadius: 0,
+      pointHitRadius: 0,
+      tension: 0.25,
+    });
+    const x = center + side * MARKER_OFFSET;
+    iqrPoints[gi].push({ x, y: quantile(values, 0.25) }, { x, y: quantile(values, 0.75) }, { x: NaN, y: NaN });
+    medianPoints[gi].push({ x, y: quantile(values, 0.5) });
+  });
 });
 
-// --- Mount -------------------------------------------------------------------
+const iqrDatasets = cohorts.map((_, gi) => ({
+  type: "scatter",
+  label: "",
+  data: iqrPoints[gi],
+  showLine: true,
+  borderColor: t.ink,
+  borderWidth: 3,
+  pointRadius: 0,
+}));
+const medianDatasets = cohorts.map((_, gi) => ({
+  type: "scatter",
+  label: "",
+  data: medianPoints[gi],
+  pointStyle: "circle",
+  pointRadius: 6,
+  backgroundColor: t.pageBg,
+  borderColor: t.palette[gi],
+  borderWidth: 2.5,
+}));
+
 const canvas = document.createElement("canvas");
 document.getElementById("container").appendChild(canvas);
 
-function hexToRgba(hex, alpha) {
-  const r = parseInt(hex.slice(1, 3), 16);
-  const g = parseInt(hex.slice(3, 5), 16);
-  const b = parseInt(hex.slice(5, 7), 16);
-  return `rgba(${r}, ${g}, ${b}, ${alpha})`;
-}
-
-const controlColor = t.palette[0];
-const treatmentColor = t.palette[1];
-
-// Round to clean tick bounds based on the raw (clamped) data range so a
-// single skewed subject's KDE padding can't dictate the shared axis extent.
-const rawValues = violins.flatMap((v) => v.raw);
-const rawMin = Math.min(...rawValues);
-const rawMax = Math.max(...rawValues);
-const axisPad = (rawMax - rawMin) * 0.08;
-const yAxisMin = Math.floor((rawMin - axisPad) / 5) * 5;
-const yAxisMax = Math.ceil((rawMax + axisPad) / 5) * 5;
-
-// --- Split violins + quartile/median markers: hand-drawn on the canvas ----
-// with the canvas API in a plugin hook, using the chart's own linear x/y
-// scales for pixel mapping. Chart.js has no built-in violin type, and its
-// line-dataset "fill" option only fills between two curves that share the
-// same index axis — it cannot fill a horizontally-varying silhouette like a
-// violin half, so the shape is drawn directly instead of faked through fill.
-function drawHalf(ctx, centerXpx, points, color) {
-  ctx.save();
-  ctx.beginPath();
-  ctx.moveTo(centerXpx, points[0].yPx);
-  points.forEach((p) => ctx.lineTo(p.xPx, p.yPx));
-  ctx.lineTo(centerXpx, points[points.length - 1].yPx);
-  ctx.closePath();
-  ctx.fillStyle = hexToRgba(color, 0.55);
-  ctx.fill();
-  ctx.restore();
-
-  ctx.save();
-  ctx.beginPath();
-  points.forEach((p, j) => (j === 0 ? ctx.moveTo(p.xPx, p.yPx) : ctx.lineTo(p.xPx, p.yPx)));
-  ctx.strokeStyle = color;
-  ctx.lineWidth = 2.5;
-  ctx.stroke();
-  ctx.restore();
-}
-
-function drawMarker(ctx, cxPx, stats, scaleY, color) {
-  const yQ1 = scaleY.getPixelForValue(stats.q1);
-  const yQ3 = scaleY.getPixelForValue(stats.q3);
-  const yMed = scaleY.getPixelForValue(stats.median);
-
-  ctx.save();
-  ctx.strokeStyle = t.ink;
-  ctx.lineWidth = 3;
-  ctx.beginPath();
-  ctx.moveTo(cxPx, yQ3);
-  ctx.lineTo(cxPx, yQ1);
-  ctx.stroke();
-
-  ctx.beginPath();
-  ctx.arc(cxPx, yMed, 6, 0, 2 * Math.PI);
-  ctx.fillStyle = t.pageBg;
-  ctx.fill();
-  ctx.strokeStyle = color;
-  ctx.lineWidth = 2.5;
-  ctx.stroke();
-  ctx.restore();
-}
-
-const splitViolinPlugin = {
-  id: "splitViolin",
-  afterDraw(chart) {
-    const { ctx, scales, chartArea } = chart;
-
-    ctx.save();
-    ctx.beginPath();
-    ctx.rect(chartArea.left, chartArea.top, chartArea.right - chartArea.left, chartArea.bottom - chartArea.top);
-    ctx.clip();
-
-    violins.forEach((violin) => {
-      const centerXpx = scales.x.getPixelForValue(violin.catX);
-      const leftPoints = violin.evalPoints.map((y, j) => ({
-        xPx: scales.x.getPixelForValue(violin.catX - violin.densityControl[j] * violin.scaleControl),
-        yPx: scales.y.getPixelForValue(y),
-      }));
-      const rightPoints = violin.evalPoints.map((y, j) => ({
-        xPx: scales.x.getPixelForValue(violin.catX + violin.densityTreatment[j] * violin.scaleTreatment),
-        yPx: scales.y.getPixelForValue(y),
-      }));
-      drawHalf(ctx, centerXpx, leftPoints, controlColor);
-      drawHalf(ctx, centerXpx, rightPoints, treatmentColor);
-    });
-
-    violins.forEach((violin) => {
-      const leftXpx = scales.x.getPixelForValue(violin.catX - innerOffset);
-      const rightXpx = scales.x.getPixelForValue(violin.catX + innerOffset);
-      drawMarker(ctx, leftXpx, violin.stats.control, scales.y, controlColor);
-      drawMarker(ctx, rightXpx, violin.stats.treatment, scales.y, treatmentColor);
-    });
-
-    ctx.restore();
-  },
-};
-
-// --- Chart -------------------------------------------------------------------
 new Chart(canvas, {
-  type: "scatter",
-  data: { datasets: [] },
+  type: "line",
+  data: { datasets: [...halfDatasets, ...iqrDatasets, ...medianDatasets] },
   options: {
     responsive: true,
     maintainAspectRatio: false,
@@ -249,13 +157,11 @@ new Chart(canvas, {
         padding: { bottom: 12 },
       },
       legend: {
+        onClick: null,
         labels: {
           color: t.ink,
           font: { size: 16 },
-          generateLabels: () => [
-            { text: "Control", fillStyle: controlColor, strokeStyle: controlColor, pointStyle: "rect" },
-            { text: "New method", fillStyle: treatmentColor, strokeStyle: treatmentColor, pointStyle: "rect" },
-          ],
+          filter: (item) => item.text !== "",
         },
       },
       tooltip: { enabled: false },
@@ -271,19 +177,19 @@ new Chart(canvas, {
         ticks: {
           color: t.inkSoft,
           font: { size: 14 },
-          callback: (value) => subjects[Math.round(value) - 1]?.name ?? "",
+          callback: (value) => subjects[Math.round(value) - 1] ?? "",
         },
         grid: { display: false },
-        title: { display: true, text: "Subject", color: t.ink, font: { size: 16 } },
+        title: { display: true, text: SUBJECT, color: t.ink, font: { size: 16 } },
       },
       y: {
-        min: yAxisMin,
-        max: yAxisMax,
+        type: "linear",
+        min: Math.floor((dataMin - axisPad) / 5) * 5,
+        max: Math.ceil((dataMax + axisPad) / 5) * 5,
         ticks: { color: t.inkSoft, font: { size: 14 } },
         grid: { color: t.grid },
-        title: { display: true, text: "Exam score (points, 0-100)", color: t.ink, font: { size: 16 } },
+        title: { display: true, text: SCORE, color: t.ink, font: { size: 16 } },
       },
     },
   },
-  plugins: [splitViolinPlugin],
 });
