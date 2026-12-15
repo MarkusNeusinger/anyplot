@@ -2,142 +2,141 @@ library: chartjs
 language: javascript
 specification_id: box-grouped
 created: '2026-08-18T09:00:15Z'
-updated: '2026-08-18T09:05:39Z'
+updated: '2026-12-15T05:32:46Z'
 generated_by: claude-sonnet
-workflow_run: 32118891722
+workflow_run: 49470983544
 issue: 2017
-language_version: 22.23.2
-library_version: 4.4.7
+language_version: 22.23.5
+library_version: 4.6.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/box-grouped/javascript/chartjs/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/box-grouped/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/box-grouped/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/box-grouped/javascript/chartjs/plot-dark.html
-quality_score: 91
+quality_score: 79
 review:
   strengths:
-  - Correct, idiomatic Chart.js solution for a chart type the library has no native
-    support for — an invisible grouped-bar dataset supplies per-subcategory x-positions/widths,
-    and an afterDatasetsDraw plugin hand-draws the box/whisker/outlier geometry, exactly
-    matching the library prompt's sanctioned 'no external plugin' pattern
-  - 'Full, correct box-plot statistics: a real quantile function for Q1/median/Q3,
-    proper 1.5x IQR whisker computation, and genuinely injected outliers that exercise
-    the outlier-detection logic rather than faking it'
-  - 'Fully theme-adaptive: Imprint data colors (#009E73 / #C475FD / #4467A3) are pixel-identical
-    between light and dark, while chrome (ink, grid, page background, outlier halo
-    stroke) correctly flips per theme'
-  - Deterministic LCG + Box-Muller PRNG (fixed seed) drives a realistic, neutral 'quarterly
-    performance rating by department and experience level' scenario with genuine per-group
-    spread variation
-  - Legend built via a custom generateLabels callback so swatches reflect the palette
-    colors used by the hand-drawn box glyphs, correctly working around the fact that
-    the underlying bar datasets are invisible
+  - 'Correct box-plot statistics: interpolated quantiles for Q1/median/Q3, whiskers
+    at the most extreme values inside 1.5*IQR, and points beyond them drawn individually
+    at their values'
+  - 'Fully theme-adaptive: Imprint subcategory colors are identical in both renders
+    while the median line flips from ink-dark to light and outlier halos take the
+    page color, so medians stay visible against every fill'
+  - 'Clear grouping: equal-width boxes per experience level with wide gaps between
+    departments and a legend whose swatches match the box colors'
+  - Deterministic fixed-seed LCG + Box-Muller data in a neutral, plausible department
+    x experience-level scenario with genuine spread differences and outliers on both
+    sides
+  - 'Adaptable data block: role constants and one records array drive categories,
+    levels, axis titles and the axis range'
   weaknesses:
-  - 'Native tooltip is fully disabled (tooltip: { enabled: false }) instead of being
-    configured with a custom callback that surfaces the box''s Q1/median/Q3/outlier
-    values — a missed opportunity to use Chart.js''s signature interactive strength
-    in the HTML detail view'
-  - Title ('box-grouped · javascript · chartjs · anyplot.ai') fills only ~35% of plot
-    width, well under the ~50-70% guideline, since no optional descriptive prefix
-    was added; a short prefix (e.g. 'Department Performance by Experience Level ·
-    ...') would both fill the title area better and strengthen the data story
-  - 'Design is competent but conventional: all three experience-level groups get equal
-    visual weight and nothing calls attention to the clear ''seniority correlates
-    with rating'' pattern that is already present in the data, keeping Design Excellence
-    short of publication-ready'
+  - 'DQ-03 (both): the Engineering Senior whisker reaches about 107 and the axis runs
+    to 120 on a performance rating that reads as a 0-100 scale → keep generated ratings
+    within 0-100 (about −7 at the top). Likely cause: baseRating 83 + shift 4 with
+    sd 7 and no clipping in the data block.'
+  - 'LM-01 (code): the file draws the data itself — groupedBoxPlugin.afterDatasetsDraw
+    (lines 124-193) paints every box, whisker, median and outlier with canvas calls
+    beside bar datasets that hold only zeros with a transparent fill (lines 200-207)
+    → no LM points on this route; core Chart.js 4 has no box-plot dataset type that
+    could take the values. Likely cause: Chart.js lacks a native box-plot type.'
+  - 'Suggestion: color subcategories with t.palette[i] instead of the modulo in colorOf,
+    as the library prompt''s palette example shows.'
+  - 'Suggestion: a tooltip callback showing Q1/median/Q3 per box would enrich the
+    HTML view.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, matches #FAF8F1 — not pure white.
-      Chrome: Title "box-grouped · javascript · chartjs · anyplot.ai" and a 3-item legend (Junior/Mid-level/Senior) sit at the top in dark ink; x-axis "Department" with 4 category labels (Engineering, Sales, Marketing, Support) and y-axis "Quarterly Performance Rating" with numeric ticks 0-120 are both dark and clearly legible; subtle horizontal gridlines only (no vertical grid).
-      Data: 4 departments x 3 experience-level box-and-whisker groups per department (12 boxes total). First series (Junior) is #009E73 brand green, second (Mid-level) is lavender #C475FD, third (Senior) is blue #4467A3 — canonical Imprint order. Each box shows a dark median line, quartile box, whisker caps, and several individually plotted outlier dots (e.g., two low Junior outliers in Engineering, one high Mid-level outlier in Sales, one low Mid-level outlier in Support).
-      Legibility verdict: PASS — all text is clearly readable against the light background, no light-on-light issues.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: bold title 'box-grouped · javascript · chartjs · anyplot.ai' and a centered legend (Junior, Mid-level, Senior) at the top in dark ink; x-axis 'Department' with Engineering, Sales, Marketing, Support; y-axis 'Quarterly Performance Rating' ticks 0-120 in soft ink; subtle horizontal grid only. All text readable.
+      Data: 4 department clusters x 3 boxes; Junior #009E73, Mid-level #C475FD, Senior #4467A3 with translucent fills, solid outlines, capped whiskers and a dark median line; outlier dots (two low Junior in Engineering at ~13/15, Junior 89 and 40 in Sales, Mid-level 94 in Sales, Senior 61 in Sales, Senior 65 in Marketing, Mid-level 28 in Support).
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, matches #1A1A17 — not pure black.
-      Chrome: Title, legend, axis titles, and tick labels all render in light/white ink, fully legible; gridlines are subtle light horizontal lines only.
-      Data: Same 12 box groups in the identical hue set (#009E73 green / #C475FD lavender / #4467A3 blue) as the light render — only the fill's alpha-blended appearance shifts slightly against the darker backdrop (expected consequence of compositing a semi-transparent fill over a different background, not a hue change); median lines switch to white/light ink and outlier-dot halo strokes switch to the dark page color, both correctly theme-adaptive.
-      Legibility verdict: PASS — no dark-on-dark failures; every tick label, axis title, and legend entry is clearly visible against the near-black surface.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title, legend text, axis titles and tick labels in light ink, fully readable; grid subtle. No dark-on-dark text.
+      Data: same three Imprint hues as the light render (fills composite darker over the dark page); median lines flip to light ink and stay visible on every fill; outlier dots identical in color and position.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set (title 22px, axis titles/legend 16px,
-          ticks 14-16px), fully readable in both themes; title runs notably narrower
-          than the ~50-70% guideline (no descriptive prefix used) which keeps this
-          just short of a perfect score
+        comment: Title 22px, axis titles and legend 16px, ticks 14-16px, all explicitly
+          set and clearly readable in both themes; the mandated title is short but
+          that is no deduction (5d)
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text or data collisions in either render, including near outlier
-          points
+        comment: No text collisions; outlier dots sit clear of boxes and labels in
+          both renders
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Box widths, whisker caps, median lines, and 5.5px outlier dots are
-          all well-sized for the 45-point-per-cell density
+        comment: Boxes, 2.5px whiskers, 3px median lines and 5.5px outlier dots with
+          a page-colored halo are all clearly visible; legend swatches match the box
+          colors in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Distinct green/lavender/blue hues, good contrast on both surfaces,
-          outlier dots get a theme-adaptive halo stroke for definition
+        comment: Green / lavender / blue are distinguishable for CVD viewers and contrast
+          well on both surfaces
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Plot area, legend, and axes use the canvas well with balanced margins;
-          nothing cut off
+        comment: Plot fills the 3200x1800 canvas with balanced margins; nothing cut
+          off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Department'' and ''Quarterly Performance Rating'' are fully descriptive;
-          the rating axis has no natural physical unit to add'
+        comment: '''Department'' and ''Quarterly Performance Rating'' are descriptive
+          reader text'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series is #009E73, canonical Imprint order for the 3 subcategories,
-          backgrounds and chrome are theme-correct in both renders'
+        comment: 'Junior #009E73, Mid-level #C475FD, Senior #4467A3 in canonical Imprint
+          order, identical in both renders; backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 14
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: Thoughtful custom-drawn box glyphs with clean color harmony, clearly
-          above a generic default look, but no standout hierarchy/flourish beyond
-          a competent standard box plot
+        comment: 'Beyond the baseline: translucent box fills with a solid same-hue
+          outline and an ink-colored median that flips per theme give a clear fill/edge/median
+          hierarchy'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Y-axis-only subtle grid, generous whitespace, theme-adaptive halo
-          strokes on outliers show attention to detail
+        comment: 'Beyond the spine/grid rules: outlier dots get a page-colored halo
+          stroke and the x-grid is dropped so the department clusters read as groups
+          with generous gaps'
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Consistent Junior<Mid-level<Senior ordering across all 4 departments
-          reads as a clear pattern, but nothing explicitly calls it out
+        passed: false
+        comment: Data displayed; the Junior<Mid<Senior ordering is visible but no
+          focal point or hierarchy is chosen beyond the Notes
     spec_compliance:
       score: 15
       max: 15
@@ -147,30 +146,32 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct grouped box plot
+        comment: Correct grouped box plot, no unasked encodings or layers
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Distinct per-subcategory colors, clear legend, consistent box widths,
-          median/quartile/whiskers/outliers all present
+        comment: 'All Notes and C1-C4 met: side-by-side boxes per department with
+          clear gaps, distinct consistent colors with a legend, equal box widths,
+          Q1-Q3 boxes, visible medians in both themes, 1.5*IQR whiskers, outliers
+          as points'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Department on x, rating on y, subcategory color-coded within each
-          group
+        comment: Department on x, rating on y; the shared axis reaches 0 only because
+          of the Engineering outliers at 12.8/15.2, not forced; marks at their values
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches the mandated format; legend labels (Junior/Mid-level/Senior)
-          match the data
+        comment: Title in the mandated format; legend entries Junior / Mid-level /
+          Senior match the boxes
     data_quality:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: DQ-01
@@ -178,22 +179,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Varying spreads per group plus explicitly injected outliers exercise
-          every box-plot feature
+        comment: Varying spreads and positions per cell plus outliers on both sides
+          exercise every box-plot element
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral, plausible business scenario (department x experience-level
-          performance ratings)
+        comment: Neutral, plausible department x experience-level performance scenario
       - id: DQ-03
         name: Appropriate Scale
-        score: 4
+        score: 3
         max: 4
         passed: true
-        comment: Values and relative ordering (junior<mid<senior, department shifts)
-          are internally consistent and plausible for a rating metric
+        comment: Whiskers reach about 107 (Engineering Senior) on a rating that reads
+          as a 0-100 scale (defect line); IQR/whisker logic checked in code (quantile
+          interpolation, 1.5*IQR bounds, outliers outside whiskers)
     code_quality:
       score: 10
       max: 10
@@ -203,66 +204,66 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Helper functions (PRNG, quantile, hexToRgba) are necessary for the
-          hand-rolled box-plot math, not gratuitous; overall flow is data -> stats
-          -> plugin -> chart
+        comment: Reads top to bottom; rand/quantile/hexToRgba are short helpers and
+          the Chart.js plugin object is what the library asks for
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fixed-seed LCG PRNG
+        comment: Fixed-seed LCG + Box-Muller
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No unused imports; only Chart.js global and tokens used
+        comment: No imports; only the Chart global and tokens
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: The invisible-bar + plugin-draw technique is the documented, sanctioned
-          approach for chartjs box plots, not over-engineering or fake UI
+        comment: 'Box statistics written out is allowed (library prompt: no statistics
+          helpers); no dead code'
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Correct mount-node contract, animation disabled, current Chart.js
-          API
+        comment: 'Mount-node contract kept, animation: false, current Chart.js 4 API;
+          harness writes plot-{theme}.png/.html'
     library_mastery:
-      score: 8
+      score: 0
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
+        score: 0
         max: 5
-        passed: true
-        comment: 'Exactly the pattern the library prompt itself documents for unsupported
-          chart types: invisible bar dataset for positioning + afterDatasetsDraw plugin
-          for custom geometry'
+        passed: false
+        comment: 'The file draws the data: an afterDatasetsDraw plugin paints all
+          boxes, whiskers, medians and outliers beside transparent bar datasets holding
+          only zeros (defect line)'
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 0
         max: 5
-        passed: true
-        comment: Uses Chart.js's plugin/dataset-meta architecture distinctively, but
-          fully disables the native tooltip instead of customizing it to show box
-          stats, leaving the HTML detail view non-interactive
+        passed: false
+        comment: '0 by the drawing route: the file draws the data'
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-5ee43a5243
+  rendered_at: '2026-12-15T05:29:45Z'
+  drawn_by_file: file
 impl_tags:
   dependencies: []
   techniques:
   - custom-legend
+  - html-export
   patterns:
   - data-generation
   - iteration-over-groups
-  - matrix-construction
-  dataprep:
-  - outlier-detection
+  dataprep: []
   styling:
   - alpha-blending
   - edge-highlighting

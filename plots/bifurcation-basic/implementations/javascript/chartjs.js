@@ -1,7 +1,7 @@
 // anyplot.ai
 // bifurcation-basic: Bifurcation Diagram for Dynamical Systems
 // Library: chartjs 4.6.1 | JavaScript 22.23.5
-// Quality: 84/100 | Updated: 2026-12-15
+// Quality: 85/100 | Updated: 2026-12-15
 
 const t = window.ANYPLOT_TOKENS;
 const rgba = (hex, a) => { const [r,g,b] = [1,3,5].map(o=>parseInt(hex.slice(o,o+2),16)); return `rgba(${r},${g},${b},${a})`; };
@@ -128,6 +128,7 @@ new Chart(canvas, {
       y: {
         type: "linear",
         beginAtZero: true,
+        max: xHi * 1.15, // headroom above the marker lines for the period labels
         border: { display: false },
         title: {
           display: true,

@@ -1,12 +1,13 @@
 // anyplot.ai
 // box-basic: Basic Box Plot
-// Library: chartjs 4.4.7 | JavaScript 22.23.2
-// Quality: 92/100 | Created: 2026-08-24
+// Library: chartjs 4.6.1 | JavaScript 22.23.5
+// Quality: 84/100 | Updated: 2026-12-15
 
 //# anyplot-orientation: landscape
 const t = window.ANYPLOT_TOKENS;
 
-// --- Deterministic PRNG (LCG) + Box-Muller normal sampling ------------------
+
+// Helpers: seeded generator (LCG + Box-Muller) and quantile
 let seed = 42;
 function lcg() {
   seed = (seed * 1664525 + 1013904223) % 4294967296;
@@ -27,32 +28,41 @@ function quantile(sorted, q) {
     : sorted[base];
 }
 
-// --- Data: exam scores across 5 classes -------------------------------------
-const classSpecs = [
+// Columns: set these to your data's column names
+const CLASS = "Class"; // role: category
+const SCORE = "Exam Score (0-100 pts)"; // role: value
+
+// Data: exam scores of five classes, one record per student
+const data = [
   { label: "Class A", mean: 78, sd: 8, n: 60 },
   { label: "Class B", mean: 82, sd: 6, n: 75 },
   { label: "Class C", mean: 70, sd: 10, n: 50 },
   { label: "Class D", mean: 88, sd: 5, n: 90 },
   { label: "Class E", mean: 75, sd: 12, n: 65 },
-];
+].flatMap((spec) =>
+  Array.from({ length: spec.n }, () => ({
+    [CLASS]: spec.label,
+    [SCORE]: Math.min(100, Math.max(0, randNormal(spec.mean, spec.sd))),
+  }))
+);
 
-const categories = classSpecs.map((spec) => {
-  const scores = Array.from({ length: spec.n }, () =>
-    Math.min(100, Math.max(0, randNormal(spec.mean, spec.sd)))
-  ).sort((a, b) => a - b);
-
+// Plot: box statistics per class, derived from data
+const classes = [...new Set(data.map((d) => d[CLASS]))];
+const categories = classes.map((label) => {
+  const scores = data
+    .filter((d) => d[CLASS] === label && d[SCORE] != null)
+    .map((d) => d[SCORE])
+    .sort((a, b) => a - b);
   const q1 = quantile(scores, 0.25);
   const median = quantile(scores, 0.5);
   const q3 = quantile(scores, 0.75);
   const iqr = q3 - q1;
   const lowerFence = q1 - 1.5 * iqr;
   const upperFence = q3 + 1.5 * iqr;
-
   const inRange = scores.filter((v) => v >= lowerFence && v <= upperFence);
   const outliers = scores.filter((v) => v < lowerFence || v > upperFence);
-
   return {
-    label: spec.label,
+    label,
     q1,
     median,
     q3,
@@ -62,24 +72,12 @@ const categories = classSpecs.map((spec) => {
   };
 });
 
-const allRangeValues = categories.flatMap((c) => [
-  c.whiskerMin,
-  c.whiskerMax,
-  ...c.outliers,
-]);
+const allRangeValues = categories.flatMap((c) => [c.whiskerMin, c.whiskerMax, ...c.outliers]);
 const dataMin = Math.min(...allRangeValues);
 const dataMax = Math.max(...allRangeValues);
 const pad = (dataMax - dataMin) * 0.1;
 const yMin = Math.floor((dataMin - pad) / 5) * 5;
 const yMax = Math.ceil((dataMax + pad) / 5) * 5;
-
-// --- Story highlights: call out the strongest and most variable class -------
-const highestMedianCat = categories.reduce((best, c) =>
-  c.median > best.median ? c : best
-);
-const widestSpreadCat = categories.reduce((widest, c) =>
-  c.q3 - c.q1 > widest.q3 - widest.q1 ? c : widest
-);
 
 // --- Custom plugin: whiskers, caps, median line, outlier points ------------
 const boxPlotExtras = {
@@ -129,7 +127,7 @@ const boxPlotExtras = {
       ctx.stroke();
 
       // Outliers
-      const color = t.palette[i % t.palette.length];
+      const color = t.palette[i];
       cat.outliers.forEach((value) => {
         const y = yScale.getPixelForValue(value);
         ctx.beginPath();
@@ -141,25 +139,6 @@ const boxPlotExtras = {
         ctx.stroke();
       });
 
-      // Story highlight — call out the standout class(es) above its whisker top
-      const topValue = Math.max(cat.whiskerMax, ...cat.outliers, -Infinity);
-      const isHighest = cat === highestMedianCat;
-      const isWidest = cat === widestSpreadCat;
-      if (isHighest || isWidest) {
-        const label =
-          isHighest && isWidest
-            ? "Highest median · widest spread"
-            : isHighest
-              ? "Highest median"
-              : "Widest spread (IQR)";
-        const yTop = yScale.getPixelForValue(topValue);
-        const yLabel = Math.max(yScale.top + 14, yTop - 14);
-        ctx.font = "600 13px sans-serif";
-        ctx.fillStyle = t.inkSoft;
-        ctx.textAlign = "center";
-        ctx.textBaseline = "bottom";
-        ctx.fillText(label, centerX, yLabel);
-      }
     });
 
     ctx.restore();
@@ -179,7 +158,7 @@ new Chart(canvas, {
       {
         label: "Interquartile range",
         data: categories.map((c) => [c.q1, c.q3]),
-        backgroundColor: categories.map((_, i) => t.palette[i % t.palette.length]),
+        backgroundColor: categories.map((_, i) => t.palette[i]),
         borderColor: t.ink,
         borderWidth: 2,
         borderRadius: 4,
@@ -198,13 +177,14 @@ new Chart(canvas, {
         display: true,
         text: "box-basic · javascript · chartjs · anyplot.ai",
         color: t.ink,
-        font: { size: 26 },
+        font: { size: 30 },
       },
+      // No legend: the x-axis already names each class
       legend: { display: false },
     },
     scales: {
       x: {
-        title: { display: true, text: "Class", color: t.ink, font: { size: 16 } },
+        title: { display: true, text: CLASS, color: t.ink, font: { size: 16 } },
         ticks: { color: t.inkSoft, font: { size: 14 } },
         grid: { display: false },
       },
@@ -213,7 +193,7 @@ new Chart(canvas, {
         max: yMax,
         title: {
           display: true,
-          text: "Exam Score (0-100 pts)",
+          text: SCORE,
           color: t.ink,
           font: { size: 16 },
         },
