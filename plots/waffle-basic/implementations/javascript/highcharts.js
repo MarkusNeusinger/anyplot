@@ -1,34 +1,38 @@
 // anyplot.ai
 // waffle-basic: Basic Waffle Chart
-// Library: highcharts 12.6.0 | JavaScript 22.23.2
-// Quality: 90/100 | Created: 2026-09-09
-
+// Library: Highcharts | Node
+// License: Highcharts — commercial license, free for non-commercial use (highcharts.com/license)
+// Quality: pending | Created: 2026-09-09
 //# anyplot-orientation: square
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic) ---------------------------------------
-const departments = [
-  { name: "Engineering", value: 34 },
-  { name: "Marketing", value: 22 },
-  { name: "Operations", value: 18 },
-  { name: "Sales", value: 15 },
-  { name: "Support", value: 11 },
+// Columns: set these to your data's column names
+const DEPARTMENT = "Department"; // role: category
+const SHARE = "Budget share (%)"; // role: value
+
+// Data: replace this block with your own records, one object per row
+const data = [
+  { [DEPARTMENT]: "Engineering", [SHARE]: 34 },
+  { [DEPARTMENT]: "Marketing", [SHARE]: 22 },
+  { [DEPARTMENT]: "Operations", [SHARE]: 18 },
+  { [DEPARTMENT]: "Sales", [SHARE]: 15 },
+  { [DEPARTMENT]: "Support", [SHARE]: 11 },
 ];
 
-const GRID_SIZE = 10;
+// Plot: reads only data and the constants above
+// One square per percent, filled row by row in the data's order.
+const total = data.reduce((sum, d) => sum + d[SHARE], 0);
+const gridSize = Math.ceil(Math.sqrt(total));
 let cellIndex = 0;
-const series = departments.map((dept, i) => {
-  const data = [];
-  for (let n = 0; n < dept.value; n += 1) {
-    const row = Math.floor(cellIndex / GRID_SIZE);
-    const col = cellIndex % GRID_SIZE;
-    const point = { x: col, y: row };
+const series = data.map((d) => {
+  const points = [];
+  for (let n = 0; n < d[SHARE]; n += 1) {
+    const point = { x: cellIndex % gridSize, y: Math.floor(cellIndex / gridSize) };
     if (n === 0) {
-      // Highcharts-specific touch: stamp the department's percentage as a
-      // dataLabel on its leading square instead of relying on hue alone.
+      // Stamp the share on the leading square: a cue that does not rest on hue.
       point.dataLabels = {
         enabled: true,
-        format: `${dept.value}%`,
+        format: `${d[SHARE]}%`,
         verticalAlign: "middle",
         y: 1,
         style: {
@@ -39,18 +43,13 @@ const series = departments.map((dept, i) => {
         },
       };
     }
-    data.push(point);
+    points.push(point);
     cellIndex += 1;
   }
-  return {
-    name: `${dept.name} — ${dept.value}%`,
-    color: t.palette[i],
-    data,
-  };
+  return { name: `${d[DEPARTMENT]} — ${d[SHARE]}%`, data: points };
 });
 
-// Rounded-square marker symbol: a subtle deliberate refinement over a plain
-// solid square, giving the grid a lifted, tile-like depth in both themes.
+// Rounded-square marker symbol: a tile-like cell instead of a plain square.
 Highcharts.SVGRenderer.prototype.symbols.squareRounded = function (x, y, w, h) {
   const r = Math.round(Math.min(w, h) * 0.22);
   return [
@@ -67,8 +66,8 @@ Highcharts.SVGRenderer.prototype.symbols.squareRounded = function (x, y, w, h) {
   ];
 };
 
-// --- Chart -------------------------------------------------------------
 Highcharts.chart("container", {
+  palette: { colorScheme: t.theme },
   chart: {
     type: "scatter",
     backgroundColor: "transparent",
@@ -91,7 +90,7 @@ Highcharts.chart("container", {
   },
   xAxis: {
     min: -0.5,
-    max: GRID_SIZE - 0.5,
+    max: gridSize - 0.5,
     tickInterval: 1,
     gridLineWidth: 0,
     lineWidth: 0,
@@ -101,7 +100,7 @@ Highcharts.chart("container", {
   },
   yAxis: {
     min: -0.5,
-    max: GRID_SIZE - 0.5,
+    max: gridSize - 0.5,
     tickInterval: 1,
     reversed: true,
     gridLineWidth: 0,
@@ -129,7 +128,7 @@ Highcharts.chart("container", {
     scatter: {
       marker: {
         symbol: "squareRounded",
-        radius: 41,
+        radius: 410 / gridSize,
         lineWidth: 2,
         lineColor: t.pageBg,
       },
