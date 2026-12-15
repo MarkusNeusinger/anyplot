@@ -6,19 +6,23 @@
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data: Fool's Mate, the fastest possible checkmate ----------------------
-// 1. f3 e5  2. g4 Qh4#
+// Columns: set these to your data's column names
+const SQUARE = "square"; // role: square
+const PIECE = "piece"; // role: piece
+
 const FILES = ["a", "b", "c", "d", "e", "f", "g", "h"];
 const WHITE_GLYPH = { K: "♔", Q: "♕", R: "♖", B: "♗", N: "♘", P: "♙" };
 const BLACK_GLYPH = { k: "♚", q: "♛", r: "♜", b: "♝", n: "♞", p: "♟" };
 
-const pieces = {
-  a1: "R", b1: "N", c1: "B", d1: "Q", e1: "K", f1: "B", g1: "N", h1: "R",
-  a2: "P", b2: "P", c2: "P", d2: "P", e2: "P", h2: "P", f3: "P", g4: "P",
-  a7: "p", b7: "p", c7: "p", d7: "p", f7: "p", g7: "p", h7: "p", e5: "p",
-  a8: "r", b8: "n", c8: "b", e8: "k", f8: "b", g8: "n", h8: "r", h4: "q",
-};
+// Data: Fool's Mate, the fastest possible checkmate (1. f3 e5  2. g4 Qh4#)
+const data = [
+  ["a1", "R"], ["b1", "N"], ["c1", "B"], ["d1", "Q"], ["e1", "K"], ["f1", "B"], ["g1", "N"], ["h1", "R"],
+  ["a2", "P"], ["b2", "P"], ["c2", "P"], ["d2", "P"], ["e2", "P"], ["h2", "P"], ["f3", "P"], ["g4", "P"],
+  ["a7", "p"], ["b7", "p"], ["c7", "p"], ["d7", "p"], ["f7", "p"], ["g7", "p"], ["h7", "p"], ["e5", "p"],
+  ["a8", "r"], ["b8", "n"], ["c8", "b"], ["e8", "k"], ["f8", "b"], ["g8", "n"], ["h8", "r"], ["h4", "q"],
+].map(([square, piece]) => ({ [SQUARE]: square, [PIECE]: piece }));
 
+// Plot: reads only data and the constants above
 // Chess armies keep a fixed black/white identity regardless of page theme,
 // the same way an Imprint data color stays constant across light and dark.
 const WHITE_PIECE = "#F0EFE8";
@@ -90,7 +94,9 @@ const chessBoardPlugin = {
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     ctx.lineWidth = pieceSize * 0.045;
-    for (const [square, code] of Object.entries(pieces)) {
+    for (const d of data) {
+      const square = d[SQUARE];
+      const code = d[PIECE];
       const file = FILES.indexOf(square[0]) + 1;
       const rank = Number(square[1]);
       const cx = boardLeft + (file - 1) * cell + cell / 2;
