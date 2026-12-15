@@ -92,13 +92,21 @@ new Chart(canvas, {
     scales: {
       x: {
         type: "linear",
-        ticks: { color: t.inkSoft, font: { size: 14 }, stepSize: 1 },
+        // half a step of air either side keeps the first and last markers off the axis lines and tick labels
+        min: Math.min(...data.map((d) => d[INSPECTION])) - 0.5,
+        max: Math.max(...data.map((d) => d[INSPECTION])) + 0.5,
+        // one tick per inspection, so the half-step padding does not shift the labels to .5
+        afterBuildTicks: (scale) => {
+          scale.ticks = data.map((d) => ({ value: d[INSPECTION] }));
+        },
+        ticks: { color: t.inkSoft, font: { size: 14 } },
         grid: { display: false },
         border: { color: t.inkSoft },
         title: { display: true, text: INSPECTION, color: t.ink, font: { size: 16 } },
       },
       y: {
-        ticks: { color: t.inkSoft, font: { size: 14 } },
+        grace: "4%",
+        ticks: { color: t.inkSoft, font: { size: 14 }, padding: 10 },
         grid: { color: t.grid, drawTicks: false },
         border: { color: t.inkSoft },
         title: { display: true, text: "Bolt Torque (N·m)", color: t.ink, font: { size: 16 } },
