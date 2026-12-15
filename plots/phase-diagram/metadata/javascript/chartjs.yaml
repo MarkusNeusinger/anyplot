@@ -2,64 +2,67 @@ library: chartjs
 language: javascript
 specification_id: phase-diagram
 created: '2026-09-05T10:33:07Z'
-updated: '2026-09-05T10:49:24Z'
+updated: '2026-12-15T10:17:19Z'
 generated_by: claude-sonnet
-workflow_run: 33960756684
+workflow_run: 49515521585
 issue: 3004
-language_version: 22.23.2
-library_version: 4.4.7
+language_version: 22.23.5
+library_version: 4.6.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/phase-diagram/javascript/chartjs/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/phase-diagram/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/phase-diagram/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/phase-diagram/javascript/chartjs/plot-dark.html
-quality_score: 94
+quality_score: 83
 review:
   strengths:
-  - 'Legend now correctly uses usePointStyle: true, so the equilibrium point''s crossRot
-    marker renders as an "X" glyph in the legend, matching the plotted marker and
-    fixing the previous mismatch'
-  - Time-evolution direction is now encoded via a per-segment alpha gradient (25%
-    → 100% opacity along each trajectory) using Chart.js's segment.borderColor callback
-    — directly addressing the spec's suggestion to show time evolution, and a genuinely
-    idiomatic Chart.js-specific technique
-  - The three trajectories now use distinct damping ratios (ζ = 0.05, 0.15, 0.4) with
-    step counts scaled to each trajectory's own time constant, producing visibly different
-    qualitative behavior (fast collapse vs. slow lingering spiral) instead of three
-    copies of the same regime
-  - Physically accurate underdamped-pendulum RK4 integration remains fully deterministic
-    (fixed dt, no RNG); theme-adaptive chrome, canonical Imprint palette order, and
-    the 2400x2400 canvas proportions are all still correctly implemented in both renders
-  - No text overlap or edge clipping in either render; font sizes are explicit and
-    well-balanced (title 22, axis titles 16, ticks 14, legend 16)
+  - Scriptable segment.borderColor callback fades each trajectory from 25 % to 100
+    % opacity along its points, a native Chart.js per-segment styling hook that runs
+    with time (clockwise, rightward above the dθ/dt = 0 axis)
+  - Three damping ratios (ζ = 0.05, 0.15, 0.4) with step counts scaled to each trajectory's
+    time constant show a slow, many-turn spiral beside a quick collapse, all ending
+    at the origin
+  - Legend uses usePointStyle and a labels.filter callback, so the equilibrium's crossRot
+    glyph matches the marker and the unlabeled start-marker datasets stay out of the
+    legend
+  - 'Theme tokens are threaded through every chrome element: both renders read cleanly,
+    with Imprint green first and identical trajectory colors in light and dark'
+  - Data block with column constants and axis limits derived from the data; deterministic
+    fixed-step RK4 integration
   weaknesses:
-  - The time-direction alpha gradient is correctly implemented but visually subtle
-    at normal viewing size — the difference between 25% and 100% opacity is hard to
-    perceive against the busy overlapping spirals, especially along the sparser outer
-    arcs; a small arrowhead near the equilibrium or a wider alpha range (e.g. 0.1→1.0)
-    would make the flow direction unmistakable
-  - All three trajectories are still underdamped spirals converging to the same single
-    stable equilibrium — varying ζ broadens the pacing (fast vs. slow collapse) but
-    doesn't yet show a qualitatively different regime (e.g. an overdamped non-oscillatory
-    approach) that would fully exploit the spec's suggestion about basin-of-attraction/limit-cycle
-    structure
-  - RK4 integration still uses two small helper functions (derivatives, integrate)
-    — reasonable for the numerical-integration domain but a minor, unresolved departure
-    from a flat KISS script structure
+  - 'VQ-03 (both): the equilibrium crossRot marker is drawn beneath all three trajectories,
+    so only its four tips show at the origin where the spirals converge (spec C5 asks
+    for a marker that remains visible there) → draw it on top of the trajectories.
+    Likely cause: Chart.js draws dataset 0 on top and the equilibrium dataset comes
+    last; set its `order` lower than the trajectories'' (e.g. order: -1) or put it
+    first in `datasets`.'
+  - 'VQ-03 (dark): the 25 % opacity start segments nearly vanish on #1A1A17; the green
+    outer arc from (2.6, 0) and most of the blue trajectory read as faint shadows
+    → a minimum alpha of about 0.5 (+0.25) so the early path stays traceable. Likely
+    cause: `withAlpha(traj.color, 0.25 + 0.75 * progress)`.'
+  - 'SC-02 (both): the alpha gradient that encodes time is not explained by any label
+    or key (spec C3: a gradient is explained by a color bar or label) → a short note
+    such as ''faint → solid: time'' in the legend or the axis title. Likely cause:
+    the segment fade has no legend entry or caption.'
+  - 'Suggestion: the semi-transparent per-segment strokes leave small seam ticks along
+    the curves, most visible where the spirals cross the θ axis; `borderCapStyle:
+    ''round''` or fewer, longer segments would smooth them.'
+  - 'Suggestion: the axis-limit ticks at ±3.2 sit close to the ±3 ticks; `ticks.stepSize:
+    1` with limits that are whole numbers would give a cleaner scale.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 — not pure white, not dark.
-      Chrome: Bold dark title "phase-diagram · javascript · chartjs · anyplot.ai" centered at top; a one-row legend below it lists the three trajectory initial-condition labels plus "✕ Equilibrium (θ=0, ω=0)" — the equilibrium's legend swatch now renders as an "X" glyph (crossRot), matching the plotted marker (usePointStyle: true fixed the prior mismatch). Dark axis titles "Position θ (rad)" and "Angular velocity dθ/dt (rad/s)"; dark tick labels from -3.2 to 3.2 on both axes; subtle light-gray gridlines. All chrome text is clearly readable against the light background.
-      Data: Three spiral trajectories in brand green (#009E73), lavender (#C475FD), and blue (#4467A3), each starting from a filled circle at its initial condition and spiraling inward toward a dark crossRot ("X") marker at the origin. Each trajectory's line is drawn with a per-segment alpha gradient (faint near the start, fully opaque near the equilibrium) to cue the time-evolution direction — visible but subtle against the dense central spirals. The three trajectories use different damping ratios (ζ = 0.05, 0.15, 0.4), producing visibly different loop counts/decay rates (a widely-looping, slowly-decaying purple spiral vs. a tighter, faster-converging green/blue spiral) rather than three copies of the same behavior.
+      Background: warm off-white, matching #FAF8F1; square 2400x2400 canvas.
+      Chrome: bold dark title "phase-diagram · javascript · chartjs · anyplot.ai" centred at the top; a one-row legend below it names the three initial conditions (θ₀ = 2.6 rad, ω₀ = 0, ζ = 0.15 / θ₀ = -2.4 rad, ω₀ = 1.6, ζ = 0.05 / θ₀ = 1.0 rad, ω₀ = -2.0, ζ = 0.4) and an X glyph for "Equilibrium (θ=0, ω=0)"; dark axis titles "Position θ (rad)" and "Angular velocity dθ/dt (rad/s)"; grey tick labels from -3.2 to 3.2 on both axes; a subtle light-grey grid. All text is readable.
+      Data: three damped-pendulum trajectories, green #009E73 first, lavender second and blue third, each starting at a filled circle and spiralling clockwise into the origin; each line fades from 25 % opacity at the start to full opacity near the equilibrium. The lavender ζ = 0.05 spiral makes many wide turns; the blue ζ = 0.4 curve collapses in about one turn. The dark crossRot equilibrium marker at the origin lies under the converging spirals, so only its tips show. Faint seam ticks are visible along the curves where they cross the θ axis.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 — not pure black, not light.
-      Chrome: Same title and axis titles, now rendered in light/cream text; tick labels and legend text also light-colored; gridlines are subtle light lines on the dark surface; the equilibrium legend "X" glyph and the plotted crossRot marker flip from dark ink to a light/cream tone via the theme-adaptive ink token. All chrome text is clearly readable against the dark background — no dark-on-dark failures observed.
-      Data: The three trajectory colors (green, lavender, blue) and their per-segment alpha gradients are identical to the light render — only the chrome (background, text, grid, equilibrium marker color) flipped, as required.
+      Background: warm near-black, matching #1A1A17.
+      Chrome: title, legend text and axis titles in light cream, tick labels in a softer light grey, subtle grid lines; the equilibrium legend glyph flips to cream. No dark-on-dark text.
+      Data: the trajectory colors are identical to the light render; only the chrome and the equilibrium marker's ink flip. The 25 % opacity start segments (the outer green arc and most of the blue curve) are very faint against the dark surface; the cream equilibrium X again shows only its tips under the spirals.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 30
+      score: 28
       max: 30
       items:
       - id: VQ-01
@@ -67,76 +70,77 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set (title 22, axis 16, ticks 14, legend
-          16); readable in both themes, no clipping
+        comment: Font sizes set explicitly (title 22, axis titles 16, legend 16, ticks
+          14); all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text or data collisions in either render
+        comment: No text collisions; the one-row legend fits above the plot; spiral
+          overlap near the origin is permitted by the spec
       - id: VQ-03
         name: Element Visibility
-        score: 6
+        score: 4
         max: 6
-        passed: true
-        comment: Trajectories drawn as continuous lines (no per-point markers) avoiding
-          overplotting; start/equilibrium markers appropriately sized
+        passed: false
+        comment: The equilibrium crossRot marker is drawn under every trajectory,
+          so only its tips show at the origin; the 25 % alpha start segments nearly
+          vanish on the dark surface (defect lines)
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint palette colors well separated, CVD-safe, no red-green-only
-          encoding
+        comment: Imprint green, lavender and blue are CVD-safe; start markers add
+          a second cue
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Plot fills a large, balanced portion of the 2400x2400 canvas; nothing
-          cut off
+        comment: Square 2400x2400 canvas, plot area fills it, balanced axis titles,
+          nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive axis labels with units (rad, rad/s)
+        comment: Position θ (rad) and Angular velocity dθ/dt (rad/s), with units
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73, canonical order, correct theme-adaptive backgrounds
-          and chrome in both renders'
+        comment: 'First series #009E73, then Imprint positions 2 and 3; #FAF8F1 /
+          #1A1A17 surfaces; chrome flips correctly'
     design_excellence:
-      score: 18
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 7
+        score: 4
         max: 8
         passed: true
-        comment: Time-direction alpha gradient and varied damping ratios add real
-          sophistication beyond a well-configured default
+        comment: The style-guide baseline, nothing beyond it
       - id: DE-02
         name: Visual Refinement
-        score: 6
+        score: 2
         max: 6
         passed: true
-        comment: Subtle grid, generous whitespace, and the legend swatch now correctly
-          matches the crossRot equilibrium marker (usePointStyle fix)
+        comment: The spine and grid rules are met, nothing beyond them; the per-segment
+          alpha leaves seam ticks along the curves
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: Per-segment alpha gradient now cues time-evolution direction as the
-          spec suggests, though the effect is visually subtle against the dense central
-          spirals
+        comment: Three damping ratios (ζ = 0.05, 0.15, 0.4), named in the legend,
+          show a slow spiral beside a quick collapse, a contrast the implementation
+          chose beyond the Notes
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -144,89 +148,91 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct state-space/phase-portrait plot (x vs dx/dt)
+        comment: Phase portrait of θ against dθ/dt
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: Trajectory, fixed point, multiple initial conditions, and a time-direction
-          cue all present
+        passed: false
+        comment: 'C1, C2, C4, C5 placement met; C3: the alpha gradient runs with time
+          (clockwise, rightward above the axis) but no label or key explains it (defect
+          line)'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: x=theta (position) on x-axis, dx/dt=omega on y-axis, correctly mapped
+        comment: θ on x, ω on y, symmetric limits derived from the data, marks at
+          their values
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches mandated format exactly; legend labels and markers
-          match the data
+        comment: Mandated title; legend names each initial condition and the equilibrium,
+          with glyphs that match the marks
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Distinct damping ratios (0.05/0.15/0.4) now show contrasting convergence
-          rates, though all three remain underdamped spirals to the same equilibrium
-          rather than a qualitatively different regime
+        comment: Damped inward spirals, several initial conditions, start markers
+          and the fixed point
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Real, neutral physics scenario (damped pendulum) with correct units
+        comment: Damped pendulum, neutral physics
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: omega0=1.5 and the three zeta values are physically plausible underdamped-pendulum
-          parameters producing correct spiral behavior
+        comment: No Check values in the Notes; checked that the equilibrium sits at
+          (0, 0) and that ω0 = 1.5 rad/s with ζ 0.05 to 0.4 gives underdamped spirals,
+          as drawn
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: Two small helper functions (derivatives, integrate) for RK4 integration
-          — justified by the domain but departs from a flat script structure
+        comment: Top to bottom; derivatives, stepsFor and withAlpha are short helpers
+          above their first use
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic, no RNG
+        comment: Fixed-step RK4, no randomness
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No unused imports; relies only on the global Chart
+        comment: No imports; uses the global Chart and the theme tokens
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity, no fake functionality
+        comment: Appropriate complexity, no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Mounts canvas correctly, animation:false set, current Chart.js API
+        comment: 'Mounts into #container, animation: false, current Chart.js 4 API'
     library_mastery:
-      score: 8
+      score: 7
       max: 10
       items:
       - id: LM-01
@@ -234,23 +240,24 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Idiomatic scatter+showLine composition with a legend filter callback
-          to hide unlabeled datasets
+        comment: scatter + showLine datasets, legend labels.filter callback and usePointStyle
+          so the crossRot glyph matches
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 3
         max: 5
         passed: true
-        comment: Uses Chart.js's segment.borderColor callback for per-segment gradient
-          coloring — a genuinely distinctive, library-specific feature not trivially
-          replicated in sibling libraries
+        comment: Scriptable segment.borderColor callback fades each trajectory along
+          its points, a Chart.js-specific per-segment styling hook
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-5ee43a5243
+  rendered_at: '2026-12-15T10:13:31Z'
 impl_tags:
   dependencies: []
   techniques:
   - layer-composition
-  - custom-legend
-  - segment-styling
+  - html-export
   patterns:
   - data-generation
   - iteration-over-groups
