@@ -196,6 +196,7 @@ new Chart(canvas, {
     maintainAspectRatio: false,
     animation: false,
     interaction: { intersect: false, mode: "index" },
+    layout: { padding: { right: 28 } },
     plugins: {
       title: {
         display: true,
