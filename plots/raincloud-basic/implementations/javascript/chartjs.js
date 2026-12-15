@@ -1,7 +1,7 @@
 // anyplot.ai
 // raincloud-basic: Basic Raincloud Plot
-// Library: chartjs 4.4.7 | JavaScript 22.23.2
-// Quality: 92/100 | Created: 2026-08-26
+// Library: chartjs 4.6.1 | JavaScript 22.23.5
+// Quality: 80/100 | Updated: 2026-12-15
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -43,18 +43,28 @@ function kde(values, evalPoints, bandwidth) {
   });
 }
 
-// --- Data: reaction time (ms) in a driving-simulator task by distraction ---
+// Columns: set these to your data's column names
+const CONDITION = "Distraction Condition"; // role: category
+const REACTION = "Reaction Time (ms)"; // role: value
+
+// Data: replace this block with your own records, one object per row
 const conditionSpecs = [
   { label: "No Distraction", mean: 380, sd: 40, n: 130 },
   { label: "Phone Call", mean: 460, sd: 55, n: 120 },
   { label: "Texting", mean: 590, sd: 90, n: 110 },
   { label: "Passenger Talk", mean: 415, sd: 45, n: 125 },
 ];
+const data = conditionSpecs.flatMap((spec) =>
+  Array.from({ length: spec.n }, () => ({
+    [CONDITION]: spec.label,
+    [REACTION]: Math.max(180, randNormal(spec.mean, spec.sd)),
+  }))
+);
 
-const categories = conditionSpecs.map((spec) => {
-  const values = Array.from({ length: spec.n }, () =>
-    Math.max(180, randNormal(spec.mean, spec.sd))
-  );
+// Plot: reads only data and the constants above
+const conditions = [...new Set(data.map((d) => d[CONDITION]))];
+const categories = conditions.map((label) => {
+  const values = data.filter((d) => d[CONDITION] === label).map((d) => d[REACTION]);
   const sorted = [...values].sort((a, b) => a - b);
   const q1 = quantile(sorted, 0.25);
   const median = quantile(sorted, 0.5);
@@ -74,7 +84,7 @@ const categories = conditionSpecs.map((spec) => {
   const maxDensity = Math.max(...densities);
 
   return {
-    label: spec.label,
+    label,
     values,
     q1,
     median,
@@ -87,20 +97,10 @@ const categories = conditionSpecs.map((spec) => {
   };
 });
 
-const allValues = categories.flatMap((c) => c.values);
-const dataMin = Math.min(...allValues);
-const dataMax = Math.max(...allValues);
-const pad = (dataMax - dataMin) * 0.1;
-const xMin = Math.floor((dataMin - pad) / 20) * 20;
-const xMax = Math.ceil((dataMax + pad) / 20) * 20;
-
-// Standout category (most notable right-shift) — the highest median gets a
-// bold, ink-colored y-axis label so the story stands out without touching
-// the Imprint data colors.
-const standoutIndex = categories.reduce(
-  (best, cat, idx) => (cat.median > categories[best].median ? idx : best),
-  0
-);
+// Axis limits cover every cloud down to where its density has tapered off
+const xMin = Math.floor(Math.min(...categories.map((c) => c.evalPoints[0])) / 20) * 20;
+const xMax =
+  Math.ceil(Math.max(...categories.map((c) => c.evalPoints[c.evalPoints.length - 1])) / 20) * 20;
 
 // --- Custom plugin: half-violin cloud, jittered rain, whiskers, median -----
 const raincloudExtras = {
@@ -122,7 +122,7 @@ const raincloudExtras = {
       const bar = meta.data[i];
       if (!bar) return;
       const centerY = bar.y;
-      const color = t.palette[i % t.palette.length];
+      const color = t.palette[i];
 
       // Cloud — half-violin (KDE curve) rising ABOVE the baseline
       ctx.beginPath();
@@ -205,7 +205,7 @@ new Chart(canvas, {
       {
         label: "Interquartile range",
         data: categories.map((c) => [c.q1, c.q3]),
-        backgroundColor: categories.map((_, i) => t.palette[i % t.palette.length]),
+        backgroundColor: categories.map((_, i) => t.palette[i]),
         borderColor: t.ink,
         borderWidth: 2,
         borderRadius: 3,
@@ -235,7 +235,7 @@ new Chart(canvas, {
         max: xMax,
         title: {
           display: true,
-          text: "Reaction Time (ms)",
+          text: REACTION,
           color: t.ink,
           font: { size: 16 },
         },
@@ -245,17 +245,11 @@ new Chart(canvas, {
       y: {
         title: {
           display: true,
-          text: "Distraction Condition",
+          text: CONDITION,
           color: t.ink,
           font: { size: 16 },
         },
-        ticks: {
-          color: (ctx) => (ctx.index === standoutIndex ? t.ink : t.inkSoft),
-          font: (ctx) => ({
-            size: 14,
-            weight: ctx.index === standoutIndex ? "bold" : "normal",
-          }),
-        },
+        ticks: { color: t.inkSoft, font: { size: 14 } },
         grid: { display: false },
       },
     },
