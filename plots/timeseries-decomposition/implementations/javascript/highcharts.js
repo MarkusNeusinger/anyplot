@@ -72,18 +72,22 @@ const residualSeries = timestamps.map((ts, i) => [ts, residual[i]]);
 const bandStart = Math.min(3 * PERIOD, Math.max(n - PERIOD - 1, 0));
 const bandEnd = Math.min(bandStart + PERIOD, n - 1);
 
+// Residual pane fitted to the residual extent, symmetric around zero.
+const residualLimit = Math.max(...residual.filter((v) => v !== null).map(Math.abs)) * 1.15;
+
 // --- Chart -------------------------------------------------------------------
 // Typographic hierarchy: "Original" is the primary reference series, so its
 // pane label reads bolder/larger; the three derived components share a
 // lighter secondary style.
-const paneTitlePrimary = { color: t.ink, fontSize: "17px", fontWeight: "700" };
-const paneTitleSecondary = { color: t.inkSoft, fontSize: "13px", fontWeight: "500" };
+const paneTitlePrimary = { color: t.ink, fontSize: "17px", fontWeight: "700", whiteSpace: "nowrap" };
+const paneTitleSecondary = { color: t.inkSoft, fontSize: "15px", fontWeight: "500" };
 const axisLabelStyle = { color: t.inkSoft, fontSize: "14px" };
 
-function pane(top, text, primary) {
+function pane(top, text, primary, extra = {}) {
   return {
+    ...extra,
     top,
-    height: "19%",
+    height: "18%",
     offset: 0,
     gridLineColor: t.grid,
     gridLineWidth: 1,
@@ -96,7 +100,8 @@ function pane(top, text, primary) {
       rotation: 0,
       textAlign: "left",
       x: 0,
-      y: -8,
+      y: -14,
+      reserveSpace: false,
       style: primary ? paneTitlePrimary : paneTitleSecondary,
     },
   };
@@ -147,10 +152,10 @@ Highcharts.chart("container", {
     ],
   },
   yAxis: [
-    pane("3%", "Original", true),
-    pane("27%", "Trend", false),
+    pane("5%", `Original · ${VALUE}`, true),
+    pane("28%", "Trend", false),
     pane("51%", "Seasonal", false),
-    pane("75%", "Residual", false),
+    pane("74%", "Residual", false, { min: -residualLimit, max: residualLimit, startOnTick: false, endOnTick: false }),
   ],
   legend: { enabled: false },
   tooltip: {
