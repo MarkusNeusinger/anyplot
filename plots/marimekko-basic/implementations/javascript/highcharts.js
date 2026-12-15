@@ -7,20 +7,44 @@
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic): revenue ($M) by region and product line ---
-const products = ["Cloud Services", "Software Licenses", "Hardware", "Professional Services"];
-const regions = [
-    { name: "North America", values: [420, 310, 180, 140] },
-    { name: "Europe", values: [260, 240, 150, 110] },
-    { name: "Asia Pacific", values: [300, 150, 220, 80] },
-    { name: "Latin America", values: [90, 70, 60, 40] },
-    { name: "Middle East & Africa", values: [60, 45, 50, 25] },
+// Columns: set these to your data's column names
+const REGION = "Region"; // role: x_category
+const PRODUCT = "Product line"; // role: y_category
+const REVENUE = "Revenue ($M)"; // role: value
+
+// Data: revenue ($M) by region and product line, one record per cell
+const data = [
+    { [REGION]: "North America", [PRODUCT]: "Cloud Services", [REVENUE]: 420 },
+    { [REGION]: "North America", [PRODUCT]: "Software Licenses", [REVENUE]: 310 },
+    { [REGION]: "North America", [PRODUCT]: "Hardware", [REVENUE]: 180 },
+    { [REGION]: "North America", [PRODUCT]: "Professional Services", [REVENUE]: 140 },
+    { [REGION]: "Europe", [PRODUCT]: "Cloud Services", [REVENUE]: 260 },
+    { [REGION]: "Europe", [PRODUCT]: "Software Licenses", [REVENUE]: 240 },
+    { [REGION]: "Europe", [PRODUCT]: "Hardware", [REVENUE]: 150 },
+    { [REGION]: "Europe", [PRODUCT]: "Professional Services", [REVENUE]: 110 },
+    { [REGION]: "Asia Pacific", [PRODUCT]: "Cloud Services", [REVENUE]: 300 },
+    { [REGION]: "Asia Pacific", [PRODUCT]: "Software Licenses", [REVENUE]: 150 },
+    { [REGION]: "Asia Pacific", [PRODUCT]: "Hardware", [REVENUE]: 220 },
+    { [REGION]: "Asia Pacific", [PRODUCT]: "Professional Services", [REVENUE]: 80 },
+    { [REGION]: "Latin America", [PRODUCT]: "Cloud Services", [REVENUE]: 90 },
+    { [REGION]: "Latin America", [PRODUCT]: "Software Licenses", [REVENUE]: 70 },
+    { [REGION]: "Latin America", [PRODUCT]: "Hardware", [REVENUE]: 60 },
+    { [REGION]: "Latin America", [PRODUCT]: "Professional Services", [REVENUE]: 40 },
+    { [REGION]: "Middle East & Africa", [PRODUCT]: "Cloud Services", [REVENUE]: 60 },
+    { [REGION]: "Middle East & Africa", [PRODUCT]: "Software Licenses", [REVENUE]: 45 },
+    { [REGION]: "Middle East & Africa", [PRODUCT]: "Hardware", [REVENUE]: 50 },
+    { [REGION]: "Middle East & Africa", [PRODUCT]: "Professional Services", [REVENUE]: 25 },
 ];
 
+// Plot: reads only data and the constants above
 // --- Derived geometry ----------------------------------------------------------
 // Column width  ∝ total revenue of the region (x-axis units = $M, linear scale).
 // Segment height ∝ each product's share of that region's revenue (y-axis = %).
-const colTotals = regions.map((r) => r.values.reduce((a, b) => a + b, 0));
+const products = [...new Set(data.map((d) => d[PRODUCT]))];
+const regions = [...new Set(data.map((d) => d[REGION]))];
+const colTotals = regions.map((r) =>
+    data.filter((d) => d[REGION] === r).reduce((sum, d) => sum + (d[REVENUE] ?? 0), 0)
+);
 const totalWidth = colTotals.reduce((a, b) => a + b, 0);
 
 let cursor = 0;
@@ -31,15 +55,16 @@ const colStart = colTotals.map((width) => {
 });
 const midpoints = colStart.map((start, i) => start + colTotals[i] / 2);
 const tickInfo = {};
-regions.forEach((r, i) => (tickInfo[midpoints[i]] = { name: r.name, dataWidth: colTotals[i] }));
+regions.forEach((name, i) => (tickInfo[midpoints[i]] = { name, dataWidth: colTotals[i] }));
 
 // One rectangle per (region, product) cell, plus an invisible point at its
-// center to drive the real tooltip — both derived from the same source data.
+// center to drive the real tooltip — both derived from the same records.
 const segments = [];
 const tooltipPoints = [];
 regions.forEach((region, i) => {
     let shareBottom = 0;
-    region.values.forEach((value, j) => {
+    products.forEach((product, j) => {
+        const value = data.find((d) => d[REGION] === region && d[PRODUCT] === product)?.[REVENUE] ?? 0;
         const share = (value / colTotals[i]) * 100;
         segments.push({
             x1: colStart[i],
@@ -47,15 +72,12 @@ regions.forEach((region, i) => {
             yBottom: shareBottom,
             yTop: shareBottom + share,
             value,
-            share,
             color: t.palette[j],
-            product: products[j],
-            region: region.name,
         });
         tooltipPoints.push({
             x: midpoints[i],
             y: shareBottom + share / 2,
-            custom: { region: region.name, product: products[j], value, share },
+            custom: { region, product, value, share },
         });
         shareBottom += share;
     });
@@ -77,6 +99,7 @@ function labelColorFor(hex) {
 // linear width/percent axes below. Legend swatches and the tooltip come from
 // real (near-empty) series so hover still works in the exported HTML.
 Highcharts.chart("container", {
+    palette: { colorScheme: t.theme },
     chart: {
         type: "column",
         backgroundColor: "transparent",
@@ -124,10 +147,11 @@ Highcharts.chart("container", {
         max: totalWidth,
         tickPositions: midpoints,
         tickLength: 0,
-        gridLineWidth: 0,
+        gridLineWidth: 0, // no vertical grid: column edges are the structure here
         lineColor: t.inkSoft,
         labels: {
-            useHTML: true,
+            align: "center",
+            rotation: 0, // never auto-rotate: keeps the labels plain SVG text
             style: { color: t.inkSoft, fontSize: "14px" },
             // Wrap each region name to its own column's pixel width so narrow
             // columns (e.g. Middle East & Africa) break onto two lines instead
@@ -140,11 +164,16 @@ Highcharts.chart("container", {
                     axis.toPixels(this.value + info.dataWidth / 2) - axis.toPixels(this.value - info.dataWidth / 2),
                     40
                 );
-                return `<div style="width:${pxWidth}px; text-align:center; white-space:normal; line-height:1.25;">${info.name}</div>`;
+                // ~8 px per character at 14 px font: break at the space nearest the middle when too wide
+                if (info.name.length * 8 <= pxWidth || !info.name.includes(" ")) return info.name;
+                const mid = info.name.length / 2;
+                const spaces = [...info.name].map((c, k) => (c === " " ? k : -1)).filter((k) => k >= 0);
+                const cut = spaces.reduce((a, b) => (Math.abs(b - mid) < Math.abs(a - mid) ? b : a));
+                return `${info.name.slice(0, cut)}<br/>${info.name.slice(cut + 1)}`;
             },
         },
         title: {
-            text: "Region — column width ∝ total regional revenue",
+            text: `${REGION} — column width ∝ total regional revenue`,
             style: { color: t.inkSoft, fontSize: "16px" },
         },
     },
