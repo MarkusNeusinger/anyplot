@@ -2,59 +2,44 @@ library: highcharts
 language: javascript
 specification_id: line-timeseries-rolling
 created: '2026-09-05T08:45:23Z'
-updated: '2026-09-05T08:57:03Z'
+updated: '2026-12-15T00:16:37Z'
 generated_by: claude-sonnet
-workflow_run: 33955958642
+workflow_run: 49426640912
 issue: 2786
-language_version: 22.23.2
-library_version: 12.6.0
+language_version: 22.23.5
+library_version: 13.1.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-timeseries-rolling/javascript/highcharts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-timeseries-rolling/javascript/highcharts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/line-timeseries-rolling/javascript/highcharts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/line-timeseries-rolling/javascript/highcharts/plot-dark.html
-quality_score: 90
+quality_score: 83
 review:
   strengths:
-  - 'Raw data rendered as a thin (lineWidth 1.5), semi-transparent (opacity 0.35)
-    line in brand green #009E73 (palette[0]), exactly matching the spec''s request
-    for ''a lighter, semi-transparent style for raw data'''
-  - Rolling average rendered in the canonical palette[1] lavender (#C475FD) with lineWidth
-    3.5 — the prior attempt's deviation to palette[2] (blue, wrong ordinal position)
-    is fixed, restoring correct Imprint canonical order
-  - 'Grid lines now render on BOTH axes (xAxis gridLineWidth: 1 added) — fixes the
-    prior attempt''s missing vertical gridlines and satisfies the spec''s explicit
-    ''Grid lines on both axes'' requirement'
-  - 'Theme-adaptive chrome verified pixel-exact: light background (250,248,241) =
-    #FAF8F1, dark background (26,26,23) = #1A1A17; title/axis/tick text legible in
-    both themes with no dark-on-dark or light-on-light failures'
-  - Canvas saved at the exact canonical landscape size (3200x1800), no cropping or
-    clipping of title, axes, or legend
-  - Rolling average series correctly starts at index WINDOW-1 (24-hour offset), visually
-    shorter than the raw series, matching the spec's note about window-length truncation
-  - Legend clearly distinguishes 'Raw Data' from 'Rolling Average (24-Hour)', surfacing
-    the window size as the spec suggests
-  - Deterministic fixed-seed LCG data generation with no external RNG dependency
-  - Realistic, neutral hourly sensor-temperature scenario with plausible diurnal amplitude,
-    multi-day drift, and noise magnitudes
+  - 'Raw series as a thin 1.5 px line at 0.35 opacity in #009E73 with the 24-hour
+    rolling average as a bold 3.5 px Imprint lavender line on a higher zIndex - the
+    trend reads first, the noise recedes'
+  - Rolling average computed as a trailing mean and started once the 24-sample window
+    is full, so it is visibly shorter than the raw series
+  - Theme-correct chrome in both renders via tokens, with palette.colorScheme pinned
+    to the render's theme
+  - Legend names the window ('Rolling Average (24-Hour)') and a subtitle states the
+    scenario
+  - Column constants and a marked Data block make the snippet adaptable to the reader's
+    own data
   weaknesses:
-  - 'Visual refinement remains close to a well-configured default: the x-axis line
-    is still drawn via lineColor and there is no extra whitespace/margin tuning beyond
-    the token-driven chrome (DE-02).'
-  - No distinctive Highcharts-only feature (e.g. plotBands/plotLines to call out the
-    multi-day warm/cool drift cycle) or annotation is used; storytelling and library
-    mastery rely solely on the line-weight/opacity contrast between the two series
-    (DE-03, LM-02).
+  - 'Suggestion: a subtler x-axis treatment (drop the x-axis line or thin the 12:00
+    PM grid lines) would give the chart refinement beyond the style-guide baseline.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, pixel-verified RGB(250,248,241) = #FAF8F1 — not pure white, not dark.
-      Chrome: Title "line-timeseries-rolling · javascript · highcharts · anyplot.ai" in bold dark ink at top-center, well within canvas bounds. Subtitle "Hourly sensor temperature with 24-hour rolling average" in soft gray beneath it. Y-axis title "Temperature (°C)" and x-axis title "Date" both legible in soft gray. Tick labels (6-28°C, Jun 1 - Jun 11 with 12:00 PM sub-ticks) are dark-enough-on-light and clearly readable. Both horizontal AND vertical gridlines are now visible at every major tick (fixed from the prior attempt, which was missing vertical gridlines). Legend ("Raw Data", "Rolling Average (24-Hour)") sits centered below the x-axis title, fully legible.
-      Data: Raw Data renders as a thin, pale, semi-transparent green zig-zag line showing the ~24h diurnal cycle plus noise. Rolling Average (24-Hour) renders as a bold, smooth lavender/purple line tracing a slow multi-day rise-and-fall drift beneath the noise — correct canonical palette[1] color, fixed from the prior attempt's off-order blue.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: bold dark title 'line-timeseries-rolling · javascript · highcharts · anyplot.ai' centered top, soft subtitle 'Hourly sensor temperature with 24-hour rolling average'; y-axis 'Temperature (°C)' 6-28, x-axis 'Date' Jun 1 - Jun 11 with 12:00 PM ticks; subtle grid on both axes; legend centered at the bottom. All readable.
+      Data: pale semi-transparent #009E73 raw line zig-zagging with the diurnal cycle (about 9-26.5 °C); bold lavender rolling average starting just before Jun 2 at about 19 °C, dipping to about 16 °C on Jun 6 and peaking near 20 °C on Jun 9.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, pixel-verified RGB(26,26,23) = #1A1A17 — not pure black, not light.
-      Chrome: Title and subtitle render in light/off-white text, clearly legible against the dark background. Axis titles and tick labels also render in a light gray tone, fully legible — no dark-on-dark failures observed. Both horizontal and vertical gridlines are visible, matching the light render's fix.
-      Data: Raw Data line and Rolling Average line use identical colors to the light render (pale green raw signal, lavender/purple rolling average) — only chrome (background/text/grid) flipped between themes, as required.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title, subtitle, axis titles, ticks and legend in light ink, all readable; grid subtle but visible; no dark-on-dark text.
+      Data: identical colors to the light render - raw green line, dimmer at 0.35 opacity on the dark surface but still traceable; lavender rolling average prominent.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -66,73 +51,72 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set (22/14/16/14px); readable in both themes,
-          title fits comfortably without overflow
+        comment: Font sizes set explicitly (22/14/16/14 px); all text readable in
+          both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No overlapping text or data elements; legend sits clear of the plot
+        comment: No text collisions; legend sits clear below the x-axis title
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Thin/faint raw line (240 hourly points) and bold rolling-average
-          line are both well-adapted to the data density
+        comment: Thin 1.5 px raw line at 0.35 opacity for 240 hourly points and a
+          bold 3.5 px rolling line; raw line dim but visible in the dark render; legend
+          glyphs match
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Faint green vs. solid lavender give strong luminance/weight contrast,
-          not reliant on hue alone
+        comment: Green vs lavender plus strong weight/opacity contrast; not hue-only
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas exactly 3200x1800; balanced margins; nothing cut off
+        comment: 3200x1800, plot fills the canvas, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Temperature (°C) includes units; Date is sufficiently descriptive
+        comment: Temperature (°C) with unit; Date
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73, second series now correctly palette[1] #C475FD
-          (fixed from prior palette[2] deviation); backgrounds pixel-verified theme-correct
-          in both renders'
+        comment: 'First series #009E73, second Imprint position 2 lavender; backgrounds
+          #FAF8F1 / #1A1A17; identical data colors in both themes'
     design_excellence:
-      score: 14
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: Thoughtful alpha/weight contrast between raw and averaged series,
-          clean typography, clearly above library defaults
+        comment: 'Clear typographic hierarchy: bold 22 px title, soft 14 px subtitle
+          naming sensor and window, 16 px axis titles'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Grid now on both axes, but x-axis line still drawn and no extra polish
-          beyond token defaults
+        passed: false
+        comment: Style-guide grid and chrome met, nothing beyond (x-axis line kept,
+          default spacing)
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Line-weight/opacity contrast creates a clear focal point on the trend
-          without needing annotations
+        passed: false
+        comment: Focal point on the rolling average is what the spec's Notes prescribe;
+          no hierarchy beyond it
     spec_compliance:
       score: 15
       max: 15
@@ -142,28 +126,27 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct dual-layer line chart (raw + rolling average overlay)
+        comment: Raw line with rolling-average overlay
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Grid lines now render on both axes (xAxis gridLineWidth fixed); all
-          other required features present
+        comment: 'C1-C5 all met: faint raw line, prominent contrasting rolling line,
+          starts after the 24-h window, legend with window size, grid on both axes'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Date on x-axis, temperature on y-axis, full data range visible on
-          both
+        comment: Datetime x, temperature y; all data visible, marks at their values,
+          no spline smoothing
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format exact match; legend labels correctly distinguish the
-          two series and show the window size
+        comment: Exact mandated title; legend 'Raw Data' / 'Rolling Average (24-Hour)'
     data_quality:
       score: 15
       max: 15
@@ -173,21 +156,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows noisy raw diurnal cycles plus the smoothed multi-day drift
-          trend, and the rolling line correctly starts later than raw data
+        comment: Noisy diurnal raw signal, smoothed multi-day drift, shorter rolling
+          line
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral, plausible hourly sensor-temperature scenario
+        comment: Neutral hourly sensor temperature, an application the spec names
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Diurnal amplitude, drift and noise magnitudes are realistic for ambient
-          temperature data
+        comment: '9-27 °C with ±6 °C diurnal swing; plausible. Rolling mean checked
+          against the code: trailing 24-sample mean starting at index 23, render begins
+          at about Jun 1 23:00. No Check values in the spec'
     code_quality:
       score: 10
       max: 10
@@ -197,58 +181,61 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear data -> chart flow, no unnecessary functions/classes
+        comment: Constants -> column constants -> Data block -> computation -> chart;
+          seeded LCG inside the Data block is allowed
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fixed-seed LCG (seed=42)
+        comment: Fixed-seed LCG (seed 42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No unused imports; only the Highcharts global is used
+        comment: No imports; only Highcharts global and tokens
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriately simple, no fake functionality
+        comment: Short hand-written rolling mean; the core bundle has no indicator
+          module loaded
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Highcharts.chart("container", ...) with animation disabled and credits
-          off, per harness contract
+        comment: 'Renders into #container, animation off, credits off'
     library_mastery:
-      score: 6
+      score: 4
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
+        score: 3
         max: 5
         passed: true
-        comment: Correct high-level Highcharts.chart/series API, datetime axis, tokens,
-          animation/credits handled; prior gridLineWidth oversight is fixed
+        comment: Highcharts.chart with datetime axis, series-level opacity/lineWidth/zIndex;
+          the library-mandated pieces, nothing beyond
       - id: LM-02
         name: Distinctive Features
         score: 1
         max: 5
         passed: false
-        comment: Generic line-series usage; no distinctive Highcharts-only feature
-          (e.g. plotBands/plotLines) leveraged
+        comment: Generic line series; no distinctive Highcharts feature
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-61624e3655
+  rendered_at: '2026-12-15T00:13:48Z'
 impl_tags:
   dependencies: []
-  techniques: []
+  techniques:
+  - layer-composition
   patterns:
   - data-generation
   dataprep:
   - rolling-window
-  - time-series
   styling:
   - alpha-blending
