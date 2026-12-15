@@ -6,59 +6,64 @@
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data: software module import graph -------------------------------------
-// Layered left-to-right by build order; an edge (from, to) means "from is
-// imported by to", so the arrow flows from the dependency toward the
-// dependent module. `weight` is the spec's optional edge-weight field,
-// encoded here as line thickness (heavier coupling -> thicker edge).
-// `curve` bows an edge away from the straight line between its endpoints
-// (as a fraction of the edge length) so long "skip" edges that would
-// otherwise cut straight through an unrelated node (near db/validator)
-// read unambiguously instead of looking like they touch that node.
-const nodes = [
-  { id: "utils", x: 0, y: 1.0 },
-  { id: "config", x: 0, y: 3.6 },
-  { id: "logger", x: 1, y: 0.4 },
-  { id: "validator", x: 1, y: 2.6 },
-  { id: "db", x: 2, y: 1.6 },
-  { id: "cache", x: 2, y: 3.9 },
-  { id: "auth", x: 3, y: 1.0 },
-  { id: "middleware", x: 3, y: 3.2 },
-  { id: "api", x: 4, y: 2.1 },
-  { id: "router", x: 5, y: 0.9 },
-  { id: "ui", x: 5, y: 3.3 },
+// Columns: set these to your data's column names
+const SOURCE = "Importing module"; // role: source
+const TARGET = "Imported-by module"; // role: target
+const WEIGHT = "Coupling strength"; // role: weight
+
+// Data: replace this block with your own edge list, one object per edge. An
+// edge means "SOURCE is imported by TARGET", so the arrow flows from the
+// dependency toward the dependent module.
+const data = [
+  { [SOURCE]: "utils", [TARGET]: "logger", [WEIGHT]: 2 },
+  { [SOURCE]: "utils", [TARGET]: "validator", [WEIGHT]: 3 },
+  { [SOURCE]: "config", [TARGET]: "db", [WEIGHT]: 4 },
+  { [SOURCE]: "config", [TARGET]: "cache", [WEIGHT]: 2 },
+  { [SOURCE]: "logger", [TARGET]: "db", [WEIGHT]: 3 },
+  { [SOURCE]: "logger", [TARGET]: "middleware", [WEIGHT]: 2 },
+  { [SOURCE]: "validator", [TARGET]: "auth", [WEIGHT]: 4 },
+  { [SOURCE]: "db", [TARGET]: "auth", [WEIGHT]: 3 },
+  { [SOURCE]: "cache", [TARGET]: "middleware", [WEIGHT]: 2 },
+  { [SOURCE]: "auth", [TARGET]: "api", [WEIGHT]: 5 },
+  { [SOURCE]: "middleware", [TARGET]: "api", [WEIGHT]: 4 },
+  { [SOURCE]: "api", [TARGET]: "router", [WEIGHT]: 3 },
+  { [SOURCE]: "api", [TARGET]: "ui", [WEIGHT]: 3 },
 ];
 
-const edges = [
-  { from: "utils", to: "logger", weight: 2, curve: 0 },
-  { from: "utils", to: "validator", weight: 3, curve: 0 },
-  { from: "config", to: "db", weight: 4, curve: 0.24 },
-  { from: "config", to: "cache", weight: 2, curve: 0 },
-  { from: "logger", to: "db", weight: 3, curve: 0 },
-  { from: "logger", to: "middleware", weight: 2, curve: 0.22 },
-  { from: "validator", to: "auth", weight: 4, curve: -0.24 },
-  { from: "db", to: "auth", weight: 3, curve: 0 },
-  { from: "cache", to: "middleware", weight: 2, curve: 0 },
-  { from: "auth", to: "api", weight: 5, curve: 0 },
-  { from: "middleware", to: "api", weight: 4, curve: 0 },
-  { from: "api", to: "router", weight: 3, curve: 0 },
-  { from: "api", to: "ui", weight: 3, curve: 0 },
-];
-
+// Plot: reads only data and the constants above
+// Layered layout: a node's column is the longest path of imports leading to
+// it (a cycle stops the relaxation after one pass per node); rows inside a
+// column follow the mean row of their sources, so edges stay short.
+const ids = [...new Set(data.flatMap((d) => [d[SOURCE], d[TARGET]]))];
+const nodes = ids.map((id) => ({ id, x: 0, y: 0, degree: 0 }));
 const nodeById = Object.fromEntries(nodes.map((n) => [n.id, n]));
+for (let pass = 0; pass < ids.length; pass++) {
+  data.forEach((d) => {
+    nodeById[d[TARGET]].x = Math.min(ids.length - 1, Math.max(nodeById[d[TARGET]].x, nodeById[d[SOURCE]].x + 1));
+  });
+}
+const ROW_GAP = 1.3; // vertical spacing between rows, in layout units
+const columns = [...new Set(nodes.map((n) => n.x))].sort((a, b) => a - b);
+const maxRows = Math.max(...columns.map((c) => nodes.filter((n) => n.x === c).length));
+columns.forEach((c) => {
+  const members = nodes.filter((n) => n.x === c);
+  const meanSourceY = (n) => {
+    const src = data.filter((d) => d[TARGET] === n.id).map((d) => nodeById[d[SOURCE]].y);
+    return src.length ? src.reduce((a, b) => a + b, 0) / src.length : null;
+  };
+  members.forEach((n) => (n.key = meanSourceY(n)));
+  members.sort((a, b) => (a.key ?? 0) - (b.key ?? 0));
+  members.forEach((n, i) => (n.y = ((maxRows - 1) / 2 + (i - (members.length - 1) / 2)) * ROW_GAP));
+});
 
-// Node radius scales with total degree (in + out): hub modules that many
-// others depend on (or that depend on many others) read as visually larger,
-// while leaf/sink modules stay compact -- a size-based hierarchy cue instead
-// of a uniform flat marker.
-nodes.forEach((n) => (n.degree = 0));
-edges.forEach(({ from, to }) => {
-  nodeById[from].degree += 1;
-  nodeById[to].degree += 1;
+// Node radius scales with total degree (in + out): hub modules read as larger.
+data.forEach((d) => {
+  nodeById[d[SOURCE]].degree += 1;
+  nodeById[d[TARGET]].degree += 1;
 });
 nodes.forEach((n) => (n.radius = 22 + n.degree * 4));
 
-// --- Mount -------------------------------------------------------------------
+// Mount
 const canvas = document.createElement("canvas");
 document.getElementById("container").appendChild(canvas);
 
@@ -94,13 +99,36 @@ const directedEdgesPlugin = {
     ctx.globalAlpha = 0.65;
     const arrowSpread = Math.PI / 7;
 
-    edges.forEach(({ from, to, weight, curve }) => {
-      const s = nodeById[from];
-      const d = nodeById[to];
-      const x1 = xScale.getPixelForValue(s.x);
-      const y1 = yScale.getPixelForValue(s.y);
-      const x2 = xScale.getPixelForValue(d.x);
-      const y2 = yScale.getPixelForValue(d.y);
+    const px = (n) => [xScale.getPixelForValue(n.x), yScale.getPixelForValue(n.y)];
+    data.forEach((row) => {
+      const s = nodeById[row[SOURCE]];
+      const d = nodeById[row[TARGET]];
+      const weight = row[WEIGHT];
+      const [x1, y1] = px(s);
+      const [x2, y2] = px(d);
+      // Bow the edge only when the straight line would pass close to another
+      // node: take the smallest bend (either side) that clears every node.
+      const clearance = (c) => {
+        const len = Math.hypot(x2 - x1, y2 - y1);
+        const cx = (x1 + x2) / 2 - ((y2 - y1) / len) * len * c;
+        const cy = (y1 + y2) / 2 + ((x2 - x1) / len) * len * c;
+        let worst = Infinity;
+        for (let k = 1; k < 24; k++) {
+          const u = k / 24;
+          const bx = (1 - u) ** 2 * x1 + 2 * u * (1 - u) * cx + u * u * x2;
+          const by = (1 - u) ** 2 * y1 + 2 * u * (1 - u) * cy + u * u * y2;
+          nodes.forEach((n) => {
+            if (n === s || n === d) return;
+            const [nx, ny] = px(n);
+            worst = Math.min(worst, Math.hypot(bx - nx, by - ny) - n.radius);
+            // the label sits just below or above the node: keep the edge off both
+            worst = Math.min(worst, Math.hypot(bx - nx, by - ny - n.radius - 18) - 30, Math.hypot(bx - nx, by - ny + n.radius + 18) - 30);
+          });
+        }
+        return worst;
+      };
+      const bends = [0, 0.12, -0.12, 0.2, -0.2, 0.28, -0.28, 0.36, -0.36, 0.45, -0.45, 0.55, -0.55];
+      const curve = bends.find((c) => clearance(c) > 24) ?? bends.reduce((a, b) => (clearance(b) > clearance(a) ? b : a));
       const lineWidth = 1.2 + weight * 0.7;
       const arrowLength = 12 + weight;
       ctx.lineWidth = lineWidth;
@@ -158,14 +186,26 @@ const directedEdgesPlugin = {
       scales: { x: xScale, y: yScale },
     } = chart;
     ctx.save();
-    ctx.font = "600 16px sans-serif";
+    ctx.font = "700 19px sans-serif";
     ctx.fillStyle = t.ink;
     ctx.textAlign = "center";
     ctx.textBaseline = "top";
     nodes.forEach((n) => {
-      const px = xScale.getPixelForValue(n.x);
-      const py = yScale.getPixelForValue(n.y);
-      ctx.fillText(n.id, px, py + n.radius + 8);
+      const nx = xScale.getPixelForValue(n.x);
+      const ny = yScale.getPixelForValue(n.y);
+      // Put the label on the side (below or above) where fewer edges attach
+      // within 55 degrees of the vertical, so arrows stay out of the text.
+      const crowd = [0, 0];
+      data.forEach((row) => {
+        const other = row[SOURCE] === n.id ? nodeById[row[TARGET]] : row[TARGET] === n.id ? nodeById[row[SOURCE]] : null;
+        if (!other) return;
+        const dy = yScale.getPixelForValue(other.y) - ny;
+        const dx = xScale.getPixelForValue(other.x) - nx;
+        if (Math.abs(Math.atan2(Math.abs(dx), Math.abs(dy))) < (55 * Math.PI) / 180) crowd[dy > 0 ? 0 : 1] += 1;
+      });
+      const above = crowd[1] < crowd[0];
+      ctx.textBaseline = above ? "bottom" : "top";
+      ctx.fillText(n.id, nx, above ? ny - n.radius - 8 : ny + n.radius + 8);
     });
     ctx.restore();
   },
@@ -203,8 +243,8 @@ new Chart(canvas, {
       tooltip: { enabled: false },
     },
     scales: {
-      x: { display: false, min: -0.6, max: 5.6 },
-      y: { display: false, min: -0.6, max: 4.5 },
+      x: { display: false, min: -0.6, max: columns[columns.length - 1] + 0.6 },
+      y: { display: false, min: -0.8, max: (maxRows - 1) * ROW_GAP + 0.7 },
     },
   },
   plugins: [directedEdgesPlugin],
