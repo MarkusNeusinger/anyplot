@@ -5,110 +5,94 @@
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data: dialogue exchanges between characters in a novel -----------------
-// Nodes are ordered by first appearance; edges are dialogue exchanges with a
-// weight (exchange count) that drives arc thickness, opacity and color.
-const nodes = [
-  "Elena",
-  "Marcus",
-  "Ines",
-  "Devon",
-  "Priya",
-  "Callum",
-  "Sara",
-  "Tobias",
-  "Naomi",
-  "Aiden",
-  "Ruth",
-  "Felix",
-  "Lena",
-  "Omar",
+// Columns: set these to your data's column names
+const SOURCE = "source"; // role: source
+const TARGET = "target"; // role: target
+const WEIGHT = "weight"; // role: weights
+
+// Data: dialogue exchanges between characters in a novel, one row per connection
+const data = [
+  { [SOURCE]: "Elena", [TARGET]: "Marcus", [WEIGHT]: 9 },
+  { [SOURCE]: "Elena", [TARGET]: "Ines", [WEIGHT]: 4 },
+  { [SOURCE]: "Marcus", [TARGET]: "Ines", [WEIGHT]: 6 },
+  { [SOURCE]: "Marcus", [TARGET]: "Devon", [WEIGHT]: 3 },
+  { [SOURCE]: "Ines", [TARGET]: "Devon", [WEIGHT]: 5 },
+  { [SOURCE]: "Ines", [TARGET]: "Priya", [WEIGHT]: 2 },
+  { [SOURCE]: "Devon", [TARGET]: "Priya", [WEIGHT]: 7 },
+  { [SOURCE]: "Devon", [TARGET]: "Callum", [WEIGHT]: 2 },
+  { [SOURCE]: "Priya", [TARGET]: "Callum", [WEIGHT]: 8 },
+  { [SOURCE]: "Priya", [TARGET]: "Sara", [WEIGHT]: 3 },
+  { [SOURCE]: "Callum", [TARGET]: "Sara", [WEIGHT]: 4 },
+  { [SOURCE]: "Callum", [TARGET]: "Tobias", [WEIGHT]: 2 },
+  { [SOURCE]: "Sara", [TARGET]: "Tobias", [WEIGHT]: 6 },
+  { [SOURCE]: "Sara", [TARGET]: "Naomi", [WEIGHT]: 3 },
+  { [SOURCE]: "Tobias", [TARGET]: "Naomi", [WEIGHT]: 5 },
+  { [SOURCE]: "Tobias", [TARGET]: "Aiden", [WEIGHT]: 2 },
+  { [SOURCE]: "Naomi", [TARGET]: "Aiden", [WEIGHT]: 4 },
+  { [SOURCE]: "Naomi", [TARGET]: "Ruth", [WEIGHT]: 3 },
+  { [SOURCE]: "Aiden", [TARGET]: "Ruth", [WEIGHT]: 7 },
+  { [SOURCE]: "Aiden", [TARGET]: "Felix", [WEIGHT]: 2 },
+  { [SOURCE]: "Ruth", [TARGET]: "Felix", [WEIGHT]: 5 },
+  { [SOURCE]: "Ruth", [TARGET]: "Lena", [WEIGHT]: 3 },
+  { [SOURCE]: "Felix", [TARGET]: "Lena", [WEIGHT]: 6 },
+  { [SOURCE]: "Felix", [TARGET]: "Omar", [WEIGHT]: 2 },
+  { [SOURCE]: "Lena", [TARGET]: "Omar", [WEIGHT]: 8 },
+  { [SOURCE]: "Elena", [TARGET]: "Sara", [WEIGHT]: 3 },
+  { [SOURCE]: "Marcus", [TARGET]: "Naomi", [WEIGHT]: 2 },
+  { [SOURCE]: "Devon", [TARGET]: "Ruth", [WEIGHT]: 2 },
+  { [SOURCE]: "Callum", [TARGET]: "Lena", [WEIGHT]: 3 },
+  { [SOURCE]: "Ines", [TARGET]: "Omar", [WEIGHT]: 2 },
 ];
 
-const edges = [
-  [0, 1, 9],
-  [0, 2, 4],
-  [1, 2, 6],
-  [1, 3, 3],
-  [2, 3, 5],
-  [2, 4, 2],
-  [3, 4, 7],
-  [3, 5, 2],
-  [4, 5, 8],
-  [4, 6, 3],
-  [5, 6, 4],
-  [5, 7, 2],
-  [6, 7, 6],
-  [6, 8, 3],
-  [7, 8, 5],
-  [7, 9, 2],
-  [8, 9, 4],
-  [8, 10, 3],
-  [9, 10, 7],
-  [9, 11, 2],
-  [10, 11, 5],
-  [10, 12, 3],
-  [11, 12, 6],
-  [11, 13, 2],
-  [12, 13, 8],
-  [0, 6, 3],
-  [1, 8, 2],
-  [3, 10, 2],
-  [5, 12, 3],
-  [2, 13, 2],
-];
+// Plot: reads only data and the constants above
+// Nodes sit on the line in the order they first appear in the data
+const linked = data.filter((d) => d[SOURCE] != null && d[TARGET] != null);
+const nodes = [...new Set(linked.flatMap((d) => [d[SOURCE], d[TARGET]]))];
+const edges = linked.map((d) => ({
+  a: nodes.indexOf(d[SOURCE]),
+  b: nodes.indexOf(d[TARGET]),
+  weight: d[WEIGHT],
+}));
 
-const maxWeight = Math.max(...edges.map((e) => e[2]));
-const maxSpan = Math.max(...edges.map(([a, b]) => Math.abs(a - b)));
+const weights = edges.map((e) => e.weight).filter((w) => Number.isFinite(w));
+const maxWeight = Math.max(...weights);
+const maxSpan = Math.max(1, ...edges.map((e) => Math.abs(e.a - e.b)));
 
-// --- Color helpers: continuous imprint_seq gradient by edge weight ----------
-function hexToRgb(hex) {
-  const n = parseInt(hex.slice(1), 16);
-  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
-}
-function lerpColor(c0, c1, f) {
-  const [r0, g0, b0] = hexToRgb(c0);
-  const [r1, g1, b1] = hexToRgb(c1);
-  const r = Math.round(r0 + (r1 - r0) * f);
-  const g = Math.round(g0 + (g1 - g0) * f);
-  const b = Math.round(b0 + (b1 - b0) * f);
-  return `rgb(${r}, ${g}, ${b})`;
-}
-function seqColor(f) {
-  return lerpColor(t.seq[0], t.seq[1], f);
-}
+// The color at v (0..1) along [position, hex] stops, blended linearly in sRGB
+const rampAt = (stops, v) => {
+  const x = Math.min(1, Math.max(0, v));
+  const i = Math.max(1, stops.findIndex(([p]) => p >= x));
+  const [[p0, c0], [p1, c1]] = [stops[i - 1], stops[i]];
+  const f = (x - p0) / (p1 - p0);
+  const ch = (c, k) => parseInt(c.slice(1 + 2 * k, 3 + 2 * k), 16);
+  return "#" + [0, 1, 2].map((k) => Math.round(ch(c0, k) + (ch(c1, k) - ch(c0, k)) * f).toString(16).padStart(2, "0")).join("");
+};
 
-// --- Mount -------------------------------------------------------------------
 const canvas = document.createElement("canvas");
 document.getElementById("container").appendChild(canvas);
 
-// --- Custom plugin: draws the arcs between nodes -----------------------------
+// Custom plugin: draws the arcs between nodes
 const arcDiagramPlugin = {
   id: "arcDiagram",
   afterDatasetsDraw(chart) {
     const { ctx, chartArea, scales } = chart;
-    const xScale = scales.x;
-    const yScale = scales.y;
-    const baselineY = yScale.getPixelForValue(0);
+    const baselineY = scales.y.getPixelForValue(0);
     const maxAvailable = baselineY - chartArea.top - 24;
 
     ctx.save();
-    edges.forEach(([a, b, weight]) => {
-      const span = Math.abs(a - b);
-      const x1 = xScale.getPixelForValue(a);
-      const x2 = xScale.getPixelForValue(b);
-      const xMid = (x1 + x2) / 2;
-      const height = (span / maxSpan) * maxAvailable;
-      // Quadratic Bezier apex sits halfway to the control point, so the
-      // control point must overshoot the desired visual peak by 2x.
-      const yPeak = baselineY - height * 2;
-      const norm = weight / maxWeight;
+    edges.forEach(({ a, b, weight }) => {
+      const x1 = scales.x.getPixelForValue(a);
+      const x2 = scales.x.getPixelForValue(b);
+      const height = (Math.abs(a - b) / maxSpan) * maxAvailable;
+      // A quadratic Bezier's apex sits halfway to the control point, so the
+      // control point overshoots the desired peak by 2x.
+      const norm = Number.isFinite(weight) ? weight / maxWeight : 0;
 
       ctx.beginPath();
       ctx.moveTo(x1, baselineY);
-      ctx.quadraticCurveTo(xMid, yPeak, x2, baselineY);
+      ctx.quadraticCurveTo((x1 + x2) / 2, baselineY - height * 2, x2, baselineY);
       ctx.lineWidth = 2.0 + norm * 4.0;
-      ctx.strokeStyle = seqColor(norm);
+      ctx.strokeStyle = rampAt(t.seqMarks, norm);
       ctx.globalAlpha = 0.45 + norm * 0.3;
       ctx.stroke();
     });
@@ -116,7 +100,6 @@ const arcDiagramPlugin = {
   },
 };
 
-// --- Chart ---------------------------------------------------------------
 new Chart(canvas, {
   type: "scatter",
   data: {
