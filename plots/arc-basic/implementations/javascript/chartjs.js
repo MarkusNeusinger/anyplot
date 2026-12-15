@@ -1,7 +1,7 @@
 // anyplot.ai
 // arc-basic: Basic Arc Diagram
 // Library: chartjs 4.6.1 | JavaScript 22.23.5
-// Quality: 77/100 | Updated: 2026-12-15
+// Quality: 85/100 | Updated: 2026-12-15
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -68,37 +68,47 @@ const rampAt = (stops, v) => {
   return "#" + [0, 1, 2].map((k) => Math.round(ch(c0, k) + (ch(c1, k) - ch(c0, k)) * f).toString(16).padStart(2, "0")).join("");
 };
 
+// The same ramp color with an alpha, as a CSS color
+const withAlpha = (hex, alpha) => {
+  const ch = (k) => parseInt(hex.slice(1 + 2 * k, 3 + 2 * k), 16);
+  return `rgba(${ch(0)}, ${ch(1)}, ${ch(2)}, ${alpha})`;
+};
+const arcStyle = (weight) => {
+  const norm = Number.isFinite(weight) ? weight / maxWeight : 0;
+  return { color: withAlpha(rampAt(t.seqMarks, norm), 0.45 + norm * 0.3), width: 2.0 + norm * 4.0 };
+};
+
 const canvas = document.createElement("canvas");
 document.getElementById("container").appendChild(canvas);
 
-// Custom plugin: draws the arcs between nodes
-const arcDiagramPlugin = {
-  id: "arcDiagram",
-  afterDatasetsDraw(chart) {
-    const { ctx, chartArea, scales } = chart;
-    const baselineY = scales.y.getPixelForValue(0);
-    const maxAvailable = baselineY - chartArea.top - 24;
+// One line dataset per arc: a parabola over the span of its two nodes, whose apex height
+// grows with the distance between them
+const arcDatasets = edges.map(({ a, b, weight }) => {
+  const height = (Math.abs(a - b) / maxSpan) * 0.9;
+  const { color, width } = arcStyle(weight);
+  return {
+    type: "line",
+    label: `${nodes[a]} – ${nodes[b]}`,
+    data: Array.from({ length: 41 }, (_, i) => {
+      const s = i / 40;
+      return { x: a + (b - a) * s, y: 4 * height * s * (1 - s) };
+    }),
+    borderColor: color,
+    borderWidth: width,
+    pointRadius: 0,
+    showLine: true,
+    fill: false,
+    tension: 0,
+    order: 1,
+  };
+});
 
-    ctx.save();
-    edges.forEach(({ a, b, weight }) => {
-      const x1 = scales.x.getPixelForValue(a);
-      const x2 = scales.x.getPixelForValue(b);
-      const height = (Math.abs(a - b) / maxSpan) * maxAvailable;
-      // A quadratic Bezier's apex sits halfway to the control point, so the
-      // control point overshoots the desired peak by 2x.
-      const norm = Number.isFinite(weight) ? weight / maxWeight : 0;
-
-      ctx.beginPath();
-      ctx.moveTo(x1, baselineY);
-      ctx.quadraticCurveTo((x1 + x2) / 2, baselineY - height * 2, x2, baselineY);
-      ctx.lineWidth = 2.0 + norm * 4.0;
-      ctx.strokeStyle = rampAt(t.seqMarks, norm);
-      ctx.globalAlpha = 0.45 + norm * 0.3;
-      ctx.stroke();
-    });
-    ctx.restore();
-  },
-};
+// Legend key for the weight encoding: three sample strokes with no points of their own
+const keyWeights = [Math.min(...weights), Math.round((Math.min(...weights) + maxWeight) / 2), maxWeight];
+const keyDatasets = keyWeights.map((w) => {
+  const { color, width } = arcStyle(w);
+  return { type: "line", label: `${w} exchanges`, data: [], borderColor: color, borderWidth: width, pointStyle: "line", isKey: true };
+});
 
 new Chart(canvas, {
   type: "scatter",
@@ -114,6 +124,8 @@ new Chart(canvas, {
         pointHoverRadius: 10,
         order: 0,
       },
+      ...arcDatasets,
+      ...keyDatasets,
     ],
   },
   options: {
@@ -121,7 +133,7 @@ new Chart(canvas, {
     maintainAspectRatio: false,
     animation: false,
     layout: {
-      padding: { top: 40, bottom: 10, left: 20, right: 20 },
+      padding: { top: 10, bottom: 10, left: 20, right: 20 },
     },
     plugins: {
       title: {
@@ -131,7 +143,18 @@ new Chart(canvas, {
         font: { size: 22 },
         padding: { bottom: 24 },
       },
-      legend: { display: false },
+      legend: {
+        position: "top",
+        align: "end",
+        labels: {
+          color: t.ink,
+          font: { size: 16 },
+          usePointStyle: true,
+          pointStyleWidth: 40,
+          filter: (item, chartData) => chartData.datasets[item.datasetIndex].isKey,
+        },
+        title: { display: true, text: "Dialogue exchanges", color: t.ink, font: { size: 16 } },
+      },
       tooltip: { enabled: false },
     },
     scales: {
@@ -160,5 +183,4 @@ new Chart(canvas, {
       },
     },
   },
-  plugins: [arcDiagramPlugin],
 });
