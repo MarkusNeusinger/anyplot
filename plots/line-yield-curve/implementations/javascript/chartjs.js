@@ -7,41 +7,81 @@
 
 const t = window.ANYPLOT_TOKENS;
 
-// Maturity schedule
-const maturities = ["1M", "3M", "6M", "1Y", "2Y", "3Y", "5Y", "7Y", "10Y", "20Y", "30Y"];
-const maturityYears = [0.083, 0.25, 0.5, 1, 2, 3, 5, 7, 10, 20, 30];
+// Columns: set these to your data's column names
+const MATURITY = "Maturity";  // role: maturity
+const YEARS = "Maturity (years)";  // role: maturity_years
+const YIELD = "Yield (%)";  // role: yield_pct
+const CURVE = "Curve";  // role: date
 
-// U.S. Treasury yield snapshots (annualised %)
-// Jan 2021 — normal, upward-sloping (ZIRP era, early pandemic recovery)
-const yields2021 = [0.09, 0.08, 0.09, 0.10, 0.17, 0.22, 0.46, 0.74, 1.09, 1.78, 1.83];
-// Jan 2022 — flattening as Fed signals rate hike cycle
-const yields2022 = [0.06, 0.07, 0.18, 0.40, 0.93, 1.35, 1.69, 1.88, 1.89, 2.27, 2.23];
-// Nov 2022 — deeply inverted (aggressive tightening, 2Y > 10Y spread)
-const yieldsNov2022 = [3.84, 4.38, 4.55, 4.59, 4.46, 4.31, 4.11, 4.00, 3.86, 4.16, 3.93];
+// Data: U.S. Treasury snapshots (annualised %): normal, flattening and inverted shapes
+const data = [
+  { [MATURITY]: "1M", [YEARS]: 0.083, [YIELD]: 0.09, [CURVE]: "Jan 2021 — Normal" },
+  { [MATURITY]: "3M", [YEARS]: 0.25, [YIELD]: 0.08, [CURVE]: "Jan 2021 — Normal" },
+  { [MATURITY]: "6M", [YEARS]: 0.5, [YIELD]: 0.09, [CURVE]: "Jan 2021 — Normal" },
+  { [MATURITY]: "1Y", [YEARS]: 1, [YIELD]: 0.1, [CURVE]: "Jan 2021 — Normal" },
+  { [MATURITY]: "2Y", [YEARS]: 2, [YIELD]: 0.17, [CURVE]: "Jan 2021 — Normal" },
+  { [MATURITY]: "3Y", [YEARS]: 3, [YIELD]: 0.22, [CURVE]: "Jan 2021 — Normal" },
+  { [MATURITY]: "5Y", [YEARS]: 5, [YIELD]: 0.46, [CURVE]: "Jan 2021 — Normal" },
+  { [MATURITY]: "7Y", [YEARS]: 7, [YIELD]: 0.74, [CURVE]: "Jan 2021 — Normal" },
+  { [MATURITY]: "10Y", [YEARS]: 10, [YIELD]: 1.09, [CURVE]: "Jan 2021 — Normal" },
+  { [MATURITY]: "20Y", [YEARS]: 20, [YIELD]: 1.78, [CURVE]: "Jan 2021 — Normal" },
+  { [MATURITY]: "30Y", [YEARS]: 30, [YIELD]: 1.83, [CURVE]: "Jan 2021 — Normal" },
+  { [MATURITY]: "1M", [YEARS]: 0.083, [YIELD]: 0.06, [CURVE]: "Jan 2022 — Flattening" },
+  { [MATURITY]: "3M", [YEARS]: 0.25, [YIELD]: 0.07, [CURVE]: "Jan 2022 — Flattening" },
+  { [MATURITY]: "6M", [YEARS]: 0.5, [YIELD]: 0.18, [CURVE]: "Jan 2022 — Flattening" },
+  { [MATURITY]: "1Y", [YEARS]: 1, [YIELD]: 0.4, [CURVE]: "Jan 2022 — Flattening" },
+  { [MATURITY]: "2Y", [YEARS]: 2, [YIELD]: 0.93, [CURVE]: "Jan 2022 — Flattening" },
+  { [MATURITY]: "3Y", [YEARS]: 3, [YIELD]: 1.35, [CURVE]: "Jan 2022 — Flattening" },
+  { [MATURITY]: "5Y", [YEARS]: 5, [YIELD]: 1.69, [CURVE]: "Jan 2022 — Flattening" },
+  { [MATURITY]: "7Y", [YEARS]: 7, [YIELD]: 1.88, [CURVE]: "Jan 2022 — Flattening" },
+  { [MATURITY]: "10Y", [YEARS]: 10, [YIELD]: 1.89, [CURVE]: "Jan 2022 — Flattening" },
+  { [MATURITY]: "20Y", [YEARS]: 20, [YIELD]: 2.27, [CURVE]: "Jan 2022 — Flattening" },
+  { [MATURITY]: "30Y", [YEARS]: 30, [YIELD]: 2.23, [CURVE]: "Jan 2022 — Flattening" },
+  { [MATURITY]: "1M", [YEARS]: 0.083, [YIELD]: 3.84, [CURVE]: "Nov 2022 — Inverted" },
+  { [MATURITY]: "3M", [YEARS]: 0.25, [YIELD]: 4.38, [CURVE]: "Nov 2022 — Inverted" },
+  { [MATURITY]: "6M", [YEARS]: 0.5, [YIELD]: 4.55, [CURVE]: "Nov 2022 — Inverted" },
+  { [MATURITY]: "1Y", [YEARS]: 1, [YIELD]: 4.59, [CURVE]: "Nov 2022 — Inverted" },
+  { [MATURITY]: "2Y", [YEARS]: 2, [YIELD]: 4.46, [CURVE]: "Nov 2022 — Inverted" },
+  { [MATURITY]: "3Y", [YEARS]: 3, [YIELD]: 4.31, [CURVE]: "Nov 2022 — Inverted" },
+  { [MATURITY]: "5Y", [YEARS]: 5, [YIELD]: 4.11, [CURVE]: "Nov 2022 — Inverted" },
+  { [MATURITY]: "7Y", [YEARS]: 7, [YIELD]: 4, [CURVE]: "Nov 2022 — Inverted" },
+  { [MATURITY]: "10Y", [YEARS]: 10, [YIELD]: 3.86, [CURVE]: "Nov 2022 — Inverted" },
+  { [MATURITY]: "20Y", [YEARS]: 20, [YIELD]: 4.16, [CURVE]: "Nov 2022 — Inverted" },
+  { [MATURITY]: "30Y", [YEARS]: 30, [YIELD]: 3.93, [CURVE]: "Nov 2022 — Inverted" },
+];
 
-const toPoints = (ys) => maturityYears.map((x, i) => ({ x, y: ys[i] }));
+// Plot: reads only data and the constants above
+const curves = [...new Set(data.map((d) => d[CURVE]))];
+const rows = (c) => data.filter((d) => d[CURVE] === c).sort((a, b) => a[YEARS] - b[YEARS]);
+const years = [...new Set(data.map((d) => d[YEARS]))].sort((a, b) => a - b);
+const labels = years.map((yr) => data.find((d) => d[YEARS] === yr)[MATURITY]);
 
-// Robust tick label: nearest-neighbour match to handle floating-point drift
-const matLabel = (val) => {
-  let best = maturityYears[0], bestDist = Infinity;
-  maturityYears.forEach((yr, i) => {
-    const d = Math.abs(yr - val);
-    if (d < bestDist) { bestDist = d; best = i; }
-  });
-  return bestDist < 0.01 ? maturities[best] : "";
-};
+// Imprint order, with matte red (position 5) for the last, inverted curve
+const colorOf = (i) => t.palette[[0, 1, 4, 2, 3, 5, 6, 7][i]];
 
-// Plugin: shade the 3M–10Y inversion zone (where Nov-2022 is inverted)
+// Inversion zone: the curve with the largest drop from a peak to a later trough;
+// the band runs from the first maturity above that trough to the trough itself
+const drops = curves.map((c) => {
+  const ys = rows(c).map((d) => d[YIELD]);
+  let best = { drop: 0, from: 0, to: 0 };
+  ys.forEach((peak, i) => ys.slice(i + 1).forEach((low, k) => {
+    if (peak - low > best.drop) best = { drop: peak - low, from: i, to: i + 1 + k };
+  }));
+  return { c, ...best };
+});
+const inv = drops.reduce((a, b) => (b.drop > a.drop ? b : a));
+const invRows = rows(inv.c);
+const troughY = invRows[inv.to][YIELD];
+const bandFrom = invRows.find((d) => d[YIELD] > troughY);
+const bandTo = invRows[inv.to];
+
 const inversionZonePlugin = {
   id: "inversionZone",
   beforeDraw({ ctx, scales, chartArea }) {
-    if (!scales.x) return;
-    const x1 = scales.x.getPixelForValue(0.25);
-    const x2 = scales.x.getPixelForValue(10);
+    const x1 = scales.x.getPixelForValue(bandFrom[YEARS]);
+    const x2 = scales.x.getPixelForValue(bandTo[YEARS]);
     ctx.save();
-    ctx.fillStyle = window.ANYPLOT_THEME === "dark"
-      ? "rgba(174,48,48,0.16)"
-      : "rgba(174,48,48,0.07)";
+    ctx.fillStyle = window.ANYPLOT_THEME === "dark" ? "rgba(174,48,48,0.16)" : "rgba(174,48,48,0.07)";
     ctx.fillRect(x1, chartArea.top, x2 - x1, chartArea.bottom - chartArea.top);
     ctx.restore();
   },
@@ -54,44 +94,18 @@ new Chart(canvas, {
   type: "line",
   plugins: [inversionZonePlugin],
   data: {
-    datasets: [
-      {
-        label: "Jan 2021 — Normal",
-        data: toPoints(yields2021),
-        borderColor: t.palette[0],          // Imprint palette pos 1 — brand green
-        pointBackgroundColor: t.palette[0],
-        pointBorderColor: t.pageBg,
-        pointBorderWidth: 2,
-        pointRadius: 6,
-        borderWidth: 3,
-        tension: 0.3,
-        fill: false,
-      },
-      {
-        label: "Jan 2022 — Flattening",
-        data: toPoints(yields2022),
-        borderColor: t.palette[1],          // Imprint palette pos 2 — lavender
-        pointBackgroundColor: t.palette[1],
-        pointBorderColor: t.pageBg,
-        pointBorderWidth: 2,
-        pointRadius: 6,
-        borderWidth: 3,
-        tension: 0.3,
-        fill: false,
-      },
-      {
-        label: "Nov 2022 — Inverted",
-        data: toPoints(yieldsNov2022),
-        borderColor: t.palette[4],          // Imprint matte red — semantic: recessionary signal
-        pointBackgroundColor: t.palette[4],
-        pointBorderColor: t.pageBg,
-        pointBorderWidth: 2,
-        pointRadius: 6,
-        borderWidth: 3.5,
-        tension: 0.3,
-        fill: false,
-      },
-    ],
+    datasets: curves.map((c, i) => ({
+      label: c,
+      data: rows(c).map((d) => ({ x: d[YEARS], y: d[YIELD] })),
+      borderColor: colorOf(i),
+      pointBackgroundColor: colorOf(i),
+      pointBorderColor: t.pageBg,
+      pointBorderWidth: 2,
+      pointRadius: 6,
+      borderWidth: c === inv.c ? 3.5 : 3,
+      cubicInterpolationMode: "monotone",
+      fill: false,
+    })),
   },
   options: {
     responsive: true,
@@ -107,64 +121,38 @@ new Chart(canvas, {
       },
       subtitle: {
         display: true,
-        text: "U.S. Treasury yields — shaded band marks the 3M–10Y inversion zone (Nov 2022)",
+        text: `U.S. Treasury yields — shaded band marks the ${bandFrom[MATURITY]}–${bandTo[MATURITY]} inversion zone (${inv.c.split(" — ")[0]})`,
         color: t.inkSoft,
         font: { size: 14, style: "italic" },
         padding: { bottom: 14 },
       },
       legend: {
         position: "top",
-        labels: {
-          color: t.ink,
-          font: { size: 16 },
-          padding: 24,
-          usePointStyle: true,
-          pointStyleWidth: 40,
-        },
+        labels: { color: t.ink, font: { size: 16 }, padding: 24, usePointStyle: true, pointStyleWidth: 40 },
       },
     },
     scales: {
       x: {
         type: "logarithmic",
-        min: 0.06,
-        max: 35,
-        title: {
-          display: true,
-          text: "Maturity",
-          color: t.ink,
-          font: { size: 16, weight: "500" },
-          padding: { top: 8 },
-        },
+        min: years[0] * 0.72,
+        max: years[years.length - 1] * 1.17,
+        title: { display: true, text: MATURITY, color: t.ink, font: { size: 16, weight: "500" }, padding: { top: 8 } },
         ticks: {
           color: t.inkSoft,
           font: { size: 14 },
-          callback: matLabel,
+          callback: (v, i) => labels[i],
           maxRotation: 0,
           autoSkip: false,
         },
         afterBuildTicks(axis) {
-          axis.ticks = maturityYears.map((v) => ({ value: v }));
+          axis.ticks = years.map((v) => ({ value: v }));
         },
-        grid: {
-          color: t.grid,
-        },
+        grid: { display: false },
       },
       y: {
-        title: {
-          display: true,
-          text: "Yield (%)",
-          color: t.ink,
-          font: { size: 16, weight: "500" },
-          padding: { bottom: 8 },
-        },
-        ticks: {
-          color: t.inkSoft,
-          font: { size: 14 },
-          callback: (val) => val.toFixed(2) + "%",
-        },
-        grid: {
-          color: t.grid,
-        },
+        title: { display: true, text: YIELD, color: t.ink, font: { size: 16, weight: "500" }, padding: { bottom: 8 } },
+        ticks: { color: t.inkSoft, font: { size: 14 }, callback: (val) => val.toFixed(2) + "%" },
+        grid: { color: t.grid },
       },
     },
   },
