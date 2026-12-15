@@ -2,47 +2,48 @@ library: highcharts
 language: javascript
 specification_id: sudoku-basic
 created: '2026-06-25T07:49:55Z'
-updated: '2026-06-25T08:07:28Z'
+updated: '2026-12-15T03:30:49Z'
 generated_by: claude-sonnet
-workflow_run: 28154815367
+workflow_run: 49454846889
 issue: 1311
-language_version: 22.23.0
-library_version: 12.6.0
+language_version: 22.23.5
+library_version: 13.1.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/sudoku-basic/javascript/highcharts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/sudoku-basic/javascript/highcharts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/sudoku-basic/javascript/highcharts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/sudoku-basic/javascript/highcharts/plot-dark.html
-quality_score: 91
+quality_score: 86
 review:
   strengths:
-  - Excellent visual hierarchy through three line-weight levels (outer 3px, box 3px,
-    cell 1px) immediately communicates Sudoku structure
-  - Clever use of Highcharts SVG Renderer (chart.renderer.rect()) for checkerboard
-    box shading that adapts correctly to both light and dark themes
-  - Perfect canvas orientation choice (square 2400x2400) for the symmetric 9x9 grid
-  - 'All spec requirements satisfied exactly: thick box boundaries at every 3rd line,
-    thin cell dividers, no zeros shown, numbers centered in cells'
-  - 'Clean theme adaptation: checkerboard contrast is subtle in light (#FAF8F1 vs
-    #FFFDF6) and more pronounced in dark (#1A1A17 vs #242420), both effective and
-    readable'
+  - 'Library draws the data: one scatter series of the 24 givens with markers off
+    and dataLabels (formatter reading the point''s own val field) centers each digit
+    in its cell'
+  - Grid hierarchy built from axis plotLines with per-line width (3 px on box boundaries,
+    1 px on cell boundaries) plus a 3 px plotBorder; the outer frame is a uniform
+    3 px on all four sides in both renders
+  - Theme threaded through tokens only (t.ink, t.inkSoft, t.elevatedBg, transparent
+    background) with palette.colorScheme pinned to t.theme as the library prompt mandates;
+    both renders fully readable
+  - Faint alternating box tint via chart.renderer.rect in the load/redraw events,
+    redrawn on resize, stays within the spec's permitted 'faint alternating tint'
+  - 'Valid classic puzzle: no repeated digit in any row, column or box; empty cells
+    blank'
   weaknesses:
-  - Light render checkerboard shading uses t.elevatedBg (#FFFDF6) vs base (#FAF8F1)
-    — contrast difference is very subtle and may not be noticeable on all monitors;
-    could use a slightly stronger tint
-  - The drawBoxShades function is a minor deviation from pure flat KISS structure;
-    necessary for load/redraw events but slightly increases complexity
+  - 'Suggestion: the light-theme box tint (#FFFDF6 on #FAF8F1) is barely visible;
+    a slightly stronger elevated tint would make the alternation read as clearly as
+    in the dark render.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 — correct theme surface, not pure white
-      Chrome: Title "sudoku-basic · javascript · highcharts · anyplot.ai" in 22px dark near-black text — fully readable; no axis labels or ticks (intentionally disabled for grid visualization)
-      Data: 9x9 Sudoku grid with thick 3px outer border and thick 3px internal dividers at every 3rd line (columns/rows 3 and 6), thin 1px cell dividers in between; five alternate 3x3 boxes (corners + center) shaded with #FFFDF6 elevated background (subtle checkerboard); pre-filled digits 1-9 in 28px bold dark ink, empty cells blank
-      Legibility verdict: PASS — all numbers clearly readable, title fully visible, no light-on-light issues
+      Background: warm off-white #FAF8F1 page, square 2400x2400 canvas
+      Chrome: title "sudoku-basic · javascript · highcharts · anyplot.ai" centered at top in dark bold text, readable; no axes, ticks or legend (permitted by the spec)
+      Data: 9x9 grid filling most of the canvas; 3 px dark outer frame, uniform on all four sides, and 3 px dark box boundaries after columns/rows 3 and 6; 1 px soft-ink cell lines; corner and center boxes carry a very faint lighter tint; 24 givens in bold dark ink centered in their cells, empty cells blank. Monochrome, no Imprint categorical colors used
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17 — correct dark surface, not pure black
-      Chrome: Title in light/white text — clearly readable against dark background; grid borders appear as bright white/off-white lines; thick box dividers clearly distinguish 3x3 regions
-      Data: Same grid layout; checkerboard shading uses #242420 elevated background vs #1A1A17 base — contrast is more pronounced than light render and aids box identification; digit values identical to light render (same puzzle data), rendered in white/off-white t.ink (#F0EFE8); no dark-on-dark failures detected
-      Legibility verdict: PASS — all numbers clearly readable in white on dark background, title fully visible, no chrome failures
+      Background: warm near-black #1A1A17
+      Chrome: title in light text, readable; no dark-on-dark text anywhere
+      Data: identical layout; outer frame and box boundaries in light ink 3 px, cell lines in a softer light grey 1 px; the alternating box tint (#242420-ish on #1A1A17) is more visible than in light; digits in light ink, clearly readable. Same monochrome token scheme as light, only chrome flipped
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
       score: 30
@@ -53,74 +54,70 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 22px and numbers 28px bold explicitly set; well-proportioned
-          in square canvas; readable in both themes
+        comment: Title 22px, digits 28px bold, explicitly set; readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Numbers centered in individual cells by grid layout; no overlap possible
+        comment: Each digit centered in its own cell; nothing collides
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 28px bold numbers prominently visible; thick borders provide clear
-          structure
+        comment: Digits prominent; thick and thin line weights clearly distinguishable
+          in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Monochrome theme-adaptive tokens; high contrast in both themes; no
-          CVD concerns
+        comment: Monochrome ink on page, high contrast, CVD-safe
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square orientation ideal for 9x9 grid; margins [80,60,60,60] give
-          title room; grid fills canvas well
+        comment: Square canvas, grid fills it with balanced margins; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: No axis labels needed for utility grid; title in correct required
-          format
+        comment: 'N/A: no data axes (permitted by spec); title in required format'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Monochrome plot using only theme-adaptive tokens; backgrounds #FAF8F1/#1A1A17
-          correct; colors: t.palette set as required'
+        comment: 'Monochrome from theme tokens; backgrounds #FAF8F1/#1A1A17 correct
+          in both renders'
     design_excellence:
-      score: 14
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
-        passed: true
-        comment: Intentional checkerboard shading adds visual hierarchy; clear typography
-          hierarchy with 28px bold numbers; theme-adaptive design executes cleanly
+        passed: false
+        comment: Clear typographic hierarchy (28px bold digits over a 22px title)
+          and a theme-tuned box tint that is stronger on dark than light
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
-        passed: true
-        comment: All chart chrome stripped (no axis labels, ticks, gridlines, legend);
-          clean borders with explicit styling; could improve inner cell padding
+        passed: false
+        comment: Uniform 3 px outer frame matching the box boundaries, all chart chrome
+          stripped, generous cell padding around the digits
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Three-level visual hierarchy immediately communicates Sudoku structure;
-          checkerboard shading reinforces box grouping
+        passed: false
+        comment: Puzzle displayed as asked; no focal hierarchy beyond the Notes (none
+          expected on a basic grid)
     spec_compliance:
       score: 15
       max: 15
@@ -130,28 +127,27 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct 9x9 Sudoku grid with proper visual hierarchy
+        comment: Correct 9x9 Sudoku grid, no unasked layers
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Thick box boundaries, thin cell lines, centered numbers, empty cells
-          blank, monochrome design - all present
+        comment: 'All Notes bullets and C1-C5 met: thick box/outer boundaries, thin
+          cell lines, centered digits, blanks, monochrome'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Row 0 at top (y-axis reversed), columns left-to-right, all 81 cells
-          correctly addressed
+        comment: Row 0 at top (reversed y), columns left to right, every given in
+          its cell
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title exactly 'sudoku-basic · javascript · highcharts · anyplot.ai';
-          no legend appropriate for single monochrome series
+        comment: Title in required format; no legend needed (N/A)
     data_quality:
       score: 15
       max: 15
@@ -161,90 +157,86 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Real Sudoku puzzle; mix of filled and empty cells across all rows/columns;
-          all digits 1-9 represented
+        comment: Partially filled puzzle with 24 givens, all digits 1-9 present
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Classic well-known Sudoku puzzle format; neutral non-controversial
-          content
+        comment: Classic well-known puzzle, neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Integer values 1-9 as required; exactly 9x9 grid; ~24 filled cells
-          is a plausible clue count
+        comment: 'Checked: no digit repeats within any row, column or 3x3 box; values
+          1-9 only'
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: Flat data->chart flow with one helper function drawBoxShades; function
-          necessary for load/redraw events but technically deviates from pure flat
-          structure
+        comment: Top to bottom; drawBoxShades is the library's load/redraw callback
+          drawing a small part
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Hardcoded deterministic puzzle data; no RNG
+        comment: Hardcoded deterministic data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports (JS globals pattern); all variables used
+        comment: No imports; all variables used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean and appropriately scoped; SVG renderer approach is the correct
-          technique
+        comment: Appropriate complexity
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Current Highcharts API; square orientation directive present; harness
-          handles output
+        comment: Mount-node contract, animation off, colorScheme pinned to t.theme
     library_mastery:
-      score: 8
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: Scatter with disabled markers + dataLabels for cell numbers is idiomatic
-          Highcharts grid pattern; plotLines for dividers; chart events for post-render
-          SVG
+        passed: false
+        comment: Scatter series with dataLabels formatter on a custom point field,
+          axis plotLines with per-line width, reversed yAxis, plotBorder for the frame
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 2
         max: 5
-        passed: true
-        comment: Uses chart.renderer.rect() (Highcharts SVG Renderer API) for dynamic
-          box shading - distinctively Highcharts; plotLines with mixed widths for
-          thick/thin hierarchy
+        passed: false
+        comment: chart.renderer SVG API wired into chart.events load/redraw for the
+          box tint
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-61624e3655
+  rendered_at: '2026-12-15T03:27:20Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
+  - patches
   - html-export
   patterns:
-  - data-generation
   - matrix-construction
-  - iteration-over-groups
   dataprep: []
   styling:
   - minimal-chrome
+  - grid-styling
