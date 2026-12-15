@@ -1,7 +1,7 @@
 // anyplot.ai
 // network-weighted: Weighted Network Graph with Edge Thickness
 // Library: chartjs 4.6.1 | JavaScript 22.23.5
-// Quality: 81/100 | Updated: 2026-12-15
+// Quality: 89/100 | Updated: 2026-12-15
 
 //# anyplot-orientation: square
 const t = window.ANYPLOT_TOKENS;
@@ -67,7 +67,7 @@ const pos = nodes.map((_, i) => {
   return { x: Math.cos(angle), y: Math.sin(angle) };
 });
 
-const k = Math.sqrt(9 / n);
+const k = Math.sqrt(12 / n);
 const maxW = Math.max(...links.map((l) => l.w));
 const minW = Math.min(...links.map((l) => l.w));
 let temperature = 0.12;
@@ -139,30 +139,25 @@ function edgeWidth(w) {
 // change, so the single-series CVD-safe encoding is untouched) — a small
 // extra focal point beyond size/thickness alone, per the review's DE-03 note.
 const heaviestW = maxW;
+const edgeAlpha = (w) => (w === heaviestW ? 0.9 : 0.2 + ((w - minW) / (maxW - minW || 1)) * 0.55);
+const withAlpha = (hex, a) => hex + Math.round(a * 255).toString(16).padStart(2, "0");
 
-// --- Custom plugin: draws edges beneath nodes, labels + legend above -------
+// --- One line dataset per edge, drawn beneath the node dataset (higher order)
+const edgeDatasets = links.map(({ s, d, w }) => ({
+  type: "line",
+  label: `${nodes[s].id}-${nodes[d].id}`,
+  data: [pos[s], pos[d]],
+  borderColor: withAlpha(t.ink, edgeAlpha(w)),
+  borderWidth: edgeWidth(w),
+  borderCapStyle: "round",
+  pointRadius: 0,
+  pointHoverRadius: 0,
+  order: 1,
+}));
+
+// --- Custom plugin: node labels and the weight legend, above the datasets ---
 const networkLayer = {
   id: "networkLayer",
-  beforeDatasetsDraw(chart) {
-    const { ctx, scales } = chart;
-    ctx.save();
-    links.forEach(({ s, d, w }) => {
-      const x1 = scales.x.getPixelForValue(pos[s].x);
-      const y1 = scales.y.getPixelForValue(pos[s].y);
-      const x2 = scales.x.getPixelForValue(pos[d].x);
-      const y2 = scales.y.getPixelForValue(pos[d].y);
-      const norm = (w - minW) / (maxW - minW || 1);
-      ctx.beginPath();
-      ctx.moveTo(x1, y1);
-      ctx.lineTo(x2, y2);
-      ctx.lineWidth = edgeWidth(w);
-      ctx.lineCap = "round";
-      ctx.strokeStyle = t.ink;
-      ctx.globalAlpha = w === heaviestW ? 0.9 : 0.2 + norm * 0.55;
-      ctx.stroke();
-    });
-    ctx.restore();
-  },
   afterDatasetsDraw(chart) {
     const { ctx, scales, chartArea } = chart;
     ctx.save();
@@ -229,9 +224,8 @@ const networkLayer = {
     const samples = [minW, (minW + maxW) / 2, maxW];
     samples.forEach((w, i) => {
       const rowY = ly + 56 + i * 26;
-      const norm = (w - minW) / (maxW - minW || 1);
 
-      ctx.globalAlpha = 0.2 + norm * 0.55;
+      ctx.globalAlpha = edgeAlpha(w);
       ctx.strokeStyle = t.ink;
       ctx.lineWidth = edgeWidth(w);
       ctx.lineCap = "round";
@@ -259,8 +253,10 @@ new Chart(canvas, {
   type: "scatter",
   data: {
     datasets: [
+      ...edgeDatasets,
       {
         label: "Countries",
+        order: 0,
         data: pos,
         pointRadius: nodeRadius,
         pointHoverRadius: nodeRadius,
