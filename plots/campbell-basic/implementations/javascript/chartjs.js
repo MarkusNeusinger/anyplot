@@ -1,32 +1,52 @@
 // anyplot.ai
 // campbell-basic: Campbell Diagram
-// Library: chartjs 4.4.7 | JavaScript 22.23.2
-// Quality: 87/100 | Created: 2026-08-24
+// Library: chartjs 4.6.1 | JavaScript 22.23.5
+// Quality: 81/100 | Updated: 2026-12-15
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic) ----------------------------------------
-// Natural frequency curves are modeled as linear functions of speed, matching
-// the mild stiffening/softening gyroscopic behavior the spec calls for.
-const SPEED_MAX = 6000;
-const SPEED_STEP = 100;
-const FREQ_MAX = 150;
+// Columns: set these to your data's column names
+const SPEED = "speed"; // role: speed
+const MODE_COLUMNS = ["1st Bending", "2nd Bending", "1st Torsional", "Axial"]; // role: frequency_mode_
+const ENGINE_ORDER = "engine_order"; // role: engine_order
+const CRITICAL_SPEEDS = "Critical Speeds"; // role: critical_speeds
 
-const speeds = [];
-for (let speed = 0; speed <= SPEED_MAX; speed += SPEED_STEP) speeds.push(speed);
+// Data: replace this block with your own records, one object per row
+// Natural frequencies are linear in speed (mild gyroscopic stiffening or
+// softening); engine orders are the integer multipliers of the excitation lines.
+const data = Array.from({ length: 61 }, (_, i) => {
+  const speed = i * 100;
+  return {
+    [SPEED]: speed,
+    [MODE_COLUMNS[0]]: 25 + 0.0012 * speed,
+    [MODE_COLUMNS[1]]: 62 - 0.0015 * speed,
+    [MODE_COLUMNS[2]]: 85 + 0.0002 * speed,
+    [MODE_COLUMNS[3]]: 112 + 0.0008 * speed,
+    [ENGINE_ORDER]: i < 3 ? i + 1 : null,
+  };
+});
 
-const modes = [
-  { name: "1st Bending", a: 25, b: 0.0012, color: t.palette[0] },
-  { name: "2nd Bending", a: 62, b: -0.0015, color: t.palette[1] },
-  { name: "1st Torsional", a: 85, b: 0.0002, color: t.palette[2] },
-  { name: "Axial", a: 112, b: 0.0008, color: t.palette[3] },
-];
+// Plot: reads only data and the constants above
+const speeds = data.map((d) => d[SPEED]);
+const SPEED_MAX = Math.max(...speeds);
+const modeNames = MODE_COLUMNS;
+const orderValues = data.map((d) => d[ENGINE_ORDER]).filter((v) => v != null);
+const FREQ_MAX = Math.ceil((Math.max(...data.flatMap((d) => modeNames.map((m) => d[m]))) * 1.25) / 25) * 25;
 
-const engineOrders = [
-  { order: 1, dash: [3, 3] },
-  { order: 2, dash: [10, 4] },
-  { order: 3, dash: [14, 4, 2, 4] },
-];
+// Each mode is linear in speed: recover its intercept and slope from the rows.
+const modes = modeNames.map((name, i) => {
+  const first = data[0];
+  const last = data[data.length - 1];
+  return {
+    name,
+    a: first[name],
+    b: (last[name] - first[name]) / (last[SPEED] - first[SPEED]),
+    color: t.palette[i],
+  };
+});
+
+const dashes = [[3, 3], [10, 4], [14, 4, 2, 4]];
+const engineOrders = orderValues.map((order, i) => ({ order, dash: dashes[i % dashes.length] }));
 
 // Critical speeds: exact intersection of an engine-order line
 // (freq = order/60 * speed) with a mode's linear frequency curve
@@ -52,7 +72,7 @@ document.getElementById("container").appendChild(canvas);
 // --- Datasets ------------------------------------------------------------
 const modeDatasets = modes.map((mode) => ({
   label: mode.name,
-  data: speeds.map((speed) => ({ x: speed, y: mode.a + mode.b * speed })),
+  data: data.map((d) => ({ x: d[SPEED], y: d[mode.name] })),
   borderColor: mode.color,
   backgroundColor: mode.color,
   borderWidth: 3.5,
@@ -75,7 +95,7 @@ const orderDatasets = engineOrders.map(({ order, dash }) => ({
 }));
 
 const criticalDataset = {
-  label: "Critical Speeds",
+  label: CRITICAL_SPEEDS,
   data: shownCriticalSpeeds,
   showLine: false,
   pointStyle: "rectRot",
