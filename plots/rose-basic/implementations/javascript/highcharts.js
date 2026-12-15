@@ -1,7 +1,7 @@
 // anyplot.ai
 // rose-basic: Basic Rose Chart
-// Library: highcharts 12.6.0 | JavaScript 22.23.1
-// Quality: pending | Created: 2026-07-25
+// Library: highcharts 13.1.1 | JavaScript 22.23.5
+// Quality: 78/100 | Updated: 2026-12-15
 //# anyplot-orientation: square
 
 // Only the core `highcharts` bundle is loaded (no highcharts-more), so the
