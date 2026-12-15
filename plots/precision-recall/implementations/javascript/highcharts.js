@@ -1,7 +1,7 @@
 // anyplot.ai
 // precision-recall: Precision-Recall Curve
 // Library: highcharts 13.1.1 | JavaScript 22.23.5
-// Quality: 87/100 | Updated: 2026-12-15
+// Quality: pending | Updated: 2026-12-15
 
 const t = window.ANYPLOT_TOKENS;
 const muted = window.ANYPLOT_THEME === "dark" ? "#A8A79F" : "#6B6A63";
