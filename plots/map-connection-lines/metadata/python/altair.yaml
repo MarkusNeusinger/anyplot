@@ -2,62 +2,58 @@ library: altair
 language: python
 specification_id: map-connection-lines
 created: '2026-05-28T00:51:10Z'
-updated: '2026-05-28T01:12:39Z'
+updated: '2026-12-15T02:47:32Z'
 generated_by: claude-sonnet
-workflow_run: 26547411869
+workflow_run: 49448947835
 issue: 3746
-language_version: 3.13.13
-library_version: 6.1.0
+language_version: 3.14.10
+library_version: 6.3.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/map-connection-lines/python/altair/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/map-connection-lines/python/altair/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/map-connection-lines/python/altair/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/map-connection-lines/python/altair/plot-dark.html
-quality_score: 82
+quality_score: 88
 review:
   strengths:
-  - 'Mathematically correct SLERP great-circle arcs: every route follows its geodesic
-    from origin to destination'
-  - Value encoded twice (color and stroke width) so heavy corridors like JFK–LHR and
-    LHR–DXB stand out
+  - 'Mathematically correct great-circle arcs: every route follows its geodesic from
+    origin to destination'
+  - Value encoded twice (imprint_seq marks color with per-theme stops and stroke width),
+    with opacity falling from 1 at the low end to 0.5 so the key shows the true ramp
+    colors and corridors still build up
+  - Markers sized by hub connectivity with only LHR, NRT and DXB labelled give the
+    map a clear focal hierarchy
   - Complete theme adaptation of land fill, borders, hub labels, legend surface and
     title
   - 'Altair-native geo stack: topo_feature base map, naturalEarth1 projection and
     detail+order path encoding in one layered chart, with route and airport tooltips
     in the HTML'
   weaknesses:
-  - 'VQ-02 (both): the legend title ''Passengers (k/yr)'' is wider than the legend
-    box and runs into its left and right border → fit inside with ~8 px padding. Likely
-    cause: no legend padding / title wider than symbol column.'
-  - 'VQ-05 (both): the 620×320 view padded to 3200×1800 leaves an empty band of ~200
-    px above the title and wide side margins; the map uses about 70% of the width
-    → size the whole chart with autosize fit at 800×450. Likely cause: .properties(width=620,
-    height=320) without autosize type="fit".'
-  - 'VQ-07 (both): the volume ramp is a two-stop #009E73→#4467A3 scale, identical
-    in both themes, not imprint_seq''s marks stops → light (0 #009E73, 0.338 #4467A3,
-    1 #002850), dark (0 #007755, 0.32 #009E73, 1 #CDD9FF). Likely cause: alt.Scale(range=["#009E73",
-    "#4467A3"]) without per-theme stops (use domain/range stops at the ramp positions
-    over the volume extent).'
-  - 'VQ-03 (both): the color legend draws hollow rings while the encoded marks are
-    lines; the 1,000 ring nearly vanishes on the dark legend surface → line-sample
-    glyphs matching the arcs. Likely cause: symbolType="stroke" not producing a line
-    glyph here; set symbolType to a horizontal path such as "M-1,0L1,0".'
-  - 'Suggestion: hub labels at 9 px could go to 11–12 px for more presence beside
-    the markers.'
+  - 'VQ-03 (dark): the lowest-volume GRU-LHR and GRU-CDG arcs draw at 0.3 px in olive
+    #6F7E20 and read as faint hairlines across the dark land → raise the low end of
+    the width range to about 0.8 px (+0.5 px). Likely cause: alt.StrokeWidth scale
+    range=[0.3, 2.5].'
+  - 'CQ-04 (code): lines 85-131 write out SLERP great-circle interpolation (~45 lines)
+    that Vega''s d3-geo computes when a route is drawn as a GeoJSON LineString → one
+    LineString feature per route via alt.Data(values=features) + mark_geoshape(filled=False),
+    with color/strokeWidth on properties.volume. Likely cause: arcs built as point
+    series for mark_line.'
+  - 'Suggestion: hub labels at 9 px could go to 11 px for more presence beside the
+    large markers.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, land #DDD9CC with hairline ink borders.
-      Chrome: bold dark title placed low with a wide empty band above; legend 'Passengers (k/yr)' top-right whose title runs into the box border; 9 px bold hub labels LHR, NRT, DXB. All readable.
-      Data: 25 great-circle arcs green→blue by volume, width 0.3–2.5 px, opacity 0.5 so corridors build up; 12 brand-green #009E73 airport circles sized by connectivity; map uses about 70% of the canvas width.
+      Background: warm off-white #FAF8F1; land #DDD9CC with hairline ink borders; Natural Earth world map filling the canvas.
+      Chrome: bold dark title centred at the top; legend 'Passengers (k/yr)' top-right on the elevated surface with a gradient bar (1,000-3,000 ticks); bold hub labels LHR, NRT, DXB. All readable.
+      Data: 25 great-circle arcs on the imprint_seq marks ramp (green -> deep blue -> violet), widths 0.3-2.5 and opacity falling from 1 (low) to 0.5 (high); 12 brand-green #009E73 airport circles with ink outline sized by connectivity. Low-volume arcs now read in saturated green.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17, land #2A2A26 with light borders.
-      Chrome: title, labels and legend text in light ink; legend on #242420; no dark-on-dark text; 1,000 ring faint.
-      Data: arc and marker colors identical to light render; markers with light outline.
+      Background: warm near-black #1A1A17; land #2A2A26 with light borders.
+      Chrome: title, hub labels and legend text in light ink; legend on #242420; no dark-on-dark text.
+      Data: markers identical brand green with light outline; arcs on the dark marks stops (olive -> green -> pale blue), noticeably brighter than at uniform 0.5 opacity; the GRU arcs are visible but remain thin olive hairlines.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 26
+      score: 29
       max: 30
       items:
       - id: VQ-01
@@ -65,37 +61,37 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title, legend and 9 px bold hub labels readable in both themes at
-          full size; sizes set explicitly
+        comment: Title, legend title/labels and bold hub labels set explicitly and
+          readable at full size in both themes
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: Legend title 'Passengers (k/yr)' is wider than its box and runs into
-          the border (defect line)
+        passed: true
+        comment: No text collisions; hub labels sit clear above their markers; legend
+          clear of the map
       - id: VQ-03
         name: Element Visibility
         score: 5
         max: 6
         passed: false
-        comment: Arcs and markers visible, but the legend glyphs are hollow rings
-          while the marks are lines; the 1,000 ring fades on dark (defect line)
+        comment: Arcs and markers visible; opacity now falls from 1 at the low end,
+          but the lowest-volume GRU arcs stay hairlines that read faint on the dark
+          land (defect line)
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green-to-blue ramp plus redundant stroke width; no red-green signal;
-          ink-outlined markers contrast in both themes
+        comment: Lightness ramp plus redundant stroke width; outlined markers contrast
+          in both themes; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: 620×320 view padded up to the canvas leaves a wide empty band above
-          the title and below the map; the map uses about 70% of the width (defect
-          line)
+        passed: true
+        comment: autosize fit at 800x450 fills the 3200x1800 canvas; map, title and
+          legend balanced; nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -105,14 +101,14 @@ review:
           unit; descriptive title prefix
       - id: VQ-07
         name: Palette Compliance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: 'Backgrounds #FAF8F1/#1A1A17 correct and markers brand green, but
-          the volume ramp is a two-stop #009E73→#4467A3 scale identical in both themes
-          instead of the imprint_seq marks stops (defect line)'
+        passed: true
+        comment: Backgrounds correct, markers brand green, imprint_seq marks stops
+          per theme; opacity falls from 1 at the low end to 0.5 per the style guide,
+          so the key shows the true ramp colors
     design_excellence:
-      score: 10
+      score: 13
       max: 20
       items:
       - id: DE-01
@@ -120,22 +116,22 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Beyond baseline: theme-tuned land tone (#DDD9CC / #2A2A26) kept
-          quieter than the routes, bold ink hub labels forming a second type level'
+        comment: 'Beyond baseline: theme-tuned land tones (#DDD9CC / #2A2A26) kept
+          quieter than the routes; bold ink hub codes as a second type level'
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
         passed: true
-        comment: Hairline 0.3 px borders keep the base map recessive; legend on an
-          elevated surface
+        comment: Hairline 0.3 px borders keep the base map recessive; legend on the
+          elevated surface with a line-shaped symbol
       - id: DE-03
         name: Data Storytelling
-        score: 2
+        score: 4
         max: 6
-        passed: false
-        comment: 'Default: data displayed; hub labels pick the three biggest nodes
-          but no further hierarchy is chosen'
+        passed: true
+        comment: 'Own focal hierarchy: markers sized by hub connectivity and only
+          the three biggest hubs (LHR, NRT, DXB) labelled'
     spec_compliance:
       score: 15
       max: 15
@@ -151,8 +147,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Great-circle arcs, value-driven color and width, endpoint markers,
-          translucent 0.5 lines and base map all present
+        comment: Great-circle arcs, value-driven color and width with a key, endpoint
+          markers, translucent lines and a Natural Earth base map all present
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -166,7 +162,7 @@ review:
         max: 3
         passed: true
         comment: Title format correct with descriptive prefix; legend titled with
-          unit explains color/width encoding
+          unit explains the volume encoding
     data_quality:
       score: 15
       max: 15
@@ -177,7 +173,7 @@ review:
         max: 6
         passed: true
         comment: Long transatlantic and Eurasian arcs, short regional links, hub bundling
-          and value encoding all shown
+          and value range all shown
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -189,10 +185,10 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 25 connections inside the 10–100 range; volumes 900–3,800 k passengers/yr
-          plausible for busy long-haul routes
+        comment: 25 connections inside the 10-100 range; 900-3,800 k passengers/yr
+          plausible for busy long-haul routes; airport coordinates correct
     code_quality:
-      score: 10
+      score: 9
       max: 10
       items:
       - id: CQ-01
@@ -200,7 +196,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Flat script: data → SLERP loop → DataFrames → layered chart → save'
+        comment: 'Flat script: data -> SLERP loop -> DataFrames -> layered chart ->
+          save'
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -215,20 +212,20 @@ review:
         comment: All imports used (Counter, numpy, pandas, PIL, altair)
       - id: CQ-04
         name: Code Elegance
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: SLERP loop is the needed computation (no library call available in
-          the installed stack); size guard is short
+        passed: false
+        comment: Lines 85-131 hand-roll great-circle interpolation that Vega's d3-geo
+          does natively for GeoJSON LineString geoshapes (defect line)
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and plot-{THEME}.html with current Altair
+        comment: Saves plot-{THEME}.png and plot-{THEME}.html with the current Altair
           6 API
     library_mastery:
-      score: 6
+      score: 7
       max: 10
       items:
       - id: LM-01
@@ -236,30 +233,33 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Idiomatic layered alt.layer composition with topo_feature, longitude/latitude
-          encodings and detail+order for paths
+        comment: Idiomatic alt.layer composition with topo_feature, longitude/latitude
+          encodings and detail+order for paths; shared .project()
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 3
         max: 5
         passed: true
         comment: 'Altair-native geo stack: alt.topo_feature + naturalEarth1 projection
-          driving all layers, tooltips in HTML'
+          across all layers; route and airport tooltips in the HTML'
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-05363de124.aqr-9b09b6afa2.sg-52df7d232a.lib-7008ecd1e0
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-27200aa4e8
+  rendered_at: '2026-12-15T02:44:18Z'
 impl_tags:
   dependencies:
   - pillow
   techniques:
   - layer-composition
-  - annotations
+  - custom-legend
   - hover-tooltips
   - html-export
   patterns:
+  - data-generation
   - iteration-over-groups
+  - dataset-loading
   dataprep:
   - interpolation
   styling:
   - alpha-blending
-  - custom-colormap
+  - edge-highlighting

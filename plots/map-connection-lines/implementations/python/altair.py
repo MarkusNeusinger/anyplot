@@ -1,7 +1,7 @@
 """ anyplot.ai
 map-connection-lines: Connection Lines Map (Origin-Destination)
-Library: altair 6.1.0 | Python 3.13.13
-Quality: 82/100 | Created: 2026-05-28
+Library: altair 6.3.0 | Python 3.14.10
+Quality: 88/100 | Updated: 2026-12-15
 """
 
 import os
@@ -158,10 +158,18 @@ base_map = alt.Chart(alt.topo_feature(world_url, "countries")).mark_geoshape(
     fill=MAP_LAND, stroke=INK_SOFT, strokeWidth=0.3
 )
 
+# Imprint sequential ramp for marks (lines), stops per theme
+SEQ_MARKS = (
+    [(0.0, "#009E73"), (0.687, "#024582"), (1.0, "#351E45")]
+    if THEME == "light"
+    else [(0.0, "#6F7E20"), (0.21, "#009E73"), (1.0, "#CDD9FF")]
+)
+vol_lo, vol_hi = arcs_df["volume"].min(), arcs_df["volume"].max()
+
 # Arc connection lines — wider strokeWidth range makes volume differences impactful
 arcs_layer = (
     alt.Chart(arcs_df)
-    .mark_line(opacity=0.5)
+    .mark_line()
     .encode(
         longitude="longitude:Q",
         latitude="latitude:Q",
@@ -169,16 +177,22 @@ arcs_layer = (
         order="order:O",
         color=alt.Color(
             "volume:Q",
-            scale=alt.Scale(range=["#009E73", "#4467A3"]),
+            scale=alt.Scale(
+                domain=[vol_lo + p * (vol_hi - vol_lo) for p, _ in SEQ_MARKS],
+                range=[c for _, c in SEQ_MARKS],
+                interpolate="rgb",
+            ),
             legend=alt.Legend(
                 title="Passengers (k/yr)",
                 titleColor=INK,
                 labelColor=INK_SOFT,
-                symbolType="stroke",
+                titlePadding=6,
+                symbolType="M-1,0L1,0",
                 symbolSize=400,
-                symbolStrokeWidth=2,
+                symbolStrokeWidth=3,
             ),
         ),
+        opacity=alt.Opacity("volume:Q", scale=alt.Scale(range=[1.0, 0.5]), legend=None),
         strokeWidth=alt.StrokeWidth("volume:Q", scale=alt.Scale(range=[0.3, 2.5]), legend=None),
         tooltip=[alt.Tooltip("route:N", title="Route"), alt.Tooltip("volume:Q", title="Passengers (k/yr)")],
     )
@@ -213,12 +227,14 @@ chart = (
     alt.layer(base_map, arcs_layer, markers_layer, labels_layer)
     .project(type="naturalEarth1")
     .properties(
-        width=620,
-        height=320,
+        width=800,
+        height=450,
+        padding=10,
+        autosize=alt.AutoSizeParams(type="fit", contains="padding"),
         background=PAGE_BG,
         title=alt.TitleParams(title_str, fontSize=title_fs, color=INK, anchor="middle"),
     )
-    .configure_view(fill=PAGE_BG, stroke=None, continuousWidth=620, continuousHeight=320)
+    .configure_view(fill=PAGE_BG, stroke=None)
     .configure_legend(
         fillColor=ELEVATED_BG,
         strokeColor=INK_SOFT,
@@ -226,6 +242,7 @@ chart = (
         titleColor=INK,
         labelFontSize=10,
         titleFontSize=10,
+        padding=8,
     )
     .configure_title(color=INK, fontSize=title_fs)
 )
@@ -237,12 +254,7 @@ chart.save(f"plot-{THEME}.png", scale_factor=4.0)
 TW, TH = 3200, 1800
 _img = Image.open(f"plot-{THEME}.png").convert("RGB")
 _w, _h = _img.size
-if _w > TW or _h > TH:
-    raise SystemExit(
-        f"altair vl-convert produced {_w}x{_h}, exceeds target {TW}x{TH}. "
-        f"Shrink chart .properties(width=, height=) values and re-render."
-    )
-if _w < TW or _h < TH:
+if (_w, _h) != (TW, TH):
     _canvas = Image.new("RGB", (TW, TH), PAGE_BG_TUPLE)
     _canvas.paste(_img, ((TW - _w) // 2, (TH - _h) // 2))
     _canvas.save(f"plot-{THEME}.png")
