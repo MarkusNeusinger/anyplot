@@ -1,7 +1,7 @@
 // anyplot.ai
 // line-cycle-seasonal: Cycle Plot (Seasonal Subseries)
 // Library: chartjs 4.6.1 | JavaScript 22.23.5
-// Quality: 87/100 | Updated: 2026-12-15
+// Quality: 88/100 | Updated: 2026-12-15
 //# anyplot-orientation: landscape
 
 const t = window.ANYPLOT_TOKENS;
@@ -153,9 +153,10 @@ new Chart(canvas, {
           font: { size: 13 },
           boxWidth: 30,
           padding: 16,
+          usePointStyle: true,
           generateLabels: () => [
-            { text: "Annual subseries", fillStyle: t.palette[0], strokeStyle: t.palette[0], fontColor: t.ink, lineWidth: 2, hidden: false, datasetIndex: 0 },
-            { text: "Monthly mean", fillStyle: "transparent", strokeStyle: t.inkSoft, fontColor: t.ink, lineWidth: 2.5, hidden: false, datasetIndex: subDatasets.length },
+            { text: "Annual subseries", pointStyle: "line", fillStyle: t.palette[0], strokeStyle: t.palette[0], fontColor: t.ink, lineWidth: 3, hidden: false, datasetIndex: 0 },
+            { text: "Monthly mean", pointStyle: "line", fillStyle: t.inkSoft, strokeStyle: t.inkSoft, fontColor: t.ink, lineWidth: 3, hidden: false, datasetIndex: subDatasets.length },
           ],
         },
       },

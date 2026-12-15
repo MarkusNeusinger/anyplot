@@ -1,43 +1,53 @@
 // anyplot.ai
 // line-load-duration: Load Duration Curve for Energy Systems
-// Library: chartjs 4.4.7 | JavaScript 22.22.3
-// Quality: 91/100 | Created: 2026-06-10
+// Library: chartjs 4.6.1 | JavaScript 22.23.5
+// Quality: 82/100 | Updated: 2026-12-15
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (deterministic synthetic annual load profile) ---
-const N = 876; // 876 points, each representing 10 hours (876 × 10 = 8,760 h/year)
-const hours = Array.from({ length: N }, (_, i) => i * 10);
+// Columns: set these to your data's column names
+const HOUR = "Duration (hours)"; // role: hour
+const LOAD = "Electrical Load (MW)"; // role: load_mw
 
-const loads = hours.map((_, i) => {
-  const r = i / (N - 1); // normalized 0–1
+// Data
+const POINTS = 876; // deterministic synthetic annual load profile: 876 × 10 h = 8,760 h/year
+const data = Array.from({ length: POINTS }, (_, i) => {
+  const r = i / (POINTS - 1); // normalized 0–1
   let mw;
   if (r < 0.1) {
-    mw = 1200 - 300 * (r / 0.1);          // Peak:         1200 → 900 MW
+    mw = 1200 - 300 * (r / 0.1); // Peak:         1200 → 900 MW
   } else if (r < 0.6) {
-    mw = 900 - 380 * ((r - 0.1) / 0.5);   // Intermediate:  900 → 520 MW
+    mw = 900 - 380 * ((r - 0.1) / 0.5); // Intermediate:  900 → 520 MW
   } else {
-    mw = 520 - 120 * ((r - 0.6) / 0.4);   // Base:          520 → 400 MW
+    mw = 520 - 120 * ((r - 0.6) / 0.4); // Base:          520 → 400 MW
   }
-  return Math.round(mw);
+  return { [HOUR]: i * 10, [LOAD]: Math.round(mw) };
 });
 
-// Region boundary indices (load sorted descending, hours rank-ordered)
-const PEAK_END  = 88;   // hours 0–870  (top 10 %)
-const INTER_END = 526;  // hours 880–5250 (middle 50 %)
-                        // hours 5260–8750 (bottom 40 %) = base load
+// Plot
+const N = data.length;
+const hours = data.map((d) => d[HOUR]);
+const stepHours = N > 1 ? hours[1] - hours[0] : 10; // hours each point stands for
+const loads = data.map((d) => d[LOAD]);
+const peakLoad = Math.max(...loads);
+
+// Region boundaries as shares of the ranked hours: peak = top 10 %, base = bottom 40 %
+const PEAK_END = Math.round(N * 0.1);
+const INTER_END = Math.round(N * 0.6);
 
 // Total annual energy (area under curve, GWh)
-const totalGWh = Math.round(loads.reduce((s, v) => s + v * 10, 0) / 1000);
+const totalGWh = Math.round(loads.reduce((s, v) => s + v * stepHours, 0) / 1000);
 
 // Region fill arrays — null outside each region so Chart.js creates clean fill gaps
 const fillPeak  = loads.map((v, i) => (i < PEAK_END                    ? v : null));
 const fillInter = loads.map((v, i) => (i >= PEAK_END && i < INTER_END  ? v : null));
 const fillBase  = loads.map((v, i) => (i >= INTER_END                  ? v : null));
 
-// Horizontal dashed capacity-tier lines (constant value across all hours)
-const cap520 = Array(N).fill(520);  // base / intermediate boundary
-const cap900 = Array(N).fill(900);  // intermediate / peak boundary
+// Horizontal dashed capacity-tier lines at the region boundaries' loads
+const capBase = loads[INTER_END];
+const capInter = loads[PEAK_END];
+const cap520 = Array(N).fill(capBase);  // base / intermediate boundary
+const cap900 = Array(N).fill(capInter); // intermediate / peak boundary
 
 // Rgba helper — avoids 8-char hex, safe in all Chromium builds
 const rgba = (hex, a) => {
@@ -47,11 +57,10 @@ const rgba = (hex, a) => {
   return `rgba(${r},${g},${b},${a})`;
 };
 
-// --- Mount ---
+// Mount
 const canvas = document.createElement("canvas");
 document.getElementById("container").appendChild(canvas);
 
-// --- Chart ---
 const title = "line-load-duration · javascript · chartjs · anyplot.ai";
 
 new Chart(canvas, {
@@ -95,7 +104,7 @@ new Chart(canvas, {
       },
       // Horizontal capacity-tier dashed lines
       {
-        label: "Base Capacity (520 MW)",
+        label: `Base Capacity (${capBase} MW)`,
         data: cap520,
         borderColor: t.palette[0],
         borderWidth: 1.5,
@@ -105,7 +114,7 @@ new Chart(canvas, {
         tension: 0,
       },
       {
-        label: "Intermediate Capacity (900 MW)",
+        label: `Intermediate Capacity (${capInter} MW)`,
         data: cap900,
         borderColor: t.palette[4],
         borderWidth: 1.5,
@@ -155,36 +164,38 @@ new Chart(canvas, {
       x: {
         title: {
           display: true,
-          text: "Duration (hours)",
+          text: HOUR,
           color: t.ink,
           font: { size: 16, weight: "500" },
           padding: { top: 10 },
         },
         ticks: {
           color: t.inkSoft,
-          font: { size: 13 },
+          font: { size: 14 },
           maxTicksLimit: 10,
-          callback: (val, idx) => `${hours[idx] !== undefined ? hours[idx].toLocaleString() : val}h`,
+          callback: (val, idx) => `${(hours[idx] ?? val).toLocaleString("en-US")}h`,
         },
         grid: { color: t.grid },
+        border: { display: false },
       },
       y: {
         title: {
           display: true,
-          text: "Electrical Load (MW)",
+          text: LOAD,
           color: t.ink,
           font: { size: 16, weight: "500" },
           padding: { bottom: 10 },
         },
         ticks: {
           color: t.inkSoft,
-          font: { size: 13 },
+          font: { size: 14 },
           callback: (v) => `${v} MW`,
           maxTicksLimit: 8,
         },
         grid: { color: t.grid },
         min: 0,
-        max: 1350,
+        max: peakLoad * 1.125,
+        border: { display: false },
       },
     },
     layout: {
@@ -213,20 +224,22 @@ new Chart(canvas, {
         ctx.clip();
 
         // Region label pills (centered in each time + load range)
+        // Each pill sits at the middle of its region, inside the fill, below the curve
+        const mid = (a, b) => Math.round((a + b) / 2);
         const regions = [
-          { text: "PEAK",         dataX: 440,  dataY: 1060, color: t.palette[4] },
-          { text: "INTERMEDIATE", dataX: 3070, dataY:  730, color: t.palette[2] },
-          { text: "BASE LOAD",    dataX: 7000, dataY:  462, color: t.palette[0] },
+          { text: "PEAK",         idx: mid(0, PEAK_END),       color: t.palette[4] },
+          { text: "INTERMEDIATE", idx: mid(PEAK_END, INTER_END), color: t.palette[2] },
+          { text: "BASE LOAD",    idx: mid(INTER_END, N - 1),  color: t.palette[0] },
         ];
 
         ctx.font = "bold 15px system-ui, -apple-system, sans-serif";
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
 
-        regions.forEach(({ text, dataX, dataY, color }) => {
+        regions.forEach(({ text, idx, color }) => {
           // Category scale uses indices (0–875), not raw hour values
-          const px = xScale.getPixelForValue(Math.round(dataX / 10));
-          const py = yScale.getPixelForValue(dataY);
+          const px = xScale.getPixelForValue(idx);
+          const py = yScale.getPixelForValue(loads[idx] - peakLoad * 0.09);
           const m = ctx.measureText(text);
           const padX = 10;
           const bw = m.width + padX * 2;
@@ -247,7 +260,7 @@ new Chart(canvas, {
         ctx.save();
 
         const annotText = `Total Annual Energy: ${totalGWh.toLocaleString()} GWh`;
-        ctx.font = "500 13px system-ui, -apple-system, sans-serif";
+        ctx.font = "500 14px system-ui, -apple-system, sans-serif";
         ctx.textAlign = "right";
         ctx.textBaseline = "middle";
 
