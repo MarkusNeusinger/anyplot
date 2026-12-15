@@ -2,126 +2,128 @@ library: chartjs
 language: javascript
 specification_id: roc-curve
 created: '2026-09-05T12:51:09Z'
-updated: '2026-09-05T13:04:05Z'
+updated: '2026-12-15T11:07:25Z'
 generated_by: claude-sonnet
-workflow_run: 33967019081
+workflow_run: 49524697387
 issue: 2273
-language_version: 22.23.2
-library_version: 4.4.7
+language_version: 22.23.5
+library_version: 4.6.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/roc-curve/javascript/chartjs/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/roc-curve/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/roc-curve/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/roc-curve/javascript/chartjs/plot-dark.html
-quality_score: 86
+quality_score: 83
 review:
   strengths:
-  - 'Both Attempt-1 issues verifiably fixed: reference line now uses t.inkSoft (pixel-confirmed
-    (74,74,68) light / (184,183,176) dark, both with strong contrast against background),
-    and second series now uses canonical t.palette[1] (#C475FD) instead of skipping
-    to palette[2]'
-  - First series correctly uses brand green t.palette[0] (#009E73)
-  - Distinct line styles (solid vs. dashed) give redundant encoding beyond color
-  - AUC values embedded directly in the legend labels
-  - Explicit font sizing throughout (title 26px, axis titles 18px, ticks 15px, legend
-    18px), no overlap
-  - 'Square 2400x2400 canvas is an apt choice given the spec''s ''equal aspect ratio
-    preferred'' note, with aspectRatio: 1 enforced'
-  - Deterministic seeded LCG + Box-Muller data generation gives a reproducible, plausible
-    medical-screening scenario (AUC 0.92 vs 0.79)
+  - Stepped ROC curves drawn with tension 0 through every computed operating point,
+    on 0-1 linear axes
+  - AUC values embedded in the legend labels, so each score sits next to its curve's
+    swatch
+  - 'Redundant encoding: Imprint green solid vs lavender dashed, plus a dotted inkSoft
+    diagonal that reads in both themes'
+  - Thick solid line for the stronger model and thinner dashed line for the baseline
+    give a clear visual hierarchy
+  - Deterministic seeded LCG + Box-Muller data and a trapezoid AUC computed from the
+    data
   weaknesses:
-  - 'Design Excellence remains fairly conventional: a correct, clean, but fairly standard
-    two-line ROC plot. A subtle visual-hierarchy touch (e.g., light fill under the
-    leading curve, or an annotated optimal-threshold point) would lift DE-01/DE-03.'
-  - 'Library Mastery is generic: nothing distinctively Chart.js (e.g., no custom tooltip
-    callback formatting FPR/TPR/threshold, no plugin-based annotation for the optimal
-    operating point). A small Chart.js-specific touch would raise LM-02.'
+  - 'Suggestion: the chart area is about 1806x1667 px, so the diagonal runs slightly
+    flatter than 45°; matching the vertical and horizontal extent (e.g. legend to
+    the right or adjusted layout padding) would give the square plot area the Notes
+    prefer, and the no-op aspectRatio: 1 (ignored under maintainAspectRatio: false)
+    could go.'
+  - 'Suggestion: legend swatches could use line samples (usePointStyle with pointStyle:
+    ''line'') so they mirror the line marks more closely than filled boxes.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, pixel-confirmed (250,248,241) ~ #FAF8F1, matches spec.
-      Chrome: Bold dark title "roc-curve · javascript · chartjs · anyplot.ai" at top, clearly readable. Axis titles "False Positive Rate" / "True Positive Rate" in medium-dark ink, tick labels (0.0-1.0, step 0.2) in softer gray, subtle gridlines on both axes. Legend below plot with three entries, all readable.
-      Data: Thick solid brand-green curve (Deep Ensemble, AUC=0.92, palette[0] #009E73) bows sharply toward top-left. Dashed lavender curve (Logistic Baseline, AUC=0.79, palette[1] #C475FD) bows more gradually. Diagonal "Random Classifier" reference line now renders in dark gray (inkSoft #4A4A44, pixel-confirmed (74,74,68)), clearly distinguishable from background.
+      Background: warm off-white #FAF8F1, square 2400x2400 canvas.
+      Chrome: bold dark title 'roc-curve · javascript · chartjs · anyplot.ai' centred at top; axis titles 'False Positive Rate' / 'True Positive Rate' in dark ink; tick labels 0-1.0 step 0.2 in softer gray; subtle gridlines; legend below with three entries. All readable.
+      Data: thick solid #009E73 stair-step curve (Deep Ensemble, AUC = 0.92) hugging the top-left; dashed lavender #C475FD curve (Logistic Baseline, AUC = 0.79) bowing more gently; dark-gray dotted diagonal (Random Classifier) corner to corner.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, pixel-confirmed (26,26,23) ~ #1A1A17, matches spec.
-      Chrome: Title, axis titles, tick labels, and legend text all correctly flip to light-colored ink. No dark-on-dark text failures.
-      Data: Green and lavender curves pixel-identical in hue to light render (data-color consistency confirmed). Reference line now renders in light gray (inkSoft #B8B7B0, pixel-confirmed (184,183,176)) against (26,26,23) background - strong, easily perceptible contrast. This fixes the Attempt-1 failure where the line used the undefined t.muted token and was effectively invisible (~(58,58,54) vs (26,26,23)).
+      Background: warm near-black #1A1A17.
+      Chrome: title, axis titles, ticks and legend flip to light ink; gridlines subtle dark gray; no dark-on-dark text.
+      Data: green and lavender curves identical to the light render; diagonal reference flips to light gray and reads clearly.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: Explicit font sizes throughout, well-proportioned, readable in both
-          themes
+        comment: Explicit sizes (title 26, axis titles 18, legend 18, ticks 15); all
+          text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No overlap in either render
+        comment: No text collisions; the two curves stay distinguishable where they
+          meet near (0,0) and (1,1)
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Reference line now renders at t.inkSoft with strong contrast in both
-          themes (fixed from Attempt 1)
+        comment: Thick solid and dashed lines suit ~440 stair-step points; reference
+          line visible in both themes; legend swatches match line colors and dash
+          styles
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green vs lavender + solid/dashed gives redundant encoding
+        comment: Green vs lavender plus solid vs dashed gives redundant encoding;
+          no red-green pair
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Well-balanced square canvas, good margins
+        comment: Square 2400x2400 canvas well filled; nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive axis titles
+        comment: False Positive Rate / True Positive Rate are descriptive (rates,
+          unitless)
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73, second series now correctly palette[1] (#C475FD);
-          chrome theme-correct in both renders'
+        comment: 'First series #009E73, second #C475FD (Imprint 1-2), reference in
+          inkSoft; backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 13
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
         passed: false
-        comment: AUC-in-legend + distinct linestyles show design thought, still fairly
-          conventional
+        comment: 'Style-guide baseline: clean typography and hierarchy, nothing beyond
+          it'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 2
         max: 6
         passed: false
-        comment: Subtle grid/whitespace; the previously-broken reference line now
-          renders correctly as an unobtrusive muted guide
+        comment: Spine and grid rules met; nothing beyond
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
-        passed: true
-        comment: Solid/thick vs dashed/thin creates clear visual hierarchy toward
-          the better model
+        passed: false
+        comment: 'Chose a weight hierarchy beyond the Notes: the stronger model drawn
+          thick and solid, the baseline thinner and dashed, steering the eye to the
+          winner'
     spec_compliance:
       score: 15
       max: 15
@@ -131,104 +133,120 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct ROC-curve line chart
+        comment: Correct ROC line chart; no unasked encodings
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Diagonal y=x reference line present and now reliably visible in both
-          themes
+        comment: Diagonal reference, AUC in legend, 0-1 axes, distinct color and style
+          per model; C1-C5 all met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: FPR on x, TPR on y, full 0-1 range
+        comment: FPR on x, TPR on y, 0-1 on both axes, tension 0 so steps are not
+          smoothed
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format exact; legend labels correct with AUC values
+        comment: Title format exact; legend entries name each model with its AUC
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Two classifiers with clearly different separability
+        comment: Two classifiers with clearly different separability; full stair-step
+          curves from (0,0) to (1,1)
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral medical-screening scenario
+        comment: Neutral tumor-malignancy screening scenario with plausible model
+          names
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Plausible score distributions and resulting AUC values
+        comment: 440 cases; AUC 0.92 for d'=2.1 and 0.79 for d'=1.0 are consistent
+          with binormal expectations (0.93, 0.76) for a finite sample; AUC computed
+          by trapezoids, not placed
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: A few small helper functions (LCG, Box-Muller, ROC/AUC), reasonably
-          necessary for JS
+        comment: Data block is one IIFE between // Data and // Plot markers with column
+          constants above it; the seeded LCG and Box-Muller helpers live inside the
+          Data block; Plot and Chart sections read top to bottom
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic seeded LCG (seed=42)
+        comment: Seeded LCG (seed 42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No unused imports
+        comment: No imports; Chart global and tokens only
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: No fake functionality, appropriately complex
+        comment: Appropriate; ROC sweep and trapezoid AUC are short written-out computations
+          Chart.js has no helper for
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'Correct mount-node contract, animation: false set'
+        comment: 'Mount-node contract, animation: false, current Chart.js 4 API'
     library_mastery:
-      score: 6
+      score: 4
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
-        max: 5
-        passed: true
-        comment: Idiomatic Chart.js line-chart config with typed linear scales
-      - id: LM-02
-        name: Distinctive Features
-        score: 2
+        score: 3
         max: 5
         passed: false
-        comment: Mostly generic line-chart usage; no Chart.js-specific feature leveraged
+        comment: Idiomatic line chart with {x,y} data on typed linear scales, per-dataset
+          borderDash and styling; nothing beyond the default
+      - id: LM-02
+        name: Distinctive Features
+        score: 1
+        max: 5
+        passed: false
+        comment: Nothing beyond what the library prompt mandates; tooltips/legend
+          are defaults
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-5ee43a5243
+  rendered_at: '2026-12-15T11:04:19Z'
 impl_tags:
   dependencies: []
-  techniques: []
+  techniques:
+  - layer-composition
+  - hover-tooltips
+  - html-export
   patterns:
   - data-generation
+  - iteration-over-groups
   dataprep: []
   styling: []
