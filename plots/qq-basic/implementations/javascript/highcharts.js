@@ -1,28 +1,9 @@
 // anyplot.ai
 // qq-basic: Basic Q-Q Plot
-// Library: highcharts 12.6.0 | JavaScript 22.23.1
-// Quality: 92/100 | Created: 2026-07-24
-
+// Library: highcharts 13.1.1 | JavaScript 22.23.5
+// Quality: 82/100 | Updated: 2026-12-15
 //# anyplot-orientation: square
 const t = window.ANYPLOT_TOKENS;
-
-// --- Data (in-memory, deterministic) ----------------------------------------
-// Website page-load times: right-skewed (lognormal-ish), a classic case where
-// a normality assumption needs checking before applying parametric tests.
-function lcg(seed) {
-  let state = seed;
-  return function () {
-    state = (state * 1664525 + 1013904223) % 4294967296;
-    return state / 4294967296;
-  };
-}
-const rand = lcg(42);
-
-function randNormal() {
-  const u1 = Math.max(rand(), 1e-9);
-  const u2 = rand();
-  return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
-}
 
 // Inverse standard normal CDF (Acklam's rational approximation).
 function invNorm(p) {
@@ -52,27 +33,37 @@ function invNorm(p) {
           ((((d[0] * q + d[1]) * q + d[2]) * q + d[3]) * q + 1);
 }
 
-const n = 150;
-const muLog = -0.35;
-const sigmaLog = 0.45;
-const loadTimes = [];
-for (let i = 0; i < n; i++) {
-  loadTimes.push(Math.exp(muLog + sigmaLog * randNormal()));
-}
-loadTimes.sort((a, b) => a - b);
+// Columns: set these to your data's column names
+const LOAD_TIME = "Page load time (s)";  // role: sample
 
-const mean = loadTimes.reduce((s, v) => s + v, 0) / n;
-const variance = loadTimes.reduce((s, v) => s + (v - mean) ** 2, 0) / (n - 1);
-const std = Math.sqrt(variance);
+// Data: replace this block with your own records, one object per row.
+// Right-skewed (lognormal) page-load times, a classic case where a normality
+// assumption needs checking before applying parametric tests.
+const data = (() => {
+  let state = 42;
+  const rand = () => {
+    state = (state * 1664525 + 1013904223) % 4294967296;
+    return state / 4294967296;
+  };
+  const rows = [];
+  for (let i = 0; i < 150; i++) {
+    const u1 = Math.max(rand(), 1e-9);
+    const u2 = rand();
+    const z = Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
+    rows.push({ [LOAD_TIME]: Math.exp(-0.35 + 0.45 * z) });
+  }
+  return rows;
+})();
 
-// Standardized sample quantiles vs. theoretical normal quantiles — under a
-// perfect normal fit, points fall on the y = x diagonal.
-const points = loadTimes.map((value, i) => {
-  const p = (i + 0.5) / n;
-  const theoreticalQ = invNorm(p);
-  const sampleQ = (value - mean) / std;
-  return [theoreticalQ, sampleQ];
-});
+// Plot: reads only data and the constants above
+const sample = data.map((d) => d[LOAD_TIME]).filter((v) => v != null).sort((a, b) => a - b);
+const n = sample.length;
+const mean = sample.reduce((s, v) => s + v, 0) / n;
+const std = Math.sqrt(sample.reduce((s, v) => s + (v - mean) ** 2, 0) / (n - 1));
+
+// Standardized sample quantiles vs. theoretical normal quantiles: under a
+// perfect normal fit the points fall on the y = x diagonal.
+const points = sample.map((value, i) => [invNorm((i + 0.5) / n), (value - mean) / std]);
 
 const allValues = points.flat();
 const lo = Math.min(...allValues);
@@ -81,29 +72,8 @@ const pad = (hi - lo) * 0.08;
 const axisMin = lo - pad;
 const axisMax = hi + pad;
 
-// Points beyond this theoretical quantile are the "tail" where the sample
-// visibly bows away from the reference line. They get a larger, fully-opaque
-// marker; the tightly-packed mid-section gets a smaller, translucent one so
-// the S-curve deviation reads clearly instead of the middle overlapping.
-const tailThreshold = 1.15;
-function withAlpha(hex, alpha) {
-  const r = parseInt(hex.slice(1, 3), 16);
-  const g = parseInt(hex.slice(3, 5), 16);
-  const b = parseInt(hex.slice(5, 7), 16);
-  return `rgba(${r}, ${g}, ${b}, ${alpha})`;
-}
-const sampleColor = t.palette[0];
-const midColor = withAlpha(sampleColor, 0.55);
-const scatterData = points.map(([x, y]) => ({
-  x,
-  y,
-  marker: Math.abs(x) > tailThreshold
-    ? { radius: 5.5, fillColor: sampleColor }
-    : { radius: 3.5, fillColor: midColor },
-}));
-
-// --- Chart -------------------------------------------------------------------
 Highcharts.chart("container", {
+  palette: { colorScheme: t.theme },
   chart: { type: "scatter", backgroundColor: "transparent", animation: false,
            style: { fontFamily: "inherit" } },
   credits: { enabled: false },
@@ -112,20 +82,12 @@ Highcharts.chart("container", {
            style: { color: t.ink, fontSize: "22px", fontWeight: "600" } },
   subtitle: { text: "Page load times vs. normal distribution",
               style: { color: t.inkSoft, fontSize: "14px" } },
-  xAxis: { title: { text: "Theoretical Quantiles",
+  xAxis: { title: { text: "Theoretical Quantiles (z-score)",
                      style: { color: t.inkSoft, fontSize: "16px" } },
            min: axisMin, max: axisMax,
            lineColor: t.inkSoft, tickColor: t.inkSoft, gridLineColor: t.grid,
            gridLineWidth: 1,
-           labels: { style: { color: t.inkSoft, fontSize: "14px" } },
-           plotBands: [
-             { from: axisMin, to: -tailThreshold, color: withAlpha(sampleColor, 0.06),
-               label: { text: "Deviating tail", align: "left", x: 6, y: 14,
-                        style: { color: t.inkSoft, fontSize: "11px", fontStyle: "italic" } } },
-             { from: tailThreshold, to: axisMax, color: withAlpha(sampleColor, 0.06),
-               label: { text: "Deviating tail", align: "right", x: -6, y: 14,
-                        style: { color: t.inkSoft, fontSize: "11px", fontStyle: "italic" } } },
-           ] },
+           labels: { style: { color: t.inkSoft, fontSize: "14px" } } },
   yAxis: { title: { text: "Sample Quantiles (z-score)",
                      style: { color: t.inkSoft, fontSize: "16px" } },
            min: axisMin, max: axisMax,
@@ -148,9 +110,9 @@ Highcharts.chart("container", {
     {
       name: "Sample",
       type: "scatter",
-      data: scatterData,
-      color: sampleColor,
-      marker: { radius: 3.5, fillColor: midColor },
+      data: points,
+      color: t.palette[0],
+      marker: { radius: 4.5, symbol: "circle", lineWidth: 0 },
     },
   ],
 });

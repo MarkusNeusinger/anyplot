@@ -1,28 +1,36 @@
 // anyplot.ai
 // pyramid-basic: Basic Pyramid Chart
-// Library: highcharts 12.6.0 | JavaScript 22.23.2
-// Quality: 89/100 | Created: 2026-09-05
+// Library: highcharts 13.1.1 | JavaScript 22.23.5
+// Quality: 83/100 | Updated: 2026-12-15
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic) ----------------------------------------
-// Population by age group, in thousands. Male shown as negative (left side).
-const ageGroups = [
-  "0-9",
-  "10-19",
-  "20-29",
-  "30-39",
-  "40-49",
-  "50-59",
-  "60-69",
-  "70-79",
-  "80+",
-];
-const malePopulation = [2450, 2510, 2680, 2920, 3050, 3280, 2870, 1950, 980];
-const femalePopulation = [2340, 2400, 2550, 2810, 2990, 3210, 2950, 2180, 1420];
-const peakAgeGroup = "50-59"; // widest bulge on both sides, called out below
+// Columns: set these to your data's column names
+const AGE_GROUP = "Age Group"; // role: category
+const MALE = "Male"; // role: value_left
+const FEMALE = "Female"; // role: value_right
+const VALUE_TITLE = "Population"; // thousands, shown as a "k" tick suffix
 
-// --- Chart -------------------------------------------------------------------
+// Data: replace this block with your own records, one object per row
+const data = [
+  { [AGE_GROUP]: "0-9", [MALE]: 2450, [FEMALE]: 2340 },
+  { [AGE_GROUP]: "10-19", [MALE]: 2510, [FEMALE]: 2400 },
+  { [AGE_GROUP]: "20-29", [MALE]: 2680, [FEMALE]: 2550 },
+  { [AGE_GROUP]: "30-39", [MALE]: 2920, [FEMALE]: 2810 },
+  { [AGE_GROUP]: "40-49", [MALE]: 3050, [FEMALE]: 2990 },
+  { [AGE_GROUP]: "50-59", [MALE]: 3280, [FEMALE]: 3210 },
+  { [AGE_GROUP]: "60-69", [MALE]: 2870, [FEMALE]: 2950 },
+  { [AGE_GROUP]: "70-79", [MALE]: 1950, [FEMALE]: 2180 },
+  { [AGE_GROUP]: "80+", [MALE]: 980, [FEMALE]: 1420 },
+];
+
+// Plot: reads only data and the constants above
+const ageGroups = data.map((d) => d[AGE_GROUP]);
+const maxValue = Math.max(
+  ...data.flatMap((d) => [d[MALE], d[FEMALE]]).filter((v) => v != null),
+);
+const limit = Math.ceil(maxValue / 1000) * 1000; // one symmetric scale
+
 Highcharts.chart("container", {
   chart: {
     type: "bar",
@@ -44,7 +52,7 @@ Highcharts.chart("container", {
       tickColor: t.inkSoft,
       labels: { style: { color: t.inkSoft, fontSize: "14px" } },
       title: {
-        text: "Age Group",
+        text: AGE_GROUP,
         style: { color: t.inkSoft, fontSize: "16px" },
       },
     },
@@ -60,12 +68,12 @@ Highcharts.chart("container", {
     },
   ],
   yAxis: {
-    min: -3500,
-    max: 3500,
-    tickInterval: 1000,
+    min: -limit,
+    max: limit,
+    tickInterval: limit / 4,
     gridLineColor: t.grid,
     title: {
-      text: "Population",
+      text: VALUE_TITLE,
       style: { color: t.inkSoft, fontSize: "16px" },
     },
     labels: {
@@ -91,23 +99,10 @@ Highcharts.chart("container", {
       borderWidth: 0,
       pointPadding: 0.1,
       groupPadding: 0,
-      dataLabels: {
-        enabled: true,
-        style: {
-          color: t.ink,
-          fontSize: "13px",
-          fontWeight: "700",
-          textOutline: "none",
-        },
-        formatter() {
-          if (this.point.category !== peakAgeGroup) return null;
-          return `${Math.abs(this.y)}k peak`;
-        },
-      },
     },
   },
   series: [
-    { name: "Male", data: malePopulation.map((v) => -v) },
-    { name: "Female", data: femalePopulation },
+    { name: MALE, data: data.map((d) => (d[MALE] == null ? null : -d[MALE])) },
+    { name: FEMALE, data: data.map((d) => d[FEMALE]) },
   ],
 });
