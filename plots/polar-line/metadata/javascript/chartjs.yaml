@@ -2,9 +2,9 @@ library: chartjs
 language: javascript
 specification_id: polar-line
 created: '2026-09-05T11:10:57Z'
-updated: '2026-12-15T10:33:11Z'
+updated: '2026-12-15T10:40:08Z'
 generated_by: claude-sonnet
-workflow_run: 49518509697
+workflow_run: 49519962242
 issue: 2692
 language_version: 22.23.5
 library_version: 4.6.1
@@ -12,44 +12,41 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/polar-lin
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/polar-line/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/polar-line/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/polar-line/javascript/chartjs/plot-dark.html
-quality_score: 85
+quality_score: 87
 review:
   strengths:
-  - 'Chart.js radar type used as a polar line: each series is a dataset, joined in
-    theta order with tension 0, so no smoothing overshoot'
-  - Per-dataset pointStyle (circle/triangle) mirrored in the legend with usePointStyle
+  - Chart.js radar type carries each series as a dataset with tension 0, so each line
+    joins its points in theta order without smoothing overshoot
+  - 'scales.r.grid circular: true draws the concentric rings as true circles, as the
+    spec''s grid bullet asks'
+  - 'Radial tick labels sit on a page-colored backdrop (backdropColor t.pageBg, z:
+    1), so the ''4 mph'' label stays readable where the morning loop crosses it'
+  - Per-dataset pointStyle (circle/triangle) mirrored in the legend via usePointStyle
     gives a CVD-safe second encoding
-  - Theme tokens threaded through title, subtitle, legend, grid and ticks; both renders
-    read cleanly
-  - Radial ticks carry units and angle labels are thinned to every 30° by a pointLabels
-    callback
+  - Theme tokens threaded through title, subtitle, legend, grid, angle labels and
+    ticks; both renders read cleanly
+  - Angle labels thinned to every 30° by a pointLabels callback keep the 36-spoke
+    grid legible; radial ticks carry units
   weaknesses:
-  - 'VQ-02 (both): the ''4 mph'' radial tick label at the 0° spoke is covered by the
-    morning series'' marker and line → the tick label readable on its own backdrop.
-    Likely cause: scales.r.ticks backdropColor ''transparent''; use backdropColor
-    t.pageBg with a small backdropPadding.'
-  - 'SC-02 (both): the concentric grid is drawn as 36-sided polygons rather than the
-    circles the spec''s grid bullet asks for → circular rings. Likely cause: scales.r.grid
-    without circular: true.'
   - 'Suggestion: draw the series as lines only (fill: false) so the overlap region
     does not blend into a third tint.'
-  - 'Suggestion: emphasise each series'' peak point (larger pointRadius via a per-point
-    array) to show what the subtitle states.'
+  - 'Suggestion: emphasise each series'' peak point (a per-point pointRadius) to show
+    what the subtitle states.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: bold dark title 'polar-line · javascript · chartjs · anyplot.ai', italic grey subtitle 'Peak winds: morning 230°, afternoon 80°', legend with a green circle 'Morning avg (mph)' and a lavender triangle 'Afternoon avg (mph)'. 36 light-grey spokes, angle labels every 30° (0° top, clockwise), concentric 36-gon rings labelled 2-12 mph along the 0° spoke. All readable; the '4 mph' label is partly covered by a green marker.
-      Data: green #009E73 morning loop with circle markers peaking toward 230°; lavender afternoon loop with triangles peaking toward 80°; both with low-alpha fill to the centre, loops cross near 315° and 180°.
+      Chrome: bold dark title 'polar-line · javascript · chartjs · anyplot.ai', italic grey subtitle 'Peak winds: morning 230°, afternoon 80°', legend with a green circle 'Morning avg (mph)' and a lavender triangle 'Afternoon avg (mph)'. 36 light-grey spokes, angle labels every 30° (0° top, clockwise), true concentric circles labelled 2-12 mph along the 0° spoke, each tick on a page-colored backdrop. All text readable; the '4 mph' label sits clear on its backdrop between the morning markers.
+      Data: green #009E73 morning loop with circle markers peaking toward 230°; lavender (Imprint position 2) afternoon loop with triangles peaking toward 80°; both with a low-alpha fill to the centre; loops cross near 315° and 180°.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
-      Chrome: title and legend in light ink, subtitle, angle labels and ticks in light grey; grid subtle but visible. No dark-on-dark text.
+      Chrome: title and legend in light ink, subtitle, angle labels and ticks in light grey; tick backdrops in the dark page color; circular grid subtle but visible. No dark-on-dark text.
       Data: green and lavender identical to the light render; only chrome flips. Fills read as dark tints.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -61,18 +58,18 @@ review:
           12 CSS px at 2x); every label readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: The '4 mph' tick label at 0° sits under a morning marker and line
-          (defect line); no other collisions
+        passed: true
+        comment: Tick labels sit on page-colored backdrops above the data; no text
+          collisions
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
         comment: '36 points per series at pointRadius 4-5 with 3 px lines: markers
-          clear, lines still read as lines'
+          clear, lines read as lines'
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -85,7 +82,7 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Square 2400x2400, the polar area fills the canvas below title, subtitle
+        comment: Square 2400x2400; the polar area fills the canvas below title, subtitle
           and legend
       - id: VQ-06
         name: Axis Labels & Title
@@ -93,7 +90,7 @@ review:
         max: 2
         passed: true
         comment: Radial ticks carry units ('8 mph'), angle labels in degrees, legend
-          names the measure and unit
+          names measure and unit
       - id: VQ-07
         name: Palette Compliance
         score: 2
@@ -110,24 +107,24 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Clear title/italic-subtitle/legend hierarchy and shape-matched legend
+        comment: Title / italic subtitle / legend hierarchy and shape-matched legend
           glyphs (usePointStyle) beyond the baseline
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: Transparent tick backdrops and angle labels thinned to every 30°
-          keep the 36-spoke grid uncluttered
+        comment: Angle labels thinned to every 30° and tick labels on page-colored
+          backdrops keep the 36-spoke grid uncluttered
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: Subtitle names each series' peak direction, pointing the reader to
+        comment: Computed subtitle names each series' peak direction, pointing at
           the morning/afternoon shift
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -139,18 +136,18 @@ review:
           loop in theta order'
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: 'C3 missed: the concentric grid is drawn as 36-sided polygons, not
-          circles (defect line); C1, C2, C4 met'
+        passed: true
+        comment: 'C1-C4 met: theta-order lines, markers on the line, circular grid
+          with radial lines and labels, two series in a legend'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Angle = direction at even 10° steps, radius = speed from 0, tension
-          0 so no overshoot
+        comment: Angle = direction at even 10° steps, radius from 0, tension 0 so
+          no overshoot
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -180,7 +177,7 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 2.5-11 mph averages are sensible; no Check values in the spec
+        comment: 2.5-11 mph averages are sensible; the spec has no Check values
     code_quality:
       score: 10
       max: 10
@@ -190,8 +187,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat top-to-bottom; the only helpers are the seeded generator and
-          a short peak lookup
+        comment: Flat top to bottom; only the seeded LCG and a short peak lookup helper
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -203,7 +199,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: No imports; only harness globals
+        comment: No imports; harness globals only
       - id: CQ-04
         name: Code Elegance
         score: 2
@@ -225,24 +221,23 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Radar type carries the data as datasets; scale r configured via pointLabels/ticks
-          callbacks and theme tokens
+        comment: Radar type carries the data as datasets; scale r configured with
+          circular grid, pointLabels/ticks callbacks and theme tokens
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
-        passed: false
-        comment: Chart.js pointStyle per dataset mirrored in the legend via usePointStyle,
-          plus the subtitle plugin
+        passed: true
+        comment: pointStyle per dataset mirrored in the legend via usePointStyle,
+          tick backdrops, the subtitle plugin
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-5ee43a5243
-  rendered_at: '2026-12-15T10:30:05Z'
+  rendered_at: '2026-12-15T10:37:20Z'
 impl_tags:
   dependencies: []
   techniques:
   - polar-projection
-  - hover-tooltips
   - html-export
   patterns:
   - data-generation
@@ -250,4 +245,4 @@ impl_tags:
   dataprep: []
   styling:
   - alpha-blending
-  - grid-styling
+  - publication-ready
