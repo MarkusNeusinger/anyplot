@@ -2,9 +2,9 @@ library: highcharts
 language: javascript
 specification_id: wordcloud-basic
 created: '2026-08-04T23:05:29Z'
-updated: '2026-12-15T04:27:10Z'
+updated: '2026-12-15T04:33:22Z'
 generated_by: claude-sonnet
-workflow_run: 49462380450
+workflow_run: 49463268851
 issue: 1012
 language_version: 22.23.5
 library_version: 13.1.1
@@ -12,7 +12,7 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/wordcloud
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/wordcloud-basic/javascript/highcharts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/wordcloud-basic/javascript/highcharts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/wordcloud-basic/javascript/highcharts/plot-dark.html
-quality_score: 84
+quality_score: 85
 review:
   strengths:
   - Rotation-aware spiral packer (rotatedBounds + padded rectsOverlap) leaves no word
@@ -26,22 +26,21 @@ review:
   - Data sits in one records block with role constants (WORD, FREQUENCY); the plot
     code reads only those
   weaknesses:
-  - 'SC-02 (both): the acronym ''api'' is drawn in lowercase, against the spec''s
-    preprocessing note that acronyms keep their usual case → ''API''. Likely cause:
-    the data record { [WORD]: "api" }.'
   - 'Suggestion: key the rotation to something other than i % 4 so the 90° words spread
     across the cloud instead of stacking in one column on the left.'
+  - 'Suggestion: start the spiral a little higher so the empty band between the title
+    and ''collaboration'' takes some of the smaller words.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: title "wordcloud-basic · javascript · highcharts · anyplot.ai" in dark bold ink, top center; no axes, grid or legend (correct for a word cloud). All text readable.
-      Data: 30 words packed by spiral, sized 22-88px CSS by frequency. "performance" largest, center, in #009E73; dashboard (blue), integration (red), reliability (purple, -30°) next. Vertical words (documentation, latency, usability, uptime, alerts, mobile, authentication) stack on the left; automation and workflow tilted. No words touch; nothing clipped; smallest words (feedback, deployment, authentication) legible.
+      Chrome: title 'wordcloud-basic · javascript · highcharts · anyplot.ai' in dark bold ink, top center; no axes, grid or legend (correct for a word cloud). All text readable.
+      Data: 30 words packed by an Archimedean spiral, sized 22-88px CSS by frequency. 'performance' largest, center, in #009E73; dashboard (blue), integration (red), reliability (purple, -30°) next. Vertical words (documentation, latency, usability, uptime, alerts, mobile, authentication) stack on the left; automation and workflow tilted. The acronym appears as 'API' right of reliability. No words touch; nothing clipped; smallest words (feedback, deployment) legible.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
       Chrome: title in light ink, clearly readable; no dark-on-dark text.
-      Data: same layout and identical per-word colors as the light render; only background and title ink flipped. All words, including the darker blue/maroon ones (dashboard, migration, monitoring, customization), stay readable on the dark surface.
+      Data: same layout and identical per-word colors as the light render; only background and title ink flipped. Darker hues (dashboard and migration blue, monitoring and customization maroon) stay readable on the dark surface.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -53,49 +52,49 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit sizes (title 22px, words 22-88px CSS); every word readable
-          at full size in both themes
+        comment: Title 22px CSS and words 22-88px CSS set explicitly; every word,
+          including the smallest (feedback, deployment), reads at full size in both
+          themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: 'Rotation-aware collision boxes with 3px padding: no word touches
-          another in either render'
+        comment: 'Rotation-aware collision boxes with 3px padding: no word covers
+          or touches another in either render'
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 30 words from 22px up; smallest words (feedback, deployment) clearly
-          visible
+        comment: 30 words, smallest 22px CSS, all clearly visible on both surfaces
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint hues, color is decorative so no information rests on red-green;
-          good contrast on both surfaces
+        comment: Color is decorative, so no information rests on hue; Imprint hues
+          keep good contrast on both backgrounds
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Cloud spans the canvas evenly; small gaps are permitted by the spec;
-          nothing cut off
+        comment: The cloud spans the canvas from edge to edge; small gaps are permitted
+          (C6); nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: N/A for axes (word cloud); title in mandated format
+        comment: N/A for axes (word cloud); title in the mandated format
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Most frequent word ''performance'' is #009E73, others follow Imprint
-          order; #FAF8F1 / #1A1A17 backgrounds; identical word colors across themes'
+        comment: 'Most frequent word ''performance'' in #009E73, the rest in Imprint
+          order; #FAF8F1 / #1A1A17 backgrounds; word colors identical across themes'
     design_excellence:
       score: 11
       max: 20
@@ -104,25 +103,25 @@ review:
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
-        comment: 'Beyond baseline: three font-weight tiers by size and a measured
-          mix of 90 and -30 degree words give a crafted typographic texture'
+        passed: false
+        comment: 'Beyond baseline: three font-weight tiers stepped by size and a measured
+          mix of 90° and -30° words give a crafted typographic texture'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: true
-        comment: Spiral center tuned (0.52, 0.55) and margins balanced so the cloud
-          fills the canvas evenly; clean 3px word padding
+        passed: false
+        comment: Spiral center tuned (0.52, 0.55) and the spiral flattened to the
+          plot's aspect ratio, so the cloud fills the landscape canvas evenly
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
-        passed: true
-        comment: Weight tiers reinforce the size hierarchy so the top terms read first;
-          'performance' anchors the center
+        passed: false
+        comment: Weight tiers reinforce the size hierarchy and 'performance' anchors
+          the center, so the top terms read first
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -133,11 +132,11 @@ review:
         comment: 'Genuine word cloud, basic variant: no added layers'
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: 'C3 missed: the acronym ''api'' is lowercase instead of ''API'' (defect
-          line); C1, C2, C4, C5 met'
+        passed: true
+        comment: 'C1-C5 all met: ''API'' now keeps its acronym case, stop words absent,
+          each term once'
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -150,7 +149,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Title matches format; color decorative so no legend needed (N/A)
+        comment: Title matches the format; color is decorative so no legend is needed
+          (N/A)
     data_quality:
       score: 15
       max: 15
@@ -160,7 +160,7 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 17-187 frequency range shows the full size range, rotation and packing
+        comment: Frequencies 17-187 show the full size range, rotation and packing
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -173,7 +173,7 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Ticket-mention counts sensible; no Check values in the spec
+        comment: Ticket-mention counts are sensible; the spec has no Check values
     code_quality:
       score: 10
       max: 10
@@ -183,8 +183,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top-to-bottom; short helpers (fontSizeFor, rotationFor, rotatedBounds,
-          rectsOverlap) above first use
+        comment: Top to bottom; short helpers (fontSizeFor, fontWeightFor, rotationFor,
+          rotatedBounds, rectsOverlap) above first use
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -196,20 +196,20 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: No imports
+        comment: No imports; only the harness globals
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: 'Spiral packer is needed: the wordcloud module is not vendored; no
-          fake UI'
+        comment: The spiral packer is needed because the wordcloud module is not loaded;
+          no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Mount-node contract, animation disabled, current API
+        comment: Mount-node contract, animation disabled, current Highcharts 13 API
     library_mastery:
       score: 4
       max: 10
@@ -218,26 +218,26 @@ review:
         name: Idiomatic Usage
         score: 3
         max: 5
-        passed: true
-        comment: Scatter series with per-point dataLabels (rotation, style) carries
-          the words; default
+        passed: false
+        comment: 'A core scatter series with per-point dataLabels (rotation, style)
+          carries the words: the default'
       - id: LM-02
         name: Distinctive Features
         score: 1
         max: 5
-        passed: true
+        passed: false
         comment: Tooltip formatter and dataLabel.toFront() on hover are standard interactivity;
           nothing beyond the default
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-61624e3655
-  rendered_at: '2026-12-15T04:24:07Z'
+  rendered_at: '2026-12-15T04:30:39Z'
 impl_tags:
   dependencies: []
   techniques:
-  - annotations
   - hover-tooltips
   - html-export
+  - annotations
   patterns: []
   dataprep:
   - normalization
