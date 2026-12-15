@@ -1,7 +1,7 @@
 // anyplot.ai
 // climograph-walter-lieth: Walter-Lieth Climate Diagram
 // Library: chartjs 4.6.1 | JavaScript 22.23.5
-// Quality: 81/100 | Updated: 2026-12-15
+// Quality: pending | Updated: 2026-12-15
 
 const t = window.ANYPLOT_TOKENS;
 const THEME = window.ANYPLOT_THEME || 'light';
