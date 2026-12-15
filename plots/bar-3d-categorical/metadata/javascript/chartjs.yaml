@@ -2,139 +2,140 @@ library: chartjs
 language: javascript
 specification_id: bar-3d-categorical
 created: '2026-09-04T22:17:16Z'
-updated: '2026-09-04T22:27:43Z'
+updated: '2026-12-15T04:53:58Z'
 generated_by: claude-sonnet
-workflow_run: 33923523124
+workflow_run: 49465694835
 issue: 5248
-language_version: 22.23.2
-library_version: 4.4.7
+language_version: 22.23.5
+library_version: 4.6.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bar-3d-categorical/javascript/chartjs/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bar-3d-categorical/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/bar-3d-categorical/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/bar-3d-categorical/javascript/chartjs/plot-dark.html
-quality_score: 90
+quality_score: 78
 review:
   strengths:
-  - Technically sophisticated hand-rolled isometric 3D bar chart with true perspective
-    projection, camera basis vectors, and painter's-algorithm depth sorting -- no
-    external 3D library or plugin, matching the Chart.js constraint
-  - Continuous sales-magnitude color mapping correctly uses imprint_seq (brand green
-    to blue), with data colors identical between light and dark renders
-  - Smart nearest-floor-corner axis anchor placement keeps category tick labels clear
-    of tall bars regardless of which cell is tallest
-  - Value labels shown for all 20 bars per the spec's under-25-bars guidance, and
-    a gradient color-key legend clearly maps color to Sales ($k)
-  - Floor grid on the base plane correctly relates bars to their categorical grid
-    positions, and default elevation/azimuth (30/45 deg) matches the spec
-  - 'Both renders are fully theme-correct: warm off-white/near-black backgrounds,
-    ink-adaptive text and grid, no dark-on-dark or light-on-light failures'
+  - Value labels sit centered on each bar's top face with ink chosen against that
+    face's own color, readable in both themes
+  - Bars use the theme's Imprint marks ramp (t.seqMarks via rampAt) with a matching
+    gradient key, so the dark render gets its own stops
+  - Three-tone face shading with page-colored edges and true perspective make the
+    solids and their depth read clearly
+  - Nearest-floor-corner anchor keeps every category tick label clear of the bars,
+    and the Toys/West labels no longer collide
   weaknesses:
-  - 'Confirmed label collision at the shared axis-origin corner (bottom of both renders):
-    the Product axis''s last tick label "Toys" and the Region axis''s last tick label
-    "West" render with zero gap between them, visually merging into "ToysWest" in
-    both plot-light.png and plot-dark.png. Because both axis edges share that corner
-    as an endpoint, their perpendicular tick-label offsets end up nearly collinear
-    at that specific point. Fix: add a small additional lateral offset (e.g. along
-    each edge''s own direction, not just the perpendicular) specifically for the tick
-    nearest the shared corner, so the two labels separate.'
-  - Code relies on several top-level helper arrow functions (project, colorForValue,
-    addFace, etc.) for the 3D math -- more structure than the CQ-01 'no functions'
-    ideal, though justified by the hand-rolled projection technique this plot type
-    requires.
+  - 'SC-02, SC-03 (both): the value axis sits at the nearest floor corner and is drawn
+    before the bars, so the front West/Toys bar (48) paints over it; only the "0"
+    tick shows, while the 45 and 90 ticks and the "Sales ($k)" axis title are hidden,
+    against C1 (a value axis with readable ticks) and C3 (keep the value axis in sight)
+    → draw the value axis where no bar covers it (a rear or side floor corner whose
+    vertical edge stays in front of the bars on screen, or draw it after the bars)
+    so all three ticks and its title read. Likely cause: axisEdges[2] anchored at
+    (cAtX, cAtY) and stroked in beforeDatasetsDraw before the faces loop.'
+  - 'VQ-05 (both): the scene fills only the middle of the square canvas; a band of
+    about 20 % of the height between the title and the tallest bar and another below
+    the axes stay empty while the bars could be larger → fit the scene to the canvas
+    so it fills most of it (about +15 % scale). Likely cause: MARGIN = 0.34 applied
+    to both axes plus the forced TARGET_ASPECT = 1.0 widening halfY.'
+  - 'LM-01 (code): the file draws the data itself — the 20 bars are canvas quads painted
+    in the bar3d plugin''s beforeDatasetsDraw (lines 279-293) beside an empty scatter
+    dataset (line 345), so Chart.js holds no data → Chart.js has no 3D bar type; its
+    data-holding route would be a dataset that carries the values (e.g. a bar or bubble
+    dataset), which cannot render this 3D form. Likely cause: the hand-built projection
+    plugin.'
+  - 'Suggestion: tick labels at 13 px could match the library prompt''s 14 px tick
+    size.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, matches #FAF8F1 -- not pure white, not dark.
-      Chrome: Title "bar-3d-categorical · javascript · chartjs · anyplot.ai" in bold dark ink at top, clearly legible. "Product" and "Region" axis titles in bold dark ink; "Toys", "West", "Sports", "Home", "Apparel", "Electronics", "North", "South", "East" category tick labels in medium-gray ink, all legible EXCEPT the "Toys" / "West" pair at the shared near-corner, which render with no gap and visually merge into "ToysWest" (confirmed via a zoomed crop of that region). Floor grid lines are thin, subtle mid-gray, visible but not competing with the bars. A "Sales ($k)" gradient color-key sits bottom-left with min (22) / max (90) labels, fully legible.
-      Data: 20 bars arranged in a 5 (Product) x 4 (Region) grid, each with a lighter top face and two darker camera-facing side faces (shaded from the same base hue), colored on a green-to-blue continuous gradient (imprint_seq) by sales magnitude -- tallest bars (82, 90) are blue, shortest (22, 25) are green. White value labels sit atop each bar giving the exact $k figure. All bars and labels are otherwise clearly distinguishable from the light background and from each other.
-      Legibility verdict: PASS overall, with one flagged FAIL -- the "Toys"/"West" corner tick-label collision noted above.
+      Background: warm off-white #FAF8F1.
+      Chrome: title 'bar-3d-categorical · javascript · chartjs · anyplot.ai' in dark ink at top; 'Product' and 'Region' axis titles in dark ink; category ticks Electronics…Toys and North…West in soft ink, all separate (Toys and West no longer collide). The value axis shows only its '0' tick at the near corner; its 45/90 ticks and 'Sales ($k)' title are hidden behind the front West/Toys bar. Subtle floor grid. Gradient key 'Sales ($k)' 22-90 at bottom left. Large empty bands above and below the scene.
+      Data: 20 bars on a 5 x 4 grid, colored by value on the light marks ramp (#009E73 green → navy → deep purple for 90), three-tone shaded faces with page-colored edges; white value labels centered on every top face.
+      Legibility verdict: PASS.
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, matches #1A1A17 -- not pure black, not light.
-      Chrome: Same title, now in light/off-white ink, clearly legible against the dark background. Axis titles ("Product", "Region") in light ink, category tick labels in lighter gray, all legible with the SAME "Toys"/"West" corner collision reproduced identically (it's a geometry issue independent of theme, not a color/contrast issue). Floor grid lines are thin, subtle light-gray, visible without dominating. The color-key legend and its min/max labels are legible in light ink against the dark surface.
-      Data: Colors are identical to the light render (same green-to-blue gradient by value, same face shading) -- only the chrome (background, text, grid) flipped as required. No dark-on-dark failures: all title/axis/tick text is light-colored against the near-black surface and reads cleanly. Value labels remain in white/near-white and are clearly visible atop every bar.
-      Legibility verdict: PASS overall, with the same "Toys"/"West" corner collision as the light render (FAIL for that one label pair specifically).
+      Background: warm near-black #1A1A17.
+      Chrome: title, axis titles, ticks and key in light ink, all readable; no dark-on-dark text. Same hidden value-axis ticks.
+      Data: continuous ramp uses the dark marks stops (olive → green → pale blue for 82/90), as required for a ramp; value labels switch to dark ink on the light tops and light ink on the darker ones, all readable.
+      Legibility verdict: PASS.
   criteria_checklist:
     visual_quality:
-      score: 27
+      score: 29
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All text readable in both themes at full size; explicit font sizes
-          set (13-22px). Minor dock for the corner tick-label pair (see VQ-02).
+        comment: Explicit sizes (22 px title, 15 px axis titles, 13 px ticks, 16 px
+          value labels); all text readable in both themes.
       - id: VQ-02
         name: No Overlap
-        score: 4
+        score: 6
         max: 6
-        passed: false
-        comment: 'Confirmed collision: the ''Toys'' (Product) and ''West'' (Region)
-          tick labels at the shared axis-origin corner render with zero gap and merge
-          into ''ToysWest'' in both renders. No other overlaps observed.'
+        passed: true
+        comment: No text collisions; the Toys and West tick labels now sit apart on
+          their own edges.
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 20 bars at appropriate size for the grid density; value labels legible
+        comment: 20 bars clearly visible with page-colored face outlines; value labels
           on every bar.
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Sequential green-to-blue gradient is CVD-safe and high-contrast on
-          both surfaces; not used as sole categorical signal.
+        comment: Sequential ramp plus value labels; no red-green signal.
       - id: VQ-05
         name: Layout & Canvas
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: Good proportions, nothing clipped at canvas edges, scales fit content
-          with margin for labels.
+        passed: false
+        comment: Scene leaves large empty bands above and below (defect line).
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Product / Region / Sales ($k) axis titles are descriptive; Sales
-          carries units.
+        comment: Product, Region and the key's 'Sales ($k)' are readable reader text
+          with units.
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Continuous value mapped via imprint_seq (green->blue) per style
-          guide; backgrounds are #FAF8F1 / #1A1A17; both renders theme-correct.'
+        comment: 'Bars use t.seqMarks via rampAt with the theme''s marks stops; backgrounds
+          #FAF8F1 / #1A1A17.'
     design_excellence:
-      score: 16
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
-        passed: true
-        comment: Custom hand-rolled 3D projection with shaded faces (lighter top,
-          darker sides) shows real design intent beyond defaults.
+        passed: false
+        comment: Three-tone face shading (top 1.08, sides 0.72/0.55) with page-colored
+          face edges gives the solids a deliberate, lit look beyond the baseline.
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 4
         max: 6
-        passed: true
-        comment: No chart borders/frame, subtle floor grid, generous whitespace around
-          the isometric scene.
+        passed: false
+        comment: Nearest-corner axis anchor keeps category labels clear of tall bars;
+          value labels centered on each top face with ink picked against that face's
+          color.
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 2
         max: 6
-        passed: true
-        comment: Color gradient by magnitude plus per-bar value labels create a clear
-          visual hierarchy pointing at the highest/lowest cells.
+        passed: false
+        comment: Color by value is the spec's own option; no further hierarchy chosen.
     spec_compliance:
-      score: 15
+      score: 13
       max: 15
       items:
       - id: SC-01
@@ -142,28 +143,27 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct 3D bar chart rising from a 2D categorical grid.
+        comment: 3D bar chart on a 5 x 4 categorical grid.
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: Bar spacing, magnitude color encoding, 30/45 default view, floor
-          grid, value labels (<25 bars), color-bar legend -- all present.
+        passed: false
+        comment: Spacing, 30/45 view, floor grid, value labels and color key present;
+          the value axis (C1, C3) is hidden behind the front bar (defect line).
       - id: SC-03
         name: Data Mapping
-        score: 3
+        score: 2
         max: 3
-        passed: true
-        comment: X=Product, Y=Region, Z=Sales; all 20 cells (5x4, within the 9-100
-          bar range) shown.
+        passed: false
+        comment: Heights proportional from zero, but only the 0 tick of the value
+          axis is visible, so no value can be read off the axis (defect line).
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title exactly 'bar-3d-categorical · javascript · chartjs · anyplot.ai';
-          color-key legend correctly maps the continuous variable.
+        comment: Title exact; gradient key titled 'Sales ($k)' with min/max.
     data_quality:
       score: 15
       max: 15
@@ -173,92 +173,94 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Grid, magnitude color, value labels, legend, and axis box all present
-          -- full feature set for the plot type.
+        comment: Full grid with varied heights, tall and short bars in front and rear
+          rows.
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Quarterly sales ($k) by product category and sales region -- plausible,
-          neutral business data.
+        comment: 'Quarterly sales by product category and region: plausible, neutral.'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Sales values (22-90 $k) are sensible for the domain.
+        comment: Values 22-90 $k sensible; no Check values in the spec; checked labels
+          match the data (e.g. East/Electronics 90).
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: Several top-level helper functions for the 3D math (project, colorForValue,
-          addFace) -- justified by the hand-rolled projection technique, not classes.
+        comment: Top-to-bottom; short math helpers and the Chart.js plugin the library
+          asks for.
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic, hard-coded data array.
+        comment: Hard-coded data.
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports beyond the global Chart.js instance.
+        comment: No imports beyond global Chart.
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: No fake UI/interactivity; complexity is proportional to what a hand-rolled
-          3D bar chart requires.
+        comment: Complexity proportional to a hand-built projection; rampAt is the
+          library prompt's helper.
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'Follows the mount-node contract; animation: false set; harness captures
-          the PNG/HTML.'
+        comment: 'Mount-node contract, animation: false.'
     library_mastery:
-      score: 8
+      score: 0
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 0
         max: 5
-        passed: true
-        comment: Uses Chart.js's plugin hook system (beforeDatasetsDraw/afterDatasetsDraw)
-          idiomatically to layer custom canvas drawing onto a scatter host chart.
+        passed: false
+        comment: 'The file draws the data (plugin canvas quads beside an empty dataset):
+          0 by the drawing route (defect line).'
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 0
         max: 5
-        passed: true
-        comment: Creative use of Chart.js's plugin architecture to fake a capability
-          (3D) the library doesn't natively support, without reaching for another
-          library.
+        passed: false
+        comment: 'The file draws the data: 0 by the drawing route.'
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-5ee43a5243
+  rendered_at: '2026-12-15T04:50:15Z'
+  drawn_by_file: no_data
 impl_tags:
   dependencies: []
   techniques:
   - 3d-projection
-  - manual-ticks
   - colorbar
   - annotations
   - custom-legend
+  - manual-ticks
   patterns:
   - data-generation
   - matrix-construction
-  - iteration-over-groups
   dataprep:
+  - long-to-wide
   - normalization
   styling:
   - custom-colormap
-  - gradient-fill
+  - edge-highlighting
+  - minimal-chrome
