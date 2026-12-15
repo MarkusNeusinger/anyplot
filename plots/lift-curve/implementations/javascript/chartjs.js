@@ -99,7 +99,8 @@ new Chart(canvas, {
           return percent % DECILE_STEP === 0 ? 6 : 0;
         },
         pointHoverRadius: 7,
-        tension: 0.15,
+        tension: 0,
+        pointStyle: "circle",
         fill: false,
       },
       {
@@ -116,6 +117,7 @@ new Chart(canvas, {
         pointBorderColor: t.ink,
         pointBorderWidth: 2,
         pointRadius: 0,
+        pointStyle: false,
         fill: false,
       },
     ],
@@ -135,7 +137,7 @@ new Chart(canvas, {
       legend: {
         position: "top",
         align: "end",
-        labels: { color: t.ink, font: { size: 16 }, boxWidth: 24, usePointStyle: true },
+        labels: { color: t.ink, font: { size: 16 }, boxWidth: 36 },
       },
     },
     scales: {
@@ -148,9 +150,9 @@ new Chart(canvas, {
         grid: { display: false },
       },
       y: {
-        beginAtZero: true,
+        min: 0.8,
         title: { display: true, text: "Cumulative Lift Ratio", color: t.ink, font: { size: 18 } },
-        ticks: { color: t.inkSoft, font: { size: 14 }, callback: (v) => `${v}x` },
+        ticks: { color: t.inkSoft, font: { size: 14 }, stepSize: 0.2, callback: (v) => `${v.toFixed(1)}x` },
         grid: { color: t.grid },
       },
     },
