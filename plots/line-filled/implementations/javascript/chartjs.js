@@ -5,38 +5,41 @@
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic) ----------------------------------------
+// Seeded generator: the browser has no seeded RNG, so a tiny LCG keeps the data deterministic.
+function makeLcg(seed) {
+  let s = seed;
+  return () => {
+    s = (s * 1664525 + 1013904223) % 4294967296;
+    return s / 4294967296;
+  };
+}
+
+// Columns: set these to your data's column names
+const DAY = "Day since launch"; // role: x
+const USERS = "Daily active users"; // role: y
+
+// Data: replace this block with your own records, one object per row
 // Daily active users over a 30-day product launch window.
-let seed = 42;
-function lcg() {
-  seed = (seed * 1664525 + 1013904223) % 4294967296;
-  return seed / 4294967296;
-}
-
-const days = Array.from({ length: 30 }, (_, i) => i + 1);
-const dailyActiveUsers = [];
+const lcg = makeLcg(42);
 let level = 2400;
-for (let i = 0; i < days.length; i++) {
-  level += 180 + (lcg() - 0.35) * 260;
-  level = Math.max(level, 1800);
-  let value = Math.round(level);
-  // Weekend-style lull around day 20 breaks the otherwise steady climb.
-  if (days[i] === 20) value = Math.round(value * 0.9);
-  dailyActiveUsers.push(value);
-}
-const peakIndex = dailyActiveUsers.length - 1;
+const data = Array.from({ length: 30 }, (_, i) => {
+  level = Math.max(level + 180 + (lcg() - 0.35) * 260, 1800);
+  // Weekend-style lull on day 20 breaks the otherwise steady climb.
+  const lull = i + 1 === 20 ? 0.9 : 1;
+  return { [DAY]: i + 1, [USERS]: Math.round(Math.round(level) * lull) };
+});
 
-// --- Mount -------------------------------------------------------------------
+// Plot: reads only data and the constants above
 const canvas = document.createElement("canvas");
 document.getElementById("container").appendChild(canvas);
 
-// --- Chart ---------------------------------------------------------------------
 const title = "line-filled · javascript · chartjs · anyplot.ai";
+const values = data.map((d) => d[USERS]);
+const peakIndex = values.indexOf(Math.max(...values));
 
 // Vertical gradient: brand green at the line fading to transparent at the baseline.
 function fillGradient(context) {
-  const { chart } = context;
-  const { ctx, chartArea } = chart;
+  const { ctx, chartArea } = context.chart;
   if (!chartArea) return t.palette[0] + "4D";
   const gradient = ctx.createLinearGradient(0, chartArea.top, 0, chartArea.bottom);
   gradient.addColorStop(0, t.palette[0] + "80");
@@ -47,11 +50,11 @@ function fillGradient(context) {
 new Chart(canvas, {
   type: "line",
   data: {
-    labels: days,
+    labels: data.map((d) => d[DAY]),
     datasets: [
       {
-        label: "Daily active users",
-        data: dailyActiveUsers,
+        label: USERS,
+        data: values,
         borderColor: t.palette[0],
         backgroundColor: fillGradient,
         borderWidth: 3.5,
@@ -63,7 +66,7 @@ new Chart(canvas, {
         pointBackgroundColor: t.palette[0],
         pointBorderColor: t.pageBg,
         pointBorderWidth: 2,
-        tension: 0.25,
+        tension: 0,
       },
     ],
   },
@@ -78,12 +81,12 @@ new Chart(canvas, {
     },
     scales: {
       x: {
-        title: { display: true, text: "Day since launch", color: t.ink, font: { size: 16 } },
+        title: { display: true, text: DAY, color: t.ink, font: { size: 16 } },
         ticks: { color: t.inkSoft, font: { size: 14 }, maxTicksLimit: 10 },
         grid: { display: false },
       },
       y: {
-        title: { display: true, text: "Daily active users", color: t.ink, font: { size: 16 } },
+        title: { display: true, text: USERS, color: t.ink, font: { size: 16 } },
         ticks: { color: t.inkSoft, font: { size: 14 } },
         grid: { color: t.grid },
         beginAtZero: true,
