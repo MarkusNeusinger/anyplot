@@ -212,7 +212,23 @@ new Chart(canvas, {
         font: { size: 19 }, // 67/79 chars × 22px default title size, rounded
         padding: { bottom: 20 },
       },
-      legend: { display: false },
+      // Key for the two connector styles the dependencyArrows plugin draws.
+      legend: {
+        display: true,
+        align: "end",
+        labels: {
+          color: t.ink,
+          font: { size: 15 },
+          usePointStyle: true,
+          pointStyle: "line",
+          boxWidth: 44,
+          generateLabels: () => [
+            { text: "Critical path", strokeStyle: t.ink, fillStyle: t.ink, lineWidth: 3, pointStyle: "line", hidden: false, fontColor: t.ink },
+            { text: "Dependency", strokeStyle: t.inkSoft, fillStyle: t.inkSoft, lineWidth: 2, pointStyle: "line", hidden: false, fontColor: t.ink },
+          ],
+        },
+        onClick: () => {},
+      },
       tooltip: { enabled: false },
     },
     scales: {
