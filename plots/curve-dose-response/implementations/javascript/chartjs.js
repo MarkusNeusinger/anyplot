@@ -3,70 +3,105 @@
 // Library: chartjs 4.4.7 | JavaScript 22.22.3
 // Quality: 91/100 | Created: 2026-06-24
 
-const t = window.ANYPLOT_TOKENS;
+const t = window.ANYPLOT_TOKENS; // Imprint palette: t.palette[i] per compound
 
-// 4-parameter logistic (4PL) sigmoid
+// Constants
+// 4-parameter logistic (4PL) sigmoid, the model every curve is fitted with
 function fourPL(c, bot, top, ec50, hill) {
   return bot + (top - bot) / (1 + Math.pow(ec50 / c, hill));
 }
 
-// log-spaced concentration array
-function logSpace(lo, hi, n) {
-  const a = Math.log10(lo), b = Math.log10(hi);
-  return Array.from({ length: n }, (_, i) => Math.pow(10, a + (b - a) * i / (n - 1)));
+// Columns: set these to your data's column names
+const CONCENTRATION = "Concentration (M)";  // role: concentration
+const RESPONSE = "Response (%)";  // role: response
+const COMPOUND = "Compound";  // role: compound
+const SEM = "SEM (%)";  // role: response_sem
+
+// Data: replace this block with your own records, one object per row
+const data = (() => {
+  // seeded LCG so the sample is reproducible
+  let seed = 42;
+  const rand = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 0x100000000; };
+  const randN = () => Math.sqrt(-2 * Math.log(rand() + 1e-15)) * Math.cos(2 * Math.PI * rand());
+  const compounds = [
+    { name: "Compound A", bot: 3, top: 96, ec50: 5e-8, hill: 1.5 },
+    { name: "Compound B", bot: 5, top: 85, ec50: 7e-7, hill: 1.1 },
+  ];
+  const rows = [];
+  compounds.forEach((cpd) => {
+    for (let i = 0; i < 10; i++) {
+      const c = Math.pow(10, -9 + (5 * i) / 9);
+      rows.push({
+        [CONCENTRATION]: c,
+        [RESPONSE]: fourPL(c, cpd.bot, cpd.top, cpd.ec50, cpd.hill) + randN() * 2.8,
+        [COMPOUND]: cpd.name,
+        [SEM]: 1.5 + rand() * 2.5,
+      });
+    }
+  });
+  return rows;
+})();
+
+// Plot: reads only data and the constants above
+const compounds = [...new Set(data.map((d) => d[COMPOUND]))];
+const concs = data.map((d) => d[CONCENTRATION]).filter((v) => v != null);
+const lo = Math.log10(Math.min(...concs));
+const hi = Math.log10(Math.max(...concs));
+
+// Fit the 4PL curve by pattern search on the squared error (bottom, top, log10 EC50, Hill slope)
+function fit4PL(pts) {
+  const rs = pts.map((p) => p.r).sort((a, b) => a - b);
+  const logs = pts.map((p) => Math.log10(p.c)).sort((a, b) => a - b);
+  let best = [rs[0], rs[rs.length - 1], logs[Math.floor(logs.length / 2)], 1];
+  let step = [10, 10, 1, 0.5];
+  const sse = (q) => pts.reduce((s, p) => s + Math.pow(p.r - fourPL(p.c, q[0], q[1], Math.pow(10, q[2]), q[3]), 2), 0);
+  let bestErr = sse(best);
+  for (let it = 0; it < 600; it++) {
+    let improved = false;
+    for (let k = 0; k < 4; k++) {
+      for (const sign of [-1, 1]) {
+        const trial = best.slice();
+        trial[k] += sign * step[k];
+        if (trial[3] < 0.2) continue;
+        const err = sse(trial);
+        if (err < bestErr) { best = trial; bestErr = err; improved = true; }
+      }
+    }
+    if (!improved) step = step.map((s) => s * 0.7);
+  }
+  return { bot: best[0], top: best[1], ec50: Math.pow(10, best[2]), hill: best[3] };
 }
 
-// seeded LCG pseudo-random for reproducible noise
-let _seed = 42;
-function rand() { _seed = (_seed * 1664525 + 1013904223) >>> 0; return _seed / 0x100000000; }
-function randN() { return Math.sqrt(-2 * Math.log(rand() + 1e-15)) * Math.cos(2 * Math.PI * rand()); }
+const series = compounds.map((name, i) => {
+  const pts = data
+    .filter((d) => d[COMPOUND] === name && d[CONCENTRATION] != null && d[RESPONSE] != null)
+    .map((d) => ({ c: d[CONCENTRATION], r: d[RESPONSE], sem: d[SEM] ?? 0 }));
+  return { name, color: t.palette[i], pts, ...fit4PL(pts) };
+});
 
-// Compound parameters — Imprint palette positions 0 and 1
-const COMPOUNDS = [
-  { name: "Compound A", color: t.palette[0], bot: 3,  top: 96, ec50: 5e-8, hill: 1.5 },
-  { name: "Compound B", color: t.palette[1], bot: 5,  top: 85, ec50: 7e-7, hill: 1.1 },
-];
-
-// Concentration grids
-const DATA_C  = logSpace(1e-9, 1e-4, 10);
-const CURVE_C = logSpace(1e-9, 1e-4, 200);
-
-// 95% CI half-width: peaks near the inflection point of the sigmoid
+// 95% CI half-width: widest near the inflection point of the sigmoid
 function ciHW(c, cpd) {
-  const r   = fourPL(c, cpd.bot, cpd.top, cpd.ec50, cpd.hill);
-  const mid  = (cpd.bot + cpd.top) / 2;
+  const r = fourPL(c, cpd.bot, cpd.top, cpd.ec50, cpd.hill);
+  const mid = (cpd.bot + cpd.top) / 2;
   const half = (cpd.top - cpd.bot) / 2;
   return 3 + (1 - Math.abs(r - mid) / half) * 5.5;
 }
 
-// Generate observed data: true response + Gaussian noise + SEM
-const CPD_DATA = COMPOUNDS.map(cpd => ({
-  ...cpd,
-  pts: DATA_C.map(c => {
-    const tr = fourPL(c, cpd.bot, cpd.top, cpd.ec50, cpd.hill);
-    return { c, r: tr + randN() * 2.8, sem: 1.5 + rand() * 2.5 };
-  }),
-}));
-
-// EC50 formatter: prefer nM below 1000, μM above
+// EC50 label: nM below 1000, μM above
 function fmtEC50(ec50) {
   const nM = ec50 * 1e9;
-  return nM < 1000
-    ? `EC₅₀ = ${Math.round(nM)} nM`
-    : `EC₅₀ = ${+(nM / 1000).toFixed(2)} μM`;
+  return nM < 1000 ? `EC₅₀ = ${Math.round(nM)} nM` : `EC₅₀ = ${+(nM / 1000).toFixed(2)} μM`;
 }
 
-// Unicode superscript digits for log-axis tick labels
-function toSup(n) {
-  const MAP = { "0":"⁰","1":"¹","2":"²","3":"³","4":"⁴","5":"⁵","6":"⁶","7":"⁷","8":"⁸","9":"⁹","-":"⁻" };
-  return String(n).split("").map(c => MAP[c] || c).join("");
-}
+const CURVE_C = Array.from({ length: 200 }, (_, i) => Math.pow(10, lo + ((hi - lo) * i) / 199));
+const yLow = Math.floor(Math.min(...series.map((s) => s.bot), ...series.flatMap((s) => s.pts.map((p) => p.r - p.sem))) - 8);
+const yHigh = Math.ceil(Math.max(...series.map((s) => s.top), ...series.flatMap((s) => s.pts.map((p) => p.r + p.sem))) + 12);
 
-// ---- Datasets: fitted curve (in legend) + observed scatter (hidden) ----
-const datasets = CPD_DATA.flatMap((cpd, ci) => [
+// Fitted curve (in legend) + observed scatter (hidden from legend) per compound
+const datasets = series.flatMap((cpd, ci) => [
   {
     label: cpd.name,
-    data: CURVE_C.map(c => ({ x: c, y: fourPL(c, cpd.bot, cpd.top, cpd.ec50, cpd.hill) })),
+    data: CURVE_C.map((c) => ({ x: c, y: fourPL(c, cpd.bot, cpd.top, cpd.ec50, cpd.hill) })),
     showLine: true,
     pointRadius: 0,
     borderColor: cpd.color,
@@ -76,7 +111,7 @@ const datasets = CPD_DATA.flatMap((cpd, ci) => [
   },
   {
     label: `_pts${ci}`,
-    data: cpd.pts.map(p => ({ x: p.c, y: p.r })),
+    data: cpd.pts.map((p) => ({ x: p.c, y: p.r })),
     showLine: false,
     pointRadius: 7,
     pointHoverRadius: 9,
@@ -86,7 +121,7 @@ const datasets = CPD_DATA.flatMap((cpd, ci) => [
   },
 ]);
 
-// ---- CI Band Plugin: drawn before datasets so bands sit behind the curves ----
+// CI band plugin: drawn before the datasets so the bands sit behind the curves
 const ciBandPlugin = {
   id: "ciBands",
   beforeDatasetsDraw(chart) {
@@ -96,7 +131,7 @@ const ciBandPlugin = {
     ctx.rect(A.left, A.top, A.right - A.left, A.bottom - A.top);
     ctx.clip();
 
-    CPD_DATA.forEach(cpd => {
+    series.forEach((cpd) => {
       ctx.fillStyle = cpd.color + "22"; // ~13% alpha fill
       ctx.beginPath();
       CURVE_C.forEach((c, i) => {
@@ -104,7 +139,7 @@ const ciBandPlugin = {
         const py = yS.getPixelForValue(fourPL(c, cpd.bot, cpd.top, cpd.ec50, cpd.hill) + ciHW(c, cpd));
         i === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py);
       });
-      [...CURVE_C].reverse().forEach(c => {
+      [...CURVE_C].reverse().forEach((c) => {
         ctx.lineTo(
           xS.getPixelForValue(c),
           yS.getPixelForValue(fourPL(c, cpd.bot, cpd.top, cpd.ec50, cpd.hill) - ciHW(c, cpd))
@@ -118,7 +153,7 @@ const ciBandPlugin = {
   },
 };
 
-// ---- Overlay Plugin: asymptotes, EC50 lines, and SEM error bars ----
+// Overlay plugin: asymptotes, EC50 lines and SEM error bars
 const overlayPlugin = {
   id: "overlay",
   afterDatasetsDraw(chart) {
@@ -129,8 +164,8 @@ const overlayPlugin = {
     ctx.clip();
 
     // Top and bottom asymptote dashed lines
-    CPD_DATA.forEach(cpd => {
-      [cpd.bot, cpd.top].forEach(level => {
+    series.forEach((cpd) => {
+      [cpd.bot, cpd.top].forEach((level) => {
         ctx.save();
         ctx.strokeStyle = cpd.color;
         ctx.lineWidth = 1.5;
@@ -146,10 +181,10 @@ const overlayPlugin = {
     });
 
     // EC50 dashed reference lines (vertical + horizontal) and text label
-    CPD_DATA.forEach(cpd => {
-      const mid    = (cpd.bot + cpd.top) / 2;
-      const xEC    = xS.getPixelForValue(cpd.ec50);
-      const yMid   = yS.getPixelForValue(mid);
+    series.forEach((cpd) => {
+      const mid = (cpd.bot + cpd.top) / 2;
+      const xEC = xS.getPixelForValue(cpd.ec50);
+      const yMid = yS.getPixelForValue(mid);
       const yBotPx = yS.getPixelForValue(cpd.bot);
 
       ctx.save();
@@ -158,13 +193,13 @@ const overlayPlugin = {
       ctx.globalAlpha = 0.8;
       ctx.setLineDash([5, 4]);
 
-      // Vertical: bottom asymptote → midpoint
+      // Vertical: bottom asymptote to midpoint
       ctx.beginPath();
       ctx.moveTo(xEC, yBotPx);
       ctx.lineTo(xEC, yMid);
       ctx.stroke();
 
-      // Horizontal: left axis → EC50
+      // Horizontal: left axis to EC50
       ctx.beginPath();
       ctx.moveTo(A.left, yMid);
       ctx.lineTo(xEC, yMid);
@@ -182,8 +217,8 @@ const overlayPlugin = {
       ctx.restore();
     });
 
-    // SEM error bars on observed data points
-    CPD_DATA.forEach((cpd, ci) => {
+    // SEM error bars on the observed points
+    series.forEach((cpd, ci) => {
       const meta = chart.getDatasetMeta(ci * 2 + 1);
       if (!meta || meta.hidden) return;
 
@@ -195,8 +230,8 @@ const overlayPlugin = {
       meta.data.forEach((el, i) => {
         const xPx = el.x;
         const { r, sem } = cpd.pts[i];
-        const yT  = yS.getPixelForValue(r + sem);
-        const yB  = yS.getPixelForValue(r - sem);
+        const yT = yS.getPixelForValue(r + sem);
+        const yB = yS.getPixelForValue(r - sem);
         const cap = 5;
 
         ctx.beginPath(); ctx.moveTo(xPx, yT); ctx.lineTo(xPx, yB); ctx.stroke();
@@ -211,11 +246,9 @@ const overlayPlugin = {
   },
 };
 
-// ---- Mount ----
 const canvas = document.createElement("canvas");
 document.getElementById("container").appendChild(canvas);
 
-// ---- Chart ----
 new Chart(canvas, {
   type: "scatter",
   data: { datasets },
@@ -234,7 +267,7 @@ new Chart(canvas, {
       legend: {
         labels: {
           usePointStyle: true,
-          generateLabels: () => CPD_DATA.map((cpd, i) => ({
+          generateLabels: () => series.map((cpd, i) => ({
             text: cpd.name,
             strokeStyle: cpd.color,
             fillStyle: cpd.color,
@@ -252,11 +285,11 @@ new Chart(canvas, {
     scales: {
       x: {
         type: "logarithmic",
-        min: 1e-9,
-        max: 1e-3,
+        min: Math.pow(10, Math.floor(lo)),
+        max: Math.pow(10, Math.ceil(hi) + 1),
         title: {
           display: true,
-          text: "Concentration (M)",
+          text: CONCENTRATION,
           color: t.ink,
           font: { size: 16 },
           padding: { top: 8 },
@@ -266,17 +299,20 @@ new Chart(canvas, {
           font: { size: 14 },
           callback: (v) => {
             const exp = Math.round(Math.log10(v));
-            return Math.abs(Math.log10(v) - exp) < 0.01 ? `10${toSup(exp)}` : null;
+            // superscript digits; "-" maps to the superscript minus
+            return Math.abs(Math.log10(v) - exp) < 0.01
+              ? "10" + String(exp).replace(/./g, (ch) => "⁰¹²³⁴⁵⁶⁷⁸⁹"[ch] ?? "⁻")
+              : null;
           },
         },
         grid: { color: t.grid },
       },
       y: {
-        min: -5,
-        max: 108,
+        min: yLow,
+        max: yHigh,
         title: {
           display: true,
-          text: "Response (%)",
+          text: RESPONSE,
           color: t.ink,
           font: { size: 16 },
           padding: { bottom: 8 },
