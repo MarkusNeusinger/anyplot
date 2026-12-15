@@ -8,7 +8,7 @@ const t = window.ANYPLOT_TOKENS;
 // Constants
 const NUM_LEVELS = 5; // fourths, eighths, sixteenths, 32nds, 64ths
 const THICKNESS = [104, 82, 62, 44, 28]; // bar width in px, level 0 (fourths) -> level 4 (64ths)
-const ALPHA = [0.85, 0.66, 0.5, 0.34, 0.2];
+const ALPHA = [1, 0.8, 0.62, 0.5, 0.4];
 
 // Columns: set these to your data's column names
 const SERVICE = "Service Endpoint"; // role: category
@@ -35,7 +35,7 @@ const data = (() => {
     { name: "API Gateway", meanLog: Math.log(90), sigmaLog: 0.35, seed: 11 },
     { name: "Auth Service", meanLog: Math.log(60), sigmaLog: 0.45, seed: 23 },
     { name: "Database", meanLog: Math.log(180), sigmaLog: 0.55, seed: 37 },
-    { name: "Cache Layer", meanLog: Math.log(15), sigmaLog: 0.3, seed: 53 },
+    { name: "Cache Layer", meanLog: Math.log(35), sigmaLog: 0.4, seed: 53 },
   ];
   return services.flatMap((svc) => {
     const rng = makeLcg(svc.seed);
@@ -102,7 +102,8 @@ for (let level = NUM_LEVELS - 1; level >= 0; level--) {
     label: `~${perService[0].boxes[level].coverage}% of data`,
     data: perService.map((svc) => ({ x: svc.catX, y: [svc.boxes[level].lo, svc.boxes[level].hi] })),
     backgroundColor: hexToRgba(brand, ALPHA[level]),
-    borderWidth: 0,
+    borderColor: brand,
+    borderWidth: 1.5,
     barThickness: THICKNESS[level],
     grouped: false,
   });
@@ -117,8 +118,9 @@ const medianDataset = {
   }),
   backgroundColor: t.ink,
   borderWidth: 0,
-  barThickness: THICKNESS[0] + 16,
+  barThickness: THICKNESS[0],
   grouped: false,
+  order: -1, // painted last, so the median line crosses the whole innermost box
 };
 
 const outlierDataset = {
@@ -163,6 +165,7 @@ new Chart(canvas, {
     scales: {
       x: {
         type: "linear",
+        offset: false,
         min: 0.5,
         max: services.length + 0.5,
         afterBuildTicks: (axis) => {
