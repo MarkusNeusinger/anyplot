@@ -1,7 +1,7 @@
 // anyplot.ai
 // radar-innovation-timeline: Innovation Radar with Time-Horizon Rings
 // Library: highcharts 12.6.0 | JavaScript 22.23.2
-// Quality: 90/100 | Created: 2026-08-26
+// Quality: pending | Created: 2026-08-26
 
 //# anyplot-orientation: square
 const t = window.ANYPLOT_TOKENS;
