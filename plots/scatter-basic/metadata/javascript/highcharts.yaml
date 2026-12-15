@@ -2,140 +2,126 @@ library: highcharts
 language: javascript
 specification_id: scatter-basic
 created: '2026-06-25T01:32:02Z'
-updated: '2026-06-25T01:48:01Z'
+updated: '2026-12-15T02:08:37Z'
 generated_by: claude-sonnet
-workflow_run: 28140700957
+workflow_run: 49443343976
 issue: 611
-language_version: 22.22.3
-library_version: 12.6.0
+language_version: 22.23.5
+library_version: 13.1.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/scatter-basic/javascript/highcharts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-basic/javascript/highcharts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/scatter-basic/javascript/highcharts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-basic/javascript/highcharts/plot-dark.html
-quality_score: 87
+quality_score: 83
 review:
   strengths:
-  - Deterministic LCG data generation with seed=42 ensures reproducible renders across
-    both themes
-  - 'Excellent spec compliance: all required scatter-plot features present with correct
-    data mapping (120 points, opacity 0.65, grid, descriptive axis labels)'
-  - OLS regression trend line with explicit r≈0.7 legend label elevates the chart
-    from raw scatter to an analytical artifact
-  - 'Marker edge stroke (lineColor: t.pageBg) provides clean visual definition without
-    adding noise to dense scatter'
-  - 'Full Imprint palette compliance: brand green first series (palette[0]), lavender
-    second (palette[1]), transparent background delegating to theme-correct page surface
-    in both renders'
-  - 'Code is clean, linear, and idiomatic: zero fake UI, zero unnecessary abstractions,
-    two minimal helper functions for seeded normal distribution'
-  - Responsive rules included for adaptive font sizing at smaller viewports — a Highcharts-specific
-    quality-of-life feature
+  - 'Clean basic scatter: one brand-green series of 120 points at their exact values,
+    nothing the basic variant excludes'
+  - Moderate transparency (0.65) with a page-colored marker edge, so overlaps read
+    darker while points stay distinct in both themes
+  - Every chrome element threaded through ANYPLOT_TOKENS and palette.colorScheme pinned
+    to the theme — both renders read cleanly
+  - 'Idiomatic Highcharts: plotOptions.scatter cascade, declarative tooltip pointFormat
+    template and responsive.rules for small viewports'
+  - Role constants and a separated Data block make the snippet adaptable to a user's
+    columns
   weaknesses:
-  - 'DE-02 (Visual Refinement): Spines/plot border not explicitly removed — add chart.plotBorderWidth:
-    0 inside the chart config to eliminate the visible frame around the plot area
-    and achieve cleaner minimal-chrome styling'
-  - 'DE-03 (Data Storytelling): Narrative stops at the trend line; adding a subtitle
-    (e.g. ''Marketing spend and revenue data for 120 companies'') would reinforce
-    the correlation story and create a stronger contextual anchor for the viewer'
-  - 'DE-01 (Aesthetic Sophistication): Typographic hierarchy is flat — axis labels
-    and tick labels share similar weights; reducing tick label visual weight relative
-    to axis titles would reinforce reading hierarchy without changing font sizes'
+  - 'DQ-03 (both): the cloud''s correlation is r ≈ 0.92 (computed from the seeded
+    data), far tighter than the moderate r ≈ 0.7 the spec''s Data example asks for
+    and the code comment claims → about 0.7 (−0.22). Likely cause: noise sd 100 against
+    slope 8 over a 10–100 spend range; raise the noise sd to about 210.'
+  - 'Suggestion: marker radius 5 (the library prompt''s starting value) would give
+    the 120 points a little more presence on the 1600×900 mount.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (~#FAF8F1) — not pure white, correct theme surface
-      Chrome: Title "scatter-basic · javascript · highcharts · anyplot.ai" in dark text (~22px), fully readable. X-axis label "Marketing Spend ($ thousands)" and Y-axis label "Sales Revenue ($ thousands)" in secondary dark text (~16px), clearly readable. Tick labels at ~14px, legible. Legend at bottom with two entries readable.
-      Data: 120 scatter points in brand green (#009E73, palette[0]) with 0.65 opacity and page-bg-colored edge. Dashed lavender trend line (palette[1] #C475FD). Positive linear correlation clearly visible from lower-left to upper-right.
-      Legibility verdict: PASS — all text readable against warm off-white background; no light-on-light issues detected
+      Background: warm off-white #FAF8F1 (transparent chart over the page), not pure white
+      Chrome: bold dark title 'scatter-basic · javascript · highcharts · anyplot.ai' centred at top; axis titles 'Marketing Spend ($ thousands)' and 'Sales Revenue ($ thousands)' and tick labels (15–100, 100–1300) in dark grey — all readable; subtle light-grey grid both directions; no legend (single series)
+      Data: 120 brand-green #009E73 circles at 0.65 opacity with page-colored edge, rising from lower left to upper right with visible spread and one high outlier near (98, 1173)
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (~#1A1A17) — not pure black, correct theme surface
-      Chrome: Title in light text (t.ink = #F0EFE8), fully readable against dark background. Axis labels in secondary light text (t.inkSoft = #B8B7B0), clearly visible. Tick labels lighter-colored, readable. Legend text readable. No dark-on-dark failures observed.
-      Data: Identical colors to light render — same brand green scatter points (#009E73) and lavender dashed trend line (#C475FD). Only chrome elements (text, background) flipped to dark-theme values; data palette unchanged.
-      Legibility verdict: PASS — all text readable against warm near-black background; no dark-on-dark failures detected
+      Background: warm near-black #1A1A17, not pure black
+      Chrome: light title, light-grey axis titles and ticks, subtle grey grid — all readable, no dark-on-dark text
+      Data: same #009E73 series (reads deeper over the dark ground at 0.65 opacity, but identical color), same positions; points clearly distinguishable from the background
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: Title, axis labels, tick labels all readable in both themes. Tick
-          label size (14px CSS) is at the lower bound of mobile-comfortable but acceptable.
+        comment: Title 22px, axis titles 16px, ticks 14px CSS; all readable in both
+          themes (ink/inkSoft tokens).
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text-text or text-data collisions. Scatter and trend line coexist
-          cleanly.
+        comment: No text collisions; point overlap minimal and handled by 0.65 opacity
+          plus page-colored outline.
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 120 points at radius 4 with 0.65 opacity is appropriate for medium
-          density. Page-bg edge stroke aids definition. Trend line at lineWidth 2.5
-          clearly visible.
+        comment: '120 points at radius 4 with 0.65 opacity and page-colored outline:
+          visible in both themes, fits the density.'
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green/lavender pairing is CVD-safe; redundant encoding (circle markers
-          vs dashed line) adds a second distinguishing channel.
+        comment: Single brand-green series, good contrast on both surfaces; no color-only
+          signal.
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Landscape orientation, no clipping, appropriate margins, canvas gate
-          passed. Title at ~60% plot width, well-proportioned.
+        comment: Landscape 3200×1800 (gate passed); plot area fills the canvas, no
+          overflow.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Both axes descriptive with units. Title matches exact required format.
+        comment: '''Marketing Spend ($ thousands)'' and ''Sales Revenue ($ thousands)'':
+          descriptive with units.'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'colors: t.palette set globally; first series palette[0] (#009E73),
-          second palette[1] (#C475FD). Transparent background uses page surface tokens
-          correctly in both themes.'
+        comment: 'Series = palette[0] #009E73; transparent background over #FAF8F1
+          / #1A1A17; colorScheme pinned to theme.'
     design_excellence:
-      score: 11
+      score: 8
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
         passed: true
-        comment: 'Above default (4): intentional two-series hierarchy, edge-highlighted
-          markers, meaningful r≈0.7 legend annotation. Clean professional look. Not
-          exceptional — no special typography, annotations, or strong focal-point
-          design.'
+        comment: The style-guide baseline (Imprint, tokens, explicit sizes); nothing
+          decided beyond it.
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 2
         max: 6
-        passed: true
-        comment: 'Above default (2): transparent background via tokens, subtle grid,
-          0.65 opacity, edge stroke on markers, responsive rules. Plot border/frame
-          not explicitly removed (chart.plotBorderWidth not set to 0).'
+        passed: false
+        comment: Subtle token grid and page-colored marker edge — the baseline (style
+          guide recommends marker edges); nothing beyond.
       - id: DE-03
         name: Data Storytelling
-        score: 3
+        score: 2
         max: 6
-        passed: true
-        comment: 'Above default (2): OLS trend line and r≈0.7 legend label make the
-          correlation narrative explicit. No subtitle, no annotated outliers, no focal-point
-          emphasis to guide the reader further.'
+        passed: false
+        comment: Data displayed with no chosen hierarchy; correct for a basic variant.
     spec_compliance:
       score: 15
       max: 15
@@ -145,30 +131,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct 2D scatter chart with type: scatter.'
+        comment: Plain scatter, x and y only — no trend line, extra channel or annotation
+          (C5 met).
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Transparency (0.65), axis labels, grid lines, balanced point size.
-          Trend line is a bonus.
+        comment: Moderate transparency (0.65), axis labels, grid lines, balanced point
+          size; C1, C3, C4, C5 all shown.
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X=marketing spend, Y=sales revenue, 120 points in 50–500 range, all
-          data within axis bounds.
+        comment: X = spend, Y = revenue; axes fit the data (≈11–100, 100–1300) with
+          round ticks; marks at their values.
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: 'Title exactly: scatter-basic · javascript · highcharts · anyplot.ai.
-          Legend labels descriptive.'
+        comment: Title in mandated format; single series so legend disabled (N/A).
     data_quality:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: DQ-01
@@ -176,22 +162,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Positive correlation, scatter noise, trend line, and correlation
-          annotation together showcase core scatter plot capabilities.
+        comment: Shows direction, spread and an outlier (≈98, 1173) — all scatter
+          aspects.
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Marketing spend vs. sales revenue is neutral, widely-understood,
-          and plausible. No controversial elements.
+        comment: 'Marketing spend vs sales revenue for 120 companies: plausible and
+          neutral.'
       - id: DQ-03
         name: Appropriate Scale
-        score: 4
+        score: 3
         max: 4
         passed: true
-        comment: 120 points within spec recommendation; spend $10k–$100k and revenue
-          $200k–$1.2M are plausible domain values.
+        comment: Values plausible ($10–100k spend, $170k–1.17M revenue), but r ≈ 0.92
+          vs the spec's r ≈ 0.7 (defect line).
     code_quality:
       score: 10
       max: 10
@@ -201,36 +187,35 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No unnecessary classes. Two minimal helper functions (lcg, randn)
-          are the smallest needed for seeded normal distribution.
+        comment: 'Top to bottom: tokens → seeded LCG (harness-exempt) → role constants
+          → Data → Plot. randn is a short helper.'
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fixed seed=42 LCG ensures deterministic output.
+        comment: Seeded LCG (seed 42), deterministic.
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports; only provided globals used (window.ANYPLOT_TOKENS, Highcharts).
+        comment: No imports; only provided globals used.
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: OLS computed inline in ~6 lines. Tooltip formatter cleanly suppresses
-          trend-line tooltip. No fake UI elements.
+        comment: Lean, no dead code, no fake UI.
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Harness controls output; snippet uses current Highcharts 12.x API
-          idioms correctly.
+        comment: Highcharts.chart('container', …), animation disabled; harness writes
+          plot-{theme}.png/html.
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -238,27 +223,28 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: 'Correct Highcharts.chart(''container'', ...), animation: false on
-          chart and plotOptions.series, credits: { enabled: false }, backgroundColor:
-          transparent, token-driven chrome — all canonical patterns.'
+        comment: 'Above default: plotOptions.scatter cascade for marker styling and
+          a declarative tooltip pointFormat template ({point.x}) instead of a formatter
+          callback.'
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
-        passed: true
-        comment: 'Above default (1): scatter+line multi-series combination, responsive.rules
-          for adaptive sizing, custom tooltip formatter with series-type guard, marker
-          lineColor edge styling.'
+        passed: false
+        comment: 'Above default: responsive.rules with a maxWidth condition to rescale
+          typography — a Highcharts-specific option system.'
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-61624e3655
+  rendered_at: '2026-12-15T02:05:00Z'
 impl_tags:
   dependencies: []
   techniques:
-  - html-export
   - hover-tooltips
+  - html-export
   patterns:
   - data-generation
-  dataprep:
-  - regression
+  dataprep: []
   styling:
   - alpha-blending
   - edge-highlighting
