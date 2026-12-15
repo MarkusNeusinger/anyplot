@@ -85,37 +85,29 @@ const sharpestPct = ((sharpest.close - sharpest.open) / sharpest.open) * 100;
 // The close tick also carries a triangle marker (▲ up / ▼ down) so direction
 // reads from shape, not solely from the red/green hue.
 const tickOffset = dayMs * 0.32;
-function barStrokes(bar) {
-  const left = bar.time - tickOffset;
-  const mid = bar.time;
-  const right = bar.time + tickOffset;
+const strokes = (bar) => {
   const color = bar.bullish ? upColor : downColor;
+  const close = {
+    x: bar.time + tickOffset,
+    y: bar.close,
+    custom: bar,
+    marker: { enabled: true, symbol: bar.bullish ? "triangle" : "triangle-down", radius: 5, fillColor: color, lineWidth: 0 },
+  };
   return [
-    { x: mid, y: bar.low, custom: bar },
-    { x: mid, y: bar.high, custom: bar },
-    { x: mid, y: null },
-    { x: left, y: bar.open, custom: bar },
-    { x: mid, y: bar.open, custom: bar },
-    { x: mid, y: null },
-    { x: mid, y: bar.close, custom: bar },
-    {
-      x: right,
-      y: bar.close,
-      custom: bar,
-      marker: {
-        enabled: true,
-        symbol: bar.bullish ? "triangle" : "triangle-down",
-        radius: 5,
-        fillColor: color,
-        lineWidth: 0,
-      },
-    },
-    { x: mid, y: null },
+    { x: bar.time, y: bar.low, custom: bar },
+    { x: bar.time, y: bar.high, custom: bar },
+    { x: bar.time, y: null },
+    { x: bar.time - tickOffset, y: bar.open, custom: bar },
+    { x: bar.time, y: bar.open, custom: bar },
+    { x: bar.time, y: null },
+    { x: bar.time, y: bar.close, custom: bar },
+    close,
+    { x: bar.time, y: null },
   ];
-}
+};
 
-const upData = bars.filter((b) => b.bullish).flatMap(barStrokes);
-const downData = bars.filter((b) => !b.bullish).flatMap(barStrokes);
+const upData = bars.filter((b) => b.bullish).flatMap(strokes);
+const downData = bars.filter((b) => !b.bullish).flatMap(strokes);
 
 Highcharts.chart("container", {
   palette: { colorScheme: t.theme },
