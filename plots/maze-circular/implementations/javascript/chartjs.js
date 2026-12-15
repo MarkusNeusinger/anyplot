@@ -1,7 +1,7 @@
 // anyplot.ai
 // maze-circular: Circular Maze Puzzle
 // Library: chartjs 4.6.1 | JavaScript 22.23.5
-// Quality: 78/100 | Updated: 2026-12-15
+// Quality: 87/100 | Updated: 2026-12-15
 //# anyplot-orientation: square
 
 const t = window.ANYPLOT_TOKENS;
@@ -123,27 +123,49 @@ const data = (() => {
 // Plot: everything below derives from data
 const { rings: RINGS, sectorsPerRing, removedWalls, entrySector, solutionPath } = data;
 
-// Ring boundary radii, in abstract units (boundary[r] is the inner edge of
-// ring r; boundary[RINGS] is the outer edge of the whole maze).
-const boundary = Array.from({ length: RINGS + 1 }, (_, r) => r);
-const maxRadius = boundary[RINGS];
+// Maze units: ring r spans radius r..r+1, the outer edge sits at RINGS. The
+// scatter chart's linear x/y scales are in these units (y up), and every wall
+// is a polyline dataset point list, so Chart.js draws the maze itself.
+const LIMIT = RINGS * 1.2;
+const angleAt = (frac) => -Math.PI / 2 + frac * 2 * Math.PI;
+const polar = (radius, angle) => ({ x: radius * Math.cos(angle), y: -radius * Math.sin(angle) });
+const arcPoints = (radius, frac0, frac1) =>
+  Array.from({ length: 13 }, (_, k) => polar(radius, angleAt(frac0 + ((frac1 - frac0) * k) / 12)));
+const GAP = { x: null, y: null }; // a null y breaks the line between wall pieces
 
-// --- Mount -------------------------------------------------------------------
+// Wall segments: ring boundaries, the perimeter (minus the entry gap) and radial walls.
+const walls = [];
+for (let r = 1; r < RINGS; r++) {
+  const n = sectorsPerRing[r];
+  for (let s = 0; s < n; s++) {
+    if (!removedWalls.has(`inner:${r}:${s}`)) walls.push(...arcPoints(r, s / n, (s + 1) / n), GAP);
+    if (n > 1 && !removedWalls.has(`radial:${r}:${s}`)) {
+      const theta = angleAt((s + 1) / n);
+      walls.push(polar(r, theta), polar(r + 1, theta), GAP);
+    }
+  }
+}
+for (let s = 0; s < sectorsPerRing[RINGS - 1]; s++) {
+  if (s !== entrySector) walls.push(...arcPoints(RINGS, s / sectorsPerRing[RINGS - 1], (s + 1) / sectorsPerRing[RINGS - 1]), GAP);
+}
+
+const entryAngle = angleAt((entrySector + 0.5) / sectorsPerRing[RINGS - 1]);
+const entryPoints = [polar(RINGS * 1.16, entryAngle), polar(RINGS * 0.97, entryAngle)];
+const solutionPoints = solutionPath.map(([r, s]) => polar(r + 0.5, angleAt((s + 0.5) / sectorsPerRing[r])));
+
+// Hover reveal of the solution path (Chart.js's own afterEvent lifecycle); the
+// static PNG never carries a hover state.
+let pathHovered = false;
+let pxPerUnit = 1;
+const wallWidth = 3;
+
 const canvas = document.createElement("canvas");
 document.getElementById("container").appendChild(canvas);
 
-// --- Maze rendering plugin ---------------------------------------------------
-// Chart.js has no native maze/board chart type; a "scatter" chart with an
-// empty dataset supplies the canvas lifecycle, theming and title plugin,
-// while this plugin draws the rings, radial walls and start/goal markers
-// directly against chart.chartArea — Chart.js's own plugin API, no external
-// chartjs-chart-* package involved.
-// Hover state for the solution-path reveal — driven by Chart.js's own
-// afterEvent hook (native event lifecycle, not a DOM listener bolted on).
-let pathHovered = false;
-
-const circularMazePlugin = {
-  id: "circularMaze",
+// Page furniture around the datasets: a square plot area (equal units on both
+// axes), the maze disc behind the walls, and the START / GOAL / hint captions.
+const mazeFurniture = {
+  id: "mazeFurniture",
   afterEvent(chart, args) {
     const { type } = args.event;
     const next = type === "mouseout" ? false : type === "mousemove" || type === "mouseenter" ? true : pathHovered;
@@ -152,148 +174,57 @@ const circularMazePlugin = {
       args.changed = true;
     }
   },
-  afterDatasetsDraw(chart) {
-    const { ctx, chartArea } = chart;
-    const minDim = Math.min(chartArea.width, chartArea.height);
-    const cx = (chartArea.left + chartArea.right) / 2;
-    const cy = (chartArea.top + chartArea.bottom) / 2;
-    const outerRadiusPx = minDim * 0.42;
-    const pxScale = outerRadiusPx / maxRadius;
-    const angleAt = (frac) => -Math.PI / 2 + frac * 2 * Math.PI;
-    const pointAt = (radiusUnits, angleRad) => ({
-      x: cx + radiusUnits * pxScale * Math.cos(angleRad),
-      y: cy + radiusUnits * pxScale * Math.sin(angleRad),
-    });
-
-    ctx.save();
-
-    // Maze disc — distinguishes corridor space from the page background, with
-    // a soft drop shadow and a hairline border for a finished, print-ready edge.
+  afterLayout(chart) {
+    const { chartArea, scales } = chart;
+    const side = Math.min(chartArea.width, chartArea.height);
+    const left = (chartArea.left + chartArea.right - side) / 2;
+    const top = (chartArea.top + chartArea.bottom - side) / 2;
+    Object.assign(chartArea, { left, right: left + side, top, bottom: top + side, width: side, height: side });
+    Object.assign(scales.x, { left, right: left + side, width: side });
+    Object.assign(scales.y, { top, bottom: top + side, height: side });
+    scales.x.configure();
+    scales.y.configure();
+    pxPerUnit = side / (2 * LIMIT);
+  },
+  beforeDatasetsDraw(chart) {
+    const { ctx, scales } = chart;
+    const cx = scales.x.getPixelForValue(0);
+    const cy = scales.y.getPixelForValue(0);
     ctx.save();
     ctx.shadowColor = t.grid;
-    ctx.shadowBlur = minDim * 0.02;
-    ctx.shadowOffsetY = minDim * 0.006;
+    ctx.shadowBlur = pxPerUnit * RINGS * 0.05;
+    ctx.shadowOffsetY = pxPerUnit * RINGS * 0.015;
     ctx.beginPath();
-    ctx.arc(cx, cy, outerRadiusPx, 0, Math.PI * 2);
+    ctx.arc(cx, cy, pxPerUnit * RINGS, 0, Math.PI * 2);
     ctx.fillStyle = t.elevatedBg;
     ctx.fill();
     ctx.restore();
     ctx.beginPath();
-    ctx.arc(cx, cy, outerRadiusPx, 0, Math.PI * 2);
+    ctx.arc(cx, cy, pxPerUnit * RINGS, 0, Math.PI * 2);
     ctx.strokeStyle = t.grid;
-    ctx.lineWidth = Math.max(1.5, minDim * 0.0015);
+    ctx.lineWidth = 1.5;
     ctx.stroke();
-
-    const wallWidth = Math.max(2.5, minDim * 0.0032);
-    ctx.strokeStyle = t.ink;
-    ctx.lineWidth = wallWidth;
-    ctx.lineCap = "round";
-    ctx.lineJoin = "round";
-
-    // Ring-boundary arcs — one per sector, skipped where a passage was carved.
-    for (let r = 1; r < RINGS; r++) {
-      const n = sectorsPerRing[r];
-      const radiusPx = boundary[r] * pxScale;
-      for (let s = 0; s < n; s++) {
-        if (removedWalls.has(`inner:${r}:${s}`)) continue;
-        ctx.beginPath();
-        ctx.arc(cx, cy, radiusPx, angleAt(s / n), angleAt((s + 1) / n));
-        ctx.stroke();
-      }
-    }
-
-    // Outer perimeter — full circle except the entry gap.
-    {
-      const outerRing = RINGS - 1;
-      const n = sectorsPerRing[outerRing];
-      const radiusPx = boundary[RINGS] * pxScale;
-      for (let s = 0; s < n; s++) {
-        if (s === entrySector) continue;
-        ctx.beginPath();
-        ctx.arc(cx, cy, radiusPx, angleAt(s / n), angleAt((s + 1) / n));
-        ctx.stroke();
-      }
-    }
-
-    // Radial walls — straight segments between adjacent sectors in a ring.
-    for (let r = 1; r < RINGS; r++) {
-      const n = sectorsPerRing[r];
-      if (n <= 1) continue;
-      const rInnerPx = boundary[r] * pxScale;
-      const rOuterPx = boundary[r + 1] * pxScale;
-      for (let s = 0; s < n; s++) {
-        if (removedWalls.has(`radial:${r}:${s}`)) continue;
-        const theta = angleAt((s + 1) / n);
-        ctx.beginPath();
-        ctx.moveTo(cx + rInnerPx * Math.cos(theta), cy + rInnerPx * Math.sin(theta));
-        ctx.lineTo(cx + rOuterPx * Math.cos(theta), cy + rOuterPx * Math.sin(theta));
-        ctx.stroke();
-      }
-    }
-
-    // Entry marker — brand green, points inward through the perimeter gap.
-    const entryN = sectorsPerRing[RINGS - 1];
-    const entryAngle = angleAt((entrySector + 0.5) / entryN);
-    const entryOuter = pointAt(maxRadius * 1.16, entryAngle);
-    const entryInner = pointAt(maxRadius * 0.97, entryAngle);
-    ctx.strokeStyle = t.palette[0];
-    ctx.lineWidth = wallWidth * 1.4;
-    ctx.beginPath();
-    ctx.moveTo(entryOuter.x, entryOuter.y);
-    ctx.lineTo(entryInner.x, entryInner.y);
-    ctx.stroke();
-
-    const labelSize = Math.round(minDim * 0.022);
+  },
+  afterDatasetsDraw(chart) {
+    const { ctx, scales, chartArea } = chart;
+    const cx = scales.x.getPixelForValue(0);
+    const cy = scales.y.getPixelForValue(0);
+    const labelSize = Math.round(chartArea.width * 0.024);
+    ctx.save();
+    ctx.font = `600 ${labelSize}px sans-serif`;
+    ctx.textAlign = "center";
+    ctx.fillStyle = t.pageBg;
+    ctx.textBaseline = "middle";
+    ctx.fillText("GOAL", cx, cy);
+    const label = polar(RINGS * 1.24, entryAngle);
     ctx.fillStyle = t.palette[0];
-    ctx.font = `600 ${labelSize}px sans-serif`;
-    ctx.textAlign = "center";
-    ctx.textBaseline = Math.sin(entryAngle) > 0 ? "top" : "bottom";
-    const entryLabel = pointAt(maxRadius * 1.24, entryAngle);
-    ctx.fillText("START", entryLabel.x, entryLabel.y);
-
-    // Goal marker — brand blue, filled disc at the true center.
-    const goalRadiusPx = pxScale * 0.5;
-    ctx.beginPath();
-    ctx.arc(cx, cy, goalRadiusPx, 0, Math.PI * 2);
-    ctx.fillStyle = t.palette[2];
-    ctx.fill();
-    ctx.strokeStyle = t.pageBg;
-    ctx.lineWidth = 2;
-    ctx.stroke();
-    ctx.fillStyle = t.palette[2];
-    ctx.font = `600 ${labelSize}px sans-serif`;
-    ctx.textAlign = "center";
-    ctx.textBaseline = "top";
-    ctx.fillText("GOAL", cx, cy + goalRadiusPx + labelSize * 0.5);
-
-    // Hover-reveal solution path — genuine chart.js interactivity (driven by
-    // the afterEvent hook above), only ever visible in the interactive HTML
-    // view; the static PNG screenshot never carries a hover state.
-    if (pathHovered) {
-      ctx.beginPath();
-      solutionPath.forEach(([r, s], i) => {
-        const n = sectorsPerRing[r];
-        const radiusUnits = (boundary[r] + boundary[r + 1]) / 2;
-        const p = pointAt(radiusUnits, angleAt((s + 0.5) / n));
-        if (i === 0) ctx.moveTo(p.x, p.y);
-        else ctx.lineTo(p.x, p.y);
-      });
-      ctx.strokeStyle = t.palette[0];
-      ctx.globalAlpha = 0.55;
-      ctx.lineWidth = wallWidth * 2.2;
-      ctx.lineJoin = "round";
-      ctx.stroke();
-      ctx.globalAlpha = 1;
-    }
-
-    // Hint chrome — tells viewers of the interactive HTML view that hovering
-    // reveals the solution; harmless static text in the static PNG.
+    ctx.textBaseline = label.y < 0 ? "top" : "bottom";
+    ctx.fillText("START", scales.x.getPixelForValue(label.x), scales.y.getPixelForValue(label.y));
     ctx.fillStyle = t.inkSoft;
     ctx.font = `400 ${Math.round(labelSize * 0.75)}px sans-serif`;
     ctx.textAlign = "left";
     ctx.textBaseline = "top";
     ctx.fillText("Hover to trace the solution path", chartArea.left, chartArea.top);
-
     ctx.restore();
     window.__anyplotReady = true;
   },
@@ -303,30 +234,33 @@ const circularMazePlugin = {
 const title = "maze-circular · javascript · chartjs · anyplot.ai";
 const titleFontSize = Math.round(22 * Math.min(1, 67 / title.length));
 
-// --- Chart -------------------------------------------------------------------
+const line = { showLine: true, fill: false, pointRadius: 0, pointHitRadius: 0, tension: 0, clip: false };
+
 new Chart(canvas, {
   type: "scatter",
-  data: { datasets: [{ data: [] }] },
-  plugins: [circularMazePlugin],
+  data: {
+    datasets: [
+      { ...line, label: "Solution", data: solutionPoints, borderColor: () => (pathHovered ? t.palette[0] + "8C" : "transparent"), borderWidth: wallWidth * 2.2, borderCapStyle: "round", borderJoinStyle: "round" },
+      { ...line, label: "Walls", data: walls, spanGaps: false, borderColor: t.ink, borderWidth: wallWidth, borderCapStyle: "round", borderJoinStyle: "round" },
+      { ...line, label: "Entry", data: entryPoints, borderColor: t.palette[0], borderWidth: wallWidth * 1.4, borderCapStyle: "round" },
+      { label: "Goal", data: [{ x: 0, y: 0 }], showLine: false, clip: false, backgroundColor: t.palette[2], borderColor: t.pageBg, borderWidth: 2, pointRadius: () => pxPerUnit * 0.8, pointHoverRadius: () => pxPerUnit * 0.8 },
+    ],
+  },
+  plugins: [mazeFurniture],
   options: {
     responsive: true,
     maintainAspectRatio: false,
     animation: false,
     layout: { padding: 24 },
+    events: ["mousemove", "mouseout"],
     plugins: {
-      title: {
-        display: true,
-        text: title,
-        color: t.ink,
-        font: { size: titleFontSize, weight: "500" },
-        padding: { bottom: 20 },
-      },
+      title: { display: true, text: title, color: t.ink, font: { size: titleFontSize, weight: "500" }, padding: { bottom: 20 } },
       legend: { display: false },
       tooltip: { enabled: false },
     },
     scales: {
-      x: { display: false, min: -1, max: 1 },
-      y: { display: false, min: -1, max: 1 },
+      x: { display: false, min: -LIMIT, max: LIMIT },
+      y: { display: false, min: -LIMIT, max: LIMIT },
     },
   },
 });

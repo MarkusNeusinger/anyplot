@@ -1,48 +1,68 @@
 // anyplot.ai
 // network-basic: Basic Network Graph
-// Library: chartjs 4.4.7 | JavaScript 22.23.1
-// Quality: 92/100 | Created: 2026-07-24
+// Library: chartjs 4.6.1 | JavaScript 22.23.5
+// Quality: 82/100 | Updated: 2026-12-15
 //# anyplot-orientation: square
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data: a small company collaboration network, grouped by department ---
-const GROUP_NAMES = ["Engineering", "Design", "Product", "Marketing"];
+// Columns: set these to your edge list's column names
+const SOURCE = "source"; // role: source
+const TARGET = "target"; // role: target
+const WEIGHT = "weight"; // role: weight
+const SOURCE_GROUP = "source_group"; // role: source_group
+const TARGET_GROUP = "target_group"; // role: target_group
 
-const nodes = [
-  { id: 0, name: "Ava", group: 0 },
-  { id: 1, name: "Noah", group: 0 },
-  { id: 2, name: "Mia", group: 0 },
-  { id: 3, name: "Ethan", group: 0 },
-  { id: 4, name: "Zoe", group: 0 },
-  { id: 5, name: "Liam", group: 1 },
-  { id: 6, name: "Grace", group: 1 },
-  { id: 7, name: "Kai", group: 1 },
-  { id: 8, name: "Nora", group: 1 },
-  { id: 9, name: "Owen", group: 1 },
-  { id: 10, name: "Maya", group: 2 },
-  { id: 11, name: "Leo", group: 2 },
-  { id: 12, name: "Ivy", group: 2 },
-  { id: 13, name: "Finn", group: 2 },
-  { id: 14, name: "Ruby", group: 2 },
-  { id: 15, name: "Jack", group: 3 },
-  { id: 16, name: "Elena", group: 3 },
-  { id: 17, name: "Theo", group: 3 },
-  { id: 18, name: "Luna", group: 3 },
-  { id: 19, name: "Max", group: 3 },
-];
+// Data: replace this block with your own edge list, one object per edge
+// (weight is a 1-5 tie-strength, e.g. weekly collaboration touchpoints;
+// cross-department bridges carry a low weight since they are occasional handoffs)
+const data = (() => {
+  const people = [
+    ["Ava", "Engineering"], ["Noah", "Engineering"], ["Mia", "Engineering"], ["Ethan", "Engineering"], ["Zoe", "Engineering"],
+    ["Liam", "Design"], ["Grace", "Design"], ["Kai", "Design"], ["Nora", "Design"], ["Owen", "Design"],
+    ["Maya", "Product"], ["Leo", "Product"], ["Ivy", "Product"], ["Finn", "Product"], ["Ruby", "Product"],
+    ["Jack", "Marketing"], ["Elena", "Marketing"], ["Theo", "Marketing"], ["Luna", "Marketing"], ["Max", "Marketing"],
+  ];
+  const ties = [
+    [0, 1, 4], [0, 2, 3], [1, 2, 5], [1, 3, 3], [2, 3, 4], [3, 4, 3], [2, 4, 2], [0, 4, 3],
+    [5, 6, 4], [5, 7, 3], [6, 7, 5], [6, 8, 3], [7, 8, 4], [8, 9, 3], [7, 9, 2],
+    [10, 11, 3], [10, 12, 4], [11, 12, 3], [11, 13, 5], [12, 13, 3], [13, 14, 4], [12, 14, 2],
+    [15, 16, 4], [15, 17, 3], [16, 17, 5], [16, 18, 3], [17, 18, 4], [18, 19, 3], [17, 19, 2],
+    [0, 5, 1], [2, 10, 1], [6, 11, 2], [8, 15, 1], [12, 16, 1], [4, 17, 2],
+  ];
+  return ties.map(([a, b, w]) => ({
+    [SOURCE]: people[a][0],
+    [TARGET]: people[b][0],
+    [WEIGHT]: w,
+    [SOURCE_GROUP]: people[a][1],
+    [TARGET_GROUP]: people[b][1],
+  }));
+})();
 
-// Edge tuples are [source, target, weight] — weight is a 1-5 tie-strength
-// (e.g. weekly collaboration touchpoints). Cross-department bridges carry a
-// deliberately low weight since they represent occasional handoffs, not the
-// tight day-to-day ties within a team.
-const edges = [
-  [0, 1, 4], [0, 2, 3], [1, 2, 5], [1, 3, 3], [2, 3, 4], [3, 4, 3], [2, 4, 2], [0, 4, 3],
-  [5, 6, 4], [5, 7, 3], [6, 7, 5], [6, 8, 3], [7, 8, 4], [8, 9, 3], [7, 9, 2],
-  [10, 11, 3], [10, 12, 4], [11, 12, 3], [11, 13, 5], [12, 13, 3], [13, 14, 4], [12, 14, 2],
-  [15, 16, 4], [15, 17, 3], [16, 17, 5], [16, 18, 3], [17, 18, 4], [18, 19, 3], [17, 19, 2],
-  [0, 5, 1], [2, 10, 1], [6, 11, 2], [8, 15, 1], [12, 16, 1], [4, 17, 2],
-];
+// Plot: reads only data and the constants above
+// Nodes are the distinct names in the edge list, in order of appearance
+const nodes = [];
+const nodeIndex = new Map();
+data.forEach((d) => {
+  [[d[SOURCE], d[SOURCE_GROUP]], [d[TARGET], d[TARGET_GROUP]]].forEach(([name, groupName]) => {
+    if (!nodeIndex.has(name)) {
+      nodeIndex.set(name, nodes.length);
+      nodes.push({ id: nodes.length, name, groupName });
+    }
+  });
+});
+const GROUP_NAMES = [...new Set(nodes.map((node) => node.groupName))];
+nodes.forEach((node) => {
+  node.group = GROUP_NAMES.indexOf(node.groupName);
+});
+
+// Edge tuples are [source, target, weight scaled so the strongest tie is 5]
+const maxWeight = Math.max(...data.map((d) => d[WEIGHT]).filter((w) => w != null));
+const edges = data.map((d) => [
+  nodeIndex.get(d[SOURCE]),
+  nodeIndex.get(d[TARGET]),
+  ((d[WEIGHT] ?? 1) / maxWeight) * 5,
+]);
 
 // Degree (connection count) per node — drives marker size
 const degree = new Array(nodes.length).fill(0);
@@ -163,7 +183,7 @@ const hubLabelPlugin = {
   afterDatasetsDraw(chart) {
     const { ctx, scales } = chart;
     ctx.save();
-    ctx.font = "600 15px sans-serif";
+    ctx.font = "600 18px sans-serif";
     ctx.textAlign = "center";
     ctx.textBaseline = "bottom";
     hubs.forEach((node) => {
@@ -174,7 +194,7 @@ const hubLabelPlugin = {
       const { width } = ctx.measureText(text);
       ctx.fillStyle = t.pageBg;
       ctx.globalAlpha = 0.82;
-      ctx.fillRect(x - width / 2 - padX, y - 15, width + padX * 2, 18);
+      ctx.fillRect(x - width / 2 - padX, y - 18, width + padX * 2, 22);
       ctx.globalAlpha = 1;
       ctx.fillStyle = t.ink;
       ctx.fillText(text, x, y);

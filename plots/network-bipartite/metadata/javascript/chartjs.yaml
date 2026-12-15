@@ -2,134 +2,129 @@ library: chartjs
 language: javascript
 specification_id: network-bipartite
 created: '2026-09-05T09:43:36Z'
-updated: '2026-09-05T09:56:19Z'
+updated: '2026-12-15T09:55:54Z'
 generated_by: claude-sonnet
-workflow_run: 33958399906
+workflow_run: 49511845039
 issue: 5247
-language_version: 22.23.2
-library_version: 4.4.7
+language_version: 22.23.5
+library_version: 4.6.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/network-bipartite/javascript/chartjs/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/network-bipartite/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/network-bipartite/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/network-bipartite/javascript/chartjs/plot-dark.html
-quality_score: 87
+quality_score: 84
 review:
   strengths:
-  - Native Chart.js plugin architecture (beforeDatasetsDraw/afterDatasetsDraw) draws
-    edges behind the node datasets and labels above them, so the bipartite structure
-    is built entirely from core Chart.js hooks with no unpinned network-chart plugin.
-  - 'All spec-required encodings are present: node color = set membership, node radius
-    (scriptable pointRadius) = degree, and edge width + opacity jointly encode weight.'
-  - Deterministic fixed-seed LCG generates the author-paper affiliation data in-memory
-    with no external RNG dependency, satisfying CQ-02 cleanly.
-  - 'Theme-adaptive chrome is correct: first series is brand green #009E73, second
-    is Imprint lavender #C475FD in canonical order, identical across light/dark; edge
-    and label colors derive from the theme-adaptive inkSoft token.'
-  - Per-column degree-based sorting (crossing-reduction heuristic) clusters hub nodes
-    near the top on both sides, turning raw insertion order into a noticeably more
-    readable layout.
+  - Nodes are carried by two Chart.js scatter datasets whose raw points hold name
+    and degree; scriptable pointRadius reads degree so hubs grow, and the legend names
+    both sets
+  - Inline plugin hooks draw edges in beforeDatasetsDraw (behind the nodes) and labels
+    in afterDatasetsDraw on the outer side of each column, clear of the edges
+  - Degree-descending ordering per column puts the hubs at the top on both sides
+  - 'Theme-correct in both renders: Imprint green/lavender identical, edges and labels
+    from inkSoft, page-coloured node outlines'
+  - Data block with role constants (source, target, weight) and a fixed-seed LCG keeps
+    it deterministic and adaptable
   weaknesses:
-  - Edge crossings still form a fairly dense hairball despite the per-column degree
-    sort — that heuristic only orders each side independently and doesn't minimize
-    cross-column crossings; a barycenter/median-heuristic pass (even one iteration,
-    alternating sides) would visibly declutter the middle of the chart.
-  - There is no visual key for the weight encoding — line width and opacity vary with
-    edge weight, but nothing in the chart (subtitle, small legend note, or annotation)
-    tells the viewer what the thickness/opacity gradient means, so the encoding is
-    only inferable from the spec, not the plot itself.
-  - No node is visually called out as the focal point — with hub sizing already computed,
-    a subtle stroke or bolder label on the top 1-2 hub nodes per side would give the
-    chart a clearer narrative focus for DE-03.
+  - 'VQ-05 (both): the two columns sit at about 24 % and 76 % of the width, so the
+    drawing with its labels fills only about 60 % of the canvas and leaves about 19
+    % empty on each side → spread the columns to about 15 % and 85 % (x range about
+    ±0.25 instead of ±0.45). Likely cause: scales.x min -0.45 / max 1.45.'
+  - 'DQ-02 (both): the papers are labelled ''Paper 1'' … ''Paper 16'', which read
+    as placeholders → short plausible paper titles or keys (e.g. ''Graph Sparsifiers'',
+    ''Kernel Pruning''). Likely cause: the `Paper ${p}` label in the Data block.'
+  - 'Suggestion: a short note under the legend saying that edge width shows contribution
+    share would make the weight encoding readable without the spec.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, matches #FAF8F1 — not pure white.
-      Chrome: Title "network-bipartite · javascript · chartjs · anyplot.ai" in bold dark ink, clearly legible. Legend ("Authors" green dot, "Papers" lavender dot) below the title, also dark and legible. Twelve author names (Silva, Tanaka, Costa, Chen, Novak, Osei, Petrov, Brooks, Diaz, Kumar, Duran, Ahmed) run down the left in dark gray text; sixteen paper labels (Paper 1-16, reordered by degree) run down the right, also dark gray and legible against the cream background.
-      Data: Left-column nodes are brand green (#009E73), right-column nodes are Imprint lavender (#C475FD) — correct canonical palette order. Node radius visibly scales with degree (Costa, Chen, Silva, Tanaka are noticeably larger than Ahmed/Duran). Gray edges of varying width and opacity connect the two columns, brighter/thicker lines for higher-weight edges, in a dense but non-overlapping crossing pattern.
-      Legibility verdict: PASS — title, legend, and all node labels are clearly readable against the light background; no light-on-light text.
+      Background: warm off-white #FAF8F1.
+      Chrome: title 'network-bipartite · javascript · chartjs · anyplot.ai' in dark ink at top centre, legend (Authors green dot, Papers lavender dot) below; 12 author names right-aligned left of the left column, 16 paper labels left-aligned right of the right column, dark grey, all readable.
+      Data: authors #009E73 on the left, papers #C475FD on the right, node radius grows with degree (Silva, Costa, Tanaka largest; Ahmed smallest), grey straight edges whose width and opacity vary with weight, drawn behind the nodes; no axes or grid.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, matches #1A1A17 — not pure black.
-      Chrome: Same title and legend, now rendered in light/white text, clearly legible against the dark background. Author and paper labels are light gray, fully readable with no dark-on-dark issues anywhere.
-      Data: Node colors are identical to the light render — same brand green and lavender hexes, confirming positions 1-8 of the Imprint palette stay constant across themes. Edge lines are a lighter gray (derived from the theme-adaptive inkSoft token) so they remain visible against the dark background at the same relative width/opacity as the light render.
-      Legibility verdict: PASS — all text and edges are clearly distinguishable from the near-black background; brand green and lavender nodes stand out well on dark.
+      Background: warm near-black #1A1A17.
+      Chrome: title and legend in light text, node labels light grey; no dark-on-dark text.
+      Data: node colours identical to the light render; edges a lighter grey from inkSoft, faintest edges still visible.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 29
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: Title, legend, author/paper labels all clearly readable in both themes
-          at 17-22px
+        comment: Title 22px, legend 16px, node labels 17px in inkSoft; all readable
+          in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Labels sit outside node radius + 8px gap, edges terminate at node
-          centers behind the node circles, no collisions
+        comment: Labels sit on the outer side of each column, offset by node radius
+          + 8px; no text collisions
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Nodes and edges visible, but dense crossing pattern in the middle
-          reduces at-a-glance clarity
+        comment: Smallest nodes (degree 1) and faintest edges stay visible on both
+          backgrounds
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green vs lavender is CVD-safe and redundantly encoded by left/right
-          column position
+        comment: Green vs lavender is CVD-safe and redundant with left/right column
+          position
       - id: VQ-05
         name: Layout & Canvas
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: 3200x1800 canvas, title/legend well proportioned, no overflow or
-          clipping
+        passed: false
+        comment: Columns sit at about 24% and 76% of the width, leaving wide empty
+          side margins (defect line)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: No numeric axes needed for a network layout; title is descriptive
-          and correctly formatted
+        comment: 'N/A: no axes for a layout-positioned network; title in mandated
+          format'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73, second #C475FD in canonical order; backgrounds
-          correct per theme'
+        comment: 'Authors #009E73, Papers #C475FD (Imprint positions 1-2), identical
+          in both themes; backgrounds correct'
     design_excellence:
-      score: 12
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
         passed: false
-        comment: Degree-based node sizing and weight-based edge styling show real
-          design thought, but overall palette/typography stays fairly plain
+        comment: Clean style-guide baseline; nothing beyond it in typography or hierarchy
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
-        passed: true
-        comment: No axes/spines/grid clutter, generous whitespace, subtle edge coloring
+        passed: false
+        comment: Page-coloured node outlines separate nodes from the edges that end
+          beneath them; edges drawn behind nodes
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: false
-        comment: Hub clustering gives some hierarchy but no explicit focal-point callout
-          on the top hub node(s)
+        comment: Degree-descending order per column puts the hubs at the top of both
+          sides, a hierarchy the Notes do not ask for
     spec_compliance:
       score: 15
       max: 15
@@ -139,31 +134,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correctly built as a bipartite network via scatter + custom edge/label
-          plugin
+        comment: Bipartite network with two parallel columns
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Two columns, color by set, degree-sized nodes, weight-encoded edges,
-          legible labels
+        comment: 'C1-C5 all met: two columns, colour by set with legend, size by degree,
+          weight-encoded straight edges, outer labels'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: source/target correctly mapped to left/right columns; all nodes and
-          edges shown
+        comment: Every edge runs author->paper; all 12 authors and 16 papers shown
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches mandated format exactly; legend labels 'Authors'/'Papers'
-          match the datasets
+        comment: Title matches format; legend 'Authors'/'Papers'
     data_quality:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: DQ-01
@@ -171,22 +163,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows node sets, degree, weight, and labels — all facets of a bipartite
-          network
+        comment: Shows hubs, single-connection nodes and weighted edges
       - id: DQ-02
         name: Realistic Context
-        score: 5
+        score: 4
         max: 5
-        passed: true
-        comment: Author-paper affiliation network with plausible names and contribution
-          shares
+        passed: false
+        comment: Plausible author-paper scenario, but papers labelled 'Paper 1'..'Paper
+          16' read as placeholders (defect line)
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 12 authors x 16 papers, ~1-3 authors/paper — within the spec's 10-50
-          nodes / 20-200 edges range
+        comment: '12 + 16 nodes, about 32 edges, 1-3 authors per paper, shares 0.3-1.0:
+          inside the spec''s 10-50 nodes / 20-200 edges range'
     code_quality:
       score: 10
       max: 10
@@ -196,58 +187,61 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Small focused helper functions only where the Chart.js plugin API
-          and LCG require them
+        comment: Top to bottom; the Chart.js plugin is what the library asks for,
+          withAlpha/radiusFor are short helpers
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fixed-seed LCG, fully deterministic
+        comment: Fixed-seed LCG
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports; uses only browser/Chart.js globals
+        comment: No imports; browser and Chart.js globals only
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity for a hand-built network layout, no fake interactivity
+        comment: Appropriate complexity, no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'Canvas mounted into #container, animation: false, current Chart.js
-          4.x API'
+        comment: 'Canvas mounted in #container, animation: false, Chart.js 4 API'
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: Correct use of scriptable options (pointRadius as function) and the
-          plugin lifecycle hooks
+        passed: false
+        comment: Scatter datasets carry the nodes with custom raw fields; scriptable
+          pointRadius/pointHoverRadius read degree from ctx.raw
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
         passed: false
-        comment: Custom plugin-based edge/label rendering is a legitimate Chart.js-native
-          workaround, but it's a common pattern for network-style charts rather than
-          a truly unique feature
+        comment: Tooltip label callback reads name and degree from the raw point for
+          the HTML view
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-5ee43a5243
+  rendered_at: '2026-12-15T09:52:36Z'
 impl_tags:
   dependencies: []
   techniques:
+  - layer-composition
   - annotations
-  - custom-legend
+  - hover-tooltips
+  - html-export
   patterns:
   - data-generation
   - iteration-over-groups
@@ -255,3 +249,4 @@ impl_tags:
   styling:
   - alpha-blending
   - minimal-chrome
+  - edge-highlighting

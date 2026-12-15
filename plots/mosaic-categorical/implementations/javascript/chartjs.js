@@ -1,218 +1,154 @@
 // anyplot.ai
 // mosaic-categorical: Mosaic Plot for Categorical Association Analysis
-// Library: chartjs 4.4.7 | JavaScript 22.23.2
-// Quality: 90/100 | Created: 2026-09-02
+// Library: chartjs 4.6.1 | JavaScript 22.23.5
+// Quality: 89/100 | Updated: 2026-12-15
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic) ----------------------------------------
-// Survey of employees: department (category_1, column width) vs. work mode
-// (category_2, stacked row height) — a classic contingency-table scenario.
-const departments = ["Engineering", "Sales", "Marketing", "Support"];
-const workModes = ["Remote", "Hybrid", "Onsite"];
-const counts = [
-  [180, 90, 30], // Engineering
-  [40, 60, 100], // Sales
-  [70, 50, 30], // Marketing
-  [20, 40, 90], // Support
-];
+// Columns: set these to your data's column names
+const DEPARTMENT = "Department"; // role: category_1
+const WORK_MODE = "Work mode"; // role: category_2
+const EMPLOYEES = "Employees"; // role: frequency
 
-const rowTotals = counts.map((row) => row.reduce((sum, n) => sum + n, 0));
-const grandTotal = rowTotals.reduce((sum, n) => sum + n, 0);
+// Data: survey of employees, department x work mode contingency table
+const counts = {
+  Engineering: { Remote: 180, Hybrid: 90, Onsite: 30 },
+  Sales: { Remote: 40, Hybrid: 60, Onsite: 100 },
+  Marketing: { Remote: 70, Hybrid: 50, Onsite: 30 },
+  Support: { Remote: 20, Hybrid: 40, Onsite: 90 },
+};
+const data = Object.entries(counts).flatMap(([dept, row]) =>
+  Object.entries(row).map(([mode, n]) => ({
+    [DEPARTMENT]: dept,
+    [WORK_MODE]: mode,
+    [EMPLOYEES]: n,
+  })),
+);
 
-// Column edges as fractions of [0, 1] — width encodes the marginal share of
-// each department among all employees.
+// Plot: reads only data and the constants above
+const departments = [...new Set(data.map((d) => d[DEPARTMENT]))];
+const workModes = [...new Set(data.map((d) => d[WORK_MODE]))];
+const cell = (dept, mode) =>
+  data.find((d) => d[DEPARTMENT] === dept && d[WORK_MODE] === mode)?.[
+    EMPLOYEES
+  ] ?? 0;
+const deptTotals = departments.map((dept) =>
+  workModes.reduce((sum, mode) => sum + cell(dept, mode), 0),
+);
+const grandTotal = deptTotals.reduce((sum, n) => sum + n, 0);
+
+// Column edges in [0, 1]: width = marginal share of each department.
 const colEdges = [0];
-rowTotals.forEach((total) =>
+deptTotals.forEach((total) =>
   colEdges.push(colEdges[colEdges.length - 1] + total / grandTotal),
 );
+// Stacked boundaries within a column: height = conditional share of a work mode.
+const share = (colIndex, modeIndex) =>
+  cell(departments[colIndex], workModes[modeIndex]) / deptTotals[colIndex];
+const bottomOf = (colIndex, modeIndex) =>
+  workModes
+    .slice(0, modeIndex)
+    .reduce((sum, _, k) => sum + share(colIndex, k), 0);
 
-// Stacked segment heights as fractions of [0, 1] within a column — height
-// encodes the conditional share of each work mode within that department.
-const segmentFractions = workModes.map((_, modeIndex) =>
-  counts.map((row, deptIndex) => row[modeIndex] / rowTotals[deptIndex]),
-);
-
-// --- Mount -------------------------------------------------------------------
-const canvas = document.createElement("canvas");
-document.getElementById("container").appendChild(canvas);
-
-// Relative luminance (WCAG-style) so a tile's value label always contrasts
-// against that tile's own fill color, independent of the active theme.
-function readableTextColor(hex) {
-  const r = parseInt(hex.slice(1, 3), 16);
-  const g = parseInt(hex.slice(3, 5), 16);
-  const b = parseInt(hex.slice(5, 7), 16);
-  const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
-  return luminance > 0.5 ? "#1A1A17" : "#FAF8F1";
-}
-
-// Hover state for the canvas hit-tested tooltip (populated by the mousemove
-// listener below, consumed by mosaicPlugin's afterDraw).
-let hoverTile = null;
-let tileRects = [];
-
-function pickTile(offsetX, offsetY, chartArea) {
-  const { left, top, width, height } = chartArea;
-  const xFrac = (offsetX - left) / width;
-  const yFrac = (offsetY - top) / height;
-  if (xFrac < 0 || xFrac > 1 || yFrac < 0 || yFrac > 1) return null;
-  const colIndex = colEdges.findIndex(
-    (edge, i) =>
-      i < colEdges.length - 1 && xFrac >= edge && xFrac < colEdges[i + 1],
-  );
-  if (colIndex === -1) return null;
-  let cursor = 0;
-  for (let modeIndex = 0; modeIndex < workModes.length; modeIndex++) {
-    const frac = segmentFractions[modeIndex][colIndex];
-    if (yFrac >= cursor && yFrac < cursor + frac)
-      return { colIndex, modeIndex };
-    cursor += frac;
-  }
-  return null;
-}
-
-function drawTooltip(ctx, anchorX, anchorY, lines) {
-  ctx.font = "bold 13px sans-serif";
-  const headWidth = ctx.measureText(lines[0]).width;
-  ctx.font = "12px sans-serif";
-  const bodyWidth = Math.max(
-    ...lines.slice(1).map((line) => ctx.measureText(line).width),
-  );
-  const boxWidth = Math.max(headWidth, bodyWidth) + 24;
-  const lineHeight = 18;
-  const boxHeight = lineHeight * lines.length + 16;
-  const boxX = Math.min(anchorX + 14, canvas.clientWidth - boxWidth - 8);
-  const boxY = Math.max(anchorY - boxHeight - 14, 8);
-
-  ctx.save();
-  ctx.shadowColor = "rgba(0, 0, 0, 0.25)";
-  ctx.shadowBlur = 10;
-  ctx.shadowOffsetY = 3;
-  ctx.fillStyle = t.elevatedBg;
-  const radius = 6;
-  ctx.beginPath();
-  ctx.roundRect(boxX, boxY, boxWidth, boxHeight, radius);
-  ctx.fill();
-  ctx.shadowColor = "transparent";
-  ctx.strokeStyle = t.grid;
-  ctx.lineWidth = 1;
-  ctx.stroke();
-
-  ctx.textAlign = "left";
-  ctx.textBaseline = "top";
-  ctx.fillStyle = t.ink;
-  ctx.font = "bold 13px sans-serif";
-  ctx.fillText(lines[0], boxX + 12, boxY + 8);
-  ctx.fillStyle = t.inkSoft;
-  ctx.font = "12px sans-serif";
-  lines.slice(1).forEach((line, i) => {
-    ctx.fillText(line, boxX + 12, boxY + 8 + lineHeight * (i + 1));
+// Each work mode is a pair of line datasets (lower and upper edge of its tiles
+// in every column, columns separated by null gaps); the upper line fills down
+// to the lower one, so Chart.js itself draws every tile. Small gaps in data
+// units separate the tiles.
+const gapX = 0.0035;
+const gapY = 0.011;
+const datasets = workModes.flatMap((mode, modeIndex) => {
+  const lower = [];
+  const upper = [];
+  departments.forEach((_, colIndex) => {
+    const x0 = colEdges[colIndex] + gapX / 2;
+    const x1 = colEdges[colIndex + 1] - gapX / 2;
+    const y0 = bottomOf(colIndex, modeIndex) + gapY / 2;
+    const y1 = y0 - gapY / 2 + share(colIndex, modeIndex) - gapY / 2;
+    lower.push({ x: x0, y: y0, colIndex }, { x: x1, y: y0, colIndex });
+    upper.push({ x: x0, y: y1, colIndex }, { x: x1, y: y1, colIndex });
+    if (colIndex < departments.length - 1) {
+      lower.push({ x: null, y: null });
+      upper.push({ x: null, y: null });
+    }
   });
-  ctx.restore();
-}
+  const common = {
+    type: "line",
+    pointRadius: 0,
+    pointHoverRadius: 0,
+    borderWidth: 0,
+    spanGaps: false,
+    modeIndex,
+  };
+  return [
+    { ...common, label: mode, data: lower, fill: false },
+    {
+      ...common,
+      label: mode,
+      data: upper,
+      fill: "-1",
+      backgroundColor: t.palette[modeIndex],
+    },
+  ];
+});
 
-// --- Plugin: draw the mosaic tiles + department labels + hover tooltip -------
-// Chart.js has no native mosaic/variable-width-bar controller, so the tiles are
-// drawn directly onto the chart's own canvas from the finalized chartArea —
-// this uses only core Chart.js plugin hooks (no external plugin package).
-const tileGap = 4;
-const mosaicPlugin = {
-  id: "mosaicTiles",
-  afterDraw(chart) {
-    const { ctx, chartArea } = chart;
-    const { left, top, width, height, bottom } = chartArea;
-
-    tileRects = departments.map(() => []);
+// Value labels: contrast colour computed against the tile's own fill.
+const readableTextColor = (hex) => {
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+  return (0.299 * r + 0.587 * g + 0.114 * b) / 255 > 0.5 ? "#1A1A17" : "#FAF8F1";
+};
+const tileLabels = {
+  id: "tileLabels",
+  afterDatasetsDraw(chart) {
+    const { ctx, scales } = chart;
     ctx.save();
-    departments.forEach((dept, colIndex) => {
-      const xStart = left + colEdges[colIndex] * width;
-      const xEnd = left + colEdges[colIndex + 1] * width;
-      const colWidth = xEnd - xStart;
-
-      let yCursor = top;
+    ctx.font = "bold 16px sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    departments.forEach((_, colIndex) => {
       workModes.forEach((mode, modeIndex) => {
-        const segHeight = segmentFractions[modeIndex][colIndex] * height;
-        const x = xStart + tileGap / 2;
-        const y = yCursor + tileGap / 2;
-        const w = Math.max(0, colWidth - tileGap);
-        const h = Math.max(0, segHeight - tileGap);
-        tileRects[colIndex][modeIndex] = { x, y, w, h };
-
-        ctx.save();
-        ctx.shadowColor = "rgba(0, 0, 0, 0.18)";
-        ctx.shadowBlur = 5;
-        ctx.shadowOffsetY = 2;
-        ctx.fillStyle = t.palette[modeIndex];
-        ctx.fillRect(x, y, w, h);
-        ctx.restore();
-
-        // Value label on tiles large enough to hold text without crowding.
-        const sharePct = segmentFractions[modeIndex][colIndex] * 100;
-        if (w > 64 && h > 32) {
-          ctx.fillStyle = readableTextColor(t.palette[modeIndex]);
-          ctx.font = "bold 14px sans-serif";
-          ctx.textAlign = "center";
-          ctx.textBaseline = "middle";
-          ctx.fillText(`${Math.round(sharePct)}%`, x + w / 2, y + h / 2);
-        }
-        yCursor += segHeight;
+        const frac = share(colIndex, modeIndex);
+        const w = (colEdges[colIndex + 1] - colEdges[colIndex]) * (scales.x.right - scales.x.left);
+        const h = frac * (scales.y.bottom - scales.y.top);
+        if (w < 70 || h < 36) return; // tile too small to hold a label
+        const cx = scales.x.getPixelForValue((colEdges[colIndex] + colEdges[colIndex + 1]) / 2);
+        const cy = scales.y.getPixelForValue(bottomOf(colIndex, modeIndex) + frac / 2);
+        ctx.fillStyle = readableTextColor(t.palette[modeIndex]);
+        ctx.fillText(`${Math.round(frac * 100)}%`, cx, cy);
       });
     });
     ctx.restore();
-
-    // Department labels (category_1) directly below their column.
-    ctx.save();
-    ctx.fillStyle = t.ink;
-    ctx.font = "bold 14px sans-serif";
-    ctx.textAlign = "center";
-    ctx.textBaseline = "top";
-    departments.forEach((dept, colIndex) => {
-      const xCenter =
-        left + ((colEdges[colIndex] + colEdges[colIndex + 1]) / 2) * width;
-      ctx.fillText(dept, xCenter, bottom + 12);
-    });
-    ctx.font = "italic 12px Georgia, serif";
-    ctx.fillStyle = t.inkSoft;
-    ctx.fillText(
-      "Department (column width ∝ headcount share)",
-      left + width / 2,
-      bottom + 32,
-    );
-    ctx.restore();
-
-    // Hover tooltip — real canvas hit-testing driven by native mouse events
-    // (see the mousemove/mouseleave listeners below), not a static overlay.
-    if (hoverTile) {
-      const { colIndex, modeIndex } = hoverTile;
-      const rect = tileRects[colIndex][modeIndex];
-      const dept = departments[colIndex];
-      const mode = workModes[modeIndex];
-      const count = counts[colIndex][modeIndex];
-      const deptShare = segmentFractions[modeIndex][colIndex] * 100;
-      const totalShare = (count / grandTotal) * 100;
-      drawTooltip(ctx, rect.x + rect.w / 2, rect.y, [
-        `${dept} · ${mode}`,
-        `${count} employees`,
-        `${deptShare.toFixed(0)}% of ${dept}`,
-        `${totalShare.toFixed(1)}% of all employees`,
-      ]);
-    }
   },
 };
 
-// --- Chart ---------------------------------------------------------------
-// No dataset elements are rendered — the y scale supplies the percentage
-// ruler and reserves layout space, while mosaicPlugin paints the tiles.
-const chart = new Chart(canvas, {
-  type: "bar",
-  data: { labels: departments, datasets: [] },
-  plugins: [mosaicPlugin],
+// Hover resolves the tile under the cursor (not the nearest point), so the
+// native tooltip reports the whole cell.
+Chart.Interaction.modes.tile = (chart, event) => {
+  const xv = chart.scales.x.getValueForPixel(event.x);
+  const yv = chart.scales.y.getValueForPixel(event.y);
+  const colIndex = colEdges.findIndex((edge, i) => i < departments.length && xv >= edge && xv < colEdges[i + 1]);
+  if (colIndex < 0 || yv < 0 || yv > 1) return [];
+  const modeIndex = workModes.findIndex((_, k) => yv >= bottomOf(colIndex, k) && yv < bottomOf(colIndex, k) + share(colIndex, k));
+  if (modeIndex < 0) return [];
+  const datasetIndex = modeIndex * 2 + 1;
+  const index = colIndex * 3;
+  const element = chart.getDatasetMeta(datasetIndex).data[index];
+  return element ? [{ element, datasetIndex, index }] : [];
+};
+
+const canvas = document.createElement("canvas");
+document.getElementById("container").appendChild(canvas);
+
+new Chart(canvas, {
+  type: "line",
+  data: { datasets },
+  plugins: [tileLabels],
   options: {
     responsive: true,
     maintainAspectRatio: false,
     animation: false,
-    layout: { padding: { top: 8, right: 16, bottom: 46, left: 8 } },
+    parsing: false,
+    layout: { padding: { top: 8, right: 16, bottom: 8, left: 8 } },
+    interaction: { mode: "tile", intersect: false },
     plugins: {
       title: {
         display: true,
@@ -224,7 +160,7 @@ const chart = new Chart(canvas, {
         display: true,
         text: "Engineering skews remote, Support skews onsite — hover a tile for exact counts",
         color: t.inkSoft,
-        font: { size: 14, style: "italic" },
+        font: { size: 15, style: "italic" },
         padding: { bottom: 8 },
       },
       legend: {
@@ -241,18 +177,54 @@ const chart = new Chart(canvas, {
               lineWidth: 0,
             })),
         },
-        title: {
-          display: true,
-          text: "Work mode",
-          color: t.ink,
-          font: { size: 14 },
-        },
+        title: { display: true, text: WORK_MODE, color: t.ink, font: { size: 16 } },
         onClick: () => {},
       },
-      tooltip: { enabled: false },
+      tooltip: {
+        filter: (item) => item.datasetIndex % 2 === 1,
+        callbacks: {
+          title: (items) => {
+            const { colIndex } = items[0].raw;
+            return `${departments[colIndex]} · ${items[0].dataset.label}`;
+          },
+          label: (item) => {
+            const { colIndex } = item.raw;
+            const n = cell(departments[colIndex], item.dataset.label);
+            return [
+              `${n} employees`,
+              `${Math.round((n / deptTotals[colIndex]) * 100)}% of ${departments[colIndex]}`,
+              `${((n / grandTotal) * 100).toFixed(1)}% of all employees`,
+            ];
+          },
+        },
+      },
     },
     scales: {
-      x: { display: false },
+      x: {
+        type: "linear",
+        min: 0,
+        max: 1,
+        grid: { display: false },
+        border: { display: false },
+        // One tick per column, centred under it and named after the department.
+        afterBuildTicks: (axis) => {
+          axis.ticks = departments.map((_, i) => ({
+            value: (colEdges[i] + colEdges[i + 1]) / 2,
+          }));
+        },
+        ticks: {
+          color: t.ink,
+          font: { size: 16, weight: "bold" },
+          callback: (value) =>
+            departments[colEdges.findIndex((e, i) => i < departments.length && value > e && value < colEdges[i + 1])],
+        },
+        title: {
+          display: true,
+          text: `${DEPARTMENT} (column width ∝ headcount share)`,
+          color: t.ink,
+          font: { size: 15 },
+        },
+      },
       y: {
         min: 0,
         max: 1,
@@ -265,34 +237,11 @@ const chart = new Chart(canvas, {
         border: { display: false },
         title: {
           display: true,
-          text: "Share within department",
+          text: `Share within ${DEPARTMENT.toLowerCase()}`,
           color: t.ink,
-          font: { size: 14 },
+          font: { size: 15 },
         },
       },
     },
   },
-});
-
-// --- Interactivity: canvas hit-tested hover tooltip --------------------------
-// Chart.js has no data points to hover (datasets: [] — see mosaicPlugin above),
-// so genuine tooltip interactivity is wired by hand: translate mouse position
-// into chart-area fractions, resolve the tile under the cursor, and redraw via
-// the plugin's afterDraw. Never fires during the static PNG screenshot, since
-// no synthetic mouse event is dispatched there — only in the interactive HTML.
-canvas.addEventListener("mousemove", (event) => {
-  const tile = pickTile(event.offsetX, event.offsetY, chart.chartArea);
-  const changed = JSON.stringify(tile) !== JSON.stringify(hoverTile);
-  if (changed) {
-    hoverTile = tile;
-    canvas.style.cursor = tile ? "pointer" : "default";
-    chart.draw();
-  }
-});
-canvas.addEventListener("mouseleave", () => {
-  if (hoverTile) {
-    hoverTile = null;
-    canvas.style.cursor = "default";
-    chart.draw();
-  }
 });
