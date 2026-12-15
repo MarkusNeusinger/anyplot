@@ -2,9 +2,9 @@ library: highcharts
 language: javascript
 specification_id: upset-basic
 created: '2026-09-09T21:10:43Z'
-updated: '2026-12-15T03:58:38Z'
+updated: '2026-12-15T04:06:19Z'
 generated_by: claude-sonnet
-workflow_run: 49458439716
+workflow_run: 49459413661
 issue: 5250
 language_version: 22.23.5
 library_version: 13.1.1
@@ -12,7 +12,7 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/upset-bas
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/upset-basic/javascript/highcharts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/upset-basic/javascript/highcharts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/upset-basic/javascript/highcharts/plot-dark.html
-quality_score: 82
+quality_score: 86
 review:
   strengths:
   - 'Library draws the data: three core Highcharts series types (column, bar, scatter+line)
@@ -20,101 +20,85 @@ review:
     up exactly with its matrix row or column'
   - Member dots filled and larger, non-member dots muted but present, connectors in
     the same ink — the two kinds are distinct in both themes
+  - Degree steps sample the theme's marks ramp t.seqMarks through Highcharts.color().tweenTo(),
+    with a matching inline swatch legend
   - Tooltips name the exact set combination and gene count in the HTML view (library-native
     interactivity)
   - Subtitle states the selection (top 12 of 62 intersections, 774 genes, 6 assays)
     so the cut long tail is explicit
-  - 'Both renders theme-correct: chrome, set bars and dots flip with the theme; no
-    dark-on-dark text'
   weaknesses:
-  - 'VQ-07 (both): the degree steps (1–4 sets) interpolate the legacy t.seq two-stop
-    ramp #009E73→#4467A3, identical in both renders, so 1 set and 2 sets read as two
-    close greens → steps of the marks ramp t.seqMarks with the render theme''s stops,
-    in degree order. Likely cause: degreeColor() lerps t.seq[0]→t.seq[1].'
-  - 'VQ-01 (both): tick labels on the ''Set size'' and ''Intersection size'' axes,
-    the bar count labels and the degree legend are 12px and read small beside the
-    16px axis titles → 14px (+2px), the library prompt''s tick/legend size. Likely
-    cause: labels.style.fontSize and dataLabels fontSize ''12px'', legendDiv fontSize
-    ''12px''.'
-  - 'VQ-06 (both): the matrix x-axis title ''Sets per intersection'' names a quantity
-    the axis does not show (the columns are intersections sorted by size, without
-    ticks; degree is in the legend) → a title for what the columns are, e.g. ''Intersections,
-    sorted by size'', or none. Likely cause: matrix xAxis.title.text.'
-  - 'CQ-04 (code): hexToRgb + lerpColor (lines 80–89) write out color interpolation
-    that core Highcharts computes → Highcharts.color(a).tweenTo(Highcharts.color(b),
-    pos) on the ramp stops. Likely cause: hand-written RGB lerp.'
-  - 'Suggestion: the ''Set size'' axis runs to 600 for a largest set of 392; a tighter
-    max would give the set bars more length.'
+  - 'Suggestion: the ''Set size'' axis ends at about 550 without a closing tick label;
+    a final 600 tick or a max at 500 would make the axis end readable.'
+  - 'Suggestion: a light outline on the 4-set bar in dark (pale lavender) would keep
+    it closer in weight to the other steps.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: title 'upset-basic · javascript · highcharts · anyplot.ai' bold dark top-left, grey subtitle 'Top 12 of 62 observed intersections among 774 genes across 6 assays, sorted by size'; axis titles 'Intersection size', 'Set size', 'Sets per intersection'; set names RNA-seq…WGBS left of the set bars; 'Degree: 1 set / 2 sets / 3 sets / 4 sets' swatch legend top-right. All dark on light and readable; tick and count labels at 12px are the smallest text.
-      Data: 12 intersection columns 67, 58, 52, 51, 43, 40, 34, 31, 22, 20, 19, 19 sorted descending, colored green (#009E73, 1 set) → teal → blue (4 sets) by degree; six near-black set bars 392, 379, 338, 223, 200, 146; 6x12 dot matrix with grey muted dots and larger near-black member dots joined by near-black vertical lines, aligned with bars.
+      Chrome: bold title 'upset-basic · javascript · highcharts · anyplot.ai' top-left, grey subtitle 'Top 12 of 62 observed intersections among 774 genes across 6 assays, sorted by size'; axis titles 'Intersection size', 'Set size', 'Intersections, sorted by size'; set names RNA-seq…WGBS left of the set bars; 'Degree: 1 set / 2 sets / 3 sets / 4 sets' swatch legend top-right. Ticks, count labels and legend at 14px; all dark text on light, readable.
+      Data: 12 intersection columns 67, 58, 52, 51, 43, 40, 34, 31, 22, 20, 19, 19 sorted descending, colored by degree in steps of the light marks ramp (green #009E73 → teal → dark blue → deep purple); six near-black set bars 392, 379, 338, 223, 200, 146 with count labels; 6x12 dot matrix with grey muted dots and larger near-black member dots joined by vertical lines, aligned with the bars.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
       Chrome: same title, subtitle, axis titles, set names, ticks, count labels and degree legend in light text; no dark-on-dark element.
-      Data: degree colors on the columns identical to the light render (the ramp does not flip, see VQ-07); set bars and member dots/connectors flip to off-white, muted dots to light grey; members and non-members clearly distinct.
+      Data: degree steps take the dark marks ramp's stops (olive → teal-green → light cyan → pale lavender), as ordered categories should flip; set bars, member dots and connectors flip to off-white, muted dots to light grey; members and non-members clearly distinct.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 27
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
-        passed: false
-        comment: Title 22px, axis titles 16px, set names 14px readable in both themes;
-          tick labels, data labels and the degree legend at 12px read small beside
-          the 16px axis titles (defect line)
+        passed: true
+        comment: Title 22px, axis titles 16px, ticks, count labels, set names and
+          degree legend 14px; readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; degree legend sits in the top pane's own margin,
-          data labels clear of bars
+        comment: No text collisions; the degree legend sits in the top pane's own
+          margin, count labels clear of the bars
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Filled member dots (r=9), muted non-member dots (r=7), 2px connectors
-          and bars all clearly visible in both themes; legend swatches match the bar
+        comment: Member dots r=9 filled, non-member dots r=7 muted, 2px connectors
+          and all bars clearly visible in both themes; legend swatches match the bar
           colors
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Membership encoded by fill and size, not color alone; degree ramp
-          varies in lightness and hue
+        comment: Membership encoded by fill and size, not color alone; degree steps
+          vary in lightness
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed; three panes fill the 1600x900 mount with bars
-          aligned to their matrix rows and columns, nothing clipped
+        comment: Canvas gate passed; three panes fill the canvas with every bar aligned
+          to its matrix row or column, nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: 'Matrix x-axis title ''Sets per intersection'' names a quantity the
-          axis does not show: the columns are intersections sorted by size, with no
-          ticks (defect line)'
+        passed: true
+        comment: Axis titles 'Intersection size', 'Set size', 'Intersections, sorted
+          by size' describe what each axis shows
       - id: VQ-07
         name: Palette Compliance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Backgrounds and chrome theme-correct; degree steps come from the
-          legacy t.seq two-stop ramp, identical in both themes, instead of the marks
-          ramp t.seqMarks with the theme's stops (defect line)
+        passed: true
+        comment: Backgrounds and chrome theme-correct; degree (ordered categories)
+          in steps of the marks ramp t.seqMarks with the render theme's stops, in
+          degree order
     design_excellence:
       score: 11
       max: 20
@@ -124,24 +108,24 @@ review:
         score: 5
         max: 8
         passed: false
-        comment: A subtitle ('Top 12 of 62 observed intersections among 774 genes…')
-          and a compact inline degree legend give a clear title/subtitle/legend hierarchy
-          beyond the baseline
+        comment: A subtitle stating the selection (top 12 of 62 intersections, 774
+          genes, 6 assays) and a compact inline degree legend give a title/subtitle/legend
+          hierarchy beyond the baseline
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: false
-        comment: Transparent pane backgrounds, axis lines removed on the column pane,
-          direct count labels on every bar, pixel-exact alignment of three panes
+        comment: Pixel-exact alignment of three panes via identical margins, transparent
+          pane backgrounds, axis line removed on the column pane, direct count labels
+          on every bar
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: false
-        comment: Sets ordered largest-first and the subtitle frames the selection
-          (top 12 of 62) so the reader knows the long tail is cut; degree coloring
-          is what the Notes allow
+        comment: Sets ordered largest-first and the subtitle frames the cut long tail;
+          degree coloring is what the Notes allow
     spec_compliance:
       score: 15
       max: 15
@@ -151,15 +135,15 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct UpSet: intersection bars on top, set-size bars left, dot
-          matrix with connectors; only the degree coloring the Notes allow'
+        comment: 'Correct UpSet: intersection bars on top, set-size bars on the left,
+          dot matrix with connectors; only the degree coloring the Notes allow'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'All Notes and C1–C5 met: sorted by size, connected filled dots,
-          muted non-member dots, set-size bars, degree shading'
+        comment: 'All Notes and C1–C5 met: sorted by size, filled connected member
+          dots, muted non-member dots, set-size bars, degree shading'
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -183,8 +167,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Degrees 1–4, single-set and multi-set intersections, all six sets
-          filled at least once in the shown columns
+        comment: Degrees 1–4, single- and multi-set intersections, every set a member
+          at least once in the shown columns
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -196,11 +180,11 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: '774 genes, 6 sets, 62 intersections: inside the spec''s 4–15 sets
-          and 100–10,000 elements; checked counts 67…19 on the bars and 392…146 on
-          the set bars'
+        comment: 774 genes, 6 sets, 62 intersections, within the spec's 4–15 sets
+          and 100–10,000 elements; checked bar counts 67…19 and set sizes 392…146
+          against the axes
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
@@ -208,9 +192,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top to bottom; makeLCG is the seeded generator the harness needs;
-          hexToRgb, lerpColor, degreeColor, makeDiv are short helpers above first
-          use
+        comment: Top to bottom; makeLCG is the seeded generator, degreeColor and makeDiv
+          are short helpers above first use
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -225,12 +208,11 @@ review:
         comment: Only the Highcharts global
       - id: CQ-04
         name: Code Elegance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: hexToRgb + lerpColor (lines 80–89) write out color interpolation
-          that core Highcharts.color(a).tweenTo(Highcharts.color(b), pos) computes
-          (defect line)
+        passed: true
+        comment: Color steps via Highcharts.color().tweenTo() on the ramp stops; nothing
+          hand-written that the library computes
       - id: CQ-05
         name: Output & API
         score: 1
@@ -253,22 +235,24 @@ review:
         score: 2
         max: 5
         passed: false
-        comment: Tooltip formatters name the exact set combination ('RNA-seq ∩ ChIP-seq',
-          n genes) and per-dot membership in the HTML view
+        comment: Tooltip formatters name the exact set combination and per-dot membership
+          in the HTML view
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-61624e3655
-  rendered_at: '2026-12-15T03:54:51Z'
+  rendered_at: '2026-12-15T04:03:04Z'
 impl_tags:
   dependencies: []
   techniques:
   - subplots
+  - layer-composition
   - custom-legend
+  - hover-tooltips
   - html-export
   patterns:
   - data-generation
-  - iteration-over-groups
-  dataprep:
-  - set-intersection
+  - groupby-aggregation
+  - matrix-construction
+  dataprep: []
   styling:
-  - minimal-chrome
+  - grid-styling
