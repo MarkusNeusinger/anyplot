@@ -69,13 +69,8 @@ const yMin = Math.floor((Math.min(...bricks.map((b) => b.low)) - BRICK_SIZE) / B
 const yMax = Math.ceil((Math.max(...bricks.map((b) => b.low)) + BRICK_SIZE) / BRICK_SIZE) * BRICK_SIZE;
 
 // --- Chart -------------------------------------------------------------
-// Bricks are drawn as independent rects positioned via axis.toPixels() from
-// a chart.events.render hook, rather than via a stacked-column series: core
-// Highcharts has no columnrange/candlestick series (those live in the
-// highcharts-more / stock modules, which aren't loaded), and simulating a
-// floating bar with an invisible stacked base column breaks once the yAxis
-// min sits far from the stack threshold (0). Drawing directly with the SVG
-// renderer sidesteps that and gives exact control over each brick's [low, high].
+// Each brick is a BRICK_SIZE-tall point of a stacked column series, lifted to
+// its price level by a transparent base series below it.
 Highcharts.chart("container", {
   palette: { colorScheme: t.theme },
   chart: {
@@ -83,26 +78,6 @@ Highcharts.chart("container", {
     backgroundColor: "transparent",
     animation: false,
     style: { fontFamily: "inherit" },
-    events: {
-      render() {
-        const chart = this;
-        const xAxis = chart.xAxis[0];
-        const yAxis = chart.yAxis[0];
-        if (chart.renkoGroup) chart.renkoGroup.destroy();
-        const group = chart.renderer.g("renko-bricks").add();
-        const colWidth = (chart.plotWidth / (xAxis.max - xAxis.min)) * 0.78;
-        bricks.forEach((brick, i) => {
-          const xCenter = xAxis.toPixels(i + 1);
-          const yTop = yAxis.toPixels(brick.low + BRICK_SIZE);
-          const yBottom = yAxis.toPixels(brick.low);
-          chart.renderer
-            .rect(xCenter - colWidth / 2, yTop, colWidth, Math.abs(yBottom - yTop), 2)
-            .attr({ fill: brick.direction === "up" ? t.palette[0] : t.palette[4] })
-            .add(group);
-        });
-        chart.renkoGroup = group;
-      },
-    },
   },
   credits: { enabled: false },
   title: {
@@ -125,6 +100,9 @@ Highcharts.chart("container", {
   yAxis: {
     min: yMin,
     max: yMax,
+    startOnTick: false,
+    endOnTick: false,
+    reversedStacks: false,
     title: { text: CLOSE, style: { color: t.inkSoft, fontSize: "16px" } },
     gridLineColor: t.grid,
     labels: { style: { color: t.inkSoft, fontSize: "14px" } },
@@ -135,9 +113,24 @@ Highcharts.chart("container", {
   },
   plotOptions: {
     series: { animation: false, enableMouseTracking: false },
+    column: { stacking: "normal", pointPadding: 0.11, groupPadding: 0, borderWidth: 0, borderRadius: 2 },
   },
   series: [
-    { name: "Bullish", type: "column", data: [], color: t.palette[0] },
-    { name: "Bearish", type: "column", data: [], color: t.palette[4] },
+    {
+      name: "Base",
+      data: bricks.map((b, i) => [i + 1, b.low]),
+      color: "transparent",
+      showInLegend: false,
+    },
+    {
+      name: "Bullish",
+      data: bricks.map((b, i) => [i + 1, b.direction === "up" ? BRICK_SIZE : null]),
+      color: t.palette[0],
+    },
+    {
+      name: "Bearish",
+      data: bricks.map((b, i) => [i + 1, b.direction === "down" ? BRICK_SIZE : null]),
+      color: t.palette[4],
+    },
   ],
 });
