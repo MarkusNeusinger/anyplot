@@ -2,63 +2,60 @@ library: chartjs
 language: javascript
 specification_id: lift-curve
 created: '2026-09-05T06:17:14Z'
-updated: '2026-09-05T06:31:59Z'
+updated: '2026-12-15T08:44:32Z'
 generated_by: claude-sonnet
-workflow_run: 33949186126
+workflow_run: 49499373527
 issue: 2379
-language_version: 22.23.2
-library_version: 4.4.7
+language_version: 22.23.5
+library_version: 4.6.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/lift-curve/javascript/chartjs/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/lift-curve/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/lift-curve/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/lift-curve/javascript/chartjs/plot-dark.html
-quality_score: 92
+quality_score: 84
 review:
   strengths:
-  - 'Baseline legend swatch is now an explicit hollow ring (pointBackgroundColor:
-    t.pageBg, pointBorderColor: t.ink) that reads clearly on both the cream light
-    background and the near-black dark background - the prior low-contrast issue is
-    fully resolved'
-  - New decileCallout plugin draws explicit '3.1x at 10%' and '2.4x at 30%' numeric
-    labels, directly satisfying the spec's suggestion to show actual values at key
-    percentiles
-  - The 10% decile marker is enlarged to radius 8 versus 6 for other deciles, creating
-    a clear single focal point that the callout labels reinforce - a legitimate visual-hierarchy
-    improvement over the prior attempt
-  - 'Correct Imprint palette: brand green #009E73 for the model-lift line, identical
-    across both themes'
-  - 'Theme-adaptive chrome fully correct: warm cream/near-black backgrounds, ink-toned
-    text, subtle y-axis-only grid, no dark-on-dark or light-on-light failures'
-  - Deterministic, seeded LCG for reproducible in-browser data generation; realistic,
-    neutral fraud-detection scenario with a plausible converging lift curve shape
-  - Axis tick callbacks format values with units directly ('%' on x, 'x' ratio on
-    y)
-  - Custom Chart.js plugin using the afterDatasetsDraw lifecycle hook to draw canvas-native
-    callout text is a genuinely library-specific technique, not something trivially
-    ported from another charting library
+  - 'Imprint green #009E73 curve identical in both themes; theme tokens threaded through
+    title, ticks, axis titles, legend and callout text - no dark-on-dark'
+  - Dashed ink baseline at 1x runs across the whole axis and the curve meets it exactly
+    at 100%
+  - Decile markers via a scriptable pointRadius, with the 10% marker enlarged as the
+    focal point
+  - afterDatasetsDraw plugin reads dataset meta to place '3.1x at 10%' / '2.4x at
+    30%' value labels that match the curve
+  - Data block in the adaptable records form (role constants, one object per row)
+    with a fixed-seed LCG
+  - Tooltips and hover radius available in the HTML view
   weaknesses:
-  - Aesthetic sophistication still reads as a well-configured default plus two targeted
-    fixes rather than a fully bespoke composition - e.g. no subtle background band
-    or secondary visual cue distinguishing the 'good' zone (lift > 1) from the 'no
-    better than random' zone
-  - Only 2 of 9 decile markers (10%, 30%) carry explicit callouts - a third callout
-    further along the curve (e.g. 50% or 70%) would make the diminishing-returns story
-    even clearer without crowding the chart
+  - 'VQ-03 (both): legend glyphs are a filled circle for ''Model lift'' and a hollow
+    ring for ''Random baseline (no lift)'', while the marks are a solid green line
+    and a dashed ink line → line samples matching each dataset (solid green, dashed
+    ink). Likely cause: legend labels usePointStyle: true; set pointStyle: ''line''
+    on the datasets or drop usePointStyle.'
+  - 'SC-02 (both): the lift curve is drawn as a Bezier spline, against C1 ''drawn
+    through its computed values and not smoothed'' → straight segments between the
+    computed points. Likely cause: tension: 0.15 on the Model lift dataset (set 0).'
+  - 'SC-03 (both): the y axis starts at 0x while the data and the 1x reference never
+    go below 1x, leaving the 0-1x band (about a fifth of the plot height) empty →
+    lower limit a little under 1x (about +0.8x). Likely cause: y scale beginAtZero:
+    true.'
+  - 'Suggestion: a third value callout further down the curve (50% or 70%) would show
+    the diminishing returns.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 - not pure white.
-      Chrome: Bold dark title "lift-curve · javascript · chartjs · anyplot.ai" centered at top; dark axis titles "Population Targeted (%)" / "Cumulative Lift Ratio"; soft dark-gray tick labels formatted with "%" and "x" suffixes; subtle horizontal-only gridlines. All title/axis/tick text is clearly readable against the light background - no light-on-light issues.
-      Data: A single green (#009E73) line falls from ~3.75x at 1% to 1.0x at 100%, with filled green decile markers every 10% (larger radius-8 marker at the 10% focus point). Two bold callout labels read "3.1x at 10%" and "2.4x at 30%" directly above their markers, clearly legible and non-overlapping with the curve. A dark dashed horizontal reference line at y=1x ("Random baseline (no lift)") runs the full width. Legend top-right shows a solid green dot for "Model lift" and a hollow ring (light fill, dark ink border) for "Random baseline (no lift)" - the ring is now clearly visible against the cream background, resolving the prior low-contrast issue.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: bold dark title 'lift-curve · javascript · chartjs · anyplot.ai' top center; dark axis titles 'Population Targeted (%)' and 'Cumulative Lift Ratio'; soft-ink ticks 0%-100% and 0x-4x; subtle horizontal grid only; legend top-right. All readable.
+      Data: single #009E73 line falling from ~3.75x at 1% through 3.1x at 10% to 1.0x at 100%, markers every 10% (larger at 10%), bold callouts '3.1x at 10%' and '2.4x at 30%'; dark dashed baseline at 1x across the axis. Legend glyphs are a filled green circle and a hollow ink ring.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 - not pure black.
-      Chrome: Identical layout with all text flipped to light tones (white/light-gray title, axis titles, tick labels); gridlines are light and subtle; legend unchanged in position. All text is clearly legible against the near-black background - no dark-on-dark failures found.
-      Data: The model-lift line, decile markers, and callout labels ("3.1x at 10%", "2.4x at 30%") use the exact same #009E73 green and ink-toned label color as the light render - confirmed identical data colors, only chrome flipped. The dashed baseline line is light-colored to match dark-theme chrome. The legend's hollow ring for "Random baseline" now has a light-colored border and reads with strong contrast against the near-black background.
+      Background: warm near-black #1A1A17.
+      Chrome: title, axis titles, ticks, legend and callouts in light ink; grid subtle dark grey. No dark-on-dark text.
+      Data: curve and markers in the same #009E73 as the light render; baseline dashed in light ink, clearly visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 30
+      score: 29
       max: 30
       items:
       - id: VQ-01
@@ -66,49 +63,49 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set; readable and well-proportioned in
-          both themes
+        comment: All font sizes set (title 22, axis titles 18, ticks 14, legend 16,
+          callouts bold 15); readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No overlap; new callout labels sit clear of the curve and other markers
+        comment: Callouts sit up-right of their markers, clear of the curve; legend
+          clear of data
       - id: VQ-03
         name: Element Visibility
-        score: 6
+        score: 5
         max: 6
-        passed: true
-        comment: Decile markers and enlarged focus marker (radius 8) are well-adapted
-          to the line density
+        passed: false
+        comment: Line and decile markers well sized, but legend glyphs are circles/rings
+          while the marks are a solid line and a dashed line (defect line)
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: 'Fixed: baseline legend swatch now uses explicit pointBackgroundColor/pointBorderColor
-          and reads clearly as a hollow ring on both themes'
+        comment: 'Green curve vs dashed ink baseline: told apart by color and dash'
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Balanced margins, plot fills a healthy share of the canvas, nothing
-          cut off
+        comment: Plot fills the canvas, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive axis labels with units ('%' and 'x' ratio)
+        comment: '''Population Targeted (%)'', ''Cumulative Lift Ratio'' with % and
+          x tick units'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series is #009E73, identical across themes; backgrounds theme-correct'
+        comment: 'Curve #009E73 identical in both themes; backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 14
+      score: 11
       max: 20
       items:
       - id: DE-01
@@ -116,24 +113,24 @@ review:
         score: 5
         max: 8
         passed: false
-        comment: Improved from prior attempt (focal marker + callouts) but still close
-          to a refined default rather than a fully bespoke composition
+        comment: 'Beyond baseline: unit-formatted ticks (''x'', ''%'') and a bold
+          callout tier distinct from tick text'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
-        passed: true
-        comment: Y-axis-only subtle grid, generous whitespace, clean legend - unchanged
-          from prior attempt
+        passed: false
+        comment: x grid dropped, y-only grid chosen for reading lift levels; legend
+          aligned top-right out of the data
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 3
         max: 6
-        passed: true
-        comment: Enlarged focus marker plus two explicit numeric callouts now guide
-          the viewer directly to the key insight (3.1x at 10%)
+        passed: false
+        comment: 'Implementation''s own focal point: an enlarged marker at 10% that
+          the 3.1x callout anchors'
     spec_compliance:
-      score: 15
+      score: 13
       max: 15
       items:
       - id: SC-01
@@ -141,20 +138,22 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct lift curve as a line chart
+        comment: Cumulative lift curve as a line chart
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: Baseline reference line at y=1, decile markers, and now explicit
-          percentile values - all spec notes covered
+        passed: false
+        comment: 'Baseline at 1x (C2), start high and meet 1x at 100% (C3), decile
+          markers with matching values (C5) present; C1 ''not smoothed'' missed: tension
+          0.15 (defect line)'
       - id: SC-03
         name: Data Mapping
-        score: 3
+        score: 2
         max: 3
-        passed: true
-        comment: X = population targeted %, Y = cumulative lift ratio, correctly assigned
+        passed: false
+        comment: x/y correct, but y axis forced to 0x leaves the 0-1x band (about
+          a fifth of the plot) empty (defect line)
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -170,21 +169,20 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Realistic noisy-then-converging shape plus explicit numeric values
-          at key percentiles, per spec suggestion
+        comment: High erratic start, steady descent, convergence to 1x at 100%
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral, plausible fraud-detection scenario
+        comment: Neutral fraud-detection scoring scenario, 3000 transactions
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Lift values and convergence to 1.0x at 100% are factually consistent
-          with how lift is defined
+        comment: 'Checked: lift is 1.0x at 100% and falls out of cumulative/targeted/baseline;
+          callouts 3.1x and 2.4x match the curve at 10% and 30%'
     code_quality:
       score: 10
       max: 10
@@ -194,56 +192,63 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear imports -> data -> plugin -> chart structure, no classes
+        comment: Constants -> data -> computation -> plugin -> chart, top to bottom;
+          LCG and Chart.js plugin are allowed
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fixed-seed LCG (seed 42)
+        comment: Fixed-seed LCG (42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports beyond the global Chart.js
+        comment: No imports; Chart global
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: The added plugin is a small, appropriate use of Chart.js's plugin
-          API, not over-engineered
+        comment: Short cumulative-sum lift computation; nothing to remove
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'Mounts to #container, animation: false, current Chart.js v4 API'
+        comment: 'Mounts canvas to #container, animation:false, Chart.js 4 API'
     library_mastery:
-      score: 8
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: Scriptable options and dataset config used idiomatically
+        passed: false
+        comment: Linear x scale with point data, tick callbacks, scriptable pointRadius
+          per index
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 2
         max: 5
-        passed: true
-        comment: Custom plugin hooking afterDatasetsDraw to draw canvas-native callouts,
-          plus scriptable per-index pointRadius - both distinctly Chart.js-specific
+        passed: false
+        comment: afterDatasetsDraw plugin reading dataset meta for callout positions;
+          scriptable options
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-5ee43a5243
+  rendered_at: '2026-12-15T08:41:20Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
+  - layer-composition
+  - html-export
   patterns:
   - data-generation
   dataprep:
   - cumulative-sum
-  styling: []
+  styling:
+  - publication-ready
