@@ -5,58 +5,59 @@
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Signal: machinery vibration during a speed ramp-up --------------------
-const sampleRate = 1000; // Hz
-const duration = 3.0; // seconds
-const numSamples = Math.round(sampleRate * duration);
+// Constants
+const DYNAMIC_RANGE_DB = 45; // display range below the loudest bin, so the faint harmonic stays visible
 
-const startFreq = 20; // rotational frequency at t=0 (Hz)
-const endFreq = 150; // rotational frequency at t=duration (Hz)
-const chirpRate = (endFreq - startFreq) / duration;
+// Columns: set these to your data's column names
+const SIGNAL = "Signal (amplitude)"; // role: signal
+const SAMPLE_RATE = "Sample rate (Hz)"; // role: sample_rate
 
-// Tiny fixed-seed LCG for reproducible noise (the browser has no seeded RNG).
-let lcgState = 42;
-function nextRandom() {
-  lcgState = (lcgState * 1103515245 + 12345) & 0x7fffffff;
-  return lcgState / 0x7fffffff;
-}
+// Data: replace this block with your own records, one object per sample
+// (machinery vibration during a speed ramp-up: a 20 -> 150 Hz chirp, its 2x
+// bearing-fault harmonic and a noise floor, sampled at 1 kHz for 3 s)
+const data = (() => {
+  const rate = 1000;
+  const seconds = 3.0;
+  const startFreq = 20;
+  const endFreq = 150;
+  const chirpRate = (endFreq - startFreq) / seconds;
+  // Tiny fixed-seed LCG for reproducible noise (the browser has no seeded RNG).
+  let lcgState = 42;
+  const nextRandom = () => {
+    lcgState = (lcgState * 1103515245 + 12345) & 0x7fffffff;
+    return lcgState / 0x7fffffff;
+  };
+  const rows = [];
+  for (let n = 0; n < Math.round(rate * seconds); n++) {
+    const time = n / rate;
+    const phase = 2 * Math.PI * (startFreq * time + (chirpRate * time * time) / 2);
+    const value = Math.sin(phase) + 0.5 * Math.sin(2 * phase) + 0.15 * (nextRandom() * 2 - 1);
+    rows.push({ [SIGNAL]: value, [SAMPLE_RATE]: rate });
+  }
+  return rows;
+})();
 
-const signal = new Float64Array(numSamples);
-for (let n = 0; n < numSamples; n++) {
-  const time = n / sampleRate;
-  // Linear chirp: instantaneous frequency ramps startFreq -> endFreq.
-  const phase = 2 * Math.PI * (startFreq * time + (chirpRate * time * time) / 2);
-  const fundamental = Math.sin(phase);
-  const bearingHarmonic = 0.5 * Math.sin(2 * phase); // fault harmonic at 2x
-  const noise = 0.15 * (nextRandom() * 2 - 1);
-  signal[n] = fundamental + bearingHarmonic + noise;
-}
+// Plot: reads only data and the constants above
+const sampleRate = data.find((d) => d[SAMPLE_RATE] != null)[SAMPLE_RATE];
+const signal = Float64Array.from(data, (d) => d[SIGNAL] ?? NaN);
 
 // --- Short-time Fourier transform (windowed DFT) ----------------------------
-const windowSize = 200;
-const hopSize = 20;
-const maxFreqHz = 350;
+const windowSize = Math.min(Math.round(sampleRate / 5), signal.length); // 0.2 s window
+const hopSize = Math.max(1, Math.round(windowSize / 10));
+const maxFreqHz = sampleRate * 0.35;
 const freqBinWidth = sampleRate / windowSize; // Hz per bin
-const numFreqBins = Math.floor(maxFreqHz / freqBinWidth) + 1;
-const numTimeBins = Math.floor((numSamples - windowSize) / hopSize) + 1;
+const numFreqBins = Math.min(Math.floor(maxFreqHz / freqBinWidth) + 1, Math.floor(windowSize / 2) + 1);
+const numTimeBins = Math.floor((signal.length - windowSize) / hopSize) + 1;
 // Axis bounds match the bin grid exactly (bin edges tile [0, xAxisMax] /
-// [0, yAxisMax] with no gap) rather than the nominal signal duration/maxFreqHz.
+// [0, yAxisMax] with no gap).
 const xAxisMax = (numTimeBins * hopSize) / sampleRate;
 const yAxisMax = numFreqBins * freqBinWidth;
 
-const hannWindow = new Float64Array(windowSize);
-for (let n = 0; n < windowSize; n++) {
-  hannWindow[n] = 0.5 - 0.5 * Math.cos((2 * Math.PI * n) / (windowSize - 1));
-}
+const hannWindow = Float64Array.from({ length: windowSize }, (_, n) => 0.5 - 0.5 * Math.cos((2 * Math.PI * n) / (windowSize - 1)));
 
 // Precomputed twiddle factors avoid millions of Math.cos/sin calls below.
-const twiddleCos = new Float64Array(windowSize);
-const twiddleSin = new Float64Array(windowSize);
-for (let m = 0; m < windowSize; m++) {
-  const angle = (-2 * Math.PI * m) / windowSize;
-  twiddleCos[m] = Math.cos(angle);
-  twiddleSin[m] = Math.sin(angle);
-}
+const twiddleCos = Float64Array.from({ length: windowSize }, (_, m) => Math.cos((-2 * Math.PI * m) / windowSize));
+const twiddleSin = Float64Array.from({ length: windowSize }, (_, m) => Math.sin((-2 * Math.PI * m) / windowSize));
 
 const powerDb = []; // powerDb[timeBin][freqBin]
 let maxDb = -Infinity;
@@ -72,39 +73,25 @@ for (let ti = 0; ti < numTimeBins; ti++) {
       re += sample * twiddleCos[idx];
       im += sample * twiddleSin[idx];
     }
-    const power = (re * re + im * im) / windowSize;
-    const db = 10 * Math.log10(power + 1e-12);
+    const db = 10 * Math.log10((re * re + im * im) / windowSize + 1e-12);
     row[k] = db;
     if (db > maxDb) maxDb = db;
   }
   powerDb.push(row);
 }
 
-// Narrowed from a wider range so the fainter 2x bearing-fault harmonic reads
-// more clearly against the noise floor (the noise floor sits well below this
-// range and gets pushed toward the darker end of the gradient).
-const dynamicRangeDb = 45; // display range below the loudest bin
-
-function mixHex(hexA, hexB, ratio) {
-  const a = parseInt(hexA.slice(1), 16);
-  const b = parseInt(hexB.slice(1), 16);
-  const ar = (a >> 16) & 255;
-  const ag = (a >> 8) & 255;
-  const ab = a & 255;
-  const br = (b >> 16) & 255;
-  const bg = (b >> 8) & 255;
-  const bb = b & 255;
-  const r = Math.round(ar + (br - ar) * ratio);
-  const g = Math.round(ag + (bg - ag) * ratio);
-  const bl = Math.round(ab + (bb - ab) * ratio);
-  return `rgb(${r}, ${g}, ${bl})`;
-}
-
-function colorForDb(db) {
-  const relative = Math.max(-dynamicRangeDb, Math.min(0, db - maxDb));
-  const value = (relative + dynamicRangeDb) / dynamicRangeDb; // 0..1
-  return mixHex(t.seq[0], t.seq[1], value);
-}
+// The color at v (0..1) along [position, hex] stops, blended linearly in sRGB.
+const rampAt = (stops, v) => {
+  // a missing value draws nothing, never the low end
+  if (!Number.isFinite(v)) return "transparent";
+  const x = Math.min(1, Math.max(0, v));
+  const i = Math.max(1, stops.findIndex(([p]) => p >= x));
+  const [[p0, c0], [p1, c1]] = [stops[i - 1], stops[i]];
+  const f = (x - p0) / (p1 - p0);
+  const ch = (c, k) => parseInt(c.slice(1 + 2 * k, 3 + 2 * k), 16);
+  return "#" + [0, 1, 2].map((k) => Math.round(ch(c0, k) + (ch(c1, k) - ch(c0, k)) * f).toString(16).padStart(2, "0")).join("");
+};
+const colorForDb = (db) => rampAt(t.seqFields, (Math.max(-DYNAMIC_RANGE_DB, Math.min(0, db - maxDb)) + DYNAMIC_RANGE_DB) / DYNAMIC_RANGE_DB);
 
 // --- Mount -------------------------------------------------------------------
 const canvas = document.createElement("canvas");
@@ -122,17 +109,12 @@ const spectrogramPlugin = {
     const { x, y } = scales;
     ctx.save();
     for (let ti = 0; ti < numTimeBins; ti++) {
-      const tStart = (ti * hopSize) / sampleRate;
-      const tEnd = tStart + hopSize / sampleRate;
-      const px0 = x.getPixelForValue(tStart);
-      const px1 = x.getPixelForValue(tEnd);
-      const row = powerDb[ti];
+      const px0 = x.getPixelForValue((ti * hopSize) / sampleRate);
+      const px1 = x.getPixelForValue(((ti + 1) * hopSize) / sampleRate);
       for (let fi = 0; fi < numFreqBins; fi++) {
-        const fStart = fi * freqBinWidth;
-        const fEnd = fStart + freqBinWidth;
-        const py0 = y.getPixelForValue(fEnd);
-        const py1 = y.getPixelForValue(fStart);
-        ctx.fillStyle = colorForDb(row[fi]);
+        const py0 = y.getPixelForValue((fi + 1) * freqBinWidth);
+        const py1 = y.getPixelForValue(fi * freqBinWidth);
+        ctx.fillStyle = colorForDb(powerDb[ti][fi]);
         ctx.fillRect(px0, py0, px1 - px0 + 1, py1 - py0 + 1);
       }
     }
@@ -145,8 +127,7 @@ const spectrogramPlugin = {
     const barHeight = chartArea.bottom - chartArea.top;
 
     const gradient = ctx.createLinearGradient(0, barTop + barHeight, 0, barTop);
-    gradient.addColorStop(0, t.seq[0]);
-    gradient.addColorStop(1, t.seq[1]);
+    t.seqFields.forEach(([p, hex]) => gradient.addColorStop(p, hex));
 
     ctx.save();
     ctx.fillStyle = gradient;
@@ -162,9 +143,8 @@ const spectrogramPlugin = {
     const tickCount = 4;
     for (let i = 0; i <= tickCount; i++) {
       const ratio = i / tickCount;
-      const value = Math.round(maxDb - dynamicRangeDb * (1 - ratio));
-      const tickY = barTop + barHeight * (1 - ratio);
-      ctx.fillText(`${value} dB`, barX + colorbarWidth + 8, tickY);
+      const value = Math.round(maxDb - DYNAMIC_RANGE_DB * (1 - ratio));
+      ctx.fillText(`${value} dB`, barX + colorbarWidth + 8, barTop + barHeight * (1 - ratio));
     }
 
     ctx.translate(barX + colorbarWidth + 66, barTop + barHeight / 2);
