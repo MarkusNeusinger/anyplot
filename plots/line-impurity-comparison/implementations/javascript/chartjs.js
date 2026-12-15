@@ -1,35 +1,43 @@
 // anyplot.ai
 // line-impurity-comparison: Gini Impurity vs Entropy Comparison
-// Library: chartjs 4.4.7 | JavaScript 22.23.2
-// Quality: 89/100 | Created: 2026-08-26
+// Library: chartjs 4.6.1 | JavaScript 22.23.5
+// Quality: 84/100 | Updated: 2026-12-15
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic) ----------------------------------------
-// Splitting-criterion curves across the full probability range [0, 1].
+// Columns: set these to your data's column names
+const PROB = "Probability of Positive Class (p)"; // role: p
+
+// Data: probability values across the full range [0, 1]
 const POINTS = 100;
-const probabilities = Array.from({ length: POINTS }, (_, i) => i / (POINTS - 1));
+const data = Array.from({ length: POINTS }, (_, i) => ({ [PROB]: i / (POINTS - 1) }));
 
-const log2 = (x) => Math.log(x) / Math.log(2);
-
-const giniPoints = probabilities.map((p) => ({ x: p, y: 2 * p * (1 - p) }));
-const entropyPoints = probabilities.map((p) => {
+// Plot: reads only data and the constants above
+const GINI = "Gini Impurity: 2p(1-p)";
+const ENTROPY = "Entropy: -p·log₂(p) - (1-p)·log₂(1-p)";
+const impurity = {
+  [GINI]: (p) => 2 * p * (1 - p),
   // Edge cases: 0 * log2(0) is undefined, defined as 0 by convention.
-  const term1 = p === 0 ? 0 : -p * log2(p);
-  const term2 = p === 1 ? 0 : -(1 - p) * log2(1 - p);
-  return { x: p, y: term1 + term2 };
-});
+  [ENTROPY]: (p) => (p === 0 ? 0 : -p * Math.log2(p)) + (p === 1 ? 0 : -(1 - p) * Math.log2(1 - p)),
+};
+const curve = (name) => data.map((d) => ({ x: d[PROB], y: impurity[name](d[PROB]) }));
+const giniPoints = curve(GINI);
+const entropyPoints = curve(ENTROPY);
+const xMin = Math.min(...data.map((d) => d[PROB]));
+const xMax = Math.max(...data.map((d) => d[PROB]));
+const yMax = Math.max(...giniPoints.map((q) => q.y), ...entropyPoints.map((q) => q.y));
+// Both curves are symmetric about the middle of the range, where they peak.
+const peakP = (xMin + xMax) / 2;
 
-// --- Mount -------------------------------------------------------------------
 const canvas = document.createElement("canvas");
 document.getElementById("container").appendChild(canvas);
 
-// --- Custom plugin: annotate the shared maximum at p = 0.5 -------------------
+// Custom plugin: annotate the shared maximum
 const maxImpurityAnnotation = {
   id: "maxImpurityAnnotation",
   afterDatasetsDraw(chart) {
     const { ctx, chartArea, scales } = chart;
-    const x = scales.x.getPixelForValue(0.5);
+    const x = scales.x.getPixelForValue(peakP);
 
     ctx.save();
     ctx.strokeStyle = t.inkSoft;
@@ -44,19 +52,18 @@ const maxImpurityAnnotation = {
     ctx.fillStyle = t.ink;
     ctx.font = "16px sans-serif";
     ctx.textAlign = "center";
-    ctx.fillText("Max impurity at p = 0.5", x, chartArea.top - 10);
+    ctx.fillText(`Max impurity at p = ${peakP.toFixed(1)}`, x, chartArea.top - 10);
     ctx.restore();
   },
 };
 Chart.register(maxImpurityAnnotation);
 
-// --- Chart ---------------------------------------------------------------------
 new Chart(canvas, {
   type: "line",
   data: {
     datasets: [
       {
-        label: "Gini Impurity: 2p(1-p)",
+        label: GINI,
         data: giniPoints,
         borderColor: t.palette[0],
         backgroundColor: t.palette[0],
@@ -65,7 +72,7 @@ new Chart(canvas, {
         tension: 0,
       },
       {
-        label: "Entropy: -p·log₂(p) - (1-p)·log₂(1-p)",
+        label: ENTROPY,
         data: entropyPoints,
         borderColor: t.palette[1],
         backgroundColor: t.palette[1],
@@ -97,15 +104,15 @@ new Chart(canvas, {
     scales: {
       x: {
         type: "linear",
-        min: 0,
-        max: 1,
-        title: { display: true, text: "Probability of Positive Class (p)", color: t.ink, font: { size: 18 } },
+        min: xMin,
+        max: xMax,
+        title: { display: true, text: PROB, color: t.ink, font: { size: 18 } },
         ticks: { color: t.inkSoft, font: { size: 14 }, stepSize: 0.1 },
         grid: { display: false },
       },
       y: {
         min: 0,
-        max: 1,
+        max: yMax,
         title: { display: true, text: "Impurity Measure", color: t.ink, font: { size: 18 } },
         ticks: { color: t.inkSoft, font: { size: 14 } },
         grid: { color: t.grid },
