@@ -1,7 +1,7 @@
 // anyplot.ai
 // line-load-duration: Load Duration Curve for Energy Systems
 // Library: chartjs 4.6.1 | JavaScript 22.23.5
-// Quality: 82/100 | Updated: 2026-12-15
+// Quality: pending | Updated: 2026-12-15
 
 const t = window.ANYPLOT_TOKENS;
 
