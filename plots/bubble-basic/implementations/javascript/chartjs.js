@@ -24,8 +24,8 @@ function makeLcg(seed) {
 const rand = makeLcg(42);
 const data = Array.from({ length: 70 }, () => {
   const price = 15 + rand() * 205; // $15 - $220
-  const noise = (rand() - 0.5) * 4;
-  const quality = Math.min(9.8, Math.max(2.0, 2.5 + (price / 220) * 4 + noise));
+  const noise = (rand() - 0.5) * 2.4; // +-1.2 keeps ratings inside 1-10 without a clamp
+  const quality = 2.5 + (price / 220) * 4 + noise;
   const sales = 10 + rand() * 90; // 10-100 units sold per month
   return { [PRICE]: price, [QUALITY]: quality, [SALES]: sales };
 });
