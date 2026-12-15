@@ -2,9 +2,9 @@ library: chartjs
 language: javascript
 specification_id: heatmap-cohort-retention
 created: '2026-06-20T01:17:02Z'
-updated: '2026-12-15T07:45:38Z'
+updated: '2026-12-15T07:53:02Z'
 generated_by: claude-sonnet
-workflow_run: 49489831437
+workflow_run: 49491033419
 issue: 4570
 language_version: 22.23.5
 library_version: 4.6.1
@@ -12,10 +12,10 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-c
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-cohort-retention/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-cohort-retention/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-cohort-retention/javascript/chartjs/plot-dark.html
-quality_score: 87
+quality_score: 89
 review:
   strengths:
-  - 'Library draws the data: every cell is a Chart.js floating-bar element ([p−0.5,
+  - 'Library draws the data: every cell is a Chart.js floating-bar element ([p-0.5,
     p+0.5]) on a category y axis, so ticks, tooltips and layout come from Chart.js'
   - Correct imprint_seq fields ramp per theme via t.seqFields and rampAt, with a matching
     gradient color bar
@@ -24,26 +24,21 @@ review:
   - Adaptable data block with role constants; axis titles and row labels come from
     the records
   - 'All spec features present: 100% signup column, empty triangle remainder, % in
-    every cell, cohort sizes in labels, ''Week N'' ticks'
+    every cell, cohort sizes in labels, ''Month N'' ticks matching the monthly cohorts'
   weaknesses:
-  - 'DQ-02 (both): monthly signup cohorts (Jan–Oct 2024) are paired with weekly periods,
-    so the Oct cohort shows only Week 0 while Jan shows only up to Week 9 although
-    about 40 weeks separate them → use one granularity for both (monthly cohorts with
-    ''Month N'' periods, or weekly cohorts with ''Week N''). Likely cause: the names
-    list and the PERIOD constant/tick callback.'
   - 'Suggestion: a color-bar title with its unit (''Retention (%)'') would mirror
     the axis-title style.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1.
-      Chrome: bold dark title "heatmap-cohort-retention · javascript · chartjs · anyplot.ai", grey subtitle "Monthly SaaS cohorts · later cohorts retain more users", cohort labels "Jan 2024 (n=4,821)" … "Oct 2024 (n=5,988)", rotated "Signup cohort" title, "Week 0"–"Week 9" ticks, "Weeks since signup" title, color bar titled "Retention" with 100%/50%/0% — all readable.
-      Data: 10-cohort triangular heatmap; continuous imprint_seq fields ramp from mint (low) through brand green #009E73 and blue to deep aubergine (100%) — the signup column is uniform dark aubergine; bold values in light text on dark cells and dark text on light cells; empty triangle left as page.
+      Chrome: bold dark title 'heatmap-cohort-retention · javascript · chartjs · anyplot.ai', grey subtitle 'Monthly SaaS cohorts · later cohorts retain more users', cohort labels 'Jan 2024 (n=4,821)' … 'Oct 2024 (n=5,988)', rotated 'Signup cohort' title, 'Month 0'–'Month 9' ticks, 'Months since signup' title, color bar titled 'Retention' with 100%/50%/0% — all readable.
+      Data: 10-cohort triangular heatmap (55 cells); imprint_seq fields ramp from mint (low) through brand green #009E73 and blue to deep aubergine (100%); uniform dark signup column; bold values in light text on dark cells, dark text on light cells; empty triangle left as page.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
       Chrome: title, subtitle, labels, ticks and color-bar text in light ink; no dark-on-dark text.
-      Data: same layout; the continuous ramp uses the dark-theme stops (olive-dark low → #009E73 → lavender #CDD9FF high), so the signup column is pale lavender with dark text and low-retention cells are deep green with light text — correct per the style guide (dark → bright on the dark page). Values readable on every cell.
+      Data: same layout; the continuous ramp uses the dark-theme stops (olive-dark low → #009E73 → lavender high), signup column pale lavender with dark text, low cells deep green with light text. Values readable on every cell.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -55,30 +50,30 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 22px bold, subtitle 15px, axis titles 16px, tick and color-bar
-          labels 14px, cell values bold and sized to the cell; all readable in both
+        comment: Title 22px bold, subtitle 15px, axis titles 16px, ticks and color-bar
+          labels 14px, bold in-cell values sized to the cell; all readable in both
           themes, cell text switches dark/light by fill luminance.
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: 'No collisions: cell values sit centred in their cells, color bar
-          and its title clear of the matrix and the canvas edge.'
+        comment: 'No collisions: values centred in their cells, color bar and its
+          title clear of the matrix and canvas edge.'
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 55 large cells separated by 2px page-colored gaps; every cell and
-          its value clearly visible in both renders.
+        comment: 55 large cells with 2px page-colored gutters; every cell and value
+          clearly visible in both renders.
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: imprint_seq fields ramp changes in lightness and hue; no red-green
-          signal; text contrast chosen per cell.
+        comment: imprint_seq ramp varies in lightness and hue; no red-green signal;
+          text contrast chosen per cell.
       - id: VQ-05
         name: Layout & Canvas
         score: 4
@@ -91,18 +86,17 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: '''Weeks since signup'' and ''Signup cohort'' describe the axes;
+        comment: '''Months since signup'' and ''Signup cohort'' describe the axes;
           values carry %.'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 't.seqFields (imprint_seq, fields stops) per theme: light→dark on
-          the light page, dark→bright on the dark page as the style guide prescribes;
-          backgrounds #FAF8F1 / #1A1A17; chrome from tokens.'
+        comment: 't.seqFields (imprint_seq, fields stops) per theme; backgrounds #FAF8F1
+          / #1A1A17; chrome from tokens.'
     design_excellence:
-      score: 11
+      score: 12
       max: 20
       items:
       - id: DE-01
@@ -110,24 +104,24 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Above the baseline: a clear three-level type hierarchy (bold title,
-          soft subtitle, bold in-cell values) and luminance-chosen cell text that
-          keeps the matrix calm in both themes.'
+        comment: 'Above the baseline: three-level type hierarchy (bold title, soft
+          subtitle, bold in-cell values) and luminance-chosen cell text keeping the
+          matrix calm in both themes.'
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
         passed: true
         comment: 'Above the baseline: page-colored 2px gutters instead of grid lines,
-          color bar aligned exactly to the chart area''s height with its own title,
-          axis borders removed.'
+          color bar aligned to the chart area''s height with its own title, axis borders
+          removed.'
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: The data are built so later cohorts retain more and the subtitle
-          names that finding, giving the matrix a focal reading beyond the Notes.
+        comment: Data built so later cohorts retain more, and the subtitle names that
+          finding, giving a focal reading beyond the Notes.
     spec_compliance:
       score: 15
       max: 15
@@ -144,24 +138,23 @@ review:
         max: 4
         passed: true
         comment: 'All Notes and ''A good version shows'' bullets met: 100% signup
-          column, triangle with empty remainder, sequential ramp low→high with color
-          bar, % in every cell, cohort size in labels, ''Week N'' tick labels.'
+          column, triangle with empty remainder, sequential ramp with color bar, %
+          in every cell, cohort sizes in labels, ''Month N'' ticks.'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
         comment: Cohorts as rows, periods as columns, each cell at its cohort/period;
-          x range exactly the period span; color bar 0–100%.
+          x range exactly the period span; color bar 0-100%.
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title in the mandated format; no legend needed beyond the titled
-          color bar.
+        comment: Title in the mandated format; titled color bar serves as the key.
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -169,23 +162,24 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows the signup column, steep week-1 drop then slow decline, staircase
-          triangle and cohort-to-cohort level differences.
+        comment: Signup column, steep first-period drop then slow decline, staircase
+          triangle and cohort level differences all shown.
       - id: DQ-02
         name: Realistic Context
-        score: 4
+        score: 5
         max: 5
-        passed: false
-        comment: SaaS cohorts with realistic sizes and decay, but monthly cohorts
-          (Jan–Oct) are paired with weekly periods, so the triangle's one-period-per-cohort
-          steps do not fit the calendar (defect line).
+        passed: true
+        comment: 'Monthly SaaS cohorts Jan-Oct 2024 with monthly periods: one granularity,
+          so the Oct cohort with one elapsed period is consistent; realistic cohort
+          sizes and decay.'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: period 0 = 100% for every cohort in the render and computed
-          by p === 0; retention 17–78% plausible for SaaS.'
+        comment: 'No Check values in the Notes. Checked: period 0 = 100% for every
+          cohort in the render and computed by p === 0; retention 17-78% plausible
+          for SaaS.'
     code_quality:
       score: 10
       max: 10
@@ -195,8 +189,9 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Columns → Data → Plot; short helpers (rampAt, luminance, textOn)
-          and two Chart.js plugins, which CQ-01 does not deduct.
+        comment: Columns -> Data -> Plot; short helpers (rampAt as the library prompt
+          shows, luminance, textOn) and two Chart.js plugins, which CQ-01 does not
+          deduct.
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -208,13 +203,14 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: No imports; uses Chart global and tokens only.
+        comment: No imports; Chart global and tokens only.
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity; uses toLocaleString for thousands separators.
+        comment: Appropriate complexity; toLocaleString for thousands separators;
+          rampAt is the library prompt's own pattern.
       - id: CQ-05
         name: Output & API
         score: 1
@@ -230,31 +226,30 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: 'Above default: the cells are Chart.js data — floating-bar datasets
-          ([p-0.5,p+0.5]) on indexAxis ''y'' with a category axis, a linear x scale
-          with afterBuildTicks and a tick callback, scriptable per-element backgroundColor
-          arrays.'
+        comment: 'Above default: cells are Chart.js data - floating-bar datasets [p-0.5,p+0.5]
+          on indexAxis ''y'' with a category axis, linear x scale with afterBuildTicks
+          and a tick callback, per-element backgroundColor arrays.'
       - id: LM-02
         name: Distinctive Features
         score: 3
         max: 5
         passed: true
-        comment: 'Above default: floating bars as heatmap cells, the plugin API (afterDatasetsDraw
-          reading element props via getProps) for in-cell values, built-in subtitle
-          and tooltip callbacks for the HTML view.'
+        comment: 'Above default: floating bars as heatmap cells, plugin API (afterDatasetsDraw
+          with getProps) for in-cell values, built-in subtitle and tooltip callbacks
+          for the HTML view.'
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-5ee43a5243
-  rendered_at: '2026-12-15T07:42:02Z'
+  rendered_at: '2026-12-15T07:49:57Z'
 impl_tags:
   dependencies: []
   techniques:
   - colorbar
   - annotations
-  - custom-legend
   patterns:
   - data-generation
   - iteration-over-groups
   dataprep: []
   styling:
   - publication-ready
+  - minimal-chrome
