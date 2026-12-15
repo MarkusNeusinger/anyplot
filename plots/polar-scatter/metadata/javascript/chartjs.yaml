@@ -2,9 +2,9 @@ library: chartjs
 language: javascript
 specification_id: polar-scatter
 created: '2026-09-05T11:27:44Z'
-updated: '2026-12-15T10:34:18Z'
+updated: '2026-12-15T10:42:07Z'
 generated_by: claude-sonnet
-workflow_run: 49518819632
+workflow_run: 49520127539
 issue: 2023
 language_version: 22.23.5
 library_version: 4.6.1
@@ -15,42 +15,41 @@ preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/polar-sca
 quality_score: 86
 review:
   strengths:
-  - 'True continuous polar scatter: theta/radius projected (compass convention) onto
-    hidden linear x/y scales, with Chart.js drawing every observation as a scatter
-    point'
-  - Inline Chart.js plugin hooks (beforeDraw/afterDraw) with scales.getPixelForValue
-    paint rings, spokes and cardinals beneath and around the library's points
-  - Rings graded in weight and opacity outward; radius ticks and caption placed on
-    the one empty spoke (SE), clear of every cluster
+  - 'True continuous polar scatter: theta/radius projected (compass convention, 0
+    = N clockwise) onto hidden linear scales, with Chart.js drawing every observation
+    as a scatter point'
+  - Native Chart.js title, subtitle and legend (usePointStyle) colored from the theme
+    tokens; legend glyphs carry the marks' translucent fill and page-colored outline
+  - Rings graded in weight and opacity outward; radius ticks and the unit caption
+    placed on the one empty spoke (SE), clear of every cluster
   - 'Imprint palette in canonical order (Morning = #009E73), identical across themes,
-    with alpha 0.72 and page-colored outlines so dense cores read darker'
-  - 'Subtitle states the takeaway, and the data is built to show it: clusters rotate
-    clockwise through the day, Afternoon bimodal'
-  - Data block reshaped into named column constants and one record per observation,
-    so the plot reads only data and constants
+    alpha 0.72 with page-colored outlines so dense cores read darker (C5)'
+  - Data built so the clusters rotate clockwise through the day, with a bimodal Afternoon,
+    and the subtitle states that takeaway
+  - Data block in named column constants with one record per observation; the plot
+    reads only data and constants
   weaknesses:
-  - 'VQ-01 (both): the radius tick labels (5–20) at 13 px and the italic ''Wind speed
-    (m/s)'' caption at 12 px read small beside the 15 px cardinals and 22 px title,
-    below the library prompt''s 14 px tick reference → 14–16 px (+1 to +4 px). Likely
-    cause: ctx.font ''13px'' / ''italic 12px'' in beforeDraw.'
-  - 'CQ-04 (code): title, subtitle and legend are hand-painted in afterDraw (lines
-    172–204, about 30 lines of measureText/arc layout) where Chart.js draws them natively
-    → options.plugins.title, plugins.subtitle and plugins.legend with labels.usePointStyle,
-    colored from the tokens. Likely cause: the custom chrome plugin was extended to
-    the text chrome.'
-  - 'Suggestion: degree labels on the 45° spokes (NE, SE, …) would make intermediate
-    directions easier to read off.'
+  - 'VQ-05 (both): the 20 m/s rim spans only about two thirds of the canvas width,
+    with an empty annulus of roughly 20 % of the radius between the rim and the N/E/S/W
+    labels and wide bands above N and below S → let the disc fill the square canvas,
+    cardinals just outside the rim (about +15 % disc diameter). Likely cause: axisMax
+    = ringMax * 1.22 with cardinals at axisMax * 0.94, plus PAD_X = 120.'
+  - 'Suggestion: enable the tooltip with a callback that shows direction (°) and speed
+    from the record instead of disabling it, so the HTML view reads values off each
+    point.'
+  - 'Suggestion: label the 45° spokes (NE, SE, SW, NW) for easier reading of intermediate
+    directions.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white, #FAF8F1 — not pure white, not dark.
-      Chrome: bold dark title 'polar-scatter · javascript · chartjs · anyplot.ai' at the top, gray subtitle 'Prevailing wind direction rotates clockwise through the day', bold N/E/S/W labels outside the rim, four light-gray rings (5/10/15/20) graded slightly stronger outward, eight spokes every 45°, radius ticks 5–20 and an italic 'Wind speed (m/s)' caption along the empty SE spoke, a centered legend (Morning, Afternoon, Evening) at the bottom. All text dark on light and readable; the tick labels and caption are on the small side. Nothing clipped.
-      Data: ~130 translucent circles with page-colored outlines — green #009E73 Morning cluster NE (~45°, 2–10 m/s), lavender Afternoon in two clusters S-SW (~200°) and WSW (~258°, out to ~18 m/s), blue Evening cluster W-NW (~285°). First series is #009E73. Grid lighter than the markers.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: bold dark title 'polar-scatter · javascript · chartjs · anyplot.ai' with a muted subtitle 'Prevailing wind direction rotates clockwise through the day'; bold N/E/S/W outside the rim; four light-gray rings (5/10/15/20) graded outward, eight spokes every 45°; radius ticks 5–20 and an italic 'Wind speed (m/s)' caption along the empty SE spoke; legend (Morning, Afternoon, Evening) centered at the bottom. All text dark and readable. Nothing clipped; a wide empty band between rim and cardinal labels.
+      Data: ~130 translucent circles (alpha 0.72) with page-colored outlines: #009E73 Morning cluster NE at 2–10 m/s, lavender #C475FD Afternoon in two clusters S-SW and WSW out to ~18 m/s, blue #4467A3 Evening W-NW. First series #009E73; legend glyphs match the marks.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black, #1A1A17 — not pure black, not light.
-      Chrome: same layout; title, cardinals in near-white, subtitle, ticks, caption and legend text in light gray, all readable; rings and spokes a subtle dark gray. No dark-on-dark text.
-      Data: same three hues as the light render (translucency blends them slightly darker against the dark page, palette unchanged); brand green clearly visible.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: same layout; title and cardinals near-white, subtitle, ticks, caption and legend text light gray, rings and spokes subtle dark gray. No dark-on-dark text.
+      Data: same three palette colors as the light render (translucency blends them slightly darker on the dark page); brand green clearly visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -59,56 +58,57 @@ review:
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
-        passed: false
-        comment: Title, cardinals, subtitle and legend read well in both themes; the
-          radius tick labels (13 px) and the italic 'Wind speed (m/s)' caption (12
-          px) sit below the library prompt's 14 px tick reference and read small (defect
-          line)
+        passed: true
+        comment: All sizes set explicitly (title 24, subtitle 16, legend 16, radius
+          ticks 16, cardinals 18, caption 15 CSS px), all at or above the Chart.js
+          references and readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Radius ticks and caption on the empty SE spoke, cardinals outside
-          the rim, legend in its own band; marker overlap in the clusters is permitted
-          by C6
+        comment: 'No text collisions: radius ticks and caption on the empty SE spoke,
+          cardinals outside the rim, legend in its own band; marker overlap in clusters
+          is permitted (C6)'
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: ~130 markers at radius 6 with 0.72 alpha and a page-colored outline;
-          single markers stay visible and dense cores read darker (C5)
+        comment: 130 markers at radius 6 with alpha 0.72 and a page-colored outline;
+          legend glyphs use the same translucent fill and outline as the marks
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green / lavender / blue are distinct in hue and lightness; no red-green
+        comment: Green / lavender / blue differ in hue and lightness; no red-green
           pair
       - id: VQ-05
         name: Layout & Canvas
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: Square 2400x2400 canvas, polar disc centered and filling the canvas
-          with title and legend bands; nothing clipped
+        passed: false
+        comment: The disc is centered on the square canvas but a wide empty annulus
+          between the 20 m/s rim and the cardinal labels and wide bands above and
+          below leave the drawing smaller than it could be (defect line)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Radius caption carries the unit (m/s); angular axis labelled with
-          compass directions
+        comment: Radius caption 'Wind speed (m/s)' carries the unit; angular axis
+          labelled N/E/S/W
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Morning = #009E73, then Imprint positions 2 and 3; identical across
-          themes; backgrounds #FAF8F1 / #1A1A17'
+        comment: 'Morning #009E73, Afternoon #C475FD, Evening #4467A3 in canonical
+          order, identical across themes; backgrounds #FAF8F1 / #1A1A17; chrome from
+          theme tokens'
     design_excellence:
       score: 13
       max: 20
@@ -118,8 +118,8 @@ review:
         score: 5
         max: 8
         passed: false
-        comment: 'Typographic hierarchy beyond the baseline: bold cardinals, italic
-          axis caption, muted subtitle under a bold title'
+        comment: 'Typographic hierarchy beyond the baseline: bold title over a muted
+          takeaway subtitle, bold cardinals, italic axis caption'
       - id: DE-02
         name: Visual Refinement
         score: 4
@@ -132,9 +132,8 @@ review:
         score: 4
         max: 6
         passed: false
-        comment: Subtitle states the insight (wind rotates clockwise through the day)
-          and the data is built so Morning→Afternoon→Evening clusters rotate, with
-          a bimodal Afternoon
+        comment: Data built so the clusters rotate clockwise Morning → Afternoon →
+          Evening (Afternoon bimodal) and the subtitle states that insight
     spec_compliance:
       score: 15
       max: 15
@@ -151,22 +150,22 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Radial rings at 5 m/s intervals, spokes every 45°, N/E/S/W labels,
-          color by time of day with legend, radius from 0 (C1–C5 all met)
+        comment: Rings every 5 m/s, spokes every 45°, N/E/S/W labels, color by time
+          of day with legend, radius from 0 (C1–C5 met)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Compass projection (0=N, clockwise) correct; every marker at its
-          own value inside the 20 m/s rim; no displacement
+        comment: Compass projection (0 = N, clockwise) correct; every marker at its
+          own value inside the 20 m/s rim; no displacement; ticks 5/10/15/20
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
         comment: Title 'polar-scatter · javascript · chartjs · anyplot.ai'; legend
-          names the three periods with matching swatches
+          names the three periods with matching glyphs
     data_quality:
       score: 15
       max: 15
@@ -176,8 +175,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Three categories, varied speeds, clustered and spread directions,
-          a bimodal category
+        comment: Three categories with distinct prevailing directions, a bimodal category,
+          varied speeds, a few far outliers and empty sectors
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -189,10 +188,12 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Speeds roughly 1–18 m/s, directions 0–360°; 130 points within the
-          100–150 range. No Check values in the Notes
+        comment: 'Checked: speeds about 1–18 m/s inside the 20 rim, cluster centers
+          in the render at ~45° (Morning), ~200°/~258° (Afternoon), ~285° (Evening)
+          as in lines 26–34; 130 points in the 100–150 range. No Check values in the
+          Notes'
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
@@ -200,8 +201,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top to bottom; short helpers (toXY, hexToRgba) and the Chart.js plugin
-          the library needs
+        comment: Top to bottom; short helpers toXY and hexToRgba, the data IIFE and
+          the Chart.js plugin object the library asks for
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -216,20 +217,20 @@ review:
         comment: No imports beyond the global Chart
       - id: CQ-04
         name: Code Elegance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Title, subtitle and legend hand-painted in afterDraw where Chart.js's
-          plugins.title / plugins.subtitle / plugins.legend (usePointStyle) draw them
-          (defect line)
+        passed: true
+        comment: Native title/subtitle/legend; the plugin only draws the polar grid
+          and cardinals Chart.js has no scale for
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'Mounts into #container, animation: false, Chart.js 4 API'
+        comment: 'Mounts one canvas into #container, animation: false, Chart.js 4
+          API'
     library_mastery:
-      score: 5
+      score: 4
       max: 10
       items:
       - id: LM-01
@@ -237,29 +238,30 @@ review:
         score: 3
         max: 5
         passed: false
-        comment: Scatter datasets on hidden linear scales are the right base; native
-          title/legend plugins are bypassed
+        comment: 'Scatter datasets on hidden linear scales with native title, subtitle
+          and legend (usePointStyle): correct usage, default'
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 1
         max: 5
         passed: false
-        comment: Inline plugin with beforeDraw/afterDraw hooks and scales.getPixelForValue
-          to paint a polar grid under the library's own points
+        comment: Generic usage; the inline grid plugin is a small extra beside the
+          library's marks and earns no credit
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-5ee43a5243
-  rendered_at: '2026-12-15T10:31:11Z'
+  rendered_at: '2026-12-15T10:38:35Z'
 impl_tags:
   dependencies: []
   techniques:
-  - custom-plugin
   - polar-projection
-  - custom-legend
-  - manual-ticks
+  - custom-plugin
+  - legend
+  - subtitle
   patterns:
   - data-generation
   - iteration-over-groups
+  - seeded-lcg
   dataprep:
   - coordinate-transform
   styling:
