@@ -5,13 +5,15 @@
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic) ----------------------------------------
-// Small LCG PRNG + Box-Muller transform — the browser has no seeded RNG.
-let seed = 42;
-function lcgRandom() {
-  seed = (seed * 1664525 + 1013904223) % 4294967296;
-  return seed / 4294967296;
+// Seeded generator: the browser has no seeded RNG (LCG + Box-Muller).
+function makeLcg(seed) {
+  let state = seed;
+  return () => {
+    state = (state * 1664525 + 1013904223) % 4294967296;
+    return state / 4294967296;
+  };
 }
+const lcgRandom = makeLcg(42);
 function randomNormal(mean, stdDev) {
   const u1 = 1 - lcgRandom();
   const u2 = lcgRandom();
@@ -19,32 +21,41 @@ function randomNormal(mean, stdDev) {
   return mean + z * stdDev;
 }
 
-const endpoints = [
+// Constants
+const BIN_WIDTH = 12;
+
+// Columns: set these to your data's column names
+const ENDPOINT = "Endpoint"; // role: group
+const VALUES = ["Response Time (ms)"]; // role: values
+
+// Data: replace this block with your own records, one object per row
+const data = [
   { name: "API v1 (legacy)", mean: 220, stdDev: 55, n: 700 },
   { name: "API v2 (rewrite)", mean: 140, stdDev: 30, n: 700 },
-];
-endpoints.forEach((endpoint) => {
-  endpoint.latencies = Array.from({ length: endpoint.n }, () =>
-    Math.max(5, randomNormal(endpoint.mean, endpoint.stdDev)),
-  );
-});
+].flatMap(({ name, mean, stdDev, n }) =>
+  Array.from({ length: n }, () => ({
+    [ENDPOINT]: name,
+    [VALUES[0]]: Math.max(5, randomNormal(mean, stdDev)),
+  })),
+);
 
-// --- Shared bins across both endpoints (aligned edges for direct overlay) ---
-const allLatencies = endpoints.flatMap((endpoint) => endpoint.latencies);
-const binWidth = 12;
-const minEdge = Math.floor(Math.min(...allLatencies) / binWidth) * binWidth;
-const maxEdge = Math.ceil(Math.max(...allLatencies) / binWidth) * binWidth;
-const binCount = (maxEdge - minEdge) / binWidth;
-const edges = Array.from({ length: binCount + 1 }, (_, i) => minEdge + i * binWidth);
+// Plot: reads only data and the constants above
+const endpoints = [...new Set(data.map((d) => d[ENDPOINT]))];
+
+// Shared bins across all endpoints (aligned edges for direct overlay)
+const allLatencies = data.map((d) => d[VALUES[0]]);
+const minEdge = Math.floor(Math.min(...allLatencies) / BIN_WIDTH) * BIN_WIDTH;
+const maxEdge = Math.ceil(Math.max(...allLatencies) / BIN_WIDTH) * BIN_WIDTH;
+const binCount = (maxEdge - minEdge) / BIN_WIDTH;
+const edges = Array.from({ length: binCount + 1 }, (_, i) => minEdge + i * BIN_WIDTH);
 
 // One point per bin's left edge (plus a trailing point at the final right
 // edge, zero-padded at both ends) — Chart.js's native `stepped: "after"` line
-// option draws the horizontal-then-vertical step outline between them, so no
-// point-doubling is needed to fake the shape.
+// option draws the horizontal-then-vertical step outline between them.
 function stepOutline(latencies) {
   const counts = new Array(binCount).fill(0);
   latencies.forEach((value) => {
-    const idx = Math.min(binCount - 1, Math.max(0, Math.floor((value - minEdge) / binWidth)));
+    const idx = Math.min(binCount - 1, Math.max(0, Math.floor((value - minEdge) / BIN_WIDTH)));
     counts[idx] += 1;
   });
 
@@ -66,8 +77,8 @@ new Chart(canvas, {
   type: "line",
   data: {
     datasets: endpoints.map((endpoint, i) => ({
-      label: endpoint.name,
-      data: stepOutline(endpoint.latencies),
+      label: endpoint,
+      data: stepOutline(data.filter((d) => d[ENDPOINT] === endpoint).map((d) => d[VALUES[0]])),
       stepped: "after",
       borderColor: t.palette[i],
       backgroundColor: "transparent",
@@ -110,7 +121,7 @@ new Chart(canvas, {
         grid: { display: false },
         title: {
           display: true,
-          text: "Response Time (ms)",
+          text: VALUES[0],
           color: t.ink,
           font: { size: 16 },
         },
