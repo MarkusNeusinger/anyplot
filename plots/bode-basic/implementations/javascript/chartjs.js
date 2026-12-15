@@ -1,7 +1,7 @@
 // anyplot.ai
 // bode-basic: Bode Plot for Frequency Response
 // Library: chartjs 4.6.1 | JavaScript 22.23.5
-// Quality: 81/100 | Updated: 2026-12-15
+// Quality: 84/100 | Updated: 2026-12-15
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -38,9 +38,9 @@ const phaseCrossFreq = phaseCross >= 0 ? data[phaseCross][FREQUENCY] : null;
 const phaseMargin = gainCross >= 0 ? 180 + data[gainCross][PHASE] : null;
 const gainMargin = phaseCross >= 0 ? -data[phaseCross][MAGNITUDE] : null;
 
-// Axis limits from the data: magnitude shows a 120 dB window below its peak, phase whole 90° steps
-const magMax = Math.ceil(Math.max(...data.map((d) => d[MAGNITUDE])) / 20) * 20;
-const magMin = magMax - 120;
+// Axis limits from the data: magnitude in whole 40 dB steps around its full range, phase whole 90° steps
+const magMax = Math.ceil(Math.max(...data.map((d) => d[MAGNITUDE])) / 40) * 40;
+const magMin = Math.floor(Math.min(...data.map((d) => d[MAGNITUDE])) / 40) * 40;
 const phaseMax = Math.ceil(Math.max(...data.map((d) => d[PHASE])) / 90) * 90;
 const phaseMin = Math.floor(Math.min(...data.map((d) => d[PHASE])) / 90) * 90;
 
@@ -86,11 +86,11 @@ const marginLabelsPlugin = {
     const { ctx, scales } = chart;
     ctx.save();
     ctx.font = "bold 16px sans-serif";
-    ctx.textBaseline = "bottom";
-    ctx.textAlign = "left";
+    ctx.textBaseline = "middle";
     for (const ann of opts.annotations) {
       ctx.fillStyle = ann.color;
-      ctx.fillText(ann.text, scales.x.getPixelForValue(ann.xValue) + 8, scales.y.getPixelForValue(ann.yValue));
+      ctx.textAlign = ann.align;
+      ctx.fillText(ann.text, scales.x.getPixelForValue(ann.xValue) + (ann.align === "left" ? 12 : -12), scales.y.getPixelForValue(ann.yValue));
     }
     ctx.restore();
   }
@@ -108,10 +108,9 @@ const panels = [
     min: magMin,
     max: magMax,
     yTitle: MAGNITUDE,
-    annotations: [
-      ...(hasGain ? [{ xValue: gainCrossFreq, yValue: 8, text: "PM = " + phaseMargin.toFixed(1) + "°", color: t.palette[1] }] : []),
-      ...(hasPhase ? [{ xValue: phaseCrossFreq, yValue: -gainMargin / 2, text: "GM = " + gainMargin.toFixed(1) + " dB", color: t.palette[2] }] : []),
-    ],
+    // Gain margin: span from the magnitude curve to 0 dB at the phase crossover
+    span: hasPhase ? { freq: phaseCrossFreq, from: -gainMargin, to: 0, color: t.palette[2], label: "Gain margin" } : null,
+    annotations: hasPhase ? [{ xValue: phaseCrossFreq, yValue: -gainMargin / 2, text: "GM = " + gainMargin.toFixed(1) + " dB", color: t.ink, align: "left" }] : [],
   },
   {
     curve: { label: PHASE, key: PHASE },
@@ -120,10 +119,9 @@ const panels = [
     min: phaseMin,
     max: phaseMax,
     yTitle: PHASE,
-    annotations: [
-      ...(hasGain ? [{ xValue: gainCrossFreq, yValue: -225, text: "PM = " + phaseMargin.toFixed(1) + "°", color: t.palette[1] }] : []),
-      ...(hasPhase ? [{ xValue: phaseCrossFreq, yValue: -120, text: "ω_pc = " + phaseCrossFreq.toFixed(1) + " rad/s", color: t.palette[2] }] : []),
-    ],
+    // Phase margin: span from the phase curve to -180° at the gain crossover
+    span: hasGain ? { freq: gainCrossFreq, from: -180 + phaseMargin, to: -180, color: t.palette[1], label: "Phase margin" } : null,
+    annotations: hasGain ? [{ xValue: gainCrossFreq, yValue: -180 + phaseMargin / 2, text: "PM = " + phaseMargin.toFixed(1) + "°", color: t.ink, align: "right" }] : [],
   },
 ];
 
@@ -134,13 +132,12 @@ panels.forEach((panel, index) => {
   const canvas = document.createElement("canvas");
   wrap.appendChild(canvas);
 
-  const vertical = (freq, color, label) => ({
+  const marginSpan = (s) => ({
     ...lineStyle,
-    label,
-    data: [{ x: freq, y: panel.min }, { x: freq, y: panel.max }],
-    borderColor: color,
-    borderWidth: 1.5,
-    borderDash: [5, 5],
+    label: s.label,
+    data: [{ x: s.freq, y: s.from }, { x: s.freq, y: s.to }],
+    borderColor: s.color,
+    borderWidth: 6,
   });
   const datasets = [
     {
@@ -158,8 +155,7 @@ panels.forEach((panel, index) => {
       borderWidth: 1,
       borderDash: [8, 5],
     },
-    ...(hasGain ? [vertical(gainCrossFreq, t.palette[1], "Phase margin")] : []),
-    ...(hasPhase ? [vertical(phaseCrossFreq, t.palette[2], "Gain margin")] : []),
+    ...(panel.span ? [marginSpan(panel.span)] : []),
   ];
 
   const isTop = index === 0;
@@ -199,7 +195,7 @@ panels.forEach((panel, index) => {
           min: panel.min,
           max: panel.max,
           border: { display: false },
-          ticks: { color: t.inkSoft, font: { size: 14 }, ...(isTop ? {} : { stepSize: 90 }) },
+          ticks: { color: t.inkSoft, font: { size: 14 }, stepSize: isTop ? 40 : 90 },
           grid: { color: t.grid },
           afterFit(scale) { scale.width = 90; },
           title: { display: true, text: panel.yTitle, color: t.ink, font: { size: 16 } },

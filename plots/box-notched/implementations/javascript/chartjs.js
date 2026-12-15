@@ -1,30 +1,45 @@
 // anyplot.ai
 // box-notched: Notched Box Plot
-// Library: chartjs 4.4.7 | JavaScript 22.23.2
-// Quality: 91/100 | Created: 2026-08-18
+// Library: chartjs 4.6.1 | JavaScript 22.23.5
+// Quality: 79/100 | Updated: 2026-12-15
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Deterministic PRNG (LCG + Box-Muller, no seeded Math.random in browser) ---
-const lcgState = { s: 20260818 >>> 0 };
-function rand() {
-  lcgState.s = (lcgState.s * 1664525 + 1013904223) >>> 0;
-  return lcgState.s / 4294967296;
-}
-function randNormal() {
-  const u1 = Math.max(rand(), 1e-9);
-  const u2 = rand();
-  return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
-}
+// Columns: set these to your data's column names
+const ARM = "Treatment Arm"; // role: category
+const SCORE = "Symptom Improvement Score"; // role: value
 
-// --- Data: symptom improvement score across a clinical trial's dose arms ------
-const groups = [
-  { name: "Placebo", n: 45, mean: 50, sd: 8 },
-  { name: "Low Dose", n: 50, mean: 54, sd: 8 },
-  { name: "High Dose", n: 42, mean: 68, sd: 9 },
-  { name: "Combination", n: 48, mean: 71, sd: 9 },
-];
+// Data: symptom improvement scores across a clinical trial's dose arms; replace with your own records, one object per row
+const data = (() => {
+  const rows = [];
+  // Fixed-seed LCG + Box-Muller (the browser has no seeded Math.random)
+  let seed = 20260818 >>> 0;
+  const rand = () => {
+    seed = (seed * 1664525 + 1013904223) >>> 0;
+    return seed / 4294967296;
+  };
+  const randNormal = () => {
+    const u1 = Math.max(rand(), 1e-9);
+    const u2 = rand();
+    return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
+  };
+  const arms = [
+    { name: "Placebo", n: 45, mean: 50, sd: 8, extra: [94.6, 97.2] },
+    { name: "Low Dose", n: 50, mean: 54, sd: 8, extra: [] },
+    { name: "High Dose", n: 42, mean: 68, sd: 9, extra: [29.8] },
+    { name: "Combination", n: 48, mean: 71, sd: 9, extra: [] },
+  ];
+  arms.forEach((a) => {
+    for (let k = 0; k < a.n; k++) {
+      rows.push({ [ARM]: a.name, [SCORE]: Math.round((a.mean + randNormal() * a.sd) * 10) / 10 });
+    }
+    // A few genuine outliers so the "beyond whiskers" rule has something to show.
+    a.extra.forEach((v) => rows.push({ [ARM]: a.name, [SCORE]: v }));
+  });
+  return rows;
+})();
 
+// Plot: reads only data and the constants above
 function quantile(sorted, q) {
   const pos = (sorted.length - 1) * q;
   const lo = Math.floor(pos);
@@ -33,19 +48,12 @@ function quantile(sorted, q) {
   return sorted[lo] + (sorted[hi] - sorted[lo]) * (pos - lo);
 }
 
-groups.forEach((g) => {
-  const values = Array.from(
-    { length: g.n },
-    () => Math.round((g.mean + randNormal() * g.sd) * 10) / 10,
-  );
-  g.values = values;
-});
-// Inject a few genuine outliers so the "beyond whiskers" rule has something to show.
-groups[0].values.push(94.6, 97.2);
-groups[2].values.push(29.8);
-
-groups.forEach((g) => {
-  const sorted = [...g.values].sort((a, b) => a - b);
+const names = [...new Set(data.map((d) => d[ARM]))];
+const groups = names.map((name) => {
+  const sorted = data
+    .filter((d) => d[ARM] === name && d[SCORE] != null)
+    .map((d) => d[SCORE])
+    .sort((a, b) => a - b);
   const n = sorted.length;
   const q1 = quantile(sorted, 0.25);
   const median = quantile(sorted, 0.5);
@@ -58,25 +66,23 @@ groups.forEach((g) => {
   const whiskerHi = inRange.length ? inRange[inRange.length - 1] : q3;
   const outliers = sorted.filter((v) => v < whiskerLo || v > whiskerHi);
   const notchHalf = (1.57 * iqr) / Math.sqrt(n);
-
-  g.stats = {
-    n,
-    q1,
-    median,
-    q3,
-    whiskerLo,
-    whiskerHi,
-    outliers,
-    notchTop: Math.min(median + notchHalf, q3),
-    notchBottom: Math.max(median - notchHalf, q1),
+  return {
+    name,
+    stats: {
+      n,
+      q1,
+      median,
+      q3,
+      whiskerLo,
+      whiskerHi,
+      outliers,
+      notchTop: Math.min(median + notchHalf, q3),
+      notchBottom: Math.max(median - notchHalf, q1),
+    },
   };
 });
 
-const allValues = groups.flatMap((g) => [
-  g.stats.whiskerLo,
-  g.stats.whiskerHi,
-  ...g.stats.outliers,
-]);
+const allValues = groups.flatMap((g) => [g.stats.whiskerLo, g.stats.whiskerHi, ...g.stats.outliers]);
 const dataMin = Math.min(...allValues);
 const dataMax = Math.max(...allValues);
 const dataPad = (dataMax - dataMin) * 0.1;
@@ -114,7 +120,7 @@ const notchedBoxPlugin = {
 
     groups.forEach((g, i) => {
       const s = g.stats;
-      const color = t.palette[i % t.palette.length];
+      const color = t.palette[i] ?? t.palette[i % t.palette.length]; // past 8 groups the palette repeats instead of failing
       const cx = xScale.getPixelForValue(i);
       const yQ1 = yScale.getPixelForValue(s.q1);
       const yQ3 = yScale.getPixelForValue(s.q3);
@@ -189,7 +195,7 @@ new Chart(canvas, {
     labels: groups.map((g) => g.name),
     datasets: [
       {
-        label: "Symptom Improvement Score",
+        label: SCORE,
         data: groups.map(() => null),
         backgroundColor: "transparent",
         borderWidth: 0,
@@ -217,7 +223,7 @@ new Chart(canvas, {
         grid: { display: false },
         title: {
           display: true,
-          text: "Treatment Arm",
+          text: ARM,
           color: t.ink,
           font: { size: 16 },
         },
@@ -229,7 +235,7 @@ new Chart(canvas, {
         grid: { color: t.grid },
         title: {
           display: true,
-          text: "Symptom Improvement Score",
+          text: SCORE,
           color: t.ink,
           font: { size: 16 },
         },
