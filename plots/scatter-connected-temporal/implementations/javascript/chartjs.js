@@ -5,63 +5,62 @@
 
 const t = window.ANYPLOT_TOKENS;
 
-// CO₂ concentration (ppm) vs global temperature anomaly (°C), biennial 1970–2020
-const climateData = [
-  { year: 1970, co2: 325.7, temp: 0.03 },
-  { year: 1972, co2: 327.5, temp: 0.04 },
-  { year: 1974, co2: 330.1, temp: -0.07 },
-  { year: 1976, co2: 332.1, temp: -0.10 },
-  { year: 1978, co2: 335.5, temp: 0.05 },
-  { year: 1980, co2: 338.7, temp: 0.26 },
-  { year: 1982, co2: 341.1, temp: 0.12 },
-  { year: 1984, co2: 344.4, temp: 0.16 },
-  { year: 1986, co2: 347.2, temp: 0.17 },
-  { year: 1988, co2: 351.3, temp: 0.39 },
-  { year: 1990, co2: 354.4, temp: 0.44 },
-  { year: 1992, co2: 356.4, temp: 0.22 },
-  { year: 1994, co2: 358.9, temp: 0.31 },
-  { year: 1996, co2: 362.7, temp: 0.33 },
-  { year: 1998, co2: 366.7, temp: 0.61 },
-  { year: 2000, co2: 369.5, temp: 0.33 },
-  { year: 2002, co2: 373.2, temp: 0.56 },
-  { year: 2004, co2: 377.5, temp: 0.48 },
-  { year: 2006, co2: 381.9, temp: 0.61 },
-  { year: 2008, co2: 385.6, temp: 0.43 },
-  { year: 2010, co2: 389.9, temp: 0.72 },
-  { year: 2012, co2: 394.0, temp: 0.64 },
-  { year: 2014, co2: 397.2, temp: 0.75 },
-  { year: 2016, co2: 403.9, temp: 1.01 },
-  { year: 2018, co2: 408.5, temp: 0.83 },
-  { year: 2020, co2: 414.2, temp: 1.02 },
+// Columns: set these to your data's column names
+const YEAR = "Year"; // role: time
+const CO2 = "CO₂ Concentration (ppm)"; // role: x
+const TEMP = "Temperature Anomaly (°C)"; // role: y
+
+// Data: CO₂ concentration vs global temperature anomaly, biennial 1970–2020
+const data = [
+  { [YEAR]: 1970, [CO2]: 325.7, [TEMP]: 0.03 },
+  { [YEAR]: 1972, [CO2]: 327.5, [TEMP]: 0.04 },
+  { [YEAR]: 1974, [CO2]: 330.1, [TEMP]: -0.07 },
+  { [YEAR]: 1976, [CO2]: 332.1, [TEMP]: -0.1 },
+  { [YEAR]: 1978, [CO2]: 335.5, [TEMP]: 0.05 },
+  { [YEAR]: 1980, [CO2]: 338.7, [TEMP]: 0.26 },
+  { [YEAR]: 1982, [CO2]: 341.1, [TEMP]: 0.12 },
+  { [YEAR]: 1984, [CO2]: 344.4, [TEMP]: 0.16 },
+  { [YEAR]: 1986, [CO2]: 347.2, [TEMP]: 0.17 },
+  { [YEAR]: 1988, [CO2]: 351.3, [TEMP]: 0.39 },
+  { [YEAR]: 1990, [CO2]: 354.4, [TEMP]: 0.44 },
+  { [YEAR]: 1992, [CO2]: 356.4, [TEMP]: 0.22 },
+  { [YEAR]: 1994, [CO2]: 358.9, [TEMP]: 0.31 },
+  { [YEAR]: 1996, [CO2]: 362.7, [TEMP]: 0.33 },
+  { [YEAR]: 1998, [CO2]: 366.7, [TEMP]: 0.61 },
+  { [YEAR]: 2000, [CO2]: 369.5, [TEMP]: 0.33 },
+  { [YEAR]: 2002, [CO2]: 373.2, [TEMP]: 0.56 },
+  { [YEAR]: 2004, [CO2]: 377.5, [TEMP]: 0.48 },
+  { [YEAR]: 2006, [CO2]: 381.9, [TEMP]: 0.61 },
+  { [YEAR]: 2008, [CO2]: 385.6, [TEMP]: 0.43 },
+  { [YEAR]: 2010, [CO2]: 389.9, [TEMP]: 0.72 },
+  { [YEAR]: 2012, [CO2]: 394.0, [TEMP]: 0.64 },
+  { [YEAR]: 2014, [CO2]: 397.2, [TEMP]: 0.75 },
+  { [YEAR]: 2016, [CO2]: 403.9, [TEMP]: 1.01 },
+  { [YEAR]: 2018, [CO2]: 408.5, [TEMP]: 0.83 },
+  { [YEAR]: 2020, [CO2]: 414.2, [TEMP]: 1.02 },
 ];
 
-const n = climateData.length;
+// Plot: reads only data and the constants above
+const n = data.length;
 
-// Parse hex to [r, g, b]
-function hexToRgb(hex) {
-  return [
-    parseInt(hex.slice(1, 3), 16),
-    parseInt(hex.slice(3, 5), 16),
-    parseInt(hex.slice(5, 7), 16),
-  ];
-}
+// The color at v (0..1) along [position, hex] stops, blended linearly in sRGB
+const rampAt = (stops, v) => {
+  const x = Math.min(1, Math.max(0, v));
+  const i = Math.max(1, stops.findIndex(([p]) => p >= x));
+  const [[p0, c0], [p1, c1]] = [stops[i - 1], stops[i]];
+  const f = (x - p0) / (p1 - p0);
+  const ch = (c, k) => parseInt(c.slice(1 + 2 * k, 3 + 2 * k), 16);
+  return "#" + [0, 1, 2].map((k) => Math.round(ch(c0, k) + (ch(c1, k) - ch(c0, k)) * f).toString(16).padStart(2, "0")).join("");
+};
 
-// Temporal gradient: Imprint brand green → Imprint blue (via t.seq)
-const [r1, g1, b1] = hexToRgb(t.seq[0]);
-const [r2, g2, b2] = hexToRgb(t.seq[1]);
+// Imprint sequential marks ramp along time
+const pointColors = data.map((_, i) => rampAt(t.seqMarks, i / (n - 1)));
+const pointRadius = data.map((_, i) => (i === 0 || i === n - 1 ? 11 : 6));
+const lineColor = t.palette[0] + "73"; // brand green at 0.45 alpha
 
-function lerpColor(frac) {
-  const r = Math.round(r1 + (r2 - r1) * frac);
-  const g = Math.round(g1 + (g2 - g1) * frac);
-  const b = Math.round(b1 + (b2 - b1) * frac);
-  return `rgb(${r},${g},${b})`;
-}
-
-const pointColors = climateData.map((_, i) => lerpColor(i / (n - 1)));
-const pointRadius = climateData.map((_, i) => (i === 0 || i === n - 1 ? 11 : 6));
-const lineColor = `rgba(${r1},${g1},${b1},0.45)`;
-
-const labelYears = new Set([1970, 1980, 1990, 2000, 2010, 2020]);
+// Label every fifth record (decade marks on the biennial sample) plus the last one
+const LABEL_EVERY = 5;
+const isLabeled = (i) => i % LABEL_EVERY === 0 || i === n - 1;
 
 // Fill canvas background before chart renders
 Chart.register({
@@ -75,7 +74,7 @@ Chart.register({
   },
 });
 
-// Draw year labels above annotated key points
+// Year labels on key points, each placed on the side facing away from the path segments that meet at that point
 Chart.register({
   id: "temporalLabels",
   afterDatasetsDraw(chart) {
@@ -84,13 +83,32 @@ Chart.register({
     ctx.save();
     ctx.font = "bold 14px system-ui, sans-serif";
     ctx.textAlign = "center";
-    ctx.textBaseline = "bottom";
+    ctx.textBaseline = "middle";
     ctx.fillStyle = t.inkSoft;
-    climateData.forEach((d, i) => {
-      if (!labelYears.has(d.year)) return;
+    data.forEach((d, i) => {
+      if (!isLabeled(i)) return;
       const pt = meta.data[i];
       if (!pt) return;
-      ctx.fillText(String(d.year), pt.x, pt.y - 14);
+      let dx = 0;
+      let dy = 0;
+      [i - 1, i + 1].forEach((j) => {
+        const nb = meta.data[j];
+        if (!nb) return;
+        const len = Math.hypot(nb.x - pt.x, nb.y - pt.y) || 1;
+        dx -= (nb.x - pt.x) / len;
+        dy -= (nb.y - pt.y) / len;
+      });
+      const mag = Math.hypot(dx, dy);
+      // endpoints have one neighbor; a straight-through point has a near-zero sum, so fall back to above
+      if (mag < 0.3) {
+        dx = 0;
+        dy = -1;
+      } else {
+        dx /= mag;
+        dy /= mag;
+      }
+      const r = pointRadius[i] + 16;
+      ctx.fillText(String(d[YEAR]), pt.x + dx * (r + 12), pt.y + dy * r);
     });
     ctx.restore();
   },
@@ -106,8 +124,8 @@ new Chart(canvas, {
   data: {
     datasets: [
       {
-        label: "CO₂ vs Temperature",
-        data: climateData.map(d => ({ x: d.co2, y: d.temp })),
+        label: `${TEMP} vs ${CO2}`,
+        data: data.map((d) => ({ x: d[CO2], y: d[TEMP] })),
         showLine: true,
         borderColor: lineColor,
         borderWidth: 2,
@@ -134,7 +152,7 @@ new Chart(canvas, {
       },
       subtitle: {
         display: true,
-        text: "Color encodes time: 1970 (green) → 2020 (blue)",
+        text: `Color encodes time, from ${data[0][YEAR]} (large green marker) to ${data[n - 1][YEAR]} (large end marker)`,
         color: t.inkSoft,
         font: { size: 14 },
         padding: { bottom: 16 },
@@ -145,7 +163,7 @@ new Chart(canvas, {
       x: {
         title: {
           display: true,
-          text: "CO₂ Concentration (ppm)",
+          text: CO2,
           color: t.ink,
           font: { size: 16 },
         },
@@ -155,7 +173,7 @@ new Chart(canvas, {
       y: {
         title: {
           display: true,
-          text: "Temperature Anomaly (°C)",
+          text: TEMP,
           color: t.ink,
           font: { size: 16 },
         },
