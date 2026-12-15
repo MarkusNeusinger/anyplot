@@ -1,71 +1,69 @@
 // anyplot.ai
 // scatter-lag: Lag Plot for Time Series Autocorrelation Diagnosis
-// Library: chartjs 4.4.7 | JavaScript 22.23.0
-// Quality: 88/100 | Created: 2026-06-24
+// Library: chartjs 4.6.1 | JavaScript 22.23.5
+// Quality: 86/100 | Updated: 2026-12-15
 
 const t = window.ANYPLOT_TOKENS;
 
-// Deterministic LCG pseudo-random (seed 42)
-let _s = 42;
-function rand() {
-  _s = (Math.imul(1664525, _s) + 1013904223) >>> 0;
-  return _s / 0x100000000;
-}
+// Columns: set these to your data's column names
+const VALUE = "y"; // role: value
+const LAG_COL = "Lag order k"; // role: lag
 
-// AR(1) time series: y(t) = 0.85 * y(t-1) + noise
-const N = 300;
-const PHI = 0.85;
-const LAG = 1; // configurable: try 7 or 12 for seasonal lag
-const series = new Array(N);
-series[0] = 0.0;
-for (let i = 1; i < N; i++) {
-  series[i] = PHI * series[i - 1] + (rand() - 0.5) * 2.0;
-}
+// Data: replace this block with your own records, one row per observation in time order
+// Synthetic AR(1) process, y(t) = 0.85 * y(t-1) + noise, from a fixed-seed LCG; every row carries the lag order k (try 7 or 12 for seasonal data)
+const data = (() => {
+  let seed = 42;
+  const rand = () => {
+    seed = (Math.imul(1664525, seed) + 1013904223) >>> 0;
+    return seed / 0x100000000;
+  };
+  let prev = 0;
+  return Array.from({ length: 300 }, (_, i) => {
+    prev = i === 0 ? 0 : 0.85 * prev + (rand() - 0.5) * 2.0;
+    return { [VALUE]: prev, [LAG_COL]: 1 };
+  });
+})();
 
-// Lag scatter pairs: x = y(t), y = y(t + LAG)
+// Plot: reads only data and the constants above
+// the color at v (0..1) along [position, hex] stops, blended linearly in sRGB
+const rampAt = (stops, v) => {
+  if (!Number.isFinite(v)) return "transparent";
+  const x = Math.min(1, Math.max(0, v));
+  const i = Math.max(1, stops.findIndex(([p]) => p >= x));
+  const [[p0, c0], [p1, c1]] = [stops[i - 1], stops[i]];
+  const f = (x - p0) / (p1 - p0);
+  const ch = (c, k) => parseInt(c.slice(1 + 2 * k, 3 + 2 * k), 16);
+  return "#" + [0, 1, 2].map((k) => Math.round(ch(c0, k) + (ch(c1, k) - ch(c0, k)) * f).toString(16).padStart(2, "0")).join("");
+};
+
+const LAG = data[0][LAG_COL];
+// Lag pairs: x = y(t), y = y(t + LAG); a missing value drops its pair
 const lagData = [];
-for (let i = 0; i < N - LAG; i++) {
-  lagData.push({ x: series[i], y: series[i + LAG] });
+for (let i = 0; i + LAG < data.length; i++) {
+  const x = data[i][VALUE];
+  const y = data[i + LAG][VALUE];
+  if (x != null && y != null) lagData.push({ x, y });
 }
+const pointColors = lagData.map((_, i) => rampAt(t.seqMarks, i / Math.max(1, lagData.length - 1)) + "A6");
 
-// Interpolate color along imprint_seq by time index (early: green → late: blue)
-function hexRgb(h) {
-  return [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
-}
-function lerpColor(c1, c2, frac) {
-  const [r1, g1, b1] = hexRgb(c1);
-  const [r2, g2, b2] = hexRgb(c2);
-  return `rgba(${Math.round(r1 + (r2 - r1) * frac)},${Math.round(g1 + (g2 - g1) * frac)},${Math.round(b1 + (b2 - b1) * frac)},0.65)`;
-}
-const pointColors = lagData.map((_, i) => lerpColor(t.seq[0], t.seq[1], i / (lagData.length - 1)));
-
-// Axis range: equal scale on both axes so y=x is truly at 45°
-const allVals = series;
-const vMin = Math.min(...allVals);
-const vMax = Math.max(...allVals);
-const pad = (vMax - vMin) * 0.06;
-const axisMin = Math.floor((vMin - pad) * 10) / 10;
-const axisMax = Math.ceil((vMax + pad) * 10) / 10;
-
-// Diagonal reference line (y = x)
+// Equal range on both axes so y = x runs along the diagonal
+const values = data.map((d) => d[VALUE]).filter((v) => v != null);
+const axisMin = Math.floor(Math.min(...values));
+const axisMax = Math.ceil(Math.max(...values));
 const diagData = [
   { x: axisMin, y: axisMin },
   { x: axisMax, y: axisMax },
 ];
 
-// Pearson r at lag-1
-const xs = lagData.map(d => d.x);
-const ys = lagData.map(d => d.y);
+// Pearson r of the lag pairs
 const n = lagData.length;
-const mX = xs.reduce((a, b) => a + b, 0) / n;
-const mY = ys.reduce((a, b) => a + b, 0) / n;
+const mX = lagData.reduce((a, d) => a + d.x, 0) / n;
+const mY = lagData.reduce((a, d) => a + d.y, 0) / n;
 let num = 0, ssX = 0, ssY = 0;
-for (let i = 0; i < n; i++) {
-  const dx = xs[i] - mX;
-  const dy = ys[i] - mY;
-  num += dx * dy;
-  ssX += dx * dx;
-  ssY += dy * dy;
+for (const d of lagData) {
+  num += (d.x - mX) * (d.y - mY);
+  ssX += (d.x - mX) ** 2;
+  ssY += (d.y - mY) ** 2;
 }
 const rVal = (num / Math.sqrt(ssX * ssY)).toFixed(3);
 
@@ -84,9 +82,9 @@ const rAnnotation = {
   afterDatasetsDraw(chart) {
     const { ctx, chartArea: { left, top } } = chart;
     ctx.save();
-    ctx.font = "600 15px sans-serif";
+    ctx.font = "600 17px sans-serif";
     ctx.fillStyle = t.ink;
-    ctx.fillText(`r = ${rVal}`, left + 14, top + 22);
+    ctx.fillText(`r = ${rVal}`, left + 14, top + 26);
     ctx.restore();
   },
 };
@@ -96,24 +94,25 @@ const colorbarPlugin = {
   id: "colorbar",
   afterDraw(chart) {
     const { ctx, chartArea, width } = chart;
-    const barW = 120;
-    const barH = 10;
-    const barX = (width - barW) / 2;
-    const barY = chartArea.bottom + 28;
+    const barW = 220;
+    const barH = 12;
+    const barX = chartArea.right - barW - 70;
+    const barY = chartArea.bottom - 70;
     ctx.save();
     const grad = ctx.createLinearGradient(barX, 0, barX + barW, 0);
-    grad.addColorStop(0, t.seq[0]);
-    grad.addColorStop(1, t.seq[1]);
+    t.seqMarks.forEach(([p, c]) => grad.addColorStop(p, c));
     ctx.fillStyle = grad;
     ctx.beginPath();
     ctx.roundRect(barX, barY, barW, barH, 3);
     ctx.fill();
-    ctx.font = "12px sans-serif";
+    ctx.font = "14px sans-serif";
     ctx.fillStyle = t.inkSoft;
     ctx.textAlign = "right";
-    ctx.fillText("early", barX - 5, barY + barH - 1);
+    ctx.fillText("early", barX - 8, barY + barH - 1);
     ctx.textAlign = "left";
-    ctx.fillText("late", barX + barW + 5, barY + barH - 1);
+    ctx.fillText("late", barX + barW + 8, barY + barH - 1);
+    ctx.textAlign = "center";
+    ctx.fillText("Time index", barX + barW / 2, barY + barH + 18);
     ctx.restore();
   },
 };
@@ -129,15 +128,15 @@ new Chart(canvas, {
   data: {
     datasets: [
       {
-        label: `y(t) vs y(t+${LAG})`,
+        label: `${VALUE}(t) vs ${VALUE}(t+${LAG})`,
         data: lagData,
         backgroundColor: pointColors,
         borderColor: "transparent",
-        pointRadius: 4,
+        pointRadius: 5.5,
         pointHoverRadius: 6,
       },
       {
-        label: "y = x  (no autocorrelation)",
+        label: `y = x  (no autocorrelation)`,
         type: "line",
         data: diagData,
         borderColor: t.inkSoft,
@@ -158,21 +157,21 @@ new Chart(canvas, {
         display: true,
         text: "AR(1) Process · scatter-lag · javascript · chartjs · anyplot.ai",
         color: t.ink,
-        font: { size: 20, weight: "600" },
+        font: { size: 22, weight: "600" },
         padding: { top: 8, bottom: 4 },
       },
       subtitle: {
         display: true,
-        text: "Points colored by time index (early: green → late: blue)",
+        text: "Points colored by time index (early → late)",
         color: t.inkSoft,
-        font: { size: 13 },
+        font: { size: 15 },
         padding: { bottom: 12 },
       },
       legend: {
         position: "bottom",
         labels: {
           color: t.ink,
-          font: { size: 14 },
+          font: { size: 16 },
           padding: 20,
           filter(item) {
             return item.datasetIndex === 1;
@@ -182,7 +181,7 @@ new Chart(canvas, {
       tooltip: {
         callbacks: {
           label(ctx) {
-            return `y(t) = ${ctx.parsed.x.toFixed(3)},  y(t+${LAG}) = ${ctx.parsed.y.toFixed(3)}`;
+            return `${VALUE}(t) = ${ctx.parsed.x.toFixed(3)},  ${VALUE}(t+${LAG}) = ${ctx.parsed.y.toFixed(3)}`;
           },
         },
       },
@@ -193,13 +192,13 @@ new Chart(canvas, {
         max: axisMax,
         title: {
           display: true,
-          text: "y(t)",
+          text: `${VALUE}(t)`,
           color: t.ink,
-          font: { size: 16 },
+          font: { size: 18 },
           padding: { top: 6 },
         },
         border: { display: false },
-        ticks: { color: t.inkSoft, font: { size: 13 } },
+        ticks: { color: t.inkSoft, font: { size: 14 } },
         grid: { color: t.grid },
       },
       y: {
@@ -207,13 +206,13 @@ new Chart(canvas, {
         max: axisMax,
         title: {
           display: true,
-          text: `y(t + ${LAG})`,
+          text: `${VALUE}(t + ${LAG})`,
           color: t.ink,
-          font: { size: 16 },
+          font: { size: 18 },
           padding: { bottom: 6 },
         },
         border: { display: false },
-        ticks: { color: t.inkSoft, font: { size: 13 } },
+        ticks: { color: t.inkSoft, font: { size: 14 } },
         grid: { color: t.grid },
       },
     },

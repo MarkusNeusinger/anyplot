@@ -2,9 +2,9 @@ library: chartjs
 language: javascript
 specification_id: scatter-color-mapped
 created: '2026-09-05T13:47:03Z'
-updated: '2026-12-15T11:23:49Z'
+updated: '2026-12-15T11:30:50Z'
 generated_by: claude-sonnet
-workflow_run: 49527622559
+workflow_run: 49528988841
 issue: 2004
 language_version: 22.23.5
 library_version: 4.6.1
@@ -12,42 +12,35 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/scatter-c
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-color-mapped/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/scatter-color-mapped/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-color-mapped/javascript/chartjs/plot-dark.html
-quality_score: 82
+quality_score: 83
 review:
   strengths:
-  - 'Continuous color uses the imprint_seq marks ramp of each render''s theme (t.seqMarks):
-    brand green → deep blue → dark violet on light, olive → brand green → pale blue
-    on dark, with the same stops in the points and the color bar'
-  - Every point carries a thin theme-token outline (t.inkSoft), so the points at both
+  - Continuous color uses the imprint_seq marks ramp of each render's theme (t.seqMarks),
+    with the same stops in the points and the color bar
+  - Every point carries a thin theme-token outline (t.inkSoft), so points at both
     ends of the ramp stay visible against the page in both themes
-  - Color bar sizing is measured from the tick-label widths, so the right padding
-    hugs the bar and its rotated 'Temperature (°C)' label with no dead space and no
-    clipping
-  - 'Data scenario is plausible and neutral: 180 seeded sensor readings with temperature
-    cooler to the north and warmer to the east, visible as a clear spatial gradient'
+  - Color bar carries round ticks (16-26 °C, step 2) placed at their true positions
+    along the bar, so a point's temperature can be read off its color
+  - Color-bar sizing is measured from the tick-label widths, so the right padding
+    hugs the bar and its rotated 'Temperature (°C)' title with no clipping
   - The data is handed to Chart.js as one scatter dataset with a per-point backgroundColor
-    array; role constants feed the axis titles and the color-bar label; animation
-    disabled per the harness contract
+    array; animation disabled per the harness contract
   weaknesses:
-  - 'SC-03 (both): the color bar is labelled only at its two ends, 15.1 and 27.3,
-    neither a round value, so a point''s temperature cannot be read off a mid-ramp
-    color → labelled round ticks across the range (e.g. 16, 18, 20, 22, 24, 26 °C)
-    placed at their positions along the bar. Likely cause: colorbarPlugin draws only
-    tickLabels[0] and tickLabels[1] at chartArea top and bottom.'
   - 'Suggestion: at 180 well-separated points the 0.78 alpha is not needed; opaque
-    fills would match the color bar exactly, as the style guide recommends for ramp-colored
-    marks.'
+    fills would match the color bar exactly.'
+  - 'Suggestion: a hidden secondary linear scale (Chart.js ticks with stepSize) could
+    compute the color-bar ticks instead of the hand-written step search.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white, consistent with #FAF8F1 — not pure white, not dark.
-      Chrome: bold dark title "scatter-color-mapped · javascript · chartjs · anyplot.ai" centered at the top; axis titles "Distance East (km)" and "Distance North (km)" in dark ink; tick labels 0–100 on both axes in soft ink; subtle light grid; dark axis borders on left and bottom. A vertical color bar on the right, framed by a thin soft-ink border, labelled "27.3" at the top and "15.1" at the bottom with a rotated "Temperature (°C)" title — all fully inside the canvas.
-      Data: about 180 circular points (~15 px radius at canvas scale) with thin dark outlines, colored along the imprint_seq light marks ramp: brand green #009E73 for the cool readings in the north, through teal and deep blue, to dark violet for the warmest readings in the south-east. Little overlap; the gradient (cool north, warm south-east) is easy to see. Alpha ~0.78.
+      Background: warm off-white, consistent with #FAF8F1 - not pure white, not dark.
+      Chrome: bold dark title "scatter-color-mapped · javascript · chartjs · anyplot.ai" centered at the top; axis titles "Distance East (km)" and "Distance North (km)" in dark ink; tick labels 0-100 on both axes; subtle grid; axis borders left and bottom. Vertical color bar on the right with a thin soft-ink frame, round ticks 16, 18, 20, 22, 24, 26 at their positions and a rotated "Temperature (°C)" title, all inside the canvas.
+      Data: about 180 circular points with thin dark outlines, colored along the imprint_seq light marks ramp: brand green #009E73 for cool northern readings through teal and deep blue to dark violet in the warm south-east. Little overlap; alpha about 0.78.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black, consistent with #1A1A17 — not pure black, not light.
-      Chrome: title, axis titles and color-bar labels in light ink; tick labels in a lighter soft grey; subtle grid; light axis borders. No dark-on-dark text anywhere; the color bar and its rotated title are fully on canvas.
-      Data: same point positions; colors follow the dark marks ramp (olive #6F7E20 → brand green #009E73 → pale blue #CDD9FF), so the cool points read olive/green and the warm south-east points read pale blue — the continuous ramp correctly flips stops per theme, and the color bar shows the same ramp. Points carry thin light outlines and stand out clearly from the page; brand green is visible.
+      Background: warm near-black, consistent with #1A1A17 - not pure black, not light.
+      Chrome: title, axis titles and color-bar ticks/title in light ink; tick labels soft grey; subtle grid; light axis borders. No dark-on-dark text; the color bar and its title are fully on canvas.
+      Data: same positions; colors follow the dark marks ramp (olive -> brand green #009E73 -> pale blue), the continuous ramp correctly using the dark stops, matched by the color bar. Thin light outlines keep every point visible; brand green visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -66,34 +59,34 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; points barely touch
+        comment: No text collisions; points barely touch, nothing hidden
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Moderate 7.5 px radius with a thin outline suits 180 points; both
+        comment: 7.5 px radius with a thin inkSoft outline suits 180 points; both
           ramp ends visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green → blue → violet (light) and olive → green → pale blue (dark)
-          change in lightness and hue; no red-green signal
+        comment: Ramp changes in lightness and hue (green to violet on light, olive
+          to pale blue on dark); no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Plot fills the canvas; color bar padding measured to fit; nothing
+        comment: Plot fills the canvas; color-bar padding measured to fit; nothing
           cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive axis titles with units (km), color bar titled 'Temperature
+        comment: Descriptive axis titles with units (km); color bar titled 'Temperature
           (°C)'
       - id: VQ-07
         name: Palette Compliance
@@ -101,7 +94,7 @@ review:
         max: 2
         passed: true
         comment: imprint_seq marks stops of each theme (t.seqMarks) for points and
-          color bar; theme-correct chrome in both renders
+          color bar; theme-correct backgrounds and chrome
     design_excellence:
       score: 9
       max: 20
@@ -110,17 +103,17 @@ review:
         name: Aesthetic Sophistication
         score: 4
         max: 8
-        passed: false
+        passed: true
         comment: 'Style-guide baseline: Imprint ramp, theme tokens, explicit font
           sizes; nothing decided beyond it'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: false
+        passed: true
         comment: 'Beyond baseline: the color-bar block''s right padding is computed
-          from measured tick-label widths so the bar and its title sit tight to the
-          plot with even margins'
+          from measured tick-label widths, so bar and title sit tight to the plot
+          with even margins'
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -129,7 +122,7 @@ review:
         comment: Data displayed; the spatial gradient is visible but no hierarchy
           chosen beyond it
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -147,11 +140,11 @@ review:
           outlines for both ramp ends
       - id: SC-03
         name: Data Mapping
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: x/y mapped correctly and axes cover the data, but the color bar is
-          labelled only at 15.1 and 27.3 (defect line)
+        passed: true
+        comment: x/y mapped correctly, axes cover the data; color bar carries round
+          ticks 16-26 °C every 2 at their positions, so values can be read off
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -181,7 +174,7 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Temperatures 15–27 °C over a 100 km grid are sensible; the spec has
+        comment: Temperatures 15-27 °C over a 100 km grid are sensible; the spec has
           no Check values
     code_quality:
       score: 10
@@ -211,7 +204,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity; rampAt is the library prompt's own ramp snippet
+        comment: Appropriate complexity; Chart.js has no color bar, so the ramp and
+          tick computation are needed
       - id: CQ-05
         name: Output & API
         score: 1
@@ -226,9 +220,9 @@ review:
         name: Idiomatic Usage
         score: 3
         max: 5
-        passed: false
-        comment: Correct scatter dataset with per-point backgroundColor; the hand-drawn
-          color bar is an extra that earns no LM credit
+        passed: true
+        comment: One scatter dataset with a per-point backgroundColor array, the library's
+          idiom; the hand-drawn color bar is an extra that earns no LM credit
       - id: LM-02
         name: Distinctive Features
         score: 1
@@ -238,17 +232,15 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-5ee43a5243
-  rendered_at: '2026-12-15T11:20:31Z'
+  rendered_at: '2026-12-15T11:28:11Z'
 impl_tags:
   dependencies: []
   techniques:
   - colorbar
-  - html-export
+  - custom-legend
   patterns:
   - data-generation
-  dataprep:
-  - normalization
+  dataprep: []
   styling:
-  - custom-colormap
   - alpha-blending
   - edge-highlighting
