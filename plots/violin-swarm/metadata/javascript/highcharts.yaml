@@ -2,136 +2,127 @@ library: highcharts
 language: javascript
 specification_id: violin-swarm
 created: '2026-09-02T09:58:41Z'
-updated: '2026-09-02T10:17:33Z'
+updated: '2026-12-15T04:11:03Z'
 generated_by: claude-sonnet
-workflow_run: 33616073987
+workflow_run: 49460146692
 issue: 3526
-language_version: 22.23.2
-library_version: 12.6.0
+language_version: 22.23.5
+library_version: 13.1.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/violin-swarm/javascript/highcharts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/violin-swarm/javascript/highcharts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/violin-swarm/javascript/highcharts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/violin-swarm/javascript/highcharts/plot-dark.html
-quality_score: 84
+quality_score: 82
 review:
   strengths:
-  - Correctly builds a violin shape from scratch (mirrored area series with Gaussian
-    KDE) since Highcharts core has no native violin type — a genuine library-mastery
-    workaround, not a fallback to another library.
-  - Swarm layout algorithm bins points by value and scales offsets to the locally
-    interpolated violin half-width, so points visibly stay inside the violin silhouette
-    at every height instead of a naive fixed jitter.
-  - Violin fillOpacity (0.4) sits inside the spec's recommended 0.3-0.5 range and
-    keeps swarm points clearly visible through the fill.
-  - First categorical series is the brand green (#009E73) with a contrasting blue-purple
-    swarm color (palette[2]), matching the spec's suggestion of a contrasting point
-    color.
-  - Deterministic LCG + Box-Muller sampler with a fixed seed (42) gives full reproducibility
-    with no external RNG dependency.
-  - Theme chrome (title/axis/tick/legend colors, transparent chart background, gridline
-    color) is correctly threaded from window.ANYPLOT_TOKENS in both renders, and chart+series
-    animation is disabled for the screenshot harness.
-  - 'Realistic, non-controversial dataset: log-normal IL-6 biomarker concentrations
-    with varying sample sizes (45-60) across four dose groups showing a plausible
-    dose-response trend.'
+  - Violins built from two mirrored Highcharts area series with threshold at each
+    category index on an inverted chart, so the library draws both the density and
+    the swarm from data
+  - Swarm offsets are scaled to the locally interpolated violin half-width, so every
+    point stays inside its violin outline at its exact value
+  - Violin fillOpacity 0.4 within the spec's 0.3-0.5 range, contrasting Imprint blue
+    points on Imprint green fill
+  - Both axes titled from the column constants, the value axis with units (pg/mL)
+  - Log-normal IL-6 dose-response data with varying n gives skewed, realistically
+    different violins; seeded and reproducible
+  - Theme tokens threaded through all chrome; animation disabled for the harness;
+    tooltip shows group and value for each trial in the HTML
   weaknesses:
-  - Swarm points in the Medium Dose and High Dose groups overlap fairly heavily near
-    the density peak — the violin narrows there but point count stays high, so individual
-    observations become harder to distinguish; consider slightly smaller marker radius
-    or a tighter SWARM_STEP for the narrower groups.
-  - The x-axis (category) has no axis title — only the tick labels ('Placebo', 'Low
-    Dose', ...) identify the grouping variable; an explicit axis title (e.g. 'Treatment
-    Group') would remove any ambiguity, though the category labels alone are self-explanatory
-    here.
-  - Legend only shows two generic entries ('Density estimate', 'Individual trial')
-    without per-group color coding, which is expected since violin fill color doesn't
-    vary by group — acceptable, but a subtitle or annotation noting per-group N would
-    add clarity for varying sample sizes.
+  - 'VQ-03 (dark): the swarm points (Imprint blue #4467A3, radius 3.5, 0.85 opacity)
+    sit at low contrast on the dark-green violin fill and read faintly, against the
+    characteristic that points stay visible on the fill in both themes → points that
+    stand out from the fill in both renders, e.g. marker radius about 5 (+1.5) with
+    a page-contrasting outline. Likely cause: marker radius 3.5 with lineColor t.pageBg
+    at lineWidth 0.5.'
+  - 'Suggestion: Swarm rows in the densest bins form curved arcs (the alternating
+    offset order within a bin); a beeswarm ordering by distance from bin center would
+    read more like a classic swarm.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, matches #FAF8F1 — not pure white, not dark.
-      Chrome: Title "violin-swarm · javascript · highcharts · anyplot.ai" in bold dark ink, centered top. Y-axis title "IL-6 Concentration (pg/mL)" rotated on the left in soft ink. Numeric y-axis ticks (2-22) and four x-axis category labels (Placebo, Low Dose, Medium Dose, High Dose) in soft grey. Subtle horizontal gridlines only. Legend ("Density estimate", "Individual trial") centered below the plot. All text is clearly readable against the light background — no light-on-light issues.
-      Data: Four violin shapes in Imprint brand green (#009E73) with ~40% fill opacity and a solid green outline, each overlaid with individual trial points in a contrasting blue-purple (palette[2]). Violins shrink and shift downward in value from Placebo to High Dose, showing a clear dose-response trend. Points are visibly spread horizontally within each violin's silhouette, staying inside the violin boundary.
+      Background: warm off-white #FAF8F1.
+      Chrome: title 'violin-swarm · javascript · highcharts · anyplot.ai' bold dark ink at top; value-axis title 'IL-6 concentration (pg/mL)' rotated left, ticks 2-22; category labels Placebo / Low Dose / Medium Dose / High Dose with axis title 'Treatment group'; subtle horizontal grid; legend 'Density estimate', 'Individual trial' at bottom. All readable.
+      Data: four violins in #009E73 at 0.4 fill with solid green outline, shrinking and shifting down with dose; blue #4467A3 swarm points spread sideways inside each outline.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, matches #1A1A17 — not pure black, not light.
-      Chrome: Same title, axis titles, and tick labels now rendered in light ink/soft-grey tones against the dark background. Gridlines are faint but visible. Legend text is light grey and readable.
-      Data: Violin fill and swarm point colors are the same underlying Imprint values as the light render (green fill, blue-purple points) — only the chrome (background, text, gridlines) has flipped; the violin fill visually reads as a deeper green due to alpha blending over the dark background, which is expected and not a color deviation. No dark-on-dark text failures observed — every label remains legible.
+      Background: warm near-black #1A1A17.
+      Chrome: same title, axis titles, ticks and legend in light ink; grid faint but visible; no dark-on-dark text.
+      Data: identical green fill and blue points as the light render; the blue points read with low contrast on the dark-green fill.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 27
+      score: 29
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All titles/labels/ticks readable in both themes; explicit font sizes
-          throughout
+        comment: Title 22px, axis titles 16px, ticks/legend 14px per the library prompt;
+          all text readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: No text collisions; swarm points overlap somewhat in denser/narrower
-          groups (Medium/High Dose)
+        comment: No text collisions; swarm points packed edge to edge only in the
+          densest bins, which the spec permits
       - id: VQ-03
         name: Element Visibility
         score: 5
         max: 6
-        passed: true
-        comment: Markers appropriately sized for n=45-60; some crowding in narrower
-          violins reduces individual-point visibility slightly
+        passed: false
+        comment: 'Swarm points (radius 3.5, Imprint blue #4467A3) read weakly on the
+          dark-green violin fill in the dark render (defect line)'
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green vs blue-purple contrast is CVD-safe, no red-green reliance
+        comment: Green fill vs blue points, no red-green reliance
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed (no drift flag); no clipping or overflow; balanced
-          proportions
+        comment: Landscape canvas well used, no clipping or overflow, balanced margins
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Y-axis has descriptive title with units (pg/mL); x-axis categories
-          self-explanatory
+        comment: 'Both axes titled: ''IL-6 concentration (pg/mL)'' with units and
+          ''Treatment group'''
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series is #009E73; backgrounds correct in both themes; data
-          colors identical (chrome only flips)'
+        comment: 'Violin fill #009E73 (position 1), swarm #4467A3 (position 3); backgrounds
+          #FAF8F1 / #1A1A17; data colors identical across themes'
     design_excellence:
-      score: 13
+      score: 8
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
-        comment: Deliberate contrasting palette and intentional violin/swarm hierarchy,
-          but otherwise fairly standard layout
+        passed: true
+        comment: Style-guide baseline typography and palette, nothing beyond it
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 2
         max: 6
-        comment: Spines minimized, subtle single-axis gridlines, generous whitespace
+        passed: false
+        comment: Spine and grid rules met (value-axis grid only), nothing beyond
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        comment: Clear visual hierarchy of decreasing dose-response trend across groups
+        passed: false
+        comment: Data displayed in dose order; no hierarchy chosen beyond the Notes
     spec_compliance:
       score: 15
       max: 15
@@ -141,108 +132,123 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct violin-with-swarm-overlay chart
+        comment: Correct violin with overlaid swarm
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Density shape, overlaid points centered within violin, alpha 0.4
-          fill, contrasting point color — all per spec notes
+        comment: 'C1-C5 met: mirrored KDE violins, swarm centered on each violin axis,
+          points inside outline, fill opacity 0.4, shared non-zero value axis'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Category on one axis, continuous value on the other, all data shown
+        comment: Values on the shared value axis; only sideways swarm offsets (exempt)
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches required format exactly; legend labels are clear
+        comment: Title in mandated format; legend 'Density estimate' / 'Individual
+          trial' matches marks
     data_quality:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
-        comment: Shows density + individual points + varying sample sizes across groups
+        passed: true
+        comment: Shows density shape, individual observations, skewed groups and varying
+          n (45-60)
       - id: DQ-02
         name: Realistic Context
-        score: 4
+        score: 5
         max: 5
-        comment: Plausible IL-6 dose-response biomarker scenario, neutral
+        passed: true
+        comment: Plausible, neutral IL-6 dose-response trial
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: pg/mL values in a sensible biomarker range
+        comment: IL-6 2-20 pg/mL is a sensible range for an elevated biomarker; spec
+          carries no Check values
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
-        comment: Helper functions are necessary for from-scratch KDE/swarm layout
-          given no native violin type
+        passed: true
+        comment: Top to bottom; kernelDensity, localHalfWidth, swarmOffsets are pure
+          math/layout helpers that CQ-01 does not deduct
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fixed-seed LCG sampler
+        comment: Seeded LCG (42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No unused imports; browser globals only
+        comment: No imports; browser globals only
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity, no fake interactivity
+        comment: Hand-written KDE and binning are allowed (no stats module in core
+          bundle); no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Mount-node contract respected, animation disabled on chart and series
+        comment: Mount-node contract, animation disabled
     library_mastery:
-      score: 7
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 4
         max: 5
-        comment: Mirrored-area violin trick and scatter overlay are idiomatic Highcharts
-          workarounds for an unsupported series type
+        passed: true
+        comment: 'Mirrored area series with threshold at the category index on an
+          inverted chart: an idiomatic Highcharts way to carry a violin in core series'
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 1
         max: 5
-        comment: Custom KDE + swarm-binning algorithm shows above-average library
-          mastery for a type Highcharts doesn't support natively
+        passed: false
+        comment: Nothing beyond what the library prompt mandates; tooltip formatter
+          is default interactivity
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-61624e3655
+  rendered_at: '2026-12-15T04:07:51Z'
 impl_tags:
   dependencies: []
   techniques:
-  - manual-ticks
   - layer-composition
+  - manual-ticks
+  - hover-tooltips
+  - html-export
   patterns:
   - data-generation
   - iteration-over-groups
   dataprep:
   - kde
   - binning
+  - interpolation
   styling:
   - alpha-blending
   - edge-highlighting
