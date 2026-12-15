@@ -1,12 +1,11 @@
 // anyplot.ai
 // hexbin-basic: Basic Hexbin Plot
-// Library: chartjs 4.4.7 | JavaScript 22.23.2
-// Quality: 91/100 | Created: 2026-08-25
+// Library: chartjs 4.6.1 | JavaScript 22.23.5
+// Quality: 77/100 | Updated: 2026-12-15
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data: simulated GPS pings around a city center, clustered by land use --
-// (deterministic LCG + Box-Muller — the browser has no seeded Math.random)
+// Seeded generator: the browser has no seeded Math.random (LCG + Box-Muller)
 function makeRng(seed) {
   let s = seed >>> 0;
   return function rng() {
@@ -14,125 +13,94 @@ function makeRng(seed) {
     return s / 4294967296;
   };
 }
-function gaussian(rng) {
-  const u1 = Math.max(rng(), 1e-9);
-  const u2 = rng();
-  return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
-}
 
+// Columns: set these to your data's column names
+const EAST = "Distance East of Downtown (km)"; // role: x
+const NORTH = "Distance North of Downtown (km)"; // role: y
+
+// Data: simulated GPS pings around a city center, clustered by land use
 const rng = makeRng(42);
+const gaussian = () => Math.sqrt(-2 * Math.log(Math.max(rng(), 1e-9))) * Math.cos(2 * Math.PI * rng());
 const CLUSTERS = [
   { n: 2600, cx: 0.0, cy: 0.0, sx: 3.2, sy: 2.4 }, // downtown core
   { n: 1500, cx: 5.5, cy: 3.2, sx: 1.6, sy: 1.3 }, // business park
   { n: 1200, cx: -4.5, cy: -5.5, sx: 1.9, sy: 1.4 }, // airport corridor
   { n: 700, cx: 7.2, cy: -3.8, sx: 1.1, sy: 0.9 }, // suburban mall
 ];
+const data = CLUSTERS.flatMap((c) =>
+  Array.from({ length: c.n }, () => ({ [EAST]: c.cx + gaussian() * c.sx, [NORTH]: c.cy + gaussian() * c.sy })),
+);
 
-const points = [];
-for (const c of CLUSTERS) {
-  for (let i = 0; i < c.n; i++) {
-    points.push({ x: c.cx + gaussian(rng) * c.sx, y: c.cy + gaussian(rng) * c.sy });
-  }
-}
+// Plot: reads only data and the constants above
+const xs = data.map((d) => d[EAST]).filter((v) => v != null);
+const ys = data.map((d) => d[NORTH]).filter((v) => v != null);
+const padX = (Math.max(...xs) - Math.min(...xs)) * 0.05;
+const padY = (Math.max(...ys) - Math.min(...ys)) * 0.05;
+const domain = {
+  xMin: Math.min(...xs) - padX,
+  xMax: Math.max(...xs) + padX,
+  yMin: Math.min(...ys) - padY,
+  yMax: Math.max(...ys) + padY,
+};
 
-let xMin = Infinity;
-let xMax = -Infinity;
-let yMin = Infinity;
-let yMax = -Infinity;
-for (const p of points) {
-  if (p.x < xMin) xMin = p.x;
-  if (p.x > xMax) xMax = p.x;
-  if (p.y < yMin) yMin = p.y;
-  if (p.y > yMax) yMax = p.y;
-}
-const padX = (xMax - xMin) * 0.05;
-const padY = (yMax - yMin) * 0.05;
-const domain = { xMin: xMin - padX, xMax: xMax + padX, yMin: yMin - padY, yMax: yMax + padY };
+// The color at v (0..1) along [position, hex] stops, blended linearly in sRGB
+const rampAt = (stops, v) => {
+  const x = Math.min(1, Math.max(0, v));
+  const i = Math.max(1, stops.findIndex(([p]) => p >= x));
+  const [[p0, c0], [p1, c1]] = [stops[i - 1], stops[i]];
+  const f = (x - p0) / (p1 - p0);
+  const ch = (c, k) => parseInt(c.slice(1 + 2 * k, 3 + 2 * k), 16);
+  return "#" + [0, 1, 2].map((k) => Math.round(ch(c0, k) + (ch(c1, k) - ch(c0, k)) * f).toString(16).padStart(2, "0")).join("");
+};
 
-// --- Hexagonal binning (pointy-top axial grid, gridsize controls resolution) -
-// Binned and rendered entirely in PIXEL space (not data space): each point is
-// converted to its pixel position first, then assigned to an axial hex grid
-// with a fixed pixel radius. This keeps every hexagon geometrically regular
-// on screen regardless of the mismatch between the data x:y domain ratio and
-// the chart's actual pixel aspect ratio.
+// Hexagonal binning (pointy-top axial grid). Points are binned in pixel space
+// with a fixed pixel radius, so every hexagon stays regular on screen whatever
+// the data's x:y ratio is.
 const GRIDSIZE = 24;
-
-function pointToHex(x, y, size) {
-  const q = ((Math.sqrt(3) / 3) * x - y / 3) / size;
-  const r = ((2 / 3) * y) / size;
-  return hexRound(q, r);
-}
-function hexRound(q, r) {
-  const s = -q - r;
-  let rq = Math.round(q);
-  let rr = Math.round(r);
-  const rs = Math.round(s);
-  const qDiff = Math.abs(rq - q);
-  const rDiff = Math.abs(rr - r);
-  const sDiff = Math.abs(rs - s);
-  if (qDiff > rDiff && qDiff > sDiff) rq = -rr - rs;
-  else if (rDiff > sDiff) rr = -rq - rs;
-  return { q: rq, r: rr };
-}
-function hexToPoint(q, r, size) {
-  return { x: size * Math.sqrt(3) * (q + r / 2), y: size * 1.5 * r };
-}
-
-// --- Density color: imprint_seq (brand green -> blue), log-scaled -----------
-function hexToRgb(hex) {
-  const n = parseInt(hex.slice(1), 16);
-  return { r: (n >> 16) & 255, g: (n >> 8) & 255, b: n & 255 };
-}
-const seqLow = hexToRgb(t.seq[0]);
-const seqHigh = hexToRgb(t.seq[1]);
-let maxCount = 0;
-function densityColor(count) {
-  const ratio = Math.log1p(count) / Math.log1p(maxCount);
-  const r = Math.round(seqLow.r + (seqHigh.r - seqLow.r) * ratio);
-  const g = Math.round(seqLow.g + (seqHigh.g - seqLow.g) * ratio);
-  const b = Math.round(seqLow.b + (seqHigh.b - seqLow.b) * ratio);
-  return "rgb(" + r + "," + g + "," + b + ")";
-}
-
-// --- Plugin: bin points (in pixel space) and draw the aggregated hexagons ---
-// over the (empty) scatter axes. colorbarPlugin's afterDraw runs right after
-// this afterDatasetsDraw within the same draw pass, so it always sees the
-// maxCount computed here.
 const HEX_ANGLES = [0, 1, 2, 3, 4, 5].map((i) => (Math.PI / 180) * (60 * i - 30));
+let maxCount = 0;
+
+// Plugin: bin the points and draw the aggregated hexagons (log-scaled color)
 const hexbinPlugin = {
   id: "hexbinPlugin",
   afterDatasetsDraw(chart) {
     const { ctx, scales, chartArea } = chart;
-    const hexSizePx = (chartArea.right - chartArea.left) / GRIDSIZE / Math.sqrt(3);
+    const size = (chartArea.right - chartArea.left) / GRIDSIZE / Math.sqrt(3);
 
     const bins = new Map();
-    for (const p of points) {
-      const px = scales.x.getPixelForValue(p.x);
-      const py = scales.y.getPixelForValue(p.y);
-      const { q, r } = pointToHex(px, py, hexSizePx);
-      const key = q + "," + r;
+    for (const d of data) {
+      const px = scales.x.getPixelForValue(d[EAST]);
+      const py = scales.y.getPixelForValue(d[NORTH]);
+      const q = ((Math.sqrt(3) / 3) * px - py / 3) / size;
+      const r = ((2 / 3) * py) / size;
+      const s = -q - r;
+      let rq = Math.round(q);
+      let rr = Math.round(r);
+      const rs = Math.round(s);
+      const dq = Math.abs(rq - q);
+      const dr = Math.abs(rr - r);
+      const ds = Math.abs(rs - s);
+      if (dq > dr && dq > ds) rq = -rr - rs;
+      else if (dr > ds) rr = -rq - rs;
+      const key = rq + "," + rr;
       bins.set(key, (bins.get(key) || 0) + 1);
     }
-    maxCount = 0;
-    const hexBins = [];
-    for (const [key, count] of bins) {
-      const [q, r] = key.split(",").map(Number);
-      const center = hexToPoint(q, r, hexSizePx);
-      hexBins.push({ x: center.x, y: center.y, count });
-      if (count > maxCount) maxCount = count;
-    }
+    maxCount = Math.max(...bins.values());
 
     ctx.save();
-    for (const bin of hexBins) {
+    for (const [key, count] of bins) {
+      const [q, r] = key.split(",").map(Number);
+      const cx = size * Math.sqrt(3) * (q + r / 2);
+      const cy = size * 1.5 * r;
       ctx.beginPath();
-      HEX_ANGLES.forEach((angle, i) => {
-        const vx = bin.x + hexSizePx * Math.cos(angle);
-        const vy = bin.y + hexSizePx * Math.sin(angle);
+      HEX_ANGLES.forEach((a, i) => {
+        const vx = cx + size * Math.cos(a);
+        const vy = cy + size * Math.sin(a);
         if (i === 0) ctx.moveTo(vx, vy);
         else ctx.lineTo(vx, vy);
       });
       ctx.closePath();
-      ctx.fillStyle = densityColor(bin.count);
+      ctx.fillStyle = rampAt(t.seqFields, Math.log1p(count) / Math.log1p(maxCount));
       ctx.fill();
       ctx.strokeStyle = t.pageBg;
       ctx.lineWidth = 1.5;
@@ -142,7 +110,8 @@ const hexbinPlugin = {
   },
 };
 
-// --- Plugin: density color bar (Chart.js has no built-in colorbar) ----------
+// Plugin: density color bar (Chart.js has no built-in colorbar); its afterDraw
+// runs after the hexbin pass of the same draw, so maxCount is current.
 const colorbarPlugin = {
   id: "colorbarPlugin",
   afterDraw(chart) {
@@ -153,8 +122,7 @@ const colorbarPlugin = {
     const barHeight = chartArea.bottom - chartArea.top;
 
     const gradient = ctx.createLinearGradient(0, chartArea.bottom, 0, barTop);
-    gradient.addColorStop(0, t.seq[0]);
-    gradient.addColorStop(1, t.seq[1]);
+    for (const [p, c] of t.seqFields) gradient.addColorStop(p, c);
 
     ctx.save();
     ctx.fillStyle = gradient;
@@ -183,16 +151,15 @@ const colorbarPlugin = {
     ctx.textBaseline = "alphabetic";
     ctx.fillStyle = t.ink;
     ctx.font = "15px sans-serif";
-    ctx.fillText("Points per bin", 0, 0);
+    ctx.fillText("Points per bin (log scale)", 0, 0);
     ctx.restore();
   },
 };
 
-// --- Mount -------------------------------------------------------------------
 const canvas = document.createElement("canvas");
 document.getElementById("container").appendChild(canvas);
 
-// --- Chart (empty scatter dataset supplies the axes; plugins draw the bins) -
+// An empty scatter dataset supplies the axes; the plugins draw the bins
 new Chart(canvas, {
   type: "scatter",
   data: { datasets: [{ data: [] }] },
@@ -216,7 +183,7 @@ new Chart(canvas, {
         type: "linear",
         min: domain.xMin,
         max: domain.xMax,
-        title: { display: true, text: "Distance East of Downtown (km)", color: t.ink, font: { size: 16 } },
+        title: { display: true, text: EAST, color: t.ink, font: { size: 16 } },
         ticks: { color: t.inkSoft, font: { size: 14 } },
         grid: { color: t.grid },
       },
@@ -224,7 +191,7 @@ new Chart(canvas, {
         type: "linear",
         min: domain.yMin,
         max: domain.yMax,
-        title: { display: true, text: "Distance North of Downtown (km)", color: t.ink, font: { size: 16 } },
+        title: { display: true, text: NORTH, color: t.ink, font: { size: 16 } },
         ticks: { color: t.inkSoft, font: { size: 14 } },
         grid: { color: t.grid },
       },
