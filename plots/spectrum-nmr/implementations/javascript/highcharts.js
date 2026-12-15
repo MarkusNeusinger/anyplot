@@ -1,12 +1,11 @@
 // anyplot.ai
 // spectrum-nmr: NMR Spectrum (Nuclear Magnetic Resonance)
-// Library: highcharts 12.6.0 | JavaScript 22.23.2
-// Quality: 90/100 | Created: 2026-08-24
+// Library: highcharts 13.1.1 | JavaScript 22.23.5
+// Quality: 85/100 | Updated: 2026-12-15
 //# anyplot-orientation: landscape
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic) ---------------------------------------
 // Synthetic 1H NMR spectrum of ethanol (CH3-CH2-OH). Each signal is a
 // Lorentzian line shape; multiplets sum split component lines following the
 // n+1 rule (triplet 1:2:1 for CH3, quartet 1:3:3:1 for CH2).
@@ -15,17 +14,24 @@ function lorentzian(shift, center, height, halfWidth) {
 }
 
 // Tiny fixed-seed LCG for a touch of baseline noise (no seeded RNG in the browser)
-let noiseSeed = 42;
-function nextNoise() {
-  noiseSeed = (noiseSeed * 1103515245 + 12345) & 0x7fffffff;
-  return noiseSeed / 0x7fffffff - 0.5;
+function makeLcg(seed) {
+  let state = seed;
+  return () => {
+    state = (state * 1103515245 + 12345) & 0x7fffffff;
+    return state / 0x7fffffff - 0.5;
+  };
 }
 
+// Columns: set these to your data's column names
+const CHEMICAL_SHIFT = "Chemical Shift (δ, ppm)"; // role: chemical_shift
+const INTENSITY = "Intensity (a.u.)"; // role: intensity
+
+// Data: replace this block with your own records, one object per row
+const nextNoise = makeLcg(42);
 const minShift = -0.5;
 const maxShift = 12.5;
 const pointCount = 6000;
 const step = (maxShift - minShift) / (pointCount - 1);
-
 // [center ppm, height, half-width ppm]
 const lines = [
   [0.0, 26, 0.008], // TMS reference singlet
@@ -33,17 +39,17 @@ const lines = [
   [2.6, 66, 0.026], // OH singlet, broadened (exchangeable proton)
   [3.625, 13, 0.011], [3.675, 40, 0.011], [3.725, 40, 0.011], [3.775, 13, 0.011], // CH2 quartet, 1:3:3:1
 ];
-
-const spectrum = [];
-for (let i = 0; i < pointCount; i++) {
+const data = Array.from({ length: pointCount }, (_, i) => {
   const shift = minShift + i * step;
-  let intensity = 0;
-  for (const [center, height, halfWidth] of lines) {
-    intensity += lorentzian(shift, center, height, halfWidth);
-  }
-  intensity += nextNoise() * 0.5;
-  spectrum.push([Number(shift.toFixed(4)), Number(intensity.toFixed(3))]);
-}
+  const signal = lines.reduce((sum, [center, height, halfWidth]) => sum + lorentzian(shift, center, height, halfWidth), 0);
+  const intensity = signal + nextNoise() * 0.5;
+  return { [CHEMICAL_SHIFT]: Number(shift.toFixed(4)), [INTENSITY]: Number(intensity.toFixed(3)) };
+});
+
+// Plot: reads only data and the constants above
+const shifts = data.map((d) => d[CHEMICAL_SHIFT]);
+const peakIntensity = Math.max(...data.map((d) => d[INTENSITY]));
+const spectrum = data.map((d) => [d[CHEMICAL_SHIFT], d[INTENSITY]]);
 
 function apexNear(centerPpm, windowPpm) {
   let best = -Infinity;
@@ -58,7 +64,7 @@ const peakCallouts = [
   { value: 1.2, window: 0.1, name: "CH₃ 1.20 (t)" },
   { value: 2.6, window: 0.05, name: "OH 2.60 (s)" },
   { value: 3.7, window: 0.15, name: "CH₂ 3.70 (q)" },
-].map((peak) => ({ x: peak.value, y: apexNear(peak.value, peak.window) + 7, name: peak.name }));
+].map((peak) => ({ x: peak.value, y: apexNear(peak.value, peak.window) + peakIntensity * 0.1, name: peak.name }));
 
 // --- Chart -----------------------------------------------------------------
 Highcharts.chart("container", {
@@ -79,10 +85,10 @@ Highcharts.chart("container", {
     style: { color: t.inkSoft, fontSize: "14px" },
   },
   xAxis: {
-    title: { text: "Chemical Shift (δ, ppm)", style: { color: t.inkSoft, fontSize: "16px" } },
+    title: { text: CHEMICAL_SHIFT, style: { color: t.inkSoft, fontSize: "16px" } },
     reversed: true,
-    min: minShift,
-    max: maxShift,
+    min: Math.min(...shifts),
+    max: Math.max(...shifts),
     tickInterval: 1,
     tickWidth: 0,
     gridLineWidth: 0,
@@ -90,13 +96,13 @@ Highcharts.chart("container", {
     labels: { style: { color: t.inkSoft, fontSize: "14px" } },
   },
   yAxis: {
-    title: { text: "Intensity (a.u.)", style: { color: t.inkSoft, fontSize: "16px" } },
+    title: { text: INTENSITY, style: { color: t.inkSoft, fontSize: "16px" } },
     labels: { enabled: false },
     gridLineWidth: 0,
     tickWidth: 0,
     lineWidth: 1,
     lineColor: t.inkSoft,
-    min: -3,
+    min: -peakIntensity * 0.045,
   },
   legend: { enabled: false },
   tooltip: {
