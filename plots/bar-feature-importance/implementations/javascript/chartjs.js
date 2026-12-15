@@ -114,8 +114,8 @@ new Chart(canvas, {
     scales: {
       x: {
         beginAtZero: true,
-        max: maxValue * 1.18,
-        ticks: { color: t.inkSoft, font: { size: 14 } },
+        max: Math.ceil(maxValue / 0.05) * 0.05,
+        ticks: { color: t.inkSoft, font: { size: 14 }, stepSize: 0.05 },
         grid: { color: t.grid },
         title: { display: true, text: IMPORTANCE, color: t.ink, font: { size: 18 } },
         border: { color: t.inkSoft },
