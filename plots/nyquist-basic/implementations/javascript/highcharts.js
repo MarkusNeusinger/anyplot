@@ -58,7 +58,7 @@ const freqPoints = LABEL_FREQUENCIES.map(([w, dy]) => [rows[nearest(w)], dy]).ma
   x: d[REAL], y: d[IMAGINARY], dataLabels: { align: "right", x: -10, y: dy }, name: `${d[FREQUENCY].toFixed(1).replace(/\.0$/, "")} rad/s`,
 }));
 if (gc) freqPoints.push({ x: gc.re, y: gc.im, name: `ω_gc ≈ ${gc.w.toFixed(2)} rad/s`, dataLabels: { align: "right", x: -10, y: 4 } });
-if (phaseCrossing) freqPoints.push({ x: phaseCrossing.re, y: 0, name: `ω_pc ≈ ${phaseCrossing.w.toFixed(2)} rad/s`, dataLabels: { align: "left", x: 10, y: 34 } });
+if (phaseCrossing) freqPoints.push({ x: phaseCrossing.re, y: 0, name: `ω_pc ≈ ${phaseCrossing.w.toFixed(2)} rad/s`, dataLabels: { align: "left", x: 72, y: 22 } });
 
 // Equal data span on both axes, centred on the curve, unit circle and critical point
 const xs = posData.map((p) => p[0]).concat(negData.map((p) => p[0]), [CRITICAL_X - 1, 1]);
@@ -154,7 +154,7 @@ Highcharts.chart("container", {
       marker: { symbol: "circle", radius: 8 },
       dataLabels: {
         enabled: true, format: `(${CRITICAL_X}, 0)`.replace("-", "−"),
-        style: { color: t.palette[4], fontSize: "13px", fontWeight: "600", textOutline: "none" }, x: 6, y: -28,
+        style: { color: t.palette[4], fontSize: "13px", fontWeight: "600", textOutline: "none" }, align: "right", x: -12, y: -22,
       },
     },
     {
