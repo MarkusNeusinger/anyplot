@@ -21,11 +21,12 @@ function normCDF(x, mu, sigma) {
 }
 
 // Columns: set these to your data's column names
-const OBSERVED = "Observed value";  // role: observed
+const OBSERVED = "Fit residual (mm)";  // role: observed
 const DISTRIBUTION = "Theoretical distribution";  // role: theoretical_distribution
 
 // Data: replace this block with your own records, one object per observation
-// 200 samples from a right-skewed distribution (z + 0.3*z^2), compared against a normal reference
+// 200 residuals (mm) of a linear fit of beam deflection against load; mildly right-skewed (z + 0.3*z^2),
+// checked against a normal reference to test the normal-errors assumption
 let seed = 987654321;
 function lcg() {
   seed = (seed * 1664525 + 1013904223) >>> 0;
@@ -132,6 +133,8 @@ new Chart(canvas, {
     responsive: true,
     maintainAspectRatio: false,
     animation: false,
+    // right padding balances the legend/title height so the plot area is square
+    layout: { padding: { right: 94 } },
     plugins: {
       title: {
         display: true,
