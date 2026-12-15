@@ -10,7 +10,7 @@ const PERIOD = 12; // seasonal cycle length in observations (monthly data, yearl
 const HALF_PERIOD = PERIOD / 2;
 
 // Columns: set these to your data's column names
-const DATE = "Month"; // role: date
+const DATE = "Date"; // role: date
 const VALUE = "Sales ($k)"; // role: value
 
 // Data: replace this block with your own records, one object per row
@@ -120,7 +120,7 @@ PANELS.forEach((panel, idx) => {
       pointHoverRadius: 0,
       spanGaps: false,
       tension: 0.15,
-      fill: isOriginal,
+      fill: isOriginal ? "start" : false,
     },
   ];
   if (panel.key === "residual") {
@@ -167,10 +167,10 @@ PANELS.forEach((panel, idx) => {
             color: t.inkSoft,
             font: { size: 15 },
             maxRotation: 0,
-            autoSkip: true,
-            maxTicksLimit: 12,
+            autoSkip: false,
+            callback: (value, index) => (labels[index].endsWith("-01-01") ? labels[index].slice(0, 4) : ""),
           },
-          grid: { color: t.grid, drawTicks: false },
+          grid: { color: (ctx) => (labels[ctx.index]?.endsWith("-01-01") ? t.grid : "transparent"), drawTicks: false },
           title: { display: isBottom, text: DATE, color: t.ink, font: { size: 17 } },
         },
         y: {
