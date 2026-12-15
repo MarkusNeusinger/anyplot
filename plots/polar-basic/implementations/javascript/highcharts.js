@@ -1,7 +1,7 @@
 // anyplot.ai
 // polar-basic: Basic Polar Chart
-// Library: highcharts 12.6.0 | JavaScript 22.23.1
-// Quality: 89/100 | Updated: 2026-07-25
+// Library: highcharts 13.1.1 | JavaScript 22.23.5
+// Quality: 78/100 | Updated: 2026-12-15
 //# anyplot-orientation: square
 
 // Only the core `highcharts` bundle is loaded (no highcharts-more), so the
@@ -15,30 +15,34 @@
 // radar-basic implementation uses, with more of the chrome on real APIs.
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (average website visits by hour of day, 24-hour cycle) -----------
-const HOURS = Array.from({ length: 24 }, (_, i) => i);
-const VISITS = [
+// Columns: set these to your data's column names
+const HOUR = "Hour of day"; // role: theta
+const VISITS = "Visits"; // role: radius
+
+// Data
+const data = [
   850, 620, 480, 390, 350, 420, 680, 1200, 1900, 2400, 2650, 2800, 2900, 2950,
   2850, 2700, 2600, 2750, 3100, 3600, 3950, 3700, 2900, 1800,
-];
-const MAX_VALUE = 4000;
-const RING_LEVELS = [1000, 2000, 3000, 4000];
-const SPOKE_HOURS = [0, 3, 6, 9, 12, 15, 18, 21];
-const SPOKE_LABELS = ["12 AM", "3 AM", "6 AM", "9 AM", "12 PM", "3 PM", "6 PM", "9 PM"];
-const PEAK_HOUR = VISITS.indexOf(Math.max(...VISITS));
-const TROUGH_HOUR = VISITS.indexOf(Math.min(...VISITS));
+].map((visits, hour) => ({ [HOUR]: hour, [VISITS]: visits }));
 
-const formatHour = (hour) => {
-  const period = hour < 12 ? "AM" : "PM";
-  const h12 = hour % 12 === 0 ? 12 : hour % 12;
-  return `${h12}:00 ${period}`;
-};
+// Plot: average website visits by hour of day
+// Radial scale: rings every 1,000 visits up to the first ring above the maximum
+const RING_STEP = 1000;
+const MAX_VALUE = Math.ceil(Math.max(...data.map((d) => d[VISITS])) / RING_STEP) * RING_STEP;
+const RING_LEVELS = Array.from({ length: MAX_VALUE / RING_STEP }, (_, i) => (i + 1) * RING_STEP);
+// Eight angular labels around the circle, at regular intervals
+const SPOKE_EVERY = data.length / 8;
+const spokeRows = data.filter((_, i) => i % SPOKE_EVERY === 0);
+
+const hourName = (hour) => `${hour % 12 === 0 ? 12 : hour % 12} ${hour < 12 ? "AM" : "PM"}`;
+const formatHour = (hour) => hourName(hour).replace(" ", ":00 ");
 
 const TITLE = "polar-basic · javascript · highcharts · anyplot.ai";
 const titleFs = Math.round(22 * Math.min(1, 67 / TITLE.length)) + "px";
 
 // --- Chart (empty core chart used as a canvas for the renderer overlay) ----
 const chart = Highcharts.chart("container", {
+  palette: { colorScheme: t.theme },
   chart: {
     backgroundColor: "transparent",
     animation: false,
@@ -54,8 +58,8 @@ const chart = Highcharts.chart("container", {
     text: "Average hourly visits over a 24-hour cycle",
     style: { color: t.inkSoft, fontSize: "14px" },
   },
-  xAxis: { visible: false, gridLineWidth: 0, lineWidth: 0, tickLength: 0 },
-  yAxis: { visible: false, gridLineWidth: 0, lineWidth: 0, tickLength: 0 },
+  xAxis: { visible: false, gridLineWidth: 0, lineWidth: 0, tickLength: 0, startOnTick: false, endOnTick: false, minPadding: 0, maxPadding: 0 },
+  yAxis: { visible: false, gridLineWidth: 0, lineWidth: 0, tickLength: 0, startOnTick: false, endOnTick: false, minPadding: 0, maxPadding: 0 },
   legend: { enabled: false },
   tooltip: {
     enabled: true,
@@ -83,7 +87,7 @@ const cy = chart.plotTop + chart.plotHeight / 2;
 const outerR = Math.min(chart.plotWidth, chart.plotHeight) / 2 - 70;
 
 // hour 0 points straight up (midnight); hours proceed clockwise like a clock face
-const angleOf = (hour) => -Math.PI / 2 + (hour / 24) * (2 * Math.PI);
+const angleOf = (hour) => -Math.PI / 2 + (hour / data.length) * (2 * Math.PI);
 const pointAt = (hour, radiusFrac) => {
   const angle = angleOf(hour);
   return [cx + outerR * radiusFrac * Math.cos(angle), cy + outerR * radiusFrac * Math.sin(angle)];
@@ -101,8 +105,8 @@ RING_LEVELS.forEach((level) => {
 });
 
 // --- Angular spokes (geometry only; hour labels below are a real series) -------
-SPOKE_HOURS.forEach((hour) => {
-  const [ox, oy] = pointAt(hour, 1);
+spokeRows.forEach((d) => {
+  const [ox, oy] = pointAt(d[HOUR], 1);
   chart.renderer
     .path(["M", cx, cy, "L", ox, oy])
     .attr({ stroke: t.inkSoft, "stroke-width": 1, zIndex: 1 })
@@ -110,7 +114,7 @@ SPOKE_HOURS.forEach((hour) => {
 });
 
 // --- Data curve (closed loop — hour 23 wraps back to hour 0) -------------------
-const vertices = HOURS.map((hour) => pointAt(hour, VISITS[hour] / MAX_VALUE));
+const vertices = data.map((d) => pointAt(d[HOUR], d[VISITS] / MAX_VALUE));
 const path = ["M"];
 vertices.forEach(([x, y], i) => path.push(...(i === 0 ? [x, y] : ["L", x, y])));
 path.push("Z");
@@ -129,29 +133,15 @@ chart.renderer
 
 // --- Real Highcharts series ---------------------------------------------------
 // 1) Hourly visits: native scatter markers at the projected vertices (replaces
-//    a manual renderer-circle loop), with the peak/trough called out via the
-//    series' own dataLabels API instead of a static annotation.
-const hourlyData = HOURS.map((hour, i) => {
+//    a manual renderer-circle loop); hover shows hour and visits.
+const hourlyData = data.map((d, i) => {
   const [ax, ay] = toAxisXY(vertices[i]);
-  const point = {
+  return {
     x: ax,
     y: ay,
-    name: formatHour(hour),
-    custom: { actualValue: VISITS[hour] },
+    name: formatHour(d[HOUR]),
+    custom: { actualValue: d[VISITS] },
   };
-  if (hour === PEAK_HOUR || hour === TROUGH_HOUR) {
-    const angle = angleOf(hour);
-    point.dataLabels = {
-      enabled: true,
-      format: `${hour === PEAK_HOUR ? "Peak" : "Trough"} · ${VISITS[hour].toLocaleString()}`,
-      align: Math.cos(angle) >= 0 ? "left" : "right",
-      verticalAlign: "middle",
-      x: Math.cos(angle) * 20,
-      y: Math.sin(angle) * 20,
-      style: { color: t.ink, fontSize: "13px", fontWeight: "700", textOutline: "none" },
-    };
-  }
-  return point;
 });
 
 chart.addSeries(
@@ -193,7 +183,7 @@ ringLabelData.push({
   x: unitAx,
   y: unitAy,
   dataLabels: {
-    format: "Visits",
+    format: VISITS,
     align: "left",
     verticalAlign: "middle",
     x: 54,
@@ -223,23 +213,24 @@ chart.addSeries(
 
 // 3) Hour of day: the 8 compass-style hour labels, again via dataLabels bound
 //    to real points instead of chart.renderer.text.
-const hourLabelData = SPOKE_HOURS.map((hour, i) => {
+const hourLabelData = spokeRows.map((d) => {
+  const hour = d[HOUR];
   const angle = angleOf(hour);
   const cos = Math.cos(angle);
   const sin = Math.sin(angle);
-  const [ax, ay] = toAxisXY(pointAt(hour, 1 + 30 / outerR));
+  const [ax, ay] = toAxisXY(pointAt(hour, 1 + 36 / outerR));
   const align = cos > 0.3 ? "left" : cos < -0.3 ? "right" : "center";
   return {
     x: ax,
     y: ay,
-    dataLabels: { format: SPOKE_LABELS[i], align, verticalAlign: "middle", y: sin * 6 + 5 },
+    dataLabels: { format: hourName(hour), align, verticalAlign: "middle", y: sin * 6 + 5 },
   };
 });
 
 chart.addSeries(
   {
     type: "scatter",
-    name: "Hour of day",
+    name: HOUR,
     zIndex: 3,
     enableMouseTracking: false,
     animation: false,
