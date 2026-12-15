@@ -1,35 +1,64 @@
 // anyplot.ai
 // gantt-dependencies: Gantt Chart with Dependencies
-// Library: chartjs 4.4.7 | JavaScript 22.23.2
-// Quality: 94/100 | Updated: 2026-08-25
+// Library: chartjs 4.6.1 | JavaScript 22.23.5
+// Quality: 86/100 | Updated: 2026-12-15
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic) ----------------------------------------
-// Software delivery sprint: four phases, each with its own tasks. start/end
-// are day offsets from PROJECT_START. A dependent task's start never precedes
-// the latest end of its predecessors.
-const PROJECT_START = new Date(2026, 1, 2); // Mon Feb 2, 2026
+// Columns: set these to your data's column names
+const TASK = "Task"; // role: task
+const START = "Start"; // role: start
+const END = "End"; // role: end
+const GROUP = "Group"; // role: group
+const DEPENDS_ON = "Depends on"; // role: depends_on
 
-const GROUPS = ["Requirements", "Design", "Development", "Testing"];
-
-const tasks = [
-  { task: "Stakeholder Interviews", group: "Requirements", start: 0, end: 4, dependsOn: [] },
-  { task: "Gather Requirements", group: "Requirements", start: 0, end: 5, dependsOn: [] },
-  { task: "Requirements Sign-off", group: "Requirements", start: 5, end: 8, dependsOn: ["Stakeholder Interviews", "Gather Requirements"] },
-  { task: "System Architecture", group: "Design", start: 8, end: 14, dependsOn: ["Requirements Sign-off"] },
-  { task: "UI/UX Design", group: "Design", start: 8, end: 16, dependsOn: ["Requirements Sign-off"] },
-  { task: "Database Schema", group: "Design", start: 14, end: 18, dependsOn: ["System Architecture"] },
-  { task: "API Development", group: "Development", start: 18, end: 29, dependsOn: ["Database Schema"] },
-  { task: "Frontend Build", group: "Development", start: 16, end: 30, dependsOn: ["UI/UX Design"] },
-  { task: "Data Pipeline", group: "Development", start: 18, end: 27, dependsOn: ["Database Schema"] },
-  { task: "Auth Integration", group: "Development", start: 29, end: 33, dependsOn: ["API Development"] },
-  { task: "Unit Testing", group: "Testing", start: 27, end: 32, dependsOn: ["Data Pipeline"] },
-  { task: "Integration Testing", group: "Testing", start: 33, end: 38, dependsOn: ["Auth Integration", "Frontend Build"] },
-  { task: "User Acceptance Testing", group: "Testing", start: 38, end: 43, dependsOn: ["Integration Testing", "Unit Testing"] },
+// Data: software delivery plan, four phases. A dependent task starts at or
+// after the latest end of its predecessors (finish-to-start, names joined by ";").
+const task = (name, group, start, end, dependsOn) => ({
+  [TASK]: name,
+  [GROUP]: group,
+  [START]: start,
+  [END]: end,
+  [DEPENDS_ON]: dependsOn,
+});
+const data = [
+  task("Stakeholder Interviews", "Requirements", "2026-02-02", "2026-02-06", null),
+  task("Gather Requirements", "Requirements", "2026-02-02", "2026-02-07", null),
+  task("Requirements Sign-off", "Requirements", "2026-02-07", "2026-02-10", "Stakeholder Interviews;Gather Requirements"),
+  task("System Architecture", "Design", "2026-02-10", "2026-02-16", "Requirements Sign-off"),
+  task("UI/UX Design", "Design", "2026-02-10", "2026-02-18", "Requirements Sign-off"),
+  task("Database Schema", "Design", "2026-02-16", "2026-02-20", "System Architecture"),
+  task("API Development", "Development", "2026-02-20", "2026-03-03", "Database Schema"),
+  task("Frontend Build", "Development", "2026-02-18", "2026-03-04", "UI/UX Design"),
+  task("Data Pipeline", "Development", "2026-02-20", "2026-03-01", "Database Schema"),
+  task("Auth Integration", "Development", "2026-03-03", "2026-03-07", "API Development"),
+  task("Unit Testing", "Testing", "2026-03-01", "2026-03-06", "Data Pipeline"),
+  task("Integration Testing", "Testing", "2026-03-07", "2026-03-12", "Auth Integration;Frontend Build"),
+  task("User Acceptance Testing", "Testing", "2026-03-12", "2026-03-17", "Integration Testing;Unit Testing"),
 ];
 
+// Plot: reads only data and the constants above
+// Day offsets from the earliest start; every date is read and shown in UTC.
+const dayMs = 86400000;
+const origin = Math.min(...data.map((d) => Date.parse(d[START])));
+const dayOf = (iso) => (Date.parse(iso) - origin) / dayMs;
+const formatDay = (offset) =>
+  new Date(origin + offset * dayMs).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
+
+const GROUPS = [...new Set(data.map((d) => String(d[GROUP] ?? "")))];
 const groupColor = Object.fromEntries(GROUPS.map((g, i) => [g, t.palette[i]]));
+const tasks = data.map((d) => ({
+  task: d[TASK],
+  group: String(d[GROUP] ?? ""),
+  start: dayOf(d[START]),
+  end: dayOf(d[END]),
+  dependsOn: d[DEPENDS_ON] == null ? [] : String(d[DEPENDS_ON]).split(";"),
+}));
+// A predecessor that is not a task of the table draws no link.
+const knownNames = new Set(tasks.map((task) => task.task));
+for (const task of tasks) task.dependsOn = task.dependsOn.filter((name) => knownNames.has(name));
+const lastEnd = Math.max(...tasks.map((task) => task.end));
+const axisMax = Math.ceil((lastEnd + 1) / 5) * 5;
 
 // --- Rows: a header row per group (aggregate span) above its indented tasks -
 const rows = [];
@@ -73,11 +102,6 @@ const barData = rows.map((row) => [row.start, row.end]);
 const barBackground = rows.map((row) => (row.isHeader ? "transparent" : row.color));
 const barBorder = rows.map((row) => row.color);
 const barBorderWidth = rows.map((row) => (row.isHeader ? 3 : 0));
-
-function formatDay(offset) {
-  const date = new Date(PROJECT_START.getTime() + offset * 86400000);
-  return date.toLocaleDateString("en-US", { month: "short", day: "numeric" });
-}
 
 // --- Mount -------------------------------------------------------------------
 const canvas = document.createElement("canvas");
@@ -194,8 +218,8 @@ new Chart(canvas, {
     scales: {
       x: {
         min: 0,
-        max: 45,
-        title: { display: true, text: "Project Timeline (2026)", color: t.ink, font: { size: 16 } },
+        max: axisMax,
+        title: { display: true, text: `Project Timeline (${new Date(origin).getUTCFullYear()})`, color: t.ink, font: { size: 16 } },
         ticks: { color: t.inkSoft, font: { size: 15 }, stepSize: 5, callback: (value) => formatDay(value) },
         grid: { color: t.grid },
       },
