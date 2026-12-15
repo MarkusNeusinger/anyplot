@@ -1,7 +1,7 @@
 // anyplot.ai
 // burndown-sprint: Agile Sprint Burndown Chart
 // Library: chartjs 4.6.1 | JavaScript 22.23.5
-// Quality: 81/100 | Updated: 2026-12-15
+// Quality: 87/100 | Updated: 2026-12-15
 //# anyplot-orientation: landscape
 
 const t = window.ANYPLOT_TOKENS;
@@ -95,7 +95,7 @@ const scopeChangePlugin = {
       ctx.lineTo(xPos, y.bottom);
       ctx.stroke();
       ctx.setLineDash([]);
-      ctx.fillStyle = t.amber;
+      ctx.fillStyle = t.ink;
       ctx.font = `bold 14px ${Chart.defaults.font.family}`;
       ctx.textAlign = "left";
       ctx.fillText(`${delta > 0 ? "+" : "-"}${Math.abs(delta)} pts`, xPos + 7, y.top + 26);
@@ -125,7 +125,7 @@ new Chart(canvas, {
         pointBackgroundColor: t.palette[0],
         pointBorderColor: t.pageBg,
         pointBorderWidth: 2,
-        stepped: "after",
+        stepped: "before",
         // Red fill when actual > ideal (behind schedule); green when actual < ideal (ahead).
         // Dark mode uses higher opacity so fills remain visible on the near-black surface.
         fill: {
@@ -141,6 +141,7 @@ new Chart(canvas, {
         borderWidth: 2,
         borderDash: [8, 5],
         pointRadius: 0,
+        pointStyle: "line",
         tension: 0,
         fill: false,
       },
