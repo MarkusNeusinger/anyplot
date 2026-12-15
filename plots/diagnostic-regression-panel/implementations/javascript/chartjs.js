@@ -8,21 +8,6 @@
 const t = window.ANYPLOT_TOKENS;
 const FONT = "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif";
 
-// --- Deterministic PRNG (LCG) + Box-Muller normal draws ---------------------
-function makeLcg(seed) {
-  let state = seed >>> 0;
-  return function lcg() {
-    state = (1103515245 * state + 12345) >>> 0;
-    return state / 4294967296;
-  };
-}
-const rand = makeLcg(42);
-function randNormal() {
-  const u1 = Math.max(rand(), 1e-12);
-  const u2 = rand();
-  return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
-}
-
 // --- Inverse standard-normal CDF (Acklam's rational approximation) ---------
 function probit(p) {
   const a = [-3.969683028665376e1, 2.209460984245205e2, -2.759285104469687e2, 1.38357751867269e2, -3.066479806614716e1, 2.506628277459239];
@@ -84,42 +69,64 @@ function lowess(xs, ys, fracSpan, gridSize) {
   });
 }
 
-// --- Data: simulate a fitted regression with mild non-linearity, -----------
-// heteroscedastic noise, and a few high-leverage / high-influence points ----
-const n = 120;
-const x = [];
-for (let i = 0; i < n; i++) x.push(rand() * 10);
-x[n - 2] = 12.4; // high-leverage points (sparse, far from the predictor mean)
-x[n - 1] = -2.6;
+// Constants
+const P = 2; // estimated parameters of the fitted line (intercept + slope)
 
-const y = x.map((xi) => {
-  const trueSignal = 5 + 2.2 * xi + 0.18 * xi * xi; // mild curvature the linear fit misses
-  const noiseScale = 1 + 0.35 * Math.abs(xi); // heteroscedastic spread
-  return trueSignal + randNormal() * noiseScale;
-});
-y[10] += 19; // outliers that become influential once combined with leverage
-y[45] -= 16;
+// Columns: set these to your data's column names
+const FITTED = "Fitted values"; // role: fitted
+const RESIDUAL = "Residuals"; // role: residuals
+const STD_RESIDUAL = "Standardized residuals"; // role: std_residuals
+const LEVERAGE = "Leverage"; // role: leverage
+const COOKS_D = "Cook's distance"; // role: cooks_d
 
-// --- Simple OLS fit: y = b0 + b1 * x ----------------------------------------
-const xbar = x.reduce((s, v) => s + v, 0) / n;
-const ybar = y.reduce((s, v) => s + v, 0) / n;
-const sxx = x.reduce((s, xi) => s + (xi - xbar) ** 2, 0);
-const sxy = x.reduce((s, xi, i) => s + (xi - xbar) * (y[i] - ybar), 0);
-const b1 = sxy / sxx;
-const b0 = ybar - b1 * xbar;
+// Data: replace this block with your own records, one object per row
+const data = (() => {
+  // Seeded LCG + Box-Muller normal draws, so every render is identical
+  let state = 42;
+  const rand = () => {
+    state = (1103515245 * state + 12345) >>> 0;
+    return state / 4294967296;
+  };
+  const randNormal = () => Math.sqrt(-2 * Math.log(Math.max(rand(), 1e-12))) * Math.cos(2 * Math.PI * rand());
 
-const fitted = x.map((xi) => b0 + b1 * xi);
-const residuals = y.map((yi, i) => yi - fitted[i]);
-const p = 2; // estimated parameters (intercept + slope)
-const rss = residuals.reduce((s, r) => s + r * r, 0);
-const sigma = Math.sqrt(rss / (n - p));
+  // Simulated regression with mild non-linearity, heteroscedastic noise,
+  // and a few high-leverage / high-influence points
+  const n = 120;
+  const x = Array.from({ length: n }, () => rand() * 10);
+  x[n - 2] = 12.4; // high-leverage points (sparse, far from the predictor mean)
+  x[n - 1] = -2.6;
+  const y = x.map((xi) => 5 + 2.2 * xi + 0.18 * xi * xi + randNormal() * (1 + 0.35 * Math.abs(xi)));
+  y[10] += 19; // outliers that become influential once combined with leverage
+  y[45] -= 16;
 
-const leverage = x.map((xi) => 1 / n + (xi - xbar) ** 2 / sxx);
-const stdResiduals = residuals.map((r, i) => r / (sigma * Math.sqrt(1 - leverage[i])));
+  // Ordinary least squares fit: y = b0 + b1 * x
+  const xbar = x.reduce((s, v) => s + v, 0) / n;
+  const ybar = y.reduce((s, v) => s + v, 0) / n;
+  const sxx = x.reduce((s, xi) => s + (xi - xbar) ** 2, 0);
+  const b1 = x.reduce((s, xi, i) => s + (xi - xbar) * (y[i] - ybar), 0) / sxx;
+  const b0 = ybar - b1 * xbar;
+  const fit = x.map((xi) => b0 + b1 * xi);
+  const res = y.map((yi, i) => yi - fit[i]);
+  const sigma = Math.sqrt(res.reduce((s, r) => s + r * r, 0) / (n - P));
+
+  return x.map((xi, i) => {
+    const h = 1 / n + (xi - xbar) ** 2 / sxx;
+    const sr = res[i] / (sigma * Math.sqrt(1 - h));
+    return { [FITTED]: fit[i], [RESIDUAL]: res[i], [STD_RESIDUAL]: sr, [LEVERAGE]: h, [COOKS_D]: (sr * sr * h) / ((1 - h) * P) };
+  });
+})();
+
+// Plot: reads only data and the constants above
+const rows = data.filter((d) => [FITTED, RESIDUAL, STD_RESIDUAL, LEVERAGE, COOKS_D].every((k) => Number.isFinite(d[k])));
+const n = rows.length;
+const fitted = rows.map((d) => d[FITTED]);
+const residuals = rows.map((d) => d[RESIDUAL]);
+const stdResiduals = rows.map((d) => d[STD_RESIDUAL]);
+const leverage = rows.map((d) => d[LEVERAGE]);
+const cooksD = rows.map((d) => d[COOKS_D]);
 const sqrtAbsStd = stdResiduals.map((r) => Math.sqrt(Math.abs(r)));
-const cooksD = stdResiduals.map((sr, i) => (sr * sr * leverage[i]) / ((1 - leverage[i]) * p));
 
-// The 3 most influential observations (highest Cook's distance) — labeled in every panel
+// The 3 most influential observations (highest Cook's distance), labeled in every panel
 const topInfluential = cooksD
   .map((d, i) => [d, i])
   .sort((a, b) => b[0] - a[0])
@@ -130,26 +137,24 @@ const topInfluential = cooksD
 const qqOrder = stdResiduals.map((_, i) => i).sort((i, j) => stdResiduals[i] - stdResiduals[j]);
 const qqByIndex = new Array(n);
 qqOrder.forEach((origIdx, rank) => {
-  const pval = (rank + 0.5) / n;
-  qqByIndex[origIdx] = { x: probit(pval), y: stdResiduals[origIdx] };
+  qqByIndex[origIdx] = { x: probit((rank + 0.5) / n), y: stdResiduals[origIdx] };
 });
-const qqTheoretical = qqByIndex.map((pt) => pt.x);
-const qqMin = Math.min(...qqTheoretical);
-const qqMax = Math.max(...qqTheoretical);
+const qqMin = Math.min(...qqByIndex.map((pt) => pt.x));
+const qqMax = Math.max(...qqByIndex.map((pt) => pt.x));
 
 // Cook's distance contours for the Residuals-vs-Leverage panel
-const axisYMax = 5; // a little headroom above the data so markers never clip the frame
-const contourClip = 4.4;
-const maxLeverage = Math.max(...leverage);
-const leverageAxisMax = maxLeverage * 1.35;
+const axisYMax = Math.ceil(Math.max(...stdResiduals.map(Math.abs)) * 1.1); // headroom so markers never clip the frame
+const contourClip = axisYMax * 0.88;
+const contourStart = (D) => (D * P) / (D * P + contourClip * contourClip); // leverage where a contour leaves the clip line
+const leverageAxisMax = Math.max(Math.max(...leverage) * 1.35, contourStart(1.0) * 1.35);
 function cookContour(D) {
-  const hMin = (D * p) / (D * p + contourClip * contourClip);
+  const hMin = contourStart(D);
   const steps = 40;
   const pos = [];
   for (let i = 0; i <= steps; i++) {
     const h = hMin + ((leverageAxisMax - hMin) * i) / steps;
     if (h <= 0 || h >= 1) continue;
-    pos.push({ x: h, y: Math.min(Math.sqrt((D * p * (1 - h)) / h), contourClip) });
+    pos.push({ x: h, y: Math.min(Math.sqrt((D * P * (1 - h)) / h), contourClip) });
   }
   return { pos, neg: pos.map((pt) => ({ x: pt.x, y: -pt.y })) };
 }
@@ -186,10 +191,14 @@ function labelPlugin(getPoints) {
         const px = scales.x.getPixelForValue(x);
         const py = scales.y.getPixelForValue(y);
         const w = ctx.measureText(label).width;
-        const nearTop = py - 26 < chartArea.top;
+        const nearTop = py - 34 < chartArea.top;
         const nearRight = px + 12 + w > chartArea.right;
         const lx = nearRight ? px - 12 - w : px + 12;
-        const ly = nearTop ? py + 22 : py - 16;
+        const ly = nearTop ? py + 22 : py - 24;
+        ctx.lineWidth = 6;
+        ctx.lineJoin = "round";
+        ctx.strokeStyle = t.pageBg;
+        ctx.strokeText(label, lx, ly);
         ctx.fillText(label, lx, ly);
       });
       ctx.restore();
@@ -279,7 +288,7 @@ new Chart(addCanvas(), {
       { data: lowess1, showLine: true, borderColor: SMOOTH_COLOR, borderWidth: 3.5, pointRadius: 0, tension: 0.25 },
     ],
   },
-  options: baseOptions("Residuals vs Fitted", "Fitted values", "Residuals"),
+  options: baseOptions("Residuals vs Fitted", FITTED, RESIDUAL),
   plugins: [labelPlugin(() => topInfluential.map((i) => ({ x: fitted[i], y: residuals[i], label: `#${i}` })))],
 });
 
@@ -292,7 +301,7 @@ new Chart(addCanvas(), {
       { data: [{ x: qqMin, y: qqMin }, { x: qqMax, y: qqMax }], showLine: true, borderColor: REFERENCE_COLOR, borderWidth: 2, borderDash: [8, 5], pointRadius: 0 },
     ],
   },
-  options: baseOptions("Normal Q-Q", "Theoretical quantiles", "Standardized residuals"),
+  options: baseOptions("Normal Q-Q", "Theoretical quantiles", STD_RESIDUAL),
   plugins: [labelPlugin(() => topInfluential.map((i) => ({ x: qqByIndex[i].x, y: qqByIndex[i].y, label: `#${i}` })))],
 });
 
@@ -306,7 +315,7 @@ new Chart(addCanvas(), {
       { data: lowess3, showLine: true, borderColor: SMOOTH_COLOR, borderWidth: 3.5, pointRadius: 0, tension: 0.25 },
     ],
   },
-  options: baseOptions("Scale-Location", "Fitted values", "√|Standardized residuals|", { y: { min: 0 } }),
+  options: baseOptions("Scale-Location", FITTED, `√|${STD_RESIDUAL}|`, { y: { min: 0 } }),
   plugins: [labelPlugin(() => topInfluential.map((i) => ({ x: fitted[i], y: sqrtAbsStd[i], label: `#${i}` })))],
 });
 
@@ -322,14 +331,14 @@ new Chart(addCanvas(), {
       { data: cook10.neg, showLine: true, borderColor: CONTOUR_COLOR, borderWidth: 2.5, pointRadius: 0, tension: 0.15 },
     ],
   },
-  options: baseOptions("Residuals vs Leverage", "Leverage", "Standardized residuals", {
+  options: baseOptions("Residuals vs Leverage", LEVERAGE, STD_RESIDUAL, {
     x: { min: 0, max: leverageAxisMax },
     y: { min: -axisYMax, max: axisYMax },
   }),
   plugins: [
     labelPlugin(() => {
-      const mid05 = cook05.pos[Math.floor(cook05.pos.length * 0.6)];
-      const mid10 = cook10.pos[Math.floor(cook10.pos.length * 0.6)];
+      const mid05 = cook05.neg[Math.floor(cook05.neg.length * 0.55)];
+      const mid10 = cook10.neg[Math.floor(cook10.neg.length * 0.5)];
       return [
         ...topInfluential.map((i) => ({ x: leverage[i], y: stdResiduals[i], label: `#${i}` })),
         { x: mid05.x, y: mid05.y, label: "D=0.5" },
