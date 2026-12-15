@@ -12,135 +12,129 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/sunburst-
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/sunburst-basic/javascript/highcharts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/sunburst-basic/javascript/highcharts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/sunburst-basic/javascript/highcharts/plot-dark.html
-quality_score: 91
+quality_score: 76
 review:
   strengths:
-  - 'Fixed the attempt-1 label-fit miss: ''Analytics Warehouse'' ($175K, the largest
-    Databases leaf) is now labeled alongside every other major segment.'
-  - 'Now exercises all 3 hierarchy levels the spec allows: Compute''s 4 services each
-    split into a 3rd environment ring (Prod/Staging, Scheduled/Ad-hoc, Training/Inference,
-    Linux/Windows), demonstrating uneven-depth sunburst structure while the other
-    3 branches correctly terminate at ring 2.'
-  - Ring 3 arcs are angularly nested exactly under their ring-2 parent's span (verified
-    by pixel inspection) — inner segments visually encompass their children's angular
-    range as the spec requires.
-  - 'Branch-consistent coloring across all 3 rings: every leaf/grandchild inherits
-    its root branch''s hue (progressively lightened via `mix()`), keeping the radial
-    hierarchy visually legible.'
-  - Canonical Imprint palette order (Compute=`#009E73` brand green first, then Storage/Networking/Databases),
-    with data colors pixel-identical between light and dark renders — only chrome
-    flips.
-  - 'Genuine (non-faked) interactivity for the HTML view: native SVG `<title>` hover
-    tooltips and a real mouseover/mouseout branch-highlight, correctly not penalized
-    for being invisible in the static PNG.'
-  - Per-wedge label color computed from wedge luminance, guaranteeing contrast regardless
-    of theme or branch lightness.
-  - Center KPI callout ($2,385K total spend / year) plus bold/regular label-weight
-    hierarchy creates a clear macro-to-micro focal point.
+  - 'Correct three-level sunburst: every service and environment arc is nested exactly
+    inside its parent''s angular span, rings separated by thin gap bands'
+  - 'Branch-consistent color: each category''s Imprint hue, lightened per ring, with
+    #009E73 first and identical data colors in both themes'
+  - Every major segment is labeled, including Analytics Warehouse and Load Balancers,
+    with label ink chosen from fill luminance
+  - 'Library-native interactivity for the HTML view: SVG <title> tooltips with value
+    and share, and real hover dimming of the other branches'
   weaknesses:
-  - Ring-3 labels shrink as low as 8px (ring-2 as low as 9px) in the 2400px source
-    canvas — legible at full resolution but will read as near-invisible once scaled
-    to a ~400px mobile width. Consider raising the minFontSize floor slightly or omitting
-    labels below a fixed size rather than letting them shrink that far.
-  - Several helper functions (`mix`, `luma`, `labelColorFor`, `money`, `drawWedge`)
-    deviate from a flat KISS script structure — reasonably justified by the hand-rolled
-    renderer-based rendering required since the sunburst module isn't loaded, but
-    not the minimal-code path.
-  - Top margin (title/subtitle to first ring) remains larger than the bottom margin,
-    a very slightly top-heavy composition — not severe enough to affect the canvas-utilization
-    score.
+  - 'VQ-01 (both): Analytics Warehouse and Load Balancers labels and the ring-3 environment
+    labels shrink to about 8-9 px, well below the 14 px label reference, and read
+    small beside the 14 px subtitle → about 12-14 px (+3 to +5 px). Likely cause:
+    minFontSize 9 (ring 2) and 8 (ring 3) in the drawWedge calls.'
+  - 'VQ-05 (both): the sunburst covers only about 57% of the canvas width and height,
+    with roughly 300 px empty bands above and below the rings → enlarge it to about
+    80% of the canvas. Likely cause: margins 130/70/140/140 plus outer radii of 0.67·maxR
+    (ring 2) and 0.82·maxR (ring 3).'
+  - 'CQ-01 (code): `function drawWedge` (about 33 lines) holds every wedge, tooltip
+    and label drawing of all three rings → write the arc and label drawing out in
+    the ring loops. Likely cause: a shared drawing helper.'
+  - 'LM-01, LM-02 (code): every data mark is drawn with chart.renderer.arc() beside
+    an empty `series: []`, so Highcharts draws none of the data → three core `type:
+    "pie"` series with `size`/`innerSize` per ring and per-point colors (the core
+    concentric-donut form). Likely cause: the sunburst module is not loaded and the
+    renderer was used instead of the core pie series.'
+  - 'Suggestion: radially oriented labels in ring 2 would let long service names fit
+    narrow wedges at a larger size.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, matches #FAF8F1 — not pure white.
-      Chrome: Bold dark title "sunburst-basic · javascript · highcharts · anyplot.ai" and a grey subtitle explaining all three rings, units (USD thousands/year), and the angle-value mapping — both fully readable against the light background. Thin off-white/cream separator strokes divide every wedge.
-      Data: Three concentric rings. Ring 1 (4 root categories): Compute #009E73 brand green (first, canonical), Storage lavender #C475FD, Networking blue #4467A3, Databases ochre #BD8233 — all bold-labeled in-wedge. Ring 2 (14 services): lightened tint of parent branch color, labeled where the estimated text width fits the arc (including "Analytics Warehouse", now shown after the attempt-1 fix); smallest services like "CI/CD Runners" and "VPN Gateways" go unlabeled but keep their native <title> hover tooltip. Ring 3 (Compute's 4 services only, new in this attempt): a further-lightened tint split into Prod/Staging, Scheduled/Ad-hoc, Training/Inference, Linux/Windows — angularly nested exactly under their ring-2 parent, confirmed by close pixel inspection near the Linux/Windows boundary. Center shows "$2,385K / total spend per year" in bold dark ink.
-      Legibility verdict: PASS — all title, subtitle, ring-1/ring-2 labels, and center KPI text are clearly readable; ring-3 labels (down to 8px) are readable at full resolution though small.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: bold dark title "sunburst-basic · javascript · highcharts · anyplot.ai" and a grey subtitle 'Cloud infrastructure spend by category (inner ring), service (middle ring), and Compute's environment split (outer ring) — USD thousands/year, arc angle ∝ spend'; all readable. No axes or grid.
+      Data: three concentric rings, separated by thin page-colored gap bands. Ring 1: Compute #009E73, Storage lavender #C475FD, Networking blue #4467A3, Databases ochre #BD8233, bold labels (white on green/blue/ochre, dark on lavender). Ring 2: 14 services as tints of their branch hue. Ring 3: Compute's 8 environments as lighter tints. Centre hole shows "$2,385K / total spend / year". The drawing spans about 57% of the canvas with wide empty bands above and below.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, matches #1A1A17 — not pure black.
-      Chrome: Same title/subtitle now rendered in light ink, fully legible. Separator strokes use the dark-theme page background color, so wedge boundaries stay crisp. No dark-on-dark failures anywhere — checked ring 1 (light labels on saturated branch colors), ring 2/3 (dark labels on lightened tints, unchanged from light theme since label color is luminance-derived per wedge, not theme-derived), and center KPI (light ink on dark page).
-      Data: All wedge fill colors are pixel-identical to the light render across all 3 rings — only the page background, title/subtitle ink, separator-stroke color, and center-label ink flipped, exactly as required.
-      Legibility verdict: PASS — no unreadable text in either theme; brand green Compute wedge remains vivid on the dark surface.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title, subtitle and centre total in light ink, all readable; no dark-on-dark text. Separators switch to the dark page color.
+      Data: wedge colors identical to the light render; segment labels keep their luminance-derived ink (dark on the tints), readable on every fill. Brand green clearly visible.
+      Legibility verdict: PASS
+      Labels: every major service labeled, Analytics Warehouse and Load Balancers at about 9 px; ring-3 labels about 10 px.
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 26
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 6
         max: 8
         passed: true
-        comment: All sizes explicit, well-proportioned, label-fit miss from attempt
-          1 fixed (Analytics Warehouse now labeled); ring-3 labels down to 8px will
-          be near-invisible at mobile scale
+        comment: Title, subtitle and root labels clear; Analytics Warehouse, Load
+          Balancers and the ring-3 labels shrink to 8-9 px and read small (defect
+          line)
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text or wedge overlap across all 3 rings in either render
+        comment: No text collides with text or wedges in either render
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Wedges clearly visible and sized to their angular value across all
-          rings
+        comment: All wedges clearly visible, separated by page-colored strokes in
+          both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Good contrast, CVD-safe Imprint palette, pageBg-colored separator
-          strokes give clear definition between adjacent wedges
+        comment: CVD-safe Imprint hues, luminance-derived label ink keeps contrast
+          on every fill
       - id: VQ-05
         name: Layout & Canvas
-        score: 4
+        score: 2
         max: 4
         passed: true
-        comment: Chart circle fills ~77% of the 2400x2400 canvas width, centered with
-          balanced margins, nothing cut off
+        comment: The sunburst spans only about 57% of the canvas width and height,
+          leaving wide empty bands above and below (defect line)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: No traditional axes (sunburst); subtitle is descriptive with units
-          (USD thousands/year) and explains the ring/angle mapping
+        comment: No axes (sunburst); subtitle names the three levels, the value with
+          its unit and the angle mapping
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Canonical Imprint order, #009E73 first, data colors identical across
-          light/dark, both backgrounds theme-correct'
+        comment: 'Compute #009E73 first, then lavender, blue, ochre in canonical Imprint
+          order; children are tints of their branch hue; data colors identical in
+          both themes; backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 15
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: Custom branch-consistent palette across 3 rings, clear typographic
-          hierarchy, clearly above library defaults
+        comment: 'Weight hierarchy (600 root labels, 500 service labels), luminance-chosen
+          label ink per wedge, three tint steps per branch: a little beyond the baseline'
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: No axis clutter, generous whitespace, subtle separator strokes, polished
-          center callout
+        comment: Thin gap bands between rings plus page-colored separators and shrink-to-fit
+          labels; the empty canvas bands hold it back
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Center KPI focal point + bold/regular label-weight hierarchy + branch-to-leaf
-          color progression create visual hierarchy, though no explicit narrative
-          annotation
+        comment: Grand total in the hole as the root reading, bold root labels lead
+          the eye outward
     spec_compliance:
       score: 15
       max: 15
@@ -150,28 +144,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Genuine hand-drawn sunburst with correctly nested angular spans across
-          3 rings
+        comment: Genuine three-level sunburst with nested angular spans
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: level_1/level_2/level_3/value all mapped; major segments labeled,
-          minor on native hover tooltip; branch-consistent color; clear ring separation
+        comment: 'All four notes and characteristic properties met: every major segment
+          labeled, including Analytics Warehouse and Load Balancers'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Angles correctly proportional to value at every ring, grand total
-          correct
+        comment: Angles proportional to value at every ring; children nested exactly
+          in their parent's span
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Exact mandated title format; in-wedge labels serve as the legend
+        comment: Mandated title exact; in-segment labels serve as the key, no legend
+          needed
     data_quality:
       score: 15
       max: 15
@@ -181,22 +175,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Now exercises the full 2-4 level range the spec allows: uneven-depth
-          sunburst with Compute going 3 levels deep, others terminating at 2'
+        comment: Uneven-depth hierarchy (Compute goes to level 3, others stop at 2)
+          shows the full range the spec allows; 23 leaves
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Cloud infrastructure spend by category/service/environment — real,
-          comprehensible, neutral scenario
+        comment: 'Cloud infrastructure spend by category, service and environment:
+          realistic and neutral'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Values sum correctly ($2,385K), realistic cloud-spend proportions
-          across categories
+        comment: 'Checked the sums: Compute 950, Storage 555, Networking 315, Databases
+          565, total $2,385K as shown in the hole'
     code_quality:
       score: 9
       max: 10
@@ -206,53 +200,61 @@ review:
         score: 2
         max: 3
         passed: true
-        comment: Several helper functions, justified by hand-rolled 3-ring rendering
-          but not the flattest path
+        comment: function drawWedge (about 33 lines) holds every wedge, tooltip and
+          label drawing (defect line)
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic, hard-coded data
+        comment: Hard-coded data, deterministic
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports beyond the Highcharts global
+        comment: No imports; only the Highcharts global
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Real (not faked) tooltips and hover isolation, appropriate complexity
-          for a hand-drawn chart type
+        comment: Appropriate complexity; real SVG <title> tooltips and hover dimming,
+          no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'Renders into #container via Highcharts.chart(), no explicit width/height,
-          animation disabled'
+        comment: Highcharts.chart('container') with no explicit size, animation disabled
     library_mastery:
-      score: 8
+      score: 0
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 0
         max: 5
-        passed: true
-        comment: Correctly falls back to chart.renderer.arc()/.text() (the same SVGRenderer
-          method the core pie series uses) since the sunburst module isn't loaded
+        passed: false
+        comment: 'The file draws the data with chart.renderer.arc() beside an empty
+          series: [] (route: file), so 0 (defect line)'
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 0
         max: 5
-        passed: true
-        comment: Hand-builds an unsupported chart type via the low-level renderer
-          across 3 rings, plus native SVG <title> tooltips and per-branch hover isolation
+        passed: false
+        comment: 'The file draws the data (route: file), so 0'
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-61624e3655
+  last_kept:
+    pr: 21759
+    code: regression
+    note: '#21759 was kept because the review found it worse than the live version
+      here: Labels on the major segments Analytics Warehouse ($175K) and Load Balancers
+      ($140K) were lost (C4 property) (ring 2, Databases and Networking branches,
+      both renders). Keep these as the live version has them.'
+  drawn_by_file: no_data
 impl_tags:
   dependencies: []
   techniques:
