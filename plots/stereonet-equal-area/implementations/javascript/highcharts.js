@@ -221,6 +221,7 @@ series.push({
   data: netData,
   color: t.grid,
   lineWidth: 1.1,
+  cropThreshold: Infinity, // unsorted null-separated paths must not be cropped
   enableMouseTracking: false,
   showInLegend: false,
   marker: { enabled: false },
@@ -271,6 +272,7 @@ featureTypes.forEach((type, idx) => {
     data: gcData,
     color: t.palette[idx % t.palette.length],
     lineWidth: 1.9,
+    cropThreshold: Infinity, // unsorted null-separated paths must not be cropped
     opacity: 0.7,
     enableMouseTracking: false,
     marker: { enabled: false },
@@ -322,11 +324,11 @@ Highcharts.chart("container", {
     backgroundColor: "transparent",
     animation: false,
     style: { fontFamily: "inherit" },
-    // Symmetric margins make the plot box square (1000×1000) so the net is round.
-    marginTop: 70,
-    marginBottom: 130,
-    marginLeft: 100,
-    marginRight: 100,
+    // Symmetric margins make the plot box square (1060×1060) so the net is round.
+    marginTop: 56,
+    marginBottom: 84,
+    marginLeft: 70,
+    marginRight: 70,
   },
   credits: { enabled: false },
   colors: t.palette,
@@ -339,15 +341,15 @@ Highcharts.chart("container", {
     style: { color: t.inkSoft, fontSize: "14px" },
   },
   xAxis: {
-    min: -1.18,
-    max: 1.18,
+    min: -1.16,
+    max: 1.16,
     visible: false,
     startOnTick: false,
     endOnTick: false,
   },
   yAxis: {
-    min: -1.18,
-    max: 1.18,
+    min: -1.16,
+    max: 1.16,
     visible: false,
     startOnTick: false,
     endOnTick: false,
