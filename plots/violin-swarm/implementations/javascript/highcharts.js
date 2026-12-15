@@ -12,7 +12,7 @@ const swarmColor = t.palette[2];
 // Constants
 const VIOLIN_HALF_WIDTH = 0.42; // widest half-width of a violin, in category units
 const GRID_SIZE = 60; // density grid points per violin
-const SWARM_STEP = 0.026; // sideways spacing between neighbouring swarm points
+const SWARM_STEP = 0.034; // sideways spacing between neighbouring swarm points
 const MARGIN = 0.04; // gap kept between swarm points and the violin outline
 
 // Columns: set these to your data's column names
@@ -215,12 +215,12 @@ Highcharts.chart("container", {
       color: swarmColor,
       marker: {
         symbol: "circle",
-        radius: 3.5,
+        radius: 5,
         fillColor: swarmColor,
         lineColor: t.pageBg,
-        lineWidth: 0.5,
+        lineWidth: 1,
       },
-      opacity: 0.85,
+      opacity: 1,
     },
   ],
 });
