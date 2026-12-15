@@ -2,48 +2,48 @@ library: chartjs
 language: javascript
 specification_id: elbow-curve
 created: '2026-09-05T00:38:24Z'
-updated: '2026-09-05T00:50:02Z'
+updated: '2026-12-15T07:00:49Z'
 generated_by: claude-sonnet
-workflow_run: 33933347746
+workflow_run: 49483367669
 issue: 2333
-language_version: 22.23.2
-library_version: 4.4.7
+language_version: 22.23.5
+library_version: 4.6.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/elbow-curve/javascript/chartjs/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/elbow-curve/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/elbow-curve/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/elbow-curve/javascript/chartjs/plot-dark.html
-quality_score: 93
+quality_score: 87
 review:
   strengths:
-  - 'Both previous-attempt weaknesses were fixed precisely: x-axis gridlines removed
-    (now y-axis-only, matching the style guide) and segment styling added to dash/mute
-    the post-elbow line, directly showcasing a distinctive Chart.js capability.'
-  - 'Correct plot type and full spec coverage: line chart with prominent markers at
-    each discrete k, monotone-interpolated curve, and an explicit optimal-k=4 highlight
-    via a second overlay dataset.'
-  - 'Correct Imprint palette (brand green #009E73 first series, lavender #C475FD highlight),
-    theme-adaptive chrome, and data colors identical between light and dark renders.'
-  - Realistic, well-shaped customer-segmentation K-means data with a genuine, legible
-    elbow at k=4.
+  - Scriptable segment callbacks switch the line to dashed and muted from the elbow
+    on, a Chart.js-native way to show diminishing returns
+  - Optimal k is computed from the data (farthest point below the first-to-last chord)
+    and highlighted at its own point with a null-masked second dataset
+  - Monotone interpolation passes through every value without overshoot; integer k
+    ticks, y axis from zero
+  - 'Theme tokens throughout: readable chrome in both renders, identical Imprint data
+    colors'
   weaknesses:
-  - Styling is still close to Chart.js + token defaults outside the segment/highlight
-    tricks - an area fill under the curve or subtler marker refinement could push
-    Design Excellence further.
-  - Legend swatch for "Optimal k = 4" is a plain circle; since the plotted marker
-    is a ring (colored border with page-background fill), a matching ring-style legend
-    point would visually tie the two together more precisely.
+  - 'VQ-03 (both): the ''Optimal k = 4'' legend glyph is a filled lavender disc, while
+    the plotted k=4 mark reads as a lavender ring around the green marker → a legend
+    point that matches the ring (lavender border, green or page-color fill). Likely
+    cause: the highlight dataset is drawn beneath the radius-7 Inertia point and the
+    legend uses its pointBackgroundColor; set pointStyle/legend labels (e.g. generateLabels
+    or order) so glyph and mark agree.'
+  - 'Suggestion: a small value label at the highlighted point (e.g. ''k = 4, 230'')
+    would name the elbow without the legend.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 - not pure white.
-      Chrome: Title "elbow-curve · javascript · chartjs · anyplot.ai" in dark ink, centered top. Legend below with two entries ("Inertia" green dot, "Optimal k = 4" lavender dot). Axis titles "Number of Clusters (k)" and "Inertia (Within-Cluster Sum of Squares)" in dark ink; tick labels in softer gray. Only y-axis (horizontal) gridlines are drawn, subtle and non-dominant - x-axis gridlines correctly removed this attempt.
-      Data: Brand-green (#009E73) decreasing curve with filled circle markers at k=1..10. From k=4 onward the segment styling switches the line to dashed + muted opacity, visually reinforcing "diminishing returns". A larger lavender ring marker overlays the k=4 point to highlight the elbow.
-      Legibility verdict: PASS - all text (title, axis titles, tick labels, legend) is clearly readable against the light background; no light-on-light issues.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: title "elbow-curve · javascript · chartjs · anyplot.ai" centered at the top in dark ink; legend below it ("Inertia" green dot, "Optimal k = 4" lavender dot); axis titles "Number of Clusters (k)" and "Inertia (Within-Cluster Sum of Squares)" in dark ink; tick labels 1-10 and 0-1,000 in soft gray; horizontal gridlines only, subtle.
+      Data: brand green #009E73 monotone line with radius-7 markers at k=1..10 (980 down to 147); solid up to k=4, dashed and muted from k=4 on; k=4 carries a lavender #C475FD ring (the larger lavender point sits under the green marker).
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 - not pure black.
-      Chrome: Same layout as light - title, legend, axis titles and tick labels rendered in light ink/off-white, clearly visible against the dark background. Y-axis-only gridlines are faint but visible.
-      Data: Identical brand-green curve and markers, identical post-elbow dashed/muted segment, identical lavender highlight ring at k=4 - data colors match the light render exactly; only chrome (background/text/grid) flips.
-      Legibility verdict: PASS - no dark-on-dark failures; every text element (including tick labels) is clearly legible against the dark background.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title, legend, axis titles in light ink, tick labels in soft light gray, faint horizontal gridlines; no dark-on-dark text.
+      Data: identical #009E73 line and markers and identical lavender k=4 ring as the light render; the muted post-elbow segment is darker on the dark page (alpha over the page) but the same color.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
       score: 29
@@ -51,75 +51,74 @@ review:
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All text readable in both themes at spec'd CSS sizes (title 22px,
-          axis 16px, ticks 14px).
+        comment: Title 22px, axis titles 16px, ticks 14px, legend 16px (style-guide
+          JS sizes); readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text/data collisions in either render.
+        comment: No text collisions in either render
       - id: VQ-03
         name: Element Visibility
-        score: 6
+        score: 5
         max: 6
-        passed: true
-        comment: Sparse 10-point data given prominent radius-7 markers, radius-12
-          highlight ring - appropriate for low density.
+        passed: false
+        comment: Markers suit 10 sparse points; the 'Optimal k = 4' legend glyph is
+          a filled lavender disc while the plotted mark is a lavender ring around
+          a green dot (defect line)
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green + lavender are distinct hue families, CVD-safe per Imprint
-          design; no red-green sole signal.
+        comment: Green and lavender differ in hue and lightness; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed (3200x1800); good proportions, nothing clipped.
+        comment: 3200x1800, plot fills the canvas, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive axis titles with units (WCSS).
+        comment: Descriptive axis titles naming the quantity
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73, second #C475FD lavender per canonical order;
-          backgrounds match theme tokens in both renders.'
+        comment: 'First series #009E73, highlight #C475FD (Imprint position 2), theme
+          backgrounds correct in both renders'
     design_excellence:
-      score: 16
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: Segment-based dash/opacity change post-elbow adds real design intent
-          beyond the previous attempt.
+        comment: Solid-to-dashed, muted line after the elbow is a styling decision
+          beyond the baseline
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 2
         max: 6
         passed: true
-        comment: X-axis gridlines removed; now correctly y-axis-only per the style
-          guide's grid guidelines.
+        comment: Style-guide grid and spine rules met, nothing beyond
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 4
         max: 6
         passed: true
-        comment: Highlighted optimal-k marker plus the de-emphasized post-elbow segment
-          together create a strong, guided focal point.
+        comment: Beyond the Notes' highlight, the de-emphasized post-elbow segments
+          make diminishing returns the focal message
     spec_compliance:
       score: 15
       max: 15
@@ -129,26 +128,27 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Line chart with markers - correct for an elbow curve.
+        comment: Line with markers, inertia against k
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Markers at each k, smooth connecting line, optimal-k highlight -
-          all spec notes covered.
+        comment: Markers at every k, monotone line through every value, optimal k
+          highlighted at its own point (C1-C4 met)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: x=k (1-10), y=inertia; full range shown.
+        comment: Marks at data values; monotone interpolation does not overshoot;
+          y from zero, integer x ticks
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches mandated format; legend labels match series.
+        comment: Mandated title; legend entries readable
     data_quality:
       score: 15
       max: 15
@@ -158,21 +158,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Decreasing inertia curve, discrete markers, elbow highlight - covers
-          all core elbow-curve aspects.
+        comment: Steep fall, clear bend, gentle tail, highlighted optimal k
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible, neutral customer-segmentation K-means scenario.
+        comment: Customer segmentation K-means, neutral and plausible
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Inertia values (980-147) show a realistic diminishing-returns decay
-          with a clear elbow at k=4.
+        comment: 'Checked: inertia 980 to 147 over k=1..10; the elbow is computed
+          from the data (max distance below the chord) and lands at k=4, matching
+          the visible bend'
     code_quality:
       score: 10
       max: 10
@@ -182,33 +182,33 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No functions/classes, flat script.
+        comment: 'Flat top-to-bottom script: role constants, Data block, Plot'
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Hardcoded deterministic arrays, no RNG needed.
+        comment: Hard-coded deterministic data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No unused imports; Chart global used directly per contract.
+        comment: No imports; Chart global per contract
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity, no fake UI/interactivity.
+        comment: Appropriate complexity, no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'Mount-node contract respected, animation: false set.'
+        comment: 'Mount-node contract, animation: false, Chart.js 4 API'
     library_mastery:
-      score: 8
+      score: 7
       max: 10
       items:
       - id: LM-01
@@ -216,23 +216,26 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Idiomatic core-only Chart.js pattern, cubicInterpolationMode monotone.
+        comment: Core line chart with cubicInterpolationMode 'monotone', a second
+          null-masked dataset for the highlight, scriptable options
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 3
         max: 5
         passed: true
-        comment: segment callback styling (conditional borderDash/borderColor per
-          data index) is a genuinely Chart.js-distinctive capability, well applied
-          to reinforce the elbow story.
+        comment: Scriptable segment options (per-segment borderDash/borderColor callbacks)
+          are a Chart.js-specific feature used for the post-elbow de-emphasis
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-5ee43a5243
+  rendered_at: '2026-12-15T06:57:39Z'
 impl_tags:
   dependencies: []
   techniques:
   - layer-composition
-  patterns:
-  - data-generation
+  - hover-tooltips
+  - html-export
+  patterns: []
   dataprep: []
   styling:
-  - edge-highlighting
   - alpha-blending
