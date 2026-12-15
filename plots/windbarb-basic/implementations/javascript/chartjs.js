@@ -43,19 +43,13 @@ const points = data.map((d) => ({ x: d[LON], y: d[LAT], u: d[U], v: d[V] }));
 const canvas = document.createElement("canvas");
 document.getElementById("container").appendChild(canvas);
 
-// --- Wind barb rendering plugin ----------------------------------------------
+// --- Barb glyphs: one point image per distinct speed, rotated by Chart.js ----
 const STAFF_LEN = 76; // px, station to barb tip
 const BARB_LEN = 20; // px, feather length
 const BARB_SPACING = 15; // px, spacing between feathers along the staff
 const PENNANT_WIDTH = 16; // px, base width of a 50kt pennant along the staff
 const CALM_RADIUS = 6; // px, open circle for calm winds
-
-const rotate = (v, deg) => {
-  const a = (deg * Math.PI) / 180;
-  const cos = Math.cos(a);
-  const sin = Math.sin(a);
-  return { x: v.x * cos - v.y * sin, y: v.x * sin + v.y * cos };
-};
+const GLYPH = 2 * (STAFF_LEN + 8); // px, square image with the station at its centre
 
 const decomposeKnots = (speed) => {
   let remaining = Math.round(speed / 5) * 5;
@@ -67,90 +61,61 @@ const decomposeKnots = (speed) => {
   return { pennants, fullBarbs, halfBarb };
 };
 
-const windBarbPlugin = {
-  id: "windBarbPlugin",
-  afterDatasetsDraw(chart) {
-    const ctx = chart.ctx;
-    const meta = chart.getDatasetMeta(0);
-    const pts = chart.data.datasets[0].data;
-
-    ctx.save();
-    ctx.strokeStyle = t.palette[0];
-    ctx.fillStyle = t.palette[0];
-    ctx.lineWidth = 2.5;
-    ctx.lineCap = "round";
-
-    pts.forEach((point, i) => {
-      const cx = meta.data[i].x;
-      const cy = meta.data[i].y;
-      const speed = Math.sqrt(point.u * point.u + point.v * point.v);
-
-      // Calm winds: open circle, no staff (spec: < 2.5 knots).
-      if (speed < 2.5) {
-        ctx.beginPath();
-        ctx.arc(cx, cy, CALM_RADIUS, 0, 2 * Math.PI);
-        ctx.stroke();
-        return;
-      }
-
-      // Staff points FROM the direction the wind blows (opposite of the
-      // (u, v) motion vector). Canvas y grows downward, so a northward (+v)
-      // component maps to a negative screen dy.
-      const staffDir = { x: -point.u / speed, y: point.v / speed };
-      const tip = { x: cx + staffDir.x * STAFF_LEN, y: cy + staffDir.y * STAFF_LEN };
-
-      ctx.beginPath();
-      ctx.moveTo(cx, cy);
-      ctx.lineTo(tip.x, tip.y);
-      ctx.stroke();
-
-      // Feathers swept back from the staff, consistently on one side.
-      const barbDir = rotate(staffDir, 120);
-      const attach = (dist) => ({
-        x: cx + staffDir.x * dist,
-        y: cy + staffDir.y * dist,
-      });
-
-      const { pennants, fullBarbs, halfBarb } = decomposeKnots(speed);
-      let dist = STAFF_LEN;
-
-      for (let p = 0; p < pennants; p += 1) {
-        const base1 = attach(dist);
-        const base2 = attach(dist - PENNANT_WIDTH);
-        const mid = { x: (base1.x + base2.x) / 2, y: (base1.y + base2.y) / 2 };
-        const apex = { x: mid.x + barbDir.x * BARB_LEN, y: mid.y + barbDir.y * BARB_LEN };
-        ctx.beginPath();
-        ctx.moveTo(base1.x, base1.y);
-        ctx.lineTo(base2.x, base2.y);
-        ctx.lineTo(apex.x, apex.y);
-        ctx.closePath();
-        ctx.fill();
-        dist -= PENNANT_WIDTH;
-      }
-
-      for (let b = 0; b < fullBarbs; b += 1) {
-        const p0 = attach(dist);
-        const p1 = { x: p0.x + barbDir.x * BARB_LEN, y: p0.y + barbDir.y * BARB_LEN };
-        ctx.beginPath();
-        ctx.moveTo(p0.x, p0.y);
-        ctx.lineTo(p1.x, p1.y);
-        ctx.stroke();
-        dist -= BARB_SPACING;
-      }
-
-      if (halfBarb) {
-        const p0 = attach(dist);
-        const p1 = { x: p0.x + barbDir.x * BARB_LEN * 0.5, y: p0.y + barbDir.y * BARB_LEN * 0.5 };
-        ctx.beginPath();
-        ctx.moveTo(p0.x, p0.y);
-        ctx.lineTo(p1.x, p1.y);
-        ctx.stroke();
-      }
-    });
-
-    ctx.restore();
-  },
+// Staff pointing up (north) from the centre; feathers sweep to one side.
+const barbGlyph = (speed) => {
+  const g = document.createElement("canvas");
+  g.width = GLYPH;
+  g.height = GLYPH;
+  const ctx = g.getContext("2d");
+  ctx.translate(GLYPH / 2, GLYPH / 2);
+  ctx.strokeStyle = t.palette[0];
+  ctx.fillStyle = t.palette[0];
+  ctx.lineWidth = 2.5;
+  ctx.lineCap = "round";
+  // Calm winds: open circle, no staff (spec: < 2.5 knots).
+  if (speed < 2.5) {
+    ctx.beginPath();
+    ctx.arc(0, 0, CALM_RADIUS, 0, 2 * Math.PI);
+    ctx.stroke();
+    return g;
+  }
+  ctx.beginPath();
+  ctx.moveTo(0, 0);
+  ctx.lineTo(0, -STAFF_LEN);
+  ctx.stroke();
+  const side = { x: Math.sin((120 * Math.PI) / 180), y: -Math.cos((120 * Math.PI) / 180) };
+  const { pennants, fullBarbs, halfBarb } = decomposeKnots(speed);
+  let dist = STAFF_LEN;
+  for (let p = 0; p < pennants; p += 1) {
+    ctx.beginPath();
+    ctx.moveTo(0, -dist);
+    ctx.lineTo(0, -(dist - PENNANT_WIDTH));
+    ctx.lineTo(side.x * BARB_LEN, -(dist - PENNANT_WIDTH / 2) + side.y * BARB_LEN);
+    ctx.closePath();
+    ctx.fill();
+    dist -= PENNANT_WIDTH;
+  }
+  for (let b = 0; b < fullBarbs + halfBarb; b += 1) {
+    const len = b < fullBarbs ? BARB_LEN : BARB_LEN * 0.5;
+    ctx.beginPath();
+    ctx.moveTo(0, -dist);
+    ctx.lineTo(side.x * len, -dist + side.y * len);
+    ctx.stroke();
+    dist -= BARB_SPACING;
+  }
+  return g;
 };
+
+// One glyph per distinct rounded speed, shared by every station that has it.
+const glyphs = new Map();
+const glyphFor = (speed) => {
+  const key = speed < 2.5 ? "calm" : Math.round(speed / 5) * 5;
+  if (!glyphs.has(key)) glyphs.set(key, barbGlyph(speed));
+  return glyphs.get(key);
+};
+const speeds = points.map((p) => Math.hypot(p.u, p.v));
+// Staff points from where the wind blows: clockwise angle from north of (-u, -v).
+const rotations = points.map((p) => (Math.atan2(-p.u, -p.v) * 180) / Math.PI);
 
 // --- Chart ---------------------------------------------------------------
 new Chart(canvas, {
@@ -160,8 +125,9 @@ new Chart(canvas, {
       {
         label: "Surface stations",
         data: points,
-        pointRadius: 0,
-        showLine: false,
+        pointStyle: speeds.map(glyphFor),
+        pointRotation: rotations,
+        pointRadius: GLYPH / 2,
       },
     ],
   },
@@ -198,5 +164,4 @@ new Chart(canvas, {
       },
     },
   },
-  plugins: [windBarbPlugin],
 });
