@@ -1,7 +1,7 @@
 // anyplot.ai
 // spectrogram-basic: Spectrogram Time-Frequency Heatmap
 // Library: chartjs 4.6.1 | JavaScript 22.23.5
-// Quality: 77/100 | Updated: 2026-12-15
+// Quality: 83/100 | Updated: 2026-12-15
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -48,10 +48,9 @@ const maxFreqHz = sampleRate * 0.35;
 const freqBinWidth = sampleRate / windowSize; // Hz per bin
 const numFreqBins = Math.min(Math.floor(maxFreqHz / freqBinWidth) + 1, Math.floor(windowSize / 2) + 1);
 const numTimeBins = Math.floor((signal.length - windowSize) / hopSize) + 1;
-// Axis bounds match the bin grid exactly (bin edges tile [0, xAxisMax] /
-// [0, yAxisMax] with no gap).
-const xAxisMax = (numTimeBins * hopSize) / sampleRate;
-const yAxisMax = numFreqBins * freqBinWidth;
+// Axis bounds: the full signal duration and the top bin's upper edge.
+const xAxisMax = signal.length / sampleRate;
+const yAxisMax = (numFreqBins - 0.5) * freqBinWidth;
 
 const hannWindow = Float64Array.from({ length: windowSize }, (_, n) => 0.5 - 0.5 * Math.cos((2 * Math.PI * n) / (windowSize - 1)));
 
@@ -97,29 +96,20 @@ const colorForDb = (db) => rampAt(t.seqFields, (Math.max(-DYNAMIC_RANGE_DB, Math
 const canvas = document.createElement("canvas");
 document.getElementById("container").appendChild(canvas);
 
-// --- Heatmap + colorbar plugin ----------------------------------------------
-// Chart.js has no native heatmap type; this plugin fills the cartesian chart
-// area with one rect per time/frequency bin, using the scales' own pixel
-// mapping so cells tile exactly with no gaps or overlap.
+// --- Heatmap cells: one rect point per time/frequency bin -------------------
+// Each point sits at its window centre time and its bin centre frequency.
+const cells = [];
+for (let ti = 0; ti < numTimeBins; ti++) {
+  const centreTime = (ti * hopSize + windowSize / 2) / sampleRate;
+  for (let fi = 0; fi < numFreqBins; fi++) {
+    cells.push({ x: centreTime, y: fi * freqBinWidth, db: powerDb[ti][fi] });
+  }
+}
+
+// --- Colorbar plugin ---------------------------------------------------------
 const colorbarWidth = 22;
 const spectrogramPlugin = {
-  id: "spectrogramHeatmap",
-  afterDatasetsDraw(chart) {
-    const { ctx, scales } = chart;
-    const { x, y } = scales;
-    ctx.save();
-    for (let ti = 0; ti < numTimeBins; ti++) {
-      const px0 = x.getPixelForValue((ti * hopSize) / sampleRate);
-      const px1 = x.getPixelForValue(((ti + 1) * hopSize) / sampleRate);
-      for (let fi = 0; fi < numFreqBins; fi++) {
-        const py0 = y.getPixelForValue((fi + 1) * freqBinWidth);
-        const py1 = y.getPixelForValue(fi * freqBinWidth);
-        ctx.fillStyle = colorForDb(powerDb[ti][fi]);
-        ctx.fillRect(px0, py0, px1 - px0 + 1, py1 - py0 + 1);
-      }
-    }
-    ctx.restore();
-  },
+  id: "spectrogramColorbar",
   afterDraw(chart) {
     const { ctx, chartArea } = chart;
     const barX = chartArea.right + 34;
@@ -137,7 +127,7 @@ const spectrogramPlugin = {
     ctx.strokeRect(barX, barTop, colorbarWidth, barHeight);
 
     ctx.fillStyle = t.inkSoft;
-    ctx.font = "13px sans-serif";
+    ctx.font = "14px sans-serif";
     ctx.textAlign = "left";
     ctx.textBaseline = "middle";
     const tickCount = 4;
@@ -160,7 +150,21 @@ const spectrogramPlugin = {
 // --- Chart -------------------------------------------------------------------
 new Chart(canvas, {
   type: "scatter",
-  data: { datasets: [] },
+  data: {
+    datasets: [
+      {
+        data: cells,
+        pointStyle: "rect",
+        borderWidth: 0,
+        backgroundColor: (c) => colorForDb(c.raw.db),
+        // rect points are 2 * SQRT1_2 * radius tall; pointStyleWidth sets the width.
+        // A pixel of overlap keeps neighbouring cells from leaving gaps.
+        pointStyleWidth: (c) => c.chart.scales.x.getPixelForValue(hopSize / sampleRate) - c.chart.scales.x.getPixelForValue(0) + 1,
+        radius: (c) => (c.chart.scales.y.getPixelForValue(0) - c.chart.scales.y.getPixelForValue(freqBinWidth) + 1) / Math.SQRT2,
+        hoverRadius: (c) => (c.chart.scales.y.getPixelForValue(0) - c.chart.scales.y.getPixelForValue(freqBinWidth) + 1) / Math.SQRT2,
+      },
+    ],
+  },
   plugins: [spectrogramPlugin],
   options: {
     responsive: true,
