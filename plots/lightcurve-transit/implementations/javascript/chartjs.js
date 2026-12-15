@@ -5,48 +5,60 @@
 
 const t = window.ANYPLOT_TOKENS;
 
-// Deterministic 31-bit LCG (seed=1337) — avoids Math.random()
-let _seed = 1337;
-const rand = () => {
-  _seed = (_seed * 214013 + 2531011) & 0x7fffffff;
-  return _seed / 0x80000000;
-};
+// Columns: set these to your data's column names
+const PHASE = "Orbital Phase";  // role: time
+const PERIOD = "Orbital Period (days)";  // role: period
+const FLUX = "Relative Flux";  // role: flux
+const FLUX_ERR = "Flux Error";  // role: flux_err
+const MODEL = "Transit Model";  // role: model_flux
 
-// Box-Muller transform for Gaussian noise (uses deterministic rand())
-const randn = () => {
-  const u1 = Math.max(rand(), 1e-10);
-  const u2 = rand();
-  return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
-};
+// Data: 320 phase-folded photometric measurements plus a dense model grid (rows with no flux)
+const data = (() => {
+  // Deterministic 31-bit LCG (seed 1337) with Box-Muller Gaussian noise
+  let seed = 1337;
+  const rand = () => {
+    seed = (seed * 214013 + 2531011) & 0x7fffffff;
+    return seed / 0x80000000;
+  };
+  const randn = () => Math.sqrt(-2 * Math.log(Math.max(rand(), 1e-10))) * Math.cos(2 * Math.PI * rand());
+  // Quadratic limb-darkened transit profile: 1.08% deep, ingress/egress 0.015 wide
+  const depth = 0.0108, half = 0.042, ing = 0.015;
+  const model = (ph) => {
+    const a = Math.abs(ph);
+    if (a >= half) return 1.0;
+    if (a <= half - ing) return 1.0 - depth * (1.0 - 0.07 * (a / (half - ing)) ** 2);
+    const u = (a - (half - ing)) / ing;
+    return 1.0 - 0.93 * depth * (1.0 - u * u);
+  };
+  const nObs = 320;
+  const obs = Array.from({ length: nObs }, (_, i) => {
+    const ph = Math.max(-0.499, Math.min(0.499, -0.5 + i / nObs + (rand() - 0.5) * 0.5 / nObs));
+    const err = 0.0016 + rand() * 0.0012;
+    return { [PHASE]: ph, [PERIOD]: 3.52, [FLUX]: model(ph) + randn() * err, [FLUX_ERR]: err, [MODEL]: model(ph) };
+  });
+  const grid = Array.from({ length: 800 }, (_, i) => {
+    const ph = -0.5 + i / 799;
+    return { [PHASE]: ph, [PERIOD]: 3.52, [FLUX]: null, [FLUX_ERR]: null, [MODEL]: model(ph) };
+  });
+  return obs.concat(grid);
+})();
 
-// Simplified quadratic limb-darkened transit profile
-const T_DEPTH = 0.0108;  // 1.08% dip
-const T_HALF  = 0.042;   // half-duration in phase units
-const T_ING   = 0.015;   // ingress half-width
-
-const transitFlux = ph => {
-  const a = Math.abs(ph);
-  if (a >= T_HALF) return 1.0;
-  if (a <= T_HALF - T_ING) {
-    return 1.0 - T_DEPTH * (1.0 - 0.07 * ((a / (T_HALF - T_ING)) ** 2));
-  }
-  const u = (a - (T_HALF - T_ING)) / T_ING;
-  return 1.0 - T_DEPTH * (1.0 - u * u);
-};
-
-// 320 phase-folded TESS-like photometric measurements with Gaussian noise
-const N_OBS = 320;
-const obsData = Array.from({ length: N_OBS }, (_, i) => {
-  const ph  = Math.max(-0.499, Math.min(0.499, -0.5 + i / N_OBS + (rand() - 0.5) * 0.5 / N_OBS));
-  const err = 0.0016 + rand() * 0.0012;
-  return { x: ph, y: transitFlux(ph) + randn() * err, err };
-}).sort((a, b) => a.x - b.x);
-
-// 800-point smooth model curve (no noise)
-const modelData = Array.from({ length: 800 }, (_, i) => ({
-  x: -0.5 + i / 799,
-  y: transitFlux(-0.5 + i / 799),
-}));
+// Plot: reads only data and the constants above
+const obsData = data
+  .filter((d) => d[FLUX] != null)
+  .map((d) => ({ x: d[PHASE], y: d[FLUX], err: d[FLUX_ERR] ?? 0 }))
+  .sort((a, b) => a.x - b.x);
+const modelData = data
+  .filter((d) => d[MODEL] != null)
+  .map((d) => ({ x: d[PHASE], y: d[MODEL] }))
+  .sort((a, b) => a.x - b.x);
+const phases = data.map((d) => d[PHASE]);
+const xMin = Math.min(...phases);
+const xMax = Math.max(...phases);
+const baseline = Math.max(...modelData.map((p) => p.y));
+const inTransit = modelData.filter((p) => p.y < baseline);
+const winLo = Math.min(...inTransit.map((p) => p.x));
+const winHi = Math.max(...inTransit.map((p) => p.x));
 
 // Plugin: canvas background + transit region shading + per-point error bars
 Chart.register({
@@ -64,14 +76,14 @@ Chart.register({
     ctx.rect(chartArea.left, chartArea.top, chartArea.width, chartArea.height);
     ctx.clip();
 
-    // Semi-transparent transit window shading (phase ±T_HALF)
-    const x1 = xSc.getPixelForValue(-T_HALF);
-    const x2 = xSc.getPixelForValue(T_HALF);
-    ctx.fillStyle = t.palette[0] + '1a';
+    // Semi-transparent transit window shading (the model's in-transit phase range)
+    const x1 = xSc.getPixelForValue(winLo);
+    const x2 = xSc.getPixelForValue(winHi);
+    ctx.fillStyle = t.palette[0] + (window.ANYPLOT_THEME === 'dark' ? '40' : '1a');
     ctx.fillRect(x1, chartArea.top, x2 - x1, chartArea.height);
 
     // Dashed baseline at out-of-transit flux = 1.0
-    const y0 = ySc.getPixelForValue(1.0);
+    const y0 = ySc.getPixelForValue(baseline);
     ctx.strokeStyle = t.inkSoft + '60';
     ctx.lineWidth = 1;
     ctx.setLineDash([4, 4]);
@@ -174,27 +186,27 @@ new Chart(canvas, {
         type: 'linear',
         title: {
           display: true,
-          text: 'Orbital Phase',
+          text: PHASE,
           color: t.ink,
           font: { size: 15 },
         },
-        ticks: { color: t.inkSoft, font: { size: 13 } },
+        ticks: { color: t.inkSoft, font: { size: 14 } },
         grid: { color: t.grid },
         border: { display: false },
-        min: -0.5,
-        max: 0.5,
+        min: xMin,
+        max: xMax,
       },
       y: {
         type: 'linear',
         title: {
           display: true,
-          text: 'Relative Flux',
+          text: FLUX,
           color: t.ink,
           font: { size: 15 },
         },
         ticks: {
           color: t.inkSoft,
-          font: { size: 13 },
+          font: { size: 14 },
           callback: v => v.toFixed(3),
         },
         grid: { color: t.grid },
