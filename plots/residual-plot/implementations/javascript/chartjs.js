@@ -1,7 +1,7 @@
 // anyplot.ai
 // residual-plot: Residual Plot
 // Library: chartjs 4.6.1 | JavaScript 22.23.5
-// Quality: 86/100 | Updated: 2026-12-15
+// Quality: 88/100 | Updated: 2026-12-15
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -88,6 +88,7 @@ new Chart(canvas, {
         borderWidth: 1.5,
         borderDash: [6, 4],
         pointRadius: 0,
+        pointStyle: "line",
         fill: "+2",
         backgroundColor:
           t.pageBg === "#1A1A17" ? "rgba(240,239,232,0.06)" : "rgba(26,26,23,0.04)",
@@ -102,6 +103,7 @@ new Chart(canvas, {
         borderColor: t.ink,
         borderWidth: 2,
         pointRadius: 0,
+        pointStyle: "line",
       },
       {
         label: "−2σ band",
@@ -114,6 +116,7 @@ new Chart(canvas, {
         borderWidth: 1.5,
         borderDash: [6, 4],
         pointRadius: 0,
+        pointStyle: "line",
       },
       {
         label: "Residuals",
@@ -132,6 +135,7 @@ new Chart(canvas, {
         borderWidth: 2,
         borderDash: [3, 3],
         pointRadius: 0,
+        pointStyle: "line",
         fill: false,
         tension: 0.3,
       },
@@ -163,6 +167,8 @@ new Chart(canvas, {
         labels: {
           color: t.inkSoft,
           font: { size: 14 },
+          usePointStyle: true,
+          pointStyleWidth: 28,
           filter: (item) => item.text !== "−2σ band",
         },
       },
