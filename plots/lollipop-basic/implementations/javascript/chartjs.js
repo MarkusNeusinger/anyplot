@@ -1,68 +1,61 @@
 // anyplot.ai
 // lollipop-basic: Basic Lollipop Chart
-// Library: chartjs 4.4.7 | JavaScript 22.23.0
-// Quality: 89/100 | Created: 2026-07-01
+// Library: chartjs 4.6.1 | JavaScript 22.23.5
+// Quality: 83/100 | Updated: 2026-12-15
 //# anyplot-orientation: landscape
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (website traffic by marketing channel, sorted descending) --------
-const channels = [
-  "Paid Search", "Organic", "Social Media", "Blog",
-  "Direct", "Email", "Influencer", "Referral",
-  "Video Ads", "Podcast"
+// Columns: set these to your data's column names
+const CHANNEL = "Marketing Channel";  // role: category
+const VISITORS = "Monthly Visitors (thousands)";  // role: value
+
+// Data: website traffic by marketing channel, sorted descending
+const data = [
+  { [CHANNEL]: "Paid Search", [VISITORS]: 312 },
+  { [CHANNEL]: "Organic", [VISITORS]: 285 },
+  { [CHANNEL]: "Social Media", [VISITORS]: 198 },
+  { [CHANNEL]: "Blog", [VISITORS]: 176 },
+  { [CHANNEL]: "Direct", [VISITORS]: 165 },
+  { [CHANNEL]: "Email", [VISITORS]: 142 },
+  { [CHANNEL]: "Influencer", [VISITORS]: 118 },
+  { [CHANNEL]: "Referral", [VISITORS]: 89 },
+  { [CHANNEL]: "Video Ads", [VISITORS]: 67 },
+  { [CHANNEL]: "Podcast", [VISITORS]: 43 },
 ];
-const visitors = [312, 285, 198, 176, 165, 142, 118, 89, 67, 43];
 
-// Emphasize top performer with a larger dot
-const dotRadii = visitors.map((_, i) => i === 0 ? 20 : 14);
-
-// --- Mount -----------------------------------------------------------------
+// Plot: reads only data and the constants above
 const canvas = document.createElement("canvas");
 document.getElementById("container").appendChild(canvas);
 
-// --- Inline plugin: value label above the top performer -------------------
-const topLabelPlugin = {
-  id: "topLabel",
-  afterDraw(chart) {
-    const ctx = chart.ctx;
-    const meta = chart.getDatasetMeta(1); // line dataset (dots)
-    const topPoint = meta.data[0];
-    ctx.save();
-    ctx.font = "bold 15px sans-serif";
-    ctx.fillStyle = t.ink;
-    ctx.textAlign = "center";
-    ctx.textBaseline = "bottom";
-    ctx.fillText("312K", topPoint.x, topPoint.y - dotRadii[0] - 6);
-    ctx.restore();
-  },
-};
+const labels = data.map((d) => d[CHANNEL]);
+const values = data.map((d) => d[VISITORS]);
 
-// --- Chart (lollipop: thin bars as stems + line points as dots) -----------
+// Lollipop: thin bars as stems + line points as dots
 new Chart(canvas, {
   type: "bar",
   data: {
-    labels: channels,
+    labels,
     datasets: [
       {
         // Stems: very thin bars from baseline to value
         type: "bar",
-        label: "Visitors (K)",
-        data: visitors,
+        label: VISITORS,
+        data: values,
         backgroundColor: t.palette[0],
         barThickness: 3,
         order: 1,
       },
       {
-        // Dots: large circular points at each value; top performer is larger
+        // Dots: circular points at each value
         type: "line",
-        label: "Visitors (K)",
-        data: visitors,
+        label: VISITORS,
+        data: values,
         backgroundColor: t.palette[0],
         borderColor: t.pageBg,
         borderWidth: 2,
-        pointRadius: dotRadii,
-        pointHoverRadius: dotRadii.map(r => r + 2),
+        pointRadius: 14,
+        pointHoverRadius: 16,
         showLine: false,
         order: 2,
       },
@@ -86,6 +79,7 @@ new Chart(canvas, {
     },
     scales: {
       x: {
+        border: { display: false },
         ticks: {
           color: t.inkSoft,
           font: { size: 14 },
@@ -93,13 +87,14 @@ new Chart(canvas, {
         grid: { display: false },
         title: {
           display: true,
-          text: "Marketing Channel",
+          text: CHANNEL,
           color: t.ink,
           font: { size: 16 },
           padding: { top: 12 },
         },
       },
       y: {
+        border: { display: false },
         ticks: {
           color: t.inkSoft,
           font: { size: 14 },
@@ -108,7 +103,7 @@ new Chart(canvas, {
         beginAtZero: true,
         title: {
           display: true,
-          text: "Monthly Visitors (thousands)",
+          text: VISITORS,
           color: t.ink,
           font: { size: 16 },
           padding: { bottom: 12 },
@@ -119,5 +114,4 @@ new Chart(canvas, {
       padding: { top: 40, bottom: 20, left: 30, right: 30 },
     },
   },
-  plugins: [topLabelPlugin],
 });

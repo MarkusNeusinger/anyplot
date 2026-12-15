@@ -2,63 +2,52 @@ library: chartjs
 language: javascript
 specification_id: logistic-regression
 created: '2026-09-02T02:00:24Z'
-updated: '2026-09-02T02:16:53Z'
+updated: '2026-12-15T09:36:29Z'
 generated_by: claude-sonnet
-workflow_run: 33581257544
+workflow_run: 49508268250
 issue: 3550
-language_version: 22.23.2
-library_version: 4.4.7
+language_version: 22.23.5
+library_version: 4.6.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/logistic-regression/javascript/chartjs/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/logistic-regression/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/logistic-regression/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/logistic-regression/javascript/chartjs/plot-dark.html
-quality_score: 93
+quality_score: 84
 review:
   strengths:
-  - The fitted curve is now a genuine gradient-descent logistic regression fit on
-    the plotted (standardized-x) points rather than a reuse of the data-generating
-    constants, fully resolving the prior review's SC-02 weakness
-  - The new subtitle surfaces the fitted model equation and classification accuracy
-    directly on the chart, resolving the prior review's DE-03 annotation weakness
-    and adding real analytical depth
-  - 'Correct Imprint palette compliance: brand green for class 0, canonical-order
-    lavender for class 1, and a distinct blue for the fitted curve so the model overlay
-    never competes visually with the class colors'
-  - Both light and dark renders are correctly themed with no dark-on-dark/light-on-light
-    failures and no title/tick/legend text clipped at any canvas edge
-  - 'Idiomatic Chart.js technique: mixed dataset types (scatter + line) in one chart,
-    plus the fill:0 fill-between-datasets pattern for the shaded 95% confidence band,
-    whose width now correctly derives from the fitted midpoint'
-  - 'All spec-required elements present: y-jittered binary points, a smooth ~2.5px
-    fitted logistic curve, semi-transparent CI shading, a dashed p=0.5 decision threshold
-    line, and clearly labeled axes with units'
-  - Realistic, neutral clinical domain (fasting glucose vs. diabetes risk) with plausible
-    value ranges (70-200 mg/dL) and deterministic LCG-seeded data generation
-  - Legend correctly filters out the unlabeled internal helper dataset (the confidence
-    band's upper-bound line), keeping only the 5 meaningful entries visible
+  - 'Idiomatic Chart.js mixed chart: scatter datasets for the two classes and line
+    datasets for curve, band and threshold in one config'
+  - 'The 95% band uses Chart.js relative fill (fill: 0) between an upper and a lower
+    dataset, with the helper dataset filtered out of the legend'
+  - The band is a genuine Wald 95% interval derived from the fitted coefficients'
+    covariance, so it is narrow in the tails and widest around the threshold crossing
+  - Fitted equation and accuracy in a subtitle plugin, as the Notes suggest, with
+    the coefficients computed from the plotted data
+  - Theme tokens threaded through every text, grid and line element; both renders
+    read cleanly with identical categorical colors
   weaknesses:
-  - Styling remains polished but fairly standard for a Chart.js scatter+line composition
-    beyond the confidence-band shading and new subtitle annotation - no further distinctive
-    flourish (e.g. no callout pointing at the threshold crossing, no custom legend
-    iconography)
-  - Library mastery is solid but not pushed further with additional Chart.js-specific
-    features (plugins, custom tooltips/interaction callbacks) beyond the fill-between-datasets
-    technique already used
+  - 'VQ-03 (both): points whose y jitter is 0 sit exactly on p=0 or p=1 and are cut
+    in half by the chart-area edge (e.g. x≈70 and x≈103 at the bottom, x≈154 and x≈177
+    at the top) → keep every marker fully inside the axes, jitter offset about 0.01-0.07
+    instead of 0-0.06. Likely cause: jitter = ((i*φ)%1)*0.06 starts at 0 with y min
+    0 / max 1.'
+  - 'Suggestion: tension 0.3 on 150 densely sampled points adds nothing; tension 0
+    would draw the same smooth curve without any spline risk.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white, consistent with #FAF8F1 - not pure white, not dark.
-      Chrome: Title "logistic-regression · javascript · chartjs · anyplot.ai" in bold dark ink, fully legible. Subtitle "Fitted model: p = sigmoid(-11.77 + 0.083 · glucose) · Accuracy: 86%" in soft ink, clearly readable below the title. Legend row (95% Confidence Interval, No Diabetes (y=0), Diabetes (y=1), Fitted Probability, Decision Threshold (p=0.5)) fully readable on one line, no wrapping or overlap. Axis titles ("Fasting Glucose Level (mg/dL)", "Predicted Probability of Diabetes") and tick labels legible in dark/soft-ink tones. Grid lines subtle but visible.
-      Data: brand green (#009E73) jittered points clustered near y=0 for "No Diabetes", lavender (#C475FD) jittered points clustered near y=1.0 for "Diabetes" - correct Imprint canonical order. The fitted S-curve is a distinct blue (#4467A3), ~2.5px, clearly visible against both point clusters and now genuinely fit via gradient descent on the plotted points (not the ground-truth generator constants). The confidence band is light blue-gray, widest at the x-extremes and narrowest near the fitted midpoint. A black dashed line at p=0.5 crosses the curve near x=143.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: bold dark title 'logistic-regression · javascript · chartjs · anyplot.ai', soft-ink subtitle 'Fitted model: p = sigmoid(-8.94 + 0.066 · glucose) · Accuracy: 84%', one-row legend (95% Confidence Interval, No Diabetes (y = 0), Diabetes (y = 1), Fitted Probability, Decision Threshold (p = 0.5)), axis titles 'Fasting Glucose Level (mg/dL)' and 'Predicted Probability of Diabetes', ticks 70-200 and 0-1.0; subtle grid. All readable.
+      Data: #009E73 class-0 points jittered in 0-0.06, lavender class-1 points in 0.94-1.0, alpha 0.6 with thin page-colored outlines; blue #4467A3 S-curve crossing 0.5 near 135 mg/dL; light blue-gray Wald band narrow in the tails, widest around the crossing; black dashed line at 0.5 across the full x range. A few points at exactly 0 or 1 are cut in half by the chart-area edge.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black, consistent with #1A1A17 - not pure black, not light.
-      Chrome: Title, subtitle, legend, axis titles, and tick labels all rendered in light/off-white ink - no dark-on-dark failures anywhere. Grid lines subtle but visible against the dark surface.
-      Data: colors (brand green, lavender, blue curve) are identical to the light render, confirming only chrome flips with theme. The decision-threshold line is white-dashed for contrast against the dark background instead of black. The confidence band remains clearly visible as a slightly lighter navy shade.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title, subtitle, legend, axis titles and ticks in light ink; no dark-on-dark text; grid subtle but visible.
+      Data: same green, lavender and blue as the light render (points read darker through alpha on the dark page); band a dark navy tint still visible; threshold dashed in light ink. Same half-clipped edge points.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 30
+      score: 29
       max: 30
       items:
       - id: VQ-01
@@ -66,35 +55,35 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All text readable in both themes at full size; still legible when
-          scaled to ~400px
+        comment: Title 22, axis titles 18, ticks 14, legend 16 per the library prompt;
+          all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No collisions between text, legend, and data elements
+        comment: No text collisions; legend, subtitle and data clear of each other
       - id: VQ-03
         name: Element Visibility
-        score: 6
+        score: 5
         max: 6
-        passed: true
-        comment: 150 points at alpha 0.6 with radius 6 - appropriate density handling
-          for jittered class clusters
+        passed: false
+        comment: Points whose jitter is 0 sit exactly on y=0 or y=1 and are cut in
+          half by the chart-area edge (defect line); otherwise radius 6 at alpha 0.6
+          suits 150 points
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green/lavender classes plus a distinct blue curve - no red-green-only
-          signal
+        comment: Green/lavender classes plus a blue curve; no red-green-only signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas dimension gate passed; balanced title/axis proportions, nothing
-          cut off
+        comment: Plot fills the 3200x1800 canvas; balanced title, legend and axis
+          proportions; nothing cut off at the canvas edge
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -106,32 +95,33 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Canonical Imprint order (palette[0] green, palette[1] lavender, palette[2]
-          blue curve); correct theme-adaptive backgrounds
+        comment: 'Class 0 #009E73, class 1 Imprint position 2, curve position 3; backgrounds
+          #FAF8F1 / #1A1A17; categorical colors identical in both themes'
     design_excellence:
-      score: 16
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 7
+        score: 4
         max: 8
         passed: true
-        comment: Distinct curve color, CI shading, and the new model-equation subtitle
-          show real intent
+        comment: Style-guide baseline plus a deliberate curve color kept apart from
+          both class colors; nothing further
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: No boxed frame, subtle grid, generous whitespace
+        comment: Thin page-colored outlines separate overlapping points; x range snapped
+          to round 5s
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 2
         max: 6
         passed: true
-        comment: Curve + band + threshold + fitted-equation/accuracy subtitle now
-          form a complete analytical narrative
+        comment: Model equation and accuracy are what the Notes suggest; no further
+          hierarchy chosen
     spec_compliance:
       score: 15
       max: 15
@@ -141,26 +131,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct scatter+line logistic regression composition
+        comment: Correct scatter + fitted logistic curve composition
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Curve is now genuinely fit via gradient descent on the plotted points,
-          resolving the prior review's weakness; all other required elements present
+        comment: Y-jittered points, smooth solid curve, semi-transparent CI band,
+          dashed p=0.5 line, labeled axes, coefficients/accuracy annotation all present
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X/Y correct, axes show full data range
+        comment: X glucose, Y probability 0-1; points at exact x, jitter along y only
+          as the Notes ask
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches required format exactly; legend labels match datasets
+        comment: Title format correct; legend shows the five meaningful entries with
+          reader text
     data_quality:
       score: 15
       max: 15
@@ -170,19 +162,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Points, curve, CI band, and threshold all shown
+        comment: Class overlap in the middle, curve, band and threshold all shown
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible, neutral clinical glucose/diabetes-risk scenario
+        comment: Plausible, neutral fasting glucose vs. diabetes scenario
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 70-200 mg/dL range and 86% accuracy are clinically sensible
+        comment: 'Checked: band is a real Wald 95% interval from the Fisher information,
+          narrow in the tails and widest near p=0.5; 70-200 mg/dL range and 84% accuracy
+          plausible; curve crosses 0.5 at about 135 mg/dL, matching -8.94/0.066'
     code_quality:
       score: 10
       max: 10
@@ -192,35 +186,36 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Helper functions (sigmoid, fit, hexToRgba) are justified by the genuine
-          regression fit, kept minimal
+        comment: Top to bottom; the seeded generator and fit sit in the Data-block
+          IIFE, hexToRgba is a short helper above its use
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fixed-seed LCG, fully deterministic
+        comment: Fixed-seed LCG and deterministic jitter
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No unused imports; only ANYPLOT_TOKENS/Chart globals used
+        comment: Only the Chart global and tokens are used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Real client-side gradient-descent fit, appropriately complex, no
-          fake UI
+        comment: Written-out logistic fit is fine for Chart.js (no stats helpers per
+          the library prompt)
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'Mount-node contract followed; animation: false set'
+        comment: 'Mount-node contract followed, animation: false, current Chart.js
+          4 API'
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -228,25 +223,29 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Mixed scatter+line dataset types is idiomatic Chart.js practice
+        comment: Mixed scatter + line datasets in one scatter chart, linear scales,
+          legend label filter
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
         passed: true
-        comment: fill:0 fill-between-datasets technique for the CI band; legend filter
-          to hide the helper dataset
+        comment: 'Relative dataset fill (fill: 0) draws the CI band between two datasets;
+          title + subtitle plugins'
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-5ee43a5243
+  rendered_at: '2026-12-15T09:33:11Z'
 impl_tags:
   dependencies: []
   techniques:
-  - custom-legend
   - layer-composition
-  - annotations
+  - html-export
   patterns:
   - data-generation
   dataprep:
   - regression
+  - normalization
   styling:
   - alpha-blending
   - edge-highlighting
