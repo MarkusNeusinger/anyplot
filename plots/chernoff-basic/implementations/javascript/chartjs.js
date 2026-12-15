@@ -60,11 +60,11 @@ const sectorNames = ["Technology", "Retail", "Energy"];
 const data = companyNames.map((name, i) => ({
   [COMPANY]: name,
   [SECTOR]: sectorNames[i % sectorNames.length],
-  [REVENUE_GROWTH]: between(0, 100),
-  [EMPLOYEE_GROWTH]: between(0, 100),
-  [PROFIT_MARGIN]: between(0, 100),
+  [REVENUE_GROWTH]: between(-10, 40),
+  [EMPLOYEE_GROWTH]: between(-5, 25),
+  [PROFIT_MARGIN]: between(-5, 35),
   [LIQUIDITY]: between(0.8, 3.2),
-  [MARKET_SHARE]: between(0, 100),
+  [MARKET_SHARE]: between(1, 30),
   [RD_INTENSITY]: between(1, 22),
   [DEBT_EQUITY]: between(0.1, 2.5),
   [RETENTION]: between(60, 98),
@@ -72,7 +72,7 @@ const data = companyNames.map((name, i) => ({
 
 // Plot: reads only data and the constants above
 const sectors = [...new Set(data.map((d) => d[SECTOR]))];
-const sectorColor = (s) => t.palette[sectors.indexOf(s) % t.palette.length];
+const sectorColor = (s) => t.palette[sectors.indexOf(s)];
 
 // Min-max normalize each variable across all observations to [0, 1]
 const ranges = {};
@@ -93,76 +93,6 @@ const keyWidth = 330;
 const canvas = document.createElement("canvas");
 document.getElementById("container").appendChild(canvas);
 
-const drawFace = (ctx, cx, cy, cellW, cellH, d) => {
-  const headRx =
-    cellW * 0.24 * (0.75 + 0.5 * norm(REVENUE_GROWTH, d[REVENUE_GROWTH]));
-  const headRy =
-    cellH * 0.28 * (0.75 + 0.5 * norm(EMPLOYEE_GROWTH, d[EMPLOYEE_GROWTH]));
-  const eyeR = headRx * (0.08 + 0.14 * norm(PROFIT_MARGIN, d[PROFIT_MARGIN]));
-  const mouthCurve = headRy * 0.55 * (2 * norm(LIQUIDITY, d[LIQUIDITY]) - 1);
-  const browSlant = 10 * (2 * norm(MARKET_SHARE, d[MARKET_SHARE]) - 1);
-  const noseLen = headRy * (0.15 + 0.35 * norm(RD_INTENSITY, d[RD_INTENSITY]));
-  const eyeSpacing =
-    headRx * (0.34 + 0.16 * norm(DEBT_EQUITY, d[DEBT_EQUITY]));
-  const mouthW = headRx * (0.42 + 0.28 * norm(RETENTION, d[RETENTION]));
-
-  ctx.save();
-  // Head, outlined in the sector color
-  ctx.beginPath();
-  ctx.ellipse(cx, cy, headRx, headRy, 0, 0, Math.PI * 2);
-  ctx.fillStyle = t.pageBg;
-  ctx.fill();
-  ctx.lineWidth = 3;
-  ctx.strokeStyle = sectorColor(d[SECTOR]);
-  ctx.stroke();
-
-  // Eyebrows
-  const eyeY = cy - headRy * 0.15;
-  ctx.strokeStyle = t.ink;
-  ctx.lineWidth = 2.5;
-  ctx.lineCap = "round";
-  [-1, 1].forEach((sign) => {
-    const bx = cx + sign * eyeSpacing;
-    const by = eyeY - eyeR - headRy * 0.16;
-    ctx.beginPath();
-    ctx.moveTo(bx - headRx * 0.14, by + sign * browSlant * 0.35);
-    ctx.lineTo(bx + headRx * 0.14, by - sign * browSlant * 0.35);
-    ctx.stroke();
-  });
-
-  // Eyes
-  ctx.fillStyle = t.ink;
-  [-1, 1].forEach((sign) => {
-    ctx.beginPath();
-    ctx.arc(cx + sign * eyeSpacing, eyeY, eyeR, 0, Math.PI * 2);
-    ctx.fill();
-  });
-
-  // Nose
-  ctx.beginPath();
-  ctx.moveTo(cx, cy - headRy * 0.02);
-  ctx.lineTo(cx, cy + noseLen);
-  ctx.strokeStyle = t.inkSoft;
-  ctx.lineWidth = 2;
-  ctx.stroke();
-
-  // Mouth
-  const mouthY = cy + headRy * 0.55;
-  ctx.beginPath();
-  ctx.moveTo(cx - mouthW, mouthY);
-  ctx.quadraticCurveTo(cx, mouthY + mouthCurve, cx + mouthW, mouthY);
-  ctx.strokeStyle = t.ink;
-  ctx.lineWidth = 2.5;
-  ctx.stroke();
-
-  // Observation label
-  ctx.fillStyle = t.inkSoft;
-  ctx.font = "15px sans-serif";
-  ctx.textAlign = "center";
-  ctx.fillText(d[COMPANY], cx, cy + headRy + 24);
-  ctx.restore();
-};
-
 // Chart.js places each observation on an invisible scatter grid; the plugin
 // draws the face at each point, and the key in the right-hand padding.
 const chernoffFacesPlugin = {
@@ -175,7 +105,75 @@ const chernoffFacesPlugin = {
       const meta = chart.getDatasetMeta(di);
       dataset.data.forEach((p, i) => {
         const el = meta.data[i];
-        if (el) drawFace(ctx, el.x, el.y, cellW, cellH, p.record);
+        if (!el) return;
+        const [cx, cy, d] = [el.x, el.y, p.record];
+      const headRx =
+        cellW * 0.24 * (0.75 + 0.5 * norm(REVENUE_GROWTH, d[REVENUE_GROWTH]));
+      const headRy =
+        cellH * 0.28 * (0.75 + 0.5 * norm(EMPLOYEE_GROWTH, d[EMPLOYEE_GROWTH]));
+      const eyeR = headRx * (0.08 + 0.14 * norm(PROFIT_MARGIN, d[PROFIT_MARGIN]));
+      const mouthCurve = headRy * 0.55 * (2 * norm(LIQUIDITY, d[LIQUIDITY]) - 1);
+      const browSlant = 10 * (2 * norm(MARKET_SHARE, d[MARKET_SHARE]) - 1);
+      const noseLen = headRy * (0.15 + 0.35 * norm(RD_INTENSITY, d[RD_INTENSITY]));
+      const eyeSpacing =
+        headRx * (0.34 + 0.16 * norm(DEBT_EQUITY, d[DEBT_EQUITY]));
+      const mouthW = headRx * (0.42 + 0.28 * norm(RETENTION, d[RETENTION]));
+
+      ctx.save();
+      // Head, outlined in the sector color
+      ctx.beginPath();
+      ctx.ellipse(cx, cy, headRx, headRy, 0, 0, Math.PI * 2);
+      ctx.fillStyle = t.pageBg;
+      ctx.fill();
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = sectorColor(d[SECTOR]);
+      ctx.stroke();
+
+      // Eyebrows
+      const eyeY = cy - headRy * 0.15;
+      ctx.strokeStyle = t.ink;
+      ctx.lineWidth = 2.5;
+      ctx.lineCap = "round";
+      [-1, 1].forEach((sign) => {
+        const bx = cx + sign * eyeSpacing;
+        const by = eyeY - eyeR - headRy * 0.16;
+        ctx.beginPath();
+        ctx.moveTo(bx - headRx * 0.14, by + sign * browSlant * 0.35);
+        ctx.lineTo(bx + headRx * 0.14, by - sign * browSlant * 0.35);
+        ctx.stroke();
+      });
+
+      // Eyes
+      ctx.fillStyle = t.ink;
+      [-1, 1].forEach((sign) => {
+        ctx.beginPath();
+        ctx.arc(cx + sign * eyeSpacing, eyeY, eyeR, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      // Nose
+      ctx.beginPath();
+      ctx.moveTo(cx, cy - headRy * 0.02);
+      ctx.lineTo(cx, cy + noseLen);
+      ctx.strokeStyle = t.inkSoft;
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      // Mouth
+      const mouthY = cy + headRy * 0.55;
+      ctx.beginPath();
+      ctx.moveTo(cx - mouthW, mouthY);
+      ctx.quadraticCurveTo(cx, mouthY + mouthCurve, cx + mouthW, mouthY);
+      ctx.strokeStyle = t.ink;
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+
+      // Observation label
+      ctx.fillStyle = t.inkSoft;
+      ctx.font = "15px sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText(d[COMPANY], cx, cy + headRy + 24);
+      ctx.restore();
       });
     });
 
