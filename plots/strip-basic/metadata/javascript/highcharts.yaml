@@ -2,150 +2,122 @@ library: highcharts
 language: javascript
 specification_id: strip-basic
 created: '2026-08-05T05:51:00Z'
-updated: '2026-08-05T06:04:36Z'
+updated: '2026-12-15T03:25:59Z'
 generated_by: claude-sonnet
-workflow_run: 30979003526
+workflow_run: 49454086415
 issue: 975
-language_version: 22.23.1
-library_version: 12.6.0
+language_version: 22.23.5
+library_version: 13.1.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/strip-basic/javascript/highcharts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/strip-basic/javascript/highcharts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/strip-basic/javascript/highcharts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/strip-basic/javascript/highcharts/plot-dark.html
-quality_score: 88
+quality_score: 85
 review:
   strengths:
-  - 'Correct Imprint palette usage: first series #009E73 (Placebo group), remaining
-    three groups follow canonical positions 2-4 (lavender, blue, ochre), identical
-    across both renders'
-  - Group-mean overlay (diamond marker + '{y:.1f} min' data label) uses the theme-adaptive
-    neutral/ink token, giving the strip plot a clear dose-response focal point without
-    hiding the raw jittered observations
-  - Native Highcharts `plotOptions.scatter.jitter` used idiomatically instead of manually
-    randomizing x-coordinates — the correct library-specific mechanism for a strip
-    plot
-  - Theme chrome (title, axis labels, tick labels, gridlines) is fully theme-adaptive
-    and legible in both light and dark renders; alpha-blended fill (0.6) plus a page-background
-    marker stroke keeps overlapping points distinguishable without clutter
-  - Realistic, neutral clinical-trial scenario (time to symptom relief across placebo/low/standard/high
-    dose) with sensible minute-scale values and a directionally correct dose-response
-    trend
-  - 'Clean, deterministic, single-pass code: fixed-seed LCG, no classes, no unused
-    imports, correct output contract (no explicit save calls, matches the JS harness
-    mount-node contract)'
+  - Native Highcharts plotOptions.scatter.jitter (x 0.3, y 0) lays out each strip,
+    so every point stays at its value on the minute axis
+  - Imprint positions 1-4 in canonical order, identical in both themes, with alpha-0.6
+    fills and a page-colored outline so piled-up points read darker
+  - Group means as ink diamonds with bold value labels flip correctly between themes
+    and make the dose-response trend readable
+  - 'Chrome fully theme-adaptive; all text legible on #FAF8F1 and #1A1A17'
   weaknesses:
-  - Group-mean data labels sit close to nearby jittered points in the densest regions
-    (e.g. Low Dose, Standard Dose) — not overlapping now, but there is little margin;
-    nudging the dataLabels.y offset slightly more or reducing local jitter density
-    near the mean would add safety margin
-  - The four groups share very similar spread/shape (all roughly symmetric, similar
-    SD 8-11) — showing at least one group with a visibly different spread or a couple
-    of stronger outliers would better demonstrate the strip plot's ability to reveal
-    distribution shape differences (DQ-01)
-  - 'Visual refinement is solid but not exceptional: horizontal gridlines and axis
-    lines are present with no further typographic hierarchy beyond title/axis/tick
-    weight — a small amount of additional polish (e.g. lighter y=0 baseline, tighter
-    grid opacity) would push Design Excellence higher'
-  - Library Mastery is good (native jitter option, dataLabels overlay) but doesn't
-    reach for a more distinctive Highcharts-only feature (e.g. per-point tooltip customization
-    surfaced via the HTML detail view, or connector lines from mean to reference)
-    that would be harder to replicate in another library
+  - 'VQ-06 (both): the x-axis carries no title, so the treatment-group dimension is
+    unnamed → title it from the GROUP constant (''Treatment group''). Likely cause:
+    xAxis has no title.text.'
+  - 'Suggestion: a translucent short horizontal mean line per strip would follow the
+    Notes'' wording more literally than a diamond.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 — not pure white.
-      Chrome: Title "strip-basic · javascript · highcharts · anyplot.ai" is bold dark text, clearly readable, occupies roughly a third of the canvas width (well within bounds, no overflow/clipping). Y-axis title "Time to Symptom Relief (minutes)" and tick labels (0-100) are dark/soft-dark and legible. X-axis category labels (Placebo, Low Dose, Standard Dose, High Dose) are legible dark-grey text with no rotation needed. Horizontal gridlines are thin and subtle; no vertical gridlines competing with the jittered points. Legend at the bottom shows a single "Group Mean" diamond swatch with dark text.
-      Data: Four groups rendered as jittered scatter (strip plot) in Imprint palette order — Placebo = brand green #009E73, Low Dose = lavender, Standard Dose = blue, High Dose = ochre — matching the canonical categorical order. Each group has a black diamond marker with a bold "{value} min" label marking the group mean, sitting in a relatively open area near the point cloud without overlapping any individual point. All text is clearly readable against the light background.
+      Background: warm off-white #FAF8F1.
+      Chrome: title 'strip-basic · javascript · highcharts · anyplot.ai' bold dark, centered; y-axis title 'Time to Symptom Relief (minutes)' and ticks 0-100 dark grey; x categories Placebo, Low Dose, Standard Dose, High Dose; no x-axis title; subtle horizontal grid; legend 'Group Mean' with a black diamond at the bottom. All readable.
+      Data: four jittered strips of 45 points each in Imprint green #009E73, lavender, blue, ochre at alpha 0.6 with page-colored outlines; black diamonds with bold labels 61.2, 51.0, 34.5, 26.0 min mark the group means. Clear gaps between strips.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 — not pure black.
-      Chrome: Title, axis title, and tick labels have all flipped to light/off-white tones and remain fully readable. Gridlines are still faint and subtle against the dark surface. Legend text is light-grey and legible.
-      Data: The four category colors (green, lavender, blue, ochre) are pixel-identical to the light render — only the chrome flipped. The group-mean diamond markers and their data labels flipped from black to white/off-white (using the theme-adaptive "ink" token), remaining clearly visible against the dark background with no dark-on-dark or light-on-light failures anywhere in the chart.
+      Background: warm near-black #1A1A17.
+      Chrome: title, axis title, ticks, categories and legend text all light; grid faint but visible; no dark-on-dark text.
+      Data: the four category colors are the same as in the light render (alpha over the dark page); mean diamonds and labels flip to off-white and stay clear.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 29
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set (title 22px, axis 16px, ticks/legend
-          14px); readable in both themes, title well within width bounds
+        comment: Font sizes set explicitly (title 22px, axis title 16px, ticks/legend
+          14px, mean labels 12px bold); all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text-on-text or text-on-critical-element overlap; mean labels
-          sit in open space near (not on) the point cloud
+        comment: No text collisions; mean labels sit above their diamonds clear of
+          points; point overlap is thin-outlined and translucent
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Marker radius 6 with alpha 0.6 works well for 45 pts/group; a couple
-          of the densest clusters (Standard Dose ~30min) show minor point-on-point
-          overlap, which is expected strip-plot behavior but slightly reduces individual-point
-          distinction
+        comment: Radius-6 markers at alpha 0.6 suit 45 points per group; legend diamond
+          visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Mean marker distinguished by both shape (diamond) and neutral ink
-          color; alpha-blended fills plus page-bg stroke keep overlapping points distinguishable;
-          no red-green-only signaling
+        comment: Groups are also separated by position; mean marked by shape and neutral
+          ink; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Plot area fills the large majority of the canvas with balanced margins;
-          legend sits directly under the plot, not isolated
+        comment: Plot fills the canvas with balanced margins; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: Y-axis has units ('Time to Symptom Relief (minutes)'); X-axis categories
-          are self-explanatory
+        passed: false
+        comment: Y-axis titled with units; x-axis has no title for the treatment-group
+          dimension (defect line)
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73, remaining groups follow canonical Imprint
-          order 2-4, identical across themes; backgrounds theme-correct; mean marker
-          correctly uses the neutral/ink semantic anchor for its baseline-reference
-          role'
+        comment: 'Imprint positions 1-4 in order, first #009E73, identical across
+          themes; backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 15
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 4
         max: 8
-        passed: true
-        comment: Thoughtful layering of jittered raw data with a distinct mean overlay
-          (shape + color + label) goes clearly beyond a generic scatter default
+        passed: false
+        comment: Style-guide baseline typography and palette; nothing decided beyond
+          it
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
-        passed: true
-        comment: Subtle single-axis gridlines, no legend frame, generous whitespace;
-          not maximally refined (baseline/grid could be even lighter)
+        passed: false
+        comment: Page-colored marker outline separates touching points; horizontal
+          grid only, frameless legend
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 3
         max: 6
-        passed: true
-        comment: The annotated group means make the dose-response trend immediately
-          legible left-to-right, creating a clear visual hierarchy and focal point
+        passed: false
+        comment: Labeled mean diamonds in ink make the dose-response descent read
+          left to right
     spec_compliance:
       score: 15
       max: 15
@@ -155,54 +127,49 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Genuine jittered strip plot via Highcharts native scatter jitter
-          option
+        comment: Jittered strip plot; mean markers are what the Notes allow
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Jitter width 0.3 (within 0.1-0.3 spec range), alpha 0.6 (within 0.5-0.7
-          range), group-mean reference markers included
+        comment: Jitter, alpha 0.6, per-group means; C1-C4 all shown
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Category on X, numeric value on Y; axis range (0-100) shows all data
-          without clipping
+        comment: Category on x, minutes on y from 0; jitter is categorical (exempt)
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title exactly matches the mandated format; legend label 'Group Mean'
-          correctly matches the overlay series
+        comment: Mandated title; legend 'Group Mean' explains the diamonds; groups
+          labeled on the axis
     data_quality:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 4
+        score: 6
         max: 6
         passed: true
-        comment: Shows density accumulation and some outliers, but all four groups
-          share similar spread/shape — a group with visibly different spread would
-          demonstrate the plot type more fully
+        comment: Shows accumulation, spread differences across groups and isolated
+          outliers
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral, comprehensible clinical dose-response scenario
+        comment: Neutral clinical dose-response trial
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Minute-scale symptom-relief values are plausible and the dose-response
-          direction is factually sensible
+        comment: 10-87 minute relief times plausible; no Check values in the Notes
     code_quality:
       score: 10
       max: 10
@@ -212,62 +179,65 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear data -> series -> chart flow; only small deterministic-RNG
-          helper functions, standard for JS libs with no numpy equivalent
+        comment: Top to bottom; LCG and a short hexToRgba helper only
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fixed-seed LCG (seed=42)
+        comment: Fixed-seed LCG
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports; Highcharts global used directly, nothing extraneous
+        comment: No imports; Highcharts global only
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity, no fake functionality
+        comment: Appropriate complexity
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Correctly follows the mount-node contract; animation disabled on
-          chart and series
+        comment: Mount-node contract, animation disabled
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: Uses Highcharts' native scatter jitter option and multi-series composition
-          idiomatically
+        passed: false
+        comment: 'Native plotOptions.scatter.jitter, one series per category, colors:
+          t.palette, palette.colorScheme theme'
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
-        passed: true
-        comment: Native jitter option plus a secondary overlay series with custom
-          dataLabels formatting are genuinely Highcharts-specific patterns, though
-          not pushed further into e.g. tooltip/HTML-only distinctive features
+        passed: false
+        comment: Highcharts' built-in scatter jitter does the strip layout instead
+          of hand-randomized x
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-61624e3655
+  rendered_at: '2026-12-15T03:22:58Z'
 impl_tags:
   dependencies: []
   techniques:
-  - jitter
+  - layer-composition
   - annotations
+  - hover-tooltips
+  - html-export
   patterns:
   - data-generation
   - iteration-over-groups
-  dataprep: []
+  dataprep:
+  - groupby-aggregation
   styling:
   - alpha-blending
   - edge-highlighting
