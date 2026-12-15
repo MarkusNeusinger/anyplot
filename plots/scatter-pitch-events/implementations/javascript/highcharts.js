@@ -20,7 +20,7 @@ const rgba = (hex, a) => {
 
 // Constants: FIFA pitch dimensions (meters) and plot-type conventions
 const PW = 105, PH = 68;
-const PAD_Y = 2;                       // vertical breathing room around the pitch (m)
+const PAD_Y = 1;                       // vertical breathing room around the pitch (m)
 const GRASS_BG = '#2d5a27';            // semantic grass green, same in both themes
 const PITCH_LINE = 'rgba(255,255,255,0.85)';
 const MARK_LINE = 'rgba(255,255,255,0.65)';
@@ -35,7 +35,6 @@ const MARKER = {
     Interception: { symbol: 'square', radius: 5 },
 };
 const SUCCESS = "Successful";          // outcome value that gets a solid fill
-const ARROW_SUCCESS_ONLY = ['Pass'];   // types whose arrows are drawn for successful events only
 const FALLBACK_MARKER = { symbol: 'circle', radius: 5 };
 
 // Columns: set these to your data's column names
@@ -66,46 +65,36 @@ const arrowPts = (x0, y0, x1, y1) => {
     return [{ x: x0, y: y0 }, { x: x1, y: y1 }, wing(1), { x: x1, y: y1 }, wing(-1)];
 };
 
-// Pitch markings as null-separated line segments
-function buildPitchLines() {
-    const d = [];
-    const seg = pts => { if (d.length) d.push(null); d.push(...pts); };
-
-    // Outer boundary
-    seg([{ x: 0, y: 0 }, { x: PW, y: 0 }, { x: PW, y: PH }, { x: 0, y: PH }, { x: 0, y: 0 }]);
-    // Halfway line
-    seg([{ x: PW / 2, y: 0 }, { x: PW / 2, y: PH }]);
-    // Center circle (r = 9.15 m)
-    seg(circlePts(PW / 2, PH / 2, 9.15));
-    // Center spot
-    seg(circlePts(PW / 2, PH / 2, 0.6, 12));
-    // Left penalty area (16.5 m deep, 40.32 m wide)
-    seg([{ x: 0, y: 13.84 }, { x: 16.5, y: 13.84 }, { x: 16.5, y: 54.16 }, { x: 0, y: 54.16 }]);
-    // Right penalty area
-    seg([{ x: PW, y: 13.84 }, { x: 88.5, y: 13.84 }, { x: 88.5, y: 54.16 }, { x: PW, y: 54.16 }]);
-    // Left goal area (5.5 m deep, 18.32 m wide)
-    seg([{ x: 0, y: 24.84 }, { x: 5.5, y: 24.84 }, { x: 5.5, y: 43.16 }, { x: 0, y: 43.16 }]);
-    // Right goal area
-    seg([{ x: PW, y: 24.84 }, { x: 99.5, y: 24.84 }, { x: 99.5, y: 43.16 }, { x: PW, y: 43.16 }]);
-    // Penalty spots (at 11 m from each goal line)
-    seg(circlePts(11, PH / 2, 0.6, 12));
-    seg(circlePts(94, PH / 2, 0.6, 12));
-    // Penalty arcs — portions of r=9.15 circle outside each penalty area
-    const la = Math.acos((16.5 - 11) / 9.15);
-    seg(arcPts(11, PH / 2, 9.15, -la, la));
-    const ra = Math.acos((94 - 88.5) / 9.15);
-    seg(arcPts(94, PH / 2, 9.15, Math.PI - ra, Math.PI + ra));
-    // Corner arcs (r = 1 m, quarter circles facing pitch interior)
-    seg(arcPts(0,  0,  1, 0,            Math.PI / 2));
-    seg(arcPts(PW, 0,  1, Math.PI / 2,  Math.PI));
-    seg(arcPts(0,  PH, 1, -Math.PI / 2, 0));
-    seg(arcPts(PW, PH, 1, Math.PI,      3 * Math.PI / 2));
-    // Goals (2 m depth, 7.32 m wide — centered at y = 34)
-    seg([{ x: 0, y: 30.34 }, { x: -2, y: 30.34 }, { x: -2, y: 37.66 }, { x: 0, y: 37.66 }]);
-    seg([{ x: PW, y: 30.34 }, { x: PW + 2, y: 30.34 }, { x: PW + 2, y: 37.66 }, { x: PW, y: 37.66 }]);
-
-    return d;
-}
+// Pitch markings: one list of segments, joined by nulls into a single line series
+const pitchSegments = [
+    // Outer boundary and halfway line
+    [{ x: 0, y: 0 }, { x: PW, y: 0 }, { x: PW, y: PH }, { x: 0, y: PH }, { x: 0, y: 0 }],
+    [{ x: PW / 2, y: 0 }, { x: PW / 2, y: PH }],
+    // Center circle (r = 9.15 m) and center spot
+    circlePts(PW / 2, PH / 2, 9.15),
+    circlePts(PW / 2, PH / 2, 0.6, 12),
+    // Penalty areas (16.5 m deep, 40.32 m wide)
+    [{ x: 0, y: 13.84 }, { x: 16.5, y: 13.84 }, { x: 16.5, y: 54.16 }, { x: 0, y: 54.16 }],
+    [{ x: PW, y: 13.84 }, { x: 88.5, y: 13.84 }, { x: 88.5, y: 54.16 }, { x: PW, y: 54.16 }],
+    // Goal areas (5.5 m deep, 18.32 m wide)
+    [{ x: 0, y: 24.84 }, { x: 5.5, y: 24.84 }, { x: 5.5, y: 43.16 }, { x: 0, y: 43.16 }],
+    [{ x: PW, y: 24.84 }, { x: 99.5, y: 24.84 }, { x: 99.5, y: 43.16 }, { x: PW, y: 43.16 }],
+    // Penalty spots (11 m from each goal line)
+    circlePts(11, PH / 2, 0.6, 12),
+    circlePts(94, PH / 2, 0.6, 12),
+    // Penalty arcs: the parts of the r = 9.15 m circles outside each penalty area
+    arcPts(11, PH / 2, 9.15, -Math.acos(5.5 / 9.15), Math.acos(5.5 / 9.15)),
+    arcPts(94, PH / 2, 9.15, Math.PI - Math.acos(5.5 / 9.15), Math.PI + Math.acos(5.5 / 9.15)),
+    // Corner arcs (r = 1 m, quarter circles facing the pitch interior)
+    arcPts(0, 0, 1, 0, Math.PI / 2),
+    arcPts(PW, 0, 1, Math.PI / 2, Math.PI),
+    arcPts(0, PH, 1, -Math.PI / 2, 0),
+    arcPts(PW, PH, 1, Math.PI, 3 * Math.PI / 2),
+    // Goals (2 m deep, 7.32 m wide, centered at y = 34)
+    [{ x: 0, y: 30.34 }, { x: -2, y: 30.34 }, { x: -2, y: 37.66 }, { x: 0, y: 37.66 }],
+    [{ x: PW, y: 30.34 }, { x: PW + 2, y: 30.34 }, { x: PW + 2, y: 37.66 }, { x: PW, y: 37.66 }],
+];
+const pitchLines = pitchSegments.flatMap((seg, i) => (i ? [null, ...seg] : seg));
 
 // Data: replace this block with your own events, one object per row
 const row = (type, x, y, suc, ex = null, ey = null) =>
@@ -141,16 +130,17 @@ const data = [...passRows, ...shotRows, ...tackleRows, ...interceptionRows];
 const types = [...new Set(data.map(d => d[EVENT]))];
 const color = Object.fromEntries(types.map((ty, i) => [ty, t.palette[i % t.palette.length]]));
 const arrowTypes = types.filter(ty => data.some(d => d[EVENT] === ty && d[END_X] != null));
-const arrowData = ty => {
+const arrowData = (ty, ok) => {
     const out = [];
-    data.filter(d => d[EVENT] === ty && d[END_X] != null && (!ARROW_SUCCESS_ONLY.includes(ty) || d[OUTCOME] === SUCCESS))
+    data.filter(d => d[EVENT] === ty && d[END_X] != null && (d[OUTCOME] === SUCCESS) === ok)
         .forEach(d => { if (out.length) out.push(null); out.push(...arrowPts(d[X], d[Y], d[END_X], d[END_Y])); });
     return out;
 };
 
 // X-axis padding to maintain the pitch aspect ratio (equal px per meter on both axes)
-// Plot area CSS: (1600-80) × (900-170) = 1520 × 730 px  (margins top=70,right=40,bottom=100,left=40)
-const X_PAD = ((1520 / (730 / (PH + 2 * PAD_Y))) - PW) / 2;
+// Plot area CSS: (1600 - 80) x (900 - 124) px, from the chart margins below
+const MARGIN = [60, 40, 64, 40];
+const X_PAD = (((1600 - MARGIN[1] - MARGIN[3]) / ((900 - MARGIN[0] - MARGIN[2]) / (PH + 2 * PAD_Y))) - PW) / 2;
 
 Highcharts.chart("container", {
     palette: { colorScheme: t.theme },
@@ -160,7 +150,7 @@ Highcharts.chart("container", {
         plotBackgroundColor: GRASS_BG,
         animation: false,
         style: { fontFamily: "inherit" },
-        margin: [70, 40, 100, 40],
+        margin: MARGIN,
     },
     credits: { enabled: false },
     colors: t.palette,
@@ -215,17 +205,17 @@ Highcharts.chart("container", {
         // Pitch markings (white lines on grass)
         {
             type: 'line', name: '_pitch',
-            data: buildPitchLines(),
+            data: pitchLines,
             color: PITCH_LINE, lineWidth: 1.5,
             showInLegend: false, zIndex: 1,
         },
-        // Direction arrows (shaft + arrowhead): successful passes, and all shots
-        ...arrowTypes.map(ty => ({
-            type: 'line', name: `_${ty}Arrows`,
-            data: arrowData(ty),
-            color: rgba(color[ty], 0.65), lineWidth: 1.5,
+        // Direction arrows (shaft + arrowhead) for every pass and shot; unsuccessful ones faded
+        ...arrowTypes.flatMap(ty => [true, false].map(ok => ({
+            type: 'line', name: `_${ty}Arrows${ok ? 'Ok' : 'Miss'}`,
+            data: arrowData(ty, ok),
+            color: rgba(color[ty], ok ? 0.65 : 0.35), lineWidth: 1.5,
             showInLegend: false, zIndex: 2,
-        })),
+        }))),
         // Event markers: one scatter series per type, outcome encoded in the fill
         ...types.map(ty => ({
             type: 'scatter', name: ty,
