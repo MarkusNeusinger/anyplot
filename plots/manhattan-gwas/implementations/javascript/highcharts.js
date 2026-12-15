@@ -33,7 +33,7 @@ const data = (() => {
   ];
   const names = [...Array.from({ length: 22 }, (_, i) => String(i + 1)), "X", "Y", "MT"];
   const peakChroms = new Set([1, 5, 10, 14, 18]);
-  const snpsPerMb = 15;
+  const snpsPerMb = 40;
   const rows = [];
   lengthsMb.forEach((length, c) => {
     const hasPeak = peakChroms.has(c);
@@ -156,7 +156,7 @@ Highcharts.chart("container", {
           align: "right",
           x: -10,
           y: -6,
-          style: { color: t.amber, fontSize: "13px" },
+          style: { color: t.inkSoft, fontSize: "13px" },
         },
       },
     ],
@@ -164,6 +164,9 @@ Highcharts.chart("container", {
   legend: {
     itemStyle: { color: t.inkSoft, fontSize: "14px" },
     itemHoverStyle: { color: t.ink },
+    symbolHeight: 12,
+    symbolWidth: 12,
+    symbolRadius: 6,
   },
   tooltip: {
     headerFormat: "",
@@ -180,17 +183,23 @@ Highcharts.chart("container", {
       name: "Odd chromosomes",
       data: oddPoints,
       color: Highcharts.color(t.palette[0]).setOpacity(0.6).get(),
+      legendSymbol: "rectangle",
+      legendSymbolColor: t.palette[0],
     },
     {
       name: "Even chromosomes",
       data: evenPoints,
       color: Highcharts.color(t.palette[2]).setOpacity(0.6).get(),
+      legendSymbol: "rectangle",
+      legendSymbolColor: t.palette[2],
     },
     {
       name: "Genome-wide significant",
       data: sigPoints,
       color: t.palette[4],
       marker: { radius: 3.6 },
+      legendSymbol: "rectangle",
+      legendSymbolColor: t.palette[4],
       zIndex: 5,
     },
   ],
