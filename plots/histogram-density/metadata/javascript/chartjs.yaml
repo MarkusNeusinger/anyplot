@@ -2,9 +2,9 @@ library: chartjs
 language: javascript
 specification_id: histogram-density
 created: '2026-09-05T04:23:48Z'
-updated: '2026-12-15T08:10:38Z'
+updated: '2026-12-15T08:17:30Z'
 generated_by: claude-sonnet
-workflow_run: 49493765737
+workflow_run: 49494957283
 issue: 2442
 language_version: 22.23.5
 library_version: 4.6.1
@@ -12,7 +12,7 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/histogram
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/histogram-density/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/histogram-density/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/histogram-density/javascript/chartjs/plot-dark.html
-quality_score: 84
+quality_score: 85
 review:
   strengths:
   - 'Correct density normalisation: each bar is count/(n*binWidth), so the bar areas
@@ -26,26 +26,23 @@ review:
   - 'The data block follows the adaptable layout: a HEART_RATE role constant, one
     Data block ending in records, and plot code that reads only data.'
   weaknesses:
-  - 'VQ-05 (both): the chart area runs flush to the right canvas edge, and the last
-    bar (about 92 bpm) touches the border with no margin, while the left side has
-    the y-axis gutter → leave a right margin of about 20–30 px. Likely cause: no options.layout.padding.right.'
   - 'Suggestion: x tick labels are bin centres with one decimal (48.7, 52.4, …); a
     linear x axis with round bpm ticks would read more easily.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white, #FAF8F1.
-      Chrome: bold dark title 'histogram-density · javascript · chartjs · anyplot.ai' centred at top; legend 'Empirical density' (green square) and 'Normal PDF (theoretical)' (violet line) in dark ink; axis titles 'Resting Heart Rate (bpm)' and 'Density'; tick labels in soft dark grey; subtle horizontal grid only. All readable.
-      Data: 24 contiguous solid #009E73 bars from ~47 to ~94 bpm forming a bell shape peaking at ~0.057; a smooth violet Normal PDF peaking at ~0.050 near 72 bpm runs over the bars. The last bar touches the right canvas edge.
+      Chrome: bold dark title 'histogram-density · javascript · chartjs · anyplot.ai' centred at top; legend 'Empirical density' (green square) and 'Normal PDF (theoretical)' (violet line) in dark ink; axis titles 'Resting Heart Rate (bpm)' and 'Density'; soft dark-grey ticks; subtle horizontal grid only. All readable.
+      Data: 24 contiguous solid #009E73 bars from ~47 to ~94 bpm in a bell shape peaking at ~0.057; smooth violet Normal PDF peaking at ~0.050 near 72 bpm drawn over the bars. The last bar now ends ~60 px (canvas) short of the right edge.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black, #1A1A17.
-      Chrome: title, legend labels and axis titles in light ink, ticks in light grey, faint grid; no dark-on-dark text anywhere, the legend included.
+      Chrome: title, legend labels and axis titles in light ink, ticks light grey, faint grid; no dark-on-dark text anywhere.
       Data: identical #009E73 bars and violet curve as the light render; only chrome flipped.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -54,8 +51,7 @@ review:
         max: 8
         passed: true
         comment: Title 24, axis titles 18, legend 16, ticks 14 (CSS px at 2x), all
-          theme tokens; every text readable in both renders, including the legend
-          (fontColor t.ink).
+          from theme tokens; every text readable in both renders.
       - id: VQ-02
         name: No Overlap
         score: 6
@@ -68,34 +64,34 @@ review:
         max: 6
         passed: true
         comment: '24 solid #009E73 bars and a 3 px violet line, clearly visible in
-          both themes; legend swatches match the marks.'
+          both themes; legend swatches (square, line) match the marks.'
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green bars vs violet line differ in hue and lightness; no red-green
+        comment: Green bars and violet line differ in hue and lightness; no red-green
           signal.
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: 'The chart area runs flush to the right canvas edge: the last bar
-          touches the border with no margin (defect line).'
+        passed: true
+        comment: Chart uses the canvas well; right padding keeps the last bar clear
+          of the canvas edge; nothing cut off.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Resting Heart Rate (bpm)'' with unit, ''Density''.'
+        comment: '''Resting Heart Rate (bpm)'' with unit; ''Density''.'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Bars #009E73 (palette[0]), curve palette[1]; backgrounds #FAF8F1
-          / #1A1A17; data colors identical across themes.'
+        comment: 'Bars Imprint #009E73 (palette[0]), curve palette[1]; backgrounds
+          #FAF8F1 / #1A1A17; data colors identical across themes.'
     design_excellence:
       score: 9
       max: 20
@@ -111,9 +107,8 @@ review:
         score: 3
         max: 6
         passed: false
-        comment: Vertical grid switched off for the histogram so the contiguous bars
-          read as one outline, a grid choice for this chart; light horizontal grid
-          only.
+        comment: Vertical grid switched off so the contiguous bars read as one outline,
+          a grid density chosen for this chart; otherwise baseline.
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -130,28 +125,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Density histogram with a mixed bar+line chart.
+        comment: Density histogram as a mixed bar+line chart.
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Density y axis, area normalised to 1, consistent bins, contiguous
-          bars from zero (C1, C2), PDF overlay on the density scale with a legend
-          (C3), 24 bins for n=600 (C4).
+        comment: Density y axis, area normalised to 1, consistent contiguous bins
+          from zero (C1, C2), PDF overlay on the density scale with a legend (C3),
+          24 bins for n=600 (C4).
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Bars at their bin densities; y from zero; x covers the full data
-          range.
+        comment: Bars at their bin densities, y from zero, x covers the full data
+          range; the 0.35 tension on a smooth Gaussian shows no visible overshoot.
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title exact; legend identifies both series.
+        comment: Mandated title exact; legend identifies both series in reader text.
     data_quality:
       score: 15
       max: 15
@@ -161,7 +156,7 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows normalisation, binning, tails and a theoretical fit.
+        comment: Shows normalisation, binning, both tails and a theoretical fit.
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -173,8 +168,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Mean ~72 bpm, sd ~8, peak density ~0.05 (=1/(8*sqrt(2pi))), consistent
-          with the fitted curve; bar areas sum to 1 by c/(n*binWidth).
+        comment: 'Checked: mean ~72 bpm, sd ~8; PDF peak ~0.050 on the axis = 1/(8*sqrt(2pi));
+          density computed as c/(n*binWidth), so areas sum to 1.'
     code_quality:
       score: 10
       max: 10
@@ -202,7 +197,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Short written-out binning and stats, as the library prompt allows.
+        comment: Short written-out binning and stats, as the library prompt's Computation
+          line allows.
       - id: CQ-05
         name: Output & API
         score: 1
@@ -217,30 +213,30 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: false
-        comment: Mixed bar+line chart with dataset order, categoryPercentage/barPercentage
-          1.0 to make contiguous bins.
+        passed: true
+        comment: Mixed bar+line chart with dataset order and categoryPercentage/barPercentage
+          1.0 for contiguous bins.
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: Tooltip label callback adding the bin's z-score; custom generateLabels
+        comment: Tooltip label callback adding each bin's z-score; custom generateLabels
           drawing a line swatch for the line series.
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-5ee43a5243
-  rendered_at: '2026-12-15T08:06:57Z'
+  rendered_at: '2026-12-15T08:14:36Z'
 impl_tags:
   dependencies: []
   techniques:
   - layer-composition
   - custom-legend
   - hover-tooltips
-  - html-export
   patterns:
   - data-generation
   dataprep:
   - binning
   - normalization
-  styling: []
+  styling:
+  - minimal-chrome
