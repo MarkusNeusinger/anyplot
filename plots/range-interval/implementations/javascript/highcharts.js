@@ -34,6 +34,8 @@ const data = [
 const roles = data.map((d) => d[ROLE]);
 const floorData = data.map((d) => d[MIN_SALARY]);
 const spanData = data.map((d) => d[MAX_SALARY] - d[MIN_SALARY]);
+// The bounds carry the values, so the axis starts just below the smallest minimum.
+const axisMin = Math.floor((Math.min(...floorData) - 10) / 25) * 25;
 const axisMax = Math.ceil(Math.max(...data.map((d) => d[MAX_SALARY])) / 25) * 25;
 
 Highcharts.chart("container", {
@@ -58,7 +60,7 @@ Highcharts.chart("container", {
     labels: { style: { color: t.inkSoft, fontSize: "14px" } },
   },
   yAxis: {
-    min: 0,
+    min: axisMin,
     max: axisMax,
     tickInterval: 25,
     startOnTick: false,
