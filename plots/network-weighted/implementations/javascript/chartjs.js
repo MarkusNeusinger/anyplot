@@ -6,54 +6,45 @@
 //# anyplot-orientation: square
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data: annual bilateral trade volume between major economies ($B) ------
-const nodes = [
-  { id: "USA" },
-  { id: "CHN" },
-  { id: "DEU" },
-  { id: "JPN" },
-  { id: "GBR" },
-  { id: "FRA" },
-  { id: "IND" },
-  { id: "BRA" },
-  { id: "CAN" },
-  { id: "KOR" },
-  { id: "MEX" },
-  { id: "ITA" },
-  { id: "NLD" },
-  { id: "SGP" },
+// Columns: set these to your data's column names
+const SOURCE = "Source country";  // role: source
+const TARGET = "Target country";  // role: target
+const WEIGHT = "Trade volume ($B)";  // role: weight
+
+// Data: replace this block with your own edges, one object per row
+// (annual bilateral trade volume between major economies, $B)
+const data = [
+  { [SOURCE]: "USA", [TARGET]: "CHN", [WEIGHT]: 690 },
+  { [SOURCE]: "USA", [TARGET]: "DEU", [WEIGHT]: 210 },
+  { [SOURCE]: "USA", [TARGET]: "JPN", [WEIGHT]: 220 },
+  { [SOURCE]: "USA", [TARGET]: "GBR", [WEIGHT]: 150 },
+  { [SOURCE]: "DEU", [TARGET]: "FRA", [WEIGHT]: 190 },
+  { [SOURCE]: "GBR", [TARGET]: "IND", [WEIGHT]: 40 },
+  { [SOURCE]: "CHN", [TARGET]: "BRA", [WEIGHT]: 150 },
+  { [SOURCE]: "USA", [TARGET]: "CAN", [WEIGHT]: 780 },
+  { [SOURCE]: "USA", [TARGET]: "KOR", [WEIGHT]: 170 },
+  { [SOURCE]: "USA", [TARGET]: "MEX", [WEIGHT]: 740 },
+  { [SOURCE]: "DEU", [TARGET]: "ITA", [WEIGHT]: 160 },
+  { [SOURCE]: "DEU", [TARGET]: "NLD", [WEIGHT]: 210 },
+  { [SOURCE]: "CHN", [TARGET]: "SGP", [WEIGHT]: 130 },
+  { [SOURCE]: "CHN", [TARGET]: "JPN", [WEIGHT]: 340 },
+  { [SOURCE]: "CHN", [TARGET]: "KOR", [WEIGHT]: 300 },
+  { [SOURCE]: "CHN", [TARGET]: "DEU", [WEIGHT]: 260 },
+  { [SOURCE]: "CHN", [TARGET]: "IND", [WEIGHT]: 115 },
+  { [SOURCE]: "DEU", [TARGET]: "GBR", [WEIGHT]: 140 },
+  { [SOURCE]: "FRA", [TARGET]: "GBR", [WEIGHT]: 95 },
+  { [SOURCE]: "FRA", [TARGET]: "ITA", [WEIGHT]: 90 },
+  { [SOURCE]: "GBR", [TARGET]: "NLD", [WEIGHT]: 75 },
+  { [SOURCE]: "JPN", [TARGET]: "KOR", [WEIGHT]: 85 },
+  { [SOURCE]: "NLD", [TARGET]: "SGP", [WEIGHT]: 45 },
+  { [SOURCE]: "MEX", [TARGET]: "BRA", [WEIGHT]: 12 },
 ];
 
-const rawEdges = [
-  ["USA", "CAN", 780],
-  ["USA", "MEX", 740],
-  ["USA", "CHN", 690],
-  ["USA", "JPN", 220],
-  ["USA", "DEU", 210],
-  ["USA", "KOR", 170],
-  ["USA", "GBR", 150],
-  ["CHN", "JPN", 340],
-  ["CHN", "KOR", 300],
-  ["CHN", "DEU", 260],
-  ["CHN", "BRA", 150],
-  ["CHN", "SGP", 130],
-  ["CHN", "IND", 115],
-  ["DEU", "NLD", 210],
-  ["DEU", "FRA", 190],
-  ["DEU", "ITA", 160],
-  ["DEU", "GBR", 140],
-  ["FRA", "GBR", 95],
-  ["FRA", "ITA", 90],
-  ["GBR", "NLD", 75],
-  ["JPN", "KOR", 85],
-  ["GBR", "IND", 40],
-  ["NLD", "SGP", 45],
-  ["MEX", "BRA", 12],
-];
-
-// --- Weighted-degree (node "importance") and index lookup ------------------
-const idIndex = new Map(nodes.map((n, i) => [n.id, i]));
-const links = rawEdges.map(([s, d, w]) => ({ s: idIndex.get(s), d: idIndex.get(d), w }));
+// Plot: reads only data and the constants above
+// --- Nodes (in order of appearance), weighted degree and index lookup ------
+const nodes = [...new Set(data.flatMap((d) => [d[SOURCE], d[TARGET]]))].map((id) => ({ id }));
+const idIndex = new Map(nodes.map((nd, i) => [nd.id, i]));
+const links = data.map((d) => ({ s: idIndex.get(d[SOURCE]), d: idIndex.get(d[TARGET]), w: d[WEIGHT] }));
 
 const degree = new Array(nodes.length).fill(0);
 const adjacency = nodes.map(() => []);
@@ -233,7 +224,7 @@ const networkLayer = {
     ctx.textAlign = "left";
     ctx.fillStyle = t.ink;
     ctx.font = "600 15px sans-serif";
-    ctx.fillText("Trade volume ($B)", lx + 16, ly + 28);
+    ctx.fillText(WEIGHT, lx + 16, ly + 28);
 
     const samples = [minW, (minW + maxW) / 2, maxW];
     samples.forEach((w, i) => {
@@ -251,7 +242,7 @@ const networkLayer = {
       ctx.globalAlpha = 1;
 
       ctx.fillStyle = t.inkSoft;
-      ctx.font = "13px sans-serif";
+      ctx.font = "15px sans-serif";
       ctx.fillText(`$${Math.round(w)}B`, lx + 70, rowY + 4);
     });
 
