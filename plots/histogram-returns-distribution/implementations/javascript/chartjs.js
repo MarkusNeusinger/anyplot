@@ -1,16 +1,16 @@
 // anyplot.ai
 // histogram-returns-distribution: Returns Distribution Histogram
-// Library: chartjs 4.4.7 | JavaScript 22.23.2
-// Quality: 90/100 | Created: 2026-09-02
+// Library: chartjs 4.6.1 | JavaScript 22.23.5
+// Quality: 86/100 | Updated: 2026-12-15
 
 //# anyplot-orientation: landscape
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic) ----------------------------------------
-// Daily returns (%) for a single equity over one trading year, generated with a
-// fixed-seed LCG. A small mixture of wide-vol days is blended in so the
-// empirical distribution shows the fat tails real markets exhibit versus a
-// pure Gaussian.
+// Columns: set these to your data's column names
+const DATE = "Date"; // role: date
+const RETURN = "Daily Return (%)"; // role: returns
+
+// Fixed-seed generator so the sample is reproducible
 function makeLcg(seed) {
   let state = seed >>> 0;
   return () => {
@@ -18,55 +18,55 @@ function makeLcg(seed) {
     return state / 4294967296;
   };
 }
-const rng = makeLcg(42);
-function randNormal() {
-  const u1 = Math.max(rng(), 1e-9);
-  const u2 = rng();
-  return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
-}
 
-const N_OBS = 252;
-const DRIFT = 0.04; // mean daily return, %
-const VOL = 1.05; // baseline daily volatility, %
-const returns = [];
-for (let i = 0; i < N_OBS; i++) {
-  const fatTailDay = rng() < 0.07;
-  const vol = fatTailDay ? VOL * 3.2 : VOL;
-  returns.push(DRIFT + vol * randNormal());
-}
+// Data: one trading year of daily returns (%), with a small mixture of
+// wide-volatility days so the tails are fatter than a pure Gaussian
+const data = (() => {
+  const rng = makeLcg(42);
+  const randNormal = () => {
+    const u1 = Math.max(rng(), 1e-9);
+    const u2 = rng();
+    return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
+  };
+  const rows = [];
+  const day = new Date(Date.UTC(2024, 0, 2));
+  while (rows.length < 252) {
+    if (day.getUTCDay() !== 0 && day.getUTCDay() !== 6) {
+      const vol = rng() < 0.07 ? 1.05 * 3.2 : 1.05;
+      rows.push({ [DATE]: day.toISOString().slice(0, 10), [RETURN]: 0.04 + vol * randNormal() });
+    }
+    day.setUTCDate(day.getUTCDate() + 1);
+  }
+  return rows;
+})();
 
-// --- Stats -------------------------------------------------------------------
+// Plot: reads only data and the constants above
+const returns = data.map((d) => d[RETURN]).filter((v) => v != null);
 const n = returns.length;
 const mean = returns.reduce((a, b) => a + b, 0) / n;
-const variance = returns.reduce((a, b) => a + (b - mean) ** 2, 0) / n;
-const std = Math.sqrt(variance);
+const std = Math.sqrt(returns.reduce((a, b) => a + (b - mean) ** 2, 0) / n);
 const skewness = returns.reduce((a, b) => a + ((b - mean) / std) ** 3, 0) / n;
 const kurtosis = returns.reduce((a, b) => a + ((b - mean) / std) ** 4, 0) / n - 3;
 
-// --- Histogram (density-normalized) -------------------------------------------
+// Density-normalized histogram over equal-width bins
 const BIN_COUNT = 30;
 const lo = Math.min(...returns);
 const hi = Math.max(...returns);
 const binWidth = (hi - lo) / BIN_COUNT;
 const counts = new Array(BIN_COUNT).fill(0);
 returns.forEach((r) => {
-  const idx = Math.min(BIN_COUNT - 1, Math.max(0, Math.floor((r - lo) / binWidth)));
-  counts[idx]++;
+  counts[Math.min(BIN_COUNT - 1, Math.max(0, Math.floor((r - lo) / binWidth)))]++;
 });
 const density = counts.map((c) => c / (n * binWidth));
 const binCenters = Array.from({ length: BIN_COUNT }, (_, i) => lo + (i + 0.5) * binWidth);
 const labels = binCenters.map((c) => `${c.toFixed(1)}%`);
 
-// Fitted normal curve sampled at each bin center, so it overlays the category axis exactly.
-function normalPdf(x, mu, sigma) {
-  return Math.exp(-0.5 * ((x - mu) / sigma) ** 2) / (sigma * Math.sqrt(2 * Math.PI));
-}
+// Fitted normal curve sampled at each bin center, so it overlays the category axis exactly
+const normalPdf = (x, mu, sigma) => Math.exp(-0.5 * ((x - mu) / sigma) ** 2) / (sigma * Math.sqrt(2 * Math.PI));
 const normalCurve = binCenters.map((c) => normalPdf(c, mean, std));
 
-// Tail bins beyond +/-2 std get the semantic loss/extreme-event color.
-const tailLow = mean - 2 * std;
-const tailHigh = mean + 2 * std;
-const barColors = binCenters.map((c) => (c < tailLow || c > tailHigh ? t.palette[4] : t.palette[0]));
+// Bins beyond +/-2 std get the semantic loss/extreme-event color
+const barColors = binCenters.map((c) => (Math.abs(c - mean) > 2 * std ? t.palette[4] : t.palette[0]));
 
 // --- Mount -------------------------------------------------------------------
 const canvas = document.createElement("canvas");
@@ -77,19 +77,21 @@ const statsBoxPlugin = {
   id: "statsBox",
   afterDraw(chart) {
     const { ctx, chartArea } = chart;
-    const lines = [
-      `Mean:  ${mean.toFixed(2)}%`,
-      `Std Dev:  ${std.toFixed(2)}%`,
-      `Skewness:  ${skewness.toFixed(2)}`,
-      `Kurtosis:  ${kurtosis.toFixed(2)}`,
+    const rows = [
+      ["Mean", `${mean.toFixed(2)}%`],
+      ["Std Dev", `${std.toFixed(2)}%`],
+      ["Skewness", skewness.toFixed(2)],
+      ["Kurtosis", kurtosis.toFixed(2)],
     ];
     const fontSize = 15;
     ctx.save();
     ctx.font = `${fontSize}px sans-serif`;
     const padding = 16;
     const lineHeight = fontSize * 1.6;
-    const boxWidth = Math.max(...lines.map((l) => ctx.measureText(l).width)) + padding * 2;
-    const boxHeight = lines.length * lineHeight + padding * 1.2;
+    const labelWidth = Math.max(...rows.map((r) => ctx.measureText(r[0]).width));
+    const valueWidth = Math.max(...rows.map((r) => ctx.measureText(r[1]).width));
+    const boxWidth = labelWidth + valueWidth + 28 + padding * 2;
+    const boxHeight = rows.length * lineHeight + padding * 1.2;
     const boxX = chartArea.right - boxWidth - 24;
     const boxY = chartArea.top + 16;
 
@@ -103,8 +105,12 @@ const statsBoxPlugin = {
 
     ctx.fillStyle = t.ink;
     ctx.textBaseline = "top";
-    lines.forEach((line, i) => {
-      ctx.fillText(line, boxX + padding, boxY + padding * 0.6 + i * lineHeight);
+    rows.forEach(([label, value], i) => {
+      const y = boxY + padding * 0.6 + i * lineHeight;
+      ctx.textAlign = "left";
+      ctx.fillText(label, boxX + padding, y);
+      ctx.textAlign = "right";
+      ctx.fillText(value, boxX + boxWidth - padding, y);
     });
     ctx.restore();
   },
@@ -129,7 +135,7 @@ new Chart(canvas, {
         type: "line",
         label: "Normal (Fitted)",
         data: normalCurve,
-        borderColor: t.palette[2],
+        borderColor: t.palette[1],
         backgroundColor: "transparent",
         borderWidth: 3.5,
         pointRadius: 0,
@@ -159,14 +165,23 @@ new Chart(canvas, {
         padding: { bottom: 20 },
       },
       legend: {
-        labels: { color: t.ink, font: { size: 16 }, boxWidth: 24 },
+        labels: {
+          color: t.ink,
+          font: { size: 16 },
+          boxWidth: 24,
+          // the bar array's first entry would color the swatch; show the dominant body color
+          generateLabels: (chart) =>
+            Chart.defaults.plugins.legend.labels.generateLabels(chart).map((item) =>
+              item.datasetIndex === 0 ? { ...item, fillStyle: t.palette[0], strokeStyle: t.palette[0] } : item
+            ),
+        },
       },
     },
     scales: {
       x: {
         ticks: { color: t.inkSoft, font: { size: 14 }, maxTicksLimit: 12, maxRotation: 0 },
         grid: { display: false },
-        title: { display: true, text: "Daily Return (%)", color: t.ink, font: { size: 18 } },
+        title: { display: true, text: RETURN, color: t.ink, font: { size: 18 } },
       },
       y: {
         ticks: { color: t.inkSoft, font: { size: 14 } },
