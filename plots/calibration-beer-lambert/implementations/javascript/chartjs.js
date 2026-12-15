@@ -1,13 +1,31 @@
 // anyplot.ai
 // calibration-beer-lambert: Beer-Lambert Calibration Curve
 // Library: chartjs 4.6.1 | JavaScript 22.23.5
-// Quality: 86/100 | Updated: 2026-12-12
+// Quality: 86/100 | Updated: 2026-12-15
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data -------------------------------------------------------------------
-const concentrations = [0, 2, 4, 6, 8, 10, 12];
-const absorbances    = [0.003, 0.103, 0.196, 0.301, 0.397, 0.499, 0.601];
+// Constants
+const T_CRIT = 2.571;  // t_{0.975, df=5} for the 95% prediction interval of 7 standards
+
+// Columns: set these to your data's column names
+const CONC = "Concentration (mg/L)";  // role: concentration
+const ABS = "Absorbance";  // role: absorbance
+
+// Data: replace this block with your own standards, one object per row
+const data = [
+  { [CONC]: 0, [ABS]: 0.003 },
+  { [CONC]: 2, [ABS]: 0.103 },
+  { [CONC]: 4, [ABS]: 0.196 },
+  { [CONC]: 6, [ABS]: 0.301 },
+  { [CONC]: 8, [ABS]: 0.397 },
+  { [CONC]: 10, [ABS]: 0.499 },
+  { [CONC]: 12, [ABS]: 0.601 },
+];
+
+// Plot: reads only data and the constants above
+const concentrations = data.map((d) => d[CONC]);
+const absorbances = data.map((d) => d[ABS]);
 
 const n     = concentrations.length;
 const sumX  = concentrations.reduce((a, b) => a + b, 0);
@@ -25,12 +43,28 @@ const ssTot     = absorbances.reduce((acc, y) => acc + (y - yMean) ** 2, 0);
 const r2        = 1 - ssRes / ssTot;
 const se        = Math.sqrt(ssRes / (n - 2));
 
+// Axis ranges and round tick values from the data
+const xDataMax = Math.max(...concentrations);
+const yDataMax = Math.max(...absorbances);
+const xMin = -0.04 * xDataMax;
+const xMax = 1.08 * xDataMax;
+const yMin = -0.033 * yDataMax;
+const yMax = 1.13 * yDataMax;
+const niceStep = (span) => {
+  const raw = span / 6;
+  const mag = 10 ** Math.floor(Math.log10(raw));
+  return mag * ([1, 2, 5, 10].find((m) => m >= (raw / mag) * 0.95));
+};
+const ticksFor = (top) => {
+  const step = niceStep(top);
+  return Array.from({ length: Math.floor(top / step + 0.01) + 1 }, (_, i) => Number((i * step).toPrecision(10)));
+};
+
 // Dense grid for smooth regression + PI curves
-const gridX    = Array.from({ length: 60 }, (_, i) => -0.5 + i * 13.5 / 59);
+const gridX    = Array.from({ length: 60 }, (_, i) => xMin + i * (xMax - xMin) / 59);
 const gridY    = gridX.map(x => slope * x + intercept);
-const tCrit    = 2.571;  // t_{0.025, df=5} for 95% prediction interval
 const piMargin = gridX.map(x =>
-  tCrit * se * Math.sqrt(1 + 1 / n + (x - xMean) ** 2 / ssXX)
+  T_CRIT * se * Math.sqrt(1 + 1 / n + (x - xMean) ** 2 / ssXX)
 );
 
 // Unknown sample: measured absorbance → determined concentration
@@ -150,7 +184,7 @@ new Chart(canvas, {
       },
       {
         label: "_h_dash",
-        data: [{ x: -0.5, y: unknownAbs }, { x: unknownConc, y: unknownAbs }],
+        data: [{ x: xMin, y: unknownAbs }, { x: unknownConc, y: unknownAbs }],
         borderColor: t.palette[1],
         borderDash: [8, 5],
         borderWidth: 2,
@@ -161,7 +195,7 @@ new Chart(canvas, {
       },
       {
         label: "_v_dash",
-        data: [{ x: unknownConc, y: -0.02 }, { x: unknownConc, y: unknownAbs }],
+        data: [{ x: unknownConc, y: yMin }, { x: unknownConc, y: unknownAbs }],
         borderColor: t.palette[1],
         borderDash: [8, 5],
         borderWidth: 2,
@@ -198,37 +232,37 @@ new Chart(canvas, {
     scales: {
       x: {
         type: "linear",
-        min: -0.5,
-        max: 13,
-        afterBuildTicks: (s) => { s.ticks = [0, 2, 4, 6, 8, 10, 12].map((value) => ({ value })); },
+        min: xMin,
+        max: xMax,
+        afterBuildTicks: (s) => { s.ticks = ticksFor(xDataMax).map((value) => ({ value })); },
         title: {
           display: true,
-          text: "Concentration (mg/L)",
+          text: CONC,
           color: t.ink,
           font: { size: 18 },
         },
         ticks: {
           color: t.inkSoft,
           font: { size: 14 },
-          stepSize: 2,
+          
         },
         grid: { color: t.grid },
         border: { display: false },
       },
       y: {
-        min: -0.02,
-        max: 0.68,
-        afterBuildTicks: (s) => { s.ticks = [0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6].map((value) => ({ value })); },
+        min: yMin,
+        max: yMax,
+        afterBuildTicks: (s) => { s.ticks = ticksFor(yDataMax).map((value) => ({ value })); },
         title: {
           display: true,
-          text: "Absorbance",
+          text: ABS,
           color: t.ink,
           font: { size: 18 },
         },
         ticks: {
           color: t.inkSoft,
           font: { size: 14 },
-          stepSize: 0.1,
+          
         },
         grid: { color: t.grid },
         border: { display: false },
