@@ -6,39 +6,42 @@
 
 const t = window.ANYPLOT_TOKENS;
 
-// Data — Pearson correlations between 10 macroeconomic indicators.
-// Diverging polarity (−1..+1) → Imprint diverging ramp (fields: cells fill the plot).
-const labels = [
-  "GDP",
-  "Unemploy.",
-  "Inflation",
-  "Interest",
-  "Stocks",
-  "Housing",
-  "Cons. Conf.",
-  "Exports",
-  "Imports",
-  "Wages",
-];
-const N = labels.length;
+// Columns: set these to your data's column names
+const INDICATOR_X = "Indicator (column)";  // role: x
+const INDICATOR_Y = "Indicator (row)";  // role: y
+const CORRELATION = "Pearson correlation (r)";  // role: value
 
-const matrix = [
-  [ 1.00, -0.62,  0.18,  0.31,  0.74,  0.66,  0.71,  0.58,  0.45, -0.14],
-  [-0.62,  1.00, -0.22, -0.48, -0.55, -0.59, -0.81, -0.41, -0.35, -0.07],
-  [ 0.18, -0.22,  1.00,  0.69, -0.07, -0.31, -0.42, -0.05,  0.21,  0.46],
-  [ 0.31, -0.48,  0.69,  1.00,  0.12, -0.15, -0.33,  0.07,  0.18,  0.39],
-  [ 0.74, -0.55, -0.07,  0.12,  1.00,  0.58,  0.79,  0.61,  0.40, -0.21],
-  [ 0.66, -0.59, -0.31, -0.15,  0.58,  1.00,  0.66,  0.42,  0.28, -0.18],
-  [ 0.71, -0.81, -0.42, -0.33,  0.79,  0.66,  1.00,  0.48,  0.37,  0.12],
-  [ 0.58, -0.41, -0.05,  0.07,  0.61,  0.42,  0.48,  1.00,  0.73,  0.24],
-  [ 0.45, -0.35,  0.21,  0.18,  0.40,  0.28,  0.37,  0.73,  1.00,  0.31],
-  [-0.14, -0.07,  0.46,  0.39, -0.21, -0.18,  0.12,  0.24,  0.31,  1.00],
-];
+// Data: replace this block with your own records, one object per cell
+// (Pearson correlations between 10 macroeconomic indicators, in domain order)
+const data = (() => {
+  const names = ["GDP", "Unemploy.", "Inflation", "Interest", "Stocks", "Housing", "Cons. Conf.", "Exports", "Imports", "Wages"];
+  const corr = [
+    [ 1.00, -0.62,  0.18,  0.31,  0.74,  0.66,  0.71,  0.58,  0.45, -0.14],
+    [-0.62,  1.00, -0.22, -0.48, -0.55, -0.59, -0.81, -0.41, -0.35, -0.07],
+    [ 0.18, -0.22,  1.00,  0.69, -0.07, -0.31, -0.42, -0.05,  0.21,  0.46],
+    [ 0.31, -0.48,  0.69,  1.00,  0.12, -0.15, -0.33,  0.07,  0.18,  0.39],
+    [ 0.74, -0.55, -0.07,  0.12,  1.00,  0.58,  0.79,  0.61,  0.40, -0.21],
+    [ 0.66, -0.59, -0.31, -0.15,  0.58,  1.00,  0.66,  0.42,  0.28, -0.18],
+    [ 0.71, -0.81, -0.42, -0.33,  0.79,  0.66,  1.00,  0.48,  0.37,  0.12],
+    [ 0.58, -0.41, -0.05,  0.07,  0.61,  0.42,  0.48,  1.00,  0.73,  0.24],
+    [ 0.45, -0.35,  0.21,  0.18,  0.40,  0.28,  0.37,  0.73,  1.00,  0.31],
+    [-0.14, -0.07,  0.46,  0.39, -0.21, -0.18,  0.12,  0.24,  0.31,  1.00],
+  ];
+  return names.flatMap((row, i) =>
+    names.map((col, j) => ({ [INDICATOR_X]: col, [INDICATOR_Y]: row, [CORRELATION]: corr[i][j] })),
+  );
+})();
 
-// Plot
+// Plot: reads only data and the constants above
+const labelsX = [...new Set(data.map((d) => d[INDICATOR_X]))];
+const labelsY = [...new Set(data.map((d) => d[INDICATOR_Y]))];
+const N = labelsX.length;
+const valueAt = (row, col) => data.find((d) => d[INDICATOR_Y] === row && d[INDICATOR_X] === col)?.[CORRELATION];
 
 // Color at v (0..1) along [position, hex] stops, blended linearly in sRGB.
 const rampAt = (stops, v) => {
+  // a missing value draws nothing
+  if (!Number.isFinite(v)) return "transparent";
   const x = Math.min(1, Math.max(0, v));
   const i = Math.max(1, stops.findIndex(([p]) => p >= x));
   const [[p0, c0], [p1, c1]] = [stops[i - 1], stops[i]];
@@ -68,10 +71,10 @@ const FONT_STACK =
 
 // Each column of the matrix is one stacked-bar dataset; every row is one bar
 // of unit length, so the bars tile into a grid and each segment is a cell.
-const datasets = labels.map((name, j) => ({
-  label: name,
-  data: matrix.map(() => 1),
-  backgroundColor: matrix.map((row) => cellColor(row[j])),
+const datasets = labelsX.map((col) => ({
+  label: col,
+  data: labelsY.map(() => 1),
+  backgroundColor: labelsY.map((row) => cellColor(valueAt(row, col))),
   borderColor: t.grid,
   borderWidth: 1,
   borderSkipped: false,
@@ -93,7 +96,8 @@ const annotations = {
     ctx.font = `500 16px ${FONT_STACK}`;
     chart.data.datasets.forEach((_, j) => {
       chart.getDatasetMeta(j).data.forEach((bar, i) => {
-        const v = matrix[i][j];
+        const v = valueAt(labelsY[i], labelsX[j]);
+        if (!Number.isFinite(v)) return;
         ctx.fillStyle = textOn(cellColor(v));
         ctx.fillText(v.toFixed(2), bar.x - bar.width / 2, bar.y);
       });
@@ -133,7 +137,7 @@ const annotations = {
     ctx.textBaseline = "middle";
     ctx.translate(width - 16, (top + bottom) / 2);
     ctx.rotate(-Math.PI / 2);
-    ctx.fillText("Pearson correlation (r)", 0, 0);
+    ctx.fillText(CORRELATION, 0, 0);
     ctx.restore();
   },
 };
@@ -143,7 +147,7 @@ document.getElementById("container").appendChild(canvas);
 
 new Chart(canvas, {
   type: "bar",
-  data: { labels, datasets },
+  data: { labels: labelsY, datasets },
   options: {
     indexAxis: "y",
     responsive: true,
@@ -174,7 +178,7 @@ new Chart(canvas, {
           color: t.inkSoft,
           font: { size: 16 },
           autoSkip: false,
-          callback: (v) => labels[Math.floor(v)],
+          callback: (v) => labelsX[Math.floor(v)],
           maxRotation: 35,
           minRotation: 35,
         },
