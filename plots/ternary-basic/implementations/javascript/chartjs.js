@@ -188,8 +188,8 @@ new Chart(canvas, {
       },
     },
     scales: {
-      x: { type: "linear", min: -0.16, max: 1.16, display: false },
-      y: { type: "linear", min: -0.3, max: 1.02, display: false },
+      x: { type: "linear", min: -0.06, max: 1.06, display: false },
+      y: { type: "linear", min: -0.11, max: 0.97, display: false },
     },
   },
   plugins: [ternaryFramePlugin],
