@@ -1,7 +1,7 @@
 // anyplot.ai
 // box-grouped: Grouped Box Plot
-// Library: chartjs 4.4.7 | JavaScript 22.23.2
-// Quality: 91/100 | Created: 2026-08-18
+// Library: chartjs 4.6.1 | JavaScript 22.23.5
+// Quality: 79/100 | Updated: 2026-12-15
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -25,35 +25,63 @@ function quantile(sorted, q) {
   return sorted[lo] + (sorted[hi] - sorted[lo]) * (pos - lo);
 }
 
-// --- Data: quarterly performance rating by department and experience level ---
-const departments = ["Engineering", "Sales", "Marketing", "Support"];
-const levels = [
-  { name: "Junior", baseRating: 61, sd: 10 },
-  { name: "Mid-level", baseRating: 73, sd: 8 },
-  { name: "Senior", baseRating: 83, sd: 7 },
-];
-const deptShift = { Engineering: 4, Sales: 0, Marketing: -2, Support: -4 };
-const n = 45;
+// Columns: set these to your data's column names
+const DEPARTMENT = "Department";  // role: category
+const LEVEL = "Experience level";  // role: subcategory
+const RATING = "Quarterly Performance Rating";  // role: value
+
+// Data: replace this block with your own records, one object per observation
+const data = [
+  { dept: "Engineering", shift: 4 },
+  { dept: "Sales", shift: 0 },
+  { dept: "Marketing", shift: -2 },
+  { dept: "Support", shift: -4 },
+]
+  .flatMap(({ dept, shift }) =>
+    [
+      { name: "Junior", baseRating: 61, sd: 10 },
+      { name: "Mid-level", baseRating: 73, sd: 8 },
+      { name: "Senior", baseRating: 83, sd: 7 },
+    ].flatMap((level) =>
+      Array.from({ length: 45 }, () => ({
+        [DEPARTMENT]: dept,
+        [LEVEL]: level.name,
+        [RATING]: Math.round((level.baseRating + shift + randNormal() * level.sd) * 10) / 10,
+      })),
+    ),
+  )
+  // A handful of genuine outliers so "beyond whiskers" has something to show
+  .concat(
+    [
+      ["Engineering", "Junior", 15.2],
+      ["Engineering", "Junior", 12.8],
+      ["Marketing", "Senior", 99.1],
+      ["Support", "Mid-level", 28.4],
+    ].map(([dept, level, value]) => ({ [DEPARTMENT]: dept, [LEVEL]: level, [RATING]: value })),
+  );
+
+// Plot: reads only data and the constants above
+const departments = [...new Set(data.map((d) => d[DEPARTMENT]))];
+const levels = [...new Set(data.map((d) => d[LEVEL]))];
+// Imprint position per group; past the eighth group the colours repeat
+const colorOf = (i) => t.palette[i % t.palette.length];
 
 const cells = departments.map((dept) =>
   levels.map((level) => {
-    const mean = level.baseRating + deptShift[dept];
-    const values = Array.from(
-      { length: n },
-      () => Math.round((mean + randNormal() * level.sd) * 10) / 10,
-    );
-    return { dept, level: level.name, values };
+    const values = data
+      .filter((d) => d[DEPARTMENT] === dept && d[LEVEL] === level && d[RATING] != null)
+      .map((d) => d[RATING]);
+    return { dept, level, values };
   }),
 );
-
-// Inject a handful of genuine outliers so "beyond whiskers" has something to show.
-cells[0][0].values.push(15.2, 12.8);
-cells[2][2].values.push(99.1);
-cells[3][1].values.push(28.4);
 
 cells.forEach((row) =>
   row.forEach((cell) => {
     const sorted = [...cell.values].sort((a, b) => a - b);
+    if (!sorted.length) {
+      cell.stats = null;
+      return;
+    }
     const q1 = quantile(sorted, 0.25);
     const median = quantile(sorted, 0.5);
     const q3 = quantile(sorted, 0.75);
@@ -69,7 +97,7 @@ cells.forEach((row) =>
 );
 
 const allValues = cells.flatMap((row) =>
-  row.flatMap((cell) => [cell.stats.whiskerLo, cell.stats.whiskerHi, ...cell.stats.outliers]),
+  row.flatMap((cell) => (cell.stats ? [cell.stats.whiskerLo, cell.stats.whiskerHi, ...cell.stats.outliers] : [])),
 );
 const dataMin = Math.min(...allValues);
 const dataMax = Math.max(...allValues);
@@ -100,13 +128,14 @@ const groupedBoxPlugin = {
 
     levels.forEach((level, levelIdx) => {
       const meta = chart.getDatasetMeta(levelIdx);
-      const color = t.palette[levelIdx % t.palette.length];
+      const color = colorOf(levelIdx);
 
       departments.forEach((dept, deptIdx) => {
         const el = meta.data[deptIdx];
         if (!el) return;
         const cell = cells[deptIdx][levelIdx];
         const s = cell.stats;
+        if (!s) return;
         const cx = el.x;
         const halfWidth = el.width * 0.42;
 
@@ -168,8 +197,8 @@ new Chart(canvas, {
   type: "bar",
   data: {
     labels: departments,
-    datasets: levels.map((level, levelIdx) => ({
-      label: level.name,
+    datasets: levels.map((level) => ({
+      label: level,
       data: departments.map(() => 0),
       backgroundColor: "transparent",
       borderWidth: 0,
@@ -201,9 +230,9 @@ new Chart(canvas, {
           // the plugin uses instead of the datasets' transparent fill.
           generateLabels: (chart) =>
             levels.map((level, i) => ({
-              text: level.name,
-              fillStyle: t.palette[i % t.palette.length],
-              strokeStyle: t.palette[i % t.palette.length],
+              text: level,
+              fillStyle: colorOf(i),
+              strokeStyle: colorOf(i),
               fontColor: t.ink,
               datasetIndex: i,
             })),
@@ -217,7 +246,7 @@ new Chart(canvas, {
         grid: { display: false },
         title: {
           display: true,
-          text: "Department",
+          text: DEPARTMENT,
           color: t.ink,
           font: { size: 16 },
         },
@@ -229,7 +258,7 @@ new Chart(canvas, {
         grid: { color: t.grid },
         title: {
           display: true,
-          text: "Quarterly Performance Rating",
+          text: RATING,
           color: t.ink,
           font: { size: 16 },
         },
