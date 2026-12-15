@@ -1,7 +1,7 @@
 // anyplot.ai
 // depth-order-book: Order Book Depth Chart
 // Library: chartjs 4.6.1 | JavaScript 22.23.5
-// Quality: 85/100 | Updated: 2026-12-15
+// Quality: 87/100 | Updated: 2026-12-15
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -135,7 +135,7 @@ new Chart(canvas, {
       {
         label: SIDE_LABEL[bidSide] ?? bidSide,
         data: bidData,
-        stepped: 'before',
+        stepped: 'after',
         fill: 'origin',
         backgroundColor: 'rgba(0,158,115,0.28)',
         borderColor: t.palette[0],
@@ -180,13 +180,13 @@ new Chart(canvas, {
       x: {
         type: 'linear',
         border: { display: false },
-        min: lo - pad,
-        max: hi + pad,
+        min: Math.floor((lo - pad) / 100) * 100,
+        max: Math.ceil((hi + pad) / 100) * 100,
         ticks: {
           color: t.inkSoft,
           font: { size: 14 },
           callback: (v) => '$' + Number(v).toLocaleString(),
-          maxTicksLimit: 11,
+          stepSize: 100,
         },
         grid: { color: t.grid },
         title: {

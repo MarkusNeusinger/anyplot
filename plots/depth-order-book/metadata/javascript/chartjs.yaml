@@ -2,9 +2,9 @@ library: chartjs
 language: javascript
 specification_id: depth-order-book
 created: '2026-06-15T02:52:15Z'
-updated: '2026-12-15T06:46:02Z'
+updated: '2026-12-15T06:53:37Z'
 generated_by: claude-sonnet
-workflow_run: 49481015680
+workflow_run: 49482218485
 issue: 8657
 language_version: 22.23.5
 library_version: 4.6.1
@@ -12,45 +12,40 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/depth-ord
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/depth-order-book/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/depth-order-book/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/depth-order-book/javascript/chartjs/plot-dark.html
-quality_score: 85
+quality_score: 87
 review:
   strengths:
-  - 'Idiomatic Chart.js step areas: stepped: ''before'' with fill: ''origin'' on a
-    linear x scale and parsing: false with {x, y} points draw both cumulative staircases
-    natively'
+  - 'Idiomatic Chart.js step areas: line datasets with stepped (''after'' for the
+    ascending bid series, ''before'' for the ask series) plus fill: ''origin'' and
+    parsing: false {x, y} points draw both cumulative staircases natively, each step
+    changing height exactly at its price level'
   - Cumulative quantity accumulates per side from the best bid / best ask outward,
     so both curves are lowest at the centre and never fall moving outward
   - Synthetic resting-order walls at two distances per side give the depth curves
-    clear support/resistance jumps a reader can spot
-  - The mid price and spread labels sit on page-coloured backing boxes that knock
-    out the dashed mid line, readable in both themes and clear of the areas
+    clear support/resistance jumps
+  - 'An afterDatasetsDraw plugin anchors the dashed mid line and the $60,000 / Spread:
+    $10.00 labels at the data price via scale.getPixelForValue; the labels sit on
+    page-coloured knockout boxes in the empty gap, readable in both themes'
+  - Round $100 x ticks from $59,400 to $60,600, symmetric about the $60,000 mid price
   - Theme tokens (pageBg, ink, inkSoft, grid) threaded through every chrome element;
     both renders pass the readability check
   weaknesses:
-  - 'SC-03 (both): the bid staircase is shifted one tick toward the mid price — each
-    bid plateau spans the interval above its own price level (e.g. the wall at $59,845
-    shows its jump at $59,855), while the ask side is drawn correctly → every bid
-    step should change height exactly at its price level (−$10 shift). Likely cause:
-    stepped: ''before'' draws the plateau at the previous point''s y, which suits
-    the ascending ask series but not the bid series fed in ascending price; use stepped:
-    ''after'' for the bids (or feed them in descending price).'
-  - 'SC-03 (both): the x-axis end ticks read $59,446 and $60,554, odd values a reader
-    cannot use as reference → round limits such as $59,450 / $60,550 or ticks only
-    at round $100 steps. Likely cause: min: lo - pad / max: hi + pad with pad = Math.round((hi
-    - lo) * 0.06) = 59, and Chart.js always labels the axis min and max.'
+  - 'Suggestion: the outermost level on each side shows its total only as a zero-width
+    vertical spike ($59,505 and $60,495); extending a short final plateau to the axis
+    edge would make the total depth read as a step.'
   - 'Suggestion: drop the decimal from the y tick labels (''60 BTC'' instead of ''60.0
     BTC'') since every tick is a whole number.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 over the whole canvas (bgPlugin).
-      Chrome: title "depth-order-book · javascript · chartjs · anyplot.ai" centred at top in dark ink; legend "Bids (Buy)" / "Asks (Sell)" centred below it; x-axis title "Price (USD)", ticks $59,446 … $60,554 (round $200 steps inside, odd end values); y-axis title "Cumulative Volume (BTC)", ticks 0.0 BTC … 70.0 BTC. Subtle grid. All readable.
-      Data: green (#009E73) step area for bids, rising from ~0.4 BTC at the best bid to ~62 BTC at $59,505, with visible wall jumps near $59,855 and $59,685; red (#AE3030) step area for asks rising from ~0.3 BTC at $60,005 to ~61 BTC at $60,495, wall jumps at $60,155 and $60,325. Semi-transparent fills with solid 2.5 px outlines. Dashed inkSoft mid line at $60,000 with bold "$60,000" and "Spread: $10.00" labels on page-coloured boxes near the top, in the empty gap. Spread gap visible at the centre.
+      Background: warm off-white #FAF8F1 over the whole 3200x1800 canvas.
+      Chrome: title "depth-order-book · javascript · chartjs · anyplot.ai" centred at top in dark ink; legend "Bids (Buy)" / "Asks (Sell)" centred below; x-axis title "Price (USD)" with round ticks $59,400 … $60,600 every $100; y-axis title "Cumulative Volume (BTC)", ticks 0.0 BTC … 70.0 BTC. Subtle grid. All text readable.
+      Data: green (#009E73) step area for bids, from ~0.3 BTC at the best bid $59,995 rising to ~62 BTC at $59,505, wall jumps at $59,845 and $59,675; red (#AE3030) step area for asks from ~0.3 BTC at $60,005 to ~61 BTC at $60,495, wall jumps at $60,155 and $60,325. Semi-transparent fills, solid 2.5 px outlines; every step changes height at its price level. Dashed inkSoft mid line at $60,000 with bold "$60,000" and "Spread: $10.00" on page-coloured boxes near the top, in the empty gap. Spread gap visible at the centre; x-axis centred on the mid price.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, legend, axis titles in light ink, ticks in light inkSoft, grid subtle — no dark-on-dark text. Mid price label boxes filled with the dark page colour, text light and readable.
-      Data: same green and red outline colours as the light render; fills are the same rgba values, reading darker on the dark surface; both areas clearly distinguishable.
+      Chrome: title, legend and axis titles in light ink, ticks in light inkSoft, grid subtle; no dark-on-dark text. Mid label boxes use the dark page colour, text light and readable.
+      Data: identical green and red outline colours and the same steps as the light render; fills read darker on the dark surface; both areas clearly distinguishable.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -62,35 +57,35 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All text explicitly sized (title 22, legend/axis titles 16, ticks
-          14, mid label bold 16, spread 14); readable in both themes
+        comment: Title 22, legend/axis titles 16, ticks 14 as the library prompt sets;
+          readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; mid/spread labels on backing boxes sit in the
-          empty gap above the areas
+        comment: No text collisions; the mid labels knock out the dashed line on page-coloured
+          boxes
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 2.5 px outlines and 0.28-alpha fills clearly visible in both themes;
-          legend swatches match the marks
+        comment: 2.5 px outlines and 0.28-alpha fills clearly visible; legend swatches
+          match fill and outline in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green/red is the spec-mandated bid/ask convention and sides are also
-          separated by position and legend
+        comment: Green/red mandated by the spec and also separated by position (left/right
+          of the mid); good contrast
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Chart fills the canvas, balanced around the mid price, nothing clipped
+        comment: Plot fills the canvas, nothing cut off, balanced labels
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -102,34 +97,35 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Bids #009E73 (palette[0]), asks #AE3030 (palette[4]) per the semantic
-          exception; correct backgrounds in both themes'
+        comment: 'Bids #009E73, asks #AE3030 (semantic red); backgrounds correct per
+          theme'
     design_excellence:
-      score: 10
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 4
+        score: 5
         max: 8
         passed: false
-        comment: Style-guide baseline typography and palette, nothing beyond it
+        comment: 'Beyond baseline: bold mid price over a lighter regular spread line,
+          a two-level typographic hierarchy for the annotation'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: false
-        comment: Mid price and spread labels on page-coloured backing boxes that knock
-          out the dashed line
+        comment: 'Beyond baseline: page-coloured knockout boxes keep the mid labels
+          clean over the dashed line; borders removed'
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: false
-        comment: Data generation adds resting-order walls on each side that become
-          focal support/resistance jumps
+        comment: Synthetic walls at two distances per side give the curves visible
+          support/resistance focal points
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -137,22 +133,22 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct cumulative two-sided depth chart
+        comment: Correct market depth step-area chart
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Step areas, per-side accumulation from best price, green/red semi-transparent
-          fills with solid outlines, spread gap, y from zero, centred x, dashed mid
-          line and annotation (C1-C5 present)
+        comment: Cumulative per side from best price, step curves, green/red semi-transparent
+          fills with solid outlines, spread gap, dashed mid line and annotation, y
+          from zero, centred x (C1-C5 all shown)
       - id: SC-03
         name: Data Mapping
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Bid staircase shifted one tick toward the mid price; odd x-axis end
-          ticks (defect lines)
+        passed: true
+        comment: Each bid and ask step changes height exactly at its price level;
+          x ticks at round $100 values; y from 0
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -168,20 +164,20 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Both sides, spread gap, walls, uneven steps
+        comment: Both sides, walls, spread, mid price all shown
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: BTC/USD snapshot near $60,000 with $10 tick and spread, neutral
+        comment: Plausible BTC/USD snapshot around $60,000
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 50 levels per side, ~60 BTC cumulative per side, plausible; spec
-          has no Check values
+        comment: $10 tick, ~62 BTC within $500 of mid is a plausible depth; no Check
+          values in the Notes
     code_quality:
       score: 10
       max: 10
@@ -191,20 +187,19 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top-to-bottom; short helpers (rng, level, cumulate) and the Chart.js
-          plugins cost nothing
+        comment: Top to bottom; small helpers and Chart.js plugins are allowed
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: XORshift with seed 42
+        comment: Seeded xorshift (seed 42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports; harness globals only
+        comment: No imports; harness globals
       - id: CQ-04
         name: Code Elegance
         score: 2
@@ -216,7 +211,7 @@ review:
         score: 1
         max: 1
         passed: true
-        comment: 'Mounts into #container, animation: false, harness saves'
+        comment: 'Mounts into #container, animation: false, harness saves PNG + HTML'
     library_mastery:
       score: 6
       max: 10
@@ -227,28 +222,27 @@ review:
         max: 5
         passed: false
         comment: 'stepped + fill: ''origin'' on a linear scale with parsing: false
-          {x,y} data draws the depth staircase natively'
+          {x,y} data; step direction chosen per series'
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: afterDatasetsDraw plugin using scale.getPixelForValue to anchor the
+        comment: Inline afterDatasetsDraw plugin with scale.getPixelForValue anchoring
           mid line and labels at the data price
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-5ee43a5243
-  rendered_at: '2026-12-15T06:42:20Z'
+  rendered_at: '2026-12-15T06:50:12Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
+  - manual-ticks
   - layer-composition
-  - html-export
   patterns:
   - data-generation
   dataprep:
   - cumulative-sum
   styling:
   - alpha-blending
-  - minimal-chrome
