@@ -2,137 +2,133 @@ library: highcharts
 language: javascript
 specification_id: wireframe-3d-basic
 created: '2026-08-04T18:33:34Z'
-updated: '2026-08-04T18:53:24Z'
+updated: '2026-12-15T04:26:22Z'
 generated_by: claude-sonnet
-workflow_run: 30938374736
+workflow_run: 49462113783
 issue: 1015
-language_version: 22.23.1
-library_version: 12.6.0
+language_version: 22.23.5
+library_version: 13.1.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/wireframe-3d-basic/javascript/highcharts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/wireframe-3d-basic/javascript/highcharts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/wireframe-3d-basic/javascript/highcharts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/wireframe-3d-basic/javascript/highcharts/plot-dark.html
-quality_score: 83
+quality_score: 79
 review:
   strengths:
-  - Creative, well-documented manual 3D->2D projection (elevation 28 deg, azimuth
-    40 deg) that faithfully substitutes for the unavailable highcharts-3d module,
-    with clear code comments explaining the rationale
-  - Height-based mesh color gradient built correctly from imprint_seq (green -> blue)
-    for continuous data, instead of the categorical palette
-  - Data colors are pixel-identical between light and dark renders; only chrome (ink,
-    backgrounds, axis-frame color) adapts to theme
-  - Grid size (27x27) sits comfortably inside the spec's recommended 20x20-50x50 range,
-    and the ripple function z = sin(sqrt(x^2+y^2)) matches the spec's suggested example
-  - Fully deterministic data generation, core-only Highcharts usage (no forbidden
-    add-on modules), animation disabled at both chart and series level
+  - Mesh color ramp interpolates the theme's imprint_seq marks stops (t.seqMarks),
+    so high values stand out in both themes
+  - Grid lines drawn in both x and y directions as core line series, every vertex
+    at its z value
+  - Oblique orthographic projection (elevation 28°, azimuth 40°) reveals the central
+    peak and the surrounding ring
+  - Data block in the adaptable record format with role constants; limits derived
+    from the data
+  - Deterministic data and animation disabled at chart and series level
   weaknesses:
-  - 'Header block is missing the mandatory ''// License: Highcharts - commercial license,
-    free for non-commercial use (highcharts.com/license)'' line required by prompts/library/highcharts.md
-    - restore it as the 4th header line'
-  - X-axis and Y-axis '-6' tick labels both project to the shared frame corner and
-    land immediately next to the Z-axis's '-1.0' tick label, creating a crowded, ambiguous
-    label cluster that a viewer could misread as a 4th Z tick - push the '-6' labels
-    further apart or to distinct sides
-  - Mesh color is computed per full grid row/column average z rather than per local
-    vertex/segment, so the gradient reads as a smooth wash rather than tightly tracking
-    local peaks and valleys
-  - The central ripple ring creates a visually tangled cluster of overlapping lines
-    that is hard to parse at a glance - inherent to the chosen function/viewing angle,
-    a slightly different azimuth or elevation could reduce the tangle
+  - 'VQ-02, SC-02 (both): the Y-axis tick labels ''0'' and ''6'' and the ''Y'' axis
+    title are drawn on top of mesh lines, and the Y ''-6'' tick sits in the Z tick
+    column right under ''-1.0'', so it reads as a fourth Z tick → keep every axis
+    label clear of the mesh (C3) and give the Y corner tick its own side of the corner.
+    Likely cause: the Y axis runs from the (xLo, yLo) floor corner behind the surface,
+    so its labels project into the mesh; dataLabels offsets {x: -22} / {x: -30, y:
+    6}.'
+  - 'SC-02 (both): each mesh line takes one color from the mean z of its whole row
+    or column, so the color does not follow z along the line (peak and valley segments
+    of a line share one color) → color per segment from its local z, or one consistent
+    line color (C2). Likely cause: heightColor(mean(zGrid[iy])) per series.'
+  - 'SC-04 (both): the height-based coloring has no color bar or legend, so a reader
+    cannot tell what the color means → add a color bar (Highcharts colorAxis) for
+    z, or drop the height coloring for one consistent line color. Likely cause: legend
+    disabled and no colorAxis.'
+  - 'Suggestion: a slightly higher elevation angle would open the bunched lines at
+    the front edge of the bowl.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white, consistent with #FAF8F1 - not pure white.
-      Chrome: bold dark title "wireframe-3d-basic · javascript · highcharts · anyplot.ai" centered top, gray subtitle "z = sin(√(x²+y²)) ripple surface" beneath it. Three dark-gray reference lines form an X/Y/Z axis frame from a shared bottom-left corner, with bold "X"/"Y"/"Z" axis titles at the line ends and tick labels ("0", "6", height values "1.0"/"0.0"/"-1.0") near each line. All primary text is readable, EXCEPT the "-6" tick labels for the X and Y axes both anchor to the shared corner and land right next to the Z-axis's "-1.0" tick, forming a crowded, ambiguous label cluster.
-      Data: dense teal-to-blue gradient wireframe mesh (27x27 grid) showing a central peak surrounded by ripple valleys/rings; first-series color reads as the brand green #009E73 at the low end of the gradient, shifting to blue at the high end (imprint_seq).
-      Legibility verdict: PASS (all text technically readable; corner tick-label crowding flagged as a weakness, not a failure).
+      Background: warm off-white, #FAF8F1, not pure white.
+      Chrome: dark bold title 'wireframe-3d-basic · javascript · highcharts · anyplot.ai' and gray subtitle 'z = sin(√(x² + y²)) ripple surface' centered at top; dark-gray L-shaped axis frame from the bottom-left corner with X, Y and Z axis titles and ticks (-6/0/6 for X and Y, -1.0/0.0/1.0 for Z). All text readable. The Y ticks '0' and '6' and the 'Y' title sit on mesh lines; the Y '-6' sits under the Z '-1.0'.
+      Data: 27x27 wireframe mesh of the ripple surface, central peak inside a raised ring, bowl in front; lines colored on the imprint_seq marks ramp, teal for low rows to dark navy for high rows. No color bar.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black, consistent with #1A1A17 - not pure black.
-      Chrome: all chrome inverts to light - bold white title, light-gray subtitle, white "X"/"Y"/"Z" axis titles, light-gray tick labels, light-gray/white axis reference lines. No dark-on-dark failures observed; every chrome element reads clearly against the dark surface. The same "-6"/"-1.0" corner crowding from the light render is present here too.
-      Data: identical teal-to-blue gradient mesh colors as the light render - confirms only chrome flips between themes, data colors are constant.
-      Legibility verdict: PASS (all text technically readable; corner tick-label crowding flagged as a weakness, not a failure).
+      Background: warm near-black, #1A1A17, not pure black.
+      Chrome: title, subtitle, axis titles and ticks in light ink, axis frame light gray. No dark-on-dark text.
+      Data: same mesh; continuous ramp uses the dark marks stops (green to light teal), so high rows read bright against the page. No categorical colors involved.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 24
+      score: 29
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 6
+        score: 8
         max: 8
         passed: true
-        comment: All text readable in both themes, but the corner '-6' tick labels
-          crowd against the Z '-1.0' tick, hurting legibility of that cluster
+        comment: Title 22px, axis titles 16px, ticks 14px CSS; all text readable in
+          both themes
       - id: VQ-02
         name: No Overlap
-        score: 4
-        max: 6
-        passed: true
-        comment: X and Y axis '-6' tick labels both anchor to the shared frame corner
-          and crowd the Z-axis '-1.0' tick label
-      - id: VQ-03
-        name: Element Visibility
         score: 5
         max: 6
+        passed: false
+        comment: Y-axis tick labels '0' and '6' and the 'Y' axis title sit on mesh
+          lines; the Y '-6' tick lands in the Z tick column under '-1.0' (defect line)
+      - id: VQ-03
+        name: Element Visibility
+        score: 6
+        max: 6
         passed: true
-        comment: Mesh line width (1.3) appropriate for 27x27 density; central ripple
-          ring is visually tangled but mathematically accurate
+        comment: 1.3px mesh lines suit the 27x27 grid; lines visible on both backgrounds
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: imprint_seq (green->blue) sequential gradient is CVD-safe and used
-          correctly for continuous height data
+        comment: Sequential ramp, no red-green signal; good contrast
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: No clipping or overflow at canvas edges in either render, generous
-          margins
+        comment: Mesh spans most of the canvas, nothing clipped or overflowing
       - id: VQ-06
         name: Axis Labels & Title
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: X/Y/Z labeled, but tick marks are ambiguous at the shared corner
-          (see VQ-02)
+        passed: true
+        comment: X, Y, Z axis titles; dimensionless mathematical function, so no units
+          needed
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: Correct imprint_seq usage for continuous data, theme-correct backgrounds
-          in both renders
+        comment: Mesh ramp interpolates the theme's t.seqMarks stops (imprint_seq
+          for marks); backgrounds correct
     design_excellence:
-      score: 15
+      score: 8
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 4
         max: 8
         passed: true
-        comment: Custom manual 3D projection and height-gradient coloring show real
-          design thought
+        comment: 'Style-guide baseline: explicit fonts, theme tokens, nothing beyond'
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 2
         max: 6
-        passed: true
-        comment: No cartesian box/spines, minimal custom axis frame, generous whitespace
+        passed: false
+        comment: No box, minimal L-frame; baseline refinement only
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Height-based color gradient adds hierarchy and guides the eye to
-          peaks/valleys, though undermined slightly by the tangled central ring and
-          per-row/column (not per-vertex) color averaging
+        passed: false
+        comment: Surface displayed; no hierarchy chosen beyond the Notes
     spec_compliance:
-      score: 14
+      score: 13
       max: 15
       items:
       - id: SC-01
@@ -140,53 +136,53 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct 3D wireframe mesh
+        comment: Correct 3D wireframe mesh; height coloring is the option the Notes
+          allow
       - id: SC-02
         name: Required Features
         score: 3
         max: 4
-        passed: true
-        comment: Grid lines in both x and y directions, perspective projection with
-          elevation/azimuth, all 3 axes labeled - tick marks ambiguous at corner
+        passed: false
+        comment: Grid lines in both directions and oblique perspective present; C2
+          (color follows z) and C3 (labels clear of mesh lines) missed (defect line)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X/Y/Z all represented; axes cover the full data range
+        comment: Every vertex at its z value; ticks at -6/0/6 and -1/0/1 read off
       - id: SC-04
         name: Title & Legend
-        score: 3
+        score: 2
         max: 3
-        passed: true
-        comment: Title matches required format exactly; no legend needed for continuous
-          single-surface encoding
+        passed: false
+        comment: Title format correct; the height coloring has no color bar or legend
+          (defect line)
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: 27x27 grid within the recommended 20x20-50x50 range; uses the spec's
-          own suggested example function
+        comment: 27x27 grid shows central peak, rings and valleys
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral mathematical demonstration, appropriate for the spec's educational/debugging
-          use cases
+        comment: Neutral mathematical surface, the spec's own example
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Range -6..6 shows roughly two ripple cycles, sensible scale
+        comment: Range -6..6 gives about two ripple cycles; z spans -1..1 as sin requires
+          (checked on the Z ticks)
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
@@ -194,61 +190,66 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No classes, flat arrow functions, no over-engineering
+        comment: Top to bottom; only short helpers (project, heightColor, lineSeries)
+          above first use
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic, no randomness
+        comment: Deterministic, no randomness
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports beyond the provided Highcharts/tokens globals
+        comment: No imports beyond harness globals
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Well-commented manual projection workaround, no fake UI
+        comment: No dead code, no fake UI; hand projection needed because highcharts-3d
+          is not loaded
       - id: CQ-05
         name: Output & API
-        score: 0
+        score: 1
         max: 1
-        passed: false
-        comment: 'Missing mandatory ''// License: Highcharts ...'' header line required
-          by prompts/library/highcharts.md'
+        passed: true
+        comment: Highcharts.chart('container'), animation disabled; harness saves
+          PNG + HTML
     library_mastery:
-      score: 7
+      score: 4
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
-        max: 5
-        passed: true
-        comment: Reasonable core-Highcharts-only usage given no highcharts-3d module
-          is loaded
-      - id: LM-02
-        name: Distinctive Features
         score: 3
         max: 5
         passed: true
-        comment: Manual 3D->2D projection and dataLabels-based axis frame are a genuinely
-          distinctive workaround for the library's module constraints
+        comment: Core line series carry the mesh; default level
+      - id: LM-02
+        name: Distinctive Features
+        score: 1
+        max: 5
+        passed: false
+        comment: Nothing beyond what the library prompt mandates
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-61624e3655
+  rendered_at: '2026-12-15T04:22:51Z'
 impl_tags:
   dependencies: []
   techniques:
   - 3d-projection
-  - manual-ticks
+  - annotations
+  - html-export
   patterns:
   - data-generation
-  - matrix-construction
   - iteration-over-groups
-  dataprep: []
+  - matrix-construction
+  dataprep:
+  - interpolation
   styling:
-  - custom-colormap
   - minimal-chrome
+  - custom-colormap

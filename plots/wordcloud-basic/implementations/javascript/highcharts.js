@@ -1,7 +1,7 @@
 // anyplot.ai
 // wordcloud-basic: Basic Word Cloud
-// Library: highcharts 12.6.0 | JavaScript 22.23.1
-// Quality: 88/100 | Created: 2026-08-04
+// Library: highcharts 13.1.1 | JavaScript 22.23.5
+// Quality: 84/100 | Updated: 2026-12-15
 
 // Only the core `highcharts` bundle is loaded — the `wordcloud` series type
 // lives in modules/wordcloud.js, which is not vendored (see prompts/library/
@@ -14,44 +14,48 @@
 const t = window.ANYPLOT_TOKENS;
 const size = window.ANYPLOT_SIZE;
 
-// --- Data (in-memory, deterministic) ----------------------------------------
+// Columns: set these to your data's column names
+const WORD = "Term";  // role: word
+const FREQUENCY = "Mentions";  // role: frequency
+
+// Data: replace this block with your own records, one object per row.
 // Term frequencies mined from customer-support tickets for a cloud analytics
-// platform — a common word-cloud use case (spec: "survey responses ...
+// platform, a common word-cloud use case (spec: "survey responses ...
 // feedback patterns").
-const terms = [
-  ["performance", 187],
-  ["reliability", 156],
-  ["dashboard", 142],
-  ["latency", 128],
-  ["integration", 119],
-  ["security", 108],
-  ["api", 97],
-  ["documentation", 89],
-  ["pricing", 82],
-  ["support", 76],
-  ["scalability", 71],
-  ["usability", 66],
-  ["onboarding", 61],
-  ["automation", 57],
-  ["monitoring", 53],
-  ["alerts", 49],
-  ["backup", 46],
-  ["compliance", 43],
-  ["migration", 40],
-  ["uptime", 37],
-  ["analytics", 35],
-  ["reporting", 33],
-  ["customization", 31],
-  ["mobile", 29],
-  ["collaboration", 27],
-  ["workflow", 25],
-  ["notifications", 23],
-  ["authentication", 21],
-  ["deployment", 19],
-  ["feedback", 17],
+const data = [
+  { [WORD]: "performance", [FREQUENCY]: 187 },
+  { [WORD]: "reliability", [FREQUENCY]: 156 },
+  { [WORD]: "dashboard", [FREQUENCY]: 142 },
+  { [WORD]: "latency", [FREQUENCY]: 128 },
+  { [WORD]: "integration", [FREQUENCY]: 119 },
+  { [WORD]: "security", [FREQUENCY]: 108 },
+  { [WORD]: "api", [FREQUENCY]: 97 },
+  { [WORD]: "documentation", [FREQUENCY]: 89 },
+  { [WORD]: "pricing", [FREQUENCY]: 82 },
+  { [WORD]: "support", [FREQUENCY]: 76 },
+  { [WORD]: "scalability", [FREQUENCY]: 71 },
+  { [WORD]: "usability", [FREQUENCY]: 66 },
+  { [WORD]: "onboarding", [FREQUENCY]: 61 },
+  { [WORD]: "automation", [FREQUENCY]: 57 },
+  { [WORD]: "monitoring", [FREQUENCY]: 53 },
+  { [WORD]: "alerts", [FREQUENCY]: 49 },
+  { [WORD]: "backup", [FREQUENCY]: 46 },
+  { [WORD]: "compliance", [FREQUENCY]: 43 },
+  { [WORD]: "migration", [FREQUENCY]: 40 },
+  { [WORD]: "uptime", [FREQUENCY]: 37 },
+  { [WORD]: "analytics", [FREQUENCY]: 35 },
+  { [WORD]: "reporting", [FREQUENCY]: 33 },
+  { [WORD]: "customization", [FREQUENCY]: 31 },
+  { [WORD]: "mobile", [FREQUENCY]: 29 },
+  { [WORD]: "collaboration", [FREQUENCY]: 27 },
+  { [WORD]: "workflow", [FREQUENCY]: 25 },
+  { [WORD]: "notifications", [FREQUENCY]: 23 },
+  { [WORD]: "authentication", [FREQUENCY]: 21 },
+  { [WORD]: "deployment", [FREQUENCY]: 19 },
+  { [WORD]: "feedback", [FREQUENCY]: 17 },
 ];
 
-// --- Layout: Archimedean spiral packer --------------------------------------
+// Plot: reads only data and the constants above
 const MIN_FONT = 22;
 const MAX_FONT = 88;
 const FONT_STACK =
@@ -63,7 +67,9 @@ const marginSide = 30;
 const plotWidth = size.width - marginSide * 2;
 const plotHeight = size.height - marginTop - marginBottom;
 
-const freqs = terms.map((d) => d[1]);
+// Highest frequency first, so the most frequent word takes the brand green.
+const terms = [...data].sort((a, b) => b[FREQUENCY] - a[FREQUENCY]);
+const freqs = terms.map((d) => d[FREQUENCY]);
 const freqMin = Math.min(...freqs);
 const freqMax = Math.max(...freqs);
 const freqTotal = freqs.reduce((sum, f) => sum + f, 0);
@@ -71,7 +77,7 @@ const freqTotal = freqs.reduce((sum, f) => sum + f, 0);
 const measureCtx = document.createElement("canvas").getContext("2d");
 
 function fontSizeFor(freq) {
-  const ratio = Math.sqrt((freq - freqMin) / (freqMax - freqMin));
+  const ratio = freqMax === freqMin ? 1 : Math.sqrt((freq - freqMin) / (freqMax - freqMin));
   return Math.round(MIN_FONT + (MAX_FONT - MIN_FONT) * ratio);
 }
 
@@ -114,7 +120,9 @@ const points = [];
 const cx = plotWidth * 0.52;
 const cy = plotHeight * 0.55;
 
-terms.forEach(([word, freq], i) => {
+terms.forEach((d, i) => {
+  const word = d[WORD];
+  const freq = d[FREQUENCY];
   const fontSize = fontSizeFor(freq);
   const fontWeight = fontWeightFor(fontSize);
   const rotation = rotationFor(i);
@@ -187,7 +195,7 @@ Highcharts.chart("container", {
     style: { color: t.ink },
     formatter() {
       const pct = (this.point.share * 100).toFixed(1);
-      return `<b>${this.point.name}</b>: ${this.point.freq} mentions (${pct}% of corpus)`;
+      return `<b>${this.point.name}</b>: ${this.point.freq} ${FREQUENCY.toLowerCase()} (${pct}% of corpus)`;
     },
   },
   plotOptions: {
@@ -216,5 +224,5 @@ Highcharts.chart("container", {
       },
     },
   },
-  series: [{ name: "Support ticket terms", data: points }],
+  series: [{ name: FREQUENCY, data: points }],
 });

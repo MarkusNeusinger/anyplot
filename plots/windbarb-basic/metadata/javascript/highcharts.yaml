@@ -2,9 +2,9 @@ library: highcharts
 language: javascript
 specification_id: windbarb-basic
 created: '2026-09-02T10:39:43Z'
-updated: '2026-12-15T04:23:42Z'
+updated: '2026-12-15T04:32:07Z'
 generated_by: claude-sonnet
-workflow_run: 49461637126
+workflow_run: 49462814193
 issue: 3694
 language_version: 22.23.5
 library_version: 13.1.1
@@ -12,107 +12,91 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/windbarb-
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/windbarb-basic/javascript/highcharts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/windbarb-basic/javascript/highcharts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/windbarb-basic/javascript/highcharts/plot-dark.html
-quality_score: 76
+quality_score: 86
 review:
   strengths:
+  - 'The barbs are the scatter series'' own markers: each station gets a custom SVGRenderer
+    symbol drawn around the marker centre, so Highcharts places every glyph at its
+    data x/y and the file keeps no parallel renderer layer for the data'
   - 'All four notation cases appear in the data itself: two calm stations as open
-    circles, half and full barbs, and a station at 51 kt drawn with a filled pennant'
-  - Staffs point toward the wind's origin, with every feather on the same side of
-    the staff, and the synthetic cyclonic low over a westerly makes the barbs turn
-    and the feather counts grow toward the centre
-  - The notation key sits in a reserved right margin on the elevated surface token,
-    each glyph on its own row a staff length apart, so it decodes calm/5/10/25/50
-    kt without touching a station
-  - 'Both themes are correct: identical #009E73 barbs, theme tokens on every chrome
-    element, no dark-on-dark text'
-  - Axis limits and pixel positions come from the data (axis.toPixels), and the file
-    passes the adaptability smoke checks with column constants above one Data block
+    circles without a staff, half and full barbs, and a 51 kt station drawn with one
+    filled pennant; every feather sits on the same side of the staff'
+  - 'Real geographic frame: a synthetic surface network over north-western Europe
+    at -12 to 12 °E and 48 to 62 °N, with degree-formatted ticks, and a cyclonic low
+    over a background westerly that makes the barbs turn and the feather counts grow
+    toward the centre'
+  - Barb glyphs sized for the sparse 54-station grid (52 px staff, 20 px feathers,
+    2.5 px round-capped strokes), so every feather can be counted and no barb touches
+    a neighbour
+  - 'The notation key sits in a reserved right margin on the elevated surface token
+    and decodes calm/5/10/25/50 kt at 14 px labels; theme tokens on every chrome element,
+    identical #009E73 barbs in both renders'
   weaknesses:
-  - 'CQ-01 (code): lines 209-275 `drawBarbs()` and `drawLegendKey()` together hold
-    the barb layer and the whole notation key, run from the `chart.events.render`
-    callback → draw the barbs and the key at the top level with the returned chart''s
-    renderer after `const chart = Highcharts.chart(...)`. Likely cause: the drawing
-    wrapped into two named functions for the render event.'
-  - 'LM-01, LM-02 (code): the file draws the data: lines 189-224 paint every barb
-    and calm circle with `chart.renderer.path/circle` beside a scatter series whose
-    markers are disabled (line 339); the core bundle has no wind barb series (`type:
-    "windbarb"` lives in modules/windbarb, which is not loaded), so no Highcharts
-    call takes the u/v data. Likely cause: no core series carries a barb glyph.'
-  - 'VQ-03 (both): barb glyphs are small for a sparse 54-station grid: feathers 15px,
-    half barbs 7.5px, strokes 2px (CSS) against about 160px station spacing, so the
-    feathers of the 25-30 kt barbs sit tight to count → feathers about 20px, half
-    barbs 10px, strokes 2.5px (+5px, +2.5px, +0.5px). Likely cause: BARB_LEN = 15,
-    BARB_GAP = 8, stroke-width 2.'
-  - 'VQ-01 (both): the notation key''s entry labels (Calm (< 2.5), 5, 10, 25, 50)
-    are set at 12px, below the 14px legend reference → 14px (+2px). Likely cause:
-    `.css({ fontSize: "12px" })` on the key labels.'
-  - 'DQ-02 (both): the axes read ''Longitude (° from reference)'' / ''Latitude (°
-    from reference)'' over a 90° x 55° lattice, an abstract frame rather than a region
-    → real longitude/latitude values of a named station network. Likely cause: SPAN_X/SPAN_Y
-    in an arbitrary reference frame.'
-  - 'Suggestion: align the ''Calm (< 2.5)'' key label with its circle; it sits about
-    28px above it because the label offset assumes a staff.'
-  - 'Suggestion: pin `palette: { colorScheme: t.theme }` so the HTML does not follow
-    the viewer''s OS dark-mode setting.'
+  - 'Suggestion: in the key, the label rows (5, 10, 25, 50) sit at the staff''s midpoint
+    while the calm label sits at its circle, and a 50 px gap separates the key title
+    from the first row; tightening the key''s vertical rhythm would make it read as
+    one table.'
+  - 'Suggestion: a lone half barb (the 5 kt key glyph and the 5 kt stations) is conventionally
+    set one barb spacing in from the staff tip rather than at the tip, which separates
+    it more clearly from the first full barb of a 10 kt glyph.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, correct.
-      Chrome: title 'windbarb-basic · javascript · highcharts · anyplot.ai' bold dark ink, subtitle in soft ink, axis titles 'Longitude (° from reference)' and 'Latitude (° from reference)', tick labels -10..100 and -5..60, subtle horizontal gridlines; all readable. Notation key 'Wind speed (kt)' in a framed elevated box in the right margin with one glyph per row: open circle (Calm < 2.5), 5, 10, 25, 50 (filled pennant); dark ink glyphs, labels readable though small.
-      Data: 54 barbs in #009E73 on a 9x6 jittered station grid, staffs pointing upwind, feathers on one side; two calm stations as open circles (about x 58/y 44 and x 46/y 11); one filled pennant at about x -3/y 35; feather counts rise toward the cyclonic centre. No barb overlaps another.
+      Chrome: title 'windbarb-basic · javascript · highcharts · anyplot.ai' in bold dark ink, subtitle 'Synthetic surface station network over north-western Europe · staff points toward the wind's origin · barbs encode speed' in soft ink; axis titles 'Longitude (°E)' and 'Latitude (°N)', degree-formatted ticks -14° to 14° and 46° to 64°, subtle horizontal grid. A framed key 'Wind speed (kt)' on the elevated surface in the right margin shows an open circle (Calm < 2.5) and barbs for 5, 10, 25 and 50 (filled pennant) in soft ink with 14 px labels. All text readable.
+      Data: 54 barbs in #009E73 on a jittered 9x6 station grid; staffs point upwind with feathers on one side, angled back toward the station; two calm stations as open circles (about 3.3°E/59.2°N and 0.3°E/50.7°N); one filled pennant at about -12°E/56.4°N; feather counts rise toward the cyclonic centre near 0°E/55°N and the barbs turn around it. No barb touches a neighbour.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, correct.
-      Chrome: title, subtitle, axis titles and ticks flip to light ink, gridlines subtle; key box on the dark elevated surface with light glyphs and labels. No dark-on-dark text.
-      Data: identical #009E73 barbs, same positions, calm circles and pennant as the light render; only chrome flipped.
+      Chrome: title, subtitle, axis titles and tick labels flip to light ink; grid subtle but visible; the key box on the dark elevated surface with light-grey glyphs and labels. No dark-on-dark text anywhere.
+      Data: identical #009E73 barbs, positions, calm circles and pennant as the light render; only chrome flipped. Brand green reads well on the dark surface.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
-        passed: false
-        comment: Title, subtitle, axis titles and ticks readable in both themes; the
-          notation key's entry labels are set at 12px, below the 14px legend reference
-          (defect line)
+        passed: true
+        comment: Title 22px, axis titles 16px, ticks, subtitle and key labels 14px;
+          readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: 'No collisions: barbs stay clear of each other, the key sits in a
-          reserved right margin, key rows are spaced a staff length apart'
+        comment: No barb touches a neighbour; the key sits in the reserved right margin;
+          no text collisions
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: 'Barbs are small for a sparse 54-station grid: 15px feathers, 7.5px
-          half barbs and 2px strokes leave the feathers of the 25-30 kt barbs tight
-          to count (defect line)'
+        passed: true
+        comment: '52px staffs, 20px feathers, 10px half barbs, 2.5px strokes: every
+          feather countable on the sparse 54-station grid in both themes'
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Single green on both surfaces, no color-only encoding
+        comment: Single green glyph colour; speed is encoded by shape, not colour
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed; the plot area fills the canvas with the key in
-          the right margin, nothing overflows
+        comment: No canvas-gate file; the station grid fills the plot area and the
+          key uses the right margin; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Axis titles name longitude and latitude with their unit
+        comment: '''Longitude (°E)'' / ''Latitude (°N)'' with units, degree-formatted
+          ticks'
       - id: VQ-07
         name: Palette Compliance
         score: 2
@@ -121,31 +105,30 @@ review:
         comment: 'All barbs #009E73 in both renders; #FAF8F1 / #1A1A17 backgrounds;
           key on the elevated surface token'
     design_excellence:
-      score: 10
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 4
+        score: 5
         max: 8
         passed: false
         comment: Feathers angled at 55 degrees with round caps and joins, a framed
-          key on the elevated surface; otherwise the style-guide baseline
+          key on the elevated surface, a subtitle that teaches the notation
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: false
         comment: Key given its own reserved margin (marginRight 240) so it never meets
-          a station, horizontal grid only, generous padding around the station grid
+          a station; horizontal grid only, data-derived padding around the grid
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: false
         comment: The synthetic field is built around a cyclonic low over a westerly,
-          so feather counts grow toward the centre and the pattern is readable; subtitle
-          explains the notation
+          so the barbs turn and the feather counts grow toward the centre
     spec_compliance:
       score: 15
       max: 15
@@ -155,22 +138,23 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct wind barb plot; no extra encodings or overlays
+        comment: Correct wind barb plot; no isobars, reference lines, highlights or
+          callouts
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: C1 staffs at station positions pointing upwind; C2 half/full barbs
-          and a filled pennant on one side; C3 two calm stations as open circles;
-          C4 neighbours clear; C6 key decodes calm/5/10/25/50
+        comment: C1 staffs at the station pointing upwind; C2 half/full barbs and
+          a filled pennant on one side; C3 two calm stations as open circles without
+          staff; C4 neighbours clear and feathers countable; C6 key decodes calm/5/10/25/50
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Barbs anchored at each station's x/y via axis.toPixels; axis limits
-          derived from the data
+        comment: Each glyph is a series marker drawn from the marker centre, so the
+          staff starts at the station's x/y; axis limits derived from the data
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -179,7 +163,7 @@ review:
         comment: Mandated title format; the notation key decodes every glyph with
           its value in kt
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -187,35 +171,34 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Calm, half barb, full barbs and a 50 kt pennant all appear in the
+        comment: Calm, half barbs, full barbs and a 50 kt pennant all appear in the
           data itself
       - id: DQ-02
         name: Realistic Context
-        score: 4
+        score: 5
         max: 5
-        passed: false
-        comment: Plausible cyclonic surface field, neutral; but the frame is an abstract
-          '° from reference' lattice rather than a real region (defect line)
+        passed: true
+        comment: Synthetic surface station network over north-western Europe with
+          a cyclonic low over a westerly; neutral and plausible
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: speeds 3-35 kt around the low, pennant station u=34, v=-38
-          gives 51 kt and rounds to 50 (one pennant drawn); 54 stations inside the
-          20-200 range'
+        comment: 'Checked: speeds about 3-35 kt around the low; the pennant station
+          u=34, v=-38 gives 51 kt, rounded to 50 and drawn as one pennant; 54 stations
+          inside the 20-200 range'
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: drawBarbs() and drawLegendKey() together hold the barb layer and
-          the whole key (defect line); windBarbShapes is a geometry helper, makeLcg
-          is exempt
+        passed: true
+        comment: 'Top-to-bottom: data, a barbPath geometry helper, points, one Highcharts.chart
+          call, then the key at top level; makeLcg exempt'
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -233,48 +216,45 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Glyph decomposition is direct; no dead code, no fake UI
+        comment: One path builder serves both data glyphs and key glyphs; no dead
+          code, no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Mount-node contract kept, animation disabled at chart and series
-          level
+        comment: Mount-node contract kept; animation disabled at chart and series
+          level; Highcharts 13 API
     library_mastery:
-      score: 0
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 0
+        score: 3
         max: 5
         passed: false
-        comment: 'The file draws the data: every barb is a chart.renderer path/circle
-          beside a scatter series whose markers are disabled (defect line)'
+        comment: The scatter series carries the data; per-point marker options and
+          axis min/max are idiomatic, the key still drawn with chart.renderer
       - id: LM-02
         name: Distinctive Features
-        score: 0
+        score: 2
         max: 5
         passed: false
-        comment: The file draws the data, so no LM credit
+        comment: Registers custom marker symbols on Highcharts.SVGRenderer.prototype.symbols
+          so the series' own markers render the barbs
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-61624e3655
-  rendered_at: '2026-12-15T04:19:21Z'
-  drawn_by_file: file
+  rendered_at: '2026-12-15T04:28:34Z'
 impl_tags:
   dependencies: []
   techniques:
-  - custom-glyphs
   - custom-legend
-  - renderer-overlay
+  - patches
+  - html-export
   patterns:
   - data-generation
-  - seeded-random
-  - event-callback
-  dataprep:
-  - vector-components
+  dataprep: []
   styling:
-  - minimal-chrome
-  - theme-adaptive
+  - publication-ready
