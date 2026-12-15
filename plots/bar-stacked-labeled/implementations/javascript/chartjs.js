@@ -6,24 +6,45 @@
 const t = window.ANYPLOT_TOKENS;
 const FONT_STACK = "-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif";
 
-// --- Data (in-memory, deterministic) ---------------------------------------
-// Quarterly revenue by product line, in $M. Segments deliberately diverge
-// instead of growing in lockstep: Hardware dips in Q3, Services plateaus in
-// Q4, and Software accelerates — giving the chart a real point of view.
-const quarters = ["Q1", "Q2", "Q3", "Q4"];
-const productLines = ["Hardware", "Software", "Services"];
-const revenueByProduct = [
-  [4.2, 4.6, 4.5, 5.0], // Hardware - dips in Q3
-  [3.1, 3.8, 4.6, 5.6], // Software - accelerates, fastest-growing overall
-  [1.8, 2.0, 2.3, 2.2], // Services - plateaus/dips in Q4
-];
-const totals = quarters.map((_, i) => revenueByProduct.reduce((sum, series) => sum + series[i], 0));
+// Columns: set these to your data's column names
+const QUARTER = "Quarter"; // role: category
+const PRODUCT_LINE = "Product line"; // role: component
+const REVENUE = "Revenue ($M)"; // role: value
 
-// Identify the fastest-growing segment (Q1 -> Q4) for a subtle legend cue.
-const growthRates = revenueByProduct.map((series) => (series[series.length - 1] - series[0]) / series[0]);
+// Data: quarterly revenue by product line, in $M. Segments deliberately diverge
+// instead of growing in lockstep: Hardware dips in Q3, Services plateaus in
+// Q4, and Software accelerates.
+const data = [
+  { [QUARTER]: "Q1", [PRODUCT_LINE]: "Hardware", [REVENUE]: 4.2 },
+  { [QUARTER]: "Q2", [PRODUCT_LINE]: "Hardware", [REVENUE]: 4.6 },
+  { [QUARTER]: "Q3", [PRODUCT_LINE]: "Hardware", [REVENUE]: 4.5 },
+  { [QUARTER]: "Q4", [PRODUCT_LINE]: "Hardware", [REVENUE]: 5.0 },
+  { [QUARTER]: "Q1", [PRODUCT_LINE]: "Software", [REVENUE]: 3.1 },
+  { [QUARTER]: "Q2", [PRODUCT_LINE]: "Software", [REVENUE]: 3.8 },
+  { [QUARTER]: "Q3", [PRODUCT_LINE]: "Software", [REVENUE]: 4.6 },
+  { [QUARTER]: "Q4", [PRODUCT_LINE]: "Software", [REVENUE]: 5.6 },
+  { [QUARTER]: "Q1", [PRODUCT_LINE]: "Services", [REVENUE]: 1.8 },
+  { [QUARTER]: "Q2", [PRODUCT_LINE]: "Services", [REVENUE]: 2.0 },
+  { [QUARTER]: "Q3", [PRODUCT_LINE]: "Services", [REVENUE]: 2.3 },
+  { [QUARTER]: "Q4", [PRODUCT_LINE]: "Services", [REVENUE]: 2.2 },
+];
+
+// Plot: reads only data and the constants above
+const quarters = [...new Set(data.map((d) => d[QUARTER]))];
+const productLines = [...new Set(data.map((d) => d[PRODUCT_LINE]))];
+const revenueByProduct = productLines.map((line) =>
+  quarters.map((q) => data.find((d) => d[QUARTER] === q && d[PRODUCT_LINE] === line)?.[REVENUE] ?? null),
+);
+const totals = quarters.map((_, i) => revenueByProduct.reduce((sum, series) => sum + (series[i] ?? 0), 0));
+
+// Fastest-growing segment (first -> last quarter) for a subtle legend cue.
+const growthRates = revenueByProduct.map((series) => {
+  const first = series.find((v) => v != null);
+  const last = [...series].reverse().find((v) => v != null);
+  return (last - first) / first;
+});
 const fastestGrowingIndex = growthRates.indexOf(Math.max(...growthRates));
 
-// --- Mount -------------------------------------------------------------------
 const canvas = document.createElement("canvas");
 document.getElementById("container").appendChild(canvas);
 
@@ -138,7 +159,7 @@ new Chart(canvas, {
         stacked: true,
         ticks: { color: t.inkSoft, font: { size: 14, weight: 600, family: FONT_STACK } },
         grid: { display: false },
-        title: { display: true, text: "Quarter", color: t.ink, font: { size: 15, weight: 500, family: FONT_STACK } },
+        title: { display: true, text: QUARTER, color: t.ink, font: { size: 15, weight: 500, family: FONT_STACK } },
       },
       y: {
         stacked: true,
@@ -150,7 +171,7 @@ new Chart(canvas, {
           callback: (value) => `$${value}M`,
         },
         grid: { color: t.grid, lineWidth: 1, borderDash: [3, 4] },
-        title: { display: true, text: "Revenue ($M)", color: t.ink, font: { size: 15, weight: 500, family: FONT_STACK } },
+        title: { display: true, text: REVENUE, color: t.ink, font: { size: 15, weight: 500, family: FONT_STACK } },
       },
     },
   },
