@@ -1,252 +1,170 @@
 // anyplot.ai
 // nyquist-basic: Nyquist Plot for Control Systems
-// Library: highcharts 12.6.0 | JavaScript 22.22.3
-// Quality: 87/100 | Created: 2026-06-17
+// Library: highcharts 13.1.1 | JavaScript 22.23.5
+// Quality: 84/100 | Updated: 2026-12-15
 //# anyplot-orientation: square
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data: G(s) = 30 / ((s+1)(s+2)(s+3)) ---
-// G(jw) = 30 / ((6 - 6w²) + j(11w - w³))
-// Phase crossover at w = √11 ≈ 3.317 rad/s: G(j√11) = -0.5 (gain margin = 2 = 6 dB)
-function g(w) {
+// Constants
+const CRITICAL_X = -1; // the Nyquist critical point is (-1, 0) for any loop
+const LABEL_FREQUENCIES = [[0.3, -4], [1, 24]]; // [rad/s, label offset in px below the point]; nearest rows get a frequency label
+const ARROW_FREQUENCIES = [0.5, 2]; // rad/s, nearest rows get a direction arrow
+
+// Columns: set these to your data's column names
+const FREQUENCY = "Frequency (rad/s)"; // role: frequency
+const REAL = "Real"; // role: real
+const IMAGINARY = "Imaginary"; // role: imaginary
+
+// Data: replace this block with your own rows (frequencies ascending), one object per row
+// Open loop G(s) = 30 / ((s+1)(s+2)(s+3)) evaluated at s = jw, 400 log-spaced frequencies
+const data = Array.from({ length: 401 }, (_, i) => {
+  const w = Math.exp(Math.log(0.01) + ((Math.log(100) - Math.log(0.01)) * i) / 400);
   const dr = 6 - 6 * w * w;
   const di = 11 * w - w * w * w;
   const d2 = dr * dr + di * di;
-  return { re: 30 * dr / d2, im: -30 * di / d2 };
-}
-
-// Gain crossover frequency: binary search for |G(jω)| = 1
-// At ω=1: |G|≈3 > 1;  at ω=4: |G|≈0.33 < 1  →  root lies in [1, 4]
-let wgcLow = 1.0, wgcHigh = 4.0;
-for (let i = 0; i < 50; i++) {
-  const wm = (wgcLow + wgcHigh) / 2;
-  const pm = g(wm);
-  const mag2 = pm.re * pm.re + pm.im * pm.im;
-  if (mag2 > 1) wgcLow = wm; else wgcHigh = wm;
-}
-const wgc = (wgcLow + wgcHigh) / 2;
-const pgc = g(wgc);
-// Phase margin = 180° + ∠G(jω_gc)  [∠G is negative for this system]
-const phaseGc = Math.atan2(pgc.im, pgc.re) * 180 / Math.PI;
-const pmDeg = Math.round(180 + phaseGc);
-
-// Logarithmically spaced frequencies: ω ∈ [0.01, 100] rad/s
-const N = 400;
-const posData = [];
-for (let i = 0; i <= N; i++) {
-  const w = Math.exp(Math.log(0.01) + (Math.log(100) - Math.log(0.01)) * i / N);
-  const p = g(w);
-  posData.push([p.re, p.im]);
-}
-// Negative frequencies: conjugate of positive, traversed in reverse
-const negData = posData.slice().reverse().map(([r, im]) => [r, -im]);
-
-// Unit circle centered at origin (reference)
-const unitCircle = [];
-for (let i = 0; i <= 200; i++) {
-  const th = 2 * Math.PI * i / 200;
-  unitCircle.push([Math.cos(th), Math.sin(th)]);
-}
-
-// Frequency annotation points — ω_pc handled separately with below-axis label
-// to avoid crowding with the (−1, 0) label above the real axis
-const annotPoints = [
-  { w: 0.3, label: "0.3 rad/s" },
-  { w: 1.0, label: "1 rad/s" },
-  { w: 2.0, label: "2 rad/s" }
-].map(f => {
-  const p = g(f.w);
-  return { x: p.re, y: p.im, name: f.label };
+  return { [FREQUENCY]: w, [REAL]: (30 * dr) / d2, [IMAGINARY]: (-30 * di) / d2 };
 });
 
-// ω_pc sits on the real axis at (−0.5, 0) — place label below to clear the
-// (−1, 0) label above the axis
-const wpc = Math.sqrt(11);
-const ppc = g(wpc);
-const wpcPoint = {
-  x: ppc.re, y: ppc.im, name: "ω_pc ≈ 3.32 rad/s",
-  dataLabels: { y: 18, x: 4 }
+// Plot: reads only data and the constants above
+const rows = data.filter((d) => [d[FREQUENCY], d[REAL], d[IMAGINARY]].every((v) => v != null && Number.isFinite(v)));
+const mag = (d) => Math.hypot(d[REAL], d[IMAGINARY]);
+const posData = rows.map((d) => [d[REAL], d[IMAGINARY]]);
+// Negative frequencies are the conjugate of the positive ones, traversed in reverse
+const negData = posData.slice().reverse().map(([re, im]) => [re, -im]);
+const unitCircle = Array.from({ length: 201 }, (_, i) => [Math.cos((2 * Math.PI * i) / 200), Math.sin((2 * Math.PI * i) / 200)]);
+const nearest = (w) => rows.reduce((b, d, i) => (Math.abs(d[FREQUENCY] - w) < Math.abs(rows[b][FREQUENCY] - w) ? i : b), 0);
+
+// Crossings by linear interpolation between neighbouring rows
+const crossing = (f) => {
+  for (let i = 0; i < rows.length - 1; i++) {
+    const a = f(rows[i]), b = f(rows[i + 1]);
+    if (a > 0 && b <= 0) {
+      const s = a / (a - b);
+      const lerp = (k) => rows[i][k] + s * (rows[i + 1][k] - rows[i][k]);
+      return { w: lerp(FREQUENCY), re: lerp(REAL), im: lerp(IMAGINARY) };
+    }
+  }
+  return null;
 };
+const gc = crossing((d) => mag(d) - 1); // gain crossover: |G| falls through 1
+// phase crossover: Im G rises through 0 (the curve crosses the real axis)
+const phaseCrossing = crossing((d) => -d[IMAGINARY]);
+const margins = [];
+if (phaseCrossing) margins.push(`Gain margin: ${(-20 * Math.log10(Math.abs(phaseCrossing.re))).toFixed(0)} dB`);
+if (gc) margins.push(`Phase margin: ${(180 + (Math.atan2(gc.im, gc.re) * 180) / Math.PI).toFixed(0)}°`);
 
-// Frequencies at which to place direction arrows (ω > 0 curve and its mirror)
-const arrowFreqs = [0.5, 2.0];
+const freqPoints = LABEL_FREQUENCIES.map(([w, dy]) => [rows[nearest(w)], dy]).map(([d, dy]) => ({
+  x: d[REAL], y: d[IMAGINARY], dataLabels: { align: "right", x: -10, y: dy }, name: `${d[FREQUENCY].toFixed(1).replace(/\.0$/, "")} rad/s`,
+}));
+if (gc) freqPoints.push({ x: gc.re, y: gc.im, name: `ω_gc ≈ ${gc.w.toFixed(2)} rad/s`, dataLabels: { align: "right", x: -10, y: 4 } });
+if (phaseCrossing) freqPoints.push({ x: phaseCrossing.re, y: 0, name: `ω_pc ≈ ${phaseCrossing.w.toFixed(2)} rad/s`, dataLabels: { align: "left", x: 10, y: 34 } });
 
-// Title and subtitle conveying the transfer function and stability margins
-const title = "nyquist-basic · javascript · highcharts · anyplot.ai";
-const subtitle = `G(s) = 30/((s+1)(s+2)(s+3))  ·  Gain margin: 6 dB  ·  Phase margin: ${pmDeg}°`;
+// Equal data span on both axes, centred on the curve, unit circle and critical point
+const xs = posData.map((p) => p[0]).concat(negData.map((p) => p[0]), [CRITICAL_X - 1, 1]);
+const ys = posData.map((p) => p[1]).concat(negData.map((p) => p[1]), [-1, 1]);
+const lo = [Math.min(...xs), Math.min(...ys)], hi = [Math.max(...xs), Math.max(...ys)];
+const half = (Math.max(hi[0] - lo[0], hi[1] - lo[1]) * 1.1) / 2;
+const mid = [(lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2];
 
-// --- Chart ---
+// Square plot area so that one unit is the same length on both axes (unit circle stays round)
+const size = window.ANYPLOT_SIZE;
+const side = size.width - 2 * 100;
+const marginTop = 90;
+
 Highcharts.chart("container", {
+  palette: { colorScheme: t.theme },
   chart: {
     type: "line",
     backgroundColor: "transparent",
     animation: false,
     style: { fontFamily: "inherit" },
+    marginLeft: 100, marginRight: 100, marginTop, marginBottom: size.height - marginTop - side,
     events: {
       render() {
-        // Remove previously added SVG elements (prevents stacking on re-render)
-        if (this._svgExtra) {
-          this._svgExtra.forEach(el => el.destroy());
-        }
+        if (this._svgExtra) this._svgExtra.forEach((el) => el.destroy());
         this._svgExtra = [];
+        const ax = this.xAxis[0], ay = this.yAxis[0];
 
-        const ax = this.xAxis[0];
-        const ay = this.yAxis[0];
-
-        // Draw "×" at critical point (-1, 0) using SVG renderer
-        const cpx = ax.toPixels(-1);
-        const cpy = ay.toPixels(0);
-        const xs = 11;
+        // "×" at the critical point
+        const cx0 = ax.toPixels(CRITICAL_X), cy0 = ay.toPixels(0), xs0 = 11;
         this._svgExtra.push(
-          this.renderer.path([
-            "M", cpx - xs, cpy - xs, "L", cpx + xs, cpy + xs,
-            "M", cpx + xs, cpy - xs, "L", cpx - xs, cpy + xs
-          ]).attr({
-            stroke: t.palette[4],
-            "stroke-width": 3.5,
-            zIndex: 6
-          }).add()
+          this.renderer.path(["M", cx0 - xs0, cy0 - xs0, "L", cx0 + xs0, cy0 + xs0, "M", cx0 + xs0, cy0 - xs0, "L", cx0 - xs0, cy0 + xs0])
+            .attr({ stroke: t.palette[4], "stroke-width": 3.5, zIndex: 6 }).add()
         );
 
-        // Direction arrows on positive-frequency curve (solid) and its mirror (dashed)
-        arrowFreqs.forEach(w => {
-          const dw = 0.06;
-          const pa = g(w), pb = g(w + dw);
-
-          // Positive curve: arrow pointing from pa → pb
-          const x1 = ax.toPixels(pa.re), y1 = ay.toPixels(pa.im);
-          const x2 = ax.toPixels(pb.re), y2 = ay.toPixels(pb.im);
+        // Direction arrows on the ω > 0 curve and on its dashed mirror
+        const hs = 13;
+        const arrow = (p1, p2, opacity) => {
+          const x1 = ax.toPixels(p1[0]), y1 = ay.toPixels(p1[1]);
+          const x2 = ax.toPixels(p2[0]), y2 = ay.toPixels(p2[1]);
           const ang = Math.atan2(y2 - y1, x2 - x1);
           const cx = (x1 + x2) / 2, cy = (y1 + y2) / 2;
-          const hs = 10;
-
           this._svgExtra.push(
             this.renderer.path([
               "M", cx + hs * Math.cos(ang), cy + hs * Math.sin(ang),
               "L", cx - hs * Math.cos(ang - 0.55), cy - hs * Math.sin(ang - 0.55),
               "L", cx - hs * Math.cos(ang + 0.55), cy - hs * Math.sin(ang + 0.55),
-              "Z"
-            ]).attr({ fill: t.palette[0], zIndex: 5 }).add()
+              "Z",
+            ]).attr({ fill: t.palette[0], zIndex: 5, opacity }).add()
           );
-
-          // Negative-frequency mirror: reversed direction, conjugate position
-          const x1n = ax.toPixels(pb.re), y1n = ay.toPixels(-pb.im);
-          const x2n = ax.toPixels(pa.re), y2n = ay.toPixels(-pa.im);
-          const angn = Math.atan2(y2n - y1n, x2n - x1n);
-          const cxn = (x1n + x2n) / 2, cyn = (y1n + y2n) / 2;
-
-          this._svgExtra.push(
-            this.renderer.path([
-              "M", cxn + hs * Math.cos(angn), cyn + hs * Math.sin(angn),
-              "L", cxn - hs * Math.cos(angn - 0.55), cyn - hs * Math.sin(angn - 0.55),
-              "L", cxn - hs * Math.cos(angn + 0.55), cyn - hs * Math.sin(angn + 0.55),
-              "Z"
-            ]).attr({ fill: t.palette[0], zIndex: 5, opacity: 0.6 }).add()
-          );
+        };
+        ARROW_FREQUENCIES.forEach((w) => {
+          const i = Math.min(nearest(w), posData.length - 2);
+          arrow(posData[i], posData[i + 1], 1);
+          arrow([posData[i + 1][0], -posData[i + 1][1]], [posData[i][0], -posData[i][1]], 0.6);
         });
-      }
-    }
+      },
+    },
   },
   credits: { enabled: false },
   colors: t.palette,
-  title: {
-    text: title,
-    style: { color: t.ink, fontSize: "22px", fontWeight: "600" }
-  },
-  subtitle: {
-    text: subtitle,
-    style: { color: t.inkSoft, fontSize: "14px" }
-  },
+  title: { text: "nyquist-basic · javascript · highcharts · anyplot.ai", style: { color: t.ink, fontSize: "22px", fontWeight: "600" } },
+  subtitle: { text: margins.join("  ·  "), style: { color: t.inkSoft, fontSize: "14px" } },
   xAxis: {
     type: "linear",
-    title: { text: "Real", style: { color: t.inkSoft, fontSize: "16px" } },
-    min: -2, max: 6,
-    tickInterval: 1,
-    gridLineColor: t.grid,
-    gridLineWidth: 1,
-    lineColor: t.inkSoft,
-    tickColor: t.inkSoft,
+    title: { text: REAL, style: { color: t.inkSoft, fontSize: "16px" } },
+    min: mid[0] - half, max: mid[0] + half, startOnTick: false, endOnTick: false, tickInterval: 1,
+    gridLineColor: t.grid, gridLineWidth: 1, lineColor: t.inkSoft, tickColor: t.inkSoft,
     labels: { style: { color: t.inkSoft, fontSize: "14px" } },
-    plotLines: [{ value: 0, color: t.inkSoft, width: 1, zIndex: 2 }]
+    plotLines: [{ value: 0, color: t.inkSoft, width: 1, zIndex: 2 }],
   },
   yAxis: {
-    title: { text: "Imaginary", style: { color: t.inkSoft, fontSize: "16px" } },
-    min: -4, max: 4,
-    tickInterval: 1,
-    gridLineColor: t.grid,
-    gridLineWidth: 1,
-    lineColor: t.inkSoft,
-    tickColor: t.inkSoft,
+    title: { text: IMAGINARY, style: { color: t.inkSoft, fontSize: "16px" } },
+    min: mid[1] - half, max: mid[1] + half, startOnTick: false, endOnTick: false, tickInterval: 1,
+    gridLineColor: t.grid, gridLineWidth: 1, lineColor: t.inkSoft, tickColor: t.inkSoft,
     labels: { style: { color: t.inkSoft, fontSize: "14px" } },
-    plotLines: [{ value: 0, color: t.inkSoft, width: 1, zIndex: 2 }]
+    plotLines: [{ value: 0, color: t.inkSoft, width: 1, zIndex: 2 }],
   },
-  legend: {
-    itemStyle: { color: t.inkSoft, fontSize: "13px" },
-    itemHoverStyle: { color: t.ink }
-  },
+  legend: { itemStyle: { color: t.inkSoft, fontSize: "13px" }, itemHoverStyle: { color: t.ink } },
   plotOptions: {
     series: { animation: false },
-    line: {
-      marker: { enabled: false },
-      states: { hover: { lineWidthPlus: 0 } }
-    },
-    scatter: {
-      states: { hover: { enabled: false } }
-    }
+    line: { marker: { enabled: false }, states: { hover: { lineWidthPlus: 0 } } },
+    scatter: { states: { hover: { enabled: false } } },
   },
   series: [
+    { name: "G(jω), ω > 0", type: "line", data: posData, color: t.palette[0], lineWidth: 2.5 },
+    { name: "G(jω), ω < 0", type: "line", data: negData, color: t.palette[0], lineWidth: 2.5, dashStyle: "ShortDash", opacity: 0.6 },
+    { name: "Unit circle", type: "line", data: unitCircle, color: t.inkSoft, lineWidth: 1, dashStyle: "Dash", enableMouseTracking: false },
     {
-      name: "G(jω), ω > 0",
-      type: "line",
-      data: posData,
-      color: t.palette[0],
-      lineWidth: 2.5
-    },
-    {
-      name: "G(jω), ω < 0",
-      type: "line",
-      data: negData,
-      color: t.palette[0],
-      lineWidth: 2.5,
-      dashStyle: "ShortDash",
-      opacity: 0.6
-    },
-    {
-      name: "Unit circle",
-      type: "line",
-      data: unitCircle,
-      color: t.inkSoft,
-      lineWidth: 1,
-      dashStyle: "Dash",
-      enableMouseTracking: false
-    },
-    {
-      name: "Critical point (−1, 0)",
+      name: `Critical point (${CRITICAL_X}, 0)`.replace("-", "−"),
       type: "scatter",
-      data: [{ x: -1, y: 0 }],
+      data: [{ x: CRITICAL_X, y: 0 }],
       color: t.palette[4],
       marker: { symbol: "circle", radius: 8 },
       dataLabels: {
-        enabled: true,
-        format: "(−1, 0)",
-        style: { color: t.palette[4], fontSize: "13px", fontWeight: "600" },
-        x: 6, y: -28
-      }
+        enabled: true, format: `(${CRITICAL_X}, 0)`.replace("-", "−"),
+        style: { color: t.palette[4], fontSize: "13px", fontWeight: "600", textOutline: "none" }, x: 6, y: -28,
+      },
     },
     {
       name: "Frequency markers",
       type: "scatter",
-      data: [...annotPoints, wpcPoint],
+      data: freqPoints,
       color: t.palette[2],
       marker: { symbol: "circle", radius: 5 },
-      dataLabels: {
-        enabled: true,
-        format: "{point.name}",
-        style: { color: t.inkSoft, fontSize: "12px", fontWeight: "normal" },
-        allowOverlap: false
-      },
-      showInLegend: false
-    }
-  ]
+      dataLabels: { enabled: true, format: "{point.name}", style: { color: t.inkSoft, fontSize: "12px", fontWeight: "normal", textOutline: "none" }, allowOverlap: false },
+      showInLegend: false,
+    },
+  ],
 });
