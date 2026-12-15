@@ -5,131 +5,100 @@
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data: monthly high-temperature distributions (deterministic LCG) ------
-const MONTHS = [
-  { name: "Jan", mean: -3, std: 4.0 },
-  { name: "Feb", mean: -1, std: 4.0 },
-  { name: "Mar", mean: 6, std: 4.0 },
-  { name: "Apr", mean: 12, std: 4.0 },
-  { name: "May", mean: 18, std: 3.5 },
-  { name: "Jun", mean: 24, std: 3.0 },
-  { name: "Jul", mean: 27, std: 2.5 },
-  { name: "Aug", mean: 26, std: 2.5 },
-  { name: "Sep", mean: 21, std: 3.5 },
-  { name: "Oct", mean: 14, std: 4.0 },
-  { name: "Nov", mean: 6, std: 4.0 },
-  { name: "Dec", mean: -1, std: 4.0 },
-];
-const SAMPLES_PER_MONTH = 150;
+// Constants
+const BANDWIDTH = 1.8; // kernel width of the density estimate, in value units
+const GRID_POINTS = 120; // resolution of the shared value grid
+const TAIL_SHARE = 0.05; // a ridge is cut where its density falls below this share of its peak
+const SPACING = 40; // vertical distance between two baselines
+const OVERLAP = 2.6; // tallest ridge height in baseline spacings (~60% overlap)
 
-let lcgSeed = 42;
-function lcgUniform() {
-  lcgSeed = (lcgSeed * 1664525 + 1013904223) % 4294967296;
-  return lcgSeed / 4294967296;
-}
-function lcgGaussian(mean, std) {
-  const u1 = Math.max(lcgUniform(), 1e-9);
-  const u2 = lcgUniform();
-  const z0 = Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
-  return mean + z0 * std;
-}
+// Columns: set these to your data's column names
+const MONTH = "Month"; // role: group
+const TEMPERATURE = "Temperature (°C)"; // role: value
 
-const monthSamples = MONTHS.map((m) =>
-  Array.from({ length: SAMPLES_PER_MONTH }, () => lcgGaussian(m.mean, m.std)),
-);
-
-// --- Kernel density estimation over a shared temperature grid --------------
-const X_MIN = -15;
-const X_MAX = 35;
-const GRID_POINTS = 120;
-const BANDWIDTH = 1.8;
-const xGrid = Array.from(
-  { length: GRID_POINTS },
-  (_, i) => X_MIN + (i * (X_MAX - X_MIN)) / (GRID_POINTS - 1),
-);
-
-function kde(samples, bandwidth) {
-  const norm = 1 / (samples.length * bandwidth * Math.sqrt(2 * Math.PI));
-  return xGrid.map((x) => {
-    let sum = 0;
-    for (const s of samples) {
-      const u = (x - s) / bandwidth;
-      sum += Math.exp(-0.5 * u * u);
+// Data: replace this block with your own records, one object per row
+const data = (() => {
+  const months = [
+    { name: "Jan", mean: -3, std: 4.0 },
+    { name: "Feb", mean: -1, std: 4.0 },
+    { name: "Mar", mean: 6, std: 4.0 },
+    { name: "Apr", mean: 12, std: 4.0 },
+    { name: "May", mean: 18, std: 3.5 },
+    { name: "Jun", mean: 24, std: 3.0 },
+    { name: "Jul", mean: 27, std: 2.5 },
+    { name: "Aug", mean: 26, std: 2.5 },
+    { name: "Sep", mean: 21, std: 3.5 },
+    { name: "Oct", mean: 14, std: 4.0 },
+    { name: "Nov", mean: 6, std: 4.0 },
+    { name: "Dec", mean: -1, std: 4.0 },
+  ];
+  let seed = 42;
+  const uniform = () => {
+    seed = (seed * 1664525 + 1013904223) % 4294967296;
+    return seed / 4294967296;
+  };
+  const rows = [];
+  for (const m of months) {
+    for (let k = 0; k < 150; k++) {
+      const u1 = Math.max(uniform(), 1e-9);
+      const u2 = uniform();
+      const z = Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
+      rows.push({ [MONTH]: m.name, [TEMPERATURE]: m.mean + z * m.std });
     }
-    return sum * norm;
-  });
-}
+  }
+  return rows;
+})();
 
-const monthDensities = monthSamples.map((samples) => kde(samples, BANDWIDTH));
+// Plot: reads only data and the constants above
+const rampAt = (stops, v) => {
+  const x = Math.min(1, Math.max(0, v));
+  const i = Math.max(1, stops.findIndex(([p]) => p >= x));
+  const [[p0, c0], [p1, c1]] = [stops[i - 1], stops[i]];
+  const f = (x - p0) / (p1 - p0);
+  const ch = (c, k) => parseInt(c.slice(1 + 2 * k, 3 + 2 * k), 16);
+  return [0, 1, 2].map((k) => Math.round(ch(c0, k) + (ch(c1, k) - ch(c0, k)) * f));
+};
 
-// Clip each ridge to where its density is non-negligible so flat
-// near-zero-density tails don't run across the full canvas width.
-function clipToSignificant(x, density, threshold) {
-  let lo = 0;
-  let hi = density.length - 1;
-  while (lo < hi && density[lo] < threshold) lo++;
-  while (hi > lo && density[hi] < threshold) hi--;
-  lo = Math.max(0, lo - 1);
-  hi = Math.min(density.length - 1, hi + 1);
-  return { x: x.slice(lo, hi + 1), density: density.slice(lo, hi + 1) };
-}
-const monthCurves = monthDensities.map((density) =>
-  clipToSignificant(xGrid, density, Math.max(...density) * 0.02),
-);
+const months = [...new Set(data.map((d) => d[MONTH]))];
+const samples = months.map((m) => data.filter((d) => d[MONTH] === m && d[TEMPERATURE] != null).map((d) => d[TEMPERATURE]));
+const means = samples.map((s) => s.reduce((a, b) => a + b, 0) / s.length);
 
-// --- Layout: stack ridges bottom (Jan) to top (Dec), ~55% overlap ----------
-const SPACING = 40;
-const HEIGHT_SCALE = 650;
+// Kernel density estimate of every group on one shared grid
+const allValues = samples.flat();
+const xMin = Math.floor((Math.min(...allValues) - 2 * BANDWIDTH) / 5) * 5;
+const xMax = Math.ceil((Math.max(...allValues) + 2 * BANDWIDTH) / 5) * 5;
+const xGrid = Array.from({ length: GRID_POINTS }, (_, i) => xMin + (i * (xMax - xMin)) / (GRID_POINTS - 1));
+const densities = samples.map((s) => {
+  const norm = 1 / (s.length * BANDWIDTH * Math.sqrt(2 * Math.PI));
+  return xGrid.map((x) => s.reduce((sum, v) => sum + Math.exp(-0.5 * ((x - v) / BANDWIDTH) ** 2), 0) * norm);
+});
+const heightScale = (OVERLAP * SPACING) / Math.max(...densities.flat());
 
-// --- Color: diverging imprint colormap keyed to mean temperature -----------
-// (domain convention: hot -> red, cold -> blue; see default-style-guide.md
-// "Semantic exception")
-function hexToRgb(hex) {
-  const n = parseInt(hex.slice(1), 16);
-  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
-}
-function lerpRgb(hexA, hexB, f) {
-  const a = hexToRgb(hexA);
-  const b = hexToRgb(hexB);
-  return a.map((v, i) => Math.round(v + (b[i] - v) * f));
-}
-function divergingColor(mean, centerTemp, halfRange, alpha) {
-  const norm = Math.max(-1, Math.min(1, (mean - centerTemp) / halfRange));
-  const [hot, mid, cold] = t.div; // t.div = [red, midpoint, blue]
-  const target = norm >= 0 ? hot : cold;
-  const rgb = lerpRgb(mid, target, Math.abs(norm));
-  return `rgba(${rgb.join(",")},${alpha})`;
-}
-const meanTemps = MONTHS.map((m) => m.mean);
-const centerTemp = (Math.min(...meanTemps) + Math.max(...meanTemps)) / 2;
-const halfRange = (Math.max(...meanTemps) - Math.min(...meanTemps)) / 2;
+// Color: Imprint diverging marks ramp keyed to each group's mean (hot = red, cold = blue)
+const hottest = Math.max(...means);
+const coldest = Math.min(...means);
+const rgb = means.map((m) => rampAt(t.divMarks, hottest === coldest ? 0.5 : (hottest - m) / (hottest - coldest)));
 
-// --- Mount -------------------------------------------------------------
 const canvas = document.createElement("canvas");
 document.getElementById("container").appendChild(canvas);
 
-// --- Chart: ridges built from filled line datasets, one per month ---------
-const numMonths = MONTHS.length;
-const datasets = MONTHS.map((month, i) => {
+const datasets = months.map((month, i) => {
   const baseline = i * SPACING;
-  const borderColor = divergingColor(month.mean, centerTemp, halfRange, 1);
-  const fillColor = divergingColor(month.mean, centerTemp, halfRange, 0.45);
-  const { x: curveX, density: curveDensity } = monthCurves[i];
+  // Cut the flat near-zero tails so a ridge does not run across the whole axis
+  const threshold = Math.max(...densities[i]) * TAIL_SHARE;
+  const lo = Math.max(0, densities[i].findIndex((v) => v >= threshold) - 1);
+  const hi = Math.min(GRID_POINTS - 1, densities[i].findLastIndex((v) => v >= threshold) + 1);
   return {
-    label: month.name,
-    data: curveX.map((x, j) => ({
-      x,
-      y: baseline + curveDensity[j] * HEIGHT_SCALE,
-    })),
-    borderColor,
-    backgroundColor: fillColor,
+    label: month,
+    data: xGrid.slice(lo, hi + 1).map((x, j) => ({ x, y: baseline + densities[i][lo + j] * heightScale })),
+    borderColor: `rgba(${rgb[i].join(",")},1)`,
+    backgroundColor: `rgba(${rgb[i].join(",")},0.45)`,
     fill: { target: { value: baseline } },
     borderWidth: 2,
     pointRadius: 0,
     tension: 0.3,
-    // Lower months are drawn last so they sit in front of the ridge above,
-    // producing the mountain-range overlap.
-    order: numMonths - i,
+    // Lower groups are drawn last so they sit in front of the ridge above
+    order: months.length - i,
   };
 });
 
@@ -152,24 +121,24 @@ new Chart(canvas, {
     scales: {
       x: {
         type: "linear",
-        min: X_MIN,
-        max: X_MAX,
-        title: { display: true, text: "Temperature (°C)", color: t.ink, font: { size: 16 } },
+        min: xMin,
+        max: xMax,
+        title: { display: true, text: TEMPERATURE, color: t.ink, font: { size: 16 } },
         ticks: { color: t.inkSoft, font: { size: 14 } },
         grid: { color: t.grid },
       },
       y: {
-        min: -20,
-        max: (numMonths - 1) * SPACING + 130,
+        min: -SPACING / 2,
+        max: Math.max(...densities.map((d, i) => i * SPACING + Math.max(...d) * heightScale)) + 0.3 * SPACING,
         afterBuildTicks: (scale) => {
-          scale.ticks = MONTHS.map((_, i) => ({ value: i * SPACING }));
+          scale.ticks = months.map((_, i) => ({ value: i * SPACING }));
         },
         ticks: {
           color: t.inkSoft,
           font: { size: 14 },
-          callback: (value) => MONTHS[value / SPACING]?.name ?? "",
+          callback: (value) => months[value / SPACING] ?? "",
         },
-        title: { display: true, text: "Month", color: t.ink, font: { size: 16 } },
+        title: { display: true, text: MONTH, color: t.ink, font: { size: 16 } },
         grid: { display: false },
       },
     },
