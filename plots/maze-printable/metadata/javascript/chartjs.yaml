@@ -2,52 +2,47 @@ library: chartjs
 language: javascript
 specification_id: maze-printable
 created: '2026-09-05T09:19:02Z'
-updated: '2026-09-05T09:36:06Z'
+updated: '2026-12-15T09:48:39Z'
 generated_by: claude-sonnet
-workflow_run: 33957315556
+workflow_run: 49510546914
 issue: 3232
-language_version: 22.23.2
-library_version: 4.4.7
+language_version: 22.23.5
+library_version: 4.6.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/maze-printable/javascript/chartjs/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/maze-printable/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/maze-printable/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/maze-printable/javascript/chartjs/plot-dark.html
-quality_score: 76
+quality_score: 84
 review:
   strengths:
-  - DFS recursive backtracker builds a perfect maze with exactly one route
-  - Consistent 18 px walls including the outer boundary, black on the light page and
-    cream on the dark page
-  - Start and goal use Imprint positions 1-2 and differ in shape
+  - 'Recursive-backtracker DFS builds a perfect maze: exactly one route from start
+    to goal'
+  - Walls are a native Chart.js line dataset broken by null points (spanGaps:false),
+    so the library draws the maze itself
+  - Consistent 18 px walls with square caps, black ink on the light page and cream
+    on the dark page
+  - Start (green triangle) and goal (lavender diamond) are solid, sized to sit inside
+    their cells, and differ in shape and hue
   weaknesses:
-  - 'VQ-02 (both): the start triangle (pointRadius 26) is larger than its cell and
-    its apex runs into the top outer wall → keep it inside the cell (about radius
-    17, −9). Likely cause: Start pointRadius 26.'
-  - 'VQ-03 (both): the goal marker is a hairline lavender asterisk (pointStyle ''star'',
-    1 px strokes) that reads far weaker than the filled start triangle and the walls
-    → a filled marker such as rectRot. Likely cause: pointStyle ''star'' with the
-    default borderWidth.'
-  - 'LM-01 (code): the walls, the maze''s main content, are stroked by the inline
-    mazeWallsPlugin (beforeDatasetsDraw, lines 91-107) while the datasets hold only
-    start and goal → put the wall segments into a line dataset (null points between
-    segments, spanGaps: false) so Chart.js draws them. Likely cause: the custom plugin.'
+  - 'Suggestion: an entrance and exit opening in the outer boundary at the start and
+    goal cells would read as a classic printed maze.'
   - 'Suggestion: a slightly wider margin around the maze would leave more room for
     printer edges.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1.
-      Chrome: bold dark title centered on top, Start/Goal legend in dark text below; no axes or grid. All readable.
-      Data: 20x20 maze with 18 px near-black walls, outer boundary the same 18 px. Large filled green #009E73 triangle in the top-left cell whose apex runs into the top outer wall; goal is a thin hairline lavender #C475FD asterisk in the bottom-right cell.
+      Chrome: bold dark title centered on top, Start/Goal legend in dark text below the maze; no axes or grid. All readable.
+      Data: 20x20 maze with about 18 px near-black walls, outer boundary closed at the same weight; solid green #009E73 triangle centered in the top-left cell, solid lavender #C475FD diamond centered in the bottom-right cell, both clear of the walls.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
       Chrome: title and legend in cream text, readable; no dark-on-dark.
-      Data: same maze in cream walls; markers identical in color and position to the light render; the hairline goal asterisk is faint on the dark page.
+      Data: the same maze in cream walls; start and goal markers identical in color, shape and position to the light render.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -55,34 +50,33 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 22px and legend 16px set explicitly; readable in both themes
+        comment: Title 22 px and legend 16 px set explicitly; readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: The start triangle (pointRadius 26) is bigger than its cell and its
-          apex runs into the top outer wall (defect line)
+        passed: true
+        comment: Start triangle and goal diamond sit inside their cells, clear of
+          every wall
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: The goal star is a hairline lavender asterisk, much weaker than the
-          filled walls and start triangle (defect line)
+        passed: true
+        comment: 18 px walls, solid filled start and goal markers sized to the cell,
+          visible in both themes; legend glyphs match
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Start and goal differ in shape and hue
+        comment: Start and goal differ in shape (triangle vs diamond) and hue
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square canvas, maze fills it with a small even margin, nothing cut
-          off
+        comment: Square canvas, maze fills it with an even margin, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -97,7 +91,7 @@ review:
         comment: 'Start #009E73, goal #C475FD (Imprint 1-2); walls in theme ink; backgrounds
           #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 8
+      score: 9
       max: 20
       items:
       - id: DE-01
@@ -105,14 +99,16 @@ review:
         score: 4
         max: 8
         passed: false
-        comment: 'Style-guide baseline: clean puzzle look, nothing decided beyond
+        comment: 'The style-guide baseline: clean puzzle look, nothing decided beyond
           it'
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 3
         max: 6
         passed: false
-        comment: Axes and grid hidden as the spec permits; nothing beyond the baseline
+        comment: Square line caps and miter joins close the wall corners cleanly,
+          start/goal markers sized to sit centred inside one cell, the internal Walls
+          series filtered out of the legend
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -135,15 +131,15 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: DFS perfect maze, start/goal marked, consistent 18 px walls including
-          the outer boundary, margin present
+        comment: DFS perfect maze, start and goal clearly marked, consistent wall
+          thickness, margin present, black-on-light walls (C1-C5 met)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Full 20x20 grid shown; start top-left, goal bottom-right as in the
-          spec example
+        comment: Full 20x20 grid; start top-left, goal bottom-right as in the spec
+          example
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -159,8 +155,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Closed boundary, interior walls, single solution route, dead ends,
-          marked ends
+        comment: Closed boundary, interior walls, single solution route, many dead
+          ends, marked ends
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -182,8 +178,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top-to-bottom; makeRng and shuffle are short helpers the algorithm
-          needs
+        comment: Top to bottom; makeRng is a seeded generator, addWall a short helper
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -201,7 +196,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity, no fake UI
+        comment: Appropriate complexity, no fake UI; 143 lines
       - id: CQ-05
         name: Output & API
         score: 1
@@ -209,41 +204,36 @@ review:
         passed: true
         comment: Mount-node contract, responsive, animation:false, Chart.js 4 API
     library_mastery:
-      score: 0
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 0
+        score: 4
         max: 5
         passed: false
-        comment: The walls, the maze's main content, are drawn by an inline beforeDatasetsDraw
-          plugin on the canvas context; the datasets hold only start and goal (defect
-          line)
+        comment: Walls are a Chart.js line dataset with null points breaking segments
+          (spanGaps:false), linear scales as construction coordinates, legend labels.filter
+          hides the wall series
       - id: LM-02
         name: Distinctive Features
-        score: 0
+        score: 1
         max: 5
         passed: false
-        comment: The file draws the data, so no LM credit
+        comment: Nothing beyond what the library prompt mandates; built-in pointStyles
+          are baseline
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-a19fee942a
-  last_kept:
-    pr: 15225
-    code: regression
-    note: '#15225 was kept because the review found it worse than the live version
-      here: Outer boundary now renders at 9 px, half the 18 px interior walls (C4),
-      where the predecessor drew it at full thickness (outer frame of the maze, all
-      four sides, both renders). Keep these as the live version has them.'
-  drawn_by_file: file
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-5ee43a5243
+  rendered_at: '2026-12-15T09:45:39Z'
 impl_tags:
   dependencies: []
   techniques:
-  - custom-plugin
+  - custom-markers
+  - null-gap-segments
   patterns:
   - data-generation
-  - matrix-construction
+  - procedural-generation
   dataprep: []
   styling:
   - minimal-chrome
