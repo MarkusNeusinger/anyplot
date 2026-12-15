@@ -2,139 +2,133 @@ library: chartjs
 language: javascript
 specification_id: scatter-matrix
 created: '2026-09-09T06:44:03Z'
-updated: '2026-09-09T06:58:02Z'
+updated: '2026-12-15T11:38:37Z'
 generated_by: claude-sonnet
-workflow_run: 34319896220
+workflow_run: 49530156904
 issue: 2035
-language_version: 22.23.2
-library_version: 4.4.7
+language_version: 22.23.5
+library_version: 4.6.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/scatter-matrix/javascript/chartjs/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-matrix/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/scatter-matrix/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-matrix/javascript/chartjs/plot-dark.html
-quality_score: 93
+quality_score: 87
 review:
   strengths:
-  - 'Correct Imprint palette in canonical order — Setosa is #009E73 (position 1),
-    Versicolor lavender (position 2), Virginica blue (position 3) — identical across
-    both themes.'
-  - 'Both renders fully theme-correct: warm off-white #FAF8F1 light background with
-    dark text, warm near-black #1A1A17 dark background with light text, no dark-on-dark
-    or light-on-light failures anywhere across the 16 sub-charts.'
-  - 'Full spec feature coverage: diagonal cells show stacked-by-species histograms
-    (univariate distributions), off-diagonal cells show pairwise scatter colored by
-    species, variable names appear along the left (rotated) and bottom edges only,
-    and the matrix is symmetric (transposed pairs mirror correctly).'
-  - 'Distinctive Chart.js technique: a registered `focusAccent` plugin (beforeDraw
-    hook) draws an outline around the petal_length/petal_width cell pair — the dataset''s
-    strongest pairwise correlation — creating a genuine focal point via the plugin
-    system rather than a CSS overlay.'
-  - Deterministic seeded LCG data generator produces realistic iris-like clustering
-    with plausible within- and between-species correlation structure.
-  - 'Correct mount-node/API contract: one canvas per cell, `animation:false`, `maintainAspectRatio:false`,
-    no filesystem calls, alpha-blended markers to manage overplotting.'
+  - 'Imprint palette in canonical order (Setosa #009E73, Versicolor, Virginica), identical
+    in both themes, with theme tokens threaded through every one of the 16 charts'
+  - Per-variable shared domains set through scales min/max, so each column shares
+    its x range and each row its y range and the upper triangle mirrors the lower
+  - Stacked-by-species histograms on the diagonal and one DOM legend for the whole
+    grid, with tick labels only on the left column and bottom row
+  - A registered Chart.js plugin (beforeDraw hook, configured per chart in the plugins
+    namespace) frames the petal length/width pair as a chosen focal point
+  - Tooltip callbacks name both variables and the species in the HTML output
+  - Deterministic seeded LCG data with realistic between- and within-species structure
   weaknesses:
-  - 'CQ-01: Several helper functions (makeLcg, randNormal, getDomain, histogramBySpecies)
-    deviate from a flat top-to-bottom KISS script — justified by the matrix''s data-generation
-    and per-cell layout needs, but still a structural deduction versus pure inline
-    code.'
-  - In-cell tick labels (14px) across the 16 sub-charts become quite small at the
-    ~400px mobile thumbnail scale — the title, legend, and edge axis labels stay legible,
-    but exact tick values inside individual cells are hard to read at that size. Largely
-    inherent to a dense 4x4 grid chart type, but still a minor legibility concession
-    worth trimming further if feasible (e.g. maxTicksLimit already reduces count;
-    consider slightly larger tick font for edge cells only).
+  - 'SC-03 (both): the top row''s left-edge ticks (0, 20, 40) are the diagonal histogram''s
+    counts, so no cell in the Sepal Length (cm) row carries a tick a reader can read
+    a sepal length off → left-column y ticks on the row variable''s scale for every
+    row, the histogram''s counts on a hidden or separate axis. Likely cause: the diagonal
+    bar chart''s y axis shows stacked counts with ticks.display = isLeftCol.'
+  - 'SC-03 (both): scatter axes are labelled only at their padded ends (2.09 and 4.3,
+    3.9 and 8.1, 0.7 and 7.3, -0.1 and 2.8), so the bottom-row x axes carry just two
+    ragged values and Petal Width starts at an impossible -0.1 → round tick steps
+    inside the range (e.g. 2.5, 3.0, 3.5, 4.0) and padding that does not cross zero
+    for a non-negative measure. Likely cause: getDomain''s 8 % pad passed as scales
+    min/max, which Chart.js always labels.'
+  - 'Suggestion: name the green frame around the petal length/width cells (a short
+    note under the legend) so a reader knows why those two cells are marked.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, matches #FAF8F1 — not pure white, not dark.
-      Chrome: Title "scatter-matrix · javascript · chartjs · anyplot.ai" in dark ink, clearly visible and centered. Legend row (Setosa/Versicolor/Virginica swatches + labels) fully readable. Rotated row labels ("Sepal Length (cm)", "Sepal Width (cm)", "Petal Length (cm)", "Petal Width (cm)") along the left edge and matching column labels along the bottom edge are all legible. Tick labels only appear on the leftmost column and bottom row (correct SPLOM convention), in soft gray, readable against the light background. Subtle horizontal/vertical gridlines visible but not dominant.
-      Data: First series (Setosa) is brand green #009E73, Versicolor is lavender, Virginica is blue — matches Imprint canonical order. Diagonal cells show stacked histograms by species; off-diagonal cells show pairwise scatter with alpha-blended markers. The petal_length/petal_width cell pair (both mirrored positions) carries a green accent border highlighting the strongest correlation.
-      Legibility verdict: PASS — all text readable, no overlap, no clipping at canvas edges.
+      Background: warm off-white #FAF8F1 page with slightly lighter elevated tiles per cell; not pure white.
+      Chrome: title "scatter-matrix · javascript · chartjs · anyplot.ai" in dark bold ink, centered; legend row Setosa/Versicolor/Virginica below it; rotated bold row names on tab backgrounds at the left, bold column names along the bottom; tick labels in soft gray only on the left column and bottom row; subtle gray grid. All readable.
+      Data: 4x4 grid; diagonal cells are stacked histograms by species, off-diagonal cells translucent scatter points; Setosa is #009E73, Versicolor lavender, Virginica blue; the petal length/width cells carry a green frame and slightly larger points. Top-left histogram shows count ticks 0/20/40; scatter axes are labelled at padded ends (2.09, 4.3, -0.1, 2.8).
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, matches #1A1A17 — not pure black, not light.
-      Chrome: Title, legend, row/column labels, and tick labels all rendered in light ink/soft-gray tones, clearly visible against the dark surface — no dark-on-dark failures anywhere. Gridlines remain subtly visible. The same green accent border around the focal petal_length/petal_width pair is present and reads well on the dark surface.
-      Data: Colors are identical to the light render (green/lavender/blue) — only chrome (background, text, grid) flipped, as required. Brand green #009E73 remains clearly legible on the dark background.
-      Legibility verdict: PASS — all text readable, no dark-on-dark issues, no clipping.
+      Background: warm near-black #1A1A17 page with slightly lighter tiles; not pure black.
+      Chrome: title, legend, row/column names in light ink, tick labels in light soft gray, grid subtly visible; no dark-on-dark text anywhere.
+      Data: categorical colors identical to the light render (green, lavender, blue); the green focal frame reads well; brand green clearly visible.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All font sizes explicit, well-proportioned; edge labels/title/legend
-          read clearly at desktop and 400px thumbnail; individual in-cell tick numbers
-          get small at extreme thumbnail scale, inherent to the dense 4x4 grid type
+        comment: Explicit sizes (title 22, legend 15, row/column names 14 bold, ticks
+          14); all text readable in both themes at full size
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text or data collisions in either render
+        comment: No text collisions; edge-only tick labels keep neighbouring cells
+          clear
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Marker size and alpha well-tuned for 50 pts/species per cell; focal
-          pair gets slightly larger markers
+        comment: 3 px translucent points suit 150 points per cell; stacked bars and
+          legend swatches visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green/lavender/blue Imprint categorical set, not red-green reliant
+        comment: Green/lavender/blue, no red-green reliance
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square 2400x2400, no cut-off, balanced grid proportions, title fits
-          without clipping
+        comment: Square 2400x2400, the grid fills the canvas, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive labels with units (cm) on every edge
+        comment: Variable names with units (cm) on left and bottom edges
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: Canonical Imprint order, correct theme-adaptive backgrounds in both
-          renders
+        comment: 'Setosa #009E73 first, Imprint order, identical in both themes; #FAF8F1
+          / #1A1A17 backgrounds'
     design_excellence:
-      score: 16
+      score: 12
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
-        passed: true
-        comment: Custom focusAccent plugin, restrained border treatment (only edge/diagonal
-          cells bordered) show intentional polish above generic defaults
+        passed: false
+        comment: Rounded tile cells on an elevated surface and rotated row-name tabs
+          give a designed panel look beyond the baseline
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
-        passed: true
-        comment: Subtle grid, borderless interior cells read as one panel, generous
-          whitespace
+        passed: false
+        comment: Interior scatter cells drawn borderless while edge and diagonal cells
+          keep a faint border, so the grid reads as one panel
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 4
         max: 6
-        passed: true
-        comment: Focus accent on strongest correlation pair (petal_length/petal_width)
-          creates a clear, well-reasoned focal point
+        passed: false
+        comment: 'Chooses a focal point the Notes do not prescribe: the petal length/width
+          pair gets a green frame and heavier markers'
     spec_compliance:
-      score: 15
+      score: 13
       max: 15
       items:
       - id: SC-01
@@ -142,28 +136,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct scatter plot matrix / SPLOM structure
+        comment: Correct 4x4 scatter plot matrix
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Diagonal distributions, off-diagonal scatter, edge labels, categorical
-          color grouping, symmetric matrix — all present
+        comment: Stacked histograms on the diagonal, scatter off-diagonal, names on
+          left/bottom edges, species color, symmetric matrix, one legend (C1-C4)
       - id: SC-03
         name: Data Mapping
-        score: 3
+        score: 1
         max: 3
-        passed: true
-        comment: Per-variable shared domain used consistently as X range in columns
-          and Y range in rows
+        passed: false
+        comment: Shared per-variable domains (C2) hold, but the top row's left ticks
+          are counts, not sepal length, and ticks sit on ragged padded ends (2.09,
+          4.3, -0.1) (defect lines)
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches mandated format exactly; legend labels match species
-          names
+        comment: Mandated title; one species legend for the whole grid
     data_quality:
       score: 15
       max: 15
@@ -173,85 +167,87 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: All aspects of scatter-matrix type demonstrated across 4 variables
-          x 3 species
+        comment: Correlated, clustered and round pairs plus differing diagonal shapes
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Iris-like flower measurements, plausible and neutral
+        comment: Iris-like flower measurements, neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Sensible cm-range values for sepal/petal measurements
+        comment: 'Checked: sepal length ~4-8 cm, petal width ~0.1-2.6 cm, 50 per species;
+          no Check values in the spec'
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: Small helper functions (LCG, domain, histogram binning) deviate from
-          flat script but are justified by the matrix's construction needs
+        comment: Top to bottom; short helpers (getDomain, histogramBySpecies), a seeded
+          makeLcg and a Chart.js plugin object; the cells are drawn in the loop body
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Seeded LCG, fully deterministic
+        comment: Seeded LCG (42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports beyond globals; nothing unused
+        comment: Globals only, nothing unused
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity for a 16-panel matrix, no fake functionality
+        comment: 'Written-out binning is allowed: Chart.js has no statistics helpers'
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Correct mount-node contract, animation disabled, current Chart.js
-          API
+        comment: Mount-node contract, animation off, current Chart.js 4 API
     library_mastery:
-      score: 9
+      score: 7
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: Proper scatter/bar chart types, stacked histogram config, responsive
-          options set correctly
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
-        passed: true
-        comment: Custom registered plugin (beforeDraw hook) for focal-pair highlighting
-          is a genuine Chart.js-specific technique
+        passed: false
+        comment: Native scatter and stacked bar charts, scales min/max for the shared
+          domains, per-chart tooltip callbacks
+      - id: LM-02
+        name: Distinctive Features
+        score: 3
+        max: 5
+        passed: false
+        comment: A registered plugin with a beforeDraw hook, configured per chart
+          through the plugins options namespace
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-5ee43a5243
+  rendered_at: '2026-12-15T11:35:18Z'
 impl_tags:
   dependencies: []
   techniques:
-  - faceting
+  - subplots
   - custom-legend
-  - custom-plugin
+  - hover-tooltips
+  - html-export
   patterns:
   - data-generation
   - iteration-over-groups
-  - matrix-construction
   dataprep:
   - binning
   styling:

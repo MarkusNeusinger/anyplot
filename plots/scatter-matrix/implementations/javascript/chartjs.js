@@ -1,12 +1,12 @@
 // anyplot.ai
 // scatter-matrix: Scatter Plot Matrix
-// Library: chartjs 4.4.7 | JavaScript 22.23.2
-// Quality: 93/100 | Created: 2026-09-09
+// Library: chartjs 4.6.1 | JavaScript 22.23.5
+// Quality: 87/100 | Updated: 2026-12-15
 //# anyplot-orientation: square
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic LCG) ------------------------------------
+// Seeded generator and normal draw used by the Data block
 function makeLcg(seed) {
   let state = seed;
   return () => {
@@ -14,22 +14,31 @@ function makeLcg(seed) {
     return state / 4294967296;
   };
 }
-const rand = makeLcg(42);
-function randNormal(mean, std) {
+function randNormal(rand, mean, std) {
   const u1 = Math.max(rand(), 1e-9);
   const u2 = rand();
   const z = Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
   return mean + z * std;
 }
 
-// Iris-like flower measurements across three species — real cross-variable
-// correlation emerges both from between-species clustering and from a
+// Columns: set these to your data's column names
+const SPECIES = "Species"; // role: group
+const VARIABLES = [
+  "Sepal Length (cm)",
+  "Sepal Width (cm)",
+  "Petal Length (cm)",
+  "Petal Width (cm)",
+]; // role: variable_
+
+// Data: replace this block with your own records, one object per row
+// Iris-like flower measurements across three species: cross-variable
+// correlation comes from between-species clustering and from a
 // petal-length -> petal-width relationship within each species.
+const rand = makeLcg(42);
 const POINTS_PER_SPECIES = 50;
-const speciesSpecs = [
+const speciesParams = [
   {
     name: "Setosa",
-    color: t.palette[0],
     sepalLength: { mean: 5.0, std: 0.35 },
     sepalWidth: { mean: 3.4, std: 0.38 },
     petalLength: { mean: 1.46, std: 0.17 },
@@ -38,7 +47,6 @@ const speciesSpecs = [
   },
   {
     name: "Versicolor",
-    color: t.palette[1],
     sepalLength: { mean: 5.94, std: 0.51 },
     sepalWidth: { mean: 2.77, std: 0.31 },
     petalLength: { mean: 4.26, std: 0.47 },
@@ -47,7 +55,6 @@ const speciesSpecs = [
   },
   {
     name: "Virginica",
-    color: t.palette[2],
     sepalLength: { mean: 6.59, std: 0.64 },
     sepalWidth: { mean: 2.97, std: 0.32 },
     petalLength: { mean: 5.55, std: 0.55 },
@@ -55,36 +62,30 @@ const speciesSpecs = [
     petalWidthNoiseStd: 0.13,
   },
 ];
-
-const records = [];
-for (const spec of speciesSpecs) {
-  for (let i = 0; i < POINTS_PER_SPECIES; i++) {
-    const petalLength = Math.max(
-      0.1,
-      randNormal(spec.petalLength.mean, spec.petalLength.std),
-    );
+const data = speciesParams.flatMap((p) =>
+  Array.from({ length: POINTS_PER_SPECIES }, () => {
+    const petalLength = Math.max(0.1, randNormal(rand, p.petalLength.mean, p.petalLength.std));
     const petalWidth = Math.max(
       0.05,
-      petalLength * spec.petalWidthRatio +
-        randNormal(0, spec.petalWidthNoiseStd),
+      petalLength * p.petalWidthRatio + randNormal(rand, 0, p.petalWidthNoiseStd),
     );
-    records.push({
-      species: spec.name,
-      color: spec.color,
-      sepal_length: Math.max(0.1, randNormal(spec.sepalLength.mean, spec.sepalLength.std)),
-      sepal_width: Math.max(0.1, randNormal(spec.sepalWidth.mean, spec.sepalWidth.std)),
-      petal_length: petalLength,
-      petal_width: petalWidth,
-    });
-  }
-}
+    return {
+      [SPECIES]: p.name,
+      [VARIABLES[0]]: Math.max(0.1, randNormal(rand, p.sepalLength.mean, p.sepalLength.std)),
+      [VARIABLES[1]]: Math.max(0.1, randNormal(rand, p.sepalWidth.mean, p.sepalWidth.std)),
+      [VARIABLES[2]]: petalLength,
+      [VARIABLES[3]]: petalWidth,
+    };
+  }),
+);
 
-const variables = [
-  { key: "sepal_length", label: "Sepal Length (cm)" },
-  { key: "sepal_width", label: "Sepal Width (cm)" },
-  { key: "petal_length", label: "Petal Length (cm)" },
-  { key: "petal_width", label: "Petal Width (cm)" },
-];
+// Plot: reads only data and the constants above
+const speciesSpecs = [...new Set(data.map((d) => d[SPECIES]))].map((name, i) => ({
+  name,
+  color: t.palette[i],
+}));
+const variables = VARIABLES.map((label) => ({ key: label, label }));
+const records = data;
 const N = variables.length;
 const NUM_BINS = 10;
 
@@ -107,7 +108,7 @@ for (const v of variables) {
 // the petal-length/petal-width cells — the strongest pairwise relationship in
 // the dataset — so the plugin system itself carries the focal-insight cue
 // rather than a CSS wrapper.
-const FOCUS_PAIR = new Set(["petal_length", "petal_width"]);
+const FOCUS_PAIR = new Set([VARIABLES[2], VARIABLES[3]]);
 const focusAccentPlugin = {
   id: "focusAccent",
   beforeDraw(chart, _args, opts) {
@@ -139,7 +140,7 @@ function histogramBySpecies(key) {
       NUM_BINS - 1,
       Math.max(0, Math.floor((r[key] - min) / binWidth)),
     );
-    counts[r.species][idx] += 1;
+    counts[r[SPECIES]][idx] += 1;
   }
   const binLabels = Array.from({ length: NUM_BINS }, (_, i) =>
     (min + binWidth * (i + 0.5)).toFixed(1),
@@ -329,7 +330,7 @@ variables.forEach((rowVar, rowIdx) => {
           datasets: speciesSpecs.map((spec) => ({
             label: spec.name,
             data: records
-              .filter((r) => r.species === spec.name)
+              .filter((r) => r[SPECIES] === spec.name)
               .map((r) => ({ x: r[colVar.key], y: r[rowVar.key] })),
             backgroundColor: `${spec.color}${isFocalPair ? "C2" : "A6"}`,
             pointRadius: isFocalPair ? 4 : 3,
