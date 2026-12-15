@@ -5,9 +5,9 @@
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic) ----------------------------------------
-// Support-ticket first-response times (minutes): a fast "auto-triaged" cohort
-// and a slower "needs a human" cohort — a realistic bimodal shape.
+// --- Constants ---------------------------------------------------------------
+// Tiny fixed-seed generator (the browser has no seeded RNG); also drives the
+// rug-tick jitter below.
 function lcg(seed) {
   let state = seed;
   return () => {
@@ -15,21 +15,33 @@ function lcg(seed) {
     return state / 0x7fffffff;
   };
 }
-const rand = lcg(42);
-const jitterRand = lcg(7);
-function gaussian() {
-  const u1 = Math.max(rand(), 1e-9);
-  const u2 = rand();
-  return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
-}
 
-const responseTimes = [];
-for (let i = 0; i < 110; i++) {
-  responseTimes.push(Math.max(0.2, 2.6 + gaussian() * 0.55));
-}
-for (let i = 0; i < 70; i++) {
-  responseTimes.push(Math.max(0.2, 6.3 + gaussian() * 1.15));
-}
+// Columns: set these to your data's column names
+const RESPONSE_TIME = "First Response Time (minutes)"; // role: values
+
+// Data: replace this block with your own records, one object per row
+// Support-ticket first-response times (minutes): a fast "auto-triaged" cohort
+// and a slower "needs a human" cohort, a realistic bimodal shape.
+const data = (() => {
+  const rand = lcg(42);
+  const gaussian = () => {
+    const u1 = Math.max(rand(), 1e-9);
+    const u2 = rand();
+    return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
+  };
+  const rows = [];
+  for (let i = 0; i < 110; i++) {
+    rows.push({ [RESPONSE_TIME]: Math.max(0.2, 2.6 + gaussian() * 0.55) });
+  }
+  for (let i = 0; i < 70; i++) {
+    rows.push({ [RESPONSE_TIME]: Math.max(0.2, 6.3 + gaussian() * 1.15) });
+  }
+  return rows;
+})();
+
+// Plot: reads only data and the constants above
+const responseTimes = data.map((d) => d[RESPONSE_TIME]).filter((v) => v != null);
+const jitterRand = lcg(7);
 
 // --- Kernel density estimate (Gaussian kernel, Silverman bandwidth) --------
 const n = responseTimes.length;
@@ -188,7 +200,7 @@ new Chart(canvas, {
         border: { color: t.inkSoft },
         title: {
           display: true,
-          text: "First Response Time (minutes)",
+          text: RESPONSE_TIME,
           color: t.ink,
           font: { size: 16 },
         },
