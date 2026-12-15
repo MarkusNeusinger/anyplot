@@ -1,7 +1,7 @@
 // anyplot.ai
 // bubble-packed: Basic Packed Bubble Chart
 // Library: chartjs 4.6.1 | JavaScript 22.23.5
-// Quality: 83/100 | Updated: 2026-12-15
+// Quality: 86/100 | Updated: 2026-12-15
 
 //# anyplot-orientation: square
 
@@ -34,34 +34,161 @@ const data = [
 // Plot: reads only data and the constants above
 const GROUPS = [...new Set(data.map((d) => d[GROUP]))];
 const groupColor = Object.fromEntries(GROUPS.map((g, i) => [g, t.palette[i]]));
-// Group anchors sit evenly on an ellipse spanning the square canvas, the first
-// group at the top left, so the clusters reach toward the canvas edges.
-const groupCenters = Object.fromEntries(
-  GROUPS.map((g, i) => {
-    const angle = (-150 + (360 * i) / GROUPS.length) * (Math.PI / 180);
-    return [g, { x: 600 + 310 * Math.cos(angle), y: 600 + 300 * Math.sin(angle) }];
-  }),
-);
 
 // --- Radius by area (not radius) so circle size tracks value linearly ------
 const MAX_R = 168;
 const maxValue = Math.max(...data.map((d) => d[VALUE]));
 const radiusScale = (v) => (MAX_R * Math.sqrt(v)) / Math.sqrt(maxValue);
 
+// --- Label contrast: pick ink-dark or ink-light text per bubble fill -------
+function relativeLuminance(r, g, b) {
+  const lin = (c) => {
+    const s = c / 255;
+    return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
+  };
+  return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
+}
+function contrastRatio(l1, l2) {
+  const lighter = Math.max(l1, l2);
+  const darker = Math.min(l1, l2);
+  return (lighter + 0.05) / (darker + 0.05);
+}
+function labelColorFor(hex) {
+  const n = parseInt(hex.slice(1), 16);
+  const luminance = relativeLuminance((n >> 16) & 255, (n >> 8) & 255, n & 255);
+  const darkContrast = contrastRatio(luminance, relativeLuminance(0x1a, 0x1a, 0x17));
+  const lightContrast = contrastRatio(luminance, relativeLuminance(0xf0, 0xef, 0xe8));
+  return darkContrast >= lightContrast ? "#1A1A17" : "#F0EFE8";
+}
+
+// --- Custom plugin: name+value label inside each bubble (dropping the value
+// line below a radius floor so small circles never cram two lines).
+const VALUE_LINE_MIN_R = 46;
+const bubbleLabels = {
+  id: "bubbleLabels",
+  afterDatasetsDraw(chart) {
+    const { ctx } = chart;
+    ctx.save();
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    chart.data.datasets.forEach((dataset, dsIndex) => {
+      const meta = chart.getDatasetMeta(dsIndex);
+      meta.data.forEach((element, i) => {
+        const point = dataset.data[i];
+        const { x, y } = element.getProps(["x", "y"], true);
+        const r = element.options.radius;
+        const showValue = r >= VALUE_LINE_MIN_R;
+        let nameFont = Math.min(16, Math.max(9, Math.round(r * 0.24)));
+        ctx.font = `600 ${nameFont}px sans-serif`;
+        while (nameFont > 9 && ctx.measureText(point.label).width > r * 1.7) {
+          nameFont -= 1;
+          ctx.font = `600 ${nameFont}px sans-serif`;
+        }
+        ctx.fillStyle = dataset.labelColor;
+        if (showValue) {
+          ctx.fillText(point.label, x, y - nameFont * 0.65);
+          const valueFont = Math.max(8, nameFont - 2);
+          ctx.font = `400 ${valueFont}px sans-serif`;
+          ctx.fillText(`$${point.value}k`, x, y + valueFont * 0.75);
+        } else {
+          ctx.fillText(point.label, x, y);
+        }
+      });
+    });
+    ctx.restore();
+  },
+};
+Chart.register(bubbleLabels);
+
+// --- Mount -------------------------------------------------------------------
+const canvas = document.createElement("canvas");
+document.getElementById("container").appendChild(canvas);
+
+// --- Chart: bubble type used purely as a positioned-circle renderer --------
+// Position (x, y) carries no meaning, only size (value) and color (group) do.
+// The chart is built with empty datasets first so the title and legend take
+// their room; the packing then runs in the measured chart area, and both
+// hidden scales are set to that area's pixel size, so one layout unit is one
+// pixel on each axis and circles stay round and keep their packed distances.
+const chart = new Chart(canvas, {
+  type: "bubble",
+  data: {
+    datasets: GROUPS.map((g) => ({
+      label: g,
+      labelColor: labelColorFor(groupColor[g]),
+      backgroundColor: groupColor[g],
+      borderColor: t.pageBg,
+      borderWidth: 2,
+      data: [],
+    })),
+  },
+  options: {
+    responsive: true,
+    maintainAspectRatio: false,
+    animation: false,
+    layout: { padding: 0, autoPadding: false },
+    plugins: {
+      title: {
+        display: true,
+        text: "bubble-packed · javascript · chartjs · anyplot.ai",
+        color: t.ink,
+        font: { size: 22 },
+        padding: { top: 16, bottom: 8 },
+      },
+      legend: {
+        position: "top",
+        labels: {
+          color: t.ink,
+          font: { size: 16, weight: 600 },
+          usePointStyle: true,
+          pointStyle: "circle",
+          boxWidth: 16,
+          boxHeight: 16,
+          padding: 24,
+        },
+      },
+      tooltip: {
+        callbacks: {
+          label: (item) => `${item.raw.label}: $${item.raw.value}k`,
+        },
+      },
+    },
+    scales: {
+      x: { display: false, min: 0 },
+      y: { display: false, min: 0, reverse: true },
+    },
+  },
+});
+
 // --- Circle packing via iterative collision relaxation (no external libs) --
+const LAYOUT_W = chart.chartArea.right - chart.chartArea.left;
+const LAYOUT_H = chart.chartArea.bottom - chart.chartArea.top;
+const SAME_GROUP_GAP = 6;
+const CROSS_GROUP_GAP = 34;
+const ITERATIONS = 600;
+const CENTER_PULL = 0.015;
+
+// Group anchors sit evenly on an ellipse spanning the area, the first group at
+// the top left, so the clusters reach toward the edges.
+const groupCenters = Object.fromEntries(
+  GROUPS.map((g, i) => {
+    const angle = (-150 + (360 * i) / GROUPS.length) * (Math.PI / 180);
+    return [
+      g,
+      {
+        x: LAYOUT_W / 2 + 0.26 * LAYOUT_W * Math.cos(angle),
+        y: LAYOUT_H / 2 + 0.26 * LAYOUT_H * Math.sin(angle),
+      },
+    ];
+  }),
+);
+
 // Deterministic LCG for the initial jitter — the browser has no seeded RNG.
 function lcg(seed) {
   let s = seed;
   return () => (s = (s * 1103515245 + 12345) % 2147483648) / 2147483648;
 }
 const rand = lcg(42);
-
-const LAYOUT_W = 1200;
-const LAYOUT_H = 1200;
-const SAME_GROUP_GAP = 6;
-const CROSS_GROUP_GAP = 34;
-const ITERATIONS = 600;
-const CENTER_PULL = 0.015;
 
 const nodes = data.map((d) => {
   const center = groupCenters[d[GROUP]];
@@ -107,139 +234,12 @@ for (let iter = 0; iter < ITERATIONS; iter++) {
   }
 }
 
-// --- Label contrast: pick ink-dark or ink-light text per bubble fill -------
-function relativeLuminance(r, g, b) {
-  const lin = (c) => {
-    const s = c / 255;
-    return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
-  };
-  return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
-}
-function contrastRatio(l1, l2) {
-  const lighter = Math.max(l1, l2);
-  const darker = Math.min(l1, l2);
-  return (lighter + 0.05) / (darker + 0.05);
-}
-function labelColorFor(hex) {
-  const n = parseInt(hex.slice(1), 16);
-  const luminance = relativeLuminance((n >> 16) & 255, (n >> 8) & 255, n & 255);
-  const darkContrast = contrastRatio(luminance, relativeLuminance(0x1a, 0x1a, 0x17));
-  const lightContrast = contrastRatio(luminance, relativeLuminance(0xf0, 0xef, 0xe8));
-  return darkContrast >= lightContrast ? "#1A1A17" : "#F0EFE8";
-}
-
-// --- Custom plugin: name+value label inside each bubble (dropping the value
-// line below a radius floor so small circles never cram two lines), plus a
-// manually-drawn legend key (kept off the Chart.js layout system so the
-// hidden x/y scales stay at a 1:1 pixel-to-data ratio and circles stay round).
-const VALUE_LINE_MIN_R = 46;
-const bubbleLabels = {
-  id: "bubbleLabels",
-  afterDatasetsDraw(chart) {
-    const { ctx } = chart;
-    ctx.save();
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    chart.data.datasets.forEach((dataset, dsIndex) => {
-      const meta = chart.getDatasetMeta(dsIndex);
-      meta.data.forEach((element, i) => {
-        const point = dataset.data[i];
-        const { x, y } = element.getProps(["x", "y"], true);
-        const r = element.options.radius;
-        const showValue = r >= VALUE_LINE_MIN_R;
-        let nameFont = Math.min(16, Math.max(9, Math.round(r * 0.24)));
-        ctx.font = `600 ${nameFont}px sans-serif`;
-        while (nameFont > 9 && ctx.measureText(point.label).width > r * 1.7) {
-          nameFont -= 1;
-          ctx.font = `600 ${nameFont}px sans-serif`;
-        }
-        ctx.fillStyle = dataset.labelColor;
-        if (showValue) {
-          ctx.fillText(point.label, x, y - nameFont * 0.65);
-          const valueFont = Math.max(8, nameFont - 2);
-          ctx.font = `400 ${valueFont}px sans-serif`;
-          ctx.fillText(`$${point.value}k`, x, y + valueFont * 0.75);
-        } else {
-          ctx.fillText(point.label, x, y);
-        }
-      });
-    });
-    ctx.restore();
-  },
-  afterDraw(chart) {
-    const { ctx, chartArea } = chart;
-    ctx.save();
-    ctx.font = "600 16px sans-serif";
-    ctx.textBaseline = "middle";
-    const dotR = 8;
-    const dotTextGap = 10;
-    const itemGap = 34;
-    const widths = GROUPS.map((g) => dotR * 2 + dotTextGap + ctx.measureText(g).width);
-    const totalWidth = widths.reduce((a, b) => a + b, 0) + itemGap * (GROUPS.length - 1);
-    let lx = (chartArea.left + chartArea.right - totalWidth) / 2;
-    const ly = chartArea.top + 22;
-    GROUPS.forEach((g, i) => {
-      ctx.fillStyle = groupColor[g];
-      ctx.beginPath();
-      ctx.arc(lx + dotR, ly, dotR, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = t.ink;
-      ctx.textAlign = "left";
-      ctx.fillText(g, lx + dotR * 2 + dotTextGap, ly);
-      lx += widths[i] + itemGap;
-    });
-    ctx.restore();
-  },
-};
-Chart.register(bubbleLabels);
-
-// --- Mount -------------------------------------------------------------------
-const canvas = document.createElement("canvas");
-document.getElementById("container").appendChild(canvas);
-
-// --- Chart: bubble type used purely as a positioned-circle renderer --------
-// Position (x, y) carries no meaning — only size (value) and color (group)
-// do. Scales are hidden and bounded to the packing layout's own coordinate
-// space; layout.autoPadding is off so that space maps 1:1 onto chart pixels
-// (Chart.js otherwise reserves extra margin sized to the largest bubble
-// radius, which would compress the layout and leave circles under-scaled).
-new Chart(canvas, {
-  type: "bubble",
-  data: {
-    datasets: GROUPS.map((g) => ({
-      label: g,
-      labelColor: labelColorFor(groupColor[g]),
-      backgroundColor: groupColor[g],
-      borderColor: t.pageBg,
-      borderWidth: 2,
-      data: nodes
-        .filter((n) => n.group === g)
-        .map((n) => ({ x: n.x, y: n.y, r: n.r, label: n.label, value: n.value })),
-    })),
-  },
-  options: {
-    responsive: true,
-    maintainAspectRatio: false,
-    animation: false,
-    layout: { padding: 0, autoPadding: false },
-    plugins: {
-      title: {
-        display: true,
-        text: "bubble-packed · javascript · chartjs · anyplot.ai",
-        color: t.ink,
-        font: { size: 22 },
-        padding: { top: 16, bottom: 24 },
-      },
-      legend: { display: false },
-      tooltip: {
-        callbacks: {
-          label: (item) => `${item.raw.label}: $${item.raw.value}k`,
-        },
-      },
-    },
-    scales: {
-      x: { display: false, min: 0, max: LAYOUT_W },
-      y: { display: false, min: 0, max: LAYOUT_H, reverse: true },
-    },
-  },
+// --- Hand the packed circles to the datasets and fix the 1:1 scales --------
+chart.data.datasets.forEach((dataset) => {
+  dataset.data = nodes
+    .filter((n) => n.group === dataset.label)
+    .map((n) => ({ x: n.x, y: n.y, r: n.r, label: n.label, value: n.value }));
 });
+chart.options.scales.x.max = LAYOUT_W;
+chart.options.scales.y.max = LAYOUT_H;
+chart.update();
