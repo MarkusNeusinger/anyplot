@@ -2,59 +2,50 @@ library: chartjs
 language: javascript
 specification_id: strip-basic
 created: '2026-08-05T05:56:16Z'
-updated: '2026-08-05T06:12:23Z'
+updated: '2026-12-15T12:35:26Z'
 generated_by: claude-sonnet
-workflow_run: 30979430431
+workflow_run: 49539868743
 issue: 975
-language_version: 22.23.1
-library_version: 4.4.7
+language_version: 22.23.5
+library_version: 4.6.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/strip-basic/javascript/chartjs/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/strip-basic/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/strip-basic/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/strip-basic/javascript/chartjs/plot-dark.html
-quality_score: 92
+quality_score: 85
 review:
   strengths:
-  - 'All three Attempt-1 weaknesses fixed: marker edge stroke (pointBorderWidth 1
-    / pointBorderColor t.pageBg), dashed per-group mean reference lines, and a density-driven
-    scriptable pointBackgroundColor function'
-  - 'Correct Imprint palette in canonical order (green, lavender, blue, ochre), identical
-    data colors between light and dark renders, correct #FAF8F1 / #1A1A17 theme-adaptive
-    backgrounds'
-  - Deterministic fixed-seed LCG + Box-Muller gaussian helper, fully reproducible
-  - Realistic, neutral clinical dose-response scenario that matches the spec's suggested
-    application directly, with response times sensibly decreasing across Placebo ->
-    Low -> Standard -> High dose
-  - Dashed mean lines make the dose-response trend immediately legible in both themes
-    without extra annotation, meaningfully strengthening data storytelling over Attempt
-    1
+  - 'Imprint palette in canonical order with #009E73 first, identical across themes,
+    on correct #FAF8F1 / #1A1A17 surfaces with theme-token chrome'
+  - 'Chart.js mixed chart: scatter datasets for the points and line-type datasets
+    for the per-group mean lines, stacked with order'
+  - Mean lines are computed from each group's plotted values, so every line sits at
+    its strip's real mean
+  - Scriptable pointBackgroundColor (ctx.dataIndex) keeps per-point alpha inside the
+    Notes' 0.5-0.7 range so piled-up values read darker
+  - 'Adaptable structure: role constants, one Data block of records, categories taken
+    from the data'
   weaknesses:
-  - Marker radius stays fixed at 6px regardless of local density; only alpha varies
-    with clustering — a slight density-aware radius reduction in the densest sub-clusters
-    (e.g. Placebo) would sharpen VQ-03/DE-01 further
-  - Placebo group still shows moderately dense point overlap even with the alpha/edge-stroke
-    treatment — a touch more jitter width or slightly smaller markers there specifically
-    would help
-  - All four groups show a single unimodal distribution shape (only mean/spread differ)
-    — a bimodal or outlier-containing subgroup would demonstrate fuller strip-plot
-    feature coverage (DQ-01)
+  - 'SC-04 (both): the dashed lines over each strip have no key or label saying they
+    are group means → a legend entry or a direct ''mean'' label for them. Likely cause:
+    legend display: false with nothing else naming the mean-line datasets.'
+  - 'Suggestion: index the palette as t.palette[i] instead of t.palette[i % t.palette.length],
+    as the Chart.js prompt asks, so more than eight groups never silently reuse colors.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, matches #FAF8F1 — not pure white.
-      Chrome: Bold dark title "strip-basic · javascript · chartjs · anyplot.ai" centered at top; dark-ink "Treatment Group" (x) and "Response Time (minutes)" (y) axis titles; softer gray tick labels; subtle horizontal-only gridlines. All clearly visible against the light background.
-      Data: Four jittered point clusters over Placebo / Low Dose / Standard Dose / High Dose, colored brand green (#009E73), lavender, blue, and ochre — Imprint canonical order, positions 1-4. Each point has a thin page-bg-colored edge stroke for separation, and per-point alpha scales with local neighbor density (denser sub-clusters render more saturated). A dashed ink-toned mean line sits behind each group's points. Response times visibly decrease and tighten from Placebo (~25-57 min) down to High Dose (~10-29 min).
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: bold dark title "strip-basic · javascript · chartjs · anyplot.ai" centered at the top; dark ink axis titles "Treatment Group" (x) and "Response Time (minutes)" (y); soft grey tick labels (0-60 by 10; Placebo, Low Dose, Standard Dose, High Dose); subtle horizontal-only grid. All text readable.
+      Data: four jittered strips of 45 points each, first series in #009E73, then lavender #C475FD, blue #4467A3 and ochre #BD8233 (canonical Imprint order). Radius-6 points with a thin page-colored rim and alpha 0.5-0.7; strips about 0.44 category units wide with clear gaps between them. A dashed muted-ink mean line crosses each strip (Placebo ~43.3, Low Dose ~34.4, Standard Dose ~24.3, High Dose ~18.4). Values fall from Placebo (~20-58) to High Dose (~6-30).
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, matches #1A1A17 — not pure black.
-      Chrome: Title and axis titles render in near-white ink; tick labels in a softer light gray; gridlines are faint light-toned horizontal lines. No dark-on-dark failures — every title/label/tick is clearly visible against the near-black surface.
-      Data: Pixel-identical data colors to the light render (same green/lavender/blue/ochre, same density-driven alpha and edge-stroke treatment, same dashed mean lines) — confirms only chrome flips between themes.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title and axis titles in near-white ink, tick labels light grey, faint horizontal grid lines; no dark-on-dark text.
+      Data: the same four Imprint colors as the light render (green, lavender, blue, ochre), same alpha and rim treatment; translucent points read deeper against the dark surface but every point stays distinguishable. Mean lines in a light ink tone, clearly visible.
       Legibility verdict: PASS
-
-    Both renders also checked at the 400px mobile-scaled export (plot-light_400.png / plot-dark_400.png): title, axis titles, and category tick labels remain legible; no text collapses into an unreadable smear.
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -62,85 +53,81 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set (title 26px, axis titles 16px, ticks
-          14px); readable at full size and at 400px mobile export in both themes;
-          mandated title comfortably proportioned, no overflow
+        comment: All sizes set explicitly (title 26px, axis titles 16px, ticks 14px,
+          at or above the Chart.js references); ink/inkSoft tokens keep every label
+          readable in both themes; title spans about a third of the width with no
+          overflow
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text-on-text or text-on-data collisions; legend correctly omitted
-          since color is redundant with x-axis category position
+        comment: No text collisions; point overlap in dense ranges is permitted by
+          the spec and every point stays distinguishable through alpha and the page-colored
+          rim
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: 'Edge stroke (pointBorderColor: t.pageBg) now separates overlapping
-          points and density-driven alpha reinforces clustering, but marker radius
-          is fixed at 6px regardless of density rather than also shrinking in the
-          densest sub-clusters'
+        comment: '180 points at radius 6 with alpha 0.5-0.7 and a 1px page-colored
+          outline: visible and well adapted to the density in both themes'
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint palette provides adequate hue separation across 4 groups;
-          alpha + edge stroke aid contrast for overlapping points; no red-green-only
-          encoding
+        comment: Groups are separated by position as well as hue; no red-green reliance;
+          dashed ink mean lines contrast on both surfaces
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Plot area fills a large, well-balanced portion of the 3200x1800 canvas;
-          no cut-off content; canvas dimension gate passed (no gate file present)
+        comment: Plot area fills the 3200x1800 canvas with balanced margins; canvas
+          gate passed (no gate file)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '"Treatment Group" and "Response Time (minutes)" — descriptive with
+        comment: '"Treatment Group" and "Response Time (minutes)" — descriptive, with
           units'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73, canonical Imprint order for groups 2-4, identical
-          data colors across themes, correct #FAF8F1/#1A1A17 theme-adaptive backgrounds
-          and chrome'
+        comment: 'Imprint positions 1-4 in canonical order (#009E73 first), identical
+          across themes; #FAF8F1 / #1A1A17 backgrounds and theme-correct chrome'
     design_excellence:
-      score: 16
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: Density-driven per-point alpha, edge-stroked markers, and dashed
-          mean lines together read as a thoughtful, above-default design; not yet
-          at full publication-ready polish
+        comment: 'Beyond baseline: page-colored marker rims that separate stacked
+          points and mean lines in a muted 55% ink tone that sit back behind the data'
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: Subtle horizontal-only grid, generous whitespace, marker edge strokes
-          and dashed mean-line references added this attempt — clear refinement over
-          the Attempt-1 skeleton defaults
+        comment: Vertical grid dropped for the categorical axis and mean lines cut
+          to just past each strip's jitter width (jitterWidth + 0.06), a detail chosen
+          for this chart
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 2
         max: 6
         passed: true
-        comment: Dashed per-group mean lines make the decreasing dose-response trend
-          immediately visible without requiring the viewer to infer it from scattered
-          points alone
+        comment: Data displayed clearly; the mean lines are the Notes' own suggestion,
+          so no hierarchy chosen beyond the Notes
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -148,52 +135,55 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Idiomatic jittered-scatter strip plot, the correct Chart.js approach
-          since there is no native strip-plot type
+        comment: Jittered strip plot from a scatter dataset per category; mean lines
+          are the ones the Notes allow (C4); no box, violin or other layer
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Jitter width 0.22 (in 0.1-0.3 range), density-scaled alpha for overplotting,
-          and the spec's suggested group mean reference lines are all present
+        comment: Jitter width 0.22 (Notes 0.1-0.3), alpha 0.5-0.7 (Notes range), points
+          of one size; C1-C4 all met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Category on x (jittered), numeric response time on y; all data visible
+        comment: Category on x with jitter (exempt), response time on y at its value;
+          all data visible, round ticks every 10 min
       - id: SC-04
         name: Title & Legend
-        score: 3
+        score: 2
         max: 3
-        passed: true
-        comment: Title format exact; legend correctly omitted as redundant with x-axis
-          category position
+        passed: false
+        comment: Title exact; color only repeats the x-axis categories, but the dashed
+          mean lines have no key or label (defect line)
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: 4 groups with differing means and shrinking spread by dose; no intentionally
-          emphasized outlier or bimodal subgroup
+        comment: Four groups with different centers and shrinking spread, accumulation
+          zones, gaps and isolated low values (Placebo ~20, High Dose ~6)
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Patient response time across escalating drug doses — neutral, realistic
-          clinical scenario matching the spec's own suggested application
+        comment: Patient response time across escalating doses — neutral, real clinical
+          scenario from the spec's applications
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Response times and their decrease with dose are physiologically plausible
+        comment: 'Checked: response times 6-58 min, floored at 2 min; means fall with
+          dose; each mean line is computed from its group''s plotted values (Placebo
+          ~43.3, High Dose ~18.4 read off the axis). No check values in the spec'
     code_quality:
       score: 10
       max: 10
@@ -203,36 +193,36 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear data -> mount -> chart flow; the small helper functions (LCG,
-          gaussian, withAlpha, localDensity) are necessary in JS's no-numpy environment
-          and stay flat/non-OOP
+        comment: Columns -> Data -> Plot -> mount -> chart, top to bottom; makeLcg
+          is the exempt seeded generator, gaussian and withAlpha are short helpers
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fixed-seed LCG(42)
+        comment: Fixed-seed LCGs (42 for data, 7 for jitter)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports needed; uses only the global Chart
+        comment: No imports; uses the global Chart
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity for the density-alpha feature; O(n^2) density
-          loop is trivial at n=45; no fake UI
+        comment: Appropriate complexity; Chart.js has no statistics helpers, so the
+          short neighbour count and mean are fine
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'Follows the mount-node contract exactly; animation: false set'
+        comment: 'Mount-node contract followed, animation: false, current Chart.js
+          4 API'
     library_mastery:
-      score: 8
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -240,25 +230,30 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Combines a scatter dataset with a line-type dataset in one chart
-          (Chart.js mixed-chart pattern) for the mean lines, plus linear-scale category
-          ticks
+        comment: 'Mixed chart (scatter datasets plus line-type mean datasets with
+          order for z-stacking), parsing: false with {x, y} points, linear x scale
+          with a tick callback mapping integers to category names'
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 2
         max: 5
         passed: true
-        comment: pointBackgroundColor as a scriptable per-point function keyed on
-          local neighbor density is a genuine Chart.js-distinctive technique, directly
-          addressing the Attempt-1 feedback
+        comment: Scriptable pointBackgroundColor reading ctx.dataIndex to set per-point
+          alpha — a Chart.js scriptable-option idiom
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-5ee43a5243
+  rendered_at: '2026-12-15T12:31:16Z'
 impl_tags:
   dependencies: []
   techniques:
-  - manual-ticks
   - layer-composition
+  - manual-ticks
+  - hover-tooltips
+  - html-export
   patterns:
   - data-generation
+  - groupby-aggregation
   - iteration-over-groups
   dataprep: []
   styling:
