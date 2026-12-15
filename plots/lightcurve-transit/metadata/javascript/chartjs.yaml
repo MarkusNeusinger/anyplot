@@ -2,9 +2,9 @@ library: chartjs
 language: javascript
 specification_id: lightcurve-transit
 created: '2026-06-20T07:54:44Z'
-updated: '2026-12-15T08:47:18Z'
+updated: '2026-12-15T08:54:17Z'
 generated_by: claude-sonnet
-workflow_run: 49499683578
+workflow_run: 49501039066
 issue: 4559
 language_version: 22.23.5
 library_version: 4.6.1
@@ -19,39 +19,33 @@ review:
     the transit model as a line dataset in one mixed chart, with dataset order putting
     the model over the scatter'
   - Model curve is continuous and smooth from ingress through the limb-darkened bottom
-    (~0.9892) to egress, flat at 1.000 outside transit, in Imprint lavender clearly
+    (~0.989) to egress, flat at 1.000 outside transit, in Imprint lavender clearly
     distinct from the green points in both themes
   - Error bars with caps drawn per point through the Chart.js plugin lifecycle (afterDatasetsDraw
     reading getDatasetMeta pixel positions), in a translucent inkSoft that keeps points
     and dip visible
-  - Transit-window shading and a dashed baseline at the normalized flux give the dip
-    an immediate focal point; the shading opacity is tuned per theme so it reads on
-    the dark surface too
-  - Theme tokens threaded through every element (pageBg, ink, inkSoft, grid, palette)
-    — both renders fully legible; deterministic LCG + Box-Muller data in an adaptable
-    Data block with role constants
+  - 'Legend glyphs match their marks: pointStyle ''line'' gives the model a line sample,
+    the data a filled dot'
+  - Theme tokens threaded through every element (pageBg, ink, inkSoft, grid, palette);
+    deterministic LCG + Box-Muller data in an adaptable Data block with role constants
   weaknesses:
-  - 'VQ-03 (both): the ''Transit model'' legend entry is a hollow ring (usePointStyle)
-    although the series is a 3.5 px line, so the glyph does not match the mark it
-    explains → a line sample for the model entry. Likely cause: legend.labels.usePointStyle:
-    true applied to both datasets without pointStyle: ''line'' on the model dataset.'
   - 'Suggestion: legend labels at 14 px could match the library reference of 16 px
     for a bit more presence next to the 22 px title.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, correct.
-      Chrome: title "lightcurve-transit · javascript · chartjs · anyplot.ai" centered in dark ink (~30% of width); y-axis "Relative Flux" (0.980–1.010, three decimals), x-axis "Orbital Phase" (-0.5–0.5); inkSoft tick labels and subtle grid all readable. Legend top-right: "Transit model" (lavender ring) and "Photometric data" (green dot).
-      Data: 320 green #009E73 points with gray capped error bars, flat band around 1.000 with a downward dip centered on phase 0 to ~0.989; lavender model curve flat at 1.000 and following ingress, rounded limb-darkened bottom and egress smoothly; pale green transit-window shading between about ±0.042 and a faint dashed baseline at 1.000.
+      Chrome: title "lightcurve-transit · javascript · chartjs · anyplot.ai" centered in dark ink; y-axis "Relative Flux" (0.980-1.010, three decimals), x-axis "Orbital Phase" (-0.5 to 0.5); inkSoft tick labels and a subtle grid, all readable. Legend top-right: "Transit model" with a lavender line sample and "Photometric data" with a green dot.
+      Data: 320 green #009E73 points with gray capped error bars in a flat band around 1.000 and a downward dip centered on phase 0 to ~0.989; lavender model curve flat at 1.000, following ingress, the rounded limb-darkened bottom and egress; pale green transit-window shading between about ±0.042 and a faint dashed baseline at 1.000.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, correct.
-      Chrome: title, axis titles, tick labels and legend text in light ink — no dark-on-dark text; grid subtle but visible.
-      Data: same green points and lavender model as the light render (categorical colors identical); error bars in a light translucent gray; transit shading is a clearly visible dark-teal band; dashed baseline faint but present.
+      Chrome: title, axis titles, tick labels and legend text in light ink; no dark-on-dark text; grid subtle but visible.
+      Data: the same green points and lavender model as the light render (categorical colors identical); error bars light translucent gray; transit shading a visible dark-teal band; dashed baseline faint but present; legend line sample visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -60,47 +54,52 @@ review:
         max: 8
         passed: true
         comment: All sizes explicit (title 22, axis titles 15, ticks 14, legend 14);
-          readable in both themes
+          every label readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; legend clear of data
+        comment: No text collisions; legend sits above the plot area clear of the
+          data
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Points and error bars well balanced for 320 points; the model's legend
-          glyph is a ring, not a line (defect line)
+        comment: 320 points at radius 3 with translucent capped error bars, balanced
+          for the density; legend glyphs match the marks (line sample for the model,
+          filled dot for the data)
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green points vs lavender line differ by hue and form
+        comment: Green points vs lavender line differ in hue and form; no red-green
+          signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800, plot fills the canvas, nothing cut off
+        comment: 3200x1800, plot area fills the canvas, nothing cut off; title proportion
+          fine
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Orbital Phase / Relative Flux (dimensionless)
+        comment: Orbital Phase / Relative Flux (dimensionless quantities, no unit
+          needed)
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'palette[0] #009E73 for data, palette[1] for model, theme backgrounds
-          correct'
+        comment: 'Imprint palette[0] #009E73 for the data, palette[1] lavender for
+          the model; backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 10
+      score: 9
       max: 20
       items:
       - id: DE-01
@@ -114,15 +113,15 @@ review:
         score: 2
         max: 6
         passed: false
-        comment: Axis borders off, default grid density on both axes; the spine and
-          grid rules met, nothing beyond
+        comment: Axis borders off, default grid on both axes; the spine and grid rules
+          met, nothing beyond
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Transit-window shading and dashed normalized baseline chosen beyond
-          the Notes as the focal point
+        comment: Transit-window shading with a per-theme opacity and a dashed normalized
+          baseline, chosen beyond the Notes, focus the eye on the dip
     spec_compliance:
       score: 15
       max: 15
@@ -132,26 +131,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Phase-folded light curve: scatter with error bars plus model overlay'
+        comment: 'Phase-folded light curve: scatter with error bars and a model overlay'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'All Notes and C1-C4 met: relative flux, phase folding, error bar
-          per point, smooth model following ingress-bottom-egress'
+        comment: 'All Notes and C1-C4 met: relative flux with downward dip, phase
+          folding, an error bar per point, smooth model following ingress, limb-darkened
+          bottom and egress'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Points at their phase/flux; axes fit data; dip downward
+        comment: Points at their own phase/flux; x axis spans the full phase range;
+          flux axis fitted to the data
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title format; legend labels readable
+        comment: Mandated title format; legend labels readable and glyphs matching
+          the marks
     data_quality:
       score: 15
       max: 15
@@ -168,13 +170,14 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Hot-Jupiter-like transit, P=3.52 d, TESS-like precision
+        comment: Hot-Jupiter-like transit, P = 3.52 d, TESS-like photometric precision
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Depth ~1.08% read off the axis at ~0.989; errors 0.16-0.28%
+        comment: Depth ~1.08 % read off the axis at ~0.989 at phase 0; errors 0.16-0.28
+          %
     code_quality:
       score: 10
       max: 10
@@ -184,32 +187,33 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top to bottom; seeded RNG and model in the Data block, Chart.js plugin
-          object
+        comment: Top to bottom; seeded RNG and model inside the Data block; Chart.js
+          plugin object is library-asked
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Seeded LCG
+        comment: Seeded LCG (1337)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Only globals Chart and ANYPLOT_TOKENS
+        comment: Only the Chart and ANYPLOT_TOKENS globals
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Error bars need the plugin since Chart.js has no native error bars
+        comment: Error bars need the plugin since Chart.js has no native error bars;
+          no avoidable hand-roll
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Mount-node contract, animation:false, Chart.js 4 API
+        comment: 'Mount-node contract, animation: false, Chart.js 4 API'
     library_mastery:
       score: 6
       max: 10
@@ -219,19 +223,19 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Mixed scatter+line chart in one instance with dataset order layering
-          the model over the scatter, {x,y} data
+        comment: Mixed scatter + line chart in one instance with dataset order layering
+          the model over the scatter, {x,y} point data, legend point styles per dataset
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
         comment: Plugin lifecycle hooks (beforeDatasetsDraw/afterDatasetsDraw) reading
-          getDatasetMeta element positions for error bars
+          getDatasetMeta element positions to place the error bars
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-5ee43a5243
-  rendered_at: '2026-12-15T08:43:43Z'
+  rendered_at: '2026-12-15T08:51:27Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -242,4 +246,7 @@ impl_tags:
   - data-generation
   dataprep: []
   styling:
+  - publication-ready
   - alpha-blending
+  - minimal-chrome
+  - grid-styling

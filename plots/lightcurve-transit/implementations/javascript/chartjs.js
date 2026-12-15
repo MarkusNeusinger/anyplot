@@ -152,6 +152,7 @@ new Chart(canvas, {
         backgroundColor: 'transparent',
         borderWidth: 3.5,
         pointRadius: 0,
+        pointStyle: 'line',
         tension: 0.2,
         order: 1,
       },
