@@ -122,14 +122,22 @@ const axisLabelPlugin = {
       const p = project(wx, wy, wz);
       return { px: scales.x.getPixelForValue(p.x), py: scales.y.getPixelForValue(p.y) };
     };
-    const label = (main, sub, x, y, align) => {
+    const label = (main, x, y, align) => {
       ctx.textAlign = align;
       ctx.font = "600 15px sans-serif";
       ctx.fillStyle = t.ink;
       ctx.fillText(main, x, y);
-      ctx.font = "12px sans-serif";
+    };
+    const TICKS = 4;
+    const ticks = (lo, hi, at, dx, dy, align, fmt) => {
+      ctx.textAlign = align;
+      ctx.font = "14px sans-serif";
       ctx.fillStyle = t.inkSoft;
-      ctx.fillText(sub, x, y + 18);
+      for (let k = 1; k < TICKS; k++) {
+        const f = k / (TICKS - 1);
+        const p = at(f * WORLD_SCALE);
+        ctx.fillText(fmt(lo + f * (hi - lo)), p.px + dx, p.py + dy);
+      }
     };
 
     ctx.save();
@@ -139,13 +147,16 @@ const axisLabelPlugin = {
     // therefore bubble size -- rises with temperature, so the largest bubbles
     // sit closest to this edge of the cube.
     const tempTip = toPx(AXIS_OVERSHOOT, 0, 0);
-    label(TEMPERATURE, `${Math.round(TEMP_MIN)}–${Math.round(TEMP_MAX)}`, tempTip.px + 34, tempTip.py, "left");
+    label(TEMPERATURE, tempTip.px + 34, tempTip.py, "left");
+    ticks(TEMP_MIN, TEMP_MAX, (w) => toPx(w, 0, 0), 16, 22, "center", (v) => v.toFixed(0));
 
     const humTip = toPx(0, 0, AXIS_OVERSHOOT);
-    label(HUMIDITY, `${Math.round(HUM_MIN)}–${Math.round(HUM_MAX)}`, humTip.px - 10, humTip.py, "right");
+    label(HUMIDITY, humTip.px - 10, humTip.py, "right");
+    ticks(HUM_MIN, HUM_MAX, (w) => toPx(0, 0, w), -16, 22, "center", (v) => v.toFixed(0));
 
     const altTip = toPx(0, AXIS_OVERSHOOT, 0);
-    label(ALTITUDE, `${Math.round(ALT_MIN)}–${Math.round(ALT_MAX)}`, altTip.px, altTip.py - 32, "center");
+    label(ALTITUDE, altTip.px, altTip.py - 22, "center");
+    ticks(ALT_MIN, ALT_MAX, (w) => toPx(0, w, 0), -12, 0, "right", (v) => v.toFixed(0));
 
     ctx.restore();
   },
@@ -169,13 +180,15 @@ const colorbarPlugin = {
     ctx.strokeRect(barX, barTop, barWidth, barHeight);
 
     ctx.fillStyle = t.inkSoft;
-    ctx.font = "12px sans-serif";
+    ctx.font = "14px sans-serif";
     ctx.textAlign = "left";
     ctx.textBaseline = "middle";
-    ctx.fillText(`${Math.round(PM_MAX)}`, barX + barWidth + 6, barTop);
-    ctx.fillText(`${Math.round(PM_MIN)}`, barX + barWidth + 6, barTop + barHeight);
+    for (let k = 0; k < 4; k++) {
+      const f = k / 3;
+      ctx.fillText((PM_MIN + f * (PM_MAX - PM_MIN)).toFixed(0), barX + barWidth + 6, barTop + barHeight * (1 - f));
+    }
 
-    ctx.translate(barX + barWidth + 48, barTop + barHeight / 2);
+    ctx.translate(barX + barWidth + 56, barTop + barHeight / 2);
     ctx.rotate(-Math.PI / 2);
     ctx.textAlign = "center";
     ctx.fillStyle = t.ink;
