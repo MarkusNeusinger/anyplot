@@ -1,7 +1,7 @@
 """anyplot.ai
 cartogram-area-distortion: Cartogram with Area Distortion by Data Value
 Library: pygal 3.1.3 | Python 3.14.10
-Quality: 73/100 | Updated: 2026-12-15
+Quality: pending | Updated: 2026-12-15
 """
 
 import os
