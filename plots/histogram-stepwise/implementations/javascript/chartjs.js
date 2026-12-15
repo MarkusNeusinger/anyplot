@@ -117,6 +117,9 @@ new Chart(canvas, {
     scales: {
       x: {
         type: "linear",
+        // Bounds hug the outer bin edges so no empty band flanks the outline.
+        min: edges[0],
+        max: edges[binCount],
         ticks: { color: t.inkSoft, font: { size: 13 } },
         grid: { display: false },
         title: {
