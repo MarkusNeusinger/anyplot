@@ -1,7 +1,7 @@
 // anyplot.ai
 // scatter-basic: Basic Scatter Plot
-// Library: chartjs 4.4.7 | JavaScript 22.23.0
-// Quality: pending | Updated: 2026-06-25
+// Library: chartjs 4.6.1 | JavaScript 22.23.5
+// Quality: 82/100 | Updated: 2026-12-15
 
 const t = window.ANYPLOT_TOKENS;
 
