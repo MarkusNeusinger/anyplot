@@ -6,26 +6,58 @@
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data: migration flows between 6 continents (thousands/year) -----------
-// flow[i][j] = directed migration from entity i -> entity j. Diagonal is 0
-// (no self-flow). Bidirectional pairs differ, so each ribbon has two unequal
-// ends — exactly what a chord diagram reveals.
-const labels = ["Africa", "Asia", "Europe", "N. America", "S. America", "Oceania"];
-const flow = [
-  //  Af   As   Eu   NA   SA   Oc
-  [   0,  35,  92,  58,  11,   8],  // Africa
-  [  21,   0, 124, 138,  16,  46],  // Asia
-  [  27,  54,   0,  96,  31,  34],  // Europe
-  [  13,  41,  72,   0,  52,  11],  // N. America
-  [   9,  17,  66,  84,   0,   6],  // S. America
-  [   4,  29,  23,  15,   5,   0],  // Oceania
+// Columns: set these to your data's column names
+const SOURCE = "Origin";  // role: source
+const TARGET = "Destination";  // role: target
+const VALUE = "Migration (thousand/year)";  // role: value
+
+// Data: migration flows between 6 continents, one directed flow per row.
+// Bidirectional pairs differ, so each ribbon has two unequal ends.
+const data = [
+  { [SOURCE]: "Africa", [TARGET]: "Asia", [VALUE]: 35 },
+  { [SOURCE]: "Africa", [TARGET]: "Europe", [VALUE]: 92 },
+  { [SOURCE]: "Africa", [TARGET]: "N. America", [VALUE]: 58 },
+  { [SOURCE]: "Africa", [TARGET]: "S. America", [VALUE]: 11 },
+  { [SOURCE]: "Africa", [TARGET]: "Oceania", [VALUE]: 8 },
+  { [SOURCE]: "Asia", [TARGET]: "Africa", [VALUE]: 21 },
+  { [SOURCE]: "Asia", [TARGET]: "Europe", [VALUE]: 124 },
+  { [SOURCE]: "Asia", [TARGET]: "N. America", [VALUE]: 138 },
+  { [SOURCE]: "Asia", [TARGET]: "S. America", [VALUE]: 16 },
+  { [SOURCE]: "Asia", [TARGET]: "Oceania", [VALUE]: 46 },
+  { [SOURCE]: "Europe", [TARGET]: "Africa", [VALUE]: 27 },
+  { [SOURCE]: "Europe", [TARGET]: "Asia", [VALUE]: 54 },
+  { [SOURCE]: "Europe", [TARGET]: "N. America", [VALUE]: 96 },
+  { [SOURCE]: "Europe", [TARGET]: "S. America", [VALUE]: 31 },
+  { [SOURCE]: "Europe", [TARGET]: "Oceania", [VALUE]: 34 },
+  { [SOURCE]: "N. America", [TARGET]: "Africa", [VALUE]: 13 },
+  { [SOURCE]: "N. America", [TARGET]: "Asia", [VALUE]: 41 },
+  { [SOURCE]: "N. America", [TARGET]: "Europe", [VALUE]: 72 },
+  { [SOURCE]: "N. America", [TARGET]: "S. America", [VALUE]: 52 },
+  { [SOURCE]: "N. America", [TARGET]: "Oceania", [VALUE]: 11 },
+  { [SOURCE]: "S. America", [TARGET]: "Africa", [VALUE]: 9 },
+  { [SOURCE]: "S. America", [TARGET]: "Asia", [VALUE]: 17 },
+  { [SOURCE]: "S. America", [TARGET]: "Europe", [VALUE]: 66 },
+  { [SOURCE]: "S. America", [TARGET]: "N. America", [VALUE]: 84 },
+  { [SOURCE]: "S. America", [TARGET]: "Oceania", [VALUE]: 6 },
+  { [SOURCE]: "Oceania", [TARGET]: "Africa", [VALUE]: 4 },
+  { [SOURCE]: "Oceania", [TARGET]: "Asia", [VALUE]: 29 },
+  { [SOURCE]: "Oceania", [TARGET]: "Europe", [VALUE]: 23 },
+  { [SOURCE]: "Oceania", [TARGET]: "N. America", [VALUE]: 15 },
+  { [SOURCE]: "Oceania", [TARGET]: "S. America", [VALUE]: 5 },
 ];
+
+// Plot: reads only data and the constants above
+// Entities in order of appearance; flow[i][j] = directed flow from i to j.
+const labels = [...new Set(data.flatMap((d) => [d[SOURCE], d[TARGET]]))];
+const flow = labels.map(() => labels.map(() => 0));
+for (const d of data) flow[labels.indexOf(d[SOURCE])][labels.indexOf(d[TARGET])] += d[VALUE];
 
 // Each entity's arc length is proportional to its total outgoing flow, so the
 // doughnut arcs and the ribbon slots tile the same angular budget.
 const rowSum = flow.map((row) => row.reduce((a, b) => a + b, 0));
 
-// Each entity keeps a distinct Imprint colour (brand green leads at slot 0).
+// One Imprint palette position per entity (brand green leads at slot 0); the
+// position wraps only when a dataset has more entities than the palette holds.
 const entityColors = labels.map((_, i) => t.palette[i % t.palette.length]);
 
 // --- Theme-adaptive chrome -------------------------------------------------
@@ -106,6 +138,19 @@ const chordRibbons = {
       ctx.strokeStyle = hexToRgba(entityColors[dominant], 0.9);
       ctx.stroke();
     }
+
+    // Entity name outside the ring, centred on the middle of its arc.
+    ctx.font = "600 20px sans-serif";
+    ctx.fillStyle = INK;
+    ctx.textBaseline = "middle";
+    arcs.forEach((arc, i) => {
+      const { startAngle, endAngle, outerRadius } = arc.getProps(["startAngle", "endAngle", "outerRadius"], true);
+      const mid = (startAngle + endAngle) / 2;
+      const [lx, ly] = pointAt(mid, outerRadius + 16);
+      const cos = Math.cos(mid);
+      ctx.textAlign = Math.abs(cos) < 0.2 ? "center" : cos > 0 ? "left" : "right";
+      ctx.fillText(labels[i], lx, ly + (Math.abs(cos) < 0.2 ? Math.sign(Math.sin(mid)) * 10 : 0));
+    });
     ctx.restore();
   },
 };
@@ -121,7 +166,7 @@ new Chart(canvas, {
     labels,
     datasets: [
       {
-        label: "Total outgoing migration",
+        label: VALUE,
         data: rowSum,
         backgroundColor: entityColors,
         borderColor: PAGE_BG,
@@ -135,16 +180,17 @@ new Chart(canvas, {
     maintainAspectRatio: false,
     animation: false,
     cutout: "84%",
-    layout: { padding: 28 },
+    layout: { padding: { top: 10, bottom: 70, left: 190, right: 190 } },
     plugins: {
       title: {
         display: true,
         text: "chord-basic · javascript · chartjs · anyplot.ai",
         color: INK,
         font: { size: 22, weight: "600" },
-        padding: { top: 4, bottom: 18 },
+        padding: { top: 4, bottom: 70 },
       },
       legend: {
+        display: false,
         position: "bottom",
         labels: {
           color: INK,
