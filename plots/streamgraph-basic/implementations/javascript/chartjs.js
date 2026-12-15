@@ -1,7 +1,7 @@
 // anyplot.ai
 // streamgraph-basic: Basic Stream Graph
 // Library: chartjs 4.6.1 | JavaScript 22.23.5
-// Quality: 82/100 | Updated: 2026-12-15
+// Quality: 84/100 | Updated: 2026-12-15
 
 //# anyplot-orientation: landscape
 const t = window.ANYPLOT_TOKENS;
@@ -65,7 +65,6 @@ const datasets = [
     borderWidth: 0,
     pointRadius: 0,
     fill: false,
-    tension: 0.4,
     cubicInterpolationMode: "monotone",
   },
   ...genres.map((genre, i) => ({
@@ -76,7 +75,6 @@ const datasets = [
     borderWidth: 1,
     pointRadius: 0,
     fill: i,
-    tension: 0.4,
     cubicInterpolationMode: "monotone",
   })),
 ];
@@ -104,6 +102,13 @@ new Chart(canvas, {
           filter: (item) => item.text !== "",
         },
       },
+      tooltip: {
+        // the stacked tops are drawing positions; report each genre's own value
+        filter: (item) => item.datasetIndex > 0,
+        callbacks: {
+          label: (item) => `${item.dataset.label}: ${series[item.datasetIndex - 1][item.dataIndex]}`,
+        },
+      },
     },
     scales: {
       x: {
@@ -118,8 +123,13 @@ new Chart(canvas, {
         grid: { display: false },
         title: { display: true, text: MONTH, color: t.ink, font: { size: 20 } },
       },
+      // value axis shows only its title: thickness is read, not position
       y: {
-        display: false,
+        display: true,
+        ticks: { display: false },
+        grid: { display: false },
+        border: { display: false },
+        title: { display: true, text: HOURS, color: t.ink, font: { size: 20 } },
       },
     },
   },
