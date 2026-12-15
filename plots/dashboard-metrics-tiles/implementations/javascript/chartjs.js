@@ -129,7 +129,6 @@ metrics.forEach((d) => {
   tile.style.padding = "24px 28px";
   tile.style.display = "flex";
   tile.style.flexDirection = "column";
-  tile.style.justifyContent = "center";
   tile.style.gap = "14px";
   grid.appendChild(tile);
 
@@ -176,7 +175,10 @@ metrics.forEach((d) => {
   valueRow.appendChild(change);
 
   const sparkWrap = document.createElement("div");
-  sparkWrap.style.height = "84px";
+  // The sparkline takes the tile's remaining height, so no empty bands remain.
+  sparkWrap.style.flex = "1";
+  sparkWrap.style.minHeight = "0";
+  sparkWrap.style.position = "relative";
   tile.appendChild(sparkWrap);
 
   const canvas = document.createElement("canvas");
