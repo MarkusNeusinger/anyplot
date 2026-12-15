@@ -16,77 +16,92 @@
 // — no custom draw plugin, no other library.
 
 const t = window.ANYPLOT_TOKENS;
-const SIZE = window.ANYPLOT_SIZE;
 
-// --- Data (in-memory, deterministic) ----------------------------------------
-// Ten backend services; CPU deviation (percentage points) from a 50% baseline,
-// sampled every 5 minutes over a 10-hour window — 120 points per series.
-function lcg(seed) {
-  let s = seed >>> 0;
-  return () => {
-    s = (Math.imul(s, 1664525) + 1013904223) >>> 0;
-    return s / 4294967296;
+// Columns: set these to your data's column names
+const TIME = "Time (UTC)"; // role: date
+const SERVICE = "Service"; // role: series
+const DEVIATION = "CPU deviation from 50% baseline (pp)"; // role: value
+
+// Data: replace this block with your own records, one object per row
+// Ten backend services, CPU deviation (percentage points) from a 50% baseline,
+// sampled every 5 minutes over 10 hours (121 samples per service).
+const data = (() => {
+  const lcg = (seed) => {
+    let s = seed >>> 0;
+    return () => {
+      s = (Math.imul(s, 1664525) + 1013904223) >>> 0;
+      return s / 4294967296;
+    };
   };
-}
-
-const SERVICES = [
-  "api-gateway",
-  "auth-service",
-  "cache-primary",
-  "cache-replica",
-  "db-primary",
-  "db-replica",
-  "queue-worker",
-  "search-index",
-  "cdn-edge",
-  "websocket-gw",
-];
-const N_POINTS = 121; // 5-minute samples over a 10-hour window (00:00..10:00 inclusive)
-
-const labels = Array.from({ length: N_POINTS }, (_, i) => {
-  const totalMin = i * 5;
-  const h = String(Math.floor(totalMin / 60)).padStart(2, "0");
-  const m = String(totalMin % 60).padStart(2, "0");
-  return `${h}:${m}`;
-});
-
-const series = SERVICES.map((name, k) => {
-  const rnd = lcg(1000 + k * 37);
-  const amplitude = 15 + (k % 4) * 5;
-  const period = 30 + (k % 3) * 10;
-  const phase = k * 0.7;
-  const values = Array.from({ length: N_POINTS }, (_, i) => {
-    const wave = amplitude * Math.sin((2 * Math.PI * i) / period + phase);
-    const noise = (rnd() - 0.5) * 10;
-    const spike = rnd() < 0.04 ? (rnd() < 0.5 ? 1 : -1) * amplitude * 1.4 : 0;
-    return wave + noise + spike;
+  const names = [
+    "api-gateway",
+    "auth-service",
+    "cache-primary",
+    "cache-replica",
+    "db-primary",
+    "db-replica",
+    "queue-worker",
+    "search-index",
+    "cdn-edge",
+    "websocket-gw",
+  ];
+  const start = Date.UTC(2024, 2, 1);
+  const rows = [];
+  names.forEach((name, k) => {
+    const rnd = lcg(1000 + k * 37);
+    const amplitude = 15 + (k % 4) * 5;
+    const period = 30 + (k % 3) * 10;
+    const phase = k * 0.7;
+    for (let i = 0; i <= 120; i++) {
+      const wave = amplitude * Math.sin((2 * Math.PI * i) / period + phase);
+      const noise = (rnd() - 0.5) * 10;
+      const spike = rnd() < 0.04 ? (rnd() < 0.5 ? 1 : -1) * amplitude * 1.4 : 0;
+      rows.push({
+        [TIME]: new Date(start + i * 5 * 60000).toISOString(),
+        [SERVICE]: name,
+        [DEVIATION]: wave + noise + spike,
+      });
+    }
   });
-  const peak = Math.max(...values.map(Math.abs));
+  return rows;
+})();
+
+// Plot: reads only data and the constants above
+const present = data.filter((d) => d[TIME] != null && d[DEVIATION] != null);
+const stamps = [...new Set(data.filter((d) => d[TIME] != null).map((d) => d[TIME]))].sort();
+const hhmm = (iso) => new Date(iso).toISOString().slice(11, 16);
+const labels = stamps.map(hhmm);
+
+const series = [...new Set(data.map((d) => d[SERVICE]))].map((name) => {
+  const byTime = new Map(present.filter((d) => d[SERVICE] === name).map((d) => [d[TIME], d[DEVIATION]]));
+  const values = stamps.map((ts) => byTime.get(ts) ?? null);
+  const peak = Math.max(0, ...values.filter((v) => v != null).map(Math.abs));
   return { name, values, peak };
 });
 
-// Rows are ordered by peak magnitude (most volatile first) instead of the
-// data-generation order — gives the dense 10-row layout a clear focal point
-// at the top instead of leaving every row visually equal-weight.
+// Most volatile row first: a clear focal point at the top of the stack.
 const orderedSeries = [...series].sort((a, b) => b.peak - a.peak);
 
-// --- Band color ramps (Imprint diverging, matching spec's "blue up / red down") ---
-const N_BANDS = 3; // per polarity — 6 bands total, within the spec's "2-4 bands" note
-const BAND_HEIGHT = 9; // deviation points per band
+// Band geometry: three bands per polarity, each as tall as a third of the
+// 90th-percentile magnitude, so the strongest swings reach the darkest band.
+const N_BANDS = 3;
+const magnitudes = present.map((d) => Math.abs(d[DEVIATION])).sort((a, b) => a - b);
+const BAND_HEIGHT = Math.max(1, Math.round(magnitudes[Math.floor(0.9 * (magnitudes.length - 1))] / N_BANDS));
 
-function hexToRgb(hex) {
-  const n = parseInt(hex.slice(1), 16);
-  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
-}
-function mix(hexA, hexB, frac) {
-  const a = hexToRgb(hexA);
-  const b = hexToRgb(hexB);
-  const c = a.map((v, i) => Math.round(v + (b[i] - v) * frac));
-  return `rgb(${c[0]}, ${c[1]}, ${c[2]})`;
-}
-
-const posColors = Array.from({ length: N_BANDS }, (_, i) => mix(t.pageBg, t.div[2], (i + 1) / N_BANDS));
-const negColors = Array.from({ length: N_BANDS }, (_, i) => mix(t.pageBg, t.div[0], (i + 1) / N_BANDS));
+// Imprint diverging marks ramp, read at fixed positions, so a band has the same
+// color in both themes (the neutral midpoint differs by under 1% of lightness).
+const rampAt = (stops, v) => {
+  const x = Math.min(1, Math.max(0, v));
+  const i = Math.max(1, stops.findIndex(([p]) => p >= x));
+  const [[p0, c0], [p1, c1]] = [stops[i - 1], stops[i]];
+  const f = (x - p0) / (p1 - p0);
+  const ch = (c, k) => parseInt(c.slice(1 + 2 * k, 3 + 2 * k), 16);
+  return "#" + [0, 1, 2].map((k) => Math.round(ch(c0, k) + (ch(c1, k) - ch(c0, k)) * f).toString(16).padStart(2, "0")).join("");
+};
+// Imprint blue (palette 3) up, Imprint red (palette 5) down, the marks midpoint between.
+const divStops = [[0, t.palette[4]], t.divMarks[1], [1, t.palette[2]]];
+const posColors = Array.from({ length: N_BANDS }, (_, i) => rampAt(divStops, 0.5 + (0.5 * (i + 1)) / N_BANDS));
+const negColors = Array.from({ length: N_BANDS }, (_, i) => rampAt(divStops, 0.5 - (0.5 * (i + 1)) / N_BANDS));
 
 // --- Layout ------------------------------------------------------------------
 // Append a wrapper instead of restyling #container directly — the harness sets
@@ -102,7 +117,7 @@ title.style.cssText = `color:${t.ink}; font-size:22px; font-weight:600; margin-b
 root.appendChild(title);
 
 const subtitle = document.createElement("div");
-subtitle.textContent = "CPU deviation from 50% baseline · 10 services · 5-minute samples over 10 hours";
+subtitle.textContent = `${DEVIATION} · ${series.length} services · each band spans ${BAND_HEIGHT} pp`;
 subtitle.style.cssText = `color:${t.inkSoft}; font-size:16px; margin-bottom:12px;`;
 root.appendChild(subtitle);
 
@@ -186,8 +201,8 @@ orderedSeries.forEach((s) => {
   plotWrap.style.cssText = `position:relative; flex:1 1 auto; min-width:0; background:${t.grid}; border-radius:2px;`;
   row.appendChild(plotWrap);
 
-  const posValues = s.values.map((v) => Math.max(v, 0));
-  const negValues = s.values.map((v) => Math.max(-v, 0));
+  const posValues = s.values.map((v) => (v == null ? null : Math.max(v, 0)));
+  const negValues = s.values.map((v) => (v == null ? null : Math.max(-v, 0)));
 
   for (let i = 0; i < N_BANDS; i++) makeBandLayer(plotWrap, posValues, i, posColors[i]);
   for (let i = 0; i < N_BANDS; i++) makeBandLayer(plotWrap, negValues, i, negColors[i]);
@@ -205,7 +220,7 @@ const axisLabels = document.createElement("div");
 axisLabels.style.cssText = `flex:1 1 auto; display:flex; justify-content:space-between; color:${t.inkSoft}; font-size:15px;`;
 const N_TICKS = 6;
 for (let i = 0; i < N_TICKS; i++) {
-  const idx = Math.round((i / (N_TICKS - 1)) * (N_POINTS - 1));
+  const idx = Math.round((i / (N_TICKS - 1)) * (labels.length - 1));
   const span = document.createElement("span");
   span.textContent = labels[idx];
   axisLabels.appendChild(span);
