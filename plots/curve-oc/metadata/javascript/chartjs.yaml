@@ -2,9 +2,9 @@ library: chartjs
 language: javascript
 specification_id: curve-oc
 created: '2026-06-20T11:23:26Z'
-updated: '2026-12-15T06:33:58Z'
+updated: '2026-12-15T06:40:49Z'
 generated_by: claude-sonnet
-workflow_run: 49479463722
+workflow_run: 49480484808
 issue: 4553
 language_version: 22.23.5
 library_version: 4.6.1
@@ -12,96 +12,93 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/curve-oc/
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/curve-oc/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/curve-oc/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/curve-oc/javascript/chartjs/plot-dark.html
-quality_score: 82
+quality_score: 85
 review:
   strengths:
-  - 'Binomial CDF computed in code: alpha 0.08 and beta 0.23 match the n=50, c=2 plan
-    exactly'
-  - Three plans of increasing sample size show discrimination power clearly, x axis
-    0-15 % fills the plot with the falling parts
+  - 'Binomial CDF computed in code in log space: alpha 0.08 (P(X<=2 | 50, 0.02) =
+    0.922) and beta 0.23 (P(X<=2 | 50, 0.08) = 0.226) match the n=50, c=2 plan and
+    the render'
+  - Three plans of increasing sample size (n=50 c=2, n=100 c=3, n=200 c=5) steepen
+    visibly, and the 0-15 % x axis lets the falling parts fill the plot
+  - Producer's and consumer's risks are marked as hollow ring points on the n=50 curve
+    at AQL and LTPD, filled with the page color so they read in both themes, with
+    bold labels beside them
   - 'Idiomatic Chart.js: scatter datasets with showLine, dashed reference datasets
-    that name AQL and LTPD in the legend, percent tick callbacks'
-  - Inline afterDraw plugin positions the risk labels from the scales via getPixelForValue
-  - 'Token-driven chrome: both themes correct with no dark-on-dark or light-on-light
-    text'
+    (borderDash) that name AQL and LTPD in the legend, a legend labels.filter that
+    hides the helper risk-point dataset, percent tick callbacks'
+  - Inline afterDraw plugin positions the alpha and beta labels from the scales via
+    getPixelForValue
+  - 'Token-driven chrome: both themes correct, no dark-on-dark or light-on-light text'
   weaknesses:
-  - 'VQ-01 (light): the ''α = 0.08'' label is drawn in amber #DDCC77 on the #FAF8F1
-    page (about 1.5:1 contrast) and reads faint → a text color with at least 3:1 on
-    the page, such as the ink token, keeping amber for the AQL line. Likely cause:
-    ctx.fillStyle = t.amber for the alpha text in the riskLabels plugin.'
-  - 'SC-02 (both): the producer''s and consumer''s risks are text labels only, with
-    no point marked where the n=50 curve meets AQL (2 %, 92 %) and LTPD (8 %, 23 %),
-    so C5''s ''labeled points'' is half-met → a point mark at each of the two crossings
-    with its label beside it. Likely cause: the riskLabels plugin only calls fillText
-    (a one-point scatter dataset per risk would draw it).'
+  - 'Suggestion: a light shaded band under the n=50 curve between 0 and AQL could
+    make the producer''s risk gap read as an area as well as a number.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, correct.
-      Chrome: bold title 'curve-oc · javascript · chartjs · anyplot.ai' centered top; legend row with n=50 c=2, n=100 c=3, n=200 c=5, AQL (2%), LTPD (8%); axis titles 'Fraction Defective (p)' and 'Probability of Acceptance'; percent tick labels 0-15 % and 0-100 %; subtle grid, no frame. All dark text readable.
-      Data: three smooth OC curves, green #009E73 (n=50), lavender (n=100), blue (n=200), steepening with sample size; amber dashed AQL line at 2 %, matte red dashed LTPD line at 8 %; bold 'α = 0.08' in amber near the n=50 curve at AQL (faint on the light page), bold 'β = 0.23' in red above the n=50 curve at LTPD, clear of it.
-      Legibility verdict: PASS (the amber alpha label is faint but legible)
+      Chrome: bold title 'curve-oc · javascript · chartjs · anyplot.ai' centered at the top (~27 % of width); legend row above the plot with n=50 c=2, n=100 c=3, n=200 c=5, AQL (2%), LTPD (8%); axis titles 'Fraction Defective (p)' and 'Probability of Acceptance'; percent tick labels 0-15 % and 0-100 %; subtle grid, no frame. All dark text readable, nothing clipped.
+      Data: three smooth OC curves, green #009E73 (n=50), lavender (n=100), blue (n=200), steepening with sample size and starting at 100 %; amber dashed AQL line at 2 %, matte red dashed LTPD line at 8 %; hollow dark-ink ring points on the n=50 curve at (2 %, 92 %) and (8 %, 23 %), labelled 'α = 0.08' in bold ink and 'β = 0.23' in bold red, both clear of the curves.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, correct.
       Chrome: title, legend text and axis titles in light ink, tick labels in soft light ink; grid subtle. No dark-on-dark text.
-      Data: curve, AQL and LTPD colors identical to the light render; the amber alpha label reads well here, the red beta label is readable.
+      Data: curve, AQL and LTPD colors identical to the light render; the risk rings flip to light ink with a dark page fill and stay clear; the alpha label in light ink and the red beta label are readable.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: Explicit sizes, chrome readable in both themes; the amber alpha label
-          reads faint on the light page (defect line).
+        comment: Explicit sizes (22/18/16/14 px); all text, including the alpha and
+          beta labels, readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: 'No collisions: the beta label sits clear above the n=50 curve, alpha
-          label clear of the lines.'
+        comment: 'No collisions: alpha and beta labels sit beside their ring points,
+          clear of the curves and reference lines'
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Three OC curves at 3 px, dashed reference lines at 2 px, all clearly
-          visible in both themes; legend line samples match.
+        comment: Curves at 3 px, dashed reference lines at 2 px, risk rings at 8 px
+          radius visible in both themes; legend samples match
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint green/lavender/blue curves are CVD-distinct; AQL amber and
-          LTPD red are additionally told apart by legend labels.
+        comment: Imprint green/lavender/blue curves are CVD-distinct; AQL and LTPD
+          also named in the legend
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Plot area fills the 3200x1800 canvas with balanced margins; legend
-          sits above the plot, nothing clipped.
+        comment: Plot fills the 3200x1800 canvas, legend above, nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
         comment: '''Fraction Defective (p)'' and ''Probability of Acceptance'' with
-          percent tick labels.'
+          percent ticks'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73, then Imprint positions 2-3; AQL in the amber
-          warning anchor, LTPD in matte red; backgrounds #FAF8F1 / #1A1A17 correct.'
+        comment: 'First series #009E73, then Imprint 2-3; AQL amber, LTPD matte red;
+          backgrounds correct in both themes'
     design_excellence:
-      score: 8
+      score: 9
       max: 20
       items:
       - id: DE-01
@@ -109,24 +106,25 @@ review:
         score: 4
         max: 8
         passed: true
-        comment: Clean, token-driven typography hierarchy (22/18/16/14 px); the style-guide
-          baseline, nothing beyond it.
+        comment: Clean typography hierarchy; the style-guide baseline, nothing beyond
+          it
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 3
         max: 6
         passed: true
-        comment: Subtle theme grid, no top/right frame; the spine and grid rules met,
-          nothing beyond.
+        comment: Hollow page-filled ring markers that read in both themes, labels
+          offset from the scales clear of the curves, helper dataset filtered from
+          the legend
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
-        passed: true
-        comment: The three curves and the risk labels the Notes prescribe; no hierarchy
-          chosen beyond them.
+        passed: false
+        comment: The curves and risk marks the Notes prescribe; no hierarchy chosen
+          beyond them
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -134,28 +132,27 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct OC curve chart: scatter datasets with showLine.'
+        comment: Correct OC curve chart via scatter datasets with showLine
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: 'Curves, AQL/LTPD lines, alpha and beta present; C5 half-met: the
-          risks are text labels without a point mark on the curve (defect line).'
+        comment: 'C1-C5 met: three plans in the legend, smooth monotone curves, 0-15
+          % x axis, named AQL/LTPD lines, labeled risk points on the n=50 curve'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: x 0-15 %, y 0-100 %, curves at their computed binomial values; no
-          displacement.
+        comment: Curves at computed binomial values, axes 0-15 % and 0-100 %, no displacement,
+          no spline (tension 0)
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title 'curve-oc · javascript · chartjs · anyplot.ai'; legend names
-          each plan and both reference lines.
+        comment: Mandated title; legend names each plan and both reference lines
     data_quality:
       score: 15
       max: 15
@@ -165,22 +162,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Three plans with clearly different steepness show the discrimination
-          effect; producer and consumer risk both shown.
+        comment: Three plans of different steepness; producer and consumer risks both
+          shown
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Realistic acceptance-sampling plans (n=50 c=2, n=100 c=3, n=200 c=5)
-          with AQL 2 % / LTPD 8 %.
+        comment: Realistic single-sample plans with AQL 2 % / LTPD 8 %
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: P(X<=2 | 50, 0.02) = 0.922 -> alpha 0.08, P(X<=2 | 50,
-          0.08) = 0.226 -> beta 0.23, both computed in code and matching the render.'
+        comment: 'Checked: P(X<=2|50,0.02)=0.922 -> alpha 0.08; P(X<=2|50,0.08)=0.226
+          -> beta 0.23; computed in code and matching the render'
     code_quality:
       score: 10
       max: 10
@@ -190,34 +186,33 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Top to bottom: constants, column constants, Data block, Plot; small
-          helpers (refLine, paAt) and the inline plugin cost nothing.'
+        comment: 'Top to bottom: constants, Data block, Plot; small helpers (refLine,
+          paAt) and the inline plugin cost nothing'
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic binomial math.
+        comment: Deterministic binomial math
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports; tokens and global Chart only.
+        comment: No imports; tokens and global Chart only
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity; Chart.js has no stats helpers, so the written-out
-          binomial CDF is allowed by the library prompt.
+        comment: Written-out binomial CDF allowed (Chart.js has no stats helpers);
+          appropriate complexity
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Harness mount-node contract, animation:false, current Chart.js 4
-          API.
+        comment: Mount-node contract, animation:false, Chart.js 4 API
     library_mastery:
       score: 6
       max: 10
@@ -227,23 +222,25 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Idiomatic scatter+showLine datasets, legend-carried dashed reference
-          datasets (borderDash), tick callbacks for percent formatting.
+        comment: Scatter+showLine datasets, borderDash reference datasets carried
+          by the legend, legend labels.filter, percent tick callbacks, risk points
+          as a dataset
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
-        passed: true
-        comment: Inline Chart.js plugin (afterDraw) reading scales via getPixelForValue
-          for the risk labels.
+        passed: false
+        comment: Inline Chart.js plugin (afterDraw) reading the scales via getPixelForValue
+          for the risk labels
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-5ee43a5243
-  rendered_at: '2026-12-15T06:30:54Z'
+  rendered_at: '2026-12-15T06:37:53Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
+  - custom-legend
   - layer-composition
   - html-export
   patterns:
@@ -251,4 +248,5 @@ impl_tags:
   - iteration-over-groups
   dataprep: []
   styling:
+  - publication-ready
   - grid-styling

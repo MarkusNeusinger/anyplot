@@ -1,11 +1,15 @@
 // anyplot.ai
 // density-basic: Basic Density Plot
-// Library: chartjs 4.4.7 | JavaScript 22.23.2
-// Quality: 90/100 | Created: 2026-08-24
+// Library: chartjs 4.6.1 | JavaScript 22.23.5
+// Quality: 84/100 | Updated: 2026-12-15
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Deterministic PRNG (mulberry32) ----------------------------------------
+// Columns: set these to your data's column names
+const COMMUTE = "Commute Time (minutes)"; // role: values
+
+// Data: replace this block with your own records, one object per row
+// Deterministic PRNG (mulberry32) for the daily commute times, right-skewed
 function mulberry32(seed) {
   return function () {
     seed |= 0;
@@ -23,15 +27,15 @@ function randomNormal() {
   return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
 }
 
-// --- Data: daily commute times (minutes), right-skewed ----------------------
-const n = 400;
-const commuteMinutes = [];
-for (let i = 0; i < n; i++) {
-  const minutes = Math.exp(3.1 + 0.35 * randomNormal());
-  commuteMinutes.push(Math.max(4, minutes));
-}
+const data = Array.from({ length: 400 }, () => ({
+  [COMMUTE]: Math.max(4, Math.exp(3.1 + 0.35 * randomNormal())),
+}));
 
-// --- Kernel density estimate (Gaussian kernel, Silverman bandwidth) --------
+// Plot: reads only data and the constants above
+const commuteMinutes = data.map((d) => d[COMMUTE]).filter((v) => v != null);
+const n = commuteMinutes.length;
+
+// Kernel density estimate (Gaussian kernel, Silverman bandwidth) --------
 const mean = commuteMinutes.reduce((a, b) => a + b, 0) / n;
 const variance =
   commuteMinutes.reduce((a, b) => a + (b - mean) ** 2, 0) / (n - 1);
@@ -62,7 +66,7 @@ for (let i = 0; i <= gridSize; i++) {
 const maxDensity = Math.max(...densityPoints.map((p) => p.y));
 
 // --- Rug plot: individual observations along the baseline -------------------
-const rugY = -0.07 * maxDensity;
+const rugY = 0.025 * maxDensity;
 const rugPoints = commuteMinutes.map((minutes) => ({ x: minutes, y: rugY }));
 
 // --- Fill color (Imprint brand green at low alpha) --------------------------
@@ -126,13 +130,13 @@ new Chart(canvas, {
         grid: { display: false },
         title: {
           display: true,
-          text: "Commute Time (minutes)",
+          text: COMMUTE,
           color: t.ink,
           font: { size: 16 },
         },
       },
       y: {
-        min: rugY * 1.6,
+        min: 0,
         max: maxDensity * 1.15,
         ticks: { color: t.inkSoft, font: { size: 14 } },
         grid: { color: t.grid },
