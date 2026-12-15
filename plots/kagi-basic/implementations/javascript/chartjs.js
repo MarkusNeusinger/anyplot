@@ -1,7 +1,7 @@
 // anyplot.ai
 // kagi-basic: Basic Kagi Chart
 // Library: chartjs 4.6.1 | JavaScript 22.23.5
-// Quality: 84/100 | Updated: 2026-12-15
+// Quality: 86/100 | Updated: 2026-12-15
 
 const t = window.ANYPLOT_TOKENS;
 const YANG = t.palette[0]; // #009E73 brand green — up/gain (semantic exception)
@@ -78,34 +78,27 @@ for (let i = 1; i < closes.length; i++) {
 }
 pivots.push({ idx: extremeIdx, price: extreme });
 
-// Yang/yin: a column thickens on breaking the prior same-type pivot (shoulder
-// for up columns, waist for down columns) and thins on the opposite break.
-// The first column has no prior pivot to compare against, so it starts thick
-// (yang) by convention — harmless here since the series' first move is up.
+// Yang/yin: a column turns thick where it rises above the prior shoulder and
+// thin where it falls below the prior waist. The first column has no prior
+// pivot to compare against, so it starts thick (yang) by convention. The
+// vertical is split at the crossing price, so the weight changes there.
+// Each point carries the weight of the segment that ends at it.
 let thick = true;
-const columns = [];
+const kagiPoints = [{ x: 0, y: pivots[0].price, thick }];
 for (let k = 0; k < pivots.length - 1; k++) {
-  const from = pivots[k];
   const to = pivots[k + 1];
-  const up = to.price > from.price;
-  const prevSamePivot = k - 1 >= 0 ? pivots[k - 1] : null;
-  if (prevSamePivot) {
-    if (up && to.price > prevSamePivot.price) thick = true;
-    if (!up && to.price < prevSamePivot.price) thick = false;
+  const up = to.price > pivots[k].price;
+  const prior = k >= 1 ? pivots[k - 1] : null;
+  const wasThick = thick;
+  if (prior) {
+    if (up && to.price > prior.price) thick = true;
+    if (!up && to.price < prior.price) thick = false;
   }
-  columns.push({ up, thick });
+  if (thick !== wasThick) kagiPoints.push({ x: k, y: prior.price, thick: wasThick });
+  kagiPoints.push({ x: k, y: to.price, thick });
+  if (k < pivots.length - 2) kagiPoints.push({ x: k + 1, y: to.price, thick });
 }
-
-// Explicit vertical (price move) + horizontal (column shift) points, since a
-// Kagi chart's x-axis is the line index, not time.
-const kagiPoints = [{ x: 0, y: pivots[0].price }];
-for (let k = 0; k < columns.length; k++) {
-  const col = columns[k];
-  kagiPoints.push({ x: k, y: pivots[k + 1].price, thick: col.thick });
-  if (k < columns.length - 1) {
-    kagiPoints.push({ x: k + 1, y: pivots[k + 1].price, thick: col.thick });
-  }
-}
+const nColumns = pivots.length - 1;
 
 // --- Mount -------------------------------------------------------------
 const canvas = document.createElement("canvas");
@@ -122,6 +115,7 @@ new Chart(canvas, {
         borderColor: YANG,
         pointRadius: 0,
         tension: 0,
+        clip: false,
         segment: {
           borderColor: (ctx) => (kagiPoints[ctx.p1DataIndex].thick ? YANG : YIN),
           borderWidth: (ctx) => (kagiPoints[ctx.p1DataIndex].thick ? 7 : 2.5),
@@ -133,6 +127,7 @@ new Chart(canvas, {
     responsive: true,
     maintainAspectRatio: false,
     animation: false,
+    layout: { padding: { left: 10, right: 10 } },
     plugins: {
       title: {
         display: true,
@@ -166,7 +161,7 @@ new Chart(canvas, {
       x: {
         type: "linear",
         min: 0,
-        max: columns.length - 1,
+        max: nColumns - 1,
         bounds: "data",
         ticks: { color: t.inkSoft, font: { size: 14 }, stepSize: 5 },
         grid: { display: false },
