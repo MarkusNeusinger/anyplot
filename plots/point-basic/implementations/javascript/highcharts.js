@@ -1,7 +1,7 @@
 // anyplot.ai
 // point-basic: Point Estimate Plot
 // Library: highcharts 13.1.1 | JavaScript 22.23.5
-// Quality: 81/100 | Updated: 2026-12-15
+// Quality: 85/100 | Updated: 2026-12-15
 
 //# anyplot-orientation: landscape
 const t = window.ANYPLOT_TOKENS;
@@ -30,13 +30,7 @@ const data = [
 // Strongest effect on top.
 const rows = [...data].sort((a, b) => b[ESTIMATE] - a[ESTIMATE]);
 const categories = rows.map((d) => d[CATEGORY]);
-// An interval crossing zero is not statistically significant: same hue, lower
-// opacity, so the eye separates the two groups beyond the reference line.
-const isSignificant = rows.map((d) => d[LOWER] > 0 || d[UPPER] < 0);
-const green = Highcharts.color(t.palette[0]);
-const intervalColor = green.setOpacity(0.55).get();
-const intervalColorMuted = green.setOpacity(0.3).get();
-const markerColorMuted = green.setOpacity(0.5).get();
+const intervalColor = Highcharts.color(t.palette[0]).setOpacity(0.55).get();
 
 // Interval end cap: a short stroke across the interval (inverted chart, so the
 // cap is vertical in pixel space), drawn as the line series' endpoint marker.
@@ -49,25 +43,12 @@ Highcharts.SVGRenderer.prototype.symbols.cap = (x, y, w, h) => [
   y + h * 1.5,
 ];
 
-// Each interval is lower, upper, then a null gap; solid and muted intervals
-// are two line series.
-const intervalPoints = (significant) =>
-  rows.flatMap((d, i) =>
-    isSignificant[i] === significant
-      ? [{ x: i, y: d[LOWER] }, { x: i, y: d[UPPER] }, null]
-      : [],
-  );
-const intervalSeries = (name, significant, color) => ({
-  type: "line",
-  name,
-  data: intervalPoints(significant),
-  color,
-  lineWidth: 3,
-  marker: { enabled: true, symbol: "cap", radius: 5, lineColor: color, lineWidth: 3 },
-  states: { hover: { lineWidthPlus: 0 }, inactive: { opacity: 1 } },
-  enableMouseTracking: false,
-  zIndex: 4,
-});
+// Each interval is lower, upper, then a null gap, all in one line series.
+const intervalPoints = rows.flatMap((d, i) => [
+  { x: i, y: d[LOWER] },
+  { x: i, y: d[UPPER] },
+  null,
+]);
 
 Highcharts.chart("container", {
   palette: { colorScheme: t.theme },
@@ -131,17 +112,28 @@ Highcharts.chart("container", {
     },
   },
   series: [
-    intervalSeries("95% CI", true, intervalColor),
-    intervalSeries("95% CI (crosses zero)", false, intervalColorMuted),
+    {
+      type: "line",
+      name: "95% CI",
+      data: intervalPoints,
+      color: intervalColor,
+      lineWidth: 3,
+      marker: {
+        enabled: true,
+        symbol: "cap",
+        radius: 5,
+        lineColor: intervalColor,
+        lineWidth: 3,
+      },
+      states: { hover: { lineWidthPlus: 0 }, inactive: { opacity: 1 } },
+      enableMouseTracking: false,
+      zIndex: 4,
+    },
     {
       type: "scatter",
       name: ESTIMATE,
       color: t.palette[0],
-      data: rows.map((d, i) => ({
-        x: i,
-        y: d[ESTIMATE],
-        marker: isSignificant[i] ? undefined : { fillColor: markerColorMuted },
-      })),
+      data: rows.map((d, i) => ({ x: i, y: d[ESTIMATE] })),
       zIndex: 5,
     },
   ],

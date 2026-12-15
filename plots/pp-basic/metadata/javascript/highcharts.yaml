@@ -2,143 +2,126 @@ library: highcharts
 language: javascript
 specification_id: pp-basic
 created: '2026-06-09T22:11:07Z'
-updated: '2026-06-09T22:33:40Z'
+updated: '2026-12-15T01:23:51Z'
 generated_by: claude-sonnet
-workflow_run: 27238865544
+workflow_run: 49436903362
 issue: 4587
-language_version: 22.22.3
-library_version: 12.6.0
+language_version: 22.23.5
+library_version: 13.1.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/pp-basic/javascript/highcharts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/pp-basic/javascript/highcharts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/pp-basic/javascript/highcharts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/pp-basic/javascript/highcharts/plot-dark.html
-quality_score: 84
+quality_score: 83
 review:
   strengths:
-  - Correct P-P plot type with empirical vs theoretical CDF on both 0-1 axes
-  - 45-degree reference line clearly rendered in theme-adaptive dashed style
-  - Deviation zone plotBand cross-hatching on both axes adds analytical context
-  - Subtitle explicitly states the insight (S-curve signals heavier tails)
-  - All font sizes explicitly set; title, axis labels, ticks readable in both themes
-  - Square canvas correctly chosen for the P-P plot square-aspect requirement
-  - Deterministic LCG + Box-Muller data generation ensures reproducibility
-  - Scatter marker edge lineColor uses pageBg for visual separation of overlapping
-    points
-  - Manufacturing cycle times is a realistic, neutral real-world scenario
-  - 'Full spec coverage: sorted empirical CDF (i/(n+1)), fitted normal CDF, reference
-    line'
+  - 'Correct P-P construction: sorted sample, i/(n+1) plotting position, fitted normal
+    CDF, one point per observation at its computed values'
+  - Corner-to-corner dashed diagonal in inkSoft reads clearly in both themes and sits
+    behind the points (zIndex)
+  - Translucent green fill with a solid outline via Highcharts.color().setOpacity()
+    keeps 200 overlapping points readable
+  - Theme tokens thread through every chrome element; both renders legible
+  - Column constants and a data block that reads only records make the snippet adaptable
   weaknesses:
-  - 'Scatter markers lack alpha blending (opacity) for 200 data points — the central
-    diagonal region shows moderate overplotting; adding marker opacity: 0.65 would
-    improve visibility'
-  - Subtitle font (13px) is slightly below the recommended minimum for mobile readability
-    — 14px would match the tick-label size
-  - LM-02 could leverage more distinctive Highcharts features beyond plotBands — e.g.
-    boost module awareness or Highcharts-specific renderer touches are not used
-  - Deviation zone plotBand label is positioned at top vertically within the band,
-    but its y:14 offset places it close to the chart title area in the light render
+  - 'SC-02 (both): the plot area is about 2117 x 2046 px, so the x axis is about 3.5
+    % longer than the y axis and the unit square is not square (C2) → equal plot width
+    and height (about -70 px width or +70 px height). Likely cause: chart.margin [80,
+    50, 95, 90] on a 2400x2400 canvas leaves unequal plot width and height.'
+  - 'Suggestion: the scenario could carry real units (minutes) in the subtitle instead
+    of ''standardised''.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1) — correct theme surface, not pure white.
-      Chrome: Title "pp-basic · javascript · highcharts · anyplot.ai" at 22px — dark ink (#1A1A17), clearly readable, occupying ~60% of the 1200-wide square canvas. Subtitle "Manufacturing process cycle times (n=200) vs Normal — S-curve signals heavier tails" in inkSoft, readable at full resolution. X-axis label "Theoretical Probability" and Y-axis label "Empirical Probability" both at 16px in inkSoft — balanced and legible. Tick labels (0.00–1.00 at 0.25 intervals) at 14px — readable. Legend top-right: "Manufacturing Cycle Times" (green circle) and "Perfect Fit" (dashed line) both visible.
-      Data: Scatter points in #009E73 (brand green) running along the 45° diagonal. Moderate overplotting in the central region (0.3–0.7 range) is inherent to the data structure. Dashed reference line in inkSoft (theme-adaptive neutral). Subtle green-tinted deviation zone band (rgba(0,158,115,0.08)) across x:0.35–0.65 and y:0.35–0.65 with italic "deviation zone" label.
-      Legibility verdict: PASS — all text readable against the light background; no light-on-light issues.
+      Background: warm off-white #FAF8F1, square 2400x2400 canvas.
+      Chrome: bold dark title 'pp-basic · javascript · highcharts · anyplot.ai', inkSoft subtitle 'Manufacturing Cycle Times (n=200) against a fitted Normal distribution', axis titles 'Theoretical Probability' / 'Empirical Probability', ticks 0.00-1.00 every 0.25, subtle grid, legend top-right (green circle 'Manufacturing Cycle Times', dashed 'Perfect Fit'). All readable.
+      Data: 200 #009E73 points (70 % fill, solid outline) snaking around a dark dashed diagonal from (0,0) to (1,1), above it near 0.6-0.7 and below near 0.5-0.55; ends close on the corners.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17) — correct dark surface, not pure black.
-      Chrome: Title in light (#F0EFE8-range) ink — clearly readable against dark background. Axis labels, tick labels, legend text all in light inkSoft — readable, no dark-on-dark failures. Grid lines are subtle (low-opacity) and visible. The deviation zone band appears as a slightly darker teal-tinted region against the dark background — visible and not jarring.
-      Data: Scatter points remain #009E73 (identical to light render — data colors unchanged). Dashed reference line adapts to inkSoft (lighter on dark). The S-shaped deviation from the diagonal is clearly visible. No color changes in the data series between themes — only chrome flips.
-      Legibility verdict: PASS — all text readable against the dark background; no dark-on-dark failures detected.
+      Background: warm near-black #1A1A17.
+      Chrome: title in light ink, subtitle, axis titles, ticks and legend in light inkSoft; grid subtle but visible; no dark-on-dark text.
+      Data: identical #009E73 points; diagonal flips to a light grey dash and stays clearly visible.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set (title 22px, axis 16px, ticks 14px,
-          subtitle 13px). Readable in both themes. Subtitle at 13px is marginally
-          below recommended 14px for mobile readability.
+        comment: All sizes set explicitly (title 22px, subtitle 14px, axis titles
+          16px, ticks 14px, legend 14px); readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text overlaps. Legend positioned top-right clear of data. Deviation
-          zone label does not clash with other elements.
+        comment: No text collisions; legend sits top-right clear of the data and the
+          title
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Scatter markers at radius 5 with pageBg edge are visible. No alpha
-          blending set for 200 data points — moderate overplotting in the central
-          diagonal region. Edge color helps distinguish overlapping markers but alpha
-          0.65 would improve the dense center.
+        comment: 200 points at radius 5 with a 70 % opaque fill and a solid green
+          outline; overlap along the diagonal stays readable; legend glyphs match
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: '#009E73 brand green is CVD-safe on both backgrounds. Single data
-          series + neutral reference line — no red-green conflict.'
+        comment: Single green series against a neutral dashed diagonal; no red-green
+          signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square canvas correctly used. Explicit margins [80,50,95,90] provide
-          balanced whitespace. Plot area occupies ~65% of canvas. Nothing cut off.
+        comment: Square 2400x2400 canvas; the plot area fills it with balanced margins;
+          nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'Descriptive axis labels: ''Theoretical Probability'' (x) and ''Empirical
-          Probability'' (y). Both axes range 0-1 with 0.25 intervals — appropriate
-          for probability plots.'
+        comment: '''Theoretical Probability'' / ''Empirical Probability'' - descriptive,
+          unitless quantities'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series uses t.palette[0] = #009E73. colors: t.palette set
-          at chart level. Background transparent (shows through to pageBg). Chrome
-          uses t.ink, t.inkSoft, t.grid — all theme-adaptive. Both renders pass.'
+        comment: 'First series #009E73 in both renders; chrome from ink/inkSoft/grid
+          tokens; backgrounds #FAF8F1 and #1A1A17'
     design_excellence:
-      score: 13
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
         passed: true
-        comment: 'Above well-configured default: deviation zone plotBand adds analytical
-          context, subtitle provides interpretation. Clean, professional look. Not
-          publication-ready (missing stronger typographic hierarchy, richer visual
-          composition) but clearly intentional design choices.'
+        comment: 'Style-guide baseline: clear title/subtitle/axis hierarchy, nothing
+          beyond it'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: 'plotBorderWidth: 0, explicit margins, tooltip disabled, subtle grid
-          via t.grid, credits disabled. Some refinement visible. Could push further
-          by removing axis lines or reducing grid opacity further.'
+        comment: Translucent fill with a solid same-hue outline keeps the 200 overlapping
+          points individually readable; 0.25 grid chosen for probability quartiles
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Deviation zone creates clear focal point in the 0.35–0.65 range.
-          Subtitle explicitly names the insight (S-curve, heavier tails). Manufacturing
-          context is realistic. Visual hierarchy guides viewer to the deviation region.
+        passed: false
+        comment: The data and diagonal are shown; no hierarchy chosen beyond the Notes
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -146,31 +129,31 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct P-P plot: scatter of theoretical CDF (x) vs empirical CDF
-          (y). Square aspect ratio. 45-degree reference line included.'
+        comment: Correct P-P scatter of theoretical vs empirical CDF with the diagonal
+          and nothing the basic variant excludes
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: 'All spec features present: sorted data, empirical CDF via (i+1)/(N+1)
-          formula, theoretical CDF via normalCDF, 45° reference line, square aspect
-          ratio, 200 samples in range 50-500, slightly skewed distribution vs normal.'
+        passed: false
+        comment: Sorted data, i/(n+1) plotting position, fitted normal CDF, 0-1 axes
+          and corner-to-corner diagonal present (C1, C3, C4 met). The plot area measures
+          about 2117 x 2046 px (x axis about 3.5 % longer than y), so a 0.25 probability
+          step is slightly longer horizontally than vertically (defect line) (C2)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X = theoretical probability, Y = empirical probability. Both axes
-          0-1. Data sorted and plotted correctly.
+        comment: x = theoretical CDF, y = empirical CDF, both 0-1, every point at
+          its computed value
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title 'pp-basic · javascript · highcharts · anyplot.ai' matches required
-          format. Legend labels 'Manufacturing Cycle Times' and 'Perfect Fit' are
-          descriptive and accurate.
+        comment: Title in the mandated format; legend 'Manufacturing Cycle Times'
+          / 'Perfect Fit' matches the marks
     data_quality:
       score: 15
       max: 15
@@ -180,24 +163,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Shows all P-P plot aspects: diagonal reference, S-shaped deviation
-          pattern demonstrating non-normality (heavier upper tail), deviation zone
-          highlighting key diagnostic region.'
+        comment: Shows the diagonal and the snake-shaped departure with the widest
+          gap mid-range (about 0.55-0.70) and both ends closing on the corners
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Manufacturing process cycle times is a real-world neutral application.
-          Right-skewed distribution (occasional long runs) is realistic for manufacturing
-          data.
+        comment: Standardised manufacturing cycle times against a normal reference
+          - realistic and neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Both axes correctly bounded 0-1 for cumulative probability. 200 samples
-          appropriate for P-P plot diagnostics. Skewness magnitude is realistic.
+        comment: 200 samples inside 50-500; checked both axes run 0.00-1.00 and the
+          first/last points sit near 1/201 and 200/201
     code_quality:
       score: 10
       max: 10
@@ -207,66 +188,63 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Helper functions (lcgRand, stdNormal, normalCDF) are necessary for
-          JS reproducibility (no seeded RNG in browser). Chart config follows data
-          → chart structure.
+        comment: 'Top to bottom: tokens, seeded generator helpers, data, computation,
+          chart'
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic LCG with fixed seed 42. Box-Muller for normal samples.
-          Fully reproducible.
+        comment: Deterministic LCG seed 42
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: JavaScript — no imports. All accessed globals (window.ANYPLOT_TOKENS,
-          Highcharts) are used.
+        comment: No imports; every global used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity for a P-P plot. No over-engineering. No fake
-          interactive elements.
+        comment: 'Normal CDF approximation is needed: Highcharts core has no statistics
+          helpers'
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'Harness handles output for Highcharts (plot-light.png/html, plot-dark.png/html).
-          Current Highcharts.chart() API. animation: false set in both locations.
-          credits disabled.'
+        comment: 'Renders into #container via Highcharts.chart; animation disabled
+          in chart and series'
     library_mastery:
-      score: 8
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
+        score: 4
         max: 5
         passed: true
-        comment: 'Correct Highcharts.chart(''container'', ...) call. animation: false
-          in chart and plotOptions. Transparent background. Token-based theming. credits
-          disabled. scatter + line series combination. All idiomatic.'
+        comment: 'Highcharts.chart with scatter + line series, Highcharts.color().setOpacity()
+          for the marker fill, enableMouseTracking: false on the reference series,
+          palette.colorScheme tied to the theme'
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 1
         max: 5
-        passed: true
-        comment: 'plotBands applied on both xAxis and yAxis to create cross-axis deviation
-          zone — a distinctively Highcharts feature. dashStyle: ''Dash'' on reference
-          line. enableMouseTracking: false on reference series. These are Highcharts-specific
-          capabilities.'
+        passed: false
+        comment: Nothing beyond what the library prompt mandates
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-61624e3655
+  rendered_at: '2026-12-15T01:20:17Z'
 impl_tags:
   dependencies: []
   techniques:
+  - layer-composition
   - html-export
-  - annotations
   patterns:
   - data-generation
   dataprep: []
-  styling: []
+  styling:
+  - alpha-blending

@@ -1,12 +1,16 @@
 // anyplot.ai
 // precision-recall: Precision-Recall Curve
-// Library: highcharts 12.6.0 | JavaScript 22.23.2
-// Quality: 94/100 | Created: 2026-09-05
+// Library: highcharts 13.1.1 | JavaScript 22.23.5
+// Quality: 87/100 | Updated: 2026-12-15
 
 const t = window.ANYPLOT_TOKENS;
 const muted = window.ANYPLOT_THEME === "dark" ? "#A8A79F" : "#6B6A63";
 
-// --- Data: synthetic fraud-detection classifier scores (in-memory, deterministic) ---
+// Columns: set these to your data's column names
+const Y_TRUE = "Fraud label (0/1)"; // role: y_true
+const Y_SCORES = ["Model score"]; // role: y_scores
+
+// Data: replace this block with your own records, one object per row
 let seed = 42;
 function lcgRandom() {
   seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
@@ -17,20 +21,19 @@ function gaussian() {
   const u2 = lcgRandom();
   return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
 }
-
-const nSamples = 6000;
-const positiveRate = 0.12;
-const yTrue = [];
-const yScores = [];
-for (let i = 0; i < nSamples; i += 1) {
-  const isPositive = lcgRandom() < positiveRate;
-  yTrue.push(isPositive ? 1 : 0);
+const data = Array.from({ length: 6000 }, () => {
+  const isPositive = lcgRandom() < 0.12;
   const score = isPositive ? 0.62 + 0.2 * gaussian() : 0.32 + 0.2 * gaussian();
-  yScores.push(Math.min(Math.max(score, 0), 1));
-}
+  return { [Y_TRUE]: isPositive ? 1 : 0, [Y_SCORES[0]]: Math.min(Math.max(score, 0), 1) };
+});
+
+// Plot: reads only data and the constants above
+const yTrue = data.map((d) => d[Y_TRUE]);
+const yScores = data.map((d) => d[Y_SCORES[0]]);
+const positives = yTrue.reduce((sum, label) => sum + label, 0);
+const positiveRate = positives / yTrue.length;
 
 // --- Precision-recall curve (mirrors sklearn's threshold-sweep algorithm) --
-const positives = yTrue.reduce((sum, label) => sum + label, 0);
 const order = yScores
   .map((_, i) => i)
   .sort((a, b) => yScores[b] - yScores[a]);
