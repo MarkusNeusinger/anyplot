@@ -1,7 +1,7 @@
 // anyplot.ai
 // ohlc-bar: OHLC Bar Chart
-// Library: highcharts 12.6.0 | JavaScript 22.23.2
-// Quality: 93/100 | Created: 2026-09-02
+// Library: highcharts 13.1.1 | JavaScript 22.23.5
+// Quality: 84/100 | Updated: 2026-12-15
 
 // The core bundle (no highcharts-more / modules/stock) has no "ohlc" series —
 // that type ships in modules/ohlc.js / modules/stock.js, neither of which is
@@ -11,43 +11,60 @@
 // cross-library workaround.
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic LCG) ------------------------------------
-let seed = 42;
-function lcg() {
-  seed = (seed * 1103515245 + 12345) & 0x7fffffff;
-  return seed / 0x7fffffff;
-}
+// Columns: set these to your data's column names
+const DATE = "Trading Date"; // role: date
+const OPEN = "Open"; // role: open
+const HIGH = "High"; // role: high
+const LOW = "Low"; // role: low
+const CLOSE = "Close"; // role: close
+const PRICE_AXIS = "Price per Barrel (USD)";
 
+// Data: replace this block with your own records, one object per row
+const data = (() => {
+  const rows = [];
+  let seed = 42;
+  const lcg = () => {
+    seed = (seed * 1103515245 + 12345) & 0x7fffffff;
+    return seed / 0x7fffffff;
+  };
+  let cursor = Date.UTC(2024, 1, 1); // Thu 1 Feb 2024
+  let price = 78.4; // WTI crude oil, USD per barrel
+  while (rows.length < 42) {
+    const weekday = new Date(cursor).getUTCDay();
+    if (weekday !== 0 && weekday !== 6) {
+      const open = price;
+      const close = Math.max(20, open + (lcg() - 0.5) * 2.6);
+      const high = Math.max(open, close) + lcg() * 1.5;
+      const low = Math.max(10, Math.min(open, close) - lcg() * 1.5);
+      price = close;
+      rows.push({
+        [DATE]: new Date(cursor).toISOString().slice(0, 10),
+        [OPEN]: +open.toFixed(2),
+        [HIGH]: +high.toFixed(2),
+        [LOW]: +low.toFixed(2),
+        [CLOSE]: +close.toFixed(2),
+      });
+    }
+    cursor += 24 * 3600 * 1000;
+  }
+  return rows;
+})();
+
+// Plot: reads only data and the constants above
+const dayMs = 24 * 3600 * 1000;
 const upColor = t.palette[0]; // #009E73 brand green — bullish (profit/up)
 const downColor = t.palette[4]; // #AE3030 matte red — bearish (loss/down), finance semantic anchor
 
-const dayMs = 24 * 3600 * 1000;
-const numDays = 42;
-const dates = [];
-let cursor = Date.UTC(2024, 1, 1); // Thu 1 Feb 2024
-while (dates.length < numDays) {
-  const weekday = new Date(cursor).getUTCDay();
-  if (weekday !== 0 && weekday !== 6) dates.push(cursor);
-  cursor += dayMs;
-}
-
-let price = 78.4; // WTI crude oil, USD per barrel
-const bars = dates.map((time) => {
-  const open = price;
-  const drift = (lcg() - 0.5) * 2.6;
-  const close = Math.max(20, open + drift);
-  const high = Math.max(open, close) + lcg() * 1.5;
-  const low = Math.max(10, Math.min(open, close) - lcg() * 1.5);
-  price = close;
-  return {
-    time,
-    open: +open.toFixed(2),
-    high: +high.toFixed(2),
-    low: +low.toFixed(2),
-    close: +close.toFixed(2),
-    bullish: close >= open,
-  };
-});
+const bars = data
+  .filter((d) => [d[DATE], d[OPEN], d[HIGH], d[LOW], d[CLOSE]].every((v) => v != null))
+  .map((d) => ({
+    time: new Date(d[DATE]).getTime(),
+    open: d[OPEN],
+    high: d[HIGH],
+    low: d[LOW],
+    close: d[CLOSE],
+    bullish: d[CLOSE] >= d[OPEN],
+  }));
 
 const allLows = bars.map((b) => b.low);
 const allHighs = bars.map((b) => b.high);
@@ -100,8 +117,8 @@ function barStrokes(bar) {
 const upData = bars.filter((b) => b.bullish).flatMap(barStrokes);
 const downData = bars.filter((b) => !b.bullish).flatMap(barStrokes);
 
-// --- Chart -------------------------------------------------------------------
 Highcharts.chart("container", {
+  palette: { colorScheme: t.theme },
   chart: {
     type: "line",
     backgroundColor: "transparent",
@@ -119,7 +136,7 @@ Highcharts.chart("container", {
     lineColor: t.inkSoft,
     tickColor: t.inkSoft,
     labels: { style: { color: t.inkSoft, fontSize: "14px" } },
-    title: { text: "Trading Date", style: { color: t.inkSoft, fontSize: "16px" } },
+    title: { text: DATE, style: { color: t.inkSoft, fontSize: "16px" } },
     crosshair: { width: 1, color: t.inkSoft, dashStyle: "ShortDot" },
     plotLines: [
       {
@@ -140,7 +157,7 @@ Highcharts.chart("container", {
   yAxis: {
     min: yMin,
     max: yMax,
-    title: { text: "Price per Barrel (USD)", style: { color: t.inkSoft, fontSize: "16px" } },
+    title: { text: PRICE_AXIS, style: { color: t.inkSoft, fontSize: "16px" } },
     gridLineColor: t.grid,
     labels: { style: { color: t.inkSoft, fontSize: "14px" } },
   },
@@ -165,7 +182,7 @@ Highcharts.chart("container", {
     },
   },
   plotOptions: {
-    series: { animation: false, marker: { enabled: false }, lineWidth: 3 },
+    series: { animation: false, marker: { enabled: false }, lineWidth: 3, cropThreshold: Infinity },
   },
   series: [
     {
