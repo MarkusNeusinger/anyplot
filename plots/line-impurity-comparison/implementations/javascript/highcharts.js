@@ -1,7 +1,7 @@
 // anyplot.ai
 // line-impurity-comparison: Gini Impurity vs Entropy Comparison
 // Library: highcharts 13.1.1 | JavaScript 22.23.5
-// Quality: 83/100 | Updated: 2026-12-14
+// Quality: 84/100 | Updated: 2026-12-15
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -52,7 +52,7 @@ Highcharts.chart("container", {
       color: t.inkSoft,
       dashStyle: "Dash",
       width: 1.5,
-      zIndex: 3,
+      zIndex: 1,
       label: {
         text: `p = ${peakP} · maximum impurity`,
         rotation: 0,
@@ -100,6 +100,8 @@ Highcharts.chart("container", {
         dataLabels: {
           enabled: true,
           format: "{y:.2f}",
+          align: "left",
+          x: 14, // right of the p = 0.5 reference line, so the line never crosses the value
           y: labelOffsets[k],
           style: { color: t.ink, fontSize: "14px", fontWeight: "600", textOutline: "none" },
         },
