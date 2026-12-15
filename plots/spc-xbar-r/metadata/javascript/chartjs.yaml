@@ -2,136 +2,138 @@ library: chartjs
 language: javascript
 specification_id: spc-xbar-r
 created: '2026-06-20T13:16:41Z'
-updated: '2026-06-20T13:35:10Z'
+updated: '2026-12-15T12:09:46Z'
 generated_by: claude-sonnet
-workflow_run: 27871988015
+workflow_run: 49535361737
 issue: 4551
-language_version: 22.22.3
-library_version: 4.4.7
+language_version: 22.23.5
+library_version: 4.6.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/spc-xbar-r/javascript/chartjs/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/spc-xbar-r/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/spc-xbar-r/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/spc-xbar-r/javascript/chartjs/plot-dark.html
-quality_score: 90
+quality_score: 85
 review:
   strengths:
-  - 'Perfect spec compliance: X-bar on top, R on bottom, stacked with shared x-axis,
-    UCL/LCL dashed, warning limits, OOC points highlighted — all required features
-    present'
-  - 'Excellent semantic color assignment: brand green (#009E73) for X-bar data series
-    (correct first-series rule), matte red (#AE3030) for OOC points and control limit
-    lines (semantic error anchor), blue (#4467A3) for R chart — all from Imprint palette'
-  - 'OOC detection uses redundant encoding: both red color AND larger pointRadius
-    (11 vs 7) — strong CVD-safe design choice'
-  - Correct SPC constants (A2=0.577, D3=0, D4=2.114 for n=5) and deterministic LCG
-    RNG ensures reproducibility
-  - 'Clean Chart.js idioms: per-point pointBackgroundColor/pointRadius arrays, legend
-    filter callback for hiding mirror datasets, border:false for clean look, animation:false
-    correctly set'
-  - 'Both themes render correctly — background #FAF8F1 (light) / #1A1A17 (dark), all
-    chrome uses theme tokens (t.ink, t.inkSoft, t.grid), no dark-on-dark or light-on-light
-    issues'
+  - 'Correct SPC computation: A2/D3/D4 for n=5 applied to R-bar; X-bar, R and warning
+    limits land where the constants put them'
+  - Out-of-control means encoded redundantly by red fill and a larger radius (11 vs
+    7), CVD-safe
+  - 'Consistent semantic color roles across both panels: red control limits, ochre
+    warning limits, theme-adaptive ink center line'
+  - 'Idiomatic Chart.js: per-point style arrays, dataset order layering, legend labels.filter
+    to hide mirror datasets, animation disabled'
+  - 'Both themes correct: #FAF8F1 / #1A1A17 surfaces, all chrome from theme tokens,
+    identical data colors'
   weaknesses:
-  - Legend font size is 13px across both panels, slightly below the chartjs.md recommended
-    16px — increase to 14-16px for better readability at mobile widths
-  - The 'UCL / LCL' and '±2σ Warning' legend entries are repeated identically in both
-    the X-bar panel and the R panel — consider sharing those entries only in one panel
-    or using a unified legend div to reduce visual clutter
-  - Design Excellence is solid but not exceptional — the two-panel layout is clean
-    but could benefit from subtle panel separators or background differentiation to
-    visually anchor each chart area
+  - 'SC-02 (both): the X-bar and R plot areas start at different x (sample 1 at about
+    x=200 px in the top panel and x=184 px in the bottom one), so samples drift out
+    of vertical alignment across the panels (C1) → identical left edges for both plot
+    areas (0 px offset). Likely cause: the y scales size to their own tick labels
+    (''51.4'' vs ''1.7''); set the same width in both y scales'' afterFit.'
+  - 'SC-03 (both): the y axes end at non-round ticks (51.4 and 48.7 on the X-bar panel,
+    1.7 on the R panel) and the X-bar axis steps by 1 mm only, so the limits near
+    50.43 and 49.69 cannot be read off → round min/max and a 0.25 or 0.5 mm stepSize.
+    Likely cause: min/max set to raw padded values with maxTicksLimit: 6.'
+  - 'Suggestion: rBar in the Plot block recomputes meanRange from the Data block;
+    reuse the one value.'
+  - 'Suggestion: direct end-of-line labels (UCL, CL, LCL with values) would let a
+    reader read the limits without the legend.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white matching #FAF8F1 — correct per style guide.
-      Chrome: Title "spc-xbar-r · javascript · chartjs · anyplot.ai" at 22px, bold, dark ink — fully readable. Y-axis labels "Sample Mean X̅ (mm)" and "Sample Range R (mm)" in dark ink, X-axis label "Sample Number" on bottom panel. Tick labels in inkSoft gray. All text clearly visible against light background.
-      Data: Top panel (X-bar chart) — brand green (#009E73) line connecting 25 sample means; three out-of-control points at samples 8 (~51.0), 16 (~48.9), 22 (~51.1) rendered as larger red (#AE3030) filled circles. UCL/LCL shown as dashed red horizontal lines, ±2σ warning as dashed ochre lines, center line (X̄-bar) as a solid gray line. Bottom panel (R chart) — blue (#4467A3) line for sample ranges; no OOC ranges visible in this render. R chart UCL dashed red, ±2σ warning dashed ochre, center (R̄) solid gray.
-      Legibility verdict: PASS — all elements readable, appropriate contrast throughout.
+      Background: warm off-white #FAF8F1.
+      Chrome: title 'spc-xbar-r · javascript · chartjs · anyplot.ai' bold dark ink, centred; y titles 'Sample mean X̅ (mm)' and 'Sample range R (mm)', x title 'Sample number' on the bottom panel only; ticks in soft ink; per-panel legends at 16px above each panel. All readable.
+      Data: top panel green #009E73 line of 25 means with three large red #AE3030 out-of-control points (samples 8, 16, 22); red dashed UCL/LCL near 50.43/49.69, ochre dotted warning lines, solid dark center ~50.06. Bottom panel blue #4467A3 range line, all in control, dashed red UCL ~1.37, ochre warning ~1.13, solid center ~0.65. Top panel plot area starts ~16 px right of the bottom one.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black matching #1A1A17 — correct per style guide.
-      Chrome: Title, axis labels, tick labels all rendered in light ink (#F0EFE8 / #B8B7B0 range) — clearly visible against dark background. No dark-on-dark failures observed. Grid lines subtle (low-opacity light rule on dark surface).
-      Data: Data colors are identical to light render — brand green X-bar line, red OOC circles at same positions (8, 16, 22), blue R chart line. Control limit lines maintain same red/ochre/gray colors. Visual hierarchy identical across themes.
-      Legibility verdict: PASS — all text and data elements fully readable, no dark-on-dark failures, both themes correct.
+      Background: warm near-black #1A1A17.
+      Chrome: title and axis titles light ink, ticks and legend in light soft ink, grid subtle; no dark-on-dark text. Center lines flip to light grey.
+      Data: green, blue, red and ochre identical to the light render at the same positions.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: Title 22px, axis labels 14px, ticks 12px — readable in both themes.
-          Legend at 13px is slightly below recommended 16px.
+        comment: Title 22px, axis titles 16px, ticks 14px, legend 16px — at the Chart.js
+          references; readable in both themes.
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Two-panel layout clean, no text or data overlap in either render.
+        comment: No text collides with text or data in either render; the between-panel
+          legend sits clear of both plot areas.
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: OOC points larger (r=11) and red; normal points green (r=7); control
-          lines clearly differentiated by dash pattern and color.
+        comment: 25 sparse points at radius 7 (11 for out-of-control) with 2 px lines;
+          legend glyphs show each line's color and dash pattern in both themes.
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint palette used; OOC uses redundant encoding (color + size)
-          — CVD-safe.
+        comment: Out-of-control points differ by size (11 vs 7) as well as red hue;
+          limits differ by dash pattern as well as color.
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Flex-column layout, title at top, balanced top/bottom panels. No
-          AR-09 clipping. Canvas gate passed.
+        comment: Title near the top, two panels fill the width and height, margins
+          hold only labels and legends.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Y-axes labeled with units (mm); X-axis 'Sample Number'; title in
-          correct format.
+        comment: Axis titles descriptive with units (mm); sample-number axis titled.
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73 (brand green); OOC uses semantic #AE3030; background
-          #FAF8F1/#1A1A17; all from Imprint palette.'
+        comment: 'X-bar series #009E73, R series #4467A3, limits on the red #AE3030
+          anchor, warnings ochre #BD8233; #FAF8F1 / #1A1A17 backgrounds; chrome theme-correct;
+          data colors identical across themes.'
     design_excellence:
-      score: 14
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: 'Intentional color hierarchy: green data, red errors, ochre warning,
-          gray center. OOC redundant encoding. Semantic palette assignment.'
+        comment: 'Color roles decided for SPC: red control limits that match the red
+          out-of-control points, ochre warning tier, ink center line that flips with
+          the theme.'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: border:false, subtle grid via t.grid token, legend filter for clean
-          entries, no chart junk. Repeated legend entries across panels slightly verbose.
+        comment: Top panel x ticks hidden so the shared axis lives once at the bottom;
+          legend filter drops the mirrored lower-limit datasets so each limit type
+          appears once per panel.
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Clear focal point on OOC points, stacked panels tell quality control
-          story, visual hierarchy guides eye to process instability.
+        comment: Out-of-control points enlarged as well as recolored, so the three
+          signals are the focal points beyond the color change the Notes ask for.
     spec_compliance:
-      score: 15
+      score: 13
       max: 15
       items:
       - id: SC-01
@@ -139,28 +141,32 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: X-bar chart top, R chart bottom, vertically stacked, shared x-axis.
+        comment: X-bar chart above R chart, both as joined point series with center,
+          control and warning limits.
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
         passed: true
-        comment: UCL/LCL dashed labeled; center line solid; OOC points highlighted;
-          ±2σ warning limits; ≥3 OOC points; standard constants A2/D3/D4.
+        comment: 'All Notes features present (dashed labeled UCL/LCL, solid center,
+          highlighted OOC, lighter dashed warnings); C1 partly missed: the two panels''
+          plot areas start at different x, so samples do not line up vertically (defect
+          line).'
       - id: SC-03
         name: Data Mapping
-        score: 3
+        score: 2
         max: 3
         passed: true
-        comment: Sample number x-axis, sample mean y-top, sample range y-bottom, realistic
-          CNC shaft diameter data.
+        comment: Marks at their values; y axes carry non-round end ticks (51.4, 48.7,
+          1.7) and only 1 mm steps on the X-bar axis, so the limits near 50.43 / 49.69
+          cannot be read off (defect line).
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title 'spc-xbar-r · javascript · chartjs · anyplot.ai' correct. Legend
-          labels descriptive.
+        comment: Title in the mandated format; every line type keyed in the panel
+          legends.
     data_quality:
       score: 15
       max: 15
@@ -170,22 +176,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: X-bar and R charts both complete with UCL/LCL, center, warning limits,
-          and OOC highlighting.
+        comment: Three out-of-control means (two above UCL, one below LCL), in-control
+          variation, R chart in control (permitted).
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: CNC shaft diameter measurements (50mm mean, 0.3mm σ), 25 subgroups
-          of n=5 — realistic and neutral.
+        comment: CNC shaft diameters, 50 mm nominal, subgroups of 5 — real and neutral.
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 45% headroom padding on x-bar y-axis, R chart from 0, all 25 samples
-          visible.
+        comment: 'Checked: A2=0.577, D3=0, D4=2.114 for n=5; R-bar ~0.65 gives X-bar
+          limits ~50.43/49.69 and R UCL ~1.37, matching the rendered lines; warning
+          limits at 2/3 of the 3-sigma distance.'
     code_quality:
       score: 10
       max: 10
@@ -195,35 +201,35 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No unnecessary functions/classes; helper functions (refLine, hline,
-          rand, randNorm) are minimal and purposeful.
+        comment: Top to bottom; only the seeded RNG and short helpers (refLine, hline,
+          fmt).
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fixed-seed LCG RNG (seed=42) ensures deterministic output.
+        comment: Seeded LCG.
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Chart.js is a global; no imports needed. No unused dependencies.
+        comment: No imports; Chart.js global.
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean code, no fake UI; tooltip explicitly disabled.
+        comment: Appropriate complexity, no fake UI.
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Chart.js harness handles PNG+HTML output; no manual file saves; current
-          API used.
+        comment: 'Renders into #container with animation: false; harness saves PNG
+          and HTML; Chart.js 4 API.'
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -231,26 +237,26 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Per-point pointBackgroundColor/pointRadius arrays, legendFilter callback,
-          border:false, animation:false — correct Chart.js patterns throughout.
+        comment: Per-point pointBackgroundColor/pointRadius arrays for the OOC encoding,
+          dataset order for layering, borderDash on line datasets.
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
-        passed: true
-        comment: Legend filter callback, per-point array styling for OOC, html-export
-          via harness. Could go further with Chart.js-specific features.
+        passed: false
+        comment: Chart.js legend labels.filter callback to hide the mirror limit datasets.
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-5ee43a5243
+  rendered_at: '2026-12-15T12:05:57Z'
 impl_tags:
   dependencies: []
   techniques:
-  - html-export
-  - custom-legend
   - subplots
+  - layer-composition
+  - html-export
   patterns:
   - data-generation
-  - iteration-over-groups
   dataprep: []
   styling:
-  - grid-styling
-  - alpha-blending
+  - publication-ready
