@@ -27,7 +27,7 @@ const data = [
   { [NODE]: "dir-smb", [PARENT]: "vp-sales", [LABEL]: "Dir. SMB", [LEVEL]: 2 },
   { [NODE]: "dir-brand", [PARENT]: "vp-mkt", [LABEL]: "Dir. Brand", [LEVEL]: 2 },
   { [NODE]: "dir-growth", [PARENT]: "vp-mkt", [LABEL]: "Dir. Growth", [LEVEL]: 2 },
-  { [NODE]: "dir-acct", [PARENT]: "vp-fin", [LABEL]: "Dir. Accounting", [LEVEL]: 2 },
+  { [NODE]: "dir-acct", [PARENT]: "vp-fin", [LABEL]: "Dir. Audit", [LEVEL]: 2 },
   { [NODE]: "dir-treas", [PARENT]: "vp-fin", [LABEL]: "Dir. Treasury", [LEVEL]: 2 },
   { [NODE]: "mgr-a", [PARENT]: "dir-fe", [LABEL]: "A. Kim", [LEVEL]: 3 },
   { [NODE]: "mgr-b", [PARENT]: "dir-fe", [LABEL]: "B. Diaz", [LEVEL]: 3 },
@@ -134,7 +134,7 @@ Highcharts.chart("container", {
         crop: false,
         overflow: "allow",
         allowOverlap: true,
-        style: { color: t.inkSoft, fontSize: level === maxLevel ? "14px" : level === maxLevel - 1 ? "12px" : "13px", fontWeight: level === maxLevel ? "600" : "normal", textOutline: "none" },
+        style: { color: t.inkSoft, fontSize: "14px", fontWeight: level === maxLevel ? "600" : "normal", textOutline: "none" },
       },
       data: data
         .filter((d) => d[LEVEL] === level)
