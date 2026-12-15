@@ -5,21 +5,27 @@
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic) ---------------------------------------
+// Columns: set these to your data's column names
+const PREDICTOR = "Predictor";  // role: category
+const ESTIMATE = "Standardized Coefficient";  // role: estimate
+const LOWER = "CI lower (95%)";  // role: lower_bound
+const UPPER = "CI upper (95%)";  // role: upper_bound
+
+// Data: replace this block with your own records, one object per row
 // Standardized regression coefficients predicting home sale price, with 95%
-// confidence intervals. Sorted by effect size so the strongest positive
-// predictor sits on top, mirroring a typical forest-plot reading order.
-const coefficients = [
-  { predictor: "Square Footage", estimate: 0.42, lower: 0.35, upper: 0.49 },
-  { predictor: "Renovated", estimate: 0.31, lower: 0.19, upper: 0.43 },
-  { predictor: "Bathrooms", estimate: 0.18, lower: 0.09, upper: 0.27 },
-  { predictor: "Garage Spaces", estimate: 0.12, lower: 0.02, upper: 0.22 },
-  { predictor: "Lot Size", estimate: 0.08, lower: -0.03, upper: 0.19 },
-  { predictor: "Age of Home", estimate: -0.15, lower: -0.24, upper: -0.06 },
-  { predictor: "Distance to Downtown", estimate: -0.22, lower: -0.31, upper: -0.13 },
+// confidence intervals, sorted by effect size (strongest positive on top).
+const data = [
+  { [PREDICTOR]: "Square Footage", [ESTIMATE]: 0.42, [LOWER]: 0.35, [UPPER]: 0.49 },
+  { [PREDICTOR]: "Renovated", [ESTIMATE]: 0.31, [LOWER]: 0.19, [UPPER]: 0.43 },
+  { [PREDICTOR]: "Bathrooms", [ESTIMATE]: 0.18, [LOWER]: 0.09, [UPPER]: 0.27 },
+  { [PREDICTOR]: "Garage Spaces", [ESTIMATE]: 0.12, [LOWER]: 0.02, [UPPER]: 0.22 },
+  { [PREDICTOR]: "Lot Size", [ESTIMATE]: 0.08, [LOWER]: -0.03, [UPPER]: 0.19 },
+  { [PREDICTOR]: "Age of Home", [ESTIMATE]: -0.15, [LOWER]: -0.24, [UPPER]: -0.06 },
+  { [PREDICTOR]: "Distance to Downtown", [ESTIMATE]: -0.22, [LOWER]: -0.31, [UPPER]: -0.13 },
 ];
 
-const labels = coefficients.map((d) => d.predictor);
+// Plot: reads only data and the constants above
+const labels = data.map((d) => d[PREDICTOR]);
 
 const withAlpha = (hex, alpha) => {
   const r = parseInt(hex.slice(1, 3), 16);
@@ -87,7 +93,7 @@ new Chart(canvas, {
       {
         type: "bar",
         label: "95% CI",
-        data: coefficients.map((d) => [d.lower, d.upper]),
+        data: data.map((d) => [d[LOWER], d[UPPER]]),
         backgroundColor: withAlpha(t.palette[0], 0.35),
         barThickness: 6,
         borderWidth: 0,
@@ -95,7 +101,7 @@ new Chart(canvas, {
       {
         type: "line",
         label: "Estimate",
-        data: coefficients.map((d) => d.estimate),
+        data: data.map((d) => d[ESTIMATE]),
         showLine: false,
         pointStyle: "circle",
         pointRadius: 9,
@@ -112,12 +118,12 @@ new Chart(canvas, {
     animation: false,
     layout: { padding: { top: 8, right: 24, bottom: 8, left: 8 } },
     plugins: {
-      title: { display: true, text: title, color: t.ink, font: { size: titleFontSize, weight: "medium" } },
+      title: { display: true, text: title, color: t.ink, font: { size: titleFontSize, weight: 600 } },
       legend: { display: false },
     },
     scales: {
       x: {
-        title: { display: true, text: "Standardized Coefficient (95% CI)", color: t.ink, font: { size: 16 } },
+        title: { display: true, text: `${ESTIMATE} (95% CI)`, color: t.ink, font: { size: 16 } },
         ticks: { color: t.inkSoft, font: { size: 14 } },
         grid: { color: t.grid },
       },
