@@ -9,31 +9,39 @@ const t = window.ANYPLOT_TOKENS;
 // derive it from the theme per the style guide's theme-adaptive value.
 const MUTED = window.ANYPLOT_THEME === "dark" ? "#A8A79F" : "#6B6A63";
 
-// --- Data (in-memory, deterministic) ----------------------------------------
-// Standardized coefficients from a multiple linear regression predicting
-// house sale price, ordered by |coefficient| descending.
-const rows = [
-  { variable: "Square Footage", coefficient: 42.8, ciLower: 36.1, ciUpper: 49.5, significant: true },
-  { variable: "Distance to City Center (mi)", coefficient: -31.4, ciLower: -39.2, ciUpper: -23.6, significant: true },
-  { variable: "Bathrooms", coefficient: 24.6, ciLower: 16.3, ciUpper: 32.9, significant: true },
-  { variable: "Age of Home (years)", coefficient: -19.7, ciLower: -28.5, ciUpper: -10.9, significant: true },
-  { variable: "Garage Spaces", coefficient: 16.2, ciLower: 7.4, ciUpper: 25.0, significant: true },
-  { variable: "Lot Size (acres)", coefficient: 11.5, ciLower: 2.1, ciUpper: 20.9, significant: true },
-  { variable: "Bedrooms", coefficient: 7.8, ciLower: -2.6, ciUpper: 18.2, significant: false },
-  { variable: "Renovated Kitchen", coefficient: 5.3, ciLower: -4.9, ciUpper: 15.5, significant: false },
+// Columns: set these to your data's column names
+const VARIABLE = "Variable";  // role: variable
+const COEFFICIENT = "Coefficient";  // role: coefficient
+const CI_LOWER = "CI lower";  // role: ci_lower
+const CI_UPPER = "CI upper";  // role: ci_upper
+const SIGNIFICANT = "Significant";  // role: significant
+
+// Data: standardized coefficients from a multiple linear regression predicting
+// house sale price, ordered by |coefficient| descending
+const data = [
+  { [VARIABLE]: "Square Footage", [COEFFICIENT]: 42.8, [CI_LOWER]: 36.1, [CI_UPPER]: 49.5, [SIGNIFICANT]: true },
+  { [VARIABLE]: "Distance to City Center (mi)", [COEFFICIENT]: -31.4, [CI_LOWER]: -39.2, [CI_UPPER]: -23.6, [SIGNIFICANT]: true },
+  { [VARIABLE]: "Bathrooms", [COEFFICIENT]: 24.6, [CI_LOWER]: 16.3, [CI_UPPER]: 32.9, [SIGNIFICANT]: true },
+  { [VARIABLE]: "Age of Home (years)", [COEFFICIENT]: -19.7, [CI_LOWER]: -28.5, [CI_UPPER]: -10.9, [SIGNIFICANT]: true },
+  { [VARIABLE]: "Garage Spaces", [COEFFICIENT]: 16.2, [CI_LOWER]: 7.4, [CI_UPPER]: 25.0, [SIGNIFICANT]: true },
+  { [VARIABLE]: "Lot Size (acres)", [COEFFICIENT]: 11.5, [CI_LOWER]: 2.1, [CI_UPPER]: 20.9, [SIGNIFICANT]: true },
+  { [VARIABLE]: "Bedrooms", [COEFFICIENT]: 7.8, [CI_LOWER]: -2.6, [CI_UPPER]: 18.2, [SIGNIFICANT]: false },
+  { [VARIABLE]: "Renovated Kitchen", [COEFFICIENT]: 5.3, [CI_LOWER]: -4.9, [CI_UPPER]: 15.5, [SIGNIFICANT]: false },
 ];
 
-const labels = rows.map((row) => row.variable);
-const ciRanges = rows.map((row) => [row.ciLower, row.ciUpper]);
-const significantEstimates = rows.map((row) => (row.significant ? [row.coefficient - 0.35, row.coefficient + 0.35] : null));
-const notSignificantEstimates = rows.map((row) => (row.significant ? null : [row.coefficient - 0.35, row.coefficient + 0.35]));
+// Plot: reads only data and the constants above
+// Point marker is a narrow capsule whose width is a fixed share of the full interval span
+const span = Math.max(...data.map((d) => d[CI_UPPER])) - Math.min(...data.map((d) => d[CI_LOWER]));
+const half = span * 0.004;
+const labels = data.map((d) => d[VARIABLE]);
+const ciRanges = data.map((d) => [d[CI_LOWER], d[CI_UPPER]]);
+const significantEstimates = data.map((d) => (d[SIGNIFICANT] ? [d[COEFFICIENT] - half, d[COEFFICIENT] + half] : null));
+const notSignificantEstimates = data.map((d) => (d[SIGNIFICANT] ? null : [d[COEFFICIENT] - half, d[COEFFICIENT] + half]));
 const zeroLine = labels.map((label) => ({ x: 0, y: label }));
 
-// --- Mount -------------------------------------------------------------------
 const canvas = document.createElement("canvas");
 document.getElementById("container").appendChild(canvas);
 
-// --- Chart ---------------------------------------------------------------
 new Chart(canvas, {
   type: "bar",
   data: {
