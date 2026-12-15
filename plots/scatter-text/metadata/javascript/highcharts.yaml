@@ -2,9 +2,9 @@ library: highcharts
 language: javascript
 specification_id: scatter-text
 created: '2026-09-02T06:12:09Z'
-updated: '2026-12-15T02:37:38Z'
+updated: '2026-12-15T02:45:12Z'
 generated_by: claude-sonnet
-workflow_run: 49447357946
+workflow_run: 49448465662
 issue: 3482
 language_version: 22.23.5
 library_version: 13.1.1
@@ -12,52 +12,45 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/scatter-t
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-text/javascript/highcharts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/scatter-text/javascript/highcharts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-text/javascript/highcharts/plot-dark.html
-quality_score: 85
+quality_score: 88
 review:
   strengths:
   - 'Native text-as-mark route: scatter series with marker.enabled false and dataLabels
     format ''{point.name}'' centered (align center, verticalAlign middle) on each
-    point''s exact (x, y).'
-  - Legend keys the five families by coloring each family name in its series color
-    through legend.labelFormatter with useHTML, which suits a marker-free chart with
-    no swatches.
-  - Imprint positions 1-5 in canonical order via t.palette[i], brand green first,
-    data colors identical in both themes with chrome from the theme tokens.
-  - 'Adaptable code: column constants above a single Data block, axis limits and halo
-    centre derived from the data rather than literals.'
-  - All 25 labels readable at 15px bold in both themes, with no collisions and nothing
-    clipped.
+    point''s exact (x, y), so the word marks the position.'
+  - 'Both axes now carry round tick labels every 2 units (tickInterval: 2, startOnTick/endOnTick
+    false) at 14px in inkSoft, so every label''s coordinates can be read off a lighter
+    2-unit grid.'
+  - The legend keys the five families by setting each family name in its series color
+    through legend.labelFormatter with useHTML, which fits a marker-free chart; the
+    matte-red entry gets the same ink lift in dark as its data labels (shared needsLift
+    helper).
+  - 'Imprint positions 1-5 in canonical order via t.palette[i], brand green first,
+    data colors identical in both themes, color scheme pinned with palette: { colorScheme:
+    t.theme }.'
   weaknesses:
-  - 'SC-03 (both): neither axis carries tick labels, so no coordinate of the 25 labels
-    can be read off the 15 vertical and 14 horizontal grid lines → labelled round
-    ticks on both axes (for example every 2 units) at 14px in inkSoft. Likely cause:
-    xAxis.labels and yAxis.labels set to { enabled: false }.'
-  - 'VQ-04 (dark): the ''Scripting & ops'' legend entry is matte red #AE3030 on #1A1A17
-    at about 2.7:1 and reads faint beside the other entries, while its data labels
-    get the ink outline that lifts them → bring the legend text to at least 3:1 like
-    the data labels. Likely cause: the labelFormatter span uses this.color without
-    the textOutline the i === 4 dark branch gives the data labels.'
-  - 'Suggestion: the halo has a fixed 130px radius and leaves Julia, a member of the
-    featured family, outside it; sizing it from the family''s spread would make it
-    enclose the whole cluster.'
   - 'Suggestion: dataLabels.allowOverlap: false makes Highcharts hide a label that
-    collides with another, so on denser data names would vanish instead of overlapping
-    translucently as the spec''s Notes suggest.'
+    collides with another, so on denser data names would disappear instead of overlapping
+    translucently as the spec''s Notes suggest; allowOverlap: true with slightly translucent
+    text would keep every item visible.'
+  - 'Suggestion: the halo has a fixed 130px radius and leaves Julia, a member of the
+    featured family, outside it; sizing it from the family''s spread would enclose
+    the whole cluster.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white consistent with #FAF8F1, not pure white.
-      Chrome: title "scatter-text · javascript · highcharts · anyplot.ai" in dark bold ink at the top centre (about 31% of the width); axis titles "t-SNE dimension 1" (bottom) and "t-SNE dimension 2" (left, rotated) in soft dark ink; no tick labels or tick marks on either axis; a fairly dense light-gray grid; legend below the plot titled "Language family" with five entries written in their series colors (no swatches). All chrome readable.
-      Data: 25 programming-language names as bold colored text at their coordinates instead of markers, in five clusters: Data & scientific in brand green #009E73 (Python, R, Julia, MATLAB, SAS) top centre, with a pale green translucent halo behind R/MATLAB/Python/SAS (Julia sits just outside it); Web & frontend in lavender (TypeScript, JavaScript, Dart, PHP, Ruby) right; Systems programming in blue (Go, Rust, C++, C, Zig) left centre; JVM & enterprise in ochre (Kotlin, Java, C#, Scala, VB.NET) bottom right; Scripting & ops in matte red (PowerShell, Perl, Lua, Groovy, Bash) top left. No overlaps, nothing clipped. Lavender is the faintest but readable.
+      Chrome: title "scatter-text · javascript · highcharts · anyplot.ai" in dark bold ink, top centre; axis titles "t-SNE dimension 1" and "t-SNE dimension 2" in soft dark ink; tick labels -6…8 (x) and -4…6 (y) every 2 units at 14px; subtle gray grid on the 2-unit ticks; legend below titled "Language family" with five entries written in their series colors. All chrome readable.
+      Data: 25 programming-language names as bold 15px colored text at their coordinates, in five clusters: Data & scientific in #009E73 (Python, R, Julia, MATLAB, SAS) top centre with a pale translucent green halo behind R/MATLAB/Python/SAS; Web & frontend in lavender right; Systems programming in blue left centre; JVM & enterprise in ochre bottom right; Scripting & ops in matte red top left. No overlaps, nothing clipped.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black consistent with #1A1A17, not pure black.
-      Chrome: title in light ink, axis titles and legend title in light soft ink, grid lines flipped to subtle light gray; no dark-on-dark text anywhere.
-      Data: same positions and same categorical colors as the light render (green, lavender, blue, ochre, matte red). The matte-red Scripting & ops labels carry a light ink text outline that lifts them off the dark page; the blue Systems labels are dimmer but readable. The legend entry "Scripting & ops" is matte red without that outline and reads faint (about 2.7:1). The halo is a dark translucent green disc.
-      Legibility verdict: PASS (the red legend entry is low-contrast but readable)
+      Chrome: title in light ink, axis titles, tick labels and legend title in light soft ink, subtle light grid; no dark-on-dark text.
+      Data: same positions and identical categorical colors as the light render. The matte-red Scripting & ops labels and their legend entry carry a light ink outline that lifts them off the dark page; blue labels are dimmer but readable. The halo is a dark translucent green disc.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -65,54 +58,48 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All sizes set explicitly (title 22px, axis titles 16px, data labels
-          15px/600, legend 14px); every label readable in both themes; title about
-          31% of the width, no overflow
+        comment: Explicit sizes (22/16/14/15px); all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: All 25 labels stand clear of each other, of the halo edge and of
-          the legend in both renders
+        comment: No label collides with another label, the axes or the legend
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 25 sparse labels at 15px bold are prominent; the legend's colored
-          text keys are visible in both themes
+        comment: 25 bold labels well sized for the count; legend entries visible in
+          their series colors
       - id: VQ-04
         name: Color Accessibility
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Dark legend entry 'Scripting & ops' is matte red at about 2.7:1 without
-          the outline its data labels get (defect line)
+        passed: true
+        comment: Five Imprint hues plus text identity; the red legend entry and labels
+          get an ink lift in dark
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed (3200x1800); the plot area fills the canvas, balanced
-          margins, nothing cut off
+        comment: Plot fills the canvas with balanced margins; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''t-SNE dimension 1/2'' and the legend title ''Language family''
-          are reader text; embedding axes are unitless'
+        comment: t-SNE dimension 1/2 are reader text; embedding axes are unitless
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Imprint positions 1-5 in canonical order from t.palette[i], first
-          series #009E73, identical across themes; transparent chart over #FAF8F1
-          / #1A1A17'
+        comment: 'Imprint positions 1-5 canonical, first #009E73, identical across
+          themes; correct page backgrounds'
     design_excellence:
-      score: 11
+      score: 12
       max: 20
       items:
       - id: DE-01
@@ -120,25 +107,25 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: The legend's family names are set in their series color as the key
-          itself, matching the text-as-mark idea of the chart; bold 600 weight for
-          data labels and legend
+        comment: Legend family names set in their series color as the key itself,
+          echoing the text-as-mark idea; consistent 600 weight hierarchy
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: Tick marks removed, a page-colored text outline keeps labels clean
-          where they cross grid lines
+        comment: Grid density chosen for this chart (2-unit ticks, startOnTick/endOnTick
+          off), tick marks removed, page-colored text outline where labels cross grid
+          lines
       - id: DE-03
         name: Data Storytelling
-        score: 3
+        score: 4
         max: 6
         passed: true
-        comment: A low-opacity brand-green halo at the centroid of the first family
-          gives the chart one focal point
+        comment: Low-opacity brand-green halo at the first family's centroid creates
+          one focal point
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -152,22 +139,21 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: C1 labels centered on (x, y); C2 legible 15px bold; C3 no dense region
-          in this data, nothing moved; C4 colors keyed by a legend
+        comment: C1 centered on (x, y); C2 legible 15px; C3 no dense region, nothing
+          moved; C4 colors keyed by a legend, legible in both themes
       - id: SC-03
         name: Data Mapping
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Mapping and limits fit the data, but neither axis has tick labels,
-          so no coordinate can be read off (defect line)
+        passed: true
+        comment: Axes fitted to data with padding; readable round ticks on both axes;
+          labels at exact values
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches the mandated format; legend title and five family names
-          are reader text
+        comment: Mandated title; legend title and entries are reader text
     data_quality:
       score: 15
       max: 15
@@ -177,21 +163,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Text-as-mark, labels of different lengths, five clusters with empty
-          space between them, color by category
+        comment: Text-as-mark, varied label lengths, five clusters with empty regions,
+          color by category
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Programming languages in a 2D embedding, neutral and plausible
+        comment: Programming languages in a 2D embedding; neutral and plausible
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Coordinates in a t-SNE-like range of about -5 to 7; no Check values
-          in the spec
+        comment: Coordinates about -5 to 7, typical t-SNE range; no Check values in
+          the spec
     code_quality:
       score: 10
       max: 10
@@ -201,8 +187,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Column constants, one Data block, flat plot config; the short mean()
-          helper costs nothing
+        comment: Constants, Data block, flat config; short mean() and needsLift()
+          helpers cost nothing
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -214,21 +200,20 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: No imports; global Highcharts and tokens only
+        comment: No imports; global Highcharts and tokens
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Axis limits and halo centre derived from the data; no dead code,
-          no fake UI
+        comment: Limits and halo centre derived from data; no dead code, no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'Renders into #container, animation disabled on chart and series,
-          current API'
+        comment: 'Renders into #container, animation off, palette.colorScheme pinned
+          to the theme as the library prompt asks'
     library_mastery:
       score: 6
       max: 10
@@ -238,19 +223,19 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: marker.enabled:false with dataLabels format '{point.name}' centered
-          on the point is the native Highcharts route for text-as-mark
+        comment: marker.enabled false + dataLabels format '{point.name}' centered
+          on the point is the native Highcharts text-as-mark route
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: true
-        comment: legend.labelFormatter with useHTML colors each entry by series; dataLabels
-          textOutline as a halo
+        comment: legend.labelFormatter with useHTML coloring entries by series; dataLabels
+          textOutline halo
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-61624e3655
-  rendered_at: '2026-12-15T02:33:58Z'
+  rendered_at: '2026-12-15T02:41:56Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -259,10 +244,8 @@ impl_tags:
   - hover-tooltips
   - html-export
   patterns:
-  - data-generation
   - iteration-over-groups
   dataprep: []
   styling:
   - alpha-blending
-  - edge-highlighting
   - grid-styling
