@@ -2,9 +2,9 @@ library: chartjs
 language: javascript
 specification_id: dashboard-metrics-tiles
 created: '2026-09-01T23:58:33Z'
-updated: '2026-12-15T06:38:02Z'
+updated: '2026-12-15T06:44:53Z'
 generated_by: claude-sonnet
-workflow_run: 49479995361
+workflow_run: 49481056518
 issue: 3791
 language_version: 22.23.5
 library_version: 4.6.1
@@ -23,35 +23,36 @@ review:
     both themes'
   - Scriptable backgroundColor builds a per-chart canvas gradient from chart.chartArea,
     an idiomatic Chart.js technique
-  - Inline afterDatasetsDraw plugin reads getDatasetMeta to mark the latest reading
-    with a dot ringed in the card color
   - Clear typographic hierarchy (46 px bold value, 18 px change, 16 px soft label)
     on rounded elevated cards, all from theme tokens and legible in both renders
   - Grid columns and rows derive from the tile count (2x2, 3 columns, 4 columns),
     and the data block is a long-format records table keyed by role constants
+  - Sparklines flex to the tile's remaining height, so each card is filled and the
+    trend shapes read clearly at tile size
   weaknesses:
-  - 'VQ-05 (both): each tile''s content (label, value, 84 px sparkline) sits in the
-    middle ~45% of the tile height, leaving empty bands of roughly 130 CSS px above
-    and below in all six tiles → let the sparkline grow to fill the tile so the empty
-    bands shrink to the tile padding. Likely cause: sparkWrap.style.height = "84px"
-    with justifyContent "center" on a tile stretched by the 1fr grid rows.'
+  - 'CQ-04 (code): endpointDotPlugin (lines 78-97) hand-draws the last-point marker
+    with ctx.arc in an afterDatasetsDraw hook → use Chart.js''s native scriptable
+    point options, e.g. pointRadius: (c) => c.dataIndex === d.readings.length - 1
+    ? 4 : 0 with pointBackgroundColor: color, pointBorderColor: t.elevatedBg, pointBorderWidth:
+    2, and delete the plugin. Likely cause: pointRadius: 0 plus a custom plugin instead
+    of a scriptable pointRadius.'
   - 'Suggestion: a slightly larger metric label (about 18 px) would balance the 46
     px value better at gallery size.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white page (#FAF8F1) with six slightly lighter cream rounded tile cards in a 3x2 grid; not pure white.
-      Chrome: dark bold title 'dashboard-metrics-tiles · javascript · chartjs · anyplot.ai' top left; each tile has a status dot plus soft-ink metric label, a large bold dark value (47%, 74%, 128ms, 3.7%, 1726, 9073) and a colored arrow + percent change. All text readable.
-      Data: sparklines with gradient area fill and a ringed endpoint dot, colored by status: #009E73 for CPU Usage, Response Time, Requests/sec; amber for Memory, Active Users; matte red for Error Rate. Change colors follow favorability (Memory up red, Error Rate up red, Requests/sec up green, Active Users down red). Tile contents are vertically centered with large empty bands above and below.
+      Chrome: dark bold title 'dashboard-metrics-tiles · javascript · chartjs · anyplot.ai' top left; each tile has a status dot and soft-ink metric label, a large bold dark value (47%, 74%, 128ms, 3.7%, 1726, 9073) and a colored arrow + percent change. All text readable.
+      Data: sparklines with gradient area fill and a ringed endpoint dot fill the lower ~55% of each tile, colored by status: #009E73 for CPU Usage, Response Time, Requests/sec; amber for Memory, Active Users; matte red for Error Rate. Change colors follow favorability (Memory up red, Error Rate up red, Requests/sec up green, Active Users down red). No empty bands in the tiles.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black page (#1A1A17) with slightly lighter charcoal tile cards; not pure black.
       Chrome: title, labels and values switch to light ink; no dark-on-dark text anywhere.
-      Data: status and change colors identical to the light render; gradient fills read darker on the charcoal cards; endpoint dots ringed in the dark card color. Same empty vertical bands in each tile.
+      Data: status and change colors identical to the light render; gradient fills read darker on the charcoal cards; endpoint dots ringed in the dark card color. Same filled tile layout.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -79,32 +80,31 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Change direction carries an arrow as well as color, so red/green
-          is never the sole signal; status dots carry the traffic-light semantic
+        comment: Change direction carries an arrow besides color, so red/green is
+          never the sole signal
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: Tile contents occupy only the middle ~45% of each tile height, leaving
-          large empty bands above and below (defect line)
+        passed: true
+        comment: Sparklines grow to fill each tile below the value row; tiles evenly
+          fill the canvas with no empty bands
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
         comment: N/A for axis titles (sparklines carry no axes by spec permission);
-          metric labels are descriptive and values carry units
+          metric labels descriptive, values carry units
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'good = #009E73, warning = amber anchor, critical = matte red #AE3030
-          under the status semantic exception; backgrounds #FAF8F1 / #1A1A17; data
-          colors identical across themes'
+        comment: 'Status semantic exception: good #009E73, warning amber, critical
+          matte red; backgrounds #FAF8F1 / #1A1A17; data colors identical across themes'
     design_excellence:
-      score: 11
+      score: 12
       max: 20
       items:
       - id: DE-01
@@ -112,23 +112,24 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Typographic hierarchy beyond baseline: 46 px/700 value, 18 px/600
-          change, 16 px/500 soft-ink label, rounded elevated cards on the page color'
+        comment: 'Raised for a typographic hierarchy beyond baseline: 46 px/700 value,
+          18 px/600 change, 16 px/500 soft-ink label with status dot, on rounded elevated
+          cards'
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
         passed: true
-        comment: Gradient area fills fading to transparent and endpoint dots ringed
-          in the card color are refinements beyond the style guide; the empty vertical
-          bands in every tile hold it at 3
+        comment: 'Raised: gradient area fills fading to transparent, endpoint dots
+          ringed in the card color, consistent 22 px gutters and tile padding with
+          content filling each card'
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: The ringed 'now' dot at each sparkline end ties the trend to the
-          headline number, a focal point the Notes do not prescribe
+        comment: 'Raised: the ringed ''now'' dot at each sparkline end ties the trend
+          to the headline number, a focal point the Notes do not prescribe'
     spec_compliance:
       score: 15
       max: 15
@@ -146,8 +147,8 @@ review:
         max: 4
         passed: true
         comment: Every tile has value, label, sparkline, arrowed change percent; status
-          colors applied to dot and sparkline in every tile; 3x2 grid derived from
-          the tile count suits 6 tiles
+          color on dot and sparkline of every tile; 3x2 grid derived from tile count
+          suits 6 tiles (C1-C5 met)
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -161,7 +162,7 @@ review:
         max: 3
         passed: true
         comment: Title 'dashboard-metrics-tiles · javascript · chartjs · anyplot.ai'
-          correct; no legend needed (permitted by spec)
+          correct; no legend needed (permitted by C6)
     data_quality:
       score: 15
       max: 15
@@ -171,9 +172,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Covers good/warning/critical states, up and down arrows, favorable
-          and unfavorable changes including a rise that is red (Memory, Error Rate)
-          and a fall that is red (Active Users)
+        comment: Covers good/warning/critical, up and down arrows, favorable and unfavorable
+          changes incl. red rises (Memory, Error Rate) and a red fall (Active Users)
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -186,10 +186,10 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Values sensible for the domain (47% CPU, 74% memory, 128 ms, 3.7%
-          errors, 1726 req/s, 9073 users); no Check values in the spec
+        comment: Values sensible (47% CPU, 74% memory, 128 ms, 3.7% errors, 1726 req/s,
+          9073 users); spec has no Check values
     code_quality:
-      score: 10
+      score: 9
       max: 10
       items:
       - id: CQ-01
@@ -197,9 +197,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Top to bottom: tokens, columns, data (a flatMap over the metric
-          specs in the Data block, nesting there costs nothing), short favorableColor
-          helper, Chart.js plugin object (exempt), tile loop written out at top level'
+        comment: 'Top to bottom: tokens, columns, data block, short favorableColor
+          helper, Chart.js plugin object (exempt), tile loop at top level'
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -214,10 +213,12 @@ review:
         comment: No imports; Chart is the harness global
       - id: CQ-04
         name: Code Elegance
-        score: 2
+        score: 1
         max: 2
         passed: true
-        comment: Appropriate complexity, no fake UI
+        comment: The endpointDotPlugin (lines 78-97) hand-draws with ctx.arc the last-point
+          marker that scriptable pointRadius/pointBackgroundColor/pointBorderColor
+          would draw natively (defect line)
       - id: CQ-05
         name: Output & API
         score: 1
@@ -226,7 +227,7 @@ review:
         comment: 'Mount-node contract kept, animation: false, responsive with maintainAspectRatio
           false; harness writes plot-{theme}.png/html'
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -234,23 +235,24 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Idiomatic line datasets with fill, hidden scales and disabled legend/tooltip
-          for sparklines; raised for scriptable backgroundColor reading chart.chartArea
+        comment: 'Raised: line datasets with fill, hidden scales, disabled legend/tooltip
+          for sparklines, scriptable backgroundColor reading chart.chartArea'
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
-        passed: true
-        comment: Scriptable option building a canvas gradient per chart and an inline
-          afterDatasetsDraw plugin using getDatasetMeta for the endpoint dot
+        passed: false
+        comment: Raised for the scriptable-option canvas gradient per chart; the hand-drawn
+          endpoint plugin earns no credit (stand-in for native point styling)
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-5ee43a5243
-  rendered_at: '2026-12-15T06:35:02Z'
+  rendered_at: '2026-12-15T06:41:52Z'
 impl_tags:
   dependencies: []
   techniques:
   - subplots
+  - custom-plugin
   - html-export
   patterns:
   - data-generation
@@ -259,4 +261,3 @@ impl_tags:
   styling:
   - minimal-chrome
   - gradient-fill
-  - alpha-blending
