@@ -1,7 +1,7 @@
 // anyplot.ai
 // scatter-color-mapped: Color-Mapped Scatter Plot
 // Library: highcharts 13.1.1 | JavaScript 22.23.5
-// Quality: 84/100 | Updated: 2026-12-15
+// Quality: pending | Updated: 2026-12-15
 const t = window.ANYPLOT_TOKENS;
 
 // Columns: set these to your data's column names
