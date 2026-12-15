@@ -2,134 +2,126 @@ library: highcharts
 language: javascript
 specification_id: ridgeline-basic
 created: '2026-07-25T04:04:12Z'
-updated: '2026-07-25T04:11:32Z'
+updated: '2026-12-15T01:52:03Z'
 generated_by: claude-sonnet
-workflow_run: 30143162749
+workflow_run: 49441057727
 issue: 923
-language_version: 22.23.1
-library_version: 12.6.0
+language_version: 22.23.5
+library_version: 13.1.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/ridgeline-basic/javascript/highcharts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/ridgeline-basic/javascript/highcharts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/ridgeline-basic/javascript/highcharts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/ridgeline-basic/javascript/highcharts/plot-dark.html
-quality_score: 91
+quality_score: 85
 review:
   strengths:
-  - Real Gaussian KDE evaluated on a shared temperature grid, with per-month Silverman
-    bandwidth — a genuine statistical technique rather than a hard-coded bump shape
-  - 'Chronological color gradient built from the two official imprint_seq tokens (seq[0]
-    -> seq[1]), keeping the first ridge (Jan) exactly #009E73 and identical across
-    light/dark renders'
-  - 'Faithful ridgeline construction: ~70% vertical overlap via threshold-offset area
-    series, y-axis shows only group (month) labels rather than numeric values, groups
-    ordered chronologically — all match the spec''s notes'
-  - Deterministic LCG-based data generation (seed=42), fully reproducible, no external
-    RNG dependency
-  - 'Both renders are theme-correct: warm off-white/near-black backgrounds, all title/axis/tick
-    text legible, no clipping at any canvas edge, credits watermark disabled'
+  - Genuine Gaussian KDE per month with a per-group Silverman bandwidth computed from
+    each sample's own standard deviation, evaluated on one shared temperature grid
+  - 'Ridges built idiomatically from Highcharts area series: one series per month
+    with its own threshold as baseline, a reversed y axis with tickPositions at the
+    baselines and a label formatter that prints the month names instead of density
+    values'
+  - startOnTick/endOnTick disabled with explicit min/max, so every ridge, including
+    the January peak, sits fully inside the plot area
+  - 'Months colored as ordered categories in steps of the theme''s imprint_seq marks
+    ramp starting at brand green #009E73, with the dark render taking the dark stops
+    so every ridge stays distinguishable from the page in both themes'
+  - Back-to-front series order lets each ridge's peak tuck behind the ridge above
+    it, giving clean ~65-70% overlap with each outline traceable
+  - 'Both renders theme-correct: transparent chart over the warm page, ink/inkSoft
+    tokens on all text, palette.colorScheme set from the theme, animation and credits
+    disabled'
   weaknesses:
-  - Title occupies only ~33% of the 3200px canvas width (measured ~1056px) at the
-    documented 22px default — notably narrower than the ~50-70% guideline for a shorter
-    custom-length mandated title; a slightly larger title fontsize (~26-28px) would
-    improve top-of-canvas balance without risking overflow
-  - Adjacent mid-sequence months (roughly Apr-Jul) land on similar teal hues from
-    the seq[0]->seq[1] tween, slightly reducing at-a-glance color distinctiveness
-    between neighboring ridges — the y-axis month labels fully compensate, but a touch
-    more hue separation would help
-  - Applying the continuous imprint_seq gradient across 12 ordinal category rows (rather
-    than cycling the discrete 8-color Imprint categorical palette) is a reasonable
-    and well-justified deviation given brand-green-first is preserved end to end,
-    but worth noting as a non-default choice for future consistency checks
+  - 'Suggestion: the empty row the y axis reserves below the December baseline (max
+    = last offset + rowStep) could be trimmed so the ridges use that strip of the
+    canvas.'
+  - 'Suggestion: a slightly darker outline than the fill on each ridge would make
+    the overlap edges between same-hue neighbours (Apr–Jun) a touch crisper.'
   image_description: |-
     Light render (plot-light.png):
       Background: Warm off-white, consistent with #FAF8F1 — not pure white, not dark.
-      Chrome: Bold dark title "ridgeline-basic · javascript · highcharts · anyplot.ai" centered at top, clearly readable (measured ~1056px / 33% of the 3200px canvas width, narrower than typical but not clipped). Y-axis shows month labels Jan (top) through Dec (bottom) in dark-gray text, no numeric y-axis. X-axis title "Temperature (°C)" with units, tick labels from -12 to 34 in steps of 2, all in soft dark-gray. Subtle light-gray vertical gridlines. No legend (not needed — labels already identify each ridge).
-      Data: 12 overlapping density "ridges", one per month, filled with a smooth green-to-blue gradient (Jan = #009E73 brand green, transitioning through teal to blue by Dec). Peaks visibly shift right (warmer) through mid-year and back left (colder) toward Dec, tracing the seasonal temperature cycle. Ridges overlap ~65-70% vertically with each row's outline drawn in the same hue as its fill.
-      Legibility verdict: PASS — title, axis labels, tick labels, and month labels are all clearly readable against the light background; no light-on-light text.
+      Chrome: Bold dark title "ridgeline-basic · javascript · highcharts · anyplot.ai" centered at top, fully visible. Y axis shows month labels Jan (top) to Dec (bottom), each at its ridge's baseline, no numeric density values. X axis "Temperature (°C)" with ticks -12 to 34 in steps of 2 in soft dark gray; subtle light-gray vertical grid lines. No legend (the month labels identify each ridge). All text dark on light and readable.
+      Data: 12 filled density ridges at even spacing, ~65-70% overlap; colors step through the light imprint_seq marks ramp from brand green #009E73 (Jan) through teal and blue to deep plum (Dec). Jan ridge peak is complete at the top of the plot area. Peaks shift right toward Jul/Aug and back left toward Dec, tracing the seasonal cycle. Each ridge outline is traceable against the one behind it.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: Warm near-black, consistent with #1A1A17 — not pure black, not light.
-      Chrome: Same title now in white/light text, fully readable. Month labels and axis text rendered in light gray. Gridlines subtle but visible against the dark surface. Same layout and structure as the light render.
-      Data: Identical green-to-blue gradient and ridge shapes/positions as the light render — Jan is the same #009E73 green, Dec the same blue; only the chrome (background, text, grid) flipped for the dark theme.
-      Legibility verdict: PASS — no dark-on-dark failures; all title/axis/tick/month text is clearly visible against the near-black background, and the data colors read well on the dark surface.
+      Chrome: Title in light ink, month labels, axis title and tick labels in light gray, grid lines subtle but visible. No dark-on-dark text.
+      Data: Same ridge shapes and positions; Jan stays brand green #009E73, and the ordered-category steps take the dark imprint_seq marks stops (green → light teal → pale blue/lavender for Dec), so every ridge stays visible against the dark page. Overlap edges remain traceable.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All font sizes explicit, readable in both themes, no clipping; title
-          occupies only ~33% of width (narrower than the 50-70% guideline for a shorter
-          title)
+        comment: Explicit 22/16/14 px sizes, all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text/text or text/data collisions in either render
+        comment: No text collisions; ridge overlap is the intended partial overlap
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Ridges are solidly filled (fillOpacity 0.92) and clearly visible
-          at this data density
+        comment: Solid ridges (fillOpacity 0.92) with 2 px outlines, visible in both
+          themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green-to-blue gradient is CVD-safe; no red-green-only signal
+        comment: Single-ramp lightness progression, CVD-safe, no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Ridges fill nearly the full width and height of the canvas, balanced
-          margins
+        comment: Ridges fill the width and height; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: X-axis has units ('Temperature (°C)'); y-axis intentionally uses
-          month labels only, per spec
+        comment: Temperature (°C) with unit; month names on y
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First ridge (Jan) is exactly #009E73; gradient built from imprint_seq
-          tokens (seq[0]->seq[1]), identical across themes; backgrounds theme-correct'
+        comment: 'Ordered months in steps of the theme''s imprint_seq marks ramp starting
+          at #009E73; theme-correct backgrounds'
     design_excellence:
-      score: 16
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 4
         max: 8
         passed: true
-        comment: Custom chronological gradient palette, minimalist chrome, intentional
-          hierarchy — clearly above library defaults
+        comment: Style-guide baseline, nothing beyond it
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: Y-gridlines fully removed, x-gridlines subtle, no legend clutter,
-          generous whitespace; top title area slightly underfilled
+        comment: Ridge baselines run the full width as row guides in place of a y
+          grid, y axis line removed, back-to-front tucking of peaks
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 2
         max: 6
-        passed: true
-        comment: The seasonal 'wave' of peaks shifting right then left across months
-          immediately conveys the temperature cycle without needing annotations
+        passed: false
+        comment: Data displayed in the order the Notes ask; no hierarchy chosen beyond
+          it
     spec_compliance:
       score: 15
       max: 15
@@ -139,52 +131,50 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Textbook ridgeline via stacked, offset, partially-overlapping density
-          curves
+        comment: Ridgeline of stacked, partially overlapping KDE curves; no unasked
+          layers
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: ~65-70% overlap, group labels on y-axis, color differentiation, meaningful
-          (chronological) group order — all present
+        comment: 'C1-C5 all shown: one curve per month on even baselines, month labels,
+          partial overlap, chronological order, gradient without extra layers'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Temperature on x, month group on y, axes show the full data range
+        comment: Temperature on x, all 12 ridges fully inside the plot area; x range
+          fitted to the data
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title exactly matches the mandated format; no legend needed since
-          y-axis labels already identify each ridge
+        comment: Mandated title; legend N/A, month labels identify ridges
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Peak position and spread (std 2.3-4.2) vary meaningfully across months;
-          all groups still share a similar unimodal shape
+        comment: Location and spread vary across 12 groups; overlap and ordering shown
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Monthly temperature readings — real, comprehensible, neutral scenario
+        comment: Monthly temperatures of a temperate climate, neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Monthly means (2-24°C) and shrinking summer / growing winter std
-          are realistic for a temperate climate
+        comment: Means 2-24 °C, std 2.3-4.2 °C, 200 readings per month — plausible
     code_quality:
       score: 10
       max: 10
@@ -194,35 +184,34 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear script; small helper functions (LCG, KDE) are necessary for
-          the technique, not gratuitous
+        comment: Top-to-bottom script; LCG, KDE, sampleStd and rampColor are short
+          helpers above first use
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fixed-seed LCG (seed=42), fully deterministic
+        comment: Seeded LCG
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports; only the Highcharts global, as required
+        comment: No imports; Highcharts global only
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity for KDE-based ridgeline; no fake UI or interactivity
+        comment: Appropriate complexity, no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Correct Highcharts.chart('container', ...) contract, animation disabled
-          everywhere
+        comment: Highcharts.chart('container', …), animation off, harness saves outputs
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -230,29 +219,31 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Correct core-bundle workaround for ridgelines (threshold-offset area
-          series, reversed axis, custom label formatter) — the standard idiomatic
-          pattern given no native ridgeline type
+        comment: Per-series area threshold as baseline, reversed axis with tickPositions
+          + formatter, startOnTick/endOnTick off for explicit limits
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
-        passed: true
-        comment: Uses Highcharts.color().tweenTo() for the gradient — a library-specific
-          color API touch, though the overall ridgeline technique is portable to other
-          libraries
+        passed: false
+        comment: Highcharts.color().tweenTo() for ramp steps and palette.colorScheme
+          theme switch
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-61624e3655
+  rendered_at: '2026-12-15T01:48:27Z'
 impl_tags:
   dependencies: []
   techniques:
   - manual-ticks
+  - layer-composition
+  - html-export
   patterns:
   - data-generation
   - iteration-over-groups
   dataprep:
   - kde
+  - normalization
   styling:
-  - publication-ready
-  - alpha-blending
-  - gradient-fill
-  - grid-styling
+  - minimal-chrome
+  - custom-colormap
