@@ -2,9 +2,9 @@ library: highcharts
 language: javascript
 specification_id: sequence-logo-basic
 created: '2026-08-26T11:29:26Z'
-updated: '2026-12-15T02:39:32Z'
+updated: '2026-12-15T02:47:57Z'
 generated_by: claude-sonnet
-workflow_run: 49447620170
+workflow_run: 49448740315
 issue: 4421
 language_version: 22.23.5
 library_version: 13.1.1
@@ -12,44 +12,38 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/sequence-
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/sequence-logo-basic/javascript/highcharts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/sequence-logo-basic/javascript/highcharts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/sequence-logo-basic/javascript/highcharts/plot-dark.html
-quality_score: 77
+quality_score: 83
 review:
   strengths:
-  - Glyphs are scaled by their measured ink extent (measureText actualBoundingBox),
-    so every letter fills exactly its allocated height and the stack top lands on
-    the position's information content.
-  - Letters ordered by frequency with the most frequent on top, and stacked contiguously
-    without gaps.
-  - Standard DNA color convention mapped onto Imprint hues as a semantic exception
-    (A = brand green), identical across themes with fully theme-adaptive chrome.
-  - Data block with column constants and computation driven by the data (MAX_BITS
-    = log2 of the alphabet size), so the file adapts to other alphabets.
-  - 'Logo alone, as the basic variant asks: no highlight band, reference line or callout.'
+  - The stacked heights are handed to Highcharts column series (stacking 'normal',
+    reversedStacks false), so the library stacks every letter box at its value in
+    bits.
+  - Glyphs are stretched by their measured ink extent (measureText actualBoundingBox)
+    inside useHTML data labels, so each letter fills exactly its segment and the stack
+    top lands on the position's information content.
+  - Letters ordered by frequency with the most frequent on top, contiguous without
+    gaps.
+  - 'Standard DNA colors mapped onto Imprint hues as a semantic exception (A = #009E73),
+    identical in both themes with theme-adaptive chrome.'
+  - Computation driven by the data (MAX_BITS = log2 of the alphabet size, colors keyed
+    by the alphabet), so the file adapts to other alphabets.
   weaknesses:
-  - 'CQ-01 (code): line 58 `function drawLetters(chart)` holds the whole drawing of
-    the letter stacks (about 40 lines) and is called from chart.events.render → keep
-    the stacking loop at the top level as far as the render hook allows, or reduce
-    the function to a short per-glyph step. Likely cause: the glyph drawing wrapped
-    in one helper.'
-  - 'LM-01, LM-02 (code): the letters are drawn by chart.renderer.text (lines 75-93)
-    beside an invisible scatter series of [i, 0] placeholders (lines 134-143), so
-    Highcharts'' series carry no data → hand the stacked heights to a core series
-    (e.g. a stacked column series per letter) if a form exists that keeps scaled glyphs;
-    Highcharts core has no glyph series. Likely cause: no core series type for stretched
-    letter glyphs.'
-  - 'Suggestion: a slightly heavier x-axis baseline or position separator could anchor
-    the very short stacks at positions 7-10.'
+  - 'Suggestion: the comment on lines 52-54 still describes an SVG glyph with viewBox
+    and preserveAspectRatio, while glyphLabel builds an HTML div with a CSS transform;
+    align the comment with the code.'
+  - 'Suggestion: a slightly heavier x-axis baseline could anchor the very short stacks
+    at positions 7-10.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white, consistent with #FAF8F1.
-      Chrome: title 'sequence-logo-basic · javascript · highcharts · anyplot.ai' in dark bold text; y axis 'Information content (bits)' 0-2 in 0.5 steps with subtle gridlines; x axis 'Position' 1-10. All readable.
-      Data: ten contiguous letter stacks of bold stretched glyphs. A in brand green #009E73, C blue, G ochre, T matte red. Positions 2-6 spell the T-A-T-A-A core reaching ~1.15 bits (2-4) and ~0.98/0.80 (5, 6); position 1 a tall A at ~0.65; positions 7, 9, 10 short stacks under ~0.16 bits; position 8 empty. Minor letters sit beneath the dominant one in frequency order, each filling its box with no gaps.
+      Chrome: title 'sequence-logo-basic · javascript · highcharts · anyplot.ai' in dark bold text; y axis 'Information content (bits)' 0-2 in 0.5 steps with subtle horizontal gridlines; x axis 'Position' 1-10. All text readable.
+      Data: ten letter stacks of bold stretched glyphs: A in brand green #009E73, C blue, G ochre, T matte red. Positions 2-4 reach ~1.15 bits (T, A, T), positions 5 and 6 A at ~0.98 and ~0.80, position 1 A at ~0.65; positions 7, 9, 10 short stacks under ~0.16 bits; position 8 empty. Minor letters sit beneath the dominant one in frequency order.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black, consistent with #1A1A17.
-      Chrome: title, axis titles and tick labels in light ink; gridlines subtle; no dark-on-dark text.
-      Data: letter colors identical to the light render (green A, blue C, ochre G, red T); all readable on the dark surface.
+      Chrome: title, axis titles and ticks in light ink; gridlines subtle; no dark-on-dark text.
+      Data: letter colors identical to the light render (green A, blue C, ochre G, red T), all distinct on the dark surface.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -61,51 +55,49 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 22px, axis titles 16px, ticks 14px, all explicit and readable
-          in both themes; theme tokens (ink, inkSoft) on every text element.
+        comment: Title 22px, axis titles 16px, ticks 14px (the library prompt's values),
+          all from theme tokens and readable in both renders.
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; letters within a stack abut without overlapping.
+        comment: No text collisions; letters in a stack abut without overlapping.
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Conserved letters are large and crisp; the tiny minor-base letters
-          at positions 7, 9, 10 and the empty position 8 are permitted by the spec
-          (C6).
+        comment: Conserved letters large and crisp; tiny minor letters at positions
+          7, 9, 10 and the empty position 8 are permitted (C6).
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Letter identity is encoded by shape as well as color, so color is
-          never the sole signal.
+        comment: Letter identity carried by shape as well as color; color is never
+          the sole signal.
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
         comment: Canvas gate passed (3200x1800); plot area spans the canvas; stacks
-          below the 2-bit ceiling are permitted (C6).
+          well below the 2-bit ceiling are permitted (C6).
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Position'' and ''Information content (bits)'' exactly as the spec
-          asks.'
+        comment: '''Position'' and ''Information content (bits)'' as the spec asks.'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'A = #009E73 (palette[0]), C blue, G ochre, T matte red: the DNA
-          convention as a semantic exception within Imprint; backgrounds and chrome
-          theme-correct, data colors identical across themes.'
+        comment: 'A = #009E73, C blue, G ochre, T matte red: DNA convention as Imprint
+          semantic exception; backgrounds #FAF8F1/#1A1A17; letter colors identical
+          across themes.'
     design_excellence:
       score: 8
       max: 20
@@ -115,15 +107,15 @@ review:
         score: 4
         max: 8
         passed: false
-        comment: Style-guide baseline (tokens, explicit sizes, Arial bold glyphs);
+        comment: Style-guide baseline (tokens, explicit sizes, bold Arial glyphs);
           nothing beyond it.
       - id: DE-02
         name: Visual Refinement
         score: 2
         max: 6
         passed: false
-        comment: Subtle horizontal grid, no x grid; spine and grid rules met, nothing
-          beyond.
+        comment: 'Subtle horizontal grid, no x grid: spine and grid rules met, nothing
+          beyond.'
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -140,32 +132,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'A sequence logo with nothing else: no band, line or callout (C5
-          met).'
+        comment: 'A sequence logo alone: no band, line, callout or consensus row (C5).'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'All Notes bullets met: stacks ordered by frequency with most frequent
-          on top (C2), heights scaled by information content (C1), standard DNA colors
-          (C4), glyphs stretched by their ink extent to fill their box (C3), required
-          axis labels.'
+        comment: Frequency order with most frequent on top (C2), stack height = information
+          content (C1), stretched glyphs (C3), standard DNA colors (C4), required
+          axis labels.
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Each stack top sits at its information content (position 2/4 at ~1.15
-          bits, position 3 at ~1.15, position 8 at 0); y axis from 0 to log2(4)=2
-          with 0.5 ticks.
+        comment: Stack tops at their information content (positions 2-4 at ~1.15 bits,
+          position 8 at 0); y from 0 to log2(4)=2 with 0.5 ticks.
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title in the mandated format; no legend needed since the letters
-          label themselves (N/A).
+        comment: Mandated title format; legend N/A, letters label themselves.
     data_quality:
       score: 15
       max: 15
@@ -175,34 +163,33 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows strongly conserved, moderately conserved, weak and zero-information
-          positions.
+        comment: Strongly conserved, moderate, weak and zero-information positions
+          all shown.
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: A TATA-box-like transcription factor binding motif; plausible and
-          neutral.
+        comment: TATA-box-like transcription factor binding motif; plausible and neutral.
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: position 2 frequencies [.05,.05,.05,.85] give entropy 0.848,
-          IC 1.152 bits, matching the rendered top at ~1.15; position 8 uniform gives
-          0 bits and an empty column; frequencies sum to 1 per row.'
+        comment: 'Checked: position 2 [.05,.05,.05,.85] gives entropy 0.848, IC 1.152
+          bits, matching the rendered top at ~1.15; position 8 uniform gives 0 bits;
+          rows sum to 1.'
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: drawLetters (lines 58-99) holds all of the data drawing and is called
-          from the render event (defect line).
+        passed: true
+        comment: Top to bottom; glyphLabel is the dataLabels formatter Highcharts
+          calls (a library callback, not scored by CQ-01).
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -214,56 +201,53 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: No imports; uses only the provided globals.
+        comment: No imports; only provided globals.
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Entropy and stacking are short and necessary; ink measurement via
-          canvas measureText is a compact way to fit the glyphs; no fake UI.
+        comment: Entropy and stacking are short and necessary; measureText ink box
+          fits the glyphs compactly; no fake UI.
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'Renders into #container, animation disabled on chart and series,
-          credits off; harness saves plot-{theme}.png/.html.'
+        comment: 'Renders into #container, animation off on chart and series, credits
+          off; harness saves plot-{theme}.png/.html.'
     library_mastery:
-      score: 0
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 0
+        score: 3
         max: 5
         passed: false
-        comment: 'The file draws the data: chart.renderer.text glyphs beside a hidden
-          placeholder scatter series (defect line).'
+        comment: The stacked heights are handed to column series with stacking:'normal'
+          and reversedStacks:false, so Highcharts places every letter box; default
+          credit.
       - id: LM-02
         name: Distinctive Features
-        score: 0
+        score: 2
         max: 5
         passed: false
-        comment: '0 by the drawing route: the marks are drawn by the file, not by
-          a Highcharts series.'
+        comment: useHTML dataLabels with a formatter that reads series.columnMetrics
+          and yAxis.toPixels to stretch each glyph over its stacked segment.
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-61624e3655
-  rendered_at: '2026-12-15T02:35:42Z'
-  drawn_by_file: file
+  rendered_at: '2026-12-15T02:44:44Z'
 impl_tags:
   dependencies: []
   techniques:
-  - patches
+  - annotations
   - manual-ticks
   - html-export
   patterns:
-  - data-generation
-  - matrix-construction
   - iteration-over-groups
   dataprep:
   - normalization
   styling:
-  - minimal-chrome
   - grid-styling
