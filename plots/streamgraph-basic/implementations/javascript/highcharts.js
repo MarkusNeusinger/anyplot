@@ -1,7 +1,7 @@
 // anyplot.ai
 // streamgraph-basic: Basic Stream Graph
 // Library: highcharts 13.1.1 | JavaScript 22.23.5
-// Quality: 81/100 | Updated: 2026-12-15
+// Quality: 84/100 | Updated: 2026-12-15
 //# anyplot-orientation: landscape
 
 const t = window.ANYPLOT_TOKENS;
@@ -54,56 +54,20 @@ const seriesData = platforms.map((name) =>
 );
 const yearSpan = `${months[0].slice(0, 4)}–${months[monthCount - 1].slice(0, 4)}`;
 
-// --- Streamgraph geometry ------------------------------------------------
-// Only the core Highcharts bundle is loaded (no streamgraph/arearange
-// module), and plain `stacking: 'normal'` cannot combine a negative offset
-// series with positive-valued series into one continuous stack — it keeps
-// positive and negative stacks separate. So the true symmetric envelope is
-// computed by hand: `baseline[m]` is -total(m)/2 and `cumTop[i][m]` is the
-// running top edge after stacking platforms 0..i on top of that baseline.
-// Each platform is then drawn as its own NON-stacked areaspline reaching
-// from a shared low threshold up to cumTop[i], largest cumulative first so
-// each later (smaller-cumulative) layer opaquely nests over it — only the
-// thin strip between two consecutive cumulative curves stays visible, and
-// that strip is exactly that platform's value. A final background-colored
-// mask layer then erases the region below the wiggling baseline so the
-// bottom edge moves with the total too, not just the top.
-const baseline = [];
-const cumTop = platforms.map(() => []);
-for (let m = 0; m < monthCount; m++) {
-  let total = 0;
-  for (let i = 0; i < seriesData.length; i++) total += seriesData[i][m];
-  const base = -total / 2;
-  baseline.push(base);
-  let running = base;
-  for (let i = 0; i < seriesData.length; i++) {
-    running += seriesData[i][m];
-    cumTop[i].push(Math.round(running * 100) / 100);
-  }
-}
-const lowThreshold = Math.min(...baseline) - 20;
-
-// zIndex (not array order) controls paint order here: the platform with the
-// largest cumulative (i = platforms.length - 1, the running total of all of
-// them) must paint behind everything else, and each smaller cumulative
-// paints progressively in front of it, ending with platform 0 frontmost.
-const bandSeries = platforms.map((name, i) => ({
-  name,
-  color: t.palette[i],
-  data: cumTop[i].map((y, m) => ({ y, custom: { actual: seriesData[i][m] } })),
-  zIndex: platforms.length - i,
-}));
-
-const maskSeries = {
-  name: "__baseline_mask__",
-  data: baseline,
-  color: t.pageBg,
+// --- Streamgraph baseline ------------------------------------------------
+// A transparent first series lifts each month's stack by (maxTotal - total) / 2,
+// so the stream stays centered on a middle line while its width follows the total.
+const totals = months.map((_, m) => seriesData.reduce((sum, s) => sum + s[m], 0));
+const maxTotal = Math.max(...totals);
+const offsetSeries = {
+  name: "offset",
+  data: totals.map((total) => (maxTotal - total) / 2),
+  color: "transparent",
   lineWidth: 0,
-  fillOpacity: 1,
   enableMouseTracking: false,
   showInLegend: false,
-  zIndex: platforms.length + 1,
 };
+const bandSeries = platforms.map((name, i) => ({ name, color: t.palette[i], data: seriesData[i] }));
 
 // --- Chart -------------------------------------------------------------------
 Highcharts.chart("container", {
@@ -137,6 +101,7 @@ Highcharts.chart("container", {
   },
   yAxis: {
     visible: false,
+    reversedStacks: false,
     startOnTick: false,
     endOnTick: false,
   },
@@ -147,7 +112,7 @@ Highcharts.chart("container", {
   tooltip: {
     shared: false,
     formatter: function () {
-      return `<b>${this.x}</b><br/><span style="color:${this.color}">●</span> ${this.series.name}: <b>${this.point.custom.actual}M</b> subscribers`;
+      return `<b>${this.x}</b><br/><span style="color:${this.color}">●</span> ${this.series.name}: <b>${this.y}M</b> subscribers`;
     },
   },
   plotOptions: {
@@ -156,9 +121,9 @@ Highcharts.chart("container", {
       marker: { enabled: false },
       lineWidth: 1.5,
       lineColor: t.pageBg,
-      threshold: lowThreshold,
+      stacking: "normal",
       fillOpacity: 1,
     },
   },
-  series: [...bandSeries, maskSeries],
+  series: [offsetSeries, ...bandSeries],
 });
