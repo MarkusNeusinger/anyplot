@@ -5,16 +5,16 @@
 
 const t = window.ANYPLOT_TOKENS;
 
-// Spectral classes, hot to cool. Imprint has no true "orange"/"white" hue, so
-// only the two strongest conventions (hot O/B = blue, cool M = red) keep their
-// semantic match; the mid-range classes take distinguishable Imprint members.
-// Every class is spelled out in the legend, so the mapping reads as a key.
+// Spectral classes, hot to cool, stepping from the blue end through green and
+// amber/ochre to red (Imprint members plus the amber anchor), so the ordered
+// sequence reads in its conventional direction. Every class is spelled out in
+// the legend, so the mapping reads as a key.
 const SPECTRAL_COLORS = {
-  O: "#2ABCCD",
-  B: "#4467A3",
-  A: "#C475FD",
-  F: "#BD8233",
-  G: "#009E73",
+  O: "#4467A3",
+  B: "#2ABCCD",
+  A: "#009E73",
+  F: "#DDCC77",
+  G: "#BD8233",
   K: "#954477",
   M: "#AE3030",
 };
@@ -37,6 +37,14 @@ const SHAPES = [
   { symbol: "triangle-down", radius: 8 },
 ];
 
+// Pixel offset of each region label from its anchor star (default: above)
+const REGION_LABEL_OFFSET = {
+  "Main sequence": { x: -60, y: 110 },
+  "Red giants": { x: 0, y: -40 },
+  Supergiants: { x: 0, y: -40 },
+  "White dwarfs": { x: 0, y: 75 },
+};
+
 // Deterministic PRNG (LCG, fixed seed) — the browser has no seeded random
 let seed = 42;
 function rand() {
@@ -47,6 +55,12 @@ function gauss(mean, std) {
   const u1 = Math.max(rand(), 1e-9);
   const u2 = rand();
   return mean + std * Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
+}
+// Gaussian draw kept inside [lo, hi] by redrawing, so no value piles on a bound
+function gaussIn(mean, std, lo, hi) {
+  let v = gauss(mean, std);
+  while (v < lo || v > hi) v = gauss(mean, std);
+  return v;
 }
 
 // Columns: set these to your data's column names
@@ -74,25 +88,27 @@ function addStar(region, prefix, i, temperature, luminosity) {
 // Main sequence: luminosity follows the mass-luminosity relation
 // (L ~ T^5.3, calibrated so the Sun sits on the curve); skewed cool.
 for (let i = 0; i < 220; i++) {
-  const logT = gauss(3.72, 0.28);
-  const temperature = Math.min(33000, Math.max(2800, Math.pow(10, logT)));
+  const temperature = Math.pow(10, gaussIn(3.72, 0.28, Math.log10(2800), Math.log10(30000)));
   const luminosity = Math.pow(temperature / 5778, 5.3) * Math.pow(10, gauss(0, 0.15));
   addStar("Main sequence", "MS", i, temperature, luminosity);
 }
+// Hot O-type stars at the top of the main sequence (30,000-40,000 K).
+for (let i = 0; i < 8; i++) {
+  const temperature = 30000 + rand() * 10000;
+  const luminosity = Math.pow(temperature / 5778, 5.3) * Math.pow(10, gauss(0, 0.15));
+  addStar("Main sequence", "MSO", i, temperature, luminosity);
+}
 // Red giants: cool, but 10-1000x solar luminosity.
 for (let i = 0; i < 38; i++) {
-  const temperature = Math.max(3200, Math.min(5200, gauss(4300, 500)));
-  addStar("Red giants", "RG", i, temperature, Math.pow(10, gauss(1.8, 0.35)));
+  addStar("Red giants", "RG", i, gaussIn(4300, 500, 3200, 5200), Math.pow(10, gauss(1.8, 0.35)));
 }
 // Supergiants: wide temperature range, extreme luminosity.
 for (let i = 0; i < 16; i++) {
-  const temperature = Math.max(3000, Math.min(28000, gauss(8000, 5500)));
-  addStar("Supergiants", "SG", i, temperature, Math.pow(10, gauss(4.7, 0.4)));
+  addStar("Supergiants", "SG", i, gaussIn(8000, 5500, 3000, 28000), Math.pow(10, gauss(4.7, 0.4)));
 }
 // White dwarfs: hot but tiny, so faint.
 for (let i = 0; i < 26; i++) {
-  const temperature = Math.max(6000, Math.min(38000, gauss(15000, 6000)));
-  addStar("White dwarfs", "WD", i, temperature, Math.pow(10, gauss(-2.7, 0.4)));
+  addStar("White dwarfs", "WD", i, gaussIn(15000, 6000, 6000, 38000), Math.pow(10, gauss(-2.7, 0.4)));
 }
 // The Sun: 5778 K, 1 L☉
 data.push({
@@ -127,12 +143,34 @@ const regions = [...new Set(stars.map((d) => d[REGION]))];
 const temps = plottable.map((d) => d[TEMPERATURE]);
 const lums = plottable.map((d) => d[LUMINOSITY]);
 
-const regionSeries = regions.map((region, i) => ({
-  name: region,
-  color: t.inkSoft,
-  data: stars.filter((d) => d[REGION] === region).map(toPoint),
-  marker: SHAPES[i % SHAPES.length],
-}));
+// Each region is named at its own population: the label hangs on the star
+// closest to the region's centroid (in log space), offset clear of the marks.
+const regionSeries = regions.map((region, i) => {
+  const rows = stars.filter((d) => d[REGION] === region);
+  const meanLog = (key) => rows.reduce((sum, d) => sum + Math.log10(d[key]), 0) / rows.length;
+  const cx = meanLog(TEMPERATURE);
+  const cy = meanLog(LUMINOSITY);
+  const dist = (d) => (Math.log10(d[TEMPERATURE]) - cx) ** 2 + (Math.log10(d[LUMINOSITY]) - cy) ** 2;
+  const anchor = rows.reduce((best, d) => (dist(d) < dist(best) ? d : best));
+  return {
+    name: region,
+    color: t.inkSoft,
+    data: rows.map((d) => ({
+      ...toPoint(d),
+      ...(d === anchor && {
+        dataLabels: {
+          enabled: true,
+          format: region,
+          allowOverlap: true,
+          x: REGION_LABEL_OFFSET[region]?.x ?? 0,
+          y: REGION_LABEL_OFFSET[region]?.y ?? -34,
+          style: { color: t.ink, fontSize: "16px", fontWeight: "600", textOutline: "none" },
+        },
+      }),
+    })),
+    marker: SHAPES[i % SHAPES.length],
+  };
+});
 
 const sunSeries = sunRows.length
   ? [
