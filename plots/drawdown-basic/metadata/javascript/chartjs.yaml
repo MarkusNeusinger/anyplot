@@ -2,9 +2,9 @@ library: chartjs
 language: javascript
 specification_id: drawdown-basic
 created: '2026-08-24T23:13:16Z'
-updated: '2026-12-15T06:54:52Z'
+updated: '2026-12-15T07:02:04Z'
 generated_by: claude-sonnet
-workflow_run: 49482303587
+workflow_run: 49483466880
 issue: 3752
 language_version: 22.23.5
 library_version: 4.6.1
@@ -12,11 +12,11 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/drawdown-
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/drawdown-basic/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/drawdown-basic/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/drawdown-basic/javascript/chartjs/plot-dark.html
-quality_score: 83
+quality_score: 87
 review:
   strengths:
   - 'Semantic roles within Imprint: matte red semi-transparent loss fill, amber diamond
-    for the deepest trough, brand-green circle for the recovery, inkSoft for the underlying
+    for the deepest trough, brand-green circles for recoveries, inkSoft for the underlying
     value'
   - Key statistics (max drawdown -11.5%, 23 trading days to trough, recovered in 62
     trading days) are computed from the series and shown in a subtitle clear of the
@@ -24,46 +24,28 @@ review:
   - 'Idiomatic Chart.js: fill: ''origin'' for the area, dual y axes via yAxisID with
     the drawdown axis capped at max: 0, sparse null-padded datasets for single-point
     highlights'
+  - Per-dataset pointStyle gives legend glyphs that match each mark (line sample,
+    filled square, diamond, circle)
   - Theme tokens threaded through every chrome element; both renders read cleanly
-  - 'Adaptable structure: column constants with role comments, one Data block, null-row
-    filter before plotting'
   weaknesses:
-  - 'VQ-03 (both): the Recovery circle sits at 0% on the top edge of the chart area
-    and its upper half is clipped away → draw the whole marker. Likely cause: Chart.js
-    clips datasets to chartArea; set clip: false on the Recovery (and Max Drawdown)
-    dataset.'
-  - 'VQ-03 (both): the legend shows a hollow circle for the Portfolio Value line and
-    a filled circle for the Drawdown area, so the glyphs do not match the marks they
-    explain → line samples for the two line datasets. Likely cause: legend.labels.usePointStyle:
-    true applied to every dataset; give the line datasets pointStyle: ''line'' or
-    filter usePointStyle to the marker datasets.'
-  - 'VQ-02 (both): legend entries run into each other: each glyph touches the end
-    of the previous label (''Value'' / Drawdown circle, ''Drawdown'' / diamond) with
-    about 0-4 px gap → at least ~20 px between entries. Likely cause: default legend.labels.padding
-    with 21 px label font.'
-  - 'SC-02 (both): only the recovery after the maximum drawdown is marked, while the
-    curve returns to 0% (new highs) many times; the Notes ask to indicate recovery
-    points where drawdown returns to zero → mark the recoveries (returns to zero after
-    a drawdown), or label the single marker as the max-drawdown recovery. Likely cause:
-    recoveryPoint holds only recoveryIndex.'
-  - 'Suggestion: tick labels at month starts (a linear axis with a date tick callback)
+  - 'Suggestion: tick labels at month starts (a linear axis with a UTC date tick callback)
     would space the x labels evenly instead of the irregular Jan/Mar/May/Aug sequence
     from autoSkip.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: title "drawdown-basic · javascript · chartjs · anyplot.ai" in dark ink at top centre (~50% width), inkSoft subtitle "Max drawdown -11.5% · 23 trading days to trough · recovered in 62 trading days", a one-row legend (Portfolio Value, Drawdown, Max Drawdown, Recovery) whose entries touch each other, left axis "Drawdown (%)" 0% to -12%, right axis "Portfolio Value" 90-180, x axis "Date" Jan 2024 to Oct 2025 with irregularly spaced month labels. All text dark and readable.
-      Data: jagged matte-red drawdown line with a light-red semi-transparent fill to the 0% top edge; thin dark-gray portfolio value line on the right axis; amber diamond at the -11.5% trough (Feb 2025); brand-green #009E73 circle at 0% (late Apr 2025) half-clipped by the top of the chart area. Legend shows circles for both line datasets.
+      Chrome: ink title "drawdown-basic · javascript · chartjs · anyplot.ai" centred at top (~50% width), inkSoft subtitle "Max drawdown -11.5% · 23 trading days to trough · recovered in 62 trading days", a one-row legend (line sample Portfolio Value, filled red square Drawdown, amber diamond Max Drawdown, green circle Recovery) with clear spacing, left axis "Drawdown (%)" 0% to -12%, right axis "Portfolio Value" 90-180, x axis "Date" Jan 2024 to Oct 2025. All text dark and readable.
+      Data: jagged matte-red drawdown line with a light-red semi-transparent fill to the 0% top edge; thin dark-gray value line on the right axis; amber diamond at the -11.5% trough (late Feb 2025); eight brand-green #009E73 circles drawn whole on the 0% line where the curve returns to zero after each deeper episode.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
-      Chrome: same layout with light ink title, light-gray subtitle, ticks and axis titles; grid lines subtle but visible; no dark-on-dark text.
-      Data: same red line, amber diamond and brand-green circle as the light render (categorical colors identical); fill is the same semi-transparent red, reading as dark maroon over the near-black page; value line in light gray. Recovery marker likewise half-clipped at the top.
+      Chrome: same layout with light ink title, light-gray subtitle, ticks and axis titles; grid subtle but visible; no dark-on-dark text.
+      Data: same red line, amber diamond and green recovery circles as the light render (categorical colors identical); the semi-transparent red fill reads as dark maroon over the page; value line in light gray; recovery markers fully visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 27
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -75,18 +57,17 @@ review:
           ticks 20, axis titles 22); every label reads clearly in both themes
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: 'Legend entries run into each other: each glyph touches the end of
-          the previous label (defect line)'
+        comment: No text collisions; legend entries spaced with padding 32
       - id: VQ-03
         name: Element Visibility
-        score: 4
+        score: 6
         max: 6
         passed: true
-        comment: Recovery marker half-clipped at the 0% edge of the chart area; legend
-          shows circles for the two line series (defect lines)
+        comment: 'Recovery markers drawn whole at 0% (clip: false); legend glyphs
+          match their marks: line sample, filled square, diamond, circle'
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -100,19 +81,21 @@ review:
         max: 4
         passed: true
         comment: Plot fills the 3200x1800 canvas with balanced margins; nothing overflows
+          or clips
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Drawdown (%) has its unit; Date and Portfolio Value are descriptive
+        comment: Drawdown (%) carries its unit; Date and Portfolio Value are descriptive
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Backgrounds #FAF8F1 / #1A1A17; Imprint red for the loss fill, amber
-          warning marker, brand green recovery marker; same data colors in both renders'
+        comment: 'Backgrounds #FAF8F1 / #1A1A17; Imprint matte red loss fill, amber
+          max-drawdown marker, brand green #009E73 recovery markers; data colors identical
+          in both renders'
     design_excellence:
       score: 11
       max: 20
@@ -122,24 +105,24 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Clear type hierarchy: 38 px ink title over a 22 px inkSoft stats
-          subtitle; semantic red/amber/green roles within Imprint'
+        comment: 'Type hierarchy beyond the baseline: 38 px ink title over a 22 px
+          inkSoft statistics subtitle; semantic red/amber/green roles within Imprint'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
         comment: 'Grid density chosen for the dual-axis chart: x grid and right-axis
-          grid turned off, so only the drawdown % axis has horizontal guides'
+          grid off, only the drawdown % axis has horizontal guides'
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: The underlying value is shown as a thin 1.5 px inkSoft line so the
-          red drawdown fill stays the focal layer
+        comment: The underlying value is a thin 1.5 px inkSoft line so the red drawdown
+          fill stays the focal layer
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -151,18 +134,18 @@ review:
           0% baseline, with only the value series the Notes allow'
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: Fill, max-drawdown marker, stats and secondary value axis are present;
-          only one recovery is marked although the curve returns to zero many times
-          (C3, defect line)
+        comment: 'All Notes items present: red semi-transparent fill, max-drawdown
+          diamond, recovery markers after every episode deeper than 4%, statistics
+          subtitle, visible zero baseline, secondary value axis'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Drawdown axis caps at 0% at the top with deeper losses lower; all
+        comment: Drawdown axis capped at 0% at the top with deeper losses lower; all
           504 points shown; markers at their data values
       - id: SC-04
         name: Title & Legend
@@ -180,7 +163,7 @@ review:
         max: 6
         passed: true
         comment: Many shallow dips, several deep episodes, a clear maximum drawdown
-          with recovery, and runs of new highs
+          with recovery, runs of new highs
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -192,9 +175,9 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: '~9%/yr drift and ~17.5%/yr volatility; checked: trough marker sits
-          at -11.5% on the axis, matching the subtitle, and the stats are computed
-          from the series, not placed'
+        comment: 'About 9%/yr drift, 17.5%/yr volatility; checked: the trough marker
+          sits at -11.5% on the axis, matching the subtitle, and the statistics are
+          computed from the series, not placed'
     code_quality:
       score: 10
       max: 10
@@ -204,7 +187,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Top-to-bottom: column constants, Data block (seeded LCG), drawdown
+        comment: 'Top to bottom: column constants, Data block (seeded LCG), drawdown
           computation, mount, chart'
       - id: CQ-02
         name: Reproducibility
@@ -223,7 +206,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Short running-max and trough loops; Chart.js has no computation helpers
+        comment: Short running-max, trough and episode loops; Chart.js has no computation
+          helpers
       - id: CQ-05
         name: Output & API
         score: 1
@@ -239,19 +223,20 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: 'Multi-dataset line config with fill: ''origin'', dataset order,
-          and per-dataset yAxisID for the dual axes'
+        comment: 'Multi-dataset line config with fill: ''origin'', dataset order and
+          per-dataset yAxisID for the dual axes, drawdown axis capped with max: 0'
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: Sparse null-padded single-point datasets with Chart.js pointStyle
-          (rectRot/circle) for the highlights
+        comment: 'Per-dataset pointStyle (''line'', ''rect'', ''rectRot'', ''circle'')
+          driving usePointStyle legend glyphs, sparse null-padded highlight datasets,
+          clip: false to draw markers on the chart-area edge'
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-5ee43a5243
-  rendered_at: '2026-12-15T06:51:32Z'
+  rendered_at: '2026-12-15T06:58:42Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -265,3 +250,4 @@ impl_tags:
   - time-series
   styling:
   - alpha-blending
+  - edge-highlighting
