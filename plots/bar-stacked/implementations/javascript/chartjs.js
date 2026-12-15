@@ -5,28 +5,45 @@
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic) ----------------------------------------
-// Monthly energy consumption by source (GWh) — renewables rising, gas falling.
+// Columns: set these to your data's column names
+const MONTH = "Month"; // role: category
+const SOURCE = "Source"; // role: component
+const ENERGY = "Energy Consumption (GWh)"; // role: value
+
+// Data: monthly energy consumption by source (GWh) — renewables rising, gas falling
 const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun"];
-const solar = [18, 22, 30, 38, 45, 50];
-const wind = [35, 32, 28, 25, 20, 18];
-const hydro = [40, 38, 36, 34, 32, 30];
-const naturalGas = [52, 48, 44, 38, 30, 22];
-const totals = months.map(
-  (_, i) => solar[i] + wind[i] + hydro[i] + naturalGas[i]
+const series = {
+  Solar: [18, 22, 30, 38, 45, 50],
+  Wind: [35, 32, 28, 25, 20, 18],
+  Hydro: [40, 38, 36, 34, 32, 30],
+  "Natural Gas": [52, 48, 44, 38, 30, 22],
+};
+const data = Object.entries(series).flatMap(([source, values]) =>
+  months.map((month, i) => ({ [MONTH]: month, [SOURCE]: source, [ENERGY]: values[i] }))
 );
 
-// --- Mount -------------------------------------------------------------------
+// Plot: reads only data and the constants above
+const categories = [...new Set(data.map((d) => d[MONTH]))];
+const sources = [...new Set(data.map((d) => d[SOURCE]))];
+const datasets = sources.map((source, i) => ({
+  label: source,
+  data: categories.map((m) => data.find((d) => d[MONTH] === m && d[SOURCE] === source)?.[ENERGY] ?? null),
+  backgroundColor: t.palette[i],
+  stack: "total",
+  borderColor: t.pageBg,
+  borderWidth: 1,
+}));
+const totals = categories.map((_, i) => datasets.reduce((sum, ds) => sum + (ds.data[i] ?? 0), 0));
+
 const canvas = document.createElement("canvas");
 document.getElementById("container").appendChild(canvas);
 
-// --- Total-above-stack labels (own plugin, no external dependency) ----------
+// Total-above-stack labels (own plugin, no external dependency)
 const totalLabelsPlugin = {
   id: "totalLabels",
   afterDatasetsDraw(chart) {
     const {
       ctx,
-      data,
       scales: { x: xScale, y: yScale },
     } = chart;
     ctx.save();
@@ -34,56 +51,16 @@ const totalLabelsPlugin = {
     ctx.font = "600 15px sans-serif";
     ctx.textAlign = "center";
     ctx.textBaseline = "bottom";
-    data.labels.forEach((_, i) => {
-      const total = data.datasets.reduce((sum, ds) => sum + ds.data[i], 0);
-      const xPixel = xScale.getPixelForValue(i);
-      const yPixel = yScale.getPixelForValue(total);
-      ctx.fillText(`${total} GWh`, xPixel, yPixel - 8);
+    totals.forEach((total, i) => {
+      ctx.fillText(`${total} GWh`, xScale.getPixelForValue(i), yScale.getPixelForValue(total) - 8);
     });
     ctx.restore();
   },
 };
 
-// --- Chart --------------------------------------------------------------------
 new Chart(canvas, {
   type: "bar",
-  data: {
-    labels: months,
-    datasets: [
-      {
-        label: "Solar",
-        data: solar,
-        backgroundColor: t.palette[0],
-        stack: "energy",
-        borderColor: t.pageBg,
-        borderWidth: 1,
-      },
-      {
-        label: "Wind",
-        data: wind,
-        backgroundColor: t.palette[1],
-        stack: "energy",
-        borderColor: t.pageBg,
-        borderWidth: 1,
-      },
-      {
-        label: "Hydro",
-        data: hydro,
-        backgroundColor: t.palette[2],
-        stack: "energy",
-        borderColor: t.pageBg,
-        borderWidth: 1,
-      },
-      {
-        label: "Natural Gas",
-        data: naturalGas,
-        backgroundColor: t.palette[3],
-        stack: "energy",
-        borderColor: t.pageBg,
-        borderWidth: 1,
-      },
-    ],
-  },
+  data: { labels: categories, datasets },
   plugins: [totalLabelsPlugin],
   options: {
     responsive: true,
@@ -95,7 +72,7 @@ new Chart(canvas, {
         display: true,
         text: "bar-stacked · javascript · chartjs · anyplot.ai",
         color: t.ink,
-        font: { size: 27 },
+        font: { size: 31 },
       },
       legend: {
         position: "top",
@@ -109,12 +86,7 @@ new Chart(canvas, {
         barPercentage: 0.6,
         ticks: { color: t.inkSoft, font: { size: 14 } },
         grid: { display: false },
-        title: {
-          display: true,
-          text: "Month",
-          color: t.ink,
-          font: { size: 16 },
-        },
+        title: { display: true, text: MONTH, color: t.ink, font: { size: 16 } },
       },
       y: {
         stacked: true,
@@ -122,12 +94,7 @@ new Chart(canvas, {
         suggestedMax: Math.max(...totals) * 1.15,
         ticks: { color: t.inkSoft, font: { size: 14 } },
         grid: { color: t.grid },
-        title: {
-          display: true,
-          text: "Energy Consumption (GWh)",
-          color: t.ink,
-          font: { size: 16 },
-        },
+        title: { display: true, text: ENERGY, color: t.ink, font: { size: 16 } },
       },
     },
   },
