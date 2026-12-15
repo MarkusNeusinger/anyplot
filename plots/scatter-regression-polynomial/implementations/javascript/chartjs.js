@@ -1,7 +1,7 @@
 // anyplot.ai
 // scatter-regression-polynomial: Scatter Plot with Polynomial Regression
 // Library: chartjs 4.6.1 | JavaScript 22.23.5
-// Quality: 84/100 | Updated: 2026-12-15
+// Quality: 87/100 | Updated: 2026-12-15
 
 const t = window.ANYPLOT_TOKENS;
 const THEME = window.ANYPLOT_THEME || "light";
@@ -112,13 +112,15 @@ function hexToRgba(hex, alpha) {
 const signedTerm = (value, symbol) =>
   `${value >= 0 ? "+" : "−"} ${Math.abs(value).toFixed(4)}${symbol}`;
 const equation = `y = ${c2.toFixed(4)}x² ${signedTerm(c1, "x")} ${signedTerm(c0, "")}`;
+// Lower y limit from the data: just below the lowest point or band edge, on a 20-unit step
+const Y_MIN = Math.floor(Math.min(...points.map((p) => p.y), ...bandLower.map((p) => p.y)) / 20) * 20;
 const BAND_SWATCH = hexToRgba(MUTED, 0.55); // opaque enough to read in the legend chip (fill itself stays soft at 0.18)
 
 // Mount
 const canvas = document.createElement("canvas");
 document.getElementById("container").appendChild(canvas);
 
-// Inline plugin: equation + R² badge, drawn inside the plot area
+// Inline plugin: equation + R² badge, drawn in the empty lower-right of the plot area
 const fitBadge = {
   id: "fitBadge",
   afterDraw(chart) {
@@ -134,7 +136,7 @@ const fitBadge = {
     const boxW = Math.max(w1, w2) + 40;
     const boxH = 84;
     const boxX = chartArea.right - boxW - 24;
-    const boxY = chartArea.top + 24;
+    const boxY = chartArea.bottom - boxH - 24;
 
     ctx.fillStyle = t.elevatedBg;
     ctx.strokeStyle = t.grid;
@@ -177,6 +179,7 @@ new Chart(canvas, {
         pointRadius: 0,
         backgroundColor: hexToRgba(MUTED, 0.18),
         fill: "-1",
+        pointStyle: "rect",
       },
       {
         label: POINT_LABEL,
@@ -197,6 +200,7 @@ new Chart(canvas, {
         pointRadius: 0,
         tension: 0.2,
         fill: false,
+        pointStyle: "line",
       },
     ],
   },
@@ -221,8 +225,8 @@ new Chart(canvas, {
           color: t.ink,
           font: { size: 16 },
           usePointStyle: true,
-          pointStyle: "circle",
           boxWidth: 10,
+          boxHeight: 10,
           padding: 24,
           filter: (item) => !item.text.startsWith("_"),
           generateLabels(chart) {
@@ -270,6 +274,7 @@ new Chart(canvas, {
           color: t.ink,
           font: { size: 18 },
         },
+        min: Y_MIN,
         ticks: { color: t.inkSoft, font: { size: 14 } },
         grid: { color: t.grid },
         border: { display: false },

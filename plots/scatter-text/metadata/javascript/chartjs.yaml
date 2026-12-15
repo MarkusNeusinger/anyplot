@@ -2,133 +2,125 @@ library: chartjs
 language: javascript
 specification_id: scatter-text
 created: '2026-09-02T06:00:49Z'
-updated: '2026-09-02T06:19:43Z'
+updated: '2026-12-15T11:48:29Z'
 generated_by: claude-sonnet
-workflow_run: 33596638637
+workflow_run: 49531884048
 issue: 3482
-language_version: 22.23.2
-library_version: 4.4.7
+language_version: 22.23.5
+library_version: 4.6.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/scatter-text/javascript/chartjs/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-text/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/scatter-text/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-text/javascript/chartjs/plot-dark.html
-quality_score: 89
+quality_score: 81
 review:
   strengths:
-  - 'Attempt-1 feedback was addressed precisely: title fontsize raised (22→32px),
-    grid/border fully hidden instead of the previous four-sided box, and cluster centers/spreads
-    widened to fill more of the canvas.'
-  - Halo-stroke technique (page-background-colored stroke behind each label) keeps
-    labels legible where they're dense, and adapts correctly per theme.
-  - Idiomatic Chart.js plugin architecture (afterDatasetsDraw) replaces point markers
-    with text; pointRadius:0 + pointHitRadius:14 keeps hover targets usable without
-    drawing visible markers.
-  - Correct Imprint palette usage — three clusters use canonical positions 1-3, identical
-    across themes; all chrome correctly threads theme tokens.
-  - Deterministic reproducibility via a fixed-seed LCG, appropriate given the browser
-    has no seeded Math.random().
+  - Every language name is centered (textAlign center, textBaseline middle) exactly
+    on its (x, y) value, so the word itself marks the position
+  - Page-colored halo stroke behind each label adapts per theme and keeps labels crisp
+  - Imprint positions 1-3 for the three domains, identical in both themes, with all
+    chrome on theme tokens
+  - Tooltip callback shows the label on hover in the HTML view; pointHitRadius keeps
+    hidden points hoverable
+  - Role constants and a records-based data block make the file adaptable; fixed-seed
+    LCG keeps it deterministic
   weaknesses:
-  - Title still fills only ~41% of plot width at 32px — under the ~50-70% "comfortable"
-    target. Could size up further (e.g. ~36-40px) for stronger visual hierarchy without
-    risking overflow.
-  - The far bottom-right corner of the canvas remains visibly empty even after the
-    cluster re-centering — a touch more rightward/downward spread on the "Functional
-    & Data" cluster (or a small counter-clockwise center shift) would balance the
-    frame further.
-  - The upper-right "Scripting & Web" sub-cluster (Ruby/Elixir/Swift/Lua/Python/Dart)
-    is still the densest region on the canvas; legible at full size but worth another
-    small widening for mobile-scale legibility.
+  - 'LM-01, LM-02 (code): the visible marks are painted by the file''s own afterDatasetsDraw
+    plugin (ctx.fillText) beside datasets hidden with pointRadius 0, so Chart.js draws
+    no data mark → Chart.js has no text mark type; a form the datasets carry themselves
+    would be needed for Library Mastery credit. Likely cause: textLabelPlugin with
+    pointRadius: 0.'
+  - 'Suggestion: a slightly larger label size (e.g. 17-18px) would give the 30 words
+    more presence on the wide canvas.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 — not pure white.
-      Chrome: Title "scatter-text · javascript · chartjs · anyplot.ai" in bold dark ink, top-centered, now at 32px (up from attempt-1's 22px). Legend below the title with three swatches (green/lavender/blue) labeled "Systems & Low-Level", "Scripting & Web", "Functional & Data". Axis titles "Semantic Dimension 1 (t-SNE)" (x) and "Semantic Dimension 2 (t-SNE)" (y) in dark ink. Tick labels, grid, and axis border are all hidden by design — fully borderless plot area (the four-sided box from attempt 1 is gone).
-      Data: 30 programming-language names rendered as colored text instead of point markers, grouped into three domain clusters (systems/low-level in green, scripting/web in purple, functional/data in blue). Each label has a thin off-white halo/stroke keeping it legible near other labels. First series color is #009E73 brand green as required.
-      Legibility verdict: PASS — all text (title, legend, axis titles, and all 30 data labels) is clearly readable against the light background; no light-on-light issues. The upper-right cluster (Ruby/Elixir/Swift/Lua/Python/Dart) is the densest region but remains legible at full resolution.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: bold dark title 'scatter-text · javascript · chartjs · anyplot.ai' top-centered (~41% of width); legend below with green/purple/blue swatches 'Systems & Low-Level', 'Scripting & Web', 'Functional & Data'; dark axis titles 'Semantic Dimension 1 (t-SNE)' and 'Semantic Dimension 2 (t-SNE)'; ticks, grid and axis lines hidden. All readable.
+      Data: 30 programming-language names drawn as semi-bold text in place of markers: systems languages in #009E73 green at upper left, scripting languages in purple at upper right, functional languages in blue at bottom center-right. No label overlaps another.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 — not pure black.
-      Chrome: Same title now in off-white ink, legend swatches identical colors with off-white text labels. Axis titles in off-white. Same fully borderless layout as the light render.
-      Data: Same 30 labels in the same three colors (green/lavender/blue) and same positions as the light render — data colors are identical between themes, confirming only chrome flipped. The halo stroke now renders as a dark-background-colored outline, staying subtle rather than clashing.
-      Legibility verdict: PASS — no dark-on-dark failures; title, legend, axis titles, and all data labels are clearly visible against the near-black background. Brand green and the other two Imprint hues both read well on the dark surface.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title, legend text and axis titles in light ink, clearly readable; no dark-on-dark text.
+      Data: same 30 labels in the same positions and the same three Imprint colors as the light render; only chrome flipped. Brand green and the blue remain legible on the dark page.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All 30 labels + chrome readable in both themes; Ruby/Elixir/Swift/Lua/Python/Dart
-          cluster is less cramped after the spread-7 widening but still the densest
-          region.
+        comment: Title 32px, legend and axis titles 16px, data labels 600-weight 15px;
+          all readable at full size in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text-text or text-data collisions anywhere.
+        comment: No label collides with another label, the legend or the axis titles
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Text-as-marker + halo stroke gives strong contrast; density handling
-          for 30 labels is solid.
+        comment: 30 bold labels with a page-colored halo stand out clearly in both
+          themes; legend swatches match the label colors
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Three well-separated hues, halo stroke aids contrast further, no
-          red-green sole reliance.
+        comment: Green / purple / blue Imprint hues, CVD-safe, no red-green reliance
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: Four-sided grid/border box from attempt 1 fully removed; nothing
-          clipped. Title now fills ~41% of width at 32px, better than attempt 1's
-          ~28-30% but still under the ~50-70% comfortable target.
+        comment: Labels span the full plot area; nothing clipped; empty gaps between
+          clusters are permitted by the spec
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive axis titles with method context (t-SNE).
+        comment: Semantic Dimension 1/2 (t-SNE) names the method; unitless coordinates
+          need no unit
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73; canonical positions 1-3 used; correct theme
-          backgrounds; data colors identical across themes.'
+        comment: 'First series #009E73, Imprint positions 1-3, identical across themes;
+          backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 16
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 7
+        score: 5
         max: 8
-        passed: true
-        comment: Halo-stroke plugin and semi-bold typography, now paired with a fully
-          borderless plot area.
+        passed: false
+        comment: Semi-bold label weight with a theme-adaptive page-colored halo stroke
+          gives the text marks a crisp, deliberate look beyond the baseline
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
-        passed: true
-        comment: Ticks, grid, and axis border all hidden; previous rectangular border-box
-          complaint resolved.
+        passed: false
+        comment: Ticks, grid and axis lines dropped entirely because t-SNE coordinates
+          carry no literal value; a choice made for this chart
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
-        passed: true
-        comment: Domain-based color clustering gives a clear grouping story; canvas
-          balance improved but the far bottom-right corner remains visibly empty.
+        passed: false
+        comment: Domain coloring turns the embedding into three readable semantic
+          clusters at a glance
     spec_compliance:
       score: 15
       max: 15
@@ -138,53 +130,51 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Points replaced by text labels via pointRadius:0 + custom draw plugin,
-          exactly matching the spec's core concept.
+        comment: Text labels replace markers; centered on their (x, y)
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: x/y coordinates, label text, explicit font size, and color-encoded
-          categorical grouping all present.
+        comment: 'C1 centered text marks, C2 legible size for 30 labels, C3 no displacement
+          (no dense overlap to handle), C4 categorical color with legend: all met'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: x/y correctly mapped, all 30 points shown, no truncation.
+        comment: Labels sit at their data values, all 30 shown; no nudge or declutter
+          pass
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title exactly matches the mandated format; legend labels match dataset
-          domain names.
+        comment: Mandated title format; legend names the three domains
     data_quality:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Text-as-marker and color-as-category both used; alpha transparency
-          for overlap not needed/used since no labels overlap.
+        comment: Text-as-mark, clusters of varying density, color by category all
+          shown
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Programming-language word-embedding scenario is realistic, neutral,
-          and plausible for a t-SNE-style demo.
+        comment: Programming-language embedding is plausible and neutral
       - id: DQ-03
         name: Appropriate Scale
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: Cluster re-centering meaningfully improved canvas balance, but the
-          far bottom-right corner is still visibly empty.
+        comment: t-SNE-like coordinate spread around ±10; the spec carries no Check
+          values
     code_quality:
       score: 10
       max: 10
@@ -194,60 +184,65 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Simple top-to-bottom script, small helper functions only, no classes.
+        comment: Top to bottom; the seeded LCG and the Chart.js plugin are exempt
+          forms
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fixed-seed LCG gives deterministic output.
+        comment: Fixed-seed LCG
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports beyond the provided globals.
+        comment: Only harness globals
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Custom plugin is well-structured and does exactly what's needed;
-          no fake UI or simulated interactivity.
+        comment: No dead code, no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'No filesystem writes; canvas correctly appended to #container; animation:false
-          set.'
+        comment: 'Canvas appended to #container, responsive, animation:false, Chart.js
+          4 API'
     library_mastery:
-      score: 7
+      score: 0
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 0
         max: 5
-        passed: true
-        comment: afterDatasetsDraw plugin hook is the correct, idiomatic Chart.js
-          mechanism for custom point rendering.
+        passed: false
+        comment: 'The file draws the data: an afterDatasetsDraw plugin paints every
+          label beside datasets hidden with pointRadius 0 (defect line)'
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 0
         max: 5
-        passed: true
-        comment: Custom tooltip callback and pointHitRadius tuning show good use of
-          Chart.js's interactive surface beyond the static render.
+        passed: false
+        comment: 0 by the drawing route
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-5ee43a5243
+  rendered_at: '2026-12-15T11:45:12Z'
+  drawn_by_file: file
 impl_tags:
   dependencies: []
   techniques:
   - annotations
   - hover-tooltips
+  - html-export
   patterns:
   - data-generation
   - iteration-over-groups
   dataprep: []
   styling:
   - minimal-chrome
+  - edge-highlighting
