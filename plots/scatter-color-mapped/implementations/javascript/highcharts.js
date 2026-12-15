@@ -1,7 +1,7 @@
 // anyplot.ai
 // scatter-color-mapped: Color-Mapped Scatter Plot
 // Library: highcharts 13.1.1 | JavaScript 22.23.5
-// Quality: 84/100 | Updated: 2026-12-15
+// Quality: 85/100 | Updated: 2026-12-15
 const t = window.ANYPLOT_TOKENS;
 
 // Columns: set these to your data's column names
@@ -76,15 +76,15 @@ Highcharts.chart("container", {
           .rect(barX, barY, barW, barH)
           .attr({ fill: "none", stroke: t.inkSoft, "stroke-width": 1 })
           .add();
-        for (let i = 0; i < 5; i++) {
-          const frac = i / 4;
-          const ty = barY + barH * (1 - frac);
+        const firstTick = Math.ceil(yMin / 10) * 10;
+        for (let v = firstTick; v <= yMax; v += 10) {
+          const ty = barY + barH * (1 - (v - yMin) / (yMax - yMin));
           chart.renderer
             .path(["M", barX + barW, ty, "L", barX + barW + 6, ty])
             .attr({ stroke: t.inkSoft, "stroke-width": 1 })
             .add();
           chart.renderer
-            .text((yMin + frac * (yMax - yMin)).toFixed(0), barX + barW + 12, ty + 5)
+            .text(String(v),barX + barW + 12, ty + 5)
             .css({ color: t.inkSoft, fontSize: "14px" })
             .add();
         }
