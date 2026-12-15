@@ -2,63 +2,65 @@ library: chartjs
 language: javascript
 specification_id: contour-filled
 created: '2026-09-04T23:17:45Z'
-updated: '2026-09-04T23:30:48Z'
+updated: '2026-12-15T06:26:19Z'
 generated_by: claude-sonnet
-workflow_run: 33928442379
+workflow_run: 49478204858
 issue: 2500
-language_version: 22.23.2
-library_version: 4.4.7
+language_version: 22.23.5
+library_version: 4.6.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/contour-filled/javascript/chartjs/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/contour-filled/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/contour-filled/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/contour-filled/javascript/chartjs/plot-dark.html
-quality_score: 94
+quality_score: 76
 review:
   strengths:
-  - 'All three weaknesses from the previous review are fixed: the colorbar now renders
-    as 14 stepped bands with boundary tick lines matching the quantized fill exactly
-    (not a smooth 2-stop gradient), all three tick labels use consistent toFixed(1)
-    precision (45.3 / 23.4 / 1.4), and a third smaller storm cell (centered near x=18,
-    y=18) was added for richer feature coverage.'
-  - Correctly identifies Chart.js's lack of a native contour/isoband chart type and
-    builds a from-scratch raster + marching-squares renderer via the native afterDraw
-    plugin hook -- the sanctioned workaround, not a forbidden community plugin or
-    sibling library.
-  - 'Data colors are pixel-identical between light and dark renders (only chrome flips);
-    imprint_seq (green to blue) is applied correctly for this single-polarity precipitation
-    field, with the lowest band matching brand green #009E73.'
-  - Three storm cells of different size, intensity, and extent (large primary cell,
-    mid-size secondary cell, small tertiary cell) create genuine textured topology
-    with a visible saddle and a small nested closed contour around the tertiary peak.
-  - Title fontsize scaling formula correctly shrinks the longer descriptive+mandated
-    title to avoid overflow; both renders stay legible with theme-adaptive ink/inkSoft
-    tokens threaded through title, axis labels, ticks, and the custom colorbar text.
-  - No clipping, overlap, or theme-readability failures in either render; canvas dimensions
-    pass the landscape 3200x1800 gate.
+  - 'Theme-correct imprint_seq field ramp via t.seqFields and rampAt: in the light
+    render low drizzle recedes as mint and storm cores read dark aubergine, in the
+    dark render the ramp runs olive to bright lavender, exactly as the style guide
+    prescribes.'
+  - 14 evenly stepped bands on a 60x60 grid with smooth boundaries cover the whole
+    field; thin isolines at every band boundary stay visible in both themes while
+    the fills remain the main signal.
+  - The colorbar is drawn as the same 14 discrete steps as the fill, with boundary
+    lines, so bar and field read as one scale.
+  - Data is one tidy record per grid point behind column constants, and the plot reconstructs
+    the grid from it, so the file adapts to a user's own grid.
+  - Realistic three-cell storm field with a saddle, a broad flat band and nested closed
+    bands around each peak.
   weaknesses:
-  - The afterDraw body still bundles several responsibilities inline (raster blit,
-    marching-squares isoline loop with its edgePx closure, and colorbar drawing) in
-    one ~110-line function -- pulling the edge-interpolation math and the colorbar
-    draw into their own small named helpers would shorten the plugin body without
-    losing necessary complexity (CQ-01).
-  - The colorbar shows only 3 tick labels (max/mid/min) for 14 discrete bands -- a
-    few more tick marks at intermediate band boundaries would make it easier to read
-    off intermediate values precisely, though this is a nice-to-have, not a spec requirement.
+  - 'VQ-06 (both): the colorbar is labelled only with the unit ''mm/hr'', not the
+    quantity → ''Precipitation (mm/hr)'' above or beside the bar. Likely cause: RAIN.slice(RAIN.indexOf(''('')
+    + 1, -1) strips the quantity name.'
+  - 'SC-03 (both): the colorbar carries only three ticks at 1.4 / 23.4 / 45.3 for
+    14 bands of about 3.1 mm/hr, so no band boundary can be read off it → round, evenly
+    spaced ticks (e.g. every 5 or 10 mm/hr) or a label at the band boundaries. Likely
+    cause: the fixed three-entry ticks array (min/mid/max).'
+  - 'CQ-01 (code): renderBands() (lines 91–113) holds the whole band raster (the plot''s
+    main drawing) in a function called once, and edgePx is defined inside afterDraw
+    (line 154) → put the raster loop at the top level and lift edgePx to a short top-level
+    helper. Likely cause: drawing steps wrapped in functions.'
+  - 'LM-01 (code): the file draws the data — line 257: the scatter dataset is empty
+    and the contourFill plugin paints the raster (drawImage) and marching-squares
+    isolines itself; Chart.js has no contour or matrix dataset in the runtime that
+    could take the grid. Likely cause: no core Chart.js chart type for isobands.'
+  - 'Suggestion: smoother isolines around the small tertiary peak (the pentagon near
+    x=18, y=18) with a slightly finer sampling grid.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 -- not pure white, not dark.
-      Chrome: Title "Storm System Precipitation · contour-filled · javascript · chartjs · anyplot.ai" in dark bold text, clearly readable and not overflowing the canvas. Axis titles "Distance east (km)" and "Distance north (km)" in dark ink; tick labels in a softer dark grey. Colorbar labeled "mm/hr" at top with three tick labels (45.3 / 23.4 / 1.4, consistent one-decimal precision) down the right side, all legible against the light background.
-      Data: Three elliptical storm cells -- a large primary cell centered near x=42,y=48, a mid-size secondary cell near x=88,y=22, and a small tertiary cell near x=18,y=18 (visible as a small nested pentagon-shaped closed contour around its own local peak) -- rendered as smooth green-to-blue color bands with thin dark isolines at each of the 14 level boundaries, over a uniform green "ambient drizzle" background. The lowest band is brand green (#009E73-ish) and the highest band is Imprint blue (#4467A3-ish), matching imprint_seq. The colorbar itself is now rendered as 14 discrete stepped bands with boundary lines, matching the fill's quantization (fixed from the previous smooth-gradient colorbar).
-      Legibility verdict: PASS -- no dark-on-light or unreadable text; no clipping observed at any canvas edge (verified top-left, bottom-left, top-right corners at full resolution).
+      Background: warm off-white #FAF8F1 around the plot; the field itself fills the plot area edge to edge.
+      Chrome: bold dark title 'Storm System Precipitation · contour-filled · javascript · chartjs · anyplot.ai' (~43% of width), dark axis titles 'Distance east (km)' / 'Distance north (km)', soft grey ticks 0–120 and 0–70; colorbar at right titled 'mm/hr' with ticks 1.4 / 23.4 / 45.3. All readable.
+      Data: 14 stepped bands of imprint_seq light field stops — mint (#66E2B2-ish) background drizzle through brand green to navy and dark aubergine at the main storm core (x≈42, y≈48); secondary cell at (88, 22) reaching teal; small tertiary cell at (18, 18) with a tiny closed peak band. Thin dark isolines (alpha 0.3) at every boundary. Colorbar shows the same 14 steps.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 -- not pure black, not light.
-      Chrome: Same title, axis titles, and tick labels now rendered in light/white tones (title and axis titles brighter white, tick labels softer light grey), fully readable against the dark background. Isolines and colorbar tick text also flip to light tones. Colorbar "mm/hr" label and the three tick values (45.3/23.4/1.4) remain legible.
-      Data: Identical three-storm-cell field with the same green-to-blue band colors, the same stepped colorbar, and the same band boundaries as the light render -- confirms data colors are unchanged between themes, only chrome (background, text, isoline color) flipped.
-      Legibility verdict: PASS -- no dark-on-dark failures observed; all text and isolines are clearly visible against the dark surface.
+      Background: warm near-black #1A1A17.
+      Chrome: title, axis titles in light ink, ticks in soft light grey, colorbar label and ticks light; no dark-on-dark text.
+      Data: same field and band geometry; continuous ramp uses the dark field stops — olive (#404C02-ish) lows through brand green to pale lavender (#CDD9FF) at the core, so high values stand out brighter. Isolines flip to light ink and remain visible. Colorbar shows the same 14 dark-stop steps.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 30
+      score: 29
       max: 30
       items:
       - id: VQ-01
@@ -66,78 +68,77 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All font sizes explicit, title fontsize formula scales correctly
-          for the longer title with no overflow; colorbar tick precision inconsistency
-          from the previous review is fixed (all three ticks use toFixed(1)).
+        comment: All font sizes set explicitly (title 22px scaled, axis titles 16px,
+          ticks and colorbar labels 15px/14px); every label readable in both themes.
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No overlapping text or elements in either render.
+        comment: No text collides with other text or with the field; colorbar labels
+          sit clear of the bar and title.
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 60x60 grid with 14 quantized levels gives smooth, clearly visible
-          bands and isolines, appropriately subtle (alpha 0.3).
+        comment: 60x60 grid at 14 levels gives clearly visible bands; isolines thin
+          (0.75px, alpha 0.3) yet visible in both themes.
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Single-hue sequential ramp (imprint_seq) is CVD-safe and high-contrast.
+        comment: Single sequential ramp, no red-green signal; CVD-safe.
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Chart area fills most of the canvas with a well-integrated colorbar;
-          balanced margins; nothing cut off; canvas dimension gate passed.
+        comment: Field fills the canvas edge to edge with the colorbar beside it;
+          balanced margins, nothing cut off; canvas gate passed.
       - id: VQ-06
         name: Axis Labels & Title
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: Descriptive axis titles with units (km) and a units-labeled colorbar
-          (mm/hr).
+        passed: false
+        comment: Axis titles carry units (km), but the colorbar is labelled only with
+          the unit 'mm/hr', not the quantity (defect line).
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'imprint_seq (#009E73 -> #4467A3) used correctly for single-polarity
-          continuous data; theme-correct chrome in both renders; data colors identical
-          across themes; colorbar now visually matches the banded fill.'
+        comment: 'imprint_seq with the theme''s field stops (t.seqFields via rampAt):
+          light runs mint→green→navy→aubergine, dark runs olive→green→lavender; chrome
+          theme-correct; backgrounds #FAF8F1 / #1A1A17.'
     design_excellence:
-      score: 17
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 7
+        score: 4
         max: 8
         passed: true
-        comment: Custom raster+isoline rendering with a now-consistent banded colorbar
-          and a third storm cell add polish and texture beyond the previous attempt.
+        comment: 'Style-guide baseline: clean typography and theme tokens, nothing
+          decided beyond it.'
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 2
         max: 6
         passed: true
-        comment: Grid hidden, subtle isolines (alpha 0.3), generous margins, and the
-          colorbar/fill banding mismatch from the previous review is resolved.
+        comment: Grid hidden over the raster and thin isolines meet the spec and style
+          guide; nothing beyond.
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: Three storm cells of different size/intensity create a clear visual
-          hierarchy with a primary focal point and two secondary features, though
-          no explicit numeric callouts (not required by spec).
+        comment: The chosen field has a dominant storm cell as focal point with two
+          weaker cells, giving a clear intensity hierarchy beyond what the Notes prescribe.
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -145,30 +146,31 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Genuine filled-contour rendering (color bands + isolines) via the
-          sanctioned native-plugin workaround for Chart.js's missing contour type.
+        comment: 'Genuine filled contour: level-quantized color bands with isolines
+          on a linear x/y system.'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Color bands, overlaid isolines, colorbar, 14 levels (within 10-20),
-          60x60 grid (within 30-100) all present.
+        comment: Bands, overlaid isolines, colorbar with the same 14 levels, 14 evenly
+          stepped levels and a 60x60 grid all present; C1–C5 met, neighbouring bands
+          clearly distinguishable.
       - id: SC-03
         name: Data Mapping
-        score: 3
+        score: 2
         max: 3
-        passed: true
-        comment: X = distance east, Y = distance north, Z = color/isoline mapping;
-          full grid extent shown.
+        passed: false
+        comment: x = distance east, y = distance north, full extent shown; but the
+          colorbar has only three ticks at 1.4/23.4/45.3 for 14 bands, so a reader
+          cannot read band boundaries off it (defect line).
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches '{Descriptive Title} · contour-filled · javascript
-          · chartjs · anyplot.ai' format; colorbar substitutes correctly for a legend
-          on continuous data.
+        comment: Title follows '{Descriptive} · contour-filled · javascript · chartjs
+          · anyplot.ai'; colorbar serves as the key for the continuous field.
     data_quality:
       score: 15
       max: 15
@@ -178,23 +180,24 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Three differently-sized/intensity storm cells with a visible saddle
-          and a small nested peak -- addresses the previous review's request for more
-          textured feature coverage.
+        comment: 'Three cells of different size and strength, a saddle between them,
+          a broad flat background band and a small closed peak band: all aspects of
+          a filled contour shown.'
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible regional precipitation-intensity scenario, neutral topic
-          (meteorology).
+        comment: Neutral, plausible meteorological scenario (storm-cell precipitation
+          over a 120x70 km region).
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Ambient ~1.4 mm/hr drizzle and ~45 mm/hr storm-core peaks are both
-          physically realistic precipitation rates.
+        comment: 1.4 mm/hr ambient drizzle up to 45.3 mm/hr storm cores are realistic
+          rates; no Check values in the spec. Checked the colorbar extremes against
+          the formula (1.4 + peaks).
     code_quality:
       score: 9
       max: 10
@@ -203,64 +206,66 @@ review:
         name: KISS Structure
         score: 2
         max: 3
-        passed: true
-        comment: Several helper functions beyond simple imports->data->plot, justified
-          by implementing bilinear interpolation, quantization, and marching squares
-          from scratch; the afterDraw body itself still bundles raster/isoline/colorbar
-          drawing inline.
+        passed: false
+        comment: Plugin object is not scored, but the top-level renderBands() (raster
+          of all bands, called once) hides the main drawing step, and edgePx is nested
+          inside afterDraw (defect line).
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic, formula-based data generation, no randomness.
+        comment: Fully deterministic formula-based data.
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports beyond the provided globals; nothing unused.
+        comment: No imports beyond the harness globals.
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity for a from-scratch contour renderer; no fake
-          UI or fake-interactivity code.
+        comment: Bilinear interpolation and marching squares written out, allowed
+          since Chart.js has no computation helpers; no dead code or fake UI.
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Follows the mount-node contract correctly; animation disabled; no
-          filesystem writes.
+        comment: Mount-node contract kept, animation false, __anyplotReady set; current
+          Chart.js 4 API.
     library_mastery:
-      score: 8
+      score: 0
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 0
         max: 5
-        passed: true
-        comment: Uses Chart.js's native plugin/afterDraw hook and scale pixel-mapping
-          API exactly as the library rules recommend for chart types Chart.js doesn't
-          natively support.
+        passed: false
+        comment: 'The file draws the data: the scatter dataset is empty and the contourFill
+          plugin paints the raster and isolines (defect line).'
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 0
         max: 5
-        passed: true
-        comment: Combining a scatter chart's linear scale system with a custom afterDraw
-          raster + marching-squares overlay is a technique fairly distinctive to Chart.js's
-          canvas-level plugin architecture.
+        passed: false
+        comment: The file draws the data, so no Library Mastery points.
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-5ee43a5243
+  rendered_at: '2026-12-15T06:22:30Z'
+  drawn_by_file: no_data
 impl_tags:
   dependencies: []
   techniques:
   - colorbar
-  - marching-squares
-  - bilinear-interpolation
+  - custom-colormap
+  - layer-composition
+  - manual-ticks
+  - html-export
   patterns:
   - data-generation
   - matrix-construction
@@ -268,6 +273,5 @@ impl_tags:
   - interpolation
   - binning
   styling:
-  - custom-colormap
+  - minimal-chrome
   - alpha-blending
-  - gradient-fill
