@@ -1,16 +1,14 @@
 // anyplot.ai
 // wordcloud-basic: Basic Word Cloud
 // Library: chartjs 4.6.1 | JavaScript 22.23.5
-// Quality: 80/100 | Updated: 2026-12-15
+// Quality: 85/100 | Updated: 2026-12-15
 //# anyplot-orientation: landscape
 
-// Chart.js ships no native word-cloud chart type, and the chartjs-chart-wordcloud
-// plugin is not installed in this runtime. This snippet reaches core Chart.js
-// only: a chart-scoped custom plugin (a first-class, no-import Chart.js API,
-// distinct from a chartjs-chart-* package) draws the words directly onto the
-// chart's own canvas context inside afterDraw, using a deterministic Archimedean
-// spiral for placement — the same placement idea community word-cloud plugins
-// use internally, authored here without any external dependency.
+// Chart.js ships no native word-cloud chart type, so the words ride on a core
+// scatter chart: one dataset per category, one data point per word, placed by a
+// deterministic Archimedean spiral. Each point's pointStyle is the word itself
+// (an SVG image sized by frequency), so Chart.js draws the data points, the
+// legend keys the categories, and the title is the core title plugin.
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -89,7 +87,8 @@ const categoryColor = Object.fromEntries(categories.map((c, i) => [c, t.palette[
 // words and lets smaller ones fill the remaining gaps.
 const layoutQueue = words.slice().sort((a, b) => b[FREQUENCY] - a[FREQUENCY]);
 
-function layoutWords(ctx, area) {
+function layoutWords(area) {
+  const ctx = document.createElement("canvas").getContext("2d");
   const centerX = (area.left + area.right) / 2;
   const centerY = (area.top + area.bottom) / 2;
   const maxRadius = Math.hypot(area.right - area.left, area.bottom - area.top) / 2;
@@ -122,72 +121,24 @@ function layoutWords(ctx, area) {
 
     if (!found) continue; // canvas full for this word's size; skip rather than overlap
     placed.push(found.box);
-    positioned.push({ ...entry, x: found.x, y: found.y, fontSize, weight });
+    positioned.push({ ...entry, x: found.x, y: found.y, fontSize, weight, width: metrics.width });
   }
 
   return positioned;
 }
 
-// --- Mount -------------------------------------------------------------------
+// --- Chart ---------------------------------------------------------------
 const canvas = document.createElement("canvas");
 document.getElementById("container").appendChild(canvas);
 
-// --- Word-cloud draw plugin ---------------------------------------------------
-const LEGEND_ROW_H = 44;
-
-const wordCloudPlugin = {
-  id: "wordCloud",
-  afterDraw(chart) {
-    const { ctx, chartArea } = chart;
-    ctx.save();
-
-    // Category legend: colored swatch + label, one row under the title.
-    ctx.font = `600 15px ${FONT_FAMILY}`;
-    ctx.textBaseline = "middle";
-    let lx = chartArea.left + AREA_MARGIN;
-    const ly = chartArea.top + LEGEND_ROW_H / 2;
-    for (const cat of categories) {
-      const swatch = 14;
-      ctx.fillStyle = categoryColor[cat];
-      ctx.fillRect(lx, ly - swatch / 2, swatch, swatch);
-      lx += swatch + 8;
-      ctx.fillStyle = t.ink;
-      ctx.textAlign = "left";
-      ctx.fillText(cat, lx, ly + 1);
-      lx += ctx.measureText(cat).width + 26;
-    }
-
-    // Word cloud fills the region below the legend row, inset by a margin so
-    // words breathe away from the canvas frame instead of crowding the edges.
-    const area = {
-      left: chartArea.left + AREA_MARGIN,
-      right: chartArea.right - AREA_MARGIN,
-      top: chartArea.top + LEGEND_ROW_H + AREA_MARGIN,
-      bottom: chartArea.bottom - AREA_MARGIN,
-    };
-    const placedWords = layoutWords(ctx, area);
-
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    for (const w of placedWords) {
-      ctx.font = `${w.weight} ${w.fontSize}px ${FONT_FAMILY}`;
-      ctx.fillStyle = categoryColor[w[CATEGORY]];
-      ctx.fillText(w[WORD], w.x, w.y);
-    }
-
-    ctx.restore();
-  },
-};
-
-// --- Chart ---------------------------------------------------------------
-new Chart(canvas, {
+const chart = new Chart(canvas, {
   type: "scatter",
-  data: { datasets: [{ data: [] }] },
-  plugins: [wordCloudPlugin],
+  data: { datasets: categories.map((cat) => ({ label: cat, data: [], backgroundColor: categoryColor[cat], borderColor: categoryColor[cat], clip: false })) },
   options: {
     responsive: true,
     maintainAspectRatio: false,
     animation: false,
+    layout: { padding: { left: AREA_MARGIN, right: AREA_MARGIN, bottom: AREA_MARGIN } },
     plugins: {
       title: {
         display: true,
@@ -195,12 +146,49 @@ new Chart(canvas, {
         color: t.ink,
         font: { size: 22 },
       },
-      legend: { display: false },
+      legend: {
+        position: "top",
+        align: "start",
+        labels: { color: t.ink, font: { size: 15, weight: 600 }, usePointStyle: true, pointStyle: "rect", boxWidth: 14, boxHeight: 14, padding: 26 },
+      },
       tooltip: { enabled: false },
     },
     scales: {
-      x: { display: false, min: 0, max: 1, grid: { display: false } },
-      y: { display: false, min: 0, max: 1, grid: { display: false } },
+      x: { display: false, min: 0, grid: { display: false } },
+      y: { display: false, min: 0, reverse: true, grid: { display: false } },
     },
   },
+});
+
+// The chart area (CSS px) is known after the first layout; the words are laid
+// out inside it, each becomes a data point drawn as its own word image.
+const { left, right, top, bottom } = chart.chartArea;
+const areaW = right - left;
+const areaH = bottom - top;
+chart.options.scales.x.max = areaW;
+chart.options.scales.y.max = areaH;
+
+const placed = layoutWords({ left: AREA_MARGIN, right: areaW - AREA_MARGIN, top: AREA_MARGIN, bottom: areaH - AREA_MARGIN });
+const wordImage = (w) => {
+  const img = new Image();
+  const h = Math.ceil(w.fontSize * 1.3);
+  const wd = Math.ceil(w.width) + 4;
+  const svg =
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${wd}" height="${h}"><text x="${wd / 2}" y="${h / 2}" ` +
+    `text-anchor="middle" dominant-baseline="central" font-family="${FONT_FAMILY.replace(/'/g, "")}" ` +
+    `font-size="${w.fontSize}" font-weight="${w.weight}" fill="${categoryColor[w[CATEGORY]]}">${w[WORD]}</text></svg>`;
+  img.width = wd;
+  img.height = h;
+  img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+  return img.decode().then(() => img);
+};
+
+Promise.all(placed.map(wordImage)).then((images) => {
+  categories.forEach((cat, ci) => {
+    const idx = placed.map((w, i) => i).filter((i) => placed[i][CATEGORY] === cat);
+    const ds = chart.data.datasets[ci];
+    ds.data = idx.map((i) => ({ x: placed[i].x, y: placed[i].y, word: placed[i][WORD] }));
+    ds.pointStyle = idx.map((i) => images[i]);
+  });
+  chart.update();
 });
