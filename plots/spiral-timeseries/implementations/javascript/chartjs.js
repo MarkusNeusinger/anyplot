@@ -30,7 +30,7 @@ const data = (() => {
   const rows = [];
   for (let day = 0; day < 365 * 3; day++) {
     const seasonal = 12 - 10 * Math.cos((2 * Math.PI * (day % 365)) / 365);
-    const warming = Math.floor(day / 365) * 3;
+    const warming = (day / 365) * 0.5; // gradual warming, +0.5°C per year
     rows.push({
       [DATE]: new Date(Date.UTC(2022, 0, 1) + day * DAY_MS).toISOString().slice(0, 10),
       [TEMPERATURE]: seasonal + warming + noise() * 0.8,
@@ -188,16 +188,23 @@ const spiralAnnotationsPlugin = {
     ctx.lineWidth = 1;
     ctx.strokeRect(barX, barY, barW, barH);
 
+    // Round ticks every 5°C across the data range, placed by their value on the bar
     ctx.font = "500 16px sans-serif";
     ctx.fillStyle = t.inkSoft;
+    ctx.strokeStyle = t.inkSoft;
     ctx.textBaseline = "bottom";
-    ctx.textAlign = "left";
-    ctx.fillText(`${minTemp.toFixed(1)}°C`, barX, barY - 6);
-    ctx.textAlign = "right";
-    ctx.fillText(`${maxTemp.toFixed(1)}°C`, barX + barW, barY - 6);
+    ctx.textAlign = "center";
+    for (let v = Math.ceil(minTemp / 5) * 5; v <= maxTemp; v += 5) {
+      const tx = barX + ((v - minTemp) / (maxTemp - minTemp)) * barW;
+      ctx.beginPath();
+      ctx.moveTo(tx, barY + barH);
+      ctx.lineTo(tx, barY + barH + 5);
+      ctx.stroke();
+      ctx.fillText(String(v), tx, barY - 6);
+    }
     ctx.textAlign = "left";
     ctx.textBaseline = "top";
-    ctx.fillText(TEMPERATURE.replace(/ \(.*\)$/, ""), barX, barY + barH + 8);
+    ctx.fillText(TEMPERATURE, barX, barY + barH + 10);
 
     ctx.restore();
   },
