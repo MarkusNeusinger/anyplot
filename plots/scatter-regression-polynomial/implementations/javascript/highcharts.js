@@ -1,37 +1,21 @@
 // anyplot.ai
 // scatter-regression-polynomial: Scatter Plot with Polynomial Regression
-// Library: highcharts 12.6.0 | JavaScript 22.23.1
-// Quality: 90/100 | Created: 2026-08-11
+// Library: highcharts 13.1.1 | JavaScript 22.23.5
+// Quality: 86/100 | Updated: 2026-12-15
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic) ----------------------------------------
-// Small fixed-seed LCG — Math.random() is not reproducible in the browser.
-let seed = 42;
-function rand() {
-  seed = (seed * 1664525 + 1013904223) % 4294967296;
-  return seed / 4294967296;
-}
-function gaussian() {
-  const u1 = Math.max(rand(), 1e-9);
-  const u2 = rand();
-  return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
+// Small fixed-seed LCG: Math.random() is not reproducible in the browser.
+function makeLcg(seed) {
+  let s = seed;
+  return () => {
+    s = (s * 1664525 + 1013904223) % 4294967296;
+    return s / 4294967296;
+  };
 }
 
-// Crop yield response to fertilizer dose — a textbook diminishing-returns
-// curve: yield climbs steeply at first, then flattens and tips over past the
-// agronomic optimum, so a quadratic captures the pattern a line cannot.
-const pointCount = 80;
-const fertilizer = [];
-const cropYield = [];
-for (let i = 0; i < pointCount; i++) {
-  const dose = 5 + rand() * 195; // kg/hectare, 5-200
-  const trueYield = 2.1 + 0.085 * dose - 0.00021 * dose * dose;
-  fertilizer.push(dose);
-  cropYield.push(Math.max(0, trueYield + gaussian() * 0.9));
-}
-
-// --- Quadratic least-squares fit (normal equations + Gaussian elimination) -
+// Least-squares polynomial fit (normal equations + Gaussian elimination).
+// Returns [c0, c1, ..., cDegree] for y = c0 + c1*x + c2*x^2 + ...
 function polyfit(xs, ys, degree) {
   const m = degree + 1;
   const xtx = Array.from({ length: m }, () => new Array(m).fill(0));
@@ -67,99 +51,82 @@ function polyfit(xs, ys, degree) {
     for (let c = r + 1; c < m; c++) sum -= xtx[r][c] * coeffs[c];
     coeffs[r] = sum / xtx[r][r];
   }
-  return coeffs; // [c0, c1, c2] for y = c0 + c1*x + c2*x^2
+  return coeffs;
 }
 
-const [c0, c1, c2] = polyfit(fertilizer, cropYield, 2);
+// Columns: set these to your data's column names
+const DOSE = "Fertilizer Applied (kg/hectare)"; // role: x
+const YIELD = "Crop Yield (tons/hectare)"; // role: y
+
+// Data: replace this block with your own records, one object per row
+// Crop yield response to fertilizer dose: a textbook diminishing-returns
+// curve that climbs steeply, flattens and tips over past the agronomic
+// optimum, so a quadratic captures what a line cannot.
+const rand = makeLcg(42);
+const gaussian = () => Math.sqrt(-2 * Math.log(Math.max(rand(), 1e-9))) * Math.cos(2 * Math.PI * rand());
+const data = Array.from({ length: 80 }, () => {
+  const dose = 5 + rand() * 195;
+  const trueYield = 2.1 + 0.085 * dose - 0.00021 * dose * dose;
+  return { [DOSE]: dose, [YIELD]: Math.max(0, trueYield + gaussian() * 0.9) };
+});
+
+// Plot: reads only data and the constants above
+const rows = data.filter((d) => d[DOSE] != null && d[YIELD] != null);
+const xs = rows.map((d) => d[DOSE]);
+const ys = rows.map((d) => d[YIELD]);
+const n = rows.length;
+
+const [c0, c1, c2] = polyfit(xs, ys, 2);
 const predict = (x) => c0 + c1 * x + c2 * x * x;
 
-const meanYield = cropYield.reduce((a, b) => a + b, 0) / pointCount;
-let ssRes = 0;
-let ssTot = 0;
-for (let i = 0; i < pointCount; i++) {
-  ssRes += (cropYield[i] - predict(fertilizer[i])) ** 2;
-  ssTot += (cropYield[i] - meanYield) ** 2;
-}
+const meanY = ys.reduce((a, b) => a + b, 0) / n;
+const ssRes = ys.reduce((acc, y, i) => acc + (y - predict(xs[i])) ** 2, 0);
+const ssTot = ys.reduce((acc, y) => acc + (y - meanY) ** 2, 0);
 const rSquared = 1 - ssRes / ssTot;
 
-const xMin = Math.min(...fertilizer);
-const xMax = Math.max(...fertilizer);
+const xMin = Math.min(...xs);
+const xMax = Math.max(...xs);
 
-// Approximate 90% prediction band around the fit — reuses the standard OLS
-// leverage formula (se widens away from x̄) applied to the quadratic's
-// residual SE. Not the exact leverage of a 3-parameter design matrix, but a
-// close, honest visual approximation: pinches near the data's center of mass,
-// widens at the extremes.
-const xBar = fertilizer.reduce((a, b) => a + b, 0) / pointCount;
-const sxx = fertilizer.reduce((acc, x) => acc + (x - xBar) ** 2, 0);
-const residualStdErr = Math.sqrt(ssRes / (pointCount - 3)); // 3 fitted params
-const tCrit90 = 1.665; // ~90% two-tail critical value at df=77
+// Approximate 90% prediction band: the OLS leverage formula (se widens away
+// from the mean of x) applied to the quadratic's residual SE. A close visual
+// approximation that pinches near the data's center and widens at the ends.
+const xBar = xs.reduce((a, b) => a + b, 0) / n;
+const sxx = xs.reduce((acc, x) => acc + (x - xBar) ** 2, 0);
+const df = n - 3; // three fitted parameters
+const residualStdErr = Math.sqrt(ssRes / df);
+const z90 = 1.645;
+const tCrit90 = z90 + (z90 ** 3 + z90) / (4 * df); // Cornish-Fisher t quantile
 
-const curveSteps = 100;
 const curvePoints = [];
-const bandUpper = [];
 const bandLower = [];
-for (let i = 0; i <= curveSteps; i++) {
-  const x = xMin + ((xMax - xMin) * i) / curveSteps;
+const bandWidth = [];
+for (let i = 0; i <= 100; i++) {
+  const x = xMin + ((xMax - xMin) * i) / 100;
   const y = predict(x);
+  const half = tCrit90 * residualStdErr * Math.sqrt(1 / n + (x - xBar) ** 2 / sxx);
   curvePoints.push([x, y]);
-  const se = residualStdErr * Math.sqrt(1 / pointCount + ((x - xBar) ** 2) / sxx);
-  bandUpper.push([x, y + tCrit90 * se]);
-  bandLower.push([x, y - tCrit90 * se]);
+  bandLower.push([x, y - half]);
+  bandWidth.push([x, 2 * half]);
 }
 
 // Diminishing-returns onset: the dose past which the marginal yield gain has
-// fallen to a quarter of its initial (low-dose) rate — the agronomic point
-// where extra fertilizer stops paying off.
+// fallen to a quarter of its initial (low-dose) rate.
 const initialSlope = c1 + 2 * c2 * xMin;
-const thresholdSlope = 0.25 * initialSlope;
-const plateauStart = Math.min(Math.max((thresholdSlope - c1) / (2 * c2), xMin), xMax);
+const plateauStart = Math.min(Math.max((0.25 * initialSlope - c1) / (2 * c2), xMin), xMax);
 
 const equation = `y = ${c2.toFixed(4)}x² ${c1 >= 0 ? "+" : "−"} ${Math.abs(c1).toFixed(3)}x ${c0 >= 0 ? "+" : "−"} ${Math.abs(c0).toFixed(2)}`;
 const fitSummary = `${equation}    |    R² = ${rSquared.toFixed(3)}`;
 
-function hexToRgba(hex, alpha) {
-  const r = parseInt(hex.slice(1, 3), 16);
-  const g = parseInt(hex.slice(3, 5), 16);
-  const b = parseInt(hex.slice(5, 7), 16);
-  return `rgba(${r}, ${g}, ${b}, ${alpha})`;
-}
-
-// Imprint "muted" semantic anchor — not in ANYPLOT_TOKENS on the JS side, so
-// it's hard-coded per prompts/default-style-guide.md (theme-adaptive).
+// Imprint "muted" semantic anchor (theme-adaptive); not part of ANYPLOT_TOKENS.
 const muted = t.theme === "dark" ? "#A8A79F" : "#6B6A63";
-const bandFill = Highcharts.color(muted).setOpacity(0.16).get();
 
-// --- Chart -------------------------------------------------------------------
-// The 90% prediction band is drawn as a plain SVG path in the core renderer,
-// redrawn on every chart render — arearange lives in highcharts-more, which
-// isn't vendored here.
-let bandPath;
 Highcharts.chart("container", {
+  palette: { colorScheme: t.theme },
   chart: {
     type: "scatter",
     backgroundColor: "transparent",
     animation: false,
     style: { fontFamily: "inherit" },
-    events: {
-      render: function () {
-        const xAxis = this.xAxis[0];
-        const yAxis = this.yAxis[0];
-        const upper = bandUpper.map(
-          (p, i) => `${i === 0 ? "M" : "L"} ${xAxis.toPixels(p[0], false)} ${yAxis.toPixels(p[1], false)}`,
-        );
-        const lower = bandLower
-          .slice()
-          .reverse()
-          .map((p) => `L ${xAxis.toPixels(p[0], false)} ${yAxis.toPixels(p[1], false)}`);
-        const d = `${upper.join(" ")} ${lower.join(" ")} Z`;
-        if (bandPath) {
-          bandPath.attr({ d });
-        } else {
-          bandPath = this.renderer.path().attr({ d, fill: bandFill, zIndex: 2 }).add();
-        }
-      },
-    },
   },
   credits: { enabled: false },
   colors: t.palette,
@@ -172,10 +139,7 @@ Highcharts.chart("container", {
     style: { color: t.inkSoft, fontSize: "16px" },
   },
   xAxis: {
-    title: {
-      text: "Fertilizer Applied (kg/hectare)",
-      style: { color: t.inkSoft, fontSize: "16px" },
-    },
+    title: { text: DOSE, style: { color: t.inkSoft, fontSize: "16px" } },
     lineColor: t.inkSoft,
     tickColor: t.inkSoft,
     gridLineColor: t.grid,
@@ -185,7 +149,7 @@ Highcharts.chart("container", {
       {
         from: plateauStart,
         to: xMax,
-        color: hexToRgba(muted, 0.1),
+        color: Highcharts.color(muted).setOpacity(0.1).get(),
         label: {
           text: "Diminishing returns",
           verticalAlign: "top",
@@ -197,15 +161,13 @@ Highcharts.chart("container", {
     ],
   },
   yAxis: {
-    title: {
-      text: "Crop Yield (tons/hectare)",
-      style: { color: t.inkSoft, fontSize: "16px" },
-    },
+    title: { text: YIELD, style: { color: t.inkSoft, fontSize: "16px" } },
     lineColor: t.inkSoft,
     tickColor: t.inkSoft,
     gridLineColor: t.grid,
     gridLineWidth: 1,
     labels: { style: { color: t.inkSoft, fontSize: "14px" } },
+    reversedStacks: false,
   },
   legend: {
     itemStyle: { color: t.inkSoft, fontSize: "14px" },
@@ -213,13 +175,14 @@ Highcharts.chart("container", {
   },
   plotOptions: {
     series: { animation: false },
+    area: { stacking: "normal", marker: { enabled: false }, enableMouseTracking: false },
   },
   series: [
     {
       type: "scatter",
       name: "Field Trials",
-      data: fertilizer.map((x, i) => [x, cropYield[i]]),
-      color: hexToRgba(t.palette[0], 0.65),
+      data: rows.map((d) => [d[DOSE], d[YIELD]]),
+      color: Highcharts.color(t.palette[0]).setOpacity(0.65).get(),
       zIndex: 5,
       marker: { radius: 5.5, lineWidth: 0.5, lineColor: t.pageBg },
     },
@@ -233,14 +196,27 @@ Highcharts.chart("container", {
       marker: { enabled: false },
       enableMouseTracking: false,
     },
+    // Prediction band: a transparent area up to the lower bound, with an area
+    // of the band's width stacked on top (arearange is not in the core bundle).
     {
-      type: "column",
+      type: "area",
+      name: "Band lower bound",
+      data: bandLower,
+      stack: "band",
+      fillOpacity: 0,
+      lineWidth: 0,
+      zIndex: 1,
+      showInLegend: false,
+    },
+    {
+      type: "area",
       name: "90% Prediction Band",
-      data: [],
-      color: bandFill,
-      legendSymbol: "rectangle",
-      showInLegend: true,
-      enableMouseTracking: false,
+      data: bandWidth,
+      stack: "band",
+      color: muted,
+      fillOpacity: 0.16,
+      lineWidth: 0,
+      zIndex: 2,
     },
   ],
 });
