@@ -1,29 +1,18 @@
 // anyplot.ai
 // stereonet-equal-area: Structural Geology Stereonet (Equal-Area Projection)
-// Library: highcharts 12.6.0 | JavaScript 22.22.3
-// Quality: 88/100 | Created: 2026-06-16
+// Library: highcharts 13.1.1 | JavaScript 22.23.5
+// Quality: 85/100 | Updated: 2026-12-15
 //# anyplot-orientation: square
 
 const t = window.ANYPLOT_TOKENS;
+
+// Constants
 const DEG = Math.PI / 180;
 const R = 1.0; // primitive (perimeter) radius in axis units
+const GREAT_CIRCLES = 7; // great circles drawn per feature type (an evenly spaced subset)
+const SYMBOLS = ["circle", "triangle", "diamond", "square", "triangle-down"]; // redundant with colour, for CVD safety
 
-// --- Deterministic RNG (fixed-seed LCG + Box–Muller) -----------------------
-let _seed = 20260616;
-function rand() {
-  _seed = (_seed * 1103515245 + 12345) & 0x7fffffff;
-  return _seed / 0x7fffffff;
-}
-function gauss(mean, sd) {
-  let u = 0,
-    v = 0;
-  while (u === 0) u = rand();
-  while (v === 0) v = rand();
-  return mean + sd * Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
-}
-
-// --- Equal-area (Schmidt, lower-hemisphere) projection ----------------------
-// A line of given trend/plunge maps to a planar point. North = +y (top),
+// Equal-area (Schmidt, lower-hemisphere) projection. North = +y (top),
 // East = +x (right); azimuth measured clockwise from North.
 function projLine(trendDeg, plungeDeg) {
   const tr = trendDeg * DEG;
@@ -62,28 +51,49 @@ function greatCircle(dipDir, dip, steps) {
   return pts;
 }
 
-// --- Field data: bedding, joint set, fault (deterministic) ------------------
-const features = [
-  { name: "Bedding", color: t.palette[0], symbol: "circle", count: 46, ddMean: 118, ddSd: 11, dipMean: 24, dipSd: 6, nGreat: 7 },
-  { name: "Joint set", color: t.palette[1], symbol: "triangle", count: 34, ddMean: 212, ddSd: 14, dipMean: 74, dipSd: 8, nGreat: 8 },
-  { name: "Fault", color: t.palette[2], symbol: "diamond", count: 17, ddMean: 47, ddSd: 12, dipMean: 60, dipSd: 11, nGreat: 8 },
+// Columns: set these to your data's column names
+const STRIKE = "Strike (°)"; // role: strike
+const DIP_DIRECTION = "Dip direction (°)"; // role: dip_direction
+const DIP = "Dip (°)"; // role: dip
+const FEATURE_TYPE = "Feature type"; // role: feature_type
+
+// Data: replace this block with your own measurements, one object per plane
+// Deterministic field measurements: fixed-seed LCG + Box–Muller draws around
+// three structural populations (bedding, joint set, fault).
+let seed = 20260616;
+function rand() {
+  seed = (seed * 1103515245 + 12345) & 0x7fffffff;
+  return seed / 0x7fffffff;
+}
+function gauss(mean, sd) {
+  let u = 0,
+    v = 0;
+  while (u === 0) u = rand();
+  while (v === 0) v = rand();
+  return mean + sd * Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
+}
+const populations = [
+  { name: "Bedding", count: 46, ddMean: 118, ddSd: 11, dipMean: 24, dipSd: 6 },
+  { name: "Joint set", count: 34, ddMean: 212, ddSd: 14, dipMean: 74, dipSd: 8 },
+  { name: "Fault", count: 17, ddMean: 47, ddSd: 12, dipMean: 60, dipSd: 11 },
 ];
+const data = populations.flatMap((p) =>
+  Array.from({ length: p.count }, () => {
+    const dipDirection = (gauss(p.ddMean, p.ddSd) + 360) % 360;
+    return {
+      [STRIKE]: (dipDirection + 270) % 360, // right-hand rule: strike = dip direction - 90
+      [DIP]: Math.max(2, Math.min(88, gauss(p.dipMean, p.dipSd))),
+      [DIP_DIRECTION]: dipDirection,
+      [FEATURE_TYPE]: p.name,
+    };
+  }),
+);
 
-const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
+// Plot: reads only data and the constants above
+const rows = data.filter((d) => d[DIP_DIRECTION] != null && d[DIP] != null);
+const featureTypes = [...new Set(rows.map((d) => d[FEATURE_TYPE]))];
+const allPoles = rows.map((d) => poleXY(d[DIP_DIRECTION], d[DIP]));
 
-// Generate every measurement first; collect all poles for the density pass.
-const allPoles = [];
-features.forEach((f) => {
-  f.planes = [];
-  for (let i = 0; i < f.count; i++) {
-    const dipDir = (gauss(f.ddMean, f.ddSd) + 360) % 360;
-    const dip = clamp(gauss(f.dipMean, f.dipSd), 2, 88);
-    f.planes.push({ dipDir, dip });
-    allPoles.push(poleXY(dipDir, dip));
-  }
-});
-
-// --- Kamb density contours over the pole population -------------------------
 // Kamb (1959): count poles falling inside a counting circle whose area is sized
 // so the expected uniform count is 3σ. Contours are drawn at successive σ levels
 // above that uniform background via marching squares over an equal-area grid.
@@ -122,12 +132,12 @@ function kambContours(poles) {
   if (levels.length === 0) levels = [0.5 * maxC];
 
   const frac = (a, b, level) => (level - a) / (b - a);
-  function edgePt(e, v0, v1, v2, v3, level, xL, yB) {
+  const edgePt = (e, v0, v1, v2, v3, level, xL, yB) => {
     if (e === 0) return [xL + dx * frac(v0, v1, level), yB]; // bottom: BL→BR
     if (e === 1) return [xL + dx, yB + dy * frac(v1, v2, level)]; // right: BR→TR
     if (e === 2) return [xL + dx * frac(v3, v2, level), yB + dy]; // top: TL→TR
     return [xL, yB + dy * frac(v0, v3, level)]; // left: BL→TL
-  }
+  };
   // Marching-squares segment table (edges 0=bottom 1=right 2=top 3=left).
   const tbl = {
     1: [[3, 0]], 2: [[0, 1]], 3: [[3, 1]], 4: [[1, 2]],
@@ -135,7 +145,7 @@ function kambContours(poles) {
     9: [[0, 2]], 10: [[0, 1], [2, 3]], 11: [[1, 2]], 12: [[3, 1]],
     13: [[0, 1]], 14: [[3, 0]],
   };
-  const data = [];
+  const segments = [];
   for (const level of levels) {
     for (let j = 0; j < NY - 1; j++) {
       for (let i = 0; i < NX - 1; i++) {
@@ -153,23 +163,23 @@ function kambContours(poles) {
         const xL = x0 + i * dx,
           yB = y0 + j * dy;
         for (const [a, b] of segs) {
-          data.push(edgePt(a, v0, v1, v2, v3, level, xL, yB));
-          data.push(edgePt(b, v0, v1, v2, v3, level, xL, yB));
-          data.push([null, null]);
+          segments.push(edgePt(a, v0, v1, v2, v3, level, xL, yB));
+          segments.push(edgePt(b, v0, v1, v2, v3, level, xL, yB));
+          segments.push([null, null]);
         }
       }
     }
   }
-  return data;
+  return segments;
 }
 const contourData = kambContours(allPoles);
 
-// --- Subtle equal-area net graticule (10° spacing about the N–S axis) -------
+// Subtle equal-area net graticule (10° spacing about the N–S axis)
 const netData = [];
-function pushPath(pts) {
+const pushPath = (pts) => {
   for (const p of pts) netData.push(p);
   netData.push([null, null]);
-}
+};
 // Meridians: planes striking N–S, dipping E/W — they pass through N and S.
 for (let dip = 10; dip <= 80; dip += 10) {
   pushPath(greatCircle(90, dip, 90));
@@ -189,7 +199,7 @@ for (let colat = 10; colat <= 170; colat += 10) {
   pushPath(arc);
 }
 
-// --- Primitive circle + 10° perimeter tick marks ---------------------------
+// Primitive circle + 10° perimeter tick marks
 const frameData = [];
 for (let deg = 0; deg <= 360; deg += 2) {
   frameData.push([R * Math.sin(deg * DEG), R * Math.cos(deg * DEG)]);
@@ -202,7 +212,6 @@ for (let deg = 0; deg < 360; deg += 10) {
   frameData.push([null, null]);
 }
 
-// --- Build per-feature pole (scatter) + great-circle (line) series ----------
 const series = [];
 
 // Net graticule and frame sit beneath the data.
@@ -229,17 +238,18 @@ series.push({
   zIndex: 1,
 });
 
-features.forEach((f, idx) => {
-  // Poles (scatter) — every measurement; clustering reveals preferred orientation.
+featureTypes.forEach((type, idx) => {
+  const planes = rows.filter((d) => d[FEATURE_TYPE] === type);
   const poleId = "poles-" + idx;
+  // Poles (scatter): every measurement; clustering reveals preferred orientation.
   series.push({
     type: "scatter",
     id: poleId,
-    name: f.name,
-    data: f.planes.map((p) => poleXY(p.dipDir, p.dip)),
-    color: f.color,
+    name: type,
+    data: planes.map((d) => poleXY(d[DIP_DIRECTION], d[DIP])),
+    color: t.palette[idx % t.palette.length],
     marker: {
-      symbol: f.symbol,
+      symbol: SYMBOLS[idx % SYMBOLS.length],
       radius: 5,
       lineWidth: 1,
       lineColor: t.pageBg,
@@ -247,19 +257,19 @@ features.forEach((f, idx) => {
     zIndex: 5,
   });
 
-  // Great circles (line) — an evenly sampled subset keeps the net legible.
+  // Great circles (line): an evenly spaced subset keeps the net legible.
   const gcData = [];
-  const stride = Math.max(1, Math.floor(f.count / f.nGreat));
-  for (let i = 0; i < f.count; i += stride) {
-    for (const pt of greatCircle(f.planes[i].dipDir, f.planes[i].dip, 80)) gcData.push(pt);
+  const stride = Math.max(1, Math.floor(planes.length / GREAT_CIRCLES));
+  for (let i = 0; i < planes.length; i += stride) {
+    for (const pt of greatCircle(planes[i][DIP_DIRECTION], planes[i][DIP], 80)) gcData.push(pt);
     gcData.push([null, null]);
   }
   series.push({
     type: "line",
     linkedTo: poleId,
-    name: f.name + " planes",
+    name: type + " planes",
     data: gcData,
-    color: f.color,
+    color: t.palette[idx % t.palette.length],
     lineWidth: 1.9,
     opacity: 0.7,
     enableMouseTracking: false,
@@ -268,8 +278,8 @@ features.forEach((f, idx) => {
   });
 });
 
-// Kamb density contours — nested isolines over the pole clusters (zIndex below
-// the poles, above the graticule) directly mark preferred orientations.
+// Kamb density contours: nested isolines over the pole clusters (above the
+// graticule and great circles, beneath the pole markers).
 series.push({
   type: "line",
   name: "Kamb density",
@@ -280,10 +290,10 @@ series.push({
   cropThreshold: Infinity, // unsorted marching-squares segments must not be cropped
   enableMouseTracking: false,
   marker: { enabled: false },
-  zIndex: 4, // above the graticule & great circles, beneath the pole markers
+  zIndex: 4,
 });
 
-// --- Cardinal labels (N/E/S/W) just outside the primitive ------------------
+// Cardinal labels (N/E/S/W) just outside the primitive
 series.push({
   type: "scatter",
   name: "Cardinals",
@@ -305,8 +315,8 @@ series.push({
   zIndex: 6,
 });
 
-// --- Chart ------------------------------------------------------------------
 Highcharts.chart("container", {
+  palette: { colorScheme: t.theme },
   chart: {
     type: "scatter",
     backgroundColor: "transparent",
