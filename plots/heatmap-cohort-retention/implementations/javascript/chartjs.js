@@ -1,7 +1,7 @@
 // anyplot.ai
 // heatmap-cohort-retention: Cohort Retention Heatmap
 // Library: chartjs 4.6.1 | JavaScript 22.23.5
-// Quality: 87/100 | Updated: 2026-12-15
+// Quality: 89/100 | Updated: 2026-12-15
 
 //# anyplot-orientation: square
 
@@ -9,14 +9,14 @@ const t = window.ANYPLOT_TOKENS;
 
 // Columns: set these to your data's column names
 const COHORT = "Signup cohort"; // role: cohort
-const PERIOD = "Weeks since signup"; // role: period
+const PERIOD = "Months since signup"; // role: period
 const RETENTION = "Retention (%)"; // role: retention_rate
 const COHORT_SIZE = "Cohort size (users)"; // role: cohort_size
 
 // Data: replace this block with your own records, one object per row
 const names = ["Jan 2024", "Feb 2024", "Mar 2024", "Apr 2024", "May 2024", "Jun 2024", "Jul 2024", "Aug 2024", "Sep 2024", "Oct 2024"];
 const sizes = [4821, 5234, 4987, 5612, 6103, 5847, 5290, 5671, 6234, 5988];
-// Retention decay by week; each later cohort keeps 2 points more (product improvement)
+// Retention decay by month; each later cohort keeps 2 points more (product improvement)
 const decay = [100, 62, 45, 38, 32, 28, 24, 21, 19, 17];
 // Triangular shape: the first cohort has all periods, each later one fewer
 const data = names.flatMap((name, c) =>
@@ -166,7 +166,7 @@ new Chart(canvas, {
         afterBuildTicks: (axis) => {
           axis.ticks = periods.map((value) => ({ value }));
         },
-        ticks: { color: t.inkSoft, font: { size: 14 }, callback: (v) => `Week ${v}` },
+        ticks: { color: t.inkSoft, font: { size: 14 }, callback: (v) => `Month ${v}` },
         grid: { display: false },
         border: { display: false },
         title: { display: true, text: PERIOD, color: t.ink, font: { size: 16 }, padding: { top: 10 } },
