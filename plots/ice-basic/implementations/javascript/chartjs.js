@@ -48,6 +48,16 @@ const hexToRgba = (hex, alpha) => {
   return `rgba(${(value >> 16) & 255}, ${(value >> 8) & 255}, ${value & 255}, ${alpha})`;
 };
 
+// the color at v (0..1) along [position, hex] stops, blended linearly in sRGB
+const rampAt = (stops, v) => {
+  const x = Math.min(1, Math.max(0, v));
+  const i = Math.max(1, stops.findIndex(([p]) => p >= x));
+  const [[p0, c0], [p1, c1]] = [stops[i - 1], stops[i]];
+  const f = (x - p0) / (p1 - p0);
+  const ch = (c, k) => parseInt(c.slice(1 + 2 * k, 3 + 2 * k), 16);
+  return "#" + [0, 1, 2].map((k) => Math.round(ch(c0, k) + (ch(c1, k) - ch(c0, k)) * f).toString(16).padStart(2, "0")).join("");
+};
+
 const canvas = document.createElement("canvas");
 document.getElementById("container").appendChild(canvas);
 
@@ -66,11 +76,14 @@ const xMax = Math.max(...grid);
 const tierOf = (quality) => (quality < 1 / 3 ? 0 : quality < 2 / 3 ? 1 : 2);
 const tiers = TIER_LABELS.map((_, k) => [...curves.values()].filter((rows) => tierOf(rows[0][QUALITY]) === k));
 
+// Quality tiers are ordered: three steps of the sequential marks ramp, low to high
+const tierColors = TIER_LABELS.map((_, k) => rampAt(t.seqMarks, k / (TIER_LABELS.length - 1)));
+
 const iceDatasets = tiers.flatMap((rowsOfTier, k) =>
   rowsOfTier.map((rows, j) => ({
     label: j === 0 ? TIER_LABELS[k] : "",
     data: rows.map((d) => ({ x: d[SQFT], y: d[PRICE] })),
-    borderColor: hexToRgba(t.palette[k], 0.22),
+    borderColor: hexToRgba(tierColors[k], 0.22),
     borderWidth: 1.5,
     pointRadius: 0,
     fill: false,
@@ -114,6 +127,12 @@ new Chart(canvas, {
           usePointStyle: true,
           pointStyle: "line",
           filter: (item) => item.text !== "",
+          // legend glyphs of the translucent tier lines are drawn opaque so they key the colors
+          generateLabels: (chart) =>
+            Chart.defaults.plugins.legend.labels.generateLabels(chart).map((item) => {
+              const k = TIER_LABELS.indexOf(item.text);
+              return k < 0 ? item : { ...item, strokeStyle: tierColors[k], lineWidth: 3 };
+            }),
         },
       },
     },
