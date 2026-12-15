@@ -2,9 +2,9 @@ library: chartjs
 language: javascript
 specification_id: violin-grouped-swarm
 created: '2026-09-02T09:47:06Z'
-updated: '2026-12-15T13:11:37Z'
+updated: '2026-12-15T13:18:48Z'
 generated_by: claude-sonnet
-workflow_run: 49546847391
+workflow_run: 49548189914
 issue: 3529
 language_version: 22.23.5
 library_version: 4.6.1
@@ -12,7 +12,7 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/violin-gr
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/violin-grouped-swarm/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/violin-grouped-swarm/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/violin-grouped-swarm/javascript/chartjs/plot-dark.html
-quality_score: 84
+quality_score: 85
 review:
   strengths:
   - Scatter datasets carry the swarm points as real data, with the violins layered
@@ -27,27 +27,24 @@ review:
   - Realistic, deterministic data with varied centers, spreads, skew and a low outlier
     across six cells
   weaknesses:
-  - 'SC-03 (both): the Debugging/Junior and Code Review/Junior violin tails extend
-    below 0 minutes and are painted past the x-axis line into the tick-label band,
-    showing negative completion times the data does not have → keep every violin inside
-    the plot area and at or above 0 minutes. Likely cause: the KDE range lo = min
-    - 2*bandwidth is not floored at 0 and the beforeDatasetsDraw plugin does not clip
-    to chart.chartArea.'
-  - 'Suggestion: a few swarm points in the violins'' thin tails (e.g. Feature Dev/Junior
-    near 88 and 91 min, Code Review/Junior near 11-12 min) sit outside their violin
-    outline; capping each offset by the violin''s own half-width at that value would
-    keep them inside.'
+  - 'Suggestion: a few swarm points in the violins'' thin tails (Feature Dev/Junior
+    near 88 and 91 min, Code Review/Junior near 11-12 min, Debugging/Senior near 37
+    min) sit just outside their violin outline; capping each offset by the violin''s
+    own half-width at that value would keep them inside.'
+  - 'Suggestion: the 2.5 px violin stroke ends in a sharp miter at the 0-minute tips
+    of Debugging/Junior and Code Review/Junior, which pokes a few pixels past the
+    axis line; ctx.lineJoin = ''round'' would blunt it.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
       Chrome: title "Task Completion Time by Role · violin-grouped-swarm · javascript · chartjs · anyplot.ai" in dark ink, italic gray subtitle "Senior engineers finish every task type faster and more consistently than juniors", legend top-right (Junior green, Senior lavender circles), y title "Completion time (minutes)" with ticks 0-120, x title "Task type" with Debugging / Feature Dev / Code Review; subtle horizontal grid only. All text readable.
-      Data: six KDE violins, Junior #009E73 first, Senior #C475FD second, fill alpha 0.45 with strong outlines; 35 swarm points per cell in the violin hue, outlined in the page color. Debugging/Junior and Code Review/Junior tails extend slightly below 0 past the axis line. A few tail points sit just outside their violin outline.
+      Data: six KDE violins, Junior #009E73 first, Senior #C475FD second, fill alpha 0.45 with strong outlines; 35 swarm points per cell in the violin hue, outlined in the page color. Every violin now ends at or above 0 minutes; only the stroke's sharp tip touches the axis line. A few tail points sit just outside their violin outline.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
       Chrome: same layout; title, subtitle, legend, axis titles and ticks in light ink; grid subtle; no dark-on-dark text.
-      Data: categorical colors identical to the light render (#009E73, #C475FD); fills read as dark tinted bodies, points clearly visible with dark outlines; same tails below 0.
+      Data: categorical colors identical to the light render (#009E73, #C475FD); fills read as dark tinted bodies, points clearly visible with dark outlines; violins end at 0 as in light.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -59,8 +56,8 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 22, subtitle 14, axis titles and legend 16, ticks 14 (the library
-          reference sizes); all text readable in both themes
+        comment: Title 22 (scaled for the prefix), subtitle 14, axis titles and legend
+          16, ticks 14; all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
@@ -73,8 +70,9 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 35 points per cell at radius 3.6 with page-colored outline read clearly
-          over the translucent fills in both themes; legend circles match the marks
+        comment: 35 points per cell at radius 3.6 with a page-colored outline read
+          clearly over the translucent fills in both themes; legend circles match
+          the marks
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -87,7 +85,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Plot fills the canvas with balanced margins; nothing cut off
+        comment: 3200x1800; plot fills the canvas with balanced margins; nothing cut
+          off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -110,25 +109,26 @@ review:
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
+        passed: false
         comment: 'Beyond baseline: subdued italic inkSoft subtitle under a medium-weight
-          title gives a clear typographic hierarchy; fill/stroke contrast on violins'
+          title gives a typographic hierarchy; translucent fill against a strong stroke
+          on each violin'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: true
-        comment: 'Beyond baseline: x grid removed so the category bands read as columns,
-          swarm markers outlined in the page color to separate them from the fills'
+        passed: false
+        comment: 'Beyond baseline: x grid removed so categories read as columns; swarm
+          markers outlined in the page color to separate them from the fills'
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
-        passed: true
+        passed: false
         comment: The subtitle states the cross-category finding (seniors faster and
           more consistent), giving the viewer a focal reading
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -143,15 +143,15 @@ review:
         max: 4
         passed: true
         comment: 'All Notes and ''A good version shows'' bullets met: distinct group
-          colors + legend, fill alpha 0.45 (in the 0.4-0.6 range), small points matching
-          hue, dodged and spaced violins'
+          colors + legend, fill alpha 0.45, small points in the violin hue, dodged
+          and spaced violins'
       - id: SC-03
         name: Data Mapping
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: KDE tails of Debugging/Junior and Code Review/Junior are drawn below
-          0 minutes, past the axis floor into the tick-label band (defect line)
+        passed: true
+        comment: Marks sit at their values; the KDE range is floored at 0 so no violin
+          shows negative completion times; swarm offsets are categorical layout
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -168,8 +168,7 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Six cells with different centers, spreads, a low outlier and skew;
-          shows everything the plot type offers
+        comment: Six cells with different centers, spreads, a low outlier and skew
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -181,7 +180,7 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 5-95 minute completion times are plausible; no Check values in the
+        comment: 5-92 minute completion times are plausible; no Check values in the
           spec
     code_quality:
       score: 10
@@ -192,8 +191,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Data -> Plot flow; makeLcg, a layout helper and hexToRgba are short
-          helpers; the plugin is what Chart.js asks for
+        comment: Data -> Plot flow; makeLcg, computeSwarmOffsets and hexToRgba are
+          short helpers; the plugin is what Chart.js asks for
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -227,7 +226,7 @@ review:
         name: Idiomatic Usage
         score: 3
         max: 5
-        passed: true
+        passed: false
         comment: 'Default: scatter datasets carry the swarm data; violins via a beforeDatasetsDraw
           plugin with scale pixel mapping'
       - id: LM-02
@@ -239,12 +238,13 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-5ee43a5243
-  rendered_at: '2026-12-15T13:08:34Z'
+  rendered_at: '2026-12-15T13:15:48Z'
 impl_tags:
   dependencies: []
   techniques:
-  - custom-plugin
   - layer-composition
+  - hover-tooltips
+  - html-export
   patterns:
   - data-generation
   - iteration-over-groups
