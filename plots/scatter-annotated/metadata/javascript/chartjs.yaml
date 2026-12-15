@@ -2,12 +2,12 @@ library: chartjs
 language: javascript
 specification_id: scatter-annotated
 created: '2026-09-05T13:00:08Z'
-updated: '2026-09-05T13:16:41Z'
+updated: '2026-12-15T11:16:51Z'
 generated_by: claude-sonnet
-workflow_run: 33967336904
+workflow_run: 49526334511
 issue: 2790
-language_version: 22.23.2
-library_version: 4.4.7
+language_version: 22.23.5
+library_version: 4.6.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/scatter-annotated/javascript/chartjs/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-annotated/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/scatter-annotated/javascript/chartjs/plot-light.html
@@ -15,123 +15,113 @@ preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-a
 quality_score: 88
 review:
   strengths:
-  - Custom afterDatasetsDraw plugin implements label placement with fan-out from the
-    point-cloud centroid plus a greedy x-sorted de-collision pass, all drawn with
-    subtle leader lines — a genuinely idiomatic use of Chart.js's plugin architecture
-    to solve the spec's core requirement (avoid overlapping labels) without reaching
-    for an external library.
-  - Two hand-placed outliers (Origami Cloud, Tundra Works) are visually promoted with
-    bold labels, full opacity, and a larger point radius, while the trend cloud sits
-    at ~70% alpha — this directly matches the spec's 'highlight outliers' use case
-    and creates a clear focal point (DE-03).
-  - Deterministic fixed-seed LCG stands in for Math.random() with a code comment explaining
-    why (browser has no seeded RNG) — CQ-02 handled correctly for the JS runtime.
-  - Theme tokens (t.ink, t.inkSoft, t.grid, t.pageBg) are threaded through title,
-    axis titles, ticks, grid, marker borders, and the label/leader-line plugin; both
-    renders are legible with correct backgrounds and identical data colors.
+  - 'Labels never collide: each label takes the cheapest free spot near its point
+    against other labels, markers and leader lines, while every marker stays at its
+    exact (x, y)'
+  - Outliers are computed from the data (residual beyond 2 SD of the least-squares
+    fit) and promoted by radius, full opacity and bold labels, giving the chart two
+    clear focal points
+  - Per-point Chart.js option arrays drive marker color, alpha and radius from the
+    data; theme tokens thread through title, ticks, grid, marker outline and label
+    text, so both renders read cleanly
   weaknesses:
-  - 'The greedy de-collision pass only compares each label against previously-placed
-    labels'' bounding boxes — it doesn''t check a label''s leader line against other
-    labels'' text. Result: Driftline''s leader line is drawn directly through the
-    ''Pixelforge'' label text (visible in both themes, bottom-left cluster around
-    x=8-15, y=65-90). Route leader lines around already-placed label boxes, not just
-    resolve label-vs-label box overlap.'
-  - Meadowstack's own marker and its neighbor Brightloom's leader line both cross
-    directly through the 'Meadowstack' label text (the label sits immediately above
-    its own point with no vertical offset, so the connecting line clips the letters
-    'ows'). Increase LEADER_PX or add a minimum label-to-marker clearance check for
-    points that are close together vertically.
+  - 'Suggestion: a one-line note or subtitle saying what the bold, larger points mean
+    (off-trend by more than 2 SD) would explain the emphasis to a first-time reader'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 — not pure white.
-      Chrome: Title "scatter-annotated · javascript · chartjs · anyplot.ai" in dark ink, centered, clearly legible. Axis titles "Annual Revenue ($M)" and "Valuation ($M)" in dark ink at balanced sizes. Tick labels in a softer gray-brown, subtle horizontal/vertical gridlines visible but not dominant.
-      Data: 16 startup points in Chart.js green (#009E73), ~70% alpha for the 14 trend points and full opacity + larger radius for the 2 outliers (Origami Cloud, Tundra Works), which also get bold black labels. Each point has a thin gray leader line to its name label. Points trace a near-linear revenue-to-valuation trend with the two outliers clearly separated above/below it.
-      Legibility verdict: PASS — all title, axis, and tick text is clearly readable against the light background. Two label/leader-line overlaps found in the crowded bottom-left cluster (Driftline's leader line crosses the "Pixelforge" text; the Brightloom leader line and Meadowstack's own marker cross the "Meadowstack" text) — a VQ-02 deduction, but no text is fully obscured or unreadable.
+      Background: warm off-white, #FAF8F1, not pure white.
+      Chrome: title 'scatter-annotated · javascript · chartjs · anyplot.ai' centered in dark ink; axis titles 'Annual Revenue ($M)' (x, 0-120) and 'Valuation ($M)' (y, 0-400) in dark ink; soft-ink tick labels; subtle grid; left and bottom axis borders.
+      Data: 16 green #009E73 markers at ~70% alpha with a page-colored outline; Origami Cloud (55, 340) and Tundra Works (88, 125) larger and fully opaque with bold labels. Every point carries its company name beside it; most labels sit to the right with a tiny leader dash, Cursive AI, Driftline and Quantara sit below-right with short thin leaders. No label touches another label or a marker.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 — not pure black.
-      Chrome: Same title and axis titles now rendered in light/white ink, clearly legible against the dark background. Tick labels in a lighter soft gray. Gridlines subtle and visible.
-      Data: Identical green marker colors, alpha levels, radii, and outlier emphasis as the light render — only chrome (text, grid, background) flipped, data colors unchanged as required.
-      Legibility verdict: PASS — no dark-on-dark failures; all text is clearly visible against the near-black surface. The same two label/leader-line overlaps present in the light render recur here (same layout, theme-independent issue).
+      Background: warm near-black, #1A1A17, not pure black.
+      Chrome: title, axis titles and labels in light ink, ticks in light soft ink, grid subtle; no dark-on-dark text.
+      Data: identical #009E73 markers, alpha, radii and label layout as the light render; only chrome flipped. The 70%-alpha markers read darker on the dark page but stay clearly visible; the opaque outliers stand out.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 26
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: Explicit font sizes throughout; readable in both themes with correct
-          ink/inkSoft mapping.
+        comment: Title 22, axis titles 16, ticks 14, point labels 14/15 (CSS px) all
+          set explicitly; every label reads cleanly in both themes
       - id: VQ-02
         name: No Overlap
-        score: 4
+        score: 6
         max: 6
         passed: true
-        comment: De-collision pass handles most of the 16 labels, but two leader-line/text
-          overlaps remain in the crowded bottom-left cluster (Driftline through 'Pixelforge';
-          Meadowstack's own line through its label).
+        comment: No label touches another label, a marker or a leader line; the crowded
+          lower-left cluster (Cursive AI, Nimbusly, Driftline, Fernwave, Pixelforge)
+          is fully resolved
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Sparse data (16 points) with prominent 9-13px markers; outliers upsized
-          and full-opacity for emphasis.
+        comment: '16 sparse points at radius 9 (13 for the two outliers) with a page-colored
+          outline: prominent and well separated'
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Single-hue green varying by alpha/size, not relying on hue distinctions;
-          no red-green signal.
+        comment: Single hue; emphasis by size, opacity and label weight, never by
+          hue alone
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: Good margins, no clipping at edges (checked left, top-right corners);
-          minor deduction for the crowded lower-left cluster layout.
+        comment: Plot area fills the landscape canvas with balanced margins; nothing
+          cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive axis titles with units ($M).
+        comment: '''Annual Revenue ($M)'' and ''Valuation ($M)'': descriptive with
+          units'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series is #009E73 in both themes; backgrounds match #FAF8F1
-          / #1A1A17.'
+        comment: 'Single series in #009E73 in both themes; backgrounds #FAF8F1 / #1A1A17;
+          ink, inkSoft and grid tokens theme-correct'
     design_excellence:
-      score: 15
+      score: 13
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: Custom label-placement plugin, deliberate alpha/size hierarchy for
-          outliers vs. trend — well above generic defaults.
+        comment: 'Beyond baseline: a typographic hierarchy (700-weight 15 px labels
+          for the two outliers against 500-weight 14 px for the rest) matched to marker
+          size and opacity'
       - id: DE-02
         name: Visual Refinement
         score: 4
         max: 6
         passed: true
-        comment: Subtle grid, generous padding, theme-adaptive borders; refinement
-          dinged by the label/leader overlaps.
+        comment: 'Beyond baseline: every label sits tight beside its point, leader
+          lines appear only where a label is offset and are drawn at half-alpha inkSoft
+          from the marker edge, labels kept inside the plot area'
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 4
         max: 6
         passed: true
-        comment: Bold, full-opacity outliers vs. faded trend cloud creates a clear,
-          immediate focal point.
+        comment: 'Focal points chosen by the implementation: points beyond 2 SD of
+          the least-squares fit (Origami Cloud, Tundra Works) are computed from the
+          data and promoted by size, full opacity and bold labels'
     spec_compliance:
       score: 15
       max: 15
@@ -141,90 +131,93 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct scatter chart type.
+        comment: Scatter plot with per-point text labels
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Text labels per point, ~0.7 alpha on trend points, subtle leader
-          lines from offset labels to points — all spec notes covered.
+        comment: Labels on every point, collision-avoiding placement (adjustText-like
+          cost search), thin leader lines when offset, ~0.7 alpha markers; C1-C4 all
+          met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Revenue on x, valuation on y; axis ranges cover full data extent.
+        comment: Revenue on x, valuation on y; marks at their data values (only labels
+          move); axes cover all data with readable round ticks
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches required format exactly; legend correctly hidden for
-          the single dataset.
+        comment: Title in the mandated format; single series, legend hidden (N/A),
+          points directly labelled
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Covers labeling, outlier identification; per-point labels for all
-          16 points.
+        comment: A crowded cluster that exercises label placement, sparse points,
+          and two clear outliers that justify labels
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible, neutral startup revenue-vs-valuation scenario with realistic
-          multiples.
+        comment: 'Fictional startups, annual revenue vs valuation: a neutral business
+          scenario with plausible company names'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Revenue $6-110M, valuation $30-350M — sensible SaaS-style ranges.
+        comment: 'Checked: trend multiples ~3-4x revenue (Ledgerly 95 -> 333, Vantage
+          Grid 110 -> 351), outliers Origami Cloud 6.2x and Tundra Works 1.4x read
+          off the axes as coded; no check values in the spec'
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: One helper function and a plugin object with a moderately involved
-          collision-avoidance routine — justified by the feature but not minimal.
+        comment: Constants -> Data -> Plot top to bottom; short top-level geometry
+          helpers and a Chart.js plugin object (exempt)
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fixed-seed LCG, fully deterministic.
+        comment: Hard-coded records, fully deterministic
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports; uses only the provided Chart global.
+        comment: No imports; uses the Chart global
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: No fake interactivity; the plugin is a real rendering technique,
-          not simulated UI.
+        comment: Label placement and the closed-form fit have no available Chart.js
+          call; nothing dead
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Mount-node contract respected; animation:false set; current Chart.js
-          v4 API.
+        comment: 'Mount-node contract, animation: false, Chart.js 4 API'
     library_mastery:
-      score: 9
+      score: 5
       max: 10
       items:
       - id: LM-01
@@ -232,24 +225,27 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Native scatter type, idiomatic plugin hook (afterDatasetsDraw), theme
-          tokens mapped correctly.
+        comment: Native scatter dataset with per-point option arrays (backgroundColor,
+          pointRadius, pointHoverRadius) driven by the data; the label plugin is a
+          small extra and earns nothing
       - id: LM-02
         name: Distinctive Features
-        score: 5
+        score: 1
         max: 5
-        passed: true
-        comment: Custom canvas-drawing plugin for label/leader-line annotation is
-          a genuinely distinctive Chart.js technique, not generic usage.
+        passed: false
+        comment: Generic usage beyond the plugin extra, which earns no LM credit
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-5ee43a5243
+  rendered_at: '2026-12-15T11:13:17Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
-  patterns:
-  - data-generation
-  dataprep: []
+  - html-export
+  patterns: []
+  dataprep:
+  - regression
   styling:
   - alpha-blending
   - edge-highlighting
-  - publication-ready
