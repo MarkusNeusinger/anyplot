@@ -1,60 +1,69 @@
 // anyplot.ai
 // sunburst-basic: Basic Sunburst Chart
-// Library: chartjs 4.4.7 | JavaScript 22.23.1
-// Quality: 91/100 | Created: 2026-07-26
+// Library: chartjs 4.6.1 | JavaScript 22.23.5
+// Quality: 87/100 | Updated: 2026-12-15
 
 //# anyplot-orientation: square
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data: local drive usage, 3-level folder hierarchy (MB) -----------------
-// Each parent's value equals the sum of its children, so every ring shares the
-// same total and matching order — this is what keeps a parent arc's angular
-// span exactly encompassing its children's combined span across rings.
-const level1 = [
-  { label: "Documents", value: 320 },
-  { label: "Photos", value: 280 },
-  { label: "Code", value: 260 },
-  { label: "Videos", value: 140 },
+// Columns: set these to your data's column names
+const LEVEL_1 = "level_1"; // role: level_1
+const LEVEL_2 = "level_2"; // role: level_2
+const LEVEL_3 = "level_3"; // role: level_3
+const SIZE = "Size (MB)"; // role: value
+
+// Data: local drive usage, one row per leaf folder (MB)
+const data = [
+  { [LEVEL_1]: "Documents", [LEVEL_2]: "Reports", [LEVEL_3]: "Q1 Report", [SIZE]: 80 },
+  { [LEVEL_1]: "Documents", [LEVEL_2]: "Reports", [LEVEL_3]: "Q2 Report", [SIZE]: 60 },
+  { [LEVEL_1]: "Documents", [LEVEL_2]: "Invoices", [LEVEL_3]: "Client A", [SIZE]: 55 },
+  { [LEVEL_1]: "Documents", [LEVEL_2]: "Invoices", [LEVEL_3]: "Client B", [SIZE]: 45 },
+  { [LEVEL_1]: "Documents", [LEVEL_2]: "Contracts", [LEVEL_3]: "Vendor X", [SIZE]: 50 },
+  { [LEVEL_1]: "Documents", [LEVEL_2]: "Contracts", [LEVEL_3]: "Vendor Y", [SIZE]: 30 },
+  { [LEVEL_1]: "Photos", [LEVEL_2]: "Vacation", [LEVEL_3]: "Summer 2024", [SIZE]: 95 },
+  { [LEVEL_1]: "Photos", [LEVEL_2]: "Vacation", [LEVEL_3]: "Winter 2024", [SIZE]: 65 },
+  { [LEVEL_1]: "Photos", [LEVEL_2]: "Family", [LEVEL_3]: "Birthdays", [SIZE]: 70 },
+  { [LEVEL_1]: "Photos", [LEVEL_2]: "Family", [LEVEL_3]: "Holidays", [SIZE]: 50 },
+  { [LEVEL_1]: "Code", [LEVEL_2]: "Frontend", [LEVEL_3]: "React App", [SIZE]: 90 },
+  { [LEVEL_1]: "Code", [LEVEL_2]: "Frontend", [LEVEL_3]: "UI Kit", [SIZE]: 60 },
+  { [LEVEL_1]: "Code", [LEVEL_2]: "Backend", [LEVEL_3]: "API Server", [SIZE]: 65 },
+  { [LEVEL_1]: "Code", [LEVEL_2]: "Backend", [LEVEL_3]: "Database", [SIZE]: 45 },
+  { [LEVEL_1]: "Videos", [LEVEL_2]: "Tutorials", [LEVEL_3]: "Beginner", [SIZE]: 55 },
+  { [LEVEL_1]: "Videos", [LEVEL_2]: "Tutorials", [LEVEL_3]: "Advanced", [SIZE]: 35 },
+  { [LEVEL_1]: "Videos", [LEVEL_2]: "Clips", [LEVEL_3]: "Highlights", [SIZE]: 30 },
+  { [LEVEL_1]: "Videos", [LEVEL_2]: "Clips", [LEVEL_3]: "Bloopers", [SIZE]: 20 },
 ];
 
-const level2 = [
-  { parent: 0, label: "Reports", value: 140 },
-  { parent: 0, label: "Invoices", value: 100 },
-  { parent: 0, label: "Contracts", value: 80 },
-  { parent: 1, label: "Vacation", value: 160 },
-  { parent: 1, label: "Family", value: 120 },
-  { parent: 2, label: "Frontend", value: 150 },
-  { parent: 2, label: "Backend", value: 110 },
-  { parent: 3, label: "Tutorials", value: 90 },
-  { parent: 3, label: "Clips", value: 50 },
-];
+// Plot: reads only data and the constants above
+// --- Hierarchy levels derived from the leaf rows ------------------------------
+// Each parent's value is the sum of its children, so every ring shares the same
+// total and order: a parent arc spans exactly its children's combined angle.
+const level1 = [...new Set(data.map((d) => d[LEVEL_1]))].map((label) => ({
+  label,
+  value: data.filter((d) => d[LEVEL_1] === label).reduce((s, d) => s + d[SIZE], 0),
+}));
 
-const level3 = [
-  { parent: 0, label: "Q1 Report", value: 80 },
-  { parent: 0, label: "Q2 Report", value: 60 },
-  { parent: 1, label: "Client A", value: 55 },
-  { parent: 1, label: "Client B", value: 45 },
-  { parent: 2, label: "Vendor X", value: 50 },
-  { parent: 2, label: "Vendor Y", value: 30 },
-  { parent: 3, label: "Summer 2024", value: 95 },
-  { parent: 3, label: "Winter 2024", value: 65 },
-  { parent: 4, label: "Birthdays", value: 70 },
-  { parent: 4, label: "Holidays", value: 50 },
-  { parent: 5, label: "React App", value: 90 },
-  { parent: 5, label: "UI Kit", value: 60 },
-  { parent: 6, label: "API Server", value: 65 },
-  { parent: 6, label: "Database", value: 45 },
-  { parent: 7, label: "Beginner", value: 55 },
-  { parent: 7, label: "Advanced", value: 35 },
-  { parent: 8, label: "Highlights", value: 30 },
-  { parent: 8, label: "Bloopers", value: 20 },
-];
+const level2Keys = [...new Set(data.map((d) => `${d[LEVEL_1]}\u0000${d[LEVEL_2]}`))];
+const level2 = level2Keys.map((key) => {
+  const [l1, label] = key.split("\u0000");
+  return {
+    parent: level1.findIndex((p) => p.label === l1),
+    label,
+    value: data.filter((d) => d[LEVEL_1] === l1 && d[LEVEL_2] === label).reduce((s, d) => s + d[SIZE], 0),
+  };
+});
+
+const level3 = data.map((d) => ({
+  parent: level2Keys.indexOf(`${d[LEVEL_1]}\u0000${d[LEVEL_2]}`),
+  label: d[LEVEL_3],
+  value: d[SIZE],
+}));
 
 // --- Branch coloring: same hue per branch, lighter tint per outward ring ----
 // Tints mix toward white (not the page background) so data colors stay
 // identical between light and dark themes — only chrome flips.
-const branchColors = [t.palette[0], t.palette[1], t.palette[2], t.palette[3]];
+const branchColors = level1.map((_, i) => t.palette[i] ?? t.inkSoft); // past the eighth branch: neutral grey
 
 function tint(hex, amount) {
   const n = parseInt(hex.slice(1), 16);
