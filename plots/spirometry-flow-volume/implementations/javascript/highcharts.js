@@ -1,7 +1,7 @@
 // anyplot.ai
 // spirometry-flow-volume: Spirometry Flow-Volume Loop
-// Library: highcharts 12.6.0 | JavaScript 22.22.3
-// Quality: 92/100 | Created: 2026-06-17
+// Library: highcharts 13.1.1 | JavaScript 22.23.5
+// Quality: 87/100 | Updated: 2026-12-15
 //# anyplot-orientation: landscape
 
 const t = window.ANYPLOT_TOKENS;
@@ -15,57 +15,71 @@ const RULE = t.grid;
 const ELEVATED_BG = t.elevatedBg;
 const MUTED = dark ? "#A8A79F" : "#6B6A63"; // predicted-normal reference overlay
 
-// --- Data (in-memory, deterministic clinical spirometry curves) -------------
-// A healthy adult forced expiration/inspiration manoeuvre and the predicted
-// normal reference. Volume (L) on x, flow (L/s) on y; the expiratory limb is
-// positive (sharp rise to PEF, near-linear decline), the inspiratory limb is a
-// symmetric U below the zero-flow line. Both limbs are stored ascending in
-// volume so Highcharts draws each as a sorted line; the two limbs share their
-// endpoints (0,0) and (FVC,0), closing the loop.
-const round = (v, d) => Math.round(v * 10 ** d) / 10 ** d;
+// Constants
+const FEV1_SHARE = 0.8125; // FEV1 as a share of FVC; the loop has no time axis to read it from
 
-function expiratoryLimb(fvc, pef, vpef, n) {
-  const pts = [];
-  for (let i = 0; i <= n; i++) {
-    const v = (fvc * i) / n;
-    let f;
+// Columns: set these to your data's column names
+const VOLUME = "Volume (L)"; // role: volume
+const FLOW_EXP = "Expiratory flow (L/s)"; // role: flow_expiratory
+const FLOW_INSP = "Inspiratory flow (L/s)"; // role: flow_inspiratory
+const VOLUME_PRED = "Predicted volume (L)"; // role: volume_predicted
+const FLOW_PRED_EXP = "Predicted expiratory flow (L/s)"; // role: flow_predicted_expiratory
+const FLOW_PRED_INSP = "Predicted inspiratory flow (L/s)"; // role: flow_predicted_inspiratory
+
+// Data: a healthy adult forced manoeuvre and its predicted normal, one row per
+// volume step. Both limbs are ascending in volume and share their endpoints
+// (0,0) and (FVC,0), which closes the loop.
+const data = (() => {
+  const round = (v, d) => Math.round(v * 10 ** d) / 10 ** d;
+  const expiratory = (fvc, pef, vpef, v) => {
     if (v <= vpef) {
       const r = v / vpef; // steep ease-out rise to Peak Expiratory Flow
-      f = pef * (1 - (1 - r) * (1 - r));
-    } else {
-      const r = Math.max((fvc - v) / (fvc - vpef), 0); // slightly convex decline
-      f = pef * Math.pow(r, 0.85);
+      return pef * (1 - (1 - r) * (1 - r));
     }
-    pts.push([round(v, 3), round(f, 3)]);
-  }
-  return pts;
-}
-
-function inspiratoryLimb(fvc, pif, n) {
-  const pts = [];
+    const r = Math.max((fvc - v) / (fvc - vpef), 0); // slightly convex decline
+    return pef * Math.pow(r, 0.85);
+  };
+  const inspiratory = (fvc, pif, v) => {
+    const x = (v - fvc / 2) / (fvc / 2); // -1..1 -> symmetric semicircle
+    return -pif * Math.sqrt(Math.max(0, 1 - x * x));
+  };
+  const meas = { fvc: 4.8, pef: 9.4, vpef: 0.45, pif: 7.5 };
+  const pred = { fvc: 5.1, pef: 10.2, vpef: 0.5, pif: 8.0 };
+  const n = 120;
+  const rows = [];
   for (let i = 0; i <= n; i++) {
-    const v = (fvc * i) / n;
-    const x = (v - fvc / 2) / (fvc / 2); // -1..1 → symmetric semicircle
-    const f = -pif * Math.sqrt(Math.max(0, 1 - x * x));
-    pts.push([round(v, 3), round(f, 3)]);
+    const v = (meas.fvc * i) / n;
+    const vp = (pred.fvc * i) / n;
+    rows.push({
+      [VOLUME]: round(v, 3),
+      [FLOW_EXP]: round(expiratory(meas.fvc, meas.pef, meas.vpef, v), 3),
+      [FLOW_INSP]: round(inspiratory(meas.fvc, meas.pif, v), 3),
+      [VOLUME_PRED]: round(vp, 3),
+      [FLOW_PRED_EXP]: round(expiratory(pred.fvc, pred.pef, pred.vpef, vp), 3),
+      [FLOW_PRED_INSP]: round(inspiratory(pred.fvc, pred.pif, vp), 3),
+    });
   }
-  return pts;
-}
+  return rows;
+})();
 
-// Measured manoeuvre (mild values within normal range)
-const MEAS = { fvc: 4.8, pef: 9.4, vpef: 0.45, pif: 7.5, fev1: 3.9 };
-// Predicted normal reference
-const PRED = { fvc: 5.1, pef: 10.2, vpef: 0.5, pif: 8.0 };
+// Plot: reads only data and the constants above
+const pairs = (x, y) => data.filter((d) => d[x] != null && d[y] != null).map((d) => [d[x], d[y]]);
+const col = (c) => data.map((d) => d[c]).filter((v) => v != null);
+const measExp = pairs(VOLUME, FLOW_EXP);
+const measInsp = pairs(VOLUME, FLOW_INSP);
+const predExp = pairs(VOLUME_PRED, FLOW_PRED_EXP);
+const predInsp = pairs(VOLUME_PRED, FLOW_PRED_INSP);
 
-const measExp = expiratoryLimb(MEAS.fvc, MEAS.pef, MEAS.vpef, 120);
-const measInsp = inspiratoryLimb(MEAS.fvc, MEAS.pif, 120);
-const predExp = expiratoryLimb(PRED.fvc, PRED.pef, PRED.vpef, 120);
-const predInsp = inspiratoryLimb(PRED.fvc, PRED.pif, 120);
+const fvc = Math.max(...col(VOLUME));
+const pefPoint = measExp.reduce((best, p) => (p[1] > best[1] ? p : best), measExp[0]);
+const fev1 = fvc * FEV1_SHARE;
+const ratio = Math.round((fev1 / fvc) * 100);
+const xMax = Math.max(...col(VOLUME_PRED)) * 1.06;
+const yMax = Math.ceil(Math.max(...col(FLOW_PRED_EXP)));
+const yMin = Math.floor(Math.min(...col(FLOW_PRED_INSP))) - 1;
 
-const ratio = Math.round((MEAS.fev1 / MEAS.fvc) * 100);
-
-// --- Chart ------------------------------------------------------------------
 Highcharts.chart("container", {
+  palette: { colorScheme: t.theme },
   chart: {
     type: "line",
     backgroundColor: "transparent",
@@ -77,9 +91,9 @@ Highcharts.chart("container", {
       load: function () {
         const chart = this;
         const lines = [
-          `FEV₁  =  ${MEAS.fev1.toFixed(1)} L`,
-          `FVC   =  ${MEAS.fvc.toFixed(1)} L`,
-          `PEF   =  ${MEAS.pef.toFixed(1)} L/s`,
+          `FEV₁  =  ${fev1.toFixed(1)} L`,
+          `FVC   =  ${fvc.toFixed(1)} L`,
+          `PEF   =  ${pefPoint[1].toFixed(1)} L/s`,
           `FEV₁/FVC  =  ${ratio} %`,
         ];
         const box = chart.renderer
@@ -113,10 +127,12 @@ Highcharts.chart("container", {
     style: { color: INK_SOFT, fontSize: "14px" },
   },
   xAxis: {
-    title: { text: "Volume (L)", style: { color: INK_SOFT, fontSize: "16px" } },
+    title: { text: VOLUME, style: { color: INK_SOFT, fontSize: "16px" } },
     min: 0,
-    max: 5.4,
+    max: xMax,
     tickInterval: 1,
+    startOnTick: false,
+    endOnTick: false,
     lineColor: INK_SOFT,
     tickColor: INK_SOFT,
     gridLineColor: RULE,
@@ -125,9 +141,11 @@ Highcharts.chart("container", {
   },
   yAxis: {
     title: { text: "Flow (L/s)", style: { color: INK_SOFT, fontSize: "16px" } },
-    min: -9,
-    max: 11,
+    min: yMin,
+    max: yMax,
     tickInterval: 2,
+    startOnTick: false,
+    endOnTick: false,
     lineColor: INK_SOFT,
     gridLineColor: RULE,
     gridLineWidth: 1,
@@ -218,8 +236,8 @@ Highcharts.chart("container", {
       dataLabels: {
         enabled: true,
         align: "left",
-        x: 16,
-        y: -6,
+        x: 22,
+        y: 58,
         format: "PEF · {point.y:.1f} L/s",
         style: {
           color: INK,
@@ -228,7 +246,7 @@ Highcharts.chart("container", {
           textOutline: "none",
         },
       },
-      data: [[MEAS.vpef, MEAS.pef]],
+      data: [pefPoint],
     },
   ],
 });
