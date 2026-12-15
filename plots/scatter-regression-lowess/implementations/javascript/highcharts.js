@@ -1,7 +1,7 @@
 // anyplot.ai
 // scatter-regression-lowess: Scatter Plot with LOWESS Regression
 // Library: highcharts 13.1.1 | JavaScript 22.23.5
-// Quality: 88/100 | Updated: 2026-12-15
+// Quality: 90/100 | Updated: 2026-12-15
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -83,7 +83,7 @@ const weeklySales = data.map((d) => d[SALES]);
 const lowessCurve = lowess(adSpend, weeklySales, 0.35, 120);
 
 // --- Story markers: find where the LOWESS curve peaks (saturation point) ---
-// then declines (ad fatigue) — drive the zone/band thresholds from the fitted
+// then declines (ad fatigue) — drive the band and line thresholds from the fitted
 // curve itself rather than a hard-coded spend value.
 const xMax = Math.max(...adSpend);
 let peakIndex = 0;
@@ -195,11 +195,6 @@ Highcharts.chart("container", {
       lineWidth: 3,
       marker: { enabled: false },
       enableMouseTracking: false,
-      zoneAxis: "x",
-      zones: [
-        { value: peakX, color: t.ink },
-        { color: t.amber, dashStyle: "Dash" },
-      ],
     },
   ],
 });
