@@ -5,35 +5,35 @@
 
 const t = window.ANYPLOT_TOKENS;
 
-// 25 mL of 0.1 M HCl titrated with 0.1 M NaOH (strong acid / strong base)
-const Va = 25;   // initial HCl volume (mL)
-const Ca = 0.1;  // HCl concentration (mol/L)
-const Cb = 0.1;  // NaOH concentration (mol/L)
+// Columns: set these to your data's column names
+const VOLUME = "volume_ml";  // role: volume_ml
+const PH = "ph";  // role: ph
 
-const volumes = Array.from({ length: 101 }, (_, i) => i * 0.5);
-
-const pHValues = volumes.map(v => {
-    const molesAcid = (Ca * Va) / 1000;
-    const molesBase = (Cb * v) / 1000;
-    const totalVol = (Va + v) / 1000;
-    const netAcid = molesAcid - molesBase;
+// Data: 25 mL of 0.1 M HCl titrated with 0.1 M NaOH (strong acid / strong base)
+const data = Array.from({ length: 101 }, (_, i) => {
+    const v = i * 0.5;
+    const netAcid = (0.1 * 25 - 0.1 * v) / 1000;  // mol of acid left (negative: excess base)
+    const totalVol = (25 + v) / 1000;
     let ph;
     if (Math.abs(netAcid) < 1e-8) {
         ph = 7.0;
     } else if (netAcid > 0) {
         ph = -Math.log10(netAcid / totalVol);
     } else {
-        ph = 14 + Math.log10((-netAcid) / totalVol);
+        ph = 14 + Math.log10(-netAcid / totalVol);
     }
-    return Math.max(0, Math.min(14, ph));
+    return { [VOLUME]: v, [PH]: Math.max(0, Math.min(14, ph)) };
 });
 
+// Plot: reads only data and the constants above
+const volumes = data.map((d) => d[VOLUME]);
+const pHValues = data.map((d) => d[PH]);
+
 // Central-difference derivative dpH/dV
-const STEP = 0.5;
-const derivatives = volumes.map((v, i) => {
-    if (i === 0) return (pHValues[1] - pHValues[0]) / STEP;
-    if (i === volumes.length - 1) return (pHValues[i] - pHValues[i - 1]) / STEP;
-    return (pHValues[i + 1] - pHValues[i - 1]) / (2 * STEP);
+const derivatives = data.map((d, i) => {
+    const lo = Math.max(i - 1, 0);
+    const hi = Math.min(i + 1, data.length - 1);
+    return (pHValues[hi] - pHValues[lo]) / (volumes[hi] - volumes[lo]);
 });
 
 // Equivalence point: volume at peak of derivative
@@ -152,7 +152,7 @@ new Chart(canvas, {
                 grid: { color: t.grid },
                 border: { display: false },
                 min: 0,
-                max: 50,
+                max: Math.max(...volumes),
             },
             y: {
                 title: {
@@ -180,7 +180,7 @@ new Chart(canvas, {
                 grid: { drawOnChartArea: false },
                 border: { display: false },
                 min: 0,
-                max: 10,
+                max: Math.ceil(Math.max(...derivatives) / 2) * 2,
             },
         },
     },
