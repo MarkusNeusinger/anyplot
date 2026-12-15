@@ -1,57 +1,77 @@
 // anyplot.ai
 // network-force-directed: Force-Directed Graph
 // Library: highcharts 12.6.0 | JavaScript 22.23.2
+// License: Highcharts — commercial license, free for non-commercial use (highcharts.com/license)
 // Quality: 93/100 | Created: 2026-08-24
 
 //# anyplot-orientation: square
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data: a software module dependency graph (in-memory, deterministic) ---
-const nodeIds = [
-  "core-utils", "config", "logger",
-  "db-client", "cache", "query-builder", "migration-runner",
-  "api-gateway", "auth-service", "rate-limiter", "validation",
-  "user-service", "billing-service", "notification-service",
-  "order-service", "inventory-service", "payment-processor",
-  "ui-components", "state-store", "router", "form-validator", "theme-engine",
-  "metrics-collector", "health-check",
+// Columns: set these to your data's column names
+const SOURCE = "source";  // role: source
+const TARGET = "target";  // role: target
+
+// Data: a software module dependency graph, one row per edge
+const data = [
+  { [SOURCE]: "api-gateway", [TARGET]: "auth-service" },
+  { [SOURCE]: "api-gateway", [TARGET]: "rate-limiter" },
+  { [SOURCE]: "api-gateway", [TARGET]: "validation" },
+  { [SOURCE]: "api-gateway", [TARGET]: "core-utils" },
+  { [SOURCE]: "auth-service", [TARGET]: "db-client" },
+  { [SOURCE]: "auth-service", [TARGET]: "cache" },
+  { [SOURCE]: "auth-service", [TARGET]: "core-utils" },
+  { [SOURCE]: "auth-service", [TARGET]: "logger" },
+  { [SOURCE]: "rate-limiter", [TARGET]: "cache" },
+  { [SOURCE]: "rate-limiter", [TARGET]: "config" },
+  { [SOURCE]: "validation", [TARGET]: "core-utils" },
+  { [SOURCE]: "user-service", [TARGET]: "db-client" },
+  { [SOURCE]: "user-service", [TARGET]: "cache" },
+  { [SOURCE]: "user-service", [TARGET]: "validation" },
+  { [SOURCE]: "user-service", [TARGET]: "logger" },
+  { [SOURCE]: "user-service", [TARGET]: "core-utils" },
+  { [SOURCE]: "billing-service", [TARGET]: "db-client" },
+  { [SOURCE]: "billing-service", [TARGET]: "payment-processor" },
+  { [SOURCE]: "billing-service", [TARGET]: "notification-service" },
+  { [SOURCE]: "billing-service", [TARGET]: "logger" },
+  { [SOURCE]: "billing-service", [TARGET]: "core-utils" },
+  { [SOURCE]: "payment-processor", [TARGET]: "db-client" },
+  { [SOURCE]: "payment-processor", [TARGET]: "logger" },
+  { [SOURCE]: "payment-processor", [TARGET]: "config" },
+  { [SOURCE]: "order-service", [TARGET]: "db-client" },
+  { [SOURCE]: "order-service", [TARGET]: "inventory-service" },
+  { [SOURCE]: "order-service", [TARGET]: "notification-service" },
+  { [SOURCE]: "order-service", [TARGET]: "user-service" },
+  { [SOURCE]: "order-service", [TARGET]: "logger" },
+  { [SOURCE]: "inventory-service", [TARGET]: "db-client" },
+  { [SOURCE]: "inventory-service", [TARGET]: "cache" },
+  { [SOURCE]: "inventory-service", [TARGET]: "logger" },
+  { [SOURCE]: "notification-service", [TARGET]: "config" },
+  { [SOURCE]: "notification-service", [TARGET]: "logger" },
+  { [SOURCE]: "db-client", [TARGET]: "query-builder" },
+  { [SOURCE]: "db-client", [TARGET]: "migration-runner" },
+  { [SOURCE]: "db-client", [TARGET]: "config" },
+  { [SOURCE]: "db-client", [TARGET]: "logger" },
+  { [SOURCE]: "cache", [TARGET]: "config" },
+  { [SOURCE]: "cache", [TARGET]: "logger" },
+  { [SOURCE]: "query-builder", [TARGET]: "core-utils" },
+  { [SOURCE]: "migration-runner", [TARGET]: "logger" },
+  { [SOURCE]: "ui-components", [TARGET]: "theme-engine" },
+  { [SOURCE]: "ui-components", [TARGET]: "state-store" },
+  { [SOURCE]: "ui-components", [TARGET]: "logger" },
+  { [SOURCE]: "theme-engine", [TARGET]: "config" },
+  { [SOURCE]: "router", [TARGET]: "state-store" },
+  { [SOURCE]: "router", [TARGET]: "api-gateway" },
+  { [SOURCE]: "form-validator", [TARGET]: "ui-components" },
+  { [SOURCE]: "form-validator", [TARGET]: "validation" },
+  { [SOURCE]: "state-store", [TARGET]: "core-utils" },
+  { [SOURCE]: "metrics-collector", [TARGET]: "logger" },
+  { [SOURCE]: "metrics-collector", [TARGET]: "config" },
+  { [SOURCE]: "health-check", [TARGET]: "logger" },
+  { [SOURCE]: "health-check", [TARGET]: "db-client" },
+  { [SOURCE]: "health-check", [TARGET]: "cache" },
 ];
 
-const edgePairs = [
-  ["api-gateway", "auth-service"], ["api-gateway", "rate-limiter"],
-  ["api-gateway", "validation"], ["api-gateway", "core-utils"],
-  ["auth-service", "db-client"], ["auth-service", "cache"],
-  ["auth-service", "core-utils"], ["auth-service", "logger"],
-  ["rate-limiter", "cache"], ["rate-limiter", "config"],
-  ["validation", "core-utils"],
-  ["user-service", "db-client"], ["user-service", "cache"],
-  ["user-service", "validation"], ["user-service", "logger"],
-  ["user-service", "core-utils"],
-  ["billing-service", "db-client"], ["billing-service", "payment-processor"],
-  ["billing-service", "notification-service"], ["billing-service", "logger"],
-  ["billing-service", "core-utils"],
-  ["payment-processor", "db-client"], ["payment-processor", "logger"],
-  ["payment-processor", "config"],
-  ["order-service", "db-client"], ["order-service", "inventory-service"],
-  ["order-service", "notification-service"], ["order-service", "user-service"],
-  ["order-service", "logger"],
-  ["inventory-service", "db-client"], ["inventory-service", "cache"],
-  ["inventory-service", "logger"],
-  ["notification-service", "config"], ["notification-service", "logger"],
-  ["db-client", "query-builder"], ["db-client", "migration-runner"],
-  ["db-client", "config"], ["db-client", "logger"],
-  ["cache", "config"], ["cache", "logger"],
-  ["query-builder", "core-utils"], ["migration-runner", "logger"],
-  ["ui-components", "theme-engine"], ["ui-components", "state-store"],
-  ["ui-components", "logger"], ["theme-engine", "config"],
-  ["router", "state-store"], ["router", "api-gateway"],
-  ["form-validator", "ui-components"], ["form-validator", "validation"],
-  ["state-store", "core-utils"],
-  ["metrics-collector", "logger"], ["metrics-collector", "config"],
-  ["health-check", "logger"], ["health-check", "db-client"],
-  ["health-check", "cache"],
-];
-
+// Plot: layout and chart read only data and the constants above
 // --- Force-directed layout (Fruchterman-Reingold), computed in-memory ------
 // Highcharts core has no networkgraph module, so the physics simulation runs
 // here and the result is plotted as plain scatter points + line segments.
@@ -61,9 +81,10 @@ const nextRandom = () => {
   return lcgState / 0x7fffffff;
 };
 
+const nodeIds = [...new Set(data.flatMap((d) => [d[SOURCE], d[TARGET]]))];
 const nodeCount = nodeIds.length;
 const indexById = new Map(nodeIds.map((id, i) => [id, i]));
-const edges = edgePairs.map(([a, b]) => [indexById.get(a), indexById.get(b)]);
+const edges = data.map((d) => [indexById.get(d[SOURCE]), indexById.get(d[TARGET])]);
 const degree = new Array(nodeCount).fill(0);
 edges.forEach(([a, b]) => { degree[a] += 1; degree[b] += 1; });
 
@@ -139,7 +160,7 @@ const extent = Math.max(...positions.map((p) => Math.max(Math.abs(p.x), Math.abs
 const maxDegree = Math.max(...degree);
 const hubThreshold = 6;
 
-// --- Chart -------------------------------------------------------------
+// Chart -------------------------------------------------------------
 const edgeSeriesData = [];
 edges.forEach(([a, b]) => {
   edgeSeriesData.push({ x: positions[a].x, y: positions[a].y });
@@ -160,6 +181,7 @@ const nodeFill = {
 
 const nodeSeriesData = nodeIds.map((id, i) => {
   const isHub = degree[i] >= hubThreshold;
+  const radius = 9 + (degree[i] / maxDegree) * 12;
   return {
     x: positions[i].x,
     y: positions[i].y,
@@ -167,16 +189,17 @@ const nodeSeriesData = nodeIds.map((id, i) => {
     degree: degree[i],
     marker: {
       symbol: "circle",
-      radius: 9 + (degree[i] / maxDegree) * 12,
+      radius,
       fillColor: nodeFill,
       lineColor: isHub ? t.ink : t.pageBg,
       lineWidth: isHub ? 2.5 : 1,
     },
-    dataLabels: { enabled: isHub },
+    dataLabels: { enabled: isHub, y: -(radius + 6) },
   };
 });
 
 Highcharts.chart("container", {
+  palette: { colorScheme: t.theme },
   chart: {
     type: "scatter", backgroundColor: "transparent", animation: false,
     style: { fontFamily: "inherit" },
@@ -221,7 +244,6 @@ Highcharts.chart("container", {
       dataLabels: {
         formatter() { return this.point.name; },
         style: { color: t.ink, fontSize: "13px", fontWeight: "500", textOutline: "none" },
-        y: -12,
         allowOverlap: false,
       },
     },
