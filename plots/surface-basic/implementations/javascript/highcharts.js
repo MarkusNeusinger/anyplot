@@ -6,106 +6,71 @@
 
 const t = window.ANYPLOT_TOKENS;
 
-// The harness loads only the core `highcharts.js` bundle (see prompts/library/
-// highcharts.md "Forbidden patterns") — no `highcharts-3d` (no surface/mesh
-// series exists in Highcharts at all, even in that module), no `modules/
-// coloraxis` or `modules/heatmap`, no `highcharts-more` (bubble). A true 3D
-// surface or a colorAxis-driven heatmap is therefore not representable.
-// Instead the height field is rendered as a tiled grid of square scatter
-// markers, colored per band by manual hex interpolation — a genuine static
-// encoding of z via color + position, not a simulated 3D effect.
+// Columns: set these to your data's column names
+const X = "x"; // role: x
+const Y = "y"; // role: y
+const Z = "z"; // role: z
 
-// --- Color interpolation (imprint_div — data is signed, meaningful zero) ----
-function hexToRgb(hex) {
-  const n = parseInt(hex.slice(1), 16);
-  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
-}
-function rgbToHex(rgb) {
-  return (
-    "#" +
-    rgb
-      .map((v) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, "0"))
-      .join("")
-  );
-}
-function lerpColor(hexA, hexB, frac) {
-  const a = hexToRgb(hexA);
-  const b = hexToRgb(hexB);
-  return rgbToHex(a.map((v, i) => v + (b[i] - v) * frac));
-}
-function divergingColor(frac) {
-  // frac in [0, 1]; 0 = most negative, 0.5 = zero, 1 = most positive
-  return frac < 0.5
-    ? lerpColor(t.div[0], t.div[1], frac / 0.5)
-    : lerpColor(t.div[1], t.div[2], (frac - 0.5) / 0.5);
-}
-
-// --- Data (in-memory, deterministic) ----------------------------------------
+// Data: replace this block with your own records, one object per row
 // Response surface z = sin(x) * cos(y), sampled on a 34x34 grid.
-const NX = 34;
-const NY = 34;
+const N_GRID = 34;
 const HALF_RANGE = 4.5;
-const xs = Array.from({ length: NX }, (_, i) => -HALF_RANGE + (2 * HALF_RANGE * i) / (NX - 1));
-const ys = Array.from({ length: NY }, (_, i) => -HALF_RANGE + (2 * HALF_RANGE * i) / (NY - 1));
+const grid = Array.from({ length: N_GRID }, (_, i) => -HALF_RANGE + (2 * HALF_RANGE * i) / (N_GRID - 1));
+const data = grid.flatMap((y) => grid.map((x) => ({ [X]: x, [Y]: y, [Z]: Math.sin(x) * Math.cos(y) })));
 
-let zAbsMax = 0;
-const points = [];
-for (const y of ys) {
-  for (const x of xs) {
-    const z = Math.sin(x) * Math.cos(y);
-    points.push({ x, y, z });
-    zAbsMax = Math.max(zAbsMax, Math.abs(z));
-  }
-}
+// Plot: reads only data and the constants above
+// The harness loads only the core Highcharts bundle: no highcharts-3d (which has
+// no surface series anyway), colorAxis or heatmap module. The height field is
+// therefore a tiled grid of square markers, colored by interpolating the Imprint
+// diverging fields ramp (signed data, meaningful zero) and grouped into narrow
+// bands so the legend doubles as a color bar.
+const xs = [...new Set(data.map((d) => d[X]))].sort((a, b) => a - b);
+const ys = [...new Set(data.map((d) => d[Y]))].sort((a, b) => a - b);
+const zAbsMax = Math.max(...data.map((d) => Math.abs(d[Z])));
 
-// --- Bin into bands for a discrete, legend-backed color scale (pseudo-colorbar)
-const NUM_BANDS = 7;
-const bandsData = Array.from({ length: NUM_BANDS }, () => []);
-for (const p of points) {
-  const frac = (p.z + zAbsMax) / (2 * zAbsMax);
-  const band = Math.min(NUM_BANDS - 1, Math.max(0, Math.floor(frac * NUM_BANDS)));
-  bandsData[band].push(p);
-}
+const toRgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+const toHex = (rgb) => "#" + rgb.map((v) => Math.round(v).toString(16).padStart(2, "0")).join("");
+const rampColor = (frac) => {
+  const hi = Math.max(1, t.divFields.findIndex(([pos]) => pos >= frac));
+  const [p0, c0] = t.divFields[hi - 1];
+  const [p1, c1] = t.divFields[hi];
+  const f = (frac - p0) / (p1 - p0);
+  const a = toRgb(c0);
+  const b = toRgb(c1);
+  return toHex(a.map((v, i) => v + (b[i] - v) * f));
+};
 
-const series = bandsData
-  .map((data, k) => {
-    const loEdge = -zAbsMax + (2 * zAbsMax * k) / NUM_BANDS;
-    const hiEdge = -zAbsMax + (2 * zAbsMax * (k + 1)) / NUM_BANDS;
-    const color = divergingColor((k + 0.5) / NUM_BANDS);
-    return {
-      name: `${loEdge.toFixed(2)} to ${hiEdge.toFixed(2)}`,
-      color,
-      data,
-      // A thin ink-toned stroke keeps every band visible even when its fill
-      // is near-identical to the page background (the middle diverging band
-      // sits within ~1 RGB unit of both #FAF8F1 and #1A1A17).
-      marker: { symbol: "square", radius: 6, fillColor: color, lineWidth: 1, lineColor: t.inkSoft },
-    };
-  })
-  .filter((s) => s.data.length > 0);
+const NUM_BANDS = 13;
+const bandOf = (z) => Math.min(NUM_BANDS - 1, Math.floor(((z + zAbsMax) / (2 * zAbsMax)) * NUM_BANDS));
+const series = Array.from({ length: NUM_BANDS }, (_, k) => {
+  const color = rampColor((k + 0.5) / NUM_BANDS);
+  const centre = -zAbsMax + (2 * zAbsMax * (k + 0.5)) / NUM_BANDS;
+  return {
+    name: centre.toFixed(2),
+    color,
+    data: data.filter((d) => bandOf(d[Z]) === k).map((d) => ({ x: d[X], y: d[Y], z: d[Z] })),
+    // A thin ink-toned stroke keeps the near-zero bands visible, whose fill
+    // sits close to the page color.
+    marker: { symbol: "square", radius: 6, fillColor: color, lineWidth: 1, lineColor: t.inkSoft },
+  };
+}).filter((s) => s.data.length > 0);
 
-// --- Chart -------------------------------------------------------------------
 Highcharts.chart("container", {
+  palette: { colorScheme: t.theme },
   chart: {
     type: "scatter",
     backgroundColor: "transparent",
     animation: false,
+    marginTop: 110,
     style: { fontFamily: "inherit" },
     events: {
-      // Markers must tile the (x, y) grid with no gaps to read as a
-      // continuous surface. The true plot-area pixel size only exists after
-      // Highcharts lays out the title/legend/axes, so the radius is derived
-      // from the rendered axis scale (toPixels) rather than guessed margins.
+      // Markers must tile the grid without gaps. The plot area's pixel size
+      // only exists after layout, so the radius comes from the axis scale, and
+      // the left margin is mirrored onto the right for symmetric margins.
       load: function () {
         const chart = this;
-        // The y-axis title + tick labels reserve real width on the plot
-        // area's left edge; nothing reserves matching width on the right by
-        // default, so the tiled grid sits flush against the right canvas
-        // edge while the left keeps a full margin. Mirror the (larger) left
-        // margin onto the right before sizing markers, so both edges match.
-        if (chart.plotLeft > chart.marginRight) {
-          chart.update({ chart: { marginRight: chart.plotLeft } }, true);
-        }
+        const side = Math.max(chart.plotLeft, (chart.chartWidth - chart.plotHeight) / 2);
+        chart.update({ chart: { marginLeft: side, marginRight: side } }, true);
         const xPx = Math.abs(chart.xAxis[0].toPixels(xs[1]) - chart.xAxis[0].toPixels(xs[0]));
         const yPx = Math.abs(chart.yAxis[0].toPixels(ys[1]) - chart.yAxis[0].toPixels(ys[0]));
         const radius = Math.max(2, (Math.min(xPx, yPx) / 2) * 0.96);
@@ -121,16 +86,14 @@ Highcharts.chart("container", {
     style: { color: t.ink, fontSize: "22px", fontWeight: "600" },
   },
   subtitle: {
-    text: "Response surface z = sin(x)·cos(y), sampled on a 34×34 grid — color encodes height",
+    text: `Response surface z = sin(x)·cos(y), sampled on a ${xs.length}×${ys.length} grid — color encodes height`,
     style: { color: t.inkSoft, fontSize: "14px" },
   },
-  // Axis lines off: the tiled grid already delineates the data extent, and a
-  // drawn axis line renders on top of the boundary markers, slicing through
-  // them at every seam once markers are sized to tile edge-to-edge.
+  // Axis lines off: a drawn axis line would slice through the boundary markers.
   xAxis: {
-    title: { text: "x", style: { color: t.inkSoft, fontSize: "16px" } },
-    min: -HALF_RANGE,
-    max: HALF_RANGE,
+    title: { text: X, style: { color: t.inkSoft, fontSize: "16px" } },
+    min: xs[0],
+    max: xs[xs.length - 1],
     startOnTick: false,
     endOnTick: false,
     minPadding: 0.03,
@@ -141,9 +104,9 @@ Highcharts.chart("container", {
     labels: { style: { color: t.inkSoft, fontSize: "14px" } },
   },
   yAxis: {
-    title: { text: "y", style: { color: t.inkSoft, fontSize: "16px" } },
-    min: -HALF_RANGE,
-    max: HALF_RANGE,
+    title: { text: Y, style: { color: t.inkSoft, fontSize: "16px" } },
+    min: ys[0],
+    max: ys[ys.length - 1],
     startOnTick: false,
     endOnTick: false,
     minPadding: 0.03,
@@ -154,7 +117,7 @@ Highcharts.chart("container", {
     labels: { style: { color: t.inkSoft, fontSize: "14px" } },
   },
   legend: {
-    title: { text: "Height z", style: { color: t.inkSoft, fontSize: "14px" } },
+    title: { text: "Height z (band centre)", style: { color: t.inkSoft, fontSize: "14px" } },
     itemStyle: { color: t.inkSoft, fontSize: "14px" },
     itemHoverStyle: { color: t.ink },
     verticalAlign: "bottom",
