@@ -2,9 +2,9 @@ library: highcharts
 language: javascript
 specification_id: line-impurity-comparison
 created: '2026-08-26T06:59:00Z'
-updated: '2026-12-14T23:49:52Z'
+updated: '2026-12-15T00:01:55Z'
 generated_by: claude-sonnet
-workflow_run: 49422343260
+workflow_run: 49423412337
 issue: 4133
 language_version: 22.23.5
 library_version: 13.1.1
@@ -12,41 +12,39 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-impu
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-impurity-comparison/javascript/highcharts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/line-impurity-comparison/javascript/highcharts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/line-impurity-comparison/javascript/highcharts/plot-dark.html
-quality_score: 83
+quality_score: 84
 review:
   strengths:
-  - 'Gini in brand green #009E73 solid and entropy in Imprint lavender short-dash,
-    distinguishable by color and line style in both themes'
-  - Entropy edge cases at p = 0 and p = 1 set to 0, so both curves reach zero at the
-    ends with no gap
+  - 'Gini in brand green #009E73 drawn solid and entropy in Imprint lavender drawn
+    short-dash, told apart by both color and line style in both themes, also near
+    p = 0 and p = 1 where they run close'
+  - Entropy edge cases at p = 0 and p = 1 are set to 0, so both curves reach zero
+    at the ends with no gap or spike; 101 samples put p = 0.5 exactly on a point
   - Legend states both formulas as readable Unicode mathematics (2p(1−p), −p·log₂p
     − (1−p)·log₂(1−p))
-  - Peak point annotated with native per-point marker and dataLabels plus an xAxis
-    plotLine label at p = 0.5
-  - Peak index and label text are computed from the data, and the data is one records
-    block keyed by named constants
+  - 'Peak points annotated natively: per-point marker and dataLabels overrides on
+    the p = 0.5 sample plus an xAxis plotLine with its built-in label; the value labels
+    sit right of the reference line so nothing crosses them'
+  - Peak index, label text and y range are computed from the data, and the data is
+    one records block keyed by named constants
   weaknesses:
-  - 'VQ-02 (both): the dashed p = 0.5 reference line is drawn above the data labels
-    and runs straight through the bold ''1.00'' and ''0.50'' peak values → the labels
-    sit clear of the line or above it. Likely cause: plotLines zIndex 3 with the dataLabels
-    centred on x = 0.5 (y offsets only).'
-  - 'Suggestion: a tooltip that lists both series at one p (tooltip.shared) would
-    let the HTML view compare the curves point by point.'
+  - 'Suggestion: a shared tooltip (tooltip.shared) would let the HTML view compare
+    Gini and entropy at the same p point by point.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1.
-      Chrome: bold dark title 'line-impurity-comparison · javascript · highcharts · anyplot.ai' centred at top; axis titles 'Probability p' and 'Impurity Measure (normalized)' in soft ink; ticks 0–1 by 0.1 on x and 0–1 on y (axis ends at 1.05 with no top tick); subtle grey grid; dashed ink vertical line at p = 0.5 with the label 'p = 0.5 · maximum impurity' near the x axis; frameless legend at the bottom. All readable.
-      Data: solid #009E73 Gini arch peaking at 0.5 with a ringed marker and '0.50' label above it; short-dash lavender entropy arch peaking at 1.0 with a diamond marker and '1.00' label below it; both reach 0 at p = 0 and 1. The dashed reference line passes through both peak labels.
+      Background: warm off-white #FAF8F1, 3200x1800 landscape.
+      Chrome: bold dark title 'line-impurity-comparison · javascript · highcharts · anyplot.ai' centred at top; axis titles 'Probability p' and 'Impurity Measure (normalized)' in soft ink; x ticks 0–1 by 0.1, y ticks 0–1 by 0.1 (axis runs to 1.05 without a top tick); subtle grey full grid; dashed ink vertical line at p = 0.5 with the label 'p = 0.5 · maximum impurity' just above the x axis; frameless legend at the bottom with both formulas. All readable.
+      Data: solid #009E73 Gini arch peaking at 0.5 with a page-ringed round marker and bold '0.50' label up and to the right; short-dash lavender entropy arch peaking at 1.0 with a diamond marker and bold '1.00' label down and to the right; both labels sit clear of the reference line. Both curves reach 0 at p = 0 and p = 1.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, axis titles, ticks, legend and reference label in light ink; grid faint; reference line light dashed. No dark-on-dark text.
-      Data: identical green and lavender curves, markers and labels as the light render (peak labels in light ink); only chrome flipped.
+      Chrome: title, axis titles, ticks, legend and reference label in light ink; grid faint but visible; reference line light dashed. No dark-on-dark text.
+      Data: identical green and lavender curves, markers and line styles as the light render; peak labels in light ink, same placement right of the reference line. Only chrome flipped.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -58,30 +56,30 @@ review:
           14px, reference label 13px); all readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: The dashed p = 0.5 reference line (zIndex 3) runs straight through
-          the bold '1.00' and '0.50' peak labels (defect line)
+        passed: true
+        comment: Peak labels sit right of the p = 0.5 reference line (dataLabels align
+          left, x 14) and the line is under them; no collisions
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Smooth 3px lines, solid vs short-dash; peak markers radius 6 with
-          page-colored ring; legend line samples match
+        comment: 3px lines, solid vs short-dash; peak markers radius 6 with page-colored
+          ring; legend line samples match the series
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green vs lavender plus solid vs dashed line style; no red-green pairing
+        comment: Green vs lavender plus solid vs dashed; no red-green pairing
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800, plot fills the canvas, legend and title clear, nothing
+        comment: 3200x1800, plot fills the canvas, title and legend clear, nothing
           cut off
       - id: VQ-06
         name: Axis Labels & Title
@@ -137,21 +135,20 @@ review:
         max: 4
         passed: true
         comment: Shared 0–1 axes, color + dash distinction, formula legend, p = 0.5
-          maximum annotated, edge cases handled, light grid; C1–C5 all met
+          maximum annotated, edge cases handled, light grid; C1–C5 met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: x = p over [0, 1], y from 0; marks at their computed values, straight
-          segments (no spline overshoot)
+        comment: x = p over [0, 1], y from 0; marks at computed values, straight segments
+          (no spline overshoot)
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title; legend entries name both metrics with readable Unicode
-          formulas
+        comment: Mandated title; legend entries name both metrics with readable formulas
     data_quality:
       score: 15
       max: 15
@@ -174,9 +171,9 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: Gini peak reads 0.50 and entropy peak 1.00 at p = 0.5 on
-          the axis and in the labels, both computed from the formulas; both curves
-          at 0 at p = 0 and p = 1'
+        comment: 'Checked: Gini peak 0.50 and entropy peak 1.00 at p = 0.5 on the
+          axis and in the labels, computed from the formulas; both curves 0 at p =
+          0 and 1'
     code_quality:
       score: 10
       max: 10
@@ -186,8 +183,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Constants → one // Data block ending in const data → // Plot; arrow
-          callbacks passed to map/reduce only
+        comment: Constants → one Data block → Plot; arrow callbacks passed to map/reduce
+          only
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -234,16 +231,17 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-61624e3655
-  rendered_at: '2026-12-14T23:46:55Z'
+  rendered_at: '2026-12-14T23:58:56Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
-  - manual-ticks
   - hover-tooltips
   - html-export
   patterns:
   - data-generation
+  - iteration-over-groups
   dataprep: []
   styling:
   - publication-ready
+  - grid-styling
