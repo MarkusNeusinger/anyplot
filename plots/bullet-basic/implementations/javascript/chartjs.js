@@ -1,7 +1,7 @@
 // anyplot.ai
 // bullet-basic: Basic Bullet Chart
-// Library: chartjs 4.4.7 | JavaScript 22.23.2
-// Quality: pending | Created: 2026-08-24
+// Library: chartjs 4.6.1 | JavaScript 22.23.5
+// Quality: 81/100 | Updated: 2026-12-15
 
 const t = window.ANYPLOT_TOKENS;
 const theme = window.ANYPLOT_THEME || "light";
