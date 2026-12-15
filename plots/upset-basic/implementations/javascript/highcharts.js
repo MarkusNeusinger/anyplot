@@ -1,7 +1,7 @@
 // anyplot.ai
 // upset-basic: UpSet Plot for Multi-Set Intersection Analysis
-// Library: highcharts 12.6.0 | JavaScript 22.23.2
-// Quality: 93/100 | Created: 2026-09-09
+// Library: highcharts 13.1.1 | JavaScript 22.23.5
+// Quality: 82/100 | Updated: 2026-12-15
 //# anyplot-orientation: landscape
 
 const t = window.ANYPLOT_TOKENS;
@@ -11,7 +11,13 @@ const t = window.ANYPLOT_TOKENS;
 const MUTED = t.theme === "dark" ? "#A8A79F" : "#6B6A63";
 const NEUTRAL = t.ink; // totals / baseline anchor — same hex as structural chrome
 
-// --- Deterministic data (in-memory, no network) -----------------------------
+// Columns: set these to your data's column names
+const GENE = "Gene";  // role: element
+const SETS = ["RNA-seq", "ChIP-seq", "ATAC-seq", "CUT&Tag", "Hi-C", "WGBS"];  // role: set_
+
+// Data: replace this block with your own records, one object per gene, with a
+// true/false field per set named in SETS
+// Six genomic assays profiling the same gene pool (spec's own example scenario).
 // Small fixed-seed LCG; Node/browser has no seeded RNG built in.
 function makeLCG(seed) {
   let s = seed >>> 0;
@@ -21,40 +27,36 @@ function makeLCG(seed) {
   };
 }
 const rand = makeLCG(20260909);
-
-// Six genomic assays profiling the same gene pool (spec's own example scenario).
-const SET_NAMES_RAW = ["RNA-seq", "ChIP-seq", "ATAC-seq", "CUT&Tag", "Hi-C", "WGBS"];
-const N_SETS = SET_NAMES_RAW.length;
-const N_CANDIDATES = 900;
 const BASE_P = [0.34, 0.3, 0.28, 0.2, 0.16, 0.14];
-
-const comboCounts = new Map();
-const setSizeRaw = new Array(N_SETS).fill(0);
-let totalGenes = 0;
-
-for (let i = 0; i < N_CANDIDATES; i++) {
+const data = Array.from({ length: 900 }, (_, i) => {
   // Two correlated biological signatures create realistic, sizeable overlaps
   // instead of a flat independent-draw distribution.
   const activePromoter = rand() < 0.22; // RNA-seq + ChIP-seq + ATAC-seq co-signal
   const chromatinLoop = rand() < 0.16; // CUT&Tag + Hi-C co-signal, weakly extends to WGBS
-  const members = [];
-  for (let s = 0; s < N_SETS; s++) {
+  const row = { [GENE]: `G${String(i + 1).padStart(4, "0")}` };
+  SETS.forEach((name, s) => {
     let p = BASE_P[s];
     if (activePromoter && s <= 2) p += 0.42;
     if (chromatinLoop && (s === 3 || s === 4)) p += 0.4;
     if (chromatinLoop && s === 5) p += 0.22;
-    if (rand() < Math.min(p, 0.93)) members.push(s);
-  }
-  if (members.length === 0) continue;
-  totalGenes++;
-  members.forEach((s) => setSizeRaw[s]++);
-  const key = members.join(",");
+    row[name] = rand() < Math.min(p, 0.93);
+  });
+  return row;
+}).filter((row) => SETS.some((name) => row[name]));
+
+// Plot: reads only data and the constants above
+const N_SETS = SETS.length;
+const totalGenes = data.length;
+const setSizeRaw = SETS.map((name) => data.filter((d) => d[name]).length);
+const comboCounts = new Map();
+data.forEach((d) => {
+  const key = SETS.map((name, s) => (d[name] ? s : -1)).filter((s) => s >= 0).join(",");
   comboCounts.set(key, (comboCounts.get(key) || 0) + 1);
-}
+});
 
 // Sets ordered largest-first (top-to-bottom in the matrix), the UpSet convention.
-const order = SET_NAMES_RAW.map((_, i) => i).sort((a, b) => setSizeRaw[b] - setSizeRaw[a]);
-const setNames = order.map((i) => SET_NAMES_RAW[i]);
+const order = SETS.map((_, i) => i).sort((a, b) => setSizeRaw[b] - setSizeRaw[a]);
+const setNames = order.map((i) => SETS[i]);
 const setSizes = order.map((i) => setSizeRaw[i]);
 const rankOf = new Array(N_SETS);
 order.forEach((rawIdx, newIdx) => (rankOf[rawIdx] = newIdx));
