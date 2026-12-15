@@ -2,7 +2,7 @@
 // line-win-probability: Win Probability Chart
 // Library: highcharts 12.6.0 | JavaScript 22.22.3
 // License: Highcharts — commercial license, free for non-commercial use (highcharts.com/license)
-// Quality: 87/100 | Created: 2026-06-21
+// Quality: pending | Created: 2026-06-21
 
 //# anyplot-orientation: landscape
 
