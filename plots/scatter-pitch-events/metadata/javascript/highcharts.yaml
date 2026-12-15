@@ -2,144 +2,137 @@ library: highcharts
 language: javascript
 specification_id: scatter-pitch-events
 created: '2026-06-21T06:21:05Z'
-updated: '2026-06-21T06:27:12Z'
+updated: '2026-12-15T02:28:47Z'
 generated_by: claude-sonnet
-workflow_run: 27895244957
+workflow_run: 49446099032
 issue: 4417
-language_version: 22.22.3
-library_version: 12.6.0
+language_version: 22.23.5
+library_version: 13.1.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/scatter-pitch-events/javascript/highcharts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-pitch-events/javascript/highcharts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/scatter-pitch-events/javascript/highcharts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-pitch-events/javascript/highcharts/plot-dark.html
-quality_score: 93
+quality_score: 84
 review:
   strengths:
-  - 'Complete FIFA-standard pitch with all required markings: boundary, halfway line,
-    center circle, penalty areas, goal areas, corner arcs, penalty arcs, and goals'
-  - All 4 event types implemented with distinct markers (circles=Pass, diamonds=Shot,
-    triangles=Tackle, squares=Interception) and correct Imprint palette order
-  - Trajectory lines for passes and shots clearly show directional play, with shot
-    lines converging on the attacking goal creating a natural focal point
-  - Outcome encoding via fill opacity (22% for unsuccessful, 100% for successful)
-    with white outlines making all markers pop against the dark grass
-  - Deterministic LCG RNG (seed 42) ensures reproducibility in the offline browser
-    runtime
-  - Correct aspect ratio maintained via smart X-axis padding calculation (X_PAD) based
-    on CSS mount dimensions
-  - 'Theme-adaptive chrome: `t.ink`, `t.inkSoft`, `t.elevatedBg`, `t.grid` tokens
-    correctly applied to all non-data elements'
+  - 'Complete FIFA-scaled pitch: boundary, halfway line, center circle and spot, penalty
+    and goal areas, penalty spots and arcs, inward corner arcs and goals, all at true
+    dimensions'
+  - Equal px-per-metre via X_PAD keeps the 105:68 ratio, so the center circle is round
+  - 'Distinct shape and Imprint color per event type (circle/diamond/triangle/square),
+    Pass in #009E73'
+  - Outcome encoded by solid vs 22 % fill, with white outlines keeping unsuccessful
+    markers visible on the grass
+  - Pass and shot arrows with true arrowheads built as null-separated Highcharts line
+    series, translucent beneath the markers
+  - 'Adaptable structure: role constants, one Data block ending in const data, types
+    and colors derived from the records'
   weaknesses:
-  - No true arrowheads on pass/shot trajectory lines — spec requests 'directional
-    arrows' but implementation uses plain line segments (Highcharts core has no built-in
-    arrow renderer; consider an SVG `marker` workaround or note the limitation in
-    the subtitle)
-  - Subtitle fontsize 13px is slightly small — at CSS 13px (26px native on 3200px
-    canvas) it may be hard to read at mobile widths; increase to 14–15px to match
-    the legend label size
-  - Unused variable `const THEME = window.ANYPLOT_THEME` is captured but never referenced
-    — all theme adaptation flows through `t`; remove it to keep the code clean
-  - Faded unsuccessful markers at 22% opacity may be borderline invisible for small
-    marker types (circles at radius 5) on the dark green pitch — consider raising
-    to 28–30% opacity
+  - 'SC-02 (both): the roughly 20 unsuccessful passes are drawn as faded circles with
+    no arrow, while the spec asks for directional arrows for passes (C5) → draw an
+    arrow for every pass, the unsuccessful ones in the faded alpha. Likely cause:
+    ARROW_SUCCESS_ONLY = [''Pass''] filter in arrowData.'
+  - 'VQ-05 (both): the pitch fills only about 74 % of the canvas height, with a ~2
+    m grass band under it and a further empty gap of about 70 px between the plot
+    band and the legend → shrink the bottom margin and padding so the pitch grows
+    (about +8 % height). Likely cause: chart.margin bottom=100 with PAD_Y=2.'
+  - 'CQ-01 (code): line 70 `function buildPitchLines()` holds the whole pitch marking,
+    about 38 lines, behind one call → write the null-separated markings out at the
+    top level (or as a const array built in place). Likely cause: a builder function
+    for the pitch series.'
+  - 'Suggestion: shot arrows could encode outcome too (solid vs faded) to tie them
+    to their marker fill.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1) visible in canvas margins around the pitch — correct light theme surface.
-      Chrome: Title "scatter-pitch-events · javascript · highcharts · anyplot.ai" in dark ink (#1A1A17) at 22px — clearly readable. Subtitle in softer dark ink at 13px — readable at full resolution but slightly small. Legend at bottom center with box border, labels "Pass / Shot / Tackle / Interception" in #4A4A44 on light elevated background — readable. Axis labels and tick labels suppressed (correct for a pitch visualization).
-      Data: Dark green pitch (#2d5a27) with white boundary lines, halfway line, center circle, penalty areas, goal areas, corner arcs, and goal boxes clearly rendered. Four event types visible: green circles (Pass, brand #009E73), lavender/purple diamonds (Shot, #C475FD), blue triangles (Tackle, #4467A3), ochre squares (Interception, #BD8233). Successful events show solid fills; unsuccessful events show faded ~22% opacity fills. Green semi-transparent pass trajectory lines fan across the pitch; purple shot trajectory lines converge toward the right goal.
-      Legibility verdict: PASS — all text readable against the light background; no light-on-light issues.
+      Background: warm off-white #FAF8F1 page around a dark-green (#2d5a27) plot band that holds the pitch.
+      Chrome: title 'scatter-pitch-events · javascript · highcharts · anyplot.ai' bold dark ink, subtitle 'Filled = successful · Faded = unsuccessful · Arrows show pass/shot direction · Attacking direction →' in soft ink; boxed legend at the bottom (Pass, Shot, Tackle, Interception). Axes hidden. All readable.
+      Data: white pitch markings with goals, penalty arcs and inward corner arcs; green #009E73 circles (passes), lavender diamonds (shots), blue triangles (tackles), ochre squares (interceptions); unsuccessful events faded with white outlines. Green arrows with open V arrowheads on successful passes, lavender arrows fanning into the right goal for shots.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17) visible in canvas margins — correct dark theme surface.
-      Chrome: Title text rendered in light ink (#F0EFE8) via t.ink token — clearly visible on dark background. Subtitle uses t.inkSoft (#B8B7B0) — readable against dark background. Legend box uses elevated dark background (#242420) with #B8B7B0 label text — readable. No dark-on-dark failures detected.
-      Data: Pitch content is identical to light render — same green pitch, same white markings, same event marker colors (Imprint palette is theme-invariant). Only the outer canvas background flips from cream to near-black. Pass/shot trajectory lines have identical colors and opacity. Marker fills and outlines are identical.
-      Legibility verdict: PASS — title and subtitle adapt correctly to dark theme; legend text visible on dark elevated background; data colors are identical between both renders.
+      Background: warm near-black #1A1A17 page around the same green plot band.
+      Chrome: title in light ink, subtitle in soft light ink, legend on the dark elevated background with light labels; no dark-on-dark text.
+      Data: identical marker and arrow colors to the light render; only the page chrome flips.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 29
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: Title 22px and legend 14px readable in both themes; subtitle at 13px
-          is slightly small for mobile readability
+        comment: Title 22px, subtitle 15px, legend 14px; all text readable in both
+          themes
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Minor crowding in attacking third where shot markers and trajectory
-          lines converge, but no text overlaps
+        comment: No text collisions; crossing arrows and crowding near goal are permitted
+          by the spec
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: All markers visible; white outlines help pop against dark green pitch;
-          faded markers at 22% opacity still detectable
+        comment: Markers at radius 5-7 with white outline; faded unsuccessful markers
+          stay visible through the outline
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: 4 Imprint palette hues with distinct marker shapes provide redundant
-          CVD-safe encoding
+        comment: Four Imprint hues plus four distinct shapes give redundant encoding
       - id: VQ-05
         name: Layout & Canvas
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: Canvas gate passed; smart X_PAD calculation maintains 105:68 pitch
-          aspect ratio; no overflow or clipping
+        passed: false
+        comment: Pitch is height-bound and leaves an empty grass band below the pitch
+          and a gap above the legend (defect line)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Title correctly formatted; subtitle explains encoding; axes suppressed
-          appropriately for pitch visualization
+        comment: Axes hidden as the spec permits; subtitle explains the encodings
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series (Pass) uses brand green #009E73; canonical Imprint
-          order for 4 event types; grass #2d5a27 is a valid semantic exception; backgrounds
-          correct in both themes'
+        comment: 'Pass = #009E73, Imprint order; semantic grass green; correct page
+          backgrounds in both themes'
     design_excellence:
-      score: 17
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 7
+        score: 5
         max: 8
-        passed: true
-        comment: Exceptional custom pitch construction with full FIFA geometry; semantic
-          grass green; white pitch lines on dark pitch; distinct marker shapes for
-          all event types; outcome opacity encoding — well above generic Highcharts
-          defaults
+        passed: false
+        comment: Grass plot band with white markings and white-outlined markers, a
+          deliberate pitch look beyond the baseline
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
-        passed: true
-        comment: Axes completely hidden; no grid on pitch; subtle trajectory line
-          opacity; white marker outlines; clean boxed legend; penalty arcs and corner
-          arcs correctly rendered
+        passed: false
+        comment: Translucent trajectory layer under opaque markers, zIndex layering,
+          axes fully removed
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 3
         max: 6
-        passed: true
-        comment: Shot lines converging on goal create a natural focal point; successful
-          vs unsuccessful fill encoding creates visual hierarchy; subtitle explains
-          the encoding system clearly
+        passed: false
+        comment: Shots in a distinct hue converge on the goal mouth; 'Attacking direction
+          →' cue orients the reader
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -147,29 +140,27 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct scatter/event map on accurately scaled soccer pitch
+        comment: Event map on a scaled pitch
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: 'All spec features present: boundary, halfway line, center circle,
-          penalty areas, goal areas, corner arcs, penalty arcs, penalty spots, goals,
-          distinct markers, outcome encoding, trajectory lines'
+        passed: false
+        comment: Arrowheads present, but unsuccessful passes have no arrow (C5) (defect
+          lines)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X (0-105m) and Y (0-68m) correctly map pitch coordinates; 4 event
-          types with outcome encoding
+        comment: Markers at their coordinates; equal px/m via X_PAD keeps the center
+          circle round
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: 'Title: scatter-pitch-events · javascript · highcharts · anyplot.ai;
-          legend labels Pass/Shot/Tackle/Interception match event types'
+        comment: Mandated title; legend Pass/Shot/Tackle/Interception matches series
     data_quality:
       score: 15
       max: 15
@@ -179,22 +170,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: All 4 event types shown; trajectory lines for passes and shots; successful
-          vs unsuccessful encoding; 140 events across pitch zones
+        comment: Four event types, both outcomes, pass and shot directions
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: 'Football match event data with realistic distributions: passes spread
-          across pitch, shots concentrated in attacking third, realistic success rates'
+        comment: 'Plausible match segment: shots in the attacking third, passes across
+          the pitch'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: FIFA standard 105m x 68m dimensions; correct penalty area depths
-          and widths; 140 events within spec range of 50-500
+        comment: 105x68 m, penalty area 16.5x40.32, goal area 5.5x18.32, circle r
+          9.15, spot at 11 m, goal 7.32 m checked in code; 140 events within 50-500
     code_quality:
       score: 9
       max: 10
@@ -203,71 +193,63 @@ review:
         name: KISS Structure
         score: 2
         max: 3
-        passed: true
-        comment: 5 helper functions (circlePts, arcPts, buildPitchLines, arrowData,
-          markerData) add some structural complexity, but these are justified by the
-          geometric needs of pitch drawing
+        passed: false
+        comment: buildPitchLines() is a ~38-line function holding the whole pitch
+          marking (defect line)
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic LCG RNG with seed 42 (no Math.random); all data generated
-          in-memory
+        comment: Seeded LCG
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports; only uses window globals (ANYPLOT_TOKENS, ANYPLOT_THEME,
-          Highcharts)
+        comment: No imports
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Well-organized; const THEME is defined but unused (minor); good inline
-          comments explain the X_PAD calculation
+        comment: Appropriate complexity
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'Correct Highcharts.chart(''container'', ...) API; animation: false
-          on both chart and plotOptions.series; harness generates correct output files'
+        comment: Highcharts.chart('container'), animation off
     library_mastery:
-      score: 9
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: 'Idiomatic multi-series Highcharts chart; null-separated line segments
-          for complex geometry; per-point marker.fillColor for outcome encoding; showInLegend:
-          false for infrastructure series; connectNulls: false for null-separated
-          segments'
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
-        passed: true
-        comment: Mixed chart types (scatter + line) in one chart; plotBackgroundColor
-          for grass effect; zIndex for proper layer ordering; per-point marker customization;
-          complex geometric data generation in browser JS
+        passed: false
+        comment: Null-separated line series for the markings and arrows with connectNulls:false;
+          per-point marker.fillColor for outcome
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: plotBackgroundColor for the grass band, mixed scatter+line series
+          with zIndex layering
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-61624e3655
+  rendered_at: '2026-12-15T02:25:23Z'
 impl_tags:
   dependencies: []
   techniques:
   - layer-composition
-  - html-export
-  - custom-legend
   patterns:
   - data-generation
   - iteration-over-groups
   dataprep: []
   styling:
   - alpha-blending
-  - minimal-chrome
   - edge-highlighting
