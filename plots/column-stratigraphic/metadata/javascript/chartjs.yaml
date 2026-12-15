@@ -2,9 +2,9 @@ library: chartjs
 language: javascript
 specification_id: column-stratigraphic
 created: '2026-06-17T01:11:59Z'
-updated: '2026-12-15T06:14:43Z'
+updated: '2026-12-15T06:21:24Z'
 generated_by: claude-sonnet
-workflow_run: 49476655378
+workflow_run: 49477772436
 issue: 4573
 language_version: 22.23.5
 library_version: 4.6.1
@@ -12,7 +12,7 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/column-st
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/column-stratigraphic/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/column-stratigraphic/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/column-stratigraphic/javascript/chartjs/plot-dark.html
-quality_score: 75
+quality_score: 85
 review:
   strengths:
   - 'CanvasPattern fills approximate FGDC lithology symbols: stipple sandstone, horizontal-dash
@@ -22,76 +22,71 @@ review:
     so each block spans exactly its top-to-bottom depth
   - generateLabels builds a legend whose swatches are the same CanvasPatterns as the
     column
-  - The angular unconformity is drawn as a heavy wavy line at 220 m with an italic
-    note
+  - Unconformity drawn as a heavy wavy line at 220 m with an italic note, as the Notes
+    allow
   - Data block with role constants; thickness and total depth fall out of top/bottom
   weaknesses:
-  - 'VQ-01, VQ-07, SC-04 (dark): the legend labels Sandstone, Shale, Limestone, Siltstone,
-    Conglomerate render near-black on the #1A1A17 background and cannot be read →
-    light text from the INK token, as in the light render. Likely cause: the custom
-    generateLabels items carry no fontColor, so Chart.js 4 draws the text in the canvas''s
-    default black and ignores labels.color; add fontColor: INK to each item.'
-  - 'VQ-05 (both): the narrow column sits mid-canvas, leaving roughly a quarter of
-    the plot width empty between the depth axis and the age labels → let the column
-    and its labels use that width (wider column or the column placed nearer the axis).
-    Likely cause: a single category with barPercentage 0.34 centred in the full chart
-    area.'
-  - 'Suggestion: emphasise one formation group or the unconformity interval further
-    to give the column a clearer reading order.'
+  - 'VQ-05 (both): about a fifth of the plot width stays empty between the depth axis
+    and the age labels → move that width to the column and its labels (wider column,
+    e.g. barPercentage ~0.7, or the column placed nearer the axis). Likely cause:
+    a single category with barPercentage 0.5 centred in the full chart area.'
+  - 'DQ-02 (both): ''Redwall Limestone'' is the name of a real Mississippian formation
+    but is placed here in the Triassic → a fictional formation name (e.g. ''Red Bluff
+    Limestone''). Likely cause: the FORMATION value in the data row at 220-278 m.'
+  - 'Suggestion: give the age labels a bracket per period so the two Cretaceous and
+    two Permian layers read as one interval.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, no white plot box.
-      Chrome: bold title "column-stratigraphic · javascript · chartjs · anyplot.ai" in dark ink; y axis "Depth below surface (m)" reversed 0→418 with ticks every 50 m; x caption "BH-01 · Onshore Basin"; legend row with five pattern swatches and dark labels. All text readable.
-      Data: one central column of 9 stacked blocks with dark borders: Sandstone #009E73 stipple, Shale purple horizontal lines, Limestone blue brick, Siltstone amber dashes, Conglomerate red pebbles over a faint colour wash. Heavy black wavy line at 220 m with "~ angular unconformity". Ages (Neogene … Carboniferous) left of the column, bold formation names with thickness sublabels to the right. Roughly a quarter of the width left of the age labels is empty.
+      Chrome: bold title 'column-stratigraphic · javascript · chartjs · anyplot.ai' in dark ink; y axis 'Depth below surface (m)' reversed 0-418 with ticks every 50 m; x caption 'BH-01 · Onshore Basin'; legend row of five pattern swatches with dark labels. All text readable.
+      Data: one central column (about 43% of plot width) of 9 stacked blocks with dark borders: Sandstone #009E73 stipple, Shale purple horizontal lines, Limestone blue brick, Siltstone amber dashes, Conglomerate red pebbles over a faint colour wash. Heavy black wavy line at 220 m with '~ angular unconformity'. Ages left of the column, bold formation names with thickness sublabels right. About a fifth of the width between the axis and the age labels is empty.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, axis title, ticks, age and formation labels in light ink and readable; grid subtle. The legend labels (Sandstone, Shale, Limestone, Siltstone, Conglomerate) are near-black on near-black and practically unreadable: dark-on-dark.
-      Data: same pattern stroke colours as the light render; the wash composites darker over the dark page; borders and the wavy unconformity line flip to light ink. Brand green visible.
-      Legibility verdict: FAIL (legend text dark-on-dark)
+      Chrome: title, axis title, ticks, legend labels, age and formation labels all in light ink and readable; grid subtle; no dark-on-dark text.
+      Data: identical pattern stroke colours to the light render; the wash composites darker over the dark page; borders and wavy line flip to light ink. Brand green visible.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 19
+      score: 29
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 0
+        score: 8
         max: 8
-        passed: false
-        comment: 'Dark render: the five legend labels (Sandstone … Conglomerate) render
-          near-black on #1A1A17 and cannot be read; all other text explicitly sized
-          and readable in both themes (defect line)'
+        passed: true
+        comment: All text explicitly sized and readable in both themes; legend labels
+          now light ink in dark render
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
         comment: No text collides with text or data; age labels, formation names and
-          thickness sublabels sit clear of the column
+          thickness sublabels sit clear of the column in both themes
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: All five patterns, the layer borders and the wavy unconformity are
-          clearly visible in both themes; legend swatches show the actual patterns
+        comment: All five patterns, layer borders and the wavy unconformity clearly
+          visible in both themes; legend swatches are the column's own patterns
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Lithologies are encoded by texture as well as Imprint colour, so
-          nothing relies on hue alone
+        comment: Lithologies encoded by texture as well as Imprint colour; nothing
+          relies on hue alone
       - id: VQ-05
         name: Layout & Canvas
         score: 3
         max: 4
-        passed: true
-        comment: Nothing clipped, but the column sits mid-canvas with about a quarter
-          of the plot width empty between the depth axis and the age labels (defect
-          line)
+        passed: false
+        comment: Nothing clipped; the column is wider but about a fifth of the plot
+          width stays empty between the depth axis and the age labels (defect line)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -100,12 +95,11 @@ review:
         comment: '''Depth below surface (m)'' with units; x caption names the borehole'
       - id: VQ-07
         name: Palette Compliance
-        score: 0
+        score: 2
         max: 2
-        passed: false
-        comment: 'Dark render: legend text is dark-on-dark chrome (wrong-theme text),
-          which 5c scores at 0; data colours and backgrounds are otherwise correct,
-          sandstone first at #009E73 (defect line)'
+        passed: true
+        comment: 'Sandstone first at #009E73, Imprint order, theme-correct backgrounds
+          and chrome in both renders'
     design_excellence:
       score: 11
       max: 20
@@ -114,27 +108,26 @@ review:
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
-        comment: Bespoke FGDC-style canvas tiles (stipple, dashes, offset bricks,
-          random dashes, pebbles) with a faint colour wash, and a three-level label
-          hierarchy (bold formation, soft thickness, italic unconformity note) beyond
-          the style-guide baseline
+        passed: false
+        comment: Bespoke FGDC-style canvas tiles with a faint colour wash and a three-level
+          label hierarchy (bold formation, soft thickness sublabel, italic unconformity
+          note) beyond the baseline
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: true
+        passed: false
         comment: x grid removed, labels aligned on a common offset either side of
           the column, thickness sublabel tucked under each formation name
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
-        passed: true
-        comment: The angular unconformity is singled out with a heavy wavy line and
-          an italic note, giving the column a focal break between Jurassic and Triassic
+        passed: false
+        comment: Thickness sublabels give each formation a secondary read; the unconformity
+          marking itself is what the Notes allow, so only a modest raise
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -150,22 +143,23 @@ review:
         passed: true
         comment: 5 distinct lithology patterns, formation names right, ages left,
           depth scale in m increasing downward, solid boundaries, wavy unconformity;
-          C1–C5 all met
+          C1-C5 met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Each layer spans exactly top→bottom on a reversed 0–418 m axis
+        comment: Each layer spans exactly top to bottom on a reversed 0-418 m axis
+          with 50 m ticks
       - id: SC-04
         name: Title & Legend
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: Exact mandated title; legend entries are lithology names, but unreadable
-          in the dark render (defect line)
+        comment: Exact mandated title; legend entries are lithology names, readable
+          in both themes
     data_quality:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: DQ-01
@@ -173,21 +167,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Recurring lithologies, unequal thicknesses, multi-period ages and
+        comment: Recurring lithologies, unequal thicknesses, multiple periods and
           an unconformity
       - id: DQ-02
         name: Realistic Context
-        score: 5
+        score: 4
         max: 5
-        passed: true
-        comment: Plausible neutral synthetic borehole with realistic formation names
+        passed: false
+        comment: Plausible neutral synthetic borehole, but 'Redwall Limestone' is
+          a real formation (Mississippian) placed in the Triassic (defect line)
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Depths 0–418 m, layers 28–64 m; thicknesses computed from top/bottom
-          in code
+        comment: Depths 0-418 m, layers 28-64 m; thicknesses computed from top/bottom
+          in code; no Check values in the spec
     code_quality:
       score: 10
       max: 10
@@ -197,8 +192,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Top-down: tokens, constants, data, pattern helpers, datasets, label
-          plugin, chart'
+        comment: 'Reads top-down: tokens, constants, data, pattern helper, datasets,
+          label plugin, chart; the Chart.js plugin is what the library asks for'
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -231,30 +226,30 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: Stacked bar on a reversed linear axis carries the layers as datasets;
-          custom legend through generateLabels
+        passed: false
+        comment: Layers are stacked bar datasets on a reversed linear axis; custom
+          legend through generateLabels
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
         comment: CanvasPattern objects as backgroundColor for both bars and legend
-          swatches
+          swatches; afterDatasetsDraw plugin hook for labels
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-5ee43a5243
-  rendered_at: '2026-12-15T06:11:39Z'
+  rendered_at: '2026-12-15T06:18:25Z'
 impl_tags:
   dependencies: []
   techniques:
-  - annotations
   - custom-legend
-  - html-export
+  - annotations
+  - patterns
   patterns:
   - data-generation
   - iteration-over-groups
   dataprep: []
   styling:
-  - edge-highlighting
+  - custom-pattern-fill
   - publication-ready
