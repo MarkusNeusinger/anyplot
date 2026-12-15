@@ -1,7 +1,7 @@
 // anyplot.ai
 // ma-differential-expression: MA Plot for Differential Expression
-// Library: highcharts 12.6.0 | JavaScript 22.22.3
-// Quality: 86/100 | Created: 2026-06-21
+// Library: highcharts 13.1.1 | JavaScript 22.23.5
+// Quality: 85/100 | Updated: 2026-12-15
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -20,10 +20,13 @@ function normal() {
     return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * lcg());
 }
 
-// Generate RNA-seq MA plot data (~12 000 genes, typical whole-transcriptome)
-const N = 12000;
-const genes = [];
-for (let i = 0; i < N; i++) {
+// Columns: set these to your data's column names
+const MEAN_EXPRESSION = "mean_expression";  // role: mean_expression
+const LOG_FOLD_CHANGE = "log_fold_change";  // role: log_fold_change
+const SIGNIFICANT = "significant";  // role: significant
+
+// Data: replace this block with your own records, one object per gene
+const data = Array.from({ length: 12000 }, () => {
     // Mean expression A: skewed so more genes land at moderate values
     const A = +(1 + Math.pow(lcg(), 0.55) * 13).toFixed(3);
     // Variance (fan shape): higher at low expression, tighter at high
@@ -32,36 +35,40 @@ for (let i = 0; i < N; i++) {
     const bias = A < 4 ? 0.12 * (4 - A) / 4 : 0;
     const M = +(normal() * sigma + bias).toFixed(3);
     // Significance: genes with large |M| and sufficient coverage
-    const absM = Math.abs(M);
-    const sigScore = A > 2 ? (absM - 0.95) * 0.28 : 0;
-    const significant = sigScore > 0 && lcg() < sigScore;
-    genes.push({ A, M, significant });
-}
+    const sigScore = A > 2 ? (Math.abs(M) - 0.95) * 0.28 : 0;
+    return {
+        [MEAN_EXPRESSION]: A,
+        [LOG_FOLD_CHANGE]: M,
+        [SIGNIFICANT]: sigScore > 0 && lcg() < sigScore,
+    };
+});
 
-// Partition into three series
-const nonSig  = genes.filter(g => !g.significant).map(g => [g.A, g.M]);
-const upReg   = genes.filter(g =>  g.significant && g.M > 0).map(g => [g.A, g.M]);
-const downReg = genes.filter(g =>  g.significant && g.M < 0).map(g => [g.A, g.M]);
+// Plot: reads only data and the constants above
+const point = (d) => [d[MEAN_EXPRESSION], d[LOG_FOLD_CHANGE]];
+const nonSig  = data.filter((d) => !d[SIGNIFICANT]).map(point);
+const upReg   = data.filter((d) => d[SIGNIFICANT] && d[LOG_FOLD_CHANGE] > 0).map(point);
+const downReg = data.filter((d) => d[SIGNIFICANT] && d[LOG_FOLD_CHANGE] < 0).map(point);
 
-// LOESS-like smoothed trend: sliding window average over sorted genes
-const sorted = [...genes].sort((a, b) => a.A - b.A);
-const WIN = 700;
-const STEP = 70;
+// Smoothed trend: sliding window average over genes sorted by expression
+const sorted = [...data].sort((a, b) => a[MEAN_EXPRESSION] - b[MEAN_EXPRESSION]);
+const WIN = Math.round(sorted.length * 0.058);
+const STEP = Math.round(WIN / 10);
 const loess = [];
 for (let i = 0; i + WIN <= sorted.length; i += STEP) {
     const chunk = sorted.slice(i, i + WIN);
-    const avgA = +(chunk.reduce((s, g) => s + g.A, 0) / WIN).toFixed(3);
-    const avgM = +(chunk.reduce((s, g) => s + g.M, 0) / WIN).toFixed(3);
+    const avgA = +(chunk.reduce((s, d) => s + d[MEAN_EXPRESSION], 0) / WIN).toFixed(3);
+    const avgM = +(chunk.reduce((s, d) => s + d[LOG_FOLD_CHANGE], 0) / WIN).toFixed(3);
     loess.push([avgA, avgM]);
 }
 
 Highcharts.chart("container", {
+    palette: { colorScheme: t.theme },
     chart: {
         type: "scatter",
         backgroundColor: "transparent",
         animation: false,
         style: { fontFamily: "inherit" },
-        marginRight: 30,
+        marginRight: 60,
     },
     credits: { enabled: false },
     colors: t.palette,
@@ -171,7 +178,7 @@ Highcharts.chart("container", {
             enableMouseTracking: false,
         },
         {
-            name: "LOESS bias trend",
+            name: "LOESS-style bias trend",
             type: "spline",
             data: loess,
             color: t.amber,
