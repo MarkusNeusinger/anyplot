@@ -1,7 +1,7 @@
 // anyplot.ai
 // residual-plot: Residual Plot
 // Library: highcharts 13.1.1 | JavaScript 22.23.5
-// Quality: 85/100 | Updated: 2026-12-15
+// Quality: 87/100 | Updated: 2026-12-15
 
 //# anyplot-orientation: landscape
 const t = window.ANYPLOT_TOKENS;
@@ -66,6 +66,7 @@ for (let b = 0; b < binCount; b++) {
 
 // --- Chart -------------------------------------------------------------------
 Highcharts.chart("container", {
+  palette: { colorScheme: t.theme },
   chart: {
     type: "scatter",
     backgroundColor: "transparent",
@@ -145,7 +146,7 @@ Highcharts.chart("container", {
           return (this.y < 0 ? "-$" : "$") + Math.abs(this.y).toFixed(1) + "k";
         },
         y: -12,
-        style: { color: t.ink, fontSize: "11px", fontWeight: "600", textOutline: "none" },
+        style: { color: t.ink, fontSize: "14px", fontWeight: "600", textOutline: "none" },
       },
     },
     {
