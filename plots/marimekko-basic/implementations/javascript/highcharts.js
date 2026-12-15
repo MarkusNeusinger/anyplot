@@ -1,117 +1,93 @@
 // anyplot.ai
 // marimekko-basic: Basic Marimekko Chart
-// Library: highcharts 12.6.0 | JavaScript 22.23.1
-// Quality: 90/100 | Created: 2026-07-24
+// Library: highcharts 13.1.1 | JavaScript 22.23.5
+// Quality: 87/100 | Updated: 2026-12-15
 
 //# anyplot-orientation: landscape
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic): revenue ($M) by region and product line ---
-const products = ["Cloud Services", "Software Licenses", "Hardware", "Professional Services"];
-const regions = [
-    { name: "North America", values: [420, 310, 180, 140] },
-    { name: "Europe", values: [260, 240, 150, 110] },
-    { name: "Asia Pacific", values: [300, 150, 220, 80] },
-    { name: "Latin America", values: [90, 70, 60, 40] },
-    { name: "Middle East & Africa", values: [60, 45, 50, 25] },
+// Columns: set these to your data's column names
+const REGION = "Region"; // role: x_category
+const PRODUCT = "Product line"; // role: y_category
+const REVENUE = "Revenue ($M)"; // role: value
+
+// Data: revenue ($M) by region and product line, one record per cell
+const data = [
+    { [REGION]: "North America", [PRODUCT]: "Cloud Services", [REVENUE]: 420 },
+    { [REGION]: "North America", [PRODUCT]: "Software Licenses", [REVENUE]: 310 },
+    { [REGION]: "North America", [PRODUCT]: "Hardware", [REVENUE]: 180 },
+    { [REGION]: "North America", [PRODUCT]: "Professional Services", [REVENUE]: 140 },
+    { [REGION]: "Europe", [PRODUCT]: "Cloud Services", [REVENUE]: 260 },
+    { [REGION]: "Europe", [PRODUCT]: "Software Licenses", [REVENUE]: 240 },
+    { [REGION]: "Europe", [PRODUCT]: "Hardware", [REVENUE]: 150 },
+    { [REGION]: "Europe", [PRODUCT]: "Professional Services", [REVENUE]: 110 },
+    { [REGION]: "Asia Pacific", [PRODUCT]: "Cloud Services", [REVENUE]: 300 },
+    { [REGION]: "Asia Pacific", [PRODUCT]: "Software Licenses", [REVENUE]: 150 },
+    { [REGION]: "Asia Pacific", [PRODUCT]: "Hardware", [REVENUE]: 220 },
+    { [REGION]: "Asia Pacific", [PRODUCT]: "Professional Services", [REVENUE]: 80 },
+    { [REGION]: "Latin America", [PRODUCT]: "Cloud Services", [REVENUE]: 90 },
+    { [REGION]: "Latin America", [PRODUCT]: "Software Licenses", [REVENUE]: 70 },
+    { [REGION]: "Latin America", [PRODUCT]: "Hardware", [REVENUE]: 60 },
+    { [REGION]: "Latin America", [PRODUCT]: "Professional Services", [REVENUE]: 40 },
+    { [REGION]: "Middle East & Africa", [PRODUCT]: "Cloud Services", [REVENUE]: 60 },
+    { [REGION]: "Middle East & Africa", [PRODUCT]: "Software Licenses", [REVENUE]: 45 },
+    { [REGION]: "Middle East & Africa", [PRODUCT]: "Hardware", [REVENUE]: 50 },
+    { [REGION]: "Middle East & Africa", [PRODUCT]: "Professional Services", [REVENUE]: 25 },
 ];
 
-// --- Derived geometry ----------------------------------------------------------
-// Column width  ∝ total revenue of the region (x-axis units = $M, linear scale).
+// Plot: reads only data and the constants above
+// Column width ∝ total revenue of the region (x-axis units = $M, linear scale).
 // Segment height ∝ each product's share of that region's revenue (y-axis = %).
-const colTotals = regions.map((r) => r.values.reduce((a, b) => a + b, 0));
+const products = [...new Set(data.map((d) => d[PRODUCT]))];
+const regions = [...new Set(data.map((d) => d[REGION]))];
+const valueOf = (region, product) =>
+    data.find((d) => d[REGION] === region && d[PRODUCT] === product)?.[REVENUE] ?? 0;
+const colTotals = regions.map((r) => products.reduce((sum, p) => sum + valueOf(r, p), 0));
+const colStart = colTotals.map((_, i) => colTotals.slice(0, i).reduce((a, b) => a + b, 0));
 const totalWidth = colTotals.reduce((a, b) => a + b, 0);
-
-let cursor = 0;
-const colStart = colTotals.map((width) => {
-    const start = cursor;
-    cursor += width;
-    return start;
-});
 const midpoints = colStart.map((start, i) => start + colTotals[i] / 2);
-const tickInfo = {};
-regions.forEach((r, i) => (tickInfo[midpoints[i]] = { name: r.name, dataWidth: colTotals[i] }));
+const tickInfo = Object.fromEntries(regions.map((name, i) => [midpoints[i], { name, dataWidth: colTotals[i] }]));
 
-// One rectangle per (region, product) cell, plus an invisible point at its
-// center to drive the real tooltip — both derived from the same source data.
-const segments = [];
-const tooltipPoints = [];
-regions.forEach((region, i) => {
-    let shareBottom = 0;
-    region.values.forEach((value, j) => {
+// Gutter between neighbouring columns, in $M (about 3 px on the canvas).
+const gutter = totalWidth * 0.002;
+
+// Fixed plot-area height (px) so each label can be offset to its segment's middle.
+const MARGIN_TOP = 60;
+const MARGIN_BOTTOM = 130;
+const plotHeight = window.ANYPLOT_SIZE.height - MARGIN_TOP - MARGIN_BOTTOM;
+const labelInk = (hex) => (hex === t.palette[1] ? "#1A1A17" : "#FFFFFF");
+
+// Each product is one stacked area series. A region contributes a flat run of
+// points (its share is constant across the column) followed by a null that
+// breaks the area, so every column is a rectangle of its own width.
+const seriesFor = (product, j) => ({
+    type: "area",
+    name: product,
+    color: t.palette[j],
+    data: regions.flatMap((region, i) => {
+        const value = valueOf(region, product);
         const share = (value / colTotals[i]) * 100;
-        segments.push({
-            x1: colStart[i],
-            x2: colStart[i] + colTotals[i],
-            yBottom: shareBottom,
-            yTop: shareBottom + share,
-            value,
-            share,
-            color: t.palette[j],
-            product: products[j],
-            region: region.name,
-        });
-        tooltipPoints.push({
-            x: midpoints[i],
-            y: shareBottom + share / 2,
-            custom: { region: region.name, product: products[j], value, share },
-        });
-        shareBottom += share;
-    });
+        const custom = { region, product, value, share };
+        const end = colStart[i] + colTotals[i];
+        return [
+            { x: colStart[i] + gutter, y: share, custom },
+            { x: midpoints[i], y: share, custom, dataLabels: { enabled: share >= 8 && value >= 60, y: (share / 100) * plotHeight / 2 - 13, style: { color: labelInk(t.palette[j]) } } },
+            { x: end - gutter, y: share, custom },
+            { x: end, y: null },
+        ];
+    }),
 });
 
-// Perceived luminance decides whether a segment label reads better in white or ink.
-function labelColorFor(hex) {
-    const r = parseInt(hex.slice(1, 3), 16) / 255;
-    const g = parseInt(hex.slice(3, 5), 16) / 255;
-    const b = parseInt(hex.slice(5, 7), 16) / 255;
-    const luminance = 0.299 * r + 0.587 * g + 0.114 * b;
-    return luminance > 0.55 ? "#1A1A17" : "#FFFFFF";
-}
-
-// --- Chart -----------------------------------------------------------------
-// Core Highcharts has no variable-width column series (that lives in the
-// variwide module, which isn't loaded) — segments are drawn as plain rects via
-// the renderer, positioned with axis.toPixels() so they land exactly on the
-// linear width/percent axes below. Legend swatches and the tooltip come from
-// real (near-empty) series so hover still works in the exported HTML.
 Highcharts.chart("container", {
+    palette: { colorScheme: t.theme },
     chart: {
-        type: "column",
+        type: "area",
         backgroundColor: "transparent",
         animation: false,
+        marginTop: MARGIN_TOP,
+        marginBottom: MARGIN_BOTTOM,
         style: { fontFamily: "inherit" },
-        events: {
-            load: function () {
-                const xAxis = this.xAxis[0];
-                const yAxis = this.yAxis[0];
-                const renderer = this.renderer;
-
-                segments.forEach((seg) => {
-                    const px1 = xAxis.toPixels(seg.x1);
-                    const px2 = xAxis.toPixels(seg.x2);
-                    const pyTop = yAxis.toPixels(seg.yTop);
-                    const pyBottom = yAxis.toPixels(seg.yBottom);
-                    const rectX = px1 + 1;
-                    const rectWidth = Math.max(px2 - px1 - 2, 0);
-                    const rectHeight = pyBottom - pyTop;
-
-                    renderer
-                        .rect(rectX, pyTop, rectWidth, rectHeight)
-                        .attr({ fill: seg.color, stroke: t.pageBg, "stroke-width": 2, zIndex: 3 })
-                        .add();
-
-                    if (rectWidth >= 70 && rectHeight >= 45) {
-                        renderer
-                            .text(`$${seg.value}M`, rectX + rectWidth / 2, pyTop + rectHeight / 2 + 5)
-                            .attr({ align: "center", zIndex: 4 })
-                            .css({ color: labelColorFor(seg.color), fontSize: "15px", fontWeight: "600" })
-                            .add();
-                    }
-                });
-            },
-        },
     },
     credits: { enabled: false },
     colors: t.palette,
@@ -127,24 +103,26 @@ Highcharts.chart("container", {
         gridLineWidth: 0,
         lineColor: t.inkSoft,
         labels: {
-            useHTML: true,
+            align: "center",
+            rotation: 0,
             style: { color: t.inkSoft, fontSize: "14px" },
             // Wrap each region name to its own column's pixel width so narrow
-            // columns (e.g. Middle East & Africa) break onto two lines instead
-            // of overlapping their neighbor's label.
+            // columns break onto two lines instead of touching their neighbours.
             formatter: function () {
                 const info = tickInfo[this.value];
                 if (!info) return "";
                 const axis = this.axis;
-                const pxWidth = Math.max(
-                    axis.toPixels(this.value + info.dataWidth / 2) - axis.toPixels(this.value - info.dataWidth / 2),
-                    40
-                );
-                return `<div style="width:${pxWidth}px; text-align:center; white-space:normal; line-height:1.25;">${info.name}</div>`;
+                const pxWidth =
+                    axis.toPixels(this.value + info.dataWidth / 2) - axis.toPixels(this.value - info.dataWidth / 2);
+                if (info.name.length * 8 <= pxWidth || !info.name.includes(" ")) return info.name;
+                const mid = info.name.length / 2;
+                const spaces = [...info.name].map((c, k) => (c === " " ? k : -1)).filter((k) => k >= 0);
+                const cut = spaces.reduce((a, b) => (Math.abs(b - mid) < Math.abs(a - mid) ? b : a));
+                return `${info.name.slice(0, cut)}<br/>${info.name.slice(cut + 1)}`;
             },
         },
         title: {
-            text: "Region — column width ∝ total regional revenue",
+            text: `${REGION} — column width ∝ total regional revenue`,
             style: { color: t.inkSoft, fontSize: "16px" },
         },
     },
@@ -154,6 +132,7 @@ Highcharts.chart("container", {
         tickInterval: 25,
         gridLineColor: t.grid,
         lineColor: t.inkSoft,
+        reversedStacks: false,
         title: {
             text: "Share of Regional Revenue (%)",
             style: { color: t.inkSoft, fontSize: "16px" },
@@ -180,26 +159,24 @@ Highcharts.chart("container", {
     },
     plotOptions: {
         series: { animation: false },
-        column: { borderWidth: 0 },
-    },
-    series: [
-        ...products.map((name, j) => ({
-            type: "column",
-            name,
-            color: t.palette[j],
-            data: [],
-            showInLegend: true,
-        })),
-        {
-            type: "scatter",
-            name: "Segments",
-            showInLegend: false,
-            color: "transparent",
-            data: tooltipPoints,
-            marker: {
+        area: {
+            stacking: "normal",
+            fillOpacity: 1,
+            lineWidth: 2,
+            lineColor: t.pageBg,
+            marker: { enabled: false, states: { hover: { enabled: false } } },
+            dataLabels: {
                 enabled: false,
-                states: { hover: { enabled: true, radius: 6, fillColor: t.ink, lineWidth: 0 } },
+                verticalAlign: "top",
+                allowOverlap: true,
+                crop: false,
+                overflow: "allow",
+                style: { color: "#FFFFFF", fontSize: "15px", fontWeight: "600", textOutline: "none" },
+                formatter: function () {
+                    return `$${this.point.custom.value}M`;
+                },
             },
         },
-    ],
+    },
+    series: products.map(seriesFor),
 });

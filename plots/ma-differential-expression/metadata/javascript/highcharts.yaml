@@ -2,9 +2,9 @@ library: highcharts
 language: javascript
 specification_id: ma-differential-expression
 created: '2026-06-21T01:06:42Z'
-updated: '2026-12-15T00:30:56Z'
+updated: '2026-12-15T00:39:20Z'
 generated_by: claude-sonnet
-workflow_run: 49428569017
+workflow_run: 49429915347
 issue: 4420
 language_version: 22.23.5
 library_version: 13.1.1
@@ -12,72 +12,63 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/ma-differ
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/ma-differential-expression/javascript/highcharts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/ma-differential-expression/javascript/highcharts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/ma-differential-expression/javascript/highcharts/plot-dark.html
-quality_score: 85
+quality_score: 87
 review:
   strengths:
   - 'CVD-safe redundant encoding: upregulated genes as brand-green triangles, downregulated
     as matte-red down-triangles, so direction never depends on hue alone'
   - 'Realistic synthetic RNA-seq data: 12,000 genes with a fan-shaped spread widest
     at low expression and a slight low-expression normalisation bias'
-  - Native Highcharts yAxis.plotLines draw the solid M=0 line and the labeled dashed
+  - Native Highcharts yAxis.plotLines draw the solid M=0 line and the labelled dashed
     ±1 thresholds across the full expression range in both themes
   - 'Density handled correctly: small gray points at opacity 0.40 under larger, more
     opaque significant markers that are never buried'
   - Theme handled through tokens with palette.colorScheme pinned; both renders fully
     legible
   weaknesses:
-  - 'VQ-07 (both): the smoothing curve is drawn in the amber anchor #DDCC77, whose
-    role is warning/caution, for a data series that warns of nothing; on the light
-    page it also reads faint over the gray cloud → a categorical Imprint position
-    not used by the other series (e.g. palette[2] #4467A3) or the neutral ink. Likely
-    cause: `color: t.amber` on the ''LOESS-style bias trend'' series.'
-  - 'VQ-01 (both): the threshold labels ''+1 (2× up)'' and ''−1 (2× down)'' render
-    at 12px, below the 14px tick-label reference, and read small at the right edge
-    → 14px (+2px). Likely cause: `plotLines[].label.style.fontSize: "12px"`.'
-  - 'Suggestion: label a handful of the most extreme significant genes by name, as
-    the Notes allow.'
   - 'Suggestion: extend the smoothing window at the ends so the curve also covers
     A < 2.8, where the spread and the bias are largest.'
+  - 'Suggestion: label a handful of the most extreme significant genes by name, as
+    the Notes allow.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: bold dark title "ma-differential-expression · javascript · highcharts · anyplot.ai" centered, ~41% of width; axis titles "A — Mean Average Expression (log₂)" and "M — Log₂ Fold Change" in soft dark ink; ticks 2–14 on x and −4…4 on y readable; subtle warm-gray grid; framed legend top-right with four entries. Small plotLine labels "+1 (2× up)" / "−1 (2× down)" at the right edge are readable but small.
-      Data: ~12,000 gray points (muted #6B6A63, opacity 0.40) forming a band that is sparse and wide at low A and dense at high A; ~45 green #009E73 up-triangles above +1 and ~45 matte-red down-triangles below −1; solid dark line at M=0, dashed lines at ±1; a pale amber smoothing curve hugging zero from A≈2.8 to ≈13.8, faint against the gray cloud.
+      Chrome: bold dark title "ma-differential-expression · javascript · highcharts · anyplot.ai" centered (~41% of width); axis titles "A — Mean Average Expression (log₂)" and "M — Log₂ Fold Change" in soft dark ink; ticks 2–14 on x and −4…4 on y readable; subtle warm-gray grid; framed legend top-right with four entries; threshold labels "+1 (2× up)" / "−1 (2× down)" at the right end of the dashed lines, readable at tick size.
+      Data: ~12,000 gray points (#6B6A63, opacity 0.40) in a band sparse and wide at low A and dense at high A; green #009E73 up-triangles above +1 and matte-red #AE3030 down-triangles below −1; solid dark line at M=0, dashed lines at ±1 across the full range; a blue #4467A3 smoothing curve hugging zero from A≈2.8 to ≈13.8, clearly visible over the gray cloud.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
       Chrome: title, axis titles, ticks, legend text and threshold labels all in light ink; no dark-on-dark text; grid subtle; legend box on the elevated dark surface.
-      Data: same green and red triangles as the light render (categorical colors identical); gray points switch to the dark muted #A8A79F at 0.40; the zero line is light ink; the amber curve is clearly visible on the dark page.
+      Data: same green and red triangles and the same blue curve as the light render (categorical colors identical); gray points switch to the dark muted #A8A79F; the zero line is light ink, the blue curve reads on it.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: Title 22px, axis titles 16px, ticks 14px, legend 15px all readable
-          in both themes; the plotLine labels '+1 (2× up)' / '−1 (2× down)' at 12px
-          sit below the 14px tick reference and read small (defect line)
+        comment: Title 22px, axis titles 16px, ticks 14px, legend 15px, threshold
+          labels 14px; all readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
         comment: No text collisions; point overlap in the central band is permitted
-          by the spec and handled with opacity 0.40
+          by the spec (C6) and handled with opacity 0.40
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
         comment: 12,000 gray points at radius 2 / opacity 0.40, significant genes
-          at radius 4 / opacity 0.85 sit above the gray mass; legend glyphs visible
-          in both themes
+          at radius 4 / opacity 0.85 above the gray mass; blue trend curve clearly
+          visible over the cloud in both themes; legend glyphs visible
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -101,13 +92,12 @@ review:
           are descriptive with units'
       - id: VQ-07
         name: Palette Compliance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: 'Backgrounds and chrome theme-correct, palette[0] #009E73 for upregulated,
-          matte red for downregulated (semantic), muted anchor for non-significant;
-          but the smoothing curve uses the amber warning/caution anchor for a non-warning
-          data series (defect line)'
+        passed: true
+        comment: 'Backgrounds and chrome theme-correct; #009E73 for upregulated, matte
+          red #AE3030 for downregulated (semantic), muted anchor for non-significant,
+          Imprint blue #4467A3 for the trend curve'
     design_excellence:
       score: 11
       max: 20
@@ -116,25 +106,25 @@ review:
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
-        comment: 'Beyond baseline: redundant color+shape encoding for up/down regulation,
-          a framed elevated legend with rounded border and padding, a clear weight
-          hierarchy between solid zero line and dashed thresholds'
+        passed: false
+        comment: 'Beyond baseline: up/down regulation encoded by colour AND triangle
+          direction, a framed elevated legend with rounded border and padding, a clear
+          weight hierarchy between the solid zero line and the thinner dashed thresholds'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: true
-        comment: Threshold lines carry short in-place labels ('2× up' / '2× down')
-          at the right edge instead of needing a legend entry
+        passed: false
+        comment: Threshold lines carry short in-place labels ('+1 (2× up)' / '−1 (2×
+          down)') at the right end of the lines instead of needing legend entries
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
-        passed: true
+        passed: false
         comment: Splitting significant genes into up- and downregulated groups with
           distinct shapes is a hierarchy the implementation chose beyond the Notes'
-          single highlight color
+          single highlight colour
     spec_compliance:
       score: 15
       max: 15
@@ -152,22 +142,22 @@ review:
         passed: true
         comment: Significant genes highlighted against gray (C2), solid M=0 and dashed
           M=±1 lines across the whole range (C3), smoothing curve following the local
-          mean (C4), transparency (C5); optional gene names not drawn
+          mean (C4), point transparency (C5); optional gene names not drawn
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
         comment: Every point at its values, no displacement (C1); y axis −4…4 shows
-          all data; the spline runs through dense window means, no visible overshoot
+          all data; the spline runs through dense window means with no visible overshoot
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title in the mandated format; legend entries readable ('Not significant',
-          'Upregulated (padj < 0.05)', 'Downregulated (padj < 0.05)', 'LOESS-style
-          bias trend')
+        comment: 'Title in the mandated format; legend entries readable: ''Not significant'',
+          ''Upregulated (padj < 0.05)'', ''Downregulated (padj < 0.05)'', ''LOESS-style
+          bias trend'''
     data_quality:
       score: 15
       max: 15
@@ -184,8 +174,8 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Neutral RNA-seq treatment vs control scenario with DESeq2-style padj
-          threshold
+        comment: Neutral RNA-seq treatment-versus-control scenario with a DESeq2-style
+          padj threshold
       - id: DQ-03
         name: Appropriate Scale
         score: 4
@@ -221,8 +211,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Short sliding-window smoother is allowed (core bundle has no statistics
-          helpers); no fake UI
+        comment: Short sliding-window smoother is allowed (the core bundle has no
+          statistics helpers); no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
@@ -238,7 +228,7 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
+        passed: false
         comment: yAxis.plotLines for the reference and threshold lines, mixed scatter
           + spline series in one config, series-level opacity, enableMouseTracking:false
           on 12k points
@@ -246,25 +236,22 @@ review:
         name: Distinctive Features
         score: 2
         max: 5
-        passed: true
+        passed: false
         comment: plotLines with built-in right-aligned labels and the triangle / triangle-down
           marker symbols
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-61624e3655
-  rendered_at: '2026-12-15T00:26:50Z'
+  rendered_at: '2026-12-15T00:35:58Z'
 impl_tags:
   dependencies: []
   techniques:
-  - reference-lines
-  - custom-markers
-  - layered-series
+  - layer-composition
   patterns:
   - data-generation
-  - seeded-rng
+  - iteration-over-groups
   dataprep:
-  - smoothing
-  - moving-average
+  - rolling-window
   styling:
   - alpha-blending
-  - theme-tokens
+  - publication-ready

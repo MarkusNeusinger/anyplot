@@ -2,136 +2,129 @@ library: highcharts
 language: javascript
 specification_id: marimekko-basic
 created: '2026-07-24T14:42:53Z'
-updated: '2026-07-24T14:46:40Z'
+updated: '2026-12-15T00:41:54Z'
 generated_by: claude-sonnet
-workflow_run: 30101469236
+workflow_run: 49430370550
 issue: 1002
-language_version: 22.23.1
-library_version: 12.6.0
+language_version: 22.23.5
+library_version: 13.1.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/marimekko-basic/javascript/highcharts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/marimekko-basic/javascript/highcharts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/marimekko-basic/javascript/highcharts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/marimekko-basic/javascript/highcharts/plot-dark.html
-quality_score: 90
+quality_score: 87
 review:
   strengths:
-  - Correctly solves the core-Highcharts limitation (no variwide/mekko module) by
-    drawing segments as SVG rects positioned with axis.toPixels(), keeping the widths/heights
-    mathematically exact against real linear axes rather than approximating with a
-    native series type
-  - Luminance-based label-color function guarantees every value label is readable
-    against its own segment color in both themes, rather than a single hardcoded label
-    color
-  - Segment stroke color is bound to the page background token so dividers correctly
-    flip between the light and dark cutout look
-  - Axis-label formatter wraps each region name to that column's actual pixel width,
-    preventing the narrowest column (Middle East & Africa) from overlapping its neighbor
-  - Invisible scatter series at each segment centroid preserves real Highcharts legend/tooltip
-    interactivity in the exported HTML despite the custom-drawn rectangles
-  - 'Palette compliance is correct: first series is #009E73, colors identical between
-    light/dark renders, chrome (background/text/grid) is the only thing that flips'
-  - 'Spec compliance is thorough: bar width ∝ column total, segment height ∝ share
-    within column, value labels present on segments, axis titles explain the width/height
-    encoding'
+  - Bar widths are proportional to regional totals on a linear $M x-axis and segment
+    heights to within-region shares on a 0–100% y-axis, so every segment's area is
+    its revenue
+  - 'Highcharts draws the data itself: four stacked area series whose flat point runs
+    broken by null points form one variable-width rectangle per region, a core-bundle
+    answer to the missing variwide module'
+  - Per-point dataLabels with a per-fill label color (dark ink on violet, white elsewhere)
+    stay readable on every segment in both themes
+  - Page-colored series outlines and column gutters cut the mosaic into tiles that
+    flip with the theme; x grid and tick marks removed because the column edges carry
+    the structure
+  - Region names sit centered under each variable-width bar; the label formatter wraps
+    Middle East & Africa onto two lines within its own column
+  - Tooltip in the HTML output reports region, product, revenue and share for every
+    segment
   weaknesses:
-  - No subtitle or annotation calling out the standout insight (e.g. Cloud Services'
-    dominant share in North America/Asia Pacific) — a one-line subtitle would sharpen
-    the data-storytelling focal point
-  - X-axis category labels rely on useHTML wrapping with no visual tick marks; at
-    very small (mobile ~400px) scale the two-line 'Middle East & Africa' label is
-    legible but tight
-  - Y-axis grid lines are present but the x-axis has none — an intentional design
-    choice for this chart type, but worth a inline comment noting why so future edits
-    don't 'fix' it by mistake
+  - 'Suggestion: value labels are filtered by absolute value (value >= 60), so the
+    similar-sized Middle East & Africa segments ($45M, $50M) stay unlabeled while
+    Latin America''s $60M is labeled; a threshold on the segment''s pixel size would
+    label every segment that fits.'
+  - 'Suggestion: the label offset depends on fixed MARGIN_TOP/MARGIN_BOTTOM and window.ANYPLOT_SIZE;
+    placing the label point at the segment''s middle would remove that coupling.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1-consistent), not pure white, not dark.
-      Chrome: Title "marimekko-basic · javascript · highcharts · anyplot.ai" in bold dark ink, clearly visible; x-axis title "Region — column width ∝ total regional revenue" and y-axis title "Share of Regional Revenue (%)" in soft ink, both legible; tick labels (region names, percentage ticks) legible in soft ink; legend at bottom with 4 swatches (Cloud Services, Software Licenses, Hardware, Professional Services) all legible.
-      Data: Five variable-width columns (North America, Europe, Asia Pacific, Latin America, Middle East & Africa) each stacked with 4 colored segments (teal-green #009E73 = Cloud Services first series, violet = Software Licenses, blue = Hardware, amber = Professional Services). Segment area encodes both column width (regional total) and segment height (share within region). Every segment carries a "$XXXM" value label in white or near-black text depending on the segment's own luminance, always readable against its background. Thin light-colored strokes separate segments.
+      Background: Warm off-white consistent with #FAF8F1, not pure white.
+      Chrome: Bold dark title "marimekko-basic · javascript · highcharts · anyplot.ai" centered at top; y-axis title "Share of Regional Revenue (%)" with ticks 0%–100% in 25% steps and subtle horizontal grid; x-axis title "Region — column width ∝ total regional revenue"; region names centered under each bar, "Middle East & Africa" wrapped to two lines; legend at bottom with four rectangular swatches. All text readable.
+      Data: Five full-height variable-width columns (North America widest, Middle East & Africa narrowest) each split into Cloud Services #009E73 (bottom), Software Licenses violet, Hardware blue, Professional Services amber (top), separated by page-colored gutters. Bold "$XXXM" labels on the segments with value >= $60M (white on green/blue/amber, dark ink on violet); Latin America's $40M and Middle East & Africa's $45M/$50M/$25M segments are unlabeled.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17-consistent), not pure black, not light.
-      Chrome: Title, axis titles, and tick labels rendered in light/soft-light ink, all clearly visible against the dark background; legend swatches and labels legible; no dark-on-dark text anywhere.
-      Data: Same column layout and identical segment colors as the light render (teal-green, violet, blue, amber) — only the chrome (background, text, divider stroke color, grid) flipped. Value labels remain readable (luminance-driven color choice holds in this theme too since it depends on segment color, not page theme). Thin dark strokes separate segments, correctly matching the dark page background token.
+      Background: Warm near-black consistent with #1A1A17, not pure black.
+      Chrome: Title in light ink; axis titles, tick labels, region names and legend text in light soft ink, all clearly readable; no dark-on-dark text.
+      Data: Identical layout and identical categorical colors to the light render; gutters and segment dividers take the dark page color. Value labels keep the same colors and remain readable on every fill.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All text readable in both themes and at 400px mobile scale; explicit
-          font sizes throughout (14-22px)
+        comment: Explicit sizes (22 px title, 16 px axis titles, 14–15 px ticks, legend,
+          value labels); readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No collisions; narrow-column label wrapping prevents overlap for
-          Middle East & Africa
+        comment: No text collisions; region labels stay within their own columns,
+          the narrow one wraps
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: All segments and value labels clearly visible, appropriately sized
-          for the data
+        comment: Segments, gutters and rectangular legend swatches clearly visible
+          and matching the tiles in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Four distinct hues (green/violet/blue/amber), no red-green as sole
-          signal
+        comment: Green/violet/blue/amber distinct; label ink chosen per fill for contrast
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Good proportions, nothing clipped, canvas gate passed
+        comment: Columns fill the plot area; nothing clipped; balanced axis titles
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Axis titles explicitly explain the width/height encoding
+        comment: Axis titles name quantity, unit and the width encoding
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73, colors identical across themes, correct chrome
-          backgrounds'
+        comment: 'Imprint order with Cloud Services on #009E73, identical across themes;
+          correct page backgrounds'
     design_excellence:
-      score: 14
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
-        passed: true
-        comment: Luminance-adaptive label color and theme-bound divider strokes show
-          real design intent beyond defaults
+        passed: false
+        comment: Per-fill label ink and bold value labels form a typographic layer
+          beyond the baseline
       - id: DE-02
         name: Visual Refinement
         score: 4
         max: 6
-        passed: true
-        comment: No axis clutter (tickLength 0 on x-axis), subtle y-axis grid only,
-          generous whitespace
+        passed: false
+        comment: Page-colored gutters and outlines tile the mosaic; x grid and tick
+          marks removed because column edges carry the structure; tick labels wrapped
+          to column width
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Area encoding gives an immediate focal point (North America Cloud
-          Services largest rectangle); no subtitle calling out the insight explicitly
+        passed: false
+        comment: Data displayed; no hierarchy chosen beyond the Notes
     spec_compliance:
       score: 15
       max: 15
@@ -141,26 +134,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct Marimekko/mekko chart with variable width and height
+        comment: Marimekko with variable widths and full-height share stacks; no unasked
+          layers
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Width ∝ column total, height ∝ share, legend, value labels, centered
-          category names all present
+        comment: 'C1–C5 met: width ∝ total, height ∝ share, consistent colors with
+          legend, names under bars, value labels on larger segments'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X/Y correct, all data represented
+        comment: Linear $M x-axis and 0–100% y-axis; segments at their computed shares;
+          labels centered at column midpoints
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format matches exactly; legend labels match product names
+        comment: Title format exact; legend entries are the product-line names
     data_quality:
       score: 15
       max: 15
@@ -170,85 +165,89 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 5 regions x 4 products, within spec's suggested ranges, shows both
-          width and height aspects
+        comment: 5 regions × 4 products with very different column widths and varying
+          share boundaries
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible, neutral revenue-by-region-and-product data
+        comment: Neutral revenue by region and product line for an IT vendor
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Realistic $M revenue figures for a global tech company
+        comment: $25M–$420M cells, regional totals $180M–$1,050M plausible; no Check
+          values in the spec
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: Mostly linear script; one small justified helper (labelColorFor)
+        comment: Top to bottom; seriesFor is an arrow passed to products.map, formatters
+          are library callbacks
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic hardcoded data
+        comment: Deterministic hard-coded data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports beyond the global Highcharts
+        comment: No imports; only the Highcharts global
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Complexity is justified by the core-bundle constraint; no fake UI
+        comment: Geometry derivation short and direct; no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Correct mount-node contract, animation disabled, no savefig-style
-          calls
+        comment: Mount-node contract, animation disabled, current API
     library_mastery:
-      score: 8
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: Renderer + axis.toPixels() is the established Highcharts community
-          pattern for chart types missing from the core bundle
+        passed: false
+        comment: Stacked area series carry the data with per-point dataLabels and
+          point.custom for the tooltip — idiomatic core-bundle use
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 2
         max: 5
-        passed: true
-        comment: Custom SVG rects, dynamic pixel-width label formatter, invisible
-          scatter series driving real tooltip/legend hover
+        passed: false
+        comment: Null-broken stacked areas emulate variable-width columns without
+          the variwide module; per-point dataLabels overrides
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-61624e3655
+  rendered_at: '2026-12-15T00:38:25Z'
 impl_tags:
   dependencies: []
   techniques:
   - manual-ticks
   - annotations
   - hover-tooltips
+  - html-export
   patterns:
-  - data-generation
   - iteration-over-groups
   dataprep:
+  - normalization
   - cumulative-sum
   styling:
-  - publication-ready
   - edge-highlighting
