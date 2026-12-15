@@ -2,9 +2,9 @@ library: chartjs
 language: javascript
 specification_id: curve-bias-variance-tradeoff
 created: '2026-08-24T20:30:21Z'
-updated: '2026-12-15T06:31:10Z'
+updated: '2026-12-15T06:37:58Z'
 generated_by: claude-sonnet
-workflow_run: 49478948203
+workflow_run: 49480104232
 issue: 4134
 language_version: 22.23.5
 library_version: 4.6.1
@@ -12,90 +12,78 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/curve-bia
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/curve-bias-variance-tradeoff/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/curve-bias-variance-tradeoff/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/curve-bias-variance-tradeoff/javascript/chartjs/plot-dark.html
-quality_score: 87
+quality_score: 88
 review:
   strengths:
   - 'All four required curves with the right shapes: bias² falling, variance rising,
     a flat dashed noise floor, and a heavier ink total-error U that sits above the
     others as their sum'
-  - Every curve labeled directly on the plot in its own color, plus a legend whose
-    line samples match the solid and dashed styles in both themes
+  - Every curve labeled directly on the plot in its own color and clear of the lines,
+    plus a legend whose line samples match the solid and dashed styles in both themes
   - Optimal complexity computed as argmin(total) and marked with an amber dashed line
-    exactly at the U's minimum
+    exactly at the U's minimum, with an ink 'Optimal' label readable in both themes
   - Formula 'Total Error = Bias² + Variance + Irreducible Error' set as an italic
     soft-ink subtitle, clear of all curves
   - Underfitting and overfitting zones shaded with a light two-step ink wash and labeled
-    with italic captions that stay subordinate to the curves in both themes
+    with italic captions that stay subordinate to the curves
   - 'Idiomatic Chart.js: {x,y} datasets on linear scales, the built-in subtitle plugin,
     a legend labels.filter to drop the zone datasets, and an inline afterDraw plugin
     for the direct labels'
-  - Theme tokens threaded through every chrome element; categorical hues identical
-    across light and dark
   weaknesses:
-  - 'VQ-02 (both): the ''Variance'' direct label is placed on its own curve at x≈17,
-    and the violet line strikes through the text → place it clear of the line by at
-    least 8 px (e.g. dy about -40 px, or right-aligned on the upper-left side of the
-    curve). Likely cause: label(VARIANCE, 17, …, 10, -16, ''left'') offset too small
-    for the curve''s slope.'
-  - 'VQ-01 (light): the amber ''Optimal'' label (#DDCC77) reads faint on #FAF8F1 at
-    a 1.52:1 contrast → give the text an ink color or a thin ink stroke/halo while
-    the line keeps the amber anchor. Likely cause: label(''Optimal'', …, t.amber,
-    …) uses the amber token as text fill.'
   - 'Suggestion: tie the plugin''s label fonts to Chart.defaults.font.family so the
-    direct labels share the typeface hierarchy of the title and legend.'
+    direct labels share the typeface of the title and legend.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 page; the plot area carries a very light ink wash left of the optimum and a slightly stronger wash right of it.
-      Chrome: Bold dark title 'curve-bias-variance-tradeoff · javascript · chartjs · anyplot.ai', italic soft-gray formula subtitle, legend (Total Error, Bias², Variance, Irreducible Error, Optimal Complexity) in dark text, axis titles 'Model Complexity (Polynomial Degree)' and 'Prediction Error', ticks 0-20 and 0-4.0 — all readable. Italic soft-ink zone captions 'Underfitting (high bias)' and 'Overfitting (high variance)' near the top. The amber 'Optimal' label is faint on the light page.
-      Data: Bias² in #009E73 falling from 3.2, Variance in lavender rising to 2.4, Irreducible Error as a dashed blue line at 0.2, Total Error as a thick near-black U with its minimum at x≈5.8 where the amber dashed optimum line stands. Direct labels in matching colors; 'Variance' is struck through by its own curve.
-      Legibility verdict: PASS (the faint amber 'Optimal' label is a minor VQ-01 deduction)
+      Background: Warm off-white #FAF8F1 page; the plot area carries a very light ink wash left of the optimum and a slightly stronger one right of it.
+      Chrome: Bold dark title 'curve-bias-variance-tradeoff · javascript · chartjs · anyplot.ai', italic soft-gray formula subtitle, legend (Total Error, Bias², Variance, Irreducible Error, Optimal Complexity) in dark text, axis titles 'Model Complexity (Polynomial Degree)' and 'Prediction Error', ticks 0-20 and 0-4.0 — all readable. Italic soft-ink zone captions 'Underfitting (high bias)' and 'Overfitting (high variance)' near the top; the 'Optimal' label beside the amber dashed line is now dark ink and reads clearly.
+      Data: Bias² in #009E73 falling from 3.2, Variance in lavender rising to 2.4, Irreducible Error as a dashed blue line at 0.2, Total Error as a thick near-black U with its minimum at x≈5.8 where the amber dashed optimum line stands. Direct labels in matching colors, each next to its curve; 'Variance' sits clear below-right of its curve.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: Warm near-black #1A1A17 with the two-step light-ink zone wash.
-      Chrome: Title, subtitle, legend, axis titles, ticks and zone captions in light ink — no dark-on-dark text anywhere; the amber 'Optimal' label reads well here.
-      Data: Bias² green, Variance lavender, Irreducible Error blue and the amber optimum identical to the light render; only the Total Error curve flips from near-black to off-white via the ink token, as intended.
+      Chrome: Title, subtitle, legend, axis titles, ticks, zone captions and the 'Optimal' label in light ink — no dark-on-dark text anywhere.
+      Data: Bias² green, Variance lavender, Irreducible Error blue and the amber optimum line identical to the light render; only the Total Error curve flips from near-black to off-white via the ink token, as intended.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: 'All sizes explicit and readable in both themes, but the amber ''Optimal''
-          label (#DDCC77, 1.52:1 on #FAF8F1) is faint in the light render (defect
-          line)'
+        comment: Explicit sizes (title 20, labels 17, ticks 14, direct labels 18 bold);
+          every text readable in both themes, the 'Optimal' label now in ink
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: The 'Variance' direct label sits on its own curve, which strikes
-          through the text in both renders (defect line)
+        comment: No text collides with text or curves; the 'Variance' label sits clear
+          below-right of its curve
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
         comment: Line weights 2.5-4 px suit four smooth 70-point curves; legend line
-          samples match the curves' colors and dash patterns in both themes
+          samples match colors and dash patterns in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Distinct hues plus solid/dashed variation and a thicker ink total
+        comment: Distinct hues plus solid/dashed variation and a heavier ink total
           curve; nothing relies on hue alone
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: The plot area fills the landscape canvas; title, formula and legend
-          sit tight above it; nothing cut off
+        comment: Plot area fills the 3200x1800 landscape canvas; title, formula subtitle
+          and legend sit tight above it; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -108,11 +96,11 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Bias² #009E73, Variance and Irreducible Error take Imprint positions
-          2-3; Total Error uses the theme-adaptive ink anchor and the optimum the
-          amber anchor; backgrounds #FAF8F1 / #1A1A17'
+        comment: 'Bias² #009E73, Variance and Irreducible Error on Imprint positions
+          2-3; Total Error on the theme-adaptive ink anchor, the optimum on amber;
+          backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 13
+      score: 12
       max: 20
       items:
       - id: DE-01
@@ -120,24 +108,24 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Beyond the baseline: a type hierarchy of bold title, italic soft-ink
-          formula subtitle and bold color-matched direct labels; ink as the neutral
-          anchor for the summed total'
+        comment: 'Beyond baseline: type hierarchy of bold title, italic soft-ink formula
+          subtitle, bold color-matched direct labels, italic zone captions; ink as
+          the neutral anchor for the summed total'
       - id: DE-02
         name: Visual Refinement
         score: 4
         max: 6
         passed: true
-        comment: 'Beyond the baseline: x grid removed with only the y grid kept, a
-          line-weight hierarchy (total 4 px, components 3.5 px, reference lines 2.5
-          px dashed), a two-step zone wash'
+        comment: 'Beyond baseline: x grid removed with only the y grid kept, a line-weight
+          hierarchy (total 4 px, components 3.5 px, reference lines 2.5 px dashed),
+          a two-step zone wash'
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: The heaviest ink curve makes the U-shaped total the focal point,
-          and the amber optimum line ties it to the zones
+        comment: The heaviest ink curve makes the U-shaped total the focal point;
+          the optimum line divides the two labeled zones
     spec_compliance:
       score: 15
       max: 15
@@ -154,24 +142,23 @@ review:
         max: 4
         passed: true
         comment: 'All Notes present: four curves in distinct styles, direct labels
-          next to each curve, optimum line at the total minimum, formula subtitle,
-          and shaded zones now labeled ''Underfitting (high bias)'' / ''Overfitting
-          (high variance)'''
+          next to each curve, optimum line at the total minimum, formula on the plot,
+          labeled shaded zones'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X = complexity 0-20, Y = error from 0; every curve fully inside the
-          axes; marks at their computed values
+        comment: X = complexity 0-20, Y = error from 0 to 4.0; every curve fully inside
+          the axes; straight segments (tension 0), marks at their computed values
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
         comment: Title in the mandated format; legend entries match the curves and
-          the optimum line; the zone datasets are filtered out of the legend and labeled
-          on the plot instead
+          the optimum line; zone datasets filtered out of the legend and captioned
+          on the plot
     data_quality:
       score: 15
       max: 15
@@ -182,7 +169,7 @@ review:
         max: 6
         passed: true
         comment: Falling bias², rising variance, flat noise floor and a U-shaped total
-          that sits above all three are all visible
+          above all three are all visible
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -195,9 +182,9 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Spec has no Check values; checked in code that total = bias² + variance
-          + 0.2 and that the optimum is argmin(total), x ≈ 5.8, which the render shows
-          at the U's minimum
+        comment: No Check values in the spec; checked in code that total = bias² +
+          variance + 0.2 and the optimum is argmin(total) at x≈5.8, which the render
+          shows at the U's minimum
     code_quality:
       score: 10
       max: 10
@@ -207,8 +194,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Top to bottom: columns, data, plot; short arrow helpers above their
-          first use; the Chart.js plugin object is not scored'
+        comment: 'Top to bottom: columns, data, plot; short arrow helpers above first
+          use; the inline Chart.js plugin object is not scored'
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -226,7 +213,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity; no fake UI
+        comment: Appropriate complexity; no fake UI; nothing an available call replaces
       - id: CQ-05
         name: Output & API
         score: 1
@@ -252,20 +239,22 @@ review:
         max: 5
         passed: false
         comment: 'Some Chart.js-specific use: an inline afterDraw plugin placing labels
-          through scale.getPixelForValue; the labels themselves are what the Notes
-          ask for, so no higher'
+          via scale.getPixelForValue; the labels themselves are what the Notes ask
+          for, so no higher'
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-5ee43a5243
-  rendered_at: '2026-12-15T06:27:02Z'
+  rendered_at: '2026-12-15T06:34:55Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
   - layer-composition
+  - custom-legend
+  - html-export
   patterns:
   - data-generation
   dataprep: []
   styling:
   - publication-ready
-  - alpha-blending
+  - linewidth
