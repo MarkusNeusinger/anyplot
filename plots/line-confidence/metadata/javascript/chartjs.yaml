@@ -2,100 +2,101 @@ library: chartjs
 language: javascript
 specification_id: line-confidence
 created: '2026-09-05T06:53:45Z'
-updated: '2026-09-05T07:05:12Z'
+updated: '2026-12-15T08:53:10Z'
 generated_by: claude-sonnet
-workflow_run: 33950848090
+workflow_run: 49500915905
 issue: 2007
-language_version: 22.23.2
-library_version: 4.4.7
+language_version: 22.23.5
+library_version: 4.6.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-confidence/javascript/chartjs/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-confidence/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/line-confidence/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/line-confidence/javascript/chartjs/plot-dark.html
-quality_score: 86
+quality_score: 84
 review:
   strengths:
-  - 'Attempt-1 feedback fully addressed: 3.5px point markers now mark each of the
-    24 monthly observations on the central line, and the x-axis grid is restored alongside
-    the y-axis grid'
-  - 'Correct Chart.js idiom for confidence bands: transparent-border helper dataset
-    + fill: ''-1'' shades between two series, with the internal ''Lower Bound'' dataset
-    filtered out of the legend'
-  - Theme tokens fully threaded through background, ink, inkSoft, and grid; data colors
-    (palette[0] green, band alpha 0.25) are identical between light and dark renders
-  - Deterministic fixed-seed LCG data generation, no external dependencies, clean
-    canvas mount contract, animation disabled
-  - Confidence band realistically widens toward the forecast horizon (margin grows
-    with i), giving the chart a legitimate data-storytelling element
+  - 'Confidence band drawn with Chart.js''s relative dataset fill (fill: ''-1'') between
+    a transparent lower-bound dataset and the upper bound, so the band spans exactly
+    lower to upper at every month'
+  - Internal lower-bound dataset removed from the legend with legend.labels.filter;
+    the legend names both '95% Confidence Interval' and 'Predicted Revenue'
+  - 'Band is the line''s own Imprint green at alpha 0.25: it reads as belonging to
+    the line, stays distinct from both page colors, and lets the grid show through'
+  - Theme tokens threaded through title, ticks, axis titles, legend and grid; data
+    colors identical in both renders
+  - Data block with column constants makes the snippet adaptable to a user's own records;
+    deterministic seeded LCG; animation disabled
   weaknesses:
-  - Design execution is still competent but generic — standard Chart.js line + band
-    with no additional visual flourish (e.g. no marker/annotation distinguishing history
-    from forecast)
-  - 'fill: ''-1'' band technique remains a standard, well-documented Chart.js pattern
-    rather than a distinctive library feature'
+  - 'Suggestion: separate observed history from forecast months (for example a dashed
+    line segment after the last actual) so the widening band reads as forecast uncertainty'
+  - 'Suggestion: a slightly lighter grid inside the band would let the band edges
+    carry more of the visual weight'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1), not pure white.
-      Chrome: Bold dark title "line-confidence · javascript · chartjs · anyplot.ai" at top; legend below with two swatches ("95% Confidence Interval", "Predicted Revenue"); x-axis "Month" with month/year tick labels (Jan 2025 … Nov 2026); y-axis "Revenue ($K)" with numeric ticks 400-650; subtle grid on both axes. All chrome text is dark ink on the light surface.
-      Data: Central trend line is solid brand green (#009E73), ~3.5px, with small round markers at each of the 24 monthly points; the confidence band is the same hue at ~25% alpha and visibly widens from roughly ±15 near Jan 2025 to ±90 near Nov 2026.
-      Legibility verdict: PASS — all text clearly readable against the light background, no overlap or clipping observed.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: bold dark title "line-confidence · javascript · chartjs · anyplot.ai" centered at top; legend below it with "95% Confidence Interval" (light green swatch) and "Predicted Revenue" (solid green swatch); x-axis "Month" with ticks Jan 2025 … Nov 2026 every two months; y-axis "Revenue ($K)" with ticks 400-650; subtle gray grid on both axes. All text dark on light and readable.
+      Data: solid #009E73 central line (3.5px) with small green markers outlined in the page color at each of 24 months, rising from ~421 to ~552 with seasonal dips; a light green band (same hue, alpha 0.25) encloses the line and widens from about ±15 to about ±90 toward Dec 2026; grid lines visible through the band.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17), not pure black.
-      Chrome: Same title/legend/axis layout, now in light ink (title/axis titles) and soft light gray (tick labels); grid on both axes still subtle and visible against the dark surface.
-      Data: Line and band use the identical brand-green hue and alpha as the light render — only chrome flipped, as required. No dark-on-dark failures; line/markers/band remain clearly distinguishable from the near-black surface.
-      Legibility verdict: PASS — all text clearly readable against the dark background, no dark-on-dark or light-on-light issues found.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: same layout; title, axis titles and legend text in light ink, tick labels in soft light gray; grid subtle but visible. No dark-on-dark text.
+      Data: line, markers and band in the identical #009E73 hue and alpha as the light render; the band reads as a dark green field distinct from the page, with gridlines showing through; markers outlined in the dark page color.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All text readable in both themes at appropriate sizes
+        comment: Title 22px, axis titles 16px, ticks 14px, legend 16px (library-prompt
+          sizes); readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No collisions between text, legend, or data
+        comment: No text collisions; legend sits clear above the plot area
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Point markers now present on the sparse 24-point series, fixing attempt-1
-          feedback
+        comment: 24 sparse points carry 3.5px markers with a page-colored outline
+          on a 3.5px line; band clearly visible
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Single brand-green series, no red-green reliance
+        comment: Single hue, no red-green signal; line contrasts with band in both
+          themes
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Good proportions, no clipping, canvas gate passed
+        comment: Plot fills the 3200x1800 canvas; balanced axis titles and ticks;
+          nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Month / Revenue ($K) descriptive with units
+        comment: '''Month'' and ''Revenue ($K)'' with unit'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73, correct theme backgrounds, identical data
-          colors across themes'
+        comment: 'Line #009E73, band same hue at 0.25 alpha; backgrounds #FAF8F1 /
+          #1A1A17; data colors identical across themes'
     design_excellence:
-      score: 11
+      score: 8
       max: 20
       items:
       - id: DE-01
@@ -103,22 +104,22 @@ review:
         score: 4
         max: 8
         passed: false
-        comment: Standard Chart.js defaults, no distinctive flourish beyond the required
-          band
+        comment: The style-guide baseline (theme tokens, library-prompt font sizes),
+          nothing beyond it
       - id: DE-02
         name: Visual Refinement
-        score: 4
-        max: 6
-        passed: true
-        comment: X-axis grid restored alongside y-axis grid, subtle opacity, generous
-          whitespace
-      - id: DE-03
-        name: Data Storytelling
-        score: 3
+        score: 2
         max: 6
         passed: false
-        comment: Widening band tells a story but nothing else reinforces it (e.g.
-          no history/forecast delineation)
+        comment: Default Chart.js grid on both axes and default legend placement;
+          the spine and grid rules met, nothing beyond
+      - id: DE-03
+        name: Data Storytelling
+        score: 2
+        max: 6
+        passed: false
+        comment: Data displayed; the widening band is the data itself, no hierarchy
+          chosen beyond the Notes
     spec_compliance:
       score: 15
       max: 15
@@ -128,26 +129,31 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct line-with-confidence-band chart
+        comment: Line with shaded confidence band
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Solid central line, semi-transparent band (alpha 0.25), legend identifying
-          both
+        comment: Solid prominent line on top (C1), band from lower to upper bound
+          enclosing the line (C2), alpha 0.25 with grid visible through it (C3), legend
+          naming '95% Confidence Interval' and 'Predicted Revenue' (C4), band a lighter
+          tone of the line color (C5), grid lines present
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: x=Month, y=Revenue, all 24 points shown
+        comment: x=Month, y=Revenue; all 24 points shown at their values; tension
+          0.3 swing between near-equal neighbours (e.g. Sep-Oct 2026) is about 1 $K
+          on a 250 $K axis, not visible as overshoot
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches mandated format; legend labels match data
+        comment: Mandated title format; legend entries are reader text, the helper
+          lower-bound series filtered out
     data_quality:
       score: 15
       max: 15
@@ -157,20 +163,20 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Trend, seasonality, noise, and widening forecast uncertainty all
-          present
+        comment: Trend, seasonality, short-term noise and a band widening toward the
+          forecast horizon
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible, neutral revenue forecast scenario
+        comment: Monthly revenue forecast in $K, plausible and neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Revenue in $K, 400-650 range, sensible
+        comment: Revenue 420-550 $K with margins 15-90 $K; the spec has no Check values
     code_quality:
       score: 10
       max: 10
@@ -180,31 +186,32 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Only small necessary helpers (LCG, hex-to-rgba)
+        comment: Top to bottom; only a seeded LCG and a 4-line hexToRgba helper above
+          first use
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fixed-seed LCG, fully deterministic
+        comment: Fixed-seed LCG
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports needed; uses provided globals only
+        comment: No imports; harness globals only
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity, no fake UI
+        comment: Appropriate complexity, no fake UI, nothing a library call computes
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'Correct mount-node contract, animation: false set'
+        comment: 'Mounts into #container, animation: false, Chart.js 4 API'
     library_mastery:
       score: 6
       max: 10
@@ -213,23 +220,30 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: 'Idiomatic transparent-dataset + fill: ''-1'' band pattern, legend
-          filter'
+        passed: false
+        comment: 'Band via the Filler plugin''s relative dataset fill (fill: ''-1'')
+          between two datasets, helper series hidden with legend.labels.filter — idioms
+          beyond the library prompt'
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: 'fill: ''-1'' band technique is a standard, well-documented pattern'
+        comment: Chart.js Filler-plugin relative fill between datasets; tooltips in
+          the HTML view
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-5ee43a5243
+  rendered_at: '2026-12-15T08:50:16Z'
 impl_tags:
   dependencies: []
   techniques:
-  - custom-legend
+  - layer-composition
+  - hover-tooltips
+  - html-export
   patterns:
   - data-generation
-  dataprep:
-  - time-series
+  dataprep: []
   styling:
   - alpha-blending
+  - edge-highlighting

@@ -1,14 +1,34 @@
 // anyplot.ai
 // line-arrhenius: Arrhenius Plot for Reaction Kinetics
-// Library: chartjs 4.4.7 | JavaScript 22.22.3
-// Quality: 91/100 | Created: 2026-06-24
+// Library: chartjs 4.6.1 | JavaScript 22.23.5
+// Quality: 85/100 | Updated: 2026-12-15
 
 const t = window.ANYPLOT_TOKENS;
 
-// H₂O₂ decomposition over MnO₂ catalyst — experimental ln(k) vs 1/T
-const temperatures = [300, 320, 340, 360, 380, 400, 425, 450, 475, 500, 525, 550];
-const lnK = [0.01, 1.62, 3.59, 4.79, 6.41, 7.28, 8.85, 9.73, 11.13, 11.78, 12.88, 13.36];
-const invT = temperatures.map(T => 1 / T);
+// Columns: set these to your data's column names
+const TEMPERATURE = "Temperature (K)";  // role: temperature_K
+const LN_K = "ln(k)";  // role: rate_constant_k
+
+// Data: H₂O₂ decomposition over MnO₂ catalyst, ln(k) measured at each temperature
+const data = [
+    { [TEMPERATURE]: 300, [LN_K]: 0.01 },
+    { [TEMPERATURE]: 320, [LN_K]: 1.62 },
+    { [TEMPERATURE]: 340, [LN_K]: 3.59 },
+    { [TEMPERATURE]: 360, [LN_K]: 4.79 },
+    { [TEMPERATURE]: 380, [LN_K]: 6.41 },
+    { [TEMPERATURE]: 400, [LN_K]: 7.28 },
+    { [TEMPERATURE]: 425, [LN_K]: 8.85 },
+    { [TEMPERATURE]: 450, [LN_K]: 9.73 },
+    { [TEMPERATURE]: 475, [LN_K]: 11.13 },
+    { [TEMPERATURE]: 500, [LN_K]: 11.78 },
+    { [TEMPERATURE]: 525, [LN_K]: 12.88 },
+    { [TEMPERATURE]: 550, [LN_K]: 13.36 },
+];
+
+// Plot: reads only data and the constants above
+const GAS_CONSTANT = 8.314;  // J/(mol·K)
+const invT = data.map((d) => 1 / d[TEMPERATURE]);
+const lnK = data.map((d) => d[LN_K]);
 
 // Linear regression: slope = -Ea/R, intercept = ln(A)
 const nn = invT.length;
@@ -22,11 +42,11 @@ const intercept = ym - slope * xm;
 const ssTot = lnK.reduce((s, y) => s + (y - ym) ** 2, 0);
 const ssRes = invT.reduce((s, x, i) => s + (lnK[i] - (slope * x + intercept)) ** 2, 0);
 const r2 = 1 - ssRes / ssTot;
-const Ea_kJ = (-slope * 8.314 / 1000).toFixed(1);
+const EaKJ = ((-slope * GAS_CONSTANT) / 1000).toFixed(1);
 
 // x-axis bounds (slightly wider than data range)
-const X_MIN = 1 / 565;
-const X_MAX = 1 / 290;
+const X_MIN = Math.min(...invT) * 0.9735;
+const X_MAX = Math.max(...invT) * 1.0345;
 
 const scatterData = invT.map((x, i) => ({ x, y: lnK[i] }));
 const regLineData = [
@@ -37,27 +57,42 @@ const regLineData = [
 const canvas = document.createElement("canvas");
 document.getElementById("container").appendChild(canvas);
 
-// Inline annotation plugin: Ea/R and R² in bottom-left (away from data cluster)
+// Inline annotation plugin: slope label anchored on the fit line, box above it in the empty upper right
 const annotPlugin = {
     id: "annot",
     afterDraw(chart) {
-        const { ctx, chartArea: ca } = chart;
-        const line1 = `Eₐ/R = ${(-slope).toFixed(0)} K   →   Eₐ = ${Ea_kJ} kJ/mol`;
-        const line2 = `R² = ${r2.toFixed(4)}`;
-        const x = ca.left + 14;
-        const y1 = ca.bottom - 74;
-        const y2 = ca.bottom - 48;
+        const { ctx, chartArea: ca, scales } = chart;
+        const xa = X_MIN + 0.58 * (X_MAX - X_MIN);
+        const px = scales.x.getPixelForValue(xa);
+        const py = scales.y.getPixelForValue(slope * xa + intercept);
+        const lines = [
+            `slope = −Eₐ/R = ${slope.toFixed(0)} K`,
+            `Eₐ = ${EaKJ} kJ/mol`,
+            `R² = ${r2.toFixed(4)}`,
+        ];
         ctx.save();
-        ctx.font = "bold 14px sans-serif";
-        const boxW = Math.max(ctx.measureText(line1).width, ctx.measureText(line2).width) + 18;
-        ctx.globalAlpha = 0.82;
+        ctx.font = "bold 15px sans-serif";
+        const boxW = Math.max(...lines.map((s) => ctx.measureText(s).width)) + 24;
+        const boxH = 82;
+        const bx = Math.min(px - 20, ca.right - boxW - 8);
+        const by = py - 60 - boxH;
         ctx.fillStyle = t.elevatedBg;
-        ctx.fillRect(x - 6, y1 - 18, boxW, 62);
-        ctx.globalAlpha = 1;
+        ctx.fillRect(bx, by, boxW, boxH);
+        ctx.strokeStyle = t.palette[1];
+        ctx.lineWidth = 2;
+        ctx.strokeRect(bx, by, boxW, boxH);
+        // leader from the box down to the point on the fit line
+        ctx.beginPath();
+        ctx.moveTo(px, by + boxH);
+        ctx.lineTo(px, py);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(px, py, 5, 0, 2 * Math.PI);
+        ctx.fillStyle = t.palette[1];
+        ctx.fill();
         ctx.fillStyle = t.ink;
         ctx.textAlign = "left";
-        ctx.fillText(line1, x, y1);
-        ctx.fillText(line2, x, y2);
+        lines.forEach((s, i) => ctx.fillText(s, bx + 12, by + 25 + i * 24));
         ctx.restore();
     },
 };
@@ -68,25 +103,27 @@ new Chart(canvas, {
     data: {
         datasets: [
             {
-                type: "line",
-                label: "Arrhenius fit",
-                data: regLineData,
-                borderColor: t.palette[2],
-                borderWidth: 3.0,
-                backgroundColor: "transparent",
-                pointRadius: 0,
-                tension: 0,
-                fill: false,
-            },
-            {
                 type: "scatter",
                 label: "Experimental ln(k)",
                 data: scatterData,
+                order: 1,
                 backgroundColor: t.palette[0],
                 borderColor: t.pageBg,
                 borderWidth: 2,
                 pointRadius: 9,
                 pointHoverRadius: 11,
+            },
+            {
+                type: "line",
+                label: "Arrhenius fit",
+                data: regLineData,
+                order: 2,
+                borderColor: t.palette[1],
+                borderWidth: 3.0,
+                backgroundColor: "transparent",
+                pointRadius: 0,
+                tension: 0,
+                fill: false,
             },
         ],
     },
@@ -135,7 +172,7 @@ new Chart(canvas, {
             y: {
                 title: {
                     display: true,
-                    text: "ln(k)",
+                    text: LN_K,
                     color: t.ink,
                     font: { size: 15 },
                 },
@@ -152,13 +189,13 @@ new Chart(canvas, {
                 max: X_MAX,
                 title: {
                     display: true,
-                    text: "Temperature (K)",
+                    text: TEMPERATURE,
                     color: t.ink,
                     font: { size: 15 },
                     padding: { bottom: 8 },
                 },
                 afterBuildTicks(scale) {
-                    scale.ticks = [550, 500, 450, 400, 360, 320, 300].map(T => ({ value: 1 / T }));
+                    scale.ticks = data.map((d) => ({ value: 1 / d[TEMPERATURE] }));
                 },
                 ticks: {
                     color: t.inkSoft,
