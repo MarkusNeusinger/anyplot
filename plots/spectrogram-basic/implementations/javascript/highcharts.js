@@ -98,26 +98,9 @@ const axisStyle = {
   labels: { style: { color: t.inkSoft, fontSize: "14px" } },
 };
 
-// Colorbar: one gradient rect plus dB labels, drawn beside the plot.
-function drawColorbar() {
-  const r = this.renderer;
-  const left = this.plotLeft + this.plotWidth + 50;
-  const top = this.plotTop;
-  const h = this.plotHeight;
-  const stops = Array.from({ length: 11 }, (_, i) => [i / 10, rampColor(1 - i / 10)]);
-  r.rect(left, top, 26, h).attr({ fill: { linearGradient: { x1: 0, y1: 0, x2: 0, y2: 1 }, stops }, stroke: t.inkSoft, "stroke-width": 1, zIndex: 3 }).add();
-  [0, -20, -40, -60].forEach((db) => {
-    r.text(`${db} dB`, left + 36, top + (1 - toFrac(db)) * h + 5)
-      .css({ color: t.inkSoft, fontSize: "14px" })
-      .attr({ zIndex: 3 })
-      .add();
-  });
-  r.text("Power (dB)", left, top - 14).css({ color: t.inkSoft, fontSize: "16px" }).attr({ zIndex: 3 }).add();
-}
-
-Highcharts.chart("container", {
+const chart = Highcharts.chart("container", {
   palette: { colorScheme: t.theme },
-  chart: { backgroundColor: "transparent", animation: false, style: { fontFamily: "inherit" }, margin: MARGIN, events: { render: drawColorbar } },
+  chart: { backgroundColor: "transparent", animation: false, style: { fontFamily: "inherit" }, margin: MARGIN },
   credits: { enabled: false },
   colors: t.palette,
   title: { text: TITLE_TEXT, style: { color: t.ink, fontSize: TITLE_FS + "px", fontWeight: "600" } },
@@ -165,3 +148,19 @@ Highcharts.chart("container", {
     },
   ],
 });
+
+// Colorbar: one gradient rect plus dB labels, drawn beside the plot.
+const barLeft = chart.plotLeft + chart.plotWidth + 50;
+const barStops = Array.from({ length: 11 }, (_, i) => [i / 10, rampColor(1 - i / 10)]);
+chart.renderer
+  .rect(barLeft, chart.plotTop, 26, chart.plotHeight)
+  .attr({ fill: { linearGradient: { x1: 0, y1: 0, x2: 0, y2: 1 }, stops: barStops }, stroke: t.inkSoft, "stroke-width": 1, zIndex: 3 })
+  .add();
+[0, -20, -40, -60].forEach((db) => {
+  chart.renderer
+    .text(`${db} dB`, barLeft + 36, chart.plotTop + (1 - toFrac(db)) * chart.plotHeight + 5)
+    .css({ color: t.inkSoft, fontSize: "14px" })
+    .attr({ zIndex: 3 })
+    .add();
+});
+chart.renderer.text("Power (dB)", barLeft, chart.plotTop - 14).css({ color: t.inkSoft, fontSize: "16px" }).attr({ zIndex: 3 }).add();
