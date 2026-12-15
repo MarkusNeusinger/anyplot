@@ -1,7 +1,7 @@
 // anyplot.ai
 // network-basic: Basic Network Graph
 // Library: highcharts 13.1.1 | JavaScript 22.23.5
-// Quality: 79/100 | Updated: 2026-12-15
+// Quality: 84/100 | Updated: 2026-12-15
 //# anyplot-orientation: square
 
 // Only the core Highcharts bundle is loaded (no `networkgraph` module), so node
@@ -52,7 +52,6 @@ const EDGES = data.map((d) => [d[SOURCE], d[TARGET], d[WEIGHT]]);
 const degree = {};
 NODES.forEach((node) => { degree[node.id] = 0; });
 EDGES.forEach(([a, b]) => { degree[a] += 1; degree[b] += 1; });
-const maxDegree = Math.max(...Object.values(degree));
 
 // --- Force-directed layout (Fruchterman-Reingold, fixed-seed LCG) ----------
 let seed = 42;
@@ -142,11 +141,6 @@ const GROUP_COLOR = Object.fromEntries(GROUPS.map((g, i) => [g, t.palette[i]]));
 // cycling) — a second, colorblind-safe channel redundant with community color.
 const SYMBOLS = ["diamond", "square", "triangle", "circle", "triangle-down"];
 const GROUP_SYMBOL = Object.fromEntries(GROUPS.map((g, i) => [g, SYMBOLS[i % SYMBOLS.length]]));
-// Hub threshold: nodes in the top degree band get bolder, larger labels — a
-// per-point dataLabels override, a distinctly Highcharts (not library-agnostic)
-// way to spotlight structurally important nodes without a second series.
-const HUB_DEGREE = maxDegree - 1;
-
 // Node radius uses a squared term on degree so hub nodes create a clear focal
 // point instead of blending into the leaf nodes.
 function nodeRadius(id) {
@@ -189,26 +183,20 @@ const nodeSeries = GROUPS.map((group) => ({
   marker: { symbol: GROUP_SYMBOL[group], lineColor: t.pageBg, lineWidth: 1 },
   data: NODES.filter((node) => node.group === group).map((node) => {
     const radius = nodeRadius(node.id);
-    const isHub = degree[node.id] >= HUB_DEGREE;
     return {
       x: pos[node.id].x,
       y: pos[node.id].y,
       name: node.id,
       marker: { radius },
-      dataLabels: {
-        y: -(radius + 6),
-        style: {
-          fontSize: isHub ? "15px" : "13px",
-          fontWeight: isHub ? "700" : "normal",
-        },
-      },
+      dataLabels: { y: -(radius + 6) },
     };
   }),
   dataLabels: {
     enabled: true,
     format: "{point.name}",
     allowOverlap: false,
-    style: { color: t.ink, fontWeight: "normal", textOutline: "none" },
+    // Page-colored halo keeps each label legible where an edge passes beneath it.
+    style: { color: t.ink, fontSize: "13px", fontWeight: "normal", textOutline: `3px ${t.pageBg}` },
   },
 }));
 
@@ -225,7 +213,7 @@ Highcharts.chart("container", {
     style: { color: t.ink, fontSize: "22px", fontWeight: "600" },
   },
   subtitle: {
-    text: `Friendship network across ${GROUPS.length} circles — node size = number of connections`,
+    text: `Friendship network across ${GROUPS.length} circles — node size = number of connections, edge width = tie strength`,
     style: { color: t.inkSoft, fontSize: "14px" },
   },
   xAxis: { visible: false, min: -58, max: 58 },

@@ -2,59 +2,48 @@ library: highcharts
 language: javascript
 specification_id: network-force-directed
 created: '2026-08-24T14:18:30Z'
-updated: '2026-08-24T14:33:41Z'
+updated: '2026-12-15T00:47:49Z'
 generated_by: claude-sonnet
-workflow_run: 32736150590
+workflow_run: 49431364446
 issue: 990
-language_version: 22.23.2
-library_version: 12.6.0
+language_version: 22.23.5
+library_version: 13.1.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/network-force-directed/javascript/highcharts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/network-force-directed/javascript/highcharts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/network-force-directed/javascript/highcharts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/network-force-directed/javascript/highcharts/plot-dark.html
-quality_score: 93
+quality_score: 87
 review:
   strengths:
-  - 'Correct workaround for the missing networkgraph module: hand-rolled Fruchterman-Reingold
-    force layout computed in-memory, exactly matching the guidance in prompts/library/highcharts.md,
-    then plotted as plain scatter + line series'
-  - Hub differentiation via a second visual channel (radius scaled by degree, heavier
-    ink-colored stroke, selective dataLabels for degree >= 6) creates a clear visual
-    hierarchy pointing to the central modules (logger, db-client, core-utils, config,
-    user-service, cache)
-  - Radial gradient node fill (Highcharts.color().brighten()) gives subtle depth without
-    introducing extra hues, keeping the single-series palette rule intact
-  - 'Both renders keep node/edge colors identical (#009E73 family) and correctly flip
-    only chrome: node stroke uses t.ink (hub) / t.pageBg (leaf) in light and their
-    dark-theme equivalents, title/subtitle/labels all readable in both themes'
-  - Deterministic LCG-seeded layout (seed 42), no imports, single self-contained top-to-bottom
-    script with no functions/classes
-  - Title format exact, credits disabled, chart+series animation disabled, transparent
-    background, no add-on modules used
+  - 'Library draws the data with core series only: one scatter series for the nodes
+    with per-point marker overrides (radius by degree, ink stroke on hubs) and one
+    line series whose null breaks draw all 56 edges'
+  - Hub labels are offset by each node's own radius, so every label sits clear of
+    its node in both themes
+  - Seeded Fruchterman-Reingold layout (500 iterations) gives a reproducible, irregular
+    network where connected modules sit together
+  - Node size encodes degree and the subtitle says so; only the six hubs carry labels,
+    keeping the cluster readable
+  - 'Theme handled fully: palette.colorScheme pinned to the theme, ink/inkSoft/grid
+    tokens for text and edges, node stroke flips from ink to light on dark'
+  - Tooltip formatter shows module name and connection count, and the edge layer is
+    excluded from mouse tracking in the HTML view
   weaknesses:
-  - The busiest central cluster (around db-client/logger/config) has heavy edge-line
-    crossings that read as a mild 'hairball' — increasing the repulsion constant k
-    slightly or lowering edge line opacity (e.g. Highcharts.color(t.grid).setOpacity(0.6))
-    would declutter this region and sharpen the visual hierarchy further
-  - 'Edge thickness is uniform (lineWidth: 1.5) for every connection; the spec allows
-    edge thickness to optionally encode weight/connection strength, which would add
-    a second data-storytelling channel (not required, but a missed opportunity for
-    higher Design Excellence / Data Storytelling)'
-  - Header comment block omits the '// License:' line that prompts/library/highcharts.md
-    asks every Highcharts snippet to carry (commercial-license visibility) — cosmetic
-    only, does not affect the rendered output, and is a repo-wide gap shared by most
-    existing highcharts.js implementations rather than something unique to this PR
+  - 'Suggestion: edge width could encode a dependency weight if the data carried one
+    (the spec allows it as optional).'
+  - 'Suggestion: a small caption naming the hub threshold (degree ≥ 6) would explain
+    why exactly those nodes are labelled.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1-like), not pure white.
-      Chrome: Bold dark title "network-force-directed · javascript · highcharts · anyplot.ai" (~50% of canvas width, well within bounds) and a gray subtitle "Software module dependency graph — node size scales with degree", both clearly readable against the light background. No axes (intentionally hidden — correct for a force-directed layout). Edge lines render as subtle light-gray strokes.
-      Data: 24 green (#009E73) circular nodes connected by 56 gray edges. Six hub nodes (core-utils, user-service, config, logger, db-client, cache) are visibly larger, carry a dark ink stroke, and are labeled in dark text directly above the node; the remaining 18 peripheral nodes are smaller, thin-stroked, and unlabeled (matches the spec guidance to label only key nodes). Node fills use a subtle radial gradient (light-to-brand-green) for depth. No text overlaps another text element or is clipped at the canvas edge (checked all four borders and the densest node cluster).
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: bold dark title 'network-force-directed · javascript · highcharts · anyplot.ai' (~50% width) and gray subtitle 'Software module dependency graph — node size scales with degree', both readable. No axes or grid (correct for a layout-positioned graph).
+      Data: 24 #009E73 nodes with a subtle radial gradient, connected by 56 thin light-gray edges. Six hubs (logger, db-client, config, cache, user-service, core-utils) are larger, carry a dark ink stroke and are labelled in dark 13px text placed clear above each node. Dense cluster around logger/db-client on the right, peripheral leaves on the left. Nothing clipped at any edge.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17-like), not pure black.
-      Chrome: Same title/subtitle now in light/white text, clearly readable against the dark background — no dark-on-dark failures anywhere (title, subtitle, and all six hub labels checked individually). Edge lines remain a subtle mid-gray, still visible but not dominant.
-      Data: Identical node/edge geometry and identical green (#009E73) data color to the light render — only chrome (background, title/label ink color, hub node stroke color, which flips from dark ink to a light stroke) adapts to the theme, exactly as required.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title, subtitle and hub labels in light text, all readable; no dark-on-dark text. Edges a subtle mid-gray.
+      Data: identical geometry and identical #009E73 node color to the light render; only chrome flips (hub stroke becomes light, labels light).
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -66,78 +55,77 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 22px, subtitle 14px, dataLabels 13px all explicitly set; readable
-          in both themes; title fits comfortably at ~50% width
+        comment: Title 22px, subtitle 14px, hub labels 13px all set explicitly; every
+          text readable in both themes at full size
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: allowOverlap:false plus selective hub-only labeling keeps every label
-          clear of nodes, edges, and other labels
+        comment: Hub labels are offset by each node's radius (y = -(radius+6)) and
+          sit clear of their own node, of edges' endpoints and of each other; no text
+          collisions
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Node radius scales 9-21px with degree, clearly distinguishing hubs
-          from leaves; edges thin enough not to obscure nodes
+        comment: 24 sparse nodes at radius 9-21px are prominent; edges 1.5px in the
+          grid token stay thinner and lighter than the nodes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Single-hue green nodes on neutral gray edges, no red-green reliance,
-          good contrast in both themes
+        comment: Single green hue on neutral edges; hubs also differ by stroke and
+          size, so no color-only signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Layout spans ~90% width / ~75% height of the 2400x2400 canvas with
-          balanced margins; nothing clipped at any edge
+        comment: Square 2400x2400 canvas; the network spans nearly the full width
+          and most of the height with balanced margins; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: No axes needed for a force-directed layout (correctly hidden); descriptive
-          subtitle explains the size encoding
+        comment: 'N/A: axes hidden by design for a layout-positioned graph; the subtitle
+          names the scenario and the size encoding'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First (only) series is #009E73, identical across themes; backgrounds
-          match #FAF8F1/#1A1A17; chrome theme-correct in both renders'
+        comment: 'Only series is #009E73 (radial gradient within that hue), identical
+          in both renders; backgrounds #FAF8F1 / #1A1A17; chrome flips correctly;
+          palette colorScheme pinned to the theme'
     design_excellence:
-      score: 15
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
-        passed: true
-        comment: Radial gradient marker fill + hub stroke differentiation is clearly
-          above library defaults, though limited to a single hue family rather than
-          a fuller custom palette treatment
+        passed: false
+        comment: 'Above baseline: radial gradient node fill derived with Highcharts.color().brighten(),
+          title/subtitle hierarchy in ink/inkSoft'
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
-        passed: true
-        comment: No axes/grid/spines, generous whitespace, subtle edge strokes; the
-          densest central cluster has noticeable line-crossing clutter that keeps
-          this just short of perfect
+        passed: false
+        comment: Label offset computed from each node's radius so every label clears
+          its node; no axes, generous whitespace
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
-        passed: true
-        comment: Size + stroke + selective labeling create a clear focal hierarchy
-          toward central infrastructure modules (logger, db-client, core-utils), though
-          edge weight is not used as an additional storytelling channel
+        passed: false
+        comment: Hubs get a second channel (ink stroke) plus the only labels, drawing
+          the eye to logger/db-client/config/core-utils as the infrastructure core
     spec_compliance:
       score: 15
       max: 15
@@ -147,29 +135,31 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Genuine force-directed node-link layout, physics-simulated
+        comment: Genuine force-directed node-link graph from a Fruchterman-Reingold
+          simulation
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Nodes/edges present, node size scales by degree, labels limited to
-          key nodes, 500 iterations for stabilization, 24 nodes/56 edges within the
-          spec's 20-200 range
+        comment: Nodes and edges from source/target rows; positions from the force
+          layout with a fixed seed (C1); irregular structure (C3); size encodes degree
+          with a subtitle caption (C4); labels on hubs only (C5); thin light edges
+          of uniform width (C6); 500 iterations
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: x/y are layout coordinates (axes hidden by design), all nodes and
-          edges visible within frame
+        comment: 'Layout-positioned type: x/y are layout coordinates, axes hidden;
+          equal symmetric ranges keep proportions; all nodes and edges in frame'
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title exactly matches the required format; no legend needed for a
-          single-series network graph
+        comment: Title matches the mandated format; single series needs no legend,
+          the subtitle states the size encoding
     data_quality:
       score: 15
       max: 15
@@ -179,22 +169,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows hub/leaf variation, community structure (service clusters around
-          db-client/logger vs. ui-components/theme-engine), varying degree
+        comment: Shows hubs, leaves, a dense infrastructure cluster and peripheral
+          modules — degree variation and community structure
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Software module dependency graph is a realistic, neutral, comprehensible
-          scenario
+        comment: Software module dependency graph with realistic module names, neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Module names, dependency directions, and hub concentration (logger/db-client/core-utils
-          as widely-depended-upon utilities) are all plausible for a real codebase
+        comment: 24 nodes / 56 edges within the spec's 20-200 range; utility modules
+          (logger, db-client, config) as the most-depended-upon is plausible. No Check
+          values in the Notes
     code_quality:
       score: 10
       max: 10
@@ -204,62 +194,65 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Linear top-to-bottom script: data -> layout simulation -> chart;
-          no functions/classes'
+        comment: Columns -> Data -> layout -> chart, top to bottom; only a seeded
+          LCG helper and an inline tooltip formatter
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fixed-seed LCG (lcgState = 42) drives all randomness deterministically
+        comment: Fixed-seed LCG (42) drives the initial positions
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports; only window.ANYPLOT_TOKENS and Highcharts globals used
+        comment: No imports; only ANYPLOT_TOKENS and the Highcharts global
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: The from-scratch force-layout simulation is appropriate complexity
-          given Highcharts core has no networkgraph module, not over-engineering
+        comment: 'Hand-written force layout is necessary: the networkgraph module
+          is not loaded; no dead code'
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Renders via Highcharts.chart('container', ...) into the harness mount
-          node, animation disabled, current API
+        comment: Highcharts.chart('container', ...), animation disabled, palette.colorScheme
+          pinned per the Highcharts 13 rule, License header present
     library_mastery:
-      score: 8
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
+        score: 4
         max: 5
-        passed: true
-        comment: Scatter/line series composition with a custom tooltip formatter and
-          dataLabels formatter is exactly the documented workaround for the missing
-          networkgraph module
+        passed: false
+        comment: 'Library draws the data: scatter series for nodes with per-point
+          marker overrides and per-point dataLabels, one line series with null breaks
+          for all edges, tooltip formatter'
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
-        passed: true
-        comment: Highcharts.color().brighten() radial-gradient marker fill and per-point
-          marker overrides are Highcharts-specific idioms, though the overall approach
-          is portable to other libraries
+        passed: false
+        comment: Highcharts.color().brighten() for a radialGradient marker fill; enableMouseTracking:false
+          on the edge layer so hover reaches only nodes in the HTML
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-61624e3655
+  rendered_at: '2026-12-15T00:44:28Z'
 impl_tags:
   dependencies: []
   techniques:
-  - gradient-fill
+  - layer-composition
+  - hover-tooltips
+  - html-export
   patterns:
   - data-generation
-  - iteration-over-groups
   dataprep: []
   styling:
   - minimal-chrome

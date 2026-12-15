@@ -12,131 +12,126 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/network-d
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/network-directed/javascript/highcharts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/network-directed/javascript/highcharts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/network-directed/javascript/highcharts/plot-dark.html
-quality_score: 89
+quality_score: 81
 review:
   strengths:
-  - Edge weight now drives arrow line thickness (1 + weight*0.6), adding the spec's
-    optional weight dimension that was missing in attempt 1 and directly answering
-    the prior review's DQ-01 note.
-  - Incoming arrows now fan out around each target node's perimeter (deterministic
-    per-edge angular offset), so hub nodes like "logger" and "database" no longer
-    show arrows converging on a single point — directly fixes the prior VQ-03 weakness.
-  - Slight deterministic quadratic curvature on every edge (hashed per source/target
-    pair) reduces the visual ambiguity of overlapping straight paths through the dense
-    middle tiers, improving traceability per the prior DE-03 note.
-  - Correctly composes arrowed directed edges from the core SVGRenderer (chart.renderer.g/.path)
-    since the core highcharts bundle has no networkgraph module — avoids any forbidden
-    add-on or faked interactivity.
-  - Node radius still scales with in-degree and marker shape+color redundantly encode
-    tier membership, keeping the plot colorblind-safe.
-  - Canonical Imprint palette order (green/lavender/blue/ochre) applied correctly
-    and identically across both themes; all chrome threaded through ANYPLOT_TOKENS.
-  - Title, subtitle, node labels, and legend are legible in both renders; backgrounds
-    are correctly warm off-white/near-black with nothing clipped at any canvas edge.
+  - Nodes are a native Highcharts scatter series per tier, so tier color, automatic
+    marker-symbol cycling and the legend come from the library, with shape and color
+    encoding the tier redundantly.
+  - Every edge ends in a filled arrowhead at the border of its target, fanned around
+    crowded targets such as logger, and edge thickness encodes the call-frequency
+    weight by one rule.
+  - Node size by in-degree makes the logger hub the visual focal point.
+  - Hand-staggered tier rows keep straight edges from running through unrelated nodes.
+  - All chrome is threaded through ANYPLOT_TOKENS; both themes are correct, with identical
+    Imprint tier colors.
   weaknesses:
-  - With 27 edges and several weight-5 lines now thicker, the middle-tier crossings
-    are still visually busy even with the new curvature/fan-out — a reader still needs
-    to trace a specific path carefully rather than seeing it at a glance.
-  - Arrow drawing remains generic canvas/trigonometry math layered on top of Highcharts'
-    SVGRenderer rather than a Highcharts-specific feature, so Library Mastery (distinctive
-    features) is only partially raised by this attempt.
-  - Helper functions (edgeHash, drawEdges, drawArrow, nodeRadius) deviate from the
-    strict KISS import->data->plot->save structure — justified by the missing networkgraph
-    module, but still a minor Code Quality deduction.
+  - 'VQ-02, SC-02 (both): the config, logger, database and auth labels are each cut
+    by an edge (config->utils, logger->utils, database->cache, auth->database run
+    vertically up through the label above their source node), and cli->config crosses
+    the database label, violating C5 ''edges and arrowheads kept out of the text''
+    -> no edge through any label. Likely cause: dataLabels placed at y: -(radius +
+    10) above every node while intra-tier edges leave the node upward.'
+  - 'CQ-01 (code): line 174 drawEdges(c) is a ~60-line helper that holds all of the
+    edge drawing and calls drawArrow in turn -> write the edge loop at the top of
+    the chart''s load callback, keeping only the short drawArrow helper. Likely cause:
+    the edge pass factored out of the load callback into a named function.'
+  - 'Suggestion: lighten the edges a little (lower opacity or a thinner base width)
+    so the dense middle crossings recede further behind the nodes.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, matches #FAF8F1 — not pure white.
-      Chrome: Title "network-directed · javascript · highcharts · anyplot.ai" in bold dark ink, subtitle "Module import graph — arrows point from importer to dependency" in soft gray beneath it. 15 node labels (cli, server, worker, router, scheduler, api_gateway, auth, database, cache, queue, logger, config, utils) render in dark text above their nodes. Four-item legend ("Entry points", "Orchestration", "Services", "Foundation") centered at the bottom in soft-gray text. All chrome is clearly readable against the light background.
-      Data: Four tiers colored in canonical Imprint order — green circles (Entry points, #009E73), lavender diamonds (Orchestration), blue squares (Services), ochre triangles (Foundation). Node radius scales with in-degree (the ochre "logger" triangle is visibly the largest hub). Gray directed edges with visible arrowheads connect nodes left-to-right; edges now have slight curvature and fan out around each target's perimeter, and line thickness visibly varies with the edge weight (e.g. the five edges converging on "logger" from router/scheduler/api_gateway/auth/database/cache are noticeably thicker than the lighter "config"/"utils" edges).
+      Background: warm off-white, matches #FAF8F1.
+      Chrome: bold dark title in the mandated format, soft-gray subtitle stating the arrow direction, dark node labels above each node, four-item tier legend at the bottom. All readable.
+      Data: four tiers left to right with hand-staggered rows: green #009E73 circles (worker, server, cli), lavender diamonds (api_gateway, scheduler, router), blue squares (queue, cache, database, auth at the bottom), ochre triangles (utils, config, logger hub). Gray weighted edges with filled arrowheads at the target borders, fanned around logger. Edges cut the config, logger, database and auth labels, and cli->config crosses the database label.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, matches #1A1A17 — not pure black.
-      Chrome: Title and subtitle flip to light ink / soft light-gray text, node labels flip to light text, legend flips to light-gray text — all clearly legible, no dark-on-dark failures anywhere.
-      Data: Data colors (green/lavender/blue/ochre nodes, gray edges) are identical to the light render — only chrome flipped, confirming palette-position stability across themes. Node sizing, edge curvature, fan-out, and weight-based line thickness are all identical to the light render.
+      Background: warm near-black, matches #1A1A17.
+      Chrome: title, subtitle, labels and legend in light ink; no dark-on-dark text.
+      Data: tier colors identical to the light render; edges in light gray; same layout and crossings.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 27
+      score: 28
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: Title 22px, subtitle/labels/legend 14px, all explicitly set and readable
-          in both themes.
+        comment: Title 22px, subtitle, node labels and legend 14px, all explicitly
+          set and readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 4
         max: 6
-        passed: true
-        comment: No text-on-text or text-on-node collisions; edges cross densely but
-          never collide with labels.
+        passed: false
+        comment: Edges cross the config, logger, database and auth labels; cli->config
+          also crosses the database label (defect line)
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Fan-out around target perimeters + larger/higher-opacity arrowheads
-          (14px, opacity 0.9) fix the prior convergence problem at hub nodes; still
-          slightly busy in the dense middle tiers.
+        comment: Nodes, edges and arrowheads clearly visible; 14px arrowheads sized
+          in proportion to the nodes; legend glyphs match the node shapes and colors
+          in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Shape (circle/diamond/square/triangle) + color redundantly encode
-          tier, CVD-safe.
+        comment: Tier is encoded by shape and color together; edges in neutral ink;
+          CVD-safe
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Good margins, nothing clipped at any canvas edge in either render.
+        comment: Graph fills the canvas between title and legend; nothing clipped
+          in either render
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: No axes needed for a network graph; title + subtitle fully describe
-          the plot and direction convention.
+        comment: N/A for axes (network layout, no axes); title and subtitle state
+          the direction convention
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Canonical Imprint order, identical data colors across themes, correct
-          #FAF8F1/#1A1A17 backgrounds.'
+        comment: 'Tiers in canonical Imprint order starting with #009E73; identical
+          in both themes; #FAF8F1 / #1A1A17 backgrounds'
     design_excellence:
-      score: 16
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 7
+        score: 4
         max: 8
         passed: true
-        comment: Weight-driven line thickness plus in-degree-driven node size and
-          shape+color redundancy goes well past a configured default.
+        comment: 'Style-guide baseline: theme tokens, explicit sizes, clean chrome;
+          nothing beyond it'
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: Clean chrome, subtle low-opacity curved edges, fanned arrowheads,
-          generous whitespace.
+        comment: Markers outlined in the page color so edges tuck cleanly behind them,
+          and edges start and end at node borders with a slight bow
       - id: DE-03
         name: Data Storytelling
         score: 4
         max: 6
         passed: true
-        comment: Thicker weight-5 edges converging on the largest 'logger' hub now
-          visually tell the 'heavily-depended-upon foundation module' story better
-          than attempt 1; dense crossings still require some manual tracing.
+        comment: Node size by in-degree makes the logger hub the focal point, with
+          the heaviest weight-5 edges converging on it
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -144,28 +139,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Genuine directed network graph with arrowed edges.
+        comment: Directed network graph with arrowed edges
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: Nodes with labels, directed edges with arrowheads, weight now driving
-          edge thickness, curved edges to reduce overlap — all spec notes covered.
+        passed: false
+        comment: 'Missed: C5 ''edges and arrowheads kept out of the text'' (config,
+          logger, database, auth labels crossed); C1, C2, C4 met; C3 has no bidirectional
+          pair in the data'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Source->target direction correctly rendered; all 15 nodes and 27
-          edges present and visible.
+        comment: Every edge runs from source to target; layout-positioned type, all
+          13 nodes and 27 edges present
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches the mandated format; legend labels match the tier names
-          used in the data.
+        comment: Title in the mandated format; legend names the four tiers
     data_quality:
       score: 15
       max: 15
@@ -175,22 +170,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Nodes, directed edges, tier grouping, in-degree-driven sizing, AND
-          now edge-weight-driven thickness are all present.
+        comment: Directed edges, hub with many incoming edges, nodes with only outgoing/only
+          incoming edges, intra-tier edges and weight-encoded thickness all shown
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Software module import graph is a textbook, neutral, real-world scenario
-          straight from the spec's own example.
+        comment: Software module import graph with plausible module names (cli, router,
+          auth, logger)
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 15 nodes / 27 edges sits comfortably inside the spec's 10-50 node
-          range.
+        comment: 13 nodes, 27 edges, inside the spec's 10-50 node range; weights 2-5
+          call-frequency levels; no Check values in the Notes
     code_quality:
       score: 9
       max: 10
@@ -199,54 +194,66 @@ review:
         name: KISS Structure
         score: 2
         max: 3
-        passed: true
-        comment: Helper functions (edgeHash, drawEdges, drawArrow, nodeRadius) are
-          used, but justified since the core bundle has no networkgraph module.
+        passed: false
+        comment: drawEdges() (line 174) is a ~60-line helper the load callback calls
+          that holds all edge drawing, stacked on drawArrow (defect line)
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic, hard-coded in-memory data.
+        comment: Deterministic hard-coded edge list; per-edge hash is deterministic
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports beyond the provided Highcharts global and ANYPLOT_TOKENS.
+        comment: Only the Highcharts global and ANYPLOT_TOKENS
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriately complex for hand-rolled arrow geometry, no fake interactivity.
+        comment: Appropriate complexity; arrow geometry needed because the core bundle
+          has no networkgraph
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Highcharts.chart("container", ...) with no explicit width/height,
-          animation:false on chart and series.
+        comment: Highcharts.chart('container', ...), animation disabled on chart and
+          series
     library_mastery:
-      score: 7
+      score: 4
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
-        max: 5
-        passed: true
-        comment: Composes arrows from the core SVGRenderer (chart.renderer.g/.path)
-          behind point markers -- the most native solution given the core-bundle constraint.
-      - id: LM-02
-        name: Distinctive Features
         score: 3
         max: 5
         passed: true
-        comment: Per-series automatic marker symbol cycling plus renderer-level custom
-          edge/arrow composition; the geometry itself is still generic trigonometry
-          rather than a Highcharts-specific API feature.
+        comment: Scatter series carry the nodes with per-point marker and dataLabels
+          options; c.get(id) to look up points; default level
+      - id: LM-02
+        name: Distinctive Features
+        score: 1
+        max: 5
+        passed: true
+        comment: Per-series automatic marker symbol cycling; nothing distinctive beyond
+          the default
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-61624e3655
+  last_kept:
+    pr: 21588
+    code: regression
+    note: '#21588 was kept because the review found it worse than the live version
+      here: worker->queue now runs straight through the api_gateway node, reading
+      as a worker->api_gateway connection (top row between worker and queue, both
+      renders); worker->config now passes through the cache node and cli->config through
+      the database node (Services column, both renders); router->logger now runs across
+      the top of the auth node (bottom row between router and logger, both renders).
+      Keep these as the live version has them.'
 impl_tags:
   dependencies: []
   techniques:
