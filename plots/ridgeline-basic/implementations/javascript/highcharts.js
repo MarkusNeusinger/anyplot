@@ -1,12 +1,17 @@
 // anyplot.ai
 // ridgeline-basic: Basic Ridgeline Plot
 // Library: highcharts 12.6.0 | JavaScript 22.23.1
+// License: Highcharts — commercial license, free for non-commercial use (highcharts.com/license)
 // Quality: 91/100 | Created: 2026-07-25
 
 //# anyplot-orientation: landscape
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data: monthly temperature distributions (seasonal pattern) ------------
+// Columns: set these to your data's column names
+const MONTH = "Month"; // role: group
+const TEMPERATURE = "Temperature (°C)"; // role: value
+
+// Data: replace this block with your own records, one object per row
 // deterministic LCG (Numerical Recipes constants) — no seeded RNG in the browser
 let seed = 42;
 function nextUniform() {
@@ -18,19 +23,24 @@ function nextNormal() {
   const u2 = nextUniform();
   return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
 }
-
-const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun",
-                "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const monthNames = ["Jan", "Feb", "Mar", "Apr", "May", "Jun",
+                    "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const monthlyMeanC = [2, 3, 7, 12, 17, 21, 24, 23, 19, 13, 7, 3];
-const monthlyStdC  = [4.2, 4.0, 3.6, 3.2, 2.8, 2.5, 2.3, 2.4, 2.7, 3.1, 3.6, 4.1];
-const samplesPerMonth = 200;
-
-const monthlySamples = months.map((_, i) =>
-  Array.from({ length: samplesPerMonth },
-    () => monthlyMeanC[i] + monthlyStdC[i] * nextNormal())
+const monthlyStdC = [4.2, 4.0, 3.6, 3.2, 2.8, 2.5, 2.3, 2.4, 2.7, 3.1, 3.6, 4.1];
+const data = monthNames.flatMap((name, i) =>
+  Array.from({ length: 200 }, () => ({
+    [MONTH]: name,
+    [TEMPERATURE]: monthlyMeanC[i] + monthlyStdC[i] * nextNormal(),
+  }))
 );
 
-// --- Gaussian KDE, evaluated on a shared temperature grid -------------------
+// Plot: reads only data and the constants above
+const months = [...new Set(data.map((d) => d[MONTH]))];
+const monthlySamples = months.map((m) =>
+  data.filter((d) => d[MONTH] === m).map((d) => d[TEMPERATURE])
+);
+
+// Gaussian KDE, evaluated on a shared temperature grid
 function gaussianKDE(samples, xGrid, bandwidth) {
   const norm = 1 / (samples.length * bandwidth * Math.sqrt(2 * Math.PI));
   return xGrid.map((x) => {
@@ -51,17 +61,29 @@ const xGrid = Array.from({ length: gridPoints },
   (_, i) => xMin + (i / (gridPoints - 1)) * (xMax - xMin));
 
 // Silverman's rule of thumb per group keeps each ridge appropriately smooth
-const bandwidths = monthlyStdC.map((std) => 1.06 * std * Math.pow(samplesPerMonth, -0.2));
+function sampleStd(values) {
+  const mean = values.reduce((a, b) => a + b, 0) / values.length;
+  return Math.sqrt(values.reduce((a, b) => a + (b - mean) ** 2, 0) / (values.length - 1));
+}
+const bandwidths = monthlySamples.map((s) => 1.06 * sampleStd(s) * Math.pow(s.length, -0.2));
 
-// --- Stack ridges: one baseline offset per month, peaks scaled to overlap --
+// Stack ridges: one baseline offset per month, peaks scaled to overlap
 const rowStep = 1;
 const ridgeHeight = 1.7; // ~65-70% overlap into the row(s) above
 const offsets = months.map((_, i) => i * rowStep);
 
-const ridgeColorFrom = Highcharts.color(t.seq[0]);
-const ridgeColors = months.map((_, i) =>
-  ridgeColorFrom.tweenTo(Highcharts.color(t.seq[1]), i / (months.length - 1))
-);
+// Ordered groups run through one Imprint ramp (marks stops), starting at brand green
+const rampStart = t.seqMarks.findIndex((s) => s[1].toLowerCase() === t.palette[0].toLowerCase());
+const ramp = t.seqMarks.slice(rampStart);
+function rampColor(frac) {
+  const span = ramp[ramp.length - 1][0] - ramp[0][0];
+  const pos = ramp[0][0] + frac * span;
+  let k = 0;
+  while (k < ramp.length - 2 && pos > ramp[k + 1][0]) k++;
+  const f = (pos - ramp[k][0]) / (ramp[k + 1][0] - ramp[k][0]);
+  return Highcharts.color(ramp[k][1]).tweenTo(Highcharts.color(ramp[k + 1][1]), f);
+}
+const ridgeColors = months.map((_, i) => rampColor(i / (months.length - 1)));
 
 const series = months.map((month, i) => {
   const density = gaussianKDE(monthlySamples[i], xGrid, bandwidths[i]);
@@ -78,12 +100,12 @@ const series = months.map((month, i) => {
   };
 });
 
-// Render back-to-front (Dec first, Jan last) so each ridge's peak tucks
+// Render back-to-front (last month first) so each ridge's peak tucks
 // behind the ridge in the row above it, matching top-down chronological order.
 const orderedSeries = series.slice().reverse();
 
-// --- Chart -------------------------------------------------------------------
 Highcharts.chart("container", {
+  palette: { colorScheme: t.theme },
   chart: {
     type: "area",
     backgroundColor: "transparent",
@@ -91,12 +113,13 @@ Highcharts.chart("container", {
     style: { fontFamily: "inherit" },
   },
   credits: { enabled: false },
+  colors: t.palette,
   title: {
     text: "ridgeline-basic · javascript · highcharts · anyplot.ai",
     style: { color: t.ink, fontSize: "22px", fontWeight: "600" },
   },
   xAxis: {
-    title: { text: "Temperature (°C)", style: { color: t.inkSoft, fontSize: "16px" } },
+    title: { text: TEMPERATURE, style: { color: t.inkSoft, fontSize: "16px" } },
     min: xMin,
     max: xMax,
     lineColor: t.inkSoft,
@@ -110,6 +133,8 @@ Highcharts.chart("container", {
     reversed: true,
     min: -ridgeHeight,
     max: offsets[offsets.length - 1] + rowStep,
+    startOnTick: false,
+    endOnTick: false,
     tickPositions: offsets,
     gridLineWidth: 0,
     lineWidth: 0,
