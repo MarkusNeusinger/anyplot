@@ -1,7 +1,7 @@
 // anyplot.ai
 // skewt-logp-atmospheric: Skew-T Log-P Atmospheric Diagram
 // Library: highcharts 13.1.1 | JavaScript 22.23.5
-// Quality: 84/100 | Updated: 2026-12-15
+// Quality: 89/100 | Updated: 2026-12-15
 
 //# anyplot-orientation: square
 const t = window.ANYPLOT_TOKENS;
@@ -11,7 +11,7 @@ const GAS_CONSTANT_DRY = 287.05; // J / (kg K)
 const SPECIFIC_HEAT_DRY = 1005.7; // J / (kg K)
 const LATENT_HEAT_VAPORIZATION = 2501000; // J / kg
 const MIXING_RATIO_EPSILON = 0.622;
-const SKEW = 45; // deg C shift per log10 decade of pressure — sets the isotherm slant
+const SKEW = 74; // deg C shift per log10 decade of pressure — gives 45° on screen for the -40..40 axis on the square plot
 
 function skewX(tempC, pressureHpa) {
   return tempC + SKEW * Math.log10(1000 / pressureHpa);
@@ -140,10 +140,10 @@ for (const mixingRatioGkg of [1, 2, 4, 7, 10, 16]) {
     name: "Mixing ratio",
     type: "line",
     data: mixingRatioPressures.map((p) => [skewX(mixingRatioToTemp(mixingRatioGkg / 1000, p), p), p]),
-    color: t.muted,
+    color: t.inkSoft,
     dashStyle: "Dot",
     lineWidth: 1,
-    opacity: 0.4,
+    opacity: 0.55,
     showInLegend: mixingRatioGkg === 1,
     marker: { enabled: false },
     enableMouseTracking: false,
@@ -159,11 +159,11 @@ Highcharts.chart("container", {
   colors: t.palette,
   title: { text: "skewt-logp-atmospheric · javascript · highcharts · anyplot.ai",
            style: { color: t.ink, fontSize: "22px", fontWeight: "600" } },
-  subtitle: { text: "Synthetic radiosonde sounding — temperature skewed 45° against log-pressure",
+  subtitle: { text: "Synthetic radiosonde sounding — isotherms skewed 45° against log-pressure",
               style: { color: t.inkSoft, fontSize: "14px" } },
   xAxis: {
-    min: -45,
-    max: 45,
+    min: -40,
+    max: 40,
     gridLineWidth: 0,
     lineColor: t.inkSoft,
     tickColor: t.inkSoft,
@@ -198,6 +198,16 @@ Highcharts.chart("container", {
     ...moistAdiabatSeries,
     ...mixingRatioSeries,
     {
+      // Legend key for the amber dewpoint zone below (an empty series only carries the key)
+      name: "Near-saturated layer (650–750 hPa)",
+      type: "line",
+      data: [],
+      color: t.amber,
+      dashStyle: "Dash",
+      lineWidth: 5,
+      enableMouseTracking: false,
+    },
+    {
       name: "Dewpoint",
       type: "line",
       data: dewpointPoints,
@@ -219,11 +229,6 @@ Highcharts.chart("container", {
       data: temperaturePoints,
       color: t.palette[0],
       lineWidth: 3,
-      // Zones dash the tropopause-and-above segment (<=200 hPa), where the
-      // lapse rate flattens toward isothermal — a genuine per-segment
-      // Highcharts feature rather than a second flat-colored line series.
-      zoneAxis: "y",
-      zones: [{ value: 200, color: t.palette[0], dashStyle: "Dash" }],
       marker: { enabled: true, symbol: "circle", radius: 4, fillColor: t.palette[0] },
     },
   ],
