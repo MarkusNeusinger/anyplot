@@ -6,44 +6,59 @@
 
 const t = window.ANYPLOT_TOKENS;
 
-// Lorentzian lineshape: models sharp NMR resonance peaks
-const lorentz = (x, c, hw, h) => h / (1 + ((x - c) / hw) ** 2);
+// Columns: set these to your data's column names
+const SHIFT = "Chemical Shift (ppm)";  // role: chemical_shift
+const INTENSITY = "Intensity (a.u.)";  // role: intensity
 
-// Chemical shift axis: 4.5 to -0.3 ppm, 4000 points
-const N = 4000;
-const ppmMin = -0.3;
-const ppmMax = 4.5;
-const ppmStep = (ppmMax - ppmMin) / (N - 1);
-
-// 1H NMR of ethanol (400 MHz): J = 7 Hz = 0.0175 ppm coupling constant
+// Data: replace this block with your own records, one object per row
+// Synthetic 1H NMR of ethanol (400 MHz): J = 7 Hz = 0.0175 ppm coupling constant
 const J = 0.0175;
 const hw = 0.006; // Lorentzian half-width (~2.4 Hz at 400 MHz; J/hw ≈ 2.9 gives resolved multiplets)
-
 const peakDefs = [
-    // TMS internal standard at 0.00 ppm — singlet, small reference peak
-    { c: 0.00,           hw,          h: 0.10, label: "TMS\n0.00 ppm" },
+    // TMS internal standard at 0.00 ppm: singlet, small reference peak
+    { c: 0.00,           hw,          h: 0.10 },
     // CH3 triplet at 1.25 ppm (3H, 1:2:1 intensity pattern)
     { c: 1.25 - J,       hw,          h: 0.42 },
-    { c: 1.25,           hw,          h: 0.85, label: "CH₃\n1.25 ppm" },
+    { c: 1.25,           hw,          h: 0.85 },
     { c: 1.25 + J,       hw,          h: 0.42 },
     // OH singlet at 2.61 ppm (1H, broad due to fast proton exchange)
-    { c: 2.61,           hw: hw * 2.5, h: 0.28, label: "OH\n2.61 ppm" },
+    { c: 2.61,           hw: hw * 2.5, h: 0.28 },
     // CH2 quartet at 3.69 ppm (2H, 1:3:3:1 intensity pattern)
     { c: 3.69 - 1.5 * J, hw,          h: 0.20 },
-    { c: 3.69 - 0.5 * J, hw,          h: 0.60, label: "CH₂\n3.69 ppm" },
+    { c: 3.69 - 0.5 * J, hw,          h: 0.60 },
     { c: 3.69 + 0.5 * J, hw,          h: 0.60 },
     { c: 3.69 + 1.5 * J, hw,          h: 0.20 },
 ];
-
-// Compute spectrum intensities across the chemical shift axis
-const chartData = Array.from({ length: N }, (_, i) => {
-    const ppm = ppmMax - ppmStep * i;
-    const y = peakDefs.reduce((sum, p) => sum + lorentz(ppm, p.c, p.hw, p.h), 0);
-    return { x: ppm, y };
+// Lorentzian lineshape: models sharp NMR resonance peaks
+const lorentz = (x, c, w, h) => h / (1 + ((x - c) / w) ** 2);
+const N = 4000;
+const data = Array.from({ length: N }, (_, i) => {
+    const ppm = 4.5 - (4.8 * i) / (N - 1);
+    return {
+        [SHIFT]: ppm,
+        [INTENSITY]: peakDefs.reduce((sum, p) => sum + lorentz(ppm, p.c, p.hw, p.h), 0),
+    };
 });
 
-// Peaks that carry labels
-const labeledPeaks = peakDefs.filter(p => p.label);
+// Plot: reads only data and the constants above
+const ppmMin = Math.min(...data.map((d) => d[SHIFT]));
+const ppmMax = Math.max(...data.map((d) => d[SHIFT]));
+const yMax = Math.max(...data.map((d) => d[INTENSITY])) * 1.235;
+
+// Peaks that carry labels, each at the tallest point of the data near its center
+const labeledPeaks = [
+    { c: 0.0, label: "TMS\n0.00 ppm" },
+    { c: 1.25, label: "CH₃\n1.25 ppm" },
+    { c: 2.61, label: "OH\n2.61 ppm" },
+    { c: 3.69, label: "CH₂\n3.69 ppm" },
+].map(({ c, label }) => ({
+    c,
+    label,
+    h: Math.max(
+        0,
+        ...data.filter((d) => Math.abs(d[SHIFT] - c) < 0.05 && d[INTENSITY] != null).map((d) => d[INTENSITY]),
+    ),
+}));
 
 // Title with font size scaled to length (baseline 67 chars → 22px)
 const titleText =
@@ -106,7 +121,7 @@ new Chart(canvas, {
     type: "scatter",
     data: {
         datasets: [{
-            data: chartData,
+            data: data.map((d) => ({ x: d[SHIFT], y: d[INTENSITY] })),
             showLine: true,
             borderColor: t.palette[0],
             backgroundColor: t.palette[0] + "1a",
@@ -147,14 +162,14 @@ new Chart(canvas, {
                 grid: { color: t.grid },
                 title: {
                     display: true,
-                    text: "Chemical Shift (ppm)",
+                    text: SHIFT,
                     color: t.ink,
                     font: { size: 16 },
                 },
             },
             y: {
                 min: 0,
-                max: 1.05,
+                max: yMax,
                 border: { display: false },
                 ticks: {
                     color: t.inkSoft,
@@ -164,7 +179,7 @@ new Chart(canvas, {
                 grid: { color: t.grid },
                 title: {
                     display: true,
-                    text: "Intensity (a.u.)",
+                    text: INTENSITY,
                     color: t.ink,
                     font: { size: 16 },
                 },
