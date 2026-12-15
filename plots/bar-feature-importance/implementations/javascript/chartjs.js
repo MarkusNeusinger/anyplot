@@ -5,57 +5,59 @@
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic) ----------------------------------------
-// Feature importances from a gradient-boosted model predicting house sale
-// price (King County-style housing data), sorted descending so the highest
-// importance renders at the top -- Chart.js horizontal bars (indexAxis: "y")
-// place labels[0] at the top by default.
-const features = [
-  { name: "Waterfront view", importance: 0.012 },
-  { name: "Renovation year", importance: 0.015 },
-  { name: "Condition rating", importance: 0.018 },
-  { name: "Number of floors", importance: 0.021 },
-  { name: "Bedroom count", importance: 0.027 },
-  { name: "Basement area (sqft)", importance: 0.033 },
-  { name: "Zip code", importance: 0.041 },
-  { name: "Bathroom count", importance: 0.048 },
-  { name: "Year built", importance: 0.056 },
-  { name: "View quality score", importance: 0.064 },
-  { name: "Latitude", importance: 0.079 },
-  { name: "Above-ground area (sqft)", importance: 0.101 },
-  { name: "Construction grade", importance: 0.138 },
-  { name: "Living area (sqft)", importance: 0.187 },
-].sort((a, b) => b.importance - a.importance);
+// Columns: set these to your data's column names
+const FEATURE = "Feature";  // role: feature
+const IMPORTANCE = "Importance (Gini)";  // role: importance
 
-const labels = features.map((f) => f.name);
-const values = features.map((f) => f.importance);
+// Data: replace this block with your own records, one object per row
+// Feature importances from a gradient-boosted model predicting house sale
+// price (King County-style housing data); they sum to 1.0 like a fitted
+// model's normalized feature_importances_.
+const data = [
+  { [FEATURE]: "Waterfront view", [IMPORTANCE]: 0.014 },
+  { [FEATURE]: "Renovation year", [IMPORTANCE]: 0.018 },
+  { [FEATURE]: "Condition rating", [IMPORTANCE]: 0.021 },
+  { [FEATURE]: "Number of floors", [IMPORTANCE]: 0.025 },
+  { [FEATURE]: "Bedroom count", [IMPORTANCE]: 0.032 },
+  { [FEATURE]: "Basement area (sqft)", [IMPORTANCE]: 0.039 },
+  { [FEATURE]: "Zip code", [IMPORTANCE]: 0.049 },
+  { [FEATURE]: "Bathroom count", [IMPORTANCE]: 0.057 },
+  { [FEATURE]: "Year built", [IMPORTANCE]: 0.067 },
+  { [FEATURE]: "View quality score", [IMPORTANCE]: 0.076 },
+  { [FEATURE]: "Latitude", [IMPORTANCE]: 0.094 },
+  { [FEATURE]: "Above-ground area (sqft)", [IMPORTANCE]: 0.12 },
+  { [FEATURE]: "Construction grade", [IMPORTANCE]: 0.164 },
+  { [FEATURE]: "Living area (sqft)", [IMPORTANCE]: 0.224 },
+];
+
+// Plot: reads only data and the constants above
+// Highest importance first: Chart.js horizontal bars place labels[0] at the top.
+const rows = data
+  .filter((d) => d[IMPORTANCE] != null)
+  .sort((a, b) => b[IMPORTANCE] - a[IMPORTANCE]);
+const labels = rows.map((d) => d[FEATURE]);
+const values = rows.map((d) => d[IMPORTANCE]);
 const minValue = Math.min(...values);
 const maxValue = Math.max(...values);
 
-// --- Sequential gradient (Imprint imprint_seq) — low to high importance ----
-function hexToRgb(hex) {
-  const n = parseInt(hex.slice(1), 16);
-  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
-}
-function lerpColor(hexLow, hexHigh, ratio) {
-  const [r1, g1, b1] = hexToRgb(hexLow);
-  const [r2, g2, b2] = hexToRgb(hexHigh);
-  const r = Math.round(r1 + (r2 - r1) * ratio);
-  const g = Math.round(g1 + (g2 - g1) * ratio);
-  const b = Math.round(b1 + (b2 - b1) * ratio);
-  return `rgb(${r}, ${g}, ${b})`;
-}
-const barColors = values.map((v) => {
-  const ratio = (v - minValue) / (maxValue - minValue);
-  return lerpColor(t.seq[0], t.seq[1], ratio);
-});
+// Color at v (0..1) along the Imprint sequential marks ramp ([position, hex] stops)
+const rampAt = (stops, v) => {
+  if (!Number.isFinite(v)) return "transparent";
+  const x = Math.min(1, Math.max(0, v));
+  const i = Math.max(1, stops.findIndex(([p]) => p >= x));
+  const [[p0, c0], [p1, c1]] = [stops[i - 1], stops[i]];
+  const f = (x - p0) / (p1 - p0);
+  const ch = (c, k) => parseInt(c.slice(1 + 2 * k, 3 + 2 * k), 16);
+  return "#" + [0, 1, 2].map((k) => Math.round(ch(c0, k) + (ch(c1, k) - ch(c0, k)) * f).toString(16).padStart(2, "0")).join("");
+};
+const span = maxValue - minValue || 1;
+const barColors = values.map((v) => rampAt(t.seqMarks, (v - minValue) / span));
 
-// Subtle emphasis on the single most important feature (index 0, now at the
-// top after the descending sort) to sharpen the "what matters most" story.
+// Subtle emphasis on the single most important feature (index 0, at the top)
 const borderWidths = values.map((_, i) => (i === 0 ? 2 : 0));
 const borderColors = values.map((_, i) => (i === 0 ? t.ink : "transparent"));
 
-// --- Value labels at bar end (native Chart.js plugin API, no external deps) -
+// Value labels at bar end (native Chart.js plugin API, no external deps)
 const valueLabelsPlugin = {
   id: "valueLabels",
   afterDatasetsDraw(chart) {
@@ -73,18 +75,16 @@ const valueLabelsPlugin = {
   },
 };
 
-// --- Mount -------------------------------------------------------------------
 const canvas = document.createElement("canvas");
 document.getElementById("container").appendChild(canvas);
 
-// --- Chart ---------------------------------------------------------------
 new Chart(canvas, {
   type: "bar",
   data: {
     labels,
     datasets: [
       {
-        label: "Feature importance",
+        label: IMPORTANCE,
         data: values,
         backgroundColor: barColors,
         borderColor: borderColors,
@@ -117,23 +117,13 @@ new Chart(canvas, {
         max: maxValue * 1.18,
         ticks: { color: t.inkSoft, font: { size: 14 } },
         grid: { color: t.grid },
-        title: {
-          display: true,
-          text: "Importance (Gini)",
-          color: t.ink,
-          font: { size: 18 },
-        },
+        title: { display: true, text: IMPORTANCE, color: t.ink, font: { size: 18 } },
         border: { color: t.inkSoft },
       },
       y: {
         ticks: { color: t.inkSoft, font: { size: 15 } },
         grid: { display: false },
-        title: {
-          display: true,
-          text: "Feature",
-          color: t.ink,
-          font: { size: 18 },
-        },
+        title: { display: true, text: FEATURE, color: t.ink, font: { size: 18 } },
         border: { color: t.inkSoft },
       },
     },
