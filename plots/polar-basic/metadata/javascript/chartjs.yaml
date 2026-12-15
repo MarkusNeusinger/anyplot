@@ -2,9 +2,9 @@ library: chartjs
 language: javascript
 specification_id: polar-basic
 created: '2026-07-24T23:48:33Z'
-updated: '2026-12-15T10:31:17Z'
+updated: '2026-12-15T10:37:53Z'
 generated_by: claude-sonnet
-workflow_run: 49518164355
+workflow_run: 49519584944
 issue: 800
 language_version: 22.23.5
 library_version: 4.6.1
@@ -12,44 +12,39 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/polar-bas
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/polar-basic/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/polar-basic/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/polar-basic/javascript/chartjs/plot-dark.html
-quality_score: 80
+quality_score: 83
 review:
   strengths:
   - Native Chart.js polarArea type maps wind speed to wedge radius on a zero-based
     linear r scale, with N at the top and compass point labels at 45° steps
-  - Theme tokens threaded through title, subtitle, point labels, ticks, grid and angle
-    lines; both renders read cleanly with no dark-on-dark text
-  - Clean column-constant data block (DIRECTION/WIND_SPEED) the user can swap for
-    their own records; no helpers or functions
-  - Subtitle derived from the column names states the measure with its unit (km/h)
-  - Radial step of 2 km/h gives four labelled rings (10-16) to read the larger wedges
-    against
+  - 'Radial tick labels lifted above the wedges with ticks.z: 1 and a page-colored
+    backdrop, so every ring from 2 to 16 km/h is labelled and readable over the green
+    fill in both themes'
+  - 'One #009E73 fill for all eight wedges with 2 px page-colored separators keeps
+    the basic variant''s single-color encoding while every wedge stays distinct'
+  - Theme tokens threaded through title, subtitle, point labels, ticks, tick backdrops,
+    grid and angle lines; both renders read cleanly with no dark-on-dark text
+  - Clean column-constant data block (DIRECTION/WIND_SPEED) with the subtitle derived
+    from the column names, stating the measure and its unit
   weaknesses:
-  - 'VQ-02 (both): the radial tick labels 2, 4, 6 and 8 along the north axis are drawn
-    under the N and NW wedges and cannot be read, leaving the inner rings unlabelled
-    → draw the tick labels above the wedges. Likely cause: scales.r.ticks has no z
-    (default 0 draws the scale beneath the dataset); set ticks.z: 1.'
-  - 'SC-01 (both): each wedge has its own Imprint color by direction, a color channel
-    that duplicates theta; the spec''s C5 asks for one color for all marks on the
-    basic variant → one color (#009E73) for every wedge with the page-colored separators.
-    Likely cause: backgroundColor: data.map((_, i) => t.palette[i]).'
-  - 'Suggestion: a slightly wider separator or a subtle alpha on a single-color fill
-    would keep adjacent wedges distinct once one color is used.'
+  - 'Suggestion: tick labels could use the inkSoft token, as the library prompt''s
+    chrome mapping does, so the radial scale sits one step quieter than the compass
+    labels.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: bold dark title 'polar-basic · javascript · chartjs · anyplot.ai' and italic soft-ink subtitle 'Average wind speed (km/h) by compass direction' at the top; compass labels N…NW in dark ink around the circle; radial ticks 10, 12, 14, 16 in soft ink on the north axis; ticks 2-8 hidden beneath the N/NW wedges. Concentric gridlines and angle lines thin and light.
-      Data: 8 polarArea wedges in canonical Imprint order starting #009E73 (N) with page-colored 2 px separators; SW (cyan, 14.2) and W (rose, 12.6) longest, E (blue, 5.1) shortest; N at the top.
-      Legibility verdict: PASS (all visible text readable; inner tick labels occluded, see VQ-02)
+      Chrome: bold dark title 'polar-basic · javascript · chartjs · anyplot.ai' and italic soft-ink subtitle 'Average wind speed (km/h) by compass direction'; compass labels N, NE, E, SE, S, SW, W, NW in dark ink at 45° steps with N at the top; radial ticks 2-16 along the north axis in dark ink, the ones over the wedges (2, 4, 6, 8) on small page-colored backdrops and fully readable. Concentric rings and angle lines thin and light, lighter than the data.
+      Data: 8 polarArea wedges all in #009E73 with 2 px page-colored separators; SW (14.2) and W (12.6) longest, E (5.1) shortest; r scale 0-16 spreads the data.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
-      Chrome: title, subtitle, compass labels and visible ticks in light ink, all readable; no dark-on-dark text. Gridlines subtle but visible.
-      Data: wedge colors identical to the light render; only separators (now near-black), text and grid flipped.
+      Chrome: title, subtitle, compass labels and all tick labels in light ink, readable; tick backdrops are near-black boxes so 2-8 read over the green wedges; no dark-on-dark text. Gridlines subtle but visible.
+      Data: wedge fill #009E73 identical to the light render; only separators (now near-black), text, backdrops and grid flipped.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -57,50 +52,48 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All sizes set explicitly (title 22, subtitle 14, point labels 16,
-          ticks 14); readable in both themes
+        comment: Sizes set explicitly (title 22, subtitle 14, point labels 16, ticks
+          14); readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: Tick labels 2, 4, 6 and 8 along the north axis are hidden under the
-          N/NW wedges (defect line)
+        passed: true
+        comment: Tick labels drawn above the wedges on page-colored backdrops; no
+          text hidden or colliding
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 8 wedges large and distinct; page-colored separators visible in both
-          themes
+        comment: 8 large wedges, separators visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint hues with good contrast against both backgrounds; no red-green
-          as sole signal
+        comment: Single green fill with strong contrast on both backgrounds; no color
+          signal to confuse
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square 2400x2400 canvas well used; polar area fills the frame with
-          balanced margins, nothing cut off
+        comment: Square 2400x2400 canvas well used; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Subtitle states the radial measure with units (km/h); compass point
-          labels name the angle
+        comment: Subtitle states the radial measure with unit (km/h); compass labels
+          name the angle
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First wedge #009E73, canonical Imprint order; backgrounds #FAF8F1
-          / #1A1A17; data colors identical across themes'
+        comment: 'Single series #009E73; backgrounds #FAF8F1 / #1A1A17; data color
+          identical across themes'
     design_excellence:
       score: 8
       max: 20
@@ -117,47 +110,46 @@ review:
         score: 2
         max: 6
         passed: false
-        comment: Grid and angle lines in the grid token, transparent tick backdrops;
+        comment: Grid and angle lines in the grid token, page-colored separators;
           nothing beyond the baseline
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Data displayed with no hierarchy chosen beyond the Notes
+        comment: Data displayed, no hierarchy chosen beyond the Notes
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
         name: Plot Type
-        score: 4
+        score: 5
         max: 5
-        passed: false
-        comment: Correct polarArea chart; each wedge colored differently by direction,
-          a color channel duplicating theta where C5 asks one color (defect line)
+        passed: true
+        comment: Native polarArea; one color for all wedges, no unasked encodings
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'C1-C4 met: every direction at its angle and radius, concentric gridlines
-          lighter than data, compass labels at 45° with N at top, beginAtZero linear
-          scale spreads 5.1-14.2'
+        comment: 'C1-C5 met: each direction at its angle and radius, rings lighter
+          than data, compass labels at 45° with N at top, zero-based scale spreads
+          5.1-14.2, single color'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: theta = compass direction, radius = wind speed from zero; wedge radii
-          at their values
+        comment: theta = compass direction, radius = wind speed from zero; ticks every
+          2 km/h
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title in mandated format; no legend needed, each wedge labelled by
-          its compass point
+        comment: Mandated title; legend N/A for a single series, wedges labelled by
+          compass points
     data_quality:
       score: 15
       max: 15
@@ -167,21 +159,19 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows a full polar layout with clear directional variation across
-          all 8 sectors
+        comment: Full polar layout with clear directional variation across all 8 sectors
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Average wind speed by compass direction is a neutral, real-world
-          meteorological scenario
+        comment: Average wind speed by compass direction, neutral meteorological scenario
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 5.1-14.2 km/h averages are plausible; no Check values in the Notes
+        comment: 5.1-14.2 km/h averages plausible; no Check values in the Notes
     code_quality:
       score: 10
       max: 10
@@ -191,8 +181,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Reads top to bottom: tokens, column constants, data, mount, chart;
-          no functions'
+        comment: 'Reads top to bottom: tokens, constants, data, mount, chart; no functions'
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -219,16 +208,16 @@ review:
         comment: 'Mount-node contract honored, animation: false, current Chart.js
           4 API'
     library_mastery:
-      score: 4
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 3
+        score: 4
         max: 5
         passed: false
-        comment: Idiomatic new Chart() with native polarArea type and r-scale config;
-          default
+        comment: Native polarArea with radial-scale configuration (pointLabels, angleLines,
+          ticks.z and tick backdrop) rather than workarounds
       - id: LM-02
         name: Distinctive Features
         score: 1
@@ -238,12 +227,14 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-5ee43a5243
-  rendered_at: '2026-12-15T10:27:32Z'
+  rendered_at: '2026-12-15T10:35:02Z'
 impl_tags:
   dependencies: []
   techniques:
   - polar-projection
+  - hover-tooltips
   - html-export
   patterns: []
   dataprep: []
-  styling: []
+  styling:
+  - edge-highlighting
