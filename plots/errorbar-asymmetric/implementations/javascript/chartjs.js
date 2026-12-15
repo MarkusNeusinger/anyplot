@@ -15,12 +15,12 @@ const ERROR_UPPER = "Error above (%)"; // role: error_upper
 // Mean symptom improvement (%) per treatment group, with asymmetric 90% CI
 // bounds (5th-95th percentile) back-transformed from a log-scale model.
 const data = [
-  { [GROUP]: "Control", [IMPROVEMENT]: 2.1, [ERROR_LOWER]: 1.8, [ERROR_UPPER]: 3.4 },
-  { [GROUP]: "Treatment A", [IMPROVEMENT]: 8.4, [ERROR_LOWER]: 3.1, [ERROR_UPPER]: 6.7 },
-  { [GROUP]: "Treatment B", [IMPROVEMENT]: 15.2, [ERROR_LOWER]: 4.5, [ERROR_UPPER]: 9.8 },
-  { [GROUP]: "Treatment C", [IMPROVEMENT]: 22.7, [ERROR_LOWER]: 5.2, [ERROR_UPPER]: 12.1 },
-  { [GROUP]: "Treatment D", [IMPROVEMENT]: 11.3, [ERROR_LOWER]: 7.4, [ERROR_UPPER]: 9.9 },
-  { [GROUP]: "Treatment E", [IMPROVEMENT]: 18.9, [ERROR_LOWER]: 4.0, [ERROR_UPPER]: 8.3 },
+  { [GROUP]: "Placebo", [IMPROVEMENT]: 2.1, [ERROR_LOWER]: 1.8, [ERROR_UPPER]: 3.4 },
+  { [GROUP]: "Drug 10 mg", [IMPROVEMENT]: 8.4, [ERROR_LOWER]: 3.1, [ERROR_UPPER]: 6.7 },
+  { [GROUP]: "Drug 20 mg", [IMPROVEMENT]: 15.2, [ERROR_LOWER]: 4.5, [ERROR_UPPER]: 9.8 },
+  { [GROUP]: "Drug 40 mg", [IMPROVEMENT]: 22.7, [ERROR_LOWER]: 5.2, [ERROR_UPPER]: 12.1 },
+  { [GROUP]: "Standard care", [IMPROVEMENT]: 11.3, [ERROR_LOWER]: 7.4, [ERROR_UPPER]: 9.9 },
+  { [GROUP]: "Combination", [IMPROVEMENT]: 18.9, [ERROR_LOWER]: 4.0, [ERROR_UPPER]: 8.3 },
 ];
 
 // Plot: reads only data and the constants above
@@ -122,6 +122,7 @@ new Chart(canvas, {
     scales: {
       x: {
         ticks: { color: t.inkSoft, font: { size: 14 } },
+        offset: true,
         grid: { display: false },
         title: { display: true, text: GROUP, color: t.ink, font: { size: 16 } },
       },
