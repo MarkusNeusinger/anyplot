@@ -1,7 +1,7 @@
 // anyplot.ai
 // smith-chart-basic: Smith Chart for RF/Impedance
 // Library: chartjs 4.6.1 | JavaScript 22.23.5
-// Quality: 83/100 | Updated: 2026-12-15
+// Quality: 89/100 | Updated: 2026-12-15
 
 //# anyplot-orientation: square
 const t = window.ANYPLOT_TOKENS;
@@ -63,10 +63,6 @@ const sweepPoints = data
     ...toReflectionCoefficient(d[Z_REAL], d[Z_IMAG], Z0),
   }));
 
-let bestMatchIndex = 0;
-sweepPoints.forEach((point, i) => {
-  if (Math.hypot(point.x, point.y) < Math.hypot(sweepPoints[bestMatchIndex].x, sweepPoints[bestMatchIndex].y)) bestMatchIndex = i;
-});
 const labelStep = Math.max(1, Math.round((sweepPoints.length - 1) / (KEY_LABEL_COUNT - 1)));
 const labeledIndices = sweepPoints.map((_, i) => i).filter((i) => i % labelStep === 0 || i === sweepPoints.length - 1);
 
@@ -177,13 +173,14 @@ const smithChartPlugin = {
     ctx.save();
     ctx.font = "500 14px -apple-system, sans-serif";
     ctx.fillStyle = t.inkSoft;
-    ctx.textAlign = "center";
     ctx.textBaseline = "top";
     resistanceCircleValues
       .filter((r) => r > 0 && r !== 1)
       .forEach((r) => {
         const anchor = toReflectionCoefficient(r, 0, 1);
-        ctx.fillText(String(r), px(anchor.x), originY + 8);
+        // beside the circle's crossing, not on it, so the VSWR circle never cuts a value
+        ctx.textAlign = r > 1 ? "left" : "right";
+        ctx.fillText(String(r), px(anchor.x) + (r > 1 ? 6 : -6), originY + 8);
       });
     ctx.restore();
 
@@ -221,6 +218,20 @@ const smithChartPlugin = {
     ctx.textBaseline = "bottom";
     ctx.fillText("Z0 matched", originX - 12, originY - 10);
     ctx.restore();
+
+    // Direct label for the dashed VSWR circle, on its upper-left arc.
+    ctx.save();
+    ctx.font = "500 14px -apple-system, sans-serif";
+    ctx.fillStyle = t.inkSoft;
+    ctx.textAlign = "right";
+    ctx.textBaseline = "bottom";
+    const vswrAngle = (Math.PI * 3) / 4;
+    ctx.fillText(
+      `VSWR ${vswrReferenceValue}`,
+      originX + Math.cos(vswrAngle) * vswrReferenceRadius * unitPx - 4,
+      originY - Math.sin(vswrAngle) * vswrReferenceRadius * unitPx - 4,
+    );
+    ctx.restore();
   },
   afterDatasetsDraw(chart) {
     const { ctx, scales } = chart;
@@ -234,21 +245,28 @@ const smithChartPlugin = {
       const point = sweepPoints[index];
       const cx = px(point.x);
       const cy = py(point.y);
-      const magnitude = Math.hypot(point.x, point.y) || 1;
-      const ux = point.x / magnitude;
-      const uy = point.y / magnitude;
-      const labelX = cx + ux * 28;
-      const labelY = cy - uy * 28;
-      ctx.textAlign = ux >= 0 ? "left" : "right";
-      ctx.textBaseline = uy >= 0 ? "bottom" : "top";
+      // Offset along the normal of the locus (neighbour-to-neighbour tangent),
+      // so a label never lies on the curve: inward near the boundary, to the
+      // outer side elsewhere.
+      const before = sweepPoints[Math.max(0, index - 1)];
+      const after = sweepPoints[Math.min(sweepPoints.length - 1, index + 1)];
+      const tangentLength = Math.hypot(after.x - before.x, after.y - before.y) || 1;
+      let nx = -(after.y - before.y) / tangentLength;
+      let ny = (after.x - before.x) / tangentLength;
+      const radial = nx * point.x + ny * point.y;
+      const wantOutward = Math.hypot(point.x, point.y) < 0.6;
+      const nearCenter = Math.hypot(point.x, point.y) < 0.3;
+      if (nearCenter ? nx < 0 : (radial >= 0) !== wantOutward) {
+        nx = -nx;
+        ny = -ny;
+      }
+      const labelX = cx + nx * 22;
+      const labelY = cy - ny * 22;
+      ctx.textAlign = nx >= 0 ? "left" : "right";
+      ctx.textBaseline = ny >= 0 ? "bottom" : "top";
       ctx.fillText(`${(point.frequencyHz / 1e9).toFixed(1)} GHz`, labelX, labelY);
     });
 
-    const bestPoint = sweepPoints[bestMatchIndex];
-    ctx.font = "600 14px -apple-system, sans-serif";
-    ctx.textAlign = "left";
-    ctx.textBaseline = "top";
-    ctx.fillText(`best match — ${(bestPoint.frequencyHz / 1e9).toFixed(2)} GHz`, px(bestPoint.x) + 14, py(bestPoint.y) + 26);
     ctx.restore();
   },
 };
@@ -266,11 +284,10 @@ new Chart(canvas, {
         tension: 0.3,
         borderColor: t.palette[0],
         borderWidth: 3.5,
-        pointBackgroundColor: (context) => (context.dataIndex === bestMatchIndex ? t.ink : t.palette[0]),
+        pointBackgroundColor: t.palette[0],
         pointBorderColor: t.pageBg,
         pointBorderWidth: 1.5,
-        pointRadius: (context) =>
-          context.dataIndex === bestMatchIndex ? 9 : labeledIndices.includes(context.dataIndex) ? 6 : 3.5,
+        pointRadius: (context) => (labeledIndices.includes(context.dataIndex) ? 6 : 3.5),
         pointHoverRadius: 9,
       },
     ],
