@@ -2,9 +2,9 @@ library: chartjs
 language: javascript
 specification_id: scatter-complex-plane
 created: '2026-08-26T10:48:24Z'
-updated: '2026-12-15T11:26:07Z'
+updated: '2026-12-15T11:33:51Z'
 generated_by: claude-sonnet
-workflow_run: 49527969805
+workflow_run: 49529363413
 issue: 4427
 language_version: 22.23.5
 library_version: 4.6.1
@@ -12,115 +12,117 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/scatter-c
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-complex-plane/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/scatter-complex-plane/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-complex-plane/javascript/chartjs/plot-dark.html
-quality_score: 87
+quality_score: 90
 review:
   strengths:
   - 'Every Notes requirement is met in both renders: axes through the origin with
-    labelled ticks, a dashed unit circle that is truly circular, arrowed vectors from
-    the origin, rectangular and polar annotations, and categories told apart by color
-    and marker'
-  - The data sits in Chart.js scatter datasets and the Argand furniture is drawn in
-    plugin lifecycle hooks from the scales' own pixel geometry
+    labelled ticks, a truly circular dashed unit circle, arrowed vectors from the
+    origin, rectangular and polar annotations, categories told apart by color and
+    marker'
+  - The data sits in Chart.js scatter datasets (pointStyle circle vs rectRot per group)
+    and the Argand furniture is drawn in plugin lifecycle hooks from the scales' own
+    pixel geometry
   - Equal aspect is enforced after layout in afterRender with a single chart.update('none')
     pass, so the unit circle stays round
+  - Page-colored text halos and tick-label backdrops keep the unit circle's dashes
+    out of every label in both themes
   - Theme-adaptive chrome with identical Imprint data colors in both renders
   weaknesses:
-  - 'VQ-02 (both): the dashed unit circle runs through the point 1''s annotation ("r=1.00,
-    θ=0°" and "1.00 + 0.00i" are struck by dashes) and through the ±1 tick labels
-    on both axes → text clear of the circle line, e.g. a page-colored halo/backing
-    behind annotation and tick text. Likely cause: annotations and ticks drawn without
-    a background over the beforeDatasetsDraw circle.'
-  - 'Suggestion: negative real parts use a hyphen ("-0.50") while the imaginary sign
-    uses a true minus ("−"); one minus glyph would read more consistently.'
+  - 'Suggestion: negative real parts and negative tick labels use a hyphen ("-0.50",
+    "-1") while the imaginary sign uses a true minus ("−"); one minus glyph would
+    read more consistently.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white consistent with #FAF8F1, not pure white.
-      Chrome: title "scatter-complex-plane · javascript · chartjs · anyplot.ai" in dark ink, centered at the top; bold "Real" and "Imaginary" axis-end labels; real and imaginary axes drawn through the origin with tick labels -3..3 in soft ink (the y-axis "0" suppressed); very faint grid; bottom legend "Cube roots of unity" (green circle) and "Arbitrary points & sum" (lavender diamond). All readable.
-      Data: 1, ω, ω² as #009E73 circles on a gray dashed unit circle that renders as a true circle; z₁, z₂, z₁+z₂ as Imprint lavender diamonds; an arrow from the origin to every point; each point labelled with its name, rectangular form and polar form; faint dashed lavender edges z₁→z₁+z₂ and z₂→z₁+z₂ close the addition parallelogram. The unit circle's dashes cross the annotation of the point 1 and the ±1 tick labels.
+      Chrome: title "scatter-complex-plane · javascript · chartjs · anyplot.ai" in dark ink at the top; bold "Real" and "Imaginary" axis-tip labels; axes drawn through the origin with tick labels -3..3 in soft ink on page-colored backdrops (the y-axis "0" suppressed); very faint grid; bottom legend "Cube roots of unity" (green circle) and "Arbitrary points & sum" (lavender diamond). All readable.
+      Data: 1, ω, ω² as #009E73 circles on a gray dashed unit circle that renders as a true circle; z₁, z₂, z₁+z₂ as Imprint lavender diamonds; an arrow from the origin to each point; each point labelled with its name, rectangular form and polar form behind a page-colored halo, so the circle's dashes no longer cross any text; faint dashed lavender parallelogram edges z₁→z₁+z₂ and z₂→z₁+z₂.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black consistent with #1A1A17, not pure black.
-      Chrome: title, axis-end labels, tick labels and legend text in light ink; axis lines light; grid faint but visible. No dark-on-dark text.
-      Data: the same #009E73 green and lavender as the light render (only chrome flipped); unit circle, vectors, parallelogram guide and the three-line annotations all read clearly on the dark surface.
+      Chrome: title, axis-tip labels, tick labels and legend text in light ink; axis lines light; grid faint but visible. No dark-on-dark text.
+      Data: the same #009E73 green and lavender as the light render (only chrome flipped); unit circle, vectors, parallelogram guide and three-line annotations all read clearly; the halos are dark page color.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
         score: 8
         max: 8
-        comment: All sizes set explicitly (title 22, legend/labels 16, ticks/annotations
-          14 CSS px at 2x); readable in both themes
         passed: true
+        comment: All sizes set explicitly (title 22, legend and point names 16, ticks
+          and annotations 14 CSS px at 2x); readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
-        comment: The dashed unit circle runs through the point 1's annotation and
-          the ±1 tick labels (defect line)
-        passed: false
+        passed: true
+        comment: Annotations carry a page-colored halo and the tick labels a page-colored
+          backdrop, so the unit circle's dashes no longer strike any text; arrows
+          converging at the origin are permitted
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
-        comment: 6 sparse points at radius 9 with 2.5 px vectors and arrowheads; legend
-          glyphs match marks
         passed: true
+        comment: 6 sparse points at radius 9 with 2.5 px vectors and arrowheads; legend
+          glyphs (circle, diamond) match the marks in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
-        comment: Green vs lavender plus circle vs diamond markers; CVD-safe
         passed: true
+        comment: Green vs lavender plus circle vs diamond markers; CVD-safe, no red-green
+          signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
-        comment: 2400x2400, plot fills the canvas, nothing cut off; empty quadrants
-          are permitted by the spec
         passed: true
+        comment: 2400x2400 square, plot fills the canvas, nothing cut off; the empty
+          quadrants are permitted by the spec
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
-        comment: Real / Imaginary at the axis ends; unitless by definition
         passed: true
+        comment: Real / Imaginary at the axis tips; unitless by definition
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
-        comment: 'First series #009E73, second Imprint position 2; theme-correct backgrounds
-          and chrome'
         passed: true
+        comment: 'First series #009E73, second Imprint lavender #C475FD; #FAF8F1 /
+          #1A1A17 backgrounds, chrome theme-correct'
     design_excellence:
-      score: 12
+      score: 13
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        comment: 'Three-level annotation hierarchy: bold series-colored name over
-          soft-ink rectangular and polar lines'
         passed: true
+        comment: 'Three-level annotation hierarchy beyond the baseline: bold series-colored
+          name over soft-ink rectangular and polar lines'
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
-        comment: Grid alpha shaved below the token, annotations flipped above/below
-          by the sign of the imaginary part, axis titles placed at the axis tips
         passed: true
+        comment: 'Beyond the baseline: grid alpha shaved below the token, halos and
+          tick backdrops that keep text clear of the circle, annotations flipped above/below
+          by the sign of the imaginary part, axis titles at the axis tips'
       - id: DE-03
         name: Data Storytelling
         score: 4
         max: 6
-        comment: Dashed parallelogram edges make z₁+z₂ read as the addition law rather
-          than three separate vectors
         passed: true
+        comment: Dashed parallelogram edges from z1 and z2 to z1+z2 make the sum read
+          as the addition law rather than three separate vectors
     spec_compliance:
       score: 15
       max: 15
@@ -129,29 +131,29 @@ review:
         name: Plot Type
         score: 5
         max: 5
-        comment: Argand diagram on a scatter chart
         passed: true
+        comment: Argand diagram on a Chart.js scatter chart
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
-        comment: Axes through origin with ticks, dashed unit circle, origin vectors,
-          equal aspect, rectangular + polar labels, categories by color and marker
-          (C1–C5 all met)
         passed: true
+        comment: Axes through the origin with labelled ticks, dashed unit circle,
+          origin vectors with arrowheads, equal aspect, rectangular + polar annotations,
+          categories by color and marker (C1-C5 met)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
-        comment: Real on x, imaginary on y, marks at their values, equal pixels per
-          unit
         passed: true
+        comment: Real on x, imaginary on y, marks at their values, equal pixels per
+          unit after the afterRender reconciliation
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
-        comment: Mandated title; legend entries name the two categories
         passed: true
+        comment: Mandated title; legend entries name the two categories
     data_quality:
       score: 15
       max: 15
@@ -160,21 +162,22 @@ review:
         name: Feature Coverage
         score: 6
         max: 6
-        comment: Points on and off the unit circle, three quadrants, a sum
         passed: true
+        comment: Points on and off the unit circle, three quadrants, a vector sum
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
-        comment: 'Cube roots of unity and a vector sum: neutral teaching example'
         passed: true
+        comment: 'Cube roots of unity and a vector sum: a neutral teaching example'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
-        comment: 'Checked: ω = -0.50+0.87i r=1 θ=120°; z₁ r=2.16 θ=34°; z₂ r=1.62
-          θ=-68°; z₁+z₂ = 2.40-0.30i r=2.42 θ=-7°; all computed'
         passed: true
+        comment: 'Checked: omega = -0.50+0.87i r=1 theta=120 deg; z1 r=2.16 theta=34
+          deg; z2 r=1.62 theta=-68 deg; z1+z2 = 2.40-0.30i r=2.42 theta=-7 deg; all
+          computed from the data, not typed'
     code_quality:
       score: 10
       max: 10
@@ -183,55 +186,55 @@ review:
         name: KISS Structure
         score: 3
         max: 3
-        comment: Flat flow; two short format helpers; the Chart.js plugin is what
-          the library asks for
         passed: true
+        comment: Flat top-to-bottom flow; two short format helpers; the inline Chart.js
+          plugin is what the library asks for
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
-        comment: Deterministic data
         passed: true
+        comment: Deterministic data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
-        comment: Only the Chart.js global
         passed: true
+        comment: No imports; only the Chart.js global
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
-        comment: Appropriate complexity, no fake UI
         passed: true
+        comment: Appropriate complexity, no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
-        comment: Mount-node contract, animation false, Chart.js 4 API
         passed: true
+        comment: Mount-node contract, animation false, current Chart.js 4 API
     library_mastery:
-      score: 6
+      score: 7
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 4
         max: 5
-        comment: Scatter datasets carry the data; plugin lifecycle hooks read scale
-          pixels via getPixelForValue/getDatasetMeta
         passed: true
+        comment: Scatter datasets carry the data with pointStyle per group; plugin
+          lifecycle hooks read scale pixels via getPixelForValue/getDatasetMeta
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 3
         max: 5
+        passed: true
         comment: Origin-centered axes via position {x:0}/{y:0} and an afterRender
           aspect reconciliation with chart.update('none')
-        passed: true
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-5ee43a5243
-  rendered_at: '2026-12-15T11:22:34Z'
+  rendered_at: '2026-12-15T11:30:15Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -239,9 +242,8 @@ impl_tags:
   - layer-composition
   - html-export
   patterns:
-  - data-generation
   - iteration-over-groups
   dataprep: []
   styling:
-  - grid-styling
   - alpha-blending
+  - grid-styling
