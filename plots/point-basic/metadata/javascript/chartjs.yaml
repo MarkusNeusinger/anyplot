@@ -2,56 +2,46 @@ library: chartjs
 language: javascript
 specification_id: point-basic
 created: '2026-09-05T10:43:50Z'
-updated: '2026-09-05T10:48:30Z'
+updated: '2026-12-15T10:27:05Z'
 generated_by: claude-sonnet
-workflow_run: 33961202962
+workflow_run: 49517519105
 issue: 2551
-language_version: 22.23.2
-library_version: 4.4.7
+language_version: 22.23.5
+library_version: 4.6.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/point-basic/javascript/chartjs/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/point-basic/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/point-basic/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/point-basic/javascript/chartjs/plot-dark.html
-quality_score: 91
+quality_score: 87
 review:
   strengths:
-  - 'Idiomatic mixed bar+line Chart.js config: a floating ''bar'' dataset renders
-    the true 95% CI extent while a hidden-line dataset draws just the point-estimate
-    marker — a clean workaround for a chart type (forest/point plot) Chart.js has
-    no first-class support for.'
-  - Custom errorCapsPlugin derives cap positions from the actual rendered bar geometry
-    (chart.getDatasetMeta) rather than hardcoded pixel offsets, so caps stay correct
-    at any window size.
-  - 'Theme-adaptive marker halo (pointBorderColor: t.pageBg) makes the point-estimate
-    markers pop against the CI bar in both themes without introducing any new colors.'
-  - Dashed reference line at x=0 (drawn with t.inkSoft via a custom plugin) gives
-    immediate visual context for which predictors have a significant positive/negative
-    effect — genuine data storytelling.
-  - Categories sorted by effect size (documented in a comment) mirrors standard forest-plot
-    reading order, adding intentional visual hierarchy.
+  - 'Idiomatic Chart.js mixed chart: a floating bar dataset ([lower, upper]) draws
+    each 95% CI and a line dataset with showLine:false draws the estimate markers,
+    so the library draws all data'
+  - 'Page-colored marker halo (pointBorderColor: t.pageBg) keeps the estimates distinct
+    on top of their translucent interval bars in both themes'
+  - Caps are placed from the rendered bar geometry (getDatasetMeta), so they follow
+    the data at any size
+  - Theme tokens threaded through every chrome element; both renders fully readable
   weaknesses:
-  - 'Title plugin uses font.weight: "medium", which is not a standard CSS font-weight
-    keyword (valid values are ''normal'', ''bold'', ''bolder'', ''lighter'', or a
-    number) — use "bold" or a numeric weight like 600 for reliable cross-browser rendering.'
-  - Title occupies only ~30% of the plot width even after the length-based fontsize
-    scaling formula, leaving it visually recessive relative to the ~50-70% guideline
-    target — a slightly larger base fontsize (e.g. 22 to 24) would compensate for
-    the longer descriptive-prefixed title without overflowing.
+  - 'Suggestion: the zero reference line could take the grid token at a slightly heavier
+    weight instead of inkSoft, so it reads as a frame reference rather than competing
+    with the marks.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1-range), not pure white — matches the required light surface.
-      Chrome: Title "House Price Model Coefficients · point-basic · javascript · chartjs · anyplot.ai" in dark ink, centered at top, fully visible with no clipping. X-axis title "Standardized Coefficient (95% CI)" in bold dark ink below the tick labels. Y-axis category labels (Square Footage, Renovated, Bathrooms, Garage Spaces, Lot Size, Age of Home, Distance to Downtown) in soft dark gray, all fully legible. X-axis tick labels (-0.4 to 0.5) in soft dark gray. Subtle vertical gridlines at each x tick, no horizontal gridlines. A black dashed vertical reference line at x=0.
-      Data: All 7 point estimates rendered as solid brand-green (#009E73) circular markers with a light halo border matching the page background, each with a lighter semi-transparent green horizontal bar spanning its 95% CI, capped with solid green vertical ticks at both endpoints. First (and only) series is correctly the brand green.
-      Legibility verdict: PASS — every title, axis label, and tick label reads clearly against the light background; no light-on-light issues.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: bold title 'House Price Model Coefficients · point-basic · javascript · chartjs · anyplot.ai' centered on top in dark ink; x-axis title 'Standardized Coefficient (95% CI)' and ticks -0.4..0.5 in dark/soft ink; seven predictor labels on the left; subtle vertical gridlines only; dark dashed reference line at x=0.
+      Data: seven #009E73 circle markers with a page-colored halo on translucent green interval bars with solid green caps, sorted by estimate from Square Footage (top) to Distance to Downtown (bottom).
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17-range), not pure black — matches the required dark surface.
-      Chrome: Same title, now rendered in light/off-white ink, fully visible with no clipping. X-axis title in light ink. Y-axis category labels and x-axis tick labels in a lighter soft gray, all clearly legible against the dark background. Subtle vertical gridlines (light, low-opacity) at each x tick. The x=0 reference line is now a white/light dashed line, correctly flipped for contrast on the dark surface.
-      Data: Same 7 point estimates in the identical brand-green (#009E73) markers and CI bars/caps as the light render — data colors are unchanged between themes, only chrome flipped, as required. Marker halo border now matches the dark page background instead of the light one.
-      Legibility verdict: PASS — no dark-on-dark failures observed; all text and data elements are clearly distinguishable from the near-black background.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: same layout with title, axis title, ticks and category labels in light ink; subtle dark gridlines; light dashed zero line. No dark-on-dark text.
+      Data: identical #009E73 markers, intervals (darker translucent tint over the dark page) and caps; halo now matches the dark page.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -59,49 +49,52 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All text readable in both themes; explicit font sizes throughout
+        comment: Explicit sizes (title 18 px at weight 600, axis title 16, ticks 14);
+          all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No collisions between labels, markers, or CI bars
+        comment: No text collisions; interval bars and markers never collide across
+          rows
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Prominent radius-9 markers appropriate for 7 sparse categories; caps
-          clearly visible
+        comment: Radius-9 markers with a page-colored halo sit clearly on their translucent
+          interval bars; caps visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Single brand-green encoding, no red-green reliance, good contrast
-          on both surfaces
+        comment: Single brand-green series, no red-green signal, good contrast on
+          both surfaces
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed (3200x1800); nothing clipped, but title runs smaller
-          than the ~50-70% width guideline
+        comment: Canvas gate passed (3200x1800); the drawing fills the canvas, nothing
+          cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive x-axis title with units and CI note; categories self-explanatory
+        comment: Descriptive x-axis title 'Standardized Coefficient (95% CI)'; predictor
+          names as category labels
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series is #009E73 in both renders; backgrounds match theme
-          tokens exactly'
+        comment: 'Estimates, intervals and caps in #009E73; backgrounds #FAF8F1 /
+          #1A1A17; chrome flips correctly'
     design_excellence:
-      score: 14
+      score: 10
       max: 20
       items:
       - id: DE-01
@@ -109,22 +102,22 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Theme-adaptive marker halo and alpha-blended CI bars show deliberate
-          polish beyond defaults
+        comment: 'Beyond baseline: page-colored marker halo and a translucent interval
+          bar against solid caps give a three-level mark hierarchy within one hue'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: No visible chart border/spines, subtle single-axis grid, generous
-          whitespace
+        comment: 'Grid density chosen for this chart: value-axis gridlines only, no
+          category grid; generous row spacing'
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 2
         max: 6
-        passed: true
-        comment: Effect-size sorted order plus a zero reference line create clear
-          visual hierarchy and a focal point
+        passed: false
+        comment: Order by estimate and the zero line are what the spec asks for; no
+          further hierarchy chosen
     spec_compliance:
       score: 15
       max: 15
@@ -134,27 +127,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct horizontal point-estimate/forest plot
+        comment: Horizontal point-estimate plot with one estimate and interval per
+          category; the single zero reference line is allowed by the Notes
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Point estimates, CI bars, endpoint caps, and a zero reference line
-          all present
+        comment: Distinct markers, interval lines, caps at both ends, horizontal layout,
+          order by estimate, zero reference line (C1-C5 all met)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X = coefficient/CI, Y = category, full data range shown
+        comment: Estimates and bounds at their values on a shared x axis that spans
+          every interval; round ticks every 0.1
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches mandated format with descriptive prefix; legend correctly
-          omitted for single visual series
+        comment: Title format correct with descriptive prefix; legend N/A for a single
+          series, the dashed line sits on the labelled 0 tick
     data_quality:
       score: 15
       max: 15
@@ -164,19 +159,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: All point-basic features represented
+        comment: Positive and negative effects, narrow and wide intervals, one interval
+          crossing zero
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible, neutral real-estate regression coefficients
+        comment: 'Real, neutral scenario: house-price regression coefficients with
+          named predictors'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Standardized coefficients in a sensible -0.3 to 0.5 range
+        comment: 'Checked: each interval contains its estimate, standardized coefficients
+          within -0.31..0.49 are plausible; no check values in the spec'
     code_quality:
       score: 10
       max: 10
@@ -186,36 +184,35 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No classes; plugin objects are structurally necessary for the technique,
-          not overengineering
+        comment: Top to bottom; one short withAlpha helper and two Chart.js plugin
+          objects (library-asked)
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic hardcoded data array
+        comment: Hard-coded deterministic data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports beyond the global Chart object
+        comment: No imports; only the Chart global
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Caps computed from real geometry, not decorative fakes; minor font.weight
-          nit noted in weaknesses
+        comment: Appropriate complexity; caps read bar geometry via getDatasetMeta
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'Correct mount-node contract, animation: false set, current mixed-chart
+        comment: 'Mount-node contract, animation: false, current Chart.js 4 mixed-chart
           API'
     library_mastery:
-      score: 8
+      score: 7
       max: 10
       items:
       - id: LM-01
@@ -223,24 +220,28 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Mixed bar+line dataset with beforeDatasetsDraw/afterDatasetsDraw
-          plugin hooks is idiomatic modern Chart.js
+        comment: Mixed chart with indexAxis 'y', a floating bar dataset for the interval
+          and a line dataset with showLine:false for the estimates - the library draws
+          the data
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 3
         max: 5
         passed: true
-        comment: Floating-bar-as-error-bar plus custom cap/reference-line plugins
-          is a genuinely distinctive workaround within core Chart.js
+        comment: Chart.js floating bars ([low, high] data) carry the CI natively;
+          caps and reference line are small plugin extras and earn nothing
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-5ee43a5243
+  rendered_at: '2026-12-15T10:23:54Z'
 impl_tags:
   dependencies: []
   techniques:
   - layer-composition
-  - annotations
-  patterns:
-  - data-generation
+  - html-export
+  - hover-tooltips
+  patterns: []
   dataprep: []
   styling:
   - alpha-blending
-  - minimal-chrome
+  - edge-highlighting

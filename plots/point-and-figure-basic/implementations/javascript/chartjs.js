@@ -1,34 +1,47 @@
 // anyplot.ai
 // point-and-figure-basic: Point and Figure Chart
-// Library: chartjs 4.4.7 | JavaScript 22.23.2
-// Quality: 90/100 | Created: 2026-09-02
+// Library: chartjs 4.6.1 | JavaScript 22.23.5
+// Quality: 76/100 | Updated: 2026-12-15
 
 //# anyplot-orientation: landscape
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data: synthetic daily close prices for a fictitious stock -------------
-function lcg(seed) {
+// Constants
+const boxSize = 1; // $1 per box
+const reversalBoxes = 3; // classic 3-box reversal method
+
+// Columns: set these to your data's column names
+const DATE = "Date"; // role: date
+const HIGH = "High ($)"; // role: high
+const LOW = "Low ($)"; // role: low
+const CLOSE = "Price ($)"; // role: close
+
+// Data: replace this block with your own records, one object per row
+const makeLcg = (seed) => {
   let state = seed;
   return () => {
     state = (state * 1664525 + 1013904223) >>> 0;
     return state / 4294967296;
   };
-}
-const rand = lcg(42);
-
-const numDays = 300; // ~14 trading months
-const closes = [118];
+};
+const rand = makeLcg(42);
+const rangeRand = makeLcg(7);
+const numDays = 300; // ~14 trading months of a fictitious stock
+const dailyCloses = [118];
 for (let day = 1; day < numDays; day++) {
   const macroTrend = Math.sin((day / numDays) * Math.PI * 22) * 3.2;
-  const dailyNoise = (rand() - 0.5) * 5.0;
-  const next = closes[day - 1] + macroTrend + dailyNoise;
-  closes.push(Math.max(70, next));
+  dailyCloses.push(Math.max(70, dailyCloses[day - 1] + macroTrend + (rand() - 0.5) * 5.0));
 }
+const data = dailyCloses.map((close, day) => ({
+  [DATE]: new Date(Date.UTC(2024, 0, 1 + day)).toISOString().slice(0, 10),
+  [HIGH]: close + rangeRand() * 1.5,
+  [LOW]: close - rangeRand() * 1.5,
+  [CLOSE]: close,
+}));
 
-// --- Point and Figure construction (close-based, 3-box reversal) -----------
-const boxSize = 1; // $1 per box
-const reversalBoxes = 3; // classic 3-box reversal method
-const boxIndexOf = (price) => Math.floor(price / boxSize);
+// Plot: Point and Figure construction (close-based), reads only data and the constants above
+const closes = data.map((d) => d[CLOSE]).filter((v) => v != null && Number.isFinite(v));
+const boxIndexOf = (value) => Math.floor(value / boxSize);
 
 let direction = 0; // 0 = undetermined, 1 = X column, -1 = O column
 let colTop = boxIndexOf(closes[0]);
@@ -71,7 +84,7 @@ for (let i = 1; i < closes.length; i++) {
 }
 columns.push({ dir: direction || 1, top: colTop, bottom: colBottom });
 
-// --- Flatten columns into per-box scatter points ----------------------------
+// Flatten columns into per-box scatter points
 const risingBoxes = [];
 const fallingBoxes = [];
 columns.forEach((col, colIndex) => {
@@ -82,106 +95,85 @@ columns.forEach((col, colIndex) => {
   }
 });
 
-// --- Support / resistance 45-degree trend lines -----------------------------
-// Classic P&F construction: a support (resistance) line starts at the box low
-// (high) of the first rising (falling) column reached, then advances exactly
-// one box per column — the "45-degree" slope the spec calls for — until a
-// later column's box range breaks through it. The next rising/falling column
-// then starts a fresh line, so trends are shown as a series of segments.
-function buildTrendSegments(colDir, boundaryOf, slopeSign) {
-  const segments = [];
-  let seg = null;
-  const startSegment = (colX, col) => ({
-    startCol: colX,
-    startVal: boundaryOf(col),
-    points: [{ x: colX, y: boundaryOf(col) * boxSize }],
-  });
+// Support / resistance 45-degree trend lines: a line starts at the box low (high)
+// of the first rising (falling) column reached and advances exactly one box per
+// column until a later column breaks through it; the next matching column starts
+// a fresh segment. Segments are joined by NaN points so spanGaps: false breaks the line.
+const trendDefs = [
+  { label: "Support (45°)", colDir: 1, slope: 1, edge: (col) => col.bottom, dash: [10, 5] },
+  { label: "Resistance (45°)", colDir: -1, slope: -1, edge: (col) => col.top, dash: [3, 5] },
+];
+const trendDatasets = trendDefs
+  .map(({ label, colDir, slope, edge, dash }) => {
+    const points = [];
+    let seg = null;
+    const flush = () => {
+      if (seg && seg.length > 1) {
+        if (points.length) points.push({ x: seg[0].x, y: NaN });
+        points.push(...seg.map(({ x, y }) => ({ x, y })));
+      }
+    };
+    columns.forEach((col, i) => {
+      const x = i + 1;
+      if (!seg) {
+        if (col.dir === colDir) seg = [{ x, y: edge(col) * boxSize, v: edge(col) }];
+        return;
+      }
+      const projected = seg[0].v + slope * (x - seg[0].x);
+      const broken = slope > 0 ? edge(col) < projected : edge(col) > projected;
+      if (broken) {
+        flush();
+        seg = col.dir === colDir ? [{ x, y: edge(col) * boxSize, v: edge(col) }] : null;
+      } else {
+        seg.push({ x, y: projected * boxSize });
+      }
+    });
+    flush();
+    return { label, dash, points };
+  })
+  .filter((d) => d.points.length)
+  .map(({ label, dash, points }) => ({
+    label,
+    data: points,
+    showLine: true,
+    spanGaps: false,
+    fill: false,
+    borderColor: t.inkSoft,
+    borderWidth: 2,
+    borderDash: dash,
+    pointRadius: 0,
+  }));
 
-  columns.forEach((col, i) => {
-    const colX = i + 1;
-    if (!seg) {
-      if (col.dir === colDir) seg = startSegment(colX, col);
-      return;
-    }
-
-    const projected = seg.startVal + slopeSign * (colX - seg.startCol);
-    const broken = slopeSign > 0 ? boundaryOf(col) < projected : boundaryOf(col) > projected;
-    if (broken) {
-      if (seg.points.length > 1) segments.push(seg.points);
-      seg = col.dir === colDir ? startSegment(colX, col) : null;
-    } else {
-      seg.points.push({ x: colX, y: projected * boxSize });
-    }
-  });
-  if (seg && seg.points.length > 1) segments.push(seg.points);
-  return segments;
-}
-
-// Merge segments into a single dataset, breaking the line between segments
-// with a NaN point (spanGaps: false keeps the gap from being connected).
-const withGaps = (segments) =>
-  segments.flatMap((seg, i) => (i === 0 ? seg : [{ x: seg[0].x, y: NaN }, ...seg]));
-
-const supportPoints = withGaps(buildTrendSegments(1, (col) => col.bottom, 1));
-const resistancePoints = withGaps(buildTrendSegments(-1, (col) => col.top, -1));
-
-// --- Mount -------------------------------------------------------------------
 const canvas = document.createElement("canvas");
 document.getElementById("container").appendChild(canvas);
 
-// --- Chart ---------------------------------------------------------------------
-const datasets = [
-  {
-    label: "X — rising",
-    data: risingBoxes,
-    pointStyle: "crossRot",
-    pointRadius: 11,
-    pointBorderWidth: 3,
-    pointBorderColor: t.palette[0],
-    pointBackgroundColor: t.palette[0],
-    showLine: false,
-  },
-  {
-    label: "O — falling",
-    data: fallingBoxes,
-    pointStyle: "circle",
-    pointRadius: 11,
-    pointBorderWidth: 3,
-    pointBorderColor: t.palette[4],
-    pointBackgroundColor: "transparent",
-    showLine: false,
-  },
-];
-if (supportPoints.length) {
-  datasets.push({
-    label: "Support (45°)",
-    data: supportPoints,
-    showLine: true,
-    spanGaps: false,
-    fill: false,
-    borderColor: t.inkSoft,
-    borderWidth: 2,
-    borderDash: [10, 5],
-    pointRadius: 0,
-  });
-}
-if (resistancePoints.length) {
-  datasets.push({
-    label: "Resistance (45°)",
-    data: resistancePoints,
-    showLine: true,
-    spanGaps: false,
-    fill: false,
-    borderColor: t.inkSoft,
-    borderWidth: 2,
-    borderDash: [3, 5],
-    pointRadius: 0,
-  });
-}
-
 new Chart(canvas, {
   type: "scatter",
-  data: { datasets },
+  data: {
+    datasets: [
+      {
+        label: "X — rising",
+        data: risingBoxes,
+        pointStyle: "crossRot",
+        pointRadius: 11,
+        pointBorderWidth: 3,
+        pointBorderColor: t.palette[0],
+        pointBackgroundColor: t.palette[0],
+        showLine: false,
+      },
+      {
+        label: "O — falling",
+        data: fallingBoxes,
+        pointStyle: "circle",
+        pointRadius: 11,
+        pointBorderWidth: 3,
+        pointBorderColor: t.palette[4],
+        pointBackgroundColor: "transparent",
+        showLine: false,
+      },
+      ...trendDatasets,
+    ],
+  },
   options: {
     responsive: true,
     maintainAspectRatio: false,
@@ -219,7 +211,7 @@ new Chart(canvas, {
           callback: (value) => `$${value}`,
         },
         grid: { color: t.grid },
-        title: { display: true, text: "Price ($)", color: t.ink, font: { size: 16 } },
+        title: { display: true, text: CLOSE, color: t.ink, font: { size: 16 } },
       },
     },
   },

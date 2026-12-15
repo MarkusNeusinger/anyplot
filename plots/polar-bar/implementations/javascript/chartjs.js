@@ -1,32 +1,45 @@
 // anyplot.ai
 // polar-bar: Polar Bar Chart (Wind Rose)
-// Library: chartjs 4.4.7 | JavaScript 22.23.2
-// Quality: 89/100 | Created: 2026-09-05
+// Library: chartjs 4.6.1 | JavaScript 22.23.5
+// Quality: 82/100 | Updated: 2026-12-15
 
 //# anyplot-orientation: square
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic) ---------------------------------------
-// Share of observed hours the wind blew from each compass direction at a
-// coastal weather station over one year.
-const directions = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"];
-const frequency = [8, 12, 15, 10, 14, 20, 13, 8];
+// Columns: set these to your data's column names
+const DIRECTION = "Direction";  // role: direction
+const FREQUENCY = "Frequency (% of hours)";  // role: frequency
+
+// Data: share of observed hours the wind blew from each compass direction at a
+// coastal weather station over one year. Replace this block with your own records.
+const data = [
+  { [DIRECTION]: "N", [FREQUENCY]: 8 },
+  { [DIRECTION]: "NE", [FREQUENCY]: 12 },
+  { [DIRECTION]: "E", [FREQUENCY]: 15 },
+  { [DIRECTION]: "SE", [FREQUENCY]: 10 },
+  { [DIRECTION]: "S", [FREQUENCY]: 14 },
+  { [DIRECTION]: "SW", [FREQUENCY]: 20 },
+  { [DIRECTION]: "W", [FREQUENCY]: 13 },
+  { [DIRECTION]: "NW", [FREQUENCY]: 8 },
+];
+
+// Plot: reads only data and the constants above
+const directions = data.map((d) => d[DIRECTION]);
+const frequency = data.map((d) => d[FREQUENCY]);
 const dominantIndex = frequency.indexOf(Math.max(...frequency));
 
-// --- Mount -------------------------------------------------------------------
 const canvas = document.createElement("canvas");
 document.getElementById("container").appendChild(canvas);
 
-// --- Chart -------------------------------------------------------------------
 new Chart(canvas, {
   type: "polarArea",
   data: {
     labels: directions,
     datasets: [
       {
-        label: "Frequency (%)",
+        label: FREQUENCY,
         data: frequency,
-        backgroundColor: directions.map((_, i) => t.palette[i % t.palette.length]),
+        backgroundColor: directions.map((_, i) => t.palette[i]),
         borderColor: t.pageBg,
         borderWidth: directions.map((_, i) => (i === dominantIndex ? 5 : 3)),
       },
@@ -46,7 +59,7 @@ new Chart(canvas, {
       },
       subtitle: {
         display: true,
-        text: "Radial axis: frequency (% of hours)",
+        text: `Radial axis: ${FREQUENCY}`,
         color: t.inkSoft,
         font: { size: 14 },
         padding: { bottom: 12 },
@@ -59,6 +72,7 @@ new Chart(canvas, {
     },
     scales: {
       r: {
+        beginAtZero: true,
         ticks: {
           color: t.inkSoft,
           backdropColor: "transparent",

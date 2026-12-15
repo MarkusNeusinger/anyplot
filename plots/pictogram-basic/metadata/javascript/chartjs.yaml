@@ -2,9 +2,9 @@ library: chartjs
 language: javascript
 specification_id: pictogram-basic
 created: '2026-06-03T14:17:30Z'
-updated: '2026-12-15T10:21:42Z'
+updated: '2026-12-15T10:30:23Z'
 generated_by: claude-sonnet
-workflow_run: 49516523030
+workflow_run: 49517840797
 issue: 4674
 language_version: 22.23.5
 library_version: 4.6.1
@@ -12,49 +12,37 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/pictogram
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/pictogram-basic/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/pictogram-basic/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/pictogram-basic/javascript/chartjs/plot-dark.html
-quality_score: 76
+quality_score: 85
 review:
   strengths:
-  - Each country is one left-aligned row of identical circles on a shared 7-unit pitch,
-    so row length compares like bar length (Brazil 9, Vietnam 4 + partial, Colombia
-    2, Indonesia and Ethiopia 1 + partial)
-  - Partial icons are clipped left-to-right in proportion to the remainder and sit
-    on a 32 % ghost of the full circle, so they read as part of an icon in both themes
-  - 'Theme tokens thread through all chrome: title, category labels, ticks, axis title
-    and the unit legend are readable on #FAF8F1 and #1A1A17'
+  - 'Each country is one left-aligned row of identical #009E73 circles on a shared
+    7-unit pitch, so row length compares like bar length (Brazil 9, Vietnam 4 + 1/7,
+    Colombia 2, Indonesia 1 + 3/7, Ethiopia 1 + 2/7)'
+  - 'Chart.js draws every icon: full icons are scatter points and partial icons are
+    per-point canvas pointStyle images clipped in proportion to the remainder over
+    a 32 % ghost, so they read as part of an icon in both themes'
+  - Unit legend built with legend.labels.generateLabels shows the same green circle
+    the rows use with '1 icon = 7 million 60 kg bags'
+  - 'Theme tokens thread through all chrome; title, category labels and legend are
+    readable on #FAF8F1 and #1A1A17'
   - 'Realistic, neutral dataset: approximate annual coffee production of the five
-    largest producers in million 60 kg bags, with values that make three of five rows
-    end in a partial icon'
-  - Animation disabled and tooltips off, so the harness captures a finished, stable
-    render
+    largest producers, with three different fractional remainders'
   weaknesses:
-  - 'LM-01 (code): the dataset holds zeros (`values.map(() => 0)`, line 123) and the
-    `pictogramPlugin` canvas calls on lines 79–99 draw every icon, so the file draws
-    the data, not Chart.js → hand the icon positions to Chart.js as data, e.g. a `scatter`/`bubble`
-    dataset per row with `pointStyle: ''circle''` at x = (j + 0.5) × ICON_VALUE, keeping
-    a canvas clip only for the one partial icon. Likely cause: a transparent zero-value
-    bar scaffold used only for its y-scale.'
-  - 'SC-01 (both): each row is drawn in its own Imprint color (green, lavender, blue,
-    ochre, red), a color channel the spec''s basic variant excludes (C4: one icon
-    type and one color for every row) → draw every row in #009E73. Likely cause: `t.palette[i]`
-    on line 81.'
-  - 'SC-03 (both): the x-axis ends at the off-grid tick ''65.8'' crowded next to ''63'',
-    a value no icon boundary has → end the axis at a multiple of ICON_VALUE or hide
-    the last tick. Likely cause: `max: maxCols * ICON_VALUE + ICON_VALUE * 0.4` on
-    line 154.'
-  - 'Suggestion: draw the unit legend''s circle at the rows'' icon size instead of
-    a text bullet, and place it closer to the rows.'
+  - 'Suggestion: add a second legend entry with a partial-icon glyph (''partial icon
+    = fractional remainder'') so the ghosted circles are explained, not only self-evident.'
+  - 'Suggestion: move the legend so its glyph aligns with the icon column rather than
+    sitting left of the category labels.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, 3200x1800 landscape.
-      Chrome: bold dark title "pictogram-basic · javascript · chartjs · anyplot.ai" centered at top; category labels Brazil, Vietnam, Colombia, Indonesia, Ethiopia on the left in dark gray; x-axis ticks 0, 7, 14 … 63, 65.8 with title "Production (million 60 kg bags)"; subtle vertical gridlines every 7 units; footnote legend "● = 7 million 60 kg bags · partial circle = fractional unit" bottom-left. All text readable.
-      Data: Brazil 9 green (#009E73) circles; Vietnam 4 lavender + a thin partial; Colombia 2 blue; Indonesia 1 ochre + ~43 % partial; Ethiopia 1 red + ~29 % partial. Partials show a clipped solid part over a pale ghost of the full circle.
+      Chrome: bold near-black title 'pictogram-basic · javascript · chartjs · anyplot.ai' centered at top; category labels Brazil, Vietnam, Colombia, Indonesia, Ethiopia right-aligned on the left in dark ink; no value axis or gridlines (permitted by the spec); legend bottom-left with a green circle and '1 icon = 7 million 60 kg bags'. All text readable.
+      Data: all icons #009E73. Brazil 9 full circles reaching the right margin; Vietnam 4 full + a thin 1/7 partial; Colombia 2 full; Indonesia 1 full + ~43 % partial; Ethiopia 1 full + ~29 % partial. Partials are solid green clipped left-to-right over a pale 32 % ghost of the full circle.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, category labels, ticks, axis title and footnote all in light ink — readable, no dark-on-dark text.
-      Data: the five category colors are identical to the light render; the partial-icon ghosts are visible as dim tinted circles (purple, brown, maroon) against the dark page. Brand green reads well.
+      Chrome: title, category labels and legend text in light ink; no dark-on-dark text.
+      Data: icons the same #009E73 as the light render; the partial-icon ghosts read as dim dark-green circles against the page, the filled share stays bright. Brand green clearly visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -66,47 +54,49 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Font sizes set explicitly (title 22, y ticks 16, x ticks 14, axis
-          title 16, footnote 16); all readable in both themes
+        comment: Sizes set explicitly (title 22 bold, category labels 18, legend 18);
+          all text in t.ink and readable on both backgrounds
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; icons spaced on a regular pitch
+        comment: No collisions; icons on a regular pitch with clear gaps
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Large circles for sparse data; partial ghosts at 32 % visible in
-          both themes
+        comment: Large 34 px-radius circles suit 19 sparse icons; partial-icon ghosts
+          at 32 % visible in both themes; legend circle in the icons' green
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Rows also separated by position and labels; no red-green sole signal
+        comment: One hue; filled vs ghost part separated by strong luminance contrast
+          in both themes
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Rows fill the plot area; nothing cut off; empty right side follows
-          from row lengths
+        comment: Rows span the full width (Brazil reaches the right margin) and the
+          height; legend sits just below the last row
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Axis title with units
+        comment: No value axis by design (C5); the unit with its unit of measure is
+          stated in the legend; categories labelled directly
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Imprint colors in canonical order starting #009E73; theme backgrounds
-          correct'
+        comment: 'All icons #009E73 in both renders; backgrounds #FAF8F1 / #1A1A17;
+          chrome theme-correct'
     design_excellence:
       score: 8
       max: 20
@@ -116,50 +106,53 @@ review:
         score: 4
         max: 8
         passed: true
-        comment: Style-guide baseline, nothing beyond it
+        comment: The style-guide baseline, nothing beyond it
       - id: DE-02
         name: Visual Refinement
         score: 2
         max: 6
         passed: false
-        comment: Spine and grid rules met, nothing beyond
+        comment: Clean chrome-free layout, but that is the permitted pictogram form;
+          nothing decided beyond the baseline
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Data displayed; no hierarchy chosen beyond the Notes
+        comment: Data displayed, sorted by size from the data order; no hierarchy
+          chosen beyond the Notes
     spec_compliance:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: SC-01
         name: Plot Type
-        score: 4
+        score: 5
         max: 5
         passed: true
-        comment: Correct pictogram, but a per-row color channel the basic variant
-          excludes (C4) (defect line)
+        comment: Isotype pictogram, one icon type and one color for every row; no
+          additions
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Consistent unit, unit legend with a circle, partial icons, left-aligned
-          rows, labels on the left (C1–C3 met)
+        comment: C1 left-aligned rows on one pitch, C2 unit legend drawn with the
+          green circle, C3 partial icons clipped in proportion, C4 basic variant only;
+          labels on the left
       - id: SC-03
         name: Data Mapping
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: Icons at their values, but the axis ends on an off-grid '65.8' tick
-          (defect line)
+        comment: Icon centres at (j + 0.5) × 7; x range 0–63 fits the data exactly
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title; unit legend present; rows directly labelled
+        comment: Mandated title; legend '1 icon = 7 million 60 kg bags' with the icon
+          glyph
     data_quality:
       score: 15
       max: 15
@@ -169,21 +162,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Full icons, three partial remainders, very different row lengths
+        comment: Full icons, three different partial remainders (1/7, 3/7, 2/7), very
+          different row lengths
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Coffee production of top producers, neutral
+        comment: Coffee production of the top five producers, neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
         comment: 'Checked: Brazil 63, Vietnam 29, Colombia 14, Indonesia 10, Ethiopia
-          9 M bags match real approximate figures; icon counts 9, 4+1/7, 2, 1+3/7,
-          1+2/7 match in the render'
+          9 M bags are plausible approximations; render counts 9, 4+1/7, 2, 1+3/7,
+          1+2/7 match the data'
     code_quality:
       score: 10
       max: 10
@@ -193,8 +187,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top-to-bottom; two short drawing helpers and Chart.js plugins are
-          allowed
+        comment: Top to bottom; one top-level loop builds points and partial-icon
+          images; bg plugin is a Chart.js plugin object
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -218,36 +212,36 @@ review:
         score: 1
         max: 1
         passed: true
-        comment: Mount-node contract, animation off, current Chart.js 4 API
+        comment: Mount-node contract, animation off, Chart.js 4 API
     library_mastery:
-      score: 0
+      score: 7
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 0
+        score: 4
         max: 5
-        passed: false
-        comment: 'The file draws the data: zero-value placeholder dataset, icons painted
-          by an afterDraw plugin (defect line)'
+        passed: true
+        comment: Icons handed to Chart.js as scatter datasets on a linear category-indexed
+          y scale with afterBuildTicks/tick callback for row labels
       - id: LM-02
         name: Distinctive Features
-        score: 0
+        score: 3
         max: 5
-        passed: false
-        comment: 0 because the file draws the data
+        passed: true
+        comment: Per-point pointStyle given as HTMLCanvasElement images for the partial
+          icons, and legend.labels.generateLabels for the unit key
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-5ee43a5243
-  rendered_at: '2026-12-15T10:18:17Z'
-  drawn_by_file: file
+  rendered_at: '2026-12-15T10:26:31Z'
 impl_tags:
   dependencies: []
   techniques:
   - custom-legend
-  - annotations
-  patterns:
-  - custom-plugin
+  - html-export
+  patterns: []
   dataprep: []
   styling:
+  - minimal-chrome
   - alpha-blending
