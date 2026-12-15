@@ -10,41 +10,43 @@
 // (nodes) — the same approach anyone would take without the add-on module.
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data: a small friendship network across three communities -------------
-const NODES = [
-  { id: "Ava", group: "Work" },
-  { id: "Liam", group: "Work" },
-  { id: "Mia", group: "Work" },
-  { id: "Noah", group: "Work" },
-  { id: "Ivy", group: "Work" },
-  { id: "Ethan", group: "Work" },
-  { id: "Zoe", group: "Work" },
-  { id: "Leo", group: "College" },
-  { id: "Nora", group: "College" },
-  { id: "Kai", group: "College" },
-  { id: "Luna", group: "College" },
-  { id: "Finn", group: "College" },
-  { id: "Maya", group: "College" },
-  { id: "Owen", group: "College" },
-  { id: "Ruby", group: "Family" },
-  { id: "Theo", group: "Family" },
-  { id: "Sara", group: "Family" },
-  { id: "Milo", group: "Family" },
-  { id: "Ella", group: "Family" },
-  { id: "Jack", group: "Family" },
-];
+// Columns: set these to your edge list's column names
+const SOURCE = "Source";  // role: source
+const TARGET = "Target";  // role: target
+const WEIGHT = "Tie strength";  // role: weight
+const SOURCE_GROUP = "Source circle";  // role: source_group
+const TARGET_GROUP = "Target circle";  // role: target_group
 
-// Third element is tie strength (1-5) — bridge edges between communities are
-// weak acquaintance ties, within-community edges skew toward closer bonds.
-const EDGES = [
-  ["Ava", "Liam", 4], ["Ava", "Mia", 5], ["Ava", "Noah", 3], ["Liam", "Mia", 4], ["Liam", "Ivy", 2],
-  ["Mia", "Noah", 3], ["Noah", "Ethan", 3], ["Ivy", "Zoe", 4], ["Ethan", "Zoe", 2], ["Ava", "Ethan", 3],
-  ["Leo", "Nora", 3], ["Leo", "Kai", 5], ["Nora", "Luna", 2], ["Kai", "Luna", 4], ["Kai", "Finn", 3],
-  ["Luna", "Maya", 3], ["Finn", "Owen", 2], ["Maya", "Owen", 4], ["Leo", "Maya", 3],
-  ["Ruby", "Theo", 5], ["Ruby", "Sara", 4], ["Theo", "Milo", 3], ["Sara", "Ella", 4], ["Milo", "Jack", 3],
-  ["Ella", "Jack", 5], ["Ruby", "Jack", 4],
-  ["Ava", "Leo", 1], ["Mia", "Ruby", 2], ["Kai", "Theo", 1],
-];
+// Data: replace this block with your own edge list, one object per connection
+// (a friendship network across three circles; bridge edges are weak ties)
+const data = [
+  ["Ava", "Liam", 4, "Work", "Work"], ["Ava", "Mia", 5, "Work", "Work"], ["Ava", "Noah", 3, "Work", "Work"],
+  ["Liam", "Mia", 4, "Work", "Work"], ["Liam", "Ivy", 2, "Work", "Work"], ["Mia", "Noah", 3, "Work", "Work"],
+  ["Noah", "Ethan", 3, "Work", "Work"], ["Ivy", "Zoe", 4, "Work", "Work"], ["Ethan", "Zoe", 2, "Work", "Work"],
+  ["Ava", "Ethan", 3, "Work", "Work"],
+  ["Leo", "Nora", 3, "College", "College"], ["Leo", "Kai", 5, "College", "College"],
+  ["Nora", "Luna", 2, "College", "College"], ["Kai", "Luna", 4, "College", "College"],
+  ["Kai", "Finn", 3, "College", "College"], ["Luna", "Maya", 3, "College", "College"],
+  ["Finn", "Owen", 2, "College", "College"], ["Maya", "Owen", 4, "College", "College"],
+  ["Leo", "Maya", 3, "College", "College"],
+  ["Ruby", "Theo", 5, "Family", "Family"], ["Ruby", "Sara", 4, "Family", "Family"],
+  ["Theo", "Milo", 3, "Family", "Family"], ["Sara", "Ella", 4, "Family", "Family"],
+  ["Milo", "Jack", 3, "Family", "Family"], ["Ella", "Jack", 5, "Family", "Family"],
+  ["Ruby", "Jack", 4, "Family", "Family"],
+  ["Ava", "Leo", 1, "Work", "College"], ["Mia", "Ruby", 2, "Work", "Family"],
+  ["Kai", "Theo", 1, "College", "Family"],
+].map(([s, t, w, sg, tg]) => ({
+  [SOURCE]: s, [TARGET]: t, [WEIGHT]: w, [SOURCE_GROUP]: sg, [TARGET_GROUP]: tg,
+}));
+
+// Plot: nodes are the distinct endpoints, each with the group its edges name
+const nodeGroup = {};
+data.forEach((d) => {
+  nodeGroup[d[SOURCE]] = d[SOURCE_GROUP];
+  nodeGroup[d[TARGET]] = d[TARGET_GROUP];
+});
+const NODES = Object.keys(nodeGroup).map((id) => ({ id, group: nodeGroup[id] }));
+const EDGES = data.map((d) => [d[SOURCE], d[TARGET], d[WEIGHT]]);
 
 // Degree (connection count) drives node size.
 const degree = {};
@@ -134,11 +136,12 @@ NODES.forEach((node) => {
 });
 
 // --- Chart -------------------------------------------------------------------
-const GROUPS = ["Work", "College", "Family"];
-const GROUP_COLOR = { Work: t.palette[0], College: t.palette[1], Family: t.palette[2] };
+const GROUPS = [...new Set(NODES.map((node) => node.group))];
+const GROUP_COLOR = Object.fromEntries(GROUPS.map((g, i) => [g, t.palette[i]]));
 // Deliberate per-group marker shapes (not left to Highcharts' default symbol
 // cycling) — a second, colorblind-safe channel redundant with community color.
-const GROUP_SYMBOL = { Work: "diamond", College: "square", Family: "triangle" };
+const SYMBOLS = ["diamond", "square", "triangle", "circle", "triangle-down"];
+const GROUP_SYMBOL = Object.fromEntries(GROUPS.map((g, i) => [g, SYMBOLS[i % SYMBOLS.length]]));
 // Hub threshold: nodes in the top degree band get bolder, larger labels — a
 // per-point dataLabels override, a distinctly Highcharts (not library-agnostic)
 // way to spotlight structurally important nodes without a second series.
@@ -210,6 +213,7 @@ const nodeSeries = GROUPS.map((group) => ({
 }));
 
 Highcharts.chart("container", {
+  palette: { colorScheme: t.theme },
   chart: {
     backgroundColor: "transparent",
     animation: false,
@@ -221,7 +225,7 @@ Highcharts.chart("container", {
     style: { color: t.ink, fontSize: "22px", fontWeight: "600" },
   },
   subtitle: {
-    text: "Friendship network across three communities — node size = number of connections",
+    text: `Friendship network across ${GROUPS.length} circles — node size = number of connections`,
     style: { color: t.inkSoft, fontSize: "14px" },
   },
   xAxis: { visible: false, min: -58, max: 58 },
