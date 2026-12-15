@@ -2,9 +2,9 @@ library: chartjs
 language: javascript
 specification_id: renko-basic
 created: '2026-09-02T05:25:58Z'
-updated: '2026-12-15T11:02:25Z'
+updated: '2026-12-15T11:09:45Z'
 generated_by: claude-sonnet
-workflow_run: 49523723400
+workflow_run: 49525187685
 issue: 3294
 language_version: 22.23.5
 library_version: 4.6.1
@@ -12,42 +12,34 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/renko-bas
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/renko-basic/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/renko-basic/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/renko-basic/javascript/chartjs/plot-dark.html
-quality_score: 83
+quality_score: 85
 review:
   strengths:
-  - Bricks drawn natively with Chart.js floating-bar [min, max] data, one even column
-    per brick, uniform $2 height and a clear gap in both themes
-  - 'Finance semantic colors: bullish #009E73 (palette[0]), bearish palette[4] red,
-    identical in both renders, with a legend whose text uses t.ink and reads in both
-    themes'
-  - Grid limited to horizontal price levels with the vertical grid off, matching an
-    x-axis that is construction rather than time
-  - 'Basic variant kept clean: bricks and grid alone, brick size stated in a soft
-    subtitle'
+  - 'Bricks drawn natively with Chart.js floating-bar [min, max] data: one even column
+    per brick, each exactly $2 tall with a clear gap, in both themes'
+  - Standard Renko reversal rule (2 x brick size from the last close, the reversal
+    brick opening at the prior brick's open), so every column steps one brick higher
+    or lower and runs read as clean diagonal staircases
+  - 'Finance semantic colors: bullish #009E73 (palette[0]), bearish Imprint red (palette[4]),
+    identical in both renders, keyed by a legend built with generateLabels'
+  - Y-axis bounds rounded to the $5 tick step (85-115), with a horizontal-only price
+    grid matching an x-axis that is construction rather than time
+  - 'Basic variant kept clean: bricks and grid alone, the brick size stated in a soft
+    italic subtitle'
   weaknesses:
-  - 'SC-02 (both): at every reversal the first opposite brick occupies the same price
-    band as the brick before it (e.g. green $110-$112 then red $112-$110 in the next
-    column), so the staircase doubles back instead of stepping one brick higher or
-    lower (C2) → a reversal brick starts one brick beyond the prior brick''s open
-    (standard Renko: reverse only on a 2×BRICK_SIZE move from the last close). Likely
-    cause: the while loop measures every move from lastBrickClose regardless of direction.'
-  - 'SC-03 (both): y-axis bounds sit at unrounded padding values, so the end ticks
-    read 114.8 and 83.6, the latter crowding the 85 tick → bounds rounded to the 5-dollar
-    tick step (e.g. 85 and 115). Likely cause: yMin/yMax = lo/hi ± 10 % of the range
-    passed as min/max.'
-  - 'Suggestion: name the instrument in the subtitle (e.g. a fictional ticker) so
-    the price series reads as a concrete stock.'
+  - 'Suggestion: name the instrument in the subtitle (for example a fictional ticker)
+    so the price series reads as a concrete stock.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: bold dark title 'renko-basic · javascript · chartjs · anyplot.ai', italic soft subtitle 'Brick size: $2', legend 'Bullish (up)' / 'Bearish (down)' with green/red swatches, axis titles 'Brick close date (est.)' and 'Price ($)', date ticks Jan 14 .. Sep 8 and price ticks 83.6, 85 .. 110, 114.8 - all dark and readable. Subtle horizontal grid only.
-      Data: about 45 floating bricks, each exactly $2 tall with gaps, in diagonal staircases from ~$100 up to $112, down to $94, oscillating, ending near $86-$90. Bullish #009E73, bearish matte red. At reversals the first opposite brick shares the price band of the previous brick.
+      Chrome: bold dark title 'renko-basic · javascript · chartjs · anyplot.ai', italic soft subtitle 'Brick size: $2', centered legend 'Bullish (up)' / 'Bearish (down)' with green/red swatches, axis titles 'Brick close date (est.)' and 'Price ($)', date ticks Jan 14 .. Sep 8 and price ticks 85, 90 .. 115 at a $5 step - all dark and readable. Subtle horizontal grid only.
+      Data: about 37 floating bricks, each exactly $2 tall with even gaps, in diagonal staircases from ~$100 up to $112, down to $94, up to $102, down to $90, up to $100, down to $86 and a final green brick $88-$90. Every reversal brick sits one brick beyond the previous one, no column doubles back. Bullish #009E73, bearish matte Imprint red.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
-      Chrome: same layout; title, subtitle, legend text, axis titles and ticks all light ink and readable; no dark-on-dark text, legend labels included.
-      Data: brick colors identical to the light render; only chrome flipped. Green reads well on the dark surface.
+      Chrome: same layout; title, subtitle, legend text, axis titles and ticks in light ink and readable; grid lines subtle but visible; no dark-on-dark text.
+      Data: brick colors identical to the light render; only chrome flipped. Green and red both read well on the dark surface.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -59,34 +51,34 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit sizes (title 22, axis titles/legend 16, ticks 14); all text
-          readable in both themes, legend text uses t.ink so it flips correctly
+        comment: Title 22, legend/axis titles 16, ticks 14 set explicitly; all readable
+          in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No collisions between title, subtitle, legend, ticks or bricks
+        comment: No text collisions; bricks separated by even gaps
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: About 45 bricks, clear gaps, high contrast fills in both themes;
-          legend swatches match the brick fills
+        comment: Sparse bricks large and clear; legend swatches match the bricks in
+          both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Direction is encoded by vertical step as well as by green/red; legend
-          spells out the meaning
+        comment: Green/red is the finance convention, also separated by lightness
+          and backed by the stair direction and legend
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: The bricks fill the plot area well; nothing clipped or overflowing
+        comment: Bricks fill the plot area; nothing clipped or overflowing
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -98,8 +90,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Bullish = #009E73 (palette[0]), bearish = palette[4] red, the finance
-          semantic exception; backgrounds #FAF8F1 / #1A1A17'
+        comment: 'Bullish #009E73 (palette[0]), bearish palette[4] red via the finance
+          semantic exception; backgrounds #FAF8F1 / #1A1A17; chrome theme-correct'
     design_excellence:
       score: 9
       max: 20
@@ -109,16 +101,15 @@ review:
         score: 4
         max: 8
         passed: true
-        comment: Clean style-guide baseline with an italic soft-ink subtitle for the
-          brick size; nothing beyond the default typographic hierarchy
+        comment: Style-guide baseline with an italic soft-ink subtitle; nothing beyond
+          the default typographic hierarchy
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
         comment: 'Grid chosen for this chart: horizontal price-level grid only, vertical
-          grid off because the x position is construction; even brick gaps tuned with
-          bar/categoryPercentage'
+          grid off because x is construction; brick gaps tuned with barPercentage/categoryPercentage'
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -126,7 +117,7 @@ review:
         passed: false
         comment: Data displayed, no hierarchy chosen beyond the Notes
     spec_compliance:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -137,20 +128,19 @@ review:
         comment: Renko chart via floating bars, bricks alone, no extra layers
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: 'Green/red, uniform bricks with gaps, estimated dates on x, subtle
-          grid all present; C2 missed at reversals: the first brick after a reversal
-          sits in the same price band as the brick before it (defect line)'
+        comment: Green/red, uniform bricks with gaps, estimated dates on x, subtle
+          grid; every brick one step higher or lower than the last (C2), reversals
+          included
       - id: SC-03
         name: Data Mapping
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: Bricks sit at their computed levels; y-axis bounds at unrounded padding
-          values put odd end ticks 114.8 and 83.6 on the axis, 83.6 crowding 85 (defect
-          line)
+        comment: Bricks at their computed levels; y-axis rounded to the $5 tick step
+          (85-115)
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -167,7 +157,7 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows up runs, down runs, several reversals and revisited price levels
+        comment: Up runs, down runs, several reversals and revisited price levels
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -179,7 +169,7 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: 260 observations (100-500), about 45 bricks (20-50), $2
+        comment: 'Checked: 260 observations (100-500), about 37 bricks (20-50), $2
           brick on a ~$100 price, every brick spans exactly $2 on the axis'
     code_quality:
       score: 10
@@ -226,29 +216,26 @@ review:
         max: 5
         passed: true
         comment: 'Floating-bar [min, max] data, scriptable backgroundColor, built-in
-          subtitle plugin and legend generateLabels: idiomatic Chart.js beyond the
-          mandated setup'
+          subtitle plugin and legend generateLabels: idiomatic Chart.js'
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
-        passed: false
+        passed: true
         comment: Floating bars are a distinctive Chart.js data format used to draw
           bricks natively
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-5ee43a5243
-  rendered_at: '2026-12-15T10:59:08Z'
+  rendered_at: '2026-12-15T11:06:53Z'
 impl_tags:
   dependencies: []
   techniques:
   - custom-legend
-  - html-export
-  - hover-tooltips
   patterns:
   - data-generation
+  - iteration-over-groups
   dataprep:
-  - time-series
+  - binning
   styling:
   - minimal-chrome
-  - grid-styling
