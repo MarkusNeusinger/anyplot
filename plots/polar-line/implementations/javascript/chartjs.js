@@ -7,78 +7,61 @@
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data: average wind speed (mph) by compass direction, morning vs afternoon ---
-// Chart.js has no continuous polar-line primitive; the "radar" chart type is a
-// line plot in polar coordinates with evenly-spaced angular axes, which is
-// exactly the spec's shape (theta = direction, radius = magnitude, line
-// connects points in theta order, closing the loop back to 0 degrees).
-const N_DIRECTIONS = 36;
-const directionLabels = [];
-const morningSpeed = [];
-const afternoonSpeed = [];
+// Columns: set these to your data's column names
+const THETA = "Direction (°)"; // role: theta
+const RADII = ["Morning avg (mph)", "Afternoon avg (mph)"]; // role: radius
 
+// Data: average wind speed (mph) by compass direction, morning vs afternoon
 // Tiny fixed-seed LCG for deterministic jitter (browser has no seeded RNG).
 let seed = 42;
-function nextRandom() {
+const nextRandom = () => {
   seed = (seed * 1103515245 + 12345) % 2147483648;
   return seed / 2147483648;
-}
-
-for (let i = 0; i < N_DIRECTIONS; i++) {
-  const degrees = i * (360 / N_DIRECTIONS);
-  directionLabels.push(`${degrees}°`);
+};
+const data = Array.from({ length: 36 }, (_, i) => {
+  const degrees = i * 10;
   const morningJitter = (nextRandom() - 0.5) * 1;
   const afternoonJitter = (nextRandom() - 0.5) * 1;
-  // Prevailing-wind amplitudes toned down to a ~3x calm/dominant ratio,
-  // which reads as a more believable average-wind-speed profile than the
-  // ~6x swing of the previous attempt.
-  morningSpeed.push(
-    Math.max(2, 6 + 3 * Math.cos((degrees - 225) * (Math.PI / 180)) + morningJitter)
-  );
-  afternoonSpeed.push(
-    Math.max(2, 7.5 + 3.5 * Math.cos((degrees - 90) * (Math.PI / 180)) + afternoonJitter)
-  );
-}
+  return {
+    [THETA]: degrees,
+    [RADII[0]]: Math.max(2, 6 + 3 * Math.cos((degrees - 225) * (Math.PI / 180)) + morningJitter),
+    [RADII[1]]: Math.max(2, 7.5 + 3.5 * Math.cos((degrees - 90) * (Math.PI / 180)) + afternoonJitter),
+  };
+});
 
-const morningPeakIndex = morningSpeed.indexOf(Math.max(...morningSpeed));
-const afternoonPeakIndex = afternoonSpeed.indexOf(Math.max(...afternoonSpeed));
+// Plot: reads only data and the constants above
+// Chart.js has no continuous polar-line primitive; the "radar" chart type is a
+// line plot in polar coordinates with evenly spaced angular axes: theta =
+// direction, radius = magnitude, the line connects points in theta order.
+const rows = data.filter((d) => d[THETA] != null).sort((a, b) => a[THETA] - b[THETA]);
+const labelEvery = Math.max(1, Math.round(rows.length / 12));
+const pointStyles = ["circle", "triangle", "rect", "rectRot", "star", "crossRot", "cross", "rectRounded"];
 
-// --- Mount -----------------------------------------------------------------
+const datasets = RADII.map((name, i) => ({
+  label: name,
+  data: rows.map((d) => d[name] ?? null),
+  borderColor: t.palette[i],
+  pointBackgroundColor: t.palette[i],
+  pointStyle: pointStyles[i % pointStyles.length],
+  pointRadius: 4 + i,
+  borderWidth: 3,
+  backgroundColor: `${t.palette[i]}26`,
+  fill: "origin",
+  tension: 0,
+}));
+
+const peakAngle = (name) => {
+  const valid = rows.filter((d) => d[name] != null);
+  return valid.reduce((best, d) => (d[name] > best[name] ? d : best))[THETA];
+};
+const peakText = RADII.map((name) => `${String(name).split(" ")[0].toLowerCase()} ${peakAngle(name)}°`).join(", ");
+
 const canvas = document.createElement("canvas");
 document.getElementById("container").appendChild(canvas);
 
-// --- Chart -------------------------------------------------------------------
 new Chart(canvas, {
   type: "radar",
-  data: {
-    labels: directionLabels,
-    datasets: [
-      {
-        label: "Morning avg (mph)",
-        data: morningSpeed,
-        borderColor: t.palette[0],
-        pointBackgroundColor: t.palette[0],
-        pointStyle: "circle",
-        pointRadius: 4,
-        borderWidth: 3,
-        backgroundColor: `${t.palette[0]}26`,
-        fill: "origin",
-        tension: 0,
-      },
-      {
-        label: "Afternoon avg (mph)",
-        data: afternoonSpeed,
-        borderColor: t.palette[1],
-        pointBackgroundColor: t.palette[1],
-        pointStyle: "triangle",
-        pointRadius: 5,
-        borderWidth: 3,
-        backgroundColor: `${t.palette[1]}26`,
-        fill: "origin",
-        tension: 0,
-      },
-    ],
-  },
+  data: { labels: rows.map((d) => `${d[THETA]}°`), datasets },
   options: {
     responsive: true,
     maintainAspectRatio: false,
@@ -92,7 +75,7 @@ new Chart(canvas, {
       },
       subtitle: {
         display: true,
-        text: `Peak winds: morning ${directionLabels[morningPeakIndex]}, afternoon ${directionLabels[afternoonPeakIndex]}`,
+        text: `Peak winds: ${peakText}`,
         color: t.inkSoft,
         font: { size: 15, style: "italic" },
         padding: { bottom: 12 },
@@ -113,7 +96,7 @@ new Chart(canvas, {
         pointLabels: {
           color: t.inkSoft,
           font: { size: 14 },
-          callback: (label, index) => (index % 3 === 0 ? label : ""),
+          callback: (label, index) => (index % labelEvery === 0 ? label : ""),
         },
         ticks: {
           color: t.inkSoft,
