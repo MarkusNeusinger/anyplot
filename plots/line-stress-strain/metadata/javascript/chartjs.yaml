@@ -2,59 +2,53 @@ library: chartjs
 language: javascript
 specification_id: line-stress-strain
 created: '2026-08-24T20:59:11Z'
-updated: '2026-08-24T21:03:57Z'
+updated: '2026-12-15T09:21:46Z'
 generated_by: claude-sonnet
-workflow_run: 32775830960
+workflow_run: 49505667191
 issue: 4413
-language_version: 22.23.2
-library_version: 4.4.7
+language_version: 22.23.5
+library_version: 4.6.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-stress-strain/javascript/chartjs/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-stress-strain/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/line-stress-strain/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/line-stress-strain/javascript/chartjs/plot-dark.html
-quality_score: 90
+quality_score: 85
 review:
   strengths:
-  - Correct Imprint palette usage with well-chosen semantic exceptions — amber for
-    the yield/warning point, matte-red for the fracture/failure point, theme-adaptive
-    muted ink for the 0.2% offset construction line and labels
-  - Dual-panel design (full curve + zoomed elastic/yield detail) effectively tells
-    the 0.2% offset yield-determination story required by the spec
-  - All three required critical points (yield via 0.2% offset method, UTS, fracture)
-    plus the three region labels (elastic, plastic/strain hardening, necking) are
-    present and clearly placed
-  - Physically accurate mild-steel tensile data — E ≈ 200 GPa, yield ≈ 250 MPa, UTS
-    ≈ 400 MPa, fracture at ~30% strain with realistic Lüders plateau and necking-driven
-    engineering-stress softening
-  - Clean, deterministic in-memory data generation via a seeded LCG, no external dependencies
-  - Theme-adaptive chrome correctly threaded through both Chart.js instances and the
-    custom afterDraw plugin annotations
-  - Distinct marker shapes (circle / crossRot / triangle) give the highlighted points
-    redundant encoding beyond color alone
+  - 'Two-panel layout: the full curve with UTS and fracture beside a zoomed elastic/yield
+    panel that makes the 0.2% offset construction readable'
+  - 'All required elements present: region labels, yield by the offset method, UTS,
+    fracture, offset line from the strain axis, E annotation'
+  - 'Semantic anchors used correctly: amber yield, matte-red fracture, muted construction
+    line; curve in #009E73'
+  - Key points derived from the data (max-secant modulus, offset intersection, max
+    stress, last point) rather than hard-coded
+  - Native Chart.js afterDraw plugins position callouts through scales.getPixelForValue;
+    theme tokens threaded through both chart instances
   weaknesses:
-  - Main-panel y-axis top tick renders as "460.0" while every other tick shows a round
-    integer ("50", "100", ...) — add a ticks.callback on that axis to format consistently
-    (e.g. Math.round)
-  - The "Fracture" text callout (dx:-14, dy:-14, align:"right") sits close enough
-    to the red crossRot marker that the last letter touches the marker in both renders
-    — increase the offset (e.g. dy:-20) for clear separation
-  - Legend swatches for the point-only datasets ("Ultimate Tensile Strength (UTS)",
-    "Fracture Point") render as plain rectangular color boxes instead of reflecting
-    the actual point styles (circle/cross) — a known Chart.js default-legend limitation;
-    a pointStyle-aware legend (labels.generateLabels/usePointStyle) would polish this
-    further
+  - 'VQ-01 (light): the ''Yield (0.2% offset)'' callout is drawn in amber #DDCC77
+    at 13 px, about 1.5:1 against #FAF8F1, and reads faint → a theme ink for the text
+    (t.ink), keeping amber for the marker. Likely cause: callout color t.amber in
+    zoomCallouts.'
+  - 'VQ-03 (both): the legend glyphs of ''Ultimate Tensile Strength (UTS)'' and ''Fracture
+    Point'' are plain grey boxes that match neither the black/white circle nor the
+    red cross, and in the dark render they nearly vanish into the background → glyphs
+    in the marks'' point style and colors. Likely cause: legend labels without usePointStyle:
+    true, so Chart.js draws the point datasets'' default box swatch.'
+  - 'Suggestion: end both x axes on round tick values (the main axis ends on ''31%'',
+    the detail axis on ''3.6%'') for an even tick rhythm.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1) across both panels, matching the light-theme spec.
-      Chrome: Dark ink (#1A1A17-family) title "line-stress-strain · javascript · chartjs · anyplot.ai", dark axis titles ("Engineering Strain", "Engineering Stress (MPa)", "Strain", "Stress (MPa)"), softer dark tick labels and region labels ("Elastic", "Plastic (strain hardening)", "Necking") — all clearly legible against the light surface. Grid lines are thin and subtle.
-      Data: Main curve is Imprint brand green (#009E73) rising from 0, showing a proportional elastic rise, a slightly noisy Lüders plateau near 250 MPa, a power-law strain-hardening rise to a dark circular UTS marker (~400 MPa at ~22% strain), then a softening necking region down to a red crossRot "Fracture" marker (~320 MPa at ~30% strain). The right zoom panel repeats the green curve for the elastic/early-plastic region with a dashed muted-ink 0.2% offset line and an amber triangular "Yield (0.2% offset)" marker at their intersection, plus "E ≈ 200 GPa" and "0.2% offset" text callouts. Legend at the bottom of the main panel lists all three main-panel series.
-      Legibility verdict: PASS — all text is readable on the light background; the "Fracture" label sits close to its marker but no pixels are missing or unreadable.
+      Background: warm off-white #FAF8F1 across both panels.
+      Chrome: title 'line-stress-strain · javascript · chartjs · anyplot.ai' in dark ink, axis titles 'Engineering Strain' / 'Engineering Stress (MPa)' and 'Strain' / 'Stress (MPa)', tick labels and the bold region labels Elastic / Plastic (strain hardening) / Necking all dark and readable; subtle grid; y axis 0-500 in steps of 50, x axis 0%-31%.
+      Data: #009E73 curve rising steeply to a noisy plateau near 250 MPa, hardening to a black UTS circle at (22%, 400) labelled 'UTS', necking to a red crossRot at (30%, 320) with 'Fracture' below it. Right panel (0-3.6% strain, 0-330 MPa): green curve, dashed muted offset line from 0.2% to the curve, amber triangle with 'Yield (0.2% offset)', 'E ≈ 200 GPa' and '0.2% offset' callouts. Bottom legend: green line swatch plus two grey box swatches for UTS and Fracture.
+      Legibility verdict: PASS (the amber yield callout reads faint on the light page)
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17) across both panels, matching the dark-theme spec.
-      Chrome: Light ink (#F0EFE8-family) title, axis titles, and region labels; softer light-gray tick/legend labels. All chrome flipped correctly with no dark-on-dark or light-on-light failures. Grid lines remain thin and subtle.
-      Data: Identical green (#009E73) main curve, identical amber yield marker, identical red fracture marker, and identical dashed muted offset line as the light render — only the chrome (background, text, grid, legend box) changed, confirming theme-adaptive data-color consistency.
-      Legibility verdict: PASS — all text is readable on the dark background; no dark-on-dark issues detected.
+      Background: warm near-black #1A1A17.
+      Chrome: title, axis titles, ticks and region labels in light ink; no dark-on-dark text; subtle grid.
+      Data: identical #009E73 curve, amber triangle and red cross; the UTS marker flips to the light ink (a chrome token). The two point-legend swatches are dark boxes nearly invisible on the background.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
       score: 27
@@ -62,77 +56,79 @@ review:
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 6
+        score: 7
         max: 8
         passed: true
-        comment: All font sizes explicitly set and readable in both themes; the "460.0"
-          top y-tick breaks the otherwise-consistent integer formatting
+        comment: All fonts set explicitly and chrome readable in both themes; the
+          amber 'Yield (0.2% offset)' callout reads faint on the light page (defect
+          line)
       - id: VQ-02
         name: No Overlap
-        score: 5
-        max: 6
-        passed: true
-        comment: '"Fracture" text callout sits close enough to the crossRot marker
-          to touch in both renders; everything else is clear'
-      - id: VQ-03
-        name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Line thickness and key-point marker sizes are well adapted to the
-          300-point density
+        comment: All text clear of other text and the curve; Fracture label sits below
+          its marker with clear space
+      - id: VQ-03
+        name: Element Visibility
+        score: 4
+        max: 6
+        passed: true
+        comment: 3.5 px curve and 8-10 px key-point markers fit the 300-point line;
+          the UTS and Fracture legend glyphs are plain boxes unlike their marks, near-invisible
+          in dark (defect line)
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Distinct marker shapes (circle/crossRot/triangle) give redundant
-          encoding beyond hue; good contrast throughout
+        comment: Critical points told apart by shape (circle, cross, triangle) and
+          direct labels, not by hue alone
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Main + zoom panels balance the canvas well, generous margins, nothing
-          cut off
+        comment: Main + detail panels fill the 3200x1800 canvas with balanced margins;
+          nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive axis titles with units where applicable (Stress in MPa)
+        comment: Engineering Strain / Engineering Stress (MPa), units given
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series is #009E73; amber/muted/neutral anchors used correctly
-          for semantic roles; both renders theme-correct with identical data colors'
+        comment: 'Curve #009E73; amber anchor for yield, matte red for failure (semantic),
+          muted anchor for the construction line; backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 15
+      score: 12
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: Strong design — dual-panel comparative layout, semantic color choices,
-          custom plugin-based annotations, clearly above library defaults
+        comment: A 7:3 main/detail panel layout with a subordinate detail-panel title
+          in inkSoft gives a typographic hierarchy beyond the baseline
       - id: DE-02
         name: Visual Refinement
+        score: 3
+        max: 6
+        passed: false
+        comment: Detail panel axes fitted to the yield construction so the near-vertical
+          elastic segment and offset line become readable
+      - id: DE-03
+        name: Data Storytelling
         score: 4
         max: 6
         passed: true
-        comment: Spines removed, subtle grid, generous whitespace; dinged for the
-          tick-format quirk and the default point-legend swatches
-      - id: DE-03
-        name: Data Storytelling
-        score: 5
-        max: 6
-        passed: true
-        comment: Region labels + offset-method zoom panel + highlighted critical points
-          guide the reader through the material's failure story
+        comment: The implementation chose a zoomed yield-construction panel as a second
+          focal point, beyond what the Notes prescribe
     spec_compliance:
       score: 15
       max: 15
@@ -142,26 +138,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct line chart
+        comment: Engineering stress-strain line chart
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Region labels, yield/UTS/fracture markers, elastic-modulus annotation,
-          and 0.2% offset line are all present
+        comment: 'Region labels (elastic, plastic, necking), yield via 0.2% offset,
+          UTS, fracture, offset line from the strain axis to the curve, E annotation:
+          C1-C5 all met'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Strain on x, stress on y, full data range visible in both panels
+        comment: Strain on x, stress on y, axes start at 0 and show the full curve;
+          marks at their data values
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format correct; legend labels match the datasets
+        comment: Title format correct; every critical point carries a direct label
     data_quality:
       score: 15
       max: 15
@@ -171,76 +169,79 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Elastic, Lüders plateau, strain hardening, necking, and fracture
-          are all represented
+        comment: Elastic rise, Lueders plateau, strain hardening, UTS, necking and
+          fracture all shown
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Real, neutral mild-steel tensile-test scenario
+        comment: Mild-steel tensile test, neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: E≈200GPa, yield≈250MPa, UTS≈400MPa, fracture stress below UTS — all
-          physically correct for mild steel
+        comment: 'Checked off the axes: E = 200 GPa, yield ~250 MPa, UTS 400 MPa at
+          22%, fracture 320 MPa at 30%, plausible for mild steel (no Check values
+          in the spec)'
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: A few small helper/plugin-factory functions beyond flat top-to-bottom,
-          but justified by Chart.js's plugin API and the dual-panel layout
+        comment: Top to bottom; Chart.js plugin factories and a seeded generator are
+          exempt, the panel helper is short
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Seeded LCG(42), fully deterministic
+        comment: Seeded LCG (42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No unused imports, no external deps
+        comment: No imports; Chart global only
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity, no fake functionality
+        comment: Appropriate complexity, no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Correct mount-node contract, animation:false set, current Chart.js
-          API
+        comment: Mount-node contract, animation:false, Chart.js 4 API
     library_mastery:
-      score: 9
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: Idiomatic linear scale, mixed line/point datasets, tick callbacks,
-          and core afterDraw plugin hooks
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
         passed: true
-        comment: Custom core-plugin annotation system and dual synchronized chart
-          instances leverage Chart.js's plugin architecture distinctively
+        comment: Datasets as {x,y} points with showLine:false point datasets, linear
+          scales with tick callbacks, two Chart instances
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: Inline afterDraw plugins placing callouts via scales.getPixelForValue,
+          Chart.js's plugin architecture
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-5ee43a5243
+  rendered_at: '2026-12-15T09:18:06Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -250,5 +251,4 @@ impl_tags:
   - data-generation
   dataprep: []
   styling:
-  - minimal-chrome
   - publication-ready
