@@ -6,14 +6,11 @@
 //# anyplot-orientation: square
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data --------------------------------------------------------------
-// Chart.js has no core "matrix" chart type — chartjs-chart-matrix is a
-// community plugin and is not installed. The module grid below is drawn by
-// a custom plugin instead, so the data model here is the ISO/IEC 16022
-// module layout itself: a solid L-shaped finder pattern (left column +
-// bottom row), an alternating clock/timing track (top row + right column),
-// and interior "data" modules derived deterministically from the ASCII
-// bits of the encoded content string.
+// Data: Chart.js has no core "matrix" chart type (chartjs-chart-matrix is a
+// community plugin and is not installed), so the data model is the ISO/IEC
+// 16022 module layout itself: a solid L-shaped finder pattern (left column +
+// bottom row), an alternating clock track (top row + right column), and
+// interior modules derived from the ASCII bits of the encoded content.
 const content = "SERIAL:12345678";
 const gridSize = 16;
 
@@ -42,12 +39,14 @@ for (let row = 0; row < gridSize; row++) {
   }
   modules.push(line);
 }
+const data = { content, modules };
 
-// --- Mount -----------------------------------------------------------------
+// Plot: reads only data
+const grid = data.modules.length;
+
 const canvas = document.createElement("canvas");
 document.getElementById("container").appendChild(canvas);
 
-// --- Chart -----------------------------------------------------------------
 // An empty scatter chart provides the theme-aware title/canvas scaffolding;
 // a custom plugin draws the module grid directly onto the chart area so the
 // modules stay perfectly square regardless of the title's reserved height.
@@ -55,14 +54,14 @@ document.getElementById("container").appendChild(canvas);
 // "high contrast black on white" note and the qrcode-basic precedent) — only
 // the surrounding page background/title/subtitle/caption follow theme tokens.
 const QUIET = 2; // module-widths of quiet zone around the grid
-const CAPTION_H = 34; // space reserved below the card for the caption line
+const CAPTION_H = 44; // space reserved below the card for the caption line
 const moduleGridPlugin = {
   id: "datamatrixGrid",
   afterDraw(chart) {
     const { ctx, chartArea } = chart;
     const areaWidth = chartArea.right - chartArea.left;
     const areaHeight = chartArea.bottom - chartArea.top;
-    const totalModules = gridSize + QUIET * 2;
+    const totalModules = grid + QUIET * 2;
     const side = Math.min(areaWidth, areaHeight - CAPTION_H) * 0.86;
     const cell = side / totalModules;
     const cardX = chartArea.left + (areaWidth - side) / 2;
@@ -78,9 +77,9 @@ const moduleGridPlugin = {
 
     // Fixed black modules, identical in both themes.
     ctx.fillStyle = "#000000";
-    for (let row = 0; row < gridSize; row++) {
-      for (let col = 0; col < gridSize; col++) {
-        if (modules[row][col]) {
+    for (let row = 0; row < grid; row++) {
+      for (let col = 0; col < grid; col++) {
+        if (data.modules[row][col]) {
           ctx.fillRect(gridX + col * cell, gridY + row * cell, cell + 0.6, cell + 0.6);
         }
       }
@@ -95,9 +94,9 @@ const moduleGridPlugin = {
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     ctx.fillStyle = t.inkSoft;
-    ctx.font = `14px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif`;
+    ctx.font = `18px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif`;
     ctx.fillText(
-      `${gridSize}×${gridSize} modules · ECC 200 (stylized)`,
+      `${grid}×${grid} modules · ECC 200 (stylized)`,
       cardX + side / 2,
       cardY + side + CAPTION_H / 2
     );
@@ -130,7 +129,7 @@ new Chart(canvas, {
       },
       subtitle: {
         display: true,
-        text: `Encodes "${content}"`,
+        text: `Encodes "${data.content}"`,
         color: t.inkSoft,
         font: { size: 16, style: "normal" },
         padding: { bottom: 20 },
