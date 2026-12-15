@@ -2,49 +2,59 @@ library: chartjs
 language: javascript
 specification_id: burndown-sprint
 created: '2026-06-14T22:56:08Z'
-updated: '2026-06-14T23:14:11Z'
+updated: '2026-12-15T05:47:26Z'
 generated_by: claude-sonnet
-workflow_run: 27514479029
+workflow_run: 49472944013
 issue: 8654
-language_version: 22.22.3
-library_version: 4.4.7
+language_version: 22.23.5
+library_version: 4.6.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/burndown-sprint/javascript/chartjs/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/burndown-sprint/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/burndown-sprint/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/burndown-sprint/javascript/chartjs/plot-dark.html
-quality_score: 92
+quality_score: 81
 review:
   strengths:
-  - Step-line burndown with semantic fill (red above ideal, green below) communicates
-    behind/ahead schedule at a glance
-  - Custom Chart.js plugins for weekend band shading and scope-change annotation are
-    idiomatic and well-implemented
-  - Conditional fill relative to the ideal dataset uses Chart.js fill API correctly
-  - 'All required spec features present: step series, ideal line, weekend bands, scope
-    change marker, legend'
-  - Full theme adaptation with no dark-on-dark issues in dark render
-  - Clean, readable code with no unnecessary functions or classes
+  - Chart.js fill {target:1, above, below} colours the gap to the ideal line red when
+    behind and green when ahead, making the schedule reading obvious
+  - Step series in Imprint green with page-coloured marker rims, dashed inkSoft ideal
+    line clearly distinct
+  - Weekend bands and scope-change marker painted by small inline plugins using scale.getPixelForValue,
+    both theme-adaptive
+  - Weekend runs and scope changes are derived from the data rows, so the chart follows
+    the data
+  - 'Full theme adaptation: no dark-on-dark or light-on-light chrome'
   weaknesses:
-  - '"Weekend" label is rendered at 13px CSS with rgba alpha 0.25 — very faint at
-    bottom of the weekend band; could be slightly larger or less transparent for better
-    readability on mobile-scaled thumbnails'
-  - Y-axis grid extends to both axes (full grid) rather than y-axis-only, which is
-    slightly cluttered for a line chart; y-only grid would look cleaner
-  - 'LM-02: stepping line and conditional fill are solid Chart.js features, but the
-    custom plugin pattern could demonstrate more advanced use (e.g., drawing a custom
-    arrow rather than plain text for the scope change annotation)'
+  - 'VQ-01 (light): the amber (#DDCC77) ''+9 pts / scope added'' label has about 1.5:1
+    contrast on #FAF8F1 and reads faint → text at 3:1 or more on the light page, e.g.
+    the ink token for the label while the line keeps amber. Likely cause: ctx.fillStyle
+    = t.amber for the label text.'
+  - 'SC-02, SC-03 (both): stepped:''after'' draws each day''s value over the interval
+    before its day, so the +9 scope jump appears at Jul 9 while the amber scope marker
+    stands at Jul 10, and the Jul 13->Jul 14 drop (31->25) is drawn inside the Jul
+    12-13 weekend band instead of after it → each day''s value should hold from its
+    own day to the next (jump on the marker, flat across the weekend band). Likely
+    cause: stepped:''after'' on the actual dataset; Chart.js ''before'' holds a point''s
+    value forward.'
+  - 'VQ-03 (both): the ''Ideal burndown'' legend glyph is a circle (grey disc on light,
+    empty ring on dark) while the series is a dashed line without markers → a line
+    sample matching the dashed inkSoft stroke. Likely cause: legend labels usePointStyle:true
+    with the ideal dataset''s default point style; set pointStyle:''line'' on that
+    dataset or use generateLabels.'
+  - 'Suggestion: a small ''ahead / behind'' key next to the legend would name what
+    the green and red fills mean.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1) — correct anyplot light surface, not pure white.
-      Chrome: Title "burndown-sprint · javascript · chartjs · anyplot.ai" bold at 22px CSS, dark ink, spans ~65% of plot width — readable. X-axis label "Sprint Day" and Y-axis label "Remaining Story Points" at 16px CSS — readable. Tick labels at 14px CSS in inkSoft — readable. Amber "+9 pts / scope added" annotation at top of scope-change line — readable.
-      Data: Actual Remaining step-line in #009E73 (Imprint brand green) with filled circles (radius 5) and white border; Ideal Burndown dashed gray line (inkSoft) with no markers. Semantic fill: red above ideal (behind schedule), green below ideal (ahead). Weekend bands (Jul 12-13 and Jul 19-20) rendered as subtle off-ink shading with "Weekend" label at bottom. Amber dashed vertical line at Jul 10 marks scope change.
-      Legibility verdict: PASS — all text readable against warm-cream background.
+      Background: warm off-white #FAF8F1.
+      Chrome: bold title 'burndown-sprint · javascript · chartjs · anyplot.ai' centered; legend at top (Actual remaining green disc, Ideal burndown grey disc); axis titles 'Sprint day' / 'Remaining story points' and ticks Jul 7-Jul 20, 0-40 in dark ink; y-only subtle grid. 'Weekend' label in the first band readable; amber '+9 pts / scope added' label faint on the cream page.
+      Data: #009E73 step line with white-rimmed markers; dashed dark-grey ideal line 40->0; pale red fill where actual is above ideal, pale green where below; grey weekend bands Jul 12-13 and Jul 19-20; amber dashed vertical at Jul 10. The step drawn one day early: jump to 37 at Jul 9, drop to 25 inside the weekend band.
+      Legibility verdict: PASS (amber label low contrast, noted)
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17) — correct anyplot dark surface, not pure black.
-      Chrome: Title visible in light ink (#F0EFE8) against dark background. Axis labels and tick labels in appropriate light inkSoft colors. No dark-on-dark issues detected.
-      Data: Colors identical to light render — #009E73 step-line, dashed inkSoft ideal, amber scope change line and text. Fills use higher opacity (0.22) vs light (0.12) making them appropriately visible on dark surface. Weekend bands rendered with light-adaptive fill (rgba 240,239,232,0.055).
-      Legibility verdict: PASS — all text readable against near-black background; no dark-on-dark failures.
+      Background: warm near-black #1A1A17.
+      Chrome: title, legend, axis titles in light ink, ticks in light inkSoft; no dark-on-dark text. Ideal legend glyph is an empty ring. 'Weekend' label readable; amber label reads well.
+      Data: same #009E73 step line, amber marker and red/green semantics as light (fills at higher opacity); ideal line light grey dashed; weekend bands slightly lighter than the page.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
       score: 28
@@ -54,79 +64,82 @@ review:
         name: Text Legibility
         score: 7
         max: 8
-        passed: true
-        comment: All primary text readable in both themes. 'Weekend' label is intentionally
-          tertiary (13px/alpha 0.25) — faint but present; minor deduction for mobile-scale
-          readability.
+        passed: false
+        comment: Explicit sizes (title 22, legend/axis titles 16, ticks 14); all text
+          readable in both themes except the amber '+9 pts / scope added' label, which
+          reads faint on the light page (defect line). 'Weekend' label now at 14 px
+          / alpha 0.5 is readable in both.
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text or data overlaps in either render.
+        comment: No text collides with other text or data in either render; the scope
+          label sits clear of the step line.
       - id: VQ-03
         name: Element Visibility
-        score: 6
+        score: 5
         max: 6
-        passed: true
-        comment: 14-point dataset with radius-5 markers and width-3 step line. Appropriate
-          for sparse data; conditional fill adds area context.
+        passed: false
+        comment: Step line (3 px) and radius-5 markers suit 14 sparse points; but
+          the 'Ideal burndown' legend glyph is a circle (grey disc on light, empty
+          ring on dark) that does not match the dashed, markerless line it explains
+          (defect line).
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green vs dashed gray; red/green fill uses area shape as redundant
-          encoding — not sole signal.
+        comment: Red/green fill is backed by position relative to the dashed ideal
+          line, so colour is not the sole signal.
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Landscape 3200x1800, canvas gate passed. Proportions correct, no
-          clipping.
+        comment: Landscape 3200x1800, canvas gate passed; chart fills the canvas with
+          balanced margins, nothing cut off.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Title in correct format; descriptive axis labels with domain context.
+        comment: '''Sprint day'' and ''Remaining story points'' are descriptive and
+          carry the unit.'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series = #009E73, ideal = inkSoft (muted), scope change =
-          amber. Fills use semantic red/green with opacity. Backgrounds correct per
-          theme.'
+        comment: 'Actual series #009E73; ideal in inkSoft; behind fill uses the matte-red
+          semantic anchor, scope marker the amber anchor; backgrounds #FAF8F1 / #1A1A17;
+          chrome theme-correct in both renders.'
     design_excellence:
-      score: 15
+      score: 8
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 4
         max: 8
         passed: true
-        comment: Custom plugins for weekend bands and scope-change annotation. Conditional
-          fill with semantic color logic. Intentional visual hierarchy.
+        comment: Style-guide baseline typography and palette; nothing decided beyond
+          it.
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 2
         max: 6
         passed: true
-        comment: 'Axis borders removed (border: {display: false}). Subtle grid. Point
-          style in legend. Marker white-border for definition. Full grid on both axes
-          is slightly cluttered.'
+        comment: 'Baseline: no spines, subtle grid; nothing beyond it.'
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 2
         max: 6
         passed: true
-        comment: Red/green fill makes ahead/behind reading immediate. Scope change
-          clearly annotated. Weekend bands explain flat segments. Strong focal point.
+        comment: Ahead/behind fill and scope annotation are what the Notes ask for;
+          no further hierarchy chosen.
     spec_compliance:
-      score: 15
+      score: 13
       max: 15
       items:
       - id: SC-01
@@ -134,28 +147,31 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct burndown chart with step series and ideal reference line.
+        comment: 'Correct chart type: step burndown with ideal reference line.'
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: 'All required: step series, ideal dashed line, weekend shading, scope
-          change marker, legend.'
+        passed: false
+        comment: 'Step series, dashed ideal, weekend bands, scope marker, legend and
+          ahead/behind colouring all present; but C3/C4 are missed in placement: the
+          +9 jump is drawn at Jul 9 while the scope marker stands at Jul 10, and the
+          Jul 13->14 drop falls inside the weekend band (defect line).'
       - id: SC-03
         name: Data Mapping
-        score: 3
+        score: 2
         max: 3
-        passed: true
-        comment: X=sprint timeline, Y=remaining story points (0-40). Scope jump on
-          Jul 10 correctly modeled.
+        passed: false
+        comment: Y axis starts at 0 and all data is shown; but stepped:'after' draws
+          each day's value over the interval before its day, so the series changes
+          one day early instead of at its day values (defect line).
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: 'Title: ''burndown-sprint · javascript · chartjs · anyplot.ai''.
-          Legend: ''Actual Remaining'' and ''Ideal Burndown''.'
+        comment: Title in the mandated format; legend names both series in reader
+          text.
     data_quality:
       score: 15
       max: 15
@@ -165,20 +181,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Full coverage: step line, ideal, scope change, weekends, fill zones.'
+        comment: Shows descent, scope-change jump, weekend flats, crossing of the
+          ideal line and completion.
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: 10 working-day sprint, 40 initial story points, +9 scope addition
-          on day 4. Realistic and neutral.
+        comment: Plausible two-week sprint of story points with a mid-sprint scope
+          addition; neutral.
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Y-axis 0-40, beginAtZero. 14-day calendar period. Sensible values.
+        comment: 40 pts start, +9 on Jul 10 (29 -> 37 = +9 added, 1 burned), ideal
+          falls 40 -> 0 linearly over 13 intervals (checked 30.8 on Jul 10, 0 on Jul
+          20).
     code_quality:
       score: 10
       max: 10
@@ -188,60 +207,68 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No functions or classes; clean linear script with plugin objects.
+        comment: 'Reads top to bottom: tokens -> columns -> data -> derived runs ->
+          two inline Chart.js plugins -> chart; plugins are what the library asks
+          for.'
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: All data hardcoded and deterministic.
+        comment: Fully deterministic literal data.
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports; uses only Chart.js globals and ANYPLOT_TOKENS.
+        comment: No imports; Chart global from the harness.
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Custom plugins are appropriately structured; conditional fill API
-          used correctly.
+        comment: Appropriate complexity; no fake UI.
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Harness handles output; landscape orientation directive present.
+        comment: 'Mounts a canvas in #container, animation:false; harness saves plot-{theme}.png/html;
+          Chart.js 4 API.'
     library_mastery:
-      score: 9
+      score: 7
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: 'stepped: ''after'', fill: {target: 1, above, below}, custom plugin
-          lifecycle hooks — all idiomatic Chart.js patterns.'
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
         passed: true
-        comment: Plugin system, conditional fill, stepped line are Chart.js-specific.
-          Scope change annotation could be more visually distinctive (e.g., arrow
-          vs plain text).
+        comment: 'Idiomatic Chart.js: stepped line dataset, fill target to dataset
+          index, plugin hooks (beforeDraw/afterDatasetsDraw) with scale.getPixelForValue.'
+      - id: LM-02
+        name: Distinctive Features
+        score: 3
+        max: 5
+        passed: true
+        comment: Uses Chart.js's fill {target, above, below} to colour the gap to
+          the ideal dataset by sign, a feature particular to Chart.js.
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-5ee43a5243
+  rendered_at: '2026-12-15T05:43:49Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
+  - layer-composition
+  - hover-tooltips
   - html-export
   patterns:
-  - data-generation
-  dataprep: []
+  - explicit-figure
+  dataprep:
+  - time-series
   styling:
   - alpha-blending
   - edge-highlighting
+  - grid-styling
