@@ -34,25 +34,23 @@ const sortedTimes = [...deliveryTimes].sort((a, b) => a - b);
 const percentile = (p) => sortedTimes[Math.min(sortedTimes.length - 1, Math.floor(p * sortedTimes.length))];
 const p90Value = percentile(0.9);
 
-// Trim the long, near-featureless tail: bin only up to the 96th percentile
-// and collapse the sparse remainder into a single "overflow" bin, so the
-// informative rise of the S-curve gets most of the horizontal space.
+// Uniform bins up to the sample maximum; each level is drawn across its own bin
+// edges on a linear minutes axis, at the running share up to its upper edge.
 const binWidth = 5;
-const binMax = Math.ceil(percentile(0.96) / binWidth) * binWidth;
+const binMax = Math.ceil(sortedTimes[sortedTimes.length - 1] / binWidth) * binWidth;
 const binCount = binMax / binWidth;
-const binCounts = new Array(binCount + 1).fill(0);
+const binCounts = new Array(binCount).fill(0);
 for (const value of deliveryTimes) {
-  const idx = value >= binMax ? binCount : Math.floor(value / binWidth);
-  binCounts[idx] += 1;
+  binCounts[Math.min(binCount - 1, Math.floor(value / binWidth))] += 1;
 }
 
-const binLabels = binCounts.map((_, i) => (i < binCount ? `${i * binWidth}–${(i + 1) * binWidth}` : `${binMax}+`));
 let running = 0;
 const cumulativeProportion = binCounts.map((count) => {
   running += count;
   return running / sampleCount;
 });
-const p90BinIndex = Math.min(binCount - 1, Math.floor(p90Value / binWidth));
+// stepped: "after" holds the level at an edge across the bin that ends there
+const stepPoints = [{ x: 0, y: 0 }, ...cumulativeProportion.map((y, i) => ({ x: (i + 1) * binWidth, y }))];
 
 // --- Mount -------------------------------------------------------------------
 const canvas = document.createElement("canvas");
@@ -65,7 +63,7 @@ const p90MarkerPlugin = {
   id: "p90Marker",
   afterDraw(chart) {
     const { ctx, chartArea, scales } = chart;
-    const x = scales.x.getPixelForValue(p90BinIndex);
+    const x = scales.x.getPixelForValue(p90Value);
     const nearRightEdge = x > chartArea.left + (chartArea.right - chartArea.left) * 0.85;
 
     ctx.save();
@@ -78,7 +76,7 @@ const p90MarkerPlugin = {
     ctx.stroke();
     ctx.setLineDash([]);
 
-    ctx.fillStyle = t.amber;
+    ctx.fillStyle = t.ink;
     ctx.font = "600 14px sans-serif";
     ctx.textAlign = nearRightEdge ? "right" : "left";
     ctx.fillText(`p90 ≈ ${Math.round(p90Value)} min`, x + (nearRightEdge ? -8 : 8), chartArea.top + 18);
@@ -90,11 +88,10 @@ const p90MarkerPlugin = {
 new Chart(canvas, {
   type: "line",
   data: {
-    labels: binLabels,
     datasets: [
       {
         label: "Cumulative proportion",
-        data: cumulativeProportion,
+        data: stepPoints,
         borderColor: t.palette[0],
         backgroundColor: `${t.palette[0]}26`,
         borderWidth: 3,
@@ -122,7 +119,10 @@ new Chart(canvas, {
     },
     scales: {
       x: {
-        ticks: { color: t.inkSoft, font: { size: 14 }, maxRotation: 0, autoSkip: true },
+        type: "linear",
+        min: 0,
+        max: binMax,
+        ticks: { color: t.inkSoft, font: { size: 14 }, stepSize: 2 * binWidth },
         grid: { display: false },
         title: { display: true, text: TIME, color: t.ink, font: { size: 16 } },
       },
