@@ -8,24 +8,81 @@
 const theme = window.ANYPLOT_THEME;
 const t = window.ANYPLOT_TOKENS;
 
-// U.S. Treasury yield curve snapshots (maturity years → annualized yield %)
-const matValues = [0.083, 0.25, 0.5, 1, 2, 3, 5, 7, 10, 20, 30];
-const matLabels  = ["1M", "3M", "6M", "1Y", "2Y", "3Y", "5Y", "7Y", "10Y", "20Y", "30Y"];
+// Columns: set these to your data's column names
+const DATE = "Snapshot date";  // role: date
+const MATURITY = "Maturity";  // role: maturity
+const YEARS = "Maturity (years)";  // role: maturity_years
+const YIELD = "Yield (%)";  // role: yield_pct
 
-// Log-transform x-positions for proper time spacing on a linear axis
-// (equivalent to a log axis, but avoids Highcharts' auto label-culling on log axes)
-const logX = matValues.map((v) => Math.log10(v) * 10);
-// logX ≈ [-10.8, -6.0, -3.0, 0.0, 3.0, 4.8, 7.0, 8.5, 10.0, 13.0, 14.8]
+// Data: U.S. Treasury yield curve snapshots, one object per maturity and date
+const data = [
+  { [DATE]: "2021-01-15", [MATURITY]: "1M", [YEARS]: 0.083, [YIELD]: 0.05 },
+  { [DATE]: "2021-01-15", [MATURITY]: "3M", [YEARS]: 0.25, [YIELD]: 0.04 },
+  { [DATE]: "2021-01-15", [MATURITY]: "6M", [YEARS]: 0.5, [YIELD]: 0.05 },
+  { [DATE]: "2021-01-15", [MATURITY]: "1Y", [YEARS]: 1, [YIELD]: 0.07 },
+  { [DATE]: "2021-01-15", [MATURITY]: "2Y", [YEARS]: 2, [YIELD]: 0.13 },
+  { [DATE]: "2021-01-15", [MATURITY]: "3Y", [YEARS]: 3, [YIELD]: 0.21 },
+  { [DATE]: "2021-01-15", [MATURITY]: "5Y", [YEARS]: 5, [YIELD]: 0.46 },
+  { [DATE]: "2021-01-15", [MATURITY]: "7Y", [YEARS]: 7, [YIELD]: 0.73 },
+  { [DATE]: "2021-01-15", [MATURITY]: "10Y", [YEARS]: 10, [YIELD]: 1.07 },
+  { [DATE]: "2021-01-15", [MATURITY]: "20Y", [YEARS]: 20, [YIELD]: 1.63 },
+  { [DATE]: "2021-01-15", [MATURITY]: "30Y", [YEARS]: 30, [YIELD]: 1.83 },
+  { [DATE]: "2022-11-15", [MATURITY]: "1M", [YEARS]: 0.083, [YIELD]: 3.42 },
+  { [DATE]: "2022-11-15", [MATURITY]: "3M", [YEARS]: 0.25, [YIELD]: 4.32 },
+  { [DATE]: "2022-11-15", [MATURITY]: "6M", [YEARS]: 0.5, [YIELD]: 4.6 },
+  { [DATE]: "2022-11-15", [MATURITY]: "1Y", [YEARS]: 1, [YIELD]: 4.75 },
+  { [DATE]: "2022-11-15", [MATURITY]: "2Y", [YEARS]: 2, [YIELD]: 4.57 },
+  { [DATE]: "2022-11-15", [MATURITY]: "3Y", [YEARS]: 3, [YIELD]: 4.43 },
+  { [DATE]: "2022-11-15", [MATURITY]: "5Y", [YEARS]: 5, [YIELD]: 4.13 },
+  { [DATE]: "2022-11-15", [MATURITY]: "7Y", [YEARS]: 7, [YIELD]: 4.01 },
+  { [DATE]: "2022-11-15", [MATURITY]: "10Y", [YEARS]: 10, [YIELD]: 3.96 },
+  { [DATE]: "2022-11-15", [MATURITY]: "20Y", [YEARS]: 20, [YIELD]: 4.13 },
+  { [DATE]: "2022-11-15", [MATURITY]: "30Y", [YEARS]: 30, [YIELD]: 3.93 },
+  { [DATE]: "2019-03-15", [MATURITY]: "1M", [YEARS]: 0.083, [YIELD]: 2.46 },
+  { [DATE]: "2019-03-15", [MATURITY]: "3M", [YEARS]: 0.25, [YIELD]: 2.45 },
+  { [DATE]: "2019-03-15", [MATURITY]: "6M", [YEARS]: 0.5, [YIELD]: 2.46 },
+  { [DATE]: "2019-03-15", [MATURITY]: "1Y", [YEARS]: 1, [YIELD]: 2.4 },
+  { [DATE]: "2019-03-15", [MATURITY]: "2Y", [YEARS]: 2, [YIELD]: 2.31 },
+  { [DATE]: "2019-03-15", [MATURITY]: "3Y", [YEARS]: 3, [YIELD]: 2.24 },
+  { [DATE]: "2019-03-15", [MATURITY]: "5Y", [YEARS]: 5, [YIELD]: 2.23 },
+  { [DATE]: "2019-03-15", [MATURITY]: "7Y", [YEARS]: 7, [YIELD]: 2.31 },
+  { [DATE]: "2019-03-15", [MATURITY]: "10Y", [YEARS]: 10, [YIELD]: 2.41 },
+  { [DATE]: "2019-03-15", [MATURITY]: "20Y", [YEARS]: 20, [YIELD]: 2.66 },
+  { [DATE]: "2019-03-15", [MATURITY]: "30Y", [YEARS]: 30, [YIELD]: 2.88 },
+];
 
-// Three historical U.S. Treasury snapshots showing different curve shapes
-const jan2021 = [0.05, 0.04, 0.05, 0.07, 0.13, 0.21, 0.46, 0.73, 1.07, 1.63, 1.83]; // Normal
-const nov2022 = [3.42, 4.32, 4.60, 4.75, 4.57, 4.43, 4.13, 4.01, 3.96, 4.13, 3.93]; // Inverted
-const jun2024 = [5.27, 5.37, 5.38, 5.10, 4.73, 4.48, 4.31, 4.30, 4.28, 4.52, 4.41]; // Flat
+// Plot: log10 of the maturity in years spaces the ticks by true time
+const dates = [...new Set(data.map((d) => d[DATE]))];
+const logX = (d) => Math.log10(d[YEARS]) * 10;
+const tickRows = data.filter((d) => d[DATE] === dates[0]);
+const tickLabels = new Map(tickRows.map((d) => [logX(d), d[MATURITY]]));
+// Spread = yield near 10Y minus yield near 6M; its sign names the curve shape
+const nearest = (rows, years) =>
+  rows.reduce((best, d) => (Math.abs(d[YEARS] - years) < Math.abs(best[YEARS] - years) ? d : best));
+const spreadOf = (date) => {
+  const rows = data.filter((d) => d[DATE] === date);
+  return nearest(rows, 10)[YIELD] - nearest(rows, 0.5)[YIELD];
+};
+const shapeOf = (date) => {
+  const spread = spreadOf(date);
+  return spread > 0.3 ? "Normal" : spread < -0.3 ? "Inverted" : "Flat";
+};
+const curveName = (date) => {
+  const month = new Date(date + "T00:00:00Z").toLocaleDateString("en-US", { month: "short", year: "numeric", timeZone: "UTC" });
+  return month + " \u2014 " + shapeOf(date);
+};
 
-const toPoints = (yields) => logX.map((lx, i) => ({ x: lx, y: yields[i] }));
+// Inversion band: from the shortest maturity to the last one where the most inverted curve
+// still sits more than 0.5 pp above its own 10Y yield
+const invertedDate = dates.reduce((a, b) => (spreadOf(b) < spreadOf(a) ? b : a));
+const inverted = data.filter((d) => d[DATE] === invertedDate);
+const ref10 = nearest(inverted, 10)[YIELD];
+const bandEnd = Math.max(...inverted.filter((d) => d[YIELD] - ref10 > 0.5).map(logX));
+const bandStart = Math.min(...data.map(logX));
 
 // Title length = 84 chars → fontSize = round(22 * 67 / 84) = 18px
 Highcharts.chart("container", {
+  palette: { colorScheme: t.theme },
   chart: {
     type: "line",
     backgroundColor: "transparent",
@@ -41,20 +98,13 @@ Highcharts.chart("container", {
   },
 
   xAxis: {
-    tickPositions: logX,
+    tickPositions: [...tickLabels.keys()],
     labels: {
-      formatter: function () {
-        // Map log-transformed tick back to maturity label
-        const idx = logX.reduce(
-          (best, v, i) => Math.abs(v - this.value) < Math.abs(logX[best] - this.value) ? i : best,
-          0
-        );
-        return matLabels[idx];
-      },
+      formatter: function () { return tickLabels.get(this.value); },
       style: { color: t.inkSoft, fontSize: "13px" }
     },
     title: {
-      text: "Maturity",
+      text: MATURITY,
       style: { color: t.inkSoft, fontSize: "16px" }
     },
     lineColor: t.inkSoft,
@@ -62,9 +112,8 @@ Highcharts.chart("container", {
     gridLineColor: "transparent",
     plotBands: [
       {
-        // Shade the short-to-medium term zone where Nov 2022 was deeply inverted
-        from: logX[0],
-        to: logX[4],  // 1M to 2Y
+        from: bandStart,
+        to: bandEnd,
         color: theme === "light" ? "rgba(174,48,48,0.07)" : "rgba(174,48,48,0.15)",
         label: {
           text: "Inversion zone",
@@ -79,7 +128,7 @@ Highcharts.chart("container", {
 
   yAxis: {
     title: {
-      text: "Yield (%)",
+      text: YIELD,
       style: { color: t.inkSoft, fontSize: "16px" }
     },
     labels: {
@@ -117,19 +166,15 @@ Highcharts.chart("container", {
     }
   },
 
-  series: [
-    { name: "Jan 2021 — Normal",   data: toPoints(jan2021) },
-    { name: "Nov 2022 — Inverted", data: toPoints(nov2022) },
-    { name: "Jun 2024 — Flat",     data: toPoints(jun2024) }
-  ],
+  series: dates.map((date) => ({
+    name: curveName(date),
+    data: data.filter((d) => d[DATE] === date).map((d) => ({ x: logX(d), y: d[YIELD], name: d[MATURITY] }))
+  })),
 
   tooltip: {
     formatter: function () {
-      const idx = logX.reduce(
-        (best, v, i) => Math.abs(v - this.x) < Math.abs(logX[best] - this.x) ? i : best, 0
-      );
       return "<b>" + this.series.name + "</b><br/>" +
-             "Maturity: " + matLabels[idx] + "<br/>" +
+             "Maturity: " + this.point.name + "<br/>" +
              "Yield: " + Highcharts.numberFormat(this.y, 2) + "%";
     }
   }
