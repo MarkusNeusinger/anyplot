@@ -7,7 +7,11 @@ const t = window.ANYPLOT_TOKENS;
 const YANG = t.palette[0]; // #009E73 brand green — up/gain (semantic exception)
 const YIN = t.palette[4]; // #AE3030 matte red — down/loss (semantic exception)
 
-// --- Data: synthetic daily closing prices (deterministic LCG) --------------
+// Columns: set these to your data's column names
+const DAY = "Date"; // role: date
+const CLOSE = "Close price ($)"; // role: close
+
+// Data: replace this block with your own records, one object per row
 function lcg(seed) {
   let state = seed;
   return () => {
@@ -16,14 +20,15 @@ function lcg(seed) {
   };
 }
 const rand = lcg(42);
+let price = 128;
+const data = Array.from({ length: 300 }, (_, i) => {
+  if (i > 0) price = Math.max(20, price + 0.05 + (rand() - 0.5) * 5);
+  return { [DAY]: new Date(Date.UTC(2024, 0, 1 + i)).toISOString().slice(0, 10), [CLOSE]: price };
+});
 
-const nDays = 300;
-const closes = [128];
-for (let i = 1; i < nDays; i++) {
-  const drift = 0.05;
-  const shock = (rand() - 0.5) * 5;
-  closes.push(Math.max(20, closes[i - 1] + drift + shock));
-}
+// Plot: reads only data and the constants above
+const closes = data.filter((d) => d[CLOSE] != null).map((d) => d[CLOSE]);
+const nDays = closes.length;
 
 // --- Kagi construction: zigzag pivots at the reversal threshold ------------
 const reversalPct = 0.04;
@@ -151,8 +156,8 @@ new Chart(canvas, {
           boxPadding: 6,
           padding: 14,
           generateLabels: () => [
-            { text: "Yang (uptrend)", fillStyle: YANG, strokeStyle: YANG, lineWidth: 7, pointStyle: "line" },
-            { text: "Yin (downtrend)", fillStyle: YIN, strokeStyle: YIN, lineWidth: 2.5, pointStyle: "line" },
+            { text: "Yang (uptrend)", fontColor: t.ink, fillStyle: YANG, strokeStyle: YANG, lineWidth: 7, pointStyle: "line" },
+            { text: "Yin (downtrend)", fontColor: t.ink, fillStyle: YIN, strokeStyle: YIN, lineWidth: 2.5, pointStyle: "line" },
           ],
         },
       },
@@ -170,7 +175,7 @@ new Chart(canvas, {
       y: {
         ticks: { color: t.inkSoft, font: { size: 14 } },
         grid: { color: t.grid.replace("0.15", "0.1") },
-        title: { display: true, text: "Price ($)", color: t.ink, font: { size: 18 } },
+        title: { display: true, text: CLOSE, color: t.ink, font: { size: 18 } },
       },
     },
   },
