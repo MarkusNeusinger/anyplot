@@ -50,7 +50,10 @@ const barColors = data.map((d) => (d[CLOSE] >= d[OPEN] ? t.palette[0] : t.palett
 
 const priceMin = Math.min(...lows);
 const priceMax = Math.max(...highs);
-const pricePad = (priceMax - priceMin) * 0.12;
+// Axis limits snap outward to whole tick steps so every edge tick sits on the rhythm
+const priceStep = 2;
+const axisMin = Math.floor(priceMin / priceStep) * priceStep;
+const axisMax = Math.ceil(priceMax / priceStep) * priceStep;
 
 // --- Mount -------------------------------------------------------------------
 const canvas = document.createElement("canvas");
@@ -103,6 +106,7 @@ const ohlcTicksPlugin = {
       const highY = scales.y.getPixelForValue(highs[i]);
       const lowY = scales.y.getPixelForValue(lows[i]);
       const isUp = closes[i] >= opens[i];
+      ctx.lineWidth = 3;
       ctx.strokeStyle = barColors[i];
 
       ctx.beginPath();
@@ -204,9 +208,10 @@ new Chart(canvas, {
         title: { display: true, text: DATE, color: t.ink, font: { size: 16 } },
       },
       y: {
-        min: priceMin - pricePad,
-        max: priceMax + pricePad,
+        min: axisMin,
+        max: axisMax,
         ticks: {
+          stepSize: priceStep,
           color: t.inkSoft,
           font: { size: 14 },
           callback: (value) => "$" + value.toFixed(2),
