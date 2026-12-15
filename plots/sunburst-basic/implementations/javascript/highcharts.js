@@ -16,67 +16,49 @@
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data: cloud infrastructure spend by category and service --------------
-// (USD thousands / year). 4 root categories, 14 leaves; Compute's 4 leaves
-// further split by environment for a 3rd-ring example.
-const DATA = [
-  {
-    level1: "Compute",
-    level2: "Web Servers",
-    value: 420,
-    level3: [
-      { name: "Prod", value: 300 },
-      { name: "Staging", value: 120 },
-    ],
-  },
-  {
-    level1: "Compute",
-    level2: "Batch Jobs",
-    value: 260,
-    level3: [
-      { name: "Scheduled", value: 180 },
-      { name: "Ad-hoc", value: 80 },
-    ],
-  },
-  {
-    level1: "Compute",
-    level2: "ML Training",
-    value: 180,
-    level3: [
-      { name: "Training", value: 130 },
-      { name: "Inference", value: 50 },
-    ],
-  },
-  {
-    level1: "Compute",
-    level2: "CI/CD Runners",
-    value: 90,
-    level3: [
-      { name: "Linux", value: 60 },
-      { name: "Windows", value: 30 },
-    ],
-  },
-  { level1: "Storage", level2: "Object Storage", value: 310 },
-  { level1: "Storage", level2: "Block Volumes", value: 150 },
-  { level1: "Storage", level2: "Backups", value: 95 },
-  { level1: "Networking", level2: "Load Balancers", value: 140 },
-  { level1: "Networking", level2: "CDN", value: 120 },
-  { level1: "Networking", level2: "VPN Gateways", value: 55 },
-  { level1: "Databases", level2: "Relational", value: 260 },
-  { level1: "Databases", level2: "Analytics Warehouse", value: 175 },
-  { level1: "Databases", level2: "Cache", value: 70 },
-  { level1: "Databases", level2: "Search Index", value: 60 },
+// Columns: set these to your data's column names
+const LEVEL_1 = "Category"; // role: level_1
+const LEVEL_2 = "Service"; // role: level_2
+const LEVEL_3 = "Environment"; // role: level_3
+const VALUE = "Spend (USD thousands/year)"; // role: value
+
+// Data: cloud infrastructure spend, one row per leaf segment
+const data = [
+  { [LEVEL_1]: "Compute", [LEVEL_2]: "Web Servers", [LEVEL_3]: "Prod", [VALUE]: 300 },
+  { [LEVEL_1]: "Compute", [LEVEL_2]: "Web Servers", [LEVEL_3]: "Staging", [VALUE]: 120 },
+  { [LEVEL_1]: "Compute", [LEVEL_2]: "Batch Jobs", [LEVEL_3]: "Scheduled", [VALUE]: 180 },
+  { [LEVEL_1]: "Compute", [LEVEL_2]: "Batch Jobs", [LEVEL_3]: "Ad-hoc", [VALUE]: 80 },
+  { [LEVEL_1]: "Compute", [LEVEL_2]: "ML Training", [LEVEL_3]: "Training", [VALUE]: 130 },
+  { [LEVEL_1]: "Compute", [LEVEL_2]: "ML Training", [LEVEL_3]: "Inference", [VALUE]: 50 },
+  { [LEVEL_1]: "Compute", [LEVEL_2]: "CI/CD Runners", [LEVEL_3]: "Linux", [VALUE]: 60 },
+  { [LEVEL_1]: "Compute", [LEVEL_2]: "CI/CD Runners", [LEVEL_3]: "Windows", [VALUE]: 30 },
+  { [LEVEL_1]: "Storage", [LEVEL_2]: "Object Storage", [LEVEL_3]: null, [VALUE]: 310 },
+  { [LEVEL_1]: "Storage", [LEVEL_2]: "Block Volumes", [LEVEL_3]: null, [VALUE]: 150 },
+  { [LEVEL_1]: "Storage", [LEVEL_2]: "Backups", [LEVEL_3]: null, [VALUE]: 95 },
+  { [LEVEL_1]: "Networking", [LEVEL_2]: "Load Balancers", [LEVEL_3]: null, [VALUE]: 140 },
+  { [LEVEL_1]: "Networking", [LEVEL_2]: "CDN", [LEVEL_3]: null, [VALUE]: 120 },
+  { [LEVEL_1]: "Networking", [LEVEL_2]: "VPN Gateways", [LEVEL_3]: null, [VALUE]: 55 },
+  { [LEVEL_1]: "Databases", [LEVEL_2]: "Relational", [LEVEL_3]: null, [VALUE]: 260 },
+  { [LEVEL_1]: "Databases", [LEVEL_2]: "Analytics Warehouse", [LEVEL_3]: null, [VALUE]: 175 },
+  { [LEVEL_1]: "Databases", [LEVEL_2]: "Cache", [LEVEL_3]: null, [VALUE]: 70 },
+  { [LEVEL_1]: "Databases", [LEVEL_2]: "Search Index", [LEVEL_3]: null, [VALUE]: 60 },
 ];
 
-// First categorical series is always the brand green (Imprint position 1);
-// the remaining root categories follow the canonical order. Every leaf keeps
-// its parent's hue (lightened) so the branch stays identifiable ring-to-ring.
-const CATEGORIES = ["Compute", "Storage", "Networking", "Databases"];
-const branches = CATEGORIES.map((name, i) => {
-  const leaves = DATA.filter((d) => d.level1 === name);
-  return { name, color: t.palette[i], leaves, total: leaves.reduce((s, d) => s + d.value, 0) };
+// Plot: hierarchy from the records (order of appearance). The first categorical
+// color is the brand green (Imprint position 1); every service and
+// environment keeps its category's hue (lightened) so the branch stays
+// identifiable ring-to-ring.
+const sumOf = (rows) => rows.reduce((s, d) => s + d[VALUE], 0);
+const branches = [...new Set(data.map((d) => d[LEVEL_1]))].map((name, i) => {
+  const rows = data.filter((d) => d[LEVEL_1] === name);
+  const leaves = [...new Set(rows.map((d) => d[LEVEL_2]))].map((leafName) => {
+    const leafRows = rows.filter((d) => d[LEVEL_2] === leafName);
+    const children = leafRows.filter((d) => d[LEVEL_3] != null).map((d) => ({ name: d[LEVEL_3], value: d[VALUE] }));
+    return { name: leafName, value: sumOf(leafRows), children };
+  });
+  return { name, color: t.palette[i % t.palette.length], leaves, total: sumOf(rows) };
 });
-const grandTotal = branches.reduce((s, b) => s + b.total, 0);
+const grandTotal = sumOf(data);
 
 // --- Color + label helpers ---------------------------------------------------
 const mix = (hex, target, amount) => {
@@ -101,6 +83,7 @@ const money = (v) => `$${v.toLocaleString("en-US")}K`;
 
 // --- Chart shell (no series/axes — both rings are drawn by hand) -----------
 const chart = Highcharts.chart("container", {
+  palette: { colorScheme: t.theme },
   chart: {
     backgroundColor: "transparent",
     animation: false,
@@ -117,7 +100,7 @@ const chart = Highcharts.chart("container", {
     style: { color: t.ink, fontSize: "22px", fontWeight: "600" },
   },
   subtitle: {
-    text: "Cloud infrastructure spend by category (inner ring), service (middle ring), and Compute's environment split (outer ring) — USD thousands/year, arc angle ∝ spend",
+    text: `${LEVEL_1} (inner ring), ${LEVEL_2} (middle ring) and ${LEVEL_3} (outer ring, where a branch goes deeper) — ${VALUE}, arc angle ∝ spend`,
     style: { color: t.inkSoft, fontSize: "14px" },
   },
   xAxis: { visible: false },
@@ -219,10 +202,10 @@ branches.forEach((branch, i) => {
       end,
       leafColor,
       i,
-      `${branch.name} → ${leaf.level2}: ${money(leaf.value)} (${pct}%)`,
-      leaf.level2,
+      `${branch.name} → ${leaf.name}: ${money(leaf.value)} (${pct}%)`,
+      leaf.name,
       12,
-      9,
+      10,
       "500",
     );
   });
@@ -239,9 +222,9 @@ branches.forEach((branch, i) => {
     const leafStart = cursor;
     const leafEnd = leafStart + (leaf.value / grandTotal) * TAU;
     cursor = leafEnd;
-    if (!leaf.level3) return;
+    if (leaf.children.length === 0) return;
     let childCursor = leafStart;
-    leaf.level3.forEach((child) => {
+    leaf.children.forEach((child) => {
       const start = childCursor;
       const end = start + (child.value / leaf.value) * (leafEnd - leafStart);
       childCursor = end;
@@ -253,10 +236,10 @@ branches.forEach((branch, i) => {
         end,
         childColor,
         i,
-        `${branch.name} → ${leaf.level2} → ${child.name}: ${money(child.value)} (${pct}%)`,
+        `${branch.name} → ${leaf.name} → ${child.name}: ${money(child.value)} (${pct}%)`,
         child.name,
-        10,
-        8,
+        11,
+        9,
         "500",
       );
     });
