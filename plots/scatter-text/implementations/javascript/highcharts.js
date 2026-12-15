@@ -1,7 +1,7 @@
 // anyplot.ai
 // scatter-text: Scatter Plot with Text Labels Instead of Points
 // Library: highcharts 13.1.1 | JavaScript 22.23.5
-// Quality: pending | Updated: 2026-12-15
+// Quality: 88/100 | Updated: 2026-12-15
 
 const t = window.ANYPLOT_TOKENS;
 
