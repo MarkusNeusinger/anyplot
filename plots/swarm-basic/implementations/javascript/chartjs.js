@@ -1,7 +1,7 @@
 // anyplot.ai
 // swarm-basic: Basic Swarm Plot
 // Library: chartjs 4.6.1 | JavaScript 22.23.5
-// Quality: 81/100 | Updated: 2026-12-15
+// Quality: 84/100 | Updated: 2026-12-15
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -37,21 +37,23 @@ const data = conditionStats.flatMap(({ name, mean, sd }) =>
 );
 
 // Plot: reads only data and the constants above
-// Swarm layout: bin by value, spread points symmetrically within each bin
-function computeSwarmOffsets(values, targetPointsPerBin, step) {
-  const min = Math.min(...values);
-  const max = Math.max(...values);
-  const binCount = Math.max(8, Math.round(values.length / targetPointsPerBin));
-  const binSize = (max - min) / binCount || 1;
-  const binCounts = new Array(binCount).fill(0);
-  const sortedIdx = values.map((_, i) => i).sort((a, b) => values[a] - values[b]);
+// Swarm layout: place points in value order, each at the smallest sideways offset that clears every placed point
+function computeSwarmOffsets(values, pxPerUnitY, pxPerUnitX, minDistPx) {
+  const order = values.map((_, i) => i).sort((a, b) => values[a] - values[b]);
   const offsets = new Array(values.length).fill(0);
-  for (const i of sortedIdx) {
-    const binIdx = Math.min(binCount - 1, Math.floor((values[i] - min) / binSize));
-    const count = binCounts[binIdx];
-    const side = count % 2 === 0 ? 1 : -1;
-    offsets[i] = side * Math.ceil(count / 2) * step;
-    binCounts[binIdx] = count + 1;
+  const placed = [];
+  for (const i of order) {
+    for (let k = 0; ; k++) {
+      const x = (k % 2 === 0 ? 1 : -1) * Math.ceil(k / 2) * 0.01;
+      const clear = placed.every(
+        (p) => Math.hypot((p.x - x) * pxPerUnitX, (p.v - values[i]) * pxPerUnitY) >= minDistPx,
+      );
+      if (clear) {
+        offsets[i] = x;
+        placed.push({ x, v: values[i] });
+        break;
+      }
+    }
   }
   return offsets;
 }
@@ -65,9 +67,15 @@ function median(values) {
 const categories = [...new Set(data.map((d) => d[CONDITION]))];
 const valuesByCategory = categories.map((c) => data.filter((d) => d[CONDITION] === c).map((d) => d[REACTION]));
 
+// Approximate on-screen scale (CSS px) used to keep neighbouring points from touching
+const allValues = valuesByCategory.flat();
+const PX_PER_MS = 640 / (Math.max(...allValues) - Math.min(...allValues));
+const PX_PER_CATEGORY = 330;
+const MIN_DISTANCE_PX = 12;
+
 const swarmDatasets = categories.map((category, catIdx) => {
   const values = valuesByCategory[catIdx];
-  const offsets = computeSwarmOffsets(values, 2.5, 0.05);
+  const offsets = computeSwarmOffsets(values, PX_PER_MS, PX_PER_CATEGORY, MIN_DISTANCE_PX);
   return {
     type: "scatter",
     label: category,
@@ -124,6 +132,8 @@ new Chart(canvas, {
         labels: {
           color: t.ink,
           font: { size: 16 },
+          usePointStyle: true,
+          pointStyle: "circle",
           filter: (item) => item.text !== "Median",
         },
       },
