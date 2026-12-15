@@ -1,6 +1,7 @@
 // anyplot.ai
 // pp-basic: Probability-Probability (P-P) Plot
 // Library: highcharts 12.6.0 | JavaScript 22.22.3
+// License: Highcharts — commercial license, free for non-commercial use (highcharts.com/license)
 // Quality: 84/100 | Created: 2026-06-09
 //# anyplot-orientation: square
 
@@ -31,35 +32,29 @@ function normalCDF(x, mu, sigma) {
     return z >= 0 ? p : 1 - p;
 }
 
-// Generate 200 samples: right-skewed, simulating manufacturing process cycle times
-// (short cycles dominate; occasional long runs create a heavier upper tail)
-const N = 200;
-const samples = [];
-for (let i = 0; i < N; i++) {
-    const base = stdNormal();
-    const skew = Math.abs(stdNormal()) * 0.4;
-    samples.push(base + skew);
-}
+// Columns: set these to your data's column names
+const OBSERVED = "Cycle time (standardised)";  // role: observed
+const DISTRIBUTION = "Normal";  // role: theoretical_distribution
+const SERIES_NAME = "Manufacturing Cycle Times";
+const X_TITLE = "Theoretical Probability";
+const Y_TITLE = "Empirical Probability";
 
-// Fit normal parameters (MLE: sample mean and std)
-const mean = samples.reduce((s, v) => s + v, 0) / N;
-const std = Math.sqrt(samples.reduce((s, v) => s + (v - mean) ** 2, 0) / N);
+// Data: replace this block with your own records, one object per row
+// 200 right-skewed samples (short cycles dominate, occasional long runs)
+const data = Array.from({ length: 200 }, () => ({
+    [OBSERVED]: stdNormal() + Math.abs(stdNormal()) * 0.4
+}));
 
-// Sort and compute P-P values using plotting position i/(n+1)
-const sorted = [...samples].sort((a, b) => a - b);
-const ppPoints = sorted.map((x, i) => {
-    const empirical = (i + 1) / (N + 1);
-    const theoretical = normalCDF(x, mean, std);
-    return [theoretical, empirical];
-});
-
-// 45-degree reference line (perfect distributional fit)
-const refLine = [[0, 0], [1, 1]];
-
-// Deviation zone: where the S-shaped curve crosses the diagonal (~0.35–0.65)
-const devBandColor = 'rgba(0, 158, 115, 0.08)';
+// Plot: reads only data and the constants above
+// Sort, fit the normal by mean/std, pair the i/(n+1) plotting position with the fitted CDF
+const values = data.map((d) => d[OBSERVED]).filter((v) => v != null).sort((a, b) => a - b);
+const n = values.length;
+const mean = values.reduce((s, v) => s + v, 0) / n;
+const std = Math.sqrt(values.reduce((s, v) => s + (v - mean) ** 2, 0) / n);
+const ppPoints = values.map((x, i) => [normalCDF(x, mean, std), (i + 1) / (n + 1)]);
 
 Highcharts.chart("container", {
+    palette: { colorScheme: t.theme },
     chart: {
         backgroundColor: "transparent",
         plotBorderWidth: 0,
@@ -74,14 +69,11 @@ Highcharts.chart("container", {
         style: { color: t.ink, fontSize: "22px", fontWeight: "600" }
     },
     subtitle: {
-        text: "Manufacturing process cycle times (n=200) vs Normal — S-curve signals heavier tails",
-        style: { color: t.inkSoft, fontSize: "13px" }
+        text: `${SERIES_NAME} (n=${n}) against a fitted ${DISTRIBUTION} distribution`,
+        style: { color: t.inkSoft, fontSize: "14px" }
     },
     xAxis: {
-        title: {
-            text: "Theoretical Probability",
-            style: { color: t.inkSoft, fontSize: "16px" }
-        },
+        title: { text: X_TITLE, style: { color: t.inkSoft, fontSize: "16px" } },
         min: 0,
         max: 1,
         tickInterval: 0.25,
@@ -91,29 +83,10 @@ Highcharts.chart("container", {
         tickLength: 5,
         gridLineColor: t.grid,
         gridLineWidth: 1,
-        labels: {
-            style: { color: t.inkSoft, fontSize: "14px" },
-            format: "{value:.2f}"
-        },
-        plotBands: [{
-            from: 0.35,
-            to: 0.65,
-            color: devBandColor,
-            zIndex: 0,
-            label: {
-                text: "deviation zone",
-                align: "center",
-                verticalAlign: "top",
-                y: 14,
-                style: { color: t.inkSoft, fontSize: "11px", fontStyle: "italic" }
-            }
-        }]
+        labels: { style: { color: t.inkSoft, fontSize: "14px" }, format: "{value:.2f}" }
     },
     yAxis: {
-        title: {
-            text: "Empirical Probability",
-            style: { color: t.inkSoft, fontSize: "16px" }
-        },
+        title: { text: Y_TITLE, style: { color: t.inkSoft, fontSize: "16px" } },
         min: 0,
         max: 1,
         tickInterval: 0.25,
@@ -123,16 +96,7 @@ Highcharts.chart("container", {
         tickLength: 5,
         gridLineColor: t.grid,
         gridLineWidth: 1,
-        labels: {
-            style: { color: t.inkSoft, fontSize: "14px" },
-            format: "{value:.2f}"
-        },
-        plotBands: [{
-            from: 0.35,
-            to: 0.65,
-            color: "rgba(0, 158, 115, 0.04)",
-            zIndex: 0
-        }]
+        labels: { style: { color: t.inkSoft, fontSize: "14px" }, format: "{value:.2f}" }
     },
     legend: {
         enabled: true,
@@ -149,15 +113,16 @@ Highcharts.chart("container", {
             marker: {
                 radius: 5,
                 symbol: "circle",
+                fillColor: Highcharts.color(t.palette[0]).setOpacity(0.7).get(),
                 lineWidth: 1,
-                lineColor: t.pageBg
+                lineColor: t.palette[0]
             }
         }
     },
     series: [
         {
             type: "scatter",
-            name: "Manufacturing Cycle Times",
+            name: SERIES_NAME,
             data: ppPoints,
             color: t.palette[0],
             zIndex: 2
@@ -165,7 +130,7 @@ Highcharts.chart("container", {
         {
             type: "line",
             name: "Perfect Fit",
-            data: refLine,
+            data: [[0, 0], [1, 1]],
             color: t.inkSoft,
             dashStyle: "Dash",
             lineWidth: 2,
