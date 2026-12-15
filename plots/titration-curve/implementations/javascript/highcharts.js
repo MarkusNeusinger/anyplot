@@ -1,7 +1,7 @@
 // anyplot.ai
 // titration-curve: Acid-Base Titration Curve
 // Library: highcharts 13.1.1 | JavaScript 22.23.5
-// Quality: 87/100 | Updated: 2026-12-15
+// Quality: 88/100 | Updated: 2026-12-15
 
 //# anyplot-orientation: landscape
 
@@ -145,7 +145,7 @@ Highcharts.chart("container", {
   series: [
     {
       name: PH,
-      type: "spline",
+      type: "line",
       data: phPoints,
       yAxis: 0,
       lineWidth: 3,
@@ -153,7 +153,7 @@ Highcharts.chart("container", {
     },
     {
       name: "dpH/dV",
-      type: "spline",
+      type: "line",
       data: derivPoints,
       yAxis: 1,
       lineWidth: 2,
