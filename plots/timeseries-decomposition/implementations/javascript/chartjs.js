@@ -5,14 +5,21 @@
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data: monthly retail sales, 2018-2025 (in-memory, deterministic) ------
-const N_MONTHS = 96;
-const START_YEAR = 2018;
-const labels = Array.from({ length: N_MONTHS }, (_, i) => {
-  const year = START_YEAR + Math.floor(i / 12);
-  const month = (i % 12) + 1;
-  return `${year}-${String(month).padStart(2, "0")}`;
-});
+// Constants
+const PERIOD = 12; // seasonal cycle length in observations (monthly data, yearly cycle)
+const HALF_PERIOD = PERIOD / 2;
+
+// Columns: set these to your data's column names
+const DATE = "Month"; // role: date
+const VALUE = "Sales ($k)"; // role: value
+
+// Data: replace this block with your own records, one object per row
+const N_MONTHS = 120;
+const START_YEAR = 2016;
+const GROWTH_BASE = 120;
+const GROWTH_SLOPE = 1.15;
+const SEASONAL_PATTERN = [-9, -6, -2, 1, 3, 5, 6, 4, 2, 4, 11, 18]; // Jan..Dec holiday-season shape
+const NOISE_STD = 3.5;
 
 // Fixed-seed LCG -> Box-Muller gaussian (browser has no seeded RNG)
 let lcgSeed = 42;
@@ -26,6 +33,16 @@ function gaussianNoise(std) {
   return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2) * std;
 }
 
+const data = Array.from({ length: N_MONTHS }, (_, i) => ({
+  [DATE]: new Date(Date.UTC(START_YEAR + Math.floor(i / 12), i % 12, 1)).toISOString().slice(0, 10),
+  [VALUE]: GROWTH_BASE + GROWTH_SLOPE * i + SEASONAL_PATTERN[i % 12] + gaussianNoise(NOISE_STD),
+}));
+
+// Plot
+const labels = data.map((d) => String(d[DATE]).slice(0, 10));
+const n = data.length;
+const salesKUsd = data.map((d) => (Number.isFinite(d[VALUE]) ? d[VALUE] : null));
+
 function hexToRgba(hex, alpha) {
   const r = parseInt(hex.slice(1, 3), 16);
   const g = parseInt(hex.slice(3, 5), 16);
@@ -33,38 +50,25 @@ function hexToRgba(hex, alpha) {
   return `rgba(${r}, ${g}, ${b}, ${alpha})`;
 }
 
-// Underlying growth (steady) + holiday-season seasonality (Jan=0 .. Dec=11)
-const GROWTH_BASE = 120;
-const GROWTH_SLOPE = 1.15;
-const SEASONAL_PATTERN = [-9, -6, -2, 1, 3, 5, 6, 4, 2, 4, 11, 18];
-const NOISE_STD = 3.5;
-
-const salesKUsd = Array.from({ length: N_MONTHS }, (_, i) => {
-  const growth = GROWTH_BASE + GROWTH_SLOPE * i;
-  const seasonal = SEASONAL_PATTERN[i % 12];
-  return growth + seasonal + gaussianNoise(NOISE_STD);
-});
-
-// --- Classical additive decomposition (centered 2x12 moving average) -------
-const HALF_PERIOD = 6;
-const trend = new Array(N_MONTHS).fill(null);
-for (let i = HALF_PERIOD; i < N_MONTHS - HALF_PERIOD; i++) {
+// Classical additive decomposition (centered 2xPERIOD moving average)
+const trend = new Array(n).fill(null);
+for (let i = HALF_PERIOD; i < n - HALF_PERIOD; i++) {
   let sum = 0.5 * salesKUsd[i - HALF_PERIOD] + 0.5 * salesKUsd[i + HALF_PERIOD];
   for (let k = -(HALF_PERIOD - 1); k <= HALF_PERIOD - 1; k++) sum += salesKUsd[i + k];
-  trend[i] = sum / 12;
+  trend[i] = Number.isFinite(sum) ? sum / PERIOD : null;
 }
 
-const detrended = salesKUsd.map((v, i) => (trend[i] === null ? null : v - trend[i]));
-const seasonalIndex = Array.from({ length: 12 }, (_, m) => {
-  const vals = detrended.filter((v, i) => i % 12 === m && v !== null);
-  return vals.reduce((a, b) => a + b, 0) / vals.length;
+const detrended = salesKUsd.map((v, i) => (trend[i] === null || v === null ? null : v - trend[i]));
+const seasonalIndex = Array.from({ length: PERIOD }, (_, m) => {
+  const vals = detrended.filter((v, i) => i % PERIOD === m && v !== null);
+  return vals.length ? vals.reduce((a, b) => a + b, 0) / vals.length : 0;
 });
-const seasonalMean = seasonalIndex.reduce((a, b) => a + b, 0) / 12;
+const seasonalMean = seasonalIndex.reduce((a, b) => a + b, 0) / PERIOD;
 const centeredSeasonalIndex = seasonalIndex.map((v) => v - seasonalMean);
-const seasonal = Array.from({ length: N_MONTHS }, (_, i) => centeredSeasonalIndex[i % 12]);
+const seasonal = Array.from({ length: n }, (_, i) => centeredSeasonalIndex[i % PERIOD]);
 
-const residual = salesKUsd.map((v, i) => (trend[i] === null ? null : v - trend[i] - seasonal[i]));
-const zeroLine = new Array(N_MONTHS).fill(0);
+const residual = salesKUsd.map((v, i) => (trend[i] === null || v === null ? null : v - trend[i] - seasonal[i]));
+const zeroLine = new Array(n).fill(0);
 
 // --- Layout: four stacked panels sharing one time axis ----------------------
 const container = document.getElementById("container");
@@ -75,10 +79,10 @@ container.style.padding = "10px 22px 4px";
 container.style.backgroundColor = t.pageBg;
 
 const PANELS = [
-  { key: "original", title: "Original", axisLabel: "Sales ($k)", data: salesKUsd, kind: "line", showMainTitle: true, flex: 1.2 },
-  { key: "trend", title: "Trend", axisLabel: "Sales ($k)", data: trend, kind: "line", showMainTitle: false, flex: 1 },
+  { key: "original", title: "Original", axisLabel: VALUE, data: salesKUsd, kind: "line", showMainTitle: true, flex: 1.2 },
+  { key: "trend", title: "Trend", axisLabel: VALUE, data: trend, kind: "line", showMainTitle: false, flex: 1 },
   { key: "seasonal", title: "Seasonal", axisLabel: "Effect ($k)", data: seasonal, kind: "line", showMainTitle: false, flex: 1 },
-  { key: "residual", title: "Residual", axisLabel: "Sales ($k)", data: residual, kind: "points", showMainTitle: false, flex: 1 },
+  { key: "residual", title: "Residual", axisLabel: VALUE, data: residual, kind: "points", showMainTitle: false, flex: 1 },
 ];
 
 PANELS.forEach((panel, idx) => {
@@ -167,7 +171,7 @@ PANELS.forEach((panel, idx) => {
             maxTicksLimit: 12,
           },
           grid: { color: t.grid, drawTicks: false },
-          title: { display: isBottom, text: "Month", color: t.ink, font: { size: 17 } },
+          title: { display: isBottom, text: DATE, color: t.ink, font: { size: 17 } },
         },
         y: {
           ticks: { color: t.inkSoft, font: { size: 15 } },
