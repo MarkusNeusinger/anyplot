@@ -6,57 +6,73 @@
 //# anyplot-orientation: square
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data: investment portfolio composition ($M), flat node list -----------
-// id / parent / value / label mirror the spec's data schema. `value` is set
-// only on leaf holdings — category and root totals are derived bottom-up.
-const nodes = [
-  { id: "portfolio", parent: null, label: "Portfolio" },
-  { id: "equities", parent: "portfolio", label: "Equities" },
-  { id: "tech-growth", parent: "equities", label: "Tech Growth Fund", value: 42 },
-  { id: "dividend-aristocrats", parent: "equities", label: "Dividend Aristocrats", value: 31 },
-  { id: "healthcare-sector", parent: "equities", label: "Healthcare Sector", value: 24 },
-  { id: "international-index", parent: "equities", label: "International Index", value: 20 },
-  { id: "emerging-markets", parent: "equities", label: "Emerging Markets", value: 18 },
-  { id: "small-cap-value", parent: "equities", label: "Small Cap Value", value: 15 },
-  { id: "fixed-income", parent: "portfolio", label: "Fixed Income" },
-  { id: "treasury-10y", parent: "fixed-income", label: "Treasury Bonds 10Y", value: 35 },
-  { id: "corporate-aa", parent: "fixed-income", label: "Corporate Bonds AA", value: 27 },
-  { id: "municipal-bonds", parent: "fixed-income", label: "Municipal Bonds", value: 19 },
-  { id: "high-yield", parent: "fixed-income", label: "High Yield Bonds", value: 14 },
-  { id: "tips", parent: "fixed-income", label: "TIPS", value: 10 },
-  { id: "real-estate", parent: "portfolio", label: "Real Estate" },
-  { id: "reit-index", parent: "real-estate", label: "REIT Index", value: 26 },
-  { id: "commercial-property", parent: "real-estate", label: "Commercial Property Fund", value: 21 },
-  { id: "residential-reit", parent: "real-estate", label: "Residential REIT", value: 16 },
-  { id: "industrial-warehouses", parent: "real-estate", label: "Industrial Warehouses", value: 12 },
-  { id: "commodities", parent: "portfolio", label: "Commodities" },
-  { id: "gold-etf", parent: "commodities", label: "Gold ETF", value: 22 },
-  { id: "silver-etf", parent: "commodities", label: "Silver ETF", value: 13 },
-  { id: "oil-futures", parent: "commodities", label: "Oil Futures Fund", value: 11 },
-  { id: "agri-commodities", parent: "commodities", label: "Agricultural Commodities", value: 9 },
-  { id: "alternatives", parent: "portfolio", label: "Alternatives" },
-  { id: "private-equity", parent: "alternatives", label: "Private Equity", value: 17 },
-  { id: "hedge-funds", parent: "alternatives", label: "Hedge Funds", value: 12 },
-  { id: "venture-capital", parent: "alternatives", label: "Venture Capital", value: 8 },
+// Columns: set these to your data's column names
+const ID = "id"; // role: id
+const PARENT = "parent"; // role: parent
+const VALUE = "Value ($M)"; // role: value
+const LABEL = "label"; // role: label
+
+// Data: investment portfolio composition ($M), flat node list. Replace this
+// block with your own records, one object per node. The value is set only on
+// leaf holdings; category and root totals are derived bottom-up.
+const data = [
+  { [ID]: "portfolio", [PARENT]: null, [LABEL]: "Portfolio", [VALUE]: null },
+  { [ID]: "equities", [PARENT]: "portfolio", [LABEL]: "Equities", [VALUE]: null },
+  { [ID]: "tech-growth", [PARENT]: "equities", [LABEL]: "Tech Growth Fund", [VALUE]: 42 },
+  { [ID]: "dividend-aristocrats", [PARENT]: "equities", [LABEL]: "Dividend Aristocrats", [VALUE]: 31 },
+  { [ID]: "healthcare-sector", [PARENT]: "equities", [LABEL]: "Healthcare Sector", [VALUE]: 24 },
+  { [ID]: "international-index", [PARENT]: "equities", [LABEL]: "International Index", [VALUE]: 20 },
+  { [ID]: "emerging-markets", [PARENT]: "equities", [LABEL]: "Emerging Markets", [VALUE]: 18 },
+  { [ID]: "small-cap-value", [PARENT]: "equities", [LABEL]: "Small Cap Value", [VALUE]: 15 },
+  { [ID]: "fixed-income", [PARENT]: "portfolio", [LABEL]: "Fixed Income", [VALUE]: null },
+  { [ID]: "treasury-10y", [PARENT]: "fixed-income", [LABEL]: "Treasury Bonds 10Y", [VALUE]: 35 },
+  { [ID]: "corporate-aa", [PARENT]: "fixed-income", [LABEL]: "Corporate Bonds AA", [VALUE]: 27 },
+  { [ID]: "municipal-bonds", [PARENT]: "fixed-income", [LABEL]: "Municipal Bonds", [VALUE]: 19 },
+  { [ID]: "high-yield", [PARENT]: "fixed-income", [LABEL]: "High Yield Bonds", [VALUE]: 14 },
+  { [ID]: "tips", [PARENT]: "fixed-income", [LABEL]: "TIPS", [VALUE]: 10 },
+  { [ID]: "real-estate", [PARENT]: "portfolio", [LABEL]: "Real Estate", [VALUE]: null },
+  { [ID]: "reit-index", [PARENT]: "real-estate", [LABEL]: "REIT Index", [VALUE]: 26 },
+  { [ID]: "commercial-property", [PARENT]: "real-estate", [LABEL]: "Commercial Property Fund", [VALUE]: 21 },
+  { [ID]: "residential-reit", [PARENT]: "real-estate", [LABEL]: "Residential REIT", [VALUE]: 16 },
+  { [ID]: "industrial-warehouses", [PARENT]: "real-estate", [LABEL]: "Industrial Warehouses", [VALUE]: 12 },
+  { [ID]: "commodities", [PARENT]: "portfolio", [LABEL]: "Commodities", [VALUE]: null },
+  { [ID]: "gold-etf", [PARENT]: "commodities", [LABEL]: "Gold ETF", [VALUE]: 22 },
+  { [ID]: "silver-etf", [PARENT]: "commodities", [LABEL]: "Silver ETF", [VALUE]: 13 },
+  { [ID]: "oil-futures", [PARENT]: "commodities", [LABEL]: "Oil Futures Fund", [VALUE]: 11 },
+  { [ID]: "agri-commodities", [PARENT]: "commodities", [LABEL]: "Agricultural Commodities", [VALUE]: 9 },
+  { [ID]: "alternatives", [PARENT]: "portfolio", [LABEL]: "Alternatives", [VALUE]: null },
+  { [ID]: "private-equity", [PARENT]: "alternatives", [LABEL]: "Private Equity", [VALUE]: 17 },
+  { [ID]: "hedge-funds", [PARENT]: "alternatives", [LABEL]: "Hedge Funds", [VALUE]: 12 },
+  { [ID]: "venture-capital", [PARENT]: "alternatives", [LABEL]: "Venture Capital", [VALUE]: 8 },
 ];
 
-// Skip palette[4] (#AE3030) — reserved as the semantic anchor for loss/error,
-// not needed here since no category carries that meaning.
-const CATEGORY_COLORS = [t.palette[0], t.palette[1], t.palette[2], t.palette[3], t.palette[5]];
+// Plot: reads only data and the constants above
+// Skip palette[4] (#AE3030): it is the semantic anchor for loss/error, and no
+// category here carries that meaning.
+const CATEGORY_COLORS = t.palette.filter((_, i) => i !== 4);
 
-function buildTree(id) {
-  const record = nodes.find((n) => n.id === id);
-  const childRecords = nodes.filter((n) => n.parent === id);
-  const node = { label: record.label, value: record.value };
-  if (childRecords.length > 0) node.children = childRecords.map((c) => buildTree(c.id));
+// Nodes without a value and without valued descendants are left out; a table
+// whose root row is missing gets a plain "Portfolio" root over its top rows.
+function buildTree(record, seen) {
+  const node = { label: record[LABEL], value: record[VALUE] };
+  const childRecords = data.filter((d) => d[PARENT] === record[ID] && !seen.has(d[ID]));
+  const children = childRecords.map((c) => buildTree(c, new Set([...seen, c[ID]]))).filter(Boolean);
+  if (children.length > 0) node.children = children;
+  else if (!Number.isFinite(node.value)) return null;
   return node;
 }
 
-const root = buildTree("portfolio");
+const ids = new Set(data.map((d) => d[ID]));
+const tops = data.filter((d) => d[PARENT] == null || !ids.has(d[PARENT]));
+const root =
+  tops.length === 1
+    ? buildTree(tops[0], new Set([tops[0][ID]]))
+    : { label: "Portfolio", children: tops.map((r) => buildTree(r, new Set([r[ID]]))).filter(Boolean) };
 root.children.forEach((category, i) => {
-  category.color = CATEGORY_COLORS[i];
-  category.children.forEach((leaf) => {
-    leaf.color = CATEGORY_COLORS[i];
+  // Beyond the palette's colors, further categories share the muted "rest" grey.
+  category.color = CATEGORY_COLORS[i] ?? t.inkSoft;
+  (category.children ?? []).forEach((leaf) => {
+    leaf.color = category.color;
   });
 });
 
@@ -306,7 +322,7 @@ const circlePackingPlugin = {
       if (depth === 0) {
         ctx.font = "500 13px -apple-system, sans-serif";
         ctx.fillStyle = t.inkSoft;
-        ctx.fillText("Total Portfolio", x, y - r + 16);
+        ctx.fillText(`Total ${node.label}`, x, y - r + 16);
       } else if (depth === 1 && r > 46) {
         // Sits inside the GROUP_MARGIN ring around the packed leaves, which
         // by construction no leaf circle reaches — guaranteed clear of the
@@ -367,7 +383,7 @@ const chart = new Chart(canvas, {
         borderWidth: 1,
         callbacks: {
           title: (items) => items[0]?.raw?.label ?? "",
-          label: (item) => `$${item.raw.value}M`,
+          label: (item) => `${VALUE}: ${item.raw.value}`,
         },
       },
       title: {
