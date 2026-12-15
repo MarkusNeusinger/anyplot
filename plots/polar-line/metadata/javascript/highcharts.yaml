@@ -2,157 +2,136 @@ library: highcharts
 language: javascript
 specification_id: polar-line
 created: '2026-09-05T11:26:27Z'
-updated: '2026-09-05T11:47:33Z'
+updated: '2026-12-15T01:20:02Z'
 generated_by: claude-sonnet
-workflow_run: 33962868833
+workflow_run: 49436350637
 issue: 2692
-language_version: 22.23.2
-library_version: 12.6.0
+language_version: 22.23.5
+library_version: 13.1.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/polar-line/javascript/highcharts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/polar-line/javascript/highcharts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/polar-line/javascript/highcharts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/polar-line/javascript/highcharts/plot-dark.html
-quality_score: 90
+quality_score: 84
 review:
   strengths:
-  - Highcharts core has no polar module (highcharts-more not loaded); instead of returning
-    NOT_FEASIBLE, the implementation converts (hour, kWh) to Cartesian (x, y) and
-    hand-draws the concentric-circle radius rings and radial hour spokes with the
-    renderer API — a genuine polar coordinate system, not a picture of one.
-  - 'Correctly addressed both prior review weaknesses: radial tick labels now show
-    units ("0.3 kWh", "0.6 kWh", ...) and were moved from the crowded 01:00 spoke
-    to the clear 15:00 spoke, eliminating the previous label/line overlap.'
-  - 'Full Imprint palette compliance: Weekday is #009E73 (brand green, position 1),
-    Weekend is #C475FD (position 2, canonical order); data colors are pixel-identical
-    between light and dark renders, only chrome flips.'
-  - 'Both renders pass the theme-readability check: warm off-white / warm near-black
-    backgrounds, all title/subtitle/legend/tick text uses theme-adaptive ink tokens
-    with no dark-on-dark or light-on-light failures.'
-  - Weekday's double-peak (morning commute + evening cooking) versus weekend's single
-    broad midday-to-evening bump is immediately legible from shape alone — the story
-    reads at a glance.
-  - Title format is correct ("Hourly Energy Demand · polar-line · javascript · highcharts
-    · anyplot.ai") and comfortably sized for the square canvas; tooltip formatter
-    surfaces exact hour + kWh per point.
+  - The two hourly profiles are handed to Highcharts as real line series of (x, y)
+    points converted from (hour, kWh), so the library draws, connects and hover-tracks
+    every data point; only the polar grid is drawn with chart.renderer, synced to
+    the hidden axes through toPixels() inside chart.events.render so it follows any
+    resize.
+  - 'Markers are now explicitly enabled (marker.enabled: true, radius 5): all 24 hourly
+    readings of each series show as distinct circles (Weekday) and diamonds (Weekend)
+    sitting exactly on the line vertices, and the legend glyphs match the marks in
+    both themes.'
+  - 'Imprint palette in canonical order (Weekday #009E73, Weekend #C475FD), identical
+    in both renders; chrome uses the theme tokens (ink, inkSoft, grid, elevatedBg)
+    and reads cleanly on #FAF8F1 and #1A1A17.'
+  - Radius labels carry units (0.3–1.2 kWh) and sit on the quiet 15:00 spoke where
+    neither line crosses a ring, and midnight at the top with clockwise hours gives
+    the familiar clock reading.
+  - Tooltip formatter reads the original hour and kWh from point.custom, so the HTML
+    shows the real values rather than the converted Cartesian coordinates.
   weaknesses:
-  - 'Point markers do not render at all, in either theme. plotOptions.series.marker
-    sets `radius: 6, lineWidth: 0` but never sets `enabled: true`. Highcharts'' marker.enabled
-    default is `null` (auto), which auto-hides markers whenever the pixel spacing
-    between adjacent points is below an internal threshold — which this compact 24-point
-    polar plot triggers regardless of the configured radius. Verified by zooming into
-    multiple data-point vertices (e.g. the weekday morning ramp corner and the weekday
-    evening peak) in both plot-light.png and plot-dark.png: every vertex is a plain
-    sharp line corner with no filled circle, and the rendered HTML has no highcharts-markers
-    group. This makes the previous round''s fix (bumping marker radius from 4 to 6
-    in response to the sparse-data marker-prominence weakness) completely invisible
-    — a regression, not a fix. Set `plotOptions.series.marker = { enabled: true, radius:
-    6, lineWidth: 0 }` so the 24 discrete hourly readings are visible as required
-    for sparse (<50-point) data.'
-  - 'Data storytelling is good via shape alone but could go further: a light callout
-    or emphasis at the weekday morning/evening peaks (e.g. hour 8 and hour 19) would
-    sharpen the focal point beyond just the line shape (minor, carried over from the
-    previous review, not required).'
+  - 'VQ-01 (both): the radius ring labels (0.3 kWh … 1.2 kWh) are set at 12px, below
+    the ~14px tick-label reference of the library prompt, and read small next to the
+    14px hour labels → 14px (+2px). Likely cause: .css({ fontSize: "12px" }) on the
+    ring-label renderer.text call.'
+  - 'Suggestion: a subtitle naming the unit (''average kWh per hour'') would tie the
+    ring labels to the story without the reader hunting along the 15:00 spoke.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, matches #FAF8F1 — not pure white, not dark.
-      Chrome: Title "Hourly Energy Demand · polar-line · javascript · highcharts · anyplot.ai" in bold dark ink at top-center, comfortably within plot width, no clipping/overflow. Subtitle in softer grey directly below. Hour labels (00:00, 03:00, 06:00, 09:00, 12:00, 15:00, 18:00, 21:00) ring the outer edge in soft grey, evenly spaced every 3 hours. Radial tick labels now read "0.3 kWh", "0.6 kWh", "0.9 kWh", "1.2 kWh" (units added since the previous review) and sit along the 15:00 spoke, in a clear gap between the two data lines — the previous overlap with the lines near hour 00:00-01:00 is resolved. Concentric circular grid rings and radial spokes are thin and subtle. Legend ("Weekday", "Weekend") centered at the bottom in soft grey text with color swatches. All text is clearly readable against the light background — no light-on-light issues.
-      Data: Weekday line is brand green (#009E73), tracing a double-peak shape (morning ramp around 06:00-08:00, higher evening peak around 18:00-20:00). Weekend line is lavender (#C475FD, Imprint position 2), tracing a smoother single broad bump spanning midday into evening. Lines are clearly distinguishable from each other and the background. However, zooming into multiple vertices (e.g. the morning-ramp corner and the evening peak) shows NO marker circles at any data point in either series — despite plotOptions.series.marker being configured with radius 6 — only plain sharp line corners. The rendered HTML also has no highcharts-markers group. This is a genuine defect, not a legibility nuance.
-      Legibility verdict: PASS for text; the missing markers are an Element Visibility (VQ-03) defect, not a text-legibility failure.
+      Background: warm off-white, matches #FAF8F1 — not pure white, not dark.
+      Chrome: bold dark title "Hourly Energy Demand · polar-line · javascript · highcharts · anyplot.ai" centered at the top (~56% of the width), softer grey subtitle below. Hour labels 00:00–21:00 every 3 hours around the outside, midnight at the top, clockwise. Four thin concentric rings and eight spokes in a light warm grey; ring labels "0.3 kWh" … "1.2 kWh" along the 15:00 spoke, smaller (12px) than the hour labels. Legend "Weekday" / "Weekend" centered at the bottom. Square 2400×2400 canvas, nothing clipped. All text readable.
+      Data: Weekday line in #009E73 with filled circle markers at every hour, a lopsided loop with a morning bulge toward 07:00–08:00 and the outermost peak at 19:00 (1.22 kWh). Weekend line in #C475FD with diamond markers, a broader loop bulging toward midday–evening. Markers sit exactly on the line vertices and are small enough that each line still reads as a line; the loops are closed back to 00:00. Legend glyphs match the marks.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, matches #1A1A17 — not pure black, not light.
-      Chrome: Same layout as light — title now rendered in light/white ink, subtitle and axis/tick/legend labels in light grey. Grid rings and spokes remain subtle. No dark-on-dark failures observed; every chrome element (title, subtitle, hour labels, radial tick labels, legend) is clearly legible against the dark background.
-      Data: Weekday (#009E73) and Weekend (#C475FD) lines are pixel-identical in hue and shape to the light render — only the chrome (background, text, grid) flipped as required. The same missing-marker defect is confirmed at the identical vertex (weekday morning-ramp corner): a sharp line corner with no filled circle, matching the light render exactly — this is a reproducible rendering bug, not a one-off artifact.
-      Legibility verdict: PASS for text; same missing-marker VQ-03 defect as the light render.
+      Background: warm near-black, matches #1A1A17 — not pure black, not light.
+      Chrome: title in near-white ink, subtitle, hour labels, ring labels and legend text in light grey; rings and spokes subtle dark grey but visible. No dark-on-dark text anywhere.
+      Data: Weekday #009E73 circles and Weekend #C475FD diamonds identical in color and geometry to the light render; only the chrome flipped. Brand green reads clearly on the dark surface.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 27
+      score: 29
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 8
+        score: 7
         max: 8
-        passed: true
-        comment: All font sizes explicitly set (title 20px, subtitle 14px, ticks 12-14px).
-          Title fits comfortably within plot width on the square canvas, well below
-          overflow. Readable in both themes. The prior tick-label/line proximity issue
-          is fixed.
+        passed: false
+        comment: All sizes set explicitly and readable in both themes; the ring labels
+          at 12px sit below the ~14px tick reference and read small beside the 14px
+          hour labels (defect line).
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text-on-text or text-on-line overlap. The radial tick labels were
-          moved to the 15:00 spoke, resolving the previous overlap with the lines
-          near hour 00:00-01:00.
+        comment: No text collides with text or lines; ring labels on the 15:00 spoke
+          sit in clear space.
       - id: VQ-03
         name: Element Visibility
-        score: 3
+        score: 6
         max: 6
-        passed: false
-        comment: Point markers do not render at all in either theme despite plotOptions.series.marker
-          being configured with radius 6 — verified by zooming into multiple vertices
-          in both renders and by the absence of a highcharts-markers group in the
-          rendered HTML. For sparse 24-point data, discrete markers are expected per
-          the style guide; lines alone remain clear and distinguishable, which keeps
-          this from a 0, but the defect is real and reproducible.
+        passed: true
+        comment: Markers enabled explicitly at radius 5 — 24 sparse points per series
+          clearly visible, on the line vertices, lines still read as lines; legend
+          glyphs match the marks in both themes.
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green vs. lavender is CVD-safe and well-contrasted; no red-green
-          reliance.
+        comment: Green vs. lavender, distinct in lightness and hue; the series also
+          differ by marker shape where markers are drawn.
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square orientation is the right call for a radial plot; the polar
-          area uses a healthy share of the 2400x2400 canvas with balanced margins,
-          legend sits close to the plot, nothing is cut off.
+        comment: Square canvas suits the radial form; the polar area fills it with
+          balanced margins, nothing cut off.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Radial tick labels now include units ("0.3 kWh" etc.), fixing the
-          previous bare-number weakness. Hour labels are self-descriptive.
+        comment: Hour labels self-describing; ring labels carry kWh units; subtitle
+          names the measure.
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73 (brand green), second series #C475FD (Imprint
-          position 2, canonical order). Identical across themes. Backgrounds are correct
-          #FAF8F1/#1A1A17, all chrome theme-correct in both renders.'
+        comment: '#009E73 first, #C475FD second (canonical Imprint order), identical
+          across themes; backgrounds #FAF8F1 / #1A1A17.'
     design_excellence:
-      score: 16
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
-        passed: true
-        comment: A hand-built polar coordinate renderer with custom grid, thoughtful
-          color use and typography — clearly above a configured default.
+        passed: false
+        comment: 'Clear typographic hierarchy beyond the baseline: bold title, soft
+          subtitle carrying the comparison, hour labels larger than the ring labels.'
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
-        passed: true
-        comment: Subtle circular grid and radial spokes, no visible frame, generous
-          whitespace around the polar area and between legend and plot.
+        passed: false
+        comment: Ring labels placed on the 15:00 spoke chosen because no line crosses
+          a ring there; clock orientation with midnight at top.
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 2
         max: 6
-        passed: true
-        comment: 'Shape alone tells the story clearly: weekday''s double commute-driven
-          peak vs. weekend''s single broad midday-to-evening bump. Could go further
-          with an explicit peak callout, not required for this spec.'
+        passed: false
+        comment: The weekday/weekend shapes are displayed; no focal point chosen beyond
+          the data itself.
     spec_compliance:
       score: 15
       max: 15
@@ -162,31 +141,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct polar line plot, achieved via manual Cartesian conversion
-          since Highcharts core has no polar module — end result is a genuine polar
-          line rendering.
+        comment: 'A polar line plot: lines around a circular hour axis with radius
+          = kWh.'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Points connected in theta order, closed loop back to hour 0, two
-          series with distinct colors, concentric-circle and radial-spoke grid lines
-          all present.
+        comment: Points joined in theta order (C1), concentric rings and radial spokes
+          lighter than the data with angles and radii labeled (C3), two series in
+          different colors named in a legend on shared scales (C4).
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: theta = hour-of-day (0-360°), radius = kWh magnitude; full 24-hour
-          range shown for both series.
+        comment: Every point at its own hour angle and kWh radius, straight segments
+          (no spline overshoot), radius from 0 at the center; all 24 hours shown.
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches the mandated format with a descriptive prefix; legend
-          labels 'Weekday'/'Weekend' match the data exactly.
+        comment: Title in the mandated format with a descriptive prefix; legend names
+          Weekday and Weekend.
     data_quality:
       score: 15
       max: 15
@@ -196,90 +174,96 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Clearly shows the plot type's defining feature — two distinctly-shaped
-          cyclical patterns (double-peak vs. single-peak) around the same 24-hour
-          cycle.
+        comment: Two closed cyclic loops of different shape crossing each other on
+          shared scales show the plot type fully.
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: 'Real, neutral, comprehensible scenario: average U.S. household electricity
-          demand by hour, weekday vs. weekend.'
+        comment: Average household electricity demand by hour, weekday vs. weekend
+          — neutral and plausible.
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Values (0.25-1.22 kWh average hourly household demand, ~1.3 kWh peak
-          headroom) are realistic for residential electricity use.
+        comment: 0.25–1.22 kWh per hour is realistic for an average household; the
+          spec has no Check values. Checked the 19:00 weekday peak at ~1.22 on the
+          1.2 ring.
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: Two small helper functions (polarPoint, seriesData) plus a render-event
-          handler are the minimum necessary to do the polar->Cartesian math once instead
-          of duplicating it inline — a justified deviation.
+        comment: 'Top to bottom: columns, data, a two-line polarPoint helper, series
+          mapping, chart config; the grid drawing lives in chart.events.render because
+          toPixels() needs the laid-out axes — what the library asks for, not a builder.'
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Hardcoded deterministic data arrays, no RNG.
+        comment: Hard-coded deterministic data.
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports beyond the global Highcharts/tokens; nothing unused.
+        comment: Only the Highcharts global and the token object.
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity for a genuine technical workaround; no fake
-          UI or simulated interactivity.
+        comment: Complexity fits the hand-built grid the core bundle requires; no
+          fake UI.
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Calls Highcharts.chart('container', ...) per the mount-node contract,
-          animation disabled on chart and series, credits disabled.
+        comment: Highcharts.chart('container', …) per the mount contract; animation
+          disabled on chart and series.
     library_mastery:
-      score: 8
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 3
         max: 5
-        passed: true
-        comment: Correctly leverages the renderer API plus standard series/tooltip/legend
-          config to build the polar geometry the core bundle doesn't natively support,
-          though the marker-visibility gap shows an incomplete grasp of Highcharts'
-          auto-marker-hiding behavior.
+        passed: false
+        comment: Standard line series, plotOptions, legend and tooltip configuration;
+          the grid via renderer is a necessary workaround, nothing beyond the default.
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 2
         max: 5
-        passed: true
-        comment: The hand-rolled polar grid via chart.renderer.circle/path/text synced
-          to axis.toPixels() is a distinctive, non-trivial use of Highcharts' low-level
-          drawing API.
-  verdict: REJECTED
+        passed: false
+        comment: chart.renderer circle/path/text synced to axis.toPixels() in the
+          render event, redrawn on every render, plus point.custom carried into a
+          tooltip formatter.
+  verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-61624e3655
+  rendered_at: '2026-12-15T01:16:57Z'
 impl_tags:
   dependencies: []
   techniques:
   - polar-projection
-  - manual-ticks
+  - patches
+  - annotations
+  - hover-tooltips
+  - html-export
   patterns:
   - data-generation
+  - iteration-over-groups
   dataprep: []
   styling:
   - minimal-chrome
+  - grid-styling
