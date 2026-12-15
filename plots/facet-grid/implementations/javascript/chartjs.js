@@ -1,12 +1,18 @@
 // anyplot.ai
 // facet-grid: Faceted Grid Plot
-// Library: chartjs 4.4.7 | JavaScript 22.23.2
-// Quality: 89/100 | Created: 2026-09-05
+// Library: chartjs 4.6.1 | JavaScript 22.23.5
+// Quality: 85/100 | Updated: 2026-12-15
 //# anyplot-orientation: landscape
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic LCG) ------------------------------------
+// Columns: set these to your data's column names
+const ENGINE = "Engine Size (L)"; // role: x
+const MPG = "Fuel Economy (mpg)"; // role: y
+const VEHICLE_CLASS = "Class"; // role: row_facet
+const DRIVETRAIN = "Drivetrain"; // role: col_facet
+
+// Data: replace this block with your own records, one object per row
 function makeLcg(seed) {
   let state = seed;
   return () => {
@@ -21,48 +27,44 @@ function randNormal(mean, std) {
   const z = Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
   return mean + z * std;
 }
+const engineBaseByClass = { Sedan: 2.0, SUV: 3.2 };
+const mpgPenaltyByDrivetrain = { FWD: 0, AWD: -3, RWD: -5 };
+const data = Object.keys(engineBaseByClass).flatMap((vehicleClass) =>
+  Object.keys(mpgPenaltyByDrivetrain).flatMap((drivetrain) =>
+    Array.from({ length: 140 }, () => {
+      const engineSize = Math.max(1.0, randNormal(engineBaseByClass[vehicleClass], 0.6));
+      const baseMpg = 45 - engineSize * 6 + mpgPenaltyByDrivetrain[drivetrain];
+      const fuelEconomy = Math.max(8, baseMpg + randNormal(0, 2.5));
+      return {
+        [ENGINE]: engineSize,
+        [MPG]: fuelEconomy,
+        [VEHICLE_CLASS]: vehicleClass,
+        [DRIVETRAIN]: drivetrain,
+      };
+    }),
+  ),
+);
+
+// Plot: reads only data and the constants above
 function linearRegression(points) {
   const n = points.length;
   const sumX = points.reduce((s, p) => s + p.x, 0);
   const sumY = points.reduce((s, p) => s + p.y, 0);
   const sumXY = points.reduce((s, p) => s + p.x * p.y, 0);
   const sumXX = points.reduce((s, p) => s + p.x * p.x, 0);
-  const slope = (n * sumXY - sumX * sumY) / (n * sumXX - sumX * sumX);
-  const intercept = (sumY - slope * sumX) / n;
-  return { slope, intercept };
+  const denom = n * sumXX - sumX * sumX;
+  if (n < 2 || denom === 0) return null;
+  const slope = (n * sumXY - sumX * sumY) / denom;
+  return { slope, intercept: (sumY - slope * sumX) / n };
 }
 
-const vehicleClasses = ["Sedan", "SUV"];
-const drivetrains = ["FWD", "AWD", "RWD"];
-const engineBaseByClass = { Sedan: 2.0, SUV: 3.2 };
-const mpgPenaltyByDrivetrain = { FWD: 0, AWD: -3, RWD: -5 };
-
-const POINTS_PER_FACET = 140;
-const facets = [];
-for (const vehicleClass of vehicleClasses) {
-  for (const drivetrain of drivetrains) {
-    const points = [];
-    for (let i = 0; i < POINTS_PER_FACET; i++) {
-      const engineSize = Math.max(
-        1.0,
-        randNormal(engineBaseByClass[vehicleClass], 0.6),
-      );
-      const baseMpg = 45 - engineSize * 6 + mpgPenaltyByDrivetrain[drivetrain];
-      const fuelEconomy = Math.max(8, baseMpg + randNormal(0, 2.5));
-      points.push({ x: engineSize, y: fuelEconomy });
-    }
-    facets.push({
-      row: vehicleClass,
-      col: drivetrain,
-      points,
-      trend: linearRegression(points),
-    });
-  }
-}
+const rows = data.filter((d) => d[ENGINE] != null && d[MPG] != null);
+const vehicleClasses = [...new Set(rows.map((d) => d[VEHICLE_CLASS]))];
+const drivetrains = [...new Set(rows.map((d) => d[DRIVETRAIN]))];
 
 // Shared axis range across every facet, per the spec's "same axes scales by default"
-const allX = facets.flatMap((f) => f.points.map((p) => p.x));
-const allY = facets.flatMap((f) => f.points.map((p) => p.y));
+const allX = rows.map((d) => d[ENGINE]);
+const allY = rows.map((d) => d[MPG]);
 const xPad = (Math.max(...allX) - Math.min(...allX)) * 0.08;
 const yPad = (Math.max(...allY) - Math.min(...allY)) * 0.08;
 const X_MIN = Math.floor(Math.min(...allX) - xPad);
@@ -70,7 +72,7 @@ const X_MAX = Math.ceil(Math.max(...allX) + xPad);
 const Y_MIN = Math.floor(Math.min(...allY) - yPad);
 const Y_MAX = Math.ceil(Math.max(...allY) + yPad);
 
-// --- Scaffolding -------------------------------------------------------------
+// Scaffolding
 const style = document.createElement("style");
 style.textContent = "#container, #container * { box-sizing: border-box; }";
 document.head.appendChild(style);
@@ -99,7 +101,7 @@ body.style.minHeight = "0";
 container.appendChild(body);
 
 const yAxisLabel = document.createElement("div");
-yAxisLabel.textContent = "Fuel Economy (mpg)";
+yAxisLabel.textContent = MPG;
 yAxisLabel.style.color = t.ink;
 yAxisLabel.style.fontSize = "16px";
 yAxisLabel.style.writingMode = "vertical-rl";
@@ -123,7 +125,7 @@ colHeaderRow.style.display = "flex";
 colHeaderRow.style.gap = "6px";
 for (const drivetrain of drivetrains) {
   const cell = document.createElement("div");
-  cell.textContent = `Drivetrain: ${drivetrain}`;
+  cell.textContent = `${DRIVETRAIN}: ${drivetrain}`;
   cell.style.flex = "1";
   cell.style.textAlign = "center";
   cell.style.color = t.ink;
@@ -170,16 +172,18 @@ vehicleClasses.forEach((vehicleClass, rowIdx) => {
     cellWrap.appendChild(canvas);
     rowDiv.appendChild(cellWrap);
 
-    const facet = facets.find(
-      (f) => f.row === vehicleClass && f.col === drivetrain,
-    );
+    const points = rows
+      .filter((d) => d[VEHICLE_CLASS] === vehicleClass && d[DRIVETRAIN] === drivetrain)
+      .map((d) => ({ x: d[ENGINE], y: d[MPG] }));
     const isLeftCol = colIdx === 0;
     const isBottomRow = rowIdx === vehicleClasses.length - 1;
-    const { slope, intercept } = facet.trend;
-    const trendLine = [
-      { x: X_MIN, y: slope * X_MIN + intercept },
-      { x: X_MAX, y: slope * X_MAX + intercept },
-    ];
+    const fit = linearRegression(points);
+    const trendLine = fit
+      ? [
+          { x: X_MIN, y: fit.slope * X_MIN + fit.intercept },
+          { x: X_MAX, y: fit.slope * X_MAX + fit.intercept },
+        ]
+      : [];
 
     new Chart(canvas, {
       type: "scatter",
@@ -187,7 +191,7 @@ vehicleClasses.forEach((vehicleClass, rowIdx) => {
         datasets: [
           {
             label: "points",
-            data: facet.points,
+            data: points,
             backgroundColor: `${t.palette[0]}B3`,
             pointRadius: 4,
             pointHoverRadius: 5,
@@ -231,7 +235,7 @@ vehicleClasses.forEach((vehicleClass, rowIdx) => {
             ticks: {
               display: isBottomRow,
               color: t.inkSoft,
-              font: { size: 13 },
+              font: { size: 14 },
               maxTicksLimit: 5,
             },
             grid: { color: t.grid },
@@ -242,7 +246,7 @@ vehicleClasses.forEach((vehicleClass, rowIdx) => {
             ticks: {
               display: isLeftCol,
               color: t.inkSoft,
-              font: { size: 13 },
+              font: { size: 14 },
               maxTicksLimit: 5,
             },
             grid: { color: t.grid },
@@ -253,7 +257,7 @@ vehicleClasses.forEach((vehicleClass, rowIdx) => {
   });
 
   const rowLabel = document.createElement("div");
-  rowLabel.textContent = `Class: ${vehicleClass}`;
+  rowLabel.textContent = `${VEHICLE_CLASS}: ${vehicleClass}`;
   rowLabel.style.width = "32px";
   rowLabel.style.flexShrink = "0";
   rowLabel.style.display = "flex";
@@ -271,7 +275,7 @@ vehicleClasses.forEach((vehicleClass, rowIdx) => {
 });
 
 const xAxisLabel = document.createElement("div");
-xAxisLabel.textContent = "Engine Size (L)";
+xAxisLabel.textContent = ENGINE;
 xAxisLabel.style.color = t.ink;
 xAxisLabel.style.fontSize = "16px";
 xAxisLabel.style.textAlign = "center";
