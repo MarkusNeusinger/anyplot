@@ -2,60 +2,45 @@ library: highcharts
 language: javascript
 specification_id: slope-basic
 created: '2026-07-25T23:38:12Z'
-updated: '2026-07-25T23:58:38Z'
+updated: '2026-12-15T02:54:37Z'
 generated_by: claude-sonnet
-workflow_run: 30179585442
+workflow_run: 49449822425
 issue: 981
-language_version: 22.23.1
-library_version: 12.6.0
+language_version: 22.23.5
+library_version: 13.1.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/slope-basic/javascript/highcharts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/slope-basic/javascript/highcharts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/slope-basic/javascript/highcharts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/slope-basic/javascript/highcharts/plot-dark.html
-quality_score: 96
+quality_score: 85
 review:
   strengths:
-  - Y-axis domain is now tightened to the actual data band (~50-95 vs. the prior fixed
-    40-100), eliminating the dead space flagged in the attempt-1 review and giving
-    the plot excellent canvas utilization
-  - 'Endpoint-label collision nudging (labelNudges helper) resolves the tight label
-    clusters from attempt 1 — verified pixel-level via cropped zooms on both the FlowStream/LinkHub/PixelPro
-    cluster and the CoreLogic/TaskFlow/CloudSync/FlowStream cluster: no overlap in
-    either theme'
-  - Real product series no longer set enableMouseTracking:false — native Highcharts
-    tooltips now work on the actual data, while the two phantom legend-only series
-    (empty data) still correctly use enableMouseTracking:false to avoid polluting
-    the legend without disabling interactivity where it matters
-  - The largest-magnitude mover (LinkHub, -18) is visually emphasized with a heavier
-    line (3.5 vs 2 lineWidth) and larger marker (6.5 vs 5 radius), giving the chart
-    a clear focal point without resorting to fake/simulated interactivity
-  - 'Correct Imprint semantic color mapping retained: brand green (palette[0]) for
-    improved, matte red (palette[4]) for declined — matches the style guide''s finance/sentiment
-    semantic-exception rule, and direction is redundantly encoded by slope, keeping
-    it colorblind-safe'
-  - All font sizes explicitly set (title 22px, axis titles 16px, ticks/legend/dataLabels
-    14px), readable in both light and dark renders with no theme-adaptation failures
+  - Per-point Highcharts dataLabels with a mirrored format (name · value on the left,
+    value · name on the right) put every value beside its marker at both ends
+  - Direction colors follow the Imprint semantic rule (brand green improved, matte
+    red declined) and are keyed by an Improved/Declined legend built from empty legend-proxy
+    series
+  - Endpoint labels in tight clusters are nudged along the axis while the markers
+    stay at their values
+  - Numeric x axis with tickPositions [0, 1] and padded min/max places the two wave
+    columns near the plot edges so the slopes use the full width
+  - Y-domain derived from the data and native tooltips on the product series for the
+    HTML view
   weaknesses:
-  - The standout-mover emphasis (thicker line/larger marker) is a good visual-hierarchy
-    device but is still not an explicit callout — a small text annotation or delta
-    badge (e.g. '-18') on the standout line would push the storytelling further toward
-    publication-grade
-  - 'Distinctive-feature usage is still moderate rather than showcase-level: the phantom-series
-    legend and dataLabels crop/overflow handling are genuinely Highcharts-specific,
-    but the chart otherwise reads as a fairly standard direct-labeled line chart that
-    other JS libraries could approximate with similar effort'
+  - 'Suggestion: a light hairline at each wave column would anchor the two vertical
+    axes the slopegraph form implies.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 — not pure white.
-      Chrome: Title "slope-basic · javascript · highcharts · anyplot.ai" in bold dark text, top center. Y-axis title "Customer Satisfaction Score" (rotated) and tick labels (50-95, tightened to the actual data band) in soft dark gray on the left. X-axis category labels "Survey Wave 1" / "Survey Wave 2" below the two vertical lanes. Legend ("Improved" / "Declined") centered at the bottom. All chrome text is dark and clearly legible against the light background.
-      Data: 10 product lines connect Wave 1 to Wave 2 values, each colored brand green (#009E73, "Improved") or matte red ("Declined") depending on direction. The largest-magnitude mover (LinkHub, 77→59) renders with a visibly heavier line and larger marker than the rest, creating a clear focal point. Direct data labels showing "{name} · {value}" flank both endpoints of every line, right-aligned on the left column and left-aligned on the right column. Zoomed crops of the two closest label clusters (FlowStream/LinkHub/PixelPro on Wave 1; CoreLogic/TaskFlow/CloudSync/FlowStream on Wave 2) confirm no overlap — the collision-nudge logic keeps every label pair legibly separated.
-      Legibility verdict: PASS — every title, axis label, tick label, and data label is clearly readable; no light-on-light text found; no clipping at any canvas edge (verified via edge crops).
+      Background: warm off-white consistent with #FAF8F1.
+      Chrome: bold dark title 'slope-basic · javascript · highcharts · anyplot.ai' top centre; rotated y-axis title 'Customer Satisfaction Score (0–100)' and ticks 50–95 in soft dark grey at the left edge; x tick labels 'Survey Wave 1' / 'Survey Wave 2' under the two columns; Improved/Declined legend at the bottom; no grid. All readable.
+      Data: 10 straight lines from Wave 1 (about 17 % of the width) to Wave 2 (about 86 %), brand green #009E73 for the 6 increases and matte red for the 4 decreases, radius-5 markers; labels 'Name · value' left of Wave 1 and 'value · Name' right of Wave 2, nudged apart in clusters, no overlap.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 — not pure black.
-      Chrome: Same title, axis titles, tick labels, category labels, and legend, now rendered in light gray/off-white tones against the dark background. Layout is pixel-identical to the light render.
-      Data: The same 10 lines with identical brand-green and matte-red hues as the light render — data colors did not shift between themes, only chrome (text, background) flipped as expected. The LinkHub standout emphasis is equally visible in this theme.
-      Legibility verdict: PASS — no dark-on-dark failures; all text (title, axis labels, tick labels, data labels, legend) is clearly visible against the near-black surface, confirmed via the same cluster crops used for the light render.
+      Background: warm near-black consistent with #1A1A17.
+      Chrome: title in light ink; ticks, axis title, wave labels, legend and data labels in light grey; no dark-on-dark text.
+      Data: identical green and red line colors as the light render; same layout.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
       score: 30
@@ -66,77 +51,74 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set (title 22px, axis 16px, ticks/legend/dataLabels
-          14px); no overflow; readable in both themes
+        comment: All sizes explicit (title 22px, axis title 16px, ticks/legend/data
+          labels 14px); readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Collision-nudge logic fixed the tight endpoint-label clusters flagged
-          in attempt 1 — verified via zoomed crops, no overlap remains
+        comment: No text collisions; nudged endpoint labels in the 76-84, 88-91 and
+          59-61 clusters stay clear
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Marker radius 5 (6.5 standout) / line width 2 (3.5 standout) well
-          matched for 10 sparse lines
+        comment: Radius-5 markers and 2px lines suit 10 sparse lines; legend glyphs
+          visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green/red direction encoding is redundant with each line's up/down
-          slope, colorblind-safe
+        comment: Direction is also carried by slope and by the values in the labels,
+          so hue is not the only signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Y-domain now tightened to the actual 55-91 data band (padded ~50-95),
-          fixing the dead-space issue from attempt 1; balanced margins confirmed via
-          edge crops
+        comment: Wave columns sit near the plot edges (about 17 % and 86 % of the
+          width); lines and labels use the canvas, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '"Customer Satisfaction Score" plus labeled survey waves are fully
-          descriptive'
+        comment: Score axis titled 'Customer Satisfaction Score (0-100)'; wave names
+          on the x axis
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: Correct Imprint semantic assignment (green=improved pos.1, matte
-          red=declined pos.5); theme-correct chrome in both renders
+        comment: 'Brand green #009E73 for improved, matte red for declined (semantic
+          gain/loss); theme-correct chrome in both renders'
     design_excellence:
-      score: 18
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 4
         max: 8
         passed: true
-        comment: Thoughtful semantic color use, phantom-series legend, direct labeling,
-          standout-mover emphasis — clearly above a generic default line chart, though
-          short of FiveThirtyEight-level polish
+        comment: The style-guide baseline, nothing beyond it
       - id: DE-02
         name: Visual Refinement
-        score: 6
+        score: 3
         max: 6
         passed: true
-        comment: No gridlines, minimal chrome, generous whitespace, and the label-crowding
-          weakness from attempt 1 is now resolved
+        comment: Mirrored label format (name · value left, value · name right) puts
+          each value next to its marker; no grid
       - id: DE-03
         name: Data Storytelling
-        score: 6
+        score: 2
         max: 6
         passed: true
-        comment: Color + slope direction plus the standout-mover line-weight/marker
-          emphasis gives the chart a clear, immediate focal point
+        comment: Data displayed; direction colors are what the Notes allow, no hierarchy
+          chosen beyond them
     spec_compliance:
       score: 15
       max: 15
@@ -146,29 +128,27 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct slope-chart construction via line series across two categorical
-          positions
+        comment: Slopegraph, one straight line per entity, no excluded layers
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Endpoint labels, direction color-coding, and labeled time-point axes
-          all present
+        comment: End labels at both ends, wave-named axis positions, direction colors
+          with legend (C1-C5 met)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X = survey wave, Y = satisfaction score; all 10 entities visible
-          on both axes
+        comment: Markers at their values (only labels nudged, as C2 allows); y range
+          50-95 fitted to 55-91
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format exact; legend labels ("Improved"/"Declined") match the
-          data story
+        comment: Mandated title; Improved/Declined legend keys the direction colors
     data_quality:
       score: 15
       max: 15
@@ -178,21 +158,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows both increases and decreases with varying magnitude across
-          10 entities
+        comment: Increases and decreases, steep and nearly flat changes, crossings
+          and a rank swap at the top
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible, neutral business scenario (product satisfaction across
-          two survey waves)
+        comment: Product satisfaction across two survey waves, neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 0-100 satisfaction scores with realistic 55-91 spread
+        comment: No Check values in the Notes; checked 0-100 scores 55-91 and plotted
+          values against the data block (e.g. LinkHub 77->59, NetGuard 55->72)
     code_quality:
       score: 10
       max: 10
@@ -202,60 +182,65 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No functions/classes beyond small inline helpers, linear data-then-chart
-          structure
+        comment: Top to bottom; labelNudges is a short layout helper above its use
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic hardcoded data, no RNG needed
+        comment: Hard-coded data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No stray imports; uses only the Highcharts global and window tokens
+        comment: Only the Highcharts global and tokens
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean, appropriate complexity for the collision-nudge logic, no fake
-          UI
+        comment: Appropriate complexity
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Correct mount-node contract, animation disabled, credits disabled
+        comment: Mount-node contract, animation off, current Highcharts 13 API
     library_mastery:
-      score: 8
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
+        score: 4
         max: 5
         passed: true
-        comment: Idiomatic dataLabels + phantom-legend-series pattern; enableMouseTracking:false
-          now correctly scoped only to the empty legend-proxy series
+        comment: Per-point dataLabels with format strings and x/y offsets, empty legend-proxy
+          series, palette.colorScheme, numeric x axis with tickPositions and a label
+          formatter
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
         passed: true
-        comment: Tooltips re-enabled on real series, plus dataLabels crop:false/overflow:allow
-          and the phantom-legend pattern are genuinely Highcharts-specific techniques,
-          though the overall chart remains a fairly standard direct-labeled line chart
+        comment: dataLabels crop:false/overflow:allow and native tooltips on the real
+          series in the HTML view
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-61624e3655
+  rendered_at: '2026-12-15T02:51:47Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
   - custom-legend
+  - manual-ticks
+  - hover-tooltips
+  - html-export
   patterns:
+  - data-generation
   - iteration-over-groups
   dataprep: []
   styling:
-  - minimal-chrome
+  - publication-ready
