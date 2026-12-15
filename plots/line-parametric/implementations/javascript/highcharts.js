@@ -33,29 +33,32 @@ data.forEach((d, i) => {
   curves[curves.length - 1].push(d);
 });
 const NAMES = ["Lissajous 3:2 · x = sin 3t, y = sin 2t", "Spiral · x = (t/4π)·cos t, y = (t/4π)·sin t"];
-// Imprint gradient per curve, running from the first point to the last (increasing t)
-const RAMPS = [["#009E73", "#4467A3"], ["#C475FD", "#BD8233"]];
+// Both curves take the theme's Imprint marks ramp from their first point to their last (increasing t)
+const STOPS = tok.seqMarks;
 const SEG = 10; // points per colored segment
 const LIMIT = Math.max(...data.map((d) => Math.max(Math.abs(d[X]), Math.abs(d[Y])))) * 1.25;
 
 const channels = (hex) => [1, 3, 5].map((k) => parseInt(hex.slice(k, k + 2), 16));
-const mix = (a, b, f) => {
-  const [p, q] = [channels(a), channels(b)];
-  return "rgb(" + p.map((v, k) => Math.round(v + (q[k] - v) * f)).join(",") + ")";
+// Color of the ramp at position f in [0, 1], interpolated between its [position, hex] stops
+const rampAt = (f) => {
+  const k = Math.max(1, STOPS.findIndex(([pos]) => pos >= f));
+  const [[p0, h0], [p1, h1]] = [STOPS[k - 1], STOPS[k]];
+  const w = Math.min(1, Math.max(0, (f - p0) / (p1 - p0)));
+  const [a, b] = [channels(h0), channels(h1)];
+  return "rgb(" + a.map((v, i) => Math.round(v + (b[i] - v) * w)).join(",") + ")";
 };
 
 // One line series per segment: Highcharts colors a series, so the gradient is a run of
 // short, linked series; the first of each curve carries the legend entry.
 const series = [];
 curves.forEach((rows, c) => {
-  const [from, to] = RAMPS[c % RAMPS.length];
   for (let s = 0; s < rows.length - 1; s += SEG) {
     const part = rows.slice(s, s + SEG + 1);
     series.push({
       type: "line",
       name: NAMES[c] ?? "Curve " + (c + 1),
       data: part.map((d) => [d[X], d[Y]]),
-      color: mix(from, to, (s + part.length / 2) / rows.length),
+      color: rampAt((s + part.length / 2) / rows.length),
       linkedTo: s === 0 ? undefined : ":previous",
       lineWidth: 4,
       marker: { enabled: false },
@@ -66,7 +69,7 @@ curves.forEach((rows, c) => {
 // Start of the first curve and end of the last, taken from the data
 const first = data[0];
 const last = data[data.length - 1];
-const endpoint = (row, label, symbol, color, x, y) => ({
+const endpoint = (row, label, symbol, color, align, x, y) => ({
   type: "scatter",
   name: label,
   data: [[row[X], row[Y]]],
@@ -76,8 +79,12 @@ const endpoint = (row, label, symbol, color, x, y) => ({
   dataLabels: {
     enabled: true,
     format: label,
+    align,
     x,
     y,
+    crop: false,
+    overflow: "allow",
+    allowOverlap: true,
     style: { color: tok.ink, fontSize: "16px", fontWeight: "500", textOutline: "none" },
     backgroundColor: tok.elevatedBg,
     borderRadius: 3,
@@ -85,8 +92,17 @@ const endpoint = (row, label, symbol, color, x, y) => ({
   },
 });
 const tLabel = (row) => "t = " + +(row[T] / Math.PI).toFixed(2) + "π";
-series.push(endpoint(first, "start t = 0", "circle", tok.inkSoft, 56, -26));
-series.push(endpoint(last, "end " + tLabel(last), "diamond", RAMPS[(curves.length - 1) % RAMPS.length][1], -4, -30));
+// Start label sits above the small spiral loop, end label right of x = 1: both clear of the curves
+series.push(endpoint(first, "start t = 0", "circle", tok.inkSoft, "center", 0, -100));
+series.push(endpoint(last, "end " + tLabel(last), "diamond", STOPS[STOPS.length - 1][1], "left", 16, 0));
+
+// Curve names beside each curve, since both share the t ramp: the Lissajous at its top lobe,
+// the spiral at the three-quarter point of its t range
+const topOf = curves[0].reduce((best, d) => (d[Y] > best[Y] ? d : best));
+const spiralRows = curves[curves.length - 1];
+const tag = (row, label, align, x, y) => ({ ...endpoint(row, label, "circle", "transparent", align, x, y), marker: { enabled: false } });
+series.push(tag(topOf, "Lissajous", "center", 0, 0));
+series.push(tag(spiralRows[Math.round(spiralRows.length * 0.75)], "Spiral", "left", 12, 0));
 
 const axis = (name) => ({
   title: { text: name, style: { color: tok.inkSoft, fontSize: "18px" } },
