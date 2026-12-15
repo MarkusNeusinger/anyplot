@@ -2,149 +2,128 @@ library: chartjs
 language: javascript
 specification_id: area-cumulative-flow
 created: '2026-08-18T03:13:40Z'
-updated: '2026-08-18T03:28:04Z'
+updated: '2026-12-15T04:38:47Z'
 generated_by: claude-sonnet
-workflow_run: 32094296776
+workflow_run: 49463812210
 issue: 5239
-language_version: 22.23.2
-library_version: 4.4.7
+language_version: 22.23.5
+library_version: 4.6.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/area-cumulative-flow/javascript/chartjs/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/area-cumulative-flow/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/area-cumulative-flow/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/area-cumulative-flow/javascript/chartjs/plot-dark.html
-quality_score: 92
+quality_score: 85
 review:
   strengths:
-  - 'Explicit bottleneck-onset annotation now added: a dashed reference line + ''Bottleneck
-    onset'' label at day 45, drawn via a native Chart.js afterDraw plugin hook (no
-    external annotation plugin) — directly resolves the prior review''s top weakness
-    and gives the widening ''In Progress'' band an explained focal point.'
-  - 'Correct stacking order: Backlog (earliest stage) on top down to Done (latest
-    stage) at the bottom, matching the spec''s workflow-order requirement exactly,
-    via fill-to-adjacent-dataset-index chaining (fill: 1, fill: 2, fill: 3, fill:
-    ''origin'') — an idiomatic solution for a chart type Chart.js has no built-in
-    stacked-area primitive for.'
-  - Data generation enforces backlog >= inProgress >= review >= done at every date
-    via lag-based derivation, and deliberately widens the Review lag after day 45
-    so the WIP band visibly grows — directly fulfilling the spec's bottleneck-identification
-    use case.
-  - Correct Imprint palette order (Backlog=#009E73 brand green first) and fully theme-adaptive
-    chrome; both light and dark renders are legible with no dark-on-dark or light-on-light
-    failures, and data colors are pixel-identical across themes.
-  - Title enlarged and bolded (22px -> 25px bold) with added top/bottom padding, and
-    legend switched to rounded point-style swatches with more padding — a modest but
-    real visual-refinement pass in response to feedback.
-  - 'Clean, deterministic, dependency-free code: seeded LCG for reproducibility, no
-    functions/classes beyond the idiomatic plugin object, follows the mount-node contract
-    exactly with animation disabled.'
+  - 'Correct CFD stacking: Backlog on top down to Done at the bottom, each band filling
+    to the next stage''s line (fill: i+1, Done to ''origin'') so band thickness is
+    that stage''s WIP'
+  - Data generation keeps every stage at or above the next and never descending; the
+    In Progress band visibly widens in the second half
+  - 'Imprint palette in canonical order with #009E73 first; theme tokens threaded
+    through title, legend, ticks and grid, legible on both surfaces'
+  - 'Adaptable data block: role constants, one records array, plot code deriving dates
+    and stages from the records and axis titles from the constants'
+  - Index-mode tooltip groups all four stage counts per date in the interactive HTML
   weaknesses:
-  - Title still renders narrower than the style guide's expectation for this mandated
-    ~67-char title format (roughly 40% of canvas width even at the enlarged 25px)
-    — could grow further toward the 70-85% range typical for this title length for
-    stronger visual hierarchy.
-  - 'Lower-contrast palette members used for critical WIP bands (lavender #C475FD
-    ''In Progress'', ochre #BD8233 ''Done'') still skip the optional 1px ink-stroke
-    outline the style guide recommends for series carrying critical information on
-    the cream background.'
-  - The bottleneck annotation marks the onset day with a line and label but doesn't
-    explicitly name the insight (e.g. a short callout like 'Review lag widens here')
-    — a reader has to infer the WIP-growth story from the band width themselves.
-  - No redundant encoding (e.g. subtle hatching) beyond color for the 4 stacked bands,
-    though color alone is acceptable at n=4 per the style guide's series-count guidance.
+  - 'Suggestion: a thin page-colored separator between bands would sharpen the lavender/blue
+    boundary on the dark surface.'
+  - 'Suggestion: a slightly larger ''Bottleneck onset'' label (13px against 14px ticks)
+    would read as part of the same type scale.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1-equivalent), not pure white and not dark — matches the required light-theme surface.
-      Chrome: Title "area-cumulative-flow · javascript · chartjs · anyplot.ai" in bold dark ink at top center, clearly legible, now larger (25px) than the prior attempt. Legend below the title with 4 rounded-swatch entries (Backlog/In Progress/Review/Done) in dark ink text, all readable. A dashed vertical reference line crosses the plot near day 45 (2024-04-15) with a "Bottleneck onset" label in soft ink at the top of the plot area — clearly visible, does not overlap the legend or axes. X-axis "Date" title and date tick labels (2024-03-01 through 2024-05-21 at even intervals, no rotation) in soft dark gray, all legible. Y-axis "Cumulative Items" title and numeric ticks (0-350) in soft dark gray, legible. Subtle horizontal gridlines only, consistent with the "Y-axis grid only" rule.
-      Data: Four stacked area bands from top to bottom: green (Backlog, #009E73), lavender/purple (In Progress), blue (Review), ochre/brown (Done). Bands trend upward from near zero at day 0 to ~318 cumulative by day 90, with the "In Progress" (purple) band visibly widening after the marked bottleneck-onset line — the annotation now makes this bottleneck story explicit rather than merely visible. All band boundaries are clearly distinguishable from each other and from the light background.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: bold dark title 'area-cumulative-flow · javascript · chartjs · anyplot.ai' centered at top, legend below it (Backlog, In Progress, Review, Done with rounded swatches), y-axis 'Cumulative Items' 0-350 with subtle horizontal grid, x-axis 'Date' with labels 2024-03-01 to 2024-05-21 every 9 days, unrotated; a thin dashed vertical line at 2024-04-15 labelled 'Bottleneck onset' in soft ink. All text dark and readable.
+      Data: four stacked bands rising from 0 to ~318 - green #009E73 Backlog on top (thin), lavender In Progress widening strongly after mid-April, blue Review of steady width, ochre Done at the bottom from the zero baseline. Boundaries never cross or descend.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17-equivalent), not pure black and not light — matches the required dark-theme surface.
-      Chrome: Title and legend text render in light/white ink, clearly legible against the dark background — no dark-on-dark failures. The dashed bottleneck-onset reference line and its label render in a light soft-ink tone, fully legible against the dark background. X-axis and Y-axis titles and tick labels render in soft light gray, fully legible. Gridlines remain subtle (horizontal only), correctly inverted for dark-theme contrast.
-      Data: Same four bands in identical colors to the light render (green, lavender, blue, ochre) — confirmed the four data hues are pixel-identical between themes; only the chrome (background, text, grid, annotation ink) flipped as required. The widening "In Progress" band and its now-labeled bottleneck onset remain equally visible on dark.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title, legend and axis titles in light ink, ticks in light soft ink, grid subtle; dashed onset line and label in light soft ink. No dark-on-dark text.
+      Data: the same four hues as the light render (green, lavender, blue, ochre), identical; only chrome flipped. Brand green clearly visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All text readable in both themes; title grew to 25px bold but still
-          fills only ~40% of canvas width versus the ~70-85% typical for this mandated
-          title length.
+        comment: Title 25px bold, axis titles 16px, ticks 14px, legend 16px, all explicitly
+          set; every text element readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No collisions between title, legend, bottleneck annotation, ticks,
-          axis labels, or data.
+        comment: No text collides with text or data; the 'Bottleneck onset' label
+          sits in the empty area above the stack
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Line widths (2.5px) and fills clearly distinguish all 4 bands; pointRadius
-          0 is appropriate for 90 daily points.
+        comment: 90 daily points drawn as filled bands with 2.5px boundary lines and
+          no point markers; legend swatches match the band fills in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint palette used, no red-green-only signal, categories additionally
-          distinguished via legend.
+        comment: Green/lavender/blue/ochre are separable under CVD; no red-green-only
+          signal; legend names every band
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Correct 3200x1800 canvas, no clipping, generous margins (improved
-          with added layout padding), balanced axis label sizes.
+        comment: 3200x1800 landscape canvas; the stack fills the plot area, nothing
+          cut off, balanced axis titles
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Date'' and ''Cumulative Items'' are descriptive.'
+        comment: '''Date'' and ''Cumulative Items'' are descriptive; count of items
+          needs no further unit'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73, canonical palette order, correct theme backgrounds,
-          data colors identical across themes.'
+        comment: 'Backlog = #009E73 first, then Imprint positions 2-4 in canonical
+          order (spec allows a distinct palette for stages); backgrounds #FAF8F1 /
+          #1A1A17, data hues identical across themes'
     design_excellence:
-      score: 14
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
-        passed: false
-        comment: Bolder/larger title and rounded-point legend swatches move past bare
-          defaults, but overall still reads as a well-configured default rather than
-          a distinctive design.
+        passed: true
+        comment: Style-guide baseline (theme tokens, explicit font sizes, Imprint
+          palette); bold title and rounded legend swatches are small touches, nothing
+          decided beyond the baseline
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 2
         max: 6
         passed: false
-        comment: Horizontal-only grid, added layout padding for more generous margins,
-          and refined legend point style; still no ink-stroke outlines on lower-contrast
-          bands.
+        comment: 'Y-grid only, x grid off, layout padding: meets the spine and grid
+          rules, no further refinement'
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: The new bottleneck-onset dashed line + label gives the widening 'In
-          Progress' band an explicit, immediately visible focal point — resolves the
-          prior review's key storytelling gap.
+        comment: 'The implementation chose its own focal point: the widening In Progress
+          band after day 45 is marked by a thin dashed onset line, guiding the eye
+          to where WIP piles up'
     spec_compliance:
       score: 15
       max: 15
@@ -154,27 +133,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct cumulative flow diagram via stacked area bands.
+        comment: Cumulative flow diagram as fill-between stacked bands
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Workflow-order stacking, legend, reasonable date-axis intervals,
-          and now an explicit bottleneck annotation.
+        comment: Workflow-order stacking (Backlog top, Done bottom), legend, date
+          labels at ~9-day intervals, monotone counts; C1-C4 all shown
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X=date, Y=cumulative items, correctly mapped.
+        comment: X = date, Y = cumulative count from zero; each band fills to the
+          next stage's line so its thickness is that stage's WIP; boundaries never
+          cross
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches mandated format exactly; legend labels match stage
-          names.
+        comment: Title matches the mandated format; legend entries are the stage names
     data_quality:
       score: 15
       max: 15
@@ -184,21 +164,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Covers date, 4 ordered stages, monotonic cumulative counts, and a
-          clearly demonstrated, now-annotated bottleneck.
+        comment: Shows growth, a widening (bottleneck) band, flat stretches and steps
+          across 4 stages over 90 days
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible, neutral 90-day Kanban board scenario.
+        comment: Plausible, neutral Kanban board scenario with the spec's own stage
+          names
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Cumulative counts of 0-320 across 90 days are sensible for a Kanban
-          board.
+        comment: 2-5 new items/day, ~318 items over 90 days; sensible for a team board
+          (no Check values in the spec)
     code_quality:
       score: 10
       max: 10
@@ -208,64 +189,67 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No functions/classes beyond the idiomatic Chart.js plugin object;
-          flat procedural script.
+        comment: Reads Columns -> Data -> Plot -> Mount; short data helpers (lagged,
+          lagReview, stageCounts) and the Chart.js plugin object, which CQ-01 does
+          not score
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Seeded LCG produces deterministic data.
+        comment: Seeded LCG, fully deterministic
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports; uses only the provided Chart global and tokens.
+        comment: No imports; only the provided Chart global and tokens
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: No fake UI; the afterDraw plugin for the reference line is an appropriately
-          concise, idiomatic way to add the annotation without an external plugin.
+        comment: Appropriate complexity, no fake UI, no hand-written algorithm a call
+          would replace
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'Follows the mount-node contract exactly: single canvas appended,
-          animation:false, no fixed sizing.'
+        comment: Follows the mount-node contract with animation:false; harness writes
+          plot-{theme}.png/.html
     library_mastery:
-      score: 9
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: Uses Chart.js's fill-to-dataset-index chaining plus the native plugin
-          afterDraw hook instead of reaching for an unavailable annotation plugin
-          — the correct idioms for both the area-band chart and the reference-line
-          overlay.
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
         passed: true
-        comment: fill:'origin'/index chaining, interaction mode:'index' tooltip grouping,
-          and a custom afterDraw plugin overlay are genuinely Chart.js-specific techniques.
+        comment: 'Library draws the data: line datasets with fill to the adjacent
+          dataset index (''fill: i+1'', Done to ''origin'') - the idiomatic Chart.js
+          way to make WIP bands'
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: Dataset-relative fill targets and index-mode tooltip grouping all
+          stages per date in the HTML are Chart.js-specific
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-5ee43a5243
+  rendered_at: '2026-12-15T04:35:29Z'
 impl_tags:
   dependencies: []
   techniques:
-  - layer-composition
   - annotations
+  - hover-tooltips
+  - html-export
   patterns:
   - data-generation
   dataprep:
   - time-series
-  - cumulative-sum
   styling:
   - alpha-blending
