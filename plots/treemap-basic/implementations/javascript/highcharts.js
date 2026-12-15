@@ -1,7 +1,7 @@
 // anyplot.ai
 // treemap-basic: Basic Treemap
 // Library: highcharts 13.1.1 | JavaScript 22.23.5
-// Quality: 80/100 | Updated: 2026-12-15
+// Quality: 81/100 | Updated: 2026-12-15
 
 //# anyplot-orientation: landscape
 
@@ -52,9 +52,6 @@ const DEPARTMENTS = [...new Set(rows.map((d) => d[DEPARTMENT]))].map((name, i) =
   };
 });
 const GRAND_TOTAL = DEPARTMENTS.reduce((s, d) => s + d.total, 0);
-// Largest single cost center overall — gets a bolder border below as the
-// chart's one focal-point emphasis beyond the standard size/color/tint encoding.
-const TOP_LEAF_VALUE = Math.max(...DEPARTMENTS.flatMap((d) => d.items.map((i) => i.value)));
 
 // --- Squarified treemap layout (values -> rectangles) -----------------------
 function worstRatio(row, side) {
@@ -150,6 +147,7 @@ const TITLE_FS = Math.max(Math.round(22 * Math.min(1, 67 / TITLE_TEXT.length)), 
 
 // --- Chart shell (no series/axes — the treemap is drawn by hand) -----------
 const chart = Highcharts.chart("container", {
+  palette: { colorScheme: t.theme },
   chart: {
     backgroundColor: "transparent",
     animation: false,
@@ -243,21 +241,12 @@ deptRects.forEach(({ item, x, y, w, h }) => {
     const tint = Math.min(0.15 + rank * 0.09, 0.6);
     const fill = mix(dept.color, "#FFFFFF", tint);
     const pct = ((leaf.item.value / GRAND_TOTAL) * 100).toFixed(1);
-    const isTopLeaf = leaf.item.value === TOP_LEAF_VALUE;
 
     const tileEl = chart.renderer
       .rect(leaf.x, leaf.y, leaf.w, leaf.h)
-      .attr({
-        fill,
-        stroke: isTopLeaf ? t.ink : t.pageBg,
-        "stroke-width": isTopLeaf ? 3 : 2,
-        zIndex: isTopLeaf ? 4 : 3,
-      })
+      .attr({ fill, stroke: t.pageBg, "stroke-width": 2, zIndex: 3 })
       .add(g);
-    addTooltip(
-      tileEl,
-      `${dept.name} → ${leaf.item.name}\n${money(leaf.item.value)} (${pct}% of budget)${isTopLeaf ? " — largest line item" : ""}`,
-    );
+    addTooltip(tileEl, `${dept.name} → ${leaf.item.name}\n${money(leaf.item.value)} (${pct}% of budget)`);
 
     const nameSize = fitFontSize(leaf.item.name, leaf.w - 16, 15, 10);
     if (nameSize && leaf.h >= 30) {
