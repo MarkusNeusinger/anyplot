@@ -92,7 +92,7 @@ new Chart(canvas, {
       r: {
         beginAtZero: true,
         angleLines: { color: t.grid },
-        grid: { color: t.grid },
+        grid: { color: t.grid, circular: true },
         pointLabels: {
           color: t.inkSoft,
           font: { size: 14 },
@@ -100,7 +100,9 @@ new Chart(canvas, {
         },
         ticks: {
           color: t.inkSoft,
-          backdropColor: "transparent",
+          backdropColor: t.pageBg,
+          backdropPadding: 2,
+          z: 1,
           font: { size: 12 },
           callback: (value) => `${value} mph`,
         },
