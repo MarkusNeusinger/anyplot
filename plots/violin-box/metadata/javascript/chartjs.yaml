@@ -2,56 +2,55 @@ library: chartjs
 language: javascript
 specification_id: violin-box
 created: '2026-09-09T21:18:16Z'
-updated: '2026-09-09T21:23:18Z'
+updated: '2026-12-15T13:10:10Z'
 generated_by: claude-sonnet
-workflow_run: 34405648547
+workflow_run: 49546529113
 issue: 2646
-language_version: 22.23.2
-library_version: 4.4.7
+language_version: 22.23.5
+library_version: 4.6.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/violin-box/javascript/chartjs/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/violin-box/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/violin-box/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/violin-box/javascript/chartjs/plot-dark.html
-quality_score: 95
+quality_score: 83
 review:
   strengths:
-  - Correctly implements the violin+box hybrid via a Chart.js custom plugin (afterDatasetsDraw)
-    drawing the box/whisker/outlier geometry with the canvas API on the same linear
-    scales as the violin datasets — no external chart-type package or workaround,
-    exactly matching the library's no-workarounds constraint.
-  - 'Perfect Imprint palette compliance: canonical order (#009E73 green, #C475FD purple,
-    #4467A3 blue, #BD8233 amber) is pixel-identical between light and dark renders,
-    and chrome (background #FAF8F1/#1A1A17, text, grid, outlier stroke) is fully theme-correct
-    in both.'
-  - Example data showcases genuine distributional diversity across all four groups
-    — symmetric (Gymnastics), bimodal (Swimming), right-skewed with a visible outlier
-    cluster (Rowing), and wide symmetric (Basketball) — covering every feature the
-    spec asks for (median, quartiles/box, whiskers, KDE silhouette, outlier points).
-  - Deterministic LCG-seeded data generation, explicit font sizing throughout, and
-    a clearly sectioned, readable code structure.
+  - Violin silhouettes are Chart.js line datasets on linear scales, and the embedded
+    box is drawn in an afterDatasetsDraw plugin against the same scales via getPixelForValue,
+    so box and violin share one coordinate system exactly.
+  - Imprint palette in canonical order, identical between themes, with all chrome
+    (text, grid, box fill and stroke, outlier stroke) threaded through theme tokens;
+    both renders are fully legible.
+  - Example data shows symmetric, bimodal, right-skewed and wide distributions with
+    outliers, covering every feature the spec names on one shared, non-zero height
+    axis.
+  - Deterministic LCG data and explicit font sizes at the library prompt's references.
   weaknesses:
-  - Box fill color (elevatedBg) sits visually close to the page background tone in
-    both themes, so the 'box layered inside the violin' effect reads more like a cutout
-    than a distinctly elevated layer — a bit more contrast on the box fill would sharpen
-    the layering.
-  - No explicit visual emphasis or callout highlights the most notable insight (e.g.
-    Rowing's outlier cluster or Swimming's bimodal shape) — relies on the viewer noticing
-    the shape differences unaided.
+  - 'VQ-03 (both): the four violins render as bare outlines; the 0.3-alpha palette
+    fill the code sets on each right-half dataset never appears, so the density area
+    reads weakly and the subtitle''s ''Shaded silhouette'' describes shading that
+    is not there → a visible translucent fill between the left and right silhouette
+    lines. Likely cause: `fill: leftIdx` between two line datasets whose points share
+    y but differ in x; the Filler interpolates along x and closes no area. Draw each
+    violin as one closed polygon dataset (left points, then right points reversed)
+    with `fill: true` or `fill: ''self''`.'
+  - 'Suggestion: a focal cue in the subtitle or ordering (for example sorting sports
+    by median) would give the comparison a clearer reading order.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 (not pure white).
-      Chrome: Title "violin-box · javascript · chartjs · anyplot.ai" in bold dark ink, italic gray subtitle explaining the shading/box encoding, dark axis titles ("Sport", "Height (cm)"), gray tick labels, subtle horizontal-only gridlines. All clearly legible.
-      Data: Four violins on a linear x-axis with custom category ticks (Gymnastics, Swimming, Rowing, Basketball). First series (Gymnastics) is #009E73 brand green; subsequent series are purple, blue, and amber, matching the canonical Imprint order. Each violin has a hand-drawn opaque box (median line, IQR box, whiskers) centered inside its KDE silhouette, plus small dark-filled outlier dots with light-colored strokes (Gymnastics top/bottom, Rowing upper tail).
-      Legibility verdict: PASS — no text is light-on-light; all chrome is clearly readable against the warm off-white surface.
+      Background: warm off-white, #FAF8F1, not pure white.
+      Chrome: bold dark title 'violin-box · javascript · chartjs · anyplot.ai', italic grey subtitle keying the encoding, dark axis titles 'Sport' and 'Height (cm)', grey ticks 140–230 and the four sport names, subtle horizontal grid only. All readable.
+      Data: four violins as colored outlines, Gymnastics #009E73, Swimming purple, Rowing blue, Basketball amber; no visible fill inside the outlines. Each holds an off-white box with dark stroke, dark median line and capped whiskers; dark grey outlier dots at Gymnastics ~146/172 cm and Rowing 204–220 cm.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 (not pure black).
-      Chrome: Same title/subtitle/axis titles now rendered in light/white ink, tick labels in light gray, gridlines subtle white-on-dark. All chrome flipped correctly for the dark surface.
-      Data: The four violin colors (green, purple, blue, amber) are identical to the light render — only the chrome flipped. The hand-drawn box fill uses the dark elevated-background token with white stroke/median line, and outlier dots use a light fill with a dark stroke so they remain visible against both the box and the dark page background.
-      Legibility verdict: PASS — no dark-on-dark failures; all title/axis/tick text is light-colored and clearly readable against the near-black background, and the brand green remains clearly visible.
+      Background: warm near-black, #1A1A17, not pure black.
+      Chrome: title, subtitle, axis titles and ticks in light ink; grid faint but visible. No dark-on-dark text.
+      Data: violin colors identical to the light render; boxes in the dark elevated tone with light stroke, light median and whiskers; light grey outlier dots. Brand green clearly visible.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 30
+      score: 29
       max: 30
       items:
       - id: VQ-01
@@ -59,76 +58,78 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set (title 22, subtitle 14, ticks 14, axis
-          titles 16); readable in both themes with no overflow or clipping.
+        comment: Font sizes set explicitly at the library prompt's references (title
+          22, subtitle 14, axis titles 16, ticks 14); all text readable in both themes.
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text or element collisions in either render.
+        comment: No text collisions; the two near-coincident Gymnastics outliers near
+          172 cm stay distinguishable.
       - id: VQ-03
         name: Element Visibility
-        score: 6
+        score: 5
         max: 6
-        passed: true
-        comment: Box/whisker/median lines and outlier markers are clearly visible
-          against both the violin fill and the page background.
+        passed: false
+        comment: 'Box, whiskers, median and outliers are clearly visible, but the
+          violins render as outlines only: the 0.3-alpha fill set on the right half
+          never appears (defect line).'
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Four hues from the CVD-safe Imprint palette are easily distinguishable;
-          outlier strokes add contrast against fills.
+        comment: Four distinct Imprint hues, CVD-safe; groups are also separated by
+          position and labelled on the axis.
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Chart fills a large, balanced portion of the canvas; margins are
-          even; nothing cut off.
+        comment: Plot area fills the landscape canvas with balanced margins; nothing
+          clipped.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '"Height (cm)" includes units; "Sport" is descriptive for the categorical
-          axis.'
+        comment: '''Height (cm)'' with units and ''Sport'' as the group axis.'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series is #009E73; remaining series follow canonical Imprint
-          order; backgrounds and chrome are theme-correct and identical data colors
-          across both renders.'
+        comment: 'Gymnastics #009E73 first, then purple, blue, amber in canonical
+          Imprint order; identical data colors in both themes; backgrounds #FAF8F1
+          / #1A1A17.'
     design_excellence:
-      score: 16
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: Thoughtful color use and layered box/violin composition, clearly
-          above library defaults, though not quite publication-tier polish.
+        comment: 'Above baseline: an italic subtitle that keys the encoding, and an
+          elevated-bg box with ink stroke that reads as a distinct layer over the
+          violin outline.'
       - id: DE-02
         name: Visual Refinement
-        score: 6
+        score: 3
         max: 6
         passed: true
-        comment: No spines/frame, subtle single-axis grid, generous whitespace, theme-adaptive
-          outlier stroke detail.
+        comment: 'Above baseline: x grid switched off for the categorical axis, half-width
+          whisker caps, outliers stroked in the page color so they read over the violin
+          line.'
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Color contrast and varied distribution shapes (bimodal, skewed, symmetric)
-          plus an explanatory subtitle guide the reader, though no explicit callout
-          emphasizes a single insight.
+        passed: false
+        comment: Data displayed with distinct shapes per group; no hierarchy or focal
+          point chosen beyond that.
     spec_compliance:
       score: 15
       max: 15
@@ -138,27 +139,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct violin-with-embedded-box hybrid.
+        comment: Violin with embedded box plot, correct type.
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Median, quartile box, 1.5xIQR whiskers, KDE silhouette, and outlier
-          points all present.
+        comment: Box centered on the violin axis (C1), narrow box with violin shape
+          visible on both sides (C2), Q1–Q3 box, median, 1.5×IQR whiskers and outlier
+          points (C3), one shared non-zero value axis (C4).
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X = Sport groups, Y = Height; all data visible within axis bounds.
+        comment: Groups on x, height on a shared y fitted to the data (140–230); tails
+          end within about 5 cm of each group's range.
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format exactly matches the mandated pattern; groups are unambiguously
-          identified via x-axis category labels (no legend needed).
+        comment: Title in the mandated format; single group identity per x position,
+          labelled by ticks, so no legend needed.
     data_quality:
       score: 15
       max: 15
@@ -168,21 +171,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows outliers, a bimodal group, a skewed group, and symmetric groups
-          — full feature coverage.
+        comment: Symmetric, bimodal, right-skewed and wide groups, with outliers on
+          both sides of a whisker.
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Adult athlete heights by sport — real, neutral, comprehensible scenario.
+        comment: 'Adult athlete heights by sport: real, neutral, plausible.'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Height ranges (Gymnastics ~150-172cm, Basketball ~180-215cm) align
-          with real-world sport demographics.
+        comment: 'Gymnastics ~159 cm, swimmers 173/188 modes, rowers from 176 cm,
+          basketball ~198 cm: sensible values; the spec carries no Check values.'
     code_quality:
       score: 10
       max: 10
@@ -192,67 +195,67 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Clear sequential sections (RNG/samplers, data, stats helpers, KDE/box
-          build, mount, chart); helper functions are justified by the KDE/quantile
-          math, not over-engineering.
+        comment: Reads top to bottom; short stats helpers above first use; the Chart.js
+          plugin is what the library asks for.
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fixed-seed LCG (seed 2026).
+        comment: Fixed-seed LCG (2026).
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports beyond the provided Chart.js global.
+        comment: No imports; Chart global only.
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity for a hand-rolled violin+box hybrid; no fake
-          UI or interactivity.
+        comment: Written-out KDE and quantiles are allowed (no statistics helpers
+          in Chart.js); no fake UI.
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Follows the mount-node contract correctly; animation disabled; no
-          deprecated API.
+        comment: Mount-node contract followed, animation false, current Chart.js 4
+          API.
     library_mastery:
-      score: 9
+      score: 4
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
+        score: 3
         max: 5
         passed: true
-        comment: Uses Chart.js's recommended plugin-hook extensibility (afterDatasetsDraw)
-          and dataset fill-to-index mirroring — the library's documented pattern for
-          unsupported chart types.
+        comment: 'Default: violins as line datasets on linear scales, box drawn in
+          an afterDatasetsDraw plugin via scale.getPixelForValue; the intended dataset-to-dataset
+          fill does not take effect.'
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 1
         max: 5
-        passed: true
-        comment: Mirrored fill-to-dataset areas and the custom plugin draw hook are
-          genuinely Chart.js-specific techniques, not trivially portable to another
-          library.
+        passed: false
+        comment: 'Default: no Chart.js feature beyond what the library prompt shows
+          takes visible effect.'
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-5ee43a5243
+  rendered_at: '2026-12-15T13:07:05Z'
 impl_tags:
   dependencies: []
   techniques:
-  - manual-ticks
   - layer-composition
-  - patches
+  - manual-ticks
+  - html-export
   patterns:
   - data-generation
   - iteration-over-groups
   dataprep:
   - kde
   styling:
-  - alpha-blending
   - edge-highlighting

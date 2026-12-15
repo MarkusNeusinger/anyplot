@@ -1,7 +1,7 @@
 // anyplot.ai
 // tree-decision: Decision Tree Visualization with Probabilities
 // Library: chartjs 4.6.1 | JavaScript 22.23.5
-// Quality: 80/100 | Updated: 2026-12-15
+// Quality: 88/100 | Updated: 2026-12-15
 
 //# anyplot-orientation: landscape
 
@@ -86,6 +86,11 @@ const withAlpha = (hex, alpha) => {
   const [r, g, b] = [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16));
   return `rgba(${r}, ${g}, ${b}, ${alpha})`;
 };
+const mixWithPage = (hex, alpha) => {
+  const ch = (h) => [0, 2, 4].map((i) => parseInt(h.replace("#", "").slice(i, i + 2), 16));
+  const [fg, bg] = [ch(hex), ch(t.pageBg)];
+  return `rgb(${fg.map((v, i) => Math.round(v * alpha + bg[i] * (1 - alpha))).join(", ")})`;
+};
 const fmtMoney = (v) => v == null ? "" : `${v < 0 ? "-$" : "$"}${Math.abs(v)}K`;
 const edgeLabel = (child) =>
   child[PROBABILITY] != null ? `${child[BRANCH_LABEL]} (${Math.round(child[PROBABILITY] * 100)}%)` : child[BRANCH_LABEL];
@@ -105,7 +110,8 @@ const nodeDatasets = Object.entries(NODE_STYLE).map(([type, style]) => ({
   pointStyle: style.pointStyle,
   pointRadius: style.radius,
   pointRotation: style.rotation,
-  pointBackgroundColor: (ctx) => withAlpha(style.color, ctx.raw?.node?.[PRUNED] ? 0.3 : 1),
+  // Pruned nodes fade by mixing into the page color, so branches never show through them
+  pointBackgroundColor: (ctx) => (ctx.raw?.node?.[PRUNED] ? mixWithPage(style.color, 0.3) : style.color),
   pointBorderColor: (ctx) => withAlpha(t.ink, ctx.raw?.node?.[PRUNED] ? 0.3 : 1),
   pointBorderWidth: 2,
 }));
@@ -153,17 +159,28 @@ const annotationsPlugin = {
         const midY = scales.y.getPixelForValue((parent.y + point.y) / 2);
         const alpha = child[PRUNED] ? 0.4 : 1;
 
+        // Offset the label along the segment's upward normal so its box clears the line
+        const label = edgeLabel(child);
         ctx.font = "15px sans-serif";
+        const halfW = ctx.measureText(label).width / 2;
+        const halfH = 9;
+        const dx = scales.x.getPixelForValue(point.x) - scales.x.getPixelForValue(parent.x);
+        const dy = scales.y.getPixelForValue(point.y) - scales.y.getPixelForValue(parent.y);
+        const len = Math.hypot(dx, dy) || 1;
+        const sign = dx >= 0 ? -1 : 1;
+        const nx = (sign * -dy) / len;
+        const ny = (sign * dx) / len;
+        const dist = Math.abs(nx) * halfW + Math.abs(ny) * halfH + 5;
         ctx.fillStyle = withAlpha(t.inkSoft, alpha);
         ctx.textAlign = "center";
-        ctx.textBaseline = "bottom";
-        ctx.fillText(edgeLabel(child), midX, midY - 8);
+        ctx.textBaseline = "middle";
+        ctx.fillText(label, midX + nx * dist, midY + ny * dist);
 
         if (child[PRUNED]) {
           ctx.font = "bold 18px sans-serif";
           ctx.fillStyle = "#AE3030";
           ctx.textBaseline = "middle";
-          ctx.fillText("✕", midX, midY + 10);
+          ctx.fillText("✕", midX, midY);
         }
       });
 
@@ -185,7 +202,7 @@ const annotationsPlugin = {
       }
     });
 
-    ctx.font = "12px sans-serif";
+    ctx.font = "14px sans-serif";
     ctx.fillStyle = t.inkSoft;
     ctx.textAlign = "left";
     ctx.textBaseline = "bottom";
@@ -202,7 +219,8 @@ const TITLE = "tree-decision · javascript · chartjs · anyplot.ai";
 
 new Chart(canvas, {
   type: "scatter",
-  data: { datasets: [...edgeDatasets, ...leaderDatasets, ...nodeDatasets] },
+  // Chart.js paints dataset 0 last, so nodes are listed first to sit above the branches
+  data: { datasets: [...nodeDatasets, ...leaderDatasets, ...edgeDatasets] },
   plugins: [annotationsPlugin],
   options: {
     responsive: true,
