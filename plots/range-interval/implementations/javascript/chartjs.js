@@ -5,12 +5,32 @@
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic) — Berlin monthly temperature range ----
-const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-const lowC = [0, 0, 2, 5, 9, 13, 15, 14, 11, 7, 3, 1];
-const highC = [3, 5, 9, 14, 19, 22, 24, 24, 19, 13, 7, 4];
-const ranges = months.map((_, i) => [lowC[i], highC[i]]);
-const widestIdx = months.reduce((best, _, i) => (highC[i] - lowC[i] > highC[best] - lowC[best] ? i : best), 0);
+// Columns: set these to your data's column names
+const MONTH = "Month"; // role: category
+const LOW = "Low (°C)"; // role: min_value
+const HIGH = "High (°C)"; // role: max_value
+
+// Data: Berlin monthly temperature range, one record per month
+const data = [
+  { [MONTH]: "Jan", [LOW]: 0, [HIGH]: 3 },
+  { [MONTH]: "Feb", [LOW]: 0, [HIGH]: 5 },
+  { [MONTH]: "Mar", [LOW]: 2, [HIGH]: 9 },
+  { [MONTH]: "Apr", [LOW]: 5, [HIGH]: 14 },
+  { [MONTH]: "May", [LOW]: 9, [HIGH]: 19 },
+  { [MONTH]: "Jun", [LOW]: 13, [HIGH]: 22 },
+  { [MONTH]: "Jul", [LOW]: 15, [HIGH]: 24 },
+  { [MONTH]: "Aug", [LOW]: 14, [HIGH]: 24 },
+  { [MONTH]: "Sep", [LOW]: 11, [HIGH]: 19 },
+  { [MONTH]: "Oct", [LOW]: 7, [HIGH]: 13 },
+  { [MONTH]: "Nov", [LOW]: 3, [HIGH]: 7 },
+  { [MONTH]: "Dec", [LOW]: 1, [HIGH]: 4 },
+];
+
+// Plot: reads only data and the constants above
+const months = data.map((d) => d[MONTH]);
+const ranges = data.map((d) => [d[LOW], d[HIGH]]);
+const spans = data.map((d) => d[HIGH] - d[LOW]);
+const widestIdx = spans.indexOf(Math.max(...spans));
 
 // brand green fill, hardcoded rgba (t.palette[0] is always #009E73) — widest-range month gets a stronger fill
 const fillColors = months.map((_, i) => (i === widestIdx ? "rgba(0, 158, 115, 0.9)" : "rgba(0, 158, 115, 0.5)"));
@@ -51,7 +71,7 @@ new Chart(canvas, {
       legend: { display: false },
       tooltip: {
         callbacks: {
-          label: (ctx) => `Low ${lowC[ctx.dataIndex]}°C – High ${highC[ctx.dataIndex]}°C`,
+          label: (ctx) => `Low ${data[ctx.dataIndex][LOW]}°C – High ${data[ctx.dataIndex][HIGH]}°C`,
         },
       },
     },
@@ -59,7 +79,7 @@ new Chart(canvas, {
       x: {
         ticks: { color: t.inkSoft, font: { size: 14 } },
         grid: { display: false },
-        title: { display: true, text: "Month", color: t.ink, font: { size: 16 } },
+        title: { display: true, text: MONTH, color: t.ink, font: { size: 16 } },
       },
       y: {
         ticks: { color: t.inkSoft, font: { size: 14 }, callback: (v) => `${v}°C` },
