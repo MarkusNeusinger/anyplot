@@ -89,7 +89,7 @@ categories.forEach((cat, ci) => {
     const cellMean = values.reduce((a, b) => a + b, 0) / n;
     const cellStd = Math.sqrt(values.reduce((a, b) => a + (b - cellMean) ** 2, 0) / n);
     const bandwidth = Math.max(1.06 * cellStd * n ** -0.2, 1e-3);
-    const lo = Math.min(...values) - bandwidth * 2;
+    const lo = Math.max(0, Math.min(...values) - bandwidth * 2);
     const hi = Math.max(...values) + bandwidth * 2;
     const samples = 50;
     const curve = [];
