@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 cartogram-area-distortion: Cartogram with Area Distortion by Data Value
 Library: pygal 3.1.0 | Python 3.13.13
 Quality: 78/100 | Updated: 2026-06-08
@@ -37,6 +37,15 @@ def _lerp_hex(c0, c1, t):
     return f"#{r:02X}{g:02X}{b:02X}"
 
 
+def _luminance(c):
+    """Relative luminance (WCAG) of a #RRGGBB colour, to pick readable label ink."""
+    lin = [
+        (v / 255 / 12.92) if v / 255 <= 0.03928 else ((v / 255 + 0.055) / 1.055) ** 2.4
+        for v in (int(c[i : i + 2], 16) for i in (1, 3, 5))
+    ]
+    return 0.2126 * lin[0] + 0.7152 * lin[1] + 0.0722 * lin[2]
+
+
 SHORT_LABELS = {
     "S. Korea": "KR",
     "Colombia": "CO",
@@ -51,8 +60,17 @@ SHORT_LABELS = {
     "Japan": "JP",
     "Philippines": "PH",
     "Bangladesh": "BD",
+    "Indonesia": "ID",
+    "Pakistan": "PK",
+    "Nigeria": "NG",
+    "Ethiopia": "ET",
+    "Egypt": "EG",
+    "DR Congo": "CD",
+    "Brazil": "BR",
+    "Russia": "RU",
+    "Mexico": "MX",
 }
-ABBREV_THRESHOLD = 100  # million
+ABBREV_THRESHOLD = 300  # million
 
 # Countries grouped by continent: (population millions, land area thousand km², 2024 est.)
 # Distortion ratio = pop_share / area_share: >1 means the region GROWS vs geographic map.
@@ -111,10 +129,12 @@ custom_style = Style(
     foreground_subtle=INK_MUTED,
     colors=tile_colors,
     title_font_size=title_fontsize,
-    label_font_size=56,
+    label_font_size=44,
     major_label_font_size=44,
     legend_font_size=36,
-    value_font_size=46,
+    value_font_size=58,
+    value_label_font_size=26,
+    value_colors=tuple("#1A1A17" if THEME == "light" and _luminance(c) > 0.18 else "#FAF8F1" for c in tile_colors),
     stroke_width=2.5,
 )
 
