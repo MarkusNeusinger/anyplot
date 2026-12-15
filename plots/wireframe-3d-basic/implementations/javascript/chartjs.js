@@ -1,7 +1,7 @@
 // anyplot.ai
 // wireframe-3d-basic: Basic 3D Wireframe Plot
 // Library: chartjs 4.6.1 | JavaScript 22.23.5
-// Quality: 75/100 | Updated: 2026-12-15
+// Quality: 86/100 | Updated: 2026-12-15
 //# anyplot-orientation: square
 
 const t = window.ANYPLOT_TOKENS;
@@ -101,22 +101,23 @@ for (let i = 0; i < xs.length; i++) {
 }
 segments.sort((a, b) => b.depth - a.depth); // painter's algorithm: farthest first
 
-// --- Axis box: pick the farthest corner so axes sit behind the mesh ---------
-let axisCorner = null, bestDepth = -Infinity;
-for (const sx of [-1, 1]) for (const sy of [-1, 1]) for (const sz of [-1, 1]) {
-  const d = projectNorm(sx, sy, sz * Z_SCALE).depth;
-  if (d > bestDepth) { bestDepth = d; axisCorner = [sx, sy, sz]; }
-}
-const [cSignX, cSignY, cSignZ] = axisCorner;
-const xAtCorner = cSignX > 0 ? X_MAX : X_MIN;
-const yAtCorner = cSignY > 0 ? Y_MAX : Y_MIN;
-const zAtCorner = cSignZ > 0 ? zAbsMax : -zAbsMax;
+// --- Axis box: X and Y edges on the nearest bottom corner, Z on the leftmost
+// vertical edge, so every tick label falls outside the mesh's footprint ------
+const corners = [];
+for (const sx of [-1, 1]) for (const sy of [-1, 1]) corners.push({ sx, sy, p: projectNorm(sx, sy, -Z_SCALE) });
+const front = corners.reduce((a, b) => (b.p.depth < a.p.depth ? b : a));
+const left = corners.reduce((a, b) => (b.p.x < a.p.x ? b : a));
+const yFront = front.sy > 0 ? Y_MAX : Y_MIN;
+const xFront = front.sx > 0 ? X_MAX : X_MIN;
+const xLeft = left.sx > 0 ? X_MAX : X_MIN;
+const yLeft = left.sy > 0 ? Y_MAX : Y_MIN;
 
 const spread = (lo, hi) => Array.from({ length: 5 }, (_, k) => lo + ((hi - lo) * k) / 4);
+const roundTicks = (lo, hi) => Array.from({ length: Math.floor(hi) - Math.ceil(lo) + 1 }, (_, k) => Math.ceil(lo) + k);
 const axisEdges = [
-  { from: [X_MIN, yAtCorner, zAtCorner], to: [X_MAX, yAtCorner, zAtCorner], ticks: spread(X_MIN, X_MAX), label: X, fmt: (v) => `${+v.toFixed(1)}` },
-  { from: [xAtCorner, Y_MIN, zAtCorner], to: [xAtCorner, Y_MAX, zAtCorner], ticks: spread(Y_MIN, Y_MAX), label: Y, fmt: (v) => `${+v.toFixed(1)}` },
-  { from: [xAtCorner, yAtCorner, -zAbsMax], to: [xAtCorner, yAtCorner, zAbsMax], ticks: spread(-zAbsMax, zAbsMax), label: Z, fmt: (v) => (Math.abs(v) < 1e-9 ? "0" : v.toFixed(1)) },
+  { from: [X_MIN, yFront, -zAbsMax], to: [X_MAX, yFront, -zAbsMax], lo: X_MIN, hi: X_MAX, ticks: spread(X_MIN, X_MAX), label: X, fmt: (v) => `${+v.toFixed(1)}` },
+  { from: [xFront, Y_MIN, -zAbsMax], to: [xFront, Y_MAX, -zAbsMax], lo: Y_MIN, hi: Y_MAX, ticks: spread(Y_MIN, Y_MAX), label: Y, fmt: (v) => `${+v.toFixed(1)}` },
+  { from: [xLeft, yLeft, -zAbsMax], to: [xLeft, yLeft, zAbsMax], lo: -zAbsMax, hi: zAbsMax, ticks: roundTicks(-zAbsMax, zAbsMax), label: Z, fmt: (v) => `${v}`, horizontal: true },
 ];
 
 // --- Fit chart scales to the projected content (no clipping, no guessing) ---
@@ -125,7 +126,7 @@ const consider = (p) => { if (p.x < minX) minX = p.x; if (p.x > maxX) maxX = p.x
 segments.forEach((s) => { consider({ x: s.x1, y: s.y1 }); consider({ x: s.x2, y: s.y2 }); });
 axisEdges.forEach((e) => { consider(project(...e.from)); consider(project(...e.to)); });
 
-const MARGIN = 0.24; // room for tick labels + axis titles outside the box
+const MARGIN = 0.12; // room for tick labels + axis titles outside the box
 let halfX = ((maxX - minX) / 2) * (1 + MARGIN);
 let halfY = ((maxY - minY) / 2) * (1 + MARGIN);
 const midX = (minX + maxX) / 2, midY = (minY + maxY) / 2;
@@ -143,27 +144,11 @@ document.getElementById("container").appendChild(canvas);
 // --- Plugin: depth-sorted wireframe, axis box + ticks, colour key ----
 const wireframePlugin = {
   id: "wireframe3d",
-  beforeDatasetsDraw(chart) {
+  afterDatasetsDraw(chart) {
     const { ctx, scales: { x, y } } = chart;
     const toPx = (X, Y) => [x.getPixelForValue(X), y.getPixelForValue(Y)];
 
-    // Wireframe mesh, back-to-front.
-    ctx.save();
-    ctx.lineCap = "round";
-    ctx.lineJoin = "round";
-    for (const s of segments) {
-      const [ax, ay] = toPx(s.x1, s.y1);
-      const [bx, by] = toPx(s.x2, s.y2);
-      ctx.strokeStyle = s.color;
-      ctx.lineWidth = s.width;
-      ctx.beginPath();
-      ctx.moveTo(ax, ay);
-      ctx.lineTo(bx, by);
-      ctx.stroke();
-    }
-    ctx.restore();
-
-    // Axis box edges + ticks + labels.
+    // Axis box edges + ticks + labels (the mesh itself is the dataset).
     ctx.save();
     ctx.strokeStyle = INK_SOFT;
     ctx.fillStyle = INK_SOFT;
@@ -188,11 +173,13 @@ const wireframePlugin = {
       let perpX = -dy / len, perpY = dx / len;
       const midx = (ax + bx) / 2, midy = (ay + by) / 2;
       if (perpX * (midx - originPx[0]) + perpY * (midy - originPx[1]) < 0) { perpX = -perpX; perpY = -perpY; }
+      // The Z edge's labels sit horizontally to its left, clear of the mesh.
+      if (edge.horizontal) { perpX = -1; perpY = 0; }
 
       // Real-space tick positions interpolated along the edge's dominant axis.
-      const tickSpan = edge.ticks[edge.ticks.length - 1] - edge.ticks[0];
+      const tickSpan = edge.hi - edge.lo;
       for (let k = 0; k < edge.ticks.length; k++) {
-        const f = (edge.ticks[k] - edge.ticks[0]) / tickSpan;
+        const f = (edge.ticks[k] - edge.lo) / tickSpan;
         const px3 = edge.from[0] + (edge.to[0] - edge.from[0]) * f;
         const py3 = edge.from[1] + (edge.to[1] - edge.from[1]) * f;
         const pz3 = edge.from[2] + (edge.to[2] - edge.from[2]) * f;
@@ -203,8 +190,8 @@ const wireframePlugin = {
         ctx.moveTo(tx, ty);
         ctx.lineTo(tx + perpX * 9, ty + perpY * 9);
         ctx.stroke();
-        // the Z tick at the shared box vertex stays unlabeled: X and Y labels already crowd it
-        if (edge.label === Z && k === 0) continue;
+        // the X tick at the corner shared with the Y edge stays unlabeled: the Y label already marks it
+        if (edge.label === X && edge.ticks[k] === xFront) continue;
         ctx.fillText(edge.fmt(edge.ticks[k]), tx + perpX * 28, ty + perpY * 28);
       }
 
@@ -218,7 +205,7 @@ const wireframePlugin = {
     ctx.restore();
   },
 
-  afterDatasetsDraw(chart) {
+  afterDraw(chart) {
     const { ctx, chartArea } = chart;
 
     // Elevation colour key (bottom-left), fixed to the chart area in pixels.
@@ -253,7 +240,20 @@ const wireframePlugin = {
 // --- Chart --------------------------------------------------------------
 new Chart(canvas, {
   type: "scatter",
-  data: { datasets: [{ data: [], showLine: false, pointRadius: 0 }] },
+  data: {
+    datasets: [{
+      // one polyline piece per mesh segment, farthest first; NaN rows break the line between pieces
+      data: segments.flatMap((s) => [{ x: s.x1, y: s.y1 }, { x: s.x2, y: s.y2 }, { x: NaN, y: NaN }]),
+      showLine: true,
+      pointRadius: 0,
+      borderCapStyle: "round",
+      borderColor: t.divMarks[0][1],
+      segment: {
+        borderColor: (c) => segments[Math.floor(c.p0DataIndex / 3)].color,
+        borderWidth: (c) => segments[Math.floor(c.p0DataIndex / 3)].width,
+      },
+    }],
+  },
   options: {
     responsive: true,
     maintainAspectRatio: false,

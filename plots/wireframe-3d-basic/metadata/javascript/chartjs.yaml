@@ -2,9 +2,9 @@ library: chartjs
 language: javascript
 specification_id: wireframe-3d-basic
 created: '2026-08-04T18:47:50Z'
-updated: '2026-12-15T13:31:02Z'
+updated: '2026-12-15T13:39:24Z'
 generated_by: claude-sonnet
-workflow_run: 49550307821
+workflow_run: 49551880075
 issue: 1015
 language_version: 22.23.5
 library_version: 4.6.1
@@ -12,56 +12,46 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/wireframe
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/wireframe-3d-basic/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/wireframe-3d-basic/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/wireframe-3d-basic/javascript/chartjs/plot-dark.html
-quality_score: 75
+quality_score: 86
 review:
   strengths:
-  - Height coloring uses the Imprint diverging marks ramp (t.divMarks via rampAt)
-    with a grey midpoint, so every mesh line stays visible on both pages
-  - Mesh lines run in both x and y directions on a 28x28 grid, open enough that cells
-    stay distinct while the hills read smooth
-  - True perspective projection at an oblique elevation/azimuth with depth-sorted,
-    depth-scaled strokes gives a clear sense of rise and fall
-  - Color key 'Elevation (Z)' with -2.1 / 0 / +2.1 explains the height coloring
-  - Theme tokens drive all chrome; data colors are identical in light and dark
-  - Deterministic data with a terrain-like two-hill/one-valley surface and exact mandated
-    title
+  - 'Chart.js draws the mesh: one scatter dataset with showLine and NaN breaks carries
+    every projected segment, farthest first'
+  - Scriptable segment options (segment.borderColor / segment.borderWidth) give each
+    segment its height color from the Imprint diverging marks ramp and a depth-scaled
+    width
+  - Axis box on the front and left edges keeps every tick label and axis title clear
+    of the mesh in both themes
+  - Z axis ticked at round values -2, -1, 0, 1, 2 so heights read exactly
+  - Mesh lines in both x and y on a 28x28 grid, open enough that cells stay distinct
+    while hills read smooth
+  - Elevation (Z) color key explains the height coloring; chrome driven by theme tokens,
+    data colors identical across themes
   weaknesses:
-  - 'VQ-02, SC-02 (both): the Z tick labels ''0'' and ''-1.0'', the Y title with its
-    ''4'' tick, and the X ticks ''-2''/''0'' and Y ticks ''2''/''0'' are drawn on
-    top of mesh lines, against C3 (labels kept clear of the mesh) → place the axis
-    box where its edges and labels fall outside the projected mesh. Likely cause:
-    the farthest-corner pick (lines 105-113) puts the Z edge and the X/Y edges inside
-    the mesh''s screen footprint at AZIM_DEG = -66.'
-  - 'SC-03 (both): Z ticks sit at +-1.045 (zAbsMax/2) but are labeled ''1.0''/''-1.0'',
-    and the top tick reads ''2.1'', so the Z axis offers no exact round value → ticks
-    at round values inside the range (-2, -1, 0, 1, 2). Likely cause: spread(-zAbsMax,
-    zAbsMax) with toFixed(1).'
-  - 'VQ-05 (both): about a fifth of the canvas above the surface (below the title
-    down to the Z axis top at ~y 435 of 1932) and a wide band under the mesh stay
-    empty → let the drawing fill the square (about +10 % scale). Likely cause: MARGIN
-    = 0.24 plus the forced 1:1 halfX/halfY.'
-  - 'LM-01, LM-02 (code): the file draws the data — the beforeDatasetsDraw plugin
-    paints every mesh segment with ctx.lineTo (lines 154-163) beside an empty scatter
-    dataset (line 256) → hand the projected segments to Chart.js as data, e.g. a line/scatter
-    dataset with showLine and NaN breaks, and let Chart.js draw them. Likely cause:
-    the custom painter loop.'
+  - 'VQ-05 (both): a band of about a tenth of the canvas between the title and the
+    Z-axis top (~y 80-270 of 1932) stays empty, and the X axis title sits at the bottom-left
+    box corner below the Y axis''s -4 end, far from the X edge it names → fit the
+    drawing to the square (about +8 % scale) and place each axis title by the middle
+    of its own edge. Likely cause: the halfY padding from MARGIN = 0.12 applied to
+    a mesh with no content above the peaks, and the titles drawn at the edge''s far
+    end (bx + perpX * 62).'
   - 'Suggestion: a slightly higher elevation angle would reduce the edge-on bunching
     along the back rows.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: dark title 'wireframe-3d-basic · javascript · chartjs · anyplot.ai' at top; dark-grey axis edges with ticks; X, Y, Z titles in bold ink; tick labels in inkSoft; 'Elevation (Z)' color key bottom-left with -2.1 / 0 / +2.1. All readable. Several tick labels (Z '0', '-1.0', Y '4', X '-2', '0') sit on mesh lines.
-      Data: 28x28 wireframe of two blue hills and one red valley, mid-height lines in a grey midpoint; every line visible. Continuous diverging coloring, so no brand-green first series applies.
+      Chrome: dark title 'wireframe-3d-basic · javascript · chartjs · anyplot.ai' at top; dark-grey axis box edges with Z on the left (ticks -2..2), Y down the left front (4..-4) and X along the front (2..-4); bold X, Y, Z titles; 'Elevation (Z)' key bottom-left with -2.1 / 0 / +2.1. All tick labels and titles sit outside the mesh and are readable. Empty band of ~10 % between title and the Z-axis top.
+      Data: 28x28 wireframe with two blue hills and a red valley, flat areas in the grey midpoint of the Imprint diverging marks ramp; lines in both directions, open cells. Continuous coloring, so no brand-green first series applies.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
-      Chrome: title, axis titles and tick labels in light ink, all readable; no dark-on-dark text. Same label-on-mesh placements as light.
-      Data: same mesh and blue/grey/red marks ramp with the dark-theme grey midpoint; all lines visible against the dark page.
+      Chrome: title, axis titles and tick labels in light ink, all readable; no dark-on-dark text. Same axis placement as light.
+      Data: same mesh with the dark-theme marks stops (blue / light grey / red); every line visible against the dark page.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 27
+      score: 29
       max: 30
       items:
       - id: VQ-01
@@ -73,31 +63,32 @@ review:
           all readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 4
+        score: 6
         max: 6
         passed: true
-        comment: Z tick labels '0' and '-1.0', the Y title, its '4' tick and several
-          X/Y tick labels sit on top of mesh lines (defect line)
+        comment: Every tick label and axis title sits outside the mesh footprint;
+          no text collisions
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 28x28 mesh with 2-3.6px depth-scaled strokes; every line keeps contrast
-          against the page in both themes via the divMarks grey midpoint
+        comment: 28x28 mesh with depth-scaled 2.1-3.6px strokes, all lines visible
+          on both pages via the divMarks grey midpoint
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Red/blue diverging with grey midpoint, CVD-safe; no red-green signal
+        comment: Red-grey-blue diverging ramp, CVD-safe, no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 3
         max: 4
         passed: true
-        comment: About a fifth of the canvas above the mesh and a wide band under
-          it stay empty (defect line); nothing clipped
+        comment: A band of about a tenth of the canvas between title and Z-axis top
+          stays empty, and the X title sits detached at the bottom-left corner (defect
+          line); nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -110,8 +101,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Height coloring uses t.divMarks (red - grey - blue) through rampAt,
-          page and chrome correct in both themes
+        comment: 'Height coloring via t.divMarks (Imprint diverging, marks stops)
+          centred on z = 0; backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
       score: 10
       max: 20
@@ -127,8 +118,8 @@ review:
         score: 3
         max: 6
         passed: true
-        comment: Depth-scaled line widths (0.82-1.4x) give a subtle near/far cue beyond
-          the baseline
+        comment: Depth-scaled line widths give a near/far cue; axis box placed on
+          the front/left edges so labels stay off the mesh
       - id: DE-03
         name: Data Storytelling
         score: 3
@@ -137,7 +128,7 @@ review:
         comment: Diverging coloring centred on z = 0 separates the two hills from
           the valley at a glance
     spec_compliance:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -145,29 +136,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Wireframe mesh only, no fill, no base plane, no extra layers
+        comment: Wireframe mesh only; no fill, base plane or extra layers
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: Grid lines in x and y, perspective oblique view, height coloring
-          with a key, all three axes ticked; tick labels not kept clear of mesh lines
-          (C3, defect line)
+        comment: Lines in x and y (C1), height coloring with key (C2), oblique perspective
+          with all three axes ticked and labels clear of the mesh (C3), open 28x28
+          density (C4), single mesh (C6)
       - id: SC-03
         name: Data Mapping
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: Vertices at their z values; Z ticks sit at +-1.045 but read '1.0'/'-1.0'
-          and the top reads '2.1', so values cannot be read exactly off the Z axis
-          (defect line)
+        comment: Vertices at their z values; Z ticks at round values -2..2, X/Y ticks
+          at -4..4 step 2
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Exact mandated title; color key labeled with its range
+        comment: Exact mandated title; elevation key with range and midpoint
     data_quality:
       score: 15
       max: 15
@@ -177,20 +167,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Two peaks of different height and one valley show rise, fall and
-          saddle
+        comment: Two peaks of different heights and a valley show rise, fall and saddle
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral terrain surface matching the spec's terrain application
+        comment: Neutral mathematical terrain surface z = f(x, y), as the spec's applications
+          describe
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Grid -4..4, z within +-2.1, 28 points per axis inside the 20-50 range
+        comment: Grid -4..4 at 28 points per axis (inside 20-50); z within +-2.1;
+          no Check values in the Notes
     code_quality:
       score: 10
       max: 10
@@ -200,8 +191,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Imports-Data-Plot-Mount order; the Chart.js plugin and small math
-          helpers are not deducted
+        comment: Columns - Data - Plot - Mount order; the Chart.js plugin and short
+          math helpers are not deducted
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -213,52 +204,53 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: No imports; only harness globals
+        comment: No imports; harness globals only
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity; rampAt is the helper the library prompt prescribes
+        comment: Projection and ramp are necessary (Chart.js has no 3D); rampAt is
+          the prescribed helper
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'Mounts into #container, animation disabled'
+        comment: 'Mounts into #container, animation false, Chart.js 4 API'
     library_mastery:
-      score: 0
+      score: 7
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 0
+        score: 4
         max: 5
-        passed: false
-        comment: 'The file draws the data: the plugin paints every mesh segment with
-          canvas calls beside an empty dataset (defect line)'
+        passed: true
+        comment: The mesh is a Chart.js scatter dataset with showLine and NaN breaks;
+          linear scales fitted to the projection
       - id: LM-02
         name: Distinctive Features
-        score: 0
+        score: 3
         max: 5
-        passed: false
-        comment: The file draws the data, so no Chart.js feature carries it (defect
-          line)
+        passed: true
+        comment: Scriptable segment options (segment.borderColor / borderWidth) color
+          and size each mesh segment from the dataset
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-5ee43a5243
-  rendered_at: '2026-12-15T13:27:14Z'
-  drawn_by_file: no_data
+  rendered_at: '2026-12-15T13:35:51Z'
 impl_tags:
   dependencies: []
   techniques:
   - 3d-projection
+  - colorbar
   - manual-ticks
-  - custom-legend
+  - html-export
   patterns:
   - data-generation
-  - iteration-over-groups
-  dataprep:
-  - normalization
+  - matrix-construction
+  dataprep: []
   styling:
-  - custom-colormap
+  - minimal-chrome
+  - gradient-fill
