@@ -12,241 +12,228 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/network-d
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/network-directed/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/network-directed/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/network-directed/javascript/chartjs/plot-dark.html
-quality_score: 89
+quality_score: 83
 review:
   strengths:
-  - Custom Chart.js plugin (beforeDatasetsDraw/afterDatasetsDraw) correctly implements
-    arrows, curved edges, and labels beyond the library's native chart types -- a
-    legitimate high-effort DIY network graph built on the officially supported plugin
-    API
-  - Node radius encodes total degree (in + out), creating a size-based visual hierarchy
-    that highlights hub modules (api, middleware, auth) without extra chrome
-  - Layered left-to-right positioning mirrors the actual build-order dependency flow
-    (utils/config -> ... -> ui/router), telling a clear directional story
-  - Quadratic bezier curves on selected edges (config->db, logger->middleware, validator->auth)
-    avoid ambiguous overlaps with nearby nodes, with tangent-aligned arrowheads
-  - 'Data colors (brand green #009E73 nodes) and structural gray edges are pixel-identical
-    across light and dark renders; chrome (title, labels, background) flips correctly
-    with no dark-on-dark or light-on-light failures'
-  - Title format is an exact match, and the software-module-dependency scenario is
-    realistic, neutral, and uses plausible edge weights (2-5)
+  - Scatter dataset carries the nodes with per-point radius scaled by degree, so hub
+    modules read larger
+  - Layered left-to-right placement mirrors the build order of the module graph
+  - Filled, tangent-aligned arrowheads end at the target border; line width scales
+    with coupling weight by one rule
+  - Theme tokens threaded through all chrome; node green identical in both renders
   weaknesses:
-  - Node labels (600 16px) shrink to illegible size once the PNG is scaled to ~400px
-    mobile width -- increase the base label size or weight slightly so module names
-    stay readable on mobile
-  - The validator->auth curve passes very close to the db node's edge, which can read
-    as if the edge touches or originates from db -- increase the curve magnitude or
-    the clearance radius so it visibly clears db's bounding circle
-  - The only visual-hierarchy signal beyond node color is degree-based sizing -- an
-    additional cue (e.g., a slightly bolder label for the highest-degree hub) could
-    push Design Excellence further, though this is not required for approval at this
-    score
+  - 'VQ-02 (both): the logger->middleware arrowhead ends on the ''middleware'' label
+    below the node, covering part of the text → arrowhead clear of the label. Likely
+    cause: every label is drawn below its node regardless of which side the incoming
+    edges attach.'
+  - 'Suggestion: node positions and edge bends are hard-coded per node and per edge;
+    computing them from the edge list would let the graph follow replaced data.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 -- not pure white.
-      Chrome: Title "network-directed · javascript · chartjs · anyplot.ai" in bold dark ink, clearly readable and centered near the top. Eleven node labels (utils, config, logger, validator, db, cache, middleware, auth, api, ui, router) in bold dark text below each node, all readable at full resolution.
-      Data: All 11 nodes are solid brand green (#009E73) circles with a subtle off-white ring, sized by total degree (api and middleware are visibly larger hub nodes). 13 directed edges are drawn as gray arrows (some curved via quadratic bezier) with arrowheads pointing from dependency to dependent, line thickness scaling with edge weight.
-      Legibility verdict: PASS -- all text and data elements are clearly readable against the light background.
+      Background: warm off-white, consistent with #FAF8F1.
+      Chrome: bold dark title in the required format; 11 semibold dark node labels below their nodes, readable. No axes or grid.
+      Data: 11 #009E73 nodes sized by degree in a hand-placed layered layout; 13 gray weight-scaled edges with filled arrowheads, three of them curved (config->db, validator->auth, logger->middleware). The logger->middleware arrowhead ends on the 'middleware' label text below the node.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 -- not pure black.
-      Chrome: Title and all node labels render in light/cream text, clearly legible against the dark background. No dark-on-dark failures observed.
-      Data: Node color is identical brand green (#009E73) to the light render; edge gray and arrowhead styling also match. Only the background and text color flipped, as expected.
-      Legibility verdict: PASS -- all text and data elements are clearly readable against the dark background.
-
-    Mobile check (plot-light_400.png / plot-dark_400.png): the title remains legible at ~400px width, but the per-node text labels (utils, config, db, etc.) shrink below a comfortably readable size -- flagged as a VQ-01 weakness.
+      Background: warm near-black, consistent with #1A1A17.
+      Chrome: light title and labels, readable; no dark-on-dark.
+      Data: node green identical to the light render; same layout and the same arrowhead over the 'middleware' label.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 27
-      max: 30
+      score: 28
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 5
+        score: 8
         max: 8
         passed: true
-        comment: Explicit font sizes (title 22px, labels 16px), fully readable at
-          full resolution in both themes, but node labels become too small to read
-          once scaled to ~400px mobile width
+        comment: Title 22 px and bold node labels set explicitly; all text readable
+          in both themes
       - id: VQ-02
         name: No Overlap
-        score: 6
+        score: 4
         max: 6
         passed: true
-        comment: No text overlaps with other text or data elements in either render
+        comment: The logger->middleware arrowhead ends on the 'middleware' label text
+          (defect line)
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Node radius scales with degree, edge thickness scales with weight
-          -- well adapted to the sparse 11-node/13-edge graph
+        comment: Degree-sized nodes and weight-scaled edges well visible for 11 nodes
+          / 13 edges
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Single green data series against neutral gray edges; good contrast
-          on both backgrounds, no red-green reliance
+        comment: Single green node hue against neutral gray edges; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Graph fills roughly 70-80% of canvas width and ~60% of height with
-          balanced margins; nothing clipped at any edge
+        comment: Layered graph spans the canvas width with balanced margins; nothing
+          clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: No cartesian axes (correctly hidden for a network layout); node labels
-          use real, descriptive module names
+        comment: 'N/A: network layout has no axes; node labels are real module names'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First (only) series is #009E73 in both renders; background is theme-correct
-          #FAF8F1 / #1A1A17'
+        comment: 'Nodes #009E73 in both renders; backgrounds #FAF8F1 / #1A1A17; edges
+          from inkSoft'
+      max: 30
     design_excellence:
-      score: 16
-      max: 20
+      score: 11
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: Custom plugin-based network rendering with degree-based node sizing
-          and weight-based edge thickness is clearly above a configured default, though
-          the palette usage is minimal (single hue)
+        comment: Degree-scaled node radius with a page-colored ring gives a size hierarchy
+          beyond the baseline
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: No axes/spines/grid clutter, generous whitespace, subtle semi-transparent
-          edges
+        comment: Hand-tuned per-edge bends clear the nodes; labels always below, one
+          label collides with an arrow
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: Left-to-right layered layout mirrors the build-order dependency flow
-          and hub sizing draws the eye to central modules (api, middleware, auth)
+        comment: Left-to-right build-order layering plus hub sizing draws the eye
+          to api/auth/middleware
+      max: 20
     spec_compliance:
       score: 15
-      max: 15
       items:
       - id: SC-01
         name: Plot Type
         score: 5
         max: 5
         passed: true
-        comment: Correct directed network graph with clear arrowheads showing direction
+        comment: Directed network graph with arrowheads
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Nodes with labels, directed edges, weight-driven arrow/line thickness,
-          and curved edges to avoid overlap ambiguity are all present
+        comment: Arrowheads at target borders (C1), one filled arrow style with weight-scaled
+          thickness (C2), layered layout with no axes (C4), every node labeled (C5);
+          no bidirectional pair in the data (C3 n/a)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: x/y used purely as layout coordinates (appropriate for a network
-          graph); axes correctly hidden
+        comment: Layout-positioned type; every source->target edge drawn in the right
+          direction
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format is exact; single-series legend correctly omitted as
-          redundant
-    data_quality:
-      score: 14
+        comment: Exact title format; single node class needs no legend (N/A)
       max: 15
+    data_quality:
+      score: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Shows varying in/out degree, weighted edges, and both straight and
-          curved connections; no isolated node or cycle example
+        comment: Varying in/out degree, sources and sinks, weighted edges, 11 nodes
+          in spec range
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Software module import graph is a real, comprehensible, neutral scenario
+        comment: Software module import graph, neutral and plausible
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Layered build order and weight values (2-5) are logically consistent
-          with a dependency graph
+        comment: Weights 2-5 and a 6-layer build order are sensible; no Check values
+          in the spec
+      max: 15
     code_quality:
       score: 10
-      max: 10
       items:
       - id: CQ-01
         name: KISS Structure
         score: 3
         max: 3
         passed: true
-        comment: Flat data -> plugin -> chart structure; the drawArrowhead helper
-          and plugin object are required by the Chart.js API, not over-engineering
+        comment: Flat data -> plugin -> chart; drawArrowhead helper and plugin object
+          cost nothing
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic, hard-coded node/edge data
+        comment: Hard-coded deterministic data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No unused imports; relies solely on the provided Chart global
+        comment: Only the Chart global and tokens used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity for a custom network renderer; no fake UI
-          or interactivity
+        comment: Complexity fits a hand-routed network; no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Correct mount-node contract, animation disabled, current Chart.js
-          API
-    library_mastery:
-      score: 7
+        comment: Mount-node contract, animation:false, Chart.js 4 API
       max: 10
+    library_mastery:
+      score: 4
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
-        max: 5
-        passed: true
-        comment: Extending a scatter dataset with a custom plugin is the recommended
-          Chart.js path for chart types it doesn't natively support
-      - id: LM-02
-        name: Distinctive Features
         score: 3
         max: 5
         passed: true
-        comment: Uses Chart.js's beforeDatasetsDraw/afterDatasetsDraw plugin hooks
-          with direct scale pixel-mapping -- a pattern fairly specific to Chart.js's
-          plugin architecture
+        comment: Scatter dataset carries the nodes with per-point radius; edges via
+          the plugin hooks the library prompt allows; default
+      - id: LM-02
+        name: Distinctive Features
+        score: 1
+        max: 5
+        passed: false
+        comment: Nothing beyond the mandated plugin hooks; default
+      max: 10
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-5ee43a5243
+  last_kept:
+    pr: 22127
+    code: regression
+    note: '#22127 was kept because the review found it worse than the live version
+      here: The config->db curve now runs through the ''g'' of the ''config'' label,
+      which was clear in the predecessor (config node label, both renders). Keep these
+      as the live version has them.'
 impl_tags:
   dependencies: []
   techniques:
