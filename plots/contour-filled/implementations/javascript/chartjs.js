@@ -86,32 +86,6 @@ function bandRgb(level) {
   return rampAt(t.seqFields, (level + 0.5) / NUM_LEVELS);
 }
 
-// Renders the level-banded field into an offscreen raster canvas at a fixed
-// pixel budget, then it gets scaled into the chart area by the draw plugin.
-function renderBands(gridW, gridH) {
-  const canvas = document.createElement("canvas");
-  canvas.width = gridW;
-  canvas.height = gridH;
-  const ctx = canvas.getContext("2d");
-  const img = ctx.createImageData(gridW, gridH);
-  const px4 = img.data;
-  for (let py = 0; py < gridH; py++) {
-    const y = Y_MAX - (py / (gridH - 1)) * (Y_MAX - Y_MIN);
-    for (let px = 0; px < gridW; px++) {
-      const x = X_MIN + (px / (gridW - 1)) * (X_MAX - X_MIN);
-      const rgb = bandRgb(levelOf(interpZ(x, y)));
-      if (!rgb) continue;
-      const idx = (py * gridW + px) * 4;
-      px4[idx] = rgb[0];
-      px4[idx + 1] = rgb[1];
-      px4[idx + 2] = rgb[2];
-      px4[idx + 3] = 255;
-    }
-  }
-  ctx.putImageData(img, 0, 0);
-  return canvas;
-}
-
 // --- Marching squares for the band-boundary isolines ------------------------
 // For each 4-bit corner code (BL=bit0, BR=bit1, TR=bit2, TL=bit3, 1=above
 // threshold), which pairs of edge indices connect as a line segment.
@@ -128,65 +102,58 @@ const SEG = [
 const isoThresholds = [];
 for (let lvl = 1; lvl < NUM_LEVELS; lvl++) isoThresholds.push(Z_MIN + lvl * LEVEL_STEP);
 
+// Isoline segments in data coordinates; a NaN point breaks the line between
+// segments, so one scatter dataset carries every band boundary.
+const edgeXY = (e, i, j, z00, z10, z11, z01, thresh) => {
+  const f = (a, b, za, zb) => a + ((thresh - za) / (zb - za)) * (b - a);
+  switch (e) {
+    case 0: return { x: f(xArr[i], xArr[i + 1], z00, z10), y: yArr[j] };
+    case 1: return { x: xArr[i + 1], y: f(yArr[j], yArr[j + 1], z10, z11) };
+    case 2: return { x: f(xArr[i], xArr[i + 1], z01, z11), y: yArr[j + 1] };
+    default: return { x: xArr[i], y: f(yArr[j], yArr[j + 1], z00, z01) };
+  }
+};
+const isoPoints = [];
+for (const thresh of isoThresholds) {
+  for (let i = 0; i < N - 1; i++) {
+    for (let j = 0; j < M - 1; j++) {
+      const z00 = zGrid[i][j], z10 = zGrid[i + 1][j];
+      const z11 = zGrid[i + 1][j + 1], z01 = zGrid[i][j + 1];
+      const code =
+        (z00 >= thresh ? 1 : 0) | (z10 >= thresh ? 2 : 0) |
+        (z11 >= thresh ? 4 : 0) | (z01 >= thresh ? 8 : 0);
+      for (const [e0, e1] of SEG[code]) {
+        isoPoints.push(edgeXY(e0, i, j, z00, z10, z11, z01, thresh), edgeXY(e1, i, j, z00, z10, z11, z01, thresh), { x: NaN, y: NaN });
+      }
+    }
+  }
+}
+
+// Colorbar ticks every 5 mm/hr inside the data range
+const TICK_STEP = 5;
+const cbTicks = [];
+for (let v = Math.ceil(Z_MIN / TICK_STEP) * TICK_STEP; v <= Z_MAX; v += TICK_STEP) cbTicks.push(v);
+const [RAIN_NAME, RAIN_UNIT] = RAIN.split(" (");
+
 // --- Mount -------------------------------------------------------------------
 const canvas = document.createElement("canvas");
 document.getElementById("container").appendChild(canvas);
 
 let bandCanvas = null;
 
+// Draws the level-banded raster under the isoline dataset, and the colorbar.
 const contourPlugin = {
   id: "contourFill",
+  beforeDatasetsDraw(chart) {
+    const ca = chart.chartArea;
+    if (!bandCanvas) return;
+    chart.ctx.drawImage(bandCanvas, ca.left, ca.top, ca.right - ca.left, ca.bottom - ca.top);
+  },
   afterDraw(chart) {
     const ctx = chart.ctx;
     const ca = chart.chartArea;
-    if (!ca || !bandCanvas) return;
-    const areaW = ca.right - ca.left;
     const areaH = ca.bottom - ca.top;
-
     ctx.save();
-    ctx.drawImage(bandCanvas, ca.left, ca.top, areaW, areaH);
-
-    // --- Isolines at every band boundary, clipped to the plot area ---------
-    const xs = chart.scales.x, ys = chart.scales.y;
-    const xPx = xArr.map((v) => xs.getPixelForValue(v));
-    const yPx = yArr.map((v) => ys.getPixelForValue(v));
-
-    function edgePx(e, i, j, z00, z10, z11, z01, thresh) {
-      const f = (a, b, za, zb) => a + ((thresh - za) / (zb - za)) * (b - a);
-      switch (e) {
-        case 0: return [f(xPx[i], xPx[i + 1], z00, z10), yPx[j]];
-        case 1: return [xPx[i + 1], f(yPx[j], yPx[j + 1], z10, z11)];
-        case 2: return [f(xPx[i], xPx[i + 1], z01, z11), yPx[j + 1]];
-        case 3: return [xPx[i], f(yPx[j], yPx[j + 1], z00, z01)];
-      }
-    }
-
-    ctx.beginPath();
-    ctx.rect(ca.left, ca.top, areaW, areaH);
-    ctx.clip();
-    ctx.beginPath();
-    ctx.strokeStyle = t.ink;
-    ctx.lineWidth = 0.75;
-    ctx.globalAlpha = 0.3;
-    for (const thresh of isoThresholds) {
-      for (let i = 0; i < N - 1; i++) {
-        for (let j = 0; j < M - 1; j++) {
-          const z00 = zGrid[i][j], z10 = zGrid[i + 1][j];
-          const z11 = zGrid[i + 1][j + 1], z01 = zGrid[i][j + 1];
-          const code =
-            (z00 >= thresh ? 1 : 0) | (z10 >= thresh ? 2 : 0) |
-            (z11 >= thresh ? 4 : 0) | (z01 >= thresh ? 8 : 0);
-          for (const [e0, e1] of SEG[code]) {
-            const [ax, ay] = edgePx(e0, i, j, z00, z10, z11, z01, thresh);
-            const [bx, by] = edgePx(e1, i, j, z00, z10, z11, z01, thresh);
-            ctx.moveTo(ax, ay);
-            ctx.lineTo(bx, by);
-          }
-        }
-      }
-    }
-    ctx.stroke();
-    ctx.restore();
 
     // --- Colorbar ------------------------------------------------------------
     const barX = ca.right + 26;
@@ -197,10 +164,8 @@ const contourPlugin = {
     // colorbar reads as the same 14 discrete bands rather than a smooth ramp.
     for (let level = 0; level < NUM_LEVELS; level++) {
       const [r, g, b] = bandRgb(level);
-      const bandTop = ca.bottom - ((level + 1) / NUM_LEVELS) * barH;
-      const bandHeight = barH / NUM_LEVELS;
       ctx.fillStyle = `rgb(${r}, ${g}, ${b})`;
-      ctx.fillRect(barX, bandTop, barW, bandHeight);
+      ctx.fillRect(barX, ca.bottom - ((level + 1) / NUM_LEVELS) * barH, barW, barH / NUM_LEVELS);
     }
     ctx.strokeStyle = t.inkSoft;
     ctx.lineWidth = 0.75;
@@ -218,25 +183,20 @@ const contourPlugin = {
 
     ctx.fillStyle = t.ink;
     ctx.font = "bold 15px sans-serif";
-    ctx.textAlign = "center";
-    ctx.fillText(RAIN.slice(RAIN.indexOf("(") + 1, -1), barX + barW / 2, ca.top - 10);
+    ctx.textAlign = "left";
+    ctx.fillText(RAIN_NAME, barX - 4, ca.top - 30);
+    ctx.fillText("(" + RAIN_UNIT, barX - 4, ca.top - 10);
 
     ctx.strokeStyle = t.inkSoft;
     ctx.fillStyle = t.inkSoft;
     ctx.font = "15px sans-serif";
-    ctx.textAlign = "left";
-    const ticks = [
-      { frac: 1, label: Z_MAX.toFixed(1) },
-      { frac: 0.5, label: ((Z_MIN + Z_MAX) / 2).toFixed(1) },
-      { frac: 0, label: Z_MIN.toFixed(1) },
-    ];
-    for (const tk of ticks) {
-      const ty = ca.bottom - tk.frac * barH;
+    for (const v of cbTicks) {
+      const ty = ca.bottom - ((v - Z_MIN) / (Z_MAX - Z_MIN)) * barH;
       ctx.beginPath();
       ctx.moveTo(barX + barW, ty);
       ctx.lineTo(barX + barW + 5, ty);
       ctx.stroke();
-      ctx.fillText(tk.label, barX + barW + 8, ty + 5);
+      ctx.fillText(String(v), barX + barW + 8, ty + 5);
     }
     ctx.restore();
   },
@@ -250,16 +210,26 @@ const TITLE_FLOOR = 15;
 const titleFontSize = Math.max(TITLE_FLOOR, Math.round(TITLE_DEFAULT_SIZE * Math.min(1, 67 / TITLE.length)));
 
 // --- Chart -------------------------------------------------------------------
-// A scatter chart with an empty dataset supplies the real linear x/y
-// coordinate system the contourFill plugin draws the raster and isolines into.
+// A scatter chart carries the isolines as a line dataset on a real linear x/y
+// system; the contourFill plugin paints the band raster beneath them.
 const chart = new Chart(canvas, {
   type: "scatter",
-  data: { datasets: [{ data: [] }] },
+  data: {
+    datasets: [{
+      label: "Band boundaries",
+      data: isoPoints,
+      showLine: true,
+      pointRadius: 0,
+      borderColor: t.ink + "4D",
+      borderWidth: 0.75,
+      spanGaps: false,
+    }],
+  },
   options: {
     responsive: true,
     maintainAspectRatio: false,
     animation: false,
-    layout: { padding: { right: 110, top: 10, bottom: 10 } },
+    layout: { padding: { right: 130, top: 10, bottom: 10 } },
     plugins: {
       title: {
         display: true,
@@ -292,14 +262,27 @@ const chart = new Chart(canvas, {
   plugins: [contourPlugin],
 });
 
-// Build the raster at a resolution matched to the chart area's aspect ratio,
+// Band raster at a resolution matched to the chart area's aspect ratio, built
 // now that layout has settled and chartArea is known.
 const area = chart.chartArea;
 const areaAspect = (area.right - area.left) / (area.bottom - area.top);
 const PIXEL_BUDGET = 520000;
 const gridH = Math.round(Math.sqrt(PIXEL_BUDGET / areaAspect));
 const gridW = Math.round(gridH * areaAspect);
-bandCanvas = renderBands(gridW, gridH);
+bandCanvas = document.createElement("canvas");
+bandCanvas.width = gridW;
+bandCanvas.height = gridH;
+const bandCtx = bandCanvas.getContext("2d");
+const bandImg = bandCtx.createImageData(gridW, gridH);
+for (let py = 0; py < gridH; py++) {
+  const y = Y_MAX - (py / (gridH - 1)) * (Y_MAX - Y_MIN);
+  for (let px = 0; px < gridW; px++) {
+    const rgb = bandRgb(levelOf(interpZ(X_MIN + (px / (gridW - 1)) * (X_MAX - X_MIN), y)));
+    if (!rgb) continue;
+    bandImg.data.set([...rgb, 255], (py * gridW + px) * 4);
+  }
+}
+bandCtx.putImageData(bandImg, 0, 0);
 
 chart.update("none");
 
