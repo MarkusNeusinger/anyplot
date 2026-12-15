@@ -1,11 +1,16 @@
 // anyplot.ai
 // nyquist-basic: Nyquist Plot for Control Systems
-// Library: chartjs 4.4.7 | JavaScript 22.22.3
-// Quality: 84/100 | Created: 2026-06-17
+// Library: chartjs 4.6.1 | JavaScript 22.23.5
+// Quality: 84/100 | Updated: 2026-12-15
 
 //# anyplot-orientation: square
 
 const t = window.ANYPLOT_TOKENS;
+
+// Columns: set these to your data's column names
+const REAL = "Real";  // role: real
+const IMAGINARY = "Imaginary";  // role: imaginary
+const FREQUENCY = "Frequency (rad/s)";  // role: frequency
 
 // --- Complex arithmetic ---
 function cmul(a, b) { return { re: a.re * b.re - a.im * b.im, im: a.re * b.im + a.im * b.re }; }
@@ -23,16 +28,17 @@ function evalG(w) {
   );
 }
 
-// --- Data ---
-// 600 log-spaced frequencies: 0.01 to 100 rad/s
-const N = 600;
-const posFreqData = Array.from({ length: N }, (_, i) => {
-  const w = Math.pow(10, -2 + (i * 4) / (N - 1));
+// Data: 600 log-spaced frequencies, 0.01 to 100 rad/s, one record per frequency
+const data = Array.from({ length: 600 }, (_, i) => {
+  const w = Math.pow(10, -2 + (i * 4) / 599);
   const G = evalG(w);
-  return { x: G.re, y: G.im, w };
+  return { [REAL]: G.re, [IMAGINARY]: G.im, [FREQUENCY]: w };
 });
-// Negative-frequency curve is the complex conjugate (mirror about real axis)
-const negFreqData = [...posFreqData].reverse().map(p => ({ x: p.x, y: -p.y }));
+
+// Plot: reads only data and the constants above
+// Negative-frequency curve is the complex conjugate (mirror about the real axis)
+const posFreqData = data.map((d) => ({ x: d[REAL], y: d[IMAGINARY] }));
+const negFreqData = [...posFreqData].reverse().map((p) => ({ x: p.x, y: -p.y }));
 
 // Unit circle for stability reference
 const unitCircle = Array.from({ length: 101 }, (_, i) => {
@@ -40,19 +46,21 @@ const unitCircle = Array.from({ length: 101 }, (_, i) => {
   return { x: Math.cos(theta), y: Math.sin(theta) };
 });
 
-// Key frequency annotation points
+// Key frequency annotation points: the record nearest each target frequency,
+// and the phase crossover, where the curve first crosses the real axis
+const nearest = (target) =>
+  data.reduce((best, d) => (Math.abs(Math.log(d[FREQUENCY] / target)) < Math.abs(Math.log(best[FREQUENCY] / target)) ? d : best));
+const crossover = data.find((d) => d[IMAGINARY] >= 0) ?? data[data.length - 1];
 const annotPts = [
-  { w: 0.5,           label: "ω = 0.5"      },
-  { w: 1.0,           label: "ω = 1"         },
-  { w: 2.0,           label: "ω = 2"         },
-  { w: Math.sqrt(11), label: "ω ≈ 3.32 (φ×)" },
-].map(({ w, label }) => {
-  const G = evalG(w);
-  return { x: G.re, y: G.im, label };
-});
+  ...[0.5, 1, 2].map((w) => ({ d: nearest(w), label: `ω = ${w}`, dx: -10, dy: w === 0.5 ? -18 : 18 })),
+  { d: crossover, label: `ω ≈ ${crossover[FREQUENCY].toFixed(1)} (φ×)`, dx: -10, dy: -2 },
+].map(({ d, label, dx, dy }) => ({ x: d[REAL], y: d[IMAGINARY], label, dx, dy }));
 
-// Indices along the positive-freq curve where direction arrows are drawn
-const arrowIndices = [35, 100, 175, 265, 370];
+// Indices along the positive-frequency curve where direction arrows are drawn
+const arrowIndices = [35, 100, 175, 265, 370].map((i) => Math.round((i / 600) * data.length));
+
+// Square window around the curve, the unit circle and the critical point
+const lim = 1.5 * Math.max(1, ...data.map((d) => Math.abs(d[REAL])), ...data.map((d) => Math.abs(d[IMAGINARY])));
 
 // --- Background plugin ---
 const bgPlugin = {
@@ -99,7 +107,7 @@ const nyquistPlugin = {
 
     // Frequency annotation dots and labels
     ctx.font = "bold 15px sans-serif";
-    for (const { x, y, label } of annotPts) {
+    for (const { x, y, label, dx, dy } of annotPts) {
       const { cx, cy } = toPx(x, y);
       // Ochre dot at the annotated point
       ctx.beginPath();
@@ -107,10 +115,10 @@ const nyquistPlugin = {
       ctx.fillStyle = t.palette[3]; // Imprint ochre
       ctx.fill();
       // Label — offset away from curve
-      const offX = x < 0.05 ? -10 : 10;
-      const offY = y <= 0 ? 18 : -8;
+      const offX = dx;
+      const offY = dy;
       ctx.fillStyle = t.inkSoft;
-      ctx.textAlign = x < 0.05 ? "right" : "left";
+      ctx.textAlign = offX < 0 ? "right" : "left";
       ctx.textBaseline = "middle";
       ctx.fillText(label, cx + offX, cy + offY);
     }
@@ -192,21 +200,21 @@ new Chart(canvas, {
     scales: {
       x: {
         type: "linear",
-        title: { display: true, text: "Real", color: t.ink, font: { size: 16 } },
+        title: { display: true, text: REAL, color: t.ink, font: { size: 16 } },
         ticks: { color: t.inkSoft, font: { size: 13 } },
         grid: { color: t.grid },
         border: { display: false },
-        min: -1.5,
-        max: 1.5,
+        min: -lim,
+        max: lim,
       },
       y: {
         type: "linear",
-        title: { display: true, text: "Imaginary", color: t.ink, font: { size: 16 } },
+        title: { display: true, text: IMAGINARY, color: t.ink, font: { size: 16 } },
         ticks: { color: t.inkSoft, font: { size: 13 } },
         grid: { color: t.grid },
         border: { display: false },
-        min: -1.5,
-        max: 1.5,
+        min: -lim,
+        max: lim,
       },
     },
   },
