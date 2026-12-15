@@ -2,117 +2,107 @@ library: highcharts
 language: javascript
 specification_id: residual-plot
 created: '2026-09-05T12:33:52Z'
-updated: '2026-09-05T12:47:32Z'
+updated: '2026-12-15T01:57:39Z'
 generated_by: claude-sonnet
-workflow_run: 33966218658
+workflow_run: 49441913189
 issue: 2332
-language_version: 22.23.2
-library_version: 12.6.0
+language_version: 22.23.5
+library_version: 13.1.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/residual-plot/javascript/highcharts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/residual-plot/javascript/highcharts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/residual-plot/javascript/highcharts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/residual-plot/javascript/highcharts/plot-dark.html
-quality_score: 88
+quality_score: 87
 review:
   strengths:
-  - 'Correct residual-plot semantics: fitted values on x-axis, residuals on y-axis,
-    a y=0 reference plotLine, a shaded ±2 SD plotBand, and outliers beyond the threshold
-    styled and labeled distinctly.'
-  - 'Theme-adaptive chrome is done right: identical data colors (green inliers, red
-    outliers, violet trend) in both renders, only chrome (background, ink, grid) flips
-    between light and dark.'
-  - 'Clean, deterministic code: seeded LCG + Box-Muller gaussian for reproducible
-    data, no unused imports, correct mount-node/API usage (Highcharts.chart into #container,
-    chart and series animation both disabled).'
-  - 'Idiomatic Highcharts feature use: plotLines/plotBands for the reference line
-    and outlier band, Highcharts.color().setOpacity() for alpha-blended marker fills,
-    and a dataLabels formatter for outlier value callouts.'
-  - Realistic, neutral house-price regression scenario with a genuinely heteroscedastic
-    (funnel-shaped) spread that demonstrates the diagnostic value of the plot.
+  - 'Correct residual-plot semantics: residuals (observed minus predicted, computed
+    in the plot block) on y against fitted values on x, a zero plotLine across the
+    range, a symmetric ±2 SD plotBand and outliers recolored in the matte-red error
+    anchor'
+  - 'Theme-adaptive chrome threaded through ANYPLOT_TOKENS: identical data colors
+    in both renders, only background, ink, grid, zero line and band flip'
+  - 'Color scheme pinned with palette: { colorScheme: t.theme }, so the HTML defaults
+    follow the render''s theme, not the viewer''s OS'
+  - 'Idiomatic Highcharts: yAxis.plotLines/plotBands for the reference geometry, Highcharts.color().setOpacity()
+    for translucent inlier fills, a dataLabels formatter on the outlier series and
+    a spline series for the binned-mean trend'
+  - 'Adaptable data block: Y_TRUE/Y_PRED role constants and records, with the plot
+    code reading only data and the constants'
+  - 'Library-native interactivity: a tooltip formatter shows fitted value and residual
+    in $k in the HTML view'
   weaknesses:
-  - The binned-mean trend line wobbles noticeably (roughly ±20) across bins even though
-    the data-generating process has zero conditional mean everywhere (only the variance
-    grows) — this can visually suggest a spurious non-linear pattern that isn't actually
-    present. Increasing the bin count (reducing per-bin noise) or using a true LOWESS/kernel
-    smoother would keep the trend closer to flat-at-zero, matching the diagnostic
-    intent.
-  - In the densest fitted-value range (~275-450 $k), points overlap substantially
-    even with marker fillColor alpha=0.5 — a slightly smaller marker radius (e.g.
-    3.5) or lower opacity (e.g. 0.4) would improve separability of adjacent overlapping
-    residuals.
-  - Distinctive-feature usage (plotBands/plotLines/dataLabels) is solid but fairly
-    standard Highcharts fare; nothing that showcases a rarer library capability for
-    extra Library Mastery credit.
+  - 'Suggestion: thinning the vertical grid (one line per $50k instead of $25k) would
+    quiet the background behind the point cloud.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 — not pure white, not dark.
-      Chrome: Bold dark title "residual-plot · javascript · highcharts · anyplot.ai" centered at top, clearly legible. Axis titles "Fitted Value ($k)" (x) and "Residual ($k)" (y) in medium-gray ink, tick labels in the same tone, all clearly readable against the light background. Grid lines are subtle light gray, visible but not dominant. A solid black horizontal reference line sits at Residual=0. A light gray shaded plotBand spans roughly ±75 (the ±2 SD range).
-      Data: Green (#009E73) semi-transparent circular markers for inlier residuals scattered around zero with visible funnel-shaped (heteroscedastic) spread widening toward higher fitted values. Nine dark-red/maroon circular markers (outlined in black) mark outliers beyond ±2 SD, each labeled with its dollar value (e.g. "$111.2k", "-$89.6k") in black text — all labels sit clear of other elements. A dashed violet "Trend (binned mean)" spline oscillates mildly around zero. Legend at the bottom lists all three series with matching swatches.
-      Legibility verdict: PASS — no text is light-on-light; all chrome and data-label text is dark and crisp against the cream background.
+      Background: warm off-white #FAF8F1; a faint grey ±2 SD plotBand spans about -74 to +74.
+      Chrome: bold dark title "residual-plot · javascript · highcharts · anyplot.ai" centered; axis titles "Fitted Value ($k)" and "Residual ($k)" and tick labels in ink-soft grey, all readable; subtle grid on both axes; solid black zero line across the full x range; legend below the plot.
+      Data: about 211 translucent #009E73 inlier dots around zero with a widening spread; 9 larger matte-red #AE3030 outliers with ink outlines and bold 14px value labels ($111.2k, -$89.6k, ...) in dark ink; a dashed lavender binned-mean trend between about -19 and +20.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 — not pure black, not light.
-      Chrome: Title now rendered in white, axis titles and tick labels in light gray — all clearly legible against the dark background. Grid lines are subtle dark gray, still visible. The y=0 reference line is now a light/white horizontal line (correctly flipped from black), and the ±2 SD plotBand is a slightly lighter charcoal panel, still distinguishable from the pure background.
-      Data: Data colors are identical to the light render — same green inliers, same dark-red outliers, same violet dashed trend line — only the chrome (background, ink, grid, reference line, band) has flipped as required. Outlier data-label text is white, clearly readable against the dark surface.
-      Legibility verdict: PASS — no dark-on-dark failures; every title, axis label, tick label, and data-label callout is clearly visible against the near-black surface.
+      Background: warm near-black #1A1A17; the ±2 SD band is a slightly lighter charcoal panel.
+      Chrome: title near-white, axis titles and ticks light grey, all readable; grid subtle; zero line flips to light ink; no dark-on-dark text.
+      Data: categorical colors identical to the light render (green inliers, red outliers, lavender trend); outlier outlines and 14px value labels in light ink, readable.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All title/axis/tick/data-label text is explicitly sized and clearly
-          readable in both themes; no dark-on-dark or light-on-light failures.
+        comment: Title 22px, axis titles 16px, ticks, legend and outlier value labels
+          14px; all readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Outlier value labels are placed clear of markers and each other;
-          no text/legend collisions in either render.
+        comment: No text collides with text or marks; outlier labels sit clear above
+          their points; dense-middle overlap is permitted (C6) and handled with alpha
+          0.5
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Alpha-blended inlier markers help with overplotting, but the densest
-          fitted-value band (~275-450) still shows heavy overlap; a smaller radius
-          or lower alpha would help further.
+        comment: 220 points at radius 4 with 50% alpha; outliers at radius 6 with
+          ink outline; legend glyphs match the marks in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Outliers are distinguished from inliers by size, black outline, and
-          text labels, not color alone; violet trend line is distinguishable from
-          the green/red data.
+        comment: Outliers differ by size, outline and label, not only red vs green;
+          trend line is dashed
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed (3200x1800). Title, axes, and legend are well-proportioned
-          with no overflow or clipping.
+        comment: 3200x1800; plot area fills the canvas, nothing clipped, legend centered
+          below
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Both axis titles include units ($k).
+        comment: '''Fitted Value ($k)'' and ''Residual ($k)'' are descriptive with
+          units'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series uses #009E73 (Imprint palette[0]); outliers and trend
-          use later palette slots; backgrounds match the light/dark tokens; data colors
-          identical across themes.'
+        comment: 'First series #009E73; outliers matte red #AE3030 (error anchor);
+          trend lavender #C475FD; backgrounds #FAF8F1 / #1A1A17; data colors identical
+          across themes'
     design_excellence:
-      score: 12
+      score: 11
       max: 20
       items:
       - id: DE-01
@@ -120,23 +110,23 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Thoughtful touches (alpha-blended fills, sized/outlined outliers,
-          dashed trend, shaded ±2 SD band) lift it above generic defaults, short of
-          top-tier polish.
+        comment: 'Beyond the baseline: a three-level hierarchy where outliers are
+          enlarged (radius 6) with an ink outline and bold value labels against small
+          translucent inliers'
       - id: DE-02
         name: Visual Refinement
+        score: 2
+        max: 6
+        passed: true
+        comment: 'Style-guide baseline: subtle grid on both axes, no spines; nothing
+          chosen beyond it'
+      - id: DE-03
+        name: Data Storytelling
         score: 4
         max: 6
         passed: true
-        comment: Subtle grid, no chart borders/spines, generous whitespace.
-      - id: DE-03
-        name: Data Storytelling
-        score: 3
-        max: 6
-        passed: true
-        comment: Outlier callouts and the shaded band create a clear focal point,
-          but the wobbly binned-mean trend line slightly undercuts the intended zero-mean
-          diagnostic message.
+        comment: 'Focal point chosen beyond the Notes: each outlier carries its residual
+          value, so the eye goes to the largest misses first'
     spec_compliance:
       score: 15
       max: 15
@@ -146,27 +136,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct residual scatter plot with y=0 reference line.
+        comment: 'Residual scatter: residuals against fitted values'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Reference line, fitted-value x-axis, alpha transparency, smoothing
-          trend line, ±2 SD bands, and differently-colored outliers are all present.
+        comment: Zero line across the range (C2), alpha on points (C3), outliers recolored
+          (C4), binned-mean smoother and symmetric ±2 SD band from the plotted residuals
+          (C5)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: x = fitted value, y = residual (y_true - y_pred), correctly mapped.
+        comment: x = y_pred, y = y_true - y_pred computed in the plot block; marks
+          at their values; axes cover all data; the spline through bin means stays
+          close to them
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches the mandated format exactly; legend labels describe
-          each series accurately.
+        comment: Title in the mandated format; legend names all three series in reader
+          text
     data_quality:
       score: 15
       max: 15
@@ -176,21 +169,20 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Demonstrates heteroscedasticity (funnel spread), outliers, and a
-          trend overlay — all major residual-plot diagnostic aspects.
+        comment: Funnel-shaped spread, outliers on both sides, a local-average trend
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: House-price regression is plausible and neutral.
+        comment: House-price regression, plausible and neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Fitted values ($150k-650k) and residuals (up to ~$110k) are sensible
-          for the domain.
+        comment: Fitted $150k-650k, residuals up to about $111k fit the domain; the
+          spec carries no Check values
     code_quality:
       score: 10
       max: 10
@@ -200,59 +192,66 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Only small, necessary helper functions (lcg, gaussian) for data generation.
+        comment: Top-down; lcg/gaussian are the seeded generator in the Data block
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Seeded LCG (seed=42) makes the data fully deterministic.
+        comment: Seeded LCG (42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports beyond the Highcharts global, as required for this library.
+        comment: No imports; Highcharts global only
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriately complex, no fake interactivity.
+        comment: Hand-written binning is allowed for the core bundle and short; no
+          fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Highcharts.chart('container', ...) with animation disabled on both
-          chart and series.
+        comment: Mount-node contract, animation off, palette.colorScheme pinned to
+          t.theme as the library prompt mandates
     library_mastery:
-      score: 8
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
+        score: 4
         max: 5
         passed: true
-        comment: Correct combination of scatter + spline series, plotLines/plotBands,
-          and a tooltip formatter.
+        comment: Native yAxis.plotLines for the zero line and plotBands for the ±2
+          SD band, per-series marker config, a spline series for the trend
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
         passed: true
-        comment: Uses Highcharts.color().setOpacity() and dataLabels formatter well,
-          but these are fairly standard patterns rather than rarer library capabilities.
+        comment: Highcharts.color().setOpacity() for translucent fills and a dataLabels
+          formatter on the outlier series
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-61624e3655
+  rendered_at: '2026-12-15T01:54:39Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
+  - layer-composition
+  - hover-tooltips
+  - html-export
   patterns:
   - data-generation
-  - iteration-over-groups
   dataprep:
   - binning
   styling:
   - alpha-blending
+  - edge-highlighting
