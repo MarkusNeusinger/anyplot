@@ -197,20 +197,38 @@ const chromePlugin = {
     },
 };
 
+// Equal scale: the y range is symmetric around the data, and once the chart
+// area is known the x range is widened to the same pixels per unit, so the
+// reference circle is round and arrow angles are true.
+const yLimit = Math.ceil(
+    Math.max(loadingScale, ...scores.map(([, y]) => Math.abs(y)), ...loadings.map(([, y]) => Math.abs(y))) * 1.1
+);
+const equalScalePlugin = {
+    id: "equalScale",
+    afterLayout(chart) {
+        const { left, right, top, bottom } = chart.chartArea;
+        const xLimit = (yLimit * (right - left)) / (bottom - top);
+        const xs = chart.options.scales.x;
+        if (Math.abs((xs.max ?? 0) - xLimit) < 0.01) return;
+        xs.min = -xLimit;
+        xs.max = xLimit;
+        chart.update("none");
+    },
+};
+
 // Unit circle (scaled) as a reference for correlation-loading magnitude.
 const unitCirclePlugin = {
     id: "unitCircle",
     afterDatasetsDraw({ ctx, scales: { x: xs, y: ys } }) {
         const cx = xs.getPixelForValue(0);
         const cy = ys.getPixelForValue(0);
-        const rx = xs.getPixelForValue(loadingScale) - cx;
-        const ry = cy - ys.getPixelForValue(loadingScale);
+        const r = Math.abs(xs.getPixelForValue(loadingScale) - cx);
         ctx.save();
         ctx.strokeStyle = t.grid;
         ctx.setLineDash([5, 5]);
         ctx.lineWidth = 1.2;
         ctx.beginPath();
-        ctx.ellipse(cx, cy, Math.abs(rx), Math.abs(ry), 0, 0, Math.PI * 2);
+        ctx.arc(cx, cy, r, 0, Math.PI * 2);
         ctx.stroke();
         ctx.restore();
     },
@@ -320,6 +338,8 @@ new Chart(canvas, {
                 border: { display: false },
             },
             y: {
+                min: -yLimit,
+                max: yLimit,
                 title: {
                     display: true,
                     text: `PC2 (${varExplained2.toFixed(1)}%)`,
@@ -332,5 +352,5 @@ new Chart(canvas, {
             },
         },
     },
-    plugins: [chromePlugin, unitCirclePlugin, loadingArrowPlugin],
+    plugins: [chromePlugin, equalScalePlugin, unitCirclePlugin, loadingArrowPlugin],
 });
