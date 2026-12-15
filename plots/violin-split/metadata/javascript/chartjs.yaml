@@ -12,125 +12,126 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/violin-sp
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/violin-split/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/violin-split/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/violin-split/javascript/chartjs/plot-dark.html
-quality_score: 89
+quality_score: 66
 review:
   strengths:
-  - 'Correct split-violin technique: hand-drawn KDE silhouettes meet cleanly at each
-    category''s center line, using Chart.js''s own scales for pixel mapping.'
-  - 'First series is the mandated brand green #009E73 (Control) and the second uses
-    Imprint position 2 (#C475FD lavender) for New method, identical across both themes;
-    all chrome flips correctly between light and dark.'
-  - Quartile/median markers (IQR tick + median circle) satisfy the spec's inner quartile-marker
-    requirement and read clearly against both fills in both themes.
-  - Y-axis title now reads "Exam score (points, 0-100)" with explicit units, fixing
-    the Attempt 1 weakness.
-  - Realistic, neutral dataset (exam scores, control vs. new teaching method) with
-    genuine comparative variation across subjects (e.g. Math shows no measurable difference
-    while Science shows a clear gain).
-  - 'Deterministic seeded LCG PRNG, animation: false set, single canvas mounted, no
-    stray DOM nodes.'
+  - 'Halves meet exactly at the center line, Control always left in #009E73 and New
+    method right in #C475FD, identical in both themes'
+  - 'Quartile markers drawn above the fills: ink IQR ticks and page-centred median
+    circles read clearly in both themes'
+  - Scenario contrasts a no-effect subject (Math) with a clear gain (Science)
+  - Seeded LCG makes the data deterministic; animation disabled per the harness contract
   weaknesses:
-  - No explicit emphasis or annotation on the Science-subject gap, which is the chart's
-    clearest insight — a small callout or emphasized marker there would sharpen the
-    data storytelling further.
-  - Rendering is 100% custom canvas drawing via an afterDraw plugin with an empty
-    data.datasets array — correct and justified given Chart.js has no native violin
-    type, but it bypasses Chart.js's dataset-binding pipeline, which caps idiomatic-usage
-    credit.
-  - Heavy helper-function decomposition (PRNG, stats, KDE, quantile, two draw functions)
-    is reasonable given the custom-violin requirement but moves away from the strict
-    KISS 'imports -> data -> plot -> save' ideal.
+  - 'VQ-01 (dark): the legend entry text ''Control'' / ''New method'' renders near-black
+    on the #1A1A17 background and is barely readable → light text from the ink token.
+    Likely cause: legend.labels.generateLabels returns items without fontColor, so
+    labels.color is not applied.'
+  - 'VQ-07 (dark): the legend text chrome stays dark-on-dark in the dark theme → theme
+    ink on the legend entries. Likely cause: the custom generateLabels items lack
+    fontColor: t.ink.'
+  - 'SC-04 (dark): the legend naming the two groups cannot be read in the dark render
+    → readable legend entries. Likely cause: the same generateLabels items without
+    fontColor.'
+  - 'SC-02 (both): every half''s density is evaluated far beyond its data, so the
+    tails trail to about 10 and 110 on a 0-100 score (Math) and the y-axis runs 10-110
+    → end each half''s tails at its own data min–max. Likely cause: the KDE evaluation
+    grid padded beyond the raw range.'
+  - 'CQ-01 (code): drawHalf (lines 151-169) and drawMarker (lines 171-192) together
+    hold all of the data drawing → draw the halves and markers as datasets at the
+    top level. Likely cause: hand-drawn canvas helpers called from the plugin.'
+  - 'LM-01 (code): the file draws the data — data.datasets is empty (line 232) and
+    an afterDraw plugin paints every half and marker with canvas calls (lines 151-226)
+    → hand the halves to Chart.js as line datasets with fill: { target: { value: center
+    } }. Likely cause: the belief that line fill cannot draw a violin silhouette.'
+  - 'Suggestion: a callout on the Science gap could point the reader to the clearest
+    effect.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, matches #FAF8F1 — not pure white, not dark.
-      Chrome: Title "violin-split · javascript · chartjs · anyplot.ai" and italic subtitle "Left = control · right = new method · width = density (KDE) · tick = IQR & median" in dark ink at top; legend swatches (green "Control", lavender "New method") below that; x-axis category labels (Reading, Writing, Math, Science, History) and axis title "Subject"; y-axis title "Exam score (points, 0-100)" and tick labels 10-110; subtle horizontal gridlines. All text is dark and clearly readable against the light background.
-      Data: Five split violins — left half brand green (#009E73, Control), right half Imprint lavender (#C475FD, New method), meeting exactly at each category's center line with no gap. Black IQR ticks with white-filled, colored-stroke median circles sit inside each half. Math shows near-identical control/treatment distributions; Science shows the clearest treatment gain.
+      Background: warm off-white #FAF8F1.
+      Chrome: title 'violin-split · javascript · chartjs · anyplot.ai', italic subtitle key, legend 'Control' / 'New method' with filled swatches, x-axis 'Subject' (Reading, Writing, Math, Science, History), y-axis 'Exam score (points, 0-100)' with ticks 10-110 and a subtle horizontal grid; all text dark and readable.
+      Data: five split violins, Control left in #009E73 and New method right in #C475FD at 55 % alpha with solid outlines, meeting at the center line; black IQR ticks and white-centred median circles ringed in the group color inside each half. Tails trail past the data range, the Math violin from about 10 to 110.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, matches #1A1A17 — not pure black, not light.
-      Chrome: Same title/subtitle/legend/axis structure, all rendered in light ink (white/light-grey) against the dark background. No dark-on-dark text found anywhere — title, subtitle, legend, axis titles, and tick labels are all clearly legible.
-      Data: Colors are identical to the light render (green #009E73, lavender #C475FD) — only chrome flipped. IQR ticks now render in white, median-circle fill uses the dark page background so the colored stroke stands out.
-      Legibility verdict: PASS
+      Background: warm near-black #1A1A17.
+      Chrome: title, subtitle, axis titles and ticks in light ink and readable; the legend entry text 'Control' and 'New method' renders near-black on the dark page and is barely readable (dark-on-dark).
+      Data: same #009E73 / #C475FD colors as the light render; IQR ticks in white, median circles filled with the page color, clearly visible.
+      Legibility verdict: FAIL (legend text dark-on-dark)
   criteria_checklist:
     visual_quality:
-      score: 30
+      score: 20
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 8
+        score: 0
         max: 8
-        passed: true
-        comment: All font sizes explicit; readable in both themes, well-proportioned,
-          no overflow
+        passed: false
+        comment: Legend entry text near-black on the dark background, unreadable in
+          the dark render
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No overlap between text, markers, or violin shapes
+        comment: No collisions
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Violin fills, IQR ticks, and median markers clearly visible against
-          both fills
+        comment: IQR ticks and white-centred medians drawn above the fills, clear
+          in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green/lavender pair distinguishable, redundant white-fill/colored-stroke
-          marker encoding beyond hue
+        comment: Green/lavender CVD-safe, side encodes the group too
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Plot fills a large, balanced share of the canvas; nothing cut off
+        comment: Canvas well used, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Y-axis now reads 'Exam score (points, 0-100)' with explicit units
+        comment: Descriptive labels with units
       - id: VQ-07
         name: Palette Compliance
-        score: 2
+        score: 0
         max: 2
-        passed: true
-        comment: 'First series #009E73, second #C475FD (Imprint position 2), identical
-          across themes; backgrounds theme-correct'
+        passed: false
+        comment: Data colors correct, but the legend text chrome is wrong-theme (dark-on-dark)
+          in the dark render
     design_excellence:
-      score: 14
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: Hand-built violin silhouettes, intentional marker design, guiding
-          subtitle — clearly above a configured default
+        comment: Italic subtitle used as a reading key, clear hierarchy
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Y-only subtle grid, no x-grid, generous whitespace, but not every
-          detail is polished
+        comment: Quartile markers offset into each half, white-centred medians, category
+          ticks at violin centres
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Color contrast plus per-half median markers guide the reader and
-          the Math/Science contrast tells a real story, but there is no explicit callout
-          of that insight
+        comment: Scenario contrasts a no-effect subject (Math) with a clear gain (Science)
     spec_compliance:
-      score: 15
+      score: 12
       max: 15
       items:
       - id: SC-01
@@ -138,27 +139,27 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct split violin plot
+        comment: Split violin with per-group KDE halves
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 2
         max: 4
-        passed: true
-        comment: Distinct colors with legend, halves meet at center, inner quartile/median
-          markers, alpha transparency all present
+        passed: false
+        comment: 'C5 missed: every half''s tails trail far beyond its data, to about
+          10 and 110 on a 0-100 score'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X = subject category, Y = exam score, all data visible
+        comment: Categories on x, scores on y, axis not forced to zero
       - id: SC-04
         name: Title & Legend
-        score: 3
+        score: 2
         max: 3
-        passed: true
-        comment: Title format correct; legend labels 'Control' / 'New method' match
-          the data semantics
+        passed: false
+        comment: Title correct; the legend naming the groups is unreadable in the
+          dark render
     data_quality:
       score: 15
       max: 15
@@ -168,77 +169,82 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Distinct distribution shapes and effect sizes per subject, including
-          a near-null case (Math) and a strong effect (Science)
+        comment: Shifted, narrower, wider and identical pairs
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral, comprehensible education scenario (control vs. new teaching
-          method)
+        comment: Exam scores, control vs. new teaching method
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Scores clamped to a plausible 20-100 range, sample sizes and spreads
-          are realistic
+        comment: 130 scores per half clamped to 20-100; no Check values
     code_quality:
-      score: 9
+      score: 8
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 1
         max: 3
-        passed: true
-        comment: Necessarily decomposed into PRNG/stats/KDE/draw helpers given the
-          custom-violin requirement
+        passed: false
+        comment: drawHalf and drawMarker together hold all of the data drawing
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic seeded LCG (seed 2026)
+        comment: Seeded makeLcg(2026)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No unused imports; only browser globals used
+        comment: No imports
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: No fake UI/interactivity, appropriate complexity for a custom violin
-          renderer
+        comment: Written-out KDE allowed for Chart.js
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'Mounts canvas correctly, animation: false, current Chart.js API'
+        comment: 'Mount-node contract, animation: false'
     library_mastery:
-      score: 6
+      score: 0
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 3
+        score: 0
         max: 5
-        passed: true
-        comment: 'Correctly uses Chart.js''s scale/plugin system, but bypasses the
-          dataset-driven rendering pipeline (empty datasets: [])'
+        passed: false
+        comment: 'The file draws the data: empty datasets and an afterDraw canvas
+          plugin'
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 0
         max: 5
-        passed: true
-        comment: Creative use of the afterDraw plugin hook plus scale.getPixelForValue
-          to build a chart type Chart.js doesn't natively support
+        passed: false
+        comment: The file draws the data, so no library-feature credit
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-5ee43a5243
+  last_kept:
+    pr: 22320
+    code: regression
+    note: '#22320 was kept because the review found it worse than the live version
+      here: IQR ticks and median circles now sit beneath the translucent half fills:
+      the white-centred median circles and crisp ink IQR ticks of the predecessor
+      are tinted with the fill, and the lavender/green ri. Keep these as the live
+      version has them.'
+  drawn_by_file: no_data
 impl_tags:
   dependencies: []
   techniques:
