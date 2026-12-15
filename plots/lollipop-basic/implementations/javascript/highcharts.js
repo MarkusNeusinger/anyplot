@@ -7,30 +7,30 @@
 
 const t = window.ANYPLOT_TOKENS;
 
-// Data — Q1 units sold by tech product category (thousands), sorted ascending
+// Columns: set these to your data's column names
+const CATEGORY = "Product Category"; // role: category
+const UNITS = "Units Sold (thousands)"; // role: value
+
+// Data: Q1 units sold by tech product category (thousands), sorted ascending
 const data = [
-    { category: "Smart Watch", value: 12 },
-    { category: "Tablet",      value: 18 },
-    { category: "Drone",       value: 24 },
-    { category: "Speaker",     value: 31 },
-    { category: "Camera",      value: 38 },
-    { category: "Monitor",     value: 45 },
-    { category: "Keyboard",    value: 52 },
-    { category: "Headphones",  value: 63 },
-    { category: "Laptop",      value: 78 },
-    { category: "Smartphone",  value: 94 },
+    { [CATEGORY]: "Smart Watch", [UNITS]: 12 },
+    { [CATEGORY]: "Tablet", [UNITS]: 18 },
+    { [CATEGORY]: "Drone", [UNITS]: 24 },
+    { [CATEGORY]: "Speaker", [UNITS]: 31 },
+    { [CATEGORY]: "Camera", [UNITS]: 38 },
+    { [CATEGORY]: "Monitor", [UNITS]: 45 },
+    { [CATEGORY]: "Keyboard", [UNITS]: 52 },
+    { [CATEGORY]: "Headphones", [UNITS]: 63 },
+    { [CATEGORY]: "Laptop", [UNITS]: 78 },
+    { [CATEGORY]: "Smartphone", [UNITS]: 94 },
 ];
 
-const categories = data.map(d => d.category);
-const stemValues = data.map(d => d.value);
-
-// Scatter points — top performer gets a larger dot for emphasis
-const dotValues = data.map((d, i) => ({
-    y: d.value,
-    marker: i === data.length - 1 ? { radius: 12 } : undefined,
-}));
+// Plot: reads only data and the constants above
+const categories = data.map((d) => d[CATEGORY]);
+const values = data.map((d) => d[UNITS]);
 
 Highcharts.chart("container", {
+    palette: { colorScheme: t.theme },
     chart: {
         backgroundColor: "transparent",
         animation: false,
@@ -47,7 +47,7 @@ Highcharts.chart("container", {
     xAxis: {
         categories: categories,
         title: {
-            text: "Product Category",
+            text: CATEGORY,
             style: { color: t.inkSoft, fontSize: "16px" },
         },
         lineColor: t.inkSoft,
@@ -57,7 +57,7 @@ Highcharts.chart("container", {
     },
     yAxis: {
         title: {
-            text: "Units Sold (thousands)",
+            text: UNITS,
             style: { color: t.inkSoft, fontSize: "16px" },
         },
         gridLineColor: t.grid,
@@ -88,7 +88,7 @@ Highcharts.chart("container", {
                 formatter: function () { return this.y + "K"; },
                 style: {
                     color: t.ink,
-                    fontSize: "11px",
+                    fontSize: "14px",
                     fontWeight: "400",
                     textOutline: "none",
                 },
@@ -99,20 +99,20 @@ Highcharts.chart("container", {
     },
     tooltip: {
         formatter: function () {
-            return "<b>" + categories[this.x] + "</b><br/>Units Sold: <b>" + this.y + "K</b>";
+            return "<b>" + categories[this.x] + "</b><br/>" + UNITS + ": <b>" + this.y + "K</b>";
         },
     },
     series: [
         {
             type: "column",
             name: "Stem",
-            data: stemValues,
+            data: values,
             color: t.palette[0],
         },
         {
             type: "scatter",
-            name: "Units Sold",
-            data: dotValues,
+            name: UNITS,
+            data: values,
             color: t.palette[0],
         },
     ],
