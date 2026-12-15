@@ -2,68 +2,50 @@ library: chartjs
 language: javascript
 specification_id: bar-feature-importance
 created: '2026-09-02T12:34:14Z'
-updated: '2026-09-02T12:47:40Z'
+updated: '2026-12-15T05:02:22Z'
 generated_by: claude-sonnet
-workflow_run: 33630217109
+workflow_run: 49466873336
 issue: 2276
-language_version: 22.23.2
-library_version: 4.4.7
+language_version: 22.23.5
+library_version: 4.6.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bar-feature-importance/javascript/chartjs/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bar-feature-importance/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/bar-feature-importance/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/bar-feature-importance/javascript/chartjs/plot-dark.html
-quality_score: 91
+quality_score: 87
 review:
   strengths:
-  - 'Sort order is now correctly descending: "Living area (sqft)" (0.187, the highest
-    importance) renders at the TOP, fixing the prior REJECTED attempt''s core spec-compliance
-    defect (Chart.js horizontal bars place labels[0] at the top, and the code now
-    sorts descending before building labels/values).'
-  - 'Clear focal-point treatment on the top feature: a bold (700-weight) value label
-    plus a subtle 2px ink-colored border on the top bar sharpens the "what matters
-    most" story without adding chartjunk -- directly addresses the prior review''s
-    DE-01/DE-03 feedback to add emphasis on the single most important feature.'
-  - Sequential imprint_seq gradient (t.seq[0] green -> t.seq[1] blue) mapped to importance
-    value gives at-a-glance magnitude beyond bar length alone, matching the spec's
-    gradient requirement exactly; gradient colors are pixel-identical between the
-    light and dark renders.
-  - Y-axis now carries an explicit "Feature" title alongside the X-axis "Importance
-    (Gini)" title, rounding out axis completeness; all text (title, axis titles, ticks,
-    value labels) is explicitly sized and fully legible in both themes with no clipping
-    or overlap.
-  - Realistic, well-differentiated housing-model feature importances (14 features,
-    King County-style, within the spec's 10-30 recommendation) with the correct mandated
-    title format and a clean single-file structure using Chart.js's native plugin
-    API for value labels.
+  - 'Sequential color through the theme''s imprint_seq marks stops (rampAt over t.seqMarks):
+    low → high runs green → deep purple on the light page and olive → bright lavender
+    on the dark page, so color and bar length tell the same ranking in both themes'
+  - Sorted highest-first with full feature names, zero baseline and a 3-decimal value
+    label at every bar end, drawn by an inline Chart.js afterDatasetsDraw plugin from
+    the bars' own geometry
+  - 'Clear focal point on the leading feature: ink border plus a bold value label'
+  - Realistic house-price model whose 14 Gini importances sum to exactly 1.0, with
+    a column-constant data block that is easy to swap for real records
   weaknesses:
-  - 'Feature importance values sum to ~0.840 rather than 1.0 -- scikit-learn / XGBoost
-    Gini-based feature_importances_ arrays are normalized to sum to 1.0 by construction,
-    so this reads as a factual/domain inaccuracy to a data-scientist audience. Fix:
-    rescale the `importance` values in the `features` array so they sum to 1.0 (e.g.
-    divide each by the current sum), keeping the same relative ordering and shape.'
-  - 'Design Excellence is strong but still short of publication-tier: outside the
-    new top-bar highlight, the rest of the composition (bar spacing, typography, chrome)
-    still reads close to a well-configured default. Consider one more distinctive
-    refinement (e.g. a small cumulative-importance annotation, or visually grouping/dimming
-    the long tail of low-importance features) to push the storytelling further.'
-  - LM-02 (distinctive features) is solid via the hand-rolled afterDatasetsDraw plugin
-    but could go further -- e.g. a custom tooltip callback formatting the importance
-    value for the interactive HTML view -- to more clearly separate this from a generically-portable
-    bar chart.
+  - 'SC-03 (both): the x axis ends on an irregular tick 0.26 after 0.20, because its
+    max is set to maxValue * 1.18 → end the axis on a round step (0.25) or leave max
+    to Chart.js with grace so every tick is a multiple of 0.05. Likely cause: scales.x.max
+    = maxValue * 1.18.'
+  - 'Suggestion: in the dark render the leading bar''s ink border nearly vanishes
+    on its bright lavender fill; a page-colored border would keep that focal accent
+    visible.'
+  - 'Suggestion: the tooltip is disabled; enabling it with a formatted value would
+    add to the HTML view.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 -- not pure white, not dark.
-      Chrome: Title "bar-feature-importance · javascript · chartjs · anyplot.ai" centered at top in dark ink, clearly readable, spans well under 90% of width. X-axis title "Importance (Gini)" and tick labels (0, 0.05, 0.10, 0.15, 0.20) in soft dark gray, readable. Y-axis title "Feature" and 14 feature-name labels (e.g. "Waterfront view", "Living area (sqft)") in dark ink, all fully legible with no truncation or overlap. Subtle vertical gridlines on the x-axis only; y-axis has no gridlines.
-      Data: 14 horizontal bars sorted by importance value, HIGHEST at the top ("Living area (sqft)", 0.187) and LOWEST at the bottom ("Waterfront view", 0.012) -- correct per spec. Each bar is labeled with its precise numeric value in dark text just past the bar end; the top bar's label is bold (700 weight) vs. regular (500) for the rest, and the top bar carries a thin dark-ink border, creating a clear focal point. Bars use a sequential green-to-blue gradient keyed to importance: smallest bars are Imprint green (#009E73), shifting toward blue as importance increases.
-      Legibility verdict: PASS (all text clearly readable against the light background; no clipping at title, value labels, or axis titles).
+      Background: warm off-white, #FAF8F1, not pure white.
+      Chrome: title "bar-feature-importance · javascript · chartjs · anyplot.ai" centered at the top in dark ink, about a third of the width; x-axis title "Importance (Gini)", y-axis title "Feature", tick labels 0 to 0.20 in steps of 0.05 and a final 0.26, 14 feature names in soft dark ink; subtle vertical gridlines only. All readable.
+      Data: 14 horizontal bars from zero, sorted with Living area (sqft) 0.224 at the top down to Waterfront view 0.014; a sequential ramp from brand green #009E73 (lowest) through teal and deep blue to deep purple #351E45 (highest); values as dark text past each bar end, the top one bold, the top bar with a thin ink border.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 -- not pure black.
-      Chrome: Same title, axis titles, and tick labels now rendered in light/white text, clearly legible against the dark background. No dark-on-dark text anywhere -- title, axis titles, tick labels, and value-label annotations are all light-colored and readable. Gridlines are faint and unobtrusive.
-      Data: Identical bar order (highest at top), lengths, and gradient colors to the light render -- the green-to-blue sequential gradient and the top-bar bold label / border emphasis are pixel-identical between themes, confirming only chrome (background/text/grid) flipped, not data colors.
-      Legibility verdict: PASS (no dark-on-dark failures; all text and data elements clearly visible).
-
-    Cross-theme check: Data colors (the sequential green-to-blue gradient, the ink-colored top-bar border) are identical between light and dark renders; only background, text, and grid color flipped as expected.
+      Background: warm near-black, #1A1A17, not pure black.
+      Chrome: the same title, axis titles, ticks and feature names in light ink; gridlines faint but visible. No dark-on-dark text.
+      Data: same bars, order and lengths; the ramp takes the dark theme's marks stops, olive #6F7E20 (lowest) through brand green to bright lavender #CDD9FF (highest), so the high bars brighten out of the page as intended; the lowest olive bars stay distinct from the page. Value labels in light ink, top one bold; the light top-bar border is barely visible on its lavender fill.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
       score: 30
@@ -74,75 +56,77 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set (title 22px, axis titles 18px, ticks
-          14/15px, value labels 15px); readable in both themes with no clipping
+        comment: All sizes set (title 22, axis titles 18, ticks 14/15, value labels
+          15); everything readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No overlapping text or data elements
+        comment: No text collisions; value labels sit clear past every bar end
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Bar thickness (barPercentage 0.75) well-suited to 14 categories;
-          gradient adds distinction
+        comment: 14 bars at barPercentage 0.75 are well sized; the smallest bars stay
+          distinct from the page in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Sequential green-to-blue gradient has good contrast; top bar has
-          redundant border+bold-label encoding, not color-alone
+        comment: Ranking is carried by bar length and value labels as well as color;
+          no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Balanced margins, nothing cut off, good canvas utilization, no canvas-gate
-          failure
+        comment: Plot fills the 3200x1800 canvas with balanced margins; nothing cut
+          off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Both 'Importance (Gini)' and 'Feature' axis titles now present and
-          descriptive
+        comment: '''Importance (Gini)'' and ''Feature'' are descriptive'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: Correct imprint_seq gradient for continuous importance data; theme-correct
-          backgrounds and chrome in both renders
+        comment: 'imprint_seq marks stops via rampAt(t.seqMarks): light runs #009E73
+          → #024582 → #351E45, dark runs #6F7E20 → #009E73 → #CDD9FF; backgrounds
+          #FAF8F1 / #1A1A17, chrome theme-correct'
     design_excellence:
-      score: 15
+      score: 12
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: Value-encoded gradient plus top-bar emphasis is clearly above default,
-          but not yet publication-tier
+        comment: 'Beyond the baseline: a bold weight on the leading value label sets
+          a typographic hierarchy against the 500-weight others'
       - id: DE-02
         name: Visual Refinement
+        score: 3
+        max: 6
+        passed: true
+        comment: 'Beyond the baseline: x-only grid chosen for a horizontal bar chart,
+          right padding reserved so value labels sit inside the frame, bar/category
+          spacing tuned (0.75/0.85)'
+      - id: DE-03
+        name: Data Storytelling
         score: 4
         max: 6
         passed: true
-        comment: Spines removed, y-grid hidden, subtle x-grid, generous padding
-      - id: DE-03
-        name: Data Storytelling
-        score: 5
-        max: 6
-        passed: true
-        comment: Correct top-down sort plus bold label + border on the top bar creates
-          a clear, immediate focal point
+        comment: 'A chosen focal point beyond the Notes: the top feature carries an
+          ink border and a bold value label'
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -150,28 +134,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct horizontal bar chart
+        comment: Horizontal bar chart (indexAxis 'y') from a zero baseline
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Sort order fixed (highest importance now at top), gradient, and value
-          labels all present and correct
+        comment: C1 full names beside each bar; C2 sorted, highest at top; C3 sequential
+          gradient mapped to value; C4 values at bar ends; C5 error bars not drawn
+          (optional)
       - id: SC-03
         name: Data Mapping
-        score: 3
+        score: 2
         max: 3
-        passed: true
-        comment: X = importance, Y = feature names, all 14 data points visible
+        passed: false
+        comment: Bars at their values from zero, but the forced axis max puts an irregular
+          last tick (0.26) after 0.20 (defect line)
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format correct; no legend needed for single series
+        comment: Mandated title format; single series, legend correctly hidden (N/A)
     data_quality:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -179,20 +165,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Full spread of importances from low to high across 14 realistic features
+        comment: Dominant features followed by a long tail, the full shape of a feature-importance
+          chart
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Housing-model feature importance, neutral and plausible
+        comment: House-price gradient-boosting model with real housing features; neutral
       - id: DQ-03
         name: Appropriate Scale
-        score: 2
+        score: 4
         max: 4
-        passed: false
-        comment: Importance values sum to ~0.840, not the 1.0 that Gini/feature_importances_
-          arrays are normalized to by construction -- a real-world proportion inaccuracy
+        passed: true
+        comment: Values 0.224 … 0.014 sum to exactly 1.000 like normalized feature_importances_;
+          no Check values in the spec
     code_quality:
       score: 10
       max: 10
@@ -202,59 +189,62 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No classes; small helper functions justified by Chart.js gradient/plugin
-          idioms
+        comment: Top to bottom; the rampAt helper the library prompt gives and an
+          inline Chart.js plugin only
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic hardcoded data
+        comment: Deterministic hard-coded data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No unused imports/dependencies
+        comment: No imports; Chart.js global only
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean, no fake functionality
+        comment: Appropriate complexity, no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'Correct mount-node contract, animation: false set'
+        comment: 'Mounts into #container, animation: false, Chart.js 4 API'
     library_mastery:
-      score: 8
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
+        score: 4
         max: 5
         passed: true
-        comment: 'Idiomatic indexAxis: ''y'' horizontal bar + native afterDatasetsDraw
-          plugin API, matches library skeleton exactly'
+        comment: indexAxis 'y' and per-element array options (backgroundColor, borderWidth,
+          borderColor) on one dataset
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
         passed: true
-        comment: Hand-rolled afterDatasetsDraw plugin for value labels is a distinctive
-          Chart.js-specific technique, but no additional distinctive feature was added
-          this attempt
+        comment: Inline afterDatasetsDraw plugin reading getDatasetMeta bar geometry
+          for the value labels
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-5ee43a5243
+  rendered_at: '2026-12-15T04:58:12Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
+  - html-export
   patterns:
   - data-generation
-  dataprep: []
+  dataprep:
+  - normalization
   styling:
   - gradient-fill
-  - edge-highlighting
