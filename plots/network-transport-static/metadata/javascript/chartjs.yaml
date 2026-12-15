@@ -2,9 +2,9 @@ library: chartjs
 language: javascript
 specification_id: network-transport-static
 created: '2026-09-02T04:20:50Z'
-updated: '2026-12-15T10:05:10Z'
+updated: '2026-12-15T10:12:05Z'
 generated_by: claude-sonnet
-workflow_run: 49513175023
+workflow_run: 49514857854
 issue: 3463
 language_version: 22.23.5
 library_version: 4.6.1
@@ -12,7 +12,7 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/network-t
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/network-transport-static/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/network-transport-static/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/network-transport-static/javascript/chartjs/plot-dark.html
-quality_score: 84
+quality_score: 87
 review:
   strengths:
   - Stations are a Chart.js scatter dataset at their provided coordinates on an equal-aspect
@@ -20,41 +20,30 @@ review:
   - Both directions of every station pair are drawn as opposite curved lanes, each
     with its own arrowhead at the destination node's border and its own route-colored
     label
+  - Every route label, including the short RE12 edge, sits beside its own edge and
+    clear of the station nodes
   - An invisible hit-test dataset with pointHitRadius and tooltip callbacks gives
     full route details on hover in the HTML
   - 'Theme-correct Imprint palette: Regional Express in #009E73 first, route colors
     identical in both renders, nodes and label backers flip with the theme'
-  - Data is a tidy one-row-per-route table with named column constants, so stations
-    and route types are derived from the rows
   weaknesses:
-  - 'VQ-02 (both): the RE12 label''s backing box cuts a notch into the lower-left
-    of the Eastport node and the top of the Harborview node, and veils the RE12 arrowhead
-    → box at least 6 px clear of both nodes and of the arrowhead (about +10 px at
-    each end). Likely cause: the slide search in labelPlugin (lines 279–295) only
-    moves the label along the chord and keeps the least-bad position when the short
-    RE12 chord cannot hold the box plus both node radii; it never offsets the box
-    perpendicular to the edge.'
-  - 'SC-02 (both): C4 asks for every route label to sit clear of the station nodes;
-    the RE12 label touches both Eastport and Harborview → place it beside its edge,
-    clear of both nodes. Likely cause: the same chord-only slide search in labelPlugin
-    (lines 279–295).'
   - 'Suggestion: the → separator in the route labels renders much smaller than the
     digits; a '' – '' or a font with a full-size arrow would read more evenly.'
   image_description: |-
     Light render (plot-light.png):
       Background: Warm off-white #FAF8F1, not pure white.
-      Chrome: Title "network-transport-static · javascript · chartjs · anyplot.ai" in dark ink, centered, about 34% of the width. Bold dark station names (Central Station, North Junction, Eastport, Westfield, Southgate, Lakeview, Millbrook, Harborview, Riverside, Hilltop, Bayside) placed outward beside their nodes. Bottom legend with line swatches: Regional Express (green), InterCity (purple), Local / S-Bahn (blue). All readable.
-      Data: 11 near-black station circles sized by service count (Central Station largest), 24 curved directed edges with filled arrowheads at the destination border; bidirectional pairs as two opposite curves. Every edge carries a rotated "ID  dep→arr" label in its route color on a translucent cream backer. First route type is #009E73. The RE12 label box cuts small notches into the Eastport (lower-left) and Harborview (top) nodes and veils the RE12 arrowhead; the other labels sit clear of the nodes.
+      Chrome: Title "network-transport-static · javascript · chartjs · anyplot.ai" in dark ink, centered. Bold dark station names (Central Station, North Junction, Eastport, Westfield, Southgate, Lakeview, Millbrook, Harborview, Riverside, Hilltop, Bayside) beside their nodes. Bottom legend with line swatches: Regional Express (green), InterCity (lavender), Local / S-Bahn (blue). All readable.
+      Data: 11 near-black station circles sized by service count (Central Station largest), 24 curved directed edges with filled arrowheads at the destination border; bidirectional pairs as two opposite curves. Every edge carries a rotated "ID  dep→arr" label in its route color on a translucent cream backer. The RE12 label now sits beside its edge between Eastport and Harborview, clear of both nodes and of its arrowhead. First route type is #009E73.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: Warm near-black #1A1A17, not pure black.
       Chrome: Title, station names and legend in light ink; no dark-on-dark text. Label backers flip to the dark page color.
-      Data: Station circles flip to off-white; route colors (green, purple, blue) identical to the light render. Blue S-Bahn labels are dimmer but readable. The same RE12 notches on Eastport and Harborview appear.
+      Data: Station circles flip to off-white; route colors (green, lavender, blue) identical to the light render. Blue S-Bahn labels are dimmer but readable. RE12 label clear of the nodes as in light.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -62,38 +51,38 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 22px, station names bold 17px, route labels semibold 14px,
-          legend 16px (CSS px at 2x); all readable at full size in both themes, including
-          the S-Bahn blue labels on the dark page
+        comment: Title 22px, bold 17px station names, semibold 14px route labels,
+          16px legend (CSS px at 2x); readable in both themes, blue S-Bahn labels
+          on the dark page included
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: The RE12 label's backing box cuts small notches into the Eastport
-          and Harborview nodes and veils the RE12 arrowhead (defect line); all other
-          route labels sit clear of nodes and of each other
+        comment: Every route label sits clear of the station nodes, RE12 included
+          (lifted beside its short edge); dense crossing labels near Central Station
+          stay readable, as the spec permits
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 11 sparse nodes prominent; 2.4px edges and 16px arrowheads clearly
-          visible; legend line swatches match the edge colors in both themes
+        comment: 11 prominent nodes sized by service count; 2.4px edges and 16px arrowheads;
+          legend line swatches match the edges in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green/purple/blue route coding, every route also named in its text
-          label; no red-green signal
+        comment: Green/purple/blue route coding, every route also named in text; no
+          red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Network fills the 16:9 canvas with an equal-aspect scale; nothing
-          clipped; title, diagram and legend balanced
+        comment: Equal-aspect 16:9 scale fills the canvas; nothing clipped; title,
+          network and legend balanced
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -106,10 +95,10 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'First route type #009E73, Imprint order after it, identical across
+        comment: 'Regional Express #009E73 first, Imprint order after, identical across
           themes; #FAF8F1 / #1A1A17 pages; nodes and label backers flip with the theme'
     design_excellence:
-      score: 11
+      score: 12
       max: 20
       items:
       - id: DE-01
@@ -117,17 +106,16 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Deliberate type hierarchy beyond the baseline: bold 17px ink station
-          names over semibold 14px route labels set in their route color on translucent
-          page-colored backers'
+        comment: 'Type hierarchy beyond the baseline: bold ink station names over
+          semibold route labels set in their route color on translucent page-colored
+          backers'
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
         passed: true
-        comment: Route-label tilt clamped to 45 degrees, labels slid along their chord
-          off the nodes, station labels placed in the direction least aligned with
-          their routes
+        comment: Route-label tilt clamped to 45 degrees, labels searched off the nodes,
+          station labels placed in the direction least aligned with their routes
       - id: DE-03
         name: Data Storytelling
         score: 3
@@ -136,7 +124,7 @@ review:
         comment: Node size by number of services makes Central Station, Eastport and
           Southgate read as the interchange hubs
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -147,19 +135,19 @@ review:
         comment: Directed transport network with fixed station positions
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: Arrows, curved lanes for both directions of a pair, route id + times
-          on every edge, color by route type with legend, edge tooltips all present;
-          C4 (labels clear of the station nodes) missed for RE12 (defect line)
+        comment: Arrows at destination borders, curved opposite lanes for both directions,
+          route id + times on every edge clear of nodes, color by route type with
+          legend, edge tooltips in the HTML
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Every station at its provided x/y with an equal-aspect scale; no
-          layout pass on nodes
+        comment: Every station at its provided x/y on an equal-aspect scale; no layout
+          pass on nodes (only labels are placed)
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -190,8 +178,9 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 11 stations and 24 routes, inside the spec's 8-20 / 15-60; travel
-          times 20-45 min, arrivals after departures. No Check values in the Notes
+        comment: 11 stations and 24 routes inside the spec's 8-20 / 15-60; travel
+          times 20-45 min, every arrival after its departure. No Check values in the
+          Notes
     code_quality:
       score: 10
       max: 10
@@ -220,7 +209,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Chart.js has no edge or network primitive, so the curve and label
+        comment: Chart.js has no edge or network primitive, so the curve and label-placement
           geometry is needed; no fake UI
       - id: CQ-05
         name: Output & API
@@ -237,34 +226,32 @@ review:
         score: 3
         max: 5
         passed: true
-        comment: Scatter dataset for the stations, edges via the beforeDatasetsDraw/afterDatasetsDraw
+        comment: Scatter dataset for the stations, edges and labels via beforeDatasetsDraw/afterDatasetsDraw
           plugin hooks; the default
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
-        passed: true
-        comment: Invisible hit-test dataset (pointHitRadius) with tooltip callbacks
-          giving per-route details on hover, and legend labels.filter hiding the helper
-          datasets
+        passed: false
+        comment: Invisible hit-test dataset (pointHitRadius) with tooltip title/label
+          callbacks for per-route details on hover, and legend labels.filter hiding
+          the helper datasets
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-5ee43a5243
-  rendered_at: '2026-12-15T10:00:50Z'
+  rendered_at: '2026-12-15T10:09:02Z'
 impl_tags:
   dependencies: []
   techniques:
-  - custom-plugin
-  - curved-edges
-  - arrows
+  - bezier-curves
   - annotations
-  - custom-legend
   - hover-tooltips
+  - custom-legend
+  - html-export
   patterns:
-  - data-generation
   - iteration-over-groups
-  dataprep:
-  - network-layout
+  dataprep: []
   styling:
+  - minimal-chrome
   - alpha-blending
-  - publication-ready
+  - edge-highlighting
