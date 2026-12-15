@@ -2,57 +2,69 @@ library: highcharts
 language: javascript
 specification_id: streamline-basic
 created: '2026-09-09T19:17:00Z'
-updated: '2026-09-09T19:30:43Z'
+updated: '2026-12-15T03:25:21Z'
 generated_by: claude-sonnet
-workflow_run: 34392576123
+workflow_run: 49453845059
 issue: 2861
-language_version: 22.23.2
-library_version: 12.6.0
+language_version: 22.23.5
+library_version: 13.1.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/streamline-basic/javascript/highcharts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/streamline-basic/javascript/highcharts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/streamline-basic/javascript/highcharts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/streamline-basic/javascript/highcharts/plot-dark.html
-quality_score: 91
+quality_score: 80
 review:
   strengths:
-  - Physically grounded vector field (superposed point vortices plus ambient wind,
-    softened near cores) integrated with RK4 and traced forward/backward from upstream
-    seeds — genuinely computes streamlines rather than faking a flow-like shape.
-  - 'The DQ-03 scale mismatch from Attempt 1 is fixed: the subtitle now reads "counter-rotating
-    vortex pair" instead of "cyclone-anticyclone," so the phenomenon naming is consistent
-    with the 10 km domain.'
-  - Dual encoding of local speed via both Imprint imprint_seq color gradient and line
-    width, directly matching the subtitle's stated encoding; verified pixel-identical
-    data colors between light and dark renders.
-  - Correct, well-documented workaround for Highcharts' auto-sorting on line/spline
-    series (uses `scatter` + explicit `lineWidth` to preserve path order), plus a
-    hover-only tooltip formatter and marker reveal that add a Highcharts-idiomatic
-    interactive touch without cluttering the static PNG.
-  - 'Theme-adaptive chrome correctly implemented — both renders pass the theme-readability
-    checklist, backgrounds verified pixel-exact at #FAF8F1 / #1A1A17.'
+  - 'Streamlines computed for real: the gridded field is bilinearly interpolated and
+    integrated with RK4 forward and backward from each seed, so deflection around
+    each vortex emerges from the field'
+  - Data handed to Highcharts as scatter series with lineWidth, which keeps traced
+    point order where line/spline would sort by x
+  - 'Continuous color on the theme''s marks stops of imprint_seq (t.seqMarks), interpolated
+    at stop positions: green→navy on light, lime→lavender on dark'
+  - Line width grows with speed alongside color, as the Notes allow
+  - Hover-only marker states and a tooltip formatter reading each line's meanSpeed
+    give an HTML read-out without cluttering the PNG
+  - Axes fitted exactly to the data grid (startOnTick/endOnTick off), and palette.colorScheme
+    pinned to the render theme
   weaknesses:
-  - Five helper functions (velocityAt, rk4Step, traceHalf, traceStreamline, mixHex)
-    still exceed the KISS "Imports → Data → Plot → Save" shape. The RK4 field integration
-    genuinely needs structure, but this is still a minor deduction.
-  - The added tooltip formatter and hover-reveal markers are a nice touch but still
-    fairly generic — no fully Highcharts-distinctive feature (e.g. a colorAxis-driven
-    legend, drilldown, or annotations API) is showcased.
-  - Only two of the 13 streamlines get meaningfully differentiated coloring at the
-    extremes; most mid-range streamlines cluster tightly around similar blue/green
-    tones, so the color encoding under-uses the available imprint_seq range for the
-    bulk of the data.
+  - 'SC-02, SC-04 (both): speed is colored but has no color bar - the legend shows
+    only two dots ''Slower flow'' / ''Faster flow'', so neither the quantity nor any
+    value can be read off a color (C4) → a colorAxis with stops t.seqMarks, min/max
+    from the line speeds and a title naming the speed and its unit, shown as the legend''s
+    gradient bar. Likely cause: legendKeySeries (lines 157-166) used instead of a
+    colorAxis.'
+  - 'SC-02 (both): the vortices themselves are not traced - all 13 seeds sit in one
+    upstream column (x ≈ -4.2, lines 111-121), so the recirculating regions around
+    the cores near (-2, 0.2) and (2, -0.5) are empty gaps instead of closed loops
+    (C2) → seeds also placed around each core so each vortex is traced, at a density
+    that keeps neighbors separate. Likely cause: a single upstream seed row.'
+  - 'SC-02 (both): curves show straight facets and corners where the flow is fast
+    - the innermost line around (1.7-2.5, 0-0.2), the dips at (-2.3 to -1.7, -0.25
+    to -0.4) and a sharp V at (-2.1, 0.7) (C1) → smooth curves, about 4x finer point
+    spacing near the cores. Likely cause: STEP = 0.035 is a time step (line 83), so
+    segments grow to ~0.2 km where speed is high; step by arc length (normalize the
+    velocity) instead.'
+  - 'DQ-03 (both): the subtitle says ''color and thickness encode local speed'', but
+    each line gets one color and one width from its mean speed (lines 118-119, 149-150)
+    → subtitle naming the mean speed along each line. Likely cause: the subtitle text
+    predates the per-line mean encoding.'
+  - 'Suggestion: Highcharts.color(a).tweenTo(b, mix) could replace the hand channel
+    arithmetic in rampColor (lines 134-138).'
+  - 'Suggestion: sparse direction arrows along the lines (allowed by the spec) would
+    show which way the wind blows.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, verified pixel-exact at RGB(250,248,241) = #FAF8F1.
-      Chrome: Title "streamline-basic · javascript · highcharts · anyplot.ai" (dark ink, bold, ~34% of canvas width, well clear of edges) and subtitle "Streamlines around a counter-rotating vortex pair · color and thickness encode local speed" (soft grey) are both fully legible. Axis titles "Distance East (km)" / "Distance North (km)" and tick labels render in soft grey against the light background, clearly readable. Faint horizontal gridlines only (y-axis), subtle and non-competing. Legend at bottom center: "Slower flow" (green) / "Faster flow" (blue), both fully visible above the canvas bottom edge.
-      Data: 13 streamlines trace across the domain on a green (#009E73) → blue (#4467A3) imprint_seq gradient keyed to local mean speed, with line width thickening for faster segments. Streamlines bow into deflection troughs/crests around the two implied vortex cores near x=-2 and x=2, clearly revealing the field's circulation structure.
-      Legibility verdict: PASS — no light-on-light issues, no clipping at any edge.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: title 'streamline-basic · javascript · highcharts · anyplot.ai' bold dark ink (~35% width), soft-grey subtitle, axis titles 'Distance East (km)' / 'Distance North (km)', ticks -5..5 and -2..2 in soft grey, subtle horizontal grid only; legend below the x-axis with 'Slower flow' (green dot) and 'Faster flow' (dark navy dot). All readable.
+      Data: 13 streamlines from left to right, deflected downward around the vortex at x=-2 and upward around x=2; slow outer lines green and thin, the fast jet between the cores dark navy and thick (imprint_seq marks stops). Facets visible near the cores; two top lines end at the upper edge.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, verified pixel-exact at RGB(26,26,23) = #1A1A17.
-      Chrome: Title, subtitle, axis titles, tick labels, and legend all render in light/soft-grey ink and remain fully legible against the dark background — no dark-on-dark failures anywhere.
-      Data: Confirmed via pixel sampling that streamline colors (e.g. RGB(68,103,163) blue, RGB(8,151,121) green) are identical to the light render at every sampled coordinate — only the chrome (background, gridlines, text) flips between themes, exactly as required.
-      Legibility verdict: PASS — both renders pass the theme-readability checklist.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title, subtitle, axis titles, ticks and legend in light ink, all readable; no dark-on-dark text; grid subtle.
+      Data: same geometry; the continuous ramp takes its dark stops (slow lines olive/lime and green, fast lines teal to lavender), as continuous ramps should flip. Legend dots olive and lavender.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
       score: 30
@@ -63,73 +75,75 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set; title occupies only ~34% of canvas
-          width (well under the 50-70% guideline, no overflow); readable in both themes
+        comment: Title 22px, axis titles 16px, ticks/legend 14px set explicitly; all
+          text readable in both themes; mandated title well under 90% width
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No collisions between text, legend, and data
+        comment: No text collisions; streamlines stay separate
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Line widths (1.6-3.4px) adapted to speed, clearly visible, no clutter
+        comment: 13 sparse lines at 1.6-3.4px, clearly visible; legend glyphs visible
+          in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green/blue gradient distinguishable, not red-green reliant
+        comment: Ramp varies in lightness and hue, width doubles the encoding; no
+          red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Plot fills most of the canvas with balanced margins, nothing cut
-          off
+        comment: Plot fills the landscape canvas; legend close below the x-axis; nothing
+          cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive axis labels with units (km)
+        comment: Distance East/North (km)
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'imprint_seq gradient for continuous speed data confirmed correct
-          polarity; pixel-verified backgrounds #FAF8F1/#1A1A17 and identical data
-          colors across themes'
+        comment: 'Lines colored from t.seqMarks (theme marks stops of imprint_seq),
+          interpolated with stop positions; backgrounds #FAF8F1 / #1A1A17; chrome
+          theme-correct'
     design_excellence:
-      score: 16
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 4
         max: 8
-        passed: true
-        comment: 'Strong design: dual color+width speed encoding, clearly above library
-          defaults'
+        passed: false
+        comment: 'Style-guide baseline: theme tokens, explicit sizes, Imprint ramp;
+          nothing decided beyond it'
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 2
         max: 6
-        passed: true
-        comment: Subtle y-axis-only grid, generous whitespace
+        passed: false
+        comment: 'Baseline: y-only subtle grid; nothing beyond'
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 3
         max: 6
-        passed: true
-        comment: Deflection patterns and speed gradient clearly guide the eye to the
-          vortex-pair structure
+        passed: false
+        comment: The fast jet between the counter-rotating cores stands out by width
+          and color against slow outer lines - a data choice of the implementation
     spec_compliance:
-      score: 15
+      score: 12
       max: 15
       items:
       - id: SC-01
@@ -137,111 +151,123 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct streamline plot
+        comment: Streamline plot of one vector field; no quiver, background field,
+          markers or callouts
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 2
         max: 4
-        passed: true
-        comment: Grid-based vector field, continuous traced streamlines, speed-scalar
-          encoding, distributed seeds all present
+        passed: false
+        comment: 'Missed: C4 color bar naming speed; C2 vortex cores not traced (seeds
+          only upstream); C1 visible facets/corners near the cores (defect lines)'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X/Y correctly mapped, full domain shown
+        comment: x/y correct, axes fitted to the domain, round ticks
       - id: SC-04
         name: Title & Legend
-        score: 3
+        score: 2
         max: 3
-        passed: true
-        comment: Title matches mandated format exactly; legend labels are correct
+        passed: false
+        comment: Title format correct; the speed color has only a Slower/Faster two-dot
+          key, no color bar naming the quantity (defect line)
     data_quality:
       score: 14
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Shows deflection, recirculation-like bowing, and speed variation;
-          not all streamlines show equally distinct edge cases
+        comment: Deflection around both vortices, a fast jet between them, slow outer
+          flow
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral fluid-dynamics scenario (vortex pair in ambient wind)
+        comment: 'Neutral fluid-dynamics scenario: counter-rotating vortex pair in
+          an eastward wind, km scale'
       - id: DQ-03
         name: Appropriate Scale
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: 'Attempt-1 scale mismatch fixed: ''counter-rotating vortex pair''
-          naming is now consistent with the 10 km domain'
+        passed: false
+        comment: 'Checked: velocity formula (softened point vortices plus ambient
+          wind) against the subtitle; subtitle claims local speed while each line
+          carries its mean speed (defect line)'
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: Five helper functions exceed the KISS shape, though RK4 integration
-          genuinely needs some structure
+        comment: Top to bottom; velocityAt, rk4Step, traceHalf and the color helper
+          are pure math helpers, no drawing inside functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic, no RNG
+        comment: Fully deterministic analytic field
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No unused imports
+        comment: No imports; only the Highcharts global
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean, no fake functionality
+        comment: Integration and interpolation have no library call in core Highcharts;
+          no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Mount-node contract respected, animation disabled
+        comment: Highcharts.chart('container', ...), animation disabled at chart and
+          series level
     library_mastery:
-      score: 7
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
-        max: 5
-        passed: true
-        comment: Clever scatter+lineWidth workaround for Highcharts' line/spline auto-sorting
-      - id: LM-02
-        name: Distinctive Features
         score: 3
         max: 5
-        passed: true
-        comment: 'Improved from Attempt 1: custom tooltip formatter and hover-reveal
-          markers add a real (if modest) interactive touch beyond the path workaround'
+        passed: false
+        comment: 'Correct usage: scatter series with lineWidth keep traced point order;
+          no colorAxis for the continuous encoding'
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: Tooltip formatter reading a custom per-series meanSpeed option, and
+          hover-only marker states that keep the PNG clean
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-61624e3655
+  rendered_at: '2026-12-15T03:21:00Z'
 impl_tags:
   dependencies: []
   techniques:
   - custom-legend
+  - hover-tooltips
+  - html-export
   patterns:
   - data-generation
   - iteration-over-groups
-  dataprep: []
+  dataprep:
+  - interpolation
   styling:
   - custom-colormap
-  - publication-ready
