@@ -1,7 +1,7 @@
 // anyplot.ai
 // histogram-overlapping: Overlapping Histograms
 // Library: chartjs 4.6.1 | JavaScript 22.23.5
-// Quality: 86/100 | Updated: 2026-12-15
+// Quality: 87/100 | Updated: 2026-12-15
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -45,7 +45,7 @@ const binWidth = 5;
 const minEdge = Math.floor(Math.min(...allScores) / binWidth) * binWidth;
 const maxEdge = Math.ceil(Math.max(...allScores) / binWidth) * binWidth;
 const binCount = (maxEdge - minEdge) / binWidth;
-const binLabels = Array.from({ length: binCount }, (_, i) => `${minEdge + i * binWidth}`);
+const binCenters = Array.from({ length: binCount }, (_, i) => minEdge + (i + 0.5) * binWidth);
 
 groups.forEach((group) => {
   group.counts = new Array(binCount).fill(0);
@@ -68,7 +68,7 @@ const meanMarkerPlugin = {
     const { ctx, chartArea, scales } = chart;
     ctx.save();
     groups.forEach((group, i) => {
-      const xPixel = scales.x.getPixelForValue((group.mean - minEdge) / binWidth - 0.5);
+      const xPixel = scales.x.getPixelForValue(group.mean);
 
       ctx.strokeStyle = t.palette[i];
       ctx.lineWidth = 2;
@@ -94,10 +94,9 @@ document.getElementById("container").appendChild(canvas);
 new Chart(canvas, {
   type: "bar",
   data: {
-    labels: binLabels,
     datasets: groups.map((group, i) => ({
       label: group.name,
-      data: group.counts,
+      data: group.counts.map((count, k) => ({ x: binCenters[k], y: count })),
       backgroundColor: withAlpha(t.palette[i], 0.55),
       borderColor: t.palette[i],
       borderWidth: 1.5,
@@ -134,11 +133,14 @@ new Chart(canvas, {
     },
     scales: {
       x: {
+        type: "linear",
+        min: minEdge,
+        max: maxEdge,
         ticks: {
           color: t.inkSoft,
           font: { size: 13 },
+          stepSize: binWidth,
           maxRotation: 0,
-          autoSkipPadding: 12,
         },
         grid: { display: false },
         title: { display: true, text: SCORE, color: t.ink, font: { size: 16 } },

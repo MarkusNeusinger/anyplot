@@ -1,87 +1,76 @@
 // anyplot.ai
 // ice-basic: Individual Conditional Expectation (ICE) Plot
-// Library: chartjs 4.4.7 | JavaScript 22.23.2
-// Quality: 91/100 | Created: 2026-08-17
+// Library: chartjs 4.6.1 | JavaScript 22.23.5
+// Quality: 78/100 | Updated: 2026-12-15
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic LCG) ------------------------------------
+// Constants
+const TIER_LABELS = ["Lower-quality houses (ICE)", "Mid-quality houses (ICE)", "Higher-quality houses (ICE)"];
+const PDP_LABEL = "Average effect (PDP)";
+
+// Columns: set these to your data's column names
+const OBSERVATION = "House"; // role: observation_id
+const SQFT = "Square Footage"; // role: feature_value
+const PRICE = "Predicted Sale Price"; // role: prediction
+const QUALITY = "Build quality index (0-1)"; // role: extra
+
+// Data: replace this block with your own records, one object per house and grid value
 // House price predictions from a GradientBoostingRegressor as square footage
 // varies, for 70 individual houses. Each house has its own latent "quality"
-// level that governs how quickly the size effect on price saturates -- higher
-// quality builds keep appreciating with size, modest builds plateau sooner.
-// That divergence is exactly what ICE reveals and an averaged PDP curve hides.
+// level that governs how quickly the size effect on price saturates.
 let seed = 42;
 function lcg() {
   seed = (seed * 1103515245 + 12345) & 0x7fffffff;
   return seed / 0x7fffffff;
 }
-
 const N_OBSERVATIONS = 70;
 const N_GRID_POINTS = 60;
 const SQFT_MIN = 800;
 const SQFT_MAX = 3600;
-
-const featureGrid = Array.from({ length: N_GRID_POINTS }, (_, i) =>
-  SQFT_MIN + (i / (N_GRID_POINTS - 1)) * (SQFT_MAX - SQFT_MIN),
-);
-
 const houses = Array.from({ length: N_OBSERVATIONS }, () => ({
   basePrice: 140000 + lcg() * 60000,
   quality: lcg(),
   amplitude: 220000 + lcg() * 120000,
 }));
+const data = houses.flatMap((house, id) =>
+  Array.from({ length: N_GRID_POINTS }, (_, i) => {
+    const sqft = SQFT_MIN + (i / (N_GRID_POINTS - 1)) * (SQFT_MAX - SQFT_MIN);
+    const decay = 0.0025 - house.quality * 0.0016; // higher quality -> slower saturation
+    const sizeEffect = house.amplitude * (1 - Math.exp(-decay * (sqft - SQFT_MIN)));
+    return { [OBSERVATION]: id + 1, [SQFT]: sqft, [PRICE]: house.basePrice + sizeEffect, [QUALITY]: house.quality };
+  }),
+);
 
-function predictPrice(house, sqft) {
-  const decay = 0.0025 - house.quality * 0.0016; // higher quality -> slower saturation
-  const sizeEffect = house.amplitude * (1 - Math.exp(-decay * (sqft - SQFT_MIN)));
-  return house.basePrice + sizeEffect;
-}
-
-const iceCurves = houses.map((house) => featureGrid.map((sqft) => predictPrice(house, sqft)));
-const pdpCurve = featureGrid.map((_, gridIndex) => {
-  const total = iceCurves.reduce((sum, curve) => sum + curve[gridIndex], 0);
-  return total / iceCurves.length;
-});
-
-function hexToRgba(hex, alpha) {
+// Plot: reads only data and the constants above
+const hexToRgba = (hex, alpha) => {
   const value = parseInt(hex.slice(1), 16);
-  const r = (value >> 16) & 255;
-  const g = (value >> 8) & 255;
-  const b = value & 255;
-  return `rgba(${r}, ${g}, ${b}, ${alpha})`;
-}
+  return `rgba(${(value >> 16) & 255}, ${(value >> 8) & 255}, ${value & 255}, ${alpha})`;
+};
 
-// Color-code the ICE bundle by house quality (terciles) so the divergence
-// between modest and premium builds -- the interaction the spec calls out --
-// is visible directly in the fan of lines, not just in the average PDP curve.
-const QUALITY_TIERS = [
-  { label: "Lower-quality houses (ICE)", test: (q) => q < 1 / 3 },
-  { label: "Mid-quality houses (ICE)", test: (q) => q < 2 / 3 },
-  { label: "Higher-quality houses (ICE)", test: () => true },
-];
-
-function tierIndexFor(quality) {
-  return QUALITY_TIERS.findIndex((tier) => tier.test(quality));
-}
-
-// --- Mount -------------------------------------------------------------------
 const canvas = document.createElement("canvas");
 document.getElementById("container").appendChild(canvas);
 
-// --- Chart -------------------------------------------------------------------
-// Group by tier (not raw house order) so the chart's first dataset -- and
-// first legend swatch -- is always the tier-0 bundle in the mandated
-// #009E73 brand green.
-const houseIndicesByTier = QUALITY_TIERS.map((_, tierIndex) =>
-  houses.map((house, i) => i).filter((i) => tierIndexFor(houses[i].quality) === tierIndex),
-);
+// One curve per observation, in order of appearance
+const curves = new Map();
+data.forEach((d) => {
+  if (!curves.has(d[OBSERVATION])) curves.set(d[OBSERVATION], []);
+  curves.get(d[OBSERVATION]).push(d);
+});
+const grid = [...new Set(data.map((d) => d[SQFT]))];
+const xMin = Math.min(...grid);
+const xMax = Math.max(...grid);
 
-const iceDatasets = houseIndicesByTier.flatMap((indices, tierIndex) =>
-  indices.map((i, j) => ({
-    label: j === 0 ? QUALITY_TIERS[tierIndex].label : "",
-    data: featureGrid.map((sqft, gridIndex) => ({ x: sqft, y: iceCurves[i][gridIndex] })),
-    borderColor: hexToRgba(t.palette[tierIndex], 0.22),
+// Color-code the bundle by build quality terciles; grouping by tier keeps the
+// first dataset (and legend swatch) in the brand green
+const tierOf = (quality) => (quality < 1 / 3 ? 0 : quality < 2 / 3 ? 1 : 2);
+const tiers = TIER_LABELS.map((_, k) => [...curves.values()].filter((rows) => tierOf(rows[0][QUALITY]) === k));
+
+const iceDatasets = tiers.flatMap((rowsOfTier, k) =>
+  rowsOfTier.map((rows, j) => ({
+    label: j === 0 ? TIER_LABELS[k] : "",
+    data: rows.map((d) => ({ x: d[SQFT], y: d[PRICE] })),
+    borderColor: hexToRgba(t.palette[k], 0.22),
     borderWidth: 1.5,
     pointRadius: 0,
     fill: false,
@@ -90,8 +79,11 @@ const iceDatasets = houseIndicesByTier.flatMap((indices, tierIndex) =>
 );
 
 const pdpDataset = {
-  label: "Average effect (PDP)",
-  data: featureGrid.map((sqft, gridIndex) => ({ x: sqft, y: pdpCurve[gridIndex] })),
+  label: PDP_LABEL,
+  data: grid.map((sqft) => {
+    const rows = data.filter((d) => d[SQFT] === sqft);
+    return { x: sqft, y: rows.reduce((sum, d) => sum + d[PRICE], 0) / rows.length };
+  }),
   borderColor: t.ink,
   borderWidth: 4,
   pointRadius: 0,
@@ -128,11 +120,11 @@ new Chart(canvas, {
     scales: {
       x: {
         type: "linear",
-        min: SQFT_MIN,
-        max: SQFT_MAX,
+        min: xMin,
+        max: xMax,
         ticks: { color: t.inkSoft, font: { size: 14 } },
         grid: { color: t.grid },
-        title: { display: true, text: "Square Footage", color: t.ink, font: { size: 16 } },
+        title: { display: true, text: SQFT, color: t.ink, font: { size: 16 } },
       },
       y: {
         ticks: {
@@ -141,7 +133,7 @@ new Chart(canvas, {
           callback: (value) => `$${(value / 1000).toFixed(0)}k`,
         },
         grid: { color: t.grid },
-        title: { display: true, text: "Predicted Sale Price", color: t.ink, font: { size: 16 } },
+        title: { display: true, text: PRICE, color: t.ink, font: { size: 16 } },
       },
     },
   },
