@@ -5,66 +5,61 @@
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic) ----------------------------------------
-// Simulated FFT magnitude spectrum of a sustained musical note (A4 = 440 Hz)
-// with decaying harmonics riding on a noisy broadband noise floor.
+// Columns: set these to your data's column names
+const FREQUENCY = "Frequency (Hz)"; // role: frequency
+const AMPLITUDE = "Amplitude (dB)"; // role: amplitude
+
+// Data: simulated FFT magnitude spectrum of a sustained A4 note (440 Hz)
+// with decaying harmonics on a noisy broadband floor, one record per bin
 let seed = 42;
 function nextRandom() {
   seed = (seed * 1103515245 + 12345) & 0x7fffffff;
   return seed / 0x7fffffff;
 }
-
-const fundamentalHz = 440;
-const harmonics = [
-  { freq: fundamentalHz * 1, peakDb: -5 },
-  { freq: fundamentalHz * 2, peakDb: -15 },
-  { freq: fundamentalHz * 3, peakDb: -22 },
-  { freq: fundamentalHz * 4, peakDb: -28 },
-  { freq: fundamentalHz * 5, peakDb: -33 },
-];
+const harmonics = [440, 880, 1320, 1760, 2200];
+const harmonicDb = [-5, -15, -22, -28, -33];
 const noiseFloorDb = -70;
 const peakWidthOctaves = 0.04;
-
-const nPoints = 300;
-const freqMin = 20;
-const freqMax = 20000;
-const spectrum = Array.from({ length: nPoints }, (_, i) => {
-  const frequency = freqMin * Math.pow(freqMax / freqMin, i / (nPoints - 1));
-  let amplitudeDb = noiseFloorDb + (nextRandom() - 0.5) * 3;
-  for (const h of harmonics) {
-    const octaveDist = Math.log2(frequency / h.freq);
-    const bumpDb = h.peakDb - noiseFloorDb;
-    amplitudeDb +=
-      bumpDb *
+const nBins = 300;
+const data = Array.from({ length: nBins }, (_, i) => {
+  const frequency = 20 * Math.pow(1000, i / (nBins - 1));
+  let amplitude = noiseFloorDb + (nextRandom() - 0.5) * 3;
+  harmonics.forEach((f0, k) => {
+    const octaveDist = Math.log2(frequency / f0);
+    amplitude +=
+      (harmonicDb[k] - noiseFloorDb) *
       Math.exp(-(octaveDist * octaveDist) / (2 * peakWidthOctaves * peakWidthOctaves));
-  }
-  return [frequency, amplitudeDb];
+  });
+  return { [FREQUENCY]: frequency, [AMPLITUDE]: amplitude };
 });
 
-// Mark the fundamental's apex point with a dataLabel + halo marker so the
-// viewer doesn't have to infer which peak is the fundamental from position alone.
-let fundamentalIndex = 0;
-let fundamentalPeakDb = -Infinity;
-spectrum.forEach(([frequency, amplitudeDb], i) => {
-  if (frequency >= fundamentalHz * 0.9 && frequency <= fundamentalHz * 1.1 && amplitudeDb > fundamentalPeakDb) {
-    fundamentalPeakDb = amplitudeDb;
-    fundamentalIndex = i;
-  }
-});
-spectrum[fundamentalIndex] = {
-  x: spectrum[fundamentalIndex][0],
-  y: spectrum[fundamentalIndex][1],
+// Plot: reads only data and the constants above
+const rows = data.filter((d) => d[FREQUENCY] != null && d[FREQUENCY] > 0);
+const freqs = rows.map((d) => d[FREQUENCY]);
+const amps = rows.map((d) => d[AMPLITUDE]);
+const known = amps.filter((v) => v != null);
+const yMin = Math.floor(Math.min(...known) / 5) * 5;
+const yMax = Math.ceil(Math.max(...known) / 5) * 5 + 5;
+
+// Highlight the dominant peak (the fundamental) with a marker and a label
+const peakIndex = amps.indexOf(Math.max(...known));
+const points = rows.map((d) => [d[FREQUENCY], d[AMPLITUDE]]);
+points[peakIndex] = {
+  x: freqs[peakIndex],
+  y: amps[peakIndex],
   marker: { enabled: true, radius: 4, fillColor: t.palette[0], lineColor: t.pageBg, lineWidth: 2 },
   dataLabels: {
     enabled: true,
-    format: "Fundamental (440 Hz)",
-    y: -16,
+    format: `Fundamental (${Math.round(freqs[peakIndex] / 10) * 10} Hz)`,
+    align: "left",
+    x: 12,
+    y: 2,
     style: { color: t.ink, fontSize: "13px", fontWeight: "600", textOutline: "none" },
   },
 };
 
-// --- Chart -------------------------------------------------------------------
 Highcharts.chart("container", {
+  palette: { colorScheme: t.theme },
   chart: {
     type: "area",
     backgroundColor: "transparent",
@@ -79,47 +74,25 @@ Highcharts.chart("container", {
   },
   xAxis: {
     type: "logarithmic",
-    min: freqMin,
-    max: freqMax,
+    min: Math.min(...freqs),
+    max: Math.max(...freqs),
     lineColor: t.inkSoft,
     tickColor: t.inkSoft,
     gridLineColor: t.grid,
-    labels: {
-      style: { color: t.inkSoft, fontSize: "14px" },
-    },
-    title: { text: "Frequency (Hz)", style: { color: t.inkSoft, fontSize: "16px" } },
+    labels: { style: { color: t.inkSoft, fontSize: "14px" } },
+    title: { text: FREQUENCY, style: { color: t.inkSoft, fontSize: "16px" } },
   },
   yAxis: {
-    min: -75,
-    max: 0,
+    min: yMin,
+    max: yMax,
     gridLineColor: t.grid,
     labels: { style: { color: t.inkSoft, fontSize: "14px" } },
-    title: { text: "Amplitude (dB)", style: { color: t.inkSoft, fontSize: "16px" } },
-    plotLines: [
-      {
-        value: noiseFloorDb,
-        color: t.inkSoft,
-        dashStyle: "Dash",
-        width: 1,
-        zIndex: 5,
-        label: {
-          text: "Noise floor",
-          align: "right",
-          x: -8,
-          y: -6,
-          style: { color: t.inkSoft, fontSize: "12px" },
-        },
-      },
-    ],
+    title: { text: AMPLITUDE, style: { color: t.inkSoft, fontSize: "16px" } },
   },
   legend: { enabled: false },
   plotOptions: {
     series: { animation: false, marker: { enabled: false }, dataLabels: { enabled: false } },
-    area: {
-      threshold: -75,
-      fillOpacity: 0.15,
-      lineWidth: 2.5,
-    },
+    area: { threshold: yMin, fillOpacity: 0.15, lineWidth: 2.5 },
   },
-  series: [{ name: "Amplitude", data: spectrum }],
+  series: [{ name: AMPLITUDE, data: points }],
 });
