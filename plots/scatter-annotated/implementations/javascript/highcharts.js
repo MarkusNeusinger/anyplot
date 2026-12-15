@@ -1,62 +1,74 @@
 // anyplot.ai
 // scatter-annotated: Annotated Scatter Plot with Text Labels
-// Library: highcharts 12.6.0 | JavaScript 22.23.2
-// Quality: 88/100 | Created: 2026-09-05
+// Library: highcharts 13.1.1 | JavaScript 22.23.5
+// Quality: 88/100 | Updated: 2026-12-15
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic) ----------------------------------------
-// Revenue vs. market cap for a set of well-known tech companies (illustrative
-// figures, not live market data). Labels annotate every point since n is small.
-// Two points are called out as focal outliers: Nvidia carries by far the
-// richest market-cap-to-revenue multiple (~36x vs. a ~3-17x range for peers),
-// and Amazon is the clear revenue leader — a distinct kind of standout.
-const companies = [
-  { name: "Apple", revenue: 383, marketCap: 2950 },
-  { name: "Microsoft", revenue: 212, marketCap: 3100 },
-  { name: "Alphabet", revenue: 307, marketCap: 1850 },
-  { name: "Amazon", revenue: 575, marketCap: 1900, highlight: true },
-  { name: "Nvidia", revenue: 61, marketCap: 2200, highlight: true },
-  { name: "Meta", revenue: 135, marketCap: 1250 },
-  { name: "Tesla", revenue: 97, marketCap: 780 },
-  { name: "Broadcom", revenue: 35, marketCap: 610 },
-  { name: "Oracle", revenue: 50, marketCap: 330 },
-  { name: "Adobe", revenue: 19, marketCap: 230 },
-  { name: "Salesforce", revenue: 34, marketCap: 260 },
-  { name: "IBM", revenue: 61, marketCap: 175 },
-  { name: "Intel", revenue: 54, marketCap: 105 },
-  { name: "Cisco", revenue: 57, marketCap: 200 },
-  { name: "Uber", revenue: 37, marketCap: 145 },
+// Columns: set these to your data's column names
+const REVENUE = "Annual Revenue (USD billions)"; // role: x
+const MARKET_CAP = "Market Cap (USD billions)"; // role: y
+const COMPANY = "Company"; // role: label
+
+// Data: revenue vs. market cap for well-known tech companies (illustrative
+// figures, not live market data), one object per row
+const data = [
+  { [COMPANY]: "Apple", [REVENUE]: 383, [MARKET_CAP]: 2950 },
+  { [COMPANY]: "Microsoft", [REVENUE]: 212, [MARKET_CAP]: 3100 },
+  { [COMPANY]: "Alphabet", [REVENUE]: 307, [MARKET_CAP]: 1850 },
+  { [COMPANY]: "Amazon", [REVENUE]: 575, [MARKET_CAP]: 1900 },
+  { [COMPANY]: "Nvidia", [REVENUE]: 61, [MARKET_CAP]: 2200 },
+  { [COMPANY]: "Meta", [REVENUE]: 135, [MARKET_CAP]: 1250 },
+  { [COMPANY]: "Tesla", [REVENUE]: 97, [MARKET_CAP]: 780 },
+  { [COMPANY]: "Broadcom", [REVENUE]: 35, [MARKET_CAP]: 610 },
+  { [COMPANY]: "Oracle", [REVENUE]: 50, [MARKET_CAP]: 330 },
+  { [COMPANY]: "Adobe", [REVENUE]: 19, [MARKET_CAP]: 230 },
+  { [COMPANY]: "Salesforce", [REVENUE]: 34, [MARKET_CAP]: 260 },
+  { [COMPANY]: "IBM", [REVENUE]: 61, [MARKET_CAP]: 175 },
+  { [COMPANY]: "Intel", [REVENUE]: 54, [MARKET_CAP]: 105 },
+  { [COMPANY]: "Cisco", [REVENUE]: 57, [MARKET_CAP]: 200 },
+  { [COMPANY]: "Uber", [REVENUE]: 37, [MARKET_CAP]: 145 },
 ];
 
-// Data-label offset from each point (CSS px) — shared between the dataLabels
-// config below and the connector-line renderer so the two stay in sync.
+// Plot: two focal points are called out — the richest market-cap-to-revenue
+// multiple and the revenue leader
+const multiple = (d) => d[MARKET_CAP] / d[REVENUE];
+const topMultiple = data.reduce((a, b) => (multiple(b) > multiple(a) ? b : a));
+const topRevenue = data.reduce((a, b) => (b[REVENUE] > a[REVENUE] ? b : a));
+
+// Data-label offset from each point (CSS px), shared between the dataLabels
+// config and the connector-line renderer so the two stay in sync.
 const LABEL_DX = 14;
 const LABEL_DY = 0;
 
-const points = companies.map((c) => ({
-  x: c.revenue,
-  y: c.marketCap,
-  name: c.name,
-  marker: c.highlight
-    ? { radius: 9, fillColor: t.palette[0], lineWidth: 1.5 }
-    : undefined,
-  dataLabels: c.highlight
-    ? { style: { fontWeight: "700" } }
-    : undefined,
-}));
+const points = data.map((d) => {
+  const focal = d === topMultiple || d === topRevenue;
+  // The rightmost point has no room on its right: its label goes to the left.
+  const dir = d === topRevenue ? -1 : 1;
+  return {
+    x: d[REVENUE],
+    y: d[MARKET_CAP],
+    name: d[COMPANY],
+    custom: { dir },
+    marker: focal ? { radius: 9, fillColor: t.palette[0], lineWidth: 1.5 } : undefined,
+    dataLabels: {
+      align: dir < 0 ? "right" : "left",
+      x: dir * LABEL_DX,
+      ...(focal ? { style: { fontWeight: "700" } } : {}),
+    },
+  };
+});
 
-// --- Chart -------------------------------------------------------------------
 Highcharts.chart("container", {
+  palette: { colorScheme: t.theme },
   chart: {
     type: "scatter",
     backgroundColor: "transparent",
     animation: false,
     style: { fontFamily: "inherit" },
     events: {
-      // Draw a subtle connector from each marker's edge to its offset label
-      // via the SVG renderer directly (Highcharts has no built-in scatter
-      // dataLabel connector — that's a pie-only feature).
+      // Highcharts has no built-in scatter dataLabel connector (pie only), so
+      // draw a subtle leader from each marker's edge to its offset label.
       render: function () {
         const chart = this;
         if (chart.connectorGroup) {
@@ -66,9 +78,10 @@ Highcharts.chart("container", {
         chart.series[0].points.forEach((point) => {
           if (!point.graphic || !point.dataLabel) return;
           const r = point.graphic.attr("r") || 7;
-          const x1 = chart.plotLeft + point.plotX + r;
+          const dir = point.options.custom.dir;
+          const x1 = chart.plotLeft + point.plotX + dir * r;
           const y1 = chart.plotTop + point.plotY;
-          const x2 = chart.plotLeft + point.plotX + LABEL_DX - 2;
+          const x2 = chart.plotLeft + point.plotX + dir * (LABEL_DX - 2);
           const y2 = chart.plotTop + point.plotY + LABEL_DY;
           chart.renderer
             .path(["M", x1, y1, "L", x2, y2])
@@ -88,7 +101,7 @@ Highcharts.chart("container", {
   xAxis: {
     type: "logarithmic",
     title: {
-      text: "Annual Revenue (USD billions, log scale)",
+      text: REVENUE + ", log scale",
       style: { color: t.inkSoft, fontSize: "16px" },
     },
     lineColor: t.inkSoft,
@@ -100,7 +113,7 @@ Highcharts.chart("container", {
   yAxis: {
     type: "logarithmic",
     title: {
-      text: "Market Cap (USD billions, log scale)",
+      text: MARKET_CAP + ", log scale",
       style: { color: t.inkSoft, fontSize: "16px" },
     },
     lineColor: t.inkSoft,
