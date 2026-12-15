@@ -2,9 +2,9 @@ library: chartjs
 language: javascript
 specification_id: phase-diagram-pt
 created: '2026-06-08T08:52:03Z'
-updated: '2026-12-15T10:19:34Z'
+updated: '2026-12-15T10:26:36Z'
 generated_by: claude-sonnet
-workflow_run: 49515846056
+workflow_run: 49517479291
 issue: 4666
 language_version: 22.23.5
 library_version: 4.6.1
@@ -12,7 +12,7 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/phase-dia
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/phase-diagram-pt/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/phase-diagram-pt/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/phase-diagram-pt/javascript/chartjs/plot-dark.html
-quality_score: 84
+quality_score: 85
 review:
   strengths:
   - 'Real CO2 phase diagram: Clausius-Clapeyron sublimation and vaporization curves
@@ -22,26 +22,23 @@ review:
     datasets with star and rectRot pointStyles'
   - Logarithmic pressure axis with a ticks.callback that labels only decades (0.01
     … 100)
-  - Region label positions derived from the triple and critical points instead of
-    hard-coded coordinates
+  - Triple and critical point derived from the boundary records, and region label
+    positions derived from them instead of hard-coded coordinates
   - Theme tokens threaded through every chrome element; both renders read cleanly,
     Imprint colors identical across themes
   weaknesses:
-  - 'DQ-03 (both): the triple point is plotted and labeled at 5.18 atm, which is CO2''s
-    triple-point pressure in bar; in atm it is 5.11 atm → 5.11 atm (−0.07 atm). Likely
-    cause: P_tp = 5.18 taken from a bar table while every other pressure is in atm.'
   - 'Suggestion: subtle translucent fills for the solid, liquid, gas and supercritical
     regions would make the areas read at a glance.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1.
-      Chrome: title 'CO₂ Phase Diagram · phase-diagram-pt · javascript · chartjs · anyplot.ai' in dark ink, about 40% of the width; axis titles 'Temperature (K)' and 'Pressure (atm)'; x ticks 140–340 every 20, y log ticks 0.01–100 by decade; L-frame on left and bottom; grid subtle gray incl. minor log lines; legend at the bottom with five entries. Region labels SOLID, LIQUID, GAS, SUPER CRITICAL in bold gray, all readable.
-      Data: sublimation curve #009E73 from 150 K / 0.01 atm up to the triple point, lavender vaporization curve to the red diamond critical point at 304 K / 72.8 atm, blue fusion curve rising almost vertically then bending right toward ~509 atm; triple point as an ink star at 216.55 K / 5.18 atm.
+      Chrome: title 'CO₂ Phase Diagram · phase-diagram-pt · javascript · chartjs · anyplot.ai' in dark ink, about 40% of the width; axis titles 'Temperature (K)' and 'Pressure (atm)'; x ticks 140–340 every 20, y log ticks 0.01–100 by decade; L-frame left and bottom; subtle gray grid incl. minor log lines; legend at the bottom with five entries. Region labels SOLID, LIQUID, GAS, SUPER CRITICAL in bold gray, all readable.
+      Data: sublimation curve #009E73 from 150 K / 0.01 atm up to the triple point; lavender vaporization curve to the red diamond critical point at 304.13 K / 72.8 atm; blue fusion curve rising almost vertically then bending right toward ~509 atm; triple point as an ink star at 216.55 K / 5.11 atm (legend 'Triple Point 216.55 K, 5.11 atm').
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, axis titles, ticks and legend in light text; region labels in light gray at 0.7 alpha, readable; no dark-on-dark text.
+      Chrome: title, axis titles, ticks and legend in light text; region labels light gray at 0.7 alpha, readable; no dark-on-dark text.
       Data: curve and diamond colors identical to the light render; the star flips to light ink with the theme; #009E73 reads well.
       Legibility verdict: PASS
   criteria_checklist:
@@ -54,9 +51,9 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All sizes set explicitly (title scaled for the long prefixed title,
-          axis titles 18 px, ticks and legend 14 px, region labels bold 20 px at 0.7
-          alpha); every text readable in both themes
+        comment: All sizes set explicitly (title scaled for the prefixed title, axis
+          titles 18 px, ticks and legend 14 px, region labels bold 20 px at 0.7 alpha);
+          every text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
@@ -75,8 +72,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Green, lavender and blue boundaries plus distinct marker shapes;
-          no red-green sole signal
+        comment: Green, lavender and blue boundaries plus distinct star and diamond
+          shapes; no red-green sole signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
@@ -131,15 +128,15 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct P-T phase diagram with log pressure axis
+        comment: Correct P-T phase diagram with a logarithmic pressure axis
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
         comment: Three boundaries meeting at the triple point (C1), distinct star
-          and diamond markers annotated with coordinates (C2), liquid-gas ending at
-          the critical point with SUPER CRITICAL beyond it (C3), SOLID/LIQUID/GAS
+          and diamond markers annotated with coordinates in the legend (C2), liquid-gas
+          ending at the critical point with SUPER CRITICAL beyond it (C3), SOLID/LIQUID/GAS
           labeled in their own areas (C4), fusion line rising steeply toward higher
           T for CO2 (C5)
       - id: SC-03
@@ -158,7 +155,7 @@ review:
           · anyplot.ai' in the mandated form with prefix; legend names each boundary
           and both special points
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -177,12 +174,12 @@ review:
           constants
       - id: DQ-03
         name: Appropriate Scale
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: 'Checked: critical point 304.13 K / 72.8 atm is correct; triple point
-          temperature 216.55 K is correct, but its pressure 5.18 atm is the bar value
-          (real 5.11 atm) — defect line'
+        comment: 'Checked: triple point 216.55 K / 5.11 atm (5.185 bar) and critical
+          point 304.13 K / 72.8 atm are CO2''s real values, read off the legend and
+          the data constants; curve ranges sensible'
     code_quality:
       score: 10
       max: 10
@@ -242,12 +239,11 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-5ee43a5243
-  rendered_at: '2026-12-15T10:16:03Z'
+  rendered_at: '2026-12-15T10:23:23Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
-  - manual-ticks
   - layer-composition
   - html-export
   patterns:
@@ -255,5 +251,4 @@ impl_tags:
   - iteration-over-groups
   dataprep: []
   styling:
-  - minimal-chrome
-  - alpha-blending
+  - grid-styling
