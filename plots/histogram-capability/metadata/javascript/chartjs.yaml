@@ -2,46 +2,55 @@ library: chartjs
 language: javascript
 specification_id: histogram-capability
 created: '2026-06-20T15:20:16Z'
-updated: '2026-06-20T15:39:42Z'
+updated: '2026-12-15T08:07:27Z'
 generated_by: claude-sonnet
-workflow_run: 27875110775
+workflow_run: 49493178746
 issue: 4552
-language_version: 22.22.3
-library_version: 4.4.7
+language_version: 22.23.5
+library_version: 4.6.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/histogram-capability/javascript/chartjs/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/histogram-capability/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/histogram-capability/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/histogram-capability/javascript/chartjs/plot-dark.html
-quality_score: 88
+quality_score: 84
 review:
   strengths:
-  - In-spec region background shading is a high-quality design touch that immediately
-    communicates the tolerance band
-  - Custom specPlugin using Chart.js plugin lifecycle hooks (beforeDatasetsDraw/afterDatasetsDraw)
-    is idiomatic and elegant
-  - Deterministic LCG + Box-Muller RNG handles JS lack of seeded random correctly
-  - All spec requirements fully covered including Cp/Cpk calculated from sample statistics
-  - Theme adaptation is thorough — annotation box, all text, grid, and backgrounds
-    properly use t. tokens
+  - Mixed bar + line chart on a linear x axis with barPercentage/categoryPercentage
+    1 draws contiguous bins with the fitted normal curve layered on top via dataset
+    order
+  - Inline Chart.js plugin uses the beforeDatasetsDraw/afterDatasetsDraw hooks and
+    getPixelForValue to place the tolerance band, limit lines and the Cp/Cpk card
+  - Tinted in-spec band makes the tolerance window the focal reading; Cp/Cpk card
+    sits clear of bars, curve and limit lines
+  - Cp, Cpk and the fit are computed from the sample mean and standard deviation;
+    every chrome element uses theme tokens and reads in both themes
   weaknesses:
-  - Spec-line labels (LSL, USL, Target) rendered at 15px bold are marginally smaller
-    than axis titles at 16px — consider bumping to 16–17px for visual balance
-  - Both axes have grid lines active; style guide prefers y-axis grid only for bar/histogram
-    charts — consider removing x-axis grid
-  - Legend order shows Normal fit before Frequency due to order property; canonical
-    order (histogram bars first) would be more intuitive
+  - 'VQ-03 (both): the ''Normal fit'' legend entry shows a filled box (grey in light,
+    dark grey in dark) with a purple outline instead of a line sample matching the
+    curve → a line glyph in the curve color. Likely cause: legend labels without usePointStyle/pointStyle
+    ''line'' on the line dataset.'
+  - 'SC-03 (both): the x tick labels are uneven at the ends (9.925 → 9.960 is a 0.035
+    step against 0.020 elsewhere, likewise 10.040 → 10.075) and the vertical gridlines
+    fall between the labels instead of on them, so values are hard to read off the
+    axis → evenly stepped ticks with gridlines on the labels. Likely cause: the bar
+    chart''s default offset: true on the linear x scale together with min/max set
+    to the padded data range.'
+  - 'Suggestion: list the histogram before the normal fit in the legend (order the
+    legend items by data role, not by draw order).'
+  - 'Suggestion: drop the vertical gridlines so only the y grid remains, as the style
+    guide prefers for bar-type charts.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 — correct light theme surface
-      Chrome: Title "histogram-capability · javascript · chartjs · anyplot.ai" in dark ink, clearly readable. Axis labels "Shaft Diameter (mm)" and "Frequency" in dark ink at 16px. Tick labels in inkSoft at 14px. LSL/USL/Target labels in 15px bold at top of their respective spec lines.
-      Data: Histogram bars in #009E73 (palette[0]) with 'bb' alpha transparency and green border. Normal-fit curve in lavender #C475FD (palette[1]). LSL/USL dashed lines in #AE3030 (Imprint slot 5 semantic red). Target dashed line in inkSoft gray. Light green in-spec region shading. Cp/Cpk annotation box in white (#FFFDF6 elevatedBg) with dark text.
-      Legibility verdict: PASS — all text readable against warm off-white background, no light-on-light failures
+      Background: warm off-white #FAF8F1 across canvas and plot area.
+      Chrome: title 'histogram-capability · javascript · chartjs · anyplot.ai' in dark ink, centered; legend 'Normal fit' / 'Frequency' below it; axis titles 'Shaft Diameter (mm)' and 'Frequency'; ticks in ink-soft (x: 9.925, 9.960 … 10.040, 10.075; y: 0–75 step 15). All readable.
+      Data: 20-bin histogram in #009E73 with alpha, contiguous bars from ~9.970 to ~10.037, peak 50; lavender normal-fit curve peaking ~51 at ~10.006; red dashed LSL (9.95) and USL (10.05) with bold red labels; grey dashed Target at 10.000; light green tint between LSL and USL; Cp = 1.43 / Cpk = 1.27 card in the top right, right of USL.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17 — correct dark theme surface
-      Chrome: Title and axis labels appear as off-white/light ink (#F0EFE8) on dark background. Tick labels in inkSoft lighter gray (#B8B7B0). All text clearly visible against near-black background.
-      Data: All data colors identical to light render — histogram bars same green, normal-fit same lavender, spec lines same red/gray. Annotation box uses elevatedBg (#242420) fill with t.ink (light) text. In-spec shading retains same green alpha.
-      Legibility verdict: PASS — no dark-on-dark failure; all text is clearly visible against #1A1A17 background
+      Background: warm near-black #1A1A17.
+      Chrome: title, legend, axis titles in light ink; ticks in lighter grey; grid subtle; no dark-on-dark text. Cp/Cpk card on elevated dark surface with light text.
+      Data: bars, curve, LSL/USL colors identical to the light render; target line flips to light grey (ink-soft token); in-spec tint is a dark green wash. 'Normal fit' legend glyph is a dark box with purple outline.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
       score: 29
@@ -49,51 +58,55 @@ review:
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All text readable in both themes. Spec-line labels (15px bold) marginally
-          smaller than axis titles (16px).
+        comment: All text set explicitly (title 22, axis titles 16, ticks 14, limit
+          labels 15 bold, Cp box 18 bold) and readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No overlapping text or data elements in either render.
+        comment: No text collides with text or data; the Cp/Cpk box sits right of
+          the USL line, clear of bars and curve
       - id: VQ-03
         name: Element Visibility
-        score: 6
+        score: 5
         max: 6
-        passed: true
-        comment: All elements clearly visible in both themes.
+        passed: false
+        comment: Bars, curve and limit lines clearly visible; the 'Normal fit' legend
+          glyph is a filled box (grey in light, dark in dark) instead of a line sample
+          (defect line)
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: 'Imprint palette compliant; #AE3030 for limits is a semantic anchor
-          with redundant encoding.'
+        comment: Red dashed limits vs grey dashed target differ in both hue and dash
+          pattern; no red-green sole signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed; good proportions and layout.
+        comment: Drawing fills the landscape canvas with balanced margins; canvas
+          gate passed
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive labels with units; correct title format.
+        comment: '''Shaft Diameter (mm)'' with unit and ''Frequency'''
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: First series palette[0] (#009E73); Normal fit palette[1]; LSL/USL
-          use Imprint slot 5 (#AE3030) as semantic red. Backgrounds correct.
+        comment: 'Bars #009E73, curve Imprint position 2, limits #AE3030 semantic
+          red, target in ink-soft; backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 12
+      score: 10
       max: 20
       items:
       - id: DE-01
@@ -101,24 +114,24 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: In-spec region shading and styled Cp/Cpk annotation box demonstrate
-          genuine design intent above default.
+        comment: 'Beyond baseline: tinted in-spec tolerance band behind the bars and
+          an elevated-surface Cp/Cpk card with bold monospaced-like alignment'
       - id: DE-02
         name: Visual Refinement
+        score: 2
+        max: 6
+        passed: false
+        comment: Spine borders off and subtle grid meet the baseline; nothing refined
+          beyond it (x grid kept on a bar chart)
+      - id: DE-03
+        name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: Axis borders removed, theme-adaptive grid at 15% opacity. Both axes
-          have grid lines; y-only preferred for histograms.
-      - id: DE-03
-        name: Data Storytelling
-        score: 4
-        max: 6
-        passed: true
-        comment: Clear focal point via in-spec shading; capability indices prominent;
-          red spec lines guide attention.
+        comment: The tinted in-spec band makes 'inside tolerance' the focal reading,
+          a hierarchy the Notes do not prescribe
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -126,28 +139,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct: histogram with fitted normal distribution curve and spec
-          lines.'
+        comment: Process capability histogram with fitted normal curve and spec lines
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Histogram, normal curve, LSL/USL dashed lines, Target line, Cp/Cpk
-          annotation — all present.
+        comment: Histogram, normal fit from sample mean/sd, LSL/USL red dashed vs
+          target dashed, Cp/Cpk as text; all C1-C4 met
       - id: SC-03
         name: Data Mapping
-        score: 3
+        score: 2
         max: 3
-        passed: true
-        comment: X = shaft diameter (mm), Y = frequency. 200 measurements, full data
-          range shown.
+        passed: false
+        comment: Bars at their bin counts, curve scaled by N·binWidth; y ticks even
+          (0–75 step 15); but x tick labels are uneven at the ends (9.925 → 9.960)
+          and the vertical gridlines sit between the tick labels (defect line)
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: 'Title format correct. Legend labels: Frequency and Normal fit.'
+        comment: Mandated title format; legend 'Normal fit'/'Frequency' plus direct
+          labels LSL/USL/Target on the lines
     data_quality:
       score: 15
       max: 15
@@ -157,58 +171,60 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: All aspects shown including bonus in-spec shading.
+        comment: Shows bars, fit, both limits, target, off-target mean and both indices
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Shaft diameter manufacturing scenario is realistic and neutral.
+        comment: 'Shaft diameter 10.00 mm with ±0.05 mm tolerance: plausible machining
+          context'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 200 measurements within recommended range; Cp=1.43/Cpk=1.27 are plausible
-          engineering values.
+        comment: 'Checked: Cp = 0.1/(6*sd) = 1.43 and Cpk = 1.27 imply sd ≈ 0.0117
+          and mean ≈ 10.0056, consistent with the generator (10.005, 0.0125) and the
+          curve peak near 10.006; both computed from the data'
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: lcg/randn helper functions minimal and necessary for JS seeded RNG.
-          specPlugin object is idiomatic Chart.js.
+        comment: Flat Columns → Data → Plot; the lcg/randn generator and the Chart.js
+          plugin object are allowed by CQ-01
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: LCG seeded at 42 with Box-Muller; fully deterministic.
+        comment: Fixed-seed LCG + Box-Muller
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports; window globals only.
+        comment: No imports; Chart global only
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Well-sectioned, appropriate complexity, no fake UI.
+        comment: Short written-out binning and density, allowed by the Computation
+          line
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Harness handles plot-{theme}.png and plot-{theme}.html. Current API
-          used.
+        comment: 'Mount-node contract kept, animation: false, Chart.js 4 API'
     library_mastery:
-      score: 8
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -216,20 +232,27 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: barPercentage/categoryPercentage for gapless bins, linear scale,
-          order property, mixed chart type — all idiomatic.
+        comment: Mixed chart (per-dataset type bar + line) on a linear x scale with
+          barPercentage/categoryPercentage 1 for contiguous bins and dataset order
+          for layering
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 2
         max: 5
-        passed: true
-        comment: Custom Chart.js plugin using beforeDatasetsDraw/afterDatasetsDraw
-          lifecycle hooks is an advanced, distinctive feature.
+        passed: false
+        comment: Inline plugin using the beforeDatasetsDraw/afterDatasetsDraw lifecycle
+          hooks with scale.getPixelForValue for the tolerance band and limit lines
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-5ee43a5243
+  rendered_at: '2026-12-15T08:04:09Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
+  - layer-composition
+  - hover-tooltips
+  - html-export
   patterns:
   - data-generation
   dataprep:
@@ -237,3 +260,4 @@ impl_tags:
   styling:
   - alpha-blending
   - edge-highlighting
+  - grid-styling
