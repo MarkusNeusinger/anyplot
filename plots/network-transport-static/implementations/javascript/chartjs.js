@@ -1,7 +1,7 @@
 // anyplot.ai
 // network-transport-static: Static Transport Network Diagram
 // Library: chartjs 4.6.1 | JavaScript 22.23.5
-// Quality: 84/100 | Updated: 2026-12-15
+// Quality: 87/100 | Updated: 2026-12-15
 //# anyplot-orientation: landscape
 
 const t = window.ANYPLOT_TOKENS;
@@ -291,6 +291,24 @@ const labelPlugin = {
           bestPenetration = pen;
           x = cx;
           y = cy;
+        }
+      }
+      // A chord too short for the box between both nodes: lift the box off
+      // the edge, perpendicular to the chord, and slide again from there.
+      for (let lift = 14; bestPenetration > 0 && lift <= 56; lift += 14) {
+        for (const side of [1, -1]) {
+          for (let shift = 0; shift <= maxShift; shift += 6) {
+            for (const dir of shift === 0 ? [1] : [1, -1]) {
+              const cx = route._mid.x - uy * lift * side + ux * shift * dir;
+              const cy = route._mid.y + ux * lift * side + uy * shift * dir;
+              const pen = nodePenetration(cx, cy, angle, boxW / 2, LABEL_BOX_H / 2);
+              if (pen < bestPenetration) {
+                bestPenetration = pen;
+                x = cx;
+                y = cy;
+              }
+            }
+          }
         }
       }
 
