@@ -1,7 +1,7 @@
 // anyplot.ai
 // radar-multi: Multi-Series Radar Chart
-// Library: highcharts 12.6.0 | JavaScript 22.23.2
-// Quality: pending | Updated: 2026-08-18
+// Library: highcharts 13.1.1 | JavaScript 22.23.5
+// Quality: 79/100 | Updated: 2026-12-15
 //# anyplot-orientation: square
 
 // Only the core `highcharts` bundle is loaded (no highcharts-more), so the
