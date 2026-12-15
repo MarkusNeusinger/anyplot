@@ -2,9 +2,9 @@ library: chartjs
 language: javascript
 specification_id: circos-basic
 created: '2026-09-04T22:08:42Z'
-updated: '2026-12-15T06:09:39Z'
+updated: '2026-12-15T06:17:46Z'
 generated_by: claude-sonnet
-workflow_run: 49475905270
+workflow_run: 49477045478
 issue: 3005
 language_version: 22.23.5
 library_version: 4.6.1
@@ -12,44 +12,37 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/circos-ba
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/circos-basic/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/circos-basic/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/circos-basic/javascript/chartjs/plot-dark.html
-quality_score: 79
+quality_score: 82
 review:
   strengths:
-  - Concentric doughnut datasets (radius/cutout per dataset) let Chart.js draw both
-    the chromosome ring and the expression track from data, aligned to the same angular
-    spans
-  - Segment arcs follow real chr1-chr8 karyotype lengths, separated by page-colored
-    gaps, Chr1 in brand green and the rest in canonical Imprint order
-  - Ribbons are translucent with an opacity floor for weak links, so crossings stay
-    distinguishable in both themes
-  - Per-dataset tooltip callbacks show size in Mb and expression in log2FC in the
-    HTML view
-  - Theme-correct chrome in both renders; identical categorical colors, track ramp
-    with its own stops per theme
+  - Two concentric doughnut datasets carry the segment sizes and the expression track,
+    so Chart.js computes the arc geometry the ribbons anchor to
+  - Ribbon widths share one global radians-per-read scale, so both ends of a link
+    match and widths compare across segments
+  - Expression track on imprint_div with the theme's mark stops, keyed in the legend
+    through a generateLabels extension of the doughnut defaults
+  - Weak links get an opacity and stroke floor and are layered after strong ones,
+    so hair-thin ribbons stay visible in both themes
+  - Real human chromosome sizes and per-segment tooltips (Mb, log2FC) in the HTML
+    view
   weaknesses:
-  - 'SC-02, SC-04 (both): the inner expression track is colored red-to-blue by log2FC
-    but nothing explains it; the legend lists only Chr1-Chr8 → add a key or caption
-    for the track (e.g. a small diverging color bar or legend entries for negative/positive
-    log2FC). Likely cause: the legend is generated from dataset 0''s labels only.'
-  - 'SC-03 (both): ribbon end widths are each link''s share of its segment''s own
-    link total spread over the chromosome-size arc, so the same read count gets different
-    widths on different segments (e.g. both ends of Chr2-Chr4 = 55 differ), and one
-    ribbon edge is a straight chord → use one global angle-per-read scale for all
-    slots, and a curve through the centre on both sides. Likely cause: slot() divides
-    by nodeTotal[i], and drawRibbon() uses lineTo between the ends.'
-  - 'Suggestion: the band between the outer ring and the track is wide; tightening
-    it would give the ribbons more room.'
+  - 'Suggestion: the band between the outer segment ring and the expression track
+    is wide; tightening it would give the ribbons more room.'
+  - 'Suggestion: the track''s sign-only key leaves magnitudes to the tooltip; a small
+    graded key for log2FC would let the static PNG carry values.'
+  - 'Suggestion: the ''> 0'' and ''< 0'' swatches share hues with Chr3 and Chr5; direct
+    segment labels on the ring would remove that ambiguity.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1.
-      Chrome: bold dark title "circos-basic · javascript · chartjs · anyplot.ai" at top; bottom legend Chr1-Chr8 with colored swatches in dark text. All readable.
-      Data: outer ring of 8 chromosome segments (Chr1 #009E73 green, then purple, blue, ochre, red, cyan, plum, olive), arcs sized by Mb, page-colored gaps. A wide empty band, then an inner expression track in imprint_div (blue for positive, red for negative log2FC, near-page for small values). Translucent ribbons in segment colors anchored on the track's inner edge, crossing in the centre; no ribbon is highlighted. The expression track has no key.
+      Chrome: title 'circos-basic · javascript · chartjs · anyplot.ai' in dark ink at the top; legend at the bottom with Chr1-Chr8 and 'Expression (log2FC) < 0' / '> 0'; all text readable.
+      Data: outer doughnut ring of 8 chromosome segments sized by Mb, Imprint order starting with #009E73 (Chr1 top right), page-colored separators; an inner expression track colored on imprint_div mark stops (red negative, blue positive, taupe/slate near zero); 16 translucent stroked ribbons anchored on the track's inner edge, curving through the centre, colored by the lower-index chromosome.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title and legend text in light ink, fully readable; no dark-on-dark text.
-      Data: segment and ribbon colors identical to the light render; the expression track uses the dark-theme stops (mid values fade toward the dark page). Green Chr1 reads well.
+      Chrome: title and legend in light ink, readable; no dark-on-dark text.
+      Data: segment colors identical to the light render; the track cells stay visible against the dark page; ribbons darker translucent fills with bright outlines, still distinguishable where they cross.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -61,47 +54,51 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 22 px bold and legend 16 px set explicitly; readable on both
-          backgrounds, no axis ticks for this type
+        comment: 'Title 22 px semibold and legend 16 px (CSS, 2x scale) set explicitly;
+          ink text readable on both #FAF8F1 and #1A1A17'
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collides with text or marks; ribbon overlap in the centre
-          is permitted (C6)
+        comment: No text collides with text or marks; ribbons crossing in the centre
+          are permitted (C6) and stay distinguishable through translucency and outlines
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Weak ribbons keep an opacity/stroke floor and stay visible; legend
-          swatches visible in both themes
+        comment: All segment and track cells visible in both themes; weak links get
+          an opacity and stroke floor so the thin ribbons stay visible; legend swatches
+          match the marks
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint palette, translucent ribbons, no red-green-only signal
+        comment: Distinct Imprint hues per segment, labels carry identity in the legend;
+          diverging track uses blue/red poles, not red-green
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square canvas used by the outer ring, nothing cut off
+        comment: Square canvas, circle fills it with title and legend fitted; nothing
+          cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'N/A: no cartesian axes; segment labels Chr1-Chr8 are reader text'
+        comment: No axes; legend entries read 'Expression (log2FC) < 0 / > 0' with
+          the unit
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Chr1 = #009E73, canonical Imprint order; expression track uses imprint_div;
-          backgrounds #FAF8F1 / #1A1A17'
+        comment: 'Chr1 = #009E73, Imprint order for the segments; the track uses imprint_div
+          with the theme''s mark stops (t.divMarks); backgrounds theme-correct'
     design_excellence:
       score: 8
       max: 20
@@ -111,23 +108,22 @@ review:
         score: 4
         max: 8
         passed: false
-        comment: 'Style-guide baseline: page-colored segment borders, theme tokens;
-          nothing beyond it'
+        comment: The style-guide baseline, nothing beyond it
       - id: DE-02
         name: Visual Refinement
         score: 2
         max: 6
         passed: false
-        comment: Baseline refinement only; wide empty band between outer ring and
-          track
+        comment: Page-colored segment borders and stroked ribbons; the wide empty
+          band between the outer ring and the track is left unused
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Data displayed; no hierarchy chosen beyond the Notes
+        comment: Data displayed, no hierarchy chosen beyond the Notes
     spec_compliance:
-      score: 12
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -135,30 +131,31 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct circos layout: segment ring, inner track, ribbons; no variant
-          additions'
+        comment: 'Circos layout: outer segment ring, one inner data track, ribbons
+          through the interior; no unasked layers'
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: 'C4 missed: the expression track has no legend or caption explaining
-          its colors; gaps, segment colors, ribbons present'
+        passed: true
+        comment: C1 segments sized by Mb with separators and legend labels; C2 widths
+          proportional on a global scale, anchored on both segments; C3 one color
+          per segment, ribbons translucent; C4 one track aligned with the segments
+          and keyed in the legend; C5 no extra layers
       - id: SC-03
         name: Data Mapping
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Ribbon end widths are scaled to each segment's own link total over
-          its chromosome-size arc, so the same value gets different widths on different
-          segments
+        passed: true
+        comment: Arc lengths follow segment sizes; one radians-per-read scale so both
+          ends of a link have the same width; track cells span their segment's angles
       - id: SC-04
         name: Title & Legend
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Title exact; legend keys the chromosomes but the red/blue expression
-          track has no key
+        passed: true
+        comment: Title 'circos-basic · javascript · chartjs · anyplot.ai'; legend
+          names Chr1-Chr8 and the track's sign key
     data_quality:
       score: 15
       max: 15
@@ -168,21 +165,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Unequal segment sizes, signed track values, wide link-value range
+        comment: 8 segments, 16 links of varied strength, unequal segment sizes, a
+          signed expression track
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Structural variants across human chr1-chr8 with real karyotype lengths;
-          neutral
+        comment: Genomic structural variants between human chr1-chr8, neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Checked sizes 248-145 Mb match chr1-chr8; read counts 8-55 and log2FC
-          -2.2..2.4 plausible; no Check values in the spec
+        comment: Checked chromosome sizes 248/242/198/190/181/170/159/145 Mb against
+          the human karyotype; read counts 8-55 and log2FC -2.2..2.4 plausible
     code_quality:
       score: 10
       max: 10
@@ -192,26 +189,27 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top-to-bottom; the ribbon plugin is what the library asks for, color
-          helpers are short
+        comment: Columns → Data → Plot → mount; a Chart.js plugin object and short
+          color helpers, which CQ-01 does not deduct
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Hard-coded deterministic data
+        comment: Hard-coded data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Only the Chart global and tokens
+        comment: No imports; uses the harness globals
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Complexity fits the technique; no fake UI
+        comment: Color interpolation written out is allowed (Chart.js has no such
+          helper per the library prompt)
       - id: CQ-05
         name: Output & API
         score: 1
@@ -226,30 +224,31 @@ review:
         name: Idiomatic Usage
         score: 3
         max: 5
-        passed: false
-        comment: Nested doughnut datasets with per-dataset radius/cutout carry segments
-          and track; default
+        passed: true
+        comment: Two doughnut datasets carry segment sizes and the track; default
+          level
       - id: LM-02
         name: Distinctive Features
         score: 1
         max: 5
         passed: false
-        comment: The plugin-drawn ribbons are the file's own drawing and earn no LM
-          credit; nothing beyond the mandated API
+        comment: Nothing beyond what the library prompt mandates; the ribbon plugin
+          is the file's own drawing and earns no credit
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-5ee43a5243
-  rendered_at: '2026-12-15T06:06:19Z'
+  rendered_at: '2026-12-15T06:13:38Z'
 impl_tags:
   dependencies: []
   techniques:
-  - patches
   - bezier-curves
+  - custom-legend
   - hover-tooltips
+  - html-export
   patterns:
-  - data-generation
   - matrix-construction
-  dataprep: []
+  dataprep:
+  - interpolation
   styling:
   - alpha-blending
   - custom-colormap
