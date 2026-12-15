@@ -2,9 +2,9 @@ library: chartjs
 language: javascript
 specification_id: histogram-capability
 created: '2026-06-20T15:20:16Z'
-updated: '2026-12-15T08:07:27Z'
+updated: '2026-12-15T08:14:29Z'
 generated_by: claude-sonnet
-workflow_run: 49493178746
+workflow_run: 49494454401
 issue: 4552
 language_version: 22.23.5
 library_version: 4.6.1
@@ -12,48 +12,40 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/histogram
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/histogram-capability/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/histogram-capability/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/histogram-capability/javascript/chartjs/plot-dark.html
-quality_score: 84
+quality_score: 87
 review:
   strengths:
-  - Mixed bar + line chart on a linear x axis with barPercentage/categoryPercentage
-    1 draws contiguous bins with the fitted normal curve layered on top via dataset
-    order
-  - Inline Chart.js plugin uses the beforeDatasetsDraw/afterDatasetsDraw hooks and
-    getPixelForValue to place the tolerance band, limit lines and the Cp/Cpk card
-  - Tinted in-spec band makes the tolerance window the focal reading; Cp/Cpk card
-    sits clear of bars, curve and limit lines
+  - 'Mixed bar + line chart on a linear x scale with barPercentage/categoryPercentage
+    1 and offset: false draws contiguous bins with the fitted normal curve layered
+    on top via dataset order'
+  - x ticks stepped so LSL, target and USL each sit on a labelled gridline, making
+    the limits readable off the axis
+  - Legend uses per-dataset pointStyle (line for the fit, rect for the bars) with
+    usePointStyle, so glyphs match the marks in both themes
+  - Inline plugin with beforeDatasetsDraw/afterDatasetsDraw hooks and getPixelForValue
+    places the tolerance band, limit lines and the Cp/Cpk card
   - Cp, Cpk and the fit are computed from the sample mean and standard deviation;
-    every chrome element uses theme tokens and reads in both themes
+    all chrome uses theme tokens and reads in both themes
   weaknesses:
-  - 'VQ-03 (both): the ''Normal fit'' legend entry shows a filled box (grey in light,
-    dark grey in dark) with a purple outline instead of a line sample matching the
-    curve → a line glyph in the curve color. Likely cause: legend labels without usePointStyle/pointStyle
-    ''line'' on the line dataset.'
-  - 'SC-03 (both): the x tick labels are uneven at the ends (9.925 → 9.960 is a 0.035
-    step against 0.020 elsewhere, likewise 10.040 → 10.075) and the vertical gridlines
-    fall between the labels instead of on them, so values are hard to read off the
-    axis → evenly stepped ticks with gridlines on the labels. Likely cause: the bar
-    chart''s default offset: true on the linear x scale together with min/max set
-    to the padded data range.'
-  - 'Suggestion: list the histogram before the normal fit in the legend (order the
-    legend items by data role, not by draw order).'
-  - 'Suggestion: drop the vertical gridlines so only the y grid remains, as the style
-    guide prefers for bar-type charts.'
+  - 'Suggestion: leave a little more space between the ''USL'' label and the Cp/Cpk
+    card, which now starts right next to it.'
+  - 'Suggestion: drop the vertical gridlines so only the y grid remains, as is common
+    for bar-type charts.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 across canvas and plot area.
-      Chrome: title 'histogram-capability · javascript · chartjs · anyplot.ai' in dark ink, centered; legend 'Normal fit' / 'Frequency' below it; axis titles 'Shaft Diameter (mm)' and 'Frequency'; ticks in ink-soft (x: 9.925, 9.960 … 10.040, 10.075; y: 0–75 step 15). All readable.
-      Data: 20-bin histogram in #009E73 with alpha, contiguous bars from ~9.970 to ~10.037, peak 50; lavender normal-fit curve peaking ~51 at ~10.006; red dashed LSL (9.95) and USL (10.05) with bold red labels; grey dashed Target at 10.000; light green tint between LSL and USL; Cp = 1.43 / Cpk = 1.27 card in the top right, right of USL.
+      Chrome: title 'histogram-capability · javascript · chartjs · anyplot.ai' in dark ink, centered; legend 'Normal fit' (purple line glyph) / 'Frequency' (green square); axis titles 'Shaft Diameter (mm)' and 'Frequency'; x ticks evenly at 9.925, 9.950 … 10.075 with gridlines on the labels; y 0–75 step 15. All readable.
+      Data: contiguous #009E73 histogram ~9.970–10.037 peaking at 50; lavender normal fit (Imprint position 2) peaking ~51 near 10.006 and spanning the full axis; red dashed LSL (9.950) and USL (10.050) on gridlines with bold red labels; ink-soft dashed Target at 10.000; light green in-spec tint; Cp = 1.43 / Cpk = 1.27 card top right, right of the USL label.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, legend, axis titles in light ink; ticks in lighter grey; grid subtle; no dark-on-dark text. Cp/Cpk card on elevated dark surface with light text.
-      Data: bars, curve, LSL/USL colors identical to the light render; target line flips to light grey (ink-soft token); in-spec tint is a dark green wash. 'Normal fit' legend glyph is a dark box with purple outline.
+      Chrome: title, legend, axis titles in light ink, ticks lighter grey, subtle grid; no dark-on-dark text; Cp/Cpk card on elevated dark surface with light text.
+      Data: bars, curve and red limit colors identical to the light render; target flips to light grey; in-spec tint a dark green wash.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -61,37 +53,36 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All text set explicitly (title 22, axis titles 16, ticks 14, limit
-          labels 15 bold, Cp box 18 bold) and readable in both themes
+        comment: All text sized explicitly (title 22, axis titles 16, ticks 14, limit
+          labels 15 bold, Cp/Cpk 18 bold) and readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collides with text or data; the Cp/Cpk box sits right of
-          the USL line, clear of bars and curve
+        comment: No text collides; the Cp/Cpk card sits right of the USL line, clear
+          of its label, the bars and the curve
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: Bars, curve and limit lines clearly visible; the 'Normal fit' legend
-          glyph is a filled box (grey in light, dark in dark) instead of a line sample
-          (defect line)
+        passed: true
+        comment: Bars, curve and dashed limit lines clearly visible; legend glyphs
+          match the marks (line sample for the fit, filled square for the bars) in
+          both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Red dashed limits vs grey dashed target differ in both hue and dash
-          pattern; no red-green sole signal
+        comment: Red dashed limits vs ink-soft dashed target differ in hue and dash;
+          no red-green sole signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Drawing fills the landscape canvas with balanced margins; canvas
-          gate passed
+        comment: Landscape canvas used fully, balanced margins; canvas gate passed
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -103,35 +94,35 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Bars #009E73, curve Imprint position 2, limits #AE3030 semantic
-          red, target in ink-soft; backgrounds #FAF8F1 / #1A1A17'
+        comment: 'Bars #009E73, fit in Imprint position 2, limits semantic red #AE3030,
+          target ink-soft; backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 10
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
+        passed: false
         comment: 'Beyond baseline: tinted in-spec tolerance band behind the bars and
-          an elevated-surface Cp/Cpk card with bold monospaced-like alignment'
+          an elevated-surface Cp/Cpk card'
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 3
         max: 6
         passed: false
-        comment: Spine borders off and subtle grid meet the baseline; nothing refined
-          beyond it (x grid kept on a bar chart)
+        comment: x tick step chosen so LSL, target and USL each fall on a labelled
+          gridline (9.950 / 10.000 / 10.050), a grid density chosen for this chart
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
-        passed: true
+        passed: false
         comment: The tinted in-spec band makes 'inside tolerance' the focal reading,
           a hierarchy the Notes do not prescribe
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -145,23 +136,22 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Histogram, normal fit from sample mean/sd, LSL/USL red dashed vs
-          target dashed, Cp/Cpk as text; all C1-C4 met
+        comment: Histogram, normal fit from sample mean/sd, red dashed LSL/USL vs
+          dashed target, Cp/Cpk as text; C1–C4 all met
       - id: SC-03
         name: Data Mapping
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Bars at their bin counts, curve scaled by N·binWidth; y ticks even
-          (0–75 step 15); but x tick labels are uneven at the ends (9.925 → 9.960)
-          and the vertical gridlines sit between the tick labels (defect line)
+        passed: true
+        comment: Bars at bin counts, curve scaled by N·binWidth; y 0–75 step 15; x
+          ticks even at 0.025 with gridlines on the labels; axis spans both limits
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title format; legend 'Normal fit'/'Frequency' plus direct
-          labels LSL/USL/Target on the lines
+        comment: Mandated title; legend 'Normal fit'/'Frequency' plus direct LSL/USL/Target
+          labels
     data_quality:
       score: 15
       max: 15
@@ -171,22 +161,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows bars, fit, both limits, target, off-target mean and both indices
+        comment: Bars, fit, both limits, target, slightly off-target mean and both
+          indices
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: 'Shaft diameter 10.00 mm with ±0.05 mm tolerance: plausible machining
-          context'
+        comment: 'Shaft diameter 10.00 mm ±0.05 mm: plausible machining tolerance'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: Cp = 0.1/(6*sd) = 1.43 and Cpk = 1.27 imply sd ≈ 0.0117
-          and mean ≈ 10.0056, consistent with the generator (10.005, 0.0125) and the
-          curve peak near 10.006; both computed from the data'
+        comment: 'Checked: Cp 1.43 and Cpk 1.27 are computed from the sample mean/sd
+          (sd ≈ 0.0117, mean ≈ 10.0056), consistent with the generator (10.005, 0.0125)
+          and the curve peak near 10.006'
     code_quality:
       score: 10
       max: 10
@@ -196,8 +186,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat Columns → Data → Plot; the lcg/randn generator and the Chart.js
-          plugin object are allowed by CQ-01
+        comment: Flat Columns → Data → Plot; lcg/randn generator and the plugin object
+          are allowed
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -215,14 +205,14 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Short written-out binning and density, allowed by the Computation
-          line
+        comment: Short written-out stats and binning, allowed by the library prompt's
+          Computation line
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'Mount-node contract kept, animation: false, Chart.js 4 API'
+        comment: 'Mount-node contract, animation: false, Chart.js 4 API'
     library_mastery:
       score: 6
       max: 10
@@ -231,33 +221,32 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: Mixed chart (per-dataset type bar + line) on a linear x scale with
-          barPercentage/categoryPercentage 1 for contiguous bins and dataset order
-          for layering
+        passed: false
+        comment: 'Mixed chart (per-dataset bar + line) on a linear x scale, barPercentage/categoryPercentage
+          1 and offset: false for contiguous bins, dataset order for layering, per-dataset
+          pointStyle with usePointStyle for legend glyphs'
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: Inline plugin using the beforeDatasetsDraw/afterDatasetsDraw lifecycle
-          hooks with scale.getPixelForValue for the tolerance band and limit lines
+        comment: Inline plugin using beforeDatasetsDraw/afterDatasetsDraw lifecycle
+          hooks with scale.getPixelForValue for the band and limit lines
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-5ee43a5243
-  rendered_at: '2026-12-15T08:04:09Z'
+  rendered_at: '2026-12-15T08:11:30Z'
 impl_tags:
   dependencies: []
   techniques:
+  - layered-composition
   - annotations
-  - layer-composition
-  - hover-tooltips
-  - html-export
+  - reference-lines
   patterns:
   - data-generation
   dataprep:
   - binning
+  - normal-fit
   styling:
   - alpha-blending
-  - edge-highlighting
-  - grid-styling
+  - publication-ready
