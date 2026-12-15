@@ -47,6 +47,18 @@ const xDataMax = Math.max(...xValues);
 const xPad = (xDataMax - xDataMin) * 0.08;
 const xMin = xDataMin - xPad;
 const xMax = xDataMax + xPad;
+const yDataMin = Math.min(...diffs, lowerLoA);
+const yDataMax = Math.max(...diffs, upperLoA);
+const yPad = (yDataMax - yDataMin) * 0.06;
+const yMin = yDataMin - yPad;
+const yMax = yDataMax + yPad;
+
+// Round ticks strictly inside the bounds, so no tick or grid line sits on the padded edge
+const roundTicks = (lo, hi, step) => {
+  const ticks = [];
+  for (let v = Math.ceil(lo / step) * step; v < hi; v += step) if (v > lo) ticks.push({ value: v });
+  return ticks;
+};
 
 // --- Colors -------------------------------------------------------------
 function hexToRgba(hex, alpha) {
@@ -164,10 +176,15 @@ new Chart(canvas, {
           font: { size: 16 },
         },
         ticks: { color: t.inkSoft, font: { size: 14 } },
+        afterBuildTicks: (scale) => {
+          scale.ticks = roundTicks(scale.min, scale.max, 20);
+        },
         grid: { color: t.grid },
         border: { display: false },
       },
       y: {
+        min: yMin,
+        max: yMax,
         title: {
           display: true,
           text: `Difference: ${METHOD1.replace(" (mmHg)", "")} − ${METHOD2.replace(" (mmHg)", "")} (mmHg)`,
@@ -175,6 +192,9 @@ new Chart(canvas, {
           font: { size: 16 },
         },
         ticks: { color: t.inkSoft, font: { size: 14 } },
+        afterBuildTicks: (scale) => {
+          scale.ticks = roundTicks(scale.min, scale.max, 5);
+        },
         grid: { color: t.grid },
         border: { display: false },
       },
