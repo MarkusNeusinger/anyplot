@@ -2,9 +2,9 @@ library: chartjs
 language: javascript
 specification_id: histogram-kde
 created: '2026-08-05T03:56:25Z'
-updated: '2026-12-15T08:13:25Z'
+updated: '2026-12-15T08:20:18Z'
 generated_by: claude-sonnet
-workflow_run: 49494332774
+workflow_run: 49495410168
 issue: 1823
 language_version: 22.23.5
 library_version: 4.6.1
@@ -12,32 +12,24 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/histogram
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/histogram-kde/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/histogram-kde/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/histogram-kde/javascript/chartjs/plot-dark.html
-quality_score: 81
+quality_score: 82
 review:
   strengths:
   - Mixed bar+line Chart.js chart on a linear x scale with barPercentage/categoryPercentage
-    1.0 gives contiguous density bins and dataset order layers the KDE above them
-  - 'Correct Imprint usage: bars #009E73 at alpha 0.5 with solid outline, KDE in palette[1],
-    identical across themes with theme-correct chrome'
+    1.0 gives contiguous density bins, and dataset order layers the KDE above them
+  - 'Correct Imprint usage: bars #009E73 at alpha 0.5 with a solid outline, KDE in
+    palette[1], identical across themes with theme-correct chrome'
   - 'Density-scaled histogram and a Silverman-bandwidth Gaussian KDE agree: the curve
     follows the main mode and the fat left drawdown tail without chasing single bars'
-  - Deterministic seeded LCG data in the records block with a role constant driving
-    the axis title
+  - Deterministic seeded LCG data with a role constant driving the axis title
   weaknesses:
-  - 'SC-03 (both): the x axis''s end ticks print the unrounded data limits ''-6.6''
-    and ''4.10'' beside the round -4, -2, 0, 2 → round limits or no bound labels.
-    Likely cause: scales.x min/max set to gridMin/gridMax, which Chart.js labels as
-    ticks.'
-  - 'CQ-04 (code): hexToRgba (lines 83-88) converts palette[0] to rgba for the 0.5
-    fill → use an 8-digit hex string such as `${t.palette[0]}80` and delete the helper
-    (-6 lines). Likely cause: written-out color conversion.'
   - 'Suggestion: a slightly lighter bar outline would let the KDE line stand out more
     against the bar edges.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: bold dark title 'histogram-kde · javascript · chartjs · anyplot.ai' centred at top, legend below it (KDE outline swatch, Histogram (density) filled swatch), dark axis titles 'Daily Return (%)' and 'Density', grey tick labels; x ticks -6.6, -4, -2, 0, 2, 4.10; y 0 to 0.40; horizontal grid only. All text readable.
-      Data: 24 contiguous green #009E73 bars at alpha 0.5 with solid outline; purple KDE line (palette[1]) peaking ~0.33 near 0 with a long left tail to -6; curve ends at the axis edges just past the outermost bars.
+      Chrome: bold dark title 'histogram-kde · javascript · chartjs · anyplot.ai' centred at top, legend below it (KDE outline swatch, Histogram (density) filled swatch), dark axis titles 'Daily Return (%)' and 'Density', grey tick labels; x ticks -6, -4, -2, 0, 2, 4; y 0 to 0.40; horizontal grid only. All text readable.
+      Data: 24 contiguous #009E73 bars at alpha 0.5 with solid outline; purple KDE line peaking ~0.33 near 0 with a long left tail to about -6; curve ends at the axis edges just past the outermost bars.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
@@ -56,20 +48,19 @@ review:
         max: 8
         passed: true
         comment: All sizes explicit (title 22, axis titles 16, legend 16, ticks 14
-          CSS px at the library reference); all text readable in both themes
+          at the library reference); all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; legend sits above the plot area clear of the
-          data
+        comment: No text collisions; legend above the plot area clear of the data
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Bars at alpha 0.5 with a solid outline and a 3 px KDE line are clearly
+        comment: Bars at alpha 0.5 with a solid outline and a 3 px KDE line clearly
           visible; legend swatches match the marks in both themes
       - id: VQ-04
         name: Color Accessibility
@@ -83,8 +74,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Plot area spans the canvas; KDE grid padded by 1.5 bandwidths and
-          offset disabled so the data fills the x range
+        comment: Plot area fills the canvas; x range padded by 1.5 bandwidths so bars
+          and curve span the width
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -96,8 +87,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Bars palette[0] #009E73, KDE palette[1] #C475FD, identical across
-          themes; backgrounds #FAF8F1 / #1A1A17 with theme-correct chrome'
+        comment: 'Bars palette[0] #009E73, KDE palette[1], identical across themes;
+          backgrounds #FAF8F1 / #1A1A17 with theme-correct chrome'
     design_excellence:
       score: 8
       max: 20
@@ -122,7 +113,7 @@ review:
         passed: false
         comment: Distribution displayed; no hierarchy chosen beyond the Notes
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -136,15 +127,15 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Semi-transparent bars, density-scaled y, contrasting KDE color, sensible
-          bin count and Silverman bandwidth; C1-C4 met
+        comment: Semi-transparent bars, density-scaled y, contrasting KDE color, 24
+          bins with Silverman bandwidth; C1-C5 met
       - id: SC-03
         name: Data Mapping
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Marks at their values; x endpoint ticks labelled at unrounded limits
-          '-6.6' and '4.10' (defect line)
+        passed: true
+        comment: Marks at their values; x ticks at round -6..4 (includeBounds false),
+          y from zero
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -161,8 +152,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Skewed distribution with a fat left tail and a main mode shows every
-          aspect of a histogram+KDE
+        comment: Skewed distribution with a main mode and a fat left drawdown tail
+          shows every aspect of histogram+KDE
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -174,11 +165,11 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Returns of roughly -6% to +4% with an 8% drawdown regime are plausible;
-          density integrates to ~1 (bar tops near 0.35 match a sd ~1.1 normal peak);
-          no Check values in the Notes
+        comment: 'Returns from about -6% to +4% are plausible; checked density scale:
+          peak bar ~0.35 and KDE ~0.33 match a sd ~1.1 normal peak (~0.36); no Check
+          values in the Notes'
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
@@ -202,11 +193,11 @@ review:
         comment: No imports; only the Chart global and tokens
       - id: CQ-04
         name: Code Elegance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: hexToRgba helper (6 lines) replaced by an 8-digit hex string (defect
-          line)
+        passed: true
+        comment: Fill alpha via an 8-digit hex string; written-out KDE allowed by
+          the library prompt's Computation line
       - id: CQ-05
         name: Output & API
         score: 1
@@ -214,16 +205,16 @@ review:
         passed: true
         comment: Mount-node contract, animation false, current Chart.js 4 API
     library_mastery:
-      score: 5
+      score: 4
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 3
         max: 5
         passed: false
         comment: 'Mixed bar+line chart on a linear x scale, barPercentage/categoryPercentage
-          1 for contiguous bins, dataset order for layering: idiomatic Chart.js composition'
+          1 for contiguous bins, dataset order for layering: idiomatic, at the default'
       - id: LM-02
         name: Distinctive Features
         score: 1
@@ -233,11 +224,12 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-5ee43a5243
-  rendered_at: '2026-12-15T08:10:24Z'
+  rendered_at: '2026-12-15T08:17:28Z'
 impl_tags:
   dependencies: []
   techniques:
   - layer-composition
+  - html-export
   patterns:
   - data-generation
   dataprep:
@@ -245,3 +237,4 @@ impl_tags:
   - binning
   styling:
   - alpha-blending
+  - minimal-chrome
