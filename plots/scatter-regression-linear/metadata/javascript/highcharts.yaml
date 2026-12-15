@@ -2,60 +2,44 @@ library: highcharts
 language: javascript
 specification_id: scatter-regression-linear
 created: '2026-08-05T13:25:14Z'
-updated: '2026-08-05T13:38:31Z'
+updated: '2026-12-15T02:29:56Z'
 generated_by: claude-sonnet
-workflow_run: 31009398594
+workflow_run: 49446365057
 issue: 1821
-language_version: 22.23.1
-library_version: 12.6.0
+language_version: 22.23.5
+library_version: 13.1.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/scatter-regression-linear/javascript/highcharts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-regression-linear/javascript/highcharts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/scatter-regression-linear/javascript/highcharts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-regression-linear/javascript/highcharts/plot-dark.html
-quality_score: 89
+quality_score: 85
 review:
   strengths:
-  - Title now leads with the descriptive prefix 'Ad Spend vs. Sales Revenue ·' before
-    the mandated spec-id/language/library/anyplot.ai suffix, resolving the SC-04 gap
-    from Attempt 1.
-  - Genuine SVG-path rendering of the 95% CI band via chart.events.render + axis.toPixels,
-    sidestepping the forbidden highcharts-more arearange module with a real, redraw-safe
-    technique.
-  - R² and the fitted regression equation (y = mx + b) are displayed prominently in
-    the subtitle, exactly as the spec requests.
-  - Scatter marker alpha (0.65) and CI band alpha (0.18) match the spec's density/transparency
-    guidance precisely.
-  - Deterministic seeded data generation (fixed-seed LCG + Box-Muller normal noise)
-    gives full reproducibility with no external RNG dependency.
-  - Theme-adaptive chrome is correctly threaded through title/subtitle/axes/legend/tooltip;
-    both renders are legible with identical data colors and only chrome flipping.
+  - R² = 0.836 and y = 3.48x + 20.9 sit in the subtitle, prominent and clear of every
+    point and the line
+  - 'CI band drawn with two stacked core area series (transparent base + span, reversedStacks:
+    false), so the legend shows a true band swatch'
+  - Band narrows at the mean of x and widens to both ends, computed from the standard
+    error of the fit, with theme-tuned opacity
+  - Theme tokens threaded through title, subtitle, axes and legend; both renders legible
+    with identical data colors
+  - Column constants and a marked Data block make the file adaptable to a user's data
   weaknesses:
-  - 'The Attempt-1 fix added legendSymbol: ''rectangle'' to the placeholder ''95%
-    Confidence Interval'' column series, but the rendered legend icon is still a circle
-    (verified by pixel crop in both themes) — Highcharts is not honoring the override
-    on this empty-data column series. It still reads as a data point rather than a
-    shaded band; try plotOptions.column.legendSymbol at the series-type level, or
-    a legend labelFormatter with a custom SVG swatch, or drawLegendSymbol override.'
-  - Two small helper functions (lcg, randNormal) are used purely for deterministic
-    data generation; reasonable given JS has no seeded-RNG standard library, but strict
-    KISS scoring still notes function usage.
-  - Composition is a solid but fairly standard scatter+fit+CI-band layout; no additional
-    visual-hierarchy device (e.g. callout on R², highlighted outlier) sharpens the
-    storytelling focal point beyond the subtitle stats.
+  - 'Suggestion: a descriptive title prefix that names the regression (e.g. ''Linear
+    Regression of Sales on Ad Spend'') would state the analysis without relying on
+    the spec id.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 — not pure white.
-      Chrome: Dark bold title "Ad Spend vs. Sales Revenue · scatter-regression-linear · javascript · highcharts · anyplot.ai" centered at top (~78% of canvas width, no clipping); gray subtitle "R² = 0.836 · y = 3.48x + 20.9" beneath it; top-left legend (Observations / Regression fit / 95% Confidence Interval) in soft dark-gray text; dark-gray axis titles ("Advertising Spend ($k)", "Sales Revenue ($k)") and tick labels. All chrome text is clearly readable against the light background.
-      Data: ~160 semi-transparent green (#009E73) scatter points showing a clear positive linear trend; a solid indigo/blue regression line with a light-gray semi-transparent 95% CI band hugging it. First categorical series correctly uses the Imprint brand green.
-      Legibility verdict: PASS.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: bold dark title "Ad Spend vs. Sales Revenue · scatter-regression-linear · javascript · highcharts · anyplot.ai" (~60% width, no clipping); soft subtitle "R² = 0.836 · y = 3.48x + 20.9"; one-row legend top-left (95% Confidence Interval swatch, Observations, Regression fit); axis titles "Advertising Spend ($k)" and "Sales Revenue ($k)"; ticks 15-100 and 0-500; subtle horizontal grid. All readable.
+      Data: 160 translucent #009E73 points with a thin page-colored outline; solid blue regression line (Imprint position 3) rising left to right; light blue-gray CI band, narrow near x≈55 and wider at both ends; many points outside the band as expected.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 — not pure black.
-      Chrome: White bold title, light-gray subtitle with the identical R²/equation text, light-gray legend and axis text/ticks. No dark-on-dark failures — all chrome text reads clearly against the dark background.
-      Data: Scatter points and regression line use the identical green (#009E73) and blue colors as the light render — only chrome (background, text, grid) flipped, confirming palette consistency across themes; the CI band renders as a subtle dark-blue-gray translucent shape appropriate for the dark surface.
-      Legibility verdict: PASS.
-
-    Remaining cosmetic note (both renders): the "95% Confidence Interval" legend swatch renders as a circle (same shape/size family as the "Observations" marker) rather than a rectangle/area swatch, despite the Attempt-1 fix adding legendSymbol: "rectangle" to that series — the override is not taking effect on the empty-data placeholder column series.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: light title, subtitle, legend, axis titles and ticks; grid subtle but visible; no dark-on-dark text.
+      Data: identical green points and blue line as the light render; band a translucent dark blue-gray (higher opacity for the dark surface) with points inside still visible; legend band swatch visible.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
       score: 30
@@ -66,70 +50,73 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set; readable in both themes; title fits
-          without clipping (~78% width for the long mandated + descriptive string)
+        comment: Title 22px, subtitle 15px, axis titles 16px, ticks and legend 14px,
+          all explicitly set and readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No overlap between text, legend, or data elements
+        comment: No text collisions; points over the line and band are expected and
+          stay distinguishable
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: n=160 points with radius 5 / alpha 0.65 matches the 100-300 point
-          density band well
+        comment: 160 points at radius 5 with 0.65 alpha suit the density; legend glyphs
+          (band swatch, point, line) match their marks in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Good contrast, CVD-safe green/blue/gray combination
+        comment: 'Green points, blue line, blue-gray band: CVD-safe, good contrast'
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Plot fills the canvas well, balanced margins, nothing cut off
+        comment: Plot fills the 3200x1800 canvas with balanced margins; nothing cut
+          off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive axis labels with units ($k)
+        comment: Advertising Spend ($k) / Sales Revenue ($k) with units
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73; identical data colors across themes; backgrounds
-          #FAF8F1 / #1A1A17; chrome theme-correct in both renders'
+        comment: 'Points #009E73, line and band Imprint position 3; backgrounds #FAF8F1
+          / #1A1A17; data colors identical across themes'
     design_excellence:
-      score: 13
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
-        passed: true
-        comment: Custom-rendered CI band via renderer.path() and coherent Imprint
-          styling show real polish beyond defaults
+        passed: false
+        comment: Title/subtitle hierarchy carries the fit statistics in a softer ink
+          beneath the bold title; band opacity tuned per theme (0.18 light, 0.32 dark)
       - id: DE-02
         name: Visual Refinement
-        score: 4
-        max: 6
-        passed: true
-        comment: Subtle horizontal-only grid, no borders, generous whitespace
-      - id: DE-03
-        name: Data Storytelling
         score: 3
         max: 6
         passed: false
-        comment: Clear focal point via subtitle stats but a fairly standard scatter+fit
-          composition without extra emphasis devices
+        comment: Legend aligned to the plot's left edge in one row above the data;
+          x-axis padded 2 units each side so no point touches the frame
+      - id: DE-03
+        name: Data Storytelling
+        score: 2
+        max: 6
+        passed: false
+        comment: Data displayed with the stats the Notes ask for; no hierarchy chosen
+          beyond the Notes
     spec_compliance:
       score: 15
       max: 15
@@ -139,27 +126,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct scatter + regression + CI band type
+        comment: Scatter with fitted line and 95% CI band
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: R², regression equation, CI band, and moderate point transparency
-          all present
+        comment: R² and equation shown, solid contrasting line, semi-transparent band
+          widening at the ends, alpha 0.65 points, axis labels, title naming regression
+          (C1-C4 met)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X/Y correctly assigned, axes show full data range
+        comment: Marks at their values; axes cover all data with readable ticks
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title now includes descriptive prefix + mandated suffix; legend labels
-          match series data
+        comment: Title ends with the mandated suffix after a descriptive prefix; legend
+          names band, points and fit
     data_quality:
       score: 15
       max: 15
@@ -169,80 +157,90 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows scatter spread, regression fit, and CI band together
+        comment: Clear positive trend with scatter, outliers outside the band, band
+          visibly widening at both ends
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral, real-world plausible ad spend vs. sales revenue scenario
+        comment: Ad spend vs. sales revenue, neutral and plausible
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Realistic $k magnitudes and slope for an advertising-revenue relationship
+        comment: No Check values in the spec; checked R² 0.836 and slope +3.48 agree
+          with the rising line and the generating slope 3.4
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: Two small helper functions (lcg, randNormal) for deterministic RNG
-          — reasonable given no seeded RNG in JS
+        comment: Top to bottom; lcg is the allowed seeded generator
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fixed-seed LCG, fully deterministic
+        comment: Seeded LCG
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No unused imports; browser globals only
+        comment: Browser globals only
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: No fake UI/interactivity; appropriate complexity
+        comment: Short OLS and CI math (no stats helper in core), band via native
+          stacked areas
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Follows mount-node contract; no explicit width/height; animation
-          disabled
+        comment: Mount-node contract, animation disabled, current API
     library_mastery:
-      score: 7
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: Correct Highcharts.chart() with proper series types and options structure
+        passed: false
+        comment: 'CI band built from two stacked core area series (transparent base
+          + span) with reversedStacks: false, the documented core-bundle route instead
+          of a renderer path'
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 1
         max: 5
         passed: false
-        comment: Manually drawn, redraw-safe CI band via chart.events.render + renderer.path()
-          is a genuine distinctive technique unique to Highcharts' renderer API
+        comment: Nothing beyond what the library prompt mandates
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-61624e3655
+  rendered_at: '2026-12-15T02:26:48Z'
 impl_tags:
   dependencies: []
   techniques:
-  - custom-legend
+  - regression-line
+  - confidence-interval
+  - stacked-area
+  - html-export
   patterns:
   - data-generation
+  - seeded-rng
   dataprep:
-  - regression
+  - linear-regression
   styling:
   - alpha-blending
+  - theme-tokens
