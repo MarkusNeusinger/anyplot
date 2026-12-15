@@ -7,9 +7,8 @@ const t = window.ANYPLOT_TOKENS;
 
 // Columns: set these to your data's column names
 // The first dimension colors the ribbons; dimensions run left to right.
-const PRIORITY = "Priority"; // role: dimension_1
-const DEPARTMENT = "Department"; // role: dimension_2
-const OUTCOME = "Outcome"; // role: dimension_3
+const DIMENSIONS = ["Priority", "Department", "Outcome"]; // role: dimension_
+const [PRIORITY, DEPARTMENT, OUTCOME] = DIMENSIONS;
 const TICKETS = "Tickets"; // role: count
 
 // Data: support-ticket routing, one object per distinct path with its ticket count.
@@ -31,7 +30,7 @@ const data = [
 ];
 
 // Plot: reads only data and the constants above
-const dims = [PRIORITY, DEPARTMENT, OUTCOME];
+const dims = DIMENSIONS;
 const rows = data.filter((d) => dims.every((c) => d[c] != null) && d[TICKETS] > 0);
 const cats = dims.map((c) => [...new Set(rows.map((d) => d[c]))]);
 const sumTickets = (match) => rows.filter(match).reduce((s, d) => s + d[TICKETS], 0);
@@ -43,7 +42,7 @@ function hexToRgba(hex, alpha) {
 }
 
 // Node blocks: each axis stacks its categories top-down, centred, with a gap.
-const GAP = sumTickets(() => true) / 28;
+const GAP = sumTickets(() => true) / 14;
 const totals = dims.map((c, d) => cats[d].map((cat) => sumTickets((r) => r[c] === cat)));
 const extents = totals.map((tt) => tt.reduce((s, v) => s + v, 0) + GAP * (tt.length - 1));
 const maxExtent = Math.max(...extents);
