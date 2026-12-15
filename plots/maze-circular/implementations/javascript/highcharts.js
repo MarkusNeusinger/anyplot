@@ -1,116 +1,89 @@
 // anyplot.ai
 // maze-circular: Circular Maze Puzzle
 // Library: highcharts 12.6.0 | JavaScript 22.23.2
+// License: Highcharts — commercial license, free for non-commercial use (highcharts.com/license)
 // Quality: 86/100 | Created: 2026-09-02
 
 //# anyplot-orientation: square
 const t = window.ANYPLOT_TOKENS;
 const size = window.ANYPLOT_SIZE;
 
-// --- Deterministic PRNG (LCG, no seeded Math.random in the browser) --------
-let seed = 42;
-function rand() {
-  seed = (seed * 1664525 + 1013904223) % 4294967296;
-  return seed / 4294967296;
-}
+// Constants
+const NUM_RINGS = 7; // concentric rings, hub included
+const SEED = 42; // reproducible maze
+const TITLE_CLEARANCE = 90; // px reserved for the title above the maze
+const WALL_WIDTH = 3.5; // interior wall thickness; the outer perimeter is heavier
+const HUB_RADIUS = 16; // goal marker radius in px
 
-// --- Maze topology: concentric rings subdivided into sectors ---------------
-// Ring 0 is a single hub cell at the center; each outer ring roughly doubles
-// its sector count whenever cells would otherwise grow too wide relative to
-// the ring's radial thickness, keeping cells close to square (Theta-maze
-// layout, after Jamis Buck's "circular maze" construction).
-const NUM_RINGS = 7;
-const rowHeight = 1 / NUM_RINGS;
-const rows = [[{ i: 0 }]];
-for (let r = 1; r < NUM_RINGS; r++) {
-  const radius = r / NUM_RINGS;
-  const circumference = 2 * Math.PI * radius;
-  const prevCount = rows[r - 1].length;
-  const cellWidth = circumference / prevCount;
-  const ratio = Math.max(1, Math.round(cellWidth / rowHeight));
-  const cellCount = prevCount * ratio;
-  rows.push(Array.from({ length: cellCount }, (_, i) => ({ i })));
-}
+// Data: a perfect maze on concentric rings; replace this block with your own
+// ring layout (counts per ring) and the open passages between cells.
+// Ring 0 is a single hub cell; each outer ring multiplies its sector count
+// whenever cells would otherwise grow too wide for the ring's thickness,
+// keeping cells close to square (theta maze, after Jamis Buck).
+const data = (() => {
+  let seed = SEED;
+  const rand = () => {
+    seed = (seed * 1664525 + 1013904223) % 4294967296;
+    return seed / 4294967296;
+  };
 
-function cellKey(r, i) {
-  return r + '-' + i;
-}
-function edgeKey(r1, i1, r2, i2) {
-  const a = cellKey(r1, i1);
-  const b = cellKey(r2, i2);
-  return a < b ? a + '|' + b : b + '|' + a;
-}
-
-// Every cell's clockwise and inward neighbor (its counter-clockwise and
-// outward neighbors are the same edges seen from the other side).
-function neighbors(r, i) {
-  const list = [];
-  const count = rows[r].length;
-  list.push({ r, i: (i + 1) % count });
-  list.push({ r, i: (i - 1 + count) % count });
-  if (r > 0) {
-    const ratio = count / rows[r - 1].length;
-    list.push({ r: r - 1, i: Math.floor(i / ratio) });
+  const counts = [1];
+  for (let r = 1; r < NUM_RINGS; r++) {
+    const cellWidth = (2 * Math.PI * (r / NUM_RINGS)) / counts[r - 1];
+    counts.push(counts[r - 1] * Math.max(1, Math.round(cellWidth * NUM_RINGS)));
   }
-  if (r < NUM_RINGS - 1) {
-    const ratio = rows[r + 1].length / count;
-    for (let k = 0; k < ratio; k++) {
-      list.push({ r: r + 1, i: i * ratio + k });
+
+  // Randomized recursive backtracker: a spanning tree over every cell leaves
+  // exactly one route between any two cells, so one from entry to goal.
+  const visited = new Set(['0-0']);
+  const ringOpen = new Set(); // "r-i": cell i of ring r opens inward to its parent
+  const sideOpen = new Set(); // "r-i": cell i of ring r opens to its clockwise neighbor
+  const stack = [{ r: 0, i: 0 }];
+  while (stack.length) {
+    const cur = stack[stack.length - 1];
+    const options = [];
+    const count = counts[cur.r];
+    options.push({ r: cur.r, i: (cur.i + 1) % count, open: sideOpen, key: cur.r + '-' + cur.i });
+    options.push({ r: cur.r, i: (cur.i - 1 + count) % count, open: sideOpen, key: cur.r + '-' + ((cur.i - 1 + count) % count) });
+    if (cur.r > 0) {
+      const ratio = count / counts[cur.r - 1];
+      options.push({ r: cur.r - 1, i: Math.floor(cur.i / ratio), open: ringOpen, key: cur.r + '-' + cur.i });
     }
+    if (cur.r < NUM_RINGS - 1) {
+      const ratio = counts[cur.r + 1] / count;
+      for (let k = 0; k < ratio; k++) {
+        options.push({ r: cur.r + 1, i: cur.i * ratio + k, open: ringOpen, key: cur.r + 1 + '-' + (cur.i * ratio + k) });
+      }
+    }
+    const fresh = options.filter((n) => !visited.has(n.r + '-' + n.i));
+    if (fresh.length === 0) {
+      stack.pop();
+      continue;
+    }
+    const next = fresh[Math.floor(rand() * fresh.length)];
+    next.open.add(next.key);
+    visited.add(next.r + '-' + next.i);
+    stack.push({ r: next.r, i: next.i });
   }
-  return list;
-}
 
-// --- Carve a perfect maze: randomized recursive backtracker ----------------
-// A spanning tree over every cell guarantees exactly one path between the
-// entry and the goal, satisfying the "exactly one solvable path" contract.
-const visited = new Set([cellKey(0, 0)]);
-const passages = new Set();
-const stack = [{ r: 0, i: 0 }];
-while (stack.length) {
-  const cur = stack[stack.length - 1];
-  const open = neighbors(cur.r, cur.i).filter((n) => !visited.has(cellKey(n.r, n.i)));
-  if (open.length === 0) {
-    stack.pop();
-    continue;
-  }
-  const next = open[Math.floor(rand() * open.length)];
-  passages.add(edgeKey(cur.r, cur.i, next.r, next.i));
-  visited.add(cellKey(next.r, next.i));
-  stack.push(next);
-}
+  return { counts, ringOpen, sideOpen, entryIndex: 0 };
+})();
 
-// Entry sits on the outer ring at the top; the goal is the center hub.
-const outerRow = NUM_RINGS - 1;
-const entryIndex = 0;
-
-// --- Geometry ----------------------------------------------------------------
-const titleClearance = 90;
+// Plot: reads only data, the constants and the theme tokens
+const outerRow = data.counts.length - 1;
 const cx = size.width / 2;
-const cy = titleClearance + (size.height - titleClearance) / 2;
-const maxRadius = Math.min(size.width, size.height - titleClearance) / 2 - 60;
-const wallWidth = 3.5;
+const cy = TITLE_CLEARANCE + (size.height - TITLE_CLEARANCE) / 2;
+const maxRadius = Math.min(size.width, size.height - TITLE_CLEARANCE) / 2 - 60;
+
+// Angle of the boundary before cell i of a ring with `count` cells (top = start).
+const angleAt = (i, count) => (i / count) * 2 * Math.PI - Math.PI / 2;
 
 function point(radius, angle) {
   return [cx + radius * Math.cos(angle), cy + radius * Math.sin(angle)];
 }
-function cellAngles(r, i) {
-  const count = rows[r].length;
-  const start = (i / count) * 2 * Math.PI - Math.PI / 2;
-  const end = ((i + 1) / count) * 2 * Math.PI - Math.PI / 2;
-  return [start, end];
-}
-// A filled wedge (inner arc, outer arc, two radial edges) for the soft
-// "first step" highlight behind the entry cell.
-function wedgePath(rInner, rOuter, a0, a1) {
-  const [ix1, iy1] = point(rInner, a0);
-  const [ox1, oy1] = point(rOuter, a0);
-  const [ox2, oy2] = point(rOuter, a1);
-  const [ix2, iy2] = point(rInner, a1);
-  return ['M', ix1, iy1, 'L', ox1, oy1, 'A', rOuter, rOuter, 0, 0, 1, ox2, oy2, 'L', ix2, iy2, 'A', rInner, rInner, 0, 0, 0, ix1, iy1, 'Z'];
-}
 
-const chart = Highcharts.chart('container', {
+Highcharts.chart('container', {
+  palette: { colorScheme: t.theme },
   chart: {
     backgroundColor: 'transparent',
     animation: false,
@@ -118,69 +91,56 @@ const chart = Highcharts.chart('container', {
     events: {
       load: function () {
         const renderer = this.renderer;
-        const wallStyle = { stroke: t.ink, 'stroke-width': wallWidth, fill: 'none', 'stroke-linecap': 'round' };
-        const perimeterStyle = { stroke: t.ink, 'stroke-width': wallWidth + 1.5, fill: 'none', 'stroke-linecap': 'round' };
+        const wallStyle = { stroke: t.ink, 'stroke-width': WALL_WIDTH, fill: 'none', 'stroke-linecap': 'round' };
+        const perimeterStyle = { ...wallStyle, 'stroke-width': WALL_WIDTH + 1.5 };
+        const entryCount = data.counts[outerRow];
+        const entryA0 = angleAt(data.entryIndex, entryCount);
+        const entryA1 = angleAt(data.entryIndex + 1, entryCount);
 
-        // Soft "first step" highlight: a faint tint over the entry cell,
-        // hinting at the route into the maze without giving the solution away.
-        const [entryA0, entryA1] = cellAngles(outerRow, entryIndex);
-        const entryInnerRadius = (outerRow / NUM_RINGS) * maxRadius;
+        // Soft "first step" highlight: a faint tint over the entry cell.
+        const innerRadius = ((outerRow) / NUM_RINGS) * maxRadius;
+        const [ix1, iy1] = point(innerRadius, entryA0);
+        const [ox1, oy1] = point(maxRadius, entryA0);
+        const [ox2, oy2] = point(maxRadius, entryA1);
+        const [ix2, iy2] = point(innerRadius, entryA1);
         renderer
-          .path(wedgePath(entryInnerRadius, maxRadius, entryA0, entryA1))
+          .path(['M', ix1, iy1, 'L', ox1, oy1, 'A', maxRadius, maxRadius, 0, 0, 1, ox2, oy2, 'L', ix2, iy2, 'A', innerRadius, innerRadius, 0, 0, 0, ix1, iy1, 'Z'])
           .attr({ fill: t.palette[0], 'fill-opacity': 0.1, stroke: 'none' })
           .add();
 
-        // Ring boundaries: one arc per fine-grained cell, skipped where a
-        // passage (spanning-tree edge) crosses that boundary.
+        // Ring boundaries: one arc per cell, skipped where a passage crosses.
         for (let r = 1; r < NUM_RINGS; r++) {
           const radius = (r / NUM_RINGS) * maxRadius;
-          for (let i = 0; i < rows[r].length; i++) {
-            const ratio = rows[r].length / rows[r - 1].length;
-            const parent = Math.floor(i / ratio);
-            if (passages.has(edgeKey(r, i, r - 1, parent))) continue;
-            const [a0, a1] = cellAngles(r, i);
-            const [x1, y1] = point(radius, a0);
-            const [x2, y2] = point(radius, a1);
-            renderer
-              .path(['M', x1, y1, 'A', radius, radius, 0, 0, 1, x2, y2])
-              .attr(wallStyle)
-              .add();
+          const count = data.counts[r];
+          for (let i = 0; i < count; i++) {
+            if (data.ringOpen.has(r + '-' + i)) continue;
+            const [x1, y1] = point(radius, angleAt(i, count));
+            const [x2, y2] = point(radius, angleAt(i + 1, count));
+            renderer.path(['M', x1, y1, 'A', radius, radius, 0, 0, 1, x2, y2]).attr(wallStyle).add();
           }
         }
 
-        // Outer perimeter: drawn heavier than the interior walls (a classic
-        // maze-print convention that frames the puzzle), with one gap left
-        // open for entry.
-        for (let i = 0; i < rows[outerRow].length; i++) {
-          if (i === entryIndex) continue;
-          const [a0, a1] = cellAngles(outerRow, i);
-          const [x1, y1] = point(maxRadius, a0);
-          const [x2, y2] = point(maxRadius, a1);
-          renderer
-            .path(['M', x1, y1, 'A', maxRadius, maxRadius, 0, 0, 1, x2, y2])
-            .attr(perimeterStyle)
-            .add();
+        // Outer perimeter, heavier than the interior walls, with one gap for the entry.
+        for (let i = 0; i < entryCount; i++) {
+          if (i === data.entryIndex) continue;
+          const [x1, y1] = point(maxRadius, angleAt(i, entryCount));
+          const [x2, y2] = point(maxRadius, angleAt(i + 1, entryCount));
+          renderer.path(['M', x1, y1, 'A', maxRadius, maxRadius, 0, 0, 1, x2, y2]).attr(perimeterStyle).add();
         }
 
-        // Radial walls: the boundary between a cell and its clockwise
-        // neighbor within the same ring, skipped where a passage crosses.
+        // Radial walls between a cell and its clockwise neighbor, skipped where a passage crosses.
         for (let r = 1; r < NUM_RINGS; r++) {
-          const innerR = (r / NUM_RINGS) * maxRadius;
-          const outerR = ((r + 1) / NUM_RINGS) * maxRadius;
-          const count = rows[r].length;
+          const count = data.counts[r];
           for (let i = 0; i < count; i++) {
-            const next = (i + 1) % count;
-            if (passages.has(edgeKey(r, i, r, next))) continue;
-            const angle = (next / count) * 2 * Math.PI - Math.PI / 2;
-            const [x1, y1] = point(innerR, angle);
-            const [x2, y2] = point(outerR, angle);
+            if (data.sideOpen.has(r + '-' + i)) continue;
+            const angle = angleAt(i + 1, count);
+            const [x1, y1] = point((r / NUM_RINGS) * maxRadius, angle);
+            const [x2, y2] = point(((r + 1) / NUM_RINGS) * maxRadius, angle);
             renderer.path(['M', x1, y1, 'L', x2, y2]).attr(wallStyle).add();
           }
         }
 
-        // Goal marker at the center hub: a radial gradient (via Highcharts'
-        // native Color/gradient API) gives the hub a subtle raised depth
-        // instead of a flat fill.
+        // Goal marker at the center hub with a subtle radial gradient for depth.
         const goalFill = {
           radialGradient: { cx: 0.35, cy: 0.35, r: 0.75 },
           stops: [
@@ -188,7 +148,7 @@ const chart = Highcharts.chart('container', {
             [1, t.palette[1]],
           ],
         };
-        renderer.circle(cx, cy, 16).attr({ fill: goalFill, stroke: t.pageBg, 'stroke-width': 3 }).add();
+        renderer.circle(cx, cy, HUB_RADIUS).attr({ fill: goalFill, stroke: t.pageBg, 'stroke-width': 3 }).add();
         renderer
           .text('GOAL', cx, cy - 28)
           .attr({ align: 'center', zIndex: 5 })
@@ -196,8 +156,7 @@ const chart = Highcharts.chart('container', {
           .add();
 
         // Entry marker just outside the perimeter gap.
-        const [ea0, ea1] = cellAngles(outerRow, entryIndex);
-        const entryAngle = (ea0 + ea1) / 2;
+        const entryAngle = (entryA0 + entryA1) / 2;
         const [ex1, ey1] = point(maxRadius - 4, entryAngle);
         const [ex2, ey2] = point(maxRadius + 34, entryAngle);
         renderer
@@ -217,5 +176,6 @@ const chart = Highcharts.chart('container', {
     style: { color: t.ink, fontSize: '27px', fontWeight: '600' },
   },
   credits: { enabled: false },
+  plotOptions: { series: { animation: false } },
   series: [],
 });
