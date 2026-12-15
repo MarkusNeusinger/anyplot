@@ -1,41 +1,40 @@
 // anyplot.ai
 // parliament-basic: Parliament Seat Chart
 // Library: chartjs 4.4.7 | JavaScript 22.23.2
-// Quality: 88/100 | Created: 2026-09-02
+// Quality: pending | Created: 2026-09-02
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic) ----------------------------------------
-// Generic fictional legislature, ordered left-to-right along the political
-// spectrum so seat blocks read naturally once laid out below.
-const parties = [
-  { name: "Green Alliance", seats: 38 },
-  { name: "Social Democrats", seats: 52 },
-  { name: "Liberal Union", seats: 24 },
-  { name: "Centrist Coalition", seats: 18 },
-  { name: "Conservative Bloc", seats: 46 },
-  { name: "Independents", seats: 22 },
-];
-const totalSeats = parties.reduce((sum, p) => sum + p.seats, 0);
+// Columns: set these to your data's column names
+const PARTY = "Party";  // role: party
+const SEATS = "Seats";  // role: seats
 
-// --- Semicircular seat layout ------------------------------------------------
-// Seats sit on concentric arcs; each arc's seat capacity scales with its
-// radius (longer arc = more room), so dot spacing stays roughly even across
-// rows. Seats are then globally ordered by angle (left = pi, right = 0) so
-// each party forms a contiguous wedge from the outer edge to the center.
-const numRows = 6;
+// Data: replace this block with your own records, one object per row
+const data = [
+  { [PARTY]: "Harbor Union", [SEATS]: 38 },
+  { [PARTY]: "Willow Assembly", [SEATS]: 52 },
+  { [PARTY]: "Granite League", [SEATS]: 24 },
+  { [PARTY]: "Meadow Front", [SEATS]: 18 },
+  { [PARTY]: "Cedar Alliance", [SEATS]: 46 },
+  { [PARTY]: "Quarry Circle", [SEATS]: 22 },
+];
+
+// Plot: reads only data and the constants above
+const totalSeats = data.reduce((sum, d) => sum + d[SEATS], 0);
+
+// Seats sit on concentric arcs; an arc's capacity scales with its radius so the
+// spacing stays even. Seats are ordered by angle (left = pi, right = 0) so each
+// party forms one contiguous block in data order.
+const numRows = Math.max(3, Math.round(Math.sqrt(totalSeats) / 2.4));
 const rMin = 0.38;
 const rMax = 1.0;
 const rowRadii = Array.from({ length: numRows }, (_, i) => rMin + (i * (rMax - rMin)) / (numRows - 1));
 const capacitySum = rowRadii.reduce((sum, r) => sum + r, 0);
 
-// Largest-remainder apportionment: floor each row's exact share, then hand the
-// leftover seats to the rows with the biggest fractional remainder. This keeps
-// per-seat arc spacing far more even across rows than dumping all rounding
-// slack into the last row (which visibly starved the innermost arc).
+// Largest-remainder apportionment of the seats over the arcs.
 const exactRowSeats = rowRadii.map((radius) => (totalSeats * radius) / capacitySum);
 const seatsPerRow = exactRowSeats.map(Math.floor);
-let remainder = totalSeats - seatsPerRow.reduce((sum, n) => sum + n, 0);
+const remainder = totalSeats - seatsPerRow.reduce((sum, n) => sum + n, 0);
 const byRemainder = exactRowSeats
   .map((exact, i) => ({ i, frac: exact - Math.floor(exact) }))
   .sort((a, b) => b.frac - a.frac);
@@ -43,54 +42,45 @@ for (let k = 0; k < remainder; k++) seatsPerRow[byRemainder[k].i] += 1;
 
 const seatPositions = [];
 rowRadii.forEach((radius, i) => {
-  const rowSeats = seatsPerRow[i];
-  for (let j = 0; j < rowSeats; j++) {
-    const angle = Math.PI - ((j + 0.5) / rowSeats) * Math.PI;
+  for (let j = 0; j < seatsPerRow[i]; j++) {
+    const angle = Math.PI - ((j + 0.5) / seatsPerRow[i]) * Math.PI;
     seatPositions.push({ x: radius * Math.cos(angle), y: radius * Math.sin(angle), angle });
   }
 });
 seatPositions.sort((a, b) => b.angle - a.angle);
 
-// --- Data storytelling: majority threshold + plurality emphasis -------------
-// The 200-seat chamber needs 101 seats for a majority; that seat falls inside
-// whichever party's wedge crosses the 101st position once seats are ordered
-// left-to-right (angle descending), which is the same order used below to
-// slice seats into party datasets.
+// The majority seat is the one at position floor(total / 2) + 1 in that order.
 const majoritySeatCount = Math.floor(totalSeats / 2) + 1;
 const majorityAngle = seatPositions[majoritySeatCount - 1].angle;
-const pluralityParty = parties.reduce((max, p) => (p.seats > max.seats ? p : max), parties[0]);
 
+const seatRadius = Math.max(3, Math.round(9 * Math.sqrt(200 / totalSeats)));
 let cursor = 0;
-const datasets = parties.map((party, i) => {
-  const points = seatPositions.slice(cursor, cursor + party.seats).map(({ x, y }) => ({ x, y }));
-  cursor += party.seats;
-  const isPlurality = party.name === pluralityParty.name;
+const datasets = data.map((d, i) => {
+  const points = seatPositions.slice(cursor, cursor + d[SEATS]).map(({ x, y }) => ({ x, y }));
+  cursor += d[SEATS];
   return {
-    label: `${party.name} (${party.seats})${isPlurality ? " — largest" : ""}`,
+    label: `${d[PARTY]} (${d[SEATS]})`,
     data: points,
     backgroundColor: t.palette[i % t.palette.length],
     pointBorderColor: t.pageBg,
-    pointBorderWidth: isPlurality ? 2.5 : 1.5,
-    pointRadius: isPlurality ? 10 : 9,
-    pointHoverRadius: isPlurality ? 10 : 9,
+    pointBorderWidth: 1.5,
+    pointRadius: seatRadius,
+    pointHoverRadius: seatRadius,
   };
 });
 
-// A small custom plugin draws a dashed radial line at the majority-threshold
-// angle plus its seat count, giving the chart a focal point beyond the raw
-// seat scatter (Chart.js has no built-in "reference line" for scatter data).
+// Chart.js has no reference line for scatter data, so a small plugin draws the
+// dashed majority line outward from the chamber, with its label above the tip.
 const majorityLinePlugin = {
   id: "majorityLine",
   afterDatasetsDraw(chart) {
-    const { ctx, scales, chartArea } = chart;
-    const rInner = rMin - 0.03;
-    const rOuter = rMax + 0.06;
+    const { ctx, scales } = chart;
+    const rInner = rMin - 0.06;
+    const rOuter = rMax + 0.08;
     const x1 = scales.x.getPixelForValue(rInner * Math.cos(majorityAngle));
     const y1 = scales.y.getPixelForValue(rInner * Math.sin(majorityAngle));
     const x2 = scales.x.getPixelForValue(rOuter * Math.cos(majorityAngle));
-    // Clamp the line tip to the chart area so it (and its label) never pokes
-    // above into the title's reserved space, whatever angle the threshold falls at.
-    const y2 = Math.max(scales.y.getPixelForValue(rOuter * Math.sin(majorityAngle)), chartArea.top);
+    const y2 = scales.y.getPixelForValue(rOuter * Math.sin(majorityAngle));
 
     ctx.save();
     ctx.strokeStyle = t.inkSoft;
@@ -103,19 +93,17 @@ const majorityLinePlugin = {
 
     ctx.setLineDash([]);
     ctx.fillStyle = t.ink;
-    ctx.font = "600 13px sans-serif";
-    ctx.textAlign = majorityAngle > Math.PI / 2 + 0.05 ? "right" : majorityAngle < Math.PI / 2 - 0.05 ? "left" : "center";
-    ctx.textBaseline = "top";
-    ctx.fillText(`Majority: ${majoritySeatCount}`, x2, y2 + 6);
+    ctx.font = "600 15px sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "bottom";
+    ctx.fillText(`Majority: ${majoritySeatCount} seats`, x2, y2 - 6);
     ctx.restore();
   },
 };
 
-// --- Mount -------------------------------------------------------------------
 const canvas = document.createElement("canvas");
 document.getElementById("container").appendChild(canvas);
 
-// --- Chart ---------------------------------------------------------------
 new Chart(canvas, {
   type: "scatter",
   data: { datasets },
@@ -131,7 +119,7 @@ new Chart(canvas, {
         text: "parliament-basic · javascript · chartjs · anyplot.ai",
         color: t.ink,
         font: { size: 22 },
-        padding: { bottom: 34 },
+        padding: { bottom: 20 },
       },
       legend: {
         position: "bottom",
@@ -151,8 +139,8 @@ new Chart(canvas, {
       },
     },
     scales: {
-      x: { display: false, min: -1.08, max: 1.08 },
-      y: { display: false, min: -0.02, max: 1.02 },
+      x: { display: false, min: -1.12, max: 1.12 },
+      y: { display: false, min: -0.02, max: 1.2 },
     },
   },
 });
