@@ -2,152 +2,163 @@ library: chartjs
 language: javascript
 specification_id: scatter-color-mapped
 created: '2026-09-05T13:47:03Z'
-updated: '2026-09-05T14:10:01Z'
+updated: '2026-12-15T11:23:49Z'
 generated_by: claude-sonnet
-workflow_run: 33969667745
+workflow_run: 49527622559
 issue: 2004
-language_version: 22.23.2
-library_version: 4.4.7
+language_version: 22.23.5
+library_version: 4.6.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/scatter-color-mapped/javascript/chartjs/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-color-mapped/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/scatter-color-mapped/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-color-mapped/javascript/chartjs/plot-dark.html
-quality_score: 87
+quality_score: 82
 review:
   strengths:
-  - Hand-built colorbar plugin (afterDraw) with measureText-based right-padding calculation
-    avoids guessed dead space and keeps min/max tick labels + rotated axis title fully
-    on-canvas
-  - 'Continuous color mapping uses the correct imprint_seq (#009E73 -> #4467A3) tokens,
-    min-max normalized, identical between light and dark renders'
-  - 'Data is realistic and tells a coherent spatial story: temperature rises to the
-    east and falls to the north, visibly readable in the color gradient across the
-    scatter'
-  - Theme-adaptive chrome (ink / inkSoft / grid tokens) applied consistently to title,
-    axis titles, ticks, borders, and the custom colorbar text/border
-  - Deterministic LCG-seeded data generation, no imports beyond the Chart.js global,
-    animation disabled per harness contract
+  - 'Continuous color uses the imprint_seq marks ramp of each render''s theme (t.seqMarks):
+    brand green → deep blue → dark violet on light, olive → brand green → pale blue
+    on dark, with the same stops in the points and the color bar'
+  - Every point carries a thin theme-token outline (t.inkSoft), so the points at both
+    ends of the ramp stay visible against the page in both themes
+  - Color bar sizing is measured from the tick-label widths, so the right padding
+    hugs the bar and its rotated 'Temperature (°C)' label with no dead space and no
+    clipping
+  - 'Data scenario is plausible and neutral: 180 seeded sensor readings with temperature
+    cooler to the north and warmer to the east, visible as a clear spatial gradient'
+  - The data is handed to Chart.js as one scatter dataset with a per-point backgroundColor
+    array; role constants feed the axis titles and the color-bar label; animation
+    disabled per the harness contract
   weaknesses:
-  - Colorbar tick/axis-label font is 14px at the 3200px canvas width; at the 400px
-    gallery thumbnail scale this shrinks to near-illegible size — consider bumping
-    colorbar font a couple points relative to the main axis fonts
-  - Design storytelling is limited to the raw spatial gradient; no annotation or emphasis
-    calls out the north-cool/east-warm trend explicitly for a viewer skimming the
-    thumbnail
-  - Legend is disabled (correct, since a single continuous series doesn't need one),
-    but there is no title-adjacent caption reinforcing what the color encodes beyond
-    the colorbar label
+  - 'SC-03 (both): the color bar is labelled only at its two ends, 15.1 and 27.3,
+    neither a round value, so a point''s temperature cannot be read off a mid-ramp
+    color → labelled round ticks across the range (e.g. 16, 18, 20, 22, 24, 26 °C)
+    placed at their positions along the bar. Likely cause: colorbarPlugin draws only
+    tickLabels[0] and tickLabels[1] at chartArea top and bottom.'
+  - 'Suggestion: at 180 well-separated points the 0.78 alpha is not needed; opaque
+    fills would match the color bar exactly, as the style guide recommends for ramp-colored
+    marks.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 — not pure white, not dark.
-      Chrome: Bold dark title "scatter-color-mapped · javascript · chartjs · anyplot.ai" centered at top, clearly legible. Axis titles "Distance East (km)" / "Distance North (km)" in dark ink, tick labels in a softer gray-brown, both fully readable. Grid lines are light and subtle, visible without dominating. Vertical colorbar on the right with "27.3°C" / "15.1°C" tick labels and a rotated "Temperature (°C)" axis label, all fully inside the canvas with comfortable margin (verified via a cropped close-up of the right edge — no clipping).
-      Data: ~180 circular markers colored on a continuous green-to-blue gradient (imprint_seq: #009E73 -> #4467A3), consistent with a temperature encoding. Markers cluster warmer (blue) toward low-north/high-east and cooler (green) toward high-north, a visible and plausible spatial trend. Point size (~7.5px radius) and alpha (~0.78) are appropriate for a moderately dense 180-point scatter, no severe overplotting.
+      Background: warm off-white, consistent with #FAF8F1 — not pure white, not dark.
+      Chrome: bold dark title "scatter-color-mapped · javascript · chartjs · anyplot.ai" centered at the top; axis titles "Distance East (km)" and "Distance North (km)" in dark ink; tick labels 0–100 on both axes in soft ink; subtle light grid; dark axis borders on left and bottom. A vertical color bar on the right, framed by a thin soft-ink border, labelled "27.3" at the top and "15.1" at the bottom with a rotated "Temperature (°C)" title — all fully inside the canvas.
+      Data: about 180 circular points (~15 px radius at canvas scale) with thin dark outlines, colored along the imprint_seq light marks ramp: brand green #009E73 for the cool readings in the north, through teal and deep blue, to dark violet for the warmest readings in the south-east. Little overlap; the gradient (cool north, warm south-east) is easy to see. Alpha ~0.78.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 — not pure black, not light.
-      Chrome: Title and axis titles render in light/white ink, clearly legible against the dark background. Tick labels use a lighter soft-gray tone, also legible — no dark-on-dark text anywhere. Grid lines are subtly visible. The colorbar's tick labels and rotated axis title also flip to light ink and remain fully on-canvas (confirmed via the same right-edge crop as the light render).
-      Data: Same green-to-blue gradient and same point positions/colors as the light render — the data-color mapping is unchanged between themes, only chrome (background, text, grid) flipped, as required.
+      Background: warm near-black, consistent with #1A1A17 — not pure black, not light.
+      Chrome: title, axis titles and color-bar labels in light ink; tick labels in a lighter soft grey; subtle grid; light axis borders. No dark-on-dark text anywhere; the color bar and its rotated title are fully on canvas.
+      Data: same point positions; colors follow the dark marks ramp (olive #6F7E20 → brand green #009E73 → pale blue #CDD9FF), so the cool points read olive/green and the warm south-east points read pale blue — the continuous ramp correctly flips stops per theme, and the color bar shows the same ramp. Points carry thin light outlines and stand out clearly from the page; brand green is visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 6
+        score: 8
         max: 8
         passed: true
-        comment: All text readable in both themes at full size; colorbar font (14px)
-          risks shrinking too small at the 400px thumbnail scale
+        comment: Explicit sizes (title 22, axis titles 16, ticks 14, color bar 16
+          px); all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text/data collisions; only minor incidental marker-on-marker touches
-          from random data placement
+        comment: No text collisions; points barely touch
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Marker size (7.5px radius) and alpha (0.78) well-suited to 180 points,
-          no severe overplotting
+        comment: Moderate 7.5 px radius with a thin outline suits 180 points; both
+          ramp ends visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green-blue sequential scale is CVD-safe, no red-green as sole signal
+        comment: Green → blue → violet (light) and olive → green → pale blue (dark)
+          change in lightness and hue; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed; colorbar padding computed from measured tick-label
-          width, no overflow or clipping (verified via right-edge crop)
+        comment: Plot fills the canvas; color bar padding measured to fit; nothing
+          cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive axis labels with units (km, °C)
+        comment: Descriptive axis titles with units (km), color bar titled 'Temperature
+          (°C)'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: Correct imprint_seq for continuous data; correct light/dark chrome
-          backgrounds; data colors identical across themes
+        comment: imprint_seq marks stops of each theme (t.seqMarks) for points and
+          color bar; theme-correct chrome in both renders
     design_excellence:
-      score: 12
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
-        comment: Custom afterDraw colorbar plugin with measured padding is above-default
-          polish, though overall styling stays close to the library defaults elsewhere
+        passed: false
+        comment: 'Style-guide baseline: Imprint ramp, theme tokens, explicit font
+          sizes; nothing decided beyond it'
       - id: DE-02
         name: Visual Refinement
-        score: 4
-        max: 6
-        comment: Subtle grid, clean ink-token chrome, generous whitespace
-      - id: DE-03
-        name: Data Storytelling
         score: 3
         max: 6
-        comment: Spatial temperature gradient is visible and plausible but not reinforced
-          with any annotation or emphasis
+        passed: false
+        comment: 'Beyond baseline: the color-bar block''s right padding is computed
+          from measured tick-label widths so the bar and its title sit tight to the
+          plot with even margins'
+      - id: DE-03
+        name: Data Storytelling
+        score: 2
+        max: 6
+        passed: false
+        comment: Data displayed; the spatial gradient is visible but no hierarchy
+          chosen beyond it
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
         name: Plot Type
         score: 5
         max: 5
+        passed: true
         comment: Correct color-mapped scatter
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
-        comment: Colorbar with labeled scale, moderate marker size, transparency for
-          overlap
+        passed: true
+        comment: Color bar with variable and units, moderate marker size, mild transparency,
+          outlines for both ramp ends
       - id: SC-03
         name: Data Mapping
-        score: 3
+        score: 2
         max: 3
-        comment: X/Y correctly mapped, axes cover full 0-100 range
+        passed: false
+        comment: x/y mapped correctly and axes cover the data, but the color bar is
+          labelled only at 15.1 and 27.3 (defect line)
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
-        comment: Title matches mandated format exactly; legend correctly disabled
-          in favor of the colorbar for a single continuous series
+        passed: true
+        comment: Title in the mandated format; single continuous series needs no legend,
+          the color bar is the key
     data_quality:
       score: 15
       max: 15
@@ -156,18 +167,22 @@ review:
         name: Feature Coverage
         score: 6
         max: 6
-        comment: Continuous third variable, colorbar, moderate point size, transparency
-          all present
+        passed: true
+        comment: Third continuous variable spans the full ramp, with a few extremes
+          at the ends
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
-        comment: Plausible, neutral sensor/temperature-grid scenario
+        passed: true
+        comment: Plausible, neutral sensor-grid temperature scenario
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
-        comment: Temperature range (15-27°C) and distances (0-100km) are sensible
+        passed: true
+        comment: Temperatures 15–27 °C over a 100 km grid are sensible; the spec has
+          no Check values
     code_quality:
       score: 10
       max: 10
@@ -176,50 +191,59 @@ review:
         name: KISS Structure
         score: 3
         max: 3
-        comment: Only small necessary helper functions (LCG, hex conversion, color
-          interpolation, plugin), no classes
+        passed: true
+        comment: Top to bottom; only the seeded lcg, the short rampAt helper and the
+          Chart.js plugin object
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
-        comment: Fixed-seed LCG, fully deterministic
+        passed: true
+        comment: Fixed-seed LCG
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
-        comment: No imports beyond the Chart.js global
+        passed: true
+        comment: No imports; Chart global only
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
-        comment: No fake UI; the custom colorbar plugin is a legitimate workaround
-          for Chart.js's lack of a native colorbar
+        passed: true
+        comment: Appropriate complexity; rampAt is the library prompt's own ramp snippet
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
-        comment: Mount-node contract respected, animation disabled
+        passed: true
+        comment: 'Mount-node contract respected, animation: false'
     library_mastery:
-      score: 7
+      score: 4
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
-        max: 5
-        comment: Correct scatter config, scales, and theme-token mapping per the mount-node
-          contract
-      - id: LM-02
-        name: Distinctive Features
         score: 3
         max: 5
-        comment: Custom afterDraw plugin is a genuine use of Chart.js's distinctive
-          plugin architecture to work around a missing native colorbar
+        passed: false
+        comment: Correct scatter dataset with per-point backgroundColor; the hand-drawn
+          color bar is an extra that earns no LM credit
+      - id: LM-02
+        name: Distinctive Features
+        score: 1
+        max: 5
+        passed: false
+        comment: Nothing distinctive beyond what the library prompt mandates
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-5ee43a5243
+  rendered_at: '2026-12-15T11:20:31Z'
 impl_tags:
   dependencies: []
   techniques:
   - colorbar
+  - html-export
   patterns:
   - data-generation
   dataprep:
