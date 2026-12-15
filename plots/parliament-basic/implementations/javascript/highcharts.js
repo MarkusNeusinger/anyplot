@@ -1,7 +1,7 @@
 // anyplot.ai
 // parliament-basic: Parliament Seat Chart
 // Library: highcharts 13.1.1 | JavaScript 22.23.5
-// Quality: 78/100 | Updated: 2026-12-15
+// Quality: 84/100 | Updated: 2026-12-15
 
 //# anyplot-orientation: landscape
 const t = window.ANYPLOT_TOKENS;
@@ -13,9 +13,9 @@ const SEATS = "Seats"; // role: seats
 // Data: replace this block with your own records, one object per row
 const data = [
   { [PARTY]: "Coastal Alliance", [SEATS]: 58 },
-  { [PARTY]: "Progress Union", [SEATS]: 46 },
-  { [PARTY]: "Heritage Party", [SEATS]: 38 },
-  { [PARTY]: "Civic Forum", [SEATS]: 30 },
+  { [PARTY]: "Meadow Union", [SEATS]: 46 },
+  { [PARTY]: "Harbor Circle", [SEATS]: 38 },
+  { [PARTY]: "Quarry Forum", [SEATS]: 30 },
   { [PARTY]: "Lantern Guild", [SEATS]: 18 },
   { [PARTY]: "Unity Bloc", [SEATS]: 10 },
 ];
@@ -63,7 +63,7 @@ seatPoints.sort((a, b) => b.angle - a.angle); // left (180°) -> right (0°)
 
 // Majority-threshold angle: the boundary between the last seat outside a
 // majority coalition (built left-to-right) and the first seat that would
-// tip it over 50%+1, used to draw a subtle radial guide.
+// tip it over 50%+1, used to draw a radial guide in the gaps around the seats.
 const majorityAngle =
   (seatPoints[majoritySeats - 2].angle + seatPoints[majoritySeats - 1].angle) / 2;
 
@@ -74,8 +74,46 @@ const series = data.map((d, i) => {
   return { name: `${d[PARTY]} (${d[SEATS]})`, color: t.palette[i], data: points };
 });
 
+// Majority guide: a dashed line in the hole inside the inner arc and another
+// beyond the outer arc, so it never touches a seat; the label sits at its tip.
+const ux = Math.cos(majorityAngle);
+const uy = Math.sin(majorityAngle);
+const at = (r) => ({ x: r * ux, y: r * uy });
+const tip = { ...at(maxRadius + 2.2 * ROW_GAP), dataLabels: {
+  enabled: true,
+  format: `Majority (${majoritySeats})`,
+  verticalAlign: "bottom",
+  y: -4,
+  allowOverlap: true,
+  crop: false,
+  overflow: "allow",
+  style: { color: t.inkSoft, fontSize: "14px", fontWeight: "normal", textOutline: "none" },
+} };
+series.push({
+  type: "line",
+  name: "Majority",
+  color: t.inkSoft,
+  dashStyle: "Dash",
+  lineWidth: 1.5,
+  marker: { enabled: false },
+  showInLegend: false,
+  enableMouseTracking: false,
+  data: [at(INNER_RADIUS * 0.2), at(INNER_RADIUS - 1.5 * ROW_GAP), null, at(maxRadius + 1.0 * ROW_GAP), tip],
+});
+
 // --- Chart -------------------------------------------------------------------
-const pad = 40;
+// Fixed margins make the plot area's pixel size known, so both axes get the
+// same units-per-pixel and the arcs stay true semicircles.
+const { width: chartW, height: chartH } = window.ANYPLOT_SIZE;
+const margin = { top: 70, right: 40, bottom: 90, left: 40 };
+const plotW = chartW - margin.left - margin.right;
+const plotH = chartH - margin.top - margin.bottom;
+const labelRoom = 3.4 * ROW_GAP; // units above the outer arc for guide and label
+const pxPerUnit = Math.min(plotW / (2 * (maxRadius + ROW_GAP)), plotH / (maxRadius + ROW_GAP + labelRoom));
+const xHalf = plotW / (2 * pxPerUnit);
+const yMin = -ROW_GAP / 2;
+const seatRadiusPx = 0.4 * ROW_GAP * pxPerUnit;
+
 Highcharts.chart("container", {
   palette: { colorScheme: t.theme },
   chart: {
@@ -83,38 +121,10 @@ Highcharts.chart("container", {
     backgroundColor: "transparent",
     animation: false,
     style: { fontFamily: "inherit" },
-    events: {
-      render: function () {
-        if (this.majorityGuideDrawn) return;
-        this.majorityGuideDrawn = true;
-        const xAxis = this.xAxis[0];
-        const yAxis = this.yAxis[0];
-        const rInner = INNER_RADIUS - 30;
-        const rOuter = maxRadius + 10;
-        const rLabel = maxRadius + 26;
-        const x1 = xAxis.toPixels(rInner * Math.cos(majorityAngle));
-        const y1 = yAxis.toPixels(rInner * Math.sin(majorityAngle));
-        const x2 = xAxis.toPixels(rOuter * Math.cos(majorityAngle));
-        const y2 = yAxis.toPixels(rOuter * Math.sin(majorityAngle));
-        this.renderer
-          .path(["M", x1, y1, "L", x2, y2])
-          .attr({
-            "stroke-dasharray": "4,4",
-            stroke: t.inkSoft,
-            "stroke-width": 1.5,
-            opacity: 0.55,
-            zIndex: 5,
-          })
-          .add();
-        const lx = xAxis.toPixels(rLabel * Math.cos(majorityAngle));
-        const ly = yAxis.toPixels(rLabel * Math.sin(majorityAngle));
-        this.renderer
-          .text(`Majority (${majoritySeats})`, lx, ly)
-          .attr({ align: "center", zIndex: 5 })
-          .css({ color: t.inkSoft, fontSize: "12px" })
-          .add();
-      },
-    },
+    marginTop: margin.top,
+    marginRight: margin.right,
+    marginBottom: margin.bottom,
+    marginLeft: margin.left,
   },
   credits: { enabled: false },
   colors: t.palette,
@@ -122,14 +132,12 @@ Highcharts.chart("container", {
     text: "parliament-basic · javascript · highcharts · anyplot.ai",
     style: { color: t.ink, fontSize: "22px", fontWeight: "600" },
   },
-  xAxis: {
-    min: -(maxRadius + pad),
-    max: maxRadius + pad,
-    visible: false,
-  },
+  xAxis: { min: -xHalf, max: xHalf, startOnTick: false, endOnTick: false, visible: false },
   yAxis: {
-    min: -pad,
-    max: maxRadius + pad,
+    min: yMin,
+    max: yMin + plotH / pxPerUnit,
+    startOnTick: false,
+    endOnTick: false,
     title: { text: null },
     visible: false,
   },
@@ -147,7 +155,7 @@ Highcharts.chart("container", {
   plotOptions: {
     series: {
       animation: false,
-      marker: { radius: 17, lineWidth: 0 },
+      marker: { symbol: "circle", radius: seatRadiusPx, lineWidth: 0 },
       states: { hover: { enabled: false } },
     },
   },
