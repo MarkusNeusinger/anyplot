@@ -1,52 +1,51 @@
 // anyplot.ai
 // upset-basic: UpSet Plot for Multi-Set Intersection Analysis
-// Library: chartjs 4.4.7 | JavaScript 22.23.2
-// Quality: 93/100 | Created: 2026-09-09
+// Library: chartjs 4.6.1 | JavaScript 22.23.5
+// Quality: 84/100 | Updated: 2026-12-15
 
 //# anyplot-orientation: landscape
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic LCG) ------------------------------------
-// Five differential-expression experiments run on the same 400-gene panel.
-// A latent per-gene "regulatory activity" score drives correlated membership
-// across experiments (RNA-seq/ChIP-seq/ATAC-seq/Proteomics track activity,
-// Methylation is enriched in low-activity regions), producing realistic,
-// unevenly sized overlaps to visualize.
+// Columns: set these to your data's column names
+const ELEMENT = "Gene";  // role: element
+const SETS = ["RNA-seq", "ChIP-seq", "ATAC-seq", "Proteomics", "Methylation"];  // role: set_
+
+// Data: replace this block with your own records, one object per element with
+// a true/false field per set. Five differential-expression experiments run on
+// the same 400-gene panel; a latent per-gene "regulatory activity" score drives
+// correlated membership (Methylation is enriched in low-activity regions).
 let seed = 42;
 function lcgRandom() {
   seed = (seed * 1664525 + 1013904223) % 4294967296;
   return seed / 4294967296;
 }
-
-const SET_NAMES = ["RNA-seq", "ChIP-seq", "ATAC-seq", "Proteomics", "Methylation"];
-const N_GENES = 400;
-const membership = [];
-for (let i = 0; i < N_GENES; i++) {
+const data = Array.from({ length: 400 }, (_, i) => {
   const activity = lcgRandom();
-  const noise = [lcgRandom(), lcgRandom(), lcgRandom(), lcgRandom(), lcgRandom()];
-  membership.push([
+  const noise = SETS.map(() => lcgRandom());
+  const member = [
     activity * 0.75 + noise[0] * 0.25 > 0.55,
     activity * 0.7 + noise[1] * 0.3 > 0.58,
     activity * 0.55 + noise[2] * 0.45 > 0.55,
     activity * 0.65 + noise[3] * 0.35 > 0.6,
     (1 - activity) * 0.7 + noise[4] * 0.3 > 0.62,
-  ]);
-}
+  ];
+  return { [ELEMENT]: `G${String(i + 1).padStart(4, "0")}`, ...Object.fromEntries(SETS.map((name, k) => [name, member[k]])) };
+});
 
-// Sets ordered by total membership, descending — this fixes the row order
+// Plot: reads only data and the constants above
+// Sets ordered by total membership, descending: this fixes the row order
 // shared by the left bar chart and the dot matrix.
-const setOrder = SET_NAMES.map((_, si) => si).sort(
-  (a, b) => membership.filter((m) => m[b]).length - membership.filter((m) => m[a]).length
-);
-const orderedSetNames = setOrder.map((si) => SET_NAMES[si]);
-const setTotals = setOrder.map((si) => membership.filter((m) => m[si]).length);
+const setTotalsRaw = SETS.map((name) => data.filter((d) => d[name]).length);
+const setOrder = SETS.map((_, si) => si).sort((a, b) => setTotalsRaw[b] - setTotalsRaw[a]);
+const orderedSetNames = setOrder.map((si) => SETS[si]);
+const setTotals = setOrder.map((si) => setTotalsRaw[si]);
 
 // Exclusive intersections (an element counts only for the exact combination of
-// sets it belongs to), sorted by size descending — the spec's default order.
+// sets it belongs to), sorted by size descending, the spec's default order.
 const comboCounts = new Map();
-for (const m of membership) {
-  const key = setOrder.map((si) => (m[si] ? 1 : 0)).join("");
-  if (key === "0".repeat(SET_NAMES.length)) continue;
+for (const d of data) {
+  const key = orderedSetNames.map((name) => (d[name] ? 1 : 0)).join("");
+  if (key === "0".repeat(SETS.length)) continue;
   comboCounts.set(key, (comboCounts.get(key) || 0) + 1);
 }
 const MAX_INTERSECTIONS = 12;
@@ -165,7 +164,7 @@ cornerCell.style.padding = "0 20px";
 
 const legendCaption = document.createElement("div");
 legendCaption.style.color = t.inkSoft;
-legendCaption.style.fontSize = "12px";
+legendCaption.style.fontSize = "14px";
 legendCaption.style.textAlign = "center";
 legendCaption.style.marginBottom = "8px";
 legendCaption.textContent = "Bar color = intersection degree";
@@ -178,7 +177,7 @@ legendRow.style.gap = "6px";
 
 const minDegreeLabel = document.createElement("span");
 minDegreeLabel.style.color = t.inkSoft;
-minDegreeLabel.style.fontSize = "12px";
+minDegreeLabel.style.fontSize = "14px";
 minDegreeLabel.textContent = String(minDegree);
 
 const gradientSwatch = document.createElement("div");
@@ -189,7 +188,7 @@ gradientSwatch.style.background = `linear-gradient(to right, ${t.seq[0]}, ${t.se
 
 const maxDegreeLabel = document.createElement("span");
 maxDegreeLabel.style.color = t.inkSoft;
-maxDegreeLabel.style.fontSize = "12px";
+maxDegreeLabel.style.fontSize = "14px";
 maxDegreeLabel.textContent = String(maxDegree);
 
 legendRow.appendChild(minDegreeLabel);
@@ -199,7 +198,7 @@ cornerCell.appendChild(legendRow);
 
 const legendSub = document.createElement("div");
 legendSub.style.color = t.inkSoft;
-legendSub.style.fontSize = "11px";
+legendSub.style.fontSize = "14px";
 legendSub.style.textAlign = "center";
 legendSub.style.marginTop = "4px";
 legendSub.textContent = "sets combined";
@@ -212,11 +211,6 @@ function makeCanvas(cell) {
 }
 
 // --- Top: intersection cardinality -----------------------------------------
-// The largest intersection (index 0, since topCombos is sorted descending)
-// gets a bold outline plus its exact count drawn above the bar — a small
-// storytelling touch that anchors the size hierarchy beyond color/sort alone.
-const colBorderColors = colCounts.map((_, i) => (i === 0 ? t.ink : "transparent"));
-const colBorderWidths = colCounts.map((_, i) => (i === 0 ? 2 : 0));
 
 new Chart(makeCanvas(topCell), {
   type: "bar",
@@ -226,30 +220,12 @@ new Chart(makeCanvas(topCell), {
       {
         data: colCounts,
         backgroundColor: colColors,
-        borderColor: colBorderColors,
-        borderWidth: colBorderWidths,
+        borderWidth: 0,
         barPercentage: 0.7,
         categoryPercentage: 0.9,
       },
     ],
   },
-  plugins: [
-    {
-      id: "largestIntersectionLabel",
-      afterDatasetsDraw(chart) {
-        const bar = chart.getDatasetMeta(0).data[0];
-        if (!bar) return;
-        const { ctx } = chart;
-        ctx.save();
-        ctx.fillStyle = t.ink;
-        ctx.font = "bold 13px sans-serif";
-        ctx.textAlign = "center";
-        ctx.textBaseline = "bottom";
-        ctx.fillText(String(colCounts[0]), bar.x, bar.y - 6);
-        ctx.restore();
-      },
-    },
-  ],
   options: {
     responsive: true,
     maintainAspectRatio: false,
