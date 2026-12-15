@@ -1,14 +1,14 @@
 // anyplot.ai
 // radar-basic: Basic Radar Chart
 // Library: highcharts 13.1.1 | JavaScript 22.23.5
-// Quality: 79/100 | Updated: 2026-12-15
+// Quality: 83/100 | Updated: 2026-12-15
 //# anyplot-orientation: square
 
-// Only the core `highcharts` bundle is loaded (no highcharts-more), so the
-// native polar/radar series type isn't available. Instead we project each
-// axis's polar coordinate to Cartesian ourselves and draw the grid, spokes,
-// labels, and data polygons with the core SVG renderer — same technique the
-// gauge-basic implementation uses for its needle overlay.
+// Only the core `highcharts` bundle is loaded (no highcharts-more), so there is
+// no polar series. The radar is projected to Cartesian coordinates (one unit =
+// one pixel) and drawn by core line series: grid rings, spokes with their axis
+// labels, and one closed polygon per review. Highcharts draws every mark,
+// label, legend entry and tooltip.
 const t = window.ANYPLOT_TOKENS;
 
 // Columns: set these to your data's column names
@@ -27,189 +27,156 @@ const data = [
 
 // Plot: reads only data and the constants above
 const categories = data.map((d) => d[COMPETENCY]);
-const series = REVIEWS.map((name, k) => ({
+const reviews = REVIEWS.map((name, k) => ({
   name,
   color: t.palette[k % t.palette.length],
   values: data.map((d) => d[name]),
 }));
-const RING_STEP = 20;
-const MAX_VALUE =
-  Math.ceil(Math.max(...series.flatMap((s) => s.values).filter((v) => v != null)) / RING_STEP) * RING_STEP;
-const RING_LEVELS = Array.from({ length: MAX_VALUE / RING_STEP }, (_, k) => (k + 1) * RING_STEP);
+// About five rings at a round step (1, 2 or 5 times a power of ten): 20 for scores up to 100
+const dataMax = Math.max(...reviews.flatMap((s) => s.values).filter((v) => v != null));
+const rawStep = dataMax / 5;
+const magnitude = 10 ** Math.floor(Math.log10(rawStep));
+const ringStep = magnitude * ([1, 2, 5, 10].find((m) => m * magnitude >= rawStep) ?? 10);
+const maxValue = Math.ceil(dataMax / ringStep) * ringStep;
+const ringLevels = Array.from({ length: Math.round(maxValue / ringStep) }, (_, k) => (k + 1) * ringStep);
 const n = categories.length;
 
 const TITLE = "radar-basic · javascript · highcharts · anyplot.ai";
 const titleFs = Math.max(15, Math.round(22 * Math.min(1, 67 / TITLE.length))) + "px";
 
-// --- Chart (empty core chart used as a canvas for the renderer overlay) ----
-const chart = Highcharts.chart("container", {
+// Plot area in pixels: the chart margins are fixed so the axes can map 1 unit to 1 px
+const MARGIN = [110, 80, 130, 80];
+const plotW = window.ANYPLOT_SIZE.width - MARGIN[1] - MARGIN[3];
+const plotH = window.ANYPLOT_SIZE.height - MARGIN[0] - MARGIN[2];
+const cx = plotW / 2;
+const cy = plotH / 2;
+const outerR = Math.min(plotW, plotH) / 2 - 70;
+
+// Spoke i points straight up for i = 0 and proceeds clockwise
+const angleOf = (i) => Math.PI / 2 - i * ((2 * Math.PI) / n);
+const at = (i, radiusFrac) => ({
+  x: cx + outerR * radiusFrac * Math.cos(angleOf(i)),
+  y: cy + outerR * radiusFrac * Math.sin(angleOf(i)),
+});
+const closedRing = (frac) => [...Array(n + 1).keys()].map((i) => at(i % n, frac(i % n)));
+
+// Outer-end label of each spoke, pushed away from the centre
+const spokeLabel = (i) => {
+  const cos = Math.cos(angleOf(i));
+  const sin = Math.sin(angleOf(i));
+  return {
+    align: cos > 0.3 ? "left" : cos < -0.3 ? "right" : "center",
+    verticalAlign: sin > 0.8 ? "bottom" : sin < -0.8 ? "top" : "middle",
+    x: cos > 0.3 ? 14 : cos < -0.3 ? -14 : 0,
+    y: sin > 0.8 ? -10 : sin < -0.8 ? 10 : 0,
+  };
+};
+
+const hidden = { enableMouseTracking: false, showInLegend: false, marker: { enabled: false }, clip: false };
+
+Highcharts.chart("container", {
+  palette: { colorScheme: t.theme },
   chart: {
     backgroundColor: "transparent",
     animation: false,
+    margin: MARGIN,
     style: { fontFamily: "inherit" },
-    margin: [110, 80, 130, 80],
+    events: {
+      // Translucent polygon fill: the closed line path of each review gets its colour as fill
+      render() {
+        this.series.forEach((s) => {
+          if (s.options.custom && s.options.custom.review) s.graph.attr({ fill: s.color, "fill-opacity": 0.22 });
+        });
+      },
+    },
   },
   credits: { enabled: false },
-  title: {
-    text: TITLE,
-    style: { color: t.ink, fontSize: titleFs, fontWeight: "600" },
+  colors: t.palette,
+  title: { text: TITLE, style: { color: t.ink, fontSize: titleFs, fontWeight: "600" } },
+  xAxis: { visible: false, min: 0, max: plotW, startOnTick: false, endOnTick: false, gridLineWidth: 0 },
+  yAxis: { visible: false, min: 0, max: plotH, startOnTick: false, endOnTick: false, gridLineWidth: 0 },
+  legend: {
+    itemStyle: { color: t.ink, fontSize: "16px", fontWeight: "400" },
+    itemHoverStyle: { color: t.ink },
+    symbolRadius: 3,
+    itemDistance: 32,
   },
-  xAxis: { visible: false, gridLineWidth: 0, lineWidth: 0, tickLength: 0 },
-  yAxis: { visible: false, gridLineWidth: 0, lineWidth: 0, tickLength: 0 },
-  legend: { enabled: false },
   tooltip: {
-    enabled: true,
     backgroundColor: t.elevatedBg,
     borderColor: t.grid,
     style: { color: t.ink },
     formatter() {
-      return `<b>${this.series.name}</b><br/>${this.point.name}: ${this.point.custom.actualValue}`;
+      return `<b>${this.series.name}</b><br/>${this.point.name}: ${this.point.custom.value}`;
     },
   },
-  plotOptions: { series: { animation: false } },
-  series: [],
-});
-
-// Fix the (visible: false) axes to a known pixel-space extent so a real
-// scatter series can be data-bound at the same polar-projected coordinates
-// the renderer overlay uses below — this keeps the PNG output identical
-// while giving the interactive HTML genuine Highcharts series/tooltip usage.
-chart.xAxis[0].setExtremes(0, chart.plotWidth, false);
-chart.yAxis[0].setExtremes(0, chart.plotHeight, false);
-
-// --- Geometry ----------------------------------------------------------------
-const cx = chart.plotLeft + chart.plotWidth / 2;
-const cy = chart.plotTop + chart.plotHeight / 2;
-const outerR = Math.min(chart.plotWidth, chart.plotHeight) / 2 - 70;
-
-// angle 0 points straight up, axes proceed clockwise
-const angleOf = (i) => -Math.PI / 2 + i * ((2 * Math.PI) / n);
-const pointAt = (i, radiusFrac) => {
-  const angle = angleOf(i);
-  return [cx + outerR * radiusFrac * Math.cos(angle), cy + outerR * radiusFrac * Math.sin(angle)];
-};
-
-// --- Grid rings --------------------------------------------------------------
-RING_LEVELS.forEach((level) => {
-  const radiusFrac = level / MAX_VALUE;
-  const path = ["M"];
-  for (let i = 0; i < n; i += 1) {
-    const [x, y] = pointAt(i, radiusFrac);
-    path.push(...(i === 0 ? [x, y] : ["L", x, y]));
-  }
-  path.push("Z");
-  chart.renderer
-    .path(path)
-    .attr({ stroke: t.grid, "stroke-width": 1, fill: "none", zIndex: 1 })
-    .add();
-});
-
-// --- Spokes + axis labels -----------------------------------------------------
-categories.forEach((label, i) => {
-  const [ox, oy] = pointAt(i, 1);
-  chart.renderer
-    .path(["M", cx, cy, "L", ox, oy])
-    .attr({ stroke: t.inkSoft, "stroke-width": 1, zIndex: 1 })
-    .add();
-
-  const angle = angleOf(i);
-  const cos = Math.cos(angle);
-  const sin = Math.sin(angle);
-  const [lx, ly] = pointAt(i, 1 + 26 / outerR);
-  const align = cos > 0.3 ? "left" : cos < -0.3 ? "right" : "center";
-  chart.renderer
-    .text(label, lx, ly + sin * 6 + 5)
-    .attr({ align, zIndex: 5 })
-    .css({ fontSize: "15px", fontWeight: "600", color: t.ink, fontFamily: "inherit" })
-    .add();
-});
-
-// --- Ring scale labels (along the top spoke) ---------------------------------
-RING_LEVELS.forEach((level) => {
-  const [, ly] = pointAt(0, level / MAX_VALUE);
-  chart.renderer
-    .text(String(level), cx + 8, ly + 4)
-    .attr({ align: "left", zIndex: 4 })
-    .css({ fontSize: "12px", color: t.inkSoft, fontFamily: "inherit" })
-    .add();
-});
-
-// --- Data polygons -------------------------------------------------------------
-series.forEach((s) => {
-  const vertices = s.values.map((value, i) => pointAt(i, value / MAX_VALUE));
-  const path = ["M"];
-  vertices.forEach(([x, y], i) => path.push(...(i === 0 ? [x, y] : ["L", x, y])));
-  path.push("Z");
-
-  chart.renderer
-    .path(path)
-    .attr({
-      fill: s.color,
-      "fill-opacity": 0.22,
-      stroke: s.color,
-      "stroke-width": 2.5,
-      "stroke-linejoin": "round",
-      zIndex: 3,
-    })
-    .add();
-
-  vertices.forEach(([x, y]) => {
-    chart.renderer
-      .circle(x, y, 6)
-      .attr({ fill: s.color, stroke: t.pageBg, "stroke-width": 1.5, zIndex: 4 })
-      .add();
-  });
-
-  // Real Highcharts scatter series at the same vertex pixels (mapped through
-  // the fixed-extent axes above) — markers stay hidden so the PNG is
-  // untouched, but each point is genuinely data-bound and hoverable in the
-  // interactive HTML, with the tooltip reporting the actual category/value.
-  chart.addSeries(
+  plotOptions: { series: { animation: false, states: { inactive: { enabled: false } } } },
+  series: [
+    // Grid rings, each labelled with its value at the top spoke
+    ...ringLevels.map((level) => ({
+      ...hidden,
+      type: "line",
+      color: t.grid,
+      lineWidth: 1,
+      zIndex: 1,
+      data: closedRing(() => level / maxValue).map((p, i) =>
+        i === 0
+          ? {
+              ...p,
+              dataLabels: {
+                enabled: true,
+                format: String(level),
+                align: "left",
+                verticalAlign: "middle",
+                x: 8,
+                y: 0,
+                crop: false,
+                allowOverlap: true,
+                style: { color: t.inkSoft, fontSize: "14px", fontWeight: "400", textOutline: "none" },
+              },
+            }
+          : p
+      ),
+    })),
+    // Spokes with the category label at each outer end
     {
-      type: "scatter",
+      ...hidden,
+      type: "line",
+      color: t.inkSoft,
+      lineWidth: 1,
+      zIndex: 2,
+      data: categories.flatMap((label, i) => [
+        { ...at(i, 0) },
+        {
+          ...at(i, 1),
+          dataLabels: {
+            enabled: true,
+            format: label,
+            ...spokeLabel(i),
+            crop: false,
+            allowOverlap: true,
+            style: { color: t.ink, fontSize: "16px", fontWeight: "600", textOutline: "none" },
+          },
+        },
+        null,
+      ]),
+    },
+    // One closed polygon per review, vertices on the spokes at their values
+    ...reviews.map((s) => ({
+      type: "line",
       name: s.name,
       color: s.color,
-      enableMouseTracking: true,
+      lineWidth: 2.5,
+      zIndex: 3,
+      clip: false,
+      legendSymbol: "rectangle",
+      custom: { review: true },
+      marker: { enabled: true, radius: 6, fillColor: s.color, lineColor: t.pageBg, lineWidth: 1.5 },
       stickyTracking: false,
-      animation: false,
-      marker: {
-        enabled: false,
-        radius: 7,
-        states: { hover: { enabled: true, radius: 7, lineWidth: 1.5, lineColor: t.pageBg } },
-      },
-      data: vertices.map(([x, y], i) => ({
-        x: x - chart.plotLeft,
-        y: chart.plotTop + chart.plotHeight - y,
-        name: categories[i],
-        custom: { actualValue: s.values[i] },
+      data: closedRing((i) => s.values[i] / maxValue).map((p, i) => ({
+        ...p,
+        name: categories[i % n],
+        custom: { value: s.values[i % n] },
       })),
-    },
-    false
-  );
-});
-chart.redraw();
-
-// --- Legend ---------------------------------------------------------------
-const chipSize = 14;
-const gap = 28;
-const legendFs = 15;
-const chipTextWidths = series.map((s) => s.name.length * 8.2);
-const legendWidth = series.reduce(
-  (sum, _s, i) => sum + chipSize + 10 + chipTextWidths[i] + (i < series.length - 1 ? gap : 0),
-  0
-);
-let legendX = cx - legendWidth / 2;
-const legendY = chart.plotTop + chart.plotHeight + 60;
-
-series.forEach((s, i) => {
-  chart.renderer
-    .rect(legendX, legendY - chipSize / 2, chipSize, chipSize, 3)
-    .attr({ fill: s.color, zIndex: 5 })
-    .add();
-  chart.renderer
-    .text(s.name, legendX + chipSize + 10, legendY + chipSize / 2 - 2)
-    .attr({ align: "left", zIndex: 5 })
-    .css({ fontSize: `${legendFs}px`, color: t.ink, fontFamily: "inherit" })
-    .add();
-  legendX += chipSize + 10 + chipTextWidths[i] + gap;
+    })),
+  ],
 });
