@@ -1,11 +1,21 @@
 // anyplot.ai
 // point-and-figure-basic: Point and Figure Chart
 // Library: highcharts 12.6.0 | JavaScript 22.23.2
+// License: Highcharts — commercial license, free for non-commercial use (highcharts.com/license)
 // Quality: 95/100 | Created: 2026-09-02
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data: synthetic daily closes over ~1 trading year (deterministic LCG) -
+// Columns: set these to your data's column names
+const DATE = "Date"; // role: date
+const HIGH = "High ($)"; // role: high
+const LOW = "Low ($)"; // role: low
+const CLOSE = "Close ($)"; // role: close
+
+// Constants: P&F reversal rule
+const REVERSAL_BOXES = 3;
+
+// Data: synthetic daily prices over ~1 trading year (deterministic LCG)
 function lcg(seed) {
   let state = seed;
   return function rand() {
@@ -16,155 +26,107 @@ function lcg(seed) {
 const rand = lcg(42);
 
 // Short alternating-direction legs (strict sign flip each leg) so the box
-// conversion below produces a genuine zigzag of many columns instead of one
-// long trend per macro regime.
-const NUM_LEGS = 20;
-let dir = 1;
+// conversion produces a genuine zigzag of many columns.
 const segments = [];
-for (let s = 0; s < NUM_LEGS; s++) {
-  const days = 8 + Math.floor(rand() * 8); // 8-15 trading days per leg
-  const magnitude = 0.7 + rand() * 0.9; // 0.7-1.6 drift per day
+for (let s = 0, dir = 1; s < 20; s++, dir *= -1) {
+  const days = 8 + Math.floor(rand() * 8);
+  const magnitude = 0.7 + rand() * 0.9;
   segments.push({ days, drift: dir * magnitude, vol: 1.6 + rand() * 0.8 });
-  dir *= -1;
 }
 
-let price = 148;
-const closes = [];
-segments.forEach(({ days, drift, vol }) => {
-  for (let i = 0; i < days; i++) {
-    price += drift + (rand() - 0.5) * vol;
-    closes.push(Math.max(price, 5));
+const data = (() => {
+  const rows = [];
+  let price = 148;
+  let day = Date.UTC(2024, 0, 2);
+  segments.forEach(({ days, drift, vol }) => {
+    for (let i = 0; i < days; i++) {
+      price += drift + (rand() - 0.5) * vol;
+      const close = Math.max(price, 5);
+      while ([0, 6].includes(new Date(day).getUTCDay())) day += 86400000;
+      rows.push({
+        [DATE]: new Date(day).toISOString().slice(0, 10),
+        [HIGH]: close + rand() * 1.2,
+        [LOW]: close - rand() * 1.2,
+        [CLOSE]: close,
+      });
+      day += 86400000;
+    }
+  });
+  return rows;
+})();
+
+// Plot: box size follows the price range (about 1/22 of it), so other data keeps a similar grid
+const closes = data.map((d) => d[CLOSE]).filter((v) => v != null);
+const rawBox = (Math.max(...closes) - Math.min(...closes)) / 22 || 1;
+const boxMagnitude = 10 ** Math.floor(Math.log10(rawBox));
+const BOX_SIZE = boxMagnitude * ([1, 2, 5, 10].find((m) => m * boxMagnitude >= rawBox * 0.75) ?? 10);
+
+// Close-only point & figure box conversion (classic 1-box / 3-box rule)
+const boxOf = (p) => Math.round(p / BOX_SIZE);
+const boxes = data.map((d) => boxOf(d[CLOSE]));
+const columns = [];
+let direction = 0; // 0 undetermined, 1 = X column (rising), -1 = O column (falling)
+let currentBox = boxes[0];
+let column = { direction: 0, boxes: [currentBox] };
+const extend = (to) => {
+  const step = to > currentBox ? 1 : -1;
+  for (let b = currentBox + step; b !== to + step; b += step) column.boxes.push(b);
+  currentBox = to;
+};
+const turn = (to, dir) => {
+  columns.push(column);
+  column = { direction: dir, boxes: [] };
+  direction = dir;
+  extend(to);
+};
+boxes.slice(1).forEach((box) => {
+  if (direction === 0) {
+    if (box !== currentBox) {
+      direction = box > currentBox ? 1 : -1;
+      column.direction = direction;
+      extend(box);
+    }
+  } else if ((box - currentBox) * direction > 0) {
+    extend(box);
+  } else if ((currentBox - box) * direction >= REVERSAL_BOXES) {
+    turn(box, -direction);
   }
 });
+columns.push(column);
 
-// --- Point & figure box conversion (close-only, classic 1-box / 3-box rule) -
-const BOX_SIZE = 2;
-const REVERSAL_BOXES = 3;
-const boxOf = (p) => Math.round(p / BOX_SIZE);
-
-function buildColumns(prices) {
-  const boxes = prices.map(boxOf);
-  const columns = [];
-  let direction = 0; // 0 undetermined, 1 = X column (rising), -1 = O column (falling)
-  let currentBox = boxes[0];
-  let column = { direction: 0, boxes: [currentBox] };
-
-  for (let i = 1; i < boxes.length; i++) {
-    const box = boxes[i];
-    if (direction === 0) {
-      if (box > currentBox) {
-        for (let b = currentBox + 1; b <= box; b++) column.boxes.push(b);
-        column.direction = 1;
-        direction = 1;
-        currentBox = box;
-      } else if (box < currentBox) {
-        for (let b = currentBox - 1; b >= box; b--) column.boxes.push(b);
-        column.direction = -1;
-        direction = -1;
-        currentBox = box;
-      }
-    } else if (direction === 1) {
-      if (box > currentBox) {
-        for (let b = currentBox + 1; b <= box; b++) column.boxes.push(b);
-        currentBox = box;
-      } else if (box <= currentBox - REVERSAL_BOXES) {
-        columns.push(column);
-        column = { direction: -1, boxes: [] };
-        for (let b = currentBox - 1; b >= box; b--) column.boxes.push(b);
-        direction = -1;
-        currentBox = box;
-      }
-    } else {
-      if (box < currentBox) {
-        for (let b = currentBox - 1; b >= box; b--) column.boxes.push(b);
-        currentBox = box;
-      } else if (box >= currentBox + REVERSAL_BOXES) {
-        columns.push(column);
-        column = { direction: 1, boxes: [] };
-        for (let b = currentBox + 1; b <= box; b++) column.boxes.push(b);
-        direction = 1;
-        currentBox = box;
-      }
-    }
-  }
-  columns.push(column);
-  return columns.filter((c) => c.boxes.length > 0);
-}
-
-const columns = buildColumns(closes);
-
-// --- Series points: one scatter series per symbol; dataLabels ARE the glyph -
+// One scatter series per symbol; the dataLabels ARE the glyphs
 const xPoints = [];
 const oPoints = [];
 columns.forEach((col, colIndex) => {
   col.boxes.forEach((box) => {
-    const point = [colIndex, box * BOX_SIZE];
-    if (col.direction === 1) xPoints.push(point);
-    else oPoints.push(point);
+    (col.direction === 1 ? xPoints : oPoints).push([colIndex, box * BOX_SIZE]);
   });
 });
 
-// --- 45-degree support / resistance projections (1 box per column) ---------
-let support = { col: 0, box: Infinity };
-let resistance = { col: 0, box: -Infinity };
-columns.forEach((col, colIndex) => {
-  const low = Math.min(...col.boxes);
-  const high = Math.max(...col.boxes);
-  if (low < support.box) support = { col: colIndex, box: low };
-  if (high > resistance.box) resistance = { col: colIndex, box: high };
-});
+// 45-degree support / resistance projections (1 box per column) from the extreme pivots
 const lastCol = columns.length - 1;
-const span = Math.min(12, lastCol - Math.min(support.col, resistance.col));
-const supportLine = Array.from({ length: span + 1 }, (_, i) => [support.col + i, (support.box + i) * BOX_SIZE]).filter(
+const lows = columns.map((c) => Math.min(...c.boxes));
+const highs = columns.map((c) => Math.max(...c.boxes));
+const supportCol = lows.indexOf(Math.min(...lows));
+const resistanceCol = highs.indexOf(Math.max(...highs));
+const span = Math.min(12, lastCol - Math.min(supportCol, resistanceCol));
+const supportLine = Array.from({ length: span + 1 }, (_, i) => [supportCol + i, (lows[supportCol] + i) * BOX_SIZE]).filter(
   ([x]) => x <= lastCol,
 );
 const resistanceLine = Array.from({ length: span + 1 }, (_, i) => [
-  resistance.col + i,
-  (resistance.box - i) * BOX_SIZE,
+  resistanceCol + i,
+  (highs[resistanceCol] - i) * BOX_SIZE,
 ]).filter(([x]) => x <= lastCol);
 
-// --- Chart -------------------------------------------------------------------
 // Semantic exception (default-style-guide.md): bullish/bearish reads as
-// green/red to any trader, so X columns keep the brand green (palette
-// position 1) and O columns use the matte-red semantic anchor rather than
-// the next ordinal palette slot.
+// green/red, so X columns keep Imprint position 1 and O columns use the
+// matte-red semantic anchor.
 const RISING = t.palette[0];
 const FALLING = "#AE3030";
 const tickStep = Math.max(1, Math.ceil((lastCol + 1) / 15));
 
-// --- Zebra row shading every other box: keeps dense columns (many stacked
-// X/O glyphs at the box interval) reading as discrete symbols rather than a
-// solid block, without shrinking the data-label font below VQ-01 comfort ---
-const allBoxes = columns.flatMap((c) => c.boxes);
-const minBoxAll = Math.min(...allBoxes);
-const maxBoxAll = Math.max(...allBoxes);
-const rowBands = [];
-for (let b = minBoxAll; b <= maxBoxAll; b += 2) {
-  rowBands.push({
-    from: (b - 0.5) * BOX_SIZE,
-    to: (b + 0.5) * BOX_SIZE,
-    color: Highcharts.color(t.grid).setOpacity(0.15).get(),
-  });
-}
-
-// --- Current reversal-zone highlight: shades the most recent column so the
-// reader can spot the live reversal at a glance (Highcharts xAxis.plotBands,
-// a core capability distinct from a plain scatter+dataLabels rendering) ----
-const lastColumn = columns[lastCol];
-const reversalZoneColor = Highcharts.color(lastColumn.direction === 1 ? RISING : FALLING)
-  .setOpacity(0.1)
-  .get();
-
-// --- Price target via the classic vertical count method (spec Applications):
-// target = extreme of the active column + column height x box size x
-// reversal count, projected in the column's own direction --------------------
-const lastBoxCount = lastColumn.boxes.length;
-const priceTarget =
-  lastColumn.direction === 1
-    ? Math.min(...lastColumn.boxes) * BOX_SIZE + lastBoxCount * BOX_SIZE * REVERSAL_BOXES
-    : Math.max(...lastColumn.boxes) * BOX_SIZE - lastBoxCount * BOX_SIZE * REVERSAL_BOXES;
-
 Highcharts.chart("container", {
+  palette: { colorScheme: t.theme },
   chart: {
     type: "scatter",
     backgroundColor: "transparent",
@@ -192,14 +154,6 @@ Highcharts.chart("container", {
     lineColor: t.inkSoft,
     tickColor: t.inkSoft,
     labels: { style: { color: t.inkSoft, fontSize: "14px" } },
-    plotBands: [
-      {
-        from: lastCol - 0.5,
-        to: lastCol + 0.5,
-        color: reversalZoneColor,
-        zIndex: 0,
-      },
-    ],
   },
   yAxis: {
     title: { text: "Price ($)", style: { color: t.inkSoft, fontSize: "16px" } },
@@ -207,22 +161,6 @@ Highcharts.chart("container", {
     gridLineColor: t.grid,
     lineColor: t.inkSoft,
     labels: { style: { color: t.inkSoft, fontSize: "14px" } },
-    plotBands: rowBands,
-    plotLines: [
-      {
-        value: priceTarget,
-        color: t.amber,
-        dashStyle: "ShortDot",
-        width: 2,
-        zIndex: 5,
-        label: {
-          text: `Price target (vertical count): $${priceTarget.toFixed(0)}`,
-          align: "right",
-          x: -6,
-          style: { color: t.amber, fontSize: "12px", fontWeight: "600" },
-        },
-      },
-    ],
   },
   legend: {
     itemStyle: { color: t.inkSoft, fontSize: "14px" },
