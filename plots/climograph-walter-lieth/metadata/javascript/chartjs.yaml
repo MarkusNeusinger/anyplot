@@ -2,9 +2,9 @@ library: chartjs
 language: javascript
 specification_id: climograph-walter-lieth
 created: '2026-06-15T01:22:24Z'
-updated: '2026-12-15T06:10:34Z'
+updated: '2026-12-15T06:17:57Z'
 generated_by: claude-sonnet
-workflow_run: 49476147438
+workflow_run: 49477186602
 issue: 8656
 language_version: 22.23.5
 library_version: 4.6.1
@@ -12,102 +12,87 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/climograp
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/climograph-walter-lieth/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/climograph-walter-lieth/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/climograph-walter-lieth/javascript/chartjs/plot-dark.html
-quality_score: 81
+quality_score: 87
 review:
   strengths:
   - Dual linear scales keep the canonical 1:2 Walter-Lieth alignment (10 °C ↔ 20 mm)
     with both zeros on one baseline
-  - Humid/arid fills switch exactly at the curve crossings, computed in pixel space,
-    and read clearly in both themes
+  - 'Humid/arid fill comes from Chart.js''s native filler (fill: {target: 1, above,
+    below}), switching exactly at the curve crossings in both themes'
+  - Legend extended via generateLabels with keys for the humid fill, arid fill and
+    frost bands
   - Axis titles and tick labels colored to their series make each curve attributable
-    to its axis at a glance
-  - Header carries station, elevation, period, annual mean temperature and annual
-    precipitation total, computed from the data
-  - 'Fully theme-adaptive via ANYPLOT_TOKENS: identical data colors, flipped chrome,
-    frost bands inverted for the dark surface'
+    to its axis
+  - Header carries Kayseri station, elevation, period, annual mean and annual total
+    computed from the data
   weaknesses:
-  - 'VQ-01 (both): legend labels at 14 px and y-axis tick labels at 13 px sit below
-    the library prompt''s 16 px legend / 14 px tick reference → legend 16 px (+2),
-    ticks 14 px (+1). Likely cause: legend.labels.font.size: 14 and yTemp/yPrec ticks.font.size:
-    13.'
-  - 'SC-04 (both): the blue humid fill, the red arid fill and the frost bands have
-    no key or direct label, so a reader cannot tell what the shadings mean → give
-    each a legend entry or a direct label (e.g. ''humid'', ''arid'', ''frost''). Likely
-    cause: the legend lists only the two line datasets.'
-  - 'DQ-02 (both): the header names ''Kızılırmak Basin, Turkey'', a river basin rather
-    than a weather station, while showing a station elevation → name a station (e.g.
-    a central-Anatolian town at about 1050 m). Likely cause: the STATION value.'
-  - 'CQ-04 (code): the wlFill plugin and fillQuad helper write out the crossover fill
-    by hand although Chart.js''s filler computes it → fill: { target: 1, above: ARID_CLR,
-    below: HUMID_CLR } on the temperature dataset. Likely cause: chartjs.js lines
-    54–100.'
-  - 'Suggestion: Drop the precipitation axis''s blanked negative range so the frost
-    bands sit directly under the 0 baseline, as in the classic layout.'
+  - 'Suggestion: Trim the empty 30–40 °C headroom (TEMP_MAX adds +10) so the curves
+    use more of the plot height.'
+  - 'Suggestion: Place the frost bands directly beneath the 0 baseline instead of
+    at the -10 °C floor, as in the classic layout.'
   image_description: |-
     Light render (plot-light.png):
       Background: Warm off-white #FAF8F1.
-      Chrome: Bold dark title 'climograph-walter-lieth · javascript · chartjs · anyplot.ai'; two-line muted header (Kızılırmak Basin, Turkey · 1050 m a.s.l. · 1991–2020 / Annual mean: 11.5 °C · Annual precipitation: 450 mm); centered legend with red and blue circles; left axis -10…40 °C in red, right axis 0…80 mm in blue (negative ticks blanked); month initials J–D on the x-axis. All readable.
-      Data: Red #AE3030 temperature line and blue #4467A3 precipitation line with ringed markers; translucent blue humid fill Jan–May and Oct–Dec, translucent red arid fill late May–September switching at the crossings; dashed 0 °C line; dark frost bands for January and February at the plot bottom, clamped to the left axis.
+      Chrome: Bold dark title 'climograph-walter-lieth · javascript · chartjs · anyplot.ai'; two-line muted header (Kayseri, Turkey · 1050 m a.s.l. · 1991–2020 / Annual mean: 11.5 °C · Annual precipitation: 450 mm); legend with red and blue circles plus humid, arid and frost swatches; left axis -10…40 °C in red, right axis 0…80 mm in blue (negatives blanked); month initials J–D. All readable.
+      Data: Red #AE3030 temperature line and blue #4467A3 precipitation line with ringed markers; translucent blue humid fill Jan–May and Oct–Dec, translucent red arid fill late May–September, switching at the crossings; dashed 0 °C line; dark frost bands for January and February at the plot floor.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: Warm near-black #1A1A17.
-      Chrome: Title, header, legend and month labels flip to light ink; series-colored axis text stays red/blue and readable; no dark-on-dark text.
-      Data: Line and fill colors identical to the light render; fills read as navy and crimson on the dark surface; frost bands flip to light near-white; dashed 0 °C line in light ink.
+      Chrome: Title, header, legend and month labels in light ink; series-colored axis text readable; no dark-on-dark text.
+      Data: Line and fill colors identical to light; fills read navy and crimson; frost bands and their legend swatch flip to near-white; dashed 0 °C line in light ink.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All text readable in both themes; legend labels at 14 px and y tick
-          labels at 13 px sit below the library prompt's 16/14 px reference (defect
-          line)
+        comment: 'Title 22 px, legend 16 px, ticks 14 px: at the library prompt''s
+          reference; all text readable in both themes'
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No collisions; frost bands now stop at the left axis, clear of the
-          '-10' tick label
+        comment: No text collisions; legend sits clear above the plot area
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 12 points with 4 px markers and 3.5 px lines; fills and frost bands
-          clear in both themes
+        comment: 3.5 px lines with ringed 4 px markers suit 12 points; legend swatches
+          match the fills and frost bands in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Red/blue temperature/precipitation pair, distinguishable under CVD
-          and backed by separate axes
+        comment: Red/blue pairing with separate axes; not red-green
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Landscape canvas well used; nothing cut off
+        comment: Plot fills the canvas; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Both axes titled with units
+        comment: 'Axis titles with units: Temperature (°C), Precipitation (mm)'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Semantic exception: temperature #AE3030, precipitation #4467A3;
-          correct theme backgrounds; data colors identical across themes'
+        comment: 'Semantic exception: temperature Imprint red #AE3030, precipitation
+          Imprint blue #4467A3; backgrounds #FAF8F1/#1A1A17; data colors identical
+          across themes'
     design_excellence:
       score: 11
       max: 20
@@ -117,24 +102,25 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Axis titles and ticks colored to their series; two-line muted header
-          under a bold title
+        comment: Axis titles and tick labels colored to their series tie each curve
+          to its axis; two-line muted subtitle sets a clear header hierarchy under
+          the bold title
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: Right-axis grid suppressed to avoid a double grid; point markers
-          ringed in the page color
+        comment: Page-colored marker rings separate points from fills; negative precipitation
+          ticks blanked so the right axis starts at the shared zero
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: The red arid lens of June–September stands out as the focal point
-          against the humid fill; dashed 0 °C line anchors the shared baseline
+        comment: Dashed 0 °C line anchors the shared baseline so the frost months
+          below it and the arid summer lens read at once
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -149,23 +135,23 @@ review:
         max: 4
         passed: true
         comment: C1 1:2 scaling with shared zero, C2 red/blue lines, C3 humid/arid
-          fills switching at crossings, C5 header and frost marks all present; C4
-          not applicable (no month >100 mm)
+          fills switching at crossings, C5 header and frost bands present; C4 N/A
+          (no month >100 mm)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Marks at their values; 0 °C and 0 mm on one baseline
+        comment: Every value at its scale position; 0 °C and 0 mm on one line; ticks
+          0,10,20,30 °C ↔ 0,20,40,60 mm
       - id: SC-04
         name: Title & Legend
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: Title correct; the humid/arid fills and the frost bands have no key
-          or direct label (defect line)
+        comment: Title correct; legend keys both lines plus humid, arid and frost
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -173,24 +159,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Humid and arid periods, two crossings and two frost months all shown
+        comment: Humid and arid periods, two crossings and two frost months shown
       - id: DQ-02
         name: Realistic Context
-        score: 4
+        score: 5
         max: 5
         passed: true
-        comment: Plausible central-Anatolian normals, but the header names a river
-          basin, not a station (defect line)
+        comment: Kayseri, a real central-Anatolian station at about 1050 m, with plausible
+          continental normals
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: annual mean 11.5 °C and total 450 mm are computed from
-          the 12 rows and match the header; values plausible for 1050 m continental
-          Anatolia'
+        comment: 'Checked: annual mean 138/12 = 11.5 °C and total 450 mm are computed
+          from the 12 rows and match the header'
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
@@ -198,64 +183,64 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top-to-bottom; fillQuad helper and Chart.js plugins are allowed
+        comment: Top-to-bottom; two small Chart.js plugins, no wrapper functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic data
+        comment: Hard-coded data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports beyond the harness globals
+        comment: No imports beyond harness globals
       - id: CQ-04
         name: Code Elegance
-        score: 1
+        score: 2
         max: 2
         passed: true
-        comment: A hand-written crossover fill plugin replaces Chart.js's native fill:{target,
-          above, below} (defect line)
+        comment: Crossover fill uses the native filler fill:{target, above, below}
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'Mounts into #container, animation disabled, current Chart.js 4 API'
+        comment: 'Mounts into #container, animation:false, Chart.js 4 API'
     library_mastery:
-      score: 4
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 3
+        score: 4
         max: 5
         passed: true
-        comment: Datasets on two linear scales with yAxisID; the fill is a custom
-          plugin instead of the filler's above/below
+        comment: Two datasets on linear scales via yAxisID; humid/arid fill from the
+          built-in filler; legend extended through generateLabels on top of the defaults
       - id: LM-02
         name: Distinctive Features
-        score: 1
+        score: 2
         max: 5
         passed: false
-        comment: Plugin hooks used, nothing beyond what the library prompt mandates
+        comment: Filler's above/below split against another dataset on a different
+          axis, a Chart.js-specific feature
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-5ee43a5243
-  rendered_at: '2026-12-15T06:07:34Z'
+  rendered_at: '2026-12-15T06:14:47Z'
 impl_tags:
   dependencies: []
   techniques:
-  - dual-axis
-  - custom-plugin
-  - area-fill
-  - reference-line
-  patterns:
-  - data-generation
-  dataprep:
-  - aggregation
+  - twin-axes
+  - custom-legend
+  - layer-composition
+  - manual-ticks
+  - html-export
+  patterns: []
+  dataprep: []
   styling:
   - alpha-blending
-  - theme-adaptive
+  - grid-styling
+  - publication-ready
