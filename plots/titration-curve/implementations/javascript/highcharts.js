@@ -145,7 +145,7 @@ Highcharts.chart("container", {
   series: [
     {
       name: PH,
-      type: "spline",
+      type: "line",
       data: phPoints,
       yAxis: 0,
       lineWidth: 3,
@@ -153,7 +153,7 @@ Highcharts.chart("container", {
     },
     {
       name: "dpH/dV",
-      type: "spline",
+      type: "line",
       data: derivPoints,
       yAxis: 1,
       lineWidth: 2,
