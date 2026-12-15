@@ -6,25 +6,43 @@
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data -------------------------------------------------------------------
-// Pure-tone audiometry: high-frequency sensorineural notch (occupational noise)
-const frequencies = [125, 250, 500, 1000, 2000, 4000, 8000];
-const rightEarThresholds = [15, 20, 25, 30, 50, 75, 80];
-const leftEarThresholds  = [10, 15, 20, 25, 40, 65, 70];
-
+// Constants
 // Semantic color exception: red/blue are universal audiogram conventions
 const RIGHT_COLOR = "#AE3030"; // matte red — right-ear clinical convention
-const LEFT_COLOR  = "#4467A3"; // Imprint blue — left-ear clinical convention
-
-// Severity bands per WHO audiometric classification
+const LEFT_COLOR = "#4467A3"; // Imprint blue — left-ear clinical convention
+const DARK = window.ANYPLOT_THEME === "dark";
+// Clinical hearing-level scale in dB HL (inverted axis, standard audiogram range)
+const LEVEL_MIN = -10;
+const LEVEL_MAX = 120;
+// Severity bands per WHO audiometric classification; fills are stronger on the dark page
 const severityBands = [
-  { min: -10, max: 25,  fill: "rgba(0,158,115,0.07)",   label: "Normal"      },
-  { min: 25,  max: 40,  fill: "rgba(221,204,119,0.13)", label: "Mild"        },
-  { min: 40,  max: 55,  fill: "rgba(189,130,51,0.13)",  label: "Moderate"    },
-  { min: 55,  max: 70,  fill: "rgba(189,130,51,0.21)",  label: "Mod. Severe" },
-  { min: 70,  max: 90,  fill: "rgba(174,48,48,0.13)",   label: "Severe"      },
-  { min: 90,  max: 120, fill: "rgba(174,48,48,0.22)",   label: "Profound"    },
+  { min: LEVEL_MIN, max: 25, rgb: "0,158,115", alpha: [0.07, 0.14], label: "Normal" },
+  { min: 25, max: 40, rgb: "221,204,119", alpha: [0.13, 0.2], label: "Mild" },
+  { min: 40, max: 55, rgb: "189,130,51", alpha: [0.13, 0.22], label: "Moderate" },
+  { min: 55, max: 70, rgb: "189,130,51", alpha: [0.21, 0.34], label: "Mod. Severe" },
+  { min: 70, max: 90, rgb: "174,48,48", alpha: [0.13, 0.24], label: "Severe" },
+  { min: 90, max: LEVEL_MAX, rgb: "174,48,48", alpha: [0.22, 0.36], label: "Profound" },
+].map((b) => ({ ...b, fill: `rgba(${b.rgb},${b.alpha[DARK ? 1 : 0]})` }));
+
+// Columns: set these to your data's column names
+const FREQUENCY = "Frequency (Hz)"; // role: frequency
+const RIGHT = "Right Ear (O)"; // role: threshold_right
+const LEFT = "Left Ear (X)"; // role: threshold_left
+
+// Data: pure-tone audiometry, high-frequency sensorineural notch (occupational noise)
+const data = [
+  { [FREQUENCY]: 125, [RIGHT]: 15, [LEFT]: 10 },
+  { [FREQUENCY]: 250, [RIGHT]: 20, [LEFT]: 15 },
+  { [FREQUENCY]: 500, [RIGHT]: 25, [LEFT]: 20 },
+  { [FREQUENCY]: 1000, [RIGHT]: 30, [LEFT]: 25 },
+  { [FREQUENCY]: 2000, [RIGHT]: 50, [LEFT]: 40 },
+  { [FREQUENCY]: 4000, [RIGHT]: 75, [LEFT]: 65 },
+  { [FREQUENCY]: 8000, [RIGHT]: 80, [LEFT]: 70 },
 ];
+
+// Plot: reads only data and the constants above
+const frequencies = data.map((d) => d[FREQUENCY]);
+const freqLabel = (v) => (v >= 1000 ? `${v / 1000}k` : `${v}`);
 
 // --- Plugin: severity band fills (behind grid) and labels (in right margin) -
 const severityPlugin = {
@@ -77,8 +95,8 @@ new Chart(canvas, {
   data: {
     datasets: [
       {
-        label: "Right Ear (O)",
-        data: rightEarThresholds.map((y, i) => ({ x: frequencies[i], y })),
+        label: RIGHT,
+        data: data.map((d) => ({ x: d[FREQUENCY], y: d[RIGHT] })),
         borderColor: RIGHT_COLOR,
         backgroundColor: RIGHT_COLOR,
         pointStyle: "circle",
@@ -91,8 +109,8 @@ new Chart(canvas, {
         tension: 0,
       },
       {
-        label: "Left Ear (X)",
-        data: leftEarThresholds.map((y, i) => ({ x: frequencies[i], y })),
+        label: LEFT,
+        data: data.map((d) => ({ x: d[FREQUENCY], y: d[LEFT] })),
         borderColor: LEFT_COLOR,
         backgroundColor: LEFT_COLOR,
         pointStyle: "crossRot",
@@ -137,11 +155,11 @@ new Chart(canvas, {
     scales: {
       x: {
         type: "logarithmic",
-        min: 100,
-        max: 10000,
+        min: Math.min(...frequencies) * 0.8,
+        max: Math.max(...frequencies) * 1.25,
         title: {
           display: true,
-          text: "Frequency (Hz)",
+          text: FREQUENCY,
           color: t.ink,
           font: { size: 16, weight: "500" },
           padding: { top: 10 },
@@ -149,22 +167,20 @@ new Chart(canvas, {
         ticks: {
           color: t.inkSoft,
           font: { size: 14 },
-          callback(value) {
-            const map = { 125: "125", 250: "250", 500: "500", 1000: "1k", 2000: "2k", 4000: "4k", 8000: "8k" };
-            return map[value] !== undefined ? map[value] : null;
-          },
+          callback: (value) => freqLabel(value),
         },
         afterBuildTicks(scale) {
-          scale.ticks = [125, 250, 500, 1000, 2000, 4000, 8000].map(v => ({ value: v }));
+          scale.ticks = frequencies.map((v) => ({ value: v }));
         },
+        border: { color: t.grid },
         grid: {
           color: t.grid,
         },
       },
       y: {
         reverse: true,
-        min: -10,
-        max: 120,
+        min: LEVEL_MIN,
+        max: LEVEL_MAX,
         title: {
           display: true,
           text: "Hearing Level (dB HL)",
@@ -177,6 +193,7 @@ new Chart(canvas, {
           font: { size: 14 },
           stepSize: 10,
         },
+        border: { color: t.grid },
         grid: {
           color: t.grid,
         },
