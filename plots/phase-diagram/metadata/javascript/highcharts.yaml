@@ -2,94 +2,85 @@ library: highcharts
 language: javascript
 specification_id: phase-diagram
 created: '2026-09-05T10:43:19Z'
-updated: '2026-09-05T10:57:57Z'
+updated: '2026-12-15T01:10:46Z'
 generated_by: claude-sonnet
-workflow_run: 33961214074
+workflow_run: 49435065897
 issue: 3004
-language_version: 22.23.2
-library_version: 12.6.0
+language_version: 22.23.5
+library_version: 13.1.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/phase-diagram/javascript/highcharts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/phase-diagram/javascript/highcharts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/phase-diagram/javascript/highcharts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/phase-diagram/javascript/highcharts/plot-dark.html
-quality_score: 88
+quality_score: 86
 review:
   strengths:
-  - 'Correct phase-diagram construction: x = angular displacement θ, y = dθ/dt, four
-    independent initial conditions integrated deterministically with RK4 (no RNG),
-    fully reproducible'
-  - 'New in this attempt: a time-evolution cue via per-segment alpha fade (faint at
-    t=0, solid near rest) directly addresses the spec''s suggestion to show time direction,
-    without resorting to fake interactivity'
-  - Fixed point at the origin explicitly marked with a distinct black/white diamond
-    marker plus dashed zero-crossing plotLines on both axes, giving the chart a clear
-    visual focal point
-  - 'Imprint palette correctly applied: first series uses #009E73, data colors are
-    pixel-identical between light and dark renders — only chrome flips'
-  - 'Clean theme-adaptive chrome: title/subtitle/axis titles/tick labels/legend all
-    use t.ink/t.inkSoft tokens and remain fully legible on both surfaces; credits
-    disabled, transparent chart background'
-  - animation:false set on both chart and plotOptions.series as required by the JS
-    harness contract; no explicit chart.width/height
+  - 'Correct state-space construction: theta on x, dtheta/dt on y, four RK4-integrated
+    runs drawn as continuous curves in time order, spiraling clockwise into the origin'
+  - Time fade per trajectory follows path order and is explained in the subtitle (faint
+    = early, solid = later in time); each run is traceable from an outlined start
+    dot
+  - Equilibrium marked on the dx/dt=0 axis with a diamond over a soft halo that stays
+    visible where the spirals converge
+  - 'Imprint palette with #009E73 first, theme tokens on all chrome, palette.colorScheme
+    pinned to the theme so the HTML tooltip matches the page'
+  - Library-native tooltip with formatted theta/dtheta values in the HTML output
   weaknesses:
-  - All four trajectories decay to the same stable spiral fixed point — good convergence
-    story but doesn't show the fuller range of qualitative behaviors the spec calls
-    out (limit cycles/closed loops, an unstable/saddle region, or a second basin of
-    attraction)
-  - The time-gradient trail is implemented as 10 manually-alpha-blended line series
-    per trajectory rather than a Highcharts-native gradient (e.g. colorAxis/zones),
-    so Library Mastery remains generic
-  - 'Visual refinement is solid but not maximal: the plot frame/grid still reads close
-    to a well-configured default rather than a fully bespoke composition'
+  - 'Suggestion: the green and blue runs share nearly the same outer loops; a different
+    initial condition for one of them would keep all four visually separate.'
+  - 'Suggestion: hexToRgba() could be Highcharts.color(hex).setOpacity(alpha).get()
+    from the loaded library.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 — not pure white, not dark.
-      Chrome: Bold dark title "phase-diagram · javascript · highcharts · anyplot.ai" centered at top; softer-gray subtitle below it; x-axis "Angular Displacement θ (rad)" and y-axis "Angular Velocity dθ/dt (rad/s)" both with units, dark tick labels, subtle grid. Legend at bottom lists all four trajectory labels plus "Equilibrium".
-      Data: Four spiral trajectories in distinct Imprint palette colors — teal/green (first series = #009E73), purple, blue, ochre — each starting from a labeled colored dot far from the origin and spiraling inward to a shared black diamond "Equilibrium" marker at (0,0), with a soft gray halo behind it. Each trail is visibly more saturated near the center than at its outer starting loop, a time-evolution cue (faint at t=0, solid near rest).
+      Background: warm off-white #FAF8F1.
+      Chrome: bold dark title 'phase-diagram · javascript · highcharts · anyplot.ai', grey subtitle 'Damped pendulum: four initial conditions spiraling into the same equilibrium · faint = early, solid = later in time', axis titles 'Angular Displacement θ (rad)' / 'Angular Velocity dθ/dt (rad/s)', dark tick labels, subtle grid, dark zero lines; legend at bottom with four runs and Equilibrium. All readable.
+      Data: four spirals in Imprint green #009E73, purple, blue, ochre, half-opaque at their outlined start dots and solid near the origin, converging on a black diamond over a grey halo at (0,0); green and blue outer loops nearly coincide but stay distinguishable.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 — not pure black, not light.
-      Chrome: Same title/subtitle now in light/white ink, clearly visible; axis titles and tick labels use a light soft-gray tone; grid lines faint but visible; legend text light-colored and legible at the bottom.
-      Data: Same four trajectory colors as the light render (teal/green first series, purple, blue, ochre) — confirmed pixel-identical data colors, only chrome (background, grid, text) flipped. The equilibrium diamond flips from black to light/white so it stays visible against the dark center of the spiral cluster.
-      Legibility verdict: PASS — no dark-on-dark failures observed; every title, axis label, tick label, and legend entry is clearly legible against the near-black surface.
+      Background: warm near-black #1A1A17.
+      Chrome: title, subtitle, axis titles, ticks and legend in light ink, all readable; no dark-on-dark text; zero lines light.
+      Data: same four data colors as the light render; the early segments (alpha 0.45) stay traceable on the dark page, including the blue run from (0.3, 2.2); the equilibrium diamond flips to light ink and stays visible.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: Explicit font sizes throughout (title 22px, axis titles 16px, ticks/legend
-          14px); all readable in both themes
+        comment: Title 22px, subtitle and ticks/legend 14px, axis titles 16px; all
+          readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text/data/legend collisions in either render
+        comment: No text collisions; trajectory overlap near the fixed point is permitted
+          by the spec (C6)
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: lineWidth 2.5 and radius-6/8 markers read clearly; innermost spiral
-          coils are naturally dense (inherent to the dynamics, not a styling flaw)
+        comment: Early trail segments at alpha 0.45 stay traceable on both pages;
+          start dots outlined; legend line samples match the runs
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint categorical palette, CVD-safe, no red-green-only encoding
+        comment: Imprint hues plus start markers; no red-green sole signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed; good proportions, nothing clipped
+        comment: Canvas gate passed; the plot fills the 3200x1800 landscape canvas,
+          nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -101,33 +92,33 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73, chrome correctly flips FAF8F1/1A1A17, data
-          colors identical across themes'
+        comment: 'First series #009E73, Imprint order, backgrounds #FAF8F1/#1A1A17,
+          data colors identical across themes'
     design_excellence:
-      score: 15
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: New fading-trail gradient adds real sophistication beyond a bare
-          line+scatter port; short of full publication polish
+        comment: Explanatory subtitle and a diamond equilibrium marker with page-colored
+          outline over a soft halo, beyond the baseline
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: L-shaped axis chrome, subtle grid, generous legend spacing; some
-          refinement visible but not maximal
+        comment: Zero lines drawn as plotLines above the grid mark both axes; start
+          dots outlined in the page color
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: Diamond equilibrium marker, halo, and new time-gradient trail together
-          create a clear, guided convergence story
+        comment: Halo plus diamond make the shared equilibrium the focal point all
+          four runs converge to
     spec_compliance:
       score: 15
       max: 15
@@ -137,53 +128,53 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct state-space plot: x vs dx/dt trajectories'
+        comment: Correct state-space plot, theta vs dtheta/dt
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Multiple trajectories, marked fixed point, and now a direction/time-gradient
-          cue as suggested by the spec notes
+        comment: 'C1-C5 met: the opacity-by-time fade is explained in the subtitle
+          (faint = early, solid = later in time); start markers and equilibrium marker
+          present'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: x = theta, y = dtheta/dt, correctly mapped and axes show full data
-          range
+        comment: Marks at their RK4 values, clockwise motion (rightward above the
+          axis), axes cover all data
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches required format exactly; legend labels describe each
-          initial condition clearly
+        comment: Exact title format; one legend entry per run plus Equilibrium, reader-facing
+          labels
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Shows spiral convergence and basin structure well, but not the full
-          range of qualitative behaviors (e.g. limit cycle) mentioned in the spec
-          notes
+        comment: Inward spirals from four initial conditions to a marked equilibrium;
+          limit cycles are optional in the Notes
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Damped pendulum with physically plausible omega/zeta, neutral subject
-          matter
+        comment: Damped pendulum (omega 1.6 rad/s, zeta 0.18), neutral and plausible
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Radian displacement/velocity ranges are sensible for the domain
+        comment: Displacements to 1.5 rad and velocities to 2.2 rad/s are plausible;
+          the spec has no Check values
     code_quality:
       score: 10
       max: 10
@@ -193,35 +184,35 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No classes; helper functions are all justified by physics/visual
-          requirements
+        comment: Reads top to bottom; trail segments built in a top-level loop; hexToRgba
+          is a short helper; RK4 inside the Data block
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic RK4 integration, no randomness
+        comment: Deterministic RK4, no randomness
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports; uses only the global Highcharts
+        comment: No imports; Highcharts global only
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Straightforward, no fake interactivity or UI
+        comment: Appropriate complexity, no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: animation:false on chart and series, no explicit width/height, correct
-          mount-node contract
+        comment: Mount-node contract, animation off, palette.colorScheme pinned to
+          the theme
     library_mastery:
-      score: 6
+      score: 5
       max: 10
       items:
       - id: LM-01
@@ -229,22 +220,29 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Idiomatic use of line+scatter series, plotLines, legend/tooltip config
+        comment: Native line and scatter series carry the data, plotLines for the
+          zero axes, tooltip format strings, palette.colorScheme for theme-matched
+          HTML
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 1
         max: 5
-        passed: false
-        comment: Fading trail is a manual multi-series alpha workaround rather than
-          a Highcharts-distinctive mechanism (e.g. colorAxis/zones)
+        passed: true
+        comment: Nothing beyond what the library prompt mandates
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-61624e3655
+  rendered_at: '2026-12-15T01:07:49Z'
 impl_tags:
   dependencies: []
   techniques:
-  - custom-legend
+  - layer-composition
+  - hover-tooltips
+  - html-export
   patterns:
   - data-generation
   - iteration-over-groups
   dataprep: []
   styling:
   - alpha-blending
+  - edge-highlighting
