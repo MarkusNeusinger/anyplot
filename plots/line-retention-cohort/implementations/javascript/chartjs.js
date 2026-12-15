@@ -58,6 +58,7 @@ const datasets = [
     borderWidth: 1.5,
     borderDash: [8, 4],
     pointRadius: 0,
+    pointStyle: "line",
     fill: false,
     tension: 0,
     order: cohorts.length + 1,
@@ -88,7 +89,7 @@ new Chart(canvas, {
       legend: {
         labels: {
           color: t.ink,
-          font: { size: 14 },
+          font: { size: 16 },
           usePointStyle: true,
           padding: 16,
         },
@@ -96,7 +97,7 @@ new Chart(canvas, {
     },
     scales: {
       x: {
-        ticks: { color: t.inkSoft, font: { size: 13 } },
+        ticks: { color: t.inkSoft, font: { size: 14 } },
         grid: { color: t.grid },
         title: {
           display: true,
@@ -111,7 +112,7 @@ new Chart(canvas, {
         max: 100,
         ticks: {
           color: t.inkSoft,
-          font: { size: 13 },
+          font: { size: 14 },
           callback: (v) => v + "%",
           stepSize: 20,
         },
