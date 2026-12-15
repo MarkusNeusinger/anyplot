@@ -1,10 +1,11 @@
 # anyplot.ai
 # cartogram-area-distortion: Cartogram with Area Distortion by Data Value
-# Library: makie 0.22.10 | Julia 1.11.9
-# Quality: 86/100 | Created: 2026-06-08
+# Library: makie 0.24.16 | Julia 1.13.5
+# Quality: 72/100 | Updated: 2026-12-15
 
 using CairoMakie
 using Colors
+using DataFrames
 
 # Theme tokens
 const THEME       = get(ENV, "ANYPLOT_THEME", "light")
@@ -22,6 +23,14 @@ const REGION_COLORS = [
     colorant"#BD8233",  # West      — ochre
 ]
 
+# Columns: set these to your table's column names
+const STATE = "State"                       # role: label
+const LON = "Longitude"                     # role: x
+const LAT = "Latitude"                      # role: y
+const POPULATION = "Population (millions)"  # role: value
+const REGION = "Census region"              # role: group
+
+# Data: replace this block with your own table, for example df = CSV.read("states.csv", DataFrame)
 # US states: (abbreviation, longitude, latitude, population_millions, region_index)
 # Alaska and Hawaii repositioned to lower-left corner for display
 const STATE_DATA = [
@@ -77,12 +86,22 @@ const STATE_DATA = [
     ("WY", -107.6, 43.0, 0.58,  4),
 ]
 
-abbrevs     = [s[1] for s in STATE_DATA]
-lons        = Float64[s[2] for s in STATE_DATA]
-lats        = Float64[s[3] for s in STATE_DATA]
-pops        = Float64[s[4] for s in STATE_DATA]
-region_idxs = Int[s[5] for s in STATE_DATA]
-colors      = [REGION_COLORS[r] for r in region_idxs]
+const REGION_NAMES = ["Northeast", "South", "Midwest", "West"]
+df = DataFrame(
+    STATE => [s[1] for s in STATE_DATA],
+    LON => Float64[s[2] for s in STATE_DATA],
+    LAT => Float64[s[3] for s in STATE_DATA],
+    POPULATION => Float64[s[4] for s in STATE_DATA],
+    REGION => [REGION_NAMES[s[5]] for s in STATE_DATA],
+)
+
+# Plot: reads only df and the constants above
+abbrevs = df[!, STATE]
+lons    = df[!, LON]
+lats    = df[!, LAT]
+pops    = df[!, POPULATION]
+regions = [r for r in REGION_NAMES if r in df[!, REGION]]  # keeps the Imprint order
+colors  = [REGION_COLORS[findfirst(==(r), regions)] for r in df[!, REGION]]
 
 # Leader-line offsets for the dense Northeast cluster — (dx, dy) from circle center to label.
 # Circles stay at geographic positions; only the text is displaced, with a thin connector line.
@@ -115,8 +134,8 @@ ax = Axis(
     title              = "cartogram-area-distortion · julia · makie · anyplot.ai",
     titlesize          = 20,
     titlecolor         = INK,
-    xlabel             = "Longitude",
-    ylabel             = "Latitude",
+    xlabel             = LON,
+    ylabel             = LAT,
     xlabelsize         = 14,
     ylabelsize         = 14,
     xlabelcolor        = INK,
@@ -212,9 +231,9 @@ ylims!(ref_ax, 22.5, 50.5)
 # Census region legend
 Legend(
     right_grid[2, 1],
-    [MarkerElement(color = REGION_COLORS[i], marker = :circle, markersize = 18) for i in 1:4],
-    ["Northeast", "South", "Midwest", "West"];
-    title           = "Census Region",
+    [MarkerElement(color = REGION_COLORS[i], marker = :circle, markersize = 18) for i in eachindex(regions)],
+    regions;
+    title           = REGION,
     titlesize       = 13,
     titlecolor      = INK,
     labelsize       = 12,
