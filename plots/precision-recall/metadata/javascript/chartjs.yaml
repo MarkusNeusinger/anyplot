@@ -12,126 +12,120 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/precision
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/precision-recall/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/precision-recall/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/precision-recall/javascript/chartjs/plot-dark.html
-quality_score: 90
+quality_score: 86
 review:
   strengths:
-  - 'Area fill under the curve (fill: "origin") plus a custom Chart.js plugin (afterDatasetsDraw)
-    drawing a leader-line callout for the best-F1 point turns the previously plain
-    line chart into an intentional, polished composition with a clear focal point'
-  - Three iso-F1 reference curves (F1 = 0.3 / 0.5 / 0.7) were added, directly fulfilling
-    the spec's 'consider showing iso-F1 curves' note and adding real interpretability
-    beyond the baseline line
-  - 'The custom plugin registration (`plugins: [apCalloutPlugin]`) is idiomatic, distinctive
-    Chart.js usage that couldn''t be replicated with basic line-chart configuration
-    alone'
-  - 'Theme-adaptive chrome is fully correct and consistent with the prior attempt:
-    identical brand-green data color between light and dark renders, only chrome flips'
-  - Deterministic seeded LCG + Box-Muller data generation remains reproducible across
-    runs
+  - 'Stepped line (stepped: ''after'') through sklearn-style descending-threshold
+    points with a translucent #009E73 fill, never smoothed'
+  - AP shown in the legend entry of the curve it belongs to, baseline drawn as a dashed
+    horizontal line at the 0.12 prevalence and named with its value
+  - Theme tokens threaded through every chrome element; the curve color is identical
+    in both renders
+  - Inline Chart.js plugin on the afterDatasetsDraw hook uses scale getPixelForValue
+    for exact label placement
+  - Iso-F1 contours drawn as faint dotted ink lines behind the curve and kept out
+    of the legend
   weaknesses:
-  - The 3 iso-F1 dotted curves carry no visible label anywhere in the static render
-    (they're intentionally filtered out of the legend and have no inline text) — a
-    reader can't tell which curve is F1=0.3 vs 0.7 from the PNG alone, undercutting
-    their value as a 'reference'. Add small inline text labels near each curve's terminus
-    (e.g. 'F1=0.3') via the existing custom plugin, or surface them in the legend
-    instead of filtering them out
-  - Code has grown to five helper functions plus a custom plugin object (makeLcg,
-    gaussian, isoF1Curve, hexToRgba, apCalloutPlugin) — reasonable given the feature
-    set (no seeded RNG or canvas drawing helpers in the browser), but it's drifting
-    from a pure top-to-bottom KISS script
+  - 'SC-02, SC-04 (both): the three dotted iso-F1 contours carry no F1 value anywhere
+    (filtered out of the legend, no direct label), so a reader cannot tell 0.3 from
+    0.7 → label each contour with its F1 value. Likely cause: the legend filter drops
+    the isoF1 datasets and the plugin draws only the callout.'
+  - 'Suggestion: place contour labels at the line ends near recall 1.0 so they stay
+    clear of the curve.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, matches #FAF8F1 — not pure white.
-      Chrome: Title "precision-recall · javascript · chartjs · anyplot.ai" in dark ink, centered top, occupying only ~30% of canvas width (well within bounds, no overflow); "Recall"/"Precision" axis titles in dark ink; tick labels (0, 0.2, ... 1.0 on both axes) in softer dark gray; legend top-right with "Diagnostic test (AP = 0.82)" and "Baseline (prevalence = 0.12)" in dark ink; subtle light-gray gridlines. New in this attempt: a translucent brand-green fill under the PR curve, three dotted grey iso-F1 reference curves, and a bold dark-ink callout "Best F1 = 0.80 (AP = 0.82)" with a leader line pointing to a green-dot marker on the curve. All chrome and the callout text are clearly readable against the light background; no overlap between the callout and the legend, curve, or iso-F1 lines.
-      Legibility verdict: PASS — no light-on-light issues, no clipped text, no overlapping elements.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: title 'precision-recall · javascript · chartjs · anyplot.ai' centered top in dark ink; 'Recall'/'Precision' axis titles; 0-1.0 ticks in soft dark grey; subtle grid; end-aligned legend 'Diagnostic test (AP = 0.82)' and 'Baseline (prevalence = 0.12)'. All readable.
+      Data: #009E73 stepped PR curve with light green fill to 0; dashed dark baseline at 0.12; three dotted grey iso-F1 contours with no labels; green best-F1 dot at (0.75, 0.86) with a leader line to the bold callout 'Best F1 = 0.80 (AP = 0.82)'.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, matches #1A1A17 — not pure black.
-      Chrome: Same title, axis titles, and tick labels now rendered in light ink/off-white, clearly legible; legend text also light-colored; gridlines subtle and low-opacity. The area fill, iso-F1 dotted curves, and best-F1 callout are all present and rendered in light-toned equivalents (white/light-grey dotted lines, white callout text) — clearly visible against the dark surface.
-      Data: Brand-green (#009E73) stepped line and fill — confirmed identical hue to the light render (only chrome flipped); baseline dashed line and iso-F1 curves rendered in a lighter grey so they still read against the dark surface.
-      Legibility verdict: PASS — no dark-on-dark text, no unreadable elements; brand green and the callout text remain vivid and legible on the dark surface.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title, axis titles, ticks, legend and callout in light ink; no dark-on-dark text; grid subtle.
+      Data: same #009E73 curve and dark-tinted green fill; baseline and contours in light grey dashes/dots. Categorical color identical to the light render.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All font sizes explicit; title occupies only ~30% of canvas width
-          (no overflow); readable in both themes including the new callout text.
+        comment: Explicit sizes (title 22, axis titles 16, ticks 14, legend 15, labels
+          14-15 px); all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Best-F1 callout, leader line, legend, and curve are all cleanly separated
-          with generous whitespace.
+        comment: Callout, legend, curve and contours cleanly separated
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Main curve (3.5px) stands out over the thinner iso-F1 (1px dotted)
-          and baseline (2px dashed) reference lines — density-appropriate hierarchy.
+        comment: 3.5 px stepped curve dominates; 2 px dashed baseline and 1 px dotted
+          iso-F1 contours visible but subordinate in both themes; legend swatches
+          match the line styles
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Redundant color+pattern encoding (solid green vs. dashed/dotted grey);
-          good contrast on both surfaces.
+        comment: Solid green curve vs dashed/dotted neutral references; no red-green
+          signal; good contrast on both surfaces
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed; plot area fills the majority of the canvas with
-          balanced margins.
+        comment: Plot area fills the 3200x1800 canvas with balanced margins; nothing
+          cut off; canvas gate passed
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Recall'' / ''Precision'' are correct, self-explanatory axis labels.'
+        comment: '''Recall'' / ''Precision'' are the correct unitless ratio names'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series is #009E73; baseline/iso-F1 use inkSoft as a semantic
-          ''neutral/reference-line'' role rather than a categorical slot; both renders
-          theme-correct.'
+        comment: 'Curve and fill in #009E73; references in ink tokens; backgrounds
+          #FAF8F1 / #1A1A17; data color identical across themes'
     design_excellence:
-      score: 15
+      score: 12
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: 'Marked improvement: area fill, custom-plugin callout, and iso-F1
-          overlay together read as an intentional, above-default composition.'
+        comment: 'Above baseline: translucent green area fill under the step curve
+          and a bold callout set against regular-weight chrome give a clear typographic
+          and tonal hierarchy'
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: Fill-under-curve and a highlighted max-F1 point were added, exactly
-          addressing the prior review's gap; grid remains subtle and theme-adaptive.
+        comment: 'Above baseline: thin 3 px line swatches in an end-aligned legend
+          that match the marks, and a leader-lined callout placed in free space away
+          from the curve'
       - id: DE-03
         name: Data Storytelling
         score: 4
         max: 6
         passed: true
-        comment: The best-F1 callout creates a clear focal point and states the key
-          insight directly, though the unlabeled iso-F1 curves don't yet contribute
-          their own story.
+        comment: The best-F1 operating point is marked and called out with its value,
+          a focal point the Notes do not prescribe
     spec_compliance:
-      score: 14
+      score: 13
       max: 15
       items:
       - id: SC-01
@@ -139,112 +133,117 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct precision-recall curve, rendered as a stepped threshold curve.
+        comment: Correct precision-recall curve, stepped threshold line
       - id: SC-02
         name: Required Features
         score: 3
         max: 4
         passed: true
-        comment: AP in legend, baseline, stepped line, and iso-F1 curves are all present,
-          but the iso-F1 curves lack labels so they don't fully deliver on 'F1 score
-          reference'.
+        comment: The iso-F1 contours carry no F1 value label (C4 missed; defect line)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X=recall, Y=precision, both axes fixed 0-1, full curve shown.
+        comment: Recall on x, precision on y, both 0-1; step curve passes through
+          computed threshold points, never smoothed
       - id: SC-04
         name: Title & Legend
-        score: 3
+        score: 2
         max: 3
         passed: true
-        comment: Title exactly matches the mandated format; legend labels are descriptive
-          and accurate.
+        comment: Mandated title and descriptive legend, but the three dotted iso-F1
+          line styles have neither key nor direct label (defect line)
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Shows curve + AP + baseline + iso-F1 + best-F1 marker; the unlabeled
-          iso-F1 curves are a minor completeness gap.
+        comment: Shows the sawtooth at low recall, the drop at high recall, AP, baseline
+          at prevalence and iso-F1 reference
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Realistic diagnostic-test framing with plausible 12% prevalence;
-          neutral subject matter.
+        comment: 'Diagnostic test for a rare condition (12 % prevalence, 400 patients):
+          plausible and neutral'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: N=400 patients and 12% prevalence are sensible values for a diagnostic-test
-          evaluation.
+        comment: 'Checked: baseline = 48/400 = 0.12 matches the dashed line; AP =
+          sum(dR*P) computed sklearn-style from the curve (0.82); best F1 0.80 at
+          recall 0.75 / precision 0.86 consistent with 2PR/(P+R)'
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: Five helper functions/plugin object now present — justified by the
-          browser having no seeded RNG or canvas-drawing helpers, but past pure top-to-bottom
-          KISS.
+        comment: Top-to-bottom; makeLcg/gaussian in the data section, isoF1Curve (pure
+          math) and hexToRgba short helpers, plugin object not scored
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fixed-seed LCG (seed=42) makes the data fully deterministic.
+        comment: Seeded LCG (42), deterministic
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports needed or present; only the harness-provided Chart global
-          is used.
+        comment: No imports; harness globals only
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity for the added iso-F1/callout features; no
-          fake/simulated UI.
+        comment: Appropriate complexity; PR/AP computation is the expected written-out
+          form (Chart.js has no statistics helpers)
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'Canvas correctly appended to #container, animation:false set, current
-          Chart.js v4 API used throughout.'
+        comment: 'Canvas appended to #container, animation:false, Chart.js 4 API'
     library_mastery:
-      score: 9
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: Idiomatic linear x-scale + stepped-line dataset, plus a correctly
-          registered custom plugin using the recommended afterDatasetsDraw hook.
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
         passed: true
-        comment: The custom plugin-based callout is a genuinely distinctive Chart.js
-          feature (direct canvas access via the plugin API) that would require different
-          mechanisms in other libraries.
+        comment: Idiomatic line dataset with stepped:'after', fill:'origin', legend
+          labels.filter and a custom dataset flag read by the plugin
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: Inline plugin using the afterDatasetsDraw hook with scale getPixelForValue
+          for the callout and contour labels
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-5ee43a5243
+  last_kept:
+    pr: 22166
+    code: criterion_below
+    note: '#22166 was kept because it scored below the live version''s re-score on
+      these criteria: VQ-02 5 < 6: The ''F1 = 0.7'' label is crossed by its own dotted
+      contour (defect line); all other text clear. Do not score lower than the live
+      version on them.'
 impl_tags:
   dependencies: []
   techniques:
