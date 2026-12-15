@@ -2,136 +2,122 @@ library: chartjs
 language: javascript
 specification_id: bar-horizontal
 created: '2026-08-05T17:21:36Z'
-updated: '2026-08-05T17:51:34Z'
+updated: '2026-12-15T05:04:56Z'
 generated_by: claude-sonnet
-workflow_run: 31029323458
+workflow_run: 49467341516
 issue: 1946
-language_version: 22.23.1
-library_version: 4.4.7
+language_version: 22.23.5
+library_version: 4.6.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bar-horizontal/javascript/chartjs/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bar-horizontal/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/bar-horizontal/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/bar-horizontal/javascript/chartjs/plot-dark.html
-quality_score: 90
+quality_score: 88
 review:
   strengths:
-  - 'Both previously-broken features (end-of-bar value labels via the afterDatasetsDraw
-    plugin, and the muted-vs-solid top-bar highlight) now render correctly, verified
-    by direct pixel sampling: the top bar is solid #009E73 (0,158,115) and all other
-    bars are the alpha=0.55 blend over the theme background (113,199,172 on light,
-    11,98,73 on dark) in both renders'
-  - Value labels ('941M', '486M', ... '85M') are crisp, correctly positioned at each
-    bar end, fully within the canvas with comfortable margin (no AR-09 clipping),
-    and legible in both themes
-  - 'Correct, idiomatic indexAxis: ''y'' horizontal-bar setup with tuned barPercentage/categoryPercentage
-    for clean, evenly spaced bars'
-  - 'Both renders are fully theme-correct: warm off-white/near-black backgrounds,
-    all chrome legible, identical data colors across themes (only chrome flips)'
-  - Bars sorted descending by value plus the color highlight on the top bar creates
-    a clear, immediately readable ranking focal point
-  - Realistic, neutral, factually plausible native-speaker-count data across 10 languages
-    with a sensible 0-1000 axis scale
-  - Title format, axis labeling, and single-series legend omission correctly follow
-    spec/style-guide conventions
+  - 'Idiomatic Chart.js horizontal bar: indexAxis ''y'' with tuned barPercentage/categoryPercentage
+    gives even, consistent bar thickness'
+  - Inline afterDatasetsDraw plugin places bold value labels at every bar end, readable
+    in both themes
+  - 'Largest bar in solid #009E73 against 0.55-alpha bars of the same hue gives a
+    clear focal point on top of the descending sort'
+  - 'Fully theme-correct chrome: ink/inkSoft/grid tokens threaded through title, ticks,
+    axis title, borders and labels'
+  - Columns + records data block; highlight follows the data maximum and null values
+    are skipped
   weaknesses:
-  - Design still relies on a single accent color (highlighted top bar) plus value
-    labels for hierarchy — no additional refinement like removed spines beyond the
-    default L-shape, or custom typography, that would push this into publication-ready
-    territory
-  - The custom afterDatasetsDraw plugin is a real Chart.js-specific technique, but
-    the underlying visual result (a bar chart with end labels and one highlighted
-    bar) is a pattern replicable in most other bar-chart libraries with a data-label
-    option, capping Library Mastery distinctiveness
+  - 'Suggestion: the muted bars at 0.55 alpha read quite dark on the #1A1A17 background;
+    a slightly higher alpha would keep the tail brighter in dark mode while preserving
+    the focal contrast'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 — not pure white.
-      Chrome: Title "World's Most Spoken Languages · bar-horizontal · javascript · chartjs · anyplot.ai" and the X-axis title "Native Speakers (millions)" render in dark ink, fully legible. Y-axis category names (10 languages) and X-axis tick labels are medium-grey ink, crisp against the light background. Subtle vertical gridlines only (Y-axis grid hidden).
-      Data: Top bar (Mandarin Chinese, 941M) is solid #009E73 brand green (pixel-sampled RGB (0,158,115)). All other 9 bars are a muted alpha-blended version of the same green (pixel-sampled RGB (113,199,172), matching a 0.55-alpha blend of #009E73 over the #FAF8F1 background) — confirming the intended highlight-vs-muted differentiation now actually renders. Bold value labels ("941M", "486M", ... "85M") sit at the end of every bar, fully inside the canvas with comfortable margin from the right edge (checked crop at source-px x=2700-3200: "941M" fully visible, not clipped).
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: title 'World's Most Spoken Languages · bar-horizontal · javascript · chartjs · anyplot.ai' in dark ink centered at top; x-axis title 'Native Speakers (millions)'; ticks 0-1,000 in steps of 100 and ten language names in soft ink, all readable. Subtle vertical grid, no y grid, left and bottom axis lines only.
+      Data: ten horizontal bars sorted descending from Mandarin Chinese (941M) to Vietnamese (85M); the top bar solid #009E73, the other nine the same green at 0.55 alpha (light mint). Bold dark value labels '941M' ... '85M' at each bar end, all inside the canvas.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 — not pure black.
-      Chrome: Title and axis title render in light ink, tick/category labels in lighter grey-white — no dark-on-dark issues anywhere.
-      Data: Top bar is the identical solid #009E73 (0,158,115) as the light render. Other bars are the same 0.55-alpha blend, now over the dark background (pixel-sampled RGB (11,98,73)) — data hue identity preserved, only chrome flipped as required. Value labels render in light/white text, fully legible and unclipped at the canvas edge.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title, axis title, ticks and category names in light ink/soft ink; no dark-on-dark text. Grid subtle but visible.
+      Data: identical #009E73 top bar; the muted bars are the same 0.55-alpha green, here blending to a deep green over the dark page (as an alpha blend must). Value labels in light ink, readable and unclipped. Brand green clearly visible.
       Legibility verdict: PASS
-
-    Both renders pass the theme-readability check with no legibility failures, and both confirm the two features flagged as non-functional in Attempt 2 (end-of-bar value labels, top-bar highlight) are now genuinely rendering, verified via direct pixel sampling rather than visual impression alone.
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set (title 18px, ticks 14px, axis title
-          16px, value labels 13px), readable in both themes; relies on defaults for
-          weight nuance
+        comment: Title 18px (scaled down for the descriptive prefix), axis title 16px,
+          ticks 14px, value labels 13px bold; all readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No overlap between value labels, ticks, or bars
+        comment: No text collisions; value labels sit clear past each bar end
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: barPercentage/categoryPercentage tuned well for 10 categories
+        comment: Ten bars at barPercentage 0.7 are prominent; muted bars stay visible
+          on both backgrounds
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Good contrast, CVD-safe, no red-green reliance
+        comment: Single hue, contrast via opacity plus value labels; no red-green
+          signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Plot fills canvas well, balanced margins, right padding accommodates
-          value labels
+        comment: Plot uses the canvas well; right padding keeps '941M' inside; nothing
+          cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive X-axis title with units (millions)
+        comment: '''Native Speakers (millions)'' with unit; categories self-explanatory'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73 confirmed by pixel sampling, theme-correct
-          backgrounds in both renders'
+        comment: '#009E73 for the focal bar, 0.55-alpha #009E73 for the rest; #FAF8F1
+          / #1A1A17 backgrounds; theme-correct chrome'
     design_excellence:
-      score: 14
+      score: 12
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: Thoughtful color highlight on the top bar plus value labels, clearly
-          above library defaults, but not yet publication-ready polish
+        comment: Two-tone hierarchy of one hue (solid vs. muted), bold value labels
+          and a descriptive title prefix go beyond the baseline
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Hidden Y-grid, tuned bar spacing, right-side padding show refinement
-          above baseline
+        comment: Y-grid hidden for a horizontal bar, right padding reserved for value
+          labels, tuned bar/category percentages
       - id: DE-03
         name: Data Storytelling
         score: 4
         max: 6
         passed: true
-        comment: Color contrast on the top bar plus explicit value labels and descending
-          sort create clear visual hierarchy guiding the reader
+        comment: The implementation chose the largest bar as focal point (solid vs.
+          muted) on top of a descending sort; the Notes only allow a highlight
     spec_compliance:
       score: 15
       max: 15
@@ -141,27 +127,27 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct horizontal bar chart
+        comment: Horizontal bar chart via indexAxis 'y'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Consistent bar heights, sorted by value, single color with highlight,
-          value labels at bar end — all spec notes addressed
+        comment: Consistent bar thickness, sorted by value, single hue with a highlight,
+          value labels at bar ends; C1-C5 all met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Category on Y-axis, value on X-axis, all 10 categories visible
+        comment: Zero baseline, axis 0-1,000 not truncated, readable ticks
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format correct with descriptive prefix; legend correctly omitted
-          for single series
+        comment: Descriptive prefix + mandated title; legend correctly hidden for
+          a single series (N/A)
     data_quality:
       score: 15
       max: 15
@@ -171,19 +157,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Full range from largest (941M) to smallest (85M), realistic spread
+        comment: Ranking with one dominant bar and a long tail, 10 categories within
+          the 5-20 range
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral, real-world language demographics scenario
+        comment: Native speakers by language, real and neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Values align with real-world native-speaker estimates
+        comment: Values match published native-speaker estimates (941M Mandarin, 486M
+          Spanish, 85M Vietnamese); no Check values in Notes
     code_quality:
       score: 10
       max: 10
@@ -193,36 +181,35 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear data -> mount -> plugin -> chart structure
+        comment: Columns -> Data -> Plot top to bottom; hexToRgba short helper above
+          first use; the plugin is what Chart.js asks for
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Hard-coded deterministic data arrays
+        comment: Hard-coded records
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports; uses only harness-provided globals
+        comment: No imports; harness globals only
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Both custom features (value-label plugin, alpha-blended highlight)
-          now verified functional via pixel sampling — no longer fake/non-functional
-          code
+        comment: Appropriate complexity; highlight derived from the data maximum;
+          nulls handled
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'Correct new Chart() mount-node contract, animation: false, afterRender
-          ready signal'
+        comment: 'Mount-node contract, animation: false, Chart.js 4 API'
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -230,22 +217,27 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: 'indexAxis: ''y'' plus tuned barPercentage/categoryPercentage is
-          correct idiomatic Chart.js usage'
+        comment: indexAxis 'y', barPercentage/categoryPercentage, per-bar backgroundColor
+          array, beginAtZero, scale border options
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
-        passed: true
-        comment: Custom afterDatasetsDraw/afterRender plugin hooks are a genuine Chart.js-specific
-          technique, now confirmed working
+        passed: false
+        comment: Inline Chart.js plugin with afterDatasetsDraw (value labels from
+          bar element positions) and afterRender hooks
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-5ee43a5243
+  rendered_at: '2026-12-15T05:02:00Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
-  patterns:
-  - data-generation
+  - hover-tooltips
+  - html-export
+  patterns: []
   dataprep: []
   styling:
   - alpha-blending
+  - grid-styling
