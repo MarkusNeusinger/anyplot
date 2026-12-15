@@ -91,7 +91,7 @@ new Chart(canvas, {
         ticks: { color: t.inkSoft, font: { size: 14 } },
         grid: { color: t.grid },
         title: { display: true, text: "Daily Active Users (count)", color: t.ink, font: { size: 16 } },
-        beginAtZero: true,
+        beginAtZero: false,
       },
     },
   },
