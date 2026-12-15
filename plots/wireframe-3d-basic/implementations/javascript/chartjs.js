@@ -7,30 +7,37 @@
 const t = window.ANYPLOT_TOKENS;
 const INK = t.ink;
 const INK_SOFT = t.inkSoft;
-const GRID = t.grid;
 
-// --- Data: two-hill / one-valley terrain z = f(x, y) ------------------------
-// A sum of Gaussian bumps (two positive peaks, one negative dip) gives a
-// terrain-like surface with a meaningful z = 0 baseline — a good fit for the
-// "exploring terrain / topographical data" application from the spec.
+// Columns: set these to your data's column names
+const X = "X";  // role: x
+const Y = "Y";  // role: y
+const Z = "Z";  // role: z
+
+// Data: two-hill / one-valley terrain z = f(x, y) on an evenly spaced grid
+// (a sum of Gaussian bumps with a meaningful z = 0 baseline), one row per grid point
 const GRID_N = 28; // grid points per axis (spec recommends 20x20 - 50x50)
-const X_MIN = -4, X_MAX = 4, Y_MIN = -4, Y_MAX = 4;
-
 const bump = (x, y, cx, cy, sx, sy, amp) =>
   amp * Math.exp(-(((x - cx) ** 2) / (2 * sx * sx) + ((y - cy) ** 2) / (2 * sy * sy)));
+const axisValues = Array.from({ length: GRID_N }, (_, i) => -4 + (8 * i) / (GRID_N - 1));
+const data = axisValues.flatMap((y) =>
+  axisValues.map((x) => ({
+    [X]: x,
+    [Y]: y,
+    [Z]:
+      bump(x, y, -1.7, 1.3, 1.05, 1.05, 2.1) +
+      bump(x, y, 1.9, 1.6, 1.15, 1.15, 1.6) -
+      bump(x, y, 0.1, -2.1, 1.3, 1.3, 1.9),
+  }))
+);
 
-const heightFn = (x, y) =>
-  bump(x, y, -1.7, 1.3, 1.05, 1.05, 2.1) +
-  bump(x, y, 1.9, 1.6, 1.15, 1.15, 1.6) -
-  bump(x, y, 0.1, -2.1, 1.3, 1.3, 1.9);
-
-const xs = Array.from({ length: GRID_N }, (_, i) => X_MIN + ((X_MAX - X_MIN) * i) / (GRID_N - 1));
-const ys = Array.from({ length: GRID_N }, (_, j) => Y_MIN + ((Y_MAX - Y_MIN) * j) / (GRID_N - 1));
-const Z = ys.map((y) => xs.map((x) => heightFn(x, y)));
-
-let zMin = Infinity, zMax = -Infinity;
-for (const row of Z) for (const v of row) { if (v < zMin) zMin = v; if (v > zMax) zMax = v; }
-const zAbsMax = Math.max(Math.abs(zMin), Math.abs(zMax));
+// Plot: reads only data and the constants above
+const sortedUnique = (key) => [...new Set(data.map((d) => d[key]))].sort((p, q) => p - q);
+const xs = sortedUnique(X);
+const ys = sortedUnique(Y);
+const zAt = new Map(data.map((d) => [`${d[X]}|${d[Y]}`, d[Z]]));
+const zGrid = ys.map((y) => xs.map((x) => zAt.get(`${x}|${y}`)));
+const X_MIN = xs[0], X_MAX = xs[xs.length - 1], Y_MIN = ys[0], Y_MAX = ys[ys.length - 1];
+const zAbsMax = Math.max(...data.map((d) => Math.abs(d[Z])));
 
 // --- Normalize data into a symmetric cube for a stable projection -----------
 const xHalf = (X_MAX - X_MIN) / 2, xMid = (X_MAX + X_MIN) / 2;
@@ -62,16 +69,17 @@ const projectNorm = (nx, ny, nz) => {
 };
 const project = (x, y, z) => projectNorm(...norm(x, y, z));
 
-// --- Height -> Imprint diverging colour (meaningful midpoint at z = 0) ------
-const hexToRgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
-const divLo = hexToRgb(t.div[0]), divMid = hexToRgb(t.div[1]), divHi = hexToRgb(t.div[2]);
-const lerpRgb = (a, b, f) => a.map((v, i) => Math.round(v + (b[i] - v) * f));
-const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
-const heightColor = (z) => {
-  const f = zAbsMax > 0 ? clamp(z / zAbsMax, -1, 1) : 0;
-  const c = f < 0 ? lerpRgb(divLo, divMid, f + 1) : lerpRgb(divMid, divHi, f);
-  return `rgb(${c[0]},${c[1]},${c[2]})`;
+// --- Height -> Imprint diverging colour (marks stops, midpoint at z = 0) ---
+const rampAt = (stops, v) => {
+  const x = Math.min(1, Math.max(0, v));
+  const i = Math.max(1, stops.findIndex(([p]) => p >= x));
+  const [[p0, c0], [p1, c1]] = [stops[i - 1], stops[i]];
+  const f = (x - p0) / (p1 - p0);
+  const ch = (c, k) => parseInt(c.slice(1 + 2 * k, 3 + 2 * k), 16);
+  return "#" + [0, 1, 2].map((k) => Math.round(ch(c0, k) + (ch(c1, k) - ch(c0, k)) * f).toString(16).padStart(2, "0")).join("");
 };
+const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+const heightColor = (z) => rampAt(t.divMarks, (z / zAbsMax + 1) / 2);
 
 // --- Build wireframe segments (row lines + column lines), depth-sortable ----
 const BASE_LINE_W = 2.6;
@@ -85,11 +93,11 @@ const addSegment = (x1, y1, z1, x2, y2, z2) => {
     width: BASE_LINE_W * clamp((p1.scale + p2.scale) / 2, 0.82, 1.4),
   });
 };
-for (let j = 0; j < GRID_N; j++) {
-  for (let i = 0; i < GRID_N - 1; i++) addSegment(xs[i], ys[j], Z[j][i], xs[i + 1], ys[j], Z[j][i + 1]);
+for (let j = 0; j < ys.length; j++) {
+  for (let i = 0; i < xs.length - 1; i++) addSegment(xs[i], ys[j], zGrid[j][i], xs[i + 1], ys[j], zGrid[j][i + 1]);
 }
-for (let i = 0; i < GRID_N; i++) {
-  for (let j = 0; j < GRID_N - 1; j++) addSegment(xs[i], ys[j], Z[j][i], xs[i], ys[j + 1], Z[j + 1][i]);
+for (let i = 0; i < xs.length; i++) {
+  for (let j = 0; j < ys.length - 1; j++) addSegment(xs[i], ys[j], zGrid[j][i], xs[i], ys[j + 1], zGrid[j + 1][i]);
 }
 segments.sort((a, b) => b.depth - a.depth); // painter's algorithm: farthest first
 
@@ -104,26 +112,20 @@ const xAtCorner = cSignX > 0 ? X_MAX : X_MIN;
 const yAtCorner = cSignY > 0 ? Y_MAX : Y_MIN;
 const zAtCorner = cSignZ > 0 ? zAbsMax : -zAbsMax;
 
+const spread = (lo, hi) => Array.from({ length: 5 }, (_, k) => lo + ((hi - lo) * k) / 4);
 const axisEdges = [
-  { from: [X_MIN, yAtCorner, zAtCorner], to: [X_MAX, yAtCorner, zAtCorner], ticks: [-4, -2, 0, 2, 4], label: "X", fmt: (v) => `${v}` },
-  { from: [xAtCorner, Y_MIN, zAtCorner], to: [xAtCorner, Y_MAX, zAtCorner], ticks: [-4, -2, 0, 2, 4], label: "Y", fmt: (v) => `${v}` },
-  { from: [xAtCorner, yAtCorner, -zAbsMax], to: [xAtCorner, yAtCorner, zAbsMax], ticks: [-1, -0.5, 0, 0.5, 1].map((f) => +(f * zAbsMax).toFixed(2)), label: "Z", fmt: (v) => (Math.abs(v) < 1e-9 ? "0" : v.toFixed(1)) },
+  { from: [X_MIN, yAtCorner, zAtCorner], to: [X_MAX, yAtCorner, zAtCorner], ticks: spread(X_MIN, X_MAX), label: X, fmt: (v) => `${+v.toFixed(1)}` },
+  { from: [xAtCorner, Y_MIN, zAtCorner], to: [xAtCorner, Y_MAX, zAtCorner], ticks: spread(Y_MIN, Y_MAX), label: Y, fmt: (v) => `${+v.toFixed(1)}` },
+  { from: [xAtCorner, yAtCorner, -zAbsMax], to: [xAtCorner, yAtCorner, zAbsMax], ticks: spread(-zAbsMax, zAbsMax), label: Z, fmt: (v) => (Math.abs(v) < 1e-9 ? "0" : v.toFixed(1)) },
 ];
-
-// --- Floor reference plane (subtle, grounds the terrain in space) -----------
-const floorCorners = [
-  [X_MIN, Y_MIN, -zAbsMax], [X_MAX, Y_MIN, -zAbsMax],
-  [X_MAX, Y_MAX, -zAbsMax], [X_MIN, Y_MAX, -zAbsMax],
-].map(([x, y, z]) => project(x, y, z));
 
 // --- Fit chart scales to the projected content (no clipping, no guessing) ---
 let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
 const consider = (p) => { if (p.x < minX) minX = p.x; if (p.x > maxX) maxX = p.x; if (p.y < minY) minY = p.y; if (p.y > maxY) maxY = p.y; };
 segments.forEach((s) => { consider({ x: s.x1, y: s.y1 }); consider({ x: s.x2, y: s.y2 }); });
 axisEdges.forEach((e) => { consider(project(...e.from)); consider(project(...e.to)); });
-floorCorners.forEach(consider);
 
-const MARGIN = 0.3; // room for tick labels + axis titles outside the box
+const MARGIN = 0.24; // room for tick labels + axis titles outside the box
 let halfX = ((maxX - minX) / 2) * (1 + MARGIN);
 let halfY = ((maxY - minY) / 2) * (1 + MARGIN);
 const midX = (minX + maxX) / 2, midY = (minY + maxY) / 2;
@@ -138,25 +140,12 @@ if (halfX / halfY < TARGET_ASPECT) halfX = halfY * TARGET_ASPECT; else halfY = h
 const canvas = document.createElement("canvas");
 document.getElementById("container").appendChild(canvas);
 
-// --- Plugin: floor, depth-sorted wireframe, axis box + ticks, colour key ----
+// --- Plugin: depth-sorted wireframe, axis box + ticks, colour key ----
 const wireframePlugin = {
   id: "wireframe3d",
   beforeDatasetsDraw(chart) {
     const { ctx, scales: { x, y } } = chart;
     const toPx = (X, Y) => [x.getPixelForValue(X), y.getPixelForValue(Y)];
-
-    // Floor outline.
-    ctx.save();
-    ctx.strokeStyle = GRID;
-    ctx.lineWidth = 1.2;
-    ctx.beginPath();
-    floorCorners.forEach((p, k) => {
-      const [px, py] = toPx(p.x, p.y);
-      k === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py);
-    });
-    ctx.closePath();
-    ctx.stroke();
-    ctx.restore();
 
     // Wireframe mesh, back-to-front.
     ctx.save();
@@ -178,7 +167,7 @@ const wireframePlugin = {
     ctx.save();
     ctx.strokeStyle = INK_SOFT;
     ctx.fillStyle = INK_SOFT;
-    ctx.font = "600 13px -apple-system, Segoe UI, Roboto, sans-serif";
+    ctx.font = "600 16px -apple-system, Segoe UI, Roboto, sans-serif";
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     const originPx = toPx(0, 0); // data origin always projects to screen (0,0)
@@ -214,14 +203,16 @@ const wireframePlugin = {
         ctx.moveTo(tx, ty);
         ctx.lineTo(tx + perpX * 9, ty + perpY * 9);
         ctx.stroke();
-        ctx.fillText(edge.fmt(edge.ticks[k]), tx + perpX * 24, ty + perpY * 24);
+        // the Z tick at the shared box vertex stays unlabeled: X and Y labels already crowd it
+        if (edge.label === Z && k === 0) continue;
+        ctx.fillText(edge.fmt(edge.ticks[k]), tx + perpX * 28, ty + perpY * 28);
       }
 
       // Axis title beyond the far end.
       ctx.save();
-      ctx.font = "700 15px -apple-system, Segoe UI, Roboto, sans-serif";
+      ctx.font = "700 22px -apple-system, Segoe UI, Roboto, sans-serif";
       ctx.fillStyle = INK;
-      ctx.fillText(edge.label, bx + perpX * 42, by + perpY * 42);
+      ctx.fillText(edge.label, bx + perpX * 62, by + perpY * 62);
       ctx.restore();
     }
     ctx.restore();
@@ -234,22 +225,20 @@ const wireframePlugin = {
     ctx.save();
     const keyX = chartArea.left + 24;
     const keyY = chartArea.bottom - 40;
-    const keyW = 190, keyH = 14;
+    const keyW = 240, keyH = 18;
     const grad = ctx.createLinearGradient(keyX, 0, keyX + keyW, 0);
-    grad.addColorStop(0, t.div[0]);
-    grad.addColorStop(0.5, t.div[1]);
-    grad.addColorStop(1, t.div[2]);
+    t.divMarks.forEach(([p, c]) => grad.addColorStop(p, c));
     ctx.fillStyle = grad;
     ctx.fillRect(keyX, keyY, keyW, keyH);
     ctx.strokeStyle = INK_SOFT;
     ctx.lineWidth = 1;
     ctx.strokeRect(keyX, keyY, keyW, keyH);
 
-    ctx.font = "600 13px -apple-system, Segoe UI, Roboto, sans-serif";
+    ctx.font = "600 16px -apple-system, Segoe UI, Roboto, sans-serif";
     ctx.fillStyle = INK_SOFT;
     ctx.textBaseline = "bottom";
     ctx.textAlign = "left";
-    ctx.fillText("Elevation (z)", keyX, keyY - 6);
+    ctx.fillText("Elevation (Z)", keyX, keyY - 6);
     ctx.textAlign = "left";
     ctx.textBaseline = "top";
     ctx.fillText(`${(-zAbsMax).toFixed(1)}`, keyX, keyY + keyH + 4);
