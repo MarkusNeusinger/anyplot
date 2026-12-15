@@ -7,49 +7,65 @@
 const t = window.ANYPLOT_TOKENS;
 const PAD = 100; // symmetric layout padding (CSS px) that keeps the chart area square
 
-// --- Deterministic PRNG (LCG) + Gaussian sampling ---------------------------
-let seed = 42;
-function lcg() {
-  seed = (seed * 1664525 + 1013904223) % 4294967296;
-  return seed / 4294967296;
-}
-function randn() {
-  const u1 = Math.max(lcg(), 1e-9);
-  const u2 = lcg();
-  return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
+// --- Helpers -----------------------------------------------------------------
+// Seeded generator (LCG) so every render draws the same samples
+function makeLcg(seed) {
+  let state = seed;
+  return () => {
+    state = (state * 1664525 + 1013904223) % 4294967296;
+    return state / 4294967296;
+  };
 }
 
-// --- Barycentric -> Cartesian (equilateral triangle) ------------------------
-// Vertices: Sand (a) at (0,0), Silt (b) at (1,0), Clay (c) at (0.5, H)
+// Barycentric -> Cartesian (equilateral triangle)
+// Vertices: first component at (0,0), second at (1,0), third at (0.5, H)
 const H = Math.sqrt(3) / 2;
 function bary2xy(a, b, c) {
   return { x: b + 0.5 * c, y: c * H };
 }
 
-// --- Data: sediment composition (sand / silt / clay), 3 facies clusters -----
-const facies = [
-  { name: "Sandy shoreface", center: [0.7, 0.22, 0.08], spread: 0.06, weight: 0.4 },
-  { name: "Silty mid-shelf", center: [0.25, 0.6, 0.15], spread: 0.07, weight: 0.35 },
-  { name: "Clay-rich basin", center: [0.1, 0.3, 0.6], spread: 0.08, weight: 0.25 },
-];
-const N_SAMPLES = 1200;
-const cumWeights = [];
-facies.reduce((sum, f, i) => (cumWeights[i] = sum + f.weight), 0);
-
-const samples = [];
-for (let i = 0; i < N_SAMPLES; i++) {
-  const r = lcg();
-  const cluster = facies[cumWeights.findIndex((w) => r <= w)] ?? facies[facies.length - 1];
-  let a = cluster.center[0] + cluster.spread * randn();
-  let b = cluster.center[1] + cluster.spread * randn();
-  let c = cluster.center[2] + cluster.spread * randn();
-  a = Math.max(a, 0.01);
-  b = Math.max(b, 0.01);
-  c = Math.max(c, 0.01);
-  const total = a + b + c;
-  const point = bary2xy(a / total, b / total, c / total);
-  samples.push(point);
+// Color at v (0..1) along [position, hex] stops, blended linearly in sRGB
+function rampAt(stops, v, alpha) {
+  const x = Math.min(1, Math.max(0, v));
+  const i = Math.max(1, stops.findIndex(([p]) => p >= x));
+  const [[p0, c0], [p1, c1]] = [stops[i - 1], stops[i]];
+  const f = (x - p0) / (p1 - p0);
+  const ch = (c, k) => parseInt(c.slice(1 + 2 * k, 3 + 2 * k), 16);
+  const rgb = [0, 1, 2].map((k) => Math.round(ch(c0, k) + (ch(c1, k) - ch(c0, k)) * f));
+  return `rgba(${rgb.join(", ")}, ${alpha})`;
 }
+
+// Columns: set these to your data's column names
+const SAND = "Sand (%)"; // role: component_a
+const SILT = "Silt (%)"; // role: component_b
+const CLAY = "Clay (%)"; // role: component_c
+
+// Data: sediment composition (sand / silt / clay) from 3 facies, one object per sample
+const data = (() => {
+  const facies = [
+    { center: [0.7, 0.22, 0.08], spread: 0.06, weight: 0.4 }, // sandy shoreface
+    { center: [0.25, 0.6, 0.15], spread: 0.07, weight: 0.35 }, // silty mid-shelf
+    { center: [0.1, 0.3, 0.6], spread: 0.08, weight: 0.25 }, // clay-rich basin
+  ];
+  const lcg = makeLcg(42);
+  const randn = () => Math.sqrt(-2 * Math.log(Math.max(lcg(), 1e-9))) * Math.cos(2 * Math.PI * lcg());
+  const rows = [];
+  for (let i = 0; i < 1200; i++) {
+    const r = lcg();
+    let acc = 0;
+    const f = facies.find((k) => r <= (acc += k.weight)) ?? facies[facies.length - 1];
+    const parts = f.center.map((c) => Math.max(c + f.spread * randn(), 0.01));
+    const total = parts[0] + parts[1] + parts[2];
+    rows.push({ [SAND]: (100 * parts[0]) / total, [SILT]: (100 * parts[1]) / total, [CLAY]: (100 * parts[2]) / total });
+  }
+  return rows;
+})();
+
+// Plot: components are normalised to shares, then projected into the triangle
+const samples = data.map((d) => {
+  const total = d[SAND] + d[SILT] + d[CLAY];
+  return bary2xy(d[SAND] / total, d[SILT] / total, d[CLAY] / total);
+});
 
 // --- Kernel density estimate over a triangular grid --------------------------
 const DIVISIONS = 70;
@@ -83,20 +99,6 @@ for (let iy = 0; iy <= DIVISIONS; iy++) {
   }
 }
 
-// --- Density color mapping (imprint_seq: brand green -> blue) ---------------
-function hexToRgb(hex) {
-  const n = parseInt(hex.slice(1), 16);
-  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
-}
-const seqLo = hexToRgb(t.seq[0]);
-const seqHi = hexToRgb(t.seq[1]);
-function densityColor(ratio, alpha) {
-  const r = Math.round(seqLo[0] + (seqHi[0] - seqLo[0]) * ratio);
-  const g = Math.round(seqLo[1] + (seqHi[1] - seqLo[1]) * ratio);
-  const b = Math.round(seqLo[2] + (seqHi[2] - seqLo[2]) * ratio);
-  return `rgba(${r}, ${g}, ${b}, ${alpha})`;
-}
-
 const DENSITY_FLOOR = 0.03;
 const heatPoints = [];
 // Mount is a fixed 1200 CSS-px square (see prompts/library/chartjs.md); with
@@ -112,7 +114,7 @@ for (let i = 0; i < cellDensity.length; i++) {
     x: cellX[i],
     y: cellY[i],
     r: cellRadius,
-    color: densityColor(ratio, alpha),
+    color: rampAt(t.seqFields, ratio, alpha),
   });
 }
 
@@ -220,8 +222,7 @@ const ternaryChrome = {
     const barY = chart.height - PAD * 0.42;
     const barH = 18;
     const gradient = ctx.createLinearGradient(barX, 0, barX + barW, 0);
-    gradient.addColorStop(0, t.seq[0]);
-    gradient.addColorStop(1, t.seq[1]);
+    t.seqFields.forEach(([p, hex]) => gradient.addColorStop(p, hex));
     ctx.fillStyle = gradient;
     ctx.fillRect(barX, barY, barW, barH);
     ctx.strokeStyle = t.inkSoft;
