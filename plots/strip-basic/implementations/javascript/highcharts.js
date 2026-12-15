@@ -1,7 +1,7 @@
 // anyplot.ai
 // strip-basic: Basic Strip Plot
 // Library: highcharts 13.1.1 | JavaScript 22.23.5
-// Quality: 85/100 | Updated: 2026-12-15
+// Quality: 86/100 | Updated: 2026-12-15
 
 //# anyplot-orientation: landscape
 const t = window.ANYPLOT_TOKENS;
@@ -100,6 +100,10 @@ Highcharts.chart("container", {
   },
   xAxis: {
     categories: groups,
+    title: {
+      text: GROUP,
+      style: { color: t.inkSoft, fontSize: "16px" },
+    },
     lineColor: t.inkSoft,
     tickColor: t.inkSoft,
     labels: { style: { color: t.inkSoft, fontSize: "14px" } },
