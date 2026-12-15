@@ -118,14 +118,14 @@ new Chart(canvas, {
   data: {
     datasets: [
       {
-        label: "Chr (even)",
+        label: `Chromosomes ${chromLabels.filter((_, i) => i % 2 === 0).slice(0, 3).join(", ")} …`,
         data: evenChromPoints,
         backgroundColor: hexToRgba(t.palette[0], 0.65),
         pointRadius: 2.5,
         pointHoverRadius: 2.5,
       },
       {
-        label: "Chr (odd)",
+        label: `Chromosomes ${chromLabels.filter((_, i) => i % 2 === 1).slice(0, 3).join(", ")} …`,
         data: oddChromPoints,
         backgroundColor: hexToRgba(t.palette[1], 0.65),
         pointRadius: 2.5,
@@ -172,9 +172,9 @@ new Chart(canvas, {
               backgroundColor: t.amber,
               borderColor: t.ink,
               borderWidth: 1.5,
-              pointRadius: 7,
-              pointHoverRadius: 7,
-              pointStyle: "star",
+              pointRadius: 8,
+              pointHoverRadius: 8,
+              pointStyle: "rectRot",
             },
           ]
         : []),
