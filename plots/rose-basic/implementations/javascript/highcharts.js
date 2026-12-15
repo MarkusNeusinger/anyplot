@@ -13,11 +13,28 @@
 // produces a genuine Highcharts tooltip instead of a static image.
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (annual wind-observation hours by compass direction) -------------
-const DIRECTIONS = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"];
-const FREQUENCY_HOURS = [620, 410, 380, 290, 340, 580, 710, 520];
-const MAX_VALUE = 800;
-const RING_LEVELS = [200, 400, 600, 800];
+// Columns: set these to your data's column names
+const DIRECTION = "Direction"; // role: category
+const HOURS = "Hours per year"; // role: value
+const UNIT = "hrs/yr";
+
+// Data: replace this block with your own records, one object per row
+const data = [
+  { [DIRECTION]: "N", [HOURS]: 620 },
+  { [DIRECTION]: "NE", [HOURS]: 410 },
+  { [DIRECTION]: "E", [HOURS]: 380 },
+  { [DIRECTION]: "SE", [HOURS]: 290 },
+  { [DIRECTION]: "S", [HOURS]: 340 },
+  { [DIRECTION]: "SW", [HOURS]: 580 },
+  { [DIRECTION]: "W", [HOURS]: 710 },
+  { [DIRECTION]: "NW", [HOURS]: 520 },
+];
+
+// Plot: reads only data and the constants above
+const DIRECTIONS = data.map((d) => d[DIRECTION]);
+const FREQUENCY_HOURS = data.map((d) => d[HOURS]);
+const MAX_VALUE = Math.ceil(Math.max(...FREQUENCY_HOURS.filter((v) => v != null)) / 200) * 200;
+const RING_LEVELS = [1, 2, 3, 4].map((k) => (MAX_VALUE * k) / 4);
 const SLICE_ANGLE = (2 * Math.PI) / DIRECTIONS.length;
 const WEDGE_GAP = 0.025; // radians of empty space on each side of a wedge
 
@@ -26,6 +43,7 @@ const titleFs = Math.round(22 * Math.min(1, 67 / TITLE.length)) + "px";
 
 // --- Chart (empty core chart used as a canvas for the renderer overlay) ----
 const chart = Highcharts.chart("container", {
+  palette: { colorScheme: t.theme },
   chart: {
     backgroundColor: "transparent",
     animation: false,
@@ -38,7 +56,7 @@ const chart = Highcharts.chart("container", {
     style: { color: t.ink, fontSize: titleFs, fontWeight: "600" },
   },
   subtitle: {
-    text: "Wind frequency by compass direction",
+    text: `${HOURS} by ${DIRECTION.toLowerCase()}`,
     style: { color: t.inkSoft, fontSize: "14px" },
   },
   xAxis: { visible: false, gridLineWidth: 0, lineWidth: 0, tickLength: 0 },
@@ -50,7 +68,7 @@ const chart = Highcharts.chart("container", {
     borderColor: t.grid,
     style: { color: t.ink },
     formatter() {
-      return `<b>${this.point.name}</b><br/>${this.point.custom.hours} hrs/yr`;
+      return `<b>${this.point.name}</b><br/>${this.point.custom.hours} ${UNIT}`;
     },
   },
   plotOptions: { series: { animation: false } },
@@ -97,7 +115,7 @@ DIRECTIONS.forEach((direction, i) => {
   const radius = outerR * (FREQUENCY_HOURS[i] / MAX_VALUE);
   chart.renderer
     .arc(cx, cy, radius, 0, center - SLICE_ANGLE / 2 + WEDGE_GAP, center + SLICE_ANGLE / 2 - WEDGE_GAP)
-    .attr({ fill: t.palette[i], stroke: t.pageBg, "stroke-width": 2, zIndex: 2 })
+    .attr({ fill: t.palette[i % t.palette.length], stroke: t.pageBg, "stroke-width": 2, zIndex: 2 })
     .add();
 });
 
@@ -169,12 +187,12 @@ ringLabelData.push({
   x: unitAx,
   y: unitAy,
   dataLabels: {
-    format: "hrs/yr",
+    format: UNIT,
     align: "left",
     verticalAlign: "middle",
-    x: 46,
+    x: 52,
     y: -4,
-    style: { color: t.inkSoft, fontSize: "11px", fontStyle: "italic", fontWeight: "400", textOutline: "none" },
+    style: { color: t.inkSoft, fontSize: "13px", fontStyle: "italic", fontWeight: "400", textOutline: "none" },
   },
 });
 
@@ -190,7 +208,10 @@ chart.addSeries(
       enabled: true,
       crop: false,
       overflow: "allow",
-      style: { color: t.inkSoft, fontSize: "12px", fontWeight: "400", textOutline: "none" },
+      backgroundColor: t.pageBg,
+      borderRadius: 3,
+      padding: 2,
+      style: { color: t.inkSoft, fontSize: "14px", fontWeight: "400", textOutline: "none" },
     },
     data: ringLabelData,
   },
