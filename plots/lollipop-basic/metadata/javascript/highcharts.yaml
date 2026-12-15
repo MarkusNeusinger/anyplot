@@ -2,152 +2,122 @@ library: highcharts
 language: javascript
 specification_id: lollipop-basic
 created: '2026-07-01T06:02:44Z'
-updated: '2026-07-01T06:19:52Z'
+updated: '2026-12-15T00:25:25Z'
 generated_by: claude-sonnet
-workflow_run: 28496866152
+workflow_run: 49428017560
 issue: 934
-language_version: 22.23.0
-library_version: 12.6.0
+language_version: 22.23.5
+library_version: 13.1.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/lollipop-basic/javascript/highcharts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/lollipop-basic/javascript/highcharts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/lollipop-basic/javascript/highcharts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/lollipop-basic/javascript/highcharts/plot-dark.html
-quality_score: 87
+quality_score: 85
 review:
   strengths:
-  - Correct lollipop chart implemented idiomatically using Highcharts column (stems,
-    pointWidth:3) + scatter (dots) combination — the canonical Highcharts approach
-  - 'Perfect spec compliance: vertical orientation, thin stems, circular markers,
-    ascending sort, 10 categories all present'
-  - 'Brand green #009E73 (t.palette[0]) correctly used as the single series color;
-    colors array set to t.palette; data colors identical across both themes'
-  - 'Intentional visual hierarchy: top performer (Smartphone) has a larger dot (radius:12
-    vs 9), creating a clear focal point'
-  - All chrome elements properly use theme tokens (t.ink, t.inkSoft, t.grid, t.pageBg)
-    — passes both theme-readability checks cleanly
-  - Marker outline uses t.pageBg as lineColor, creating a subtle but effective visual
-    separation between dot and stem
-  - Data labels formatted with 'K' suffix show exact values above each dot; verticalAlign
-    and y-offset positioned cleanly above markers
-  - Realistic, neutral dataset (Q1 tech product sales) with plausible range 12K–94K;
-    sorted ascending improves ranking clarity
-  - 'Clean code: no functions/classes, hard-coded deterministic data, animation:false
-    on both chart and series, credits disabled'
+  - 'Idiomatic core-bundle lollipop: thin column stems (pointWidth 3, zero padding)
+    plus circular scatter markers sharing one category axis'
+  - Single brand-green series (t.palette[0]) with every chrome element on theme tokens
+    and palette.colorScheme pinned; both renders pass the readability check
+  - Page-colored marker ring (lineColor t.pageBg) separates each dot from its stem
+    cleanly in both themes
+  - Value labels at 14px with a K suffix sit clear above every dot and match the tick-label
+    size
+  - 'Adaptable structure: column constants above a Data block of records, plot code
+    reading only data and the constants'
   weaknesses:
-  - Data label fontSize is 11px CSS (22px native) — below the recommended ~14px for
-    secondary text elements; slightly hard to read when the chart is scaled to mobile
-    width (~400px). Increase to 12–13px.
-  - 'DE-01: Design is clean but aesthetic sophistication is modest — the only hierarchical
-    device is the single enlarged dot on the top performer. The design could benefit
-    from a subtle fill-opacity gradient on stems or a contrasting annotation for the
-    max value to strengthen the focal point.'
-  - 'DE-02: Minor refinement opportunities remain — the x-axis baseline line (lineColor:
-    t.inkSoft) is still rendered; removing it entirely would match the minimal-chrome
-    standard. The bottom spine is not harmful but removing it would be more consistent
-    with the rest of the clean treatment.'
-  - 'DE-03: Data storytelling is present (ascending sort + top-performer emphasis)
-    but subtle. A brief subtitle or max-value callout annotation could reinforce the
-    narrative for readers who don''t notice the size variation.'
+  - 'Suggestion: the header could carry the // License: line the Highcharts library
+    prompt asks every snippet to keep.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white matching #FAF8F1 — correct light theme surface, not pure white.
-      Chrome: Title "lollipop-basic · javascript · highcharts · anyplot.ai" in dark ink (~22px bold) clearly readable; "Product Category" x-axis label and "Units Sold (thousands)" y-axis label in inkSoft at 16px readable; x-axis tick labels (Smart Watch, Tablet, … Smartphone) in inkSoft at 14px readable; y-axis tick labels (0, 10, 20, … 100) at 14px readable; subtle horizontal grid lines in low-opacity ink. No tick marks on axes (transparent tickColor). Data value labels ("12K", "18K", … "94K") in ink color at 11px CSS — visible but slightly small.
-      Data: All 10 lollipops rendered in brand green #009E73. Stems are thin columns (width ~3px CSS), extending from y=0 to each value. Circular scatter dots at each value with a subtle pageBg outline ring. Top performer (Smartphone, 94K) has a visibly larger dot than the rest. Ascending sort left-to-right creates clear ranking narrative.
-      Legibility verdict: PASS — all text and data elements clearly readable against the warm off-white background.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: title 'lollipop-basic · javascript · highcharts · anyplot.ai' bold dark ink, centred; axis titles 'Product Category' and 'Units Sold (thousands)' and tick labels (Smart Watch ... Smartphone, 0-100) in soft ink; subtle horizontal grid; dark x baseline; no tick marks. Value labels 12K-94K in ink at 14px above each dot.
+      Data: 10 lollipops in brand green #009E73, thin stems from 0 to circular dots, sorted ascending from Smart Watch 12 to Smartphone 94; all dots the same size.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black matching #1A1A17 — correct dark theme surface, not pure black.
-      Chrome: Title, axis labels, and tick labels all flip to near-white/light-ink tones — no dark-on-dark failure observed. Grid lines adapt to low-opacity light rule. Data value labels above dots appear in light ink tone, readable against the dark background.
-      Data: Stem color and dot color are identical to the light render (brand green #009E73 — theme-independent Imprint palette correctly applied). Marker outlines adapt because lineColor is t.pageBg, which flips from cream to near-black, making the outline blend in — a minor cosmetic difference between themes but not a defect.
-      Legibility verdict: PASS — all text and data elements clearly readable against the warm near-black background. No dark-on-dark failures.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title, axis titles, tick and value labels flip to light ink; grid lines subtle but visible; no dark-on-dark text.
+      Data: stems and dots in the identical #009E73 as the light render; marker ring takes the dark page color.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 6
+        score: 8
         max: 8
         passed: true
-        comment: Title 22px, axis labels 16px, tick labels 14px all readable in both
-          themes. Data labels at 11px CSS (22px native) are below the recommended
-          ~14px minimum for secondary text — readable at full size but slightly small
-          when scaled to mobile width.
+        comment: Title 22px, axis titles 16px, tick labels and value labels 14px;
+          all readable in both themes, no dark-on-dark.
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No overlap between data labels, markers, stems, or axis labels. Spacing
-          between lollipops is generous with 10 categories across landscape width.
+        comment: 'No collisions: value labels sit clear above their dots, category
+          labels well spaced.'
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Sparse data (10 points); markers at radius 9px are prominent and
-          clearly visible. Top performer at radius 12px further emphasized. Stems
-          at pointWidth 3px are visible as thin lines. Brand green stands out on both
-          backgrounds.
+        comment: 10 sparse lollipops with 9px-radius dots and 3px stems, prominent
+          on both backgrounds; 10 value labels fit their slots.
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: 'Single-series chart uses brand green #009E73 which is CVD-safe.
-          Data labels in t.ink provide adequate contrast.'
+        comment: Single brand-green series, CVD-safe; ink text with high contrast
+          on both surfaces.
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Landscape orientation correct. Spacing [40,30,40,30] is generous.
-          Title fills ~55% of width (within expected range). No overflow or clipping
-          visible in either render. Canvas passes gate check.
+        comment: Landscape canvas well used, balanced margins, title ~33% of width,
+          nothing cut off or overflowing.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'X-axis: ''Product Category'', Y-axis: ''Units Sold (thousands)''
-          with units included. Title matches mandated format exactly.'
+        comment: '''Product Category'' and ''Units Sold (thousands)'' with unit.'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First (only) series uses t.palette[0] = #009E73. colors array set
-          to t.palette. Transparent background shows correct page surfaces in both
-          themes. Data colors identical between light and dark renders.'
+        comment: 'Stems and dots in #009E73 (t.palette[0]); backgrounds #FAF8F1 /
+          #1A1A17; colorScheme pinned to t.theme; chrome flips correctly.'
     design_excellence:
-      score: 12
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
         passed: true
-        comment: 'Above default 4: intentional visual hierarchy with larger dot on
-          top performer (radius 12 vs 9), marker outline using pageBg creates definition.
-          Clean professional look. Not highly sophisticated beyond these touches.'
+        comment: Clean style-guide baseline typography and hierarchy; nothing beyond
+          it.
       - id: DE-02
         name: Visual Refinement
-        score: 4
-        max: 6
-        passed: true
-        comment: 'Well above default 2: tick marks removed (transparent), x-axis grid
-          disabled, y-axis line transparent, only horizontal grid lines present and
-          subtle. Generous spacing. x-axis baseline line still rendered but acceptable.'
-      - id: DE-03
-        name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: 'Above default 2: ascending sort creates clear ranking narrative,
-          top-performer emphasis via marker size variation creates focal point. Data
-          labels provide exact values. Could be stronger with subtitle or annotation.'
+        comment: 'Beyond the spine/grid rules: the page-colored ring on each marker
+          (lineColor t.pageBg) separates dot from stem cleanly in both themes.'
+      - id: DE-03
+        name: Data Storytelling
+        score: 2
+        max: 6
+        passed: true
+        comment: Ascending sort is what the Notes ask for; no further hierarchy chosen
+          (correct for -basic).
     spec_compliance:
       score: 15
       max: 15
@@ -157,31 +127,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct lollipop chart: thin vertical stems from baseline + circular
-          dot markers. Column+scatter combination is the correct Highcharts approach.'
+        comment: 'Correct lollipop: thin column stems from zero plus circular scatter
+          dots, single series, no unasked additions.'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'All spec features present: stems (thin lines), circular markers,
-          vertical orientation (categories on x-axis), data sorted by value (ascending),
-          10 categories (within 5-20 range).'
+        comment: 'All Notes and C1-C4 met: thin stems, circular markers, vertical
+          orientation, sorted by value, one color, no highlight.'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: 'X-axis: product categories. Y-axis: units sold (0-100K range). All
-          10 data points correctly plotted with matching stems and dots.'
+        comment: Categories on x, values on y from 0; marks at their values, readable
+          ticks every 10.
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: 'Title exactly matches mandated format: ''lollipop-basic · javascript
-          · highcharts · anyplot.ai''. Legend correctly disabled for single-series
-          chart.'
+        comment: Title matches mandated format; legend disabled correctly for a single
+          series (N/A).
     data_quality:
       score: 15
       max: 15
@@ -191,22 +159,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Shows all aspects of lollipop chart: stems, dots, baseline, sorted
-          ranking, value labels, appropriate category count (10 within 5-20 range).'
+        comment: 10 categories with a wide value spread show the ranking and the proportional
+          stem lengths.
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Q1 tech product sales dataset is plausible, real-world, and neutral.
-          Categories are well-known electronics. Values (12K-94K units) are realistic.
+        comment: Q1 units sold by tech product category, plausible and neutral.
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Values range from 12K to 94K, well-spread across categories. Y-axis
-          starts at 0 (correct). Scale is sensible for the retail sales domain.
+        comment: 12K-94K units per category is sensible; axis 0-100. No Check values
+          in the spec.
     code_quality:
       score: 10
       max: 10
@@ -216,37 +183,35 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No functions or classes. Direct data definition, mapping, and single
-          Highcharts.chart() call.
+        comment: Column constants, Data block, Plot block; no functions beyond formatter
+          callbacks the API takes.
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Hard-coded deterministic data. No RNG used.
+        comment: Hard-coded deterministic data.
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports (Highcharts is global). Only t = window.ANYPLOT_TOKENS
-          used from globals.
+        comment: No imports; only the Highcharts global and ANYPLOT_TOKENS.
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean .map() usage for data transformation. No fake UI. Per-point
-          marker override implemented elegantly.
+        comment: Appropriate complexity, no fake UI, nothing a shorter call replaces.
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Highcharts.chart('container', ...) correct. No explicit width/height.
-          animation:false on chart and series. credits disabled.
+        comment: Highcharts.chart('container'), animation off, palette.colorScheme
+          pinned, current API; harness writes PNG+HTML.
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -254,24 +219,28 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: 'Above default 3: column+scatter combination is the idiomatic Highcharts
-          way to build lollipops. plotOptions per-type (column/scatter) correctly
-          separated. Series coordination via shared categories array.'
+        comment: 'Above default: column (pointWidth 3, zero padding) + scatter sharing
+          categories is the idiomatic core-bundle lollipop, with per-type plotOptions.'
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
         passed: true
-        comment: 'Above default 1: pointWidth:3 for thin stems, groupPadding:0/pointPadding:0
-          for alignment, per-point marker override (last item gets radius:12), lineColor:t.pageBg
-          for dot outline effect, custom dataLabels formatter.'
+        comment: 'Above default: dataLabels formatter with verticalAlign/y offset
+          and a theme-aware tooltip formatter for the HTML view.'
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-61624e3655
+  rendered_at: '2026-12-15T00:21:56Z'
 impl_tags:
   dependencies: []
   techniques:
+  - annotations
+  - layer-composition
+  - hover-tooltips
   - html-export
-  patterns:
-  - data-generation
+  patterns: []
   dataprep: []
   styling:
   - edge-highlighting
+  - grid-styling
