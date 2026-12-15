@@ -1,7 +1,7 @@
 // anyplot.ai
 // wireframe-3d-basic: Basic 3D Wireframe Plot
 // Library: highcharts 13.1.1 | JavaScript 22.23.5
-// Quality: 79/100 | Updated: 2026-12-15
+// Quality: pending | Updated: 2026-12-15
 
 const t = window.ANYPLOT_TOKENS;
 
