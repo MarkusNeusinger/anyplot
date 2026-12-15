@@ -4,32 +4,41 @@
 // Quality: 93/100 | Created: 2026-06-20
 
 const t = window.ANYPLOT_TOKENS;
+
+// Columns: set these to your data's column names
+const PARAM = "t";  // role: t
+const X = "x(t)";  // role: x
+const Y = "y(t)";  // role: y
+
+// Data: replace this block with your own records, one row per sample of t.
+// Curves follow one another; t restarts where the next curve begins.
 const N = 600;
 const TWO_PI = 2 * Math.PI;
-const cs = t.seq[0];
-const ce = t.seq[1];
+const curveAt = [
+  (ti) => ({ [X]: Math.sin(3 * ti + Math.PI / 4), [Y]: Math.sin(2 * ti) }),
+  (ti) => ({ [X]: (ti / (3 * TWO_PI)) * Math.cos(ti), [Y]: (ti / (3 * TWO_PI)) * Math.sin(ti) }),
+];
+const turns = [1, 3];
+const data = curveAt.flatMap((at, k) =>
+  Array.from({ length: N }, (_, i) => {
+    const ti = (turns[k] * TWO_PI * i) / (N - 1);
+    return { [PARAM]: ti, ...at(ti) };
+  }),
+);
 
-// Pre-parse gradient endpoints for inline lerp in segment callback
-const sr = parseInt(cs.slice(1, 3), 16);
-const sg = parseInt(cs.slice(3, 5), 16);
-const sb = parseInt(cs.slice(5, 7), 16);
-const er = parseInt(ce.slice(1, 3), 16);
-const eg = parseInt(ce.slice(3, 5), 16);
-const eb = parseInt(ce.slice(5, 7), 16);
-
-// Lissajous figure: 3:2 frequency ratio, phase shift π/4
-const lissData = [];
-for (let i = 0; i < N; i++) {
-  const ti = TWO_PI * i / (N - 1);
-  lissData.push({ x: Math.sin(3 * ti + Math.PI / 4), y: Math.sin(2 * ti) });
-}
-
-// Archimedean spiral: 3 revolutions, radius normalized to [0, 1]
-const spiralData = [];
-for (let i = 0; i < N; i++) {
-  const ti = 3 * TWO_PI * i / (N - 1);
-  spiralData.push({ x: (ti / (3 * TWO_PI)) * Math.cos(ti), y: (ti / (3 * TWO_PI)) * Math.sin(ti) });
-}
+// Plot: reads only data and the constants above
+// the color at v (0..1) along [position, hex] stops, blended linearly in sRGB
+const rampAt = (stops, v) => {
+  const x = Math.min(1, Math.max(0, v));
+  const i = Math.max(1, stops.findIndex(([p]) => p >= x));
+  const [[p0, c0], [p1, c1]] = [stops[i - 1], stops[i]];
+  const f = (x - p0) / (p1 - p0);
+  const ch = (c, k) => parseInt(c.slice(1 + 2 * k, 3 + 2 * k), 16);
+  return "#" + [0, 1, 2].map((k) => Math.round(ch(c0, k) + (ch(c1, k) - ch(c0, k)) * f).toString(16).padStart(2, "0")).join("");
+};
+const colorStart = rampAt(t.seqMarks, 0);
+const colorEnd = rampAt(t.seqMarks, 1);
+const gradientCss = t.seqMarks.map(([p, c]) => `${c} ${p * 100}%`).join(",");
 
 const container = document.getElementById("container");
 container.style.cssText = `
@@ -71,13 +80,13 @@ legendDiv.style.cssText = `
 `;
 legendDiv.innerHTML = `
   <div style="display:flex;align-items:center;gap:10px;font:14px sans-serif;color:${t.inkSoft};">
-    <span style="display:inline-block;width:90px;height:5px;background:linear-gradient(to right,${cs},${ce});border-radius:3px;"></span>
+    <span style="display:inline-block;width:90px;height:5px;background:linear-gradient(to right,${gradientCss});border-radius:3px;"></span>
     <span>color encodes direction of t: start &#8594; end</span>
   </div>
   <div style="display:flex;align-items:center;gap:8px;font:14px sans-serif;color:${t.inkSoft};">
-    <span style="display:inline-block;width:11px;height:11px;border-radius:50%;background:${cs};border:2px solid ${t.pageBg};"></span>
+    <span style="display:inline-block;width:11px;height:11px;border-radius:50%;background:${colorStart};border:2px solid ${t.pageBg};"></span>
     <span>t = 0</span>
-    <span style="display:inline-block;width:11px;height:11px;border-radius:50%;background:${ce};border:2px solid ${t.pageBg};margin-left:10px;"></span>
+    <span style="display:inline-block;width:11px;height:11px;border-radius:50%;background:${colorEnd};border:2px solid ${t.pageBg};margin-left:10px;"></span>
     <span>t = T</span>
   </div>
 `;
@@ -89,11 +98,9 @@ const lShapePlugin = {
   afterDraw(chart) {
     const { ctx, chartArea: { left, right, top, bottom } } = chart;
     ctx.save();
-    // Erase top and right axis borders with background color
     ctx.fillStyle = t.pageBg;
     ctx.fillRect(left, top - 2, right - left + 2, 3);
     ctx.fillRect(right - 1, top, 3, bottom - top + 2);
-    // Draw explicit bottom and left spines
     ctx.strokeStyle = t.inkSoft;
     ctx.lineWidth = 1;
     ctx.beginPath();
@@ -106,12 +113,23 @@ const lShapePlugin = {
   },
 };
 
-const panels = [
-  { data: lissData, subtitle: "Lissajous — x = sin(3t + π/4), y = sin(2t)", range: [-1.25, 1.25] },
-  { data: spiralData, subtitle: "Archimedean Spiral — 3 revolutions", range: [-1.1, 1.1] },
-];
+const titles = ["Lissajous — x = sin(3t + π/4), y = sin(2t)", "Archimedean Spiral — 3 revolutions"];
+// split the records into curves where t restarts
+const curves = [];
+data.forEach((d, i) => {
+  if (i === 0 || d[PARAM] < data[i - 1][PARAM]) curves.push([]);
+  curves[curves.length - 1].push(d);
+});
 
-for (const { data, subtitle, range } of panels) {
+for (const [k, rows] of curves.entries()) {
+  const curve = titles[k];
+  const points = rows.map((d) => ({ x: d[X], y: d[Y] }));
+  const tMin = rows[0][PARAM];
+  const tSpan = rows[rows.length - 1][PARAM] - tMin;
+  // equal limits on both axes, derived from the curve's extent
+  const extent = Math.max(...rows.map((d) => Math.max(Math.abs(d[X]), Math.abs(d[Y]))));
+  const lim = Math.ceil(extent * 1.05 * 4) / 4;
+
   const div = document.createElement("div");
   div.style.cssText = "width: 700px; height: 700px;";
   const canvas = document.createElement("canvas");
@@ -124,33 +142,30 @@ for (const { data, subtitle, range } of panels) {
     data: {
       datasets: [
         {
-          label: subtitle,
-          data,
+          label: curve,
+          data: points,
           showLine: true,
           pointRadius: 0,
           borderWidth: 2.5,
           segment: {
-            borderColor: ctx => {
-              const ratio = Math.max(0, Math.min(1, ctx.p0DataIndex / (N - 2)));
-              return `rgb(${Math.round(sr + (er - sr) * ratio)},${Math.round(sg + (eg - sg) * ratio)},${Math.round(sb + (eb - sb) * ratio)})`;
-            },
+            borderColor: (ctx) => rampAt(t.seqMarks, (rows[ctx.p0DataIndex][PARAM] - tMin) / tSpan),
           },
         },
         {
-          data: [data[0]],
+          data: [points[0]],
           pointRadius: 8,
           pointHoverRadius: 8,
-          pointBackgroundColor: cs,
+          pointBackgroundColor: colorStart,
           pointBorderColor: t.pageBg,
           pointBorderWidth: 2,
           showLine: false,
           label: "t = 0",
         },
         {
-          data: [data[data.length - 1]],
+          data: [points[points.length - 1]],
           pointRadius: 8,
           pointHoverRadius: 8,
-          pointBackgroundColor: ce,
+          pointBackgroundColor: colorEnd,
           pointBorderColor: t.pageBg,
           pointBorderWidth: 2,
           showLine: false,
@@ -165,7 +180,7 @@ for (const { data, subtitle, range } of panels) {
       plugins: {
         title: {
           display: true,
-          text: subtitle,
+          text: curve,
           color: t.ink,
           font: { size: 16, weight: "600" },
           padding: { bottom: 10 },
@@ -174,19 +189,19 @@ for (const { data, subtitle, range } of panels) {
       },
       scales: {
         x: {
-          min: range[0],
-          max: range[1],
+          min: -lim,
+          max: lim,
           ticks: { color: t.inkSoft, font: { size: 13 }, maxTicksLimit: 7 },
           grid: { color: t.grid },
-          title: { display: true, text: "x(t)", color: t.ink, font: { size: 14 } },
+          title: { display: true, text: X, color: t.ink, font: { size: 14 } },
           border: { display: false },
         },
         y: {
-          min: range[0],
-          max: range[1],
+          min: -lim,
+          max: lim,
           ticks: { color: t.inkSoft, font: { size: 13 }, maxTicksLimit: 7 },
           grid: { color: t.grid },
-          title: { display: true, text: "y(t)", color: t.ink, font: { size: 14 } },
+          title: { display: true, text: Y, color: t.ink, font: { size: 14 } },
           border: { display: false },
         },
       },
