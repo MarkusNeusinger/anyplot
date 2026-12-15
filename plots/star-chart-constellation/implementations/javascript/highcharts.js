@@ -1,7 +1,8 @@
 // anyplot.ai
 // star-chart-constellation: Star Chart with Constellations
-// Library: highcharts 12.6.0 | JavaScript 22.22.3
-// Quality: 90/100 | Created: 2026-06-17
+// Library: Highcharts | Node
+// License: Highcharts — commercial license, free for non-commercial use (highcharts.com/license)
+// Quality: pending | Created: 2026-06-17
 //# anyplot-orientation: square
 
 // A north-polar azimuthal-equidistant sky map. Stars are plotted by Right
@@ -16,205 +17,224 @@
 // constellation lines, grid, ticks and labels use theme-adaptive chrome tokens.
 
 const t = window.ANYPLOT_TOKENS;
-const THEME = window.ANYPLOT_THEME === "dark" ? "dark" : "light";
 const BRAND = t.palette[0]; // #009E73 — first/only star series
 
 // Soft theme-adaptive tone for the constellation stick-figures (structural).
-const LINE_COL = THEME === "dark" ? "rgba(184,183,176,0.55)" : "rgba(74,74,68,0.50)";
+const LINE_COL = t.theme === "dark" ? "rgba(184,183,176,0.55)" : "rgba(74,74,68,0.50)";
 
-// --- Projection -------------------------------------------------------------
-// North-polar azimuthal equidistant: radius = co-latitude (90 - dec); the pole
-// sits at the centre and the celestial equator (dec 0) is the outer boundary.
-const DEG = Math.PI / 180;
-function project(raH, dec) {
-  const ang = raH * 15 * DEG; // RA hours -> radians
-  const r = 90 - dec;
-  return [r * Math.sin(ang), r * Math.cos(ang)];
-}
+// Columns: set these to your data's column names
+const STAR = "star_id"; // role: star_id
+const RA = "ra"; // role: ra
+const DEC = "dec"; // role: dec
+const MAG = "magnitude"; // role: magnitude
+const CON = "constellation"; // role: constellation
+const LINKS = "links"; // role: links
 
-// --- Bright catalog ---------------------------------------------------------
-// [id, RA(hours), Dec(deg), apparent magnitude]. Real positions for 17 northern
-// constellations; lower magnitude = brighter.
-const STARS = [
-  // Ursa Major
-  ["Dubhe", 11.062, 61.75, 1.79], ["Merak", 11.030, 56.38, 2.37],
-  ["Phecda", 11.897, 53.69, 2.44], ["Megrez", 12.257, 57.03, 3.31],
-  ["Alioth", 12.900, 55.96, 1.77], ["Mizar", 13.399, 54.93, 2.04],
-  ["Alkaid", 13.792, 49.31, 1.86],
-  // Ursa Minor
-  ["Polaris", 2.530, 89.26, 1.98], ["Yildun", 17.537, 86.59, 4.36],
-  ["EpsUMi", 16.766, 82.04, 4.21], ["ZetUMi", 15.734, 77.79, 4.32],
-  ["Pherkad", 15.345, 71.83, 3.05], ["Kochab", 14.845, 74.16, 2.08],
-  // Cassiopeia
-  ["Caph", 0.153, 59.15, 2.27], ["Schedar", 0.675, 56.54, 2.24],
-  ["Cih", 0.945, 60.72, 2.47], ["Ruchbah", 1.430, 60.24, 2.68],
-  ["Segin", 1.907, 63.67, 3.38],
-  // Cepheus
-  ["Alderamin", 21.310, 62.59, 2.45], ["Alfirk", 21.477, 70.56, 3.23],
-  ["Errai", 23.656, 77.63, 3.21], ["ZetCep", 22.181, 58.20, 3.35],
-  ["IotCep", 22.828, 66.20, 3.52], ["DelCep", 22.477, 58.42, 4.07],
-  // Cygnus
-  ["Deneb", 20.690, 45.28, 1.25], ["Sadr", 20.370, 40.26, 2.23],
-  ["Gienah", 20.770, 33.97, 2.48], ["Fawaris", 19.750, 45.13, 2.87],
-  ["Albireo", 19.512, 27.96, 3.18],
-  // Lyra
-  ["Vega", 18.615, 38.78, 0.03], ["Sheliak", 18.835, 33.36, 3.52],
-  ["Sulafat", 18.982, 32.69, 3.25], ["DelLyr", 18.908, 36.90, 4.30],
-  ["ZetLyr", 18.746, 37.60, 4.36],
-  // Draco
-  ["Eltanin", 17.943, 51.49, 2.23], ["Rastaban", 17.507, 52.30, 2.79],
-  ["Grumium", 17.892, 56.87, 3.75], ["NuDra", 17.538, 55.18, 4.88],
-  ["Altais", 19.209, 67.66, 3.07], ["ZetDra", 17.146, 65.71, 3.17],
-  ["Edasich", 15.415, 58.97, 3.29], ["Thuban", 14.073, 64.38, 3.65],
-  ["KapDra", 12.558, 69.79, 3.82], ["LamDra", 11.523, 69.33, 3.84],
-  // Bootes
-  ["Arcturus", 14.261, 19.18, -0.05], ["Nekkar", 15.032, 40.39, 3.49],
-  ["Seginus", 14.535, 38.31, 3.03], ["Izar", 14.749, 27.07, 2.37],
-  ["DelBoo", 15.258, 33.31, 3.46], ["Muphrid", 13.911, 18.40, 2.68],
-  // Corona Borealis
-  ["Alphecca", 15.578, 26.71, 2.22], ["BetCrB", 15.464, 29.10, 3.66],
-  ["GamCrB", 15.713, 26.30, 3.81], ["TheCrB", 15.553, 31.36, 4.14],
-  ["DelCrB", 15.827, 26.07, 4.59], ["EpsCrB", 15.958, 26.88, 4.13],
-  // Hercules
-  ["ZetHer", 16.688, 31.60, 2.81], ["EtaHer", 16.715, 38.92, 3.48],
-  ["PiHer", 17.251, 36.81, 3.16], ["EpsHer", 17.005, 30.93, 3.92],
-  ["Korneph", 16.504, 21.49, 2.78], ["DelHer", 17.250, 24.84, 3.12],
-  // Pegasus + Andromeda
-  ["Alpheratz", 0.140, 29.09, 2.06], ["Scheat", 23.063, 28.08, 2.42],
-  ["Markab", 23.079, 15.21, 2.48], ["Algenib", 0.221, 15.18, 2.83],
-  ["Mirach", 1.162, 35.62, 2.05], ["Almach", 2.065, 42.33, 2.10],
-  ["DelAnd", 0.655, 30.86, 3.27],
-  // Perseus
-  ["Mirfak", 3.405, 49.86, 1.79], ["Algol", 3.136, 40.96, 2.12],
-  ["GamPer", 3.080, 53.51, 2.91], ["DelPer", 3.715, 47.79, 3.01],
-  ["EpsPer", 3.964, 40.01, 2.90], ["ZetPer", 3.902, 31.88, 2.85],
-  // Auriga
-  ["Capella", 5.278, 45.998, 0.08], ["Menkalinan", 5.992, 44.95, 1.90],
-  ["Mahasim", 5.995, 37.21, 2.62], ["Hassaleh", 4.950, 33.17, 2.69],
-  ["Almaaz", 5.033, 43.82, 2.99],
-  // Gemini
-  ["Castor", 7.577, 31.89, 1.58], ["Pollux", 7.755, 28.03, 1.16],
-  ["Alhena", 6.629, 16.40, 1.92], ["Wasat", 7.335, 21.98, 3.53],
-  ["Mebsuta", 6.732, 25.13, 3.06], ["Tejat", 6.383, 22.51, 2.87],
-  // Leo
-  ["Regulus", 10.139, 11.97, 1.40], ["Denebola", 11.818, 14.57, 2.14],
-  ["Algieba", 10.333, 19.84, 2.08], ["Zosma", 11.235, 20.52, 2.56],
-  ["EpsLeo", 9.764, 23.77, 2.97], ["EtaLeo", 10.122, 16.76, 3.49],
-  ["TheLeo", 11.237, 15.43, 3.33],
+// Constants
+const R_SKY = 90; // radius of the sky disc: the celestial equator, dec 0
+const AXIS_LIMIT = R_SKY * 1.14; // room around the disc for the RA tick labels
+
+// Data: replace this block with your own records, one object per row.
+// Real positions and magnitudes for 21 northern constellations, then a faint
+// deterministic background field (fixed-seed LCG; the browser has no seeded RNG).
+const catalog = [
+  { [STAR]: "Dubhe", [RA]: 11.062, [DEC]: 61.75, [MAG]: 1.79, [CON]: "UMa", [LINKS]: "Merak" },
+  { [STAR]: "Merak", [RA]: 11.030, [DEC]: 56.38, [MAG]: 2.37, [CON]: "UMa", [LINKS]: "Phecda" },
+  { [STAR]: "Phecda", [RA]: 11.897, [DEC]: 53.69, [MAG]: 2.44, [CON]: "UMa", [LINKS]: "Megrez" },
+  { [STAR]: "Megrez", [RA]: 12.257, [DEC]: 57.03, [MAG]: 3.31, [CON]: "UMa", [LINKS]: "Dubhe;Alioth" },
+  { [STAR]: "Alioth", [RA]: 12.900, [DEC]: 55.96, [MAG]: 1.77, [CON]: "UMa", [LINKS]: "Mizar" },
+  { [STAR]: "Mizar", [RA]: 13.399, [DEC]: 54.93, [MAG]: 2.04, [CON]: "UMa", [LINKS]: "Alkaid" },
+  { [STAR]: "Alkaid", [RA]: 13.792, [DEC]: 49.31, [MAG]: 1.86, [CON]: "UMa", [LINKS]: null },
+  { [STAR]: "Polaris", [RA]: 2.530, [DEC]: 89.26, [MAG]: 1.98, [CON]: "UMi", [LINKS]: "Yildun" },
+  { [STAR]: "Yildun", [RA]: 17.537, [DEC]: 86.59, [MAG]: 4.36, [CON]: "UMi", [LINKS]: "EpsUMi" },
+  { [STAR]: "EpsUMi", [RA]: 16.766, [DEC]: 82.04, [MAG]: 4.21, [CON]: "UMi", [LINKS]: "ZetUMi" },
+  { [STAR]: "ZetUMi", [RA]: 15.734, [DEC]: 77.79, [MAG]: 4.32, [CON]: "UMi", [LINKS]: "Pherkad" },
+  { [STAR]: "Pherkad", [RA]: 15.345, [DEC]: 71.83, [MAG]: 3.05, [CON]: "UMi", [LINKS]: "Kochab" },
+  { [STAR]: "Kochab", [RA]: 14.845, [DEC]: 74.16, [MAG]: 2.08, [CON]: "UMi", [LINKS]: "ZetUMi" },
+  { [STAR]: "Caph", [RA]: 0.153, [DEC]: 59.15, [MAG]: 2.27, [CON]: "Cas", [LINKS]: "Schedar" },
+  { [STAR]: "Schedar", [RA]: 0.675, [DEC]: 56.54, [MAG]: 2.24, [CON]: "Cas", [LINKS]: "Cih" },
+  { [STAR]: "Cih", [RA]: 0.945, [DEC]: 60.72, [MAG]: 2.47, [CON]: "Cas", [LINKS]: "Ruchbah" },
+  { [STAR]: "Ruchbah", [RA]: 1.430, [DEC]: 60.24, [MAG]: 2.68, [CON]: "Cas", [LINKS]: "Segin" },
+  { [STAR]: "Segin", [RA]: 1.907, [DEC]: 63.67, [MAG]: 3.38, [CON]: "Cas", [LINKS]: null },
+  { [STAR]: "Alderamin", [RA]: 21.310, [DEC]: 62.59, [MAG]: 2.45, [CON]: "Cep", [LINKS]: "Alfirk;DelCep" },
+  { [STAR]: "Alfirk", [RA]: 21.477, [DEC]: 70.56, [MAG]: 3.23, [CON]: "Cep", [LINKS]: "IotCep" },
+  { [STAR]: "Errai", [RA]: 23.656, [DEC]: 77.63, [MAG]: 3.21, [CON]: "Cep", [LINKS]: null },
+  { [STAR]: "ZetCep", [RA]: 22.181, [DEC]: 58.20, [MAG]: 3.35, [CON]: "Cep", [LINKS]: "Alfirk" },
+  { [STAR]: "IotCep", [RA]: 22.828, [DEC]: 66.20, [MAG]: 3.52, [CON]: "Cep", [LINKS]: "Errai" },
+  { [STAR]: "DelCep", [RA]: 22.477, [DEC]: 58.42, [MAG]: 4.07, [CON]: "Cep", [LINKS]: "ZetCep" },
+  { [STAR]: "Deneb", [RA]: 20.690, [DEC]: 45.28, [MAG]: 1.25, [CON]: "Cyg", [LINKS]: "Sadr" },
+  { [STAR]: "Sadr", [RA]: 20.370, [DEC]: 40.26, [MAG]: 2.23, [CON]: "Cyg", [LINKS]: "Albireo;Gienah" },
+  { [STAR]: "Gienah", [RA]: 20.770, [DEC]: 33.97, [MAG]: 2.48, [CON]: "Cyg", [LINKS]: null },
+  { [STAR]: "Fawaris", [RA]: 19.750, [DEC]: 45.13, [MAG]: 2.87, [CON]: "Cyg", [LINKS]: "Sadr" },
+  { [STAR]: "Albireo", [RA]: 19.512, [DEC]: 27.96, [MAG]: 3.18, [CON]: "Cyg", [LINKS]: null },
+  { [STAR]: "Vega", [RA]: 18.615, [DEC]: 38.78, [MAG]: 0.03, [CON]: "Lyr", [LINKS]: "ZetLyr" },
+  { [STAR]: "Sheliak", [RA]: 18.835, [DEC]: 33.36, [MAG]: 3.52, [CON]: "Lyr", [LINKS]: "ZetLyr" },
+  { [STAR]: "Sulafat", [RA]: 18.982, [DEC]: 32.69, [MAG]: 3.25, [CON]: "Lyr", [LINKS]: "Sheliak" },
+  { [STAR]: "DelLyr", [RA]: 18.908, [DEC]: 36.90, [MAG]: 4.30, [CON]: "Lyr", [LINKS]: "Sulafat" },
+  { [STAR]: "ZetLyr", [RA]: 18.746, [DEC]: 37.60, [MAG]: 4.36, [CON]: "Lyr", [LINKS]: "DelLyr" },
+  { [STAR]: "Eltanin", [RA]: 17.943, [DEC]: 51.49, [MAG]: 2.23, [CON]: "Dra", [LINKS]: "Rastaban" },
+  { [STAR]: "Rastaban", [RA]: 17.507, [DEC]: 52.30, [MAG]: 2.79, [CON]: "Dra", [LINKS]: "NuDra" },
+  { [STAR]: "Grumium", [RA]: 17.892, [DEC]: 56.87, [MAG]: 3.75, [CON]: "Dra", [LINKS]: "Eltanin;Altais" },
+  { [STAR]: "NuDra", [RA]: 17.538, [DEC]: 55.18, [MAG]: 4.88, [CON]: "Dra", [LINKS]: "Grumium" },
+  { [STAR]: "Altais", [RA]: 19.209, [DEC]: 67.66, [MAG]: 3.07, [CON]: "Dra", [LINKS]: "ZetDra" },
+  { [STAR]: "ZetDra", [RA]: 17.146, [DEC]: 65.71, [MAG]: 3.17, [CON]: "Dra", [LINKS]: "Edasich" },
+  { [STAR]: "Edasich", [RA]: 15.415, [DEC]: 58.97, [MAG]: 3.29, [CON]: "Dra", [LINKS]: "Thuban" },
+  { [STAR]: "Thuban", [RA]: 14.073, [DEC]: 64.38, [MAG]: 3.65, [CON]: "Dra", [LINKS]: "KapDra" },
+  { [STAR]: "KapDra", [RA]: 12.558, [DEC]: 69.79, [MAG]: 3.82, [CON]: "Dra", [LINKS]: "LamDra" },
+  { [STAR]: "LamDra", [RA]: 11.523, [DEC]: 69.33, [MAG]: 3.84, [CON]: "Dra", [LINKS]: null },
+  { [STAR]: "Arcturus", [RA]: 14.261, [DEC]: 19.18, [MAG]: -0.05, [CON]: "Boo", [LINKS]: "Muphrid;Izar" },
+  { [STAR]: "Nekkar", [RA]: 15.032, [DEC]: 40.39, [MAG]: 3.49, [CON]: "Boo", [LINKS]: "Seginus" },
+  { [STAR]: "Seginus", [RA]: 14.535, [DEC]: 38.31, [MAG]: 3.03, [CON]: "Boo", [LINKS]: "Arcturus" },
+  { [STAR]: "Izar", [RA]: 14.749, [DEC]: 27.07, [MAG]: 2.37, [CON]: "Boo", [LINKS]: "DelBoo" },
+  { [STAR]: "DelBoo", [RA]: 15.258, [DEC]: 33.31, [MAG]: 3.46, [CON]: "Boo", [LINKS]: "Nekkar" },
+  { [STAR]: "Muphrid", [RA]: 13.911, [DEC]: 18.40, [MAG]: 2.68, [CON]: "Boo", [LINKS]: null },
+  { [STAR]: "Alphecca", [RA]: 15.578, [DEC]: 26.71, [MAG]: 2.22, [CON]: "CrB", [LINKS]: "GamCrB" },
+  { [STAR]: "BetCrB", [RA]: 15.464, [DEC]: 29.10, [MAG]: 3.66, [CON]: "CrB", [LINKS]: "Alphecca" },
+  { [STAR]: "GamCrB", [RA]: 15.713, [DEC]: 26.30, [MAG]: 3.81, [CON]: "CrB", [LINKS]: "DelCrB" },
+  { [STAR]: "TheCrB", [RA]: 15.553, [DEC]: 31.36, [MAG]: 4.14, [CON]: "CrB", [LINKS]: "BetCrB" },
+  { [STAR]: "DelCrB", [RA]: 15.827, [DEC]: 26.07, [MAG]: 4.59, [CON]: "CrB", [LINKS]: "EpsCrB" },
+  { [STAR]: "EpsCrB", [RA]: 15.958, [DEC]: 26.88, [MAG]: 4.13, [CON]: "CrB", [LINKS]: null },
+  { [STAR]: "ZetHer", [RA]: 16.688, [DEC]: 31.60, [MAG]: 2.81, [CON]: "Her", [LINKS]: "EtaHer;Korneph" },
+  { [STAR]: "EtaHer", [RA]: 16.715, [DEC]: 38.92, [MAG]: 3.48, [CON]: "Her", [LINKS]: "PiHer" },
+  { [STAR]: "PiHer", [RA]: 17.251, [DEC]: 36.81, [MAG]: 3.16, [CON]: "Her", [LINKS]: "EpsHer" },
+  { [STAR]: "EpsHer", [RA]: 17.005, [DEC]: 30.93, [MAG]: 3.92, [CON]: "Her", [LINKS]: "ZetHer;DelHer" },
+  { [STAR]: "Korneph", [RA]: 16.504, [DEC]: 21.49, [MAG]: 2.78, [CON]: "Her", [LINKS]: null },
+  { [STAR]: "DelHer", [RA]: 17.250, [DEC]: 24.84, [MAG]: 3.12, [CON]: "Her", [LINKS]: null },
+  { [STAR]: "Alpheratz", [RA]: 0.140, [DEC]: 29.09, [MAG]: 2.06, [CON]: "And", [LINKS]: "Scheat;DelAnd" },
+  { [STAR]: "Scheat", [RA]: 23.063, [DEC]: 28.08, [MAG]: 2.42, [CON]: "Peg", [LINKS]: "Markab" },
+  { [STAR]: "Markab", [RA]: 23.079, [DEC]: 15.21, [MAG]: 2.48, [CON]: "Peg", [LINKS]: "Algenib" },
+  { [STAR]: "Algenib", [RA]: 0.221, [DEC]: 15.18, [MAG]: 2.83, [CON]: "Peg", [LINKS]: "Alpheratz" },
+  { [STAR]: "Mirach", [RA]: 1.162, [DEC]: 35.62, [MAG]: 2.05, [CON]: "And", [LINKS]: "Almach" },
+  { [STAR]: "Almach", [RA]: 2.065, [DEC]: 42.33, [MAG]: 2.10, [CON]: "And", [LINKS]: null },
+  { [STAR]: "DelAnd", [RA]: 0.655, [DEC]: 30.86, [MAG]: 3.27, [CON]: "And", [LINKS]: "Mirach" },
+  { [STAR]: "Mirfak", [RA]: 3.405, [DEC]: 49.86, [MAG]: 1.79, [CON]: "Per", [LINKS]: "DelPer;Algol" },
+  { [STAR]: "Algol", [RA]: 3.136, [DEC]: 40.96, [MAG]: 2.12, [CON]: "Per", [LINKS]: null },
+  { [STAR]: "GamPer", [RA]: 3.080, [DEC]: 53.51, [MAG]: 2.91, [CON]: "Per", [LINKS]: "Mirfak" },
+  { [STAR]: "DelPer", [RA]: 3.715, [DEC]: 47.79, [MAG]: 3.01, [CON]: "Per", [LINKS]: "EpsPer" },
+  { [STAR]: "EpsPer", [RA]: 3.964, [DEC]: 40.01, [MAG]: 2.90, [CON]: "Per", [LINKS]: "ZetPer" },
+  { [STAR]: "ZetPer", [RA]: 3.902, [DEC]: 31.88, [MAG]: 2.85, [CON]: "Per", [LINKS]: null },
+  { [STAR]: "Capella", [RA]: 5.278, [DEC]: 45.998, [MAG]: 0.08, [CON]: "Aur", [LINKS]: "Almaaz" },
+  { [STAR]: "Menkalinan", [RA]: 5.992, [DEC]: 44.95, [MAG]: 1.90, [CON]: "Aur", [LINKS]: "Capella" },
+  { [STAR]: "Mahasim", [RA]: 5.995, [DEC]: 37.21, [MAG]: 2.62, [CON]: "Aur", [LINKS]: "Menkalinan" },
+  { [STAR]: "Hassaleh", [RA]: 4.950, [DEC]: 33.17, [MAG]: 2.69, [CON]: "Aur", [LINKS]: "Mahasim" },
+  { [STAR]: "Almaaz", [RA]: 5.033, [DEC]: 43.82, [MAG]: 2.99, [CON]: "Aur", [LINKS]: "Hassaleh" },
+  { [STAR]: "Castor", [RA]: 7.577, [DEC]: 31.89, [MAG]: 1.58, [CON]: "Gem", [LINKS]: "Pollux;Mebsuta" },
+  { [STAR]: "Pollux", [RA]: 7.755, [DEC]: 28.03, [MAG]: 1.16, [CON]: "Gem", [LINKS]: "Wasat" },
+  { [STAR]: "Alhena", [RA]: 6.629, [DEC]: 16.40, [MAG]: 1.92, [CON]: "Gem", [LINKS]: null },
+  { [STAR]: "Wasat", [RA]: 7.335, [DEC]: 21.98, [MAG]: 3.53, [CON]: "Gem", [LINKS]: "Alhena" },
+  { [STAR]: "Mebsuta", [RA]: 6.732, [DEC]: 25.13, [MAG]: 3.06, [CON]: "Gem", [LINKS]: "Tejat" },
+  { [STAR]: "Tejat", [RA]: 6.383, [DEC]: 22.51, [MAG]: 2.87, [CON]: "Gem", [LINKS]: null },
+  { [STAR]: "Regulus", [RA]: 10.139, [DEC]: 11.97, [MAG]: 1.40, [CON]: "Leo", [LINKS]: "TheLeo" },
+  { [STAR]: "Denebola", [RA]: 11.818, [DEC]: 14.57, [MAG]: 2.14, [CON]: "Leo", [LINKS]: "Zosma" },
+  { [STAR]: "Algieba", [RA]: 10.333, [DEC]: 19.84, [MAG]: 2.08, [CON]: "Leo", [LINKS]: "EtaLeo" },
+  { [STAR]: "Zosma", [RA]: 11.235, [DEC]: 20.52, [MAG]: 2.56, [CON]: "Leo", [LINKS]: "Algieba" },
+  { [STAR]: "EpsLeo", [RA]: 9.764, [DEC]: 23.77, [MAG]: 2.97, [CON]: "Leo", [LINKS]: "Algieba" },
+  { [STAR]: "EtaLeo", [RA]: 10.122, [DEC]: 16.76, [MAG]: 3.49, [CON]: "Leo", [LINKS]: "Regulus" },
+  { [STAR]: "TheLeo", [RA]: 11.237, [DEC]: 15.43, [MAG]: 3.33, [CON]: "Leo", [LINKS]: "Denebola" },
+  { [STAR]: "Altair", [RA]: 19.846, [DEC]: 8.87, [MAG]: 0.76, [CON]: "Aql", [LINKS]: "Alshain;ZetAql" },
+  { [STAR]: "Tarazed", [RA]: 19.771, [DEC]: 10.61, [MAG]: 2.72, [CON]: "Aql", [LINKS]: "Altair" },
+  { [STAR]: "Alshain", [RA]: 19.922, [DEC]: 6.41, [MAG]: 3.71, [CON]: "Aql", [LINKS]: null },
+  { [STAR]: "ZetAql", [RA]: 19.090, [DEC]: 13.86, [MAG]: 2.99, [CON]: "Aql", [LINKS]: null },
+  { [STAR]: "BetTri", [RA]: 2.159, [DEC]: 34.99, [MAG]: 3.00, [CON]: "Tri", [LINKS]: "Mothallah" },
+  { [STAR]: "Mothallah", [RA]: 1.884, [DEC]: 29.58, [MAG]: 3.41, [CON]: "Tri", [LINKS]: "GamTri" },
+  { [STAR]: "GamTri", [RA]: 2.288, [DEC]: 33.85, [MAG]: 4.01, [CON]: "Tri", [LINKS]: "BetTri" },
+  { [STAR]: "AlpLac", [RA]: 22.522, [DEC]: 50.28, [MAG]: 3.77, [CON]: "Lac", [LINKS]: "BetLac" },
+  { [STAR]: "BetLac", [RA]: 22.392, [DEC]: 52.23, [MAG]: 4.43, [CON]: "Lac", [LINKS]: "FiveLac" },
+  { [STAR]: "FiveLac", [RA]: 22.266, [DEC]: 47.71, [MAG]: 4.36, [CON]: "Lac", [LINKS]: null },
+  { [STAR]: "Sualocin", [RA]: 20.660, [DEC]: 15.91, [MAG]: 3.77, [CON]: "Del", [LINKS]: "GamDel" },
+  { [STAR]: "Rotanev", [RA]: 20.626, [DEC]: 14.60, [MAG]: 3.63, [CON]: "Del", [LINKS]: "Sualocin" },
+  { [STAR]: "DelDel", [RA]: 20.724, [DEC]: 15.07, [MAG]: 4.43, [CON]: "Del", [LINKS]: "Rotanev" },
+  { [STAR]: "GamDel", [RA]: 20.777, [DEC]: 16.12, [MAG]: 4.27, [CON]: "Del", [LINKS]: "DelDel" },
+  { [STAR]: "EpsDel", [RA]: 20.554, [DEC]: 11.30, [MAG]: 4.03, [CON]: "Del", [LINKS]: "Rotanev" },
+  { [STAR]: "Procyon", [RA]: 7.655, [DEC]: 5.22, [MAG]: 0.34, [CON]: "CMi", [LINKS]: "Gomeisa" },
+  { [STAR]: "Gomeisa", [RA]: 7.452, [DEC]: 8.29, [MAG]: 2.89, [CON]: "CMi", [LINKS]: null },
 ];
 
-const byId = {};
-for (const s of STARS) byId[s[0]] = s;
-
-// --- Constellation stick-figures (pairs of star ids) ------------------------
-const EDGES = [
-  // Ursa Major
-  ["Dubhe", "Merak"], ["Merak", "Phecda"], ["Phecda", "Megrez"],
-  ["Megrez", "Dubhe"], ["Megrez", "Alioth"], ["Alioth", "Mizar"],
-  ["Mizar", "Alkaid"],
-  // Ursa Minor
-  ["Polaris", "Yildun"], ["Yildun", "EpsUMi"], ["EpsUMi", "ZetUMi"],
-  ["ZetUMi", "Pherkad"], ["Pherkad", "Kochab"], ["Kochab", "ZetUMi"],
-  // Cassiopeia
-  ["Caph", "Schedar"], ["Schedar", "Cih"], ["Cih", "Ruchbah"],
-  ["Ruchbah", "Segin"],
-  // Cepheus
-  ["Alderamin", "Alfirk"], ["Alfirk", "IotCep"], ["IotCep", "Errai"],
-  ["Alderamin", "DelCep"], ["DelCep", "ZetCep"], ["ZetCep", "Alfirk"],
-  // Cygnus
-  ["Deneb", "Sadr"], ["Sadr", "Albireo"], ["Fawaris", "Sadr"],
-  ["Sadr", "Gienah"],
-  // Lyra
-  ["Vega", "ZetLyr"], ["ZetLyr", "DelLyr"], ["DelLyr", "Sulafat"],
-  ["Sulafat", "Sheliak"], ["Sheliak", "ZetLyr"],
-  // Draco
-  ["Eltanin", "Rastaban"], ["Rastaban", "NuDra"], ["NuDra", "Grumium"],
-  ["Grumium", "Eltanin"], ["Grumium", "Altais"], ["Altais", "ZetDra"],
-  ["ZetDra", "Edasich"], ["Edasich", "Thuban"], ["Thuban", "KapDra"],
-  ["KapDra", "LamDra"],
-  // Bootes
-  ["Arcturus", "Muphrid"], ["Arcturus", "Izar"], ["Izar", "DelBoo"],
-  ["DelBoo", "Nekkar"], ["Nekkar", "Seginus"], ["Seginus", "Arcturus"],
-  // Corona Borealis
-  ["TheCrB", "BetCrB"], ["BetCrB", "Alphecca"], ["Alphecca", "GamCrB"],
-  ["GamCrB", "DelCrB"], ["DelCrB", "EpsCrB"],
-  // Hercules
-  ["ZetHer", "EtaHer"], ["EtaHer", "PiHer"], ["PiHer", "EpsHer"],
-  ["EpsHer", "ZetHer"], ["ZetHer", "Korneph"], ["EpsHer", "DelHer"],
-  // Pegasus + Andromeda
-  ["Alpheratz", "Scheat"], ["Scheat", "Markab"], ["Markab", "Algenib"],
-  ["Algenib", "Alpheratz"], ["Alpheratz", "DelAnd"], ["DelAnd", "Mirach"],
-  ["Mirach", "Almach"],
-  // Perseus
-  ["GamPer", "Mirfak"], ["Mirfak", "DelPer"], ["DelPer", "EpsPer"],
-  ["EpsPer", "ZetPer"], ["Mirfak", "Algol"],
-  // Auriga
-  ["Capella", "Almaaz"], ["Almaaz", "Hassaleh"], ["Hassaleh", "Mahasim"],
-  ["Mahasim", "Menkalinan"], ["Menkalinan", "Capella"],
-  // Gemini
-  ["Castor", "Pollux"], ["Castor", "Mebsuta"], ["Mebsuta", "Tejat"],
-  ["Pollux", "Wasat"], ["Wasat", "Alhena"],
-  // Leo
-  ["EpsLeo", "Algieba"], ["Algieba", "EtaLeo"], ["EtaLeo", "Regulus"],
-  ["Regulus", "TheLeo"], ["TheLeo", "Denebola"], ["Denebola", "Zosma"],
-  ["Zosma", "Algieba"],
-];
-
-// --- Magnitude -> marker radius (CSS px in the 1200px mount space) -----------
-// Brighter (lower magnitude) -> larger point.
-function radius(mag) {
-  const v = Math.max(0, Math.min(1, (6.5 - mag) / 6.6));
-  return 1.0 + 5.2 * Math.pow(v, 1.5);
-}
-
-// --- Bright stars + constellation lines -------------------------------------
-const brightData = STARS.map(([id, ra, dec, mag]) => {
-  const [x, y] = project(ra, dec);
-  return { x, y, name: id, mag, marker: { radius: radius(mag) } };
-});
-
-const constLines = [];
-for (const [a, b] of EDGES) {
-  const sa = byId[a], sb = byId[b];
-  const pa = project(sa[1], sa[2]);
-  const pb = project(sb[1], sb[2]);
-  constLines.push(pa, pb, [null, null]);
-}
-
-// --- Deterministic faint background field (no RNG in the browser; tiny LCG) --
+// Faint field stars in no figure: uniform density across the disc, magnitudes 4.3-6.4.
 let seed = 20260617;
 function rnd() {
   seed = (seed * 1103515245 + 12345) & 0x7fffffff;
   return seed / 0x7fffffff;
 }
-const fieldData = [];
+const field = [];
 for (let i = 0; i < 165; i++) {
-  const r = 90 * Math.sqrt(rnd()); // uniform spatial density across the disc
+  const r = 90 * Math.sqrt(rnd());
   if (r > 88) continue; // keep clear of the boundary ring
-  const ang = rnd() * 2 * Math.PI;
-  const mag = 4.3 + rnd() * 2.1; // faint stars only
-  fieldData.push({ x: r * Math.sin(ang), y: r * Math.cos(ang), marker: { radius: radius(mag) } });
+  const ra = (rnd() * 24) % 24;
+  field.push({ [STAR]: "field-" + i, [RA]: ra, [DEC]: 90 - r, [MAG]: 4.3 + rnd() * 2.1, [CON]: null, [LINKS]: null });
+}
+const data = catalog.concat(field);
+
+// Plot: reads only data and the constants above
+// North-polar azimuthal equidistant: radius = co-latitude (90 - dec); the pole
+// sits at the centre and the celestial equator (dec 0) is the outer boundary.
+// RA grows clockwise from 0h at the top, as the sky is seen from the ground.
+const DEG = Math.PI / 180;
+function project(raH, dec) {
+  const ang = raH * 15 * DEG;
+  const r = R_SKY - dec;
+  return [r * Math.sin(ang), r * Math.cos(ang)];
 }
 
-// --- Coordinate grid: Dec parallels + RA meridians --------------------------
+// Magnitude -> marker radius (CSS px in the 1200px mount space): brighter = larger.
+const mags = data.map((d) => d[MAG]).filter((v) => v != null);
+const magMin = Math.min(...mags);
+const magMax = Math.max(...mags);
+function radius(mag) {
+  const v = Math.max(0, Math.min(1, (magMax - mag) / (magMax - magMin)));
+  return 1.0 + 5.2 * Math.pow(v, 1.5);
+}
+
+const sky = data.filter((d) => d[RA] != null && d[DEC] != null && d[MAG] != null);
+const pointOf = (d) => {
+  const [x, y] = project(d[RA], d[DEC]);
+  return { x, y, name: d[STAR], mag: d[MAG], marker: { radius: radius(d[MAG]) } };
+};
+const brightData = sky.filter((d) => d[CON] != null).map(pointOf);
+const fieldData = sky.filter((d) => d[CON] == null).map(pointOf);
+
+// Stick figures: one null-separated polyline segment per link.
+const byId = new Map(sky.map((d) => [d[STAR], d]));
+const constLines = [];
+for (const a of sky) {
+  for (const id of a[LINKS] ? a[LINKS].split(";") : []) {
+    const b = byId.get(id);
+    if (b) constLines.push(project(a[RA], a[DEC]), project(b[RA], b[DEC]), [null, null]);
+  }
+}
+
+// Constellation names at the centroid of each figure's projected stars.
+const groups = new Map();
+for (const d of sky.filter((s) => s[CON] != null)) {
+  const [x, y] = project(d[RA], d[DEC]);
+  const g = groups.get(d[CON]) || { x: 0, y: 0, n: 0 };
+  g.x += x; g.y += y; g.n += 1;
+  groups.set(d[CON], g);
+}
+// The name sits a little outward of the centroid, so it clears the figure's own stars.
+const conLabels = [...groups].map(([name, g]) => {
+  const cx = g.x / g.n, cy = g.y / g.n;
+  const k = 1 + 9 /(Math.hypot(cx, cy) || 1);
+  return { x: cx * k, y: cy * k, name };
+});
+
+// Coordinate grid: Dec parallels + RA meridians.
 const gridData = [];
 for (const dec of [30, 60]) {
-  const r = 90 - dec;
-  for (let a = 0; a <= 360; a += 4) {
-    gridData.push([r * Math.sin(a * DEG), r * Math.cos(a * DEG)]);
-  }
+  const r = R_SKY - dec;
+  for (let a = 0; a <= 360; a += 4) gridData.push([r * Math.sin(a * DEG), r * Math.cos(a * DEG)]);
   gridData.push([null, null]);
 }
 for (let h = 0; h < 24; h += 2) {
   const ang = h * 15 * DEG;
-  gridData.push([0, 0], [90 * Math.sin(ang), 90 * Math.cos(ang)], [null, null]);
+  gridData.push([0, 0], [R_SKY * Math.sin(ang), R_SKY * Math.cos(ang)], [null, null]);
 }
 
 // Boundary ring (celestial equator, dec 0) drawn a touch stronger.
 const boundary = [];
-for (let a = 0; a <= 360; a += 3) boundary.push([90 * Math.sin(a * DEG), 90 * Math.cos(a * DEG)]);
+for (let a = 0; a <= 360; a += 3) boundary.push([R_SKY * Math.sin(a * DEG), R_SKY * Math.cos(a * DEG)]);
 
-// --- Ecliptic (Sun's path), dashed amber ------------------------------------
+// Ecliptic (the Sun's path), dashed amber; only its northern half is on this chart.
 const OBL = 23.4392811 * DEG;
 const ecliptic = [];
 for (let lon = 0; lon <= 360; lon += 2) {
@@ -225,39 +245,30 @@ for (let lon = 0; lon <= 360; lon += 2) {
     continue;
   }
   const ang = Math.atan2(Math.cos(OBL) * Math.sin(lam), Math.cos(lam));
-  const r = 90 - dec;
+  const r = R_SKY - dec;
   ecliptic.push([r * Math.sin(ang), r * Math.cos(ang)]);
 }
 
-// --- Labels (invisible scatter carrying dataLabels) -------------------------
-const conLabels = [
-  ["UMa", 12.4, 56.5], ["UMi", 16.6, 80.0], ["Cas", 0.95, 60.5],
-  ["Cep", 22.3, 66.5], ["Cyg", 20.2, 38.5], ["Lyr", 18.55, 35.0],
-  ["Dra", 16.6, 60.5], ["Boo", 14.65, 30.5], ["CrB", 15.65, 23.5],
-  ["Her", 16.95, 33.5], ["Peg", 23.55, 21.5], ["And", 1.45, 38.5],
-  ["Per", 3.45, 45.5], ["Aur", 5.35, 40.5], ["Gem", 7.10, 24.5],
-  ["Leo", 10.6, 18.0],
-].map(([name, ra, dec]) => {
-  const [x, y] = project(ra, dec);
-  return { x, y, name };
-});
-
+// Tick labels: RA hours around the rim, Dec parallels along the 0h meridian.
 const raTicks = [];
 for (let h = 0; h < 24; h += 2) {
   const ang = h * 15 * DEG;
-  const r = 96;
-  raTicks.push({ x: r * Math.sin(ang), y: r * Math.cos(ang), name: h + "ʰ" });
+  raTicks.push({ x: 96 * Math.sin(ang), y: 96 * Math.cos(ang), name: h + "ʰ" });
 }
-const decTicks = [30, 60].map((d) => ({ x: 3.5, y: 90 - d, name: "+" + d + "°" }));
+// (on the empty 9h meridian, clear of the figures)
+const decTicks = [30, 60].map((d) => {
+  const [x, y] = project(9, d);
+  return { x: x + 1, y, name: "+" + d + "°" };
+});
 
-// --- Chart ------------------------------------------------------------------
 const axis = {
-  min: -103, max: 103, gridLineWidth: 0, lineWidth: 0, tickWidth: 0,
+  min: -AXIS_LIMIT, max: AXIS_LIMIT, gridLineWidth: 0, lineWidth: 0, tickWidth: 0,
   minPadding: 0, maxPadding: 0, startOnTick: false, endOnTick: false,
   labels: { enabled: false }, title: { text: null },
 };
 
 Highcharts.chart("container", {
+  palette: { colorScheme: t.theme },
   chart: {
     backgroundColor: "transparent", animation: false, margin: [90, 70, 50, 70],
     style: { fontFamily: "inherit" },
@@ -297,10 +308,12 @@ Highcharts.chart("container", {
     {
       type: "line", name: "Constellations", data: constLines, zIndex: 4,
       color: LINE_COL, lineWidth: 1.2, marker: { enabled: false }, dashStyle: "Solid",
+      cropThreshold: Infinity,
     },
     {
       type: "line", name: "Ecliptic", data: ecliptic, zIndex: 3,
       color: t.amber, lineWidth: 1.4, dashStyle: "Dash", marker: { enabled: false },
+      cropThreshold: Infinity,
     },
     {
       type: "line", name: "Equator", data: boundary, zIndex: 2,
@@ -309,6 +322,7 @@ Highcharts.chart("container", {
     {
       type: "line", name: "Grid", data: gridData, zIndex: 1,
       color: t.grid, lineWidth: 1, marker: { enabled: false },
+      cropThreshold: Infinity,
     },
     // Label layers (markers off; only dataLabels render).
     {
