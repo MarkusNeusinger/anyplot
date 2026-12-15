@@ -1,7 +1,7 @@
 // anyplot.ai
 // subplot-mosaic: Mosaic Subplot Layout with Varying Sizes
 // Library: chartjs 4.6.1 | JavaScript 22.23.5
-// Quality: 87/100 | Updated: 2026-12-15
+// Quality: 89/100 | Updated: 2026-12-15
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -141,15 +141,15 @@ new Chart(makeCell("A"), {
     maintainAspectRatio: false,
     animation: false,
     plugins: {
-      title: panelTitle("Daily Avg Temperature (30 Days)", 19),
+      title: panelTitle("Daily Avg Temperature (30 Days)", 20),
       legend: { display: false },
     },
     scales: {
       x: {
-        ticks: { ...axisTicks(11), autoSkip: false, callback: (_v, i) => (i % dayStep === 0 ? rowsA[i][X] : null) },
+        ticks: { ...axisTicks(14), autoSkip: false, callback: (_v, i) => (i % dayStep === 0 ? rowsA[i][X] : null) },
         grid: { display: false },
       },
-      y: { ticks: axisTicks(12), grid: { color: t.grid }, title: axisTitle("°C", 13) },
+      y: { ticks: axisTicks(14), grid: { color: t.grid }, title: axisTitle("°C", 15) },
     },
   },
 });
@@ -165,10 +165,10 @@ new Chart(makeCell("B"), {
     responsive: true,
     maintainAspectRatio: false,
     animation: false,
-    plugins: { title: panelTitle("Monthly Rainfall", 16), legend: { display: false } },
+    plugins: { title: panelTitle("Monthly Rainfall", 17), legend: { display: false } },
     scales: {
-      x: { ticks: axisTicks(12), grid: { display: false } },
-      y: { ticks: axisTicks(11), grid: { color: t.grid }, title: axisTitle("mm", 12), beginAtZero: true },
+      x: { ticks: axisTicks(14), grid: { display: false } },
+      y: { ticks: axisTicks(14), grid: { color: t.grid }, title: axisTitle("mm", 15), beginAtZero: true },
     },
   },
 });
@@ -183,10 +183,10 @@ new Chart(makeCell("C"), {
     responsive: true,
     maintainAspectRatio: false,
     animation: false,
-    plugins: { title: panelTitle("Wind vs. Humidity", 16), legend: { display: false } },
+    plugins: { title: panelTitle("Wind vs. Humidity", 17), legend: { display: false } },
     scales: {
-      x: { ticks: axisTicks(11), grid: { color: t.grid }, title: axisTitle("Wind (km/h)", 12) },
-      y: { ticks: axisTicks(11), grid: { color: t.grid }, title: axisTitle("Humidity (%)", 12) },
+      x: { ticks: axisTicks(14), grid: { color: t.grid }, title: axisTitle("Wind (km/h)", 15) },
+      y: { ticks: axisTicks(14), grid: { color: t.grid }, title: axisTitle("Humidity (%)", 15) },
     },
   },
 });
@@ -203,8 +203,8 @@ new Chart(makeCell("D"), {
     maintainAspectRatio: false,
     animation: false,
     plugins: {
-      title: panelTitle("Conditions", 14),
-      legend: { position: "bottom", labels: { color: t.inkSoft, font: { size: 12 }, boxWidth: 10, boxHeight: 10 } },
+      title: panelTitle("Conditions", 16),
+      legend: { position: "right", labels: { color: t.inkSoft, font: { size: 14 }, boxWidth: 12, boxHeight: 12 } },
     },
   },
 });
@@ -221,8 +221,8 @@ new Chart(makeCell("E"), {
     maintainAspectRatio: false,
     animation: false,
     plugins: {
-      title: panelTitle("Wind Direction", 14),
-      legend: { position: "bottom", labels: { color: t.inkSoft, font: { size: 12 }, boxWidth: 10, boxHeight: 10 } },
+      title: panelTitle("Wind Direction", 16),
+      legend: { position: "right", labels: { color: t.inkSoft, font: { size: 14 }, boxWidth: 12, boxHeight: 12 } },
     },
     scales: { r: { ticks: { display: false }, grid: { color: t.grid }, angleLines: { color: t.grid } } },
   },
@@ -240,10 +240,10 @@ new Chart(makeCell("F"), {
     responsive: true,
     maintainAspectRatio: false,
     animation: false,
-    plugins: { title: panelTitle("Air Quality Days", 14), legend: { display: false } },
+    plugins: { title: panelTitle("Air Quality Days", 16), legend: { display: false } },
     scales: {
-      x: { ticks: axisTicks(12), grid: { color: t.grid }, beginAtZero: true },
-      y: { ticks: axisTicks(12), grid: { display: false } },
+      x: { ticks: axisTicks(14), grid: { color: t.grid }, beginAtZero: true },
+      y: { ticks: axisTicks(14), grid: { display: false } },
     },
   },
 });
