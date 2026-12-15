@@ -5,73 +5,86 @@
 
 const t = window.ANYPLOT_TOKENS;
 const theme = window.ANYPLOT_THEME;
-const inkMuted = theme === "light" ? "#6B6A63" : "#A8A79F";
 
-// --- Data: synthetic tensile test for mild steel (in-memory, deterministic) -
-const E = 200000; // MPa, Young's modulus
-const proportionalStrain = 0.00125;
-const proportionalStress = E * proportionalStrain; // 250 MPa
-const plateauEndStrain = 0.02;
-const utsStrain = 0.22;
-const utsStress = 400; // MPa
-const fractureStrain = 0.3;
-const fractureStress = 320; // MPa
+// Columns: set these to your data's column names
+const STRAIN = "Engineering Strain"; // role: strain
+const STRESS = "Engineering Stress (MPa)"; // role: stress_mpa
 
-function lcg(seed) {
-  let state = seed;
-  return () => {
+// Constants
+const OFFSET = 0.002; // the 0.2% offset of the yield construction
+
+// Data: replace this block with your own records, one object per row
+// (synthetic tensile test of mild steel: elastic rise, Lueders plateau,
+// strain hardening to the UTS, necking to fracture)
+const data = (() => {
+  const E = 200000; // MPa, Young's modulus
+  const proportionalStrain = 0.00125;
+  const proportionalStress = E * proportionalStrain; // 250 MPa
+  const plateauEndStrain = 0.02;
+  const utsStrain = 0.22;
+  const utsStress = 400;
+  const fractureStrain = 0.3;
+  const fractureStress = 320;
+  let state = 42;
+  const rand = () => {
     state = (state * 1664525 + 1013904223) % 4294967296;
     return state / 4294967296;
   };
-}
-const rand = lcg(42);
-
-const curve = [];
-const N = 300;
-for (let i = 0; i <= N; i++) {
-  const strain = (fractureStrain * i) / N;
-  let stress;
-  if (strain <= proportionalStrain) {
-    stress = E * strain;
-  } else if (strain <= plateauEndStrain) {
-    // Lüders plateau: near-flat with a slight upward drift and small noise
-    const frac =
-      (strain - proportionalStrain) / (plateauEndStrain - proportionalStrain);
-    stress = proportionalStress + 8 * frac + (rand() - 0.5) * 4;
-  } else if (strain <= utsStrain) {
-    // Strain hardening: power-law rise toward UTS
-    const frac = (strain - plateauEndStrain) / (utsStrain - plateauEndStrain);
-    stress =
-      proportionalStress +
-      8 +
-      (utsStress - proportionalStress - 8) * Math.pow(frac, 0.45);
-  } else {
-    // Necking: softening toward fracture
-    const frac = (strain - utsStrain) / (fractureStrain - utsStrain);
-    stress = utsStress - (utsStress - fractureStress) * Math.pow(frac, 1.6);
+  const rows = [];
+  const N = 300;
+  for (let i = 0; i <= N; i++) {
+    const strain = (fractureStrain * i) / N;
+    let stress;
+    if (strain <= proportionalStrain) {
+      stress = E * strain;
+    } else if (strain <= plateauEndStrain) {
+      const frac =
+        (strain - proportionalStrain) / (plateauEndStrain - proportionalStrain);
+      stress = proportionalStress + 8 * frac + (rand() - 0.5) * 4;
+    } else if (strain <= utsStrain) {
+      const frac = (strain - plateauEndStrain) / (utsStrain - plateauEndStrain);
+      stress =
+        proportionalStress +
+        8 +
+        (utsStress - proportionalStress - 8) * Math.pow(frac, 0.45);
+    } else {
+      const frac = (strain - utsStrain) / (fractureStrain - utsStrain);
+      stress = utsStress - (utsStress - fractureStress) * Math.pow(frac, 1.6);
+    }
+    rows.push({ [STRAIN]: strain, [STRESS]: Math.max(stress, 0) });
   }
-  curve.push({ x: strain, y: Math.max(stress, 0) });
-}
+  return rows;
+})();
 
-// 0.2% offset line: parallel to the elastic slope, shifted by 0.002 strain.
-// Its intersection with the curve is the yield point (offset method).
-const offsetShift = 0.002;
+// Plot: reads only data and the constants above
+const curve = data
+  .filter((d) => Number.isFinite(d[STRAIN]) && Number.isFinite(d[STRESS]))
+  .map((d) => ({ x: d[STRAIN], y: d[STRESS] }));
+
+// Elastic modulus: the steepest secant from the origin (the elastic slope)
+const E = Math.max(...curve.filter((p) => p.x > 0).map((p) => p.y / p.x));
+
+// Yield: first point where the offset line (slope E, shifted by OFFSET) meets the curve
 let yieldPoint = curve[curve.length - 1];
 for (const p of curve) {
-  if (p.x <= offsetShift) continue;
-  const offsetStress = E * (p.x - offsetShift);
-  if (offsetStress >= p.y) {
+  if (p.x <= OFFSET) continue;
+  if (E * (p.x - OFFSET) >= p.y) {
     yieldPoint = p;
     break;
   }
 }
 const offsetLine = [
-  { x: offsetShift, y: 0 },
+  { x: OFFSET, y: 0 },
   { x: yieldPoint.x, y: yieldPoint.y },
 ];
-
-const utsPoint = { x: utsStrain, y: utsStress };
-const fracturePoint = { x: fractureStrain, y: fractureStress };
+// UTS: highest stress; fracture: last point
+const utsPoint = curve.reduce((a, p) => (p.y > a.y ? p : a), curve[0]);
+const fracturePoint = curve[curve.length - 1];
+const maxStrain = fracturePoint.x;
+const maxStress = utsPoint.y;
+// The plastic region starts after the yield plateau: where stress first leaves the plateau band
+const plateauEndStrain = (curve.find((p) => p.x > yieldPoint.x && p.y > yieldPoint.y * 1.04) || utsPoint).x;
+const inkMuted = theme === "light" ? "#6B6A63" : "#A8A79F";
 
 // --- Layout: main curve (left) + zoomed elastic/yield detail (right) -------
 const container = document.getElementById("container");
@@ -126,11 +139,11 @@ function regionLabelsPlugin() {
       ctx.textAlign = "left";
       ctx.fillText(
         "Elastic",
-        scales.x.getPixelForValue(0.006),
+        scales.x.getPixelForValue(yieldPoint.x * 2),
         chartArea.top + 8,
       );
 
-      const plasticCenter = (plateauEndStrain + utsStrain) / 2;
+      const plasticCenter = (plateauEndStrain + utsPoint.x) / 2;
       ctx.textAlign = "center";
       ctx.fillText(
         "Plastic (strain hardening)",
@@ -138,7 +151,7 @@ function regionLabelsPlugin() {
         chartArea.top + 8,
       );
 
-      const neckingCenter = (utsStrain + fractureStrain) / 2;
+      const neckingCenter = (utsPoint.x + maxStrain) / 2;
       ctx.fillText(
         "Necking",
         scales.x.getPixelForValue(neckingCenter),
@@ -165,9 +178,9 @@ const mainCallouts = [
     y: fracturePoint.y,
     text: "Fracture",
     color: t.palette[4],
-    align: "right",
-    dx: -14,
-    dy: -14,
+    align: "center",
+    dx: 0,
+    dy: 28,
   },
 ];
 
@@ -229,7 +242,7 @@ new Chart(mainCanvas, {
       x: {
         type: "linear",
         min: 0,
-        max: fractureStrain * 1.03,
+        max: maxStrain * 1.03,
         border: { display: false },
         grid: { color: t.grid },
         ticks: {
@@ -239,20 +252,20 @@ new Chart(mainCanvas, {
         },
         title: {
           display: true,
-          text: "Engineering Strain",
+          text: STRAIN,
           color: t.ink,
           font: { size: 16 },
         },
       },
       y: {
         min: 0,
-        max: utsStress * 1.15,
+        max: Math.ceil((maxStress * 1.15) / 50) * 50,
         border: { display: false },
         grid: { color: t.grid },
-        ticks: { color: t.inkSoft, font: { size: 14 } },
+        ticks: { color: t.inkSoft, font: { size: 14 }, callback: (v) => Math.round(v) },
         title: {
           display: true,
-          text: "Engineering Stress (MPa)",
+          text: STRESS,
           color: t.ink,
           font: { size: 16 },
         },
@@ -263,21 +276,21 @@ new Chart(mainCanvas, {
 });
 
 // --- Zoom panel: elastic region + 0.2% offset yield construction -----------
-const ZOOM_X_MAX = 0.03;
-const ZOOM_Y_MAX = 320;
+const ZOOM_X_MAX = yieldPoint.x * 9;
+const ZOOM_Y_MAX = Math.ceil((yieldPoint.y * 1.28) / 10) * 10;
 const zoomCallouts = [
   {
-    x: proportionalStrain * 0.7,
-    y: E * proportionalStrain * 0.7,
-    text: "E ≈ 200 GPa",
+    x: yieldPoint.x * 0.2,
+    y: E * yieldPoint.x * 0.2,
+    text: `E ≈ ${Math.round(E / 1000)} GPa`,
     color: t.ink,
     dx: 60,
     dy: -6,
   },
   {
-    x: offsetShift + (yieldPoint.x - offsetShift) / 2,
+    x: OFFSET + (yieldPoint.x - OFFSET) / 2,
     y: yieldPoint.y / 2,
-    text: "0.2% offset",
+    text: `${OFFSET * 100}% offset`,
     color: inkMuted,
     dx: 10,
     dy: 0,
@@ -285,7 +298,7 @@ const zoomCallouts = [
   {
     x: yieldPoint.x,
     y: yieldPoint.y,
-    text: "Yield (0.2% offset)",
+    text: `Yield (${OFFSET * 100}% offset)`,
     color: t.amber,
     dx: 10,
     dy: -20,
@@ -306,7 +319,7 @@ new Chart(zoomCanvas, {
         tension: 0,
       },
       {
-        label: "0.2% Offset Line",
+        label: `${OFFSET * 100}% Offset Line`,
         data: offsetLine,
         borderColor: inkMuted,
         backgroundColor: "transparent",
@@ -315,7 +328,7 @@ new Chart(zoomCanvas, {
         pointRadius: 0,
       },
       {
-        label: "Yield Point (0.2% Offset)",
+        label: `Yield Point (${OFFSET * 100}% Offset)`,
         data: [yieldPoint],
         showLine: false,
         pointStyle: "triangle",
@@ -368,7 +381,7 @@ new Chart(zoomCanvas, {
         ticks: { color: t.inkSoft, font: { size: 13 } },
         title: {
           display: true,
-          text: "Stress (MPa)",
+          text: STRESS.replace("Engineering ", ""),
           color: t.ink,
           font: { size: 14 },
         },
