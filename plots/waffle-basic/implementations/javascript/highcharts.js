@@ -1,8 +1,7 @@
 // anyplot.ai
 // waffle-basic: Basic Waffle Chart
-// Library: Highcharts | Node
-// License: Highcharts — commercial license, free for non-commercial use (highcharts.com/license)
-// Quality: pending | Created: 2026-09-09
+// Library: highcharts 13.1.1 | JavaScript 22.23.5
+// Quality: 85/100 | Updated: 2026-12-15
 //# anyplot-orientation: square
 const t = window.ANYPLOT_TOKENS;
 
