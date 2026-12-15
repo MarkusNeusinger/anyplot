@@ -1,7 +1,7 @@
 // anyplot.ai
 // line-timeseries: Time Series Line Plot
-// Library: highcharts 13.1.1 | JavaScript 22.23.4
-// Quality: pending | Updated: 2026-10-31
+// Library: highcharts 13.1.1 | JavaScript 22.23.5
+// Quality: 88/100 | Updated: 2026-12-15
 //# anyplot-orientation: landscape
 
 const t = window.ANYPLOT_TOKENS;
