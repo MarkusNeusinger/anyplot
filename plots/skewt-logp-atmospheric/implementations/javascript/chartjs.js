@@ -73,6 +73,7 @@ const isothermDatasets = isothermValues.map((temp, i) => ({
   borderColor: t.grid,
   borderWidth: 1,
   pointRadius: 0,
+  pointStyle: "line",
   tension: 0,
 }));
 
@@ -93,6 +94,7 @@ const dryAdiabatDatasets = dryAdiabatThetas.map((theta, i) => {
     borderDash: [6, 3],
     borderWidth: 1.25,
     pointRadius: 0,
+    pointStyle: "line",
     tension: 0,
   };
 });
@@ -135,6 +137,7 @@ const moistAdiabatDatasets = moistAdiabatStarts.map((startTemp, i) => {
     borderDash: [8, 3, 2, 3],
     borderWidth: 1.25,
     pointRadius: 0,
+    pointStyle: "line",
     tension: 0,
   };
 });
@@ -161,6 +164,7 @@ const mixingRatioDatasets = mixingRatioValues.map((ratio, i) => {
     borderDash: [2, 3],
     borderWidth: 1.25,
     pointRadius: 0,
+    pointStyle: "line",
     tension: 0,
   };
 });
@@ -251,6 +255,7 @@ new Chart(canvas, {
         labels: {
           color: t.ink,
           font: { size: 16 },
+          usePointStyle: true,
           filter: (legendItem) => Boolean(legendItem.text),
         },
       },
