@@ -1,43 +1,51 @@
 // anyplot.ai
 // scatter-complex-plane: Complex Plane Visualization (Argand Diagram)
-// Library: highcharts 12.6.0 | JavaScript 22.23.2
-// Quality: 93/100 | Created: 2026-08-26
+// Library: highcharts 13.1.1 | JavaScript 22.23.5
+// Quality: 85/100 | Updated: 2026-12-15
 //# anyplot-orientation: square
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic) ---------------------------------------
+// Columns: set these to your data's column names
+const REAL = "Real"; // role: real
+const IMAG = "Imaginary"; // role: imaginary
+const GROUP = "Category"; // role: label
 
-// 5th roots of unity: z_k = e^(2*pi*i*k/5), k = 0..4 — sit exactly on the unit circle
-const ROOT_COUNT = 5;
-const roots = [];
-for (let k = 0; k < ROOT_COUNT; k++) {
-  const angle = (2 * Math.PI * k) / ROOT_COUNT;
-  roots.push({
-    re: Math.cos(angle),
-    im: Math.sin(angle),
-    angleDeg: Math.round((360 * k) / ROOT_COUNT),
-  });
-}
+// Constants
+const EDGE_MARGIN = 0.7; // flip a label's anchor inward within this distance of an axis edge
 
-// A few arbitrary complex numbers away from the unit circle
-const arbitraryPoints = [
-  { re: 2.4, im: 1.2 },
-  { re: -1.8, im: 1.6 },
-  { re: -0.6, im: -2.1 },
+// Data: replace this block with your own records, one object per row
+// 5th roots of unity z_k = e^(2*pi*i*k/5) sit exactly on the unit circle,
+// followed by a few arbitrary complex numbers away from it.
+const data = [
+  ...[0, 1, 2, 3, 4].map((k) => ({
+    [REAL]: Math.cos((2 * Math.PI * k) / 5),
+    [IMAG]: Math.sin((2 * Math.PI * k) / 5),
+    [GROUP]: "5th roots of unity",
+  })),
+  { [REAL]: 2.4, [IMAG]: 1.2, [GROUP]: "Arbitrary points" },
+  { [REAL]: -1.8, [IMAG]: 1.6, [GROUP]: "Arbitrary points" },
+  { [REAL]: -0.6, [IMAG]: -2.1, [GROUP]: "Arbitrary points" },
 ];
 
-// Axis runs -3..3; flip the anchor inward once a point sits within
-// EDGE_MARGIN of an edge so its label doesn't crowd the canvas border.
-const AXIS_LIMIT = 3;
-const EDGE_MARGIN = 0.7;
+// Plot: reads only data and the constants above
+const points = data.filter((d) => d[REAL] != null && d[IMAG] != null);
+const groups = [...new Set(points.map((d) => d[GROUP]))];
+const axisLimit = Math.ceil(Math.max(...points.map((d) => Math.max(Math.abs(d[REAL]), Math.abs(d[IMAG])))));
 
-function pointLabelConfig(re, im, extraLine) {
+// Label anchored away from the canvas border once a point nears an edge;
+// the first group (unit modulus) also gets its polar form.
+function pointLabelConfig(d, withPolar) {
+  const re = d[REAL];
+  const im = d[IMAG];
   const rect = `${re.toFixed(2)} ${im >= 0 ? "+" : "-"} ${Math.abs(im).toFixed(2)}i`;
-  const nearRight = re > AXIS_LIMIT - EDGE_MARGIN;
-  const nearLeft = re < -AXIS_LIMIT + EDGE_MARGIN;
-  const nearTop = im > AXIS_LIMIT - EDGE_MARGIN;
-  const nearBottom = im < -AXIS_LIMIT + EDGE_MARGIN;
+  const modulus = Math.hypot(re, im);
+  const angleDeg = Math.round(((Math.atan2(im, re) * 180) / Math.PI + 360) % 360);
+  const text = withPolar ? `${rect}<br/>r=${modulus.toFixed(2)}, θ=${angleDeg}°` : rect;
+  const nearRight = re > axisLimit - EDGE_MARGIN;
+  const nearLeft = re < -axisLimit + EDGE_MARGIN;
+  const nearTop = im > axisLimit - EDGE_MARGIN;
+  const nearBottom = im < -axisLimit + EDGE_MARGIN;
   const align = nearRight ? "right" : nearLeft ? "left" : re >= 0 ? "left" : "right";
   const verticalAlign = nearTop ? "top" : nearBottom ? "bottom" : im >= 0 ? "bottom" : "top";
   return {
@@ -46,55 +54,14 @@ function pointLabelConfig(re, im, extraLine) {
     x: align === "left" ? 10 : -10,
     y: verticalAlign === "bottom" ? -10 : 10,
     formatter: function () {
-      return extraLine ? `${rect}<br/>${extraLine}` : rect;
+      return text;
     },
   };
 }
 
-const rootData = roots.map((p) => ({
-  x: p.re,
-  y: p.im,
-  dataLabels: pointLabelConfig(p.re, p.im, `r=1.00, θ=${p.angleDeg}°`),
-}));
-
-const arbitraryData = arbitraryPoints.map((p) => ({
-  x: p.re,
-  y: p.im,
-  dataLabels: pointLabelConfig(p.re, p.im),
-}));
-
-// Unit circle reference (dashed), sampled every 5 degrees
-const circlePoints = [];
-for (let deg = 0; deg <= 360; deg += 5) {
-  const rad = (deg * Math.PI) / 180;
-  circlePoints.push([Math.cos(rad), Math.sin(rad)]);
-}
-
-// Vector bodies from the origin to each point, one series per category with
-// null gaps between segments so each point gets its own line
-function vectorSegments(points) {
-  const segments = [];
-  points.forEach((p) => {
-    segments.push([0, 0], [p.re, p.im], null);
-  });
-  return segments;
-}
-
-const rootVectors = vectorSegments(roots);
-const arbitraryVectors = vectorSegments(arbitraryPoints);
-
-// --- Custom SVG overlays ------------------------------------------------------
-// Core Highcharts has no vector/arrow series and no way to fill a parametric
-// closed curve, so both the unit-circle shading and the arrowhead triangles
-// are drawn directly onto the SVG with the renderer once the axis pixel
-// mapping (including the equal-aspect adjustment below) is final.
-function drawCircleFill(chart, xAxis, yAxis, color) {
-  const cx = xAxis.toPixels(0);
-  const cy = yAxis.toPixels(0);
-  const r = Math.abs(xAxis.toPixels(1) - cx);
-  chart.renderer.circle(cx, cy, r).attr({ fill: color, opacity: 0.07, zIndex: 0 }).add();
-}
-
+// Core Highcharts has no vector/arrow series, so the arrowhead triangles are
+// drawn onto the SVG with the renderer once the axis pixel mapping (including
+// the equal-aspect adjustment below) is final.
 function drawArrowhead(chart, xAxis, yAxis, re, im, color) {
   const x0 = xAxis.toPixels(0);
   const y0 = yAxis.toPixels(0);
@@ -122,8 +89,17 @@ function drawArrowhead(chart, xAxis, yAxis, re, im, color) {
     .add();
 }
 
-// --- Chart -------------------------------------------------------------------
+// Unit circle reference (dashed), sampled every 5 degrees
+const circlePoints = [];
+for (let deg = 0; deg <= 360; deg += 5) {
+  const rad = (deg * Math.PI) / 180;
+  circlePoints.push([Math.cos(rad), Math.sin(rad)]);
+}
+
+const rowsOf = (group) => points.filter((d) => d[GROUP] === group);
+
 Highcharts.chart("container", {
+  palette: { colorScheme: t.theme },
   chart: {
     type: "line",
     backgroundColor: "transparent",
@@ -153,9 +129,14 @@ Highcharts.chart("container", {
 
         const finalXAxis = chart.xAxis[0];
         const finalYAxis = chart.yAxis[0];
-        drawCircleFill(chart, finalXAxis, finalYAxis, t.inkSoft);
-        roots.forEach((p) => drawArrowhead(chart, finalXAxis, finalYAxis, p.re, p.im, t.palette[0]));
-        arbitraryPoints.forEach((p) => drawArrowhead(chart, finalXAxis, finalYAxis, p.re, p.im, t.palette[1]));
+        // Unit-disk shading, a parametric closed curve the core bundle cannot fill
+        const cx = finalXAxis.toPixels(0);
+        const cy = finalYAxis.toPixels(0);
+        const r = Math.abs(finalXAxis.toPixels(1) - cx);
+        chart.renderer.circle(cx, cy, r).attr({ fill: t.inkSoft, opacity: 0.07, zIndex: 0 }).add();
+        groups.forEach((group, i) => {
+          rowsOf(group).forEach((d) => drawArrowhead(chart, finalXAxis, finalYAxis, d[REAL], d[IMAG], t.palette[i]));
+        });
       },
     },
   },
@@ -166,9 +147,9 @@ Highcharts.chart("container", {
     style: { color: t.ink, fontSize: "22px", fontWeight: "600" },
   },
   xAxis: {
-    title: { text: "Real", style: { color: t.inkSoft, fontSize: "16px" } },
-    min: -3,
-    max: 3,
+    title: { text: REAL, style: { color: t.inkSoft, fontSize: "16px" } },
+    min: -axisLimit,
+    max: axisLimit,
     tickInterval: 1,
     lineColor: t.inkSoft,
     tickColor: t.inkSoft,
@@ -177,9 +158,9 @@ Highcharts.chart("container", {
     labels: { style: { color: t.inkSoft, fontSize: "14px" } },
   },
   yAxis: {
-    title: { text: "Imaginary", style: { color: t.inkSoft, fontSize: "16px" } },
-    min: -3,
-    max: 3,
+    title: { text: IMAG, style: { color: t.inkSoft, fontSize: "16px" } },
+    min: -axisLimit,
+    max: axisLimit,
     tickInterval: 1,
     gridLineColor: t.grid,
     plotLines: [{ value: 0, color: t.inkSoft, width: 1.5, zIndex: 4 }],
@@ -194,8 +175,8 @@ Highcharts.chart("container", {
     series: { animation: false },
     line: { enableMouseTracking: false, marker: { enabled: false } },
     scatter: {
-      // Small — the arrowhead tip drawn by drawArrowhead() already marks the
-      // point; this just keeps the point visible under the triangle.
+      // Small: the arrowhead tip drawn on load already marks the point; this
+      // just keeps the point under the triangle and anchors its label.
       marker: { radius: 3, lineWidth: 0 },
       dataLabels: {
         enabled: true,
@@ -218,38 +199,27 @@ Highcharts.chart("container", {
       showInLegend: false,
       zIndex: 1,
     },
-    {
+    // One vector series per group: segments from the origin, null-separated
+    ...groups.map((group, i) => ({
       type: "line",
-      name: "Roots-of-unity vectors",
-      data: rootVectors,
-      color: t.palette[0],
+      name: `${group} vectors`,
+      data: rowsOf(group).flatMap((d) => [[0, 0], [d[REAL], d[IMAG]], null]),
+      color: t.palette[i],
       lineWidth: 2,
+      dashStyle: i === 0 ? "Solid" : "ShortDash",
       showInLegend: false,
       zIndex: 2,
-    },
-    {
-      type: "line",
-      name: "Arbitrary-point vectors",
-      data: arbitraryVectors,
-      color: t.palette[1],
-      lineWidth: 2,
-      dashStyle: "ShortDash",
-      showInLegend: false,
-      zIndex: 2,
-    },
-    {
+    })),
+    ...groups.map((group, i) => ({
       type: "scatter",
-      name: "5th roots of unity",
-      data: rootData,
-      color: t.palette[0],
+      name: group,
+      data: rowsOf(group).map((d) => ({
+        x: d[REAL],
+        y: d[IMAG],
+        dataLabels: pointLabelConfig(d, i === 0),
+      })),
+      color: t.palette[i],
       zIndex: 3,
-    },
-    {
-      type: "scatter",
-      name: "Arbitrary points",
-      data: arbitraryData,
-      color: t.palette[1],
-      zIndex: 3,
-    },
+    })),
   ],
 });
