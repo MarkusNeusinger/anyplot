@@ -102,121 +102,114 @@ const xMin = Math.floor(Math.min(...categories.map((c) => c.evalPoints[0])) / 20
 const xMax =
   Math.ceil(Math.max(...categories.map((c) => c.evalPoints[c.evalPoints.length - 1])) / 20) * 20;
 
-// --- Custom plugin: half-violin cloud, jittered rain, whiskers, median -----
-const raincloudExtras = {
-  id: "raincloudExtras",
-  afterDatasetsDraw(chart) {
-    const { ctx } = chart;
-    const meta = chart.getDatasetMeta(0);
-    const xScale = chart.scales.x;
-    ctx.save();
+// --- Datasets: every layer is a Chart.js dataset on linear axes ---------------
+// Row i sits on baseline b = n - 1 - i (first category on top); the cloud rises
+// above b, the box straddles it, the rain falls below it.
+const CLOUD_HEIGHT = 0.4;
+const BOX_HALF = 0.1;
+const RAIN_TOP = 0.17;
+const RAIN_DEPTH = 0.23;
+const base = (i) => categories.length - 1 - i;
 
-    const rowHeight =
-      categories.length > 1
-        ? Math.abs(meta.data[1].y - meta.data[0].y)
-        : chart.chartArea.height * 0.7;
-    const cloudMaxHeight = rowHeight * 0.36;
-    const rainBandHeight = rowHeight * 0.24;
+const cloudSets = categories.map((cat, i) => {
+  const b = base(i);
+  const pts = cat.evalPoints.map((v, j) => ({
+    x: v,
+    y: b + (cat.densities[j] / cat.maxDensity) * CLOUD_HEIGHT,
+  }));
+  return {
+    type: "line",
+    label: `${cat.label} density`,
+    data: [{ x: cat.evalPoints[0], y: b }, ...pts, { x: cat.evalPoints[cat.evalPoints.length - 1], y: b }],
+    borderColor: t.palette[i],
+    backgroundColor: t.palette[i] + "59",
+    borderWidth: 1.5,
+    pointRadius: 0,
+    pointHoverRadius: 0,
+    fill: { target: { value: b } },
+  };
+});
 
-    categories.forEach((cat, i) => {
-      const bar = meta.data[i];
-      if (!bar) return;
-      const centerY = bar.y;
-      const color = t.palette[i];
+const rainSets = categories.map((cat, i) => ({
+  type: "scatter",
+  label: `${cat.label} observations`,
+  data: cat.values.map((v) => ({ x: v, y: base(i) - RAIN_TOP - lcg() * RAIN_DEPTH })),
+  backgroundColor: t.palette[i] + "99",
+  borderWidth: 0,
+  pointRadius: 4,
+}));
 
-      // Cloud — half-violin (KDE curve) rising ABOVE the baseline
-      ctx.beginPath();
-      cat.evalPoints.forEach((value, j) => {
-        const x = xScale.getPixelForValue(value);
-        const y =
-          centerY - (cat.densities[j] / cat.maxDensity) * cloudMaxHeight;
-        if (j === 0) ctx.moveTo(x, centerY);
-        ctx.lineTo(x, y);
-      });
-      ctx.lineTo(
-        xScale.getPixelForValue(cat.evalPoints[cat.evalPoints.length - 1]),
-        centerY
-      );
-      ctx.closePath();
-      ctx.fillStyle = color;
-      ctx.globalAlpha = 0.35;
-      ctx.fill();
-      ctx.globalAlpha = 1;
-      ctx.lineWidth = 1.5;
-      ctx.strokeStyle = color;
-      ctx.stroke();
+const boxSets = categories.map((cat, i) => {
+  const b = base(i);
+  return {
+    type: "line",
+    label: `${cat.label} IQR`,
+    data: [
+      { x: cat.q1, y: b - BOX_HALF },
+      { x: cat.q3, y: b - BOX_HALF },
+      { x: cat.q3, y: b + BOX_HALF },
+      { x: cat.q1, y: b + BOX_HALF },
+      { x: cat.q1, y: b - BOX_HALF },
+    ],
+    borderColor: t.ink,
+    backgroundColor: t.palette[i],
+    borderWidth: 2,
+    pointRadius: 0,
+    pointHoverRadius: 0,
+    fill: "shape",
+  };
+});
 
-      // Rain — jittered points falling BELOW the baseline
-      const rainStart = bar.height / 2 + 8;
-      ctx.fillStyle = color;
-      ctx.globalAlpha = 0.6;
-      cat.values.forEach((value) => {
-        const x = xScale.getPixelForValue(value);
-        const y = centerY + rainStart + lcg() * rainBandHeight;
-        ctx.beginPath();
-        ctx.arc(x, y, 4, 0, Math.PI * 2);
-        ctx.fill();
-      });
-      ctx.globalAlpha = 1;
+const whiskerSet = {
+  type: "line",
+  label: "Whiskers (1.5 IQR)",
+  data: categories.flatMap((cat, i) => {
+    const b = base(i);
+    const cap = BOX_HALF * 0.6;
+    return [
+      { x: cat.whiskerMin, y: b - cap },
+      { x: cat.whiskerMin, y: b + cap },
+      { x: cat.whiskerMin, y: b },
+      { x: cat.q1, y: b },
+      { x: null, y: null },
+      { x: cat.q3, y: b },
+      { x: cat.whiskerMax, y: b },
+      { x: cat.whiskerMax, y: b - cap },
+      { x: cat.whiskerMax, y: b + cap },
+      { x: null, y: null },
+    ];
+  }),
+  borderColor: t.ink,
+  borderWidth: 2,
+  pointRadius: 0,
+  pointHoverRadius: 0,
+  spanGaps: false,
+};
 
-      // Box — whiskers, caps, median line (drawn on the baseline)
-      const capHalf = bar.height * 0.3;
-      const xWhiskerMin = xScale.getPixelForValue(cat.whiskerMin);
-      const xWhiskerMax = xScale.getPixelForValue(cat.whiskerMax);
-      const xQ1 = xScale.getPixelForValue(cat.q1);
-      const xQ3 = xScale.getPixelForValue(cat.q3);
-      const xMedian = xScale.getPixelForValue(cat.median);
-
-      ctx.strokeStyle = t.ink;
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.moveTo(xWhiskerMin, centerY);
-      ctx.lineTo(xQ1, centerY);
-      ctx.moveTo(xQ3, centerY);
-      ctx.lineTo(xWhiskerMax, centerY);
-      ctx.moveTo(xWhiskerMin, centerY - capHalf);
-      ctx.lineTo(xWhiskerMin, centerY + capHalf);
-      ctx.moveTo(xWhiskerMax, centerY - capHalf);
-      ctx.lineTo(xWhiskerMax, centerY + capHalf);
-      ctx.stroke();
-
-      ctx.strokeStyle = t.pageBg;
-      ctx.lineWidth = 3;
-      ctx.beginPath();
-      ctx.moveTo(xMedian, centerY - bar.height / 2);
-      ctx.lineTo(xMedian, centerY + bar.height / 2);
-      ctx.stroke();
-    });
-
-    ctx.restore();
-  },
+const medianSet = {
+  type: "line",
+  label: "Median",
+  data: categories.flatMap((cat, i) => [
+    { x: cat.median, y: base(i) - BOX_HALF },
+    { x: cat.median, y: base(i) + BOX_HALF },
+    { x: null, y: null },
+  ]),
+  borderColor: t.pageBg,
+  borderWidth: 3,
+  pointRadius: 0,
+  pointHoverRadius: 0,
+  spanGaps: false,
 };
 
 // --- Mount -------------------------------------------------------------------
 const canvas = document.createElement("canvas");
 document.getElementById("container").appendChild(canvas);
 
-// --- Chart: horizontal floating bars for Q1-Q3, custom plugin for the rest -
+// --- Chart: the first dataset is drawn on top, so the median leads ----------
 new Chart(canvas, {
-  type: "bar",
-  data: {
-    labels: categories.map((c) => c.label),
-    datasets: [
-      {
-        label: "Interquartile range",
-        data: categories.map((c) => [c.q1, c.q3]),
-        backgroundColor: categories.map((_, i) => t.palette[i]),
-        borderColor: t.ink,
-        borderWidth: 2,
-        borderRadius: 3,
-        barPercentage: 0.32,
-        categoryPercentage: 0.85,
-      },
-    ],
-  },
-  plugins: [raincloudExtras],
+  type: "scatter",
+  data: { datasets: [medianSet, whiskerSet, ...boxSets, ...rainSets, ...cloudSets] },
   options: {
-    indexAxis: "y",
     responsive: true,
     maintainAspectRatio: false,
     animation: false,
@@ -231,25 +224,26 @@ new Chart(canvas, {
     },
     scales: {
       x: {
+        type: "linear",
         min: xMin,
         max: xMax,
-        title: {
-          display: true,
-          text: REACTION,
-          color: t.ink,
-          font: { size: 16 },
-        },
+        title: { display: true, text: REACTION, color: t.ink, font: { size: 16 } },
         ticks: { color: t.inkSoft, font: { size: 14 } },
         grid: { color: t.grid },
       },
       y: {
-        title: {
-          display: true,
-          text: CONDITION,
-          color: t.ink,
-          font: { size: 16 },
+        type: "linear",
+        min: -0.5,
+        max: categories.length - 0.5,
+        title: { display: true, text: CONDITION, color: t.ink, font: { size: 16 } },
+        afterBuildTicks(axis) {
+          axis.ticks = categories.map((_, v) => ({ value: v }));
         },
-        ticks: { color: t.inkSoft, font: { size: 14 } },
+        ticks: {
+          color: t.inkSoft,
+          font: { size: 14 },
+          callback: (v) => categories[categories.length - 1 - v].label,
+        },
         grid: { display: false },
       },
     },
