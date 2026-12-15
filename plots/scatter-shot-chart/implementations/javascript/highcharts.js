@@ -31,6 +31,7 @@ function arc(cx, cy, r, a0, a1, steps) {
 // --- NBA half-court dimensions (feet, basket at origin) ---
 const BL = -4.75;                                    // baseline Y
 const HC = 42.25;                                    // half-court line Y
+const FT = BL + 19;                                  // free-throw line Y (19 ft from baseline)
 const CY = Math.sqrt(23.75 * 23.75 - 22 * 22);      // three-point corner Y ≈ 8.95
 const A0 = Math.atan2(CY,  22) * 180 / Math.PI;     // arc start angle ≈ 22.1°
 const A1 = Math.atan2(CY, -22) * 180 / Math.PI;     // arc end angle  ≈ 157.9°
@@ -54,16 +55,16 @@ const courtSeries = [
   { ...CL, data: [[22, BL],  [22, CY]] },
   // Three-point arc
   { ...CL, data: arc(0, 0, 23.75, A0, A1, 60) },
-  // Paint / key rectangle (sides + free-throw end)
-  { ...CL, data: [[-8, BL], [-8, 15], [8, 15], [8, BL]] },
+  // Paint / key rectangle (sides + free-throw end, 19 ft from the baseline)
+  { ...CL, data: [[-8, BL], [-8, FT], [8, FT], [8, BL]] },
   // Free-throw circle — upper half (solid, away from basket)
-  { ...CL, data: arc(0, 15, 6, 0, 180, 40) },
+  { ...CL, data: arc(0, FT, 6, 0, 180, 40) },
   // Free-throw circle — lower half (dashed, toward basket)
-  { ...CL, dashStyle: 'Dash', data: arc(0, 15, 6, 180, 360, 40) },
+  { ...CL, dashStyle: 'Dash', data: arc(0, FT, 6, 180, 360, 40) },
   // Restricted area (4 ft arc from basket)
   { ...CL, data: arc(0, 0, 4, 0, 180, 30) },
-  // Backboard
-  { ...CL, lineWidth: 3, data: [[-3, -1.5], [3, -1.5]] },
+  // Backboard (4 ft from the baseline)
+  { ...CL, lineWidth: 3, data: [[-3, BL + 4], [3, BL + 4]] },
   // Basket rim (small circle)
   { ...CL, lineWidth: 2, data: arc(0, 0, 0.75, 0, 360, 36) },
 ];
@@ -86,12 +87,21 @@ const zones = [
   [35, -18,  22,   2,   2,   0.36, "3-pointer"],    // left above-break three
   [35,  18,  22,   2,   2,   0.36, "3-pointer"],    // right above-break three
   [35,  0,   24,   4,   2,   0.35, "3-pointer"],    // top-of-arc three
-  [22,  0,   15,   0.4, 0.3, 0.78, "free-throw"],   // free throws (~78% NBA avg)
+  [22,  0,   FT,   0.4, 0.3, 0.78, "free-throw"],   // free throws (~78% NBA avg)
 ];
+// A shot's type must match where it was taken relative to the three-point line
+const typeFits = (type, x, y) =>
+  type === "free-throw" ||
+  (type === "3-pointer"
+    ? Math.abs(x) >= 22.3 || Math.hypot(x, y) >= 24.05
+    : Math.abs(x) <= 21.7 && Math.hypot(x, y) <= 23.45);
 const data = zones.flatMap(([n, cx, cy, sx, sy, pct, type]) =>
   Array.from({ length: n }, () => {
-    const x = Math.max(-24, Math.min(24, cx + rn() * sx));
-    const y = Math.max(BL + 0.5, Math.min(41, cy + rn() * sy));
+    let x, y;
+    do {
+      x = cx + rn() * sx;
+      y = cy + rn() * sy;
+    } while (!typeFits(type, x, y) || Math.abs(x) > 24 || y < BL + 0.5 || y > 41);
     return { [X]: +x.toFixed(2), [Y]: +y.toFixed(2), [MADE]: rnd() < pct, [SHOT_TYPE]: type };
   })
 );
@@ -115,6 +125,15 @@ const shotSeries = outcomes.flatMap((o) =>
   }))
 );
 
+// Legend key for the shot-type shapes: empty series in the neutral ink colour
+const typeKey = types.map((type, k) => ({
+  type: "scatter",
+  name: type,
+  data: [],
+  color: t.inkSoft,
+  marker: { radius: 6, symbol: symbols[k % symbols.length], lineWidth: 1, lineColor: t.pageBg },
+}));
+
 // --- Chart ---
 Highcharts.chart("container", {
   palette: { colorScheme: t.theme },
@@ -123,7 +142,7 @@ Highcharts.chart("container", {
     backgroundColor: 'transparent',
     animation: false,
     style: { fontFamily: 'inherit' },
-    margin: [80, 145, 70, 145],
+    margin: [75, 42, 75, 42],
   },
   credits: { enabled: false },
   colors: t.palette,
@@ -131,12 +150,9 @@ Highcharts.chart("container", {
     text: 'scatter-shot-chart · javascript · highcharts · anyplot.ai',
     style: { color: t.ink, fontSize: '22px', fontWeight: '600' },
   },
-  subtitle: {
-    text: '● 2-pointer · △ 3-pointer · ■ free-throw',
-    style: { color: t.inkSoft, fontSize: '14px' },
-  },
   xAxis: {
-    min: -26, max: 26,
+    min: -25.5, max: 25.5,
+    startOnTick: false, endOnTick: false,
     lineColor: 'transparent',
     tickColor: 'transparent',
     gridLineColor: 'transparent',
@@ -144,7 +160,8 @@ Highcharts.chart("container", {
     title: { enabled: false },
   },
   yAxis: {
-    min: -6, max: 46,
+    min: BL - 0.5, max: HC + 0.5,
+    startOnTick: false, endOnTick: false,
     lineColor: 'transparent',
     tickColor: 'transparent',
     gridLineColor: 'transparent',
@@ -166,5 +183,5 @@ Highcharts.chart("container", {
       marker: { radius: 6, lineWidth: 1, lineColor: t.pageBg },
     },
   },
-  series: [...courtSeries, ...shotSeries],
+  series: [...courtSeries, ...shotSeries, ...typeKey],
 });
