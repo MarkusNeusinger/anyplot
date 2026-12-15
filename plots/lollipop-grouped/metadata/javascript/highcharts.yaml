@@ -2,55 +2,51 @@ library: highcharts
 language: javascript
 specification_id: lollipop-grouped
 created: '2026-09-02T02:42:33Z'
-updated: '2026-09-02T02:57:00Z'
+updated: '2026-12-15T00:27:37Z'
 generated_by: claude-sonnet
-workflow_run: 33583802312
+workflow_run: 49428298498
 issue: 3485
-language_version: 22.23.2
-library_version: 12.6.0
+language_version: 22.23.5
+library_version: 13.1.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/lollipop-grouped/javascript/highcharts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/lollipop-grouped/javascript/highcharts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/lollipop-grouped/javascript/highcharts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/lollipop-grouped/javascript/highcharts/plot-dark.html
-quality_score: 89
+quality_score: 84
 review:
   strengths:
-  - All series now use uniform circular markers (color-only differentiation), matching
-    the spec's explicit 'circular dots' requirement — the diamond/square shape deviation
-    from the prior attempt is fixed.
-  - New focal-point emphasis (larger radius + ink-colored ring) on the single highest
-    value (West · Solar, $61M) introduces genuine data storytelling that was missing
-    in the previous attempt.
-  - 'Idiomatic Highcharts workaround for the missing native lollipop series: each
-    stem is a 2-point line segment (baseline -> value) followed by a null gap, correctly
-    avoiding cross-category connecting lines.'
-  - 'Theme-adaptive chrome is clean: data colors are pixel-identical between light
-    and dark renders, chrome (background/text/grid) correctly flips, and the focal-point
-    ring color itself adapts (dark ink on light, white on dark).'
-  - 'Canonical Imprint palette order used correctly: brand green (#009E73) first for
-    Solar, lavender for Wind, blue for Storage.'
+  - 'Idiomatic core-bundle lollipop: each product line is one line series of null-separated
+    2-point segments (baseline -> value), so stems never connect across regions and
+    the legend comes for free.'
+  - 'Focal point chosen by the implementation: the global maximum (West · Solar, $61M)
+    has a larger marker with an ink ring that flips with the theme.'
+  - Categories derived from the records in the order of appearance and sorted by regional
+    total (115/111/105/103); series order identical in every group.
+  - Theme-adaptive chrome threaded through every element, with the Highcharts 13 palette
+    colorScheme pinned to the render's theme; data colors identical in both renders.
+  - Tooltip formatter suppresses the baseline and gap points so hover shows only the
+    real values in the HTML.
   weaknesses:
-  - Only 4 categories x 3 series -- within the spec's allowed range (3-8 categories,
-    2-5 series) but on the low end; a richer dataset (e.g. 5-6 regions) would better
-    demonstrate the grouped-lollipop pattern at scale.
-  - Visual hierarchy is limited to a single enlarged/ringed marker with no accompanying
-    annotation or callout text -- the storytelling improvement is real but subtle,
-    easy to miss at a glance.
-  - 'The header block is missing the ''// License: Highcharts -- commercial license,
-    free for non-commercial use (highcharts.com/license)'' line required by the highcharts
-    library rules to keep the license notice visible in every generated snippet.'
+  - 'VQ-05 (both): the x-axis runs about one full category width past the outer groups,
+    so roughly 19% of the plot width on each side (left of South, right of East) is
+    empty while the groups are squeezed toward the center → axis range about -0.5
+    to n-0.5 so the four groups fill the width. Likely cause: the x-axis padding Highcharts
+    adds around the explicit tickPositions/min/max on a line series with fractional
+    x values (set minPadding/maxPadding: 0 or check the effective extremes).'
+  - 'Suggestion: a slightly heavier stem (about 3px) would give the Storage blue more
+    presence on the dark background.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 -- not pure white, not dark.
-      Chrome: Title "lollipop-grouped · javascript · highcharts · anyplot.ai" in bold dark ink at top; "Region" (x-axis) and "Revenue ($M)" (y-axis) titles in softer dark-gray ink; tick labels dark and clearly legible; horizontal gridlines are subtle light gray, visible but not dominant; legend (Solar / Wind / Storage) sits below the plot in dark-gray text with matching color swatches.
-      Data: Four region groups (South, North, West, East) each with three side-by-side lollipops. Solar = brand green (#009E73), Wind = lavender/violet, Storage = blue -- canonical Imprint order. Stems are thin vertical lines from the zero baseline to a circular marker. The single highest value (West · Solar, $61M) has a visibly larger marker with a bold dark ink ring, creating a clear focal point.
-      Legibility verdict: PASS -- all text is clearly readable against the light background, no light-on-light issues.
+      Background: warm off-white consistent with #FAF8F1, not pure white.
+      Chrome: bold dark title 'lollipop-grouped · javascript · highcharts · anyplot.ai' centered on top; y-axis title 'Revenue ($M)' and x-axis title 'Region' in soft dark ink; tick labels 0-65 and South/North/West/East readable; subtle light-grey horizontal gridlines; legend Solar / Wind / Storage centered below the axis with matching dots.
+      Data: four region groups, each with three thin stems from the zero baseline to circular markers: Solar #009E73 green, Wind lavender, Storage blue (canonical Imprint order). West · Solar ($61M) has a larger marker with a dark ink ring. The x-axis leaves roughly one category width of empty space left of South and right of East.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 -- not pure black, not light.
-      Chrome: Title, axis titles, and tick labels render in light/white ink, clearly legible against the dark background; gridlines are subtle and visible without dominating; legend text is light-gray and readable with the same color swatches as the light render.
-      Data: Same three data colors as the light render (green, lavender, blue) -- confirmed pixel-identical, only chrome inverted. The focal-point marker (West · Solar) keeps its larger radius but its ring color adapts to white/light ink instead of black, so it remains a clear focal point without becoming invisible against the dark background.
-      Legibility verdict: PASS -- no dark-on-dark failures observed; all title, axis, tick, and legend text is clearly visible.
+      Background: warm near-black consistent with #1A1A17, not pure black.
+      Chrome: title in light ink, axis titles, ticks and legend text in light grey, all readable; gridlines subtle dark grey; no dark-on-dark text.
+      Data: same green / lavender / blue data colors as the light render; the focal marker's ring flips to light ink. Storage blue stems are a little dimmer on the dark surface but clearly visible.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
       score: 29
@@ -58,75 +54,77 @@ review:
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: Explicit font sizes (14-26px), all text readable in both themes,
-          no dark-on-dark/light-on-light issues
+        comment: Title 26px, axis titles 16px, ticks/legend 14px (library-prompt sizes);
+          all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text or marker collisions in either render
+        comment: No text collisions; markers within a group are 0.22 apart and never
+          touch
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Sparse data (12 points) with prominent radius-7 markers, radius-10
-          for the focal point
+        comment: 12 sparse lollipops with radius-7 markers and 2.5px stems, clearly
+          visible in both themes; legend dots match
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green/lavender/blue combination is CVD-safe, no red-green sole signal
+        comment: Green / lavender / blue Imprint colors, CVD-safe, no red-green signal
       - id: VQ-05
         name: Layout & Canvas
-        score: 4
+        score: 3
         max: 4
         passed: true
-        comment: Canvas gate passed (3200x1800), no overflow or clipping, balanced
-          axis labels
+        comment: The x-axis extends about one full category width beyond South and
+          East, leaving ~19% of the plot width empty on each side (defect line)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Region'' and ''Revenue ($M)'' -- descriptive with units'
+        comment: '''Region'' and ''Revenue ($M)'' are descriptive and carry units'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: Brand green first, canonical Imprint order, correct theme backgrounds
-          in both renders
+        comment: 'Solar #009E73 first, canonical Imprint order, #FAF8F1 / #1A1A17
+          surfaces, identical data colors in both themes'
     design_excellence:
-      score: 14
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 4
         max: 8
         passed: true
-        comment: Clean composition with a deliberate focal-point marker treatment
-          beyond generic defaults
+        comment: Clean style-guide baseline (bold title, soft ink chrome, bottom legend);
+          nothing decided beyond it
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Minimal chrome, subtle gridlines, generous whitespace, clean bottom
-          legend
+        passed: false
+        comment: Spine and grid rules met (horizontal grid only, no x grid); nothing
+          beyond
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Focal-point emphasis on the global max value gives a real but subtle
-          visual hierarchy
+        comment: 'The implementation itself chose a focal point: the global maximum
+          (West · Solar) gets a larger marker with an ink ring that flips with the
+          theme'
     spec_compliance:
       score: 15
       max: 15
@@ -136,49 +134,54 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct grouped lollipop via 2-point stems + circular markers
+        comment: 'Correct grouped lollipop chart: stems from a shared zero baseline
+          to circular markers'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Thin stems, circular markers (fixed from diamond/square), side-by-side
-          offset, legend all present
+        comment: Thin stems, circular colored markers, side-by-side offset, legend,
+          categories sorted by total (C1-C4 all met)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X=Region, Y=Revenue, all data shown
+        comment: X = region, Y = revenue from zero, every marker at its value; offsets
+          are the dodge the spec asks for
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches required format exactly; legend labels match series
-          names
+        comment: Title in the mandated format; legend entries Solar / Wind / Storage
+          match the series
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: 4 categories x 3 series -- within spec range but on the low end
+        comment: 4 categories x 3 series with rank swaps between regions shows every
+          aspect of the chart type
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Quarterly product-line revenue by region -- plausible and neutral
+        comment: 'Quarterly renewable product-line revenue by sales region: plausible
+          and neutral'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Values $15-61M -- sensible revenue scale
+        comment: Checked $15-61M against the y-axis and the data block; sensible revenue
+          scale, regions sorted by total 115/111/105/103
     code_quality:
       score: 10
       max: 10
@@ -188,33 +191,34 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No functions/classes, flat script
+        comment: Flat top-to-bottom script; only iterator callbacks
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Hardcoded deterministic data
+        comment: Hard-coded deterministic records
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No unused imports; only ANYPLOT_TOKENS/Highcharts globals used
+        comment: No imports; only the Highcharts and ANYPLOT_TOKENS globals
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity, no fake UI/interactivity
+        comment: Appropriate complexity, no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Correct mount-node contract, animation disabled
+        comment: Mount-node contract, animation off, palette colorScheme pinned to
+          the theme (Highcharts 13 API)
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -222,25 +226,27 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Line-series-with-null-gaps is the correct idiomatic workaround for
-          Highcharts' lack of a native lollipop type
+        comment: Null-separated 2-point line segments per product series is the idiomatic
+          core-bundle way to draw stems; cropThreshold set for the unsorted x values
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
-        passed: true
-        comment: Per-point marker overrides for the focal point, custom tooltip formatter
-          filtering baseline/null points
+        passed: false
+        comment: Per-point marker overrides for the focal point and a tooltip formatter
+          that suppresses baseline/null points
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-61624e3655
+  rendered_at: '2026-12-15T00:24:24Z'
 impl_tags:
   dependencies: []
   techniques:
   - manual-ticks
-  - custom-legend
+  - hover-tooltips
+  - html-export
   patterns:
-  - data-generation
   - iteration-over-groups
   dataprep: []
   styling:
-  - publication-ready
   - edge-highlighting
