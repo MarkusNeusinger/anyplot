@@ -1,7 +1,7 @@
 // anyplot.ai
 // tree-decision: Decision Tree Visualization with Probabilities
 // Library: highcharts 13.1.1 | JavaScript 22.23.5
-// Quality: 86/100 | Updated: 2026-12-15
+// Quality: 87/100 | Updated: 2026-12-15
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -225,7 +225,7 @@ Highcharts.chart("container", {
         },
         {
           enabled: true,
-          y: 34,
+          y: 41,
           formatter() {
             return this.point.custom.valueLabel;
           },
