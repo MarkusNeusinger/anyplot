@@ -1,7 +1,7 @@
 // anyplot.ai
 // curve-oc: Operating Characteristic (OC) Curve
 // Library: chartjs 4.6.1 | JavaScript 22.23.5
-// Quality: 82/100 | Updated: 2026-12-15
+// Quality: 85/100 | Updated: 2026-12-15
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -66,6 +66,18 @@ datasets.push(refLine(`LTPD (${(LTPD * 100).toFixed(0)}%)`, LTPD, t.palette[4]))
 const firstCurve = data.filter((d) => d[PLAN] === plans[0]);
 const paAt = (x) => firstCurve.reduce((a, b) => (Math.abs(b[FRACTION] - x) < Math.abs(a[FRACTION] - x) ? b : a))[PROB];
 
+// Risk points: where the first plan's curve meets AQL (producer's risk) and LTPD (consumer's risk)
+datasets.push({
+  label: "Risk points",
+  data: [AQL, LTPD].map((x) => ({ x, y: paAt(x) })),
+  showLine: false,
+  borderColor: t.ink,
+  backgroundColor: t.pageBg,
+  borderWidth: 3,
+  pointRadius: 8,
+  pointHoverRadius: 8,
+});
+
 // Mount
 const canvas = document.createElement("canvas");
 document.getElementById("container").appendChild(canvas);
@@ -84,7 +96,7 @@ const riskLabels = {
 
     // α = producer's risk (probability of rejecting a good lot) at AQL
     const paAql = paAt(AQL);
-    ctx.fillStyle = t.amber;
+    ctx.fillStyle = t.ink;
     ctx.fillText(
       `α = ${(1 - paAql).toFixed(2)}`,
       xsc.getPixelForValue(AQL) + 10,
@@ -123,6 +135,7 @@ new Chart(canvas, {
       },
       legend: {
         labels: {
+          filter: (item) => item.text !== "Risk points",
           color: t.ink,
           font: { size: 16 },
           boxWidth: 30,
