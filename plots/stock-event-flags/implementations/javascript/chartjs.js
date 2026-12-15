@@ -43,7 +43,7 @@ const data = (() => {
     70: ["news", "Product Launch"],
     90: ["earnings", "Q1 Earnings"],
     [splitRow]: ["split", "2-for-1 Split"],
-    140: ["dividend", "Div $0.25"],
+    140: ["dividend", "Div $0.12"],
     165: ["earnings", "Q2 Earnings"],
     195: ["news", "Analyst Upgrade"],
   };
@@ -122,6 +122,13 @@ const yMax = Math.ceil((maxPrice + priceRange * 0.3) / AXIS_STEP) * AXIS_STEP;
 // dataset so the native Chart.js tooltip can surface event details on hover.
 const eventPoints = data.map((d) => (d[EVENT_TYPE] != null ? d[CLOSE] : null));
 
+// Flag text follows its fill: dark ink on light fills, white on dark ones (relative luminance).
+const textOn = (hex) => {
+  if (typeof hex !== "string" || hex[0] !== "#") return t.ink;
+  const [r, g, b] = [1, 3, 5].map((k) => parseInt(hex.slice(k, k + 2), 16) / 255);
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.4 ? "#1A1A17" : "#FFFFFF";
+};
+
 function drawRoundRect(ctx, x, y, w, h, r) {
   ctx.beginPath();
   ctx.moveTo(x + r, y);
@@ -189,7 +196,7 @@ const eventFlagsPlugin = {
       ctx.fill();
       ctx.stroke();
 
-      ctx.fillStyle = "#FFFFFF";
+      ctx.fillStyle = textOn(style.color);
       ctx.fillText(event.label, xPixel, flagY + flagH / 2);
     });
 
@@ -266,6 +273,9 @@ new Chart(canvas, {
               fontColor: t.ink,
               pointStyle: "rect",
             })),
+            ...(blackout
+              ? [{ text: "Earnings blackout", fillStyle: INK_MUTED + "40", strokeStyle: INK_MUTED, fontColor: t.ink, lineWidth: 1, pointStyle: "rect" }]
+              : []),
           ],
         },
       },
