@@ -1,7 +1,7 @@
 // anyplot.ai
 // area-mountain-panorama: Mountain Panorama Profile with Labeled Peaks
 // Library: chartjs 4.6.1 | JavaScript 22.23.5
-// Quality: 85/100 | Updated: 2026-12-15
+// Quality: 86/100 | Updated: 2026-12-15
 //# anyplot-orientation: landscape
 
 const t = window.ANYPLOT_TOKENS;
@@ -12,7 +12,8 @@ const dotColor = t.palette[0];
 
 // Constants
 const COMPASS = ["W", "WSW", "SW", "S", "SSE", "SE", "E"]; // one label per x tick, west to east
-const BG_SCALE = 0.7; // the distant ridge is this share as high as the foreground one
+const BG_SCALE = 0.8; // the distant ridge is this share as high as the foreground one
+const BG_SHIFT = 40; // samples the distant ridge is shifted along the bearing
 const LABEL_LIFTS = [60, 100, 76, 116, 88]; // label heights above the summit in px, cycled to stagger neighbours
 const FOCAL_PEAK = "Matterhorn"; // the anchor summit that reads as the focal point
 
@@ -92,7 +93,11 @@ const xStep = (xMax - xMin) / (COMPASS.length - 1);
 
 const mainPts = rows.map((d) => ({ x: d[ANGLE], y: d[ELEVATION] }));
 // distant ridge: same skyline, lower and flatter, for atmospheric depth
-const bgPts = rows.map((d) => ({ x: d[ANGLE], y: yMin + (d[ELEVATION] - yMin) * BG_SCALE + 30 }));
+// (shifted along the bearing so its peaks rise behind the foreground saddles)
+const bgPts = rows.map((d, i) => ({
+  x: d[ANGLE],
+  y: yMin + (rows[(i + BG_SHIFT) % rows.length][ELEVATION] - yMin) * BG_SCALE + 60,
+}));
 const summits = rows
   .filter((d) => d[PEAK] != null)
   .map((d, i) => ({ name: d[PEAK], angle: d[ANGLE], elev: d[ELEVATION], lift: LABEL_LIFTS[i % LABEL_LIFTS.length] }));
@@ -181,6 +186,7 @@ new Chart(canvas, {
     datasets: [
       {
         label: "Background ridge",
+        order: 1, // drawn before the main ridge, so it sits behind it
         data: bgPts,
         parsing: false,
         fill: "start",
@@ -192,6 +198,7 @@ new Chart(canvas, {
       },
       {
         label: "Main ridgeline",
+        order: 0,
         data: mainPts,
         parsing: false,
         fill: "start",

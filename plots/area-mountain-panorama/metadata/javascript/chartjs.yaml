@@ -2,9 +2,9 @@ library: chartjs
 language: javascript
 specification_id: area-mountain-panorama
 created: '2026-06-30T22:30:25Z'
-updated: '2026-12-15T04:43:22Z'
+updated: '2026-12-15T04:50:59Z'
 generated_by: claude-sonnet
-workflow_run: 49464266612
+workflow_run: 49465421703
 issue: 5365
 language_version: 22.23.5
 library_version: 4.6.1
@@ -12,48 +12,41 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/area-moun
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/area-mountain-panorama/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/area-mountain-panorama/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/area-mountain-panorama/javascript/chartjs/plot-dark.html
-quality_score: 85
+quality_score: 86
 review:
   strengths:
   - 'The ridgeline is a Chart.js line dataset with fill: ''start'', parsing: false
     and tension: 0, so the library draws the piecewise-linear silhouette with sharp
     apexes, steep asymmetric flanks and small sine-hash notches'
+  - Dataset `order` puts the distant ridge behind the foreground silhouette, and its
+    shifted, 0.8x profile rises above the foreground saddles as a lighter translucent
+    layer that fades toward the sky, while the area below the main ridgeline stays
+    one solid dark fill
   - Each named summit is stamped on its nearest sample at its exact elevation, so
     every green summit dot sits on the drawn apex
   - 'Peak labels follow the Notes: bold name over a lighter elevation line, thin dashed
-    leaders from the summit, five cycled lift heights that keep the Dom/Täschhorn
-    and Weisshorn/Zinalrothorn clusters apart, and the rightmost label clamped inside
-    the plot area'
-  - 'The Matterhorn reads as the focal point: larger dot with a halo ring and a larger
-    label'
-  - Theme-specific sky gradient (blue day sky in light, deep navy night sky in dark)
-    stays behind the silhouette, drawn in a beforeDraw hook; chrome uses the theme
-    tokens and reads well in both renders
-  - Y axis from 2500 m to 5000 m in regular 500 m steps with unit labels, compass
-    bearings on the x axis, and a real, neutral Gornergrat panorama with correct elevations
+    leaders, five cycled lift heights that keep the Dom/Täschhorn and Weisshorn/Zinalrothorn
+    clusters apart, and the rightmost label clamped inside the plot area'
+  - Theme-specific sky gradients (blue day sky in light, deep navy night sky in dark)
+    drawn in a beforeDraw plugin hook stay behind the silhouette; chrome uses the
+    theme tokens and reads well in both renders
+  - Y axis from 2500 m to 5000 m in 500 m steps with unit labels, compass bearings
+    on the x axis, and a real, neutral Gornergrat panorama with correct elevations
   weaknesses:
-  - 'SC-02 (both): the ''Background ridge'' dataset is painted on top of the foreground
-    silhouette (Chart.js paints dataset 0 last), and at 0.7x height it never rises
-    above the skyline. It shows as a translucent slate band inside the silhouette
-    (light: a ~#343A40 body under a near-black rim), so the area below the ridgeline
-    is not one solid dark fill and no lighter ridge sits behind it, as C2 asks → draw
-    the main ridge on top (for example `order: 0` on the main dataset, `order: 1`
-    on the background one) and let the background ridge rise above the foreground
-    saddles so it fades toward the sky, or drop it. Likely cause: the dataset order
-    without `order`, and bgPts = yMin + (elev - yMin) * BG_SCALE + 30.'
   - 'Suggestion: the ridge already draws Castor, Pollux, Strahlhorn and Allalinhorn
-    from the spec''s example list; labelling them would complete the summit identification.'
+    from the spec''s example list as unnamed peaks; labelling them would complete
+    the summit identification.'
   image_description: |-
     Light render (plot-light.png):
       Background: page #FAF8F1 warm off-white; the plot area carries the spec's optional sky gradient (deep blue at the top to pale blue at the horizon).
-      Chrome: title "area-mountain-panorama · javascript · chartjs · anyplot.ai" in dark ink, about 37% of the width; y ticks 2500 m to 5000 m in 500 m steps; compass ticks W, WSW, SW, S, SSE, SE, E; axis titles "Elevation (m)" and "Bearing — Panorama from Gornergrat". All dark text, readable; subtle horizontal grid only.
-      Data: near-black jagged ridgeline silhouette with sharp triangular peaks and small notches, a translucent slate band inside it (the background-ridge dataset painted on top); 12 green #009E73 summit dots on the apexes with dashed leaders up to white bold names and elevation lines, staggered in height; the Matterhorn has a larger dot with a halo and a larger label. No overlaps, nothing clipped.
+      Chrome: title "area-mountain-panorama · javascript · chartjs · anyplot.ai" in dark ink, about 38% of the width; y ticks 2500 m to 5000 m in 500 m steps; compass ticks W, WSW, SW, S, SSE, SE, E; axis titles "Elevation (m)" and "Bearing — Panorama from Gornergrat". All dark text, readable; subtle horizontal grid only.
+      Data: one solid near-black jagged ridgeline silhouette with sharp triangular peaks, asymmetric flanks and small notches; behind it a lighter translucent slate ridge rises above the foreground saddles (e.g. behind the cols west of the Matterhorn and around Breithorn) and fades into the sky. 12 green #009E73 summit dots sit on the apexes, dashed leaders run up to white bold names over elevation lines, staggered in height; the Matterhorn has a larger dot with a halo and a larger label. No overlaps, nothing clipped.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: page #1A1A17 warm near-black; the plot area carries a deep navy night-sky gradient fading to #1A1A17 at the bottom.
       Chrome: title, tick labels and axis titles in light ink, all readable; no dark-on-dark text.
-      Data: near-black silhouette with the same slightly lighter inner band; summit dots in the same #009E73 as the light render; white labels with text shadow readable on the navy sky.
+      Data: near-black solid silhouette against the navy sky; the distant ridge is a faint lighter navy layer behind the saddles; summit dots in the same #009E73 as the light render; white labels with text shadow readable on the navy sky.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -79,7 +72,7 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Silhouette, dots and dashed leaders visible in both themes
+        comment: Silhouette, summit dots and dashed leaders visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -123,8 +116,8 @@ review:
         score: 3
         max: 6
         passed: false
-        comment: Dashed hairline leaders, x grid off, the edge label clamped inside
-          the plot area
+        comment: Dashed hairline leaders, x grid off for the panorama, edge label
+          clamped inside the plot area
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -133,7 +126,7 @@ review:
         comment: The Matterhorn focal point is what the Notes prescribe; no further
           hierarchy chosen
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -144,12 +137,11 @@ review:
         comment: Filled panorama silhouette with labeled peaks
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: 'C2 missed: the background ridge is painted on top of the silhouette
-          as a lighter inner band instead of behind it (defect line); C1, C3, C4,
-          C5 met'
+        passed: true
+        comment: 'C1–C5 met: one solid dark fill with the lighter distant ridge behind
+          it, leaders and staggered labels, focal Matterhorn, y axis from 2500 m'
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -162,7 +154,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Mandated title; no legend needed, peaks are labeled directly
+        comment: Mandated title; N/A legend, peaks are labeled directly
     data_quality:
       score: 15
       max: 15
@@ -185,9 +177,9 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Checked against the spec: Matterhorn 4478, Weisshorn 4506, Dom 4545,
-          Monte Rosa 4634, Liskamm 4527, Dent Blanche 4358 and the rest match, read
-          off labels and code'
+        comment: 'Checked label values against the spec list: Matterhorn 4478, Weisshorn
+          4506, Dom 4545, Monte Rosa 4634, Liskamm 4527, Dent Blanche 4358 and the
+          rest match; the spec has no Check values line'
     code_quality:
       score: 10
       max: 10
@@ -209,7 +201,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: No imports
+        comment: No imports; Chart global from the harness
       - id: CQ-04
         name: Code Elegance
         score: 2
@@ -232,7 +224,7 @@ review:
         max: 5
         passed: false
         comment: 'Line datasets with fill: ''start'', parsing: false, tension: 0,
-          linear scale tick callbacks for compass labels'
+          dataset order for layering, linear scale tick callbacks for compass labels'
       - id: LM-02
         name: Distinctive Features
         score: 2
@@ -243,13 +235,12 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-5ee43a5243
-  rendered_at: '2026-12-15T04:39:23Z'
+  rendered_at: '2026-12-15T04:47:22Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
   - layer-composition
-  - manual-ticks
   - html-export
   patterns:
   - data-generation
