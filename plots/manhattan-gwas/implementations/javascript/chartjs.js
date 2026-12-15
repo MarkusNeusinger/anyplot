@@ -6,92 +6,96 @@
 //# anyplot-orientation: landscape
 const t = window.ANYPLOT_TOKENS;
 
-// --- Deterministic PRNG (LCG + Box-Muller) ----------------------------------
+// Constants
+const GENOME_WIDE_P = 5e-8; // conventional genome-wide significance threshold
+const SUGGESTIVE_P = 1e-5; // conventional suggestive threshold
+
+// Columns: set these to your data's column names
+const CHROMOSOME = "Chromosome"; // role: chromosome
+const POSITION = "Position (Mb)"; // role: position
+const P_VALUE = "p-value"; // role: p_value
+
+// Data: replace this block with your own records, one object per row
+// Simulated GWAS summary statistics: a representative subsample of variants per
+// chromosome plus a few injected association peaks.
 let seed = 42;
-function rand() {
+const rand = () => {
   seed = (seed * 1103515245 + 12345) & 0x7fffffff;
   return seed / 0x7fffffff;
-}
-function randNormal() {
+};
+const randNormal = () => {
   const u1 = Math.max(rand(), 1e-12);
   const u2 = rand();
   return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
-}
-function hexToRgba(hex, alpha) {
-  const n = parseInt(hex.replace("#", ""), 16);
-  return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${alpha})`;
-}
-
-// --- Data: simulated GWAS summary statistics --------------------------------
-// Approximate human chromosome lengths (Mb), 1-22 + X. Points-per-chromosome is
-// a representative subsample (not the full 100k-1M variants) so the scatter
-// stays legible and renders quickly.
+};
+// Approximate human chromosome lengths (Mb), 1-22 + X
 const CHROM_LENGTHS_MB = [
-  248, 242, 198, 190, 181, 170, 159, 145, 138, 133, 135, 133, 114, 107, 101,
-  90, 83, 80, 58, 64, 46, 50, 155,
+  248, 242, 198, 190, 181, 170, 159, 145, 138, 133, 135, 133, 114, 107, 101, 90, 83, 80, 58, 64, 46, 50, 155,
 ];
 const CHROM_LABELS = [...Array(22).keys()].map((i) => String(i + 1)).concat("X");
-const POINTS_PER_CHROM = 200;
-const GENOME_WIDE = -Math.log10(5e-8); // ~7.301
-const SUGGESTIVE = -Math.log10(1e-5); // 5
-
-const chromRanges = [];
-const points = [];
-let cumOffset = 0;
+const PEAK_CHROMS = ["2", "6", "11", "17"];
+const sample = [];
 CHROM_LABELS.forEach((label, i) => {
-  const lengthMb = CHROM_LENGTHS_MB[i];
-  const start = cumOffset;
-  for (let j = 0; j < POINTS_PER_CHROM; j++) {
-    const cumPos = start + rand() * lengthMb;
-    const negLog10p = -Math.log10(Math.max(rand(), 1e-12));
-    points.push({ x: cumPos, y: negLog10p, chromIndex: i });
+  for (let j = 0; j < 200; j++) {
+    const position = rand() * CHROM_LENGTHS_MB[i];
+    const p = Math.max(rand(), 1e-12);
+    sample.push({ [CHROMOSOME]: label, [POSITION]: position, [P_VALUE]: p });
   }
-  chromRanges.push({ label, start, end: start + lengthMb, mid: start + lengthMb / 2 });
-  cumOffset += lengthMb;
 });
-
-// Inject a handful of significant association peaks on selected chromosomes.
-const peakChromLabels = ["2", "6", "11", "17"];
-peakChromLabels.forEach((label) => {
-  const range = chromRanges.find((r) => r.label === label);
-  const chromIndex = CHROM_LABELS.indexOf(label);
-  const peakCenter = range.start + rand() * (range.end - range.start);
+PEAK_CHROMS.forEach((label) => {
+  const length = CHROM_LENGTHS_MB[CHROM_LABELS.indexOf(label)];
+  const center = rand() * length;
   for (let k = 0; k < 14; k++) {
-    const cumPos = Math.min(Math.max(peakCenter + randNormal() * 1.4, range.start), range.end);
-    const negLog10p = GENOME_WIDE + Math.abs(randNormal()) * 3 + (k === 0 ? 2.5 : 0);
-    points.push({ x: cumPos, y: negLog10p, chromIndex });
+    const position = Math.min(Math.max(center + randNormal() * 1.4, 0), length);
+    const negLog10p = -Math.log10(GENOME_WIDE_P) + Math.abs(randNormal()) * 3 + (k === 0 ? 2.5 : 0);
+    sample.push({ [CHROMOSOME]: label, [POSITION]: position, [P_VALUE]: Math.pow(10, -negLog10p) });
   }
 });
+const data = sample;
 
-// Split by chromosome parity (alternating color bands) and significance.
-const evenChromPoints = [];
-const oddChromPoints = [];
-const significantPoints = [];
-points.forEach((p) => {
-  if (p.y >= GENOME_WIDE) {
-    significantPoints.push({ x: p.x, y: p.y, chromIndex: p.chromIndex });
-  } else if (p.chromIndex % 2 === 0) {
-    evenChromPoints.push({ x: p.x, y: p.y });
-  } else {
-    oddChromPoints.push({ x: p.x, y: p.y });
-  }
+// Plot: reads only data and the constants above
+const GENOME_WIDE = -Math.log10(GENOME_WIDE_P);
+const SUGGESTIVE = -Math.log10(SUGGESTIVE_P);
+
+// Chromosomes in order of appearance, laid end to end along x
+const rows = data.filter((d) => d[POSITION] != null && d[P_VALUE] != null && d[P_VALUE] > 0);
+const chromLabels = [...new Set(rows.map((d) => d[CHROMOSOME]))];
+const chromRanges = [];
+let genomeLength = 0;
+chromLabels.forEach((label) => {
+  const length = Math.max(...rows.filter((d) => d[CHROMOSOME] === label).map((d) => d[POSITION]));
+  chromRanges.push({ label, start: genomeLength, mid: genomeLength + length / 2 });
+  genomeLength += length;
 });
 
-// Single strongest association becomes a labeled focal point.
-const topHit = significantPoints.reduce((best, p) => (p.y > best.y ? p : best));
-const topHitLabel = chromRanges[topHit.chromIndex].label;
+const points = rows.map((d) => {
+  const chromIndex = chromLabels.indexOf(d[CHROMOSOME]);
+  return { x: chromRanges[chromIndex].start + d[POSITION], y: -Math.log10(d[P_VALUE]), chromIndex };
+});
+
+// Split by chromosome parity (alternating colors) and significance
+const evenChromPoints = points.filter((p) => p.y < GENOME_WIDE && p.chromIndex % 2 === 0);
+const oddChromPoints = points.filter((p) => p.y < GENOME_WIDE && p.chromIndex % 2 === 1);
+const significantPoints = points.filter((p) => p.y >= GENOME_WIDE);
+
+// The single strongest association becomes a labeled focal point
+const topHit = significantPoints.length ? significantPoints.reduce((best, p) => (p.y > best.y ? p : best)) : null;
+const topHitLabel = topHit ? chromLabels[topHit.chromIndex] : "";
 const restSignificant = significantPoints.filter((p) => p !== topHit);
 
-const genomeLength = cumOffset;
+const hexToRgba = (hex, alpha) => {
+  const n = parseInt(hex.replace("#", ""), 16);
+  return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${alpha})`;
+};
 
-// --- Mount -------------------------------------------------------------------
 const canvas = document.createElement("canvas");
 document.getElementById("container").appendChild(canvas);
 
-// Draws a text callout next to the top-hit marker, clamped inside the plot area.
+// Draws a text callout next to the top-hit marker, clamped inside the plot area
 const topHitLabelPlugin = {
   id: "topHitLabel",
   afterDatasetsDraw(chart) {
+    if (!topHit) return;
     const { ctx, chartArea, scales } = chart;
     const text = `Top hit — Chr ${topHitLabel}`;
     ctx.save();
@@ -109,7 +113,6 @@ const topHitLabelPlugin = {
   },
 };
 
-// --- Chart ---------------------------------------------------------------
 new Chart(canvas, {
   type: "scatter",
   data: {
@@ -137,7 +140,7 @@ new Chart(canvas, {
       },
       {
         type: "line",
-        label: "Genome-wide (p < 5e-8)",
+        label: `Genome-wide (p < ${GENOME_WIDE_P.toExponential(0)})`,
         data: [
           { x: 0, y: GENOME_WIDE },
           { x: genomeLength, y: GENOME_WIDE },
@@ -150,7 +153,7 @@ new Chart(canvas, {
       },
       {
         type: "line",
-        label: "Suggestive (p < 1e-5)",
+        label: `Suggestive (p < ${SUGGESTIVE_P.toExponential(0)})`,
         data: [
           { x: 0, y: SUGGESTIVE },
           { x: genomeLength, y: SUGGESTIVE },
@@ -161,16 +164,20 @@ new Chart(canvas, {
         pointRadius: 0,
         fill: false,
       },
-      {
-        label: `Top hit (Chr ${topHitLabel})`,
-        data: [{ x: topHit.x, y: topHit.y }],
-        backgroundColor: t.amber,
-        borderColor: t.ink,
-        borderWidth: 1.5,
-        pointRadius: 7,
-        pointHoverRadius: 7,
-        pointStyle: "star",
-      },
+      ...(topHit
+        ? [
+            {
+              label: `Top hit (Chr ${topHitLabel})`,
+              data: [{ x: topHit.x, y: topHit.y }],
+              backgroundColor: t.amber,
+              borderColor: t.ink,
+              borderWidth: 1.5,
+              pointRadius: 7,
+              pointHoverRadius: 7,
+              pointStyle: "star",
+            },
+          ]
+        : []),
     ],
   },
   options: {
@@ -208,13 +215,13 @@ new Chart(canvas, {
           },
         },
         grid: { display: false },
-        title: { display: true, text: "Chromosome", color: t.ink, font: { size: 16 } },
+        title: { display: true, text: CHROMOSOME, color: t.ink, font: { size: 16 } },
       },
       y: {
         min: 0,
         ticks: { color: t.inkSoft, font: { size: 14 } },
         grid: { color: t.grid },
-        title: { display: true, text: "-log10(p-value)", color: t.ink, font: { size: 16 } },
+        title: { display: true, text: `-log10(${P_VALUE})`, color: t.ink, font: { size: 16 } },
       },
     },
   },
