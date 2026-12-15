@@ -1,40 +1,44 @@
 // anyplot.ai
 // curve-bias-variance-tradeoff: Bias-Variance Tradeoff Curve
-// Library: chartjs 4.4.7 | JavaScript 22.23.2
-// Quality: 91/100 | Created: 2026-08-24
+// Library: chartjs 4.6.1 | JavaScript 22.23.5
+// Quality: 87/100 | Updated: 2026-12-15
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic) ----------------------------------------
-// Theoretical curves — bias squared decreases with complexity, variance
-// increases, irreducible error is a flat noise floor, total error is their sum.
-const N = 70;
-const X_MIN = 0;
-const X_MAX = 20;
-const IRREDUCIBLE_ERROR = 0.2;
+// Columns: set these to your data's column names
+const COMPLEXITY = "Model Complexity (Polynomial Degree)"; // role: model_complexity
+const BIAS = "Bias²"; // role: bias_squared
+const VARIANCE = "Variance"; // role: variance
+const NOISE = "Irreducible Error"; // role: irreducible_error
+const TOTAL = "Total Error"; // role: total_error
 
-const complexity = Array.from({ length: N }, (_, i) => X_MIN + (i * (X_MAX - X_MIN)) / (N - 1));
-const biasSquared = complexity.map((x) => 3.2 / (1 + x));
-const variance = complexity.map((x) => 0.006 * x * x);
-const irreducible = complexity.map(() => IRREDUCIBLE_ERROR);
-const totalError = complexity.map((x, i) => biasSquared[i] + variance[i] + irreducible[i]);
+// Data: theoretical curves — bias squared falls with complexity, variance
+// rises, irreducible error is a flat noise floor, total error is their sum.
+const data = Array.from({ length: 70 }, (_, i) => {
+  const x = (i * 20) / 69;
+  const bias = 3.2 / (1 + x);
+  const variance = 0.006 * x * x;
+  return { [COMPLEXITY]: x, [BIAS]: bias, [VARIANCE]: variance, [NOISE]: 0.2, [TOTAL]: bias + variance + 0.2 };
+});
+
+// Plot: reads only data and the constants above
+const xMin = Math.min(...data.map((d) => d[COMPLEXITY]));
+const xMax = Math.max(...data.map((d) => d[COMPLEXITY]));
+const curve = (col) => data.map((d) => ({ x: d[COMPLEXITY], y: d[col] }));
+const biasPoints = curve(BIAS);
+const variancePoints = curve(VARIANCE);
+const irreduciblePoints = curve(NOISE);
+const totalPoints = curve(TOTAL);
 
 // Optimal complexity = argmin(total error)
-let optimalIndex = 0;
-for (let i = 1; i < N; i++) {
-  if (totalError[i] < totalError[optimalIndex]) optimalIndex = i;
-}
-const optimalX = complexity[optimalIndex];
+const optimal = data.reduce((best, d) => (d[TOTAL] < best[TOTAL] ? d : best));
+const optimalX = optimal[COMPLEXITY];
+const noiseFloor = data[0][NOISE];
 
-const yMax = Math.ceil(Math.max(...biasSquared, ...totalError) * 1.15 * 10) / 10;
+const yMax = Math.ceil(Math.max(...data.map((d) => Math.max(d[BIAS], d[TOTAL]))) * 1.15 * 10) / 10;
 
-// Nearest sample index for a given x — used to place direct curve labels.
-const indexAt = (x) => Math.round(((x - X_MIN) * (N - 1)) / (X_MAX - X_MIN));
-
-const biasPoints = complexity.map((x, i) => ({ x, y: biasSquared[i] }));
-const variancePoints = complexity.map((x, i) => ({ x, y: variance[i] }));
-const irreduciblePoints = complexity.map((x, i) => ({ x, y: irreducible[i] }));
-const totalPoints = complexity.map((x, i) => ({ x, y: totalError[i] }));
+// Curve value at a given x — used to place direct curve labels.
+const valueAt = (col, x) => data.reduce((best, d) => (Math.abs(d[COMPLEXITY] - x) < Math.abs(best[COMPLEXITY] - x) ? d : best))[col];
 
 // --- Mount -------------------------------------------------------------------
 const canvas = document.createElement("canvas");
@@ -45,7 +49,7 @@ document.getElementById("container").appendChild(canvas);
 const underfitZone = {
   label: "Underfitting Zone",
   data: [
-    { x: X_MIN, y: yMax },
+    { x: xMin, y: yMax },
     { x: optimalX, y: yMax },
   ],
   fill: "origin",
@@ -59,7 +63,7 @@ const overfitZone = {
   label: "Overfitting Zone",
   data: [
     { x: optimalX, y: yMax },
-    { x: X_MAX, y: yMax },
+    { x: xMax, y: yMax },
   ],
   fill: "origin",
   backgroundColor: `${t.ink}14`,
@@ -87,7 +91,7 @@ const optimalLine = {
 
 // --- Curve datasets — Imprint palette in canonical order + neutral anchor ----
 const biasDataset = {
-  label: "Bias²",
+  label: BIAS,
   data: biasPoints,
   fill: false,
   borderColor: t.palette[0],
@@ -97,7 +101,7 @@ const biasDataset = {
   order: 1,
 };
 const varianceDataset = {
-  label: "Variance",
+  label: VARIANCE,
   data: variancePoints,
   fill: false,
   borderColor: t.palette[1],
@@ -107,7 +111,7 @@ const varianceDataset = {
   order: 1,
 };
 const irreducibleDataset = {
-  label: "Irreducible Error",
+  label: NOISE,
   data: irreduciblePoints,
   fill: false,
   borderColor: t.palette[2],
@@ -118,7 +122,7 @@ const irreducibleDataset = {
   order: 1,
 };
 const totalDataset = {
-  label: "Total Error",
+  label: TOTAL,
   // Total error is the reference sum of the other three — Imprint's
   // theme-adaptive "neutral" anchor (totals / baseline / reference line).
   data: totalPoints,
@@ -148,11 +152,22 @@ const curveLabels = {
       ctx.restore();
     };
 
-    label("Bias²", 1, biasSquared[indexAt(1)], t.palette[0], -10, -16, "right");
-    label("Variance", 17, variance[indexAt(17)], t.palette[1], 10, -16, "left");
-    label("Irreducible Error", 3, IRREDUCIBLE_ERROR, t.palette[2], 0, -24, "center");
-    label("Total Error", 9.5, totalError[indexAt(9.5)], t.ink, 0, 34, "center");
+    label(BIAS, 1, valueAt(BIAS, 1), t.palette[0], -14, 22, "right");
+    label(VARIANCE, 17, valueAt(VARIANCE, 17), t.palette[1], 10, -16, "left");
+    label(NOISE, 3, noiseFloor, t.palette[2], 0, -24, "center");
+    label(TOTAL, 9.5, valueAt(TOTAL, 9.5), t.ink, 0, 34, "center");
     label("Optimal", optimalX, yMax, t.amber, 10, 16, "left");
+
+    // Zone captions, centered in each zone near the top of the plot
+    ctx.save();
+    ctx.font = "italic 600 18px sans-serif";
+    ctx.fillStyle = t.inkSoft;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    const base = ysc.getPixelForValue(yMax * 0.9);
+    ctx.fillText("Underfitting (high bias)", xsc.getPixelForValue((xMin + optimalX) / 2), base);
+    ctx.fillText("Overfitting (high variance)", xsc.getPixelForValue((optimalX + xMax) / 2), base);
+    ctx.restore();
   },
 };
 
@@ -195,11 +210,11 @@ new Chart(canvas, {
     scales: {
       x: {
         type: "linear",
-        min: X_MIN,
-        max: X_MAX,
+        min: xMin,
+        max: xMax,
         title: {
           display: true,
-          text: "Model Complexity (Polynomial Degree)",
+          text: COMPLEXITY,
           color: t.ink,
           font: { size: 17 },
         },

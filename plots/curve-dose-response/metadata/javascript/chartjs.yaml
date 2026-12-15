@@ -2,51 +2,65 @@ library: chartjs
 language: javascript
 specification_id: curve-dose-response
 created: '2026-06-24T15:47:28Z'
-updated: '2026-06-24T16:06:10Z'
+updated: '2026-12-15T06:33:38Z'
 generated_by: claude-sonnet
-workflow_run: 28109968501
+workflow_run: 49479218937
 issue: 4556
-language_version: 22.22.3
-library_version: 4.4.7
+language_version: 22.23.5
+library_version: 4.6.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/curve-dose-response/javascript/chartjs/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/curve-dose-response/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/curve-dose-response/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/curve-dose-response/javascript/chartjs/plot-dark.html
-quality_score: 91
+quality_score: 82
 review:
   strengths:
-  - 'Complete spec compliance: all 7 required features implemented (log x-axis, 4PL
-    sigmoid, EC50 reference lines, SEM error bars, asymptote lines, 2+ compounds,
-    CI bands for both)'
-  - Excellent use of Chart.js canvas plugin API for CI bands, error bars, and annotation
-    overlays using scale-aware coordinate transforms (getPixelForValue)
-  - Seeded LCG ensures full reproducibility without external dependencies
-  - Correct Imprint palette application with theme-adaptive chrome throughout both
-    renders
-  - EC50 labels and intersection lines clearly communicate the pharmacological message
-  - 'Biologically realistic data: EC50 values (50 nM and 700 nM), Hill slopes (1.5
-    and 1.1), and response ranges all in appropriate pharmacological ranges'
+  - 'The library draws the data: fitted curves and observed points are Chart.js scatter
+    datasets on a logarithmic x scale, with a custom generateLabels legend showing
+    line glyphs.'
+  - 4PL curves are actually fitted to the data records, so the EC50 labels (49 nM,
+    698 nM) and asymptote lines report fitted values and each curve runs through its
+    own points.
+  - Plugin hooks layer the bands behind the datasets and the SEM error bars and reference
+    lines above them, all positioned with getPixelForValue.
+  - Theme tokens drive all chrome; both renders are fully legible with identical Imprint
+    data colors.
   weaknesses:
-  - 'Standard Chart.js rectangular chart border is not removed — consider setting
-    border: { display: false } on both scales for a cleaner L-shaped or borderless
-    aesthetic aligned with the style guide''s spine-removal recommendation'
-  - Seven helper functions (fourPL, logSpace, rand, randN, ciHW, fmtEC50, toSup) reduce
-    code linearity; simple formatters could be inlined for a more KISS flow
+  - 'SC-03 (both): the x axis starts exactly at the lowest concentration, so the 10⁻⁹
+    markers and error bars are cut in half at the left edge, and the y range ends
+    on off-step ticks -15 % and 114 % → pad the x range by a fraction of a decade
+    and snap y limits to the 20 % step (e.g. -20 % / 120 %). Likely cause: x min =
+    10^floor(lo) with lo = log10(min concentration); yLow/yHigh = data ± 8/12 unrounded.'
+  - 'VQ-05 (both): the x axis runs to 10⁻³ although the last concentration is 10⁻⁴,
+    leaving an empty decade (~17 % of the plot width) on the right → end the axis
+    at the highest concentration''s decade (−1 decade). Likely cause: x max = 10^(ceil(hi)+1).'
+  - 'DE-02 (both): the grid draws a full box, keeping top and right frame lines against
+    the style guide''s L-shaped default → drop the top and right outer lines (e.g.
+    grid drawOnChartArea for the outer ticks or border settings). Likely cause: default
+    Chart.js grid on both scales.'
+  - 'SC-04 (both): the translucent bands around both curves carry no key or direct
+    label, so a reader cannot tell they are 95 % confidence bands → name them in the
+    legend or label one band. Likely cause: generateLabels lists only the curves.'
+  - 'DQ-03 (code): the ''95 % CI'' half-width is a placed formula (3 + … × 5.5 % response)
+    rather than computed from the fit''s residuals → derive the band from the fit
+    (e.g. residual SE times 1.96 along the curve). Likely cause: ciHW().'
+  - 'Suggestion: a small note such as ''shaded: 95 % CI'' under the legend would explain
+    the bands without a new layer.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white approx #FAF8F1 — correct theme surface
-      Chrome: Title "curve-dose-response · javascript · chartjs · anyplot.ai" in dark ink, clearly readable. X-axis label "Concentration (M)" and Y-axis label "Response (%)" in dark ink. Tick labels in inkSoft color, all readable. Legend at top shows both compounds in dark ink.
-      Data: Compound A in #009E73 (brand green), Compound B in #C475FD (lavender/palette[1]). Smooth sigmoid curves with CI bands (13% alpha fill), data points at radius 7 with pageBg border, SEM error bars, dashed asymptote lines (alpha 0.4), EC50 intersection dashed lines (alpha 0.8) with labeled annotations.
+      Background: warm off-white #FAF8F1.
+      Chrome: title 'curve-dose-response · javascript · chartjs · anyplot.ai' bold dark ink at top; legend below with line glyphs for Compound A and Compound B; y ticks -15%…114% in 20% steps between, x ticks 10⁻⁹…10⁻³ in superscript; axis titles 'Response (%)' and 'Concentration (M)'. All readable.
+      Data: Compound A in #009E73, Compound B in lavender #C475FD; fitted sigmoids with light translucent bands, 10 page-outlined points per compound with SEM caps, faint dashed asymptotes across the full width, darker dashed EC50 lines meeting the curves at 50%/46%, bold labels 'EC₅₀ = 49 nM' and 'EC₅₀ = 698 nM'. Empty decade 10⁻⁴…10⁻³ on the right; 10⁻⁹ markers half-cut at the left axis.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black approx #1A1A17 — correct theme surface
-      Chrome: Title, axis labels, tick labels, and legend text all rendered in light/cream color (t.ink resolves to ~#F0EFE8 in dark mode). All text clearly readable. No dark-on-dark failures.
-      Data: Colors identical to light render — Compound A still #009E73, Compound B still #C475FD. CI bands, error bars, asymptote lines, EC50 annotation lines all visible and correctly rendered. Brand green #009E73 clearly legible on dark surface.
+      Background: warm near-black #1A1A17.
+      Chrome: title, legend, axis titles in light ink; tick labels in soft light ink; subtle grid. No dark-on-dark text.
+      Data: same green and lavender as the light render; bands darker translucent tints; all points, error bars, reference lines and EC50 labels visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 30
+      score: 29
       max: 30
       items:
       - id: VQ-01
@@ -54,83 +68,79 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: 'All font sizes explicitly set: title 22px, axis labels 16px, tick
-          labels 14px, legend 16px. All text well-proportioned and readable in both
-          themes.'
+        comment: Title 22 px, axis titles 16 px, ticks 14 px, legend 16 px, EC50 labels
+          bold 14 px; all readable in both themes.
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: EC50 labels at different horizontal positions, legend cleanly separated,
-          no overlapping text or data elements.
+        comment: EC50 labels sit clear of the asymptote lines and of each other; no
+          text collisions.
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Data points at radius 7 appropriate for sparse 10-point datasets;
-          curves at borderWidth 3.5 prominent; CI bands, error bars, reference lines
-          all clearly visible.
+        comment: 10 points per compound at radius 7 with page-colored outline, 3.5
+          px curves, SEM caps and translucent bands all visible in both themes; legend
+          line glyphs match the curves.
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green (#009E73) and lavender (#C475FD) are CVD-distinguishable; no
-          red-green-only encoding.
+        comment: 'Green #009E73 and lavender #C475FD separate under CVD; no red-green
+          signal.'
       - id: VQ-05
         name: Layout & Canvas
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: Canvas gate passed. Plot fills canvas well with balanced margins
-          and good chart area utilization.
+        passed: false
+        comment: Canvas gate passed, but the x axis runs one empty decade past the
+          last concentration (defect line).
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: X-axis 'Concentration (M)' and Y-axis 'Response (%)' both descriptive
-          with units.
+        comment: '''Concentration (M)'' and ''Response (%)'' are descriptive with
+          units.'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73, second #C475FD (palette[1]). Light bg ~#FAF8F1,
-          dark bg ~#1A1A17. Chrome uses t.ink/t.inkSoft/t.grid tokens correctly. Data
-          colors identical across themes.'
+        comment: 'Compound A #009E73, Compound B palette[1]; backgrounds #FAF8F1 /
+          #1A1A17; chrome from tokens; data colors identical across themes.'
     design_excellence:
-      score: 14
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: 'Clearly above defaults: custom CI bands via canvas 2D API, EC50
-          annotation lines with labels, asymptote markers, pageBg-bordered scatter
-          points, custom legend with line-style markers.'
+        comment: 'Above baseline: series-colored bold EC50 value labels, page-outlined
+          points, superscript power-of-ten ticks.'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 2
         max: 6
         passed: true
-        comment: Grid lines subtle using t.grid token. Standard Chart.js rectangular
-          chart border present — no explicit border/spine removal. Generous whitespace
-          but Chrome defaults not fully refined.
+        comment: Full grid box keeps top and right frame lines (defect line); superscript
+          log ticks and translucent bands are refinement, which offsets it back to
+          the default.
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: EC50 dashed intersection lines communicate pharmacological message.
-          Labeled EC50 values directly compare potency. Visual hierarchy guides viewer
-          through color contrast and annotation.
+        comment: EC50 values written in each compound's color give a direct potency
+          comparison beyond the Notes' reference lines.
     spec_compliance:
-      score: 15
+      score: 13
       max: 15
       items:
       - id: SC-01
@@ -138,32 +148,33 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Sigmoidal dose-response curve with 4PL model and logarithmic x-axis
-          — exactly correct.
+        comment: Sigmoidal 4PL dose-response curves on a log concentration axis —
+          correct type.
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'All features present: log x-axis, 4PL fitted curves, EC50 dashed
-          reference lines, SEM error bars, asymptote lines, 2 compounds, legend, 95%
-          CI bands for both curves.'
+        comment: 'All Notes items: log x, 4PL fitted to the data, EC50 dashed lines
+          meeting on the curve, SEM error bars, top/bottom asymptotes, 2 compounds,
+          legend, bands on both curves.'
       - id: SC-03
         name: Data Mapping
-        score: 3
+        score: 2
         max: 3
-        passed: true
-        comment: Concentration on log x-axis, response (%) on y-axis; both compounds
-          correctly mapped.
+        passed: false
+        comment: Axes on the right variables, but the 1e-9 markers are cut in half
+          at the left axis edge and the y range ends on off-step ticks -15% and 114%
+          (defect line).
       - id: SC-04
         name: Title & Legend
-        score: 3
+        score: 2
         max: 3
-        passed: true
-        comment: Title 'curve-dose-response · javascript · chartjs · anyplot.ai' matches
-          exact format. Legend shows 'Compound A' and 'Compound B' via custom generateLabels.
+        passed: false
+        comment: Title format correct; legend names the compounds, but the shaded
+          bands carry no key or label (defect line).
     data_quality:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: DQ-01
@@ -171,92 +182,95 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Both compounds with distinct EC50 values (50 nM vs 700 nM), different
-          Hill slopes (1.5 vs 1.1), different top asymptotes (96% vs 85%), SEM error
-          bars, CI bands — all key dose-response features.
+        comment: Two compounds differing in EC50, Hill slope and top plateau; full
+          sigmoid range with plateaus on both sides.
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Pharmacological drug discovery context with realistic EC50 values
-          in nM range typical for drug-target interactions and standard % response
-          endpoint.
+        comment: Drug-potency screening context with plausible nM EC50 values.
       - id: DQ-03
         name: Appropriate Scale
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: Concentrations 1e-9 to 1e-4 M realistic for in vitro assays; EC50
-          50 nM and 700 nM typical for potent/moderate inhibitors; Hill slopes 1.5
-          and 1.1 physiologically plausible.
+        passed: false
+        comment: Concentrations 1e-9 to 1e-4 M and EC50s of ~50 nM and ~700 nM are
+          plausible; the '95% CI' band is a placed formula, not computed from the
+          fit (defect line).
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: Seven helper functions plus two plugin objects add complexity beyond
-          linear flow, though all necessary for spec requirements.
+        comment: Columns → Data → Plot → chart; fourPL/fit4PL/ciHW/fmtEC50 are short
+          helpers above first use; the two plugins are what Chart.js asks for.
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Seeded LCG (seed=42) ensures deterministic data generation.
+        comment: Seeded LCG (seed 42).
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports; Chart.js used as global. All variables utilized.
+        comment: No imports; Chart global only.
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: No fake interactive elements; plugin pattern is idiomatic Chart.js;
-          code well-organized with clear section comments.
+        comment: Chart.js has no stats or error bars; short written-out fit and plugin
+          drawing are appropriate.
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Interactive library; harness handles plot-{theme}.png and plot-{theme}.html.
-          Current Chart.js 4.4.7 API used.
+        comment: Mount-node contract, animation:false, Chart.js 4 API; harness writes
+          plot-{theme}.png/html.
     library_mastery:
-      score: 8
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
+        score: 4
         max: 5
         passed: true
-        comment: 'Expert use of Chart.js: scatter type with showLine, logarithmic
-          scale, plugin API (beforeDatasetsDraw/afterDatasetsDraw), generateLabels,
-          getPixelForValue for scale-aware coordinate positioning.'
+        comment: Scatter datasets with showLine for curves and points, logarithmic
+          scale, custom legend via generateLabels, scale-aware getPixelForValue.
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
         passed: true
-        comment: Canvas plugin system with getPixelForValue() is a distinctive Chart.js
-          feature enabling direct ctx drawing with scale-aware coordinate transforms.
+        comment: Plugin hooks beforeDatasetsDraw/afterDatasetsDraw layering bands
+          behind and error bars above the datasets.
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-5ee43a5243
+  rendered_at: '2026-12-15T06:29:43Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
   - custom-legend
+  - layer-composition
+  - manual-ticks
+  - hover-tooltips
   - html-export
   patterns:
   - data-generation
   - iteration-over-groups
-  dataprep: []
+  dataprep:
+  - regression
   styling:
   - alpha-blending
-  - edge-highlighting
+  - publication-ready
