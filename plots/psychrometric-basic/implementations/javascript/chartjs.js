@@ -1,7 +1,7 @@
 // anyplot.ai
 // psychrometric-basic: Psychrometric Chart for HVAC
 // Library: chartjs 4.6.1 | JavaScript 22.23.5
-// Quality: 85/100 | Updated: 2026-12-15
+// Quality: 88/100 | Updated: 2026-12-15
 //# anyplot-orientation: landscape
 
 const t = window.ANYPLOT_TOKENS;
@@ -136,10 +136,10 @@ for (const twb of data.wetBulb) {
 // Constant-enthalpy lines (oblique, kJ/kg of dry air)
 for (const h of data.enthalpy) {
   const pts = [];
-  for (let tdb = X_MIN; tdb <= X_MAX + 0.001; tdb += 0.5) {
+  for (let tdb = X_MIN; tdb <= X_MAX + 0.001; tdb += 0.1) {
     const w = (h - 1.006 * tdb) / (2501 + 1.86 * tdb); // kg/kg
     const wg = w * 1000;
-    if (wg >= -0.5 && wg <= Y_MAX + 2) pts.push({ x: tdb, y: wg });
+    if (wg >= 0 && wg <= humRatio(tdb, 1.0)) pts.push({ x: tdb, y: wg });
   }
   if (pts.length < 2) continue;
   datasets.push(lineDataset(pts, C_ENTHALPY, 1.5, [3, 4]));
@@ -149,8 +149,8 @@ for (const h of data.enthalpy) {
     x: top.x,
     y: Math.min(top.y, Y_MAX),
     color: C_ENTHALPY,
-    dx: 8,
-    dy: 4,
+    dx: 6,
+    dy: -9,
     align: "left",
     size: 12,
   });
@@ -159,10 +159,10 @@ for (const h of data.enthalpy) {
 // Constant-specific-volume lines (steep diagonal, m³/kg of dry air)
 for (const v of data.volume) {
   const pts = [];
-  for (let tdb = X_MIN; tdb <= X_MAX + 0.001; tdb += 0.5) {
+  for (let tdb = X_MIN; tdb <= X_MAX + 0.001; tdb += 0.1) {
     const w = ((v * P) / (0.287042 * (tdb + 273.15)) - 1) / 1.6078; // kg/kg
     const wg = w * 1000;
-    if (wg >= 0 && wg <= Y_MAX + 2) pts.push({ x: tdb, y: wg });
+    if (wg >= 0 && wg <= humRatio(tdb, 1.0)) pts.push({ x: tdb, y: wg });
   }
   if (pts.length < 2) continue;
   datasets.push(lineDataset(pts, C_VOLUME, 1.5, [12, 4, 3, 4]));
@@ -222,6 +222,10 @@ const annotations = {
 
     ctx.save();
     ctx.textBaseline = "middle";
+    // page-colored halo keeps every label legible where a property line passes behind it
+    ctx.strokeStyle = t.pageBg;
+    ctx.lineWidth = 5;
+    ctx.lineJoin = "round";
 
     // property-line labels
     for (const l of labels) {
@@ -231,6 +235,7 @@ const annotations = {
       ctx.fillStyle = l.color;
       ctx.font = `${l.weight || "500"} ${l.size || 12}px sans-serif`;
       ctx.textAlign = l.align || "left";
+      ctx.strokeText(l.text, X, Y);
       ctx.fillText(l.text, X, Y);
     }
 
@@ -264,17 +269,19 @@ const annotations = {
     ctx.fillStyle = t.ink;
     ctx.font = "600 13px sans-serif";
     ctx.textAlign = "left";
-    ctx.fillText(`A · supply (${pA.t} °C, ${pA.rh * 100}% RH)`, ax + 12, ay - 4);
+    const stateAText = `A · supply (${pA.t} °C, ${pA.rh * 100}% RH)`;
+    ctx.strokeText(stateAText, ax + 12, ay - 4);
+    ctx.fillText(stateAText, ax + 12, ay - 4);
     ctx.textAlign = "right";
+    ctx.strokeText("B · cooled & dehumidified", bx - 16, by + 6);
     ctx.fillText("B · cooled & dehumidified", bx - 16, by + 6);
     ctx.fillStyle = C_PROCESS;
     ctx.font = "italic 600 13px sans-serif";
     ctx.textAlign = "center";
-    ctx.fillText(
-      "cooling + dehumidification",
-      (ax + bx) / 2 + 40,
-      (ay + by) / 2 - 40,
-    );
+    const capX = (ax + bx) / 2 - 20;
+    const capY = (ay + by) / 2 - 30;
+    ctx.strokeText("cooling + dehumidification", capX, capY);
+    ctx.fillText("cooling + dehumidification", capX, capY);
 
     ctx.restore();
   },
