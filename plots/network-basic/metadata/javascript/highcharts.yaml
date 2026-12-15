@@ -2,9 +2,9 @@ library: highcharts
 language: javascript
 specification_id: network-basic
 created: '2026-07-24T04:11:37Z'
-updated: '2026-12-15T00:42:14Z'
+updated: '2026-12-15T00:49:44Z'
 generated_by: claude-sonnet
-workflow_run: 49430518538
+workflow_run: 49431681846
 issue: 989
 language_version: 22.23.5
 library_version: 13.1.1
@@ -12,50 +12,40 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/network-b
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/network-basic/javascript/highcharts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/network-basic/javascript/highcharts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/network-basic/javascript/highcharts/plot-dark.html
-quality_score: 79
+quality_score: 84
 review:
   strengths:
-  - Deterministic Fruchterman-Reingold layout (fixed-seed LCG) gives a clean force-directed
-    arrangement with the three circles clearly separated and bridges visible
-  - Group color doubled by marker shape (diamond/square/triangle), keeping the groups
+  - Deterministic Fruchterman-Reingold layout (fixed-seed LCG) separates the three
+    circles cleanly with the weak bridges visible
+  - Page-colored textOutline halo on the node labels keeps every name legible where
+    an edge passes beneath it, in both themes
+  - Group color doubled by marker shape (diamond/square/triangle), keeping groups
     apart under color-vision deficiency
   - Edges drawn as core line series with null breaks, split into weight tiers so width
-    and opacity vary with tie strength while staying thinner and lighter than the
-    nodes
+    and opacity vary with tie strength, and the subtitle names both size and width
+    encodings
   - 'Theme tokens threaded through all chrome: identical node colors and correctly
     flipped text in both renders'
   weaknesses:
-  - 'VQ-02 (both): edges run through node labels — the Sara–Ella edge crosses ''Ella'',
-    the Leo–Kai edge crosses ''Kai'', the Ruby–Jack edge crosses ''Jack'' and the
-    Ethan–Noah edge touches ''Noah'' (C4) → every label clear of edges. Likely cause:
-    dataLabels style textOutline: ''none'' with a fixed y offset of -(radius+6); a
-    textOutline in t.pageBg (a page-colored halo) separates labels from the edges
-    beneath them.'
-  - 'SC-01 (both): hub nodes (Ava, Leo, Kai, Mia, Ruby) get bold 15px labels while
-    the rest get normal 13px — a highlighted-node layer the basic variant excludes
-    (C5) → one label style for every node; node size already carries degree. Likely
-    cause: the isHub per-point dataLabels override driven by HUB_DEGREE.'
-  - 'SC-04 (both): edge width and opacity encode tie strength in three tiers, but
-    no legend or caption names that encoding (C5); the subtitle names only node size
-    → name the edge-width encoding in the subtitle or a legend entry. Likely cause:
-    edge series with showInLegend: false and a subtitle that mentions only node size.'
   - 'Suggestion: re-seeding the initial ring positions could spread the network into
     the empty upper-left area of the canvas.'
+  - 'Suggestion: the legend glyphs are small beside the 14px legend text; a larger
+    legend symbolRadius would balance them.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: bold dark title 'network-basic · javascript · highcharts · anyplot.ai' centered at top, grey subtitle 'Friendship network across 3 circles — node size = number of connections', dark node labels above each node (Ava, Leo, Kai, Mia, Ruby bold and larger), bottom-center legend Work/College/Family with matching glyphs. All readable.
-      Data: 20 nodes — green #009E73 diamonds (Work, top right), lavender squares (College, left), blue triangles (Family, bottom right) — sized by degree; grey edges in three width/opacity tiers; weak bridges Ava–Leo, Mia–Ruby, Kai–Theo. Edges cross the labels Ella, Kai and Jack.
+      Chrome: bold dark title 'network-basic · javascript · highcharts · anyplot.ai' at top center, grey subtitle 'Friendship network across 3 circles — node size = number of connections, edge width = tie strength', dark 13px node labels above every node in one style with a page-colored halo, bottom-center legend Work/College/Family with matching glyphs. All readable.
+      Data: 20 nodes — #009E73 green diamonds (Work, upper right), lavender squares (College, left), blue triangles (Family, lower right), sized by degree; grey edges in three width/opacity tiers; weak bridges Ava–Leo, Mia–Ruby, Kai–Theo. Labels Kai, Jack, Ella, Milo sit cleanly over the edges thanks to the halo.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
-      Chrome: title, subtitle, node labels and legend text in light ink; no dark-on-dark text.
-      Data: node colors identical to the light render; edges in lighter grey tiers, all visible; same layout and same label/edge crossings.
+      Chrome: title, subtitle, node labels and legend text in light ink; halo in the dark page color; no dark-on-dark text.
+      Data: node colors identical to the light render; edges in lighter grey tiers, all visible; same layout.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -63,22 +53,23 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 22px, legend 14px, node labels 13/15px all explicitly set and
-          readable in both themes
+        comment: Title 22px, subtitle and legend 14px, node labels 13px, all explicitly
+          set and readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 4
+        score: 6
         max: 6
         passed: true
-        comment: Edges run through the labels Ella, Kai and Jack and touch Noah (defect
-          line)
+        comment: Page-colored 3px textOutline halo keeps every node label clean where
+          edges pass beneath (Kai, Jack, Ella, Milo); no label collides with another
+          label or node
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Nodes prominent for 20 nodes; weak-tie edges faint but visible in
-          both themes; legend glyphs match the marks
+        comment: 20 nodes prominent; weak-tie edges faint but visible in both themes;
+          legend glyphs match the marks' color and shape
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -90,22 +81,21 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Network fills the square canvas; uneven gaps are permitted by the
-          spec
+        comment: Network fills the square canvas; uneven gaps between groups are permitted
+          by the spec; nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: N/A axes (hidden, as the spec asks); subtitle names the node-size
-          encoding
+        comment: N/A axes (hidden, as C1 asks); subtitle names both encodings
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Work #009E73, then Imprint positions 2-3; correct backgrounds and
-          chrome in both renders'
+        comment: 'Work #009E73, College and Family Imprint positions 2-3; #FAF8F1
+          / #1A1A17 backgrounds; chrome flips correctly'
     design_excellence:
       score: 10
       max: 20
@@ -116,52 +106,52 @@ review:
         max: 8
         passed: true
         comment: 'Above baseline: redundant shape-per-group system, page-colored marker
-          outlines, clear title/subtitle hierarchy'
+          outlines, title/subtitle hierarchy'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
         comment: Edge tiers tuned in width and opacity so strong ties read darker
-          than weak bridges; otherwise baseline
+          than weak bridges
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Hub emphasis is excluded variant creep and earns nothing; degree
-          sizing is what the Notes allow
+        comment: Degree sizing and weight-scaled edges are what the Notes and Data
+          allow; no further hierarchy chosen
     spec_compliance:
-      score: 12
+      score: 15
       max: 15
       items:
       - id: SC-01
         name: Plot Type
-        score: 3
+        score: 5
         max: 5
         passed: true
-        comment: Correct node-link network, but bold enlarged hub labels are a highlighted-node
-          layer the basic variant excludes (defect line)
+        comment: Node-link network with only the allowed encodings (size by degree,
+          color by group, width by weight); one label style for all nodes
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
         comment: Force-directed layout, no axes/grid (C1), thin light edges (C3),
-          labels drawn, node size by degree, color by group
+          legible labels clear of edges via halo (C4), basic variant only (C5)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Layout-positioned type; every node and edge inside the frame
+        comment: Layout-positioned type; all nodes and edges inside the frame
       - id: SC-04
         name: Title & Legend
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: Title format correct; group legend correct; edge-width tiers have
-          no key or caption (defect line)
+        comment: Mandated title; group legend; subtitle caption names node size and
+          edge width
     data_quality:
       score: 15
       max: 15
@@ -177,15 +167,14 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Neutral friendship network across work/college/family circles with
-          first names
+        comment: Neutral friendship network across work/college/family circles
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 20 nodes, 29 edges, tie strength 1-5; within the spec's 10-50 node
-          range; no Check values in the spec
+        comment: 20 nodes, 29 edges, tie strength 1-5; inside the spec's 10-50 range;
+          spec has no Check values
     code_quality:
       score: 10
       max: 10
@@ -214,13 +203,14 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Hand-written layout is allowed: networkgraph module is not loaded'
+        comment: Hand-written layout is allowed since the networkgraph module is not
+          loaded
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Highcharts.chart('container'), animation disabled
+        comment: Highcharts.chart('container'), animation disabled, colorScheme pinned
     library_mastery:
       score: 4
       max: 10
@@ -237,22 +227,24 @@ review:
         score: 1
         max: 5
         passed: false
-        comment: Per-point dataLabels overrides serve the excluded hub highlight and
-          earn nothing; per-series marker symbols are baseline
+        comment: Per-point marker radius and dataLabels offsets are ordinary; nothing
+          beyond the library prompt
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-61624e3655
-  rendered_at: '2026-12-15T00:38:51Z'
+  rendered_at: '2026-12-15T00:46:21Z'
 impl_tags:
   dependencies: []
   techniques:
-  - layer-composition
-  - html-export
+  - custom-layout
+  - legend
+  - annotations
   patterns:
+  - data-generation
   - iteration-over-groups
-  - groupby-aggregation
   dataprep:
+  - force-directed-layout
   - normalization
   styling:
-  - minimal-chrome
   - alpha-blending
+  - publication-ready
