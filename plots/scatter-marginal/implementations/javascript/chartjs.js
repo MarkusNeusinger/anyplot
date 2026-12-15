@@ -25,7 +25,7 @@ const data = Array.from({ length: 400 }, () => {
   const z1 = randn();
   const z2 = randn();
   const zy = RHO * z1 + Math.sqrt(1 - RHO * RHO) * z2;
-  return { [DISPLACEMENT]: Math.max(1.0, 2.8 + z1 * 1.0), [FUEL_ECONOMY]: Math.max(10, 32 + zy * 6.5) };
+  return { [DISPLACEMENT]: Math.exp(Math.log(2.6) + 0.28 * z1),[FUEL_ECONOMY]: Math.max(10, 32 + zy * 6.5) };
 });
 
 // Plot: reads only data and the constants above
@@ -223,6 +223,7 @@ new Chart(makeCanvas(topCell), {
     scales: {
       x: {
         type: "linear",
+        offset: false,
         min: xDomain.min,
         max: xDomain.max,
         display: true,
@@ -283,6 +284,7 @@ new Chart(makeCanvas(rightCell), {
       },
       y: {
         type: "linear",
+        offset: false,
         min: yDomain.min,
         max: yDomain.max,
         display: true,
