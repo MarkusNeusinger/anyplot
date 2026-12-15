@@ -230,16 +230,48 @@ function contrastText(hex) {
   const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
   const lin = (c) => (c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4));
   const luminance = 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
-  return luminance > 0.45 ? TEXT_DARK : TEXT_LIGHT;
+  // Pick whichever of the two ink colors has the higher contrast ratio.
+  return (luminance + 0.05) / 0.0113 > 1.05 / (luminance + 0.05) ? TEXT_DARK : TEXT_LIGHT;
 }
 
-function fitText(ctx, text, maxWidth) {
-  if (ctx.measureText(text).width <= maxWidth) return text;
-  let truncated = text;
-  while (truncated.length > 1 && ctx.measureText(truncated + "…").width > maxWidth) {
-    truncated = truncated.slice(0, -1);
+// Greedy word wrap at the current ctx font.
+function wrapWords(ctx, text, maxWidth) {
+  const lines = [];
+  let line = "";
+  text.split(" ").forEach((w) => {
+    const trial = line ? line + " " + w : w;
+    if (line && ctx.measureText(trial).width > maxWidth) {
+      lines.push(line);
+      line = w;
+    } else line = trial;
+  });
+  lines.push(line);
+  return lines;
+}
+
+// Largest font (16 px down to 11 px) at which the label wraps into at most
+// three lines that each fit the circle's chord at their height.
+function fitLabel(ctx, text, r) {
+  for (let size = 16; size >= 11; size--) {
+    ctx.font = `500 ${size}px -apple-system, sans-serif`;
+    const lh = size * 1.15;
+    const lines = wrapWords(ctx, text, r * 1.7);
+    if (lines.length > 3) continue;
+    const ok = lines.every((l, i) => {
+      const dy = Math.abs((i - (lines.length - 1) / 2) * lh) + lh / 2;
+      return dy < r && ctx.measureText(l).width <= 1.8 * Math.sqrt(r * r - dy * dy) * 0.92;
+    });
+    if (ok) return { lines, lh };
   }
-  return truncated + "…";
+  // Fallback: shrink until the widest word fits inside the circle.
+  let size = 12;
+  let lines;
+  do {
+    ctx.font = `500 ${size}px -apple-system, sans-serif`;
+    lines = wrapWords(ctx, text, r * 1.5);
+    size--;
+  } while (size >= 8 && Math.max(...lines.map((l) => ctx.measureText(l).width)) > r * 1.5);
+  return { lines, lh: (size + 1) * 1.15 };
 }
 
 // Transform from world units (node.absX/absY/radius) to canvas pixels: fit
@@ -274,94 +306,94 @@ document.getElementById("container").appendChild(canvas);
 // below to place invisible hover targets on top of the leaf circles.
 const circlePackingPlugin = {
   id: "circlePacking",
-  afterDraw(chart) {
+  // Once the final chartArea is known, back-map every leaf's pixel center
+  // through the live scales; the bubble radius is already in pixels.
+  afterUpdate(chart) {
+    const { cx, cy, scale } = computeTransform(chart);
+    const ds = chart.data.datasets[0];
+    const points = collectLeaves(root, 0, []).map((leaf) => ({
+      x: chart.scales.x.getValueForPixel(cx + leaf.absX * scale),
+      y: chart.scales.y.getValueForPixel(cy + leaf.absY * scale),
+      r: leaf.radius * scale,
+      color: leaf.color,
+      label: leaf.label,
+      value: leaf.value,
+    }));
+    const stale = ds.data.length !== points.length || ds.data.some((p, i) => Math.abs(p.r - points[i].r) > 0.01);
+    if (!stale) return;
+    ds.data = points;
+    ds.backgroundColor = points.map((p) => p.color);
+    ds.hoverBackgroundColor = ds.backgroundColor;
+    chart.update("none");
+  },
+  // Containers sit under the leaf bubbles Chart.js draws from the dataset.
+  beforeDatasetsDraw(chart) {
     const { ctx } = chart;
     const { cx, cy, scale } = computeTransform(chart);
-
     ctx.save();
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-
-    const drawNode = (node, depth) => {
-      const x = cx + node.absX * scale;
-      const y = cy + node.absY * scale;
-      const r = node.radius * scale;
-
+    const drawContainer = (node, depth) => {
+      if (depth > 1) return;
       ctx.beginPath();
-      ctx.arc(x, y, r, 0, Math.PI * 2);
+      ctx.arc(cx + node.absX * scale, cy + node.absY * scale, node.radius * scale, 0, Math.PI * 2);
       if (depth === 0) {
         ctx.setLineDash([4, 4]);
         ctx.lineWidth = 1.5;
         ctx.strokeStyle = t.inkSoft;
         ctx.stroke();
         ctx.setLineDash([]);
-      } else if (depth === 1) {
+      } else {
         ctx.fillStyle = withAlpha(node.color, 0.12);
         ctx.fill();
         ctx.lineWidth = 2;
         ctx.strokeStyle = node.color;
         ctx.stroke();
-      } else {
-        ctx.fillStyle = node.color;
-        ctx.fill();
-        ctx.lineWidth = 1.5;
-        ctx.strokeStyle = t.pageBg;
-        ctx.stroke();
       }
-
-      if (node.children) node.children.forEach((c) => drawNode(c, depth + 1));
+      (node.children ?? []).forEach((c) => drawContainer(c, depth + 1));
     };
-    drawNode(root, 0);
-
-    // Labels drawn after every circle so text always sits on top.
+    drawContainer(root, 0);
+    ctx.restore();
+  },
+  // Labels go on top of the bubbles.
+  afterDatasetsDraw(chart) {
+    const { ctx } = chart;
+    const { cx, cy, scale } = computeTransform(chart);
+    ctx.save();
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
     const labelNode = (node, depth) => {
       const x = cx + node.absX * scale;
       const y = cy + node.absY * scale;
       const r = node.radius * scale;
-
       if (depth === 0) {
-        ctx.font = "500 13px -apple-system, sans-serif";
+        ctx.font = "500 14px -apple-system, sans-serif";
         ctx.fillStyle = t.inkSoft;
         ctx.fillText(`Total ${node.label}`, x, y - r + 16);
       } else if (depth === 1 && r > 46) {
-        // Sits inside the GROUP_MARGIN ring around the packed leaves, which
-        // by construction no leaf circle reaches — guaranteed clear of the
-        // leaf labels drawn beneath it, regardless of how they're arranged.
-        ctx.font = "600 14px -apple-system, sans-serif";
+        // Sits in the GROUP_MARGIN ring around the packed leaves, clear of them.
+        ctx.font = "600 15px -apple-system, sans-serif";
         ctx.fillStyle = t.ink;
-        ctx.fillText(fitText(ctx, node.label, r * 1.3), x, y - r + 15);
-      } else if (depth === 2 && r > 24) {
-        // Shrink the font toward a legible floor before truncating, so
-        // longer holding names survive whole more often than a fixed
-        // radius-only font size would allow.
-        const maxWidth = r * 1.8;
-        let fontSize = Math.min(15, Math.max(11, Math.round(r * 0.42)));
-        ctx.font = `500 ${fontSize}px -apple-system, sans-serif`;
-        while (fontSize > 9 && ctx.measureText(node.label).width > maxWidth) {
-          fontSize -= 1;
-          ctx.font = `500 ${fontSize}px -apple-system, sans-serif`;
+        ctx.fillText(node.label, x, y - r + 15);
+      } else if (depth === 2) {
+        const fit = fitLabel(ctx, node.label, r);
+        if (fit) {
+          ctx.fillStyle = contrastText(node.color);
+          fit.lines.forEach((l, i) => ctx.fillText(l, x, y + (i - (fit.lines.length - 1) / 2) * fit.lh));
         }
-        ctx.fillStyle = contrastText(node.color);
-        ctx.fillText(fitText(ctx, node.label, maxWidth), x, y);
       }
-
-      if (node.children) node.children.forEach((c) => labelNode(c, depth + 1));
+      (node.children ?? []).forEach((c) => labelNode(c, depth + 1));
     };
     labelNode(root, 0);
-
     ctx.restore();
   },
 };
 
-// Leaf circles are hand-drawn pixels with no data points of their own, so
-// hovering them natively needs an invisible bubble dataset placed exactly on
-// top. `data`/`min`/`max` stay empty/[-1,1] for the first render; once the
-// chart has laid out once we know the real chartArea and back-map every
-// leaf's already-drawn pixel center through the live scale (getValueForPixel)
-// so the two coordinate systems line up exactly, then redraw.
+// The leaves are the bubble dataset: Chart.js draws and hovers them. `data`
+// stays empty for the first layout; once the chartArea is known, every leaf's
+// pixel center is back-mapped through the live scale (getValueForPixel) and
+// the radius is already in pixels, then the chart redraws.
 const chart = new Chart(canvas, {
   type: "bubble",
-  data: { datasets: [{ data: [], backgroundColor: "transparent", hoverBackgroundColor: "transparent", borderWidth: 0, hoverBorderWidth: 0 }] },
+  data: { datasets: [{ data: [], borderColor: t.pageBg, borderWidth: 1.5, hoverBorderWidth: 1.5, hoverRadius: 0 }] },
   options: {
     responsive: true,
     maintainAspectRatio: false,
@@ -397,14 +429,3 @@ const chart = new Chart(canvas, {
   },
   plugins: [circlePackingPlugin],
 });
-
-const { cx, cy, scale } = computeTransform(chart);
-const leafHoverPoints = collectLeaves(root, 0, []).map((leaf) => ({
-  x: chart.scales.x.getValueForPixel(cx + leaf.absX * scale),
-  y: chart.scales.y.getValueForPixel(cy + leaf.absY * scale),
-  r: leaf.radius * scale,
-  label: leaf.label,
-  value: leaf.value,
-}));
-chart.data.datasets[0].data = leafHoverPoints;
-chart.update("none");
