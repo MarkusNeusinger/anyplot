@@ -5,43 +5,41 @@
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic LCG) ------------------------------------
-// Simulated linear-regression diagnostics: fitted house-price predictions
-// (in $1000s) vs. residuals, with mild heteroscedasticity (variance grows
-// with fitted value) so the fan-out pattern is visible.
-let seed = 42;
-function lcg() {
-  seed = (seed * 1664525 + 1013904223) % 4294967296;
-  return seed / 4294967296;
-}
-function gaussian() {
-  const u1 = 1 - lcg();
-  const u2 = lcg();
-  return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
-}
-function hexToRgba(hex, alpha) {
-  const h = hex.replace("#", "");
-  const r = parseInt(h.substring(0, 2), 16);
-  const g = parseInt(h.substring(2, 4), 16);
-  const b = parseInt(h.substring(4, 6), 16);
-  return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+// Seeded generator: the browser has no seedable Math.random
+function makeLcg(seed) {
+  let state = seed;
+  return () => {
+    state = (state * 1664525 + 1013904223) % 4294967296;
+    return state / 4294967296;
+  };
 }
 
-const n = 220;
-const fitted = [];
-const residuals = [];
-for (let i = 0; i < n; i++) {
-  const value = 150 + lcg() * 450; // fitted price, $150k-$600k
-  const noiseScale = 8 + (value - 150) * 0.05; // heteroscedastic spread
-  fitted.push(value);
-  residuals.push(gaussian() * noiseScale);
-}
+const hexToRgba = (hex, alpha) =>
+  `rgba(${parseInt(hex.slice(1, 3), 16)}, ${parseInt(hex.slice(3, 5), 16)}, ${parseInt(hex.slice(5, 7), 16)}, ${alpha})`;
 
+// Columns: set these to your data's column names
+const Y_PRED = "Fitted Value ($1,000s)"; // role: y_pred
+const Y_TRUE = "Observed Value ($1,000s)"; // role: y_true
+const RESIDUAL_LABEL = "Residual ($1,000s)";
+
+// Data: simulated regression diagnostics, fitted house-price predictions
+// ($1000s) with residuals whose spread grows with the fitted value
+const lcg = makeLcg(42);
+const gaussian = () => Math.sqrt(-2 * Math.log(1 - lcg())) * Math.cos(2 * Math.PI * lcg());
+const data = Array.from({ length: 220 }, () => {
+  const fitted = 150 + lcg() * 450; // fitted price, $150k-$600k
+  const noiseScale = 8 + (fitted - 150) * 0.05; // heteroscedastic spread
+  return { [Y_PRED]: fitted, [Y_TRUE]: fitted + gaussian() * noiseScale };
+});
+
+// Plot: reads only data and the constants above
+const n = data.length;
+const residuals = data.map((d) => d[Y_TRUE] - d[Y_PRED]);
 const mean = residuals.reduce((a, b) => a + b, 0) / n;
-const variance = residuals.reduce((a, b) => a + (b - mean) ** 2, 0) / n;
-const stdDev = Math.sqrt(variance);
+const stdDev = Math.sqrt(residuals.reduce((a, b) => a + (b - mean) ** 2, 0) / n);
 const threshold = 2 * stdDev;
 
+const fitted = data.map((d) => d[Y_PRED]);
 const normalPoints = [];
 const outlierPoints = [];
 for (let i = 0; i < n; i++) {
@@ -80,7 +78,7 @@ new Chart(canvas, {
   data: {
     datasets: [
       {
-        label: "±2σ band",
+        label: "±2σ threshold",
         data: [
           { x: xMin, y: threshold },
           { x: xMax, y: threshold },
@@ -165,7 +163,7 @@ new Chart(canvas, {
         labels: {
           color: t.inkSoft,
           font: { size: 14 },
-          filter: (item) => item.text !== "±2σ band" && item.text !== "−2σ band",
+          filter: (item) => item.text !== "−2σ band",
         },
       },
       tooltip: { enabled: false },
@@ -173,13 +171,13 @@ new Chart(canvas, {
     scales: {
       x: {
         type: "linear",
-        title: { display: true, text: "Fitted Value ($1,000s)", color: t.ink, font: { size: 16 } },
+        title: { display: true, text: Y_PRED, color: t.ink, font: { size: 16 } },
         ticks: { color: t.inkSoft, font: { size: 14 } },
         grid: { color: t.grid },
         border: { color: t.inkSoft },
       },
       y: {
-        title: { display: true, text: "Residual ($1,000s)", color: t.ink, font: { size: 16 } },
+        title: { display: true, text: RESIDUAL_LABEL, color: t.ink, font: { size: 16 } },
         ticks: { color: t.inkSoft, font: { size: 14 } },
         grid: { color: t.grid },
         border: { color: t.inkSoft },
