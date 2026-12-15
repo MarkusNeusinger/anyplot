@@ -2,9 +2,9 @@ library: chartjs
 language: javascript
 specification_id: donut-nested
 created: '2026-08-18T07:05:56Z'
-updated: '2026-12-15T06:50:35Z'
+updated: '2026-12-15T06:58:04Z'
 generated_by: claude-sonnet
-workflow_run: 49481783574
+workflow_run: 49482862631
 issue: 2015
 language_version: 22.23.5
 library_version: 4.6.1
@@ -12,47 +12,37 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/donut-nes
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/donut-nested/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/donut-nested/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/donut-nested/javascript/chartjs/plot-dark.html
-quality_score: 84
+quality_score: 89
 review:
   strengths:
   - 'Idiomatic Chart.js nested donut: two doughnut datasets with the weight property,
-    departments inner, categories outer, children grouped by parent so arc boundaries
+    departments inner, categories outer, rows grouped by parent so arc boundaries
     align radially'
   - 'Clear typographic hierarchy: bold department names over $ totals on the inner
     ring and a ''Total Budget / $91M'' headline in the center hole'
-  - Page-colored arc borders separate rings and segments and flip with the theme;
-    all chrome threads theme tokens, readable in both renders
-  - 'Imprint palette in canonical order with #009E73 first; data colors identical
-    in both themes'
-  - Data is a tidy row table behind column constants; department totals and the grand
-    total are computed from it
-  - Custom generateLabels legend override and an afterDatasetsDraw plugin reading
-    arc geometry, plus value tooltips in the HTML view
+  - One color family per department with three distinct lightness steps per parent,
+    legible in both themes
+  - Larger outer segments (R&D, Advertising, Direct Sales) labeled on their arcs,
+    the rest keyed by a generateLabels legend
+  - Page-colored arc borders and all chrome thread theme tokens; data colors identical
+    in both renders
+  - Department totals and grand total computed from a tidy row table behind column
+    constants; value tooltips in the HTML view
   weaknesses:
-  - 'SC-02, SC-04 (both): Marketing''s Content and Events are drawn in the same color
-    #E5C3FE in the outer ring and in the legend, so neither the arcs nor the key tell
-    them apart (C3: the lightest children must stay distinguishable from their neighbors)
-    → distinct lightness steps for every child. Likely cause: childShade caps lightness
-    at 88, and Marketing''s base (L about 73) plus 12 + 12·i reaches the cap at index
-    1 and 2; scale the steps into the room left below the cap instead.'
-  - 'SC-02 (both): no outer-ring segment carries a label, although R&D (18) and Direct
-    Sales (14) have ample arc for one; the Notes ask for labels on the larger segments
-    and a legend for the smaller ones (C4) → label the outer segments above a size
-    threshold on their arc. Likely cause: ringLabelsPlugin only iterates getDatasetMeta(1),
-    the department ring.'
-  - 'Suggestion: Chart.helpers.color (bundled @kurkle/color) could replace the hand-written
-    HSL conversion if it offers the needed lightness control.'
+  - 'Suggestion: Infrastructure (9 of 91, just under the 10 % threshold) has arc room
+    for an on-arc label as well; a threshold by arc length rather than share would
+    label it.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1.
-      Chrome: title 'donut-nested · javascript · chartjs · anyplot.ai' in dark ink at top center; right-side legend with 11 expense categories in dark-gray text; center 'Total Budget' caption and bold '$91M' in ink. All readable.
-      Data: inner ring of 4 departments (Engineering #009E73, Marketing lavender, Sales blue, Operations ochre) labeled with white stroked name and $ total; outer ring of 11 categories in lighter shades of the parent hue, boundaries aligned with the parents, 3 px page-colored borders. Content and Events (Marketing) are the identical #E5C3FE. Outer segments unlabeled.
+      Chrome: title 'donut-nested · javascript · chartjs · anyplot.ai' in dark ink at top center; right-side legend of 11 expense categories in inkSoft; center 'Total Budget' caption and bold '$91M' in ink. All readable.
+      Data: inner ring of 4 departments (Engineering #009E73, Marketing purple, Sales blue, Operations ochre) with white haloed name and $ total; outer ring of 11 categories in three distinct lighter steps of each parent hue (Advertising/Content/Events now clearly different), aligned with parent boundaries, 3 px page-colored borders. R&D, Advertising and Direct Sales labeled on their arcs.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
       Chrome: title, legend text and center caption flip to light ink and read clearly; no dark-on-dark text. Arc borders flip to the dark page color.
-      Data: department and category colors identical to the light render; brand green clearly visible. Same Content/Events color collision.
+      Data: department and category colors identical to the light render; brand green clearly visible; lightest children (Events, Logistics, Customer Success) stand out from the dark page.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -64,42 +54,43 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: 'All text readable in both themes: title in ink, legend in inkSoft,
-          white ring labels with a dark stroke on every department fill, center total
-          in ink'
+        comment: All sizes set explicitly (title 22, legend 15, ring labels 19-21,
+          center 17/30 CSS px at 2x); white ring labels carry a dark halo on every
+          fill; readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No collisions between ring labels, the center label and the legend
+        comment: No collisions between ring labels, the center total and the legend
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Segments separated by 3 px page-colored borders; legend swatches
-          visible on both backgrounds
+        comment: 3 px page-colored borders separate every arc; legend swatches visible
+          on both backgrounds
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Distinct hue families per department; labels carry the parent identity,
-          not color alone
+        comment: Distinct hue families per department; direct labels carry identity
+          beyond color
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square 2400x2400 canvas; donut fills most of the height with the
-          legend on the right; nothing clipped
+        comment: Square 2400x2400; donut fills most of the height with the legend
+          on the right; nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: No axes (ring layout); title in the required format
+        comment: N/A axes (ring layout); title in the required format; $M units on
+          the labels
       - id: VQ-07
         name: Palette Compliance
         score: 2
@@ -108,7 +99,7 @@ review:
         comment: 'Engineering #009E73 first, Imprint positions 1-4 in canonical order;
           backgrounds #FAF8F1 / #1A1A17; data colors identical across themes'
     design_excellence:
-      score: 11
+      score: 12
       max: 20
       items:
       - id: DE-01
@@ -116,25 +107,25 @@ review:
         score: 5
         max: 8
         passed: false
-        comment: 'Typographic hierarchy decided beyond the baseline: bold department
-          name over a regular $ total, a small ''Total Budget'' caption over a 30
-          px bold headline figure'
+        comment: 'Typographic hierarchy beyond the baseline: bold department name
+          over a regular $ total, small ''Total Budget'' caption over a 30 px bold
+          headline figure'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: false
         comment: Page-colored 3 px arc borders act as ring and segment separators
-          that flip with the theme; balanced side padding
+          that flip with the theme
       - id: DE-03
         name: Data Storytelling
-        score: 3
+        score: 4
         max: 6
         passed: false
         comment: The center hole carries the $91M grand total as a focal headline
-          that ties both rings together
+          tying both rings together
     spec_compliance:
-      score: 12
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -145,26 +136,24 @@ review:
         comment: Correct two-ring nested donut, departments inner, categories outer
       - id: SC-02
         name: Required Features
-        score: 2
+        score: 4
         max: 4
-        passed: false
-        comment: 'C1, C2 and C5 met; C3 missed: Marketing''s Content and Events share
-          one color (#E5C3FE); C4 missed in part: no outer-ring segment is labeled,
-          even R&D (18) and Direct Sales (14) (defect lines)'
+        passed: true
+        comment: 'C1-C5 met: distinct lightness steps per child (C3); R&D, Advertising
+          and Direct Sales labeled on their arcs, smaller slices in the legend (C4)'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
         comment: Arc angles proportional to values; children align with parent boundaries;
-          totals computed from the rows
+          totals computed from rows
       - id: SC-04
         name: Title & Legend
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Title exact; legend swatches for Content and Events are identical,
-          so the key cannot tell them apart (defect line)
+        passed: true
+        comment: Title exact; every legend swatch distinct and matching its arc
     data_quality:
       score: 15
       max: 15
@@ -204,13 +193,13 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Deterministic hardcoded data
+        comment: Deterministic hard-coded data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports; only window globals
+        comment: No imports; only harness globals
       - id: CQ-04
         name: Code Elegance
         score: 2
@@ -224,7 +213,7 @@ review:
         passed: true
         comment: 'Mount-node contract, animation: false, Chart.js 4 API'
     library_mastery:
-      score: 6
+      score: 7
       max: 10
       items:
       - id: LM-01
@@ -236,27 +225,26 @@ review:
           Chart.js nested-ring pattern; the library draws every arc
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 3
         max: 5
         passed: false
-        comment: legend.labels.generateLabels override to key the outer ring, an afterDatasetsDraw
-          plugin hook reading arc geometry from getDatasetMeta
+        comment: legend.labels.generateLabels override keys the outer ring; afterDatasetsDraw
+          plugin reads arc geometry from getDatasetMeta for on-arc labels; tooltip
+          callbacks in the HTML
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-5ee43a5243
-  rendered_at: '2026-12-15T06:47:25Z'
+  rendered_at: '2026-12-15T06:55:03Z'
 impl_tags:
   dependencies: []
   techniques:
   - custom-legend
   - annotations
-  - hover-tooltips
-  - html-export
   patterns:
   - data-generation
   - iteration-over-groups
   dataprep:
   - groupby-aggregation
   styling:
-  - custom-colormap
+  - minimal-chrome
   - edge-highlighting
