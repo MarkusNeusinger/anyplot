@@ -1,12 +1,11 @@
 // anyplot.ai
 // tree-decision: Decision Tree Visualization with Probabilities
-// Library: highcharts 12.6.0 | JavaScript 22.23.2
-// Quality: 92/100 | Created: 2026-08-26
+// Library: highcharts 13.1.1 | JavaScript 22.23.5
+// Quality: 86/100 | Updated: 2026-12-15
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Custom marker symbol: terminal nodes are right-pointing triangles ------
-// Highcharts core only ships an upward triangle; register a right-pointing
+// Core Highcharts only ships an upward triangle; register a right-pointing
 // variant so terminal (payoff) nodes read as "flow exits here".
 Highcharts.SVGRenderer.prototype.symbols.triangleright = (x, y, w, h) => [
   "M",
@@ -21,145 +20,6 @@ Highcharts.SVGRenderer.prototype.symbols.triangleright = (x, y, w, h) => [
   "Z",
 ];
 
-// --- Data: two-stage R&D investment decision (in-memory, deterministic) ----
-// Coordinates are hand-laid-out tree positions: x = decision stage (0-4,
-// left-to-right), y = vertical slot (rollback average of each node's
-// children), matching how a decision-tree rollback is drawn by hand.
-const NODES = [
-  {
-    id: "root",
-    type: "decision",
-    parentId: null,
-    name: "Invest in R&D?",
-    branchLabel: null,
-    probability: null,
-    payoff: null,
-    emv: 421,
-    pruned: false,
-    x: 0,
-    y: 1,
-  },
-  {
-    id: "c1",
-    type: "chance",
-    parentId: "root",
-    name: "Technical Success?",
-    branchLabel: "Invest in R&D",
-    probability: null,
-    payoff: null,
-    emv: 421,
-    pruned: false,
-    x: 1,
-    y: 2,
-  },
-  {
-    id: "t_noinvest",
-    type: "terminal",
-    parentId: "root",
-    name: "No Investment",
-    branchLabel: "Don't Invest",
-    probability: null,
-    payoff: 0,
-    emv: 0,
-    pruned: true,
-    x: 1,
-    y: 0,
-  },
-  {
-    id: "d1",
-    type: "decision",
-    parentId: "c1",
-    name: "Launch Product?",
-    branchLabel: "Success",
-    probability: 0.7,
-    payoff: null,
-    emv: 730,
-    pruned: false,
-    x: 2,
-    y: 3,
-  },
-  {
-    id: "t_fail",
-    type: "terminal",
-    parentId: "c1",
-    name: "R&D Failure",
-    branchLabel: "Failure",
-    probability: 0.3,
-    payoff: -300,
-    emv: -300,
-    pruned: false,
-    x: 2,
-    y: 1,
-  },
-  {
-    id: "c2",
-    type: "chance",
-    parentId: "d1",
-    name: "Market Demand",
-    branchLabel: "Launch",
-    probability: null,
-    payoff: null,
-    emv: 730,
-    pruned: false,
-    x: 3,
-    y: 4,
-  },
-  {
-    id: "t_nolaunch",
-    type: "terminal",
-    parentId: "d1",
-    name: "Shelve Product",
-    branchLabel: "Don't Launch",
-    probability: null,
-    payoff: -50,
-    emv: -50,
-    pruned: true,
-    x: 3,
-    y: 2,
-  },
-  {
-    id: "t_high",
-    type: "terminal",
-    parentId: "c2",
-    name: "High Demand",
-    branchLabel: "High Demand",
-    probability: 0.5,
-    payoff: 1200,
-    emv: 1200,
-    pruned: false,
-    x: 4,
-    y: 5,
-  },
-  {
-    id: "t_med",
-    type: "terminal",
-    parentId: "c2",
-    name: "Medium Demand",
-    branchLabel: "Medium Demand",
-    probability: 0.3,
-    payoff: 500,
-    emv: 500,
-    pruned: false,
-    x: 4,
-    y: 4,
-  },
-  {
-    id: "t_low",
-    type: "terminal",
-    parentId: "c2",
-    name: "Low Demand",
-    branchLabel: "Low Demand",
-    probability: 0.2,
-    payoff: -100,
-    emv: -100,
-    pruned: false,
-    x: 4,
-    y: 3,
-  },
-];
-const nodeById = Object.fromEntries(NODES.map((n) => [n.id, n]));
-const edges = NODES.filter((n) => n.parentId !== null);
-
 const fmtMoney = (v) => `${v < 0 ? "-" : ""}$${Math.abs(v)}k`;
 const hexToRgba = (hex, alpha) => {
   const r = parseInt(hex.slice(1, 3), 16);
@@ -168,38 +28,79 @@ const hexToRgba = (hex, alpha) => {
   return `rgba(${r},${g},${b},${alpha})`;
 };
 
-const DECISION_COLOR = t.palette[0]; // brand green — always first series
-const CHANCE_COLOR = t.palette[1]; // lavender — second Imprint position
-const TERMINAL_COLOR = t.ink; // neutral anchor: terminal nodes are reference endpoints
-const PRUNE_COLOR = t.palette[4]; // matte red — semantic anchor for rejected/bad outcomes
+// Columns: set these to your data's column names
+const NODE_ID = "node_id"; // role: node_id
+const NODE_TYPE = "node_type"; // role: node_type
+const PARENT_ID = "parent_id"; // role: parent_id
+const BRANCH_LABEL = "branch_label"; // role: branch_label
+const PROBABILITY = "probability"; // role: probability
+const PAYOFF = "payoff"; // role: payoff
+const EMV = "emv"; // role: emv
+const PRUNED = "pruned"; // role: pruned
+
+// Data: two-stage R&D investment decision, values in $ thousands
+const data = [
+  { [NODE_ID]: "Invest in R&D?", [NODE_TYPE]: "decision", [PARENT_ID]: null, [BRANCH_LABEL]: null, [PROBABILITY]: null, [PAYOFF]: null, [EMV]: 421, [PRUNED]: false },
+  { [NODE_ID]: "Technical Success?", [NODE_TYPE]: "chance", [PARENT_ID]: "Invest in R&D?", [BRANCH_LABEL]: "Invest in R&D", [PROBABILITY]: null, [PAYOFF]: null, [EMV]: 421, [PRUNED]: false },
+  { [NODE_ID]: "No Investment", [NODE_TYPE]: "terminal", [PARENT_ID]: "Invest in R&D?", [BRANCH_LABEL]: "Don't Invest", [PROBABILITY]: null, [PAYOFF]: 0, [EMV]: 0, [PRUNED]: true },
+  { [NODE_ID]: "Launch Product?", [NODE_TYPE]: "decision", [PARENT_ID]: "Technical Success?", [BRANCH_LABEL]: "Success", [PROBABILITY]: 0.7, [PAYOFF]: null, [EMV]: 730, [PRUNED]: false },
+  { [NODE_ID]: "R&D Failure", [NODE_TYPE]: "terminal", [PARENT_ID]: "Technical Success?", [BRANCH_LABEL]: "Failure", [PROBABILITY]: 0.3, [PAYOFF]: -300, [EMV]: -300, [PRUNED]: false },
+  { [NODE_ID]: "Market Demand", [NODE_TYPE]: "chance", [PARENT_ID]: "Launch Product?", [BRANCH_LABEL]: "Launch", [PROBABILITY]: null, [PAYOFF]: null, [EMV]: 730, [PRUNED]: false },
+  { [NODE_ID]: "Shelve Product", [NODE_TYPE]: "terminal", [PARENT_ID]: "Launch Product?", [BRANCH_LABEL]: "Don't Launch", [PROBABILITY]: null, [PAYOFF]: -50, [EMV]: -50, [PRUNED]: true },
+  { [NODE_ID]: "High Demand", [NODE_TYPE]: "terminal", [PARENT_ID]: "Market Demand", [BRANCH_LABEL]: "High Demand", [PROBABILITY]: 0.5, [PAYOFF]: 1200, [EMV]: 1200, [PRUNED]: false },
+  { [NODE_ID]: "Medium Demand", [NODE_TYPE]: "terminal", [PARENT_ID]: "Market Demand", [BRANCH_LABEL]: "Medium Demand", [PROBABILITY]: 0.3, [PAYOFF]: 500, [EMV]: 500, [PRUNED]: false },
+  { [NODE_ID]: "Low Demand", [NODE_TYPE]: "terminal", [PARENT_ID]: "Market Demand", [BRANCH_LABEL]: "Low Demand", [PROBABILITY]: 0.2, [PAYOFF]: -100, [EMV]: -100, [PRUNED]: false },
+];
+
+// Plot: reads only data and the constants above
+const nodeById = Object.fromEntries(data.map((n) => [n[NODE_ID], n]));
+const edges = data.filter((n) => nodeById[n[PARENT_ID]] !== undefined);
+const childrenOf = (n) => edges.filter((k) => k[PARENT_ID] === n[NODE_ID]);
+const isLeaf = (n) => childrenOf(n).length === 0;
+
+// Layout from the tree: x = depth, leaves take consecutive rows from the top
+// in row order, and every inner node sits at the mean row of its children.
+const layout = {};
+let nextRow = data.filter(isLeaf).length - 1;
+const place = (n, depth) => {
+  if (layout[n[NODE_ID]]) return layout[n[NODE_ID]].slot;
+  layout[n[NODE_ID]] = { stage: depth, slot: 0 };
+  const rows = childrenOf(n).map((k) => place(k, depth + 1));
+  const row = rows.length ? rows.reduce((a, b) => a + b) / rows.length : nextRow--;
+  layout[n[NODE_ID]].slot = row;
+  return row;
+};
+data.filter((n) => nodeById[n[PARENT_ID]] === undefined).forEach((n) => place(n, 0));
+const maxStage = Math.max(...Object.values(layout).map((p) => p.stage));
+const maxSlot = Math.max(...Object.values(layout).map((p) => p.slot));
+
+const DECISION_COLOR = t.palette[0]; // brand green, first series
+const CHANCE_COLOR = t.palette[1];
+const TERMINAL_COLOR = t.ink; // neutral anchor for terminal endpoints
+const PRUNE_COLOR = t.palette[4]; // Imprint red, rejected branches
 
 const toPoint = (n, fillColor) => ({
-  x: n.x,
-  y: n.y,
+  x: layout[n[NODE_ID]].stage,
+  y: layout[n[NODE_ID]].slot,
   marker: { fillColor, lineColor: t.pageBg },
   custom: {
-    label: n.name,
+    label: n[NODE_ID],
     valueLabel:
-      n.type === "terminal"
-        ? `Payoff: ${fmtMoney(n.payoff)}`
-        : `EMV: ${fmtMoney(n.emv)}`,
+      isLeaf(n)
+        ? `Payoff: ${fmtMoney(n[PAYOFF])}`
+        : `EMV: ${fmtMoney(n[EMV])}`,
   },
 });
 
-const decisionData = NODES.filter((n) => n.type === "decision").map((n) =>
-  toPoint(n, DECISION_COLOR),
-);
-const chanceData = NODES.filter((n) => n.type === "chance").map((n) =>
-  toPoint(n, CHANCE_COLOR),
-);
-const terminalData = NODES.filter((n) => n.type === "terminal").map((n) =>
-  toPoint(n, n.pruned ? hexToRgba(TERMINAL_COLOR, 0.4) : TERMINAL_COLOR),
-);
+// One legend series per node type, in shape and color
+const nodeStyles = [
+  { type: "decision", name: "Decision node (square)", symbol: "square", radius: 19, color: DECISION_COLOR, fill: () => DECISION_COLOR },
+  { type: "chance", name: "Chance node (circle)", symbol: "circle", radius: 19, color: CHANCE_COLOR, fill: () => CHANCE_COLOR },
+  { type: "terminal", name: "Terminal node (triangle)", symbol: "triangleright", radius: 21, color: TERMINAL_COLOR, fill: (n) => (n[PRUNED] ? hexToRgba(TERMINAL_COLOR, 0.4) : TERMINAL_COLOR) },
+];
 
-// --- Connector lines + branch labels ----------------------------------------
-// Highcharts core has no tree/link series (networkgraph is an add-on module,
-// not loaded) — branches are drawn as SVG paths in the render event, mapped
-// through the axes so they stay aligned with the scatter node markers.
+// Core Highcharts has no tree/link series: branches are SVG paths drawn in
+// the render event, mapped through the axes so they align with the markers.
 let customEls = [];
 
 function drawBranches(chart) {
@@ -210,19 +111,22 @@ function drawBranches(chart) {
   const yAxis = chart.yAxis[0];
 
   edges.forEach((child) => {
-    const parent = nodeById[child.parentId];
-    const x1 = xAxis.toPixels(parent.x);
-    const y1 = yAxis.toPixels(parent.y);
-    const x2 = xAxis.toPixels(child.x);
-    const y2 = yAxis.toPixels(child.y);
+    const parent = nodeById[child[PARENT_ID]];
+    const from = layout[parent[NODE_ID]];
+    const to = layout[child[NODE_ID]];
+    const x1 = xAxis.toPixels(from.stage);
+    const y1 = yAxis.toPixels(from.slot);
+    const x2 = xAxis.toPixels(to.stage);
+    const y2 = yAxis.toPixels(to.slot);
+    const pruned = child[PRUNED];
 
     const line = chart.renderer
       .path(["M", x1, y1, "L", x2, y2])
       .attr({
-        stroke: child.pruned ? PRUNE_COLOR : t.inkSoft,
-        "stroke-width": child.pruned ? 2 : 2.5,
-        dashstyle: child.pruned ? "Dash" : "Solid",
-        opacity: child.pruned ? 0.55 : 0.9,
+        stroke: pruned ? PRUNE_COLOR : t.inkSoft,
+        "stroke-width": pruned ? 2 : 2.5,
+        dashstyle: pruned ? "Dash" : "Solid",
+        opacity: pruned ? 0.55 : 0.9,
         zIndex: 1,
       })
       .add();
@@ -231,17 +135,21 @@ function drawBranches(chart) {
     const midX = (x1 + x2) / 2;
     const midY = (y1 + y2) / 2;
     const labelText =
-      child.branchLabel +
-      (child.probability != null ? ` (p=${child.probability.toFixed(2)})` : "");
+      child[BRANCH_LABEL] +
+      (child[PROBABILITY] != null
+        ? ` (p=${child[PROBABILITY].toFixed(2)})`
+        : "");
+    // Page-colored chip so the connector never strikes through the label
     const label = chart.renderer
-      .text(labelText, midX, midY - 12)
+      .label(labelText, 0, 0)
       .css({ color: t.inkSoft, fontSize: "13px" })
-      .attr({ zIndex: 3 })
+      .attr({ fill: t.pageBg, padding: 3, zIndex: 3 })
       .add();
-    label.translate(-label.getBBox().width / 2, 0);
+    const box = label.getBBox();
+    label.attr({ x: midX - box.width / 2, y: midY - box.height - 2 });
     customEls.push(label);
 
-    if (child.pruned) {
+    if (pruned) {
       const cross = chart.renderer
         .text("✖", midX, midY + 22)
         .css({ color: PRUNE_COLOR, fontSize: "20px", fontWeight: "700" })
@@ -253,8 +161,8 @@ function drawBranches(chart) {
   });
 }
 
-// --- Chart -------------------------------------------------------------------
 Highcharts.chart("container", {
+  palette: { colorScheme: t.theme },
   chart: {
     type: "scatter",
     backgroundColor: "transparent",
@@ -278,14 +186,14 @@ Highcharts.chart("container", {
   },
   xAxis: {
     min: -0.6,
-    max: 4.6,
+    max: maxStage + 0.6,
     startOnTick: false,
     endOnTick: false,
     visible: false,
   },
   yAxis: {
     min: -0.9,
-    max: 5.9,
+    max: maxSlot + 0.9,
     startOnTick: false,
     endOnTick: false,
     visible: false,
@@ -331,27 +239,13 @@ Highcharts.chart("container", {
       ],
     },
   },
-  series: [
-    {
-      name: "Decision node (square)",
-      type: "scatter",
-      color: DECISION_COLOR,
-      marker: { symbol: "square" },
-      data: decisionData,
-    },
-    {
-      name: "Chance node (circle)",
-      type: "scatter",
-      color: CHANCE_COLOR,
-      marker: { symbol: "circle" },
-      data: chanceData,
-    },
-    {
-      name: "Terminal node (triangle)",
-      type: "scatter",
-      color: TERMINAL_COLOR,
-      marker: { symbol: "triangleright", radius: 21 },
-      data: terminalData,
-    },
-  ],
+  series: nodeStyles.map((st) => ({
+    name: st.name,
+    type: "scatter",
+    color: st.color,
+    marker: { symbol: st.symbol, radius: st.radius },
+    data: data
+      .filter((n) => n[NODE_TYPE] === st.type)
+      .map((n) => toPoint(n, st.fill(n))),
+  })),
 });
