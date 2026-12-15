@@ -73,7 +73,17 @@ const labels = valid.map((d) => {
 });
 
 const maxDrawdownPoint = drawdown.map((v, i) => (i === troughIndex ? v : null));
-const recoveryPoint = drawdown.map((v, i) => (i === recoveryIndex ? v : null));
+// Recoveries: first day back at zero after an episode that fell deeper than 4%
+const recoveryPoint = drawdown.map(() => null);
+let episodeLow = 0;
+for (let i = 0; i < n; i++) {
+  if (drawdown[i] < -1e-9) {
+    episodeLow = Math.min(episodeLow, drawdown[i]);
+  } else {
+    if (episodeLow < -4) recoveryPoint[i] = drawdown[i];
+    episodeLow = 0;
+  }
+}
 
 // --- Mount -------------------------------------------------------------------
 const canvas = document.createElement("canvas");
@@ -94,6 +104,7 @@ new Chart(canvas, {
         pointRadius: 0,
         tension: 0,
         fill: false,
+        pointStyle: "line",
         yAxisID: "y1",
         order: 0,
       },
@@ -106,6 +117,7 @@ new Chart(canvas, {
         pointRadius: 0,
         tension: 0,
         fill: "origin",
+        pointStyle: "rect",
         yAxisID: "y",
         order: 1,
       },
@@ -119,6 +131,7 @@ new Chart(canvas, {
         pointBorderWidth: 1.5,
         pointStyle: "rectRot",
         showLine: false,
+        clip: false,
         yAxisID: "y",
         order: 2,
       },
@@ -132,6 +145,7 @@ new Chart(canvas, {
         pointBorderWidth: 1.5,
         pointStyle: "circle",
         showLine: false,
+        clip: false,
         yAxisID: "y",
         order: 2,
       },
@@ -158,7 +172,7 @@ new Chart(canvas, {
         padding: { bottom: 20 },
       },
       legend: {
-        labels: { color: t.ink, font: { size: 21 }, usePointStyle: true, boxWidth: 14 },
+        labels: { color: t.ink, font: { size: 21 }, usePointStyle: true, boxWidth: 24, padding: 32 },
       },
     },
     scales: {
