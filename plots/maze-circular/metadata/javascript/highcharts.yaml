@@ -2,61 +2,61 @@ library: highcharts
 language: javascript
 specification_id: maze-circular
 created: '2026-09-02T02:54:14Z'
-updated: '2026-09-02T03:14:21Z'
+updated: '2026-12-15T00:34:56Z'
 generated_by: claude-sonnet
-workflow_run: 33584516582
+workflow_run: 49429382261
 issue: 3804
-language_version: 22.23.2
-library_version: 12.6.0
+language_version: 22.23.5
+library_version: 13.1.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/maze-circular/javascript/highcharts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/maze-circular/javascript/highcharts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/maze-circular/javascript/highcharts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/maze-circular/javascript/highcharts/plot-dark.html
-quality_score: 86
+quality_score: 78
 review:
   strengths:
   - A randomized recursive backtracker carves a spanning tree over all 139 cells (hub,
     then 6/12/24/24/24/48 sectors), so exactly one route leads from the entry to the
     center, as the spec requires
-  - Rings subdivide adaptively (6 → 12 → 24 → 48 sectors) so the cells stay close
-    to square, which keeps the corridors evenly wide and easy to trace with a pen
-    in every ring
-  - 'Highcharts renderer used in a chart.events.load hook: SVG arc commands draw the
-    ring walls, and Highcharts.color().brighten() with a radialGradient fill gives
-    the goal hub its depth'
-  - 'Theme tokens throughout: walls in t.ink flip from near-black on #FAF8F1 to off-white
-    on #1A1A17, START stays brand green #009E73 and the goal stays Imprint position
-    2 in both renders'
-  - Heavier outer perimeter (5 px against 3.5 px interior walls) with one gap, a faint
-    green tint on the entry cell and a START tick make the entry unmistakable without
-    drawing the solution
+  - Rings subdivide adaptively so cells stay close to square, which keeps every corridor
+    about 150 px wide and easy to trace with a pen in every ring
+  - 'Walls are drawn from the t.ink token: near-black on #FAF8F1 (print-friendly black
+    on white) and off-white on #1A1A17, with a heavier 5 px outer perimeter against
+    3.5 px interior walls'
+  - 'The entry is unmistakable without giving away the solution: one perimeter gap,
+    a brand-green #009E73 START tick and a faint green tint over the first cell; the
+    goal hub carries a radial-gradient Imprint position-2 marker with a GOAL label'
+  - 'The Highcharts chart config is complete: palette.colorScheme pinned to t.theme,
+    chart and series animation disabled, credits off, transparent background over
+    the harness page'
   weaknesses:
-  - 'CQ-05 (code): the chart config lacks `palette: { colorScheme: t.theme }` and
-    `plotOptions.series.animation: false`, both mandated by the Highcharts library
-    prompt; unpinned, the HTML''s default-colored elements follow the viewer''s OS
-    dark-mode setting → add both keys to the Highcharts.chart options. Likely cause:
-    the script predates the Highcharts 13 colorScheme rule.'
-  - 'CQ-01 (code): seven helper functions (rand, cellKey, edgeKey, neighbors, point,
-    cellAngles, wedgePath) where several are one-line expressions used in a few places
-    → inline cellKey/edgeKey/point/cellAngles and wedgePath (used once) into the drawing
-    loops, keeping only the PRNG and neighbor logic the backtracker needs. Likely
-    cause: a function-per-concept structure instead of the flat data → plot script.'
-  - 'Suggestion: expose the spec''s `difficulty` parameter (for example a sector-count
-    or ring-count choice per level) so the ''medium'' configuration is named in the
-    code.'
-  - 'Suggestion: point the START tick along the exact center of the perimeter gap
-    at the top (angle -90°) so it reads as vertical instead of slightly tilted.'
+  - 'CQ-01 (code): lines 91–171, the `chart.events.load` callback holds the whole
+    maze drawing (walls, perimeter, entry tint, goal and START markers) → create the
+    chart with `const chart = Highcharts.chart(...)` and draw with `chart.renderer`
+    at the top level, cell by cell. Likely cause: drawing placed in the load event
+    instead of after the chart call.'
+  - 'LM-01 (code): the file draws all of the data — lines 107, 119, 128, 139, 151
+    and 163 are `renderer.path`/`renderer.circle` calls beside the empty `series:
+    []` (line 180) → let a Highcharts series carry the walls, for example a core `line`
+    series with `null` breaks between wall segments in pixel-free plot coordinates
+    (arcs sampled as polylines) on hidden axes. Likely cause: the SVG renderer chosen
+    over a series.'
+  - 'Suggestion: name the spec''s `difficulty` parameter in the Data block (for example
+    a sector multiplier per level) so the ''medium'' configuration is explicit.'
+  - 'Suggestion: center the START tick on the vertical at -90° by offsetting the outer
+    ring''s sectors so the entry gap straddles the top, so the tick reads as upright
+    rather than slightly tilted.'
   image_description: |-
     Light render (plot-light.png):
       Background: Warm off-white #FAF8F1 across the full 2400x2400 square canvas.
-      Chrome: Title "maze-circular · javascript · highcharts · anyplot.ai" in dark ink, bold 27px, centered at the top (~53% of the width). "START" in brand green above a short green tick at the perimeter gap (top), "GOAL" in dark ink above the center hub. No axes, grid or legend (expected for a maze).
-      Data: Seven concentric rings with near-black walls (3.5 px interior, heavier 5 px outer perimeter), radial walls dividing the rings into 6/12/24/24/24/48 sectors, gaps forming passages. The entry cell has a faint #009E73 tint; the goal is a small lavender (Imprint position 2) circle with a radial gradient at the center.
-      Legibility verdict: PASS — all text and walls read clearly; no light-on-light elements.
+      Chrome: Title "maze-circular · javascript · highcharts · anyplot.ai" in near-black bold, centered at the top (~53% of width). "START" in brand green above a short green tick at the outer-perimeter gap at the top; "GOAL" in dark ink inside the center hub above the goal marker. No axes, grid or legend (expected for a maze).
+      Data: Seven concentric rings with near-black walls (3.5 px interior, heavier ~5 px perimeter), radial walls dividing the rings into 6/12/24/24/24/48 sectors, gaps forming passages between rings. The entry cell has a faint #009E73 tint; the goal is a small lavender (Imprint position 2) circle with a radial gradient at the center. Corridors are wide and evenly spaced.
+      Legibility verdict: PASS — all text and walls read clearly; black-on-white print look; no light-on-light elements.
 
     Dark render (plot-dark.png):
       Background: Warm near-black #1A1A17.
       Chrome: Title and GOAL in off-white ink, START in brand green; all readable, no dark-on-dark text.
-      Data: Identical maze geometry with off-white walls; the START tick, entry tint and goal circle keep the same Imprint colors as in the light render (only the walls and chrome flip).
+      Data: Identical maze geometry with off-white walls; the START tick (#009E73), the entry tint and the goal circle keep exactly the same colors as in the light render; only walls and chrome flip.
       Legibility verdict: PASS — strong wall/corridor contrast, all text legible.
   criteria_checklist:
     visual_quality:
@@ -68,47 +68,50 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 27px bold, START/GOAL 15px bold; readable in both themes
+        comment: Title 27px bold, START/GOAL 15px bold (above the 14px label reference);
+          readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: GOAL label sits inside the hub above the marker, START above the
-          gap; no collisions
+        comment: GOAL sits inside the hub above the marker, START above the tick;
+          no text touches walls
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Walls clearly visible in both themes; markers distinct
+        comment: Walls 3.5 px interior and ~5 px perimeter, clearly visible; markers
+          visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Strong ink-on-page contrast; green and lavender markers also labeled
-          with text
+        comment: Ink walls on page background give maximal contrast; green/lavender
+          markers are labelled with text
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square canvas, maze fills ~83% of the width below the title, nothing
-          clipped
+        comment: Square canvas, maze fills most of it with balanced margins; nothing
+          cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: N/A for axes (maze has none); title correct
+        comment: N/A for axes (a maze has none); START/GOAL labels are plain reader
+          text
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'START #009E73, goal Imprint position 2, backgrounds #FAF8F1/#1A1A17,
-          identical marker colors across themes'
+        comment: 'Entry in #009E73, goal in Imprint position 2, walls in ink token;
+          backgrounds #FAF8F1/#1A1A17'
     design_excellence:
       score: 11
       max: 20
@@ -117,23 +120,23 @@ review:
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
-        comment: Radial-gradient goal hub and a soft entry-cell tint are design decisions
-          beyond the baseline
+        passed: false
+        comment: 'Beyond baseline: radial-gradient goal hub with a page-colored ring,
+          consistent bold label typography'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: true
-        comment: Round line caps that join wall segments cleanly, a heavier framing
-          perimeter, title clearance that recenters the maze
+        passed: false
+        comment: Adaptive sector subdivision keeps cells near-square so corridors
+          are even in every ring
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
-        passed: true
-        comment: Entry-cell tint hints at the first step without revealing the route,
-          beyond the Notes' entry/goal marking
+        passed: false
+        comment: A faint green tint on the first cell draws the eye to the entry without
+          revealing the solution
     spec_compliance:
       score: 15
       max: 15
@@ -149,22 +152,20 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Ring walls, radial walls, passages, marked entry and goal, single
-          solution, consistent interior walls with a heavier perimeter (C1–C4 all
-          met)
+        comment: Ring corridors, radial walls, ring openings, entry marked on the
+          perimeter, goal at center, consistent interior walls, heavier perimeter
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Construction geometry centered on one common center; no data axes
-          needed
+        comment: Construction geometry; walls sit exactly on ring and sector boundaries
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title format; legend N/A, markers labeled directly
+        comment: Title in the mandated format; no legend needed (N/A)
     data_quality:
       score: 15
       max: 15
@@ -174,93 +175,89 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: More sectors in outer rings, dead ends, long curved corridors, ring-to-ring
-          openings
+        comment: Dead ends, long curved corridors, more sectors outward, a single
+          route from entry to goal
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral puzzle content
+        comment: A neutral printable puzzle
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 7 rings as in the spec example; no Check values in the Notes
+        comment: 7 rings as the spec example; spanning-tree carving guarantees exactly
+          one solution (checked in the code)
     code_quality:
-      score: 8
+      score: 7
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 0
         max: 3
         passed: false
-        comment: Seven helper functions, several of them inlinable one-liners (defect
-          line)
+        comment: The whole maze drawing sits inside the chart.events.load callback
+          (row 0)
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Seeded LCG, deterministic
+        comment: Seeded LCG (seed 42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports; Highcharts global only
+        comment: No imports; harness globals only
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity; no fake UI
+        comment: Backtracker is the expected hand-written algorithm; no dead code
       - id: CQ-05
         name: Output & API
-        score: 0
+        score: 1
         max: 1
-        passed: false
-        comment: Mount-node contract and chart.animation false, but palette.colorScheme
-          is not pinned and plotOptions.series.animation is not disabled (defect line)
+        passed: true
+        comment: Mount-node contract, palette.colorScheme pinned, chart and series
+          animation off
     library_mastery:
-      score: 7
+      score: 0
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 0
         max: 5
-        passed: true
-        comment: Custom drawing via chart.events.load and this.renderer path/circle/text
-          with SVG arc commands — the idiomatic route for a type with no native series
+        passed: false
+        comment: The file draws the data with renderer paths beside an empty series
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 0
         max: 5
-        passed: true
-        comment: Highcharts.color().brighten() and a radialGradient fill object on
-          the renderer circle
+        passed: false
+        comment: 'The file draws the data: no LM credit'
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-05363de124.aqr-9b09b6afa2.sg-52df7d232a.lib-06168f0957
-  last_kept:
-    pr: 14720
-    code: no_visible_improvement
-    note: '#14720 was kept because the review saw no visible improvement over the
-      live version.'
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-61624e3655
+  rendered_at: '2026-12-15T00:31:11Z'
+  drawn_by_file: no_data
 impl_tags:
   dependencies: []
   techniques:
-  - annotations
   - patches
+  - annotations
+  - html-export
   patterns:
   - data-generation
   - matrix-construction
-  - iteration-over-groups
   dataprep: []
   styling:
-  - gradient-fill
-  - alpha-blending
   - minimal-chrome
+  - gradient-fill
+  - publication-ready
