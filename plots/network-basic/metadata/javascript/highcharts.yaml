@@ -2,58 +2,57 @@ library: highcharts
 language: javascript
 specification_id: network-basic
 created: '2026-07-24T04:11:37Z'
-updated: '2026-07-24T04:29:28Z'
+updated: '2026-12-15T00:42:14Z'
 generated_by: claude-sonnet
-workflow_run: 30065809775
+workflow_run: 49430518538
 issue: 989
-language_version: 22.23.1
-library_version: 12.6.0
+language_version: 22.23.5
+library_version: 13.1.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/network-basic/javascript/highcharts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/network-basic/javascript/highcharts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/network-basic/javascript/highcharts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/network-basic/javascript/highcharts/plot-dark.html
-quality_score: 90
+quality_score: 79
 review:
   strengths:
-  - Custom Fruchterman-Reingold force-directed layout implemented from scratch with
-    a fixed-seed LCG, producing a clean, non-overlapping node arrangement — a faithful
-    substitute for the unavailable networkgraph module.
-  - 'Redundant encoding: community color (Imprint palette positions 1-3, Work/College/Family)
-    plus marker shape (diamond/square/triangle) keeps groups distinguishable even
-    under color-vision deficiency.'
-  - Node radius scales with degree-squared and hub nodes get bold, enlarged data labels
-    — creates immediate visual hierarchy that points straight at the structurally
-    important nodes (Ava, Leo, Kai, Mia, Ruby).
-  - Edges are split into three tiers by tie-strength with varying line width and opacity,
-    visually encoding relationship strength without any extra legend clutter.
-  - 'Both light and dark renders are fully theme-correct: identical data colors across
-    themes, correctly flipped chrome, and no dark-on-dark/light-on-light failures
-    anywhere in either render.'
+  - Deterministic Fruchterman-Reingold layout (fixed-seed LCG) gives a clean force-directed
+    arrangement with the three circles clearly separated and bridges visible
+  - Group color doubled by marker shape (diamond/square/triangle), keeping the groups
+    apart under color-vision deficiency
+  - Edges drawn as core line series with null breaks, split into weight tiers so width
+    and opacity vary with tie strength while staying thinner and lighter than the
+    nodes
+  - 'Theme tokens threaded through all chrome: identical node colors and correctly
+    flipped text in both renders'
   weaknesses:
-  - 'Whitespace is unbalanced across the square canvas: the top-left quadrant is essentially
-    empty while the Work/College/Family clusters concentrate along a diagonal band
-    from top-right to bottom-right — consider rotating/re-seeding the initial layout
-    angles so the network fills the canvas more evenly.'
-  - The manual force-directed layout (nested O(n^2) repulsion loop, edge-attraction
-    loop, 300-iteration cooling schedule, plus rand()/nodeRadius() helpers) is a large
-    departure from the simple Imports -> Data -> Plot -> Save KISS structure — necessary
-    given the missing networkgraph module, but still a meaningful complexity cost
-    worth a short explanatory comment block if not already present.
-  - Node labels are set at 13px/15px (below the library's own 14px tick-label baseline)
-    — legible at full resolution but on the small side once the PNG is scaled to a
-    ~400px mobile thumbnail, given 20 labeled nodes packed into a 2400x2400 canvas.
+  - 'VQ-02 (both): edges run through node labels — the Sara–Ella edge crosses ''Ella'',
+    the Leo–Kai edge crosses ''Kai'', the Ruby–Jack edge crosses ''Jack'' and the
+    Ethan–Noah edge touches ''Noah'' (C4) → every label clear of edges. Likely cause:
+    dataLabels style textOutline: ''none'' with a fixed y offset of -(radius+6); a
+    textOutline in t.pageBg (a page-colored halo) separates labels from the edges
+    beneath them.'
+  - 'SC-01 (both): hub nodes (Ava, Leo, Kai, Mia, Ruby) get bold 15px labels while
+    the rest get normal 13px — a highlighted-node layer the basic variant excludes
+    (C5) → one label style for every node; node size already carries degree. Likely
+    cause: the isHub per-point dataLabels override driven by HUB_DEGREE.'
+  - 'SC-04 (both): edge width and opacity encode tie strength in three tiers, but
+    no legend or caption names that encoding (C5); the subtitle names only node size
+    → name the edge-width encoding in the subtitle or a legend entry. Likely cause:
+    edge series with showInLegend: false and a subtitle that mentions only node size.'
+  - 'Suggestion: re-seeding the initial ring positions could spread the network into
+    the empty upper-left area of the canvas.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white, consistent with #FAF8F1 — not pure white.
-      Chrome: bold dark title "network-basic · javascript · highcharts · anyplot.ai" top-left, grey subtitle explaining the node-size encoding below it, dark node labels above each marker (bold+larger for hub nodes: Ava, Leo, Kai, Mia, Ruby), legend at bottom-center (Work/College/Family with matching swatches) in dark grey text. All chrome elements are clearly readable against the light background.
-      Data: 20 nodes across three communities — green diamonds (Work), lavender/purple squares (College), blue triangles (Family) — first series (Work) correctly uses #009E73 brand green. Nodes are connected by grey edge lines whose width/opacity vary with tie strength (thin+faint for weak ties, thick+dark for strong ties). Node marker size scales with degree, creating a handful of visibly larger hub nodes.
-      Legibility verdict: PASS — no overlapping text, no clipped elements, all labels and legend text fully legible.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: bold dark title 'network-basic · javascript · highcharts · anyplot.ai' centered at top, grey subtitle 'Friendship network across 3 circles — node size = number of connections', dark node labels above each node (Ava, Leo, Kai, Mia, Ruby bold and larger), bottom-center legend Work/College/Family with matching glyphs. All readable.
+      Data: 20 nodes — green #009E73 diamonds (Work, top right), lavender squares (College, left), blue triangles (Family, bottom right) — sized by degree; grey edges in three width/opacity tiers; weak bridges Ava–Leo, Mia–Ruby, Kai–Theo. Edges cross the labels Ella, Kai and Jack.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black, consistent with #1A1A17 — not pure black.
-      Chrome: title and subtitle render in light/off-white text, node labels in light grey/white, legend text light-colored. Layout, node positions, and edge routing are pixel-identical to the light render (only chrome flipped).
-      Data: node fill colors are identical to the light render (green/lavender/blue), confirming the categorical palette does not shift between themes. Edge lines render as a lighter grey suited to the dark backdrop, still legible against the near-black surface.
-      Legibility verdict: PASS — no dark-on-dark failures detected; every title, subtitle, node label, and legend entry is clearly legible against the dark background.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title, subtitle, node labels and legend text in light ink; no dark-on-dark text.
+      Data: node colors identical to the light render; edges in lighter grey tiers, all visible; same layout and same label/edge crossings.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
       score: 28
@@ -61,109 +60,108 @@ review:
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All font sizes explicit and readable in both themes; 13-15px node
-          labels on a 20-node network are slightly small for a 400px mobile thumbnail
+        comment: Title 22px, legend 14px, node labels 13/15px all explicitly set and
+          readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 6
+        score: 4
         max: 6
         passed: true
-        comment: No overlap anywhere across all three community clusters, verified
-          at close crop
+        comment: Edges run through the labels Ella, Kai and Jack and touch Noah (defect
+          line)
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Node markers well-sized for a sparse ~20-node network; hub nodes
-          appropriately prominent
+        comment: Nodes prominent for 20 nodes; weak-tie edges faint but visible in
+          both themes; legend glyphs match the marks
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Color + marker-shape redundant encoding is fully CVD-safe
+        comment: Group color doubled by marker shape (diamond/square/triangle), CVD-safe
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: Good overall canvas fill, but whitespace concentrates in the top-left
-          quadrant rather than balancing evenly
+        comment: Network fills the square canvas; uneven gaps are permitted by the
+          spec
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: No traditional axes needed for a network layout; title/legend fully
-          descriptive
+        comment: N/A axes (hidden, as the spec asks); subtitle names the node-size
+          encoding
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73, canonical Imprint order for Work/College/Family,
-          theme-correct chrome in both renders'
+        comment: 'Work #009E73, then Imprint positions 2-3; correct backgrounds and
+          chrome in both renders'
     design_excellence:
-      score: 15
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: Custom marker-shape-per-group system, degree-squared sizing, and
-          tiered edge styling clearly above a configured default
+        comment: 'Above baseline: redundant shape-per-group system, page-colored marker
+          outlines, clear title/subtitle hierarchy'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Clean, chromeless network (no axes/grid/frames) but whitespace distribution
-          keeps it from feeling fully polished
+        comment: Edge tiers tuned in width and opacity so strong ties read darker
+          than weak bridges; otherwise baseline
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 2
         max: 6
-        passed: true
-        comment: Hub emphasis (size + bold labels) and tie-strength edge weighting
-          let the viewer immediately spot central nodes and strong bonds
+        passed: false
+        comment: Hub emphasis is excluded variant creep and earns nothing; degree
+          sizing is what the Notes allow
     spec_compliance:
-      score: 15
+      score: 12
       max: 15
       items:
       - id: SC-01
         name: Plot Type
-        score: 5
+        score: 3
         max: 5
         passed: true
-        comment: Correct node-link network graph, built as the idiomatic core-bundle
-          substitute for the missing networkgraph module
+        comment: Correct node-link network, but bold enlarged hub labels are a highlighted-node
+          layer the basic variant excludes (defect line)
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Nodes with group attributes, weighted edges, force-directed layout,
-          degree-based sizing, non-overlapping labels — all present
+        comment: Force-directed layout, no axes/grid (C1), thin light edges (C3),
+          labels drawn, node size by degree, color by group
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Computed layout coordinates map correctly to the hidden x/y axes;
-          all nodes and edges visible within bounds
+        comment: Layout-positioned type; every node and edge inside the frame
       - id: SC-04
         name: Title & Legend
-        score: 3
+        score: 2
         max: 3
         passed: true
-        comment: Title matches the mandated format exactly; legend labels match the
-          three community groups
+        comment: Title format correct; group legend correct; edge-width tiers have
+          no key or caption (defect line)
     data_quality:
       score: 15
       max: 15
@@ -173,92 +171,88 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows hub vs. leaf nodes, intra-community clustering, and weak cross-community
-          bridge ties — full feature range for a network graph
+        comment: Hubs, leaves, three clusters and weak bridge ties
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Friendship network across work/college/family is a real, neutral,
-          comprehensible scenario
+        comment: Neutral friendship network across work/college/family circles with
+          first names
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 20 nodes / 28 edges with tie strengths 1-5 and degree distribution
-          are all plausible for a small social network
+        comment: 20 nodes, 29 edges, tie strength 1-5; within the spec's 10-50 node
+          range; no Check values in the spec
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: Necessary force-directed layout algorithm (nested loops, helper functions)
-          is a meaningful departure from the plain Imports->Data->Plot->Save shape,
-          though justified by the missing networkgraph module
+        comment: Top to bottom; rand() and nodeRadius() are short helpers; layout
+          loops at top level
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fixed-seed LCG (seed=42) makes the layout fully deterministic
+        comment: Fixed-seed LCG
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports beyond the Highcharts global, as required by the mount-node
-          contract
+        comment: Only the Highcharts global
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: No fake UI/interactivity; complexity is proportionate to implementing
-          a layout algorithm the core bundle doesn't provide
+        comment: 'Hand-written layout is allowed: networkgraph module is not loaded'
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Correct mount-node contract usage, animation disabled on both chart
-          and series level
+        comment: Highcharts.chart('container'), animation disabled
     library_mastery:
-      score: 8
+      score: 4
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 3
         max: 5
         passed: true
-        comment: Idiomatic use of core-bundle scatter/line series, plotOptions, and
-          dataLabels as the best available substitute for the unavailable networkgraph
-          module
+        comment: Core line series with null breaks for edges, one scatter series per
+          group; default level
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 1
         max: 5
-        passed: true
-        comment: Per-point dataLabels style overrides for hub nodes and per-series
-          marker symbols are distinctly Highcharts patterns, not trivially portable
-          to another library
+        passed: false
+        comment: Per-point dataLabels overrides serve the excluded hub highlight and
+          earn nothing; per-series marker symbols are baseline
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-61624e3655
+  rendered_at: '2026-12-15T00:38:51Z'
 impl_tags:
   dependencies: []
   techniques:
-  - force-directed-layout
+  - layer-composition
+  - html-export
   patterns:
-  - data-generation
   - iteration-over-groups
+  - groupby-aggregation
   dataprep:
   - normalization
   styling:
-  - alpha-blending
-  - edge-highlighting
   - minimal-chrome
+  - alpha-blending
