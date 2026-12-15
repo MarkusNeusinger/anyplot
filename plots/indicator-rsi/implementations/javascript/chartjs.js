@@ -1,74 +1,70 @@
 // anyplot.ai
 // indicator-rsi: RSI Technical Indicator Chart
-// Library: chartjs 4.4.7 | JavaScript 22.23.2
-// Quality: 90/100 | Created: 2026-09-05
+// Library: chartjs 4.6.1 | JavaScript 22.23.5
+// Quality: 83/100 | Updated: 2026-12-15
 
 const t = window.ANYPLOT_TOKENS;
-const LOOKBACK = 14;
 
-// --- Data (in-memory, deterministic) ----------------------------------------
-// Tiny fixed-seed LCG — the browser has no seeded RNG.
-function lcg(seed) {
-  let state = seed;
-  return () => {
+// Constants
+const LOOKBACK = 14; // standard Wilder lookback, noted in the legend and title
+const OVERBOUGHT = 70;
+const OVERSOLD = 30;
+const CENTERLINE = 50;
+
+// Columns: set these to your data's column names
+const DATE = "Trading Date"; // role: date
+const RSI = "RSI"; // role: rsi
+
+// Data: replace this block with your own records, one object per row
+const data = (() => {
+  // Tiny fixed-seed LCG: the browser has no seeded RNG.
+  let state = 42;
+  const rand = () => {
     state = (state * 1664525 + 1013904223) % 4294967296;
     return state / 4294967296;
   };
-}
-const rand = lcg(42);
-
-const periods = 120;
-const closes = [182.4];
-for (let i = 1; i < periods; i++) {
-  const momentumSwing = Math.sin(i / 8) * 1.3;
-  const noise = (rand() - 0.5) * 2.4;
-  closes.push(Math.max(5, closes[i - 1] + momentumSwing + noise));
-}
-
-// Wilder's smoothed RSI — the standard 14-period lookback.
-function computeRSI(prices, lookback) {
-  const rsi = new Array(prices.length).fill(null);
+  const closes = [182.4];
+  for (let i = 1; i < 120; i++) {
+    closes.push(Math.max(5, closes[i - 1] + Math.sin(i / 8) * 1.3 + (rand() - 0.5) * 2.4));
+  }
+  // Wilder's smoothed RSI; only days with a full lookback carry a value.
+  const toRSI = (avgGain, avgLoss) => (avgLoss === 0 ? 100 : 100 - 100 / (1 + avgGain / avgLoss));
   let avgGain = 0;
   let avgLoss = 0;
-  for (let i = 1; i <= lookback; i++) {
-    const change = prices[i] - prices[i - 1];
-    avgGain += Math.max(change, 0);
-    avgLoss += Math.max(-change, 0);
+  for (let i = 1; i <= LOOKBACK; i++) {
+    avgGain += Math.max(closes[i] - closes[i - 1], 0) / LOOKBACK;
+    avgLoss += Math.max(closes[i - 1] - closes[i], 0) / LOOKBACK;
   }
-  avgGain /= lookback;
-  avgLoss /= lookback;
-  rsi[lookback] = avgLoss === 0 ? 100 : 100 - 100 / (1 + avgGain / avgLoss);
-  for (let i = lookback + 1; i < prices.length; i++) {
-    const change = prices[i] - prices[i - 1];
-    const gain = Math.max(change, 0);
-    const loss = Math.max(-change, 0);
-    avgGain = (avgGain * (lookback - 1) + gain) / lookback;
-    avgLoss = (avgLoss * (lookback - 1) + loss) / lookback;
-    rsi[i] = avgLoss === 0 ? 100 : 100 - 100 / (1 + avgGain / avgLoss);
+  const rows = [];
+  const start = new Date("2024-01-02T00:00:00Z");
+  for (let i = LOOKBACK; i < closes.length; i++) {
+    if (i > LOOKBACK) {
+      avgGain = (avgGain * (LOOKBACK - 1) + Math.max(closes[i] - closes[i - 1], 0)) / LOOKBACK;
+      avgLoss = (avgLoss * (LOOKBACK - 1) + Math.max(closes[i - 1] - closes[i], 0)) / LOOKBACK;
+    }
+    const day = new Date(start);
+    day.setUTCDate(day.getUTCDate() + i);
+    rows.push({ [DATE]: day.toISOString().slice(0, 10), [RSI]: toRSI(avgGain, avgLoss) });
   }
-  return rsi;
-}
+  return rows;
+})();
 
-const rsiByDay = computeRSI(closes, LOOKBACK);
-
-const tradingDates = [];
-const start = new Date("2024-01-02T00:00:00Z");
-for (let i = 0; i < periods; i++) {
-  const d = new Date(start);
-  d.setUTCDate(d.getUTCDate() + i);
-  tradingDates.push(d.toISOString().slice(0, 10));
-}
-
-// Only periods with a full 14-day lookback carry an RSI value.
-const labels = tradingDates.slice(LOOKBACK);
-const rsiSeries = rsiByDay.slice(LOOKBACK);
+// Plot: reads only data and the constants above
+const labels = data.map((d) => d[DATE].slice(0, 10));
+const rsiSeries = data.map((d) => d[RSI]);
 const constantLine = (value) => labels.map(() => value);
 
-// --- Mount -------------------------------------------------------------------
+const OVERBOUGHT_COLOR = t.palette[4]; // matte red
+const OVERSOLD_COLOR = t.palette[0]; // brand green
+const withAlpha = (hex, alpha) => {
+  const ch = (k) => parseInt(hex.slice(1 + 2 * k, 3 + 2 * k), 16);
+  return `rgba(${ch(0)}, ${ch(1)}, ${ch(2)}, ${alpha})`;
+};
+
 const canvas = document.createElement("canvas");
 document.getElementById("container").appendChild(canvas);
 
-// --- Zone shading plugin (core Chart.js plugin API, no external dependency) --
+// Zone shading plugin (core Chart.js plugin API, no external dependency)
 const rsiZonesPlugin = {
   id: "rsiZones",
   beforeDraw(chart) {
@@ -82,19 +78,18 @@ const rsiZonesPlugin = {
       ctx.fillRect(chartArea.left, yTop, chartArea.right - chartArea.left, yBottom - yTop);
       ctx.restore();
     };
-    shadeZone(70, 100, "rgba(174, 48, 48, 0.12)"); // overbought — matte red tint
-    shadeZone(0, 30, "rgba(0, 158, 115, 0.10)"); // oversold — brand green tint
+    shadeZone(OVERBOUGHT, yScale.max, withAlpha(OVERBOUGHT_COLOR, 0.12));
+    shadeZone(yScale.min, OVERSOLD, withAlpha(OVERSOLD_COLOR, 0.1));
   },
 };
 
-// --- Chart ---------------------------------------------------------------
 new Chart(canvas, {
   type: "line",
   data: {
     labels,
     datasets: [
       {
-        label: `RSI (${LOOKBACK})`,
+        label: `${RSI} (${LOOKBACK})`,
         data: rsiSeries,
         borderColor: t.palette[0],
         backgroundColor: t.palette[0],
@@ -104,26 +99,26 @@ new Chart(canvas, {
         fill: false,
       },
       {
-        label: "Overbought (70)",
-        data: constantLine(70),
-        borderColor: "#AE3030",
+        label: `Overbought (${OVERBOUGHT})`,
+        data: constantLine(OVERBOUGHT),
+        borderColor: OVERBOUGHT_COLOR,
         borderWidth: 1.5,
         borderDash: [8, 5],
         pointRadius: 0,
         fill: false,
       },
       {
-        label: "Oversold (30)",
-        data: constantLine(30),
-        borderColor: t.palette[0],
+        label: `Oversold (${OVERSOLD})`,
+        data: constantLine(OVERSOLD),
+        borderColor: OVERSOLD_COLOR,
         borderWidth: 1.5,
         borderDash: [8, 5],
         pointRadius: 0,
         fill: false,
       },
       {
-        label: "Centerline (50)",
-        data: constantLine(50),
+        label: `Centerline (${CENTERLINE})`,
+        data: constantLine(CENTERLINE),
         borderColor: t.inkSoft,
         borderWidth: 1,
         borderDash: [2, 4],
@@ -141,7 +136,7 @@ new Chart(canvas, {
     plugins: {
       title: {
         display: true,
-        text: "Daily RSI (14) · indicator-rsi · javascript · chartjs · anyplot.ai",
+        text: `Daily RSI (${LOOKBACK}) · indicator-rsi · javascript · chartjs · anyplot.ai`,
         color: t.ink,
         font: { size: 22, weight: "500" },
         padding: { bottom: 20 },
@@ -150,7 +145,7 @@ new Chart(canvas, {
         labels: {
           color: t.inkSoft,
           font: { size: 14 },
-          filter: (item) => item.text !== "Centerline (50)",
+          filter: (item) => item.datasetIndex !== 3,
           usePointStyle: true,
           boxWidth: 10,
         },
@@ -160,14 +155,14 @@ new Chart(canvas, {
       x: {
         ticks: { color: t.inkSoft, font: { size: 13 }, maxTicksLimit: 10, autoSkip: true },
         grid: { display: false },
-        title: { display: true, text: "Trading Date", color: t.ink, font: { size: 16 } },
+        title: { display: true, text: DATE, color: t.ink, font: { size: 16 } },
       },
       y: {
         min: 0,
         max: 100,
         ticks: { color: t.inkSoft, font: { size: 13 }, stepSize: 10 },
         grid: { color: t.grid },
-        title: { display: true, text: "RSI", color: t.ink, font: { size: 16 } },
+        title: { display: true, text: RSI, color: t.ink, font: { size: 16 } },
       },
     },
   },

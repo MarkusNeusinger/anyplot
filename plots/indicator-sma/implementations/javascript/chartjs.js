@@ -1,59 +1,64 @@
 // anyplot.ai
 // indicator-sma: Simple Moving Average (SMA) Indicator Chart
-// Library: chartjs 4.4.7 | JavaScript 22.23.2
-// Quality: 94/100 | Created: 2026-09-02
+// Library: chartjs 4.6.1 | JavaScript 22.23.5
+// Quality: 88/100 | Updated: 2026-12-15
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic LCG random walk) ------------------------
-function lcg(seed) {
-  let state = seed;
-  return function next() {
+// Columns: set these to your data's column names
+const DATE = "Date"; // role: date
+const CLOSE = "Close"; // role: close
+const SMA_SHORT = "SMA 20"; // role: sma_short
+const SMA_MEDIUM = "SMA 50"; // role: sma_medium
+const SMA_LONG = "SMA 200"; // role: sma_long
+const PRICE_UNIT = "Price (USD)";
+
+// Data: replace this block with your own records, one object per row
+const data = (() => {
+  // deterministic LCG random walk, 320 trading days
+  let state = 42;
+  const rand = () => {
     state = (state * 1103515245 + 12345) % 2147483648;
     return state / 2147483648;
   };
-}
-const rand = lcg(42);
-
-const numDays = 320;
-const dates = [];
-const close = [];
-let price = 148;
-let cursor = new Date(2023, 0, 2);
-while (dates.length < numDays) {
-  const dow = cursor.getDay();
-  if (dow !== 0 && dow !== 6) {
-    dates.push(new Date(cursor));
-    // regime shift: sustained uptrend, then a pullback — gives the SMAs
-    // something to cross over
-    const drift = dates.length < 170 ? 0.0009 : -0.0004;
-    const shock = (rand() - 0.5) * 0.03;
-    price *= 1 + drift + shock;
-    close.push(price);
+  const days = [];
+  const prices = [];
+  let price = 148;
+  let cursor = Date.UTC(2023, 0, 2);
+  while (days.length < 320) {
+    const dow = new Date(cursor).getUTCDay();
+    if (dow !== 0 && dow !== 6) {
+      // regime shift: sustained uptrend, then a pullback, so the SMAs cross
+      const drift = days.length + 1 < 170 ? 0.0009 : -0.0004;
+      price *= 1 + drift + (rand() - 0.5) * 0.03;
+      days.push(new Date(cursor).toISOString().slice(0, 10));
+      prices.push(price);
+    }
+    cursor += 86400000;
   }
-  cursor.setDate(cursor.getDate() + 1);
-}
+  // an SMA exists only where its window is full
+  const sma = (n, i) => (i < n - 1 ? null : prices.slice(i - n + 1, i + 1).reduce((a, b) => a + b, 0) / n);
+  return days.map((day, i) => ({
+    [DATE]: day,
+    [CLOSE]: prices[i],
+    [SMA_SHORT]: sma(20, i),
+    [SMA_MEDIUM]: sma(50, i),
+    [SMA_LONG]: sma(200, i),
+  }));
+})();
 
-function sma(values, period) {
-  return values.map((_, i) => {
-    if (i < period - 1) return null;
-    let sum = 0;
-    for (let j = i - period + 1; j <= i; j++) sum += values[j];
-    return sum / period;
-  });
-}
-
-const smaShort = sma(close, 20);
-const smaMedium = sma(close, 50);
-const smaLong = sma(close, 200);
+// Plot: reads only data and the constants above
+const close = data.map((d) => d[CLOSE]);
+const smaMedium = data.map((d) => d[SMA_MEDIUM]);
+const smaSeries = [SMA_SHORT, SMA_MEDIUM, SMA_LONG];
 
 // Golden-cross / death-cross emphasis: color each Close segment by whether
 // price sits above (bullish, brand green) or below (bearish, semantic-red
-// anchor) the medium SMA — a Chart.js `segment` feature that turns the
+// anchor) the medium SMA, a Chart.js `segment` feature that turns the
 // crossover signal into the chart's visual focal point.
 function crossState(i) {
   const s = smaMedium[i];
-  if (s == null) return "above";
+  if (s == null || close[i] == null) return "above";
   return close[i] >= s ? "above" : "below";
 }
 function hexToRgba(hex, alpha) {
@@ -67,8 +72,8 @@ const bearish = t.palette[4]; // #AE3030 matte-red semantic anchor
 const bullishFill = hexToRgba(bullish, 0.14);
 const bearishFill = hexToRgba(bearish, 0.1);
 
-const labels = dates.map((d) =>
-  d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "2-digit" }),
+const labels = data.map((d) =>
+  new Date(d[DATE]).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "2-digit", timeZone: "UTC" }),
 );
 
 // --- Title (fontsize scales down when the descriptive prefix pushes past the
@@ -87,7 +92,7 @@ new Chart(canvas, {
     labels,
     datasets: [
       {
-        label: "Close",
+        label: CLOSE,
         data: close,
         borderColor: bullish,
         backgroundColor: bullishFill,
@@ -103,36 +108,16 @@ new Chart(canvas, {
           backgroundColor: (ctx) => (crossState(ctx.p0DataIndex) === "below" ? bearishFill : bullishFill),
         },
       },
-      {
-        label: "SMA 20",
-        data: smaShort,
-        borderColor: t.palette[1],
-        backgroundColor: t.palette[1],
-        borderWidth: 2.5,
+      ...smaSeries.map((col, k) => ({
+        label: col,
+        data: data.map((d) => d[col]),
+        borderColor: t.palette[k + 1],
+        backgroundColor: t.palette[k + 1],
+        borderWidth: [2.5, 2.5, 3][k] ?? 3,
         pointRadius: 0,
         tension: 0,
         fill: false,
-      },
-      {
-        label: "SMA 50",
-        data: smaMedium,
-        borderColor: t.palette[2],
-        backgroundColor: t.palette[2],
-        borderWidth: 2.5,
-        pointRadius: 0,
-        tension: 0,
-        fill: false,
-      },
-      {
-        label: "SMA 200",
-        data: smaLong,
-        borderColor: t.palette[3],
-        backgroundColor: t.palette[3],
-        borderWidth: 3,
-        pointRadius: 0,
-        tension: 0,
-        fill: false,
-      },
+      })),
     ],
   },
   options: {
@@ -157,12 +142,12 @@ new Chart(canvas, {
       x: {
         ticks: { color: t.inkSoft, font: { size: 14 }, maxTicksLimit: 10, autoSkip: true },
         grid: { display: false },
-        title: { display: true, text: "Date", color: t.ink, font: { size: 18 } },
+        title: { display: true, text: DATE, color: t.ink, font: { size: 18 } },
       },
       y: {
         ticks: { color: t.inkSoft, font: { size: 14 } },
         grid: { color: t.grid },
-        title: { display: true, text: "Price (USD)", color: t.ink, font: { size: 18 } },
+        title: { display: true, text: PRICE_UNIT, color: t.ink, font: { size: 18 } },
       },
     },
   },
