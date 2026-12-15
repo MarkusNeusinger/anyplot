@@ -7,11 +7,25 @@
 
 const t = window.ANYPLOT_TOKENS;
 
-// Data: Top coffee-producing countries (million 60 kg bags per year, approx.)
-const categories = ["Brazil", "Vietnam", "Colombia", "Indonesia", "Ethiopia"];
-const values = [63, 29, 14, 10, 9];
+// Constants
 const ICON_VALUE = 7; // one icon = 7 million 60 kg bags
 
+// Columns: set these to your data's column names
+const COUNTRY = "Country";  // role: category
+const PRODUCTION = "Production (million 60 kg bags)";  // role: value
+
+// Data: Top coffee-producing countries (million 60 kg bags per year, approx.)
+const data = [
+  { [COUNTRY]: "Brazil", [PRODUCTION]: 63 },
+  { [COUNTRY]: "Vietnam", [PRODUCTION]: 29 },
+  { [COUNTRY]: "Colombia", [PRODUCTION]: 14 },
+  { [COUNTRY]: "Indonesia", [PRODUCTION]: 10 },
+  { [COUNTRY]: "Ethiopia", [PRODUCTION]: 9 },
+];
+
+// Plot: reads only data and the constants above
+const categories = data.map((d) => d[COUNTRY]);
+const values = data.map((d) => d[PRODUCTION]);
 const maxCols = Math.ceil(Math.max(...values) / ICON_VALUE);
 
 // Mount
@@ -29,7 +43,7 @@ function filledCircle(ctx, cx, cy, r, color) {
 // Draw a partially filled circle (left-to-right fill) with dim ghost behind it
 function partialCircle(ctx, cx, cy, r, color, fraction) {
   ctx.save();
-  ctx.globalAlpha = 0.18;
+  ctx.globalAlpha = 0.32;
   filledCircle(ctx, cx, cy, r, color);
   ctx.restore();
   ctx.save();
@@ -64,7 +78,7 @@ const pictogramPlugin = {
 
     categories.forEach((_, i) => {
       const cy = meta.data[i].y;
-      const color = t.palette[i % t.palette.length];
+      const color = t.palette[i];
       const full = Math.floor(values[i] / ICON_VALUE);
       const frac = (values[i] % ICON_VALUE) / ICON_VALUE;
 
@@ -91,7 +105,7 @@ const pictogramPlugin = {
     ctx.textAlign = "left";
     ctx.textBaseline = "bottom";
     ctx.fillText(
-      "● = " + ICON_VALUE + " million 60 kg bags  ·  partial circle = fractional unit",
+      "● = " + ICON_VALUE + " " + PRODUCTION.replace(/^Production \(|\)$/g, "") + "  ·  partial circle = fractional unit",
       chartArea.left,
       chart.height - 14
     );
@@ -147,7 +161,7 @@ new Chart(canvas, {
         border: { display: false },
         title: {
           display: true,
-          text: "Production (million 60 kg bags)",
+          text: PRODUCTION,
           color: t.ink,
           font: { size: 16 },
         },
