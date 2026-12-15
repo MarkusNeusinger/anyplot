@@ -67,32 +67,33 @@ const maxDegree = Math.max(...stationList.map((s) => s.degree));
 const routeTypes = [...new Set(data.map((d) => d[ROUTE_TYPE]))];
 const typeColor = (type) => t.palette[routeTypes.indexOf(type)];
 
-// Geometry: the schematic coordinates fill the plot area with a small inset.
+// Geometry: the chart margins are fixed, so data coordinates map linearly to
+// pixels. The axis range adds a small inset around the stations.
 const margin = { top: 118, right: 70, bottom: 66, left: 70 };
 const plotW = size.width - margin.left - margin.right;
 const plotH = size.height - margin.top - margin.bottom;
 const NODE_R = 28;
 const HUB_R = 33;
+const INSET = 0.04;
 const xs = stationList.map((s) => s.x);
 const ys = stationList.map((s) => s.y);
-const minX = Math.min(...xs);
-const maxX = Math.max(...xs);
-const minY = Math.min(...ys);
-const maxY = Math.max(...ys);
-const INSET = 0.04;
+const padRatio = INSET / (1 - 2 * INSET);
+const xLo = Math.min(...xs) - (Math.max(...xs) - Math.min(...xs)) * padRatio;
+const xHi = Math.max(...xs) + (Math.max(...xs) - Math.min(...xs)) * padRatio;
+const yLo = Math.min(...ys) - (Math.max(...ys) - Math.min(...ys)) * padRatio;
+const yHi = Math.max(...ys) + (Math.max(...ys) - Math.min(...ys)) * padRatio;
+const toPx = (x, y) => [margin.left + ((x - xLo) / (xHi - xLo)) * plotW, margin.top + ((yHi - y) / (yHi - yLo)) * plotH];
+const toData = (px, py) => [xLo + ((px - margin.left) / plotW) * (xHi - xLo), yHi - ((py - margin.top) / plotH) * (yHi - yLo)];
 stationList.forEach((s) => {
-  const nx = INSET + ((s.x - minX) / (maxX - minX || 1)) * (1 - 2 * INSET);
-  const ny = INSET + ((maxY - s.y) / (maxY - minY || 1)) * (1 - 2 * INSET);
-  s.px = margin.left + nx * plotW;
-  s.py = margin.top + ny * plotH;
+  [s.px, s.py] = toPx(s.x, s.y);
   s.r = s.degree === maxDegree ? HUB_R : NODE_R;
 });
 
-// Edge-label backing boxes are sized from canvas text measurement rather than
-// getBBox(): a freshly added Highcharts text element only reports its laid-out
-// box for some labels mid-loop, so measuring on a canvas keeps every box equal.
+// Text boxes are sized from canvas text measurement so the layout can keep
+// station names clear of the route labels.
 const LABEL_FONT_SIZE = 12;
 const LABEL_FONT_WEIGHT = 500;
+const LABEL_PAD = 4;
 const FONT_STACK = '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif';
 const measureCtx = document.createElement("canvas").getContext("2d");
 function textWidth(text, weight, px) {
@@ -101,15 +102,11 @@ function textWidth(text, weight, px) {
 }
 
 // Routes between the same unordered station pair fan out into separate curves.
-// The perpendicular normal comes from the sorted station order shared by the
-// group, so a reverse-direction route lands on the opposite side.
-const CURVE_STEP = 46;
-const LABEL_PERP_STEP = 92;
-const LABEL_ALONG_STEP = 46;
-// Short station pairs leave little room between the midpoint and the arrow, so
-// both label offsets grow as the edge gets shorter (clamped to 1 for long edges).
-const REFERENCE_EDGE_LEN = 260;
-const MAX_LABEL_BOOST = 2.6;
+// The normal comes from the sorted station order shared by the group, so a
+// reverse-direction route lands on the opposite side.
+const CURVE_STEP = 80;
+const LABEL_T_STEP = 0.24;
+const SAMPLES = 40;
 const pairGroups = new Map();
 data.forEach((d) => {
   const key = [d[SOURCE], d[TARGET]].sort().join("|");
@@ -124,53 +121,62 @@ pairGroups.forEach((group, key) => {
   const len = Math.hypot(pb.px - pa.px, pb.py - pa.py) || 1;
   const normX = -(pb.py - pa.py) / len;
   const normY = (pb.px - pa.px) / len;
-  const alongX = (pb.px - pa.px) / len;
-  const alongY = (pb.py - pa.py) / len;
-  const boost = Math.min(MAX_LABEL_BOOST, Math.max(1, REFERENCE_EDGE_LEN / len));
   group.forEach((d, i) => {
     const idx = group.length === 1 ? 0 : i - (group.length - 1) / 2;
-    edges.push({
-      d,
-      normX,
-      normY,
-      curve: idx * CURVE_STEP,
-      labelDx: (normX * LABEL_PERP_STEP + alongX * LABEL_ALONG_STEP) * idx * boost,
-      labelDy: (normY * LABEL_PERP_STEP + alongY * LABEL_ALONG_STEP) * idx * boost,
-    });
+    // Label position is measured along the shared a→b direction, so a reverse route's label lands on the other side of its partner's.
+    const forward = d[SOURCE] === a ? 1 : -1;
+    edges.push({ d, normX, normY, curve: idx * CURVE_STEP, labelT: 0.5 + forward * idx * LABEL_T_STEP });
   });
 });
 
-// Edge-label boxes: where a box would cover an earlier one, it slides
-// vertically to the nearest free spot (labels move, never the marks).
+// Each route is a quadratic curve trimmed to the node borders; its pixel points
+// become the line series, the arrowhead is a marker on the last point.
+const ARROW_LEN = 15;
+const ARROW_W = 8.5;
 const boxes = [];
-const hits = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
-edges.forEach((edge) => {
-  const a = stations.get(edge.d[SOURCE]);
-  const b = stations.get(edge.d[TARGET]);
+edges.forEach((edge, n) => {
+  const p0 = stations.get(edge.d[SOURCE]);
+  const p2 = stations.get(edge.d[TARGET]);
+  const cx = (p0.px + p2.px) / 2 + edge.normX * edge.curve;
+  const cy = (p0.py + p2.py) / 2 + edge.normY * edge.curve;
+  const s0 = Math.hypot(cx - p0.px, cy - p0.py) || 1;
+  const startX = p0.px + ((cx - p0.px) / s0) * p0.r;
+  const startY = p0.py + ((cy - p0.py) / s0) * p0.r;
+  const s1 = Math.hypot(cx - p2.px, cy - p2.py) || 1;
+  const tipX = p2.px + ((cx - p2.px) / s1) * p2.r;
+  const tipY = p2.py + ((cy - p2.py) / s1) * p2.r;
+  const alen = Math.hypot(tipX - cx, tipY - cy) || 1;
+  edge.dirX = (tipX - cx) / alen;
+  edge.dirY = (tipY - cy) / alen;
+  edge.pts = Array.from({ length: SAMPLES + 1 }, (_, k) => {
+    const u = k / SAMPLES;
+    return [
+      (1 - u) * (1 - u) * startX + 2 * (1 - u) * u * cx + u * u * tipX,
+      (1 - u) * (1 - u) * startY + 2 * (1 - u) * u * cy + u * u * tipY,
+    ];
+  });
+  edge.labelIdx = Math.round(edge.labelT * SAMPLES);
   edge.labelText = `${edge.d[ROUTE_ID]} | ${edge.d[DEPARTURE]}→${edge.d[ARRIVAL]}`;
-  edge.boxW = textWidth(edge.labelText, LABEL_FONT_WEIGHT, LABEL_FONT_SIZE);
-  edge.boxH = LABEL_FONT_SIZE * 1.3;
-  edge.labelX = (a.px + b.px) / 2 + edge.labelDx;
-  const baseY = (a.py + b.py) / 2 + edge.labelDy;
-  const rectAt = (y) => ({ x: edge.labelX - edge.boxW / 2 - 5, y: y - edge.boxH * 0.72 - 3, w: edge.boxW + 10, h: edge.boxH + 6 });
-  let step = 0;
-  while (step < 12) {
-    const shift = Math.ceil(step / 2) * 20 * (step % 2 ? 1 : -1);
-    if (!boxes.some((o) => hits(rectAt(baseY + shift), o))) {
-      edge.labelY = baseY + shift;
-      break;
-    }
-    step += 1;
-  }
-  edge.labelY = edge.labelY ?? baseY;
-  boxes.push(rectAt(edge.labelY));
+  const w = textWidth(edge.labelText, LABEL_FONT_WEIGHT, LABEL_FONT_SIZE) + 2 * LABEL_PAD + 2;
+  const h = LABEL_FONT_SIZE * 1.3 + 2 * LABEL_PAD;
+  const [lx, ly] = edge.pts[edge.labelIdx];
+  boxes.push({ x: lx - w / 2, y: ly - h / 2, w, h });
+  // Arrowhead symbol: a triangle whose tip is the marker centre, pointing along the arrival tangent.
+  Highcharts.SVGRenderer.prototype.symbols[`arrow${n}`] = function (x, y, w2, h2) {
+    const tx = x + w2 / 2;
+    const ty = y + h2 / 2;
+    const bx = tx - edge.dirX * ARROW_LEN;
+    const by = ty - edge.dirY * ARROW_LEN;
+    return ["M", tx, ty, "L", bx - edge.dirY * ARROW_W, by + edge.dirX * ARROW_W, "L", bx + edge.dirY * ARROW_W, by - edge.dirX * ARROW_W, "Z"];
+  };
 });
 
 // Station name labels go on the side with the widest angular gap to the
 // station's own edges, among the sides that keep the label on the canvas
-// and clear of every edge-label box.
+// and clear of every route-label box.
 const NAME_FONT_SIZE = 15;
 const NAME_GAP = 16;
+const hits = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
 const SIDES = [
   { ux: 0, uy: -1 }, { ux: 1, uy: 0 }, { ux: -1, uy: 0 }, { ux: 0, uy: 1 },
   { ux: 0.7071, uy: -0.7071 }, { ux: -0.7071, uy: -0.7071 }, { ux: 0.7071, uy: 0.7071 }, { ux: -0.7071, uy: 0.7071 },
@@ -197,93 +203,86 @@ stationList.forEach((s) => {
   s.side = best ? best.side : SIDES[0];
 });
 
-const chart = Highcharts.chart("container", {
+// Series: one line series per route (linked to its type in the legend) with the
+// route label on its middle point, and one scatter series for the stations.
+const firstOfType = new Map();
+const routeSeries = edges.map((edge, n) => {
+  const color = typeColor(edge.d[ROUTE_TYPE]);
+  const type = edge.d[ROUTE_TYPE];
+  const isFirst = !firstOfType.has(type);
+  if (isFirst) firstOfType.set(type, `type-${type}`);
+  return {
+    type: "line",
+    id: isFirst ? `type-${type}` : undefined,
+    linkedTo: isFirst ? undefined : firstOfType.get(type),
+    name: type,
+    color,
+    lineWidth: 2.5,
+    opacity: 0.9,
+    zIndex: 2,
+    showInLegend: isFirst,
+    marker: { enabled: false },
+    states: { inactive: { opacity: 1 } },
+    data: edge.pts.map(([px, py], k) => {
+      const [x, y] = toData(px, py);
+      const point = { x, y };
+      if (k === SAMPLES) point.marker = { enabled: true, symbol: `arrow${n}`, radius: 1, fillColor: color, lineWidth: 0, states: { hover: { enabled: false } } };
+      if (k === edge.labelIdx) {
+        point.dataLabels = {
+          enabled: true,
+          format: edge.labelText,
+          backgroundColor: t.elevatedBg,
+          borderColor: color,
+          borderWidth: 1,
+          borderRadius: 4,
+          padding: LABEL_PAD,
+          shape: "callout",
+          allowOverlap: true,
+          crop: false,
+          overflow: "allow",
+          zIndex: 6,
+          style: { color: t.ink, fontSize: `${LABEL_FONT_SIZE}px`, fontWeight: String(LABEL_FONT_WEIGHT), textOutline: "none" },
+        };
+      }
+      return point;
+    }),
+  };
+});
+
+const stationLabelBase = { enabled: true, allowOverlap: true, crop: false, overflow: "allow", style: { color: t.ink, textOutline: "none" } };
+const stationSeries = {
+  type: "scatter",
+  name: "Stations",
+  showInLegend: false,
+  zIndex: 5,
+  data: stationList.map((s) => ({
+    x: s.x,
+    y: s.y,
+    name: s.name,
+    marker: { symbol: "circle", radius: s.r, fillColor: t.elevatedBg, lineColor: t.ink, lineWidth: 2.5 },
+    dataLabels: [
+      { ...stationLabelBase, align: "center", verticalAlign: "middle", x: 0, y: 0, format: s.name.replace(/[^A-Za-z]/g, "").slice(0, 3).toUpperCase(), style: { ...stationLabelBase.style, fontSize: "13px", fontWeight: "700" } },
+      {
+        ...stationLabelBase,
+        align: s.side.ux > 0.3 ? "left" : s.side.ux < -0.3 ? "right" : "center",
+        verticalAlign: "middle",
+        x: s.side.ux * (s.r + NAME_GAP),
+        y: s.side.uy * (s.r + NAME_GAP + (s.side.ux === 0 ? NAME_FONT_SIZE / 2 : 0)),
+        format: s.name,
+        style: { ...stationLabelBase.style, fontSize: `${NAME_FONT_SIZE}px`, fontWeight: "600" },
+      },
+    ],
+  })),
+};
+
+Highcharts.chart("container", {
   palette: { colorScheme: t.theme },
   colors: t.palette,
   chart: {
     backgroundColor: "transparent",
     animation: false,
     style: { fontFamily: "inherit" },
-    events: {
-      load: function () {
-        const renderer = this.renderer;
-
-        // Edges: curved paths trimmed to the node borders, arrowhead at the target.
-        edges.forEach((edge) => {
-          const d = edge.d;
-          const p0 = stations.get(d[SOURCE]);
-          const p2 = stations.get(d[TARGET]);
-          const color = typeColor(d[ROUTE_TYPE]);
-
-          const mx = (p0.px + p2.px) / 2;
-          const my = (p0.py + p2.py) / 2;
-          const cx = mx + edge.normX * edge.curve;
-          const cy = my + edge.normY * edge.curve;
-
-          const s0len = Math.hypot(cx - p0.px, cy - p0.py) || 1;
-          const startX = p0.px + ((cx - p0.px) / s0len) * p0.r;
-          const startY = p0.py + ((cy - p0.py) / s0len) * p0.r;
-          const s1len = Math.hypot(cx - p2.px, cy - p2.py) || 1;
-          const tipX = p2.px + ((cx - p2.px) / s1len) * p2.r;
-          const tipY = p2.py + ((cy - p2.py) / s1len) * p2.r;
-
-          // Arrowhead: a triangle along the arrival tangent (control point -> tip).
-          const alen = Math.hypot(tipX - cx, tipY - cy) || 1;
-          const adirX = (tipX - cx) / alen;
-          const adirY = (tipY - cy) / alen;
-          const ARROW_LEN = 15;
-          const ARROW_W = 8.5;
-          const baseX = tipX - adirX * ARROW_LEN;
-          const baseY = tipY - adirY * ARROW_LEN;
-
-          renderer
-            .path(["M", startX, startY, "Q", cx, cy, baseX, baseY])
-            .attr({ stroke: color, "stroke-width": 2.5, fill: "none", opacity: 0.85, zIndex: 2 })
-            .add();
-          renderer
-            .path([
-              "M", tipX, tipY,
-              "L", baseX - adirY * ARROW_W, baseY + adirX * ARROW_W,
-              "L", baseX + adirY * ARROW_W, baseY - adirX * ARROW_W,
-              "Z",
-            ])
-            .attr({ fill: color, stroke: "none", zIndex: 3 })
-            .add();
-
-          // Edge label "route | dep→arr" on a backing box, offset from the pair midpoint.
-          const { labelX, labelY, labelText, boxW, boxH } = edge;
-          renderer
-            .rect(labelX - boxW / 2 - 5, labelY - boxH * 0.72 - 3, boxW + 10, boxH + 6, 4)
-            .attr({ fill: t.elevatedBg, stroke: color, "stroke-width": 1, opacity: 0.92, zIndex: 5 })
-            .add();
-          renderer
-            .text(labelText, labelX, labelY)
-            .attr({ align: "center", zIndex: 6 })
-            .css({ color: t.ink, fontSize: `${LABEL_FONT_SIZE}px`, fontWeight: String(LABEL_FONT_WEIGHT) })
-            .add();
-        });
-
-        // Nodes: circle with a short code inside, full name beside it.
-        stationList.forEach((s) => {
-          renderer
-            .circle(s.px, s.py, s.r)
-            .attr({ fill: t.elevatedBg, stroke: t.ink, "stroke-width": 2.5, zIndex: 8 })
-            .add();
-          renderer
-            .text(s.name.replace(/[^A-Za-z]/g, "").slice(0, 3).toUpperCase(), s.px, s.py + 5)
-            .attr({ align: "center", zIndex: 9 })
-            .css({ color: t.ink, fontSize: "13px", fontWeight: "700" })
-            .add();
-          const ax = s.px + s.side.ux * (s.r + NAME_GAP);
-          const ay = s.py + s.side.uy * (s.r + NAME_GAP);
-          renderer
-            .text(s.name, ax, s.side.uy > 0.3 ? ay + NAME_FONT_SIZE - 2 : s.side.uy < -0.3 ? ay - 3 : ay + 5)
-            .attr({ align: s.side.ux > 0.3 ? "left" : s.side.ux < -0.3 ? "right" : "center", zIndex: 9 })
-            .css({ color: t.ink, fontSize: `${NAME_FONT_SIZE}px`, fontWeight: "600" })
-            .add();
-        });
-      },
-    },
+    margin: [margin.top, margin.right, margin.bottom, margin.left],
   },
   title: {
     text: TITLE,
@@ -294,22 +293,15 @@ const chart = Highcharts.chart("container", {
     style: { color: t.inkSoft, fontSize: "14px" },
   },
   credits: { enabled: false },
-  xAxis: { visible: false },
-  yAxis: { visible: false },
+  xAxis: { visible: false, min: xLo, max: xHi, startOnTick: false, endOnTick: false },
+  yAxis: { visible: false, min: yLo, max: yHi, startOnTick: false, endOnTick: false, gridLineWidth: 0 },
   legend: {
     enabled: true,
     verticalAlign: "bottom",
     itemStyle: { color: t.inkSoft, fontSize: "14px" },
     itemHoverStyle: { color: t.ink },
   },
+  tooltip: { enabled: false },
   plotOptions: { series: { animation: false, enableMouseTracking: false } },
-  series: routeTypes.map((type) => ({
-    type: "line",
-    name: type,
-    data: [],
-    color: typeColor(type),
-    lineWidth: 4,
-    marker: { enabled: false },
-    showInLegend: true,
-  })),
+  series: [...routeSeries, stationSeries],
 });
