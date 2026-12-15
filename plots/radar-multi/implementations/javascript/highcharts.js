@@ -1,7 +1,7 @@
 // anyplot.ai
 // radar-multi: Multi-Series Radar Chart
-// Library: highcharts 12.6.0 | JavaScript 22.23.2
-// Quality: 91/100 | Updated: 2026-08-18
+// Library: highcharts 13.1.1 | JavaScript 22.23.5
+// Quality: 79/100 | Updated: 2026-12-15
 //# anyplot-orientation: square
 
 // Only the core `highcharts` bundle is loaded (no highcharts-more), so the
@@ -11,15 +11,32 @@
 // renderer on top of an otherwise-empty chart.
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (three smartphone models scored across launch-review criteria) --
-const axes = ["Battery Life", "Camera Quality", "Performance", "Display", "Value", "Durability"];
-const models = [
-  { name: "Aurora X1", color: t.palette[0], scores: [88, 72, 90, 85, 60, 78] },
-  { name: "Nova S", color: t.palette[1], scores: [65, 90, 75, 70, 85, 60] },
-  { name: "Zenith Pro", color: t.palette[2], scores: [75, 65, 82, 95, 55, 90] },
-];
-const SCALE_MAX = 100;
-const RINGS = [20, 40, 60, 80, 100];
+// Columns: set these to your data's column names
+const CRITERION = "Criterion"; // role: category
+const MODEL = "Model"; // role: series
+const SCORE = "Score (0-100)"; // role: value
+
+// Data: three smartphone models scored across launch-review criteria
+const scoreTable = {
+  "Aurora X1": [88, 72, 90, 85, 60, 78],
+  "Nova S": [65, 90, 75, 70, 85, 60],
+  "Zenith Pro": [75, 65, 82, 95, 55, 90],
+};
+const criteria = ["Battery Life", "Camera Quality", "Performance", "Display", "Value", "Durability"];
+const data = Object.entries(scoreTable).flatMap(([model, scores]) =>
+  criteria.map((criterion, i) => ({ [CRITERION]: criterion, [MODEL]: model, [SCORE]: scores[i] }))
+);
+
+// Plot: reads only data and the constants above
+const axes = [...new Set(data.map((d) => d[CRITERION]))];
+const models = [...new Set(data.map((d) => d[MODEL]))].map((name, i) => ({
+  name,
+  color: t.palette[i % t.palette.length],
+  scores: axes.map((axis) => data.find((d) => d[MODEL] === name && d[CRITERION] === axis)?.[SCORE] ?? 0),
+}));
+const RING_COUNT = 5;
+const SCALE_MAX = Math.ceil(Math.max(...data.map((d) => d[SCORE]).filter((v) => v != null)) / RING_COUNT / 10) * RING_COUNT * 10;
+const RINGS = Array.from({ length: RING_COUNT }, (_, i) => ((i + 1) * SCALE_MAX) / RING_COUNT);
 const axisCount = axes.length;
 
 const TITLE = "radar-multi · javascript · highcharts · anyplot.ai";
