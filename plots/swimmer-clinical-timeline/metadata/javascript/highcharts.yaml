@@ -2,151 +2,130 @@ library: highcharts
 language: javascript
 specification_id: swimmer-clinical-timeline
 created: '2026-08-24T10:11:51Z'
-updated: '2026-08-24T10:28:12Z'
+updated: '2026-12-15T03:40:55Z'
 generated_by: claude-sonnet
-workflow_run: 32714774384
+workflow_run: 49456047702
 issue: 4670
-language_version: 22.23.2
-library_version: 12.6.0
+language_version: 22.23.5
+library_version: 13.1.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/swimmer-clinical-timeline/javascript/highcharts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/swimmer-clinical-timeline/javascript/highcharts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/swimmer-clinical-timeline/javascript/highcharts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/swimmer-clinical-timeline/javascript/highcharts/plot-dark.html
-quality_score: 93
+quality_score: 86
 review:
   strengths:
-  - 'Correct swimmer-plot structure: horizontal bars sorted by duration, consistently
-    longest at the bottom / shortest at the top of the inverted axis, patient IDs
-    on the y-axis, weeks with a descriptive unit label on the x-axis.'
-  - 'Complete event-type coverage with redundant color+shape encoding: partial response
-    (amber triangle), complete response (green star), progressive disease (red diamond),
-    adverse event (gray square), ongoing/censored (arrow) — including two custom SVGRenderer
-    symbols (star, arrow) built specifically because core Highcharts lacks them, each
-    with a page-background cutout border so markers stay legible on top of bars.'
-  - 'The repair pass directly addressed the prior review''s two named weaknesses:
-    subtle alternating row banding (rgba alpha 0.035) now aids scanning across the
-    25 stacked patient rows, and a data-derived cohort-median plotLine (computed from
-    the actual sorted duration array, not a hardcoded value) gives the chart an explicit
-    storytelling focal point.'
-  - 'Correct Imprint palette compliance in both themes (first series #009E73, Arm
-    B at canonical position 2) and fully theme-adaptive chrome — text, gridlines,
-    tooltip, and zebra-band tint all flip correctly between light and dark with no
-    unreadable text in either render.'
-  - Clean, deterministic data generation via a seeded LCG; realistic, neutral Phase
-    II oncology dataset with event timing plausibly proportional to each patient's
-    duration on study.
-  - Legend covers both treatment arms and all five event markers; title format matches
-    the mandated `{spec-id} · {language} · {library} · anyplot.ai` pattern exactly.
+  - 'Correct swimmer structure: one bar per patient sorted by duration (longest at
+    the bottom), patient IDs on the y axis, weeks from zero on the x axis'
+  - Every event type gets its own color and shape, with custom star and arrow symbols
+    registered on Highcharts.SVGRenderer.prototype.symbols
+  - Ongoing patients carry an arrow at the bar end that flips ink between themes and
+    reads clearly in both
+  - Theme-adaptive chrome throughout; zebra plotBands aid scanning across 25 rows
+  - Hover tooltips with patient and week values in the HTML output
   weaknesses:
-  - Y-axis patient-ID tick labels still become hard to individually distinguish once
-    the PNG is scaled down to a ~400px mobile thumbnail, purely due to the density
-    of 25 stacked category rows — an inherent tradeoff of the cohort size rather than
-    a sizing mistake, and not fixed by this repair pass (zebra banding helps row-scanning
-    but doesn't change label size).
-  - Aesthetic sophistication is strong but still reads as a very well-configured Highcharts
-    chart rather than a fully bespoke editorial layout — e.g. typography weight/letter-spacing
-    choices are tasteful defaults rather than a distinctive custom type scale.
+  - 'SC-02 (both): the two arm series are grouped columns, so every bar sits about
+    a quarter row off its patient label (Arm A above, Arm B below) while the event
+    markers stay on the row center; markers ride the bar edges (PT-002 triangle under
+    its bar, PT-019 diamond above) and the row spacing looks uneven (PT-001/PT-006
+    nearly touch) → each bar centered on its patient row with its markers on it (C1,
+    C3). Likely cause: column grouping left on for two series that never share a category;
+    set plotOptions.column.grouping: false.'
+  - 'VQ-03, SC-02 (both): complete-response stars are drawn in #009E73, the same green
+    as Arm A''s bars, so on PT-023, PT-013 and PT-008 they show only through a thin
+    outline, and in dark the outline is the near-black page color, so they all but
+    vanish → a star color distinct from both arm fills (C3). Likely cause: EVENT_STYLES.complete_response.color
+    = t.palette[0].'
+  - 'Suggestion: the patient-ID tick labels at 12px could match the 14px time-axis
+    ticks for balance.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 — not pure white, not dark.
-      Chrome: Title "swimmer-clinical-timeline · javascript · highcharts · anyplot.ai" in bold dark ink is clearly visible at the top; subtitle "Phase II oncology trial · 25 patients · two treatment arms" in soft gray beneath it is readable; "Patient ID" (y-axis) and "Time on Study (weeks)" (x-axis) titles are dark/soft-ink and legible; x-axis tick numbers (0-62 by 2s) and y-axis patient-ID category labels (PT-001..PT-025) are dark and legible at full resolution; subtle alternating row bands (light gray tint) run behind every other patient row, aiding scanning without competing with the data; the dashed "Cohort median: 38 wk" line and italic label are clearly readable and don't collide with any bar or marker.
-      Data: 25 horizontal bars sorted by ascending duration (shortest at top, longest at bottom); teal-green bars for Arm A (#009E73) and light purple/lilac bars for Arm B (Imprint palette position 2); event markers — amber triangles (partial response), green stars with page-background cutout outlines (complete response), red diamonds (progressive disease), gray squares (adverse event), and dark arrows (ongoing/censored) — are all clearly distinguishable by both shape and color against the bars and background. No clipped text at any canvas edge.
-      Legibility verdict: PASS — all title, subtitle, axis, tick, and legend text is clearly readable against the light background; no light-on-light text found.
+      Background: warm off-white #FAF8F1, with faint alternating row bands.
+      Chrome: bold dark title 'swimmer-clinical-timeline · javascript · highcharts · anyplot.ai', gray subtitle 'Phase II oncology trial · 25 patients · 2 treatment arms', y axis 'Patient ID' with PT-xxx labels, x axis 'Time on Study (weeks)' 0-62 by 2, dashed 'Cohort median: 38 wk' line, legend below. All readable.
+      Data: 25 horizontal bars, shortest (PT-019, 8 wk) at top, longest (PT-012, 58 wk) at bottom; Arm A #009E73, Arm B purple (Imprint position 2). Amber triangles (partial response), green stars (complete response), red diamonds (progressive disease), gray squares (adverse event), black arrows (ongoing). Bars sit off their row centers because the two arm series are grouped, so markers ride the bar edges; green stars on green Arm A bars are hard to see.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 — not pure black, not light.
-      Chrome: Title and subtitle render in white/light-gray and are clearly visible; axis titles and tick labels are light gray/off-white and legible against the dark background; gridlines and the alternating row bands are subtle light-tinted-on-dark, still visible without dominating; the median dashed line and its label are light and legible; legend text is light and readable.
-      Data: Same teal-green (Arm A) and light purple (Arm B) bar colors as the light render — data colors are identical across themes. Event markers keep the same amber/green/red/gray colors as light mode; only the "ongoing" arrow marker flips from dark ink to white ink (an intentional theme-adaptive semantic-neutral choice, not a categorical-palette color) and reads clearly on the dark background.
-      Legibility verdict: PASS — no dark-on-dark failures observed; all title/axis/tick/legend text remains clearly legible on the dark surface.
+      Background: warm near-black #1A1A17.
+      Chrome: title, subtitle, axis titles, ticks, median label and legend in light ink, all readable; no dark-on-dark text.
+      Data: bar and event colors identical to the light render; the ongoing arrows flip to off-white. The complete-response stars on Arm A bars are outlined in the near-black page color and almost disappear into the green bars.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 29
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set (23px title / 16px axis titles / 12-14px
-          ticks) and readable at full canvas size in both themes; new zebra row banding
-          aids scanning the dense 25-row list, though patient-ID labels still compress
-          at ~400px mobile thumbnail scale (inherent to the 25-category density).
+        comment: All sizes set explicitly (title 23px, axis titles 16px, ticks 12-14px,
+          legend 13px); every label readable at full size in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text-text or text-data collisions; event markers sit cleanly on
-          bars with page-background cutout outlines; median line label does not collide
-          with any bar or marker.
+        comment: No text collisions; the median label sits clear of all bars and markers
       - id: VQ-03
         name: Element Visibility
         score: 5
         max: 6
-        passed: true
-        comment: Markers (radius 6-9) and bars (pointWidth 12) are clearly visible
-          for 25 categories; not maximally optimized but solid.
+        passed: false
+        comment: Complete-response stars share Arm A's green and nearly vanish on
+          Arm A bars, worst in dark (defect line)
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Arm colors + distinct marker shapes give redundant (color+shape)
-          encoding, CVD-safe; no red-green-only signal.
+        comment: Arms and events encoded by color plus shape; no red-green-only signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Plot fills the canvas well, balanced margins, legend anchored below
-          the plot, nothing cut off; canvas dimension gate passed.
+        comment: Plot fills the 3200x1800 canvas, legend below, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '"Time on Study (weeks)" includes units; "Patient ID" descriptive.'
+        comment: '''Time on Study (weeks)'' with unit; ''Patient ID'''
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73, Arm B at canonical palette position 2, event
-          colors drawn from Imprint pool + allowed semantic anchors (amber, neutral
-          ink); chrome theme-correct in both renders, backgrounds match #FAF8F1/#1A1A17.'
+        comment: 'Arm A #009E73, Arm B Imprint position 2; amber/red/ink event anchors;
+          backgrounds #FAF8F1/#1A1A17; categorical colors identical across themes'
     design_excellence:
-      score: 16
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
-        passed: true
-        comment: Thoughtful semantic color mapping, custom star/arrow symbols, zebra
-          banding, and a data-derived median annotation together read as considered
-          design work, though typography is still close to a well-configured Highcharts
-          default rather than a fully bespoke type scale.
+        passed: false
+        comment: Custom star/arrow symbols, a weighted title/subtitle hierarchy with
+          letter-spacing, an informative subtitle
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
-        passed: true
-        comment: New subtle alternating row banding (rgba alpha 0.035) plus clean
-          single-axis gridlines and page-background cutout marker borders add genuine
-          refinement over the prior attempt.
+        passed: false
+        comment: Zebra row banding at 3.5% for scanning 25 rows; page-colored cutout
+          outlines on event markers
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 3
         max: 6
-        passed: true
-        comment: New cohort-median dashed line with label (computed from the actual
-          sorted duration data) gives the chart an explicit focal point that the prior
-          attempt lacked, on top of the existing duration-sorted staircase layout
-          and color/shape hierarchy.
+        passed: false
+        comment: Data-derived cohort-median line gives a focal point beyond the Notes
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -154,27 +133,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct swimmer-plot construction via inverted column + scatter-overlay
-          series.
+        comment: 'Correct swimmer plot: inverted columns with scatter event overlays'
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: Sorted duration, event symbols, ongoing/censored arrow, group color-coding,
-          legend, units all present.
+        passed: false
+        comment: 'C1/C3 partly broken: grouped columns sit off their row centers,
+          so markers ride the bar edges; C3 complete-response stars not distinguishable
+          from Arm A''s fill (defect lines). Sorting, ongoing arrows, arm colors and
+          legend present'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X = weeks on study, Y = patient ID, mapping correct and complete.
+        comment: x = weeks from 0, y = patient; axis fitted to the data
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format matches spec exactly; legend labels match the data series.
+        comment: Mandated title; legend covers both arms, all event symbols and the
+          ongoing arrow
     data_quality:
       score: 15
       max: 15
@@ -184,20 +165,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: All five event types plus ongoing/censored and both arms represented.
+        comment: All four event types plus ongoing, both arms, patients with zero
+          to three events
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral, plausible Phase II oncology trial scenario.
+        comment: Neutral simulated Phase II oncology trial
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Durations (6-58 weeks) and event timing proportional to duration
-          are realistic for an oncology trial.
+        comment: 6-58 weeks on study, responses early and progression at end of treatment;
+          no Check values in the Notes
     code_quality:
       score: 10
       max: 10
@@ -207,65 +189,65 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Imports/globals -> data -> chart, no over-structured app; helper
-          functions are justified library workarounds (custom symbols, seeded RNG).
+        comment: Top to bottom; the symbol functions are library callbacks and the
+          LCG is the allowed seeded generator
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic fixed-seed LCG.
+        comment: Seeded LCG
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Only the Highcharts global is used, no unused imports.
+        comment: Only the Highcharts global
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity for a compound column+scatter overlay chart,
-          no fake functionality.
+        comment: Appropriate complexity; core Highcharts has no star/arrow symbol,
+          so the two path functions are needed
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Respects the mount-node contract, animation disabled, current Highcharts
-          API.
+        comment: Mount-node contract, animation off, colorScheme pinned to the theme
     library_mastery:
-      score: 9
+      score: 7
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: Idiomatic Highcharts.chart with column+scatter series composition
-          and token-driven theming.
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
-        passed: true
-        comment: Custom SVGRenderer.prototype.symbols registration for star/arrow
-          markers plus plotBands/plotLines usage is a genuinely Highcharts-specific
-          technique set.
+        passed: false
+        comment: Inverted column chart with scatter overlays, xAxis.plotBands for
+          banding, yAxis.plotLines with a label, token-styled tooltip
+      - id: LM-02
+        name: Distinctive Features
+        score: 3
+        max: 5
+        passed: false
+        comment: Registers custom marker shapes on Highcharts.SVGRenderer.prototype.symbols
+          and uses them as series marker symbols
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-61624e3655
+  rendered_at: '2026-12-15T03:37:14Z'
 impl_tags:
   dependencies: []
   techniques:
-  - layer-composition
   - annotations
-  - patches
+  - hover-tooltips
+  - html-export
   patterns:
   - data-generation
   - iteration-over-groups
   dataprep: []
   styling:
-  - edge-highlighting
+  - publication-ready
   - grid-styling
-  - alpha-blending
