@@ -2,145 +2,129 @@ library: highcharts
 language: javascript
 specification_id: streamgraph-basic
 created: '2026-08-05T11:33:22Z'
-updated: '2026-08-05T11:55:53Z'
+updated: '2026-12-15T03:22:37Z'
 generated_by: claude-sonnet
-workflow_run: 31001367301
+workflow_run: 49453606150
 issue: 856
-language_version: 22.23.1
-library_version: 12.6.0
+language_version: 22.23.5
+library_version: 13.1.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/streamgraph-basic/javascript/highcharts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/streamgraph-basic/javascript/highcharts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/streamgraph-basic/javascript/highcharts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/streamgraph-basic/javascript/highcharts/plot-dark.html
-quality_score: 87
+quality_score: 81
 review:
   strengths:
-  - 'Critical fix verified: pixel-cropped the saved PNGs at the left edge (Jan ''22)
-    and right edge (Oct ''24) and confirmed the stream envelope is now symmetric about
-    a stable vertical center (~45% down the canvas at both ends) even though the total
-    band height grows substantially left-to-right — this is a genuine wiggle/silhouette
-    streamgraph baseline, not the flat-bottom stacked-area-chart defect from attempt
-    1'
-  - 'Correct Imprint palette in canonical order in both renders — first series (Streamly)
-    is #009E73, remaining four platforms follow positions 2-5, identical hues between
-    light and dark'
-  - 'Theme chrome fully correct in both renders: #FAF8F1 light / #1A1A17 dark backgrounds,
-    readable ink-colored title/subtitle/axis text, and a nice touch where the inter-band
-    separator stroke itself flips from white to near-black with the page background'
-  - Smooth areaspline interpolation gives genuinely organic, flowing band edges as
-    the spec requests, and the now-correct centering makes the relative composition
-    shift (Wavecast's rise, Orbit's decline) visually legible at a glance
-  - Deterministic in-memory data via a small fixed-seed LCG; the five platforms show
-    real hand-off (steady grower, fast riser, fading incumbent, flat/seasonal, slow
-    climber) — good feature coverage for the plot type
-  - Clean, well-commented code explaining the manual geometry workaround required
-    by the missing core-bundle streamgraph module; no fake interactivity; correct
-    mount-node contract and output API
-  - Title format matches the mandated pattern exactly; legend labels correctly match
-    the five platform series
+  - 'Genuine silhouette streamgraph: the baseline is −total/2 at every month, so the
+    stream stays centered while its width grows'
+  - Imprint palette in canonical order, identical in both themes; separators in the
+    page color flip with the theme
+  - 'Adaptable data block: role constants and an array of records feed the plot code;
+    series and months are derived from the records'
+  - Native Highcharts tooltip reports each platform's actual value via point.custom
+    in the HTML output
+  - palette.colorScheme pinned to the render theme, animation disabled, credits off
   weaknesses:
-  - Y-axis is still fully hidden with no value scale or reference line anywhere in
-    the static PNG — a viewer can read relative proportions from band thickness but
-    has no way to anchor an absolute subscriber count without hovering (only available
-    in the interactive HTML, not the PNG)
-  - Design storytelling is solid but stops short of calling out the clearest insight
-    (Wavecast overtaking Orbit around mid-2023) — a subtle label or emphasis on that
-    crossover would push Data Storytelling from good to excellent
-  - Library Mastery relies on a manual per-point geometry + z-index layering + mask-series
-    workaround rather than a native primitive — understandable given only the core
-    bundle is loaded (no streamgraph/arearange module), but it means the implementation
-    doesn't showcase a feature unique to Highcharts beyond this workaround itself
+  - 'VQ-05 (both): the stream ends ~95 px (≈10% of the plot height) above the x-axis
+    line, leaving an empty strip below the lowest baseline → let the plot area end
+    near the stream''s lowest edge (about −20 units of padding). Likely cause: threshold
+    = Math.min(...baseline) - 20 together with the mask series drawn down to that
+    threshold.'
+  - 'CQ-04 (code): lines 71–106 hand-compute the cumulative envelope, nest five non-stacked
+    areasplines by zIndex and paint a page-colored mask series to erase below the
+    baseline → core stacking computes it: plotOptions.areaspline.stacking ''normal''
+    with a first, transparent offset series of (maxTotal − total)/2 under the five
+    platform series. Likely cause: the belief that stacking cannot center the stack.'
+  - 'Suggestion: label each layer directly at its widest point inside the stream,
+    which a streamgraph reads better than a bottom legend.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, matches #FAF8F1 as required — not pure white.
-      Chrome: Title "streamgraph-basic · javascript · highcharts · anyplot.ai" in bold dark ink, subtitle "Monthly subscriber base by streaming platform (millions)" in softer ink below it, both clearly legible. X-axis tick labels (Jan '22 ... Oct '24) and axis title "Month (2022-2024)" are dark and legible against the light background. Legend at the bottom lists all 5 platforms with color swatches, fully readable. No text is clipped at any canvas edge (verified by cropping the leftmost 400px, rightmost 400px, top 150px, and bottom 200px strips).
-      Data: Five overlapping color bands (green Streamly, lavender Wavecast, blue Orbit, ochre Nimbus, red Pulse bottom-to-top) with thin white separator lines between bands. First series is #009E73 as required. Cropped the left edge (Jan '22) and right edge (Oct '24) columns: at the left, the envelope spans roughly the 22%-68% vertical range (midpoint ~45%); at the right, it spans roughly 11%-80% (midpoint ~46%) — despite the total band height growing substantially, the vertical center stays essentially fixed, which is the defining signature of a correctly centered/symmetric streamgraph baseline (fixed in this attempt vs. attempt 1's flat-bottom defect).
-      Legibility verdict: PASS — all text readable, and the plot's core encoding now correctly implements the spec's centered-baseline requirement.
+      Background: warm off-white #FAF8F1.
+      Chrome: title 'streamgraph-basic · javascript · highcharts · anyplot.ai' bold dark ink, subtitle 'Monthly subscriber base by streaming platform (millions)', x ticks Jan '22 … Oct '24 every 3 months, axis title 'Month (2022–2024)', legend at bottom (Streamly, Wavecast, Orbit, Nimbus, Pulse). All readable. Y-axis hidden.
+      Data: five smooth stacked layers from bottom: green #009E73 Streamly, lavender Wavecast, blue Orbit, ochre Nimbus, red Pulse, separated by thin off-white lines; stream centered around a fixed middle line, both outlines wiggle and widen to the right. An empty strip of ~95 px sits between the stream's lower edge and the x-axis line.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, matches #1A1A17 as required — not pure black.
-      Chrome: Title and subtitle render in light ink, fully legible against the dark background. Axis tick labels and axis title are in the correct softer light-ink tone, all readable. Legend text is light-colored and legible. No dark-on-dark or light-on-light failures anywhere.
-      Data: Confirmed identical band colors and geometry to the light render (same five hues, same wiggle shape at both crops) — only the chrome and the inter-band separator stroke (white in light, near-black in dark, since it's drawn in the page-background color) flip between themes, exactly as expected.
-      Legibility verdict: PASS — all text readable, no theme-adaptation failures, same correct symmetric-baseline geometry as the light render.
+      Background: warm near-black #1A1A17.
+      Chrome: title, subtitle, ticks, axis title and legend in light ink, all readable; no dark-on-dark text.
+      Data: identical layer colors and geometry as the light render; separators flip to near-black with the page.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 27
+      score: 29
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set (title 22px, subtitle/labels 14px,
-          axis titles 16px); readable in both themes at full size
+        comment: Title 22px, subtitle/ticks/legend 14px, axis title 16px; all readable
+          in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No overlapping text, tick labels well spaced with tickInterval 3
+        comment: No text collisions; layers abut without hiding each other
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Bands clearly visible with separator lines; adequate for 5-series
-          density
+        comment: Five opaque layers with thin page-colored separators, clearly visible
+          in both themes; legend swatches match
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Good contrast, CVD-safe Imprint palette, no red-green-only distinction
+        comment: Imprint hues with good contrast; neighbors distinguishable
       - id: VQ-05
         name: Layout & Canvas
-        score: 4
+        score: 3
         max: 4
         passed: true
-        comment: Layout imbalance from attempt 1 is resolved now that the baseline
-          is truly centered; canvas usage is well balanced across the time range
+        comment: The 20-unit threshold padding leaves an empty band (~10% of plot
+          height) between the stream and the x-axis line (defect line)
       - id: VQ-06
         name: Axis Labels & Title
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: X-axis descriptive with time range; y-axis fully hidden with no unit-bearing
-          value labeling anywhere in the static PNG
+        passed: true
+        comment: X-axis 'Month (2022–2024)'; units in subtitle; hidden y-axis is permitted
+          by the spec
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73, canonical Imprint order 2-5, theme-correct
-          chrome in both renders'
+        comment: 'First series #009E73, Imprint order 1-5, identical in both themes;
+          #FAF8F1 / #1A1A17 backgrounds'
     design_excellence:
-      score: 15
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 4
         max: 8
         passed: true
-        comment: Now that the true wiggle silhouette renders correctly, the chart
-          reads as a genuinely organic, thoughtfully colored streamgraph rather than
-          a generic stacked-area chart
+        comment: 'Style-guide baseline: clear title/subtitle hierarchy, nothing beyond
+          it'
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: No grid, hidden y-axis, subtle band separators that adapt to theme
-          — clean and refined with minor room for polish
+        comment: Thin separators drawn in the page color so layer edges flip with
+          the theme — a refinement beyond the spine/grid rules
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
         passed: true
-        comment: Visual hierarchy (color contrast + shifting band widths) guides the
-          reader to see the platform hand-off, though no explicit emphasis/annotation
-          calls out the clearest crossover moment
+        comment: Data displayed; no hierarchy chosen beyond the Notes
     spec_compliance:
       score: 15
       max: 15
@@ -150,54 +134,52 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Verified via edge-crop pixel inspection: baseline is now truly centered/symmetric
-          and wiggles with the total, a genuine streamgraph'
+        comment: Genuine streamgraph with symmetric (silhouette) baseline; no unasked
+          layers
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Smooth interpolation, centered baseline, harmonious colors, and legend
-          are all present and working
+        comment: C1 layers abut, C2 centered at -total/2, C3 areaspline smoothing,
+          C4 one color per category with legend, C5 single stream — all met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X=time, band thickness=value, z-order correctly nests each series;
-          axes show all data
+        comment: X=month, layer thickness = value; no visible spline overshoot
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format exactly matches the mandated pattern; legend labels
-          correctly match the 5 platform series
+        comment: Mandated title exact; legend names the five platforms, mask series
+          hidden from legend
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Shows rising, falling, flat/seasonal, and slow-climb trend types
-          across the 5 platforms
+        comment: Rising, falling, seasonal and flat layers show hand-off and pinching
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Streaming platform subscriber base is realistic and neutral
+        comment: Streaming-platform subscribers, neutral fictional brands
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Subscriber values in millions with plausible growth/decline rates
+        comment: 10-60M per platform over 36 months; no Check values in the spec
     code_quality:
-      score: 10
+      score: 9
       max: 10
       items:
       - id: CQ-01
@@ -205,37 +187,35 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat imports -> data -> geometry -> chart structure, minimal helper
-          function for the LCG
+        comment: Columns → Data → Plot → chart; the LCG is an exempt seeded generator
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fixed-seed LCG, fully deterministic
+        comment: Fixed-seed LCG
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No unused imports, uses only the ANYPLOT_TOKENS/Highcharts globals
+        comment: Only the Highcharts / ANYPLOT_TOKENS globals
       - id: CQ-04
         name: Code Elegance
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: The per-point cumulative envelope + z-index layering + mask-series
-          workaround is now verified correct and clearly commented, a sound solution
-          given the missing streamgraph module
+        passed: false
+        comment: Hand-computed cumulative envelope, zIndex nesting and page-colored
+          mask series where core stacking with a transparent offset series computes
+          the stack (defect line)
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Correct mount-node contract, animation disabled, current Highcharts
-          API
+        comment: Mount-node contract, animation off, colorScheme pinned to t.theme
     library_mastery:
-      score: 6
+      score: 4
       max: 10
       items:
       - id: LM-01
@@ -243,27 +223,31 @@ review:
         score: 3
         max: 5
         passed: true
-        comment: Correct and working, but relies on manual low-level geometry rather
-          than a native high-level primitive (unavailable in the core bundle)
+        comment: areaspline series with data and custom point fields for the tooltip;
+          default level
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 1
         max: 5
-        passed: true
-        comment: zIndex-based layering plus a background-color mask series is a genuinely
-          Highcharts-specific technique, though it's a workaround rather than a showcased
-          native feature
+        passed: false
+        comment: Nothing beyond what the library prompt mandates; the zIndex mask
+          is a workaround, not a showcased feature
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-61624e3655
+  rendered_at: '2026-12-15T03:19:27Z'
 impl_tags:
   dependencies: []
   techniques:
   - layer-composition
+  - hover-tooltips
   - html-export
   patterns:
   - data-generation
-  - matrix-construction
+  - iteration-over-groups
   dataprep:
-  - time-series
   - cumulative-sum
+  - long-to-wide
+  - time-series
   styling:
   - minimal-chrome

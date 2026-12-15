@@ -1,7 +1,7 @@
 # anyplot.ai
 # cartogram-area-distortion: Cartogram with Area Distortion by Data Value
 # Library: makie 0.24.16 | Julia 1.13.5
-# Quality: 72/100 | Updated: 2026-12-15
+# Quality: 84/100 | Updated: 2026-12-15
 
 using CairoMakie
 using Colors
@@ -97,29 +97,47 @@ df = DataFrame(
 
 # Plot: reads only df and the constants above
 abbrevs = df[!, STATE]
-lons    = df[!, LON]
-lats    = df[!, LAT]
 pops    = df[!, POPULATION]
 regions = [r for r in REGION_NAMES if r in df[!, REGION]]  # keeps the Imprint order
 colors  = [REGION_COLORS[findfirst(==(r), regions)] for r in df[!, REGION]]
 
-# Leader-line offsets for the dense Northeast cluster — (dx, dy) from circle center to label.
-# Circles stay at geographic positions; only the text is displaced, with a thin connector line.
-const NE_LEADERS = Dict(
-    "VT" => (-2.8,  2.2),   # circle -72.7,44.0 → label -75.5,46.2 (upper-left)
-    "NH" => ( 3.0,  0.0),   # circle -71.6,43.7 → label -68.6,43.7 (right)
-    "RI" => ( 2.0, -2.0),   # circle -71.4,41.7 → label -69.4,39.7 (lower-right)
-    "CT" => (-3.5, -2.0),   # circle -72.7,41.6 → label -76.2,39.6 (lower-left)
-    "MA" => ( 3.5,  0.5),   # circle -71.5,42.2 → label -68.0,42.7 (right)
-    "NJ" => ( 3.0, -2.0),   # circle -74.4,40.0 → label -71.4,38.0 (lower-right)
-    "DE" => (-1.0, -2.5),   # circle -75.5,39.0 → label -76.5,36.5 (lower-left)
-)
+# Projection: scale longitude by cos(mid-latitude) so a circle in data units is round on screen
+lat_mid = (minimum(df[!, LAT]) + maximum(df[!, LAT])) / 2
+x_scale = cosd(lat_mid)
+xs = df[!, LON] .* x_scale
+ys = copy(df[!, LAT])
 
-const LEADER_COLOR = RGBAf(INK_MUTED.r, INK_MUTED.g, INK_MUTED.b, 0.7f0)
+# Dorling cartogram: circle area is proportional to population, radius in data units
+radius_scale = 0.58
+radii        = radius_scale .* sqrt.(pops)
 
-# Marker sizes: area ∝ population; minimum enforced so tiny states remain visible
-size_scale   = 44.0 / sqrt(maximum(pops))
-marker_sizes = [max(sqrt(p) * size_scale, 8.0) for p in pops]
+# Relaxation: push overlapping circles apart, with a weak pull back to each state's true position
+home_x, home_y = copy(xs), copy(ys)
+gap = 0.08
+for it in 1:600
+    for i in eachindex(xs), j in (i + 1):length(xs)
+        dx, dy = xs[j] - xs[i], ys[j] - ys[i]
+        d = max(hypot(dx, dy), 1e-6)
+        overlap = radii[i] + radii[j] + gap - d
+        if overlap > 0
+            wi = radii[j]^2 / (radii[i]^2 + radii[j]^2)  # the smaller circle moves more
+            xs[i] -= dx / d * overlap * wi
+            ys[i] -= dy / d * overlap * wi
+            xs[j] += dx / d * overlap * (1 - wi)
+            ys[j] += dy / d * overlap * (1 - wi)
+        end
+    end
+    if it <= 300
+        xs .+= 0.02 .* (home_x .- xs)
+        ys .+= 0.02 .* (home_y .- ys)
+    end
+end
+
+# Label color follows the fill: the darker or lighter ink, whichever contrasts more
+lum(c) = 0.2126 * c.r^2.2 + 0.7152 * c.g^2.2 + 0.0722 * c.b^2.2
+const LABEL_DARK  = colorant"#1A1A17"
+const LABEL_LIGHT = colorant"#FFFDF6"
+label_colors = [(lum(c) + 0.05) / (lum(LABEL_DARK) + 0.05) > (lum(LABEL_LIGHT) + 0.05) / (lum(c) + 0.05) ? LABEL_DARK : LABEL_LIGHT for c in colors]
 
 # Figure
 fig = Figure(
@@ -128,13 +146,12 @@ fig = Figure(
     backgroundcolor = PAGE_BG,
 )
 
-# Main Dorling cartogram axis
 ax = Axis(
     fig[1, 1];
     title              = "cartogram-area-distortion · julia · makie · anyplot.ai",
     titlesize          = 20,
     titlecolor         = INK,
-    xlabel             = LON,
+    xlabel             = "Longitude (approximate position)",
     ylabel             = LAT,
     xlabelsize         = 14,
     ylabelsize         = 14,
@@ -144,70 +161,59 @@ ax = Axis(
     yticklabelcolor    = INK_SOFT,
     xticklabelsize     = 12,
     yticklabelsize     = 12,
+    xticks             = ((-120:10:-70) .* x_scale, ["$(-l)°W" for l in -120:10:-70]),
+    yticks             = (25:5:50, ["$(l)°N" for l in 25:5:50]),
+    aspect             = DataAspect(),
     backgroundcolor    = PAGE_BG,
     topspinevisible    = false,
     rightspinevisible  = false,
     leftspinecolor     = INK_SOFT,
     bottomspinecolor   = INK_SOFT,
+    xtickcolor         = INK_SOFT,
+    ytickcolor         = INK_SOFT,
     xgridcolor         = RGBAf(INK.r, INK.g, INK.b, 0.15),
     ygridcolor         = RGBAf(INK.r, INK.g, INK.b, 0.15),
 )
 
-# Draw leader lines first so circles render on top, covering the inner segment
-for i in eachindex(abbrevs)
-    abbr = abbrevs[i]
-    if haskey(NE_LEADERS, abbr)
-        dx, dy = NE_LEADERS[abbr]
-        lines!(ax, [lons[i], lons[i] + dx], [lats[i], lats[i] + dy];
-            color = LEADER_COLOR, linewidth = 0.8)
-    end
-end
-
-scatter!(ax, lons, lats;
+poly!(ax, [Circle(Point2f(x, y), r) for (x, y, r) in zip(xs, ys, radii)];
     color       = colors,
-    markersize  = marker_sizes,
     strokecolor = PAGE_BG,
     strokewidth = 1.5,
 )
+text!(ax, xs, ys;
+    text     = abbrevs,
+    align    = (:center, :center),
+    fontsize = 12,
+    font     = :bold,
+    color    = label_colors,
+)
 
-# Labels: offset for NE cluster states (placed at leader endpoint), centered for all others
-for i in eachindex(abbrevs)
-    abbr = abbrevs[i]
-    if haskey(NE_LEADERS, abbr)
-        dx, dy = NE_LEADERS[abbr]
-        text!(ax, lons[i] + dx, lats[i] + dy;
-            text     = abbr,
-            align    = (:center, :center),
-            fontsize = 10,
-            color    = INK,
-        )
-    else
-        text!(ax, lons[i], lats[i];
-            text     = abbr,
-            align    = (:center, :center),
-            fontsize = 10,
-            color    = INK,
-        )
-    end
+# Size key: nested reference circles drawn with the same area rule as the states
+key_pops = [1.0, 10.0, 30.0]
+key_r    = radius_scale .* sqrt.(key_pops)
+key_x    = minimum(xs) + 14.0
+key_base = minimum(ys .- radii) - 0.2
+for (r, p) in zip(key_r, key_pops)
+    poly!(ax, Circle(Point2f(key_x, key_base + r), r); color = :transparent, strokecolor = INK_SOFT, strokewidth = 1.5)
+    lines!(ax, [key_x, key_x + key_r[end] + 0.8], [key_base + 2r, key_base + 2r]; color = INK_MUTED, linewidth = 0.8)
+    text!(ax, key_x + key_r[end] + 1.0, key_base + 2r; text = "$(Int(p))M", align = (:left, :center), fontsize = 12, color = INK_SOFT)
 end
+text!(ax, key_x, key_base - 0.5; text = "Circle area = population",
+    align = (:center, :top), fontsize = 12, color = INK)
 
-xlims!(ax, -131.0, -64.0)
-ylims!(ax, 22.5, 50.5)
+xlims!(ax, minimum(xs .- radii) - 0.8, maximum(xs .+ radii) + 0.8)
+ylims!(ax, key_base - 2.2, maximum(ys .+ radii) + 0.8)
 
-# Right panel — reference map and census region legend
+# Right panel: reference map and census region legend
 right_grid = fig[1, 2] = GridLayout()
 
-# Reference map: equal-size dots at geographic centers for comparison with cartogram
 ref_ax = Axis(
     right_grid[1, 1];
-    title              = "Reference Map",
-    titlesize          = 11,
+    title              = "Reference map: true positions",
+    titlesize          = 13,
     titlecolor         = INK,
+    aspect             = DataAspect(),
     backgroundcolor    = PAGE_BG,
-    topspinevisible    = true,
-    rightspinevisible  = true,
-    leftspinevisible   = true,
-    bottomspinevisible = true,
     topspinecolor      = INK_MUTED,
     rightspinecolor    = INK_MUTED,
     leftspinecolor     = INK_MUTED,
@@ -219,24 +225,21 @@ ref_ax = Axis(
     xgridvisible       = false,
     ygridvisible       = false,
 )
-scatter!(ref_ax, lons, lats;
+scatter!(ref_ax, home_x, home_y;
     color       = colors,
-    markersize  = 6.0,
+    markersize  = 10.0,
     strokecolor = PAGE_BG,
     strokewidth = 0.8,
 )
-xlims!(ref_ax, -131.0, -64.0)
-ylims!(ref_ax, 22.5, 50.5)
 
-# Census region legend
 Legend(
     right_grid[2, 1],
     [MarkerElement(color = REGION_COLORS[i], marker = :circle, markersize = 18) for i in eachindex(regions)],
-    regions;
-    title           = REGION,
-    titlesize       = 13,
+    regions,
+    REGION;
+    titlesize       = 14,
     titlecolor      = INK,
-    labelsize       = 12,
+    labelsize       = 13,
     labelcolor      = INK_SOFT,
     framevisible    = true,
     framecolor      = INK_SOFT,
@@ -245,18 +248,15 @@ Legend(
     rowgap          = 8,
 )
 
-# Caption
 Label(
     fig[2, 1:2];
-    text     = "Dorling cartogram — circle area ∝ state population (2020 US Census). Reference map shows equal-size geographic layout. AK/HI repositioned.",
-    fontsize = 10,
+    text     = "Dorling cartogram of the 2020 US Census: circles sit near each state's center and are nudged apart only where they overlap. Alaska and Hawaii are repositioned.",
+    fontsize = 12,
     color    = INK_MUTED,
     halign   = :left,
 )
 
-# Layout proportions
-colsize!(fig.layout, 1, Relative(0.78))
-rowsize!(fig.layout, 1, Relative(0.92))
-rowsize!(right_grid, 1, Fixed(140))
+colsize!(fig.layout, 2, Fixed(360))
+rowsize!(right_grid, 1, Auto())
 
 save("plot-$(THEME).png", fig; px_per_unit = 2)

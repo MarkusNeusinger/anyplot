@@ -1,7 +1,7 @@
 // anyplot.ai
 // star-chart-constellation: Star Chart with Constellations
 // Library: highcharts 13.1.1 | JavaScript 22.23.5
-// Quality: 85/100 | Updated: 2026-12-15
+// Quality: 86/100 | Updated: 2026-12-15
 //# anyplot-orientation: square
 
 // A north-polar azimuthal-equidistant sky map. Stars are plotted by Right
@@ -16,7 +16,9 @@
 // constellation lines, grid, ticks and labels use theme-adaptive chrome tokens.
 
 const t = window.ANYPLOT_TOKENS;
-const BRAND = t.palette[0]; // #009E73 — first/only star series
+// Stars: brand green #009E73 (Imprint position 1) on the light page; pale ink on
+// the near-black dark sky, as the spec asks for white or pale stars at night.
+const BRAND = t.theme === "dark" ? t.ink : t.palette[0];
 
 // Soft theme-adaptive tone for the constellation stick-figures (structural).
 const LINE_COL = t.theme === "dark" ? "rgba(184,183,176,0.55)" : "rgba(74,74,68,0.50)";
@@ -213,7 +215,9 @@ for (const d of sky.filter((s) => s[CON] != null)) {
 // The name sits a little outward of the centroid, so it clears the figure's own stars.
 const conLabels = [...groups].map(([name, g]) => {
   const cx = g.x / g.n, cy = g.y / g.n;
-  const k = 1 + 9 /(Math.hypot(cx, cy) || 1);
+  const c = Math.hypot(cx, cy) || 1;
+  // Outward, unless that would cross the boundary ring: then inward, inside the disc.
+  const k = c + 9 > R_SKY - 6 ? 1 - 9 / c : 1 + 9 / c;
   return { x: cx * k, y: cy * k, name };
 });
 
