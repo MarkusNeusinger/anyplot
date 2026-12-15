@@ -5,28 +5,40 @@
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic LCG + Box-Muller) -----------------------
-function lcg(seed) {
+// Seeded generator: the browser has no seeded RNG
+function makeLcg(seed) {
   let state = seed >>> 0;
-  return function () {
+  return () => {
     state = (1103515245 * state + 12345) >>> 0;
     return state / 4294967296;
   };
 }
-const rand = lcg(42);
-function randNormal() {
+
+// Columns: set these to your data's column names
+const GOOD = "Good customers"; // role: sample1
+const BAD = "Bad customers"; // role: sample2
+const X_LABEL = "Credit Score";
+const Y_LABEL = "Cumulative Proportion";
+
+// Data: replace this block with your own records, one object per row
+const rand = makeLcg(42);
+const randNormal = () => {
   const u1 = Math.max(rand(), 1e-12);
   const u2 = rand();
   return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
-}
-function clamp(v, lo, hi) {
-  return Math.min(Math.max(v, lo), hi);
-}
+};
+const score = (mean, sd) => Math.min(Math.max(mean + sd * randNormal(), 300), 850);
+const goodDraws = Array.from({ length: 300 }, () => score(680, 45));
+const badDraws = Array.from({ length: 250 }, () => score(610, 55));
+const data = goodDraws.map((g, i) => ({ [GOOD]: g, [BAD]: i < badDraws.length ? badDraws[i] : null }));
 
-const n1 = 300;
-const n2 = 250;
-const goodScores = Array.from({ length: n1 }, () => clamp(680 + 45 * randNormal(), 300, 850)).sort((a, b) => a - b);
-const badScores = Array.from({ length: n2 }, () => clamp(610 + 55 * randNormal(), 300, 850)).sort((a, b) => a - b);
+// Plot: reads only data and the constants above
+const sampleOf = (col) => data.map((d) => d[col]).filter((v) => v != null && Number.isFinite(v)).sort((a, b) => a - b);
+const goodScores = sampleOf(GOOD);
+const badScores = sampleOf(BAD);
+const n1 = goodScores.length;
+const n2 = badScores.length;
+const clamp = (v, lo, hi) => Math.min(Math.max(v, lo), hi);
 
 // --- ECDF step coordinates ---------------------------------------------------
 const xMin = Math.min(goodScores[0], badScores[0]);
@@ -89,7 +101,7 @@ new Chart(canvas, {
   data: {
     datasets: [
       {
-        label: `Good customers (n=${n1})`,
+        label: `${GOOD} (n=${n1})`,
         data: ecdfSteps(goodScores),
         stepped: "after",
         borderColor: t.palette[0],
@@ -99,7 +111,7 @@ new Chart(canvas, {
         fill: false,
       },
       {
-        label: `Bad customers (n=${n2})`,
+        label: `${BAD} (n=${n2})`,
         data: ecdfSteps(badScores),
         stepped: "after",
         borderColor: t.palette[4],
@@ -167,14 +179,14 @@ new Chart(canvas, {
     scales: {
       x: {
         type: "linear",
-        title: { display: true, text: "Credit Score", color: t.ink, font: { size: 16 } },
+        title: { display: true, text: X_LABEL, color: t.ink, font: { size: 16 } },
         ticks: { color: t.inkSoft, font: { size: 14 } },
         grid: { display: false },
       },
       y: {
         min: 0,
         max: 1,
-        title: { display: true, text: "Cumulative Proportion", color: t.ink, font: { size: 16 } },
+        title: { display: true, text: Y_LABEL, color: t.ink, font: { size: 16 } },
         ticks: { color: t.inkSoft, font: { size: 14 } },
         grid: { color: t.grid },
       },
