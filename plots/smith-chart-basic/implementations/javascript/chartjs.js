@@ -6,19 +6,13 @@
 //# anyplot-orientation: square
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data: S11 sweep of an antenna feed impedance across 1-6 GHz -----------
-// A short series inductor plus a parasitic capacitance models the feed
-// reactance; resistance is a Gaussian bump that peaks at Z0 exactly at the
-// self-resonant frequency, the way a real antenna's radiation resistance
-// approaches a matched condition near resonance.
-const referenceImpedance = 50; // Z0, ohms
-const seriesInductanceH = 3e-9; // 3 nH feed inductance
-const parasiticCapacitanceF = 0.8e-12; // 0.8 pF parasitic capacitance
-const selfResonantFreqHz = 1 / (2 * Math.PI * Math.sqrt(seriesInductanceH * parasiticCapacitanceF));
-
-const sweepStartHz = 1e9;
-const sweepEndHz = 6e9;
-const sweepPointCount = 31;
+// Constants
+const Z0 = 50; // reference impedance in ohms, the normalization of every impedance
+const resistanceCircleValues = [0, 0.2, 0.5, 1, 2, 5];
+const reactanceArcValues = [0.2, 0.5, 1, 2, 5];
+const vswrReferenceValue = 2;
+const vswrReferenceRadius = (vswrReferenceValue - 1) / (vswrReferenceValue + 1);
+const KEY_LABEL_COUNT = 6; // frequency labels along the locus, first and last point included
 
 // Standard reflection-coefficient closed form: Gamma = (z - 1) / (z + 1),
 // z the impedance normalized to the reference impedance z0.
@@ -32,35 +26,56 @@ function toReflectionCoefficient(resistance, reactance, z0) {
   };
 }
 
-const sweepPoints = Array.from({ length: sweepPointCount }, (_, i) => {
+// Columns: set these to your data's column names
+const FREQUENCY = "Frequency (Hz)"; // role: frequency
+const Z_REAL = "Resistance (ohm)"; // role: z_real
+const Z_IMAG = "Reactance (ohm)"; // role: z_imag
+
+// Data: replace this block with your own S11 sweep, one object per frequency point
+// An antenna feed's impedance across 1-6 GHz: a short series inductor plus a
+// parasitic capacitance models the reactance; resistance is a Gaussian bump
+// that peaks at Z0 exactly at the self-resonant frequency, the way a real
+// antenna's radiation resistance approaches a matched condition near resonance.
+const seriesInductanceH = 3e-9; // 3 nH feed inductance
+const parasiticCapacitanceF = 0.8e-12; // 0.8 pF parasitic capacitance
+const selfResonantFreqHz = 1 / (2 * Math.PI * Math.sqrt(seriesInductanceH * parasiticCapacitanceF));
+const sweepStartHz = 1e9;
+const sweepEndHz = 6e9;
+const sweepPointCount = 31;
+const data = Array.from({ length: sweepPointCount }, (_, i) => {
   const frequencyHz = sweepStartHz + ((sweepEndHz - sweepStartHz) * i) / (sweepPointCount - 1);
   const omega = 2 * Math.PI * frequencyHz;
-  const reactance = omega * seriesInductanceH - 1 / (omega * parasiticCapacitanceF);
   const detuning = (frequencyHz - selfResonantFreqHz) / 0.9e9;
-  const resistance = 35 + 15 * Math.exp(-(detuning * detuning));
-  const gamma = toReflectionCoefficient(resistance, reactance, referenceImpedance);
-  return { frequencyHz, resistance, reactance, x: gamma.x, y: gamma.y };
+  return {
+    [FREQUENCY]: frequencyHz,
+    [Z_REAL]: 35 + 15 * Math.exp(-(detuning * detuning)),
+    [Z_IMAG]: omega * seriesInductanceH - 1 / (omega * parasiticCapacitanceF),
+  };
 });
+
+// Plot: reads only data and the constants above
+const sweepPoints = data
+  .filter((d) => d[FREQUENCY] != null && d[Z_REAL] != null && d[Z_IMAG] != null)
+  .map((d) => ({
+    frequencyHz: d[FREQUENCY],
+    resistance: d[Z_REAL],
+    reactance: d[Z_IMAG],
+    ...toReflectionCoefficient(d[Z_REAL], d[Z_IMAG], Z0),
+  }));
 
 let bestMatchIndex = 0;
 sweepPoints.forEach((point, i) => {
-  const magnitude = Math.hypot(point.x, point.y);
-  const bestMagnitude = Math.hypot(sweepPoints[bestMatchIndex].x, sweepPoints[bestMatchIndex].y);
-  if (magnitude < bestMagnitude) bestMatchIndex = i;
+  if (Math.hypot(point.x, point.y) < Math.hypot(sweepPoints[bestMatchIndex].x, sweepPoints[bestMatchIndex].y)) bestMatchIndex = i;
 });
-const labeledIndices = [0, 6, 12, 18, 24, 30];
+const labelStep = Math.max(1, Math.round((sweepPoints.length - 1) / (KEY_LABEL_COUNT - 1)));
+const labeledIndices = sweepPoints.map((_, i) => i).filter((i) => i % labelStep === 0 || i === sweepPoints.length - 1);
 
-// --- Smith chart grid geometry (normalized Gamma-plane, |Gamma| <= 1) ------
+// Smith chart grid geometry (normalized Gamma-plane, |Gamma| <= 1)
 // Constant-resistance circles: center (r/(1+r), 0), radius 1/(1+r) — r=0
 // degenerates to the |Gamma|=1 boundary itself.
 // Constant-reactance arcs: center (1, 1/x), radius 1/|x| — x=0 degenerates
 // to the real axis, drawn separately as a straight line.
-const resistanceCircleValues = [0, 0.2, 0.5, 1, 2, 5];
-const reactanceArcValues = [0.2, 0.5, 1, 2, 5];
-const vswrReferenceValue = 2;
-const vswrReferenceRadius = (vswrReferenceValue - 1) / (vswrReferenceValue + 1);
 
-// --- Mount -------------------------------------------------------------------
 const canvas = document.createElement("canvas");
 document.getElementById("container").appendChild(canvas);
 
@@ -176,7 +191,7 @@ const smithChartPlugin = {
     // reflection formula with resistance=0 (a pure reactance always maps to
     // the boundary), nudged further out for legibility.
     ctx.save();
-    ctx.font = "500 13px -apple-system, sans-serif";
+    ctx.font = "500 14px -apple-system, sans-serif";
     ctx.fillStyle = t.inkSoft;
     reactanceArcValues.forEach((xValue) => {
       [xValue, -xValue].forEach((signedX) => {
@@ -200,7 +215,7 @@ const smithChartPlugin = {
     ctx.moveTo(originX, originY - 8);
     ctx.lineTo(originX, originY + 8);
     ctx.stroke();
-    ctx.font = "500 13px -apple-system, sans-serif";
+    ctx.font = "500 14px -apple-system, sans-serif";
     ctx.fillStyle = t.inkSoft;
     ctx.textAlign = "right";
     ctx.textBaseline = "bottom";
@@ -222,8 +237,8 @@ const smithChartPlugin = {
       const magnitude = Math.hypot(point.x, point.y) || 1;
       const ux = point.x / magnitude;
       const uy = point.y / magnitude;
-      const labelX = cx + ux * 20;
-      const labelY = cy - uy * 20;
+      const labelX = cx + ux * 28;
+      const labelY = cy - uy * 28;
       ctx.textAlign = ux >= 0 ? "left" : "right";
       ctx.textBaseline = uy >= 0 ? "bottom" : "top";
       ctx.fillText(`${(point.frequencyHz / 1e9).toFixed(1)} GHz`, labelX, labelY);
@@ -233,7 +248,7 @@ const smithChartPlugin = {
     ctx.font = "600 14px -apple-system, sans-serif";
     ctx.textAlign = "left";
     ctx.textBaseline = "top";
-    ctx.fillText(`best match — ${(bestPoint.frequencyHz / 1e9).toFixed(2)} GHz`, px(bestPoint.x) + 14, py(bestPoint.y) + 6);
+    ctx.fillText(`best match — ${(bestPoint.frequencyHz / 1e9).toFixed(2)} GHz`, px(bestPoint.x) + 14, py(bestPoint.y) + 26);
     ctx.restore();
   },
 };
