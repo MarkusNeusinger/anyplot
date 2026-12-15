@@ -5,69 +5,97 @@
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic) ----------------------------------------
-// Cohort of 240 students tracked across four semesters as they move between
-// performance tiers. Each column sums to 240 — the alluvial reads as a
-// conserved population reshuffling between tiers, not independent bars.
-const semesters = ["Semester 1", "Semester 2", "Semester 3", "Semester 4"];
+// Columns: set these to your data's column names
+const FROM_STEP = "Semester"; // role: time_point
+const FROM_TIER = "Tier"; // role: category
+const TO_TIER = "Next tier"; // role: value
+const STUDENTS = "Students"; // role: flow
 
-const tierNames = ["Honors", "Proficient", "Developing", "Needs Support"];
-const tierColors = [t.palette[0], t.palette[1], t.palette[2], t.palette[4]];
-const tierValues = [
-  [30, 45, 65, 90], // Honors
-  [60, 70, 75, 80], // Proficient
-  [80, 75, 65, 50], // Developing
-  [70, 50, 35, 20], // Needs Support
+// Data: a cohort of 240 students tracked across four semesters as they move
+// between performance tiers, one row per tier-to-tier transition. Moves are
+// limited to adjacent tiers, and the flows out of one semester and into the
+// next add up to the same tier sizes, so the population is conserved.
+const data = [
+  { [FROM_STEP]: "Semester 1", [FROM_TIER]: "Honors", [TO_TIER]: "Honors", [STUDENTS]: 27 },
+  { [FROM_STEP]: "Semester 1", [FROM_TIER]: "Honors", [TO_TIER]: "Proficient", [STUDENTS]: 3 },
+  { [FROM_STEP]: "Semester 1", [FROM_TIER]: "Proficient", [TO_TIER]: "Honors", [STUDENTS]: 18 },
+  { [FROM_STEP]: "Semester 1", [FROM_TIER]: "Proficient", [TO_TIER]: "Proficient", [STUDENTS]: 38 },
+  { [FROM_STEP]: "Semester 1", [FROM_TIER]: "Proficient", [TO_TIER]: "Developing", [STUDENTS]: 4 },
+  { [FROM_STEP]: "Semester 1", [FROM_TIER]: "Developing", [TO_TIER]: "Proficient", [STUDENTS]: 29 },
+  { [FROM_STEP]: "Semester 1", [FROM_TIER]: "Developing", [TO_TIER]: "Developing", [STUDENTS]: 45 },
+  { [FROM_STEP]: "Semester 1", [FROM_TIER]: "Developing", [TO_TIER]: "Needs Support", [STUDENTS]: 6 },
+  { [FROM_STEP]: "Semester 1", [FROM_TIER]: "Needs Support", [TO_TIER]: "Developing", [STUDENTS]: 26 },
+  { [FROM_STEP]: "Semester 1", [FROM_TIER]: "Needs Support", [TO_TIER]: "Needs Support", [STUDENTS]: 44 },
+  { [FROM_STEP]: "Semester 2", [FROM_TIER]: "Honors", [TO_TIER]: "Honors", [STUDENTS]: 43 },
+  { [FROM_STEP]: "Semester 2", [FROM_TIER]: "Honors", [TO_TIER]: "Proficient", [STUDENTS]: 2 },
+  { [FROM_STEP]: "Semester 2", [FROM_TIER]: "Proficient", [TO_TIER]: "Honors", [STUDENTS]: 22 },
+  { [FROM_STEP]: "Semester 2", [FROM_TIER]: "Proficient", [TO_TIER]: "Proficient", [STUDENTS]: 45 },
+  { [FROM_STEP]: "Semester 2", [FROM_TIER]: "Proficient", [TO_TIER]: "Developing", [STUDENTS]: 3 },
+  { [FROM_STEP]: "Semester 2", [FROM_TIER]: "Developing", [TO_TIER]: "Proficient", [STUDENTS]: 28 },
+  { [FROM_STEP]: "Semester 2", [FROM_TIER]: "Developing", [TO_TIER]: "Developing", [STUDENTS]: 42 },
+  { [FROM_STEP]: "Semester 2", [FROM_TIER]: "Developing", [TO_TIER]: "Needs Support", [STUDENTS]: 5 },
+  { [FROM_STEP]: "Semester 2", [FROM_TIER]: "Needs Support", [TO_TIER]: "Developing", [STUDENTS]: 20 },
+  { [FROM_STEP]: "Semester 2", [FROM_TIER]: "Needs Support", [TO_TIER]: "Needs Support", [STUDENTS]: 30 },
+  { [FROM_STEP]: "Semester 3", [FROM_TIER]: "Honors", [TO_TIER]: "Honors", [STUDENTS]: 64 },
+  { [FROM_STEP]: "Semester 3", [FROM_TIER]: "Honors", [TO_TIER]: "Proficient", [STUDENTS]: 1 },
+  { [FROM_STEP]: "Semester 3", [FROM_TIER]: "Proficient", [TO_TIER]: "Honors", [STUDENTS]: 26 },
+  { [FROM_STEP]: "Semester 3", [FROM_TIER]: "Proficient", [TO_TIER]: "Proficient", [STUDENTS]: 47 },
+  { [FROM_STEP]: "Semester 3", [FROM_TIER]: "Proficient", [TO_TIER]: "Developing", [STUDENTS]: 2 },
+  { [FROM_STEP]: "Semester 3", [FROM_TIER]: "Developing", [TO_TIER]: "Proficient", [STUDENTS]: 32 },
+  { [FROM_STEP]: "Semester 3", [FROM_TIER]: "Developing", [TO_TIER]: "Developing", [STUDENTS]: 30 },
+  { [FROM_STEP]: "Semester 3", [FROM_TIER]: "Developing", [TO_TIER]: "Needs Support", [STUDENTS]: 3 },
+  { [FROM_STEP]: "Semester 3", [FROM_TIER]: "Needs Support", [TO_TIER]: "Developing", [STUDENTS]: 18 },
+  { [FROM_STEP]: "Semester 3", [FROM_TIER]: "Needs Support", [TO_TIER]: "Needs Support", [STUDENTS]: 17 },
 ];
 
-const tiers = tierNames.map((name, i) => ({
-  name,
-  color: tierColors[i],
-  values: tierValues[i],
-}));
+// Plot: reads only data and the constants above
+const semesters = [...new Set(data.map((d) => d[FROM_STEP]))];
+const numColumns = semesters.length + 1;
+semesters.push(`Semester ${numColumns}`);
+const tierNames = [...new Set(data.map((d) => d[FROM_TIER]))];
 
-// Per-gap transition matrices: transitions[gap][from][to] = number of students
-// who were in tier `from` at semester `gap` and land in tier `to` at semester
-// `gap + 1`. Movement is restricted to adjacent tiers (a student shifts by at
-// most one rank per semester) and each row/column sums exactly to that tier's
-// column total above, so the flow bands genuinely depict students crossing
-// between tiers rather than each tier's own segment merely resizing.
-const transitions = [
-  // Semester 1 -> Semester 2
-  [
-    [27, 3, 0, 0],
-    [18, 38, 4, 0],
-    [0, 29, 45, 6],
-    [0, 0, 26, 44],
-  ],
-  // Semester 2 -> Semester 3
-  [
-    [43, 2, 0, 0],
-    [22, 45, 3, 0],
-    [0, 28, 42, 5],
-    [0, 0, 20, 30],
-  ],
-  // Semester 3 -> Semester 4
-  [
-    [64, 1, 0, 0],
-    [26, 47, 2, 0],
-    [0, 32, 30, 3],
-    [0, 0, 18, 17],
-  ],
-];
+// flows[gap][from][to] = students moving from tier `from` to tier `to` across gap
+const flows = semesters.slice(0, -1).map((s) =>
+  tierNames.map((from) =>
+    tierNames.map((to) =>
+      data
+        .filter((d) => d[FROM_STEP] === s && d[FROM_TIER] === from && d[TO_TIER] === to)
+        .reduce((sum, d) => sum + d[STUDENTS], 0),
+    ),
+  ),
+);
+
+// Tier size per semester: flows out of it, and for the last semester flows in.
+const tierValues = tierNames.map((_, i) =>
+  semesters.map((_, col) =>
+    col < numColumns - 1
+      ? flows[col][i].reduce((sum, v) => sum + v, 0)
+      : flows[col - 1].reduce((sum, row) => sum + row[i], 0),
+  ),
+);
+
+// Imprint order, except the last tier takes the semantic red (position 5).
+const tierColors = tierNames.map((_, i) => t.palette[i === tierNames.length - 1 ? 4 : i] ?? t.inkSoft);
+const tiers = tierNames.map((name, i) => ({ name, color: tierColors[i], values: tierValues[i] }));
+
+// Label ink with the better contrast on a tier's fill: the page ink color or its opposite.
+const luminance = (hex) => {
+  const c = [1, 3, 5].map((k) => parseInt(hex.slice(k, k + 2), 16) / 255);
+  return 0.2126 * c[0] ** 2.2 + 0.7152 * c[1] ** 2.2 + 0.0722 * c[2] ** 2.2;
+};
+const labelInk = (fill) => (luminance(fill) > 0.18 ? "#1A1A17" : "#FAF8F1");
 
 // --- Flow ribbons: bezier bands for each actual tier-to-tier transition -----
 const alluvialFlows = {
   id: "alluvialFlows",
   beforeDatasetsDraw(chart) {
     const { ctx } = chart;
-    const numColumns = chart.data.labels.length;
     const numTiers = tiers.length;
     ctx.save();
     ctx.globalAlpha = 0.45;
 
     for (let gap = 0; gap < numColumns - 1; gap++) {
-      const flowMatrix = transitions[gap];
+      const flowMatrix = flows[gap];
 
       // Pixel span [top, bottom] of every tier's bar segment on both sides
       // of this gap, read straight from the stacked-bar geometry.
@@ -128,6 +156,21 @@ const alluvialFlows = {
     }
     ctx.restore();
   },
+  // Name each block at every column, with its size.
+  afterDatasetsDraw(chart) {
+    const { ctx } = chart;
+    ctx.save();
+    ctx.font = "600 14px sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    tiers.forEach((tier, i) => {
+      ctx.fillStyle = labelInk(tier.color);
+      chart.getDatasetMeta(i).data.forEach((bar, col) => {
+        ctx.fillText(`${tier.name} · ${tier.values[col]}`, bar.x, (bar.y + bar.base) / 2);
+      });
+    });
+    ctx.restore();
+  },
 };
 
 // --- Mount -------------------------------------------------------------------
@@ -147,7 +190,7 @@ new Chart(canvas, {
       borderWidth: 2,
       stack: "cohort",
       barPercentage: 1.0,
-      categoryPercentage: 0.32,
+      categoryPercentage: 0.4,
     })),
   },
   options: {
