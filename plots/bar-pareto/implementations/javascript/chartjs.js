@@ -5,29 +5,45 @@
 
 const t = window.ANYPLOT_TOKENS;
 
-// Data — manufacturing defect counts (sorted descending by frequency)
-const categories = ['Scratches', 'Dents', 'Cracks', 'Misalignment', 'Discoloration',
-    'Warping', 'Incomplete Fill', 'Surface Bubbles', 'Other'];
-const counts = [320, 180, 140, 95, 75, 52, 38, 25, 18];
-const total = counts.reduce((a, b) => a + b, 0);
+// Constants
+const THRESHOLD = 80;  // the 80/20 reference line the spec asks for, in percent
 
-// Cumulative percentages at center of each bar (Pareto 80/20 rule)
-const cumPct = [];
+// Columns: set these to your data's column names
+const DEFECT = "Defect Category";  // role: category
+const COUNT = "Defect Count";  // role: count
+
+// Data: replace this block with your own records, one object per row
+const data = [
+    { [DEFECT]: "Scratches", [COUNT]: 320 },
+    { [DEFECT]: "Dents", [COUNT]: 180 },
+    { [DEFECT]: "Cracks", [COUNT]: 140 },
+    { [DEFECT]: "Misalignment", [COUNT]: 95 },
+    { [DEFECT]: "Discoloration", [COUNT]: 75 },
+    { [DEFECT]: "Warping", [COUNT]: 52 },
+    { [DEFECT]: "Incomplete Fill", [COUNT]: 38 },
+    { [DEFECT]: "Surface Bubbles", [COUNT]: 25 },
+    { [DEFECT]: "Other", [COUNT]: 18 },
+];
+
+// Plot: reads only data and the constants above
+// Sort descending by count, then accumulate the share of the total
+const rows = data.filter((d) => d[COUNT] != null).sort((a, b) => b[COUNT] - a[COUNT]);
+const categories = rows.map((d) => d[DEFECT]);
+const counts = rows.map((d) => d[COUNT]);
+const total = counts.reduce((a, b) => a + b, 0);
 let running = 0;
-for (const c of counts) {
+const cumPct = counts.map((c) => {
     running += c;
-    cumPct.push(parseFloat((running / total * 100).toFixed(1)));
-}
+    return parseFloat(((running / total) * 100).toFixed(1));
+});
 
 // Title sizing — scale down linearly when title exceeds 67-char baseline
 const title = 'Manufacturing Defects · bar-pareto · javascript · chartjs · anyplot.ai';
 const titleSize = title.length > 67 ? Math.round(22 * 67 / title.length) : 22;
 
-// Mount
 const canvas = document.createElement('canvas');
 document.getElementById('container').appendChild(canvas);
 
-// Chart
 new Chart(canvas, {
     type: 'bar',
     data: {
@@ -35,7 +51,7 @@ new Chart(canvas, {
         datasets: [
             {
                 type: 'bar',
-                label: 'Defect Count',
+                label: COUNT,
                 data: counts,
                 backgroundColor: t.palette[0],   // #009E73 Imprint brand green
                 borderWidth: 0,
@@ -59,8 +75,8 @@ new Chart(canvas, {
             },
             {
                 type: 'line',
-                label: '80% Threshold',
-                data: Array(categories.length).fill(80),
+                label: `${THRESHOLD}% Threshold`,
+                data: categories.map(() => THRESHOLD),
                 borderColor: t.amber,             // #DDCC77 warning anchor
                 backgroundColor: 'transparent',
                 borderWidth: 2,
@@ -93,7 +109,7 @@ new Chart(canvas, {
             x: {
                 ticks: {
                     color: t.inkSoft,
-                    font: { size: 13 },
+                    font: { size: 14 },
                     maxRotation: 30,
                     minRotation: 0,
                 },
@@ -101,7 +117,7 @@ new Chart(canvas, {
                 border: { display: false },
                 title: {
                     display: true,
-                    text: 'Defect Category',
+                    text: DEFECT,
                     color: t.ink,
                     font: { size: 14 },
                     padding: { top: 6 },
@@ -114,7 +130,7 @@ new Chart(canvas, {
                 border: { display: false },
                 title: {
                     display: true,
-                    text: 'Defect Count',
+                    text: COUNT,
                     color: t.ink,
                     font: { size: 14 },
                 },
