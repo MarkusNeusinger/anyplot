@@ -2,12 +2,12 @@ library: chartjs
 language: javascript
 specification_id: indicator-ema
 created: '2026-09-02T01:43:34Z'
-updated: '2026-09-02T01:56:16Z'
+updated: '2026-12-15T08:32:47Z'
 generated_by: claude-sonnet
-workflow_run: 33580171047
+workflow_run: 49497278131
 issue: 3652
-language_version: 22.23.2
-library_version: 4.4.7
+language_version: 22.23.5
+library_version: 4.6.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/indicator-ema/javascript/chartjs/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/indicator-ema/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/indicator-ema/javascript/chartjs/plot-light.html
@@ -15,121 +15,109 @@ preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/indicator
 quality_score: 86
 review:
   strengths:
-  - Both EMA colors and the crossover-marker colors now reference t.palette tokens
-    exclusively (palette[0]/palette[1]/palette[4]) — no hardcoded hex literals remain,
-    resolving the prior attempt's VQ-07/CQ-04 findings
-  - Canonical Imprint palette order is now used for the two categorical EMA series
-    (palette[0] for the short EMA, palette[1] for the long EMA), with the Close price
-    line correctly left on the neutral ink token as the underlying context line
-  - Highlights golden-cross/death-cross points with distinct green/matte-red markers
-    with a page-background stroke for definition — a genuine data-storytelling touch
-    tied directly to the spec's 'highlighting crossover points' note
-  - Deterministic fixed-seed LCG data generation, clean mount-node contract usage,
-    idiomatic use of Chart.js `order` for z-index and legend grouping
-  - Both light and dark renders are fully legible with correctly themed chrome; data
-    colors are identical across themes, only chrome flips
+  - Price line drawn prominently on the ink token at 3 px with both EMAs at 2.2 px
+    on the same price axis, so the price dominates in both themes
+  - Crossover markers sit on the EMA 12 dataset via per-point radius/color arrays,
+    bullish green and bearish red with a page-colored ring
+  - Legend lists the price first and every entry has a visible line swatch, using
+    legend `sort` and a `generateLabels` override built on Chart.defaults
+  - Deterministic LCG data with a correct EMA recurrence; columns as constants and
+    one Data block, so the file adapts to real data
+  - Both renders fully legible with theme-correct chrome; data colors identical across
+    themes
   weaknesses:
-  - Legend order renders as 'EMA 12, EMA 26, Close' because the `order` field used
-    for z-index also reorders the legend — a reader typically expects the primary
-    price series first; consider a dedicated `legend.labels.sort` or reordering only
-    `order` for draw z-index while leaving dataset array order for legend purposes
-  - Design excellence is still fairly conventional beyond the crossover-marker treatment
-    — a triple-line overlay with default legend styling; a subtler legend box, refined
-    typography weight variance, or a light fill under the price line could lift visual
-    refinement
-  - Library Mastery is solid but not deeply distinctive — per-point radius/color arrays
-    for crossover highlighting is a nice touch, but doesn't otherwise showcase a hallmark
-    Chart.js feature (e.g. annotation plugin patterns, fill-between bands, or scriptable
-    options beyond per-point arrays)
+  - 'Suggestion: the green marker on Jan 3 comes from both EMAs starting at the first
+    price, not from a real cross; starting the crossover scan after a short warm-up
+    would keep only genuine signals.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 — not pure white, not dark.
-      Chrome: Title "indicator-ema · javascript · chartjs · anyplot.ai" in bold dark ink, centered top, ~30% of plot width (expected for this shorter, non-prefixed title — no deduction). Legend top-right reads "EMA 12 — EMA 26 — Close" with line-style swatches. X-axis "Trading Date" with horizontal, unrotated date ticks and no vertical gridlines (decluttered); Y-axis "Price (USD)" with dollar-formatted ticks and subtle horizontal gridlines. All title/axis/tick text renders in dark ink and is clearly readable against the light background.
-      Data: Close price is a bold black/ink line (order 3, thickest at 3px); EMA 26 (long) is lavender/violet, exactly t.palette[1]; EMA 12 (short) is brand green, exactly t.palette[0], both visibly thinner (2.2px) than the price line per spec guidance. A green dot near the chart's start and a red/matte dot near mid-May mark golden-cross and death-cross points respectively, each with a light page-background stroke for definition.
+      Background: warm off-white #FAF8F1.
+      Chrome: title 'indicator-ema · javascript · chartjs · anyplot.ai' bold dark, centered; legend top-right 'Close price (USD)', 'EMA 12', 'EMA 26' with line swatches; x-axis 'Trading Date' with Jan 2 ... May 31 ticks, no vertical grid; y-axis 'Close price (USD)' with $145-$170 ticks and subtle horizontal grid. All text dark and readable.
+      Data: thick near-black close price line; EMA 12 in #009E73 following price closely; EMA 26 in lavender lagging further; green crossover dot at Jan 3 and red death-cross dot near May 13.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 — not pure black, not light.
-      Chrome: Title, legend, and axis text flip to light/off-white and remain clearly legible; layout is otherwise identical to the light render. No dark-on-dark failures observed — no title/axis/tick text is rendered dark-on-dark.
-      Data: Close price line flips to the light ink token (white), while EMA 26 (lavender, palette[1]) and EMA 12 (green, palette[0]) retain the exact same hex values as the light render — correct Imprint-palette behavior confirming only chrome flips, not data colors. The same crossover markers (green/red dots) appear at the same positions with the same page-background stroke, now against the dark surface.
+      Background: warm near-black #1A1A17.
+      Chrome: title, legend, axis titles and ticks flip to light ink; no dark-on-dark text.
+      Data: price line flips to off-white (ink token); EMA 12 green and EMA 26 lavender and both crossover dots are identical to the light render.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: Explicit font sizes throughout, readable in both themes; no proportional
-          violations
+        comment: Explicit sizes (title 22, legend/axis titles 16, ticks 14); all text
+          readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No collisions between text, data, or legend
+        comment: No text collisions; legend sits above the plot area clear of the
+          lines
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Lines without markers appropriate for 120 points; crossover markers
-          sized (radius 7) to stand out
+        comment: 120-point lines without markers; price at 3 px, EMAs at 2.2 px; both
+          crossover markers stand out; all three legend swatches visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green/lavender/ink lines plus position-encoded crossover markers;
-          red/green dots are reinforced by crossing-line position, not sole signal
+        comment: Ink / green / lavender lines separable under CVD; crossover color
+          reinforced by position at the crossing
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas dimension gate passed; no clipping or overflow; title proportion
-          appropriate for its length
+        comment: Canvas gate passed; chart fills the 3200x1800 canvas, nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive 'Trading Date' and 'Price (USD)' axis titles with units
+        comment: '''Trading Date'' and ''Close price (USD)'' with unit'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Fixed from attempt 1: EMA series now use t.palette[0]/t.palette[1]
-          in canonical order, death-cross marker now references t.palette[4] instead
-          of a hardcoded hex literal; backgrounds correct in both themes'
+        comment: 'EMA 12 = #009E73 (palette[0]), EMA 26 = palette[1], death cross
+          palette[4]; price on ink token; backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 12
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
         passed: false
-        comment: Thoughtful crossover-marker treatment, but a fairly conventional
-          triple-line layout overall
+        comment: Style-guide baseline typography and palette; nothing beyond it
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: false
-        comment: Clean but minimal customization beyond the basics
+        comment: '+1: vertical grid dropped for a horizontal-only price grid, line-style
+          legend swatches aligned top-right with the price listed first'
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
-        passed: true
-        comment: Crossover markers create clear focal points on the actionable trading
-          signal
+        passed: false
+        comment: '+1: crossover markers colored by direction (bullish green, bearish
+          red) with a page-colored ring, making the death cross in mid-May the focal
+          signal'
     spec_compliance:
       score: 15
       max: 15
@@ -139,27 +127,27 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct line-overlay EMA indicator chart
+        comment: Price line with overlaid EMA lines on the same axis
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Price line prominent, two EMA periods overlaid, thinner than price
-          line, crossover highlighting, legend labels with periods
+        comment: Prominent price line, distinct EMA colors, thinner EMAs, crossover
+          highlights, legend with periods (C1-C5 met)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Date on X, price on Y, full series range shown
+        comment: Date on x, price on y, full range shown; EMAs at computed values
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches mandated format; legend labels match dataset semantics
-          ('EMA 12', 'EMA 26', 'Close')
+        comment: Mandated title; legend 'Close price (USD)', 'EMA 12', 'EMA 26' with
+          visible swatches
     data_quality:
       score: 15
       max: 15
@@ -169,19 +157,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Price, two EMA periods, and crossover events all represented
+        comment: Price, short and long EMA, trend, sideways stretch and a death cross
+          all shown
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible, neutral stock-price random walk with drift regimes
+        comment: Plausible neutral daily stock price over 120 trading days
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 120 trading days, prices in a sensible $145-$170 band
+        comment: 'Checked: alpha = 2/(period+1) for 12 and 26; EMA 12 hugs price,
+          EMA 26 lags further; prices in a $148-$168 band'
     code_quality:
       score: 10
       max: 10
@@ -191,59 +181,63 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No unnecessary classes/functions beyond the small `ema()` helper
+        comment: Columns constants, one Data block, plot at top level
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fixed-seed LCG, deterministic date generation
+        comment: Fixed-seed LCG and fixed dates
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports beyond the provided Chart.js global
+        comment: No imports beyond the Chart global
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: 'Fixed from attempt 1: death-cross color now references t.palette[4]
-          instead of the hardcoded ''#AE3030'' literal'
+        comment: Appropriate complexity; generateLabels override is a short targeted
+          fix
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Correct mount-node contract, animation disabled, current Chart.js
-          v4 API
+        comment: Mount-node contract, animation disabled, Chart.js 4 API
     library_mastery:
-      score: 5
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 3
+        score: 4
         max: 5
         passed: true
-        comment: Solid use of dataset `order`, interaction mode 'index', line tension
+        comment: '+1: dataset `order` for z-stacking, interaction mode ''index'',
+          legend `sort` and `generateLabels` built on Chart.defaults'
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: Per-point radius/color arrays to spotlight crossovers is a nice touch,
-          not deeply unusual
+        comment: '+1: scriptable per-point radius/color arrays to place crossover
+          markers on the EMA dataset itself'
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-5ee43a5243
+  rendered_at: '2026-12-15T08:29:13Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
+  - custom-legend
   patterns:
   - data-generation
   dataprep:
   - rolling-window
   - time-series
   styling:
-  - grid-styling
+  - publication-ready

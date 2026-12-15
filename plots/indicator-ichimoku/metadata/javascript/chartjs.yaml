@@ -2,146 +2,143 @@ library: chartjs
 language: javascript
 specification_id: indicator-ichimoku
 created: '2026-06-08T01:59:05Z'
-updated: '2026-06-08T02:17:55Z'
+updated: '2026-12-15T08:34:11Z'
 generated_by: claude-sonnet
-workflow_run: 27111428349
+workflow_run: 49497565214
 issue: 4669
-language_version: 22.22.3
-library_version: 4.4.7
+language_version: 22.23.5
+library_version: 4.6.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/indicator-ichimoku/javascript/chartjs/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/indicator-ichimoku/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/indicator-ichimoku/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/indicator-ichimoku/javascript/chartjs/plot-dark.html
-quality_score: 88
+quality_score: 83
 review:
   strengths:
-  - Correct implementation of all five Ichimoku components (Tenkan-sen, Kijun-sen,
-    Senkou Span A/B, Chikou Span) with proper period offsets (26 forward, 26 back)
-  - Clever candlestick simulation via Chart.js floating bars (wicks + bodies), elegantly
-    filtered from legend
-  - Dynamic Kumo cloud coloring using Chart.js fill target with above/below alpha
-    — bullish green when Span A > Span B, bearish red when reversed
-  - Seeded LCG ensures fully deterministic, reproducible data generation without server-side
-    RNG
-  - All Imprint palette colors, theme-adaptive chrome (ink, inkSoft, grid, pageBg
-    tokens wired to every visual element), correct backgrounds in both renders
-  - 'Expert use of dataset `order` for z-layering: cloud at order 10 (behind), signal
-    lines at order 1 (in front)'
-  - bgFill plugin correctly paints the pageBg surface so the chart background matches
-    the theme token, not a white default
+  - 'All five Ichimoku components computed with the standard 9/26/52 parameters and
+    shifted correctly: spans 26 periods past the last candle, Chikou 26 periods back'
+  - Candlesticks built from Chart.js floating bars ([low, high] wicks, [open, close]
+    bodies) with green/red per direction
+  - Two-tone Kumo drawn natively with fill {target, above, below} at 0.22 alpha, candles
+    readable through it
+  - 'Clear line hierarchy: solid 2 px signal lines over a dashed Chikou and fine-dashed
+    cloud edges, layered with dataset order'
+  - Every chrome element wired to theme tokens; both renders theme-correct with identical
+    data colors
+  - Data block keyed by named column constants, so the plot reads only the data and
+    the Ichimoku constants
   weaknesses:
-  - 'Palette canonical order partially violated: first dataset in the array is Senkou
-    Span B (palette[3] ochre) rather than palette[0] brand green — Tenkan-sen is added
-    later in the dataset list. Reorder datasets so Tenkan-sen (palette[0]) is the
-    first non-background dataset, or restructure to ensure the legend-first visible
-    series uses #009E73.'
-  - Candlestick body barThickness:5 becomes visually thin on the right side of the
-    chart where price drops occur and bars cluster — consider increasing to 6-7 px
-    for better body legibility at high density.
-  - 'DE-01/DE-02: Design is strong but not quite publication-ready — consider removing
-    top/right axis borders explicitly (border: {display: false} is set on scale border,
-    but Chart.js default still shows bounding box lines on some versions); add a subtle
-    padding increase to let the cloud breathe more from the price action.'
+  - 'VQ-01 (both): axis titles ''Trading Date'' and ''Price (USD)'' render at 13 px,
+    below the ~16 px axis-title reference and smaller than the 14 px tick labels they
+    head → 16 px (+3 px). Likely cause: scales.x.title.font.size and scales.y.title.font.size
+    = 13.'
+  - 'VQ-03 (both): the legend glyphs of the five line series (Tenkan-sen, Kijun-sen,
+    Chikou Span, Senkou Span B, Senkou Span A) are boxes filled with Chart.js''s default
+    translucent grey instead of line samples matching the solid and dashed lines →
+    line samples in the series'' color and dash. Likely cause: legend.labels without
+    usePointStyle/pointStyle ''line'', line datasets without backgroundColor.'
+  - 'DQ-02 (both): the Trading Date axis advances one calendar day per row, so 180
+    ''trading'' days include every weekend (Jan 3 to Jul 1) → business days only.
+    Likely cause: Date.UTC(2023, 0, 3 + i) in the data block and day0 + i * 86400000
+    for the axis labels.'
+  - 'Suggestion: list Senkou Span A before Senkou Span B in the legend so the cloud
+    pair reads in its conventional order.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1) — correct, clearly not pure white
-      Chrome: Title "indicator-ichimoku · javascript · chartjs · anyplot.ai" at ~22px, dark text, fills ~65% of width — readable and well-proportioned. Axis labels "Trading Date" (x) and "Price (USD)" (y) dark and clear. Tick labels in inkSoft token ($110–$170 on y; Jan 3–Jul 20 on x) — all readable.
-      Data: Candlestick OHLC chart (Jan–Jul 2023) showing a general downtrend from ~$155 to ~$120. Tenkan-sen (#009E73 teal green, solid), Kijun-sen (#C475FD lavender, solid), Chikou Span (#2ABCCD cyan, dashed). Kumo cloud visible with green bullish fill (Span A > Span B) in Mar-Apr region and pink/red bearish fill (Span B > Span A) in May-Jul region — cloud color transition clearly visible. Senkou Span B (#BD8233 ochre dashed) and Span A (#99B314 lime dashed) visible as cloud boundaries. Bullish candles in green, bearish in muted red.
-      Legibility verdict: PASS — all text elements clearly readable against the light background; no light-on-light failures.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: title 'indicator-ichimoku · javascript · chartjs · anyplot.ai' bold dark, centered, ~33% of width; legend row below it (Tenkan-sen, Kijun-sen, Chikou Span, Bullish, Bearish, Senkou Span B, Senkou Span A) in dark ink; y ticks $145–$175, x ticks Jan 3 – Jul 20 in soft ink; axis titles 'Trading Date' and 'Price (USD)' readable but small. Subtle grid.
+      Data: 180 daily candles moving sideways between ~$148 and ~$172, green up bodies and matte-red down bodies with thin wicks. Tenkan-sen solid #009E73, Kijun-sen solid lavender stepping flat, Chikou Span dashed cyan ending ~Jun 7, Span B ochre and Span A lime fine-dashed. Cloud tinted green where A > B and pink-red where B > A, switching several times, and running 26 days past the last candle (to Jul 27) as a red cloud with a green tip. Legend line glyphs are grey-filled boxes.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17) — correct, clearly not pure black
-      Chrome: Title and all axis labels render in light text (#F0EFE8 range) — clearly readable against the dark surface. Tick labels in inkSoft token (lighter gray) — readable. Grid lines visible as subtle lighter lines. Legend entries all legible.
-      Data: All data colors (Tenkan-sen teal green, Kijun-sen lavender, Chikou Span cyan, cloud fills, candlestick green/red) are visually identical to the light render — only chrome (background, text, grid) has flipped. No dark-on-dark failures detected. Brand green #009E73 remains clearly visible on the dark surface.
-      Legibility verdict: PASS — both themes fully readable with correct theme-adaptive chrome; no dark-on-dark failures.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title, legend text and axis titles in light ink; ticks in light soft ink; grid subtle and visible. No dark-on-dark text.
+      Data: identical candle, line and cloud colors to the light render; cloud fills read as dark green/dark red translucent tints; #009E73 Tenkan-sen clearly visible.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 27
+      score: 28
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
         score: 7
         max: 8
-        passed: true
-        comment: 'All font sizes explicitly set (title dynamic at max(14, round(22*67/len)),
-          legend 14px, ticks 14px, axis titles 13px). Readable in both themes. Minor
-          deduction: tick labels may be a touch small on mobile scaling.'
+        passed: false
+        comment: Font sizes set explicitly (title 22 px, legend and ticks 14 px);
+          all text readable in both themes. Axis titles at 13 px sit below the ~16
+          px reference and below the 14 px tick labels (defect line).
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text overlaps detected in either render. Legend, axis labels,
-          tick labels all clear.
+        comment: No text collisions; legend, ticks and axis titles clear of the data
+          in both renders.
       - id: VQ-03
         name: Element Visibility
         score: 5
         max: 6
-        passed: true
-        comment: Lines, cloud, and wicks all visible. Candlestick bodies at barThickness:5
-          are slightly thin at high density on right portion of chart — minor deduction.
+        passed: false
+        comment: Candles, wicks, five lines and the translucent cloud all visible.
+          Legend glyphs of the five line series are boxes filled with Chart.js's default
+          grey instead of line samples matching the solid/dashed lines (defect line).
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint palette used throughout. Green/red candlestick convention
-          is a required finance semantic exception per spec. Ichimoku lines use CVD-safe
-          palette positions.
+        comment: Imprint palette lines are CVD-distinguishable; green/red candles
+          and cloud follow the spec's required convention and are backed by body position
+          and legend.
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed (no /tmp/anyplot-canvas-gate.txt). Good layout
-          proportions, balanced margins, plot uses appropriate canvas area.
+        comment: Canvas gate passed (3200x1800). Plot area fills the canvas with balanced
+          margins; nothing cut off.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'X: ''Trading Date'', Y: ''Price (USD)'' — descriptive with units.
-          Title in correct format.'
+        comment: '''Trading Date'' and ''Price (USD)'' are descriptive with unit;
+          $ tick formatting.'
       - id: VQ-07
         name: Palette Compliance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: 'Imprint palette used throughout and backgrounds correct (#FAF8F1
-          light / #1A1A17 dark). However, first dataset in array is Senkou Span B
-          using palette[3] (ochre) rather than palette[0] (#009E73). Canonical order
-          is partially violated — Tenkan-sen (palette[0]) is added later in the dataset
-          list. Data colors identical across both renders.'
+        passed: true
+        comment: 'Tenkan-sen #009E73 leads the legend; Kijun lavender, Chikou cyan,
+          Span B ochre, Span A lime from Imprint; green/red candles as the semantic
+          exception. Backgrounds #FAF8F1 / #1A1A17, data colors identical across themes.'
     design_excellence:
-      score: 13
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
         passed: true
-        comment: 'Strong design: floating bar candlestick simulation, dynamic cloud
-          coloring with above/below fill target, LCG seeded data, clear visual hierarchy
-          through dataset ordering. Above generic defaults but not FiveThirtyEight-level
-          polish.'
+        comment: 'Style-guide baseline: theme tokens, Imprint colors, explicit sizes.
+          Nothing typographic beyond it.'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: 'Good refinement: border:false on both scales removes spines, t.grid
-          for subtle grid, layout padding set, bgFill plugin, cloud at alpha 0.22.
-          Clearly above library defaults.'
+        comment: 'Beyond the baseline: a three-tier line hierarchy (signal lines 2
+          px solid, Chikou 1.5 px dashed, cloud edges 1 px fine dash) and a 0.22-alpha
+          cloud so candles read through; spines removed.'
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
         passed: true
-        comment: 'Good visual hierarchy: cloud rendered behind signal lines, cloud
-          color semantically encodes trend direction (green=bullish, red=bearish),
-          downtrend narrative visible. Viewer can read the market story at a glance.'
+        comment: Data displayed as the spec asks; no focal point chosen beyond the
+          Notes (a sideways ~$148–$172 range).
     spec_compliance:
       score: 15
       max: 15
@@ -151,33 +148,31 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct Ichimoku Cloud chart with all five components plus candlestick
-          price chart.
+        comment: Candlestick chart with Ichimoku overlay, the correct type.
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'All spec features present: 5 Ichimoku lines, cloud fill with bullish/bearish
-          color, correct period offsets (26 forward for spans, 26 back for Chikou),
-          standard 9/26/52 parameters, green/red candlesticks.'
+        comment: 'All Notes and C1–C5 met: green/red candles with low–high wicks,
+          five lines, cloud tinted by which span is on top, spans 26 periods ahead
+          past the last candle, Chikou 26 behind ending early, distinct Tenkan/Kijun.'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X=Trading Date, Y=Price(USD). All OHLC and indicator data correctly
-          mapped and visible.
+        comment: Date on x, price on y; marks at their computed values; y fitted to
+          the data; calendar extended 26 days for the forward cloud.
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: 'Title: ''indicator-ichimoku · javascript · chartjs · anyplot.ai''
-          matches required format. Legend shows all named series; _wick correctly
-          filtered.'
+        comment: Title in the mandated format; legend names every line series and
+          both candle classes; internal wick series filtered out.
     data_quality:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: DQ-01
@@ -185,23 +180,24 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Shows all Ichimoku features: cloud color transitions (bullish/bearish),
-          all five indicator lines, Chikou plotted 26 periods back, Spans plotted
-          26 periods forward, both bullish and bearish candlesticks.'
+        comment: 'Both cloud tints with several crossings, forward cloud stretch,
+          lagging Chikou, flat Tenkan/Kijun steps, up and down candles: all aspects
+          shown.'
       - id: DQ-02
         name: Realistic Context
-        score: 5
+        score: 4
         max: 5
-        passed: true
-        comment: Simulated equity OHLC starting at ~$150 from 2023-01-03. Neutral
-          finance scenario, plausible price dynamics.
+        passed: false
+        comment: Plausible neutral equity scenario, but the Trading Date axis advances
+          every calendar day including weekends (defect line).
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: $110–$170 range over ~7 months with realistic daily volatility. Standard
-          Ichimoku parameters (9/26/52) correctly applied.
+        comment: 'Checked in code: Tenkan = 9-period mid, Kijun = 26-period mid, Span
+          A = (Tenkan+Kijun)/2 shifted +26, Span B = 52-period mid shifted +26, Chikou
+          = close shifted −26; prices plausible for a ~$150 stock.'
     code_quality:
       score: 10
       max: 10
@@ -211,68 +207,68 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Helper functions (rng, randn, hiN, loN) are utility functions for
-          data generation, not structural complexity. Clean data→chart flow.
+        comment: 'Reads top to bottom: constants, data block, plot; short helpers
+          above first use, harness-sanctioned seeded generator.'
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Seeded LCG (seed=42) ensures fully deterministic output.
+        comment: Seeded LCG (seed 42), deterministic.
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No unnecessary imports. Chart is a browser global, correctly used.
+        comment: No imports; Chart is the harness global.
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean organization, good section comments, bgFill plugin cleanly
-          implemented, legend filter elegant. No fake functionality.
+        comment: Appropriate complexity; no fake UI, no algorithm an available call
+          replaces.
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Correct Chart.js 4.x API. Harness produces plot-{theme}.png and plot-{theme}.html.
+        comment: 'Mounts into #container, animation disabled, Chart.js 4 API; harness
+          saves plot-{theme}.png/html.'
     library_mastery:
-      score: 8
+      score: 7
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
+        score: 4
         max: 5
         passed: true
-        comment: 'Expert usage: mixed chart type (bar+line), floating bars for candlesticks,
-          fill target with above/below for dynamic cloud, order property for z-layering,
-          spanGaps:false, animation:false, maintainAspectRatio:false. All Chart.js
-          recommended patterns.'
+        comment: 'Idiomatic mixed bar/line chart: floating-bar [low, high] and [open,
+          close] data for candles, dataset order for z-layering, spanGaps false, legend
+          label filter.'
       - id: LM-02
         name: Distinctive Features
         score: 3
         max: 5
         passed: true
-        comment: 'Uses Chart.js-specific features: floating bar arrays [low,high]
-          for wicks, fill:{target, above, below} for conditional cloud coloring, custom
-          plugin for bgFill, dataset order for render layering. Distinctive approach,
-          though a native candlestick library would handle this more simply.'
+        comment: Chart.js-specific conditional fill {target, above, below} draws the
+          two-tone Kumo natively between the span datasets.
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-5ee43a5243
+  rendered_at: '2026-12-15T08:30:42Z'
 impl_tags:
   dependencies: []
   techniques:
-  - custom-legend
   - layer-composition
   - html-export
+  - hover-tooltips
   patterns:
   - data-generation
-  - iteration-over-groups
   dataprep:
   - rolling-window
   - time-series
   styling:
   - alpha-blending
-  - gradient-fill
+  - edge-highlighting

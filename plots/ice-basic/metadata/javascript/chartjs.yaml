@@ -2,9 +2,9 @@ library: chartjs
 language: javascript
 specification_id: ice-basic
 created: '2026-08-17T23:00:52Z'
-updated: '2026-12-15T08:27:02Z'
+updated: '2026-12-15T08:34:32Z'
 generated_by: claude-sonnet
-workflow_run: 49496397224
+workflow_run: 49497648820
 issue: 5238
 language_version: 22.23.5
 library_version: 4.6.1
@@ -12,51 +12,42 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/ice-basic
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/ice-basic/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/ice-basic/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/ice-basic/javascript/chartjs/plot-dark.html
-quality_score: 78
+quality_score: 83
 review:
   strengths:
   - 'Correct ICE construction: 70 semi-transparent per-house lines over a 60-point
     grid with the PDP computed as the per-grid mean and drawn as a 4 px opaque line
     in the theme ink token, standing out in both themes'
-  - Color by a second feature (build quality tercile) uses the option the Notes offer,
-    and the legend names the feature in each entry while the PDP stays distinct from
-    every line color
-  - Theme chrome fully token-driven (ink, inkSoft, grid) — all text readable on both
-    backgrounds
-  - 'Idiomatic Chart.js: linear x scale with {x, y} point data, pointRadius 0, a tick
-    callback for $k formatting, and a legend filter that collapses 70 datasets into
-    4 entries'
+  - Ordered quality tiers colored with three steps of the imprint_seq marks ramp (t.seqMarks)
+    in low-to-high order, taking each theme's stops
+  - Legend built on Chart.js's default generateLabels, drawing the tier glyphs opaque
+    at 3 px so they key the translucent lines, and a filter collapsing 70 datasets
+    into 4 entries
+  - 'Theme chrome fully token-driven (ink, inkSoft, grid): all text readable on both
+    backgrounds'
   - 'Data block follows the adaptable layout: role constants, one records array, plot
     code reads only the constants; deterministic LCG'
   weaknesses:
-  - 'VQ-03, SC-04 (both): the three ICE legend swatches are 1.5 px lines at 22 % alpha,
-    barely visible on the light page and almost invisible on #1A1A17, so the tier
-    colors cannot be matched to the lines → draw the legend glyphs opaque (full-alpha
-    tier color, about 3 px). Likely cause: legend uses the datasets'' rgba(…, 0.22)
-    borderColor via pointStyle ''line''; set labels.generateLabels or a legend-only
-    opaque color.'
-  - 'VQ-07 (both): the quality tiers Lower/Mid/Higher are ordered categories but take
-    categorical Imprint positions 1-3 (green, lavender, blue) as if unrelated → three
-    ordered steps of the imprint_seq marks ramp (t.seqMarks) in low → high order,
-    with the render theme''s stops. Likely cause: borderColor from t.palette[k].'
-  - 'Suggestion: the x ticks 3,500 and 3,600 sit very close at the right end; round
-    axis bounds (e.g. letting the scale pick 3,600 only) would give the last tick
-    more room.'
+  - 'Suggestion: the Higher-quality tier''s ramp end (#351E45 light, #CDD9FF dark)
+    sits close to the PDP ink in each theme, so the two legend glyphs differ mainly
+    by width; the PDP could take a hue outside the ramp to separate them further.'
+  - 'Suggestion: the x ticks 3,500 and 3,600 sit very close at the right end; letting
+    the scale end on a round tick would give the last label more room.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white, #FAF8F1.
-      Chrome: bold title 'ice-basic · javascript · chartjs · anyplot.ai' top center; legend row with four entries; axis titles 'Square Footage' and 'Predicted Sale Price' in dark ink; ticks 800-3,600 and $100k-$550k in soft ink; subtle grid. All readable.
-      Data: 70 thin translucent ICE curves rising steeply from ~$140k-$200k at 800 sq ft and saturating at $355k-$530k, colored by quality tier in #009E73 green, lavender and blue; a bold near-black PDP curve runs through the middle of the bundle from ~$170k to ~$442k. Legend swatches of the three ICE tiers are very faint.
+      Chrome: bold title 'ice-basic · javascript · chartjs · anyplot.ai' top center; legend row with four entries (Lower-, Mid-, Higher-quality houses (ICE), Average effect (PDP)); axis titles 'Square Footage' and 'Predicted Sale Price' in dark ink; ticks 800-3,600 and $100k-$550k in soft ink; subtle grid. All readable.
+      Data: 70 thin translucent ICE curves rising steeply from ~$140k-$200k at 800 sq ft and saturating at $355k-$530k, colored by quality tier in three ramp steps (brand green #009E73, teal-blue, dark aubergine); legend glyphs opaque and clearly visible. A bold near-black PDP curve runs through the middle of the bundle from ~$170k to ~$442k.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black, #1A1A17.
       Chrome: title, legend text, axis titles in light ink, ticks in soft light ink; grid subtle; no dark-on-dark text.
-      Data: same tier hues at the same alpha as light (identical categorical colors); the PDP flips to near-white and stands out clearly. The three ICE legend swatches are nearly invisible on the dark page.
+      Data: same curves; the tiers take the dark ramp's stops (olive, teal, pale blue), as an ordered ramp should, at the same alpha; legend glyphs opaque and visible. The PDP flips to near-white and stands out clearly.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 27
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -64,8 +55,8 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 22, axis titles 16, ticks 14 (CSS px at 2x); all readable in
-          both themes
+        comment: Title 22, axis titles and legend 16, ticks 14 (CSS px at 2x); all
+          text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
@@ -74,17 +65,18 @@ review:
         comment: No text collisions; line overlap is expected (C6)
       - id: VQ-03
         name: Element Visibility
-        score: 4
+        score: 6
         max: 6
-        passed: false
-        comment: ICE legend swatches at 22% alpha are near-invisible, especially on
-          dark (defect line)
+        passed: true
+        comment: Thin 22 % alpha lines suit 70 dense curves; legend glyphs now drawn
+          opaque at 3 px and visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: PDP in ink contrasts strongly; no red-green signal
+        comment: Ordered ramp steps differ in lightness; PDP in ink contrasts strongly;
+          no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
@@ -99,11 +91,12 @@ review:
         comment: Square Footage / Predicted Sale Price with $k ticks
       - id: VQ-07
         name: Palette Compliance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Ordered quality tiers drawn in categorical positions 1-3 instead
-          of ramp steps (defect line); chrome correct
+        passed: true
+        comment: Ordered quality tiers take three steps of t.seqMarks low to high
+          with the theme's stops (green/teal/aubergine light, olive/teal/pale blue
+          dark); chrome correct
     design_excellence:
       score: 8
       max: 20
@@ -119,7 +112,7 @@ review:
         score: 2
         max: 6
         passed: false
-        comment: Default Chart.js grid on all ticks and full axis border; the spine
+        comment: Default Chart.js grid on every tick and full axis border; the spine
           and grid rules met, nothing beyond
       - id: DE-03
         name: Data Storytelling
@@ -128,7 +121,7 @@ review:
         passed: false
         comment: Data displayed; no hierarchy chosen beyond the Notes
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -136,28 +129,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: ICE lines + PDP; color by second feature is an option the Notes offer
+        comment: ICE lines + PDP; color by a second feature is an option the Notes
+          offer
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
         comment: Low-alpha lines (C1), bold opaque PDP on top (C2), second-feature
-          coloring with named legend (C4), no extra layers (C5)
+          coloring with a legend naming the quality tiers (C4), no extra layers (C5)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: x=sqft, y=price; all data shown; tension 0.3 on 60 dense points shows
-          no overshoot
+        comment: x=sqft, y=price; all data shown; tension 0.3 on 60 dense monotone
+          points shows no overshoot
       - id: SC-04
         name: Title & Legend
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Title format correct; tier legend glyphs too faint to key the line
-          colors (defect line)
+        passed: true
+        comment: Title format correct; legend keys each tier with an opaque glyph
+          and the PDP
     data_quality:
       score: 15
       max: 15
@@ -167,7 +161,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Heterogeneous saturation, crossing lines, PDP average
+        comment: Heterogeneous saturation, crossing lines, PDP average through the
+          bundle
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -190,7 +185,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top to bottom; lcg and short hexToRgba/tierOf helpers only
+        comment: Top to bottom; lcg and short hexToRgba/rampAt/tierOf helpers (rampAt
+          is the library prompt's own pattern)
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -216,15 +212,17 @@ review:
         passed: true
         comment: Mount-node contract, animation false, Chart.js 4 API
     library_mastery:
-      score: 4
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 3
+        score: 4
         max: 5
-        passed: true
-        comment: Line datasets with point data on a linear scale; default level
+        passed: false
+        comment: Line datasets with point data on a linear scale, plus a legend that
+          extends Chart.defaults.plugins.legend.labels.generateLabels and a label
+          filter to collapse 70 datasets into 4 keyed entries
       - id: LM-02
         name: Distinctive Features
         score: 1
@@ -234,17 +232,14 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-5ee43a5243
-  rendered_at: '2026-12-15T08:23:41Z'
+  rendered_at: '2026-12-15T08:31:14Z'
 impl_tags:
   dependencies: []
   techniques:
-  - layer-composition
   - custom-legend
-  - html-export
   patterns:
   - data-generation
   - iteration-over-groups
-  dataprep:
-  - groupby-aggregation
+  dataprep: []
   styling:
   - alpha-blending
