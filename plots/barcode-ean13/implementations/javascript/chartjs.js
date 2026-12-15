@@ -1,7 +1,7 @@
 // anyplot.ai
 // barcode-ean13: EAN-13 Barcode
-// Library: chartjs 4.4.7 | JavaScript 22.23.2
-// Quality: 90/100 | Created: 2026-09-01
+// Library: chartjs 4.6.1 | JavaScript 22.23.5
+// Quality: 84/100 | Updated: 2026-12-15
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -11,6 +11,14 @@ const G_CODE = ["0100111", "0110011", "0011011", "0100001", "0011101", "0111001"
 const R_CODE = ["1110010", "1100110", "1101100", "1000010", "1011100", "1001110", "1010000", "1000100", "1001000", "1110100"];
 const PARITY = ["LLLLLL", "LLGLGG", "LLGGLG", "LLGGGL", "LGLLGG", "LGGLLG", "LGGGLL", "LGLGLG", "LGLGGL", "LGGLGL"];
 
+// Columns: set these to your data's column names
+const CODE = "code"; // role: code
+
+// Data: replace this block with your own record: a 12 or 13 digit string
+// (a 12 digit payload gets its check digit calculated below)
+const data = [{ [CODE]: "400638133393" }];
+
+// Plot: reads only data and the constants above
 function checkDigit(digits12) {
   let sum = 0;
   for (let i = 0; i < 12; i++) {
@@ -33,10 +41,8 @@ function encodeModules(digits) {
   return "101" + left + "01010" + right + "101";
 }
 
-// German retail product (EAN-13 country prefix 400-440) — 12-digit payload,
-// check digit auto-calculated per the spec's "12 or 13 digit" rule.
-const payload = [4, 0, 0, 6, 3, 8, 1, 3, 3, 3, 9, 3];
-const digits = payload.concat(checkDigit(payload));
+const payload = String(data[0][CODE]).split("").map(Number);
+const digits = payload.length === 12 ? payload.concat(checkDigit(payload)) : payload;
 const moduleBits = encodeModules(digits);
 
 // --- Module layout -----------------------------------------------------------
@@ -68,7 +74,7 @@ for (let i = 0; i < QUIET_ZONE; i++) {
   colors.push("transparent");
 }
 for (let i = 0; i < moduleBits.length; i++) {
-  const isBar = moduleBits[i] === "1";
+  const isBar = Number(moduleBits[i]) > 0;
   const isGuard = guardModules.has(i);
   labels.push(`m${i}`);
   bars.push(isBar && isGuard ? [0, 1.3] : [0.3, 1.3]);
@@ -108,7 +114,7 @@ new Chart(canvas, {
     responsive: true,
     maintainAspectRatio: false,
     animation: false,
-    layout: { padding: { top: 20, bottom: 64 } },
+    layout: { padding: { top: 20, bottom: 40 } },
     plugins: {
       title: { display: true, text: title, color: t.ink, font: { size: titleFontSize, weight: "500" } },
       legend: { display: false },
