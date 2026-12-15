@@ -1,57 +1,57 @@
 // anyplot.ai
 // qrcode-basic: Basic QR Code Generator
-// Library: highcharts 12.6.0 | JavaScript 22.23.0
-// Quality: 89/100 | Created: 2026-06-24
+// Library: highcharts 13.1.1 | JavaScript 22.23.5
+// Quality: 78/100 | Updated: 2026-12-15
 //# anyplot-orientation: square
 
 const t = window.ANYPLOT_TOKENS;
 
-// Pre-computed QR matrix for "https://anyplot.ai"
-// Version 2 (25×25 modules), Error Correction Level M
-const QR_MATRIX = [
-  [1,1,1,1,1,1,1,0,1,0,0,1,1,0,1,0,0,0,1,1,1,1,1,1,1],
-  [1,0,0,0,0,0,1,0,1,0,1,1,1,1,1,0,1,0,1,0,0,0,0,0,1],
-  [1,0,1,1,1,0,1,0,1,0,1,0,0,1,1,1,1,0,1,0,1,1,1,0,1],
-  [1,0,1,1,1,0,1,0,0,1,0,0,1,0,1,0,1,0,1,0,1,1,1,0,1],
-  [1,0,1,1,1,0,1,0,1,0,1,0,1,1,1,0,1,0,1,0,1,1,1,0,1],
-  [1,0,0,0,0,0,1,0,0,1,1,1,0,1,1,0,1,0,1,0,0,0,0,0,1],
+// Scan colors: a QR code is read as dark modules on a light tile in both themes,
+// so these stay fixed while the page chrome flips
+const TILE_COLOR = "#FAF8F1";
+const MODULE_COLOR = "#1A1A17";
+const QUIET_ZONE = 4; // modules of blank tile on every side, as the QR standard asks
+
+// Data: replace this block with your own matrix (1 = dark module), one row per array;
+// this one encodes "https://anyplot.ai" (version 2, error correction level M, mask 1)
+const data = [
+  [1,1,1,1,1,1,1,0,1,0,1,0,1,0,1,0,0,0,1,1,1,1,1,1,1],
+  [1,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,1,0,1,0,0,0,0,0,1],
+  [1,0,1,1,1,0,1,0,1,1,0,1,1,1,0,1,1,0,1,0,1,1,1,0,1],
+  [1,0,1,1,1,0,1,0,0,1,0,0,0,0,0,0,0,0,1,0,1,1,1,0,1],
+  [1,0,1,1,1,0,1,0,0,1,0,1,1,1,1,0,0,0,1,0,1,1,1,0,1],
+  [1,0,0,0,0,0,1,0,1,0,1,0,1,0,0,0,0,0,1,0,0,0,0,0,1],
   [1,1,1,1,1,1,1,0,1,0,1,0,1,0,1,0,1,0,1,1,1,1,1,1,1],
-  [0,0,0,0,0,0,0,0,0,0,1,0,0,0,1,1,1,0,0,0,0,0,0,0,0],
-  [1,0,0,1,1,1,1,1,1,1,0,1,1,1,1,0,1,1,0,0,1,0,1,1,1],
-  [0,0,1,0,1,0,0,1,0,0,1,0,0,0,1,1,1,0,0,1,1,1,1,1,0],
-  [1,0,0,0,0,1,1,1,1,0,1,1,0,0,1,1,0,0,0,1,1,1,0,0,1],
-  [0,1,1,1,1,1,0,1,0,1,0,1,0,0,1,0,0,1,0,0,0,1,1,1,1],
-  [1,0,1,1,1,0,1,0,1,1,1,1,0,1,1,1,0,0,1,1,0,0,0,0,1],
-  [1,0,0,0,1,0,0,0,0,0,1,0,1,0,0,1,1,1,0,0,1,0,0,1,0],
-  [1,1,0,0,0,0,1,1,1,1,0,0,0,0,1,1,0,0,0,0,1,1,1,1,1],
-  [1,0,0,1,0,1,0,0,1,0,0,0,1,1,1,1,0,1,1,1,0,1,1,0,1],
-  [1,0,1,1,1,0,1,0,1,0,1,1,1,0,0,0,1,1,1,1,1,0,1,1,0],
-  [0,0,0,0,0,0,0,0,1,1,0,1,0,0,0,0,1,0,0,0,1,0,1,1,0],
-  [1,1,1,1,1,1,1,0,1,0,1,0,1,1,1,0,1,0,1,0,1,0,0,0,1],
-  [1,0,0,0,0,0,1,0,1,0,1,1,0,1,0,1,1,0,0,0,1,0,0,0,0],
-  [1,0,1,1,1,0,1,0,1,0,1,1,0,1,0,1,1,1,1,1,1,0,0,0,1],
-  [1,0,1,1,1,0,1,0,1,1,1,0,1,1,0,0,1,1,1,0,0,0,0,1,1],
-  [1,0,1,1,1,0,1,0,0,0,0,1,0,1,0,0,1,0,0,0,1,1,1,1,1],
-  [1,0,0,0,0,0,1,0,0,1,0,1,1,1,0,0,0,1,1,1,1,0,1,1,1],
-  [1,1,1,1,1,1,1,0,1,1,0,1,1,1,0,0,1,1,1,0,0,1,0,0,1],
+  [0,0,0,0,0,0,0,0,0,1,0,0,1,0,0,1,1,0,0,0,0,0,0,0,0],
+  [1,0,1,0,0,0,1,1,0,0,0,1,0,1,1,0,1,0,0,1,0,0,1,0,1],
+  [1,0,0,1,0,0,0,0,1,1,1,1,1,1,0,1,0,0,1,1,0,1,0,1,1],
+  [0,1,1,1,1,1,1,1,0,0,0,1,1,0,0,1,1,0,0,0,1,1,1,0,1],
+  [0,0,1,0,1,0,0,1,0,1,1,1,1,1,0,0,1,0,1,0,0,1,0,0,0],
+  [0,1,1,1,0,0,1,1,0,1,0,0,1,1,0,1,0,0,1,1,0,0,0,0,1],
+  [0,1,0,1,1,1,0,0,1,0,1,0,1,0,0,1,1,1,1,1,0,0,0,1,1],
+  [1,1,1,0,0,1,1,0,1,0,1,0,1,1,1,1,0,1,0,0,0,1,1,0,1],
+  [0,0,1,1,0,1,0,0,0,1,0,1,1,0,1,1,1,1,0,1,1,1,0,0,0],
+  [1,1,0,0,1,0,1,1,0,0,1,0,0,1,1,0,1,1,1,1,1,0,0,1,0],
+  [0,0,0,0,0,0,0,0,1,0,1,0,0,1,1,0,1,0,0,0,1,0,0,0,1],
+  [1,1,1,1,1,1,1,0,1,1,0,1,0,0,0,0,1,0,1,0,1,0,0,0,1],
+  [1,0,0,0,0,0,1,0,0,0,0,0,0,1,0,1,1,0,0,0,1,0,0,0,1],
+  [1,0,1,1,1,0,1,0,0,0,1,1,1,1,0,1,1,1,1,1,1,0,0,1,1],
+  [1,0,1,1,1,0,1,0,0,0,0,0,1,0,0,0,0,1,0,0,1,0,1,1,0],
+  [1,0,1,1,1,0,1,0,1,1,1,0,1,1,1,0,0,0,0,1,1,1,0,1,1],
+  [1,0,0,0,0,0,1,0,0,1,1,1,1,0,1,0,1,0,0,1,1,0,0,0,0],
+  [1,1,1,1,1,1,1,0,1,1,0,0,0,1,1,0,1,1,1,0,0,1,0,0,1],
 ];
 
-// Title — scale font size for length
+// Plot: reads only data and the constants above
 const TITLE = "qrcode-basic · javascript · highcharts · anyplot.ai";
-const titleLen = TITLE.length;
-const titleFontSize = titleLen > 67
-  ? Math.max(Math.round(22 * 67 / titleLen), 14) + "px"
+const titleFontSize = TITLE.length > 67
+  ? Math.max(Math.round(22 * 67 / TITLE.length), 14) + "px"
   : "22px";
+const size = data.length;
+const version = (size - 17) / 4;
 
-// Encoded URL label
-const ENCODED_URL = "https://anyplot.ai";
-
-// Module colors: dark ink on cream (light) / near-white on near-black (dark)
-const MODULE_COLOR = t.ink;       // dark (#1A1A17) on light / light (#F0EFE8) on dark
-const QR_BG       = t.pageBg;    // cream (#FAF8F1) on light / near-black (#1A1A17) on dark
-
-// Chart — square, transparent background, no axes
 const chart = Highcharts.chart("container", {
+  palette: { colorScheme: t.theme },
   chart: {
     backgroundColor: "transparent",
     animation: false,
@@ -66,7 +66,7 @@ const chart = Highcharts.chart("container", {
     margin: 20,
   },
   subtitle: {
-    text: "Encodes: " + ENCODED_URL + "  |  Version 2  ·  ECC Level M",
+    text: "Version " + version + " · " + size + " × " + size + " modules",
     style: { color: t.inkSoft, fontSize: "14px" },
   },
   xAxis: { visible: false },
@@ -76,36 +76,24 @@ const chart = Highcharts.chart("container", {
   series: [],
 });
 
-// Draw QR code using Highcharts SVG renderer
-const qrSize    = QR_MATRIX.length;  // 25 modules
-const quietZone = 4;                 // standard quiet zone
-const totalMods = qrSize + 2 * quietZone; // 33
+// Square tile centred in the plot area, one whole device pixel per module edge
+const totalMods = size + 2 * QUIET_ZONE;
+const tileSize = Math.min(chart.plotWidth, chart.plotHeight);
+const cellSize = tileSize / totalMods;
+const offsetX = chart.plotLeft + (chart.plotWidth - tileSize) / 2;
+const offsetY = chart.plotTop + (chart.plotHeight - tileSize) / 2;
 
-const plotW = chart.plotWidth;
-const plotH = chart.plotHeight;
-
-// Center a square QR area within the plot area
-const qrAreaSize = Math.min(plotW, plotH);
-const offsetX = chart.plotLeft + (plotW - qrAreaSize) / 2;
-const offsetY = chart.plotTop  + (plotH - qrAreaSize) / 2;
-
-const cellSize = qrAreaSize / totalMods;
-
-// White quiet zone background
-chart.renderer.rect(offsetX, offsetY, qrAreaSize, qrAreaSize)
-  .attr({ fill: QR_BG, zIndex: 3, 'shape-rendering': 'crispEdges' })
+chart.renderer
+  .rect(offsetX, offsetY, tileSize, tileSize)
+  .attr({ fill: TILE_COLOR, zIndex: 3, "shape-rendering": "crispEdges" })
   .add();
 
-// Black QR modules
-for (let row = 0; row < qrSize; row++) {
-  for (let col = 0; col < qrSize; col++) {
-    if (QR_MATRIX[row][col]) {
-      chart.renderer.rect(
-        offsetX + (col + quietZone) * cellSize,
-        offsetY + (row + quietZone) * cellSize,
-        cellSize,
-        cellSize
-      ).attr({ fill: MODULE_COLOR, zIndex: 4, 'shape-rendering': 'crispEdges' }).add();
-    }
-  }
-}
+data.forEach((row, r) => {
+  row.forEach((dark, c) => {
+    if (!dark) return;
+    chart.renderer
+      .rect(offsetX + (c + QUIET_ZONE) * cellSize, offsetY + (r + QUIET_ZONE) * cellSize, cellSize, cellSize)
+      .attr({ fill: MODULE_COLOR, zIndex: 4, "shape-rendering": "crispEdges" })
+      .add();
+  });
+});
