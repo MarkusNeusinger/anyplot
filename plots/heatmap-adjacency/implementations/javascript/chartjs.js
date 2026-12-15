@@ -1,128 +1,77 @@
 // anyplot.ai
 // heatmap-adjacency: Network Adjacency Matrix Heatmap
-// Library: chartjs 4.4.7 | JavaScript 22.23.2
-// Quality: 87/100 | Created: 2026-09-05
+// Library: chartjs 4.6.1 | JavaScript 22.23.5
+// Quality: 89/100 | Updated: 2026-12-15
 //# anyplot-orientation: square
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic LCG) ------------------------------------
-function lcg(seed) {
-  let state = seed;
-  return () => {
+// Columns: set these to your data's column names
+const SOURCE = "Source node"; // role: source
+const TARGET = "Target node"; // role: target
+const WEIGHT = "Connection weight"; // role: weight
+const GROUP = "Source group"; // role: extra
+
+// Data: replace this block with your own records, one object per node pair (n x n),
+// ordered by group so the groups form blocks along the diagonal; no edge is null
+const data = (() => {
+  const rows = [];
+  let state = 42;
+  const rand = () => {
     state = (state * 1664525 + 1013904223) % 4294967296;
     return state / 4294967296;
   };
-}
-const rand = lcg(42);
-
-const groups = [
-  { name: "Design", size: 7 },
-  { name: "Engineering", size: 9 },
-  { name: "Marketing", size: 6 },
-];
-const nodes = [];
-groups.forEach((group, groupIndex) => {
-  for (let i = 0; i < group.size; i++) {
-    nodes.push({ label: `${group.name[0]}${i + 1}`, group: groupIndex });
+  const teams = [
+    { name: "Design", size: 7 },
+    { name: "Engineering", size: 9 },
+    { name: "Marketing", size: 6 },
+  ];
+  const nodes = teams.flatMap((team) =>
+    Array.from({ length: team.size }, (_, i) => ({ label: `${team.name[0]}${i + 1}`, group: team.name })),
+  );
+  // Symmetric weighted graph: same-team pairs connect more often and more strongly
+  const weights = nodes.map(() => nodes.map(() => null));
+  for (let i = 0; i < nodes.length; i++) {
+    for (let j = i + 1; j < nodes.length; j++) {
+      const same = nodes[i].group === nodes[j].group;
+      if (rand() < (same ? 0.85 : 0.22)) {
+        weights[i][j] = weights[j][i] = (same ? 0.5 : 0.1) + rand() * (same ? 0.5 : 0.25);
+      }
+    }
   }
-});
-const nodeCount = nodes.length;
-const labels = nodes.map((node) => node.label);
-const groupBoundaries = groups.reduce((acc, group) => {
-  acc.push((acc.length ? acc[acc.length - 1] : 0) + group.size);
-  return acc;
-}, []);
-groupBoundaries.pop(); // drop trailing boundary at the matrix edge
+  nodes.forEach((source, i) =>
+    nodes.forEach((target, j) =>
+      rows.push({ [SOURCE]: source.label, [TARGET]: target.label, [WEIGHT]: weights[i][j], [GROUP]: source.group }),
+    ),
+  );
+  return rows;
+})();
 
-// Symmetric weighted adjacency — collaboration strength between coworkers.
-// Same-group pairs connect more often and more strongly than cross-group pairs.
-const adjacency = Array.from({ length: nodeCount }, () => new Array(nodeCount).fill(0));
-for (let i = 0; i < nodeCount; i++) {
-  for (let j = i + 1; j < nodeCount; j++) {
-    const sameGroup = nodes[i].group === nodes[j].group;
-    const connectChance = sameGroup ? 0.85 : 0.22;
-    const weight = rand() < connectChance ? (sameGroup ? 0.5 : 0.1) + rand() * (sameGroup ? 0.5 : 0.25) : 0;
-    adjacency[i][j] = weight;
-    adjacency[j][i] = weight;
-  }
-}
-const maxWeight = Math.max(...adjacency.flat());
+// Plot: reads only data and the constants above
+const labels = [...new Set(data.map((d) => d[SOURCE]))];
+const groups = [...new Set(data.map((d) => d[GROUP]))];
+const groupOf = new Map(data.map((d) => [d[SOURCE], d[GROUP]]));
+const groupBoundaries = labels.map((_, i) => i).filter((i) => i > 0 && groupOf.get(labels[i]) !== groupOf.get(labels[i - 1]));
+const edges = data.filter((d) => d[WEIGHT] != null && d[SOURCE] !== d[TARGET]);
+const weightValues = edges.map((d) => d[WEIGHT]);
+const lo = Math.min(...weightValues);
+const hi = Math.max(...weightValues);
+const nodeCount = labels.length;
 
-const cells = [];
-for (let row = 0; row < nodeCount; row++) {
-  for (let col = 0; col < nodeCount; col++) {
-    cells.push({ x: labels[col], y: labels[row], v: row === col ? 0 : adjacency[row][col] });
-  }
-}
+// the color at v (0..1) along the [position, hex] stops, blended linearly in sRGB
+const rampAt = (stops, v) => {
+  const x = Math.min(1, Math.max(0, v));
+  const i = Math.max(1, stops.findIndex(([p]) => p >= x));
+  const [[p0, c0], [p1, c1]] = [stops[i - 1], stops[i]];
+  const f = (x - p0) / (p1 - p0);
+  const ch = (c, k) => parseInt(c.slice(1 + 2 * k, 3 + 2 * k), 16);
+  return "#" + [0, 1, 2].map((k) => Math.round(ch(c0, k) + (ch(c1, k) - ch(c0, k)) * f).toString(16).padStart(2, "0")).join("");
+};
 
-// --- Color mapping (Imprint imprint_seq — single-polarity weight) ----------
-function hexToRgb(hex) {
-  const clean = hex.replace("#", "");
-  return [0, 2, 4].map((offset) => parseInt(clean.slice(offset, offset + 2), 16));
-}
-const seqStart = hexToRgb(t.seq[0]);
-const seqEnd = hexToRgb(t.seq[1]);
-function weightColor(value) {
-  if (value <= 0) return t.pageBg; // absent edge — distinct background, per spec
-  const ratio = value / maxWeight;
-  const [r, g, b] = seqStart.map((start, i) => Math.round(start + (seqEnd[i] - start) * ratio));
-  return `rgb(${r}, ${g}, ${b})`;
-}
-
-// --- Mount -------------------------------------------------------------------
 const canvas = document.createElement("canvas");
 document.getElementById("container").appendChild(canvas);
 
-// --- Plugin: draw matrix cells as square fills (Chart.js core has no matrix
-// chart type; this draws directly on the canvas via a plugin, not a plugin
-// package) plus community-boundary dividers exposing block-diagonal structure.
-const heatmapCells = {
-  id: "heatmapCells",
-  afterDatasetsDraw(chart) {
-    const { ctx, scales } = chart;
-    const cellW = scales.x.width / nodeCount;
-    const cellH = scales.y.height / nodeCount;
-    const side = Math.min(cellW, cellH) - 2;
-
-    ctx.save();
-    cells.forEach((cell) => {
-      const cx = scales.x.getPixelForValue(cell.x);
-      const cy = scales.y.getPixelForValue(cell.y);
-      ctx.fillStyle = weightColor(cell.v);
-      ctx.fillRect(cx - side / 2, cy - side / 2, side, side);
-    });
-
-    const left = scales.x.getPixelForValue(labels[0]) - cellW / 2;
-    const right = scales.x.getPixelForValue(labels[nodeCount - 1]) + cellW / 2;
-    const top = scales.y.getPixelForValue(labels[0]) - cellH / 2;
-    const bottom = scales.y.getPixelForValue(labels[nodeCount - 1]) + cellH / 2;
-
-    ctx.strokeStyle = t.inkSoft;
-    ctx.lineWidth = 1.5;
-    ctx.strokeRect(left, top, right - left, bottom - top);
-
-    ctx.strokeStyle = t.ink;
-    ctx.globalAlpha = 0.35;
-    ctx.lineWidth = 2;
-    groupBoundaries.forEach((boundaryIndex) => {
-      const frac = boundaryIndex / nodeCount;
-      const bx = left + frac * (right - left);
-      const by = top + frac * (bottom - top);
-      ctx.beginPath();
-      ctx.moveTo(bx, top);
-      ctx.lineTo(bx, bottom);
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.moveTo(left, by);
-      ctx.lineTo(right, by);
-      ctx.stroke();
-    });
-    ctx.restore();
-  },
-};
-
-// --- Plugin: colorbar legend for the weight scale ---------------------------
+// Chart.js has no color bar, so a small plugin draws it; the cells are the dataset's own square points
 const colorbarPlugin = {
   id: "colorbarPlugin",
   afterDraw(chart) {
@@ -133,8 +82,7 @@ const colorbarPlugin = {
     const barHeight = chartArea.height;
 
     const gradient = ctx.createLinearGradient(0, barTop + barHeight, 0, barTop);
-    gradient.addColorStop(0, t.seq[0]);
-    gradient.addColorStop(1, t.seq[1]);
+    t.seqFields.forEach(([position, hex]) => gradient.addColorStop(position, hex));
 
     ctx.save();
     ctx.fillStyle = gradient;
@@ -143,47 +91,87 @@ const colorbarPlugin = {
     ctx.lineWidth = 1;
     ctx.strokeRect(barX, barTop, barWidth, barHeight);
 
+    // round ticks across the weight range, placed by their position on the ramp
+    const rawStep = (hi - lo) / 4;
+    const magnitude = 10 ** Math.floor(Math.log10(rawStep));
+    const step = [1, 2, 2.5, 5, 10].map((m) => m * magnitude).find((s) => s >= rawStep);
+    const ticks = [];
+    for (let v = Math.ceil(lo / step) * step; v <= hi + 1e-9; v += step) ticks.push(v);
+    ctx.strokeStyle = t.inkSoft;
     ctx.fillStyle = t.inkSoft;
-    ctx.font = "13px sans-serif";
+    ctx.font = "14px sans-serif";
     ctx.textAlign = "left";
-    ctx.textBaseline = "top";
-    ctx.fillText(maxWeight.toFixed(2), barX + barWidth + 8, barTop - 2);
-    ctx.textBaseline = "bottom";
-    ctx.fillText("0.00", barX + barWidth + 8, barTop + barHeight + 2);
+    ctx.textBaseline = "middle";
+    ticks.forEach((v) => {
+      const ty = barTop + barHeight * (1 - (v - lo) / (hi - lo));
+      ctx.beginPath();
+      ctx.moveTo(barX + barWidth, ty);
+      ctx.lineTo(barX + barWidth + 5, ty);
+      ctx.stroke();
+      ctx.fillText(v.toFixed(2), barX + barWidth + 9, ty);
+    });
 
-    ctx.save();
-    ctx.translate(barX + barWidth + 58, barTop + barHeight / 2);
+    ctx.translate(barX + barWidth + 62, barTop + barHeight / 2);
     ctx.rotate(-Math.PI / 2);
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     ctx.fillStyle = t.ink;
     ctx.font = "15px sans-serif";
-    ctx.fillText("Connection weight", 0, 0);
-    ctx.restore();
+    ctx.fillText(WEIGHT, 0, 0);
     ctx.restore();
   },
 };
 
-// --- Chart -------------------------------------------------------------------
+// Frame and group dividers that expose the block-diagonal structure
+const frameDividers = {
+  id: "frameDividers",
+  afterDatasetsDraw(chart) {
+    const { ctx, chartArea } = chart;
+    const { left, right, top, bottom } = chartArea;
+    ctx.save();
+    ctx.strokeStyle = t.inkSoft;
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(left, top, right - left, bottom - top);
+    ctx.strokeStyle = t.ink;
+    ctx.globalAlpha = 0.35;
+    ctx.lineWidth = 2;
+    groupBoundaries.forEach((index) => {
+      const frac = index / nodeCount;
+      const bx = left + frac * (right - left);
+      const by = top + frac * (bottom - top);
+      ctx.beginPath();
+      ctx.moveTo(bx, top);
+      ctx.lineTo(bx, bottom);
+      ctx.moveTo(left, by);
+      ctx.lineTo(right, by);
+      ctx.stroke();
+    });
+    ctx.restore();
+  },
+};
+
 new Chart(canvas, {
   type: "scatter",
   data: {
     datasets: [
       {
-        data: cells.map((cell) => ({ x: cell.x, y: cell.y })),
-        pointRadius: 0,
-        showLine: false,
+        label: WEIGHT,
+        data: edges.map((d) => ({ x: d[TARGET], y: d[SOURCE] })),
+        pointStyle: "rect",
+        // a rect point has half-side 0.7071 * radius; fill the cell minus a 2 px gap
+        pointRadius: (c) => (Math.min(c.chart.scales.x.width, c.chart.scales.y.height) / nodeCount - 2) / 2 / Math.SQRT1_2,
+        pointHoverRadius: 0,
+        backgroundColor: edges.map((d) => rampAt(t.seqFields, (d[WEIGHT] - lo) / (hi - lo))),
+        borderWidth: 0,
       },
     ],
   },
-  plugins: [heatmapCells, colorbarPlugin],
+  plugins: [frameDividers, colorbarPlugin],
   options: {
     responsive: true,
     maintainAspectRatio: false,
     animation: false,
-    layout: {
-      padding: { right: 140, bottom: 6 },
-    },
+    layout: { padding: { right: 150, bottom: 6 } },
     plugins: {
       title: {
         display: true,
@@ -194,7 +182,7 @@ new Chart(canvas, {
       },
       subtitle: {
         display: true,
-        text: "Groups: D = Design · E = Engineering · M = Marketing",
+        text: "Groups: " + groups.map((g) => `${g[0]} = ${g}`).join(" · "),
         color: t.inkSoft,
         font: { size: 14 },
         padding: { bottom: 16 },
@@ -210,17 +198,18 @@ new Chart(canvas, {
         offset: true,
         grid: { display: false },
         border: { display: false },
-        ticks: { color: t.inkSoft, font: { size: 11 }, autoSkip: false, maxRotation: 90, minRotation: 90 },
-        title: { display: true, text: "Target node", color: t.ink, font: { size: 14 } },
+        ticks: { color: t.inkSoft, font: { size: 14 }, autoSkip: false, maxRotation: 90, minRotation: 90 },
+        title: { display: true, text: TARGET, color: t.ink, font: { size: 14 } },
       },
       y: {
         type: "category",
         labels,
+        reverse: false,
         offset: true,
         grid: { display: false },
         border: { display: false },
-        ticks: { color: t.inkSoft, font: { size: 11 }, autoSkip: false },
-        title: { display: true, text: "Source node", color: t.ink, font: { size: 14 } },
+        ticks: { color: t.inkSoft, font: { size: 14 }, autoSkip: false },
+        title: { display: true, text: SOURCE, color: t.ink, font: { size: 14 } },
       },
     },
   },

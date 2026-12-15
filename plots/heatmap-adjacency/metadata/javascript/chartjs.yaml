@@ -2,136 +2,129 @@ library: chartjs
 language: javascript
 specification_id: heatmap-adjacency
 created: '2026-09-05T03:03:24Z'
-updated: '2026-09-05T03:15:55Z'
+updated: '2026-12-15T07:44:18Z'
 generated_by: claude-sonnet
-workflow_run: 33940434354
+workflow_run: 49489769151
 issue: 5240
-language_version: 22.23.2
-library_version: 4.4.7
+language_version: 22.23.5
+library_version: 4.6.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-adjacency/javascript/chartjs/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-adjacency/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-adjacency/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-adjacency/javascript/chartjs/plot-dark.html
-quality_score: 87
+quality_score: 89
 review:
   strengths:
-  - 'Idiomatic, rules-compliant workaround for Chart.js''s missing matrix chart type:
-    a scatter chart supplies the category scales, and a native afterDatasetsDraw plugin
-    draws the cells directly on canvas — no banned chartjs-chart-matrix or external
-    library, per the library''s ''no workarounds'' rule.'
-  - 'Attempt 1''s VQ-06 gap is closed: explicit ''Source node'' / ''Target node''
-    axis titles now state the row/column semantics instead of relying on tick labels
-    alone.'
-  - 'Attempt 1''s group-identity weakness is closed: a subtitle (''Groups: D = Design
-    · E = Engineering · M = Marketing'') spells out the abbreviations so viewers no
-    longer have to infer group names from single letters.'
-  - Correct imprint_seq colorbar (green to blue) with accurate min/max labels and
-    a clearly labeled 'Connection weight' axis title; community-boundary divider lines
-    correctly expose the block-diagonal structure the spec asks for.
-  - Symmetric adjacency matrix fills both triangles, self-loops are neutralized to
-    zero, absent edges render as the page background, and theme-adaptive chrome (ink/inkSoft
-    tokens) is threaded correctly through title, ticks, colorbar text, and boundary
-    lines in both renders.
+  - 'The matrix cells are the Chart.js dataset itself: one scatter dataset on two
+    category scales with pointStyle ''rect'' and a scriptable pointRadius sizing each
+    square to its cell minus a 2 px gutter, colored per point from the edge weight.'
+  - Continuous color uses the theme's field stops (t.seqFields) in both cells and
+    color bar gradient, so absent edges stay the page color and remain distinct from
+    the weakest edge in both themes.
+  - Nodes are ordered by team, and data-derived divider lines at the group boundaries
+    show three clear blocks along the diagonal; the matrix is symmetric with an empty
+    diagonal.
+  - The x axis sits on top (matrix convention), with Source node / Target node titles
+    and a subtitle key for the D/E/M codes.
+  - The color bar now carries round ticks computed from the weight range, so weights
+    can be read off any color.
   weaknesses:
-  - At mobile width (~400px) the 22 rotated tick labels at 11px will still be tight
-    to read — for large networks the spec itself suggests showing only group-boundary
-    labels instead of every node name.
-  - The colorbar's bottom tick reads '0.00' but the minimum weight on any actually-drawn
-    edge is ~0.1 (true zero-weight cells are absent edges rendered as the page background,
-    a different visual channel) — a viewer could misread the scale's practical floor.
-  - Helper functions (lcg, hexToRgb, weightColor) add a bit of structure beyond a
-    flat script, though they are reasonably justified by the custom-plugin rendering
-    approach this plot type requires.
+  - 'Suggestion: the rotated top tick labels sit about a third of a cell left of their
+    column centers; centering them on the columns would tighten the label-to-cell
+    alignment.'
+  - 'Suggestion: label the color bar''s range ends (0.12, 0.97) alongside the round
+    ticks so the full weight range is visible.'
+  - 'Suggestion: for networks far above 22 nodes, show only the group names at the
+    boundaries, as the Notes allow.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1), not pure white — matches the light theme surface.
-      Chrome: Title "heatmap-adjacency · javascript · chartjs · anyplot.ai" in bold dark ink at top, clearly readable. Subtitle "Groups: D = Design · E = Engineering · M = Marketing" in soft dark gray beneath it, legible. "Target node" axis title above the top tick labels (D1-D7, E1-E9, M1-M6, rotated 90°) and "Source node" axis title to the left of the row tick labels — both new since attempt 1 and both clearly readable. Thin gray group-boundary lines separate the Design/Engineering/Marketing blocks. Colorbar on the right labeled "Connection weight" with "0.97" at top and "0.00" at bottom, both readable, fully inside the canvas with generous right margin.
-      Data: Matrix cells colored on the imprint_seq scale (brand green #009E73 for low weights fading to steel blue #4467A3 for high weights); absent-edge cells render as the page background (invisible), diagonal self-loops are also blank. Same-group cells are visibly denser/darker, producing clear block-diagonal clusters for each of the three groups; the matrix is visually symmetric across the diagonal.
-      Legibility verdict: PASS — all title, subtitle, axis-title, tick-label, and colorbar text is clearly readable against the light background; no light-on-light issues; no clipped text found at any edge (checked top, bottom, left, right crops).
+      Background: warm off-white (#FAF8F1), not pure white.
+      Chrome: bold dark title 'heatmap-adjacency · javascript · chartjs · anyplot.ai' and gray subtitle 'Groups: D = Design · E = Engineering · M = Marketing'; 'Target node' title over 22 rotated top tick labels (D1-D7, E1-E9, M1-M6) at 14px and 'Source node' left of the row labels. Dark frame with gray group dividers. Vertical color bar 'Connection weight' with round ticks 0.25, 0.50, 0.75. All text dark and readable, nothing clipped.
+      Data: 22x22 symmetric matrix of square cells with 2 px gutters on the light field ramp, pale mint (weak) through teal and blue to deep indigo (strong); absent edges and the empty diagonal show the page color. Three dense blocks along the diagonal, sparse mint cells between groups.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17), not pure black — matches the dark theme surface.
-      Chrome: Title, subtitle, "Target node" / "Source node" axis titles, and tick labels all render in light ink/soft-gray, fully legible against the dark background. Group-boundary lines remain visible as subtle light-gray dividers. Colorbar labels and "Connection weight" text render in light ink, readable, same position as the light render.
-      Data: Cell colors are identical to the light render (same green-to-blue gradient and the same weight pattern per cell) — only the chrome (background, text, dividers) flipped, as required.
-      Legibility verdict: PASS — no dark-on-dark failures; all text remains clearly visible against the near-black surface; no clipped text found at any edge.
+      Background: warm near-black (#1A1A17), not pure black.
+      Chrome: title, subtitle, axis titles, tick labels and color bar ticks in light ink / soft gray, all readable; no dark-on-dark text. Frame and dividers light gray and visible.
+      Data: same cell pattern on the dark field ramp: weak edges dark olive/green, strong edges pale blue/lavender (continuous ramp uses the dark stops as intended). Dark olive weak cells remain distinct from the near-black absent-edge background.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 27
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All text readable in both themes at full size; 11px rotated node
-          tick labels across 22 nodes will be tight at 400px mobile width
+        comment: Explicit sizes (title 22, ticks 14, axis titles 14, color bar 14/15);
+          all text readable in both themes.
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: No text/data collisions; rotated top labels are close together but
-          not overlapping
+        comment: No collisions; the rotated top labels are close together but separate.
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Cell squares clearly sized and colored for a 22-node matrix at full
-          resolution
+        comment: Cells fill their slots with a 2 px gutter; weak cells stay visible
+          against the page in both themes.
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: imprint_seq green-to-blue is CVD-safe, no red-green sole signal
+        comment: The sequential field ramp is lightness-monotone and CVD-safe.
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square canvas, good proportions, colorbar and its label fit fully
-          inside the frame, nothing cut off at any edge
+        comment: The square canvas is well used; the matrix, color bar and its title
+          fit, nothing cut off.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'Fixed since attempt 1: explicit ''Source node'' / ''Target node''
-          axis titles now state row/column semantics, plus the colorbar title'
+        comment: Source node / Target node axis titles and the Connection weight color
+          bar title are text for a reader.
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: imprint_seq used correctly for continuous weight; theme-correct backgrounds
-          in both renders
+        comment: Cells and color bar use t.seqFields, the theme's field stops; backgrounds
+          and chrome are theme-correct.
     design_excellence:
-      score: 15
+      score: 13
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: Custom colorbar plugin, group-boundary dividers, and a group-name
-          subtitle — above-generic polish
+        comment: 'Beyond the baseline: x axis on top following the matrix convention,
+          an enclosing frame, and a subtitle key naming the group codes.'
       - id: DE-02
         name: Visual Refinement
         score: 4
         max: 6
         passed: true
-        comment: Enclosed frame appropriate for a matrix heatmap, subtle boundary
-          lines, generous colorbar whitespace
+        comment: Cells sized to their slots with uniform 2 px gutters; the grid is
+          replaced by a frame and group dividers chosen for a matrix.
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 4
         max: 6
         passed: true
-        comment: Grouped node ordering, boundary dividers, and the new group-name
-          subtitle together create an immediately readable block-diagonal focal point
+        comment: Group dividers derived from the data frame the three diagonal blocks,
+          making the community structure the focal point.
     spec_compliance:
       score: 15
       max: 15
@@ -141,88 +134,92 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct adjacency matrix heatmap
+        comment: An adjacency matrix heatmap.
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Symmetric fill, weight-to-color mapping, distinct absent-edge background,
-          colorbar legend, cluster-ordered nodes
+        comment: Group-ordered nodes, both triangles filled, weight as color intensity,
+          distinct background for absent edges, color bar, node-name tick labels (C1-C5
+          met).
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: All nodes on both axes, weight correctly mapped to color
+        comment: Each edge sits at its source row and target column; the color bar
+          carries round ticks (0.25, 0.50, 0.75) a weight can be read off.
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format exact; colorbar plus new group-name subtitle act as
-          the legend
+        comment: Exact title format, a titled color bar, and a subtitle keying the
+          group codes.
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Weighted symmetric graph, self-loops neutralized, community structure
-          — covers most adjacency-matrix aspects
+        comment: A weighted undirected graph with dense communities and sparse between-group
+          links shows block structure and cross-links.
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible, neutral coworker collaboration network across three teams
+        comment: A plausible, neutral coworker collaboration network across Design,
+          Engineering and Marketing.
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 22 nodes within the 20-200 spec range; weight values realistic
+        comment: 22 nodes, inside the 20-200 range; weights 0.12-0.97 on a 0-1 strength
+          scale; symmetry checked in the render.
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: A few small helper functions (lcg, hexToRgb, weightColor), justified
-          by the custom-plugin approach
+        comment: Constants, data, plot top to bottom; rampAt is a short helper and
+          the plugins are allowed.
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic fixed-seed LCG
+        comment: Fixed-seed LCG.
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports, pure vanilla JS/canvas
+        comment: No imports; uses the Chart global.
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: No fake UI; genuine plugin-based rendering appropriate for the task
+        comment: Compact, nothing dead; cells are dataset points, not hand-painted
+          rectangles.
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Mount-node contract respected; current Chart.js v4 API; animation
-          disabled
+        comment: 'Mount-node contract, Chart.js 4 API, animation: false.'
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -230,27 +227,29 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Correct use of category scales and the Chart.js plugin system for
-          a chart type Chart.js doesn't support natively
+        comment: Category scales with offset, a scatter dataset whose rect points
+          are the cells, per-point backgroundColor arrays.
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
-        passed: true
-        comment: Demonstrates deep Chart.js extensibility knowledge (afterDatasetsDraw,
-          afterDraw plugins) while respecting the 'no community plugin' rule
+        passed: false
+        comment: Scriptable pointRadius reading chart.scales to size the rect points;
+          the built-in subtitle plugin; afterDatasetsDraw/afterDraw plugin hooks.
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-5ee43a5243
+  rendered_at: '2026-12-15T07:41:11Z'
 impl_tags:
   dependencies: []
   techniques:
   - colorbar
-  - annotations
+  - custom-legend
   patterns:
   - data-generation
   - matrix-construction
-  - iteration-over-groups
-  dataprep: []
+  dataprep:
+  - normalization
   styling:
-  - custom-colormap
-  - gradient-fill
-  - alpha-blending
+  - publication-ready
+  - minimal-chrome
