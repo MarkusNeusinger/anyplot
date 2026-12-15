@@ -6,41 +6,49 @@
 //# anyplot-orientation: square
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic) ----------------------------------------
+// Constants
 // Time horizon rings, innermost (near-term) to outermost (long-term).
 const RINGS = ["Now", "Next 6 Months", "1-2 Years", "3+ Years"];
-// Thematic sectors, placed clockwise starting just right of the top gap.
-const SECTORS = ["AI & ML", "Cloud Infrastructure", "Cybersecurity", "Sustainability"];
 const SYMBOLS = ["circle", "diamond", "triangle", "square"];
 
-const ITEMS = [
-  { name: "Generative Search", sector: 0, ring: 0 },
-  { name: "Multimodal Assistants", sector: 0, ring: 0 },
-  { name: "On-device LLMs", sector: 0, ring: 1 },
-  { name: "Agentic Workflows", sector: 0, ring: 1 },
-  { name: "Neuromorphic Chips", sector: 0, ring: 3 },
-  { name: "Serverless GPU Pools", sector: 1, ring: 0 },
-  { name: "Edge Caching Mesh", sector: 1, ring: 1 },
-  { name: "Confidential Computing", sector: 1, ring: 1 },
-  { name: "WASM Microservices", sector: 1, ring: 2 },
-  { name: "Quantum Cloud APIs", sector: 1, ring: 3 },
-  { name: "Passwordless Auth", sector: 2, ring: 0 },
-  { name: "Zero Trust Mesh", sector: 2, ring: 0 },
-  { name: "AI Threat Hunting", sector: 2, ring: 1 },
-  { name: "Homomorphic Encryption", sector: 2, ring: 2 },
-  { name: "Post-Quantum Crypto", sector: 2, ring: 3 },
-  { name: "Carbon-aware Compute", sector: 3, ring: 0 },
-  { name: "Green Data Centers", sector: 3, ring: 1 },
-  { name: "Circular Hardware", sector: 3, ring: 2 },
-  { name: "Direct Air Capture Tech", sector: 3, ring: 2 },
-  { name: "Fusion Power Grids", sector: 3, ring: 3 },
+// Columns: set these to your data's column names
+const NAME = "Innovation"; // role: name
+const RING = "Time horizon"; // role: ring
+const SECTOR = "Sector"; // role: sector
+
+// Data: replace this block with your own records, one object per row
+const data = [
+  { [NAME]: "Generative Search", [SECTOR]: "AI & ML", [RING]: "Now" },
+  { [NAME]: "Multimodal Assistants", [SECTOR]: "AI & ML", [RING]: "Now" },
+  { [NAME]: "On-device LLMs", [SECTOR]: "AI & ML", [RING]: "Next 6 Months" },
+  { [NAME]: "Agentic Workflows", [SECTOR]: "AI & ML", [RING]: "Next 6 Months" },
+  { [NAME]: "Neuromorphic Chips", [SECTOR]: "AI & ML", [RING]: "3+ Years" },
+  { [NAME]: "Serverless GPU Pools", [SECTOR]: "Cloud Infrastructure", [RING]: "Now" },
+  { [NAME]: "Edge Caching Mesh", [SECTOR]: "Cloud Infrastructure", [RING]: "Next 6 Months" },
+  { [NAME]: "Confidential Computing", [SECTOR]: "Cloud Infrastructure", [RING]: "Next 6 Months" },
+  { [NAME]: "WASM Microservices", [SECTOR]: "Cloud Infrastructure", [RING]: "1-2 Years" },
+  { [NAME]: "Quantum Cloud APIs", [SECTOR]: "Cloud Infrastructure", [RING]: "3+ Years" },
+  { [NAME]: "Passwordless Auth", [SECTOR]: "Cybersecurity", [RING]: "Now" },
+  { [NAME]: "Zero Trust Mesh", [SECTOR]: "Cybersecurity", [RING]: "Now" },
+  { [NAME]: "AI Threat Hunting", [SECTOR]: "Cybersecurity", [RING]: "Next 6 Months" },
+  { [NAME]: "Post-Quantum Crypto", [SECTOR]: "Cybersecurity", [RING]: "3+ Years" },
+  { [NAME]: "Homomorphic Encryption", [SECTOR]: "Cybersecurity", [RING]: "1-2 Years" },
+  { [NAME]: "Green Data Centers", [SECTOR]: "Sustainability", [RING]: "Next 6 Months" },
+  { [NAME]: "Circular Hardware", [SECTOR]: "Sustainability", [RING]: "1-2 Years" },
+  { [NAME]: "Direct Air Capture Tech", [SECTOR]: "Sustainability", [RING]: "1-2 Years" },
+  { [NAME]: "Fusion Power Grids", [SECTOR]: "Sustainability", [RING]: "3+ Years" },
+  { [NAME]: "Carbon-aware Compute", [SECTOR]: "Sustainability", [RING]: "Now" },
 ];
 
-// --- Polar layout (near-full circle, small top gap for the ring-axis labels) --
-const GAP_DEG = 60;
+// Plot: reads only data and the constants above
+// Thematic sectors, in order of appearance, placed clockwise from the top gap.
+const SECTORS = [...new Set(data.map((d) => d[SECTOR]))];
+
+// --- Polar layout (three-quarter circle; the open top quarter holds the ring labels)
+const GAP_DEG = 90;
 const SECTOR_SPAN_DEG = (360 - GAP_DEG) / SECTORS.length;
 const SECTOR_START_DEG = GAP_DEG / 2; // first sector begins just right of 12 o'clock
-const RING_BOUNDS = [0, 0.24, 0.48, 0.72, 0.96]; // normalized radius per ring boundary
+const RING_BOUNDS = [0, ...RINGS.map((_, i) => ((i + 1) * 0.96) / RINGS.length)]; // normalized radius per ring boundary
 const MAX_R = RING_BOUNDS[RING_BOUNDS.length - 1];
 const DEG2RAD = Math.PI / 180;
 
@@ -52,23 +60,25 @@ function toXY(radius, angleDeg) {
 
 // Spread items evenly across their sector's angular span (8% inset each side)
 // so consecutive items never share an angle, independent of ring assignment.
-const bySector = SECTORS.map((_, i) => ITEMS.filter((item) => item.sector === i));
 const seriesData = SECTORS.map((sectorName, sectorIndex) => {
-  const items = bySector[sectorIndex];
+  const items = data.filter((d) => d[SECTOR] === sectorName);
   const inset = SECTOR_SPAN_DEG * 0.08;
   const usableSpan = SECTOR_SPAN_DEG - 2 * inset;
   const sectorStart = SECTOR_START_DEG + sectorIndex * SECTOR_SPAN_DEG;
   const points = items.map((item, i) => {
     const angleDeg = sectorStart + inset + ((i + 0.5) / items.length) * usableSpan;
-    const ringMid = (RING_BOUNDS[item.ring] + RING_BOUNDS[item.ring + 1]) / 2;
+    const ring = RINGS.indexOf(item[RING]);
+    // Alternate items inward/outward inside their ring cell so neighbours at close angles separate.
+    const ringWidth = RING_BOUNDS[ring + 1] - RING_BOUNDS[ring];
+    const ringMid = (RING_BOUNDS[ring] + RING_BOUNDS[ring + 1]) / 2 + (i % 2 ? -0.3 : 0.3) * ringWidth;
     const [x, y] = toXY(ringMid, angleDeg);
     // Push the data label radially outward from the chart center.
     const [dx, dy] = toXY(1, angleDeg);
     return {
       x,
       y,
-      name: item.name,
-      ring: RINGS[item.ring],
+      name: item[NAME],
+      ring: item[RING],
       sector: sectorName,
       dataLabels: {
         x: dx * 24,
@@ -81,13 +91,14 @@ const seriesData = SECTORS.map((sectorName, sectorIndex) => {
   return {
     name: sectorName,
     color: t.palette[sectorIndex],
-    marker: { symbol: SYMBOLS[sectorIndex] },
+    marker: { symbol: SYMBOLS[sectorIndex % SYMBOLS.length] },
     data: points,
   };
 });
 
 // --- Chart -------------------------------------------------------------------
 Highcharts.chart("container", {
+  palette: { colorScheme: t.theme },
   chart: {
     backgroundColor: "transparent",
     animation: false,
@@ -120,10 +131,10 @@ Highcharts.chart("container", {
       marker: { radius: 9, lineColor: t.pageBg, lineWidth: 1.5 },
       dataLabels: {
         enabled: true,
-        allowOverlap: false,
+        allowOverlap: true,
         style: {
           color: t.inkSoft,
-          fontSize: "12px",
+          fontSize: "13px",
           fontWeight: "normal",
           textOutline: "none",
         },
@@ -182,7 +193,7 @@ function drawRadarChrome(chart) {
   RING_BOUNDS.slice(0, -1).forEach((inner, i) => {
     if (i % 2 !== 0) return;
     const outer = RING_BOUNDS[i + 1];
-    const outline = [...arcPoints(outer, ringStart, ringEnd), ...arcPoints(inner, ringEnd, ringStart)];
+    const outline = [...arcPoints(outer, ringStart, ringEnd), ...arcPoints(inner, ringStart, ringEnd).reverse()];
     r.path(pathFromPoints(outline, true))
       .attr({ fill: t.elevatedBg })
       .add(group);
