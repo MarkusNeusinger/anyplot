@@ -1,16 +1,18 @@
 // anyplot.ai
 // maze-printable: Printable Maze Puzzle
-// Library: chartjs 4.4.7 | JavaScript 22.23.2
-// Quality: 76/100 | Created: 2026-09-05
+// Library: chartjs 4.6.1 | JavaScript 22.23.5
+// Quality: 84/100 | Updated: 2026-12-15
 
 //# anyplot-orientation: square
 const t = window.ANYPLOT_TOKENS;
 
-// --- Maze generation: recursive-backtracker DFS on a grid graph ------------
-// A DFS spanning tree over the cell graph guarantees exactly one path
-// between any two cells (a "perfect" maze) — no loops, no isolated pockets.
-const COLS = 20;
-const ROWS = 20;
+// Columns: the maze parameters
+const WIDTH = "width"; // role: width
+const HEIGHT = "height"; // role: height
+const SEED = "seed"; // role: seed
+
+// Sides of a cell
+const [NORTH, SOUTH, WEST, EAST] = ["N", "S", "W", "E"];
 
 // Tiny fixed-seed LCG — the browser has no seeded RNG.
 function makeRng(seed) {
@@ -20,98 +22,60 @@ function makeRng(seed) {
     return state / 4294967296;
   };
 }
-const rng = makeRng(42);
 
-function shuffle(arr) {
-  for (let i = arr.length - 1; i > 0; i--) {
-    const j = Math.floor(rng() * (i + 1));
-    [arr[i], arr[j]] = [arr[j], arr[i]];
-  }
-  return arr;
-}
+// Data: one record, the maze to generate
+const data = [{ [WIDTH]: 20, [HEIGHT]: 20, [SEED]: 42 }];
 
-const visited = new Array(COLS * ROWS).fill(false);
-const walls = Array.from({ length: COLS * ROWS }, () => ({
-  N: true,
-  S: true,
-  E: true,
-  W: true,
-}));
-
+// Plot: recursive-backtracker DFS on the grid graph. A spanning tree over the
+// cell graph gives exactly one route between any two cells (a perfect maze).
+const cols = data[0][WIDTH];
+const rows = data[0][HEIGHT];
+const rng = makeRng(data[0][SEED]);
+const passages = Array.from({ length: cols * rows }, () => new Set());
+const visited = new Array(cols * rows).fill(false);
 const stack = [[0, 0]];
 visited[0] = true;
 while (stack.length > 0) {
-  const [col, row] = stack[stack.length - 1];
-  const candidates = shuffle([
-    [col, row - 1, "N", "S"],
-    [col, row + 1, "S", "N"],
-    [col - 1, row, "W", "E"],
-    [col + 1, row, "E", "W"],
-  ]).filter(
-    ([nc, nr]) => nc >= 0 && nc < COLS && nr >= 0 && nr < ROWS && !visited[nr * COLS + nc],
-  );
-
-  if (candidates.length === 0) {
+  const [c, r] = stack[stack.length - 1];
+  const options = [
+    [c, r - 1, NORTH, SOUTH],
+    [c, r + 1, SOUTH, NORTH],
+    [c - 1, r, WEST, EAST],
+    [c + 1, r, EAST, WEST],
+  ].filter(([nc, nr]) => nc >= 0 && nc < cols && nr >= 0 && nr < rows && !visited[nr * cols + nc]);
+  if (options.length === 0) {
     stack.pop();
     continue;
   }
-  const [nextCol, nextRow, dir, opposite] = candidates[0];
-  walls[row * COLS + col][dir] = false;
-  walls[nextRow * COLS + nextCol][opposite] = false;
-  visited[nextRow * COLS + nextCol] = true;
-  stack.push([nextCol, nextRow]);
+  const [nc, nr, dir, back] = options[Math.floor(rng() * options.length)];
+  passages[r * cols + c].add(dir);
+  passages[nr * cols + nc].add(back);
+  visited[nr * cols + nc] = true;
+  stack.push([nc, nr]);
 }
 
-// --- Wall segments: remaining walls as (x1,y1)-(x2,y2) data-space lines ----
-// Cell (col, row) occupies x in [col, col+1], y in [ROWS-row-1, ROWS-row] so
-// row 0 (the start row) renders at the top of the chart.
-const wallLines = [];
-for (let row = 0; row < ROWS; row++) {
-  for (let col = 0; col < COLS; col++) {
-    const cell = walls[row * COLS + col];
-    if (cell.N) wallLines.push([col, ROWS - row, col + 1, ROWS - row]);
-    if (cell.W) wallLines.push([col, ROWS - row - 1, col, ROWS - row]);
+// Wall segments as points, with a null point between segments so the line
+// breaks. Row 0 is drawn at the top.
+const wallPoints = [];
+const addWall = (x1, y1, x2, y2) => wallPoints.push({ x: x1, y: y1 }, { x: x2, y: y2 }, { x: null, y: null });
+for (let r = 0; r < rows; r++) {
+  for (let c = 0; c < cols; c++) {
+    const open = passages[r * cols + c];
+    const y = rows - r;
+    if (!open.has(NORTH)) addWall(c, y, c + 1, y);
+    if (!open.has(WEST)) addWall(c, y - 1, c, y);
+    if (r === rows - 1 && !open.has(SOUTH)) addWall(c, y - 1, c + 1, y - 1);
+    if (c === cols - 1 && !open.has(EAST)) addWall(c + 1, y - 1, c + 1, y);
   }
 }
-for (let col = 0; col < COLS; col++) {
-  if (walls[(ROWS - 1) * COLS + col].S) wallLines.push([col, 0, col + 1, 0]);
-}
-for (let row = 0; row < ROWS; row++) {
-  if (walls[row * COLS + (COLS - 1)].E) wallLines.push([COLS, ROWS - row - 1, COLS, ROWS - row]);
-}
 
-// Start (top-left cell) and goal (bottom-right cell), at cell centers.
-const startPoint = [{ x: 0.5, y: ROWS - 0.5 }];
-const goalPoint = [{ x: COLS - 0.5, y: 0.5 }];
+// Start (top-left cell) and goal (bottom-right cell) at cell centers.
+const startPoint = [{ x: 0.5, y: rows - 0.5 }];
+const goalPoint = [{ x: cols - 0.5, y: 0.5 }];
 
-// --- Wall plugin: draws the maze directly on the canvas 2D context, mapping
-// data-space coordinates through the chart's own linear scales. This is a
-// Chart.js-native technique (a plugin hooking chart lifecycle + scale API)
-// rather than a portable point/line-dataset trick.
-const mazeWallsPlugin = {
-  id: "mazeWalls",
-  beforeDatasetsDraw(chart) {
-    const { ctx, scales } = chart;
-    ctx.save();
-    ctx.strokeStyle = t.ink;
-    ctx.lineWidth = 9;
-    ctx.lineCap = "square";
-    ctx.lineJoin = "miter";
-    ctx.beginPath();
-    for (const [x1, y1, x2, y2] of wallLines) {
-      ctx.moveTo(scales.x.getPixelForValue(x1), scales.y.getPixelForValue(y1));
-      ctx.lineTo(scales.x.getPixelForValue(x2), scales.y.getPixelForValue(y2));
-    }
-    ctx.stroke();
-    ctx.restore();
-  },
-};
-
-// --- Mount -------------------------------------------------------------
 const canvas = document.createElement("canvas");
 document.getElementById("container").appendChild(canvas);
 
-// --- Chart -----------------------------------------------------------------
 const title = "maze-printable · javascript · chartjs · anyplot.ai";
 
 new Chart(canvas, {
@@ -119,11 +83,25 @@ new Chart(canvas, {
   data: {
     datasets: [
       {
+        label: "Walls",
+        data: wallPoints,
+        spanGaps: false,
+        clip: false, // the outer boundary sits on the chart-area edge; clipping would halve it
+        pointRadius: 0,
+        pointHitRadius: 0,
+        borderWidth: 9,
+        borderColor: t.ink,
+        borderCapStyle: "square",
+        borderJoinStyle: "miter",
+        tension: 0,
+      },
+      {
         label: "Start",
         data: startPoint,
         showLine: false,
         pointStyle: "triangle",
-        pointRadius: 26,
+        pointRadius: 16,
+        pointBorderWidth: 0,
         backgroundColor: t.palette[0],
         borderColor: t.palette[0],
       },
@@ -131,14 +109,14 @@ new Chart(canvas, {
         label: "Goal",
         data: goalPoint,
         showLine: false,
-        pointStyle: "star",
-        pointRadius: 30,
+        pointStyle: "rectRot",
+        pointRadius: 16,
+        pointBorderWidth: 0,
         backgroundColor: t.palette[1],
         borderColor: t.palette[1],
       },
     ],
   },
-  plugins: [mazeWallsPlugin],
   options: {
     responsive: true,
     maintainAspectRatio: false,
@@ -149,12 +127,17 @@ new Chart(canvas, {
       legend: {
         display: true,
         position: "bottom",
-        labels: { color: t.ink, font: { size: 16 }, usePointStyle: true },
+        labels: {
+          color: t.ink,
+          font: { size: 16 },
+          usePointStyle: true,
+          filter: (item) => item.text !== "Walls",
+        },
       },
     },
     scales: {
-      x: { type: "linear", min: 0, max: COLS, display: false },
-      y: { type: "linear", min: 0, max: ROWS, display: false },
+      x: { type: "linear", min: 0, max: cols, display: false },
+      y: { type: "linear", min: 0, max: rows, display: false },
     },
   },
 });
