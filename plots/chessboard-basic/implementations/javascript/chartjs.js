@@ -31,9 +31,10 @@ const squares = data.map((d) => {
 
 // Semantic exception (default-style-guide.md): a chess board is a real-world
 // object with a strong cream/wood color expectation, so dark squares use the
-// Imprint ochre hue (earth/wood) instead of the canonical position-2 lavender,
-// and light squares use the elevated-surface token rather than a custom hex.
-const LIGHT_SQUARE = t.elevatedBg;
+// Imprint ochre hue (earth/wood) instead of the canonical position-2 lavender.
+// Light squares are a fixed cream in both themes (the board is a physical
+// object, only the chrome flips), so they stay lighter than the dark squares.
+const LIGHT_SQUARE = "#F1E4C3"; // cream — wood-board association
 const DARK_SQUARE = t.palette[3]; // #BD8233 ochre — wood association
 
 // --- Square-aspect layout plugin --------------------------------------------
