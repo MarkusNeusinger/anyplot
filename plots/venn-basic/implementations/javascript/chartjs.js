@@ -100,87 +100,84 @@ const lastWords = setCols.map((c) => c.split(" ").pop());
 const shared = n > 1 && setCols.every((c) => c.includes(" ")) && lastWords.every((w) => w === lastWords[0]);
 const shortName = (c) => (shared ? c.slice(0, c.length - lastWords[0].length - 1) : c);
 
-// Venn diagram plugin: Chart.js has no native Venn geometry, and a bubble
-// dataset sized to the real circle radius reserves layout padding equal to its
-// radius on every side. The dataset stays a near-invisible placeholder and
-// this plugin draws the circles and region labels from `chart.chartArea`.
+// Geometry in chart units: the x scale spans -1..1 and the y scale +-aspect, so
+// one unit is the same length on both axes and a scatter point's pixel radius
+// equals its radius in units times the pixels per unit.
 //
 // Circle radii scale with sqrt(set size) (area proportional to size). Each
 // pairwise center distance is solved so the two-circle lens area matches that
 // pair's overlap size at the same area-per-element scale; the third circle is
-// trilaterated from its two solved distances.
-const vennDiagram = {
-  id: "vennDiagram",
+// trilaterated from its two solved distances, then the cluster is scaled to
+// fill a chart area of the given aspect (height / width) and centered.
+function vennLayout(aspect) {
+  const radii = totals.map((v) => Math.sqrt(v));
+  const dist = (i, j) => solveDistanceForArea(radii[i], radii[j], Math.PI * sizeOf((1 << i) | (1 << j)));
+  const dAB = dist(0, 1);
+  const raw = [{ x: 0, y: 0 }, { x: dAB, y: 0 }];
+  if (n === 3) {
+    const dAC = dist(0, 2);
+    const dBC = dist(1, 2);
+    const px = (dAC * dAC - dBC * dBC + dAB * dAB) / (2 * dAB);
+    raw.push({ x: px, y: Math.sqrt(Math.max(dAC * dAC - px * px, 0)) });
+  }
+  const minX = Math.min(...raw.map((p, i) => p.x - radii[i]));
+  const maxX = Math.max(...raw.map((p, i) => p.x + radii[i]));
+  const minY = Math.min(...raw.map((p, i) => p.y - radii[i]));
+  const maxY = Math.max(...raw.map((p, i) => p.y + radii[i]));
+  // Room around the cluster for the set names (in units of half the chart width).
+  const marginX = 0.1;
+  const marginY = 0.1;
+  const scale = Math.min((2 - 2 * marginX) / (maxX - minX), (2 * aspect - 2 * marginY) / (maxY - minY));
+  const midX = (minX + maxX) / 2;
+  const midY = (minY + maxY) / 2;
+  return raw.map((p, i) => ({ x: (p.x - midX) * scale, y: (p.y - midY) * scale, r: radii[i] * scale }));
+}
+
+// Before the first layout there is no chart area yet; the mount width stands in.
+const unitsToPixels = (chart) =>
+  chart.chartArea ? (chart.chartArea.right - chart.chartArea.left) / 2 : window.ANYPLOT_SIZE.width / 2;
+let layoutAspect = 0.95;
+const circles = vennLayout(layoutAspect);
+
+// Text on the circles: set names outside, exclusive counts inside each region.
+// The circles themselves are the datasets below.
+const vennLabels = {
+  id: "vennLabels",
+  afterLayout(chart) {
+    // The chart area's real aspect is only known after layout: refit once.
+    const { chartArea: a } = chart;
+    const aspect = (a.bottom - a.top) / (a.right - a.left);
+    if (Math.abs(aspect - layoutAspect) < 1e-3) return;
+    layoutAspect = aspect;
+    vennLayout(aspect).forEach((c, i) => Object.assign(chart.data.datasets[i], { data: [{ x: c.x, y: c.y }], radius: c.r }));
+    chart.options.scales.y.min = -aspect;
+    chart.options.scales.y.max = aspect;
+    chart.update("none");
+  },
   afterDatasetsDraw(chart) {
-    const { ctx, chartArea: area } = chart;
-    const width = area.right - area.left;
-    const height = area.bottom - area.top;
-    const cxMid = area.left + width / 2;
-    const cyMid = area.top + height / 2;
-
-    const k = (height * 0.34) / Math.sqrt(Math.max(...totals));
-    const radii = totals.map((v) => k * Math.sqrt(v));
-    const areaPerElement = Math.PI * k * k;
-    const dist = (i, j) =>
-      solveDistanceForArea(radii[i], radii[j], areaPerElement * sizeOf((1 << i) | (1 << j)));
-
-    // Set 0 at the origin, set 1 on the x-axis, set 2 by trilateration.
-    const dAB = dist(0, 1);
-    const localRaw = [{ x: 0, y: 0 }, { x: dAB, y: 0 }];
-    if (n === 3) {
-      const dAC = dist(0, 2);
-      const dBC = dist(1, 2);
-      const px = (dAC * dAC - dBC * dBC + dAB * dAB) / (2 * dAB);
-      localRaw.push({ x: px, y: Math.sqrt(Math.max(dAC * dAC - px * px, 0)) });
-    }
-    const centroid = {
-      x: localRaw.reduce((s, p) => s + p.x, 0) / n,
-      y: localRaw.reduce((s, p) => s + p.y, 0) / n,
-    };
-    const local = localRaw.map((p) => ({ x: p.x - centroid.x, y: p.y - centroid.y }));
-
-    // Fit the circles inside the chart area, leaving room for set names.
-    const labelMargin = 170;
-    const minX = Math.min(...local.map((p, i) => p.x - radii[i]));
-    const maxX = Math.max(...local.map((p, i) => p.x + radii[i]));
-    const minY = Math.min(...local.map((p, i) => p.y - radii[i]));
-    const maxY = Math.max(...local.map((p, i) => p.y + radii[i]));
-    const fitScale = Math.min(
-      (width - 2 * labelMargin) / (maxX - minX),
-      (height - 2 * labelMargin) / (maxY - minY),
-      1
-    );
-
-    // Canvas y grows downward; local y was built "up positive", so flip it.
-    const centers = local.map((p, i) => ({
-      x: cxMid + p.x * fitScale,
-      y: cyMid - p.y * fitScale,
-      r: radii[i] * fitScale,
+    const { ctx, chartArea: area, scales } = chart;
+    const ppu = unitsToPixels(chart);
+    const centers = chart.data.datasets.map((ds) => ({
+      x: scales.x.getPixelForValue(ds.data[0].x),
+      y: scales.y.getPixelForValue(ds.data[0].y),
+      r: ds.radius * ppu,
     }));
+    const cxMid = (area.left + area.right) / 2;
+    const cyMid = (area.top + area.bottom) / 2;
 
     ctx.save();
-
-    // Circles — drawn with translucent fill so overlaps blend visibly.
-    centers.forEach((c, i) => {
-      ctx.beginPath();
-      ctx.arc(c.x, c.y, c.r, 0, Math.PI * 2);
-      ctx.fillStyle = withAlpha(t.palette[i], 0.5);
-      ctx.fill();
-      ctx.lineWidth = 1.5;
-      ctx.strokeStyle = withAlpha(t.palette[i], 0.9);
-      ctx.stroke();
-    });
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
 
     // Set names, placed radially outward from the cluster center so they
     // clear the neighboring circles regardless of the layout.
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
     setCols.forEach((name, i) => {
       const c = centers[i];
       const [dx, dy] = normalize(c.x - cxMid, c.y - cyMid);
       ctx.fillStyle = t.ink;
       ctx.font = "bold 24px -apple-system, sans-serif";
-      ctx.fillText(name, c.x + dx * (c.r + 26), c.y + dy * (c.r + 26));
+      // Above or below the circle, so a wide name never leaves the canvas.
+      ctx.fillText(name, c.x, c.y + Math.sign(dy) * (c.r + 28));
     });
 
     // Region anchors: an exclusive region sits inside its circle, away from
@@ -215,7 +212,7 @@ const vennDiagram = {
       ctx.font = "bold 26px -apple-system, sans-serif";
       ctx.fillText(String(exclusive(mask)), p.x, p.y - 12);
       ctx.fillStyle = t.inkSoft;
-      ctx.font = "13px -apple-system, sans-serif";
+      ctx.font = "14px -apple-system, sans-serif";
       ctx.fillText(caption(mask), p.x, p.y + 12);
     });
 
@@ -227,21 +224,28 @@ const canvas = document.createElement("canvas");
 document.getElementById("container").appendChild(canvas);
 
 new Chart(canvas, {
-  type: "bubble",
+  type: "scatter",
   data: {
-    // Invisible placeholder points — the circles are drawn by vennDiagram.
-    datasets: setCols.map((name) => ({
+    // One point per set at its circle center; the point's pixel radius is the
+    // circle's radius, so the datasets draw the circles themselves.
+    datasets: setCols.map((name, i) => ({
       label: name,
-      data: [{ x: 0, y: 0, r: 1 }],
-      backgroundColor: "transparent",
-      borderWidth: 0,
+      data: [{ x: circles[i].x, y: circles[i].y }],
+      radius: circles[i].r,
+      pointStyle: "circle",
+      pointRadius: (c) => c.dataset.radius * unitsToPixels(c.chart),
+      pointHoverRadius: (c) => c.dataset.radius * unitsToPixels(c.chart),
+      backgroundColor: withAlpha(t.palette[i], 0.5),
+      borderColor: withAlpha(t.palette[i], 0.9),
+      borderWidth: 1.5,
+      clip: false,
     })),
   },
   options: {
     responsive: true,
     maintainAspectRatio: false,
     animation: false,
-    layout: { padding: { top: 20, bottom: 40, left: 40, right: 40 } },
+    layout: { autoPadding: false, padding: { top: 20, bottom: 30, left: 30, right: 30 } },
     plugins: {
       title: {
         display: true,
@@ -255,15 +259,15 @@ new Chart(canvas, {
         text: `Reading habits: ${readers} adults read at least one genre`,
         color: t.inkSoft,
         font: { size: 16 },
-        padding: { bottom: 20 },
+        padding: { bottom: 10 },
       },
       legend: { display: false },
       tooltip: { enabled: false },
     },
     scales: {
       x: { display: false, min: -1, max: 1 },
-      y: { display: false, min: -1, max: 1 },
+      y: { display: false, min: -layoutAspect, max: layoutAspect },
     },
   },
-  plugins: [vennDiagram],
+  plugins: [vennLabels],
 });
