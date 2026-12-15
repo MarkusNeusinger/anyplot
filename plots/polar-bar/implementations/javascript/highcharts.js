@@ -13,38 +13,54 @@
 // the chart is real geometry, not a simulation.
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (wind rose: % of hourly observations by direction × speed bin) --
-const DIRECTIONS = [
-  "N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE",
-  "S", "SSW", "SW", "WSW", "W", "WNW", "NW", "NNW",
-];
-const SPEED_BINS = ["0–5 kt", "5–10 kt", "10–15 kt", "15+ kt"];
+// Columns: set these to your data's column names
+const DIRECTION = "Wind direction"; // role: direction
+const FREQUENCY = "Frequency (% of hours)"; // role: frequency
+const SPEED_BIN = "Wind speed"; // role: extra
 
-// Rows follow DIRECTIONS order; columns follow SPEED_BINS order. A bimodal
-// regime: the dominant onshore southwesterly (rows 9–12) carries both the
-// highest frequency and the highest share of strong gusts, and a lighter
-// secondary northeasterly land breeze (rows 1–3) reverses it part of the day.
-const FREQUENCY = [
-  [1.3, 1.0, 0.7, 0.4], // N
-  [1.5, 1.4, 1.0, 0.7], // NNE
-  [1.9, 2.2, 1.8, 1.1], // NE
-  [1.6, 1.6, 1.3, 0.9], // ENE
-  [1.3, 1.0, 0.8, 0.5], // E
-  [1.0, 0.8, 0.6, 0.4], // ESE
-  [0.9, 0.7, 0.5, 0.4], // SE
-  [1.1, 0.9, 0.7, 0.4], // SSE
-  [1.5, 1.4, 1.1, 0.8], // S
-  [2.2, 2.8, 2.7, 1.9], // SSW
-  [2.8, 3.8, 3.7, 3.2], // SW
-  [2.6, 3.4, 3.3, 2.8], // WSW
-  [2.3, 2.9, 2.8, 2.5], // W
-  [1.9, 2.1, 2.0, 1.8], // WNW
-  [1.6, 1.5, 1.2, 0.9], // NW
-  [1.4, 1.1, 0.9, 0.6], // NNW
-];
+// Data: wind rose, % of hourly observations by direction x speed bin
+const data = (() => {
+  const directions = [
+    "N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE",
+    "S", "SSW", "SW", "WSW", "W", "WNW", "NW", "NNW",
+  ];
+  const bins = ["0–5 kt", "5–10 kt", "10–15 kt", "15+ kt"];
+  // Rows follow `directions`, columns follow `bins`. A bimodal regime: the
+  // dominant onshore southwesterly carries both the highest frequency and the
+  // highest share of strong gusts; a lighter northeasterly land breeze
+  // reverses it part of the day.
+  const matrix = [
+    [1.3, 1.0, 0.7, 0.4], [1.5, 1.4, 1.0, 0.7], [1.9, 2.2, 1.8, 1.1], [1.6, 1.6, 1.3, 0.9],
+    [1.3, 1.0, 0.8, 0.5], [1.0, 0.8, 0.6, 0.4], [0.9, 0.7, 0.5, 0.4], [1.1, 0.9, 0.7, 0.4],
+    [1.5, 1.4, 1.1, 0.8], [2.2, 2.8, 2.7, 1.9], [2.8, 3.8, 3.7, 3.2], [2.6, 3.4, 3.3, 2.8],
+    [2.3, 2.9, 2.8, 2.5], [1.9, 2.1, 2.0, 1.8], [1.6, 1.5, 1.2, 0.9], [1.4, 1.1, 0.9, 0.6],
+  ];
+  return directions.flatMap((dir, i) =>
+    bins.map((bin, j) => ({ [DIRECTION]: dir, [SPEED_BIN]: bin, [FREQUENCY]: matrix[i][j] }))
+  );
+})();
 
-const SCALE_MAX = 14;
-const RINGS = [3, 6, 9, 12];
+// Plot: reads only data and the constants above
+const DIRECTIONS = [...new Set(data.map((d) => d[DIRECTION]))];
+const SPEED_BINS = [...new Set(data.map((d) => d[SPEED_BIN]))];
+const valueOf = (dir, bin) =>
+  data.find((d) => d[DIRECTION] === dir && d[SPEED_BIN] === bin)?.[FREQUENCY] ?? 0;
+const totals = DIRECTIONS.map((dir) => SPEED_BINS.reduce((sum, bin) => sum + valueOf(dir, bin), 0));
+
+// Speed bins are ordered, so they take evenly spaced steps of the Imprint marks ramp.
+function rampAt(stops, p) {
+  const k = stops.findIndex(([pos]) => pos >= p);
+  if (k <= 0) return stops[Math.max(k, 0)][1];
+  const [p0, c0] = stops[k - 1];
+  const [p1, c1] = stops[k];
+  const f = (p - p0) / (p1 - p0);
+  const ch = (c, o) => parseInt(c.slice(o, o + 2), 16);
+  return "#" + [1, 3, 5].map((o) => Math.round(ch(c0, o) + (ch(c1, o) - ch(c0, o)) * f).toString(16).padStart(2, "0")).join("");
+}
+const binColors = SPEED_BINS.map((_, j) => rampAt(t.seqMarks, SPEED_BINS.length > 1 ? j / (SPEED_BINS.length - 1) : 0));
+
+const SCALE_MAX = Math.ceil(Math.max(...totals) / 2) * 2;
+const RINGS = [1, 2, 3, 4].map((k) => k * 3).filter((v) => v < SCALE_MAX);
 const dirCount = DIRECTIONS.length;
 
 const TITLE = "polar-bar · javascript · highcharts · anyplot.ai";
@@ -52,6 +68,7 @@ const titleFontSize = Math.max(15, Math.round(22 * Math.min(1, 67 / TITLE.length
 
 // --- Chart shell (core-only; the wind rose overlay is drawn below) --------
 const chart = Highcharts.chart("container", {
+  palette: { colorScheme: t.theme },
   chart: {
     backgroundColor: "transparent",
     animation: false,
@@ -117,14 +134,20 @@ RINGS.forEach((level, i) => {
     .add();
 });
 
-// Ring labels sit in the gap between N and NNE, clear of every wedge.
-const ringLabelAngle = angleFor(0) + sectorAngle / 2;
+// Ring labels sit in the gap between the two neighbouring directions whose
+// longer bar is the shortest, so no wedge reaches the label.
+const gapIndex = totals.reduce(
+  (best, _v, i) =>
+    Math.max(totals[i], totals[(i + 1) % dirCount]) < Math.max(totals[best], totals[(best + 1) % dirCount]) ? i : best,
+  0
+);
+const ringLabelAngle = angleFor(gapIndex) + sectorAngle / 2;
 RINGS.forEach((level) => {
-  const [lx, ly] = project(ringLabelAngle, radiusFor(level));
+  const [lx, ly] = project(ringLabelAngle, radiusFor(level) + 9);
   chart.renderer
     .text(`${level}%`, lx, ly + 5)
     .attr({ align: "center", zIndex: 4 })
-    .css({ fontSize: "13px", fontWeight: "500", color: t.inkSoft, fontFamily: "inherit" })
+    .css({ fontSize: "13px", fontWeight: "500", color: t.inkSoft, fontFamily: "inherit", textOutline: `3px ${t.pageBg}` })
     .add();
 });
 
@@ -151,7 +174,7 @@ DIRECTIONS.forEach((direction, i) => {
   let cumulative = 0;
 
   SPEED_BINS.forEach((bin, j) => {
-    const value = FREQUENCY[i][j];
+    const value = valueOf(direction, bin);
     const innerR = radiusFor(cumulative);
     const outerR = radiusFor(cumulative + value);
     cumulative += value;
@@ -165,7 +188,7 @@ DIRECTIONS.forEach((direction, i) => {
     });
     chart.renderer
       .path(wedgePath)
-      .attr({ fill: t.palette[j], stroke: t.pageBg, "stroke-width": 1.5, zIndex: 3 })
+      .attr({ fill: binColors[j], stroke: t.pageBg, "stroke-width": 1.5, zIndex: 3 })
       .add();
 
     const midAngle = angleFor(i);
@@ -221,7 +244,7 @@ const legendY = chart.plotTop + chart.plotHeight + 90;
 SPEED_BINS.forEach((label, i) => {
   chart.renderer
     .rect(cursorX, legendY - swatchSize / 2, swatchSize, swatchSize, swatchSize / 3)
-    .attr({ fill: t.palette[i], stroke: t.pageBg, "stroke-width": 1.5, zIndex: 5 })
+    .attr({ fill: binColors[i], stroke: t.pageBg, "stroke-width": 1.5, zIndex: 5 })
     .add();
   chart.renderer
     .text(label, cursorX + swatchSize + 10, legendY + swatchSize / 2 - 2)
