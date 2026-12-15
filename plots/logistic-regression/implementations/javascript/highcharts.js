@@ -3,9 +3,22 @@
 // Library: highcharts 13.1.1 | JavaScript 22.23.5
 // Quality: 87/100 | Updated: 2026-12-01
 
-const t = window.ANYPLOT_TOKENS;
+// Constants
+const MIDPOINT = 52; // engagement score at 50% conversion probability
+const STEEPNESS = 0.11;
+const THRESHOLD = 0.5; // default decision threshold
+const X_MIN = 0;
+const X_MAX = 100;
+const POINT_COUNT = 180;
 
-// --- Data (in-memory, deterministic) ----------------------------------------
+// Columns: set these to your data's column names
+const SCORE = "Customer Engagement Score"; // role: x
+const OUTCOME = "Outcome (jittered)"; // role: y
+const FITTED = "Fitted probability"; // role: probability
+const CI_LOW = "95% CI lower"; // role: ci_lower
+const CI_HIGH = "95% CI upper"; // role: ci_upper
+
+// Data: replace this block with your own records, one object per row
 // Marketing conversion: probability of converting as a function of an
 // engagement score (0-100). A small LCG stands in for a seeded RNG (the
 // browser has no seedable Math.random).
@@ -17,43 +30,44 @@ function lcg(seed) {
   };
 }
 const rand = lcg(42);
+const logit = (x) => STEEPNESS * (x - MIDPOINT);
+const sigmoid = (z) => 1 / (1 + Math.exp(-z));
 
-const midpoint = 52; // engagement score at 50% conversion probability
-const steepness = 0.11;
-const sigmoid = (x) => 1 / (1 + Math.exp(-steepness * (x - midpoint)));
-
-// Fitted probability curve, sampled across the full engagement range.
-const curveX = [];
-for (let x = 0; x <= 100; x += 1) curveX.push(x);
-const curveY = curveX.map(sigmoid);
-
-// Approximate 95% confidence band, built on the logit scale (the scale a
-// logistic fit's standard error lives on) and mapped back through the
-// sigmoid, so it stays smooth and inside 0-1. The error is smallest at the
-// midpoint and grows toward the extremes, where observations are sparse.
-const seIntercept = 0.15;
-const seSlope = 0.03;
-const logitSe = (x) => Math.hypot(seIntercept, seSlope * (x - midpoint));
-const logit = (x) => steepness * (x - midpoint);
-const bandBound = (x, sign) => 1 / (1 + Math.exp(-(logit(x) + sign * 1.96 * logitSe(x))));
-const ciLower = curveX.map((x) => [x, bandBound(x, -1)]);
-const ciWidth = curveX.map((x, i) => [x, bandBound(x, 1) - ciLower[i][1]]);
+// Approximate 95% confidence band on the logit scale (where a logistic fit's
+// standard error lives), mapped back through the sigmoid so it stays smooth
+// and inside 0-1. The error is smallest at the midpoint and grows with the
+// distance from it.
+const SE_INTERCEPT = 0.15;
+const SE_SLOPE = 0.03;
+const logitSe = (x) => Math.hypot(SE_INTERCEPT, SE_SLOPE * (x - MIDPOINT));
+const bound = (x, sign) => sigmoid(logit(x) + sign * 1.96 * logitSe(x));
 
 // Observed binary outcomes, jittered on the y-axis so points near 0/1 don't
 // stack exactly on top of each other.
-const notConverted = [];
-const converted = [];
-const pointCount = 180;
-for (let i = 0; i < pointCount; i += 1) {
-  const x = rand() * 100;
-  const p = sigmoid(x);
+const data = [];
+for (let i = 0; i < POINT_COUNT; i += 1) {
+  const x = X_MIN + rand() * (X_MAX - X_MIN);
+  const p = sigmoid(logit(x));
   const outcome = rand() < p ? 1 : 0;
   const jitter = (rand() - 0.5) * 0.09;
-  const point = [x, outcome + jitter];
-  (outcome === 1 ? converted : notConverted).push(point);
+  data.push({
+    [SCORE]: x,
+    [OUTCOME]: outcome + jitter,
+    [FITTED]: p,
+    [CI_LOW]: bound(x, -1),
+    [CI_HIGH]: bound(x, 1),
+  });
 }
+data.sort((a, b) => a[SCORE] - b[SCORE]);
 
-// --- Chart -------------------------------------------------------------------
+// Plot: reads only data and the constants above
+const t = window.ANYPLOT_TOKENS;
+const notConverted = data.filter((d) => d[OUTCOME] < 0.5).map((d) => [d[SCORE], d[OUTCOME]]);
+const converted = data.filter((d) => d[OUTCOME] >= 0.5).map((d) => [d[SCORE], d[OUTCOME]]);
+const curve = data.map((d) => [d[SCORE], d[FITTED]]);
+const ciLower = data.map((d) => [d[SCORE], d[CI_LOW]]);
+const ciWidth = data.map((d) => [d[SCORE], d[CI_HIGH] - d[CI_LOW]]);
+
 const classColor0 = t.palette[0]; // brand green — always the first series
 const classColor1 = t.palette[1];
 const curveColor = t.ink;
@@ -75,9 +89,9 @@ Highcharts.chart("container", {
     style: { color: t.ink, fontSize: "22px", fontWeight: "600" },
   },
   xAxis: {
-    title: { text: "Customer Engagement Score", style: { color: t.inkSoft, fontSize: "16px" } },
-    min: 0,
-    max: 100,
+    title: { text: SCORE, style: { color: t.inkSoft, fontSize: "16px" } },
+    min: X_MIN,
+    max: X_MAX,
     lineColor: t.inkSoft,
     tickColor: t.inkSoft,
     gridLineColor: t.grid,
@@ -97,13 +111,13 @@ Highcharts.chart("container", {
     labels: { style: { color: t.inkSoft, fontSize: "14px" } },
     plotLines: [
       {
-        value: 0.5,
+        value: THRESHOLD,
         color: t.amber,
         width: 2,
         dashStyle: "Dash",
         zIndex: 4,
         label: {
-          text: "Decision threshold (p = 0.5)",
+          text: `Decision threshold (p = ${THRESHOLD})`,
           align: "right",
           x: -8,
           y: -6,
@@ -164,9 +178,9 @@ Highcharts.chart("container", {
       marker: { fillColor: markerFill1, lineColor: t.ink, lineWidth: 1 },
     },
     {
-      name: "Fitted probability",
+      name: FITTED,
       type: "line",
-      data: curveX.map((x, i) => [x, curveY[i]]),
+      data: curve,
       color: curveColor,
       lineWidth: 2.5,
       marker: { enabled: false },
