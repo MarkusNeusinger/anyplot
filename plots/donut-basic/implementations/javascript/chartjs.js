@@ -6,10 +6,25 @@
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data -------------------------------------------------------------------
-const departments = ['Engineering', 'Marketing', 'Operations', 'Sales', 'Research'];
-const budgets = [900000, 480000, 420000, 360000, 240000]; // total: 2,400,000
+// Columns: set these to your data's column names
+const DEPARTMENT = "Department";  // role: category
+const BUDGET = "Budget (USD)";  // role: value
+
+// Data: replace this block with your own records, one object per row
+const data = [
+  { [DEPARTMENT]: "Engineering", [BUDGET]: 900000 },
+  { [DEPARTMENT]: "Marketing", [BUDGET]: 480000 },
+  { [DEPARTMENT]: "Operations", [BUDGET]: 420000 },
+  { [DEPARTMENT]: "Sales", [BUDGET]: 360000 },
+  { [DEPARTMENT]: "Research", [BUDGET]: 240000 },
+];
+
+// Plot: reads only data and the constants above
+const departments = data.map((d) => d[DEPARTMENT]);
+const budgets = data.map((d) => d[BUDGET]);
 const total = budgets.reduce((a, b) => a + b, 0);
+const share = (i) => ((budgets[i] / total) * 100).toFixed(1) + '%';
+const totalLabel = '$' + (total / 1e6).toFixed(1) + 'M';
 
 // --- Center label plugin ----------------------------------------------------
 const centerPlugin = {
@@ -23,7 +38,7 @@ const centerPlugin = {
     ctx.textBaseline = 'middle';
     ctx.font = 'bold 38px sans-serif';
     ctx.fillStyle = t.ink;
-    ctx.fillText('$2.4M', cx, cy - 24);
+    ctx.fillText(totalLabel, cx, cy - 24);
     ctx.font = '20px sans-serif';
     ctx.fillStyle = t.inkSoft;
     ctx.fillText('Total Budget', cx, cy + 24);
@@ -38,7 +53,6 @@ const segmentLabelsPlugin = {
     const { ctx } = chart;
     const meta = chart.getDatasetMeta(0);
     meta.data.forEach((arc, i) => {
-      const pct = ((budgets[i] / total) * 100).toFixed(1) + '%';
       const midAngle = (arc.startAngle + arc.endAngle) / 2;
       const r = (arc.innerRadius + arc.outerRadius) / 2;
       const x = arc.x + Math.cos(midAngle) * r;
@@ -50,9 +64,9 @@ const segmentLabelsPlugin = {
       ctx.strokeStyle = 'rgba(0,0,0,0.3)';
       ctx.lineWidth = 4;
       ctx.lineJoin = 'round';
-      ctx.strokeText(pct, x, y);
+      ctx.strokeText(share(i), x, y);
       ctx.fillStyle = '#FFFFFF';
-      ctx.fillText(pct, x, y);
+      ctx.fillText(share(i), x, y);
       ctx.restore();
     });
   },
@@ -69,6 +83,7 @@ new Chart(canvas, {
   data: {
     labels: departments,
     datasets: [{
+      label: BUDGET,
       data: budgets,
       backgroundColor: departments.map((_, i) => t.palette[i]),
       borderWidth: 3,
@@ -99,9 +114,10 @@ new Chart(canvas, {
           usePointStyle: true,
           generateLabels(chart) {
             return chart.data.labels.map((label, i) => ({
-              text: `${label}  (${((budgets[i] / total) * 100).toFixed(1)}%)`,
+              text: `${label}  (${share(i)})`,
               fillStyle: t.palette[i],
               strokeStyle: t.palette[i],
+              fontColor: t.ink,
               hidden: false,
               index: i,
               datasetIndex: 0,
