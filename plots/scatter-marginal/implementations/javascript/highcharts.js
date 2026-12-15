@@ -1,39 +1,40 @@
 // anyplot.ai
 // scatter-marginal: Scatter Plot with Marginal Distributions
-// Library: highcharts 12.6.0 | JavaScript 22.23.2
-// Quality: 89/100 | Created: 2026-09-09
+// Library: highcharts 13.1.1 | JavaScript 22.23.5
+// Quality: 84/100 | Updated: 2026-12-15
 //# anyplot-orientation: square
-
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic LCG) ------------------------------------
+// Columns: set these to your data's column names
+const RAINFALL = "Annual Rainfall (mm)"; // role: x
+const YIELD = "Crop Yield (tons/hectare)"; // role: y
+
+// Data: replace this block with your own records, one object per row.
 // Annual rainfall vs. crop yield across 400 farm plots — positively correlated
-// measurement data, a classic marginal-distribution use case (skew + outliers
-// visible on each axis alongside the joint relationship).
-function makeRng(seed) {
+// measurement data, a classic marginal-distribution use case.
+function makeLcg(seed) {
   let state = seed >>> 0;
   return function () {
     state = (1103515245 * state + 12345) >>> 0;
     return state / 4294967296;
   };
 }
-const rng = makeRng(20260909);
+const rng = makeLcg(20260909);
 function randNormal() {
   const u1 = Math.max(rng(), 1e-12);
   const u2 = rng();
   return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
 }
-
-const N = 400;
-const rainfallMm = [];
-const yieldTonsPerHa = [];
-for (let i = 0; i < N; i++) {
+const data = Array.from({ length: 400 }, () => {
   const rainfall = Math.min(1500, Math.max(300, 900 + randNormal() * 190));
   const yieldTons = Math.min(8.5, Math.max(0.3, 0.0028 * rainfall + randNormal() * 0.55 + 1.0));
-  rainfallMm.push(Math.round(rainfall));
-  yieldTonsPerHa.push(Math.round(yieldTons * 100) / 100);
-}
+  return { [RAINFALL]: Math.round(rainfall), [YIELD]: Math.round(yieldTons * 100) / 100 };
+});
 
+// Plot: reads only data and the constants above
+const N = data.length;
+const rainfallMm = data.map((d) => d[RAINFALL]);
+const yieldTonsPerHa = data.map((d) => d[YIELD]);
 const xDataMin = Math.min(...rainfallMm);
 const xDataMax = Math.max(...rainfallMm);
 const yDataMin = Math.min(...yieldTonsPerHa);
@@ -61,7 +62,7 @@ function histogram(values, min, max, bins) {
 const xHist = histogram(rainfallMm, xAxisMin, xAxisMax, 26);
 const yHist = histogram(yieldTonsPerHa, yAxisMin, yAxisMax, 20);
 
-const scatterData = rainfallMm.map((r, i) => [r, yieldTonsPerHa[i]]);
+const scatterData = data.map((d) => [d[RAINFALL], d[YIELD]]);
 const topHistData = xHist.counts.map((c, i) => [xAxisMin + xHist.width * (i + 0.5), c]);
 const rightHistData = yHist.counts.map((c, i) => [yAxisMin + yHist.width * (i + 0.5), c]);
 
@@ -195,7 +196,7 @@ Highcharts.chart(mainEl, {
     tickColor: t.inkSoft,
     gridLineColor: t.grid,
     labels: { style: { color: t.inkSoft, fontSize: "14px" } },
-    title: { text: "Annual Rainfall (mm)", style: { color: t.inkSoft, fontSize: "16px" } },
+    title: { text: RAINFALL, style: { color: t.inkSoft, fontSize: "16px" } },
   },
   yAxis: {
     min: yAxisMin,
@@ -204,7 +205,7 @@ Highcharts.chart(mainEl, {
     lineColor: t.inkSoft,
     tickColor: t.inkSoft,
     labels: { style: { color: t.inkSoft, fontSize: "14px" } },
-    title: { text: "Crop Yield (tons/hectare)", style: { color: t.inkSoft, fontSize: "16px" } },
+    title: { text: YIELD, style: { color: t.inkSoft, fontSize: "16px" } },
   },
   legend: { enabled: false },
   plotOptions: { series: { animation: false } },
