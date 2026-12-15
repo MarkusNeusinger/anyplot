@@ -2,12 +2,12 @@ library: chartjs
 language: javascript
 specification_id: nyquist-basic
 created: '2026-06-17T22:36:43Z'
-updated: '2026-06-17T22:53:42Z'
+updated: '2026-12-15T10:08:18Z'
 generated_by: claude-sonnet
-workflow_run: 27723750259
+workflow_run: 49513825125
 issue: 4412
-language_version: 22.22.3
-library_version: 4.4.7
+language_version: 22.23.5
+library_version: 4.6.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/nyquist-basic/javascript/chartjs/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/nyquist-basic/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/nyquist-basic/javascript/chartjs/plot-light.html
@@ -15,132 +15,121 @@ preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/nyquist-b
 quality_score: 84
 review:
   strengths:
-  - 'Full spec compliance: critical point marker, unit circle, frequency annotations,
-    direction arrows, and 1:1 aspect ratio all present'
-  - Accurate transfer function G(s) = 6/((s+1)(s+2)(s+3)) with correct complex arithmetic
-    — DC gain, phase crossover, and gain margin are all correct
-  - Custom Chart.js plugins (bgPlugin + nyquistPlugin) correctly use beforeDraw/afterDraw
-    lifecycle for background fill and canvas 2D arrow/annotation rendering
-  - 'Palette compliant: positive/negative frequency curves use brand green palette[0],
-    critical point uses semantic matte red, ochre dots for annotations; both themes
-    adapt correctly'
-  - 600 log-spaced frequency points (ω from 0.01 to 100 rad/s) produce a smooth, professional
-    Nyquist curve with negative-frequency conjugate mirror
-  - Square orientation directive correctly ensures 1:1 aspect ratio per the spec requirement
+  - Plant G(s) = 6/((s+1)(s+2)(s+3)) computed with written-out complex arithmetic;
+    the curve starts at (1, 0) and crosses the negative real axis at −0.1 at ω ≈ 3.32
+    rad/s, a gain margin of 10
+  - Line-weight hierarchy keeps the unit circle (1.5 px ink dashes) subordinate to
+    the 2.5 px solid response and the 2 px dashed mirror
+  - Critical point drawn with Chart.js's built-in 'crossRot' point style in semantic
+    matte red, matched in the legend through usePointStyle
+  - Arrows and frequency labels placed in data space through an afterDraw plugin and
+    scale.getPixelForValue
+  - Theme tokens drive every chrome element; both renders are readable
   weaknesses:
-  - Frequency annotation labels for ω ≈ 3.32 (φ×) and ω = 2 are spatially crowded
-    — both points are near x≈-0.1 to -0.2, y near 0 and -0.16, so their labels overlap
-    visually; add a larger vertical offset for the ω = 2 label or reposition to reduce
-    crowding
-  - Annotation font is hardcoded as 'bold 15px sans-serif' rather than using a token-derived
-    font string — this works visually but bypasses the style system; use `${15 * (window.devicePixelRatio
-    || 1)}px` or the t token approach for consistency
-  - 'DE-02 refinement gap: legend box uses Chart.js default border styling (no explicit
-    labels.boxWidth/borderColor tied to the token system); no explicit removal of
-    legend border — could set labels.borderColor: ''transparent'' for a cleaner look'
-  - Helper functions cmul/cdiv/evalG increase code surface area; could be inlined
-    or expressed as a single evalG call with inline arithmetic to satisfy the KISS
-    criterion more strictly
+  - 'VQ-02 (both): the closing '')'' of the phase-crossover label ''ω ≈ 3.3 (φ×)''
+    touches the dashed negative-frequency mirror just left of the crossover dot →
+    keep at least 4 px clearance (about +6 px further left or up). Likely cause: the
+    label''s offset dx: -10, dy: -2 at the crossover point.'
+  - 'SC-02 (both): the 1:1 aspect ratio the Notes ask for is not met — the plot area
+    is about 1805 × 1720 px for equal ±1.5 ranges, so the unit circle reads about
+    5 % flatter than wide → equal pixels per unit on both axes (about +85 px plot
+    height or −85 px width). Likely cause: identical min/max on both scales while
+    the title and legend take height from the square canvas; pad the y range (or the
+    layout''s left/right padding) by the plot area''s width/height ratio.'
+  - 'Suggestion: the two arrowheads at indices 35 and 100 sit almost on top of each
+    other near (1, −0.05); spacing the arrows evenly along the arc length would read
+    more cleanly.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 surface — correct anyplot light theme background.
-      Chrome: Title "nyquist-basic · javascript · chartjs · anyplot.ai" in dark ink is clearly readable at the top. X-axis label "Real" and Y-axis label "Imaginary" in dark ink are readable. Tick labels (-1.5, -1.0, -0.5, 0, 0.5, 1.0, 1.5 on both axes) in inkSoft are readable. Grid lines are present and subtle.
-      Data: Nyquist curve in brand green #009E73: positive-frequency segment is solid, negative-frequency is dashed. Unit circle shown as dashed gray line. Critical point (-1, 0) marked with a prominent red × (matte red #AE3030). Ochre frequency annotation dots at ω = 0.5, 1, 2, ≈3.32 with directional arrow triangles along the curve. Legend top-center shows all four series labels.
-      Legibility verdict: PASS — all chrome elements are clearly readable on the warm off-white background.
+      Background: warm off-white #FAF8F1, 2400×2400 square.
+      Chrome: bold title 'nyquist-basic · javascript · chartjs · anyplot.ai' in dark ink at top, legend row below (Unit circle, G(jω) ω < 0, G(jω) ω ≥ 0, Critical point (−1, 0)), axis titles 'Real' and 'Imaginary', ticks −1.5…1.5 on both axes, subtle grid; all readable.
+      Data: brand green #009E73 solid positive-frequency curve from (1, 0) through the lower half-plane spiralling into the origin, dashed green conjugate mirror above, grey dashed unit circle, matte red × at (−1, 0), ochre dots with bold labels ω = 0.5 (above-left), ω = 1, ω = 2 (below-left) and ω ≈ 3.3 (φ×) on the real axis left of the crossover dot; green arrowheads along the curve. The ')' of the crossover label touches the dashed mirror; the unit circle is slightly flattened (plot area wider than tall).
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17 surface — correct anyplot dark theme background.
-      Chrome: Title and axis labels adapt to light ink (#F0EFE8-range), tick labels adapt to inkSoft — all clearly readable against the dark background. No dark-on-dark failures observed. Grid lines remain subtle (light-opacity white rule).
-      Data: Nyquist curve remains in identical brand green #009E73, confirming correct theme separation (data colors unchanged). Unit circle now renders in light dashed style (inkSoft adapted to near-white). Critical point red × (#AE3030) remains clearly visible. Ochre annotation dots (palette[3]) unchanged between themes.
-      Legibility verdict: PASS — all text elements are clearly readable on the dark background; no dark-on-dark failures.
+      Background: warm near-black #1A1A17.
+      Chrome: title, legend, axis titles in light ink, ticks in soft light ink, grid subtle; no dark-on-dark text.
+      Data: green curves, ochre dots and red × identical to the light render; the unit circle flips to light dashes and the annotation labels to light soft ink, all readable.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 27
+      score: 29
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: Title, axis labels, tick labels all explicitly sized and readable
-          in both themes. Annotation font hardcoded as '15px sans-serif' bypasses
-          token system but is visually appropriate.
+        comment: Title 22, axis titles 16, ticks 13, legend 14, bold 15 px annotations;
+          all readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 5
         max: 6
-        passed: true
-        comment: Labels for ω≈3.32 and ω=2 are spatially crowded near the center of
-          the plot; not strictly overlapping but uncomfortably close.
+        passed: false
+        comment: The closing ')' of 'ω ≈ 3.3 (φ×)' touches the dashed negative-frequency
+          mirror next to the crossover dot (defect line); all other labels sit clear
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 600-point curve renders smoothly, direction arrows clearly visible,
-          critical point × is prominent, ochre annotation dots are easily spotted.
+        comment: Curve 2.5 px, mirror 2 px dashed, ochre dots and arrowheads clearly
+          visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint palette used, CVD-safe. Critical point uses both color (red)
-          and shape (×) redundant encoding — excellent practice.
+        comment: Green curve, ochre dots, red × with shape redundancy; CVD-safe
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: 'Square 2400×2400 format correct for 1:1 aspect ratio spec requirement.
-          Chart fills canvas well. Minor: title area slightly large relative to plot
-          area height.'
+        comment: Square canvas used fully; partial fill of the plane is permitted
+          by the spec
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Title is exact required format. Axes labeled 'Real' and 'Imaginary'
-          per spec.
+        comment: '''Real'' and ''Imaginary'' as the spec asks'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: First series = palette[0] (#009E73). Critical point uses semantic
-          matte red palette[4]. Annotation dots use ochre palette[3]. Background =
-          t.pageBg. Both themes correct.
+        comment: palette[0] curve, palette[3] ochre, semantic matte red for the critical
+          point, theme backgrounds correct
     design_excellence:
-      score: 11
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
-        comment: 'Above default: custom plugins drive direction arrows and frequency
-          annotation dots, solid vs dashed curve distinction for pos/neg frequency,
-          semantic use of matte red for critical point. Clear design intent beyond
-          generic Chart.js defaults.'
+        passed: false
+        comment: 'Line-weight hierarchy chosen beyond the baseline: 2.5 px solid response,
+          2 px dashed mirror, 1.5 px fine-dashed ink circle; bold annotation labels'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: true
-        comment: 'Axis borders removed (border: {display: false}), grid uses t.grid
-          token, tooltips disabled. Legend box retains default styling without explicit
-          border removal.'
+        passed: false
+        comment: Per-label offsets chosen for each annotated point keep the four frequency
+          labels off the curve and the unit circle
       - id: DE-03
         name: Data Storytelling
-        score: 3
+        score: 2
         max: 6
-        passed: true
-        comment: Direction arrows communicate frequency sweep direction, annotations
-          identify key engineering points (phase crossover, gain crossover), critical
-          point clearly marked. Functional storytelling for engineering audience.
+        passed: false
+        comment: Annotations and arrows are what the Notes ask for; no hierarchy chosen
+          beyond them
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -148,31 +137,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct Nyquist plot on complex plane with both positive and negative
-          frequency branches.
+        comment: Nyquist plot with the mirror the characteristic section allows; no
+          extra layers
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: 'All spec features present: critical point (-1,0) with distinct marker,
-          unit circle, frequency annotations at key points, direction arrows, 1:1
-          aspect ratio.'
+        passed: false
+        comment: 'Critical point, unit circle, arrows and crossover labels present;
+          the 1:1 aspect is not met: plot area about 1805×1720 px, the unit circle
+          reads as a slightly flattened ellipse (defect line, C1/C3)'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Real part on x-axis, imaginary part on y-axis. 600 log-spaced frequencies
-          from 0.01 to 100 rad/s. Conjugate mirror for negative frequencies.
+        comment: Real on x, imaginary on y, marks at their computed values
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title is exactly 'nyquist-basic · javascript · chartjs · anyplot.ai'.
-          Legend clearly labels all four series including unit circle, pos/neg G(jω),
-          and critical point.
+        comment: Mandated title; legend names circle, both branches and the critical
+          point
     data_quality:
       score: 15
       max: 15
@@ -182,82 +169,79 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Shows all Nyquist plot features: frequency response curve, conjugate
-          (negative-freq) branch, unit circle, critical stability point, frequency
-          annotations, direction of increasing frequency.'
+        comment: Full sweep 0.01–100 rad/s, spiral into the origin, phase crossover
+          on the negative real axis
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: G(s) = 6/((s+1)(s+2)(s+3)) is a standard textbook third-order stable
-          plant. DC gain=1, phase crossover ω≈3.32, gain margin=10 (20 dB) — mathematically
-          correct and neutral.
+        comment: Textbook stable plant 6/((s+1)(s+2)(s+3))
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Axes range ±1.5 contains the full Nyquist curve. 600 log-spaced points
-          produce a smooth, professional curve.
+        comment: 'Checked: DC gain 1 (curve starts at (1,0)), phase crossover at sqrt(11)≈3.32
+          rad/s crossing at −0.1 (gain margin 10) — read off the axes and computed
+          from G'
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: Three helper functions (cmul, cdiv, evalG) increase code surface;
-          justified by complex math but could be inlined for stricter KISS compliance.
+        comment: Top to bottom; cmul/cdiv/evalG are short math helpers, the plugins
+          are what Chart.js asks for
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic — pure mathematical computation, no random numbers.
+        comment: Deterministic
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports needed; Chart is global, code is fully self-contained.
+        comment: No imports; globals only
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Custom plugins for background and arrows are appropriate Chart.js
-          architecture. Code is well-organized with clear section comments.
+        comment: Appropriate complexity
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Square orientation directive present. Chart.js produces both HTML
-          and PNG outputs as expected for interactive library.
+        comment: Mount-node contract, animation off, square directive
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: Correct use of scatter type with showLine:true for line-connected
-          scatter. Plugin registration via plugins array at chart config level is
-          idiomatic Chart.js.
+        passed: false
+        comment: scatter with showLine, built-in pointStyle 'crossRot' for the critical
+          point, legend usePointStyle
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
-        passed: true
-        comment: 'Custom Chart.js plugin lifecycle (beforeDraw/afterDraw) with direct
-          Canvas 2D API drawing demonstrates deep library knowledge. pointStyle: ''crossRot''
-          for critical point marker uses Chart.js built-in shape vocabulary.'
+        passed: false
+        comment: Inline plugin lifecycle (beforeDraw/afterDraw) with scale.getPixelForValue
+          to place arrows and labels in data space
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-5ee43a5243
+  rendered_at: '2026-12-15T10:04:23Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -265,4 +249,5 @@ impl_tags:
   patterns:
   - data-generation
   dataprep: []
-  styling: []
+  styling:
+  - publication-ready

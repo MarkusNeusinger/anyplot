@@ -1,7 +1,7 @@
 // anyplot.ai
 // network-force-directed: Force-Directed Graph
 // Library: chartjs 4.6.1 | JavaScript 22.23.5
-// Quality: 85/100 | Updated: 2026-12-15
+// Quality: 87/100 | Updated: 2026-12-15
 //# anyplot-orientation: square
 
 const t = window.ANYPLOT_TOKENS;
@@ -288,6 +288,13 @@ new Chart(canvas, {
         color: t.ink,
         font: { size: 22, weight: "normal" },
         padding: { top: 12, bottom: 16 },
+      },
+      subtitle: {
+        display: true,
+        text: "Node size = degree (connections) · edge width = coupling strength · color = layer",
+        color: t.inkSoft,
+        font: { size: 16, weight: "normal" },
+        padding: { bottom: 8 },
       },
       legend: {
         display: true,
