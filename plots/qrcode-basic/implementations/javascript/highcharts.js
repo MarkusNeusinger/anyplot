@@ -1,7 +1,7 @@
 // anyplot.ai
 // qrcode-basic: Basic QR Code Generator
 // Library: highcharts 12.6.0 | JavaScript 22.23.0
-// Quality: 89/100 | Created: 2026-06-24
+// Quality: pending | Created: 2026-06-24
 //# anyplot-orientation: square
 
 const t = window.ANYPLOT_TOKENS;
