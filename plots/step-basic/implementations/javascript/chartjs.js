@@ -5,24 +5,30 @@
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic) ----------------------------------------
-// Auto-scaling group size for a web service over a 24h day. Each point marks
+// Columns: set these to your data's column names
+const HOUR = "Time of Day"; // role: x
+const INSTANCES = "Active Instances"; // role: y
+
+// Data: replace this block with your own records, one object per row.
+// Auto-scaling group size for a web service over a 24h day. Each row marks
 // a scaling event; the instance count holds constant until the next event.
-const scalingEvents = [
-  { hour: 0, instances: 4 },
-  { hour: 2.5, instances: 8 },
-  { hour: 5, instances: 14 },
-  { hour: 7, instances: 22 },
-  { hour: 9.5, instances: 30 },
-  { hour: 12, instances: 26 },
-  { hour: 14.5, instances: 20 },
-  { hour: 17, instances: 24 },
-  { hour: 19, instances: 16 },
-  { hour: 21.5, instances: 10 },
-  { hour: 24, instances: 4 },
+const data = [
+  { [HOUR]: 0, [INSTANCES]: 4 },
+  { [HOUR]: 2.5, [INSTANCES]: 8 },
+  { [HOUR]: 5, [INSTANCES]: 14 },
+  { [HOUR]: 7, [INSTANCES]: 22 },
+  { [HOUR]: 9.5, [INSTANCES]: 30 },
+  { [HOUR]: 12, [INSTANCES]: 26 },
+  { [HOUR]: 14.5, [INSTANCES]: 20 },
+  { [HOUR]: 17, [INSTANCES]: 24 },
+  { [HOUR]: 19, [INSTANCES]: 16 },
+  { [HOUR]: 21.5, [INSTANCES]: 10 },
+  { [HOUR]: 24, [INSTANCES]: 4 },
 ];
-const points = scalingEvents.map((e) => ({ x: e.hour, y: e.instances }));
-const peakIndex = points.reduce((best, p, i, arr) => (p.y > arr[best].y ? i : best), 0);
+
+// Plot: reads only data and the constants above
+const points = data.filter((d) => d[HOUR] != null && d[INSTANCES] != null).map((d) => ({ x: d[HOUR], y: d[INSTANCES] }));
+const xMax = Math.max(...points.map((p) => p.x));
 
 const formatHour = (hour) => {
   const h = Math.floor(hour) % 24;
@@ -30,59 +36,30 @@ const formatHour = (hour) => {
   return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
 };
 
-const hexToRgba = (hex, alpha) => {
-  const int = parseInt(hex.slice(1), 16);
-  const r = (int >> 16) & 255;
-  const g = (int >> 8) & 255;
-  const b = int & 255;
-  return `rgba(${r}, ${g}, ${b}, ${alpha})`;
-};
-
-// --- Mount -------------------------------------------------------------------
 const canvas = document.createElement("canvas");
 document.getElementById("container").appendChild(canvas);
 
-// --- Peak callout plugin (labels the daily peak as a storytelling focal point) --
-const peakCalloutPlugin = {
-  id: "peakCallout",
-  afterDatasetsDraw(chart) {
-    const point = chart.getDatasetMeta(0).data[peakIndex];
-    if (!point) return;
-    const { ctx } = chart;
-    ctx.save();
-    ctx.fillStyle = t.ink;
-    ctx.font = "600 14px sans-serif";
-    ctx.textAlign = "left";
-    ctx.fillText("Daily peak", point.x + 12, point.y - 12);
-    ctx.restore();
-  },
-};
-
-// --- Chart ---------------------------------------------------------------
 new Chart(canvas, {
   type: "line",
   data: {
     datasets: [
       {
-        label: "Active instances",
+        label: INSTANCES,
         data: points,
-        stepped: "after",
+        stepped: "before",
         borderColor: t.palette[0],
-        backgroundColor: hexToRgba(t.palette[0], 0.14),
-        fill: "origin",
+        backgroundColor: t.palette[0],
+        fill: false,
         borderWidth: 3.5,
-        // Scriptable point styling: the daily-peak marker reads larger than the
-        // rest, giving the viewer a focal point without introducing a new color.
-        pointRadius: (ctx) => (ctx.dataIndex === peakIndex ? 8 : 5),
-        pointHoverRadius: (ctx) => (ctx.dataIndex === peakIndex ? 9 : 6),
+        pointRadius: 5,
+        pointHoverRadius: 6,
         pointBackgroundColor: t.palette[0],
         pointBorderColor: t.pageBg,
-        pointBorderWidth: (ctx) => (ctx.dataIndex === peakIndex ? 2.5 : 1.5),
+        pointBorderWidth: 1.5,
         tension: 0,
       },
     ],
   },
-  plugins: [peakCalloutPlugin],
   options: {
     responsive: true,
     maintainAspectRatio: false,
@@ -102,7 +79,7 @@ new Chart(canvas, {
       x: {
         type: "linear",
         min: 0,
-        max: 24,
+        max: xMax,
         ticks: {
           color: t.inkSoft,
           font: { size: 14 },
@@ -110,14 +87,14 @@ new Chart(canvas, {
           callback: (value) => formatHour(value),
         },
         grid: { display: false },
-        title: { display: true, text: "Time of Day", color: t.ink, font: { size: 16 } },
+        title: { display: true, text: HOUR, color: t.ink, font: { size: 16 } },
       },
       y: {
         beginAtZero: true,
         grace: "10%",
         ticks: { color: t.inkSoft, font: { size: 14 } },
         grid: { color: t.grid },
-        title: { display: true, text: "Active Instances", color: t.ink, font: { size: 16 } },
+        title: { display: true, text: INSTANCES, color: t.ink, font: { size: 16 } },
       },
     },
   },
