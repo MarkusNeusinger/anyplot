@@ -1,38 +1,40 @@
 // anyplot.ai
 // errorbar-asymmetric: Asymmetric Error Bars Plot
-// Library: chartjs 4.4.7 | JavaScript 22.23.2
-// Quality: 86/100 | Created: 2026-09-05
+// Library: chartjs 4.6.1 | JavaScript 22.23.5
+// Quality: 81/100 | Updated: 2026-12-15
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic) ---------------------------------------
+// Columns: set these to your data's column names
+const GROUP = "Treatment Group"; // role: x
+const IMPROVEMENT = "Symptom Improvement (%)"; // role: y
+const ERROR_LOWER = "Error below (%)"; // role: error_lower
+const ERROR_UPPER = "Error above (%)"; // role: error_upper
+
+// Data: replace this block with your own records, one object per row.
 // Mean symptom improvement (%) per treatment group, with asymmetric 90% CI
-// bounds (5th-95th percentile) back-transformed from a log-scale model
-// (upper bound stretches further than the lower bound for every group).
-const treatmentGroups = [
-  "Control",
-  "Treatment A",
-  "Treatment B",
-  "Treatment C",
-  "Treatment D",
-  "Treatment E",
+// bounds (5th-95th percentile) back-transformed from a log-scale model.
+const data = [
+  { [GROUP]: "Control", [IMPROVEMENT]: 2.1, [ERROR_LOWER]: 1.8, [ERROR_UPPER]: 3.4 },
+  { [GROUP]: "Treatment A", [IMPROVEMENT]: 8.4, [ERROR_LOWER]: 3.1, [ERROR_UPPER]: 6.7 },
+  { [GROUP]: "Treatment B", [IMPROVEMENT]: 15.2, [ERROR_LOWER]: 4.5, [ERROR_UPPER]: 9.8 },
+  { [GROUP]: "Treatment C", [IMPROVEMENT]: 22.7, [ERROR_LOWER]: 5.2, [ERROR_UPPER]: 12.1 },
+  { [GROUP]: "Treatment D", [IMPROVEMENT]: 11.3, [ERROR_LOWER]: 7.4, [ERROR_UPPER]: 9.9 },
+  { [GROUP]: "Treatment E", [IMPROVEMENT]: 18.9, [ERROR_LOWER]: 4.0, [ERROR_UPPER]: 8.3 },
 ];
-const meanImprovement = [2.1, 8.4, 15.2, 22.7, 11.3, 18.9];
-const errorLower = [1.8, 3.1, 4.5, 5.2, 7.4, 4.0];
-const errorUpper = [3.4, 6.7, 9.8, 12.1, 9.9, 8.3];
 
-const ciBounds = meanImprovement.flatMap((mean, i) => [
-  mean - errorLower[i],
-  mean + errorUpper[i],
-]);
-const yAxisMax = Math.ceil((Math.max(...ciBounds) * 1.08) / 2) * 2;
-const bestIndex = meanImprovement.indexOf(Math.max(...meanImprovement));
+// Plot: reads only data and the constants above
+const labels = data.map((d) => d[GROUP]);
+const means = data.map((d) => d[IMPROVEMENT]);
+const lows = data.map((d) => d[IMPROVEMENT] - d[ERROR_LOWER]);
+const highs = data.map((d) => d[IMPROVEMENT] + d[ERROR_UPPER]);
+const yAxisMax = Math.ceil((Math.max(...highs.filter((v) => v != null)) * 1.08) / 2) * 2;
+const bestIndex = means.indexOf(Math.max(...means.filter((v) => v != null)));
 
-// --- Mount -----------------------------------------------------------------
 const canvas = document.createElement("canvas");
 document.getElementById("container").appendChild(canvas);
 
-// --- Custom plugin: asymmetric error bar caps -------------------------------
+// Chart.js has no error-bar type: the dataset carries the points, this plugin draws whiskers and caps
 const asymmetricErrorBars = {
   id: "asymmetricErrorBars",
   afterDatasetsDraw(chart) {
@@ -42,10 +44,11 @@ const asymmetricErrorBars = {
     ctx.strokeStyle = t.palette[0];
     ctx.lineWidth = 3;
     ctx.lineCap = "round";
-    treatmentGroups.forEach((_, i) => {
+    labels.forEach((_, i) => {
+      if (means[i] == null) return;
       const xPixel = scales.x.getPixelForValue(i);
-      const yLowPixel = scales.y.getPixelForValue(meanImprovement[i] - errorLower[i]);
-      const yHighPixel = scales.y.getPixelForValue(meanImprovement[i] + errorUpper[i]);
+      const yLowPixel = scales.y.getPixelForValue(lows[i]);
+      const yHighPixel = scales.y.getPixelForValue(highs[i]);
 
       ctx.beginPath();
       ctx.moveTo(xPixel, yLowPixel);
@@ -61,29 +64,30 @@ const asymmetricErrorBars = {
     });
     ctx.restore();
 
-    // Callout on the standout group to give the chart a point of focus.
-    const bestXPixel = scales.x.getPixelForValue(bestIndex);
-    const bestYPixel = scales.y.getPixelForValue(
-      meanImprovement[bestIndex] + errorUpper[bestIndex]
-    );
-    ctx.save();
-    ctx.fillStyle = t.inkSoft;
-    ctx.font = "italic 13px sans-serif";
-    ctx.textAlign = "center";
-    ctx.fillText("Largest response", bestXPixel, bestYPixel - 16);
-    ctx.restore();
+    // Callout on the group with the largest mean
+    if (bestIndex >= 0) {
+      ctx.save();
+      ctx.fillStyle = t.inkSoft;
+      ctx.font = "italic 13px sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText(
+        "Largest response",
+        scales.x.getPixelForValue(bestIndex),
+        scales.y.getPixelForValue(highs[bestIndex]) - 16
+      );
+      ctx.restore();
+    }
   },
 };
 
-// --- Chart -------------------------------------------------------------------
 new Chart(canvas, {
   type: "line",
   data: {
-    labels: treatmentGroups,
+    labels,
     datasets: [
       {
-        label: "Mean Symptom Improvement (%)",
-        data: meanImprovement,
+        label: IMPROVEMENT,
+        data: means,
         showLine: false,
         pointBackgroundColor: t.palette[0],
         pointBorderColor: t.pageBg,
@@ -119,14 +123,14 @@ new Chart(canvas, {
       x: {
         ticks: { color: t.inkSoft, font: { size: 14 } },
         grid: { display: false },
-        title: { display: true, text: "Treatment Group", color: t.ink, font: { size: 16 } },
+        title: { display: true, text: GROUP, color: t.ink, font: { size: 16 } },
       },
       y: {
         min: 0,
         max: yAxisMax,
         ticks: { color: t.inkSoft, font: { size: 14 } },
         grid: { color: t.grid },
-        title: { display: true, text: "Symptom Improvement (%)", color: t.ink, font: { size: 16 } },
+        title: { display: true, text: IMPROVEMENT, color: t.ink, font: { size: 16 } },
       },
     },
   },
