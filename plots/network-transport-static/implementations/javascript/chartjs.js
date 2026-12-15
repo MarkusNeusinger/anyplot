@@ -6,71 +6,107 @@
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data: a regional rail network — stations keep their fixed x/y map
-// coordinates (no force-directed layout), routes are directed timetabled
-// services between them ------------------------------------------------------
-const stations = [
-  { id: 0, label: "Central Station", x: 0, y: 0 },
-  { id: 1, label: "North Junction", x: -1.5, y: 2.8 },
-  { id: 2, label: "Eastport", x: 4.2, y: 0.8 },
-  { id: 3, label: "Westfield", x: -4.5, y: 0.6 },
-  { id: 4, label: "Southgate", x: 0.3, y: -2.6 },
-  { id: 5, label: "Lakeview", x: 1.8, y: 3.4 },
-  { id: 6, label: "Millbrook", x: -3.8, y: -2.3 },
-  { id: 7, label: "Harborview", x: 5.8, y: -1.8 },
-  { id: 8, label: "Riverside", x: 5.8, y: -4.9 },
-  { id: 9, label: "Hilltop", x: 4.0, y: 5.6 },
-  { id: 10, label: "Bayside", x: 10.8, y: 1.0 },
+// Columns: set these to your data's column names
+const SOURCE = "Source station";  // role: source
+const TARGET = "Target station";  // role: target
+const ROUTE_ID = "Route";  // role: route_id
+const DEPARTURE = "Departure";  // role: departure_time
+const ARRIVAL = "Arrival";  // role: arrival_time
+const SOURCE_X = "Source x";  // role: source_x
+const SOURCE_Y = "Source y";  // role: source_y
+const TARGET_X = "Target x";  // role: target_x
+const TARGET_Y = "Target y";  // role: target_y
+const ROUTE_TYPE = "Route type";  // role: route_type
+
+// Data: replace this block with your own routes, one object per directed service
+const stationXY = {
+  "Central Station": [0, 0],
+  "North Junction": [-1.5, 2.8],
+  "Eastport": [4.2, 0.8],
+  "Westfield": [-4.5, 0.6],
+  "Southgate": [0.3, -2.6],
+  "Lakeview": [1.8, 3.4],
+  "Millbrook": [-3.8, -2.3],
+  "Harborview": [5.8, -1.8],
+  "Riverside": [5.8, -4.9],
+  "Hilltop": [4.0, 5.6],
+  "Bayside": [10.8, 1.0],
+};
+const service = (from, to, id, dep, arr, type) => ({
+  [SOURCE]: from, [TARGET]: to, [ROUTE_ID]: id, [DEPARTURE]: dep, [ARRIVAL]: arr,
+  [SOURCE_X]: stationXY[from][0], [SOURCE_Y]: stationXY[from][1],
+  [TARGET_X]: stationXY[to][0], [TARGET_Y]: stationXY[to][1],
+  [ROUTE_TYPE]: type,
+});
+const data = [
+  service("Central Station", "Eastport", "RE5", "08:15", "08:50", "Regional Express"),
+  service("Eastport", "Central Station", "RE5", "09:05", "09:40", "Regional Express"),
+  service("Central Station", "North Junction", "IC1", "08:00", "08:35", "InterCity"),
+  service("North Junction", "Central Station", "IC1", "08:50", "09:25", "InterCity"),
+  service("Central Station", "Westfield", "RE7", "08:10", "08:40", "Regional Express"),
+  service("Westfield", "Central Station", "RE7", "08:55", "09:25", "Regional Express"),
+  service("Central Station", "Southgate", "S2", "08:05", "08:25", "Local / S-Bahn"),
+  service("Southgate", "Central Station", "S2", "08:35", "08:55", "Local / S-Bahn"),
+  service("North Junction", "Lakeview", "S9", "08:40", "09:00", "Local / S-Bahn"),
+  service("Lakeview", "North Junction", "S9", "09:10", "09:30", "Local / S-Bahn"),
+  service("Eastport", "Harborview", "RE12", "09:00", "09:35", "Regional Express"),
+  service("Westfield", "Millbrook", "S4", "08:45", "09:10", "Local / S-Bahn"),
+  service("Southgate", "Harborview", "IC3", "08:30", "09:15", "InterCity"),
+  service("Millbrook", "Southgate", "S4", "09:15", "09:40", "Local / S-Bahn"),
+  service("Eastport", "Lakeview", "S11", "09:10", "09:30", "Local / S-Bahn"),
+  service("Southgate", "Riverside", "S6", "08:20", "08:40", "Local / S-Bahn"),
+  service("Riverside", "Southgate", "S6", "08:50", "09:10", "Local / S-Bahn"),
+  service("Riverside", "Harborview", "RE14", "09:05", "09:35", "Regional Express"),
+  service("Lakeview", "Hilltop", "S12", "08:15", "08:35", "Local / S-Bahn"),
+  service("Hilltop", "Lakeview", "S12", "08:45", "09:05", "Local / S-Bahn"),
+  service("Eastport", "Hilltop", "IC5", "08:25", "08:55", "InterCity"),
+  service("Harborview", "Bayside", "RE16", "08:40", "09:00", "Regional Express"),
+  service("Bayside", "Harborview", "RE16", "09:10", "09:30", "Regional Express"),
+  service("Eastport", "Bayside", "IC7", "08:35", "09:05", "InterCity"),
 ];
 
-// Each entry is one directed, timetabled service. Station pairs served in
-// both directions (e.g. 0<->1) are deliberately duplicated with independent
-// times, since real timetables run separate outbound/return trains.
-const routes = [
-  { source: 0, target: 1, routeId: "IC1", departure: "08:00", arrival: "08:35", type: "intercity" },
-  { source: 1, target: 0, routeId: "IC1", departure: "08:50", arrival: "09:25", type: "intercity" },
-  { source: 0, target: 2, routeId: "RE5", departure: "08:15", arrival: "08:50", type: "express" },
-  { source: 2, target: 0, routeId: "RE5", departure: "09:05", arrival: "09:40", type: "express" },
-  { source: 0, target: 3, routeId: "RE7", departure: "08:10", arrival: "08:40", type: "express" },
-  { source: 3, target: 0, routeId: "RE7", departure: "08:55", arrival: "09:25", type: "express" },
-  { source: 0, target: 4, routeId: "S2", departure: "08:05", arrival: "08:25", type: "local" },
-  { source: 4, target: 0, routeId: "S2", departure: "08:35", arrival: "08:55", type: "local" },
-  { source: 1, target: 5, routeId: "S9", departure: "08:40", arrival: "09:00", type: "local" },
-  { source: 5, target: 1, routeId: "S9", departure: "09:10", arrival: "09:30", type: "local" },
-  { source: 2, target: 7, routeId: "RE12", departure: "09:00", arrival: "09:35", type: "express" },
-  { source: 3, target: 6, routeId: "S4", departure: "08:45", arrival: "09:10", type: "local" },
-  { source: 4, target: 7, routeId: "IC3", departure: "08:30", arrival: "09:15", type: "intercity" },
-  { source: 6, target: 4, routeId: "S4", departure: "09:15", arrival: "09:40", type: "local" },
-  { source: 2, target: 5, routeId: "S11", departure: "09:10", arrival: "09:30", type: "local" },
-  { source: 4, target: 8, routeId: "S6", departure: "08:20", arrival: "08:40", type: "local" },
-  { source: 8, target: 4, routeId: "S6", departure: "08:50", arrival: "09:10", type: "local" },
-  { source: 8, target: 7, routeId: "RE14", departure: "09:05", arrival: "09:35", type: "express" },
-  { source: 5, target: 9, routeId: "S12", departure: "08:15", arrival: "08:35", type: "local" },
-  { source: 9, target: 5, routeId: "S12", departure: "08:45", arrival: "09:05", type: "local" },
-  { source: 2, target: 9, routeId: "IC5", departure: "08:25", arrival: "08:55", type: "intercity" },
-  { source: 7, target: 10, routeId: "RE16", departure: "08:40", arrival: "09:00", type: "express" },
-  { source: 10, target: 7, routeId: "RE16", departure: "09:10", arrival: "09:30", type: "express" },
-  { source: 2, target: 10, routeId: "IC7", departure: "08:35", arrival: "09:05", type: "intercity" },
-];
+// Plot: reads only data and the constants above
+const routes = data.filter((d) => [SOURCE, TARGET, SOURCE_X, SOURCE_Y, TARGET_X, TARGET_Y].every((k) => d[k] != null));
 
-const ROUTE_TYPES = ["express", "intercity", "local"];
-const ROUTE_TYPE_LABELS = { express: "Regional Express", intercity: "InterCity", local: "Local / S-Bahn" };
-const ROUTE_COLORS = { express: t.palette[0], intercity: t.palette[1], local: t.palette[2] };
+// Stations: the distinct names of source and target, at the coordinates their rows carry
+const stations = [];
+const stationIndex = new Map();
+const addStation = (name, x, y) => {
+  if (stationIndex.has(name)) return;
+  stationIndex.set(name, stations.length);
+  stations.push({ id: stations.length, label: String(name), x, y });
+};
+routes.forEach((d) => {
+  addStation(d[SOURCE], d[SOURCE_X], d[SOURCE_Y]);
+  addStation(d[TARGET], d[TARGET_X], d[TARGET_Y]);
+});
+const edges = routes.map((d) => ({
+  source: stationIndex.get(d[SOURCE]),
+  target: stationIndex.get(d[TARGET]),
+  routeId: d[ROUTE_ID] ?? "",
+  departure: d[DEPARTURE] ?? "–",
+  arrival: d[ARRIVAL] ?? "–",
+  type: d[ROUTE_TYPE] ?? "",
+}));
+
+// Route types in order of appearance, one palette position each
+const routeTypes = [...new Set(edges.map((e) => e.type))];
+const typeColor = new Map(routeTypes.map((type, i) => [type, t.palette[i]]));
 
 // Degree (routes touching a station, either direction) drives node size so
 // interchange hubs read as visually larger.
 const degree = new Array(stations.length).fill(0);
-routes.forEach((route) => {
-  degree[route.source] += 1;
-  degree[route.target] += 1;
+edges.forEach((e) => {
+  degree[e.source] += 1;
+  degree[e.target] += 1;
 });
-const nodeRadius = (id) => 18 + degree[id] * 4;
+const nodeRadius = (id) => 12 + degree[id] * 2.5;
 
 // Station-pair "lanes": when two or more routes connect the same pair of
 // stations, each gets its own curve offset so they never overlap on screen.
 const pairGroups = new Map();
-routes.forEach((route, idx) => {
-  const key = [route.source, route.target].sort((a, b) => a - b).join("-");
+edges.forEach((e, idx) => {
+  const key = [e.source, e.target].sort((a, b) => a - b).join("-");
   if (!pairGroups.has(key)) pairGroups.set(key, []);
   pairGroups.get(key).push(idx);
 });
@@ -79,8 +115,8 @@ pairGroups.forEach((idxs) => {
   idxs.forEach((idx, lane) => laneInfo.set(idx, { lane, count: idxs.length }));
 });
 
-// --- Data-space scale, expanded to the mount's 16:9 aspect so pixel-per-unit
-// is identical on both axes (keeps circles round and arrow angles true) ------
+// Data-space scale, expanded to the mount's 16:9 aspect so pixel-per-unit
+// is identical on both axes (keeps circles round and arrow angles true)
 const xs = stations.map((s) => s.x);
 const ys = stations.map((s) => s.y);
 const xMin = Math.min(...xs);
@@ -89,8 +125,8 @@ const yMin = Math.min(...ys);
 const yMax = Math.max(...ys);
 const centroid = { x: (xMin + xMax) / 2, y: (yMin + yMax) / 2 };
 const padFrac = 1.32;
-let xRange = (xMax - xMin) * padFrac;
-let yRange = (yMax - yMin) * padFrac;
+let xRange = Math.max((xMax - xMin) * padFrac, 1e-6);
+let yRange = Math.max((yMax - yMin) * padFrac, 1e-6);
 const targetAspect = 16 / 9;
 if (xRange / yRange < targetAspect) {
   xRange = yRange * targetAspect;
@@ -106,19 +142,18 @@ const yScaleMax = centroid.y + yRange / 2;
 // station pair, so their curves and labels stay clear of each other.
 const LANE_OFFSET_PX = 60;
 const MOUNT_CSS_WIDTH = 1600;
+const LABEL_FONT_PX = 14;
+const LABEL_BOX_H = 22;
 
-// Data-space equivalent of LANE_OFFSET_PX (ppu is identical on both axes
-// since xRange/yRange are aspect-matched), used to place the invisible
-// route hit-points near each curve's real midpoint.
+// Data-space equivalent of LANE_OFFSET_PX, used to place the invisible
+// route hit-points near each curve's midpoint.
 const dataOffsetUnit = xRange * (LANE_OFFSET_PX / MOUNT_CSS_WIDTH);
 
-// --- Mount -------------------------------------------------------------------
 const canvas = document.createElement("canvas");
 document.getElementById("container").appendChild(canvas);
 
-// --- Edges: curved, arrowed, colored by route type. Drawn under the node
-// markers via a lightweight inline plugin (Chart.js's own extension point —
-// not a community chartjs-chart-* plugin) ------------------------------------
+// Edges: curved, arrowed, colored by route type, drawn under the node markers
+// through Chart.js's own plugin hook.
 const routeEdgePlugin = {
   id: "transportEdges",
   beforeDatasetsDraw(chart) {
@@ -127,7 +162,7 @@ const routeEdgePlugin = {
     ctx.save();
     ctx.lineWidth = 2.4;
 
-    routes.forEach((route, idx) => {
+    edges.forEach((route, idx) => {
       const from = stations[route.source];
       const to = stations[route.target];
       const S = toPx(from.x, from.y);
@@ -143,10 +178,10 @@ const routeEdgePlugin = {
       const canonLen = Math.max(Math.hypot(hiPx.x - loPx.x, hiPx.y - loPx.y), 1e-6);
       const perpX = -(hiPx.y - loPx.y) / canonLen;
       const perpY = (hiPx.x - loPx.x) / canonLen;
-      // Shared chord angle for the whole station pair (not the per-direction
-      // curve tangent) so both lanes of a bidirectional pair always render
-      // their labels at the same rotation, never fighting each other.
+      // Shared chord angle and direction for the whole station pair, so both
+      // lanes of a bidirectional pair render their labels at the same rotation.
       route._pairAngle = Math.atan2(hiPx.y - loPx.y, hiPx.x - loPx.x);
+      route._chordDir = { x: (hiPx.x - loPx.x) / canonLen, y: (hiPx.y - loPx.y) / canonLen };
 
       const { lane, count } = laneInfo.get(idx);
       const offset = count > 1 ? (lane - (count - 1) / 2) * LANE_OFFSET_PX : 0;
@@ -168,7 +203,7 @@ const routeEdgePlugin = {
       const baseX = tipX - endDirX * arrowLen;
       const baseY = tipY - endDirY * arrowLen;
 
-      const color = ROUTE_COLORS[route.type];
+      const color = typeColor.get(route.type);
       ctx.strokeStyle = color;
       ctx.globalAlpha = 0.82;
       ctx.beginPath();
@@ -176,7 +211,7 @@ const routeEdgePlugin = {
       ctx.quadraticCurveTo(midX, midY, baseX, baseY);
       ctx.stroke();
 
-      // Arrowhead — a filled triangle pointing along the curve's end tangent.
+      // Arrowhead: a filled triangle pointing along the curve's end tangent.
       const arrowHalfWidth = 7;
       const perpArrowX = -endDirY;
       const perpArrowY = endDirX;
@@ -189,29 +224,43 @@ const routeEdgePlugin = {
       ctx.closePath();
       ctx.fill();
 
-      // Cache the curve midpoint for the label plugin below (rotation uses
-      // the shared _pairAngle set above, not this curve's own tangent).
       route._mid = { x: midX, y: midY };
     });
     ctx.restore();
   },
 };
 
-// --- Labels: route id + departure/arrival on every edge, station names
-// anchored outward from the network's centroid so text doesn't sit on top of
-// the lines converging on a hub. Drawn on top of everything. ------------------
+// Labels: route id + departure/arrival on every edge, station names anchored
+// outward from the network's centroid, drawn on top of everything.
 const labelPlugin = {
   id: "transportLabels",
   afterDatasetsDraw(chart) {
     const { ctx, scales } = chart;
     const toPx = (x, y) => ({ x: scales.x.getPixelForValue(x), y: scales.y.getPixelForValue(y) });
+    const nodePx = stations.map((s) => toPx(s.x, s.y));
     ctx.save();
 
-    ctx.font = "600 13px sans-serif";
+    ctx.font = `600 ${LABEL_FONT_PX}px sans-serif`;
     ctx.textBaseline = "middle";
     ctx.textAlign = "center";
-    routes.forEach((route) => {
-      const { x, y } = route._mid;
+
+    // How far the rotated label box centred at (cx, cy) cuts into the nearest
+    // station node (0 when clear).
+    const nodePenetration = (cx, cy, angle, halfW, halfH) => {
+      const cos = Math.cos(angle);
+      const sin = Math.sin(angle);
+      return nodePx.reduce((worst, p, i) => {
+        const dx = p.x - cx;
+        const dy = p.y - cy;
+        const lx = dx * cos + dy * sin;
+        const ly = -dx * sin + dy * cos;
+        const nx = Math.max(-halfW, Math.min(halfW, lx));
+        const ny = Math.max(-halfH, Math.min(halfH, ly));
+        return Math.max(worst, nodeRadius(i) + 6 - Math.hypot(lx - nx, ly - ny));
+      }, 0);
+    };
+
+    edges.forEach((route) => {
       let angle = route._pairAngle;
       if (angle > Math.PI / 2 || angle < -Math.PI / 2) angle += Math.PI;
       // Clamp near-vertical labels to a readable max tilt instead of following
@@ -222,37 +271,56 @@ const labelPlugin = {
       const text = `${route.routeId}  ${route.departure}→${route.arrival}`;
       const { width } = ctx.measureText(text);
       const boxW = width + 12;
-      const boxH = 20;
+
+      // Start at the curve's lane midpoint; when the box would cut into a
+      // station node, slide it along the chord to the nearest clear spot.
+      let { x, y } = route._mid;
+      const { x: ux, y: uy } = route._chordDir;
+      const chordLen = Math.hypot(
+        nodePx[route.target].x - nodePx[route.source].x,
+        nodePx[route.target].y - nodePx[route.source].y,
+      );
+      let bestPenetration = nodePenetration(x, y, angle, boxW / 2, LABEL_BOX_H / 2);
+      const maxShift = chordLen / 2;
+      for (let step = 1; bestPenetration > 0 && step * 4 <= maxShift * 2; step += 1) {
+        const shift = Math.ceil(step / 2) * 4 * (step % 2 === 1 ? 1 : -1);
+        const cx = route._mid.x + ux * shift;
+        const cy = route._mid.y + uy * shift;
+        const pen = nodePenetration(cx, cy, angle, boxW / 2, LABEL_BOX_H / 2);
+        if (pen < bestPenetration) {
+          bestPenetration = pen;
+          x = cx;
+          y = cy;
+        }
+      }
 
       ctx.save();
       ctx.translate(x, y);
       ctx.rotate(angle);
       ctx.fillStyle = t.pageBg;
       ctx.globalAlpha = 0.88;
-      ctx.fillRect(-boxW / 2, -boxH / 2, boxW, boxH);
+      ctx.fillRect(-boxW / 2, -LABEL_BOX_H / 2, boxW, LABEL_BOX_H);
       ctx.globalAlpha = 1;
-      ctx.fillStyle = ROUTE_COLORS[route.type];
+      ctx.fillStyle = typeColor.get(route.type);
       ctx.fillText(text, 0, 0);
       ctx.restore();
     });
 
     // Direction each station's own routes leave it in (pixel space), so the
-    // outward label can steer clear of them instead of blindly following the
-    // centroid direction (which can coincide exactly with an incident edge,
-    // e.g. a hub station whose only westward neighbor is also due west of it).
+    // outward label can steer clear of them.
     const incidentDirs = new Map(stations.map((s) => [s.id, []]));
-    routes.forEach((route) => {
-      const a = toPx(stations[route.source].x, stations[route.source].y);
-      const b = toPx(stations[route.target].x, stations[route.target].y);
+    edges.forEach((route) => {
+      const a = nodePx[route.source];
+      const b = nodePx[route.target];
       const abLen = Math.max(Math.hypot(b.x - a.x, b.y - a.y), 1e-6);
       incidentDirs.get(route.source).push({ x: (b.x - a.x) / abLen, y: (b.y - a.y) / abLen });
       incidentDirs.get(route.target).push({ x: (a.x - b.x) / abLen, y: (a.y - b.y) / abLen });
     });
 
     const centroidPx = toPx(centroid.x, centroid.y);
-    ctx.font = "700 16px sans-serif";
+    ctx.font = "700 17px sans-serif";
     stations.forEach((station) => {
-      const p = toPx(station.x, station.y);
+      const p = nodePx[station.id];
       let dx = p.x - centroidPx.x;
       let dy = p.y - centroidPx.y;
       const len = Math.hypot(dx, dy);
@@ -264,10 +332,7 @@ const labelPlugin = {
         dy /= len;
         // Among 8 candidate directions (the centroid-outward direction plus
         // 45-degree rotations of it), pick whichever stays furthest from
-        // every route leaving this station (lowest worst-case alignment with
-        // an incident edge) — a hub can easily have 4+ edges roughly 90
-        // degrees apart, so only sampling 90-degree rotations can leave every
-        // candidate pinned to an edge; 45-degree steps find the gap between.
+        // every route leaving this station.
         const candidates = Array.from({ length: 8 }, (_, k) => {
           const theta = (k * Math.PI) / 4;
           const cos = Math.cos(theta);
@@ -298,13 +363,13 @@ const labelPlugin = {
       let boxX = labelX - padX;
       if (ctx.textAlign === "center") boxX = labelX - width / 2 - padX;
       if (ctx.textAlign === "right") boxX = labelX - width - padX;
-      let boxY = labelY - 11;
+      let boxY = labelY - 12;
       if (ctx.textBaseline === "top") boxY = labelY - 2;
-      if (ctx.textBaseline === "bottom") boxY = labelY - 20;
+      if (ctx.textBaseline === "bottom") boxY = labelY - 22;
 
       ctx.fillStyle = t.pageBg;
       ctx.globalAlpha = 0.92;
-      ctx.fillRect(boxX, boxY, width + padX * 2, 22);
+      ctx.fillRect(boxX, boxY, width + padX * 2, 24);
       ctx.globalAlpha = 1;
       ctx.fillStyle = t.ink;
       ctx.fillText(station.label, labelX, labelY);
@@ -314,8 +379,8 @@ const labelPlugin = {
   },
 };
 
-// --- Datasets: real station markers, plus zero-data "swatch" datasets so the
-// three route types get a legend entry (color-coded route type per spec) ----
+// Datasets: real station markers, plus empty "swatch" datasets so each
+// route type gets a legend entry.
 const nodeDataset = {
   label: "Stations",
   data: stations.map((s) => ({ x: s.x, y: s.y })),
@@ -327,21 +392,20 @@ const nodeDataset = {
   showLine: false,
 };
 
-const legendSwatches = ROUTE_TYPES.map((type) => ({
-  label: ROUTE_TYPE_LABELS[type],
+const legendSwatches = routeTypes.map((type) => ({
+  label: type,
   data: [],
-  backgroundColor: ROUTE_COLORS[type],
-  borderColor: ROUTE_COLORS[type],
+  backgroundColor: typeColor.get(type),
+  borderColor: typeColor.get(type),
   pointStyle: "line",
   showLine: false,
 }));
 
-// Invisible hit-testable points at each route's curve midpoint (approximated
-// in data space, same lane-offset logic as the pixel-space edge plugin above)
-// so hovering an edge shows its full route details, not just station degree.
+// Invisible hit-testable points at each route's curve midpoint so hovering
+// an edge shows its full route details.
 const routeHitDataset = {
   label: "Routes",
-  data: routes.map((route, idx) => {
+  data: edges.map((route, idx) => {
     const from = stations[route.source];
     const to = stations[route.target];
     const lo = stations[Math.min(route.source, route.target)];
@@ -361,7 +425,6 @@ const routeHitDataset = {
   showLine: false,
 };
 
-// --- Chart ---------------------------------------------------------------
 new Chart(canvas, {
   type: "scatter",
   data: { datasets: [...legendSwatches, nodeDataset, routeHitDataset] },
@@ -398,7 +461,7 @@ new Chart(canvas, {
             if (!items.length) return "";
             const ds = items[0].chart.data.datasets[items[0].datasetIndex];
             if (ds.label === "Stations") return stations[items[0].dataIndex].label;
-            if (ds.label === "Routes") return routes[items[0].dataIndex].routeId;
+            if (ds.label === "Routes") return edges[items[0].dataIndex].routeId;
             return "";
           },
           label: (item) => {
@@ -408,8 +471,8 @@ new Chart(canvas, {
               return `${degree[station.id]} services`;
             }
             if (ds.label === "Routes") {
-              const route = routes[item.dataIndex];
-              return `${route.departure} → ${route.arrival} (${ROUTE_TYPE_LABELS[route.type]})`;
+              const route = edges[item.dataIndex];
+              return `${route.departure} → ${route.arrival} (${route.type})`;
             }
             return "";
           },
