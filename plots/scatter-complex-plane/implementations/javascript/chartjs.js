@@ -1,31 +1,61 @@
 // anyplot.ai
 // scatter-complex-plane: Complex Plane Visualization (Argand Diagram)
-// Library: chartjs 4.4.7 | JavaScript 22.23.2
-// Quality: 93/100 | Created: 2026-08-26
+// Library: chartjs 4.6.1 | JavaScript 22.23.5
+// Quality: 87/100 | Updated: 2026-12-15
 
 //# anyplot-orientation: square
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic) ----------------------------------------
-// Cube roots of unity (radius 1, spaced 120° apart) — a classic Argand-plane
-// example that ties directly into z^3 = 1 factorization.
-const rootsOfUnity = [0, 1, 2].map((k) => {
+// Columns: set these to your data's column names
+const REAL = "Real"; // role: real
+const IMAG = "Imaginary"; // role: imaginary
+const LABEL = "Label"; // role: label
+const GROUP = "Category"; // role: extra
+
+// Data: replace this block with your own records, one object per row
+// Cube roots of unity (radius 1, 120° apart) tie into z^3 = 1 factorization;
+// two arbitrary numbers plus their sum illustrate the parallelogram law.
+const roots = [0, 1, 2].map((k) => {
   const theta = (k * 2 * Math.PI) / 3;
-  return { x: Math.cos(theta), y: Math.sin(theta), label: k === 0 ? "1" : k === 1 ? "ω" : "ω²" };
+  return {
+    [REAL]: Math.cos(theta),
+    [IMAG]: Math.sin(theta),
+    [LABEL]: ["1", "ω", "ω²"][k],
+    [GROUP]: "Cube roots of unity",
+  };
 });
+const data = [
+  ...roots,
+  { [REAL]: 1.8, [IMAG]: 1.2, [LABEL]: "z₁", [GROUP]: "Arbitrary points & sum" },
+  { [REAL]: 0.6, [IMAG]: -1.5, [LABEL]: "z₂", [GROUP]: "Arbitrary points & sum" },
+  { [REAL]: 1.8 + 0.6, [IMAG]: 1.2 - 1.5, [LABEL]: "z₁+z₂", [GROUP]: "Arbitrary points & sum" },
+];
 
-// Two arbitrary complex numbers plus their sum, illustrating the
-// parallelogram law of complex addition.
-const z1 = { x: 1.8, y: 1.2, label: "z₁" };
-const z2 = { x: 0.6, y: -1.5, label: "z₂" };
-const zSum = { x: z1.x + z2.x, y: z1.y + z2.y, label: "z₁+z₂" };
-const arbitraryPoints = [z1, z2, zSum];
+// Plot: reads only data and the constants above
+const MARKERS = ["circle", "rectRot", "triangle", "rect", "star", "crossRot", "circle", "rectRot"];
+const points = data.filter((d) => d[REAL] != null && d[IMAG] != null);
+const groups = [...new Set(points.map((d) => d[GROUP]))];
 
-const AXIS_LIMIT = 3;
+// Symmetric axis range with headroom for the annotations, ticks at a round step.
+const axisLimit = Math.max(...points.map((d) => Math.max(Math.abs(d[REAL]), Math.abs(d[IMAG])))) * 1.25 || 1;
+const tickStep = 10 ** Math.floor(Math.log10(axisLimit / 3));
 
 // Grid already sits at 15% alpha (the theme-token ceiling); shave it down a
 // touch further so it stays firmly behind the vectors and unit circle.
 const softGrid = t.grid.replace(/[\d.]+\)$/, "0.09)");
+
+// Parallelogram law: a point equal to the sum of two other points gets dashed
+// edges from each summand, found by a rule over the data.
+const sumTriples = [];
+points.forEach((p, k) => {
+  points.forEach((a, i) => {
+    points.forEach((b, j) => {
+      if (i < j && i !== k && j !== k && Math.hypot(a[REAL] + b[REAL] - p[REAL], a[IMAG] + b[IMAG] - p[IMAG]) < 1e-9) {
+        sumTriples.push([a, b, p]);
+      }
+    });
+  });
+});
 
 // --- Formatting helpers ------------------------------------------------------
 function formatRectangular(p) {
@@ -71,23 +101,26 @@ const argandFurniture = {
     // z1+z2 (each edge is a translated copy of the *other* vector, since
     // zSum - z1 = z2 and zSum - z2 = z1) — makes the addition law visible
     // as a shape, not just three separate arrows.
-    const sumDataset = chart.data.datasets[1];
-    const sumMeta = chart.getDatasetMeta(1);
-    if (sumMeta && sumMeta.data.length === 3) {
-      const [pz1, pz2, pSum] = sumMeta.data;
+    const pixelOf = (row) => {
+      const di = groups.indexOf(row[GROUP]);
+      const ri = chart.data.datasets[di].data.findIndex((r) => r.row === row);
+      return chart.getDatasetMeta(di).data[ri];
+    };
+    sumTriples.forEach(([a, b, sum]) => {
+      const [pa, pb, pSum] = [a, b, sum].map(pixelOf);
       ctx.save();
       ctx.setLineDash([5, 5]);
       ctx.lineWidth = 1.5;
-      ctx.strokeStyle = sumDataset.borderColor;
+      ctx.strokeStyle = chart.data.datasets[groups.indexOf(sum[GROUP])].borderColor;
       ctx.globalAlpha = 0.35;
       ctx.beginPath();
-      ctx.moveTo(pz1.x, pz1.y);
+      ctx.moveTo(pa.x, pa.y);
       ctx.lineTo(pSum.x, pSum.y);
-      ctx.moveTo(pz2.x, pz2.y);
+      ctx.moveTo(pb.x, pb.y);
       ctx.lineTo(pSum.x, pSum.y);
       ctx.stroke();
       ctx.restore();
-    }
+    });
 
     // Vectors from the origin to every point, arrowhead at the tip.
     chart.data.datasets.forEach((dataset, di) => {
@@ -132,9 +165,9 @@ const argandFurniture = {
     ctx.fillStyle = t.ink;
     ctx.textBaseline = "bottom";
     ctx.textAlign = "right";
-    ctx.fillText("Real", chartArea.right, oy - 10);
+    ctx.fillText(REAL, chartArea.right, oy - 10);
     ctx.textAlign = "left";
-    ctx.fillText("Imaginary", ox + 10, chartArea.top + 18);
+    ctx.fillText(IMAG,ox + 10, chartArea.top + 18);
     ctx.restore();
   },
   afterDatasetsDraw(chart) {
@@ -197,26 +230,17 @@ const argandFurniture = {
 new Chart(canvas, {
   type: "scatter",
   data: {
-    datasets: [
-      {
-        label: "Cube roots of unity",
-        data: rootsOfUnity,
-        backgroundColor: t.palette[0],
-        borderColor: t.palette[0],
-        pointStyle: "circle",
-        pointRadius: 9,
-        pointHoverRadius: 9,
-      },
-      {
-        label: "Arbitrary points & sum",
-        data: arbitraryPoints,
-        backgroundColor: t.palette[1],
-        borderColor: t.palette[1],
-        pointStyle: "rectRot",
-        pointRadius: 9,
-        pointHoverRadius: 9,
-      },
-    ],
+    datasets: groups.map((g, i) => ({
+      label: g,
+      data: points
+        .filter((d) => d[GROUP] === g)
+        .map((d) => ({ x: d[REAL], y: d[IMAG], label: d[LABEL] ?? "", row: d })),
+      backgroundColor: t.palette[i],
+      borderColor: t.palette[i],
+      pointStyle: MARKERS[i],
+      pointRadius: 9,
+      pointHoverRadius: 9,
+    })),
   },
   options: {
     responsive: true,
@@ -241,21 +265,21 @@ new Chart(canvas, {
       x: {
         type: "linear",
         position: { y: 0 },
-        min: -AXIS_LIMIT,
-        max: AXIS_LIMIT,
-        ticks: { stepSize: 1, includeBounds: false, color: t.inkSoft, font: { size: 14 } },
+        min: -axisLimit,
+        max: axisLimit,
+        ticks: { stepSize: tickStep, includeBounds: false, color: t.inkSoft, font: { size: 14 } },
         grid: { color: softGrid },
         border: { color: t.inkSoft, width: 1.5 },
       },
       y: {
         type: "linear",
         position: { x: 0 },
-        min: -AXIS_LIMIT,
-        max: AXIS_LIMIT,
+        min: -axisLimit,
+        max: axisLimit,
         // The x-axis already renders the "0" tick at the origin; suppress
         // the y-axis' own "0" so the two labels don't land on the same pixel.
         ticks: {
-          stepSize: 1,
+          stepSize: tickStep,
           includeBounds: false,
           color: t.inkSoft,
           font: { size: 14 },
