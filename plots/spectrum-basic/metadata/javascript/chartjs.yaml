@@ -2,57 +2,47 @@ library: chartjs
 language: javascript
 specification_id: spectrum-basic
 created: '2026-09-09T18:16:09Z'
-updated: '2026-09-09T18:29:58Z'
+updated: '2026-12-15T12:14:06Z'
 generated_by: claude-sonnet
-workflow_run: 34387226457
+workflow_run: 49536324527
 issue: 2926
-language_version: 22.23.2
-library_version: 4.4.7
+language_version: 22.23.5
+library_version: 4.6.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/spectrum-basic/javascript/chartjs/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/spectrum-basic/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/spectrum-basic/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/spectrum-basic/javascript/chartjs/plot-dark.html
-quality_score: 92
+quality_score: 86
 review:
   strengths:
-  - 'Fill direction fixed: fill: "start" combined with an explicit y.min = -90 now
-    fills from the line down to the axis floor, so the loud harmonic peaks read as
-    tall dominant green mountains and the quiet noise floor reads as a thin band —
-    correct visual hierarchy, resolving the attempt-1 rejection reason'
-  - New custom Chart.js plugin (annotateFundamental, afterDatasetsDraw) draws a dashed
-    reference line and "440 Hz — A4 fundamental" label directly on the canvas — a
-    genuine library-distinctive feature (the plugin system) that directly answers
-    the spec's suggestion to annotate dominant components
-  - Correct logarithmic x-axis scale spanning the full audible range (20 Hz–20 kHz),
-    matching the spec's guidance for wide frequency ranges
-  - 'Realistic, neutral audio-engineering dataset: synthetic FFT spectrum of a plucked
-    A4 (440 Hz) note with 7 harmonics decaying plausibly (0 dB → -34 dB) atop a log-sloped,
-    randomized noise floor'
-  - 'Theme-adaptive chrome is fully correct: identical brand-green (#009E73) data
-    color and annotation line/text in both renders, correct off-white/near-black backgrounds,
-    all text readable in both themes'
-  - Custom tick-formatter callback thins crowded log-scale minor ticks (only 1-2-5
-    decade steps shown) — a thoughtful readability touch beyond Chart.js defaults
+  - 'Every one of the 512 bins drawn at its own frequency and amplitude as a single
+    line dataset of {x, y} points on a type: ''logarithmic'' x scale spanning 20 Hz
+    to 20 kHz'
+  - Log-axis labels thinned to the 1-2-5 steps of each decade with a ticks.callback
+    returning null, including the 20k end label
+  - Peak label placed by an inline Chart.js plugin (afterDatasetsDraw + getPixelForValue)
+    right at the dominant peak, naming its frequency read from the data
+  - 'Plausible, neutral data: plucked A4 with harmonics decaying 0 to -34 dB over
+    a sloped jagged noise floor; axis limits derived from the data'
+  - 'Theme-correct in both renders: identical #009E73 line and translucent fill, token
+    chrome readable on #FAF8F1 and #1A1A17'
+  - 'Adaptable structure: column constants with role comments and one Data block the
+    Plot section reads from'
   weaknesses:
-  - Data generation still defines three small helper functions (rand, noiseFloorDb,
-    harmonicPeakDb) rather than a flatter Imports→Data→Plot structure; the LCG rand()
-    is expected per the chartjs library guide (no seeded Math.random in-browser),
-    but the two dB-formula helpers add structural complexity beyond strict KISS
-  - Beyond the logarithmic x-scale, tick-formatting callback, and the new annotation
-    plugin, no other Chart.js-distinctive features (gradient fills, custom interaction
-    modes, multiple datasets) are used
+  - 'Suggestion: the peak label could name the musical note as well ("442 Hz · A4"),
+    tying the label to the scenario without adding a layer.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 - not pure white.
-      Chrome: Bold dark title "spectrum-basic · javascript · chartjs · anyplot.ai" at top, fully readable. Left y-axis "Amplitude (dB)" label rotated, dark tick labels (10 down to -90 in steps of 10) clearly legible. Bottom x-axis "Frequency (Hz)" label with log-scale tick labels (20, 50, 100, 200, 500, 1k, 2k, 5k, 10k), all readable. Subtle horizontal y-axis grid lines only; x-axis grid intentionally hidden.
-      Data: Single brand-green (#009E73) line tracing a fundamental peak near 440 Hz reaching close to 0 dB, six decaying harmonics up to ~3 kHz, and a randomized noise floor around -65 to -85 dB elsewhere. The area fill now correctly extends DOWN from the line to the -90 dB floor, so the harmonic peaks render as tall dominant green mountains and the noise floor is a thin band — correct visual hierarchy (fixed from attempt 1). A dashed vertical reference line at 440 Hz with the label "440 Hz — A4 fundamental" sits above the fundamental peak, clear of all other elements.
-      Legibility verdict: PASS - all text is dark-on-light and clearly legible, no light-on-light issues.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: bold dark title "spectrum-basic · javascript · chartjs · anyplot.ai" centred at the top; y axis "Amplitude (dB)" with ticks 10 to -90 every 10; x axis "Frequency (Hz)" on a log scale labelled 20, 50, 100, 200, 500, 1k, 2k, 5k, 10k, 20k; subtle horizontal grid only. All readable.
+      Data: one #009E73 line with a pale translucent green fill down to -90 dB; jagged floor sloping from about -68 dB at 20 Hz to -86 dB at 20 kHz; fundamental near 440 Hz reaching about -1 dB and six narrow harmonics decaying to about -35 dB near 3 kHz; dark label "442 Hz · dominant peak" just above the fundamental, clear of the line.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 - not pure black.
-      Chrome: Same title now rendered in light/white text, fully readable against the dark background. Axis tick labels rendered in light grey, clearly legible. Grid lines subtle and visible.
-      Data: Data line, fill, dashed reference line, and annotation text use the identical brand green / ink tokens as the light render, only the chrome (background, text color) flips. Fill area renders as a darker semi-transparent green mountain against the near-black background, consistent with the light render's hierarchy. No dark-on-dark issues - all text and data are clearly distinguishable.
-      Legibility verdict: PASS - no dark-on-dark failures found; data colors confirmed identical to the light render (only chrome flipped).
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title, axis titles and the peak label in light ink, tick labels in light grey, grid subtle; no dark-on-dark text.
+      Data: same #009E73 line identical to the light render, fill a dark translucent green; same peaks and floor; only chrome flipped.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
       score: 30
@@ -63,73 +53,74 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit font sizes (title 22, axis title 16/16, ticks 14); well-proportioned,
-          no overflow, readable in both themes
+        comment: Explicit sizes (title 22, axis titles 16, ticks 14, peak label 14);
+          all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text/data collisions; new annotation label sits clear of the line
-          and other chrome
+        comment: 'No collisions: the peak label sits clear above the fundamental,
+          nothing else overlaps'
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Line width (2.5) and no-marker rendering well suited to 512 dense
-          bins
+        comment: 512 dense bins drawn as a 2.5 px line without points, translucent
+          fill; well suited to the density
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Single series, strong contrast against both backgrounds
+        comment: Single series, strong contrast on both surfaces
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Good canvas utilization, balanced margins, nothing cut off, canvas
-          gate passed
+        comment: Plot fills the canvas with balanced margins; the 20k end label keeps
+          a right margin; nothing cut off; canvas gate passed
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Frequency (Hz) / Amplitude (dB) - descriptive with units
+        comment: Frequency (Hz) / Amplitude (dB), descriptive with units
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73, theme-correct backgrounds and chrome in both
-          renders'
+        comment: 'Single series in #009E73, identical in both renders; #FAF8F1 / #1A1A17
+          backgrounds, theme-token chrome'
     design_excellence:
-      score: 16
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 7
+        score: 4
         max: 8
         passed: true
-        comment: Fill direction fixed (mountains rise from the floor) and a custom
-          annotation plugin adds real polish beyond defaults
+        comment: The style-guide baseline (Imprint, tokens, explicit sizes); nothing
+          decided beyond it
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: X grid removed, single-series legend omitted, subtle y grid, dashed
-          reference line styled cleanly - solid but not maximal refinement
+        comment: 'Beyond the baseline: x grid removed so the vertical peaks stand
+          alone, and the log axis labelled only at the 1-2-5 steps of each decade,
+          a tick density chosen for this axis'
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 2
         max: 6
-        passed: true
-        comment: Corrected fill hierarchy plus the fundamental-frequency callout now
-          actively guides the viewer to the focal point
+        passed: false
+        comment: 'Default: the single peak label is the annotation the Notes suggest
+          (compliance); no further hierarchy chosen'
     spec_compliance:
       score: 15
       max: 15
@@ -139,88 +130,94 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct frequency-spectrum line plot
+        comment: Correct frequency-spectrum line plot; single spectrum, no excluded
+          layers (C5 met)
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Log-scale axis, dB amplitude, and the spec's suggested peak-annotation
-          are all present
+        comment: 'C1 line with every bin at its frequency, C2 log frequency axis with
+          Hz/dB labels, C3 narrow peaks over the floor on one range, C4 peak label
+          at its peak naming its frequency: all met'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X=frequency, Y=amplitude correct, full range shown
+        comment: X = frequency, Y = amplitude; x range and y limits derived from the
+          data; readable ticks
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format exact match; single-series legend correctly omitted
+        comment: Title in the mandated format; single series, legend correctly omitted
+          (N/A)
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Fundamental + 7 harmonics with decay, plus realistic randomized noise
-          floor
+        comment: 'Fundamental, six decaying harmonics, sloped jagged noise floor:
+          all aspects of the plot type shown'
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral, comprehensible audio-engineering scenario (plucked A4 note)
+        comment: 'Neutral audio-engineering scenario: spectrum of a plucked A4 string'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: dB values and harmonic roll-off plausible for a musical instrument
-          spectrum
+        comment: No check values in the spec; checked harmonics at n x 440 Hz with
+          0, -8, -14, -19, -24, -29, -34 dB (lines 21-22) against the render (peaks
+          at about -1, -8, -14, -19.5, -25, -29.5, -35 dB, bin offset) and the floor
+          near -72 dB at 100 Hz
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: LCG rand() is expected per the library guide, but the two dB-formula
-          helper functions add structure beyond strict KISS
+        comment: 'Top to bottom: constants, Data block, Plot; only the short seeded
+          rand() helper'
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fixed-seed LCG, fully deterministic
+        comment: Fixed-seed LCG, deterministic
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No unused imports; no imports needed beyond window globals
+        comment: No imports; only the harness globals
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean, no fake functionality; custom plugin is a real canvas drawing,
-          not simulated UI
+        comment: Compact; the old chained !== tick test replaced by a 1-2-5 mantissa
+          check
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Correct mount-node contract, animation:false set
+        comment: 'Mount-node contract kept, animation: false'
     library_mastery:
-      score: 8
+      score: 7
       max: 10
       items:
       - id: LM-01
@@ -228,20 +225,25 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Idiomatic logarithmic scale config and tick callback
+        comment: 'Idiomatic Chart.js: data as {x,y} points in a line dataset, type:
+          ''logarithmic'' scale, fill: ''start'', ticks.callback returning null to
+          thin labels'
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 3
         max: 5
         passed: true
-        comment: New custom plugin (afterDatasetsDraw) drawing directly on the canvas
-          is a genuine Chart.js-distinctive feature
+        comment: 'Inline plugin (afterDatasetsDraw) using scale.getPixelForValue to
+          place the peak label: Chart.js''s plugin hook API'
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-5ee43a5243
+  rendered_at: '2026-12-15T12:10:24Z'
 impl_tags:
   dependencies: []
   techniques:
-  - manual-ticks
   - annotations
+  - html-export
   patterns:
   - data-generation
   dataprep: []
