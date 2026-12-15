@@ -12,96 +12,93 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/spectrum-
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/spectrum-nmr/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/spectrum-nmr/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/spectrum-nmr/javascript/chartjs/plot-dark.html
-quality_score: 88
+quality_score: 83
 review:
   strengths:
-  - Scientifically accurate Lorentzian lineshape with correct J-coupling multiplets
-    (triplet, quartet, singlet) for 1H NMR of ethanol
-  - 'X-axis correctly reversed using Chart.js reverse: true, matching NMR convention'
-  - Custom plugin architecture (bgPlugin, spinePlugin, labelPlugin) is idiomatic Chart.js
-    and cleanly structured
-  - 'Transparent fill under the spectrum curve (backgroundColor: t.palette[0] + ''1a'')
-    adds professional laboratory-report aesthetic'
-  - Perfect theme adaptation — all chrome uses t.pageBg, t.ink, t.inkSoft, t.grid
-    tokens; data color unchanged between themes
-  - Dynamic title font size formula prevents overflow on the longer descriptive-prefix
-    title
+  - 'Library-native data route: one scatter dataset with showLine, pointRadius 0 and
+    fill ''origin'' carries all 4000 points; reverse: true gives the NMR convention'
+  - 'Realistic Lorentzian multiplets: triplet 1:2:1 and quartet 1:3:3:1 at J = 0.0175
+    ppm, evenly spaced and resolved, plus broadened OH and TMS at 0.00 ppm'
+  - 'Complete theme threading: pageBg, ink, inkSoft, grid tokens on all chrome; palette[0]
+    trace identical in both themes'
+  - Two-line labels pairing each functional group with its shift
   weaknesses:
-  - NMR integration lines (horizontal bars under peak groups indicating proton count
-    ratio 2:1:3 for CH2:OH:CH3) are missing — a standard 1H NMR spectrum element that
-    would improve DQ-01 feature completeness
-  - TMS label at 0.00 ppm is center-aligned at the rightmost peak with limited right-side
-    clearance; consider right-aligning or nudging this label left by ~0.05 ppm to
-    give more breathing room
-  - Visual polish is functional but not fully refined — subtle peak-to-label leader
-    lines and a slightly higher y-axis max (1.15) would give the tall CH3 peak label
-    more vertical headroom
+  - 'VQ-02 (both): the CH₂ ''3.69 ppm'' and CH₃ ''1.25 ppm'' labels sit on their peak
+    tips (tips at ~0.69 and ~0.93 touch the text baseline) → a clear gap of at least
+    ~0.05 above each drawn maximum. Likely cause: labelPlugin places labels at h +
+    0.09 using the component heights from peakDefs (0.60, 0.85), not the summed spectrum
+    maxima (~0.69, ~0.93).'
+  - 'SC-03 (both): the top y tick reads ''1.1'' but marks the 1.05 axis limit, half
+    a step above 1.0, so a value cannot be read off it → a limit on a tick value (e.g.
+    1.2) or no label at the off-step bound. Likely cause: y.max: 1.05 with a toFixed(1)
+    tick callback.'
+  - 'Suggestion: integration curves or proton-count labels (3H, 1H, 2H) would add
+    the relative-area information a chemist reads from a 1H spectrum.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 — correct
-      Chrome: Title "1H NMR Spectrum of Ethanol · spectrum-nmr · javascript · chartjs · anyplot.ai" in dark ink, spans ~70% width. Axis labels "Chemical Shift (ppm)" and "Intensity (a.u.)" in dark ink, readable. Tick labels in secondary ink, readable. Peak annotations (CH2 3.69 ppm, OH 2.61 ppm, CH3 1.25 ppm, TMS 0.00 ppm) in dark ink.
-      Data: Single spectrum line in brand green #009E73 with low-opacity fill below curve. Reversed x-axis (4.5 left, -0.3 right). Four peak groups: quartet at 3.69, singlet at 2.61, triplet at 1.25, reference singlet at 0.00 ppm.
+      Background: warm off-white #FAF8F1.
+      Chrome: title "1H NMR Spectrum of Ethanol · spectrum-nmr · javascript · chartjs · anyplot.ai" in dark semibold ink, centered. Axis titles "Chemical Shift (ppm)" and "Intensity (a.u.)" in dark ink, ticks in soft ink, subtle grid, left/bottom spines. x axis reversed 4.5 → −0.3 with a tick at every 0.5 including 0.0. y axis 0.0–1.0 in 0.2 steps plus a top tick labeled '1.1' only half a step above 1.0. Labels CH₂ 3.69 ppm, OH 2.61 ppm, CH₃ 1.25 ppm, TMS 0.00 ppm; the CH₂ and CH₃ labels rest on their peak tips.
+      Data: one continuous #009E73 trace with pale green fill: CH2 quartet at 3.69, broadened OH singlet at 2.61, CH3 triplet at 1.25 (center ~0.93), TMS singlet at 0.00 (~0.10); flat baseline.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17 — correct
-      Chrome: Same title and labels now in light-colored text, all readable against dark surface. No dark-on-dark failures observed. Tick labels, axis titles, peak annotations all clearly visible.
-      Data: Spectrum line color #009E73 identical to light render — only chrome flips. Fill area retains same low-opacity green.
+      Background: warm near-black #1A1A17.
+      Chrome: title, axis titles, labels in light ink, ticks in light soft ink, subtle grid; no dark-on-dark text. Same tick layout and label-on-peak contact as in light.
+      Data: trace color #009E73 identical to light; fill reads as a dark green wash.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 27
+      score: 28
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set; title dynamically scaled; readable
-          in both themes. TMS label slightly tight to right edge.
+        comment: 'Title 22px-scaled, axis titles 16px, ticks 14px, peak labels 13px
+          semibold: all at the chartjs reference sizes and readable in both themes'
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 4
         max: 6
         passed: true
-        comment: No label/data collisions. TMS annotation tight to right edge but
-          readable.
+        comment: The CH₂ '3.69 ppm' and CH₃ '1.25 ppm' labels sit on their peak tips;
+          the tips touch the text (defect line)
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Crisp spectrum line; transparent fill adds depth; peak heights well
-          differentiated.
+        comment: 1.8px line with no point markers suits 4000 points; multiplet lines
+          resolved
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: 'Brand green #009E73 has excellent contrast on both surfaces.'
+        comment: Single brand-green series, high contrast on both surfaces
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed. Good proportions; TMS label right-edge clearance
-          slightly tight.
+        comment: Plot fills the canvas; canvas size correct
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Chemical Shift (ppm) and Intensity (a.u.) both descriptive with units.
+        comment: Chemical Shift (ppm), Intensity (a.u.) with units
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: palette[0] (#009E73) for single series; t.pageBg for backgrounds;
-          all chrome theme-adaptive.
+        comment: palette[0] trace, theme backgrounds and chrome tokens correct in
+          both renders
     design_excellence:
-      score: 13
+      score: 10
       max: 20
       items:
       - id: DE-01
@@ -109,24 +106,24 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Custom plugins show design effort; scientific NMR styling intentional;
-          fill-under-curve adds polish.
+        comment: 'Raised one: two-line labels pairing the functional group in semibold
+          with the shift, and a 10 % tint fill under the trace'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: L-shaped spines; legend suppressed; subtle grid appropriate for scientific
-          context.
+        passed: false
+        comment: Style-guide baseline; labels placed from component heights rather
+          than the drawn maxima, nothing beyond
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Labeled peaks guide viewer; CH3 height dominance provides focal point;
-          TMS contextualizes scale.
+        comment: 'Raised one: naming the proton group at each signal lets the reader
+          map peaks to the molecule, beyond the shift values the Notes ask for'
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -134,53 +131,53 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: NMR spectrum as line chart with Lorentzian peaks — correct.
+        comment: Continuous NMR spectrum trace
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: X-axis reversed; Lorentzian peaks; correct multiplets; peak labels;
-          TMS reference; clean baseline.
+        comment: Reversed x (C1), sharp peaks (C2), symmetric 1:2:1 / 1:3:3:1 multiplets
+          (C3), labels at each group (C4), TMS at 0 ppm at the right end (C5)
       - id: SC-03
         name: Data Mapping
-        score: 3
+        score: 2
         max: 3
         passed: true
-        comment: Chemical shift x (reversed), intensity y; 4000 points; full 0-4.5
-          ppm range.
+        comment: x/y correct, but the top y tick reads '1.1' at the 1.05 axis limit,
+          half a step above 1.0 (defect line)
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Descriptive Title + spec-id + javascript + chartjs + anyplot.ai format;
-          no legend (single series).
+        comment: Descriptive prefix + mandated title; no legend needed for a single
+          series (N/A)
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: 'All four multiplet types; J-coupling accurate; labeled groups. Missing:
-          integration lines showing proton count ratios.'
+        comment: Singlet, triplet, quartet, broadened exchange singlet and reference
+          peak all shown
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: 1H NMR of ethanol is canonical textbook example; peak positions chemically
-          correct; neutral educational context.
+        comment: Ethanol 1H NMR at 400 MHz, the spec's own example, neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 0-4.5 ppm correct for ethanol; intensity normalized 0-1.05; 400 MHz
-          implied.
+        comment: 'Checked: CH3 1.25, OH 2.61, CH2 3.69, TMS 0.00 ppm; J = 7 Hz → 0.0175
+          ppm at 400 MHz; triplet 0.42/0.85/0.42 and quartet 0.20/0.60/0.60/0.20 match
+          Pascal ratios'
     code_quality:
       score: 10
       max: 10
@@ -190,50 +187,60 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No classes; lorentz helper is concise arrow function; linear flow.
+        comment: Linear flow; three Chart.js plugins are what the library asks for
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic; all peak parameters hardcoded; no RNG.
+        comment: Fully deterministic, no randomness
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports; uses window globals per harness contract.
+        comment: No imports; harness globals only
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Three focused custom plugins; each does one thing; no fake UI.
+        comment: Appropriate complexity, no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: No file I/O in snippet; current Chart.js 4.4.7 API used.
+        comment: Mount-node contract, animation:false, current Chart.js 4 API
     library_mastery:
-      score: 9
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: Scatter+showLine+fill:origin is idiomatic for spectrum; animation:false;
-          maintainAspectRatio:false; plugin API correct.
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
         passed: true
-        comment: Custom plugins for background, spines, labels demonstrate plugin
-          architecture knowledge. Dynamic title scaling shows library awareness.
+        comment: 'Raised one: scatter + showLine + fill ''origin'' on a linear reversed
+          scale, labels placed through scale.getPixelForValue in an afterDatasetsDraw
+          hook'
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: 'Raised one: Chart.js plugin lifecycle hooks (beforeDraw, afterDatasetsDraw)
+          used for canvas background, L-spines and data-anchored labels'
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-5ee43a5243
+  last_kept:
+    pr: 22259
+    code: regression
+    note: '#22259 was kept because the review found it worse than the live version
+      here: The 0.0 ppm x tick and its gridline are gone; the axis jumps from 0.5
+      to the −0.3 end, leaving the TMS reference peak on an unlabeled stretch (x axis
+      under the TMS peak, both renders). Keep these as the live version has them.'
 impl_tags:
   dependencies: []
   techniques:
