@@ -1,7 +1,7 @@
 // anyplot.ai
 // barcode-code128: Code 128 Barcode
-// Library: chartjs 4.4.7 | JavaScript 22.23.2
-// Quality: 91/100 | Created: 2026-09-01
+// Library: chartjs 4.6.1 | JavaScript 22.23.5
+// Quality: 87/100 | Updated: 2026-12-15
 
 //# anyplot-orientation: landscape
 
@@ -40,8 +40,24 @@ const CODE128 = [
 const START_B = 104;
 const STOP = 106;
 
-// --- Data: a shipping label, encoded with Code Set B ------------------------
-const content = "SHIP-2024-ABC123";
+// Constants: fixed "print" colors. A barcode must stay high-contrast
+// black-on-white to remain scannable regardless of the surrounding page theme
+// (spec note), so the label card and bars are FIXED colors, unlike the title
+// chrome, which still flips with ANYPLOT_THEME.
+const CARD_BG = "#FAF8F1";
+const BAR_INK = "#1A1A17";
+const BAR_INK_SOFT = "rgba(26, 26, 23, 0.65)";
+const CARD_RULE = "rgba(26, 26, 23, 0.25)";
+const QUIET_ZONE_MODULES = 10; // spec note: quiet zones on left and right sides
+
+// Columns
+const CONTENT = "content"; // role: content
+
+// Data: a shipping label; replace the text to encode something else
+const data = [{ [CONTENT]: "SHIP-2024-ABC123" }];
+
+// Plot: encode the text with Code Set B (start, data, mod-103 check, stop)
+const content = String(data[0][CONTENT]);
 const values = content.split("").map((ch) => ch.charCodeAt(0) - 32);
 let checksum = START_B;
 values.forEach((value, position) => {
@@ -49,11 +65,6 @@ values.forEach((value, position) => {
 });
 checksum %= 103;
 const symbols = [START_B, ...values, checksum, STOP];
-
-// Concatenate every symbol's module pattern into one continuous string, then
-// pad both ends with a quiet zone (spec note: "include quiet zones on left
-// and right sides for reliable scanning").
-const QUIET_ZONE_MODULES = 10;
 let modules = "0".repeat(QUIET_ZONE_MODULES);
 symbols.forEach((value) => {
   modules += CODE128[value];
@@ -61,23 +72,11 @@ symbols.forEach((value) => {
 });
 modules += "0".repeat(QUIET_ZONE_MODULES);
 
-// --- Fixed "print" colors ----------------------------------------------------
-// A barcode must stay high-contrast black-on-white to remain scannable
-// regardless of the surrounding page theme (spec note: "high contrast black
-// bars on white background for maximum scan reliability"). So the label card
-// and bars reuse the light-theme paper/ink tokens as FIXED colors — unlike
-// the title chrome below, which still flips with ANYPLOT_THEME. This mirrors
-// the library's own rule that data colors stay identical across themes.
-const CARD_BG = "#FAF8F1";
-const BAR_INK = "#1A1A17";
-const BAR_INK_SOFT = "rgba(26, 26, 23, 0.65)";
-const CARD_RULE = "rgba(26, 26, 23, 0.25)";
-
 const BAR_TOP = 1;
 const BAR_BOTTOM = 0.32; // reserves the lower ~32% of the chart area for the human-readable text band
 
 const labels = modules.split("").map((_, i) => String(i));
-const data = modules.split("").map((bit) => (bit === "1" ? [BAR_BOTTOM, BAR_TOP] : null));
+const barRanges = modules.split("").map((bit) => (bit === "1" ? [BAR_BOTTOM, BAR_TOP] : null));
 
 // --- Mount -------------------------------------------------------------------
 const canvas = document.createElement("canvas");
@@ -122,7 +121,7 @@ new Chart(canvas, {
     labels,
     datasets: [
       {
-        data,
+        data: barRanges,
         backgroundColor: BAR_INK,
         borderWidth: 0,
         categoryPercentage: 1,
