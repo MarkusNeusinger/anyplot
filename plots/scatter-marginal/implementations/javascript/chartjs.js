@@ -5,30 +5,34 @@
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic LCG + Box-Muller) -----------------------
+// Columns: set these to your data's column names
+const DISPLACEMENT = "Engine Displacement (L)"; // role: x
+const FUEL_ECONOMY = "Fuel Economy (mpg)"; // role: y
+
+// Data: replace this block with your own records, one object per row
 let seed = 42;
-function lcgRandom() {
+const lcgRandom = () => {
   seed = (seed * 1664525 + 1013904223) % 4294967296;
   return seed / 4294967296;
-}
-function randn() {
+};
+const randn = () => {
   const u1 = Math.max(lcgRandom(), 1e-9);
   const u2 = lcgRandom();
   return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
-}
-
-const N = 400;
+};
 const RHO = -0.72;
-const displacement = [];
-const fuelEconomy = [];
-for (let i = 0; i < N; i++) {
+const data = Array.from({ length: 400 }, () => {
   const z1 = randn();
   const z2 = randn();
   const zy = RHO * z1 + Math.sqrt(1 - RHO * RHO) * z2;
-  displacement.push(Math.max(1.0, 2.8 + z1 * 1.0));
-  fuelEconomy.push(Math.max(10, 32 + zy * 6.5));
-}
-const points = displacement.map((x, i) => ({ x, y: fuelEconomy[i] }));
+  return { [DISPLACEMENT]: Math.max(1.0, 2.8 + z1 * 1.0), [FUEL_ECONOMY]: Math.max(10, 32 + zy * 6.5) };
+});
+
+// Plot: reads only data and the constants above
+const rows = data.filter((d) => Number.isFinite(d[DISPLACEMENT]) && Number.isFinite(d[FUEL_ECONOMY]));
+const displacement = rows.map((d) => d[DISPLACEMENT]);
+const fuelEconomy = rows.map((d) => d[FUEL_ECONOMY]);
+const points = rows.map((d) => ({ x: d[DISPLACEMENT], y: d[FUEL_ECONOMY] }));
 
 // "Nice number" axis rounding (Heckbert's algorithm) so the outer scale bounds
 // land on round values (e.g. 1.0, 6.5) instead of the raw, jagged data extent.
@@ -55,6 +59,7 @@ function niceNum(range, round) {
 
 function niceDomain(min, max, targetTicks = 8) {
   const step = niceNum(niceNum(max - min, false) / (targetTicks - 1), true);
+  if (!(step > 0)) return { min: min - 1, max: max + 1 };
   return { min: Math.floor(min / step) * step, max: Math.ceil(max / step) * step };
 }
 
@@ -150,7 +155,6 @@ new Chart(makeCanvas(mainCell), {
   data: {
     datasets: [
       {
-        label: "Vehicles",
         data: points,
         backgroundColor: hexToRgba(BRAND, 0.65),
         borderColor: t.pageBg,
@@ -170,7 +174,7 @@ new Chart(makeCanvas(mainCell), {
         type: "linear",
         min: xDomain.min,
         max: xDomain.max,
-        title: { display: true, text: "Engine Displacement (L)", color: t.ink, font: { size: 16 } },
+        title: { display: true, text: DISPLACEMENT, color: t.ink, font: { size: 16 } },
         ticks: { color: t.inkSoft, font: { size: 14 } },
         grid: { color: t.grid },
         afterBuildTicks: pruneBoundaryTicks,
@@ -182,7 +186,7 @@ new Chart(makeCanvas(mainCell), {
         type: "linear",
         min: yDomain.min,
         max: yDomain.max,
-        title: { display: true, text: "Fuel Economy (mpg)", color: t.ink, font: { size: 16 } },
+        title: { display: true, text: FUEL_ECONOMY, color: t.ink, font: { size: 16 } },
         ticks: { color: t.inkSoft, font: { size: 14 } },
         grid: { color: t.grid },
         afterBuildTicks: pruneBoundaryTicks,
@@ -268,6 +272,7 @@ new Chart(makeCanvas(rightCell), {
       x: {
         type: "linear",
         beginAtZero: true,
+        grace: "4%",
         display: true,
         ticks: { display: false },
         grid: { display: false },
