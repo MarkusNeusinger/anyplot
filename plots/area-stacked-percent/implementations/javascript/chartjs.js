@@ -13,11 +13,11 @@ const SHIPMENTS = "Shipments (million units)"; // role: value
 // Data: smartphone OS shipments, 2015-2024, one row per year and platform;
 // the plot normalizes each year to a percentage of its total.
 const raw = {
-  Android: [713, 780, 850, 917, 965, 1001, 1027, 1041, 1057, 1072],
-  iOS: [161, 192, 231, 273, 315, 342, 362, 381, 400, 417],
-  "Windows Phone": [161, 120, 81, 39, 13, 3, 0, 0, 0, 0],
-  BlackBerry: [81, 66, 38, 20, 7, 0, 0, 0, 0, 0],
-  Other: [34, 42, 50, 51, 40, 34, 31, 28, 23, 21],
+  Android: [1160, 1250, 1320, 1335, 1295, 1120, 1130, 1000, 970, 980],
+  iOS: [232, 216, 216, 218, 198, 200, 235, 226, 232, 235],
+  "Windows Phone": [27, 6, 2, 0, 0, 0, 0, 0, 0, 0],
+  BlackBerry: [5, 1, 0, 0, 0, 0, 0, 0, 0, 0],
+  Other: [8, 6, 5, 4, 3, 3, 2, 2, 2, 2],
 };
 const data = Object.entries(raw).flatMap(([platform, units]) =>
   units.map((v, i) => ({ [YEAR]: 2015 + i, [PLATFORM]: platform, [SHIPMENTS]: v })),
@@ -73,7 +73,7 @@ new Chart(canvas, {
         display: true,
         text: title,
         color: t.ink,
-        font: { size: 17, weight: "500" },
+        font: { size: 22, weight: "500" },
         padding: { bottom: 6 },
       },
       subtitle: {
@@ -111,7 +111,8 @@ new Chart(canvas, {
           stepSize: 20,
           callback: (value) => `${value}%`,
         },
-        grid: { color: t.grid, borderDash: [3, 4] },
+        grid: { color: t.grid },
+        border: { dash: [3, 4] },
       },
     },
   },
