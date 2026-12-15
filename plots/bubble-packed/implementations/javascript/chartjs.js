@@ -1,45 +1,51 @@
 // anyplot.ai
 // bubble-packed: Basic Packed Bubble Chart
-// Library: chartjs 4.4.7 | JavaScript 22.23.2
-// Quality: 90/100 | Created: 2026-08-24
+// Library: chartjs 4.6.1 | JavaScript 22.23.5
+// Quality: 83/100 | Updated: 2026-12-15
 
 //# anyplot-orientation: square
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data: annual department budgets ($k), clustered by division -----------
-const departments = [
-  { label: "Backend", value: 420, group: "Engineering" },
-  { label: "Frontend", value: 310, group: "Engineering" },
-  { label: "Mobile", value: 265, group: "Engineering" },
-  { label: "DevOps", value: 190, group: "Engineering" },
-  { label: "QA", value: 150, group: "Engineering" },
-  { label: "Digital Ads", value: 380, group: "Marketing" },
-  { label: "Content", value: 210, group: "Marketing" },
-  { label: "Events", value: 175, group: "Marketing" },
-  { label: "Brand", value: 140, group: "Marketing" },
-  { label: "SEO", value: 95, group: "Marketing" },
-  { label: "Facilities", value: 260, group: "Operations" },
-  { label: "Finance", value: 230, group: "Operations" },
-  { label: "HR", value: 205, group: "Operations" },
-  { label: "IT Support", value: 165, group: "Operations" },
-  { label: "Legal", value: 120, group: "Operations" },
+// Columns: set these to your data's column names
+const LABEL = "Department"; // role: label
+const VALUE = "Budget ($k)"; // role: value
+const GROUP = "Division"; // role: group
+
+// Data: annual department budgets ($k), clustered by division
+const data = [
+  { [LABEL]: "Backend", [VALUE]: 420, [GROUP]: "Engineering" },
+  { [LABEL]: "Frontend", [VALUE]: 310, [GROUP]: "Engineering" },
+  { [LABEL]: "Mobile", [VALUE]: 265, [GROUP]: "Engineering" },
+  { [LABEL]: "DevOps", [VALUE]: 190, [GROUP]: "Engineering" },
+  { [LABEL]: "QA", [VALUE]: 150, [GROUP]: "Engineering" },
+  { [LABEL]: "Digital Ads", [VALUE]: 380, [GROUP]: "Marketing" },
+  { [LABEL]: "Content", [VALUE]: 210, [GROUP]: "Marketing" },
+  { [LABEL]: "Events", [VALUE]: 175, [GROUP]: "Marketing" },
+  { [LABEL]: "Brand", [VALUE]: 140, [GROUP]: "Marketing" },
+  { [LABEL]: "SEO", [VALUE]: 95, [GROUP]: "Marketing" },
+  { [LABEL]: "Facilities", [VALUE]: 260, [GROUP]: "Operations" },
+  { [LABEL]: "Finance", [VALUE]: 230, [GROUP]: "Operations" },
+  { [LABEL]: "HR", [VALUE]: 205, [GROUP]: "Operations" },
+  { [LABEL]: "IT Support", [VALUE]: 165, [GROUP]: "Operations" },
+  { [LABEL]: "Legal", [VALUE]: 120, [GROUP]: "Operations" },
 ];
 
-const GROUPS = ["Engineering", "Marketing", "Operations"];
+// Plot: reads only data and the constants above
+const GROUPS = [...new Set(data.map((d) => d[GROUP]))];
 const groupColor = Object.fromEntries(GROUPS.map((g, i) => [g, t.palette[i]]));
-// Anchors reach toward all four corners of the square canvas (top-left,
-// top-right, bottom-center) with the vertical gap between the top row and
-// the bottom cluster tightened so bubble ink — not blank margin — dominates.
-const groupCenters = {
-  Engineering: { x: 290, y: 320 },
-  Marketing: { x: 910, y: 320 },
-  Operations: { x: 600, y: 860 },
-};
+// Group anchors sit evenly on an ellipse spanning the square canvas, the first
+// group at the top left, so the clusters reach toward the canvas edges.
+const groupCenters = Object.fromEntries(
+  GROUPS.map((g, i) => {
+    const angle = (-150 + (360 * i) / GROUPS.length) * (Math.PI / 180);
+    return [g, { x: 600 + 310 * Math.cos(angle), y: 600 + 300 * Math.sin(angle) }];
+  }),
+);
 
 // --- Radius by area (not radius) so circle size tracks value linearly ------
-const MAX_R = 165;
-const maxValue = Math.max(...departments.map((d) => d.value));
+const MAX_R = 168;
+const maxValue = Math.max(...data.map((d) => d[VALUE]));
 const radiusScale = (v) => (MAX_R * Math.sqrt(v)) / Math.sqrt(maxValue);
 
 // --- Circle packing via iterative collision relaxation (no external libs) --
@@ -53,17 +59,19 @@ const rand = lcg(42);
 const LAYOUT_W = 1200;
 const LAYOUT_H = 1200;
 const SAME_GROUP_GAP = 6;
-const CROSS_GROUP_GAP = 22;
+const CROSS_GROUP_GAP = 34;
 const ITERATIONS = 600;
 const CENTER_PULL = 0.015;
 
-const nodes = departments.map((d) => {
-  const center = groupCenters[d.group];
+const nodes = data.map((d) => {
+  const center = groupCenters[d[GROUP]];
   const angle = rand() * Math.PI * 2;
   const jitter = rand() * 60;
   return {
-    ...d,
-    r: radiusScale(d.value),
+    label: d[LABEL],
+    value: d[VALUE],
+    group: d[GROUP],
+    r: radiusScale(d[VALUE]),
     x: center.x + Math.cos(angle) * jitter,
     y: center.y + Math.sin(angle) * jitter,
   };

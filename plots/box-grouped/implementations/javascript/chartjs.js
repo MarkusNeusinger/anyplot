@@ -1,7 +1,7 @@
 // anyplot.ai
 // box-grouped: Grouped Box Plot
 // Library: chartjs 4.6.1 | JavaScript 22.23.5
-// Quality: 79/100 | Updated: 2026-12-15
+// Quality: 86/100 | Updated: 2026-12-15
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -25,6 +25,13 @@ function quantile(sorted, q) {
   return sorted[lo] + (sorted[hi] - sorted[lo]) * (pos - lo);
 }
 
+function hexToRgba(hex, alpha) {
+  const r = parseInt(hex.slice(1, 3), 16);
+  const g = parseInt(hex.slice(3, 5), 16);
+  const b = parseInt(hex.slice(5, 7), 16);
+  return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+}
+
 // Columns: set these to your data's column names
 const DEPARTMENT = "Department";  // role: category
 const LEVEL = "Experience level";  // role: subcategory
@@ -39,9 +46,9 @@ const data = [
 ]
   .flatMap(({ dept, shift }) =>
     [
-      { name: "Junior", baseRating: 61, sd: 10 },
-      { name: "Mid-level", baseRating: 73, sd: 8 },
-      { name: "Senior", baseRating: 83, sd: 7 },
+      { name: "Junior", baseRating: 58, sd: 10 },
+      { name: "Mid-level", baseRating: 68, sd: 8 },
+      { name: "Senior", baseRating: 77, sd: 6 },
     ].flatMap((level) =>
       Array.from({ length: 45 }, () => ({
         [DEPARTMENT]: dept,
@@ -63,41 +70,27 @@ const data = [
 // Plot: reads only data and the constants above
 const departments = [...new Set(data.map((d) => d[DEPARTMENT]))];
 const levels = [...new Set(data.map((d) => d[LEVEL]))];
-// Imprint position per group; past the eighth group the colours repeat
-const colorOf = (i) => t.palette[i % t.palette.length];
 
-const cells = departments.map((dept) =>
+// Box statistics per department x level: quartiles, 1.5*IQR whiskers, outliers
+const stats = departments.map((dept) =>
   levels.map((level) => {
-    const values = data
+    const sorted = data
       .filter((d) => d[DEPARTMENT] === dept && d[LEVEL] === level && d[RATING] != null)
-      .map((d) => d[RATING]);
-    return { dept, level, values };
-  }),
-);
-
-cells.forEach((row) =>
-  row.forEach((cell) => {
-    const sorted = [...cell.values].sort((a, b) => a - b);
-    if (!sorted.length) {
-      cell.stats = null;
-      return;
-    }
+      .map((d) => d[RATING])
+      .sort((a, b) => a - b);
+    if (!sorted.length) return null;
     const q1 = quantile(sorted, 0.25);
-    const median = quantile(sorted, 0.5);
     const q3 = quantile(sorted, 0.75);
-    const iqr = q3 - q1;
-    const loBound = q1 - 1.5 * iqr;
-    const hiBound = q3 + 1.5 * iqr;
-    const inRange = sorted.filter((v) => v >= loBound && v <= hiBound);
+    const inRange = sorted.filter((v) => v >= q1 - 1.5 * (q3 - q1) && v <= q3 + 1.5 * (q3 - q1));
     const whiskerLo = inRange.length ? inRange[0] : q1;
     const whiskerHi = inRange.length ? inRange[inRange.length - 1] : q3;
     const outliers = sorted.filter((v) => v < whiskerLo || v > whiskerHi);
-    cell.stats = { q1, median, q3, whiskerLo, whiskerHi, outliers };
+    return { q1, median: quantile(sorted, 0.5), q3, whiskerLo, whiskerHi, outliers };
   }),
 );
 
-const allValues = cells.flatMap((row) =>
-  row.flatMap((cell) => (cell.stats ? [cell.stats.whiskerLo, cell.stats.whiskerHi, ...cell.stats.outliers] : [])),
+const allValues = stats.flatMap((row) =>
+  row.flatMap((s) => (s ? [s.whiskerLo, s.whiskerHi, ...s.outliers] : [])),
 );
 const dataMin = Math.min(...allValues);
 const dataMax = Math.max(...allValues);
@@ -105,107 +98,47 @@ const dataPad = (dataMax - dataMin) * 0.1;
 const axisMin = Math.floor((dataMin - dataPad) / 5) * 5;
 const axisMax = Math.ceil((dataMax + dataPad) / 5) * 5;
 
+// Every glyph is a native Chart.js dataset on one numeric x axis: category i sits
+// at x = i and its levels are spread symmetrically around it.
+const SLOT = 0.27;  // x distance between neighbouring boxes of one cluster
+const TICK = (axisMax - axisMin) * 0.0025;  // half-height of a median / cap line in value units
+const slotX = (di, li) => di + (li - (levels.length - 1) / 2) * SLOT;
+const cellsOf = (li, pick) =>
+  departments.flatMap((_, di) => (stats[di][li] ? pick(stats[di][li], slotX(di, li)) : []));
+const line = (x, v) => ({ x, y: [v - TICK, v + TICK] });
+
+const datasets = levels.flatMap((level, li) => {
+  const color = t.palette[li];
+  // grouped: false — each glyph is placed at its own x, so bars must not dodge each other
+  const base = { grouped: false, barPercentage: 1, categoryPercentage: 1, borderSkipped: false };
+  return [
+    // Median line, ink-colored so it stays visible on every fill
+    { ...base, label: `${level} median`, order: 1, backgroundColor: t.ink, barThickness: 76,
+      data: cellsOf(li, (s, x) => [line(x, s.median)]) },
+    // Quartile box (Q1 to Q3) with a solid outline; the one legend entry per level
+    { ...base, label: level, order: 2, legendEntry: true, backgroundColor: hexToRgba(color, 0.45),
+      borderColor: color, borderWidth: 2.5, barThickness: 76,
+      data: cellsOf(li, (s, x) => [{ x, y: [s.q1, s.q3] }]) },
+    // Whisker stems from the box to the most extreme value inside 1.5*IQR
+    { ...base, label: `${level} whiskers`, order: 3, backgroundColor: color, barThickness: 3,
+      data: cellsOf(li, (s, x) => [{ x, y: [s.whiskerLo, s.q1] }, { x, y: [s.q3, s.whiskerHi] }]) },
+    // Whisker caps
+    { ...base, label: `${level} caps`, order: 3, backgroundColor: color, barThickness: 36,
+      data: cellsOf(li, (s, x) => [line(x, s.whiskerLo), line(x, s.whiskerHi)]) },
+    // Outliers beyond the whiskers, at their data values
+    { type: "scatter", label: `${level} outliers`, order: 0, backgroundColor: color, borderColor: t.pageBg,
+      borderWidth: 1.5, pointRadius: 5.5, pointHoverRadius: 5.5,
+      data: cellsOf(li, (s, x) => s.outliers.map((v) => ({ x, y: v }))) },
+  ];
+});
+
 // --- Mount -------------------------------------------------------------------
 const canvas = document.createElement("canvas");
 document.getElementById("container").appendChild(canvas);
 
-// --- Custom grouped-box renderer ----------------------------------------------
-// Chart.js has no built-in box-plot type; the box/whisker/outlier geometry is
-// drawn by hand with the canvas API inside a plugin hook. The invisible grouped
-// bar chart underneath supplies correct per-subcategory x-positions and widths
-// via its own bar-element metadata — no external chart type or plugin package.
-function hexToRgba(hex, alpha) {
-  const r = parseInt(hex.slice(1, 3), 16);
-  const g = parseInt(hex.slice(3, 5), 16);
-  const b = parseInt(hex.slice(5, 7), 16);
-  return `rgba(${r}, ${g}, ${b}, ${alpha})`;
-}
-
-const groupedBoxPlugin = {
-  id: "groupedBox",
-  afterDatasetsDraw(chart) {
-    const { ctx } = chart;
-
-    levels.forEach((level, levelIdx) => {
-      const meta = chart.getDatasetMeta(levelIdx);
-      const color = colorOf(levelIdx);
-
-      departments.forEach((dept, deptIdx) => {
-        const el = meta.data[deptIdx];
-        if (!el) return;
-        const cell = cells[deptIdx][levelIdx];
-        const s = cell.stats;
-        if (!s) return;
-        const cx = el.x;
-        const halfWidth = el.width * 0.42;
-
-        const yQ1 = chart.scales.y.getPixelForValue(s.q1);
-        const yQ3 = chart.scales.y.getPixelForValue(s.q3);
-        const yMed = chart.scales.y.getPixelForValue(s.median);
-        const yWhiskerLo = chart.scales.y.getPixelForValue(s.whiskerLo);
-        const yWhiskerHi = chart.scales.y.getPixelForValue(s.whiskerHi);
-
-        // Whiskers
-        ctx.save();
-        ctx.strokeStyle = color;
-        ctx.lineWidth = 2.5;
-        ctx.beginPath();
-        ctx.moveTo(cx, yQ3);
-        ctx.lineTo(cx, yWhiskerHi);
-        ctx.moveTo(cx - halfWidth * 0.5, yWhiskerHi);
-        ctx.lineTo(cx + halfWidth * 0.5, yWhiskerHi);
-        ctx.moveTo(cx, yQ1);
-        ctx.lineTo(cx, yWhiskerLo);
-        ctx.moveTo(cx - halfWidth * 0.5, yWhiskerLo);
-        ctx.lineTo(cx + halfWidth * 0.5, yWhiskerLo);
-        ctx.stroke();
-
-        // Quartile box
-        ctx.fillStyle = hexToRgba(color, 0.45);
-        ctx.fillRect(cx - halfWidth, yQ3, halfWidth * 2, yQ1 - yQ3);
-        ctx.strokeRect(cx - halfWidth, yQ3, halfWidth * 2, yQ1 - yQ3);
-
-        // Median line
-        ctx.strokeStyle = t.ink;
-        ctx.lineWidth = 3;
-        ctx.beginPath();
-        ctx.moveTo(cx - halfWidth, yMed);
-        ctx.lineTo(cx + halfWidth, yMed);
-        ctx.stroke();
-        ctx.restore();
-
-        // Outliers
-        ctx.save();
-        ctx.fillStyle = color;
-        ctx.strokeStyle = t.pageBg;
-        ctx.lineWidth = 1.5;
-        s.outliers.forEach((v) => {
-          const cy = chart.scales.y.getPixelForValue(v);
-          ctx.beginPath();
-          ctx.arc(cx, cy, 5.5, 0, 2 * Math.PI);
-          ctx.fill();
-          ctx.stroke();
-        });
-        ctx.restore();
-      });
-    });
-  },
-};
-
-// --- Chart ---------------------------------------------------------------------
 new Chart(canvas, {
   type: "bar",
-  data: {
-    labels: departments,
-    datasets: levels.map((level) => ({
-      label: level,
-      data: departments.map(() => 0),
-      backgroundColor: "transparent",
-      borderWidth: 0,
-      categoryPercentage: 0.8,
-      barPercentage: 0.9,
-    })),
-  },
+  data: { datasets },
   options: {
     responsive: true,
     maintainAspectRatio: false,
@@ -225,45 +158,32 @@ new Chart(canvas, {
           font: { size: 16 },
           boxWidth: 24,
           boxHeight: 16,
-          // Bar datasets are invisible (the box-plot glyphs are hand-drawn by
-          // groupedBoxPlugin), so build swatches from the same palette colors
-          // the plugin uses instead of the datasets' transparent fill.
-          generateLabels: (chart) =>
-            levels.map((level, i) => ({
-              text: level,
-              fillStyle: colorOf(i),
-              strokeStyle: colorOf(i),
-              fontColor: t.ink,
-              datasetIndex: i,
-            })),
+          // One swatch per level: the quartile-box datasets only
+          filter: (item, chartData) => chartData.datasets[item.datasetIndex].legendEntry === true,
         },
       },
       tooltip: { enabled: false },
     },
     scales: {
       x: {
-        ticks: { color: t.inkSoft, font: { size: 16 } },
-        grid: { display: false },
-        title: {
-          display: true,
-          text: DEPARTMENT,
-          color: t.ink,
-          font: { size: 16 },
+        type: "linear",
+        offset: false,
+        min: -0.5,
+        max: departments.length - 0.5,
+        afterBuildTicks: (axis) => {
+          axis.ticks = departments.map((_, i) => ({ value: i }));
         },
+        ticks: { color: t.inkSoft, font: { size: 16 }, callback: (v) => departments[v] },
+        grid: { display: false },
+        title: { display: true, text: DEPARTMENT, color: t.ink, font: { size: 16 } },
       },
       y: {
         min: axisMin,
         max: axisMax,
         ticks: { color: t.inkSoft, font: { size: 14 } },
         grid: { color: t.grid },
-        title: {
-          display: true,
-          text: RATING,
-          color: t.ink,
-          font: { size: 16 },
-        },
+        title: { display: true, text: RATING, color: t.ink, font: { size: 16 } },
       },
     },
   },
-  plugins: [groupedBoxPlugin],
 });
