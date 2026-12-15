@@ -1,7 +1,7 @@
 // anyplot.ai
 // sudoku-basic: Basic Sudoku Grid
 // Library: chartjs 4.6.1 | JavaScript 22.23.5
-// Quality: 77/100 | Updated: 2026-12-15
+// Quality: 85/100 | Updated: 2026-12-15
 //# anyplot-orientation: square
 
 const t = window.ANYPLOT_TOKENS;
@@ -28,113 +28,69 @@ const BOX = Math.sqrt(SIZE);
 const canvas = document.createElement("canvas");
 document.getElementById("container").appendChild(canvas);
 
-// Inline plugin — draws the 9×9 grid with thick box borders and thin cell borders
-const sudokuPlugin = {
-  id: "sudokuGrid",
-  beforeDraw(chart) {
-    const ctx = chart.ctx;
-    ctx.save();
-    ctx.fillStyle = t.pageBg;
-    ctx.fillRect(0, 0, chart.width, chart.height);
-    ctx.restore();
-  },
-  afterDraw(chart) {
-    const ctx = chart.ctx;
-    const { left, top, right, bottom } = chart.chartArea;
-    const w = right - left;
-    const h = bottom - top;
+// One digit glyph per value, drawn once and used as the point style of its givens
+const glyphPx = 160;
+const glyphs = {};
+for (const v of new Set(data.flatMap((d) => d[GRID]).filter((v) => v))) {
+  const g = document.createElement("canvas");
+  g.width = g.height = glyphPx;
+  const gc = g.getContext("2d");
+  gc.font = `bold ${Math.round(glyphPx * 0.6)}px Arial, sans-serif`;
+  gc.fillStyle = t.ink;
+  gc.textAlign = "center";
+  gc.textBaseline = "middle";
+  gc.fillText(String(v), glyphPx / 2, glyphPx / 2 + glyphPx * 0.04);
+  glyphs[v] = g;
+}
 
-    // Centered square grid within the chart area
-    const gridSz = Math.min(w, h) * 0.95;
-    const startX = left + (w - gridSz) / 2;
-    const startY = top + (h - gridSz) / 2;
-    const cell = gridSz / SIZE;
+// Givens as scatter points at the cell centers (row 0 on top)
+const givens = data.flatMap((row, r) =>
+  row[GRID].map((v, c) => ({ x: c + 0.5, y: r + 0.5, v })).filter((p) => p.v),
+);
 
-    ctx.save();
-
-    const boxSz = cell * BOX;
-
-    // Grid background — full grid in pageBg
-    ctx.fillStyle = t.pageBg;
-    ctx.fillRect(startX, startY, gridSz, gridSz);
-
-    // Alternating 3×3 box region tints for visual depth
-    for (let br = 0; br < BOX; br++) {
-      for (let bc = 0; bc < BOX; bc++) {
-        ctx.fillStyle = (br + bc) % 2 === 1 ? t.elevatedBg : t.pageBg;
-        ctx.fillRect(startX + bc * boxSz, startY + br * boxSz, boxSz, boxSz);
-      }
-    }
-
-    // Thin cell lines — skip every 3rd (those are box boundaries)
-    ctx.strokeStyle = t.inkSoft;
-    ctx.lineWidth = 1;
-    ctx.lineCap = "butt";
-    ctx.beginPath();
-    for (let i = 1; i < SIZE; i++) {
-      if (i % BOX === 0) continue;
-      ctx.moveTo(startX + i * cell, startY);
-      ctx.lineTo(startX + i * cell, startY + gridSz);
-      ctx.moveTo(startX, startY + i * cell);
-      ctx.lineTo(startX + gridSz, startY + i * cell);
-    }
-    ctx.stroke();
-
-    // Thick box boundary lines at 0, 3, 6, 9 — square caps fill corners cleanly
-    ctx.strokeStyle = t.ink;
-    ctx.lineWidth = 4;
-    ctx.lineCap = "square";
-    ctx.beginPath();
-    for (let i = 0; i <= BOX; i++) {
-      const d = i * BOX * cell;
-      ctx.moveTo(startX + d, startY);
-      ctx.lineTo(startX + d, startY + gridSz);
-      ctx.moveTo(startX, startY + d);
-      ctx.lineTo(startX + gridSz, startY + d);
-    }
-    ctx.stroke();
-
-    // Given numbers centered in each cell — Imprint palette[0] distinguishes clues
-    const fontSize = Math.floor(cell * 0.54);
-    ctx.font = `bold ${fontSize}px Arial, sans-serif`;
-    ctx.fillStyle = t.palette[0];
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    data.forEach((row, r) => {
-      row[GRID].forEach((v, c) => {
-        if (v) ctx.fillText(String(v), startX + (c + 0.5) * cell, startY + (r + 0.5) * cell);
-      });
-    });
-
-    ctx.restore();
+// The axes draw the grid: thin line per cell, thick line on every box boundary
+const gridAxis = {
+  min: 0,
+  max: SIZE,
+  border: { display: false },
+  ticks: { display: false, stepSize: 1 },
+  grid: {
+    color: (c) => (c.tick.value % BOX === 0 ? t.ink : t.inkSoft),
+    lineWidth: (c) => (c.tick.value % BOX === 0 ? 4 : 1),
+    drawTicks: false,
   },
 };
 
-// Chart — scatter with hidden axes; the custom plugin draws everything
 new Chart(canvas, {
   type: "scatter",
-  data: { datasets: [] },
-  plugins: [sudokuPlugin],
+  data: {
+    datasets: [
+      {
+        data: givens,
+        pointStyle: givens.map((p) => glyphs[p.v]),
+        pointRadius: 17,
+        pointHoverRadius: 17,
+      },
+    ],
+  },
   options: {
     responsive: true,
     maintainAspectRatio: false,
     animation: false,
-    layout: {
-      padding: { top: 20, right: 40, bottom: 40, left: 40 },
-    },
+    layout: { padding: { top: 0, right: 56, bottom: 56, left: 56 } },
     plugins: {
       title: {
         display: true,
         text: "sudoku-basic · javascript · chartjs · anyplot.ai",
         color: t.ink,
-        font: { size: 24, weight: "normal" },
+        font: { size: 28, weight: "normal" },
         padding: { top: 12, bottom: 16 },
       },
       legend: { display: false },
     },
     scales: {
-      x: { display: false },
-      y: { display: false },
+      x: { ...gridAxis },
+      y: { ...gridAxis, reverse: true },
     },
   },
 });
