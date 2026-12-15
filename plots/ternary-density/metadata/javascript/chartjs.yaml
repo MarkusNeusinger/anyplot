@@ -12,44 +12,56 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/ternary-d
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/ternary-density/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/ternary-density/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/ternary-density/javascript/chartjs/plot-dark.html
-quality_score: 92
+quality_score: 79
 review:
   strengths:
-  - Density bubble layer is now correctly clipped to the ternary triangle path (ctx.clip()
-    in beforeDatasetsDraw, restored and outline re-stroked in afterDatasetsDraw),
-    fully resolving the boundary-bleed artifact flagged in the previous review.
-  - Colorbar caption font size increased from 13px to 16px, improving the typographic
-    hierarchy and mobile legibility flagged previously.
-  - Creative, correct use of Chart.js's bubble chart type plus custom plugin hooks
-    (beforeDatasetsDraw/afterDatasetsDraw/afterDraw) to implement a chart type the
-    library has no native support for, without faking interactivity or reaching for
-    another library.
-  - 'Theme-adaptive chrome is fully correct in both renders: warm backgrounds, legible
-    text, identical imprint_seq data colors across themes.'
-  - Three realistic, well-separated sedimentology facies clusters (sandy shoreface,
-    silty mid-shelf, clay-rich basin) produce a genuine multi-modal density surface
-    with a clean simplex boundary.
+  - Correct barycentric-to-Cartesian mapping onto an undistorted equilateral triangle
+    (y-domain padded so the square chart area keeps the geometry)
+  - Density layer clipped to the simplex with ctx.clip() in beforeDatasetsDraw and
+    the outline re-stroked afterwards, so no density colour leaves the triangle
+  - Realistic three-facies sediment scenario (shoreface, mid-shelf, basin) giving
+    a genuine multi-modal density
+  - 'Theme-adaptive chrome correct in both renders: warm backgrounds, legible ink
+    text and outline, subtle grid'
   weaknesses:
-  - Contour lines at 1-2 key density levels (explicitly suggested in the specification's
-    Notes) were still not added — would sharpen the read of each facies mode's peak
-    and further showcase Chart.js's plugin drawing capabilities.
-  - Composition remains three separate, similarly-sized blobs; a stronger data-driven
-    hierarchy (e.g. one visually dominant cluster) could deepen the storytelling.
+  - 'VQ-07 (both): the density surface and colorbar use the legacy two-stop t.seq
+    ramp (#009E73 → #4467A3, identical in both themes) → the theme''s imprint_seq
+    field stops t.seqFields, sampled with rampAt. Likely cause: densityColor() interpolates
+    t.seq[0]..t.seq[1] and the colorbar adds only those two stops.'
+  - 'SC-02 (both): the density surface is visibly tiled: overlapping translucent bubbles
+    leave a dotted grid texture and scalloped, flat-sided edges instead of a smooth
+    surface (C2) → a continuous fill, e.g. one bubble per cell with radius matching
+    the cell spacing and constant alpha, or a finer grid. Likely cause: cellRadius
+    = 1.35 × cellSpacingPx with alpha 0.12 + 0.78 × ratio, so overlap stacks differently
+    per position.'
+  - 'SC-02 (both): the ternary grid disappears under the cores of all three modes,
+    where alpha reaches 0.9 (C4, Notes: grid visible beneath the density with transparency)
+    → keep the grid legible over the peaks, e.g. cap alpha near 0.6 or re-stroke the
+    grid lines after the dataset. Likely cause: alpha = 0.12 + 0.78 * ratio and the
+    grid drawn only in beforeDatasetsDraw.'
+  - 'SC-03 (both): the 20/40/60/80 % grid lines have no percentage tick labels along
+    the edges, so no composition can be read off the triangle → label each grid level
+    on its axis edge (20 … 80 %). Likely cause: gridSegments are stroked without any
+    fillText for the levels.'
+  - 'Suggestion: contour lines at one or two density levels, which the Notes offer
+    as optional, would sharpen where each mode peaks.'
+  - 'Suggestion: the title could use Chart.js''s built-in title plugin instead of
+    being painted in afterDraw.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1), not pure white, not dark.
-      Chrome: Title "ternary-density · javascript · chartjs · anyplot.ai" in bold dark ink at top. Vertex labels "Sand" (bottom-left), "Silt" (bottom-right), "Clay" (top) in bold dark ink. Subtle grey ternary grid lines at the 20/40/60/80% levels, dark triangle outline framing the simplex. Sequential colorbar below the triangle captioned "Low density" / "High density" in soft dark ink at 16px (up from 13px in the previous attempt).
-      Data: Three KDE density blobs using the imprint_seq gradient (#009E73 -> #4467A3): one skewed toward the Clay vertex, two along the Sand/Silt base. The density layer is now clipped to the triangle path — no bleed past the simplex boundary near the Clay vertex (the defect flagged in Attempt 1 is fixed).
+      Background: warm off-white #FAF8F1 across the 2400x2400 square canvas.
+      Chrome: title 'ternary-density · javascript · chartjs · anyplot.ai' bold dark ink at top; vertex labels Clay, Sand, Silt in dark ink; subtle grey ternary grid at 20/40/60/80 % without level labels; dark grey triangle outline; colorbar below with 'Low density' / 'High density'. All readable.
+      Data: three KDE density blobs drawn as translucent bubbles on a two-stop ramp #009E73 → #4467A3; clipped to the triangle; dotted bubble texture and scalloped edges visible; grid hidden under the cores.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17), not pure black, not light.
-      Chrome: Same title, vertex labels, grid, outline, and colorbar layout, rendered in light ink/stroke — clearly legible, no dark-on-dark text anywhere.
-      Data: Identical imprint_seq colors and cluster positions as the light render — only chrome flipped, confirmed. Density layer is likewise cleanly clipped to the triangle with no boundary bleed.
+      Background: warm near-black #1A1A17.
+      Chrome: same layout in light ink; no dark-on-dark text.
+      Data: identical two-stop green→blue ramp as the light render (the ramp does not take the dark theme's stops); tiling texture visible as darker circle rims across the blobs.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 30
+      score: 29
       max: 30
       items:
       - id: VQ-01
@@ -57,74 +69,73 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All font sizes explicit and readable in both themes; colorbar caption
-          now 16px, balanced with the 20px vertex labels and 26px title.
+        comment: Title 26px, vertex labels 20px, colorbar captions 16px (CSS px at
+          2x); all readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text overlaps with other text or data elements.
+        comment: No text collides with text or density marks
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Density bubbles now clipped to the triangle path; no bleed past the
-          simplex boundary near the Clay vertex.
+        comment: Density layer visible across its range in both themes; colorbar visible
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: imprint_seq gradient has good contrast and is CVD-safe.
+        comment: Single-hue-progression sequential ramp, monotone in lightness; CVD-safe
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square 2400x2400 canvas correctly sized; triangle well-proportioned;
-          colorbar attached below; nothing clipped at the canvas edge.
+        comment: Square 2400x2400 canvas used well; triangle, labels and colorbar
+          fit with nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Vertex labels (Sand/Silt/Clay) and colorbar captions are descriptive.
+        comment: Vertex labels Sand/Silt/Clay and Low/High density captions are reader
+          text
       - id: VQ-07
         name: Palette Compliance
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: 'imprint_seq used correctly for continuous density data; backgrounds
-          match #FAF8F1/#1A1A17; both renders theme-correct.'
+        passed: false
+        comment: Density uses the legacy two-stop t.seq ramp (#009E73→#4467A3, same
+          in both themes) instead of the theme's imprint_seq field stops (defect line)
     design_excellence:
-      score: 16
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 7
+        score: 4
         max: 8
         passed: true
-        comment: Custom ternary chrome, gradient colorbar, and now-clean clipped boundary
-          lift this above chartjs defaults.
+        comment: 'Style-guide baseline: theme tokens, explicit font sizes; nothing
+          beyond it'
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: Hidden scales, subtle grid, generous whitespace; boundary bleed from
-          Attempt 1 is fixed.
+        comment: Colorbar aligned exactly to the chart-area width and the triangle
+          outline re-stroked over the clipped density layer for a crisp boundary
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Three clearly separated modes create visual hierarchy, but no additional
-          emphasis (e.g. contour lines) was added over Attempt 1.
+        passed: false
+        comment: Three facies modes displayed; no hierarchy chosen beyond the data
     spec_compliance:
-      score: 15
+      score: 12
       max: 15
       items:
       - id: SC-01
@@ -132,53 +143,53 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct ternary + KDE-density chart via a legitimate bubble+plugin
-          technique.
+        comment: Ternary diagram with a KDE density surface, no individual points
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 2
         max: 4
-        passed: true
-        comment: Vertex labels, grid beneath density, perceptually-uniform colormap
-          all present; optional contour lines (spec says 'consider') not included,
-          no penalty.
+        passed: false
+        comment: C1 and C3 met; C2 missed (visibly tiled bubble texture and scalloped
+          edges) and C4 missed (grid hidden under the opaque cores); optional contours
+          absent, no deduction
       - id: SC-03
         name: Data Mapping
-        score: 3
+        score: 2
         max: 3
-        passed: true
-        comment: Correct barycentric-to-Cartesian mapping for all three components.
+        passed: false
+        comment: Barycentric mapping correct, but the 20/40/60/80 % grid lines carry
+          no percentage labels, so no composition can be read off
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Exact mandated title format; colorbar clearly labeled Low/High density.
+        comment: Mandated title format exact; colorbar tells low from high density
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Three distinct facies clusters show multi-modal density well; very-low-density
-          background is hidden by the density floor, slightly narrowing the shown
-          range.
+        comment: 'Three separate modes with an edge cut-off at low clay: multi-modal
+          density shown'
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Sediment composition (sand/silt/clay facies) is a real, neutral geoscience
-          scenario.
+        comment: 'Sediment sand/silt/clay facies (shoreface, mid-shelf, basin): real,
+          neutral geoscience'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Cluster centers reflect realistic sedimentology facies proportions.
+        comment: Facies centres (70/22/8, 25/60/15, 10/30/60 %) plausible; no Check
+          values in the Notes; 1200 samples inside the 100-5000 range
     code_quality:
       score: 10
       max: 10
@@ -188,51 +199,62 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear flow; helper functions are necessary for the math and plugin
-          API, not over-abstraction.
+        comment: Top-to-bottom; short helpers (makeLcg, bary2xy, rampAt, traceTriangle)
+          and a Chart.js plugin object, which CQ-01 does not score
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic seeded LCG.
+        comment: Seeded LCG (42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No external imports beyond the global Chart object.
+        comment: No imports; only the Chart global and tokens
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriately complex, no fake UI/interactivity.
+        comment: KDE written out, as the library prompt's Computation line allows
+          (no statistics helpers in Chart.js)
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'Correct mount contract, animation: false set.'
+        comment: 'Mounts into #container, animation: false; harness saves plot-{theme}.png/html'
     library_mastery:
-      score: 7
+      score: 4
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
-        max: 5
-        passed: true
-        comment: Uses Chart.js's plugin-hook extension model and bubble dataset idiomatically
-          to work around missing native ternary support.
-      - id: LM-02
-        name: Distinctive Features
         score: 3
         max: 5
+        passed: true
+        comment: Bubble dataset carries the density grid; default, nothing beyond
+          (title and colorbar hand-painted on the canvas)
+      - id: LM-02
+        name: Distinctive Features
+        score: 1
+        max: 5
         passed: false
-        comment: Plugin-based custom drawing with clipping is chartjs-specific, but
-          contour lines suggested in Attempt 1 were still not added.
+        comment: Plugin hooks with canvas clip are the mandated route for unsupported
+          chrome; nothing distinctive beyond
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-5ee43a5243
+  last_kept:
+    pr: 22295
+    code: regression
+    note: '#22295 was kept because the review found it worse than the live version
+      here: Bubble tiling is now more visible at the density peaks: the wider-contrast
+      ramp turns the overlapping bubble rows into jagged diamond rows and stepped
+      rings where the predecessor''s peaks blended smoot. Keep these as the live version
+      has them.'
 impl_tags:
   dependencies: []
   techniques:
