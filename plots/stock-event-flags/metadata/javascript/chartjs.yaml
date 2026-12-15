@@ -2,9 +2,9 @@ library: chartjs
 language: javascript
 specification_id: stock-event-flags
 created: '2026-08-26T15:59:56Z'
-updated: '2026-12-15T12:29:45Z'
+updated: '2026-12-15T12:37:20Z'
 generated_by: claude-sonnet
-workflow_run: 49538889484
+workflow_run: 49540444879
 issue: 3749
 language_version: 22.23.5
 library_version: 4.6.1
@@ -12,35 +12,21 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/stock-eve
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/stock-event-flags/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/stock-event-flags/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/stock-event-flags/javascript/chartjs/plot-dark.html
-quality_score: 82
+quality_score: 86
 review:
   strengths:
   - Chart.js plugin hooks place the blackout band behind the price (beforeDatasetsDraw)
     and the flags in front (afterDatasetsDraw), with alternating near/far, above/below
-    placement that keeps all eight flags clear of each other and of the price
+    placement keeping all eight flags clear of each other and of the price
   - Dashed connectors run from each flag to a colored anchor dot at the exact close
-    of its date, so each event's day can be read exactly
+    of its date
+  - Flag text ink follows the fill's luminance, so every label reads clearly on lavender,
+    cyan, ochre and blue in both themes
+  - Custom generateLabels keys the price, every event type and the earnings-blackout
+    band; theme tokens threaded through all chrome
   - Native tooltip on an invisible event dataset reveals type and label on hover in
     the HTML view
-  - Theme tokens threaded through all chrome, including the custom legend's fontColor,
-    so both renders are fully legible; y axis bounds snapped to $20 steps give even
-    ticks
-  - 'Data block follows the adaptable-code contract: role constants, one record per
-    trading day with ISO dates, event colors assigned from the records'
   weaknesses:
-  - 'VQ-01 (both): white flag text on the light fills of News (#2ABCCD) and Earnings
-    (#C475FD) reaches only about 2.2-2.6:1 contrast → dark ink text (about #1A1A17)
-    on these light fills so the label follows its fill, keeping white on the dark
-    Dividend and Stock Split fills. Likely cause: ctx.fillStyle = "#FFFFFF" set for
-    every flag in afterDatasetsDraw.'
-  - 'SC-04 (both): the shaded earnings-blackout band around Q4 Earnings has no legend
-    entry or label, so a reader cannot tell what the shading means → add a keyed ''Earnings
-    blackout'' entry to the legend (or a direct label on the band). Likely cause:
-    generateLabels lists only the price and the event types.'
-  - 'DQ-03 (both): the dividend after the 2-for-1 split reads ''Div $0.25'' against
-    ''Div $0.24'' before it, a doubled payout per pre-split share → about $0.12-0.13
-    per share after the split (−$0.12). Likely cause: the label string of the dividend
-    event at row 140.'
   - 'Suggestion: a pre-earnings blackout usually ends at the report date; ending the
     band at the earnings flag instead of straddling it would read more naturally.'
   - 'Suggestion: give each event type a small icon in its flag (e.g. $ for dividends)
@@ -48,73 +34,70 @@ review:
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: bold dark title 'stock-event-flags · javascript · chartjs · anyplot.ai' at the top; legend centred below it (Close Price line, Earnings, Dividend, News, Stock Split swatches) in dark ink; axis titles 'Trading Date' and 'Close Price (USD)' dark; y ticks $40-$200 in even $20 steps and x ticks Jan 2 ... Oct 4 in soft grey; subtle horizontal grid, no x grid.
-      Data: #009E73 close line from ~$148 to ~$159, a sharp drop to ~$77 at the Jun 4 2-for-1 split, then ~$70-79; a light grey blackout band around late January behind the line; eight rounded flags (lavender Earnings, blue Dividend, cyan News, ochre Stock Split) alternating above/below at two heights, each with a dashed connector to a colored anchor dot on the price. White flag text is readable but low-contrast on the cyan and lavender fills.
-      Legibility verdict: PASS (minor contrast issue on light flag fills)
+      Chrome: bold dark title 'stock-event-flags · javascript · chartjs · anyplot.ai'; legend below it (Close Price line, Earnings, Dividend, News, Stock Split, Earnings blackout swatch) in dark ink; axis titles 'Trading Date' and 'Close Price (USD)' dark; y ticks $40-$200 in $20 steps, x ticks Jan 2 ... Oct 4 in soft grey; subtle horizontal grid only.
+      Data: #009E73 close line ~$148-159, sharp drop to ~$77 at the Jun 4 2-for-1 split, then ~$70-79; light grey blackout band in late January behind the line; eight rounded flags (lavender Earnings, blue Dividend, cyan News, ochre Split) alternating above/below at two heights with dashed connectors to colored anchor dots. Flag text is dark on lavender, cyan and ochre and white on blue, all clearly readable; labels include 'Div $0.24' and 'Div $0.12'.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
-      Chrome: title, legend labels and axis titles in light ink, ticks in light grey, grid subtle but visible; blackout band shows as a slightly lighter grey column; no dark-on-dark text.
-      Data: line, flag and anchor colors identical to the light render; connectors switch to the light soft ink.
+      Chrome: title, legend and axis titles in light ink, ticks light grey, grid subtle; blackout band a slightly lighter grey column; no dark-on-dark text.
+      Data: line, flag, anchor and legend colors identical to the light render; connectors switch to the light soft ink; flag text inks identical and readable.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All sizes set explicitly and chrome readable in both themes; white
-          flag text on the light cyan and lavender fills has low contrast (defect
-          line)
+        comment: All sizes set explicitly (title 22, legend 15, ticks 14, axis titles
+          16, flags 600 15px); flag text now follows its fill (dark ink on lavender,
+          cyan and ochre, white on the blue Dividend), readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: 'No text collides: the eight flags alternate above/below and near/far,
-          clear of each other, the price line and the axis text'
+        comment: Eight flags alternate above/below at two heights, clear of each other,
+          the price line and the axis text
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 3 px price line suits 220 daily points; 5 px anchor dots and 46 px
-          flags are prominent; legend swatches visible in both themes
+        comment: 3 px line suits 220 daily points; 5 px anchor dots, 46 px flags;
+          legend swatches including the blackout key visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Event types differ in hue and position (above/below); no red-green
-          signal; flags carry text labels, so hue is not the only cue
+        comment: Types differ in hue and carry text labels; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Plot area fills the canvas; the extra room above and below the price
-          is used by the flags (permitted by the spec); nothing clipped
+        comment: Plot fills the 3200x1800 canvas; headroom above/below used by flags
+          (permitted); nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Trading Date'' and ''Close Price (USD)'' are descriptive, price
-          with unit'
+        comment: '''Trading Date'' and ''Close Price (USD)'' descriptive with unit'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Close price #009E73; event types on Imprint positions 2, 3, 6, 4
-          (red loss anchor skipped); legend text uses the ink token in both themes;
-          backgrounds correct'
+        comment: 'Close price #009E73; event types on Imprint positions, red loss
+          anchor skipped; #FAF8F1 / #1A1A17 backgrounds, theme tokens throughout'
     design_excellence:
-      score: 11
+      score: 12
       max: 20
       items:
       - id: DE-01
@@ -123,25 +106,25 @@ review:
         max: 8
         passed: true
         comment: 'Above baseline: rounded flag badges with a page-colored outline,
-          bold flag text, and anchor dots in the event color tying each flag to its
-          price point'
+          bold flag text whose ink follows the fill luminance, anchor dots in the
+          event color'
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
         passed: true
-        comment: 'Above baseline: x grid removed as a deliberate choice for a dense
-          daily series, thin dashed connectors in the soft ink, low-alpha band; not
-          every detail decided (white text on light fills)'
+        comment: 'Above baseline: x grid removed for the dense daily series, thin
+          dashed soft-ink connectors, low-alpha blackout band, y bounds snapped to
+          $20 steps'
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: Colored anchor dots on the price line and the visible split drop
-          make the event-price link the focal point; modest hierarchy beyond the Notes
+        comment: Colored anchor dots on the price make the event-price link the focal
+          point; the split drop is legible at its flag
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -149,30 +132,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Line chart of closes with flag-style event markers, as the spec describes
+        comment: Line of closes with flag-style event markers
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Alternating flag heights, dashed connectors to the price, distinct
-          colors per type, hover detail, blackout band all present (C1-C5 met)
+        comment: Alternating flag heights, dashed connectors, distinct colors per
+          type, hover detail, blackout band behind the price (C1-C5 met)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X = trading date, Y = close; all 220 days shown; y ticks now $40-$200
-          in even $20 steps from snapped bounds
+        comment: X = trading date, Y = close; all 220 days; anchors at exact closes;
+          even $20 ticks
       - id: SC-04
         name: Title & Legend
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: Title in the mandated format and legend entries correct; the shaded
-          blackout band has no key (defect line)
+        comment: Mandated title; legend keys price, four event types and the Earnings
+          blackout band
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -180,7 +163,7 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: All four event types (3 earnings, 2 dividends, 1 split, 2 news) plus
+        comment: Four event types (3 earnings, 2 dividends, 1 split, 2 news) plus
           an extended-event band
       - id: DQ-02
         name: Realistic Context
@@ -191,11 +174,11 @@ review:
           and news; neutral
       - id: DQ-03
         name: Appropriate Scale
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: 'Checked: split halves the close (~$153 to ~$77 on Jun 4); post-split
-          dividend $0.25 vs $0.24 before is a doubled payout (defect line)'
+        comment: 'Checked: the split halves the close (~$153 to ~$77 on Jun 4); dividend
+          $0.24 before and $0.12 after the 2-for-1 split, consistent per share'
     code_quality:
       score: 10
       max: 10
@@ -205,20 +188,20 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Reads top to bottom: constants, data block, short helpers (dayLabel,
-          drawRoundRect), the Chart.js plugin object the library asks for, the chart'
+        comment: 'Top to bottom: constants, data block, short helpers (dayLabel, textOn,
+          drawRoundRect), the Chart.js plugin object, the chart'
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fixed-seed LCG (42) and fixed dates
+        comment: Seeded LCG (42) and fixed dates
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports; uses the Chart global only
+        comment: No imports; Chart global only
       - id: CQ-04
         name: Code Elegance
         score: 2
@@ -230,8 +213,8 @@ review:
         score: 1
         max: 1
         passed: true
-        comment: 'Canvas appended to #container, responsive, maintainAspectRatio false,
-          animation false; Chart.js 4 API'
+        comment: 'Canvas into #container, responsive, maintainAspectRatio false, animation
+          false; Chart.js 4 API'
     library_mastery:
       score: 4
       max: 10
@@ -241,9 +224,8 @@ review:
         score: 3
         max: 5
         passed: true
-        comment: 'Default: dataset line plus plugin hooks (beforeDatasetsDraw/afterDatasetsDraw),
-          tooltip callbacks and generateLabels; the flags are drawn by the file''s
-          plugin and earn no credit'
+        comment: 'Default: line dataset, plugin hooks, tooltip callbacks, generateLabels;
+          the flags are an extra the plugin draws beside the library''s line'
       - id: LM-02
         name: Distinctive Features
         score: 1
@@ -253,19 +235,18 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-5ee43a5243
-  rendered_at: '2026-12-15T12:25:56Z'
+  rendered_at: '2026-12-15T12:33:54Z'
 impl_tags:
   dependencies: []
   techniques:
-  - annotations
   - custom-legend
+  - annotations
   - hover-tooltips
-  - html-export
   - layer-composition
   patterns:
   - data-generation
   dataprep:
   - time-series
   styling:
+  - minimal-chrome
   - alpha-blending
-  - edge-highlighting
