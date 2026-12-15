@@ -52,9 +52,9 @@ const nearest = (target) =>
   data.reduce((best, d) => (Math.abs(Math.log(d[FREQUENCY] / target)) < Math.abs(Math.log(best[FREQUENCY] / target)) ? d : best));
 const crossover = data.find((d) => d[IMAGINARY] >= 0) ?? data[data.length - 1];
 const annotPts = [
-  ...[0.5, 1, 2].map((w) => ({ d: nearest(w), label: `ω = ${w}`, dy: w === 0.5 ? -18 : 18 })),
-  { d: crossover, label: `ω ≈ ${crossover[FREQUENCY].toFixed(1)} (φ×)`, dy: -2 },
-].map(({ d, label, dy }) => ({ x: d[REAL], y: d[IMAGINARY], label, dy }));
+  ...[0.5, 1, 2].map((w) => ({ d: nearest(w), label: `ω = ${w}`, dx: -10, dy: w === 0.5 ? -18 : 18 })),
+  { d: crossover, label: `ω ≈ ${crossover[FREQUENCY].toFixed(1)} (φ×)`, dx: -10, dy: -2 },
+].map(({ d, label, dx, dy }) => ({ x: d[REAL], y: d[IMAGINARY], label, dx, dy }));
 
 // Indices along the positive-frequency curve where direction arrows are drawn
 const arrowIndices = [35, 100, 175, 265, 370].map((i) => Math.round((i / 600) * data.length));
@@ -107,7 +107,7 @@ const nyquistPlugin = {
 
     // Frequency annotation dots and labels
     ctx.font = "bold 15px sans-serif";
-    for (const { x, y, label, dy } of annotPts) {
+    for (const { x, y, label, dx, dy } of annotPts) {
       const { cx, cy } = toPx(x, y);
       // Ochre dot at the annotated point
       ctx.beginPath();
@@ -115,7 +115,7 @@ const nyquistPlugin = {
       ctx.fillStyle = t.palette[3]; // Imprint ochre
       ctx.fill();
       // Label — offset away from curve
-      const offX = x < 0.05 || label === "ω = 0.5" ? -10 : 10;
+      const offX = dx;
       const offY = dy;
       ctx.fillStyle = t.inkSoft;
       ctx.textAlign = offX < 0 ? "right" : "left";
