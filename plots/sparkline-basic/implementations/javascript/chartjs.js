@@ -1,7 +1,7 @@
 // anyplot.ai
 // sparkline-basic: Basic Sparkline
 // Library: chartjs 4.6.1 | JavaScript 22.23.5
-// Quality: 82/100 | Updated: 2026-12-15
+// Quality: 84/100 | Updated: 2026-12-15
 //# anyplot-orientation: landscape
 
 const t = window.ANYPLOT_TOKENS;
@@ -50,7 +50,7 @@ new Chart(canvas, {
         tension: 0,
         pointRadius: data.map((_, i) => (isMark(i) ? 10 : 0)),
         pointHoverRadius: data.map((_, i) => (isMark(i) ? 10 : 0)),
-        pointBackgroundColor: data.map((_, i) => (i === lastIndex ? t.palette[0] : t.amber)),
+        pointBackgroundColor: data.map((_, i) => (i === lastIndex ? t.ink : t.amber)),
         pointBorderColor: data.map((_, i) => (i === lastIndex ? t.pageBg : t.ink)),
         pointBorderWidth: 3,
       },
@@ -60,14 +60,14 @@ new Chart(canvas, {
     responsive: true,
     maintainAspectRatio: false,
     animation: false,
-    layout: { padding: { top: 10, right: 40, bottom: 20, left: 30 } },
+    layout: { padding: { top: 20, right: 40, bottom: 300, left: 30 } },
     plugins: {
       title: {
         display: true,
         text: "sparkline-basic · javascript · chartjs · anyplot.ai",
         color: t.ink,
         font: { size: 22 },
-        padding: { bottom: 30 },
+        padding: { bottom: 210 },
       },
       legend: { display: false },
       tooltip: { enabled: false },

@@ -1,7 +1,7 @@
 // anyplot.ai
 // span-basic: Basic Span Plot (Highlighted Region)
 // Library: chartjs 4.6.1 | JavaScript 22.23.5
-// Quality: 83/100 | Updated: 2026-12-15
+// Quality: 86/100 | Updated: 2026-12-15
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -136,7 +136,7 @@ const spanHighlight = {
       ctx.fillStyle = t.inkSoft;
       ctx.font = "600 13px sans-serif";
       ctx.textAlign = "left";
-      ctx.textBaseline = "top";
+      ctx.textBaseline = "bottom"; // rotated 90°, the glyph body then extends to the right of the edge
       ctx.save();
       ctx.translate(left + 10, chartArea.top + 12);
       ctx.rotate(Math.PI / 2);
@@ -173,7 +173,7 @@ new Chart(canvas, {
     responsive: true,
     maintainAspectRatio: false,
     animation: false,
-    layout: { padding: { top: 8 } },
+    layout: { padding: { top: 8, right: 32 } },
     plugins: {
       title: {
         display: true,

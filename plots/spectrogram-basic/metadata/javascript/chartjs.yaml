@@ -2,66 +2,60 @@ library: chartjs
 language: javascript
 specification_id: spectrogram-basic
 created: '2026-09-09T18:16:58Z'
-updated: '2026-09-09T18:32:51Z'
+updated: '2026-12-15T12:11:23Z'
 generated_by: claude-sonnet
-workflow_run: 34387046653
+workflow_run: 49535680417
 issue: 2927
-language_version: 22.23.2
-library_version: 4.4.7
+language_version: 22.23.5
+library_version: 4.6.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/spectrogram-basic/javascript/chartjs/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/spectrogram-basic/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/spectrogram-basic/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/spectrogram-basic/javascript/chartjs/plot-dark.html
-quality_score: 91
+quality_score: 77
 review:
   strengths:
-  - Mathematically correct windowed STFT (Hann window + precomputed twiddle factors)
-    drives a real spectrogram, not a simulated heatmap
-  - 'Repair correctly targeted the prior review''s VQ-03 weakness: narrowing dynamicRangeDb
-    from 60 to 45 dB makes the fainter 2x bearing-fault harmonic band clearly visible
-    near the top-right of both renders without changing anything else'
-  - Colorbar and heatmap cells share the exact same dB-to-color mapping function,
-    so the legend and data are always consistent
-  - Chart.js has no native heatmap type; the implementation stays within core chart
-    types (uses `scatter` purely as a canvas host) and adds a custom afterDatasetsDraw/afterDraw
-    plugin to draw cells and a hand-built colorbar with ticks and a rotated axis label
-    — an idiomatic, no-workaround solution per the library's own guidance
-  - 'Realistic, neutral domain scenario: machinery vibration chirp (fundamental ramp
-    20->150 Hz) plus a 2x bearing-fault harmonic and noise floor, a textbook spectrogram
-    feature-coverage case'
-  - Theme-adaptive chrome (title, axis titles/ticks, colorbar labels/stroke) correctly
-    threaded through window.ANYPLOT_TOKENS; data colors (imprint_seq green->blue)
-    are pixel-identical between light and dark renders
-  - Reproducible via a fixed-seed LCG, the correct approach given the browser has
-    no seeded RNG
-  - 'Clean canvas layout: no clipping at any edge, generous colorbar spacing via layout.padding,
-    well-balanced margins'
+  - Real windowed STFT (Hann window, precomputed twiddles, 0.2 s window, 90% overlap)
+    resolves the chirp and its harmonic as continuous narrow tracks
+  - 'Theme-correct imprint_seq fields ramp via t.seqFields with the endorsed rampAt
+    helper: light runs pale mint to dark violet, dark runs olive to pale blue, so
+    high power stands out in both themes'
+  - 45 dB display range below the peak keeps the weaker 2x bearing-fault harmonic
+    clearly visible beside the fundamental
+  - Colorbar gradient built from the same stops as the cells, with dB ticks and a
+    'Power (dB)' title
+  - 'Adaptable layout: role constants, a single Data block of records, and window/hop/limits
+    derived from the sample rate'
   weaknesses:
-  - colorForDb/mixHex still interpolates the seq[0]->seq[1] gradient in raw sRGB space;
-    this matches the style guide's literal two-stop build recipe, but a perceptually-uniform
-    blend would make the harmonic band's midtones read even more distinctly against
-    the noise floor
-  - mixHex + colorForDb plus a two-hook plugin object add more structure than the
-    KISS 'no helper functions' ideal; justified by the need to hand-roll a heatmap,
-    but still worth noting
-  - Frequency axis stays linear despite spanning 0-355 Hz with both the fundamental
-    and its 2x harmonic; the spec suggests considering a log frequency axis for multi-octave
-    spans (optional per spec wording, not a compliance failure)
+  - 'SC-03 (both): each STFT column is drawn from its window''s start (ti*hopSize/sampleRate)
+    instead of its centre, so every cell sits 0.1 s (half the 0.2 s window) early
+    and the time axis ends at 2.8 s for a 3 s signal; the frequency cells are likewise
+    drawn from fi*binWidth up, half a bin (2.5 Hz) above their bin centre → centre
+    each cell on its window centre time and bin frequency (shift x by +windowSize/2/sampleRate,
+    y by -binWidth/2). Likely cause: px0/px1 from ti*hopSize and py0/py1 from fi*freqBinWidth
+    in the plugin.'
+  - 'LM-01 (code): the heatmap cells are painted by the plugin''s ctx.fillRect (lines
+    111-120) beside an empty scatter dataset (line 163), so the file, not Chart.js,
+    draws the data → hand the cells to a dataset (e.g. a scatter dataset of {x, y}
+    cell centres with pointStyle ''rect'', per-point backgroundColor from rampAt and
+    radius sized to the cell). Likely cause: a custom heatmap plugin instead of a
+    dataset.'
+  - 'Suggestion: colorbar tick labels at 13px could match the 14px axis ticks.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (~#FAF8F1), not pure white.
-      Chrome: Bold dark title "spectrogram-basic · javascript · chartjs · anyplot.ai" centered at top, ~55% of plot width. "Frequency (Hz)" and "Time (s)" axis titles and their tick labels render in dark ink / soft dark gray. Colorbar on the right labeled "Power (dB)" (rotated) with tick values from "11 dB" down to "-34 dB", all in the same soft ink tone. No grid lines (deliberately omitted for a clean heatmap).
-      Data: Heatmap fills the plot area with a green-to-blue gradient (#009E73 for low power up to #4467A3 for high power). A prominent diagonal band rises from ~20-40 Hz at t=0 to ~150 Hz at t=2.8s (the chirp fundamental of a simulated machinery speed ramp-up). A second, fainter diagonal band is visible in the upper-right region (roughly 250-300 Hz at t>2s) — the 2x bearing-fault harmonic, now clearly readable after the repair narrowed dynamicRangeDb from 60 to 45 dB.
-      Legibility verdict: PASS. All text is readable against the light background; no clipping at any canvas edge (verified via pixel crops of all four sides).
+      Background: warm off-white around #FAF8F1 outside the plot area.
+      Chrome: bold dark title 'spectrogram-basic · javascript · chartjs · anyplot.ai' centred at top (~33% of width); 'Time (s)' and 'Frequency (Hz)' axis titles and ticks (0-2.8 s, 0-355 Hz) in dark ink; right-hand colorbar with ticks 11 dB to -34 dB and rotated 'Power (dB)' title, all readable.
+      Data: heatmap in the imprint_seq fields ramp, pale mint/brand-green noise floor, with two dark tracks: the fundamental chirp rising from ~25 Hz to ~147 Hz in dark violet and the 2x harmonic from ~50 Hz to ~295 Hz in deep blue. Both are narrow continuous ridges.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (~#1A1A17), not pure black.
-      Chrome: Same title, axis titles, tick labels and colorbar labels now render in light ink / soft light gray, clearly legible against the dark background. No dark-on-dark failures observed anywhere (title, axes, ticks, colorbar all correctly flipped).
-      Data: Heatmap and colorbar data colors are identical to the light render (#009E73 -> #4467A3) — only chrome (background, text, colorbar stroke) flips between themes, as required. Same rising fundamental band and the now-visible fainter 2x harmonic band appear in the same positions as the light render.
-      Legibility verdict: PASS. All text is readable against the dark background; no clipping at any canvas edge.
+      Background: warm near-black around #1A1A17.
+      Chrome: title, axis titles, ticks and colorbar labels in light ink; no dark-on-dark text.
+      Data: same tracks at the same positions; the continuous ramp uses its dark stops (dark olive floor -> brand green -> pale blue peaks), so the fundamental reads pale blue-white and the harmonic light blue against an olive/green floor. No categorical colors involved.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -69,78 +63,77 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set (22/16/14/13px); readable in both themes
-          at full size and at the 400px mobile thumbnail; title occupies ~55% of width,
-          well within range, no overflow
+        comment: Title 22px, axis titles 16px, ticks 14px, colorbar ticks 13px; all
+          readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No overlapping text or data elements in either render
+        comment: No text collides with text or data; colorbar labels sit clear of
+          the bar and the plot area
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Heatmap resolution (200-sample window, 20-sample hop) is dense and
-          clean; the repair's narrower dynamic range (45 dB) makes the 2x harmonic
-          band clearly visible, though it is still noticeably fainter than the fundamental
-          band due to the raw-sRGB gradient interpolation
+        comment: Both tracks read as crisp, high-contrast continuous ridges against
+          the noise floor in both renders
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Single-hue-family sequential gradient (green->blue) is CVD-safe by
-          construction; no red-green reliance
+        comment: Sequential ramp with a wide lightness span; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Plot fills the majority of the canvas, colorbar integrated with generous
-          padding, no clipping at any edge (verified via pixel crops)
+        comment: Heatmap fills the canvas width, colorbar and its rotated title fit
+          inside the right padding; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '"Time (s)" and "Frequency (Hz)" are descriptive with units'
+        comment: '''Time (s)'', ''Frequency (Hz)'' and ''Power (dB)'' name quantities
+          with units'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: Continuous power data correctly uses imprint_seq (t.seq[0]->t.seq[1],
-          single-polarity); background and all chrome are theme-correct in both renders
+        comment: 'Continuous power uses t.seqFields (imprint_seq fields stops for
+          the render''s theme): pale mint->dark violet on light, dark olive->pale
+          blue on dark; backgrounds correct'
     design_excellence:
-      score: 15
+      score: 8
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 4
         max: 8
         passed: true
-        comment: Clean and polished, but the raw-sRGB two-stop gradient is a fairly
-          standard sequential palette rather than an exceptional treatment
+        comment: 'Style-guide baseline: explicit type sizes, theme tokens, no grid;
+          nothing beyond it'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: No grid clutter, subtle border, generous colorbar spacing and whitespace;
-          not fully polished to publication level
+        passed: false
+        comment: Grid off and a thin colorbar frame meet the spine/grid rules; no
+          refinement beyond
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 2
         max: 6
-        passed: true
-        comment: Rising chirp band plus a now-clearly-visible secondary harmonic band
-          form a coherent, legible narrative about the machinery fault signature
+        passed: false
+        comment: The two tracks are shown; no hierarchy chosen beyond what the data
+          gives
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -148,111 +141,121 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct time-frequency heatmap
+        comment: Single time-frequency heatmap with a colorbar; no added panels, lines
+          or markers
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Perceptually-motivated sequential colormap, colorbar with dB units,
-          time/frequency axes all present
+        comment: Imprint sequential colormap, colorbar in dB with unit, labeled time
+          and frequency axes, a window that draws continuous tracks (C1-C5 checked)
       - id: SC-03
         name: Data Mapping
-        score: 3
+        score: 2
         max: 3
         passed: true
-        comment: Time on x, frequency on y, axes span the full bin grid with no gaps
+        comment: Cells are drawn at the window start instead of the window centre,
+          so every column sits about 0.1 s early on a 0-2.8 s axis that ends before
+          the 3 s signal (defect line)
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format matches spec-id · language · library · anyplot.ai; colorbar
-          labeled correctly
+        comment: Title matches 'spectrogram-basic · javascript · chartjs · anyplot.ai';
+          colorbar names Power (dB); no categorical legend needed (N/A)
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Shows fundamental chirp, 2x harmonic, and noise floor; a wider variety
-          of fault signatures could show more edge cases
+        comment: 'Shows a rising chirp, its weaker 2x harmonic and a noise floor:
+          sweep, harmonic structure and floor'
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral, plausible machinery-vibration speed ramp-up scenario
+        comment: 'Machinery vibration during a speed ramp-up with a bearing-fault
+          harmonic: plausible and neutral'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Frequencies, dB range, and durations are all physically sensible
-          for a rotating-machinery vibration signal
+        comment: 1 kHz sampling, 3000 samples (inside 1000-50000), 20->150 Hz fundamental
+          and 40->300 Hz harmonic read off the axis consistent with the code; no Check
+          values in the spec
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: Helper functions (mixHex, colorForDb) and a plugin object are used,
-          justified by hand-rolling a heatmap Chart.js lacks natively
+        comment: Top to bottom; the Chart.js plugin object and short helpers (rampAt/colorForDb)
+          are not deducted
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fixed-seed LCG, correct given no seeded RNG in the browser
+        comment: Fixed-seed LCG
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports beyond the global Chart; self-contained
+        comment: No imports; only the Chart global
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: No fake UI/interactivity; appropriate complexity for a hand-rolled
-          heatmap
+        comment: Written-out windowed DFT is allowed (Chart.js has no computation
+          helpers); no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'Follows the mount-node contract; animation: false set'
+        comment: Mount-node contract, responsive, maintainAspectRatio false, animation
+          false
     library_mastery:
-      score: 9
+      score: 0
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
+        score: 0
         max: 5
-        passed: true
-        comment: Uses the recommended plugin-based workaround for Chart.js's missing
-          heatmap type instead of reaching for another library
+        passed: false
+        comment: 'The file draws the data: the plugin''s ctx.fillRect paints every
+          cell beside an empty scatter dataset (defect line); LM is 0 by the drawing
+          route'
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 0
         max: 5
-        passed: true
-        comment: Custom afterDatasetsDraw/afterDraw plugin drawing a hand-built heatmap
-          and colorbar is distinctive Chart.js canvas-extension usage
+        passed: false
+        comment: The file draws the data, so no LM credit
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-5ee43a5243
+  rendered_at: '2026-12-15T12:07:26Z'
+  drawn_by_file: no_data
 impl_tags:
   dependencies: []
   techniques:
   - colorbar
-  - manual-ticks
+  - custom-legend
   patterns:
   - data-generation
   - matrix-construction
