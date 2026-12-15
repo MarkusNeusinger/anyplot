@@ -6,48 +6,56 @@
 
 const t = window.ANYPLOT_TOKENS;
 
-// Deterministic LCG (seed 42) — no Math.random() in the render harness
-let seed = 42;
-function lcg() {
-  seed = ((1664525 * seed + 1013904223) >>> 0);
-  return seed / 0x100000000;
-}
-function randn() {
-  const u1 = Math.max(lcg(), 1e-10);
-  const u2 = lcg();
-  return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
-}
+// Columns: set these to your data's column names
+const I = "In-Phase (I)";  // role: i
+const Q = "Quadrature (Q)";  // role: q
+const IDEAL_I = "Ideal I";  // role: ideal_i
+const IDEAL_Q = "Ideal Q";  // role: ideal_q
 
-// 16-QAM ideal constellation — 4×4 grid at {-3,-1,+1,+3}²
-const levels = [-3, -1, 1, 3];
+// Data: replace this block with your own records, one object per received symbol
+// 16-QAM on the {-3,-1,+1,+3}² grid, 800 symbols with Gaussian noise (sigma = 0.20)
+const data = (() => {
+  // Deterministic LCG (seed 42): no Math.random() in the render harness
+  let seed = 42;
+  const lcg = () => {
+    seed = (1664525 * seed + 1013904223) >>> 0;
+    return seed / 0x100000000;
+  };
+  const randn = () => Math.sqrt(-2 * Math.log(Math.max(lcg(), 1e-10))) * Math.cos(2 * Math.PI * lcg());
+  const levels = [-3, -1, 1, 3];
+  const grid = levels.flatMap((q) => levels.map((i) => ({ i, q })));
+  const sigma = 0.2;
+  return Array.from({ length: 800 }, () => {
+    const p = grid[Math.floor(lcg() * grid.length)];
+    return { [I]: p.i + randn() * sigma, [Q]: p.q + randn() * sigma, [IDEAL_I]: p.i, [IDEAL_Q]: p.q };
+  });
+})();
+
+// Plot: reads only data and the constants above
+const received = data.map((d) => ({ x: d[I], y: d[Q] }));
+const seen = new Set();
 const idealPoints = [];
-for (const q of levels) {
-  for (const i of levels) {
-    idealPoints.push({ x: i, y: q });
+for (const d of data) {
+  const key = `${d[IDEAL_I]},${d[IDEAL_Q]}`;
+  if (!seen.has(key)) {
+    seen.add(key);
+    idealPoints.push({ x: d[IDEAL_I], y: d[IDEAL_Q] });
   }
 }
 
-// Received symbols — 800 samples with per-axis Gaussian noise (σ = 0.20)
-const noiseSigma = 0.20;
-const receivedSymbols = [];
-for (let n = 0; n < 800; n++) {
-  const p = idealPoints[Math.floor(lcg() * 16)];
-  const noiseI = randn() * noiseSigma;
-  const noiseQ = randn() * noiseSigma;
-  receivedSymbols.push({ x: p.x + noiseI, y: p.y + noiseQ });
-}
+// Symmetric axis limits around the origin, 50% beyond the outermost ideal point
+const extent = Math.max(...idealPoints.map((p) => Math.max(Math.abs(p.x), Math.abs(p.y))));
+const lim = extent * 1.5;
 
-// Theoretical RMS EVM: sqrt(2σ² / P_avg) × 100%
-// P_avg = mean(|s|²) = mean(i²) + mean(q²) = 10 for this 16-QAM grid
-const evmPct = (Math.sqrt(2 * noiseSigma * noiseSigma / 10) * 100).toFixed(1);
-
-// Decision boundary lines — dashed at {-2, 0, +2} on both axes
-const mkBoundary = (axis, v) => ({
+// Decision boundaries run midway between neighbouring ideal levels on each axis
+const midpoints = (vals) => {
+  const u = [...new Set(vals)].sort((a, b) => a - b);
+  return u.slice(1).map((v, k) => (v + u[k]) / 2);
+};
+const boundaryLine = (a, b) => ({
   type: 'line',
   label: '',
-  data: axis === 'v'
-    ? [{ x: v, y: -5 }, { x: v, y: 5 }]
-    : [{ x: -5, y: v }, { x: 5, y: v }],
+  data: [a, b],
   borderColor: t.inkSoft,
   borderWidth: 1.5,
   borderDash: [8, 5],
@@ -56,9 +64,14 @@ const mkBoundary = (axis, v) => ({
   tension: 0,
 });
 const boundaries = [
-  ...[-2, 0, 2].map((v) => mkBoundary('v', v)),
-  ...[-2, 0, 2].map((v) => mkBoundary('h', v)),
+  ...midpoints(idealPoints.map((p) => p.x)).map((v) => boundaryLine({ x: v, y: -lim }, { x: v, y: lim })),
+  ...midpoints(idealPoints.map((p) => p.y)).map((v) => boundaryLine({ x: -lim, y: v }, { x: lim, y: v })),
 ];
+
+// RMS EVM: error vector power against the mean ideal power
+const errPower = data.reduce((s, d) => s + (d[I] - d[IDEAL_I]) ** 2 + (d[Q] - d[IDEAL_Q]) ** 2, 0) / data.length;
+const refPower = data.reduce((s, d) => s + d[IDEAL_I] ** 2 + d[IDEAL_Q] ** 2, 0) / data.length;
+const evmPct = (Math.sqrt(errPower / refPower) * 100).toFixed(1);
 
 // Mount
 const canvas = document.createElement('canvas');
@@ -71,7 +84,7 @@ new Chart(canvas, {
     datasets: [
       {
         label: 'Received Symbols',
-        data: receivedSymbols,
+        data: received,
         backgroundColor: t.palette[0] + '80',
         borderColor: t.inkSoft,
         borderWidth: 0.5,
@@ -118,28 +131,28 @@ new Chart(canvas, {
     scales: {
       x: {
         type: 'linear',
-        min: -4.5,
-        max: 4.5,
+        min: -lim,
+        max: lim,
         ticks: { color: t.inkSoft, font: { size: 14 }, stepSize: 1 },
         grid: { color: t.grid },
         border: { display: false },
         title: {
           display: true,
-          text: 'In-Phase (I)',
+          text: I,
           color: t.ink,
           font: { size: 16 },
         },
       },
       y: {
         type: 'linear',
-        min: -4.5,
-        max: 4.5,
+        min: -lim,
+        max: lim,
         ticks: { color: t.inkSoft, font: { size: 14 }, stepSize: 1 },
         grid: { color: t.grid },
         border: { display: false },
         title: {
           display: true,
-          text: 'Quadrature (Q)',
+          text: Q,
           color: t.ink,
           font: { size: 16 },
         },
