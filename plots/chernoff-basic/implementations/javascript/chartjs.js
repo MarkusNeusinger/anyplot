@@ -5,28 +5,43 @@
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic) ----------------------------------------
-// Eight financial-health metrics per company, each mapped to a distinct
-// facial feature. A tiny LCG stands in for a seeded RNG (the browser has
-// none).
+// Columns: set these to your data's column names
+const COMPANY = "Company"; // role: observation_id
+// Variables in key order; each drives one facial feature (see FEATURES)
+const VARIABLES = [
+  "Revenue growth (%)",
+  "Employee growth (%)",
+  "Profit margin (%)",
+  "Liquidity ratio (x)",
+  "Market share (%)",
+  "R&D intensity (% of revenue)",
+  "Debt-to-equity (x)",
+  "Customer retention (%)",
+]; // role: variable_
+const [REVENUE_GROWTH, EMPLOYEE_GROWTH, PROFIT_MARGIN, LIQUIDITY, MARKET_SHARE, RD_INTENSITY, DEBT_EQUITY, RETENTION] = VARIABLES;
+
+// Constants
+const SECTOR = "Sector"; // colour group of each face
+const FEATURE_NAMES = [
+  "Face width",
+  "Face height",
+  "Eye size",
+  "Mouth curvature",
+  "Eyebrow slant",
+  "Nose length",
+  "Eye spacing",
+  "Mouth width",
+];
+const FEATURES = VARIABLES.map((column, i) => ({ feature: FEATURE_NAMES[i], column }));
+
+// Data: replace this block with your own records, one object per row
+// A fixed-seed LCG stands in for a seeded RNG (the browser has none).
 let lcgState = 42;
-function lcg() {
+const lcg = () => {
   lcgState = (lcgState * 1103515245 + 12345) % 2147483648;
   return lcgState / 2147483648;
-}
-// Stretches a 0-1 LCG draw into a realistic domain range for metrics whose
-// natural units aren't a 0-100% figure (e.g. a liquidity ratio or a
-// debt-to-equity multiple).
-function scaleRange(v, min, max) {
-  return min + v * (max - min);
-}
-
-const sectors = [
-  { name: "Technology", color: t.palette[0] },
-  { name: "Retail", color: t.palette[1] },
-  { name: "Energy", color: t.palette[2] },
-];
-
+};
+const between = (lo, hi) => lo + lcg() * (hi - lo);
 const companyNames = [
   "Cedar Systems",
   "Harbor Robotics",
@@ -41,153 +56,73 @@ const companyNames = [
   "Coral Mercantile",
   "Ridgeline Grid",
 ];
+const sectorNames = ["Technology", "Retail", "Energy"];
+const data = companyNames.map((name, i) => ({
+  [COMPANY]: name,
+  [SECTOR]: sectorNames[i % sectorNames.length],
+  [REVENUE_GROWTH]: between(0, 100),
+  [EMPLOYEE_GROWTH]: between(0, 100),
+  [PROFIT_MARGIN]: between(0, 100),
+  [LIQUIDITY]: between(0.8, 3.2),
+  [MARKET_SHARE]: between(0, 100),
+  [RD_INTENSITY]: between(1, 22),
+  [DEBT_EQUITY]: between(0.1, 2.5),
+  [RETENTION]: between(60, 98),
+}));
 
-const companies = companyNames.map((name, i) => {
-  const sector = sectors[i % sectors.length];
-  return {
-    company: name,
-    sector: sector.name,
-    color: sector.color,
-    gx: i % 4,
-    gy: Math.floor(i / 4),
-    revenue_growth: lcg(),
-    employee_growth: lcg(),
-    profit_margin: lcg(),
-    liquidity_ratio: scaleRange(lcg(), 0.8, 3.2), // current-ratio style multiple
-    market_share: lcg(),
-    rd_intensity: scaleRange(lcg(), 1, 22), // % of revenue, realistic ceiling
-    debt_to_equity: scaleRange(lcg(), 0.1, 2.5), // multiple
-    customer_retention: scaleRange(lcg(), 60, 98), // %
-  };
-});
+// Plot: reads only data and the constants above
+const sectors = [...new Set(data.map((d) => d[SECTOR]))];
+const sectorColor = (s) => t.palette[sectors.indexOf(s) % t.palette.length];
 
-// Min-max normalize each metric across all companies to [0, 1].
-const metrics = [
-  "revenue_growth",
-  "employee_growth",
-  "profit_margin",
-  "liquidity_ratio",
-  "market_share",
-  "rd_intensity",
-  "debt_to_equity",
-  "customer_retention",
-];
+// Min-max normalize each variable across all observations to [0, 1]
 const ranges = {};
-metrics.forEach((m) => {
-  const values = companies.map((c) => c[m]);
-  ranges[m] = { min: Math.min(...values), max: Math.max(...values) };
+FEATURES.forEach(({ column }) => {
+  const values = data.map((d) => d[column]).filter((v) => v != null);
+  ranges[column] = { min: Math.min(...values), max: Math.max(...values) };
 });
-function normalize(m, v) {
-  const { min, max } = ranges[m];
-  return max > min ? (v - min) / (max - min) : 0.5;
-}
+const norm = (column, v) => {
+  const { min, max } = ranges[column];
+  return v == null || !(max > min) ? 0.5 : (v - min) / (max - min);
+};
 
-// Composite overall-profile score (simple average of growth/margin/share/
-// retention, offset by leverage) drives the single "strongest profile"
-// highlight drawn on the grid.
-companies.forEach((c) => {
-  c.compositeScore =
-    (normalize("revenue_growth", c.revenue_growth) +
-      normalize("profit_margin", c.profit_margin) +
-      normalize("market_share", c.market_share) +
-      normalize("customer_retention", c.customer_retention) +
-      (1 - normalize("debt_to_equity", c.debt_to_equity))) /
-    5;
-});
-const topPerformer = companies.reduce((best, c) =>
-  c.compositeScore > best.compositeScore ? c : best,
-);
+// Grid layout (position is layout, not data)
+const cols = Math.max(1, Math.ceil(Math.sqrt(data.length * 1.2)));
+const rows = Math.ceil(data.length / cols);
+const keyWidth = 330;
 
-// --- Mount -------------------------------------------------------------------
 const canvas = document.createElement("canvas");
 document.getElementById("container").appendChild(canvas);
 
-// --- Chernoff-face drawing plugin --------------------------------------------
-// Chart.js positions each observation on an invisible scatter grid; this
-// plugin draws the actual face at each point's pixel location once the
-// dataset elements have been laid out.
-const chernoffFacesPlugin = {
-  id: "chernoffFaces",
-  afterDatasetsDraw(chart) {
-    const { ctx, scales } = chart;
-    const cellW = Math.abs(
-      scales.x.getPixelForValue(1) - scales.x.getPixelForValue(0),
-    );
-    const cellH = Math.abs(
-      scales.y.getPixelForValue(1) - scales.y.getPixelForValue(0),
-    );
-
-    chart.data.datasets.forEach((dataset, di) => {
-      if (!chart.isDatasetVisible(di)) return;
-      const meta = chart.getDatasetMeta(di);
-      dataset.data.forEach((raw, i) => {
-        const el = meta.data[i];
-        if (!el) return;
-        drawFace(
-          ctx,
-          el.x,
-          el.y,
-          cellW,
-          cellH,
-          raw,
-          raw.company === topPerformer.company,
-        );
-      });
-    });
-  },
-};
-
-function drawFace(ctx, cx, cy, cellW, cellH, r, isTopPerformer) {
+const drawFace = (ctx, cx, cy, cellW, cellH, d) => {
   const headRx =
-    cellW * 0.24 * (0.75 + 0.5 * normalize("revenue_growth", r.revenue_growth));
+    cellW * 0.24 * (0.75 + 0.5 * norm(REVENUE_GROWTH, d[REVENUE_GROWTH]));
   const headRy =
-    cellH *
-    0.28 *
-    (0.75 + 0.5 * normalize("employee_growth", r.employee_growth));
-  const eyeR =
-    headRx * (0.08 + 0.14 * normalize("profit_margin", r.profit_margin));
-  const mouthCurve =
-    headRy * 0.55 * (2 * normalize("liquidity_ratio", r.liquidity_ratio) - 1);
-  const browSlant = 10 * (2 * normalize("market_share", r.market_share) - 1);
-  const noseLen =
-    headRy * (0.15 + 0.35 * normalize("rd_intensity", r.rd_intensity));
+    cellH * 0.28 * (0.75 + 0.5 * norm(EMPLOYEE_GROWTH, d[EMPLOYEE_GROWTH]));
+  const eyeR = headRx * (0.08 + 0.14 * norm(PROFIT_MARGIN, d[PROFIT_MARGIN]));
+  const mouthCurve = headRy * 0.55 * (2 * norm(LIQUIDITY, d[LIQUIDITY]) - 1);
+  const browSlant = 10 * (2 * norm(MARKET_SHARE, d[MARKET_SHARE]) - 1);
+  const noseLen = headRy * (0.15 + 0.35 * norm(RD_INTENSITY, d[RD_INTENSITY]));
   const eyeSpacing =
-    headRx * (0.34 + 0.16 * normalize("debt_to_equity", r.debt_to_equity));
-  const mouthWidth =
-    headRx *
-    (0.42 + 0.28 * normalize("customer_retention", r.customer_retention));
+    headRx * (0.34 + 0.16 * norm(DEBT_EQUITY, d[DEBT_EQUITY]));
+  const mouthW = headRx * (0.42 + 0.28 * norm(RETENTION, d[RETENTION]));
 
   ctx.save();
-
-  // Highlight ring: marks the company with the strongest overall profile
-  // (composite of growth, margin, market share, retention, and leverage).
-  if (isTopPerformer) {
-    ctx.beginPath();
-    ctx.ellipse(cx, cy, headRx * 1.28, headRy * 1.28, 0, 0, Math.PI * 2);
-    ctx.setLineDash([6, 4]);
-    ctx.lineWidth = 2;
-    ctx.strokeStyle = t.ink;
-    ctx.stroke();
-    ctx.setLineDash([]);
-  }
-
-  // Head
+  // Head, outlined in the sector color
   ctx.beginPath();
   ctx.ellipse(cx, cy, headRx, headRy, 0, 0, Math.PI * 2);
   ctx.fillStyle = t.pageBg;
   ctx.fill();
   ctx.lineWidth = 3;
-  ctx.strokeStyle = r.color;
+  ctx.strokeStyle = sectorColor(d[SECTOR]);
   ctx.stroke();
 
-  // Eyebrows (slant encodes market share)
-  const eyeOffsetX = eyeSpacing;
+  // Eyebrows
   const eyeY = cy - headRy * 0.15;
   ctx.strokeStyle = t.ink;
   ctx.lineWidth = 2.5;
   ctx.lineCap = "round";
   [-1, 1].forEach((sign) => {
-    const bx = cx + sign * eyeOffsetX;
+    const bx = cx + sign * eyeSpacing;
     const by = eyeY - eyeR - headRy * 0.16;
     ctx.beginPath();
     ctx.moveTo(bx - headRx * 0.14, by + sign * browSlant * 0.35);
@@ -195,15 +130,15 @@ function drawFace(ctx, cx, cy, cellW, cellH, r, isTopPerformer) {
     ctx.stroke();
   });
 
-  // Eyes (size encodes profit margin)
+  // Eyes
   ctx.fillStyle = t.ink;
   [-1, 1].forEach((sign) => {
     ctx.beginPath();
-    ctx.arc(cx + sign * eyeOffsetX, eyeY, eyeR, 0, Math.PI * 2);
+    ctx.arc(cx + sign * eyeSpacing, eyeY, eyeR, 0, Math.PI * 2);
     ctx.fill();
   });
 
-  // Nose (length encodes R&D intensity)
+  // Nose
   ctx.beginPath();
   ctx.moveTo(cx, cy - headRy * 0.02);
   ctx.lineTo(cx, cy + noseLen);
@@ -211,9 +146,8 @@ function drawFace(ctx, cx, cy, cellW, cellH, r, isTopPerformer) {
   ctx.lineWidth = 2;
   ctx.stroke();
 
-  // Mouth (curvature encodes liquidity ratio, width encodes customer retention)
+  // Mouth
   const mouthY = cy + headRy * 0.55;
-  const mouthW = mouthWidth;
   ctx.beginPath();
   ctx.moveTo(cx - mouthW, mouthY);
   ctx.quadraticCurveTo(cx, mouthY + mouthCurve, cx + mouthW, mouthY);
@@ -221,36 +155,63 @@ function drawFace(ctx, cx, cy, cellW, cellH, r, isTopPerformer) {
   ctx.lineWidth = 2.5;
   ctx.stroke();
 
-  ctx.restore();
-
-  // Label — the top-performer's name gets a bold "★" prefix to flag it as
-  // the standout face on the grid. Its baseline drops below the highlight
-  // ring (not just the head) so the dashed stroke never crosses the text.
-  ctx.save();
+  // Observation label
+  ctx.fillStyle = t.inkSoft;
+  ctx.font = "15px sans-serif";
   ctx.textAlign = "center";
-  if (isTopPerformer) {
-    ctx.fillStyle = t.ink;
-    ctx.font = "bold 13px sans-serif";
-    ctx.fillText(`★ ${r.company}`, cx, cy + headRy * 1.28 + 20);
-  } else {
-    ctx.fillStyle = t.inkSoft;
-    ctx.font = "13px sans-serif";
-    ctx.fillText(r.company, cx, cy + headRy + 20);
-  }
+  ctx.fillText(d[COMPANY], cx, cy + headRy + 24);
   ctx.restore();
-}
+};
 
-// --- Chart ---------------------------------------------------------------
+// Chart.js places each observation on an invisible scatter grid; the plugin
+// draws the face at each point, and the key in the right-hand padding.
+const chernoffFacesPlugin = {
+  id: "chernoffFaces",
+  afterDatasetsDraw(chart) {
+    const { ctx, scales, chartArea } = chart;
+    const cellW = Math.abs(scales.x.getPixelForValue(1) - scales.x.getPixelForValue(0));
+    const cellH = Math.abs(scales.y.getPixelForValue(1) - scales.y.getPixelForValue(0));
+    chart.data.datasets.forEach((dataset, di) => {
+      const meta = chart.getDatasetMeta(di);
+      dataset.data.forEach((p, i) => {
+        const el = meta.data[i];
+        if (el) drawFace(ctx, el.x, el.y, cellW, cellH, p.record);
+      });
+    });
+
+    // Key: which variable drives which facial feature
+    const x0 = chartArea.right + 40;
+    let y = chartArea.top + (chartArea.bottom - chartArea.top) / 2 - 150;
+    ctx.save();
+    ctx.textAlign = "left";
+    ctx.textBaseline = "middle";
+    ctx.fillStyle = t.ink;
+    ctx.font = "bold 18px sans-serif";
+    ctx.fillText("Key: feature ← variable", x0, y);
+    y += 34;
+    FEATURES.forEach(({ feature, column }) => {
+      ctx.fillStyle = t.ink;
+      ctx.font = "bold 15px sans-serif";
+      ctx.fillText(feature, x0, y);
+      ctx.fillStyle = t.inkSoft;
+      ctx.font = "15px sans-serif";
+      ctx.fillText(column, x0, y + 19);
+      y += 40;
+    });
+    ctx.restore();
+  },
+};
+
 new Chart(canvas, {
   type: "scatter",
   data: {
     datasets: sectors.map((sector) => ({
-      label: sector.name,
-      data: companies
-        .filter((c) => c.sector === sector.name)
-        .map((c) => ({ x: c.gx, y: c.gy, ...c })),
-      backgroundColor: sector.color,
-      borderColor: sector.color,
+      label: sector,
+      data: data
+        .map((d, i) => ({ x: i % cols, y: Math.floor(i / cols), record: d }))
+        .filter((p) => p.record[SECTOR] === sector),
+      backgroundColor: sectorColor(sector),
+      borderColor: sectorColor(sector),
       pointStyle: "circle",
       pointRadius: 0,
       pointHitRadius: 55,
@@ -261,7 +222,7 @@ new Chart(canvas, {
     responsive: true,
     maintainAspectRatio: false,
     animation: false,
-    layout: { padding: { top: 10, bottom: 10, left: 40, right: 40 } },
+    layout: { padding: { top: 10, bottom: 10, left: 30, right: keyWidth } },
     plugins: {
       title: {
         display: true,
@@ -276,27 +237,20 @@ new Chart(canvas, {
       },
       tooltip: {
         callbacks: {
-          title: (items) => items[0].raw.company,
+          title: (items) => items[0].raw.record[COMPANY],
           label: (item) => {
-            const r = item.raw;
+            const r = item.raw.record;
             return [
-              `Sector: ${r.sector}`,
-              `Revenue growth: ${(r.revenue_growth * 100).toFixed(0)}%`,
-              `Employee growth: ${(r.employee_growth * 100).toFixed(0)}%`,
-              `Profit margin: ${(r.profit_margin * 100).toFixed(0)}%`,
-              `Liquidity ratio: ${r.liquidity_ratio.toFixed(2)}x`,
-              `Market share: ${(r.market_share * 100).toFixed(0)}%`,
-              `R&D intensity: ${r.rd_intensity.toFixed(1)}% of revenue`,
-              `Debt-to-equity: ${r.debt_to_equity.toFixed(2)}x`,
-              `Customer retention: ${r.customer_retention.toFixed(0)}%`,
+              `${SECTOR}: ${r[SECTOR]}`,
+              ...FEATURES.map(({ column }) => `${column}: ${r[column].toFixed(1)}`),
             ];
           },
         },
       },
     },
     scales: {
-      x: { display: false, min: -0.6, max: 3.6 },
-      y: { display: false, min: -0.6, max: 2.6, reverse: true },
+      x: { display: false, min: -0.6, max: cols - 0.4 },
+      y: { display: false, min: -0.6, max: rows - 0.4, reverse: true },
     },
   },
   plugins: [chernoffFacesPlugin],
