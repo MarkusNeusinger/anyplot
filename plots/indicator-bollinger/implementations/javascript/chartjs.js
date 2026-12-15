@@ -1,7 +1,7 @@
 // anyplot.ai
 // indicator-bollinger: Bollinger Bands Indicator Chart
 // Library: chartjs 4.6.1 | JavaScript 22.23.5
-// Quality: 87/100 | Updated: 2026-12-15
+// Quality: 88/100 | Updated: 2026-12-15
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -196,6 +196,7 @@ new Chart(canvas, {
     maintainAspectRatio: false,
     animation: false,
     interaction: { intersect: false, mode: "index" },
+    layout: { padding: { right: 28 } },
     plugins: {
       title: {
         display: true,
