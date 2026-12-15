@@ -2,9 +2,9 @@ library: chartjs
 language: javascript
 specification_id: silhouette-basic
 created: '2026-09-09T07:33:52Z'
-updated: '2026-12-15T11:55:52Z'
+updated: '2026-12-15T12:02:54Z'
 generated_by: claude-sonnet
-workflow_run: 49533138445
+workflow_run: 49534439754
 issue: 2334
 language_version: 22.23.5
 library_version: 4.6.1
@@ -12,7 +12,7 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/silhouett
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/silhouette-basic/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/silhouette-basic/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/silhouette-basic/javascript/chartjs/plot-dark.html
-quality_score: 84
+quality_score: 86
 review:
   strengths:
   - Silhouette coefficient computed with the standard (b - a) / max(a, b) formula
@@ -25,60 +25,50 @@ review:
   - Cluster annotations in each cluster's own hue act as a direct key, clear of the
     bars in both themes
   - Imprint palette in canonical order (#009E73 first), identical in both renders;
-    theme tokens threaded through all chrome
+    theme tokens threaded through all chrome, including the ink-colored average label
   - Data block follows the column-constant contract (PETAL_LENGTH, CLUSTER, SILHOUETTE)
     so the plot reads only data and constants
   weaknesses:
-  - 'VQ-01 (light): the overall-average label "avg 0.58" is drawn in amber #DDCC77
-    at 14 px on the #FAF8F1 page, about 1.5:1 contrast, and reads faint beside the
-    ink chrome → a label color with at least 4.5:1 on the light page (e.g. t.ink or
-    t.inkSoft for the text, keeping the amber dashed line). Likely cause: ctx.fillStyle
-    = t.amber before the avgLabel fillText.'
-  - 'SC-03 (both): the x-axis minimum is computed as min(values) - 0.05 (about -0.497),
-    so the leftmost tick reads "-0.5" and sits 0.3 from the next tick "-0.2" while
-    every other step is 0.2 → snap the minimum to the 0.2 tick grid (-0.6) so all
-    ticks are evenly spaced. Likely cause: minValue = Math.min(-0.1, Math.min(...values)
-    - 0.05) used as scales.x.min.'
   - 'Suggestion: order the cluster blocks by their average score so the strongest
     cluster always leads, independent of the cluster index.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white consistent with #FAF8F1, not pure white.
-      Chrome: bold dark title "silhouette-basic · javascript · chartjs · anyplot.ai" centered at the top, fully visible; x-axis title "Silhouette Coefficient" and ticks -0.5, -0.2, 0, 0.2 ... 1.0 in dark grey, readable; sample axis hidden; subtle vertical grid lines. The amber "avg 0.58" label at the top of the dashed line is faint against the light page (about 1.5:1).
-      Data: three sorted horizontal bar blocks separated by small gaps: Cluster 0 in #009E73 (scores about 0.88-0.95), Cluster 1 in lavender with a negative tail to about -0.36, Cluster 2 in blue with a negative tail to about -0.45. A dashed amber line at 0.58 runs across all clusters. Labels "Cluster 0 · avg 0.92", "Cluster 1 · avg 0.43", "Cluster 2 · avg 0.40" sit at the left in each cluster's hue, clear of the bars.
-      Legibility verdict: PASS (the amber average label is weak but readable)
+      Chrome: bold dark title "silhouette-basic · javascript · chartjs · anyplot.ai" centered, fully visible; x-axis title "Silhouette Coefficient" and evenly spaced ticks -0.6 to 1.0 in steps of 0.2 in dark grey; sample axis hidden; subtle vertical grid. The "avg 0.58" label at the top of the dashed line is in dark ink and clearly readable.
+      Data: three sorted horizontal bar blocks separated by gaps: Cluster 0 in #009E73 (about 0.88-0.95), Cluster 1 in lavender with a negative tail to about -0.36, Cluster 2 in blue with a negative tail to about -0.45. Dashed amber line at 0.58 across all clusters. Labels "Cluster 0 · avg 0.92", "Cluster 1 · avg 0.43", "Cluster 2 · avg 0.40" at the left in each cluster's hue, clear of the bars.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black consistent with #1A1A17, not pure black.
-      Chrome: title, axis title and tick labels flip to light ink and are clearly readable; grid subtle but visible; no dark-on-dark text. The amber "avg 0.58" label reads well on the dark page.
-      Data: bar colors (green, lavender, blue) and the amber dashed line are identical to the light render; cluster annotations in their hues remain readable.
+      Chrome: title, axis title, ticks and the "avg 0.58" label in light ink, clearly readable; grid subtle but visible; no dark-on-dark text.
+      Data: bar colors (green, lavender, blue) and the amber dashed line identical to the light render; cluster annotations in their hues readable.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
-        passed: false
+        passed: true
         comment: Explicit sizes (title 25, axis title 16, ticks 14, annotations 15);
-          the amber 'avg 0.58' label reads faint on the light page at about 1.5:1
-          (defect line)
+          the 'avg 0.58' label is in ink and readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collides with bars, the line or other text in either render
+        comment: No text collides with bars, the average line or other text in either
+          render
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 150 bars at full band width form solid staircase blocks; dashed 2
-          px average line visible in both themes
+        comment: 150 full-band bars form solid sorted blocks; dashed 2 px amber average
+          line visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -90,22 +80,22 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Plot fills the landscape canvas; nothing cut off; title proportion
-          fine
+        comment: Plot fills the 3200x1800 landscape canvas; nothing cut off; title
+          proportion fine
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
         comment: '''Silhouette Coefficient'' x title (dimensionless); sample axis
-          hidden, its blocks labelled directly'
+          hidden, blocks labelled directly'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Cluster 0 #009E73, then Imprint order; amber reserved for the reference
-          line; #FAF8F1 / #1A1A17 backgrounds'
+        comment: 'Cluster 0 #009E73, then Imprint order, identical in both renders;
+          amber for the reference line; #FAF8F1 / #1A1A17 backgrounds'
     design_excellence:
       score: 10
       max: 20
@@ -115,24 +105,24 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Cluster annotations set in each cluster's own hue as a direct key,
-          replacing a legend; bold weight hierarchy between title, labels and ticks
+        comment: Cluster annotations set in each cluster's own hue as a direct key
+          replacing a legend; bold weight hierarchy title > annotations > ticks
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: Sample axis removed entirely with transparent spacer rows separating
-          the blocks; only vertical grid kept for reading the score
+        comment: Sample axis removed entirely, transparent spacer rows separate the
+          blocks, only the vertical grid kept for reading scores
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: true
         comment: Data shown with the required line and annotations; no further hierarchy
-          chosen
+          chosen beyond the Notes
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -151,11 +141,11 @@ review:
           blocks (C4), nothing extra (C5)
       - id: SC-03
         name: Data Mapping
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Bars sit at their values from zero, negatives to the left; the axis
-          minimum of about -0.497 leaves an uneven leftmost tick step (defect line)
+        passed: true
+        comment: Bars sit at their values from zero, negatives to the left; axis from
+          -0.6 to 1.0 on an even 0.2 tick grid
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -172,8 +162,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows a tight cluster (0.92), two overlapping clusters (0.43, 0.40),
-          negative misclassified samples and a cluster short of the average
+        comment: A tight cluster (0.92), two overlapping clusters (0.43, 0.40), negative
+          misclassified samples and clusters short of the average
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -187,7 +177,7 @@ review:
         max: 4
         passed: true
         comment: Scores computed with (b-a)/max(a,b) on Euclidean distances, range
-          about -0.45 to 0.95; no Check values in the spec
+          about -0.45 to 0.95; the spec has no Check values
     code_quality:
       score: 10
       max: 10
@@ -197,9 +187,9 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Top to bottom: tokens, data generation with the seeded makeLcg/gaussian
-          helpers, silhouette computation, plot; no entry-point function; the helpers
-          are seeded-generator helpers CQ-01 does not deduct'
+        comment: 'Top to bottom: tokens, seeded makeLcg/gaussian data, silhouette
+          computation, plot; inline Chart.js plugin is what the library asks for;
+          no entry-point function'
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -217,8 +207,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Silhouette computed by hand because no sklearn exists in the browser;
-          appropriate complexity, no fake UI
+        comment: Silhouette computed by hand since sklearn is not available in the
+          browser; appropriate complexity, no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
@@ -235,7 +225,7 @@ review:
         max: 5
         passed: true
         comment: Bar chart with indexAxis:'y', per-bar backgroundColor array and barPercentage/categoryPercentage
-          1.0 for a gapless staircase
+          1.0 for a gapless staircase; the dataset carries all 150 samples
       - id: LM-02
         name: Distinctive Features
         score: 2
@@ -246,12 +236,11 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-5ee43a5243
-  rendered_at: '2026-12-15T11:52:38Z'
+  rendered_at: '2026-12-15T11:59:49Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
-  - custom-legend
   - html-export
   patterns:
   - data-generation

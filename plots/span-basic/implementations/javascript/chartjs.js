@@ -1,7 +1,7 @@
 // anyplot.ai
 // span-basic: Basic Span Plot (Highlighted Region)
-// Library: chartjs 4.4.7 | JavaScript 22.23.1
-// Quality: 92/100 | Created: 2026-07-25
+// Library: chartjs 4.6.1 | JavaScript 22.23.5
+// Quality: 83/100 | Updated: 2026-12-15
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -20,25 +20,37 @@ function lcg(seed) {
     return state / 4294967296;
   };
 }
-const rand = lcg(20260725);
 
-// --- Data: illustrative equity index, monthly, 2006-2012 -------------------
+// Constants
+const VERTICAL = "vertical"; // direction value for spans along the x-axis
+const HORIZONTAL = "horizontal"; // direction value for spans along the y-axis
+
+// Columns: set these to your data's column names
+const START = "Start";  // role: start
+const END = "End";  // role: end
+const DIRECTION = "Direction";  // role: direction
+const LABEL = "Label"; // text shown inside each span
+const X_TITLE = "Date";
+const Y_TITLE = "Index Value (Jan 2006 = 100)";
+
+// Data: replace this block with your own span records, one object per row.
+// Vertical spans are month positions on the x-axis, horizontal spans are index values.
+const data = [
+  { [START]: 24, [END]: 41, [DIRECTION]: "vertical", [LABEL]: "Financial Crisis" }, // Jan 2008 - Jun 2009
+  { [START]: 67, [END]: 70, [DIRECTION]: "vertical", [LABEL]: "Debt-Ceiling Crisis" }, // Aug 2011 - Nov 2011
+  { [START]: 70, [END]: 95, [DIRECTION]: "horizontal", [LABEL]: "Elevated Risk Zone (Index < 95)" },
+];
+
+// Plot: reads only data and the constants above
 const MONTH_NAMES = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const START_YEAR = 2006;
 const MONTHS = 84; // Jan 2006 - Dec 2012
 
-// Two vertical spans: recession periods marking market downturns
-const verticalSpans = [
-  { startIdx: 24, endIdx: 41, label: "Financial Crisis" }, // Jan 2008 - Jun 2009
-  { startIdx: 67, endIdx: 70, label: "Debt-Ceiling Crisis" }, // Aug 2011 - Nov 2011
-];
-const inAnySpan = (i) => verticalSpans.some((s) => i >= s.startIdx && i <= s.endIdx);
-
-// One horizontal span: an index-value threshold band (the "horizontal" direction).
-// The upper bound sits just above the deepest crisis dip so the line visibly
-// enters the zone during the Financial Crisis, tying the two directions together.
-const horizontalSpans = [{ startVal: 70, endVal: 95, label: "Elevated Risk Zone (Index < 95)" }];
-
+// Underlying series: illustrative monthly equity index, drifting down inside the vertical spans
+const verticalSpans = data.filter((d) => d[DIRECTION] === VERTICAL);
+const horizontalSpans = data.filter((d) => d[DIRECTION] === HORIZONTAL);
+const inAnySpan = (i) => verticalSpans.some((s) => i >= s[START] && i <= s[END]);
+const rand = lcg(20260725);
 const labels = [];
 const indexValues = [];
 let index = 100;
@@ -77,8 +89,8 @@ const spanHighlight = {
     horizontalSpans.forEach((span) => {
       // Clamp to the plot area: the band's outer edge may fall outside the
       // auto-scaled axis range, but the fill must never bleed past the frame.
-      const top = Math.max(chartArea.top, yScale.getPixelForValue(span.endVal));
-      const bottom = Math.min(chartArea.bottom, yScale.getPixelForValue(span.startVal));
+      const top = Math.max(chartArea.top, yScale.getPixelForValue(span[END]));
+      const bottom = Math.min(chartArea.bottom, yScale.getPixelForValue(span[START]));
 
       ctx.fillStyle = amberFill;
       ctx.fillRect(chartArea.left, top, chartArea.right - chartArea.left, bottom - top);
@@ -99,15 +111,15 @@ const spanHighlight = {
       ctx.font = "600 13px sans-serif";
       ctx.textAlign = "right";
       ctx.textBaseline = "bottom";
-      ctx.fillText(span.label, chartArea.right - 10, bottom - 6);
+      ctx.fillText(span[LABEL], chartArea.right - 10, bottom - 6);
     });
 
     // Vertical crisis spans, with a solid edge line at each boundary.
     const redFill = hexToRgba(t.palette[4], 0.22); // matte red — semantic anchor for a "bad" period
     const redEdge = hexToRgba(t.palette[4], 0.6);
     verticalSpans.forEach((span) => {
-      const left = xScale.getPixelForValue(span.startIdx) - half;
-      const right = xScale.getPixelForValue(span.endIdx) + half;
+      const left = xScale.getPixelForValue(span[START]) - half;
+      const right = xScale.getPixelForValue(span[END]) + half;
 
       ctx.fillStyle = redFill;
       ctx.fillRect(left, chartArea.top, right - left, chartArea.bottom - chartArea.top);
@@ -128,7 +140,7 @@ const spanHighlight = {
       ctx.save();
       ctx.translate(left + 10, chartArea.top + 12);
       ctx.rotate(Math.PI / 2);
-      ctx.fillText(span.label, 0, 0);
+      ctx.fillText(span[LABEL], 0, 0);
       ctx.restore();
     });
 
@@ -176,12 +188,12 @@ new Chart(canvas, {
       x: {
         ticks: { color: t.inkSoft, font: { size: 14 }, maxTicksLimit: 12, autoSkip: true },
         grid: { display: false },
-        title: { display: true, text: "Date", color: t.ink, font: { size: 18 } },
+        title: { display: true, text: X_TITLE, color: t.ink, font: { size: 18 } },
       },
       y: {
         ticks: { color: t.inkSoft, font: { size: 14 } },
         grid: { color: t.grid },
-        title: { display: true, text: "Index Value (Jan 2006 = 100)", color: t.ink, font: { size: 18 } },
+        title: { display: true, text: Y_TITLE, color: t.ink, font: { size: 18 } },
       },
     },
   },
