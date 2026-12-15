@@ -9,6 +9,14 @@ const t = window.ANYPLOT_TOKENS;
 const A2 = 0.577, D3 = 0, D4 = 2.114;
 const d2 = 2.326, d3c = 0.864;
 
+// Columns: set these to your data's column names
+const SAMPLE = "Sample number";  // role: sample_id
+const MEAN = "Sample mean X̅ (mm)";  // role: sample_mean
+const RANGE = "Sample range R (mm)";  // role: sample_range
+const CENTER = "Center line X̿ (mm)";  // role: center_line
+const UCL = "UCL X̅ (mm)";  // role: ucl
+const LCL = "LCL X̅ (mm)";  // role: lcl
+
 // Deterministic LCG RNG (seeded, no Math.random)
 let _seed = 42;
 function rand() {
@@ -20,29 +28,39 @@ function randNorm() {
   return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * rand());
 }
 
-// Generate 25 subgroups of n=5 shaft diameter measurements (mm)
-const N_SAMPLES = 25, N_PER = 5;
-const PROC_MEAN = 50.0, PROC_STD = 0.3;
-
-const sampleMeans = [], sampleRanges = [];
-for (let i = 0; i < N_SAMPLES; i++) {
+// Data: 25 subgroups of n=5 shaft diameters (mm); replace with your own records
+const N_PER = 5, PROC_MEAN = 50.0, PROC_STD = 0.3;
+const data = Array.from({ length: 25 }, (_, i) => {
   const vals = Array.from({ length: N_PER }, () => PROC_MEAN + PROC_STD * randNorm());
-  sampleMeans.push(vals.reduce((a, b) => a + b) / N_PER);
-  sampleRanges.push(Math.max(...vals) - Math.min(...vals));
-}
+  return {
+    [SAMPLE]: i + 1,
+    [MEAN]: vals.reduce((a, b) => a + b) / N_PER,
+    [RANGE]: Math.max(...vals) - Math.min(...vals),
+  };
+});
+// Three injected out-of-control subgroup means to demonstrate detection
+data[7][MEAN] = PROC_MEAN + 1.05;
+data[15][MEAN] = PROC_MEAN - 1.0;
+data[21][MEAN] = PROC_MEAN + 1.1;
+// X-bar limits per sample: center X̿ ± A2·R̄ (±3σ)
+const grandMean = data.reduce((a, d) => a + d[MEAN], 0) / data.length;
+const meanRange = data.reduce((a, d) => a + d[RANGE], 0) / data.length;
+data.forEach((d) => {
+  d[CENTER] = grandMean;
+  d[UCL] = grandMean + A2 * meanRange;
+  d[LCL] = grandMean - A2 * meanRange;
+});
 
-// Inject 3 out-of-control points to demonstrate detection capability
-sampleMeans[7]  = PROC_MEAN + 1.05;
-sampleMeans[15] = PROC_MEAN - 1.0;
-sampleMeans[21] = PROC_MEAN + 1.1;
-
-// Compute process-level statistics and control limits
-const xbarBar = sampleMeans.reduce((a, b) => a + b) / N_SAMPLES;
+// Plot: control limits from the data
+const N_SAMPLES = data.length;
+const sampleMeans = data.map((d) => d[MEAN]);
+const sampleRanges = data.map((d) => d[RANGE]);
+const xbarBar = data[0][CENTER];
 const rBar    = sampleRanges.reduce((a, b) => a + b) / N_SAMPLES;
 
-// X-bar chart limits (±3σ UCL/LCL, ±2σ warning)
-const xucl = xbarBar + A2 * rBar;
-const xlcl = xbarBar - A2 * rBar;
+// X-bar chart limits (±3σ UCL/LCL read from the data, ±2σ warning)
+const xucl = data[0][UCL];
+const xlcl = data[0][LCL];
 const xuwl = xbarBar + (2 / 3) * A2 * rBar;
 const xlwl = xbarBar - (2 / 3) * A2 * rBar;
 
@@ -50,7 +68,7 @@ const xlwl = xbarBar - (2 / 3) * A2 * rBar;
 const rucl = D4 * rBar;
 const ruwl = rBar + 2 * (d3c / d2) * rBar;
 
-const labels = sampleMeans.map((_, i) => String(i + 1));
+const labels = data.map((d) => String(d[SAMPLE]));
 const fmt    = v => Math.round(v * 10000) / 10000;
 
 const OOC_CLR  = t.palette[4];  // #AE3030 matte red — error semantic
@@ -122,7 +140,7 @@ new Chart(topCanvas, {
       refLine("_xlwl",       xlwl, t.palette[3], [4, 4], 5),
       refLine("UCL / LCL",  xucl, OOC_CLR,      [8, 4], 4),
       refLine("_xlcl",       xlcl, OOC_CLR,      [8, 4], 4),
-      refLine("Center (X̅̅)", xbarBar, t.inkSoft, null, 3),
+      refLine("Center (X̅ mean)", xbarBar, t.inkSoft, null, 3),
       {
         label: "X̅ (sample mean)",
         data: sampleMeans.map(fmt),
@@ -137,7 +155,7 @@ new Chart(topCanvas, {
     responsive: true, maintainAspectRatio: false, animation: false,
     plugins: {
       title: { display: false },
-      legend: { labels: { color: t.inkSoft, font: { size: 13 }, boxWidth: 20, padding: 8, filter: legendFilter } },
+      legend: { labels: { color: t.inkSoft, font: { size: 16 }, boxWidth: 20, padding: 8, filter: legendFilter } },
       tooltip: { enabled: false },
     },
     scales: {
@@ -149,10 +167,10 @@ new Chart(topCanvas, {
       },
       y: {
         min: xMin, max: xMax,
-        ticks:  { color: t.inkSoft, font: { size: 12 }, maxTicksLimit: 6 },
+        ticks:  { color: t.inkSoft, font: { size: 14 }, maxTicksLimit: 6 },
         grid:   { color: t.grid },
         border: { display: false },
-        title:  { display: true, text: "Sample Mean X̅ (mm)", color: t.ink, font: { size: 14 } },
+        title:  { display: true, text: MEAN, color: t.ink, font: { size: 16 } },
       },
     },
   },
@@ -166,7 +184,7 @@ new Chart(botCanvas, {
     datasets: [
       refLine("±2σ Warning", ruwl, t.palette[3], [4, 4], 4),
       refLine("UCL",         rucl, OOC_CLR,      [8, 4], 3),
-      refLine("Center (R̅)", rBar, t.inkSoft,    null,   2),
+      refLine("Center (R̅ mean)", rBar, t.inkSoft,    null,   2),
       {
         label: "R (sample range)",
         data: sampleRanges.map(fmt),
@@ -181,22 +199,22 @@ new Chart(botCanvas, {
     responsive: true, maintainAspectRatio: false, animation: false,
     plugins: {
       title: { display: false },
-      legend: { labels: { color: t.inkSoft, font: { size: 13 }, boxWidth: 20, padding: 8, filter: legendFilter } },
+      legend: { labels: { color: t.inkSoft, font: { size: 16 }, boxWidth: 20, padding: 8, filter: legendFilter } },
       tooltip: { enabled: false },
     },
     scales: {
       x: {
-        ticks:  { color: t.inkSoft, font: { size: 12 } },
+        ticks:  { color: t.inkSoft, font: { size: 14 } },
         grid:   { color: t.grid },
         border: { display: false },
-        title:  { display: true, text: "Sample Number", color: t.ink, font: { size: 14 } },
+        title:  { display: true, text: SAMPLE, color: t.ink, font: { size: 16 } },
       },
       y: {
         min: 0, max: rMax,
-        ticks:  { color: t.inkSoft, font: { size: 12 }, maxTicksLimit: 6 },
+        ticks:  { color: t.inkSoft, font: { size: 14 }, maxTicksLimit: 6 },
         grid:   { color: t.grid },
         border: { display: false },
-        title:  { display: true, text: "Sample Range R (mm)", color: t.ink, font: { size: 14 } },
+        title:  { display: true, text: RANGE, color: t.ink, font: { size: 16 } },
       },
     },
   },
