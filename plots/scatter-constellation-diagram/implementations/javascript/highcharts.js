@@ -1,7 +1,7 @@
 // anyplot.ai
 // scatter-constellation-diagram: Digital Modulation Constellation Diagram
 // Library: highcharts 13.1.1 | JavaScript 22.23.5
-// Quality: 84/100 | Updated: 2026-12-15
+// Quality: 86/100 | Updated: 2026-12-15
 //# anyplot-orientation: square
 
 const t = window.ANYPLOT_TOKENS;
@@ -27,7 +27,7 @@ function makeRandn(seed) {
 }
 
 const randn = makeRandn(42195);
-const NOISE_STD = 0.12;
+const NOISE_STD = 0.22;
 const LEVELS = [-3, -1, 1, 3];
 const SYMBOLS_PER_POINT = 64;
 
@@ -56,6 +56,7 @@ const idealPoints = [...idealByKey.values()];
 const sumSqErr = data.reduce((acc, d) => acc + (d[I] - d[IDEAL_I]) ** 2 + (d[Q] - d[IDEAL_Q]) ** 2, 0);
 const avgSignalPower = idealPoints.reduce((acc, p) => acc + p.x ** 2 + p.y ** 2, 0) / idealPoints.length;
 const evmPct = (Math.sqrt(sumSqErr / data.length / avgSignalPower) * 100).toFixed(1);
+const snrDb = Math.round(10 * Math.log10(avgSignalPower / (sumSqErr / data.length)));
 
 // Decision boundaries: midpoints between adjacent ideal levels; symmetric limits around the origin
 const midpoints = (key) => {
@@ -88,7 +89,7 @@ const chart = Highcharts.chart("container", {
         style: { color: t.ink, fontSize: "22px", fontWeight: "600" },
     },
     subtitle: {
-        text: "16-QAM Constellation · SNR ≈ 20 dB",
+        text: `16-QAM Constellation · SNR ≈ ${snrDb} dB`,
         style: { color: t.inkSoft, fontSize: "14px" },
     },
     xAxis: {
@@ -154,6 +155,10 @@ const chart = Highcharts.chart("container", {
         },
     ],
 });
+
+// Equal aspect: both axes share one range, so make the plot area square by widening the side margins
+const sideMargin = (chart.chartWidth - chart.plotHeight) / 2;
+chart.update({ chart: { marginLeft: sideMargin, marginRight: sideMargin } });
 
 // EVM annotation placed directly on the plot area via Highcharts SVG renderer
 chart.renderer
