@@ -59,6 +59,7 @@ new Chart(canvas, {
           { x: 1, y: 1 },
         ],
         borderColor: t.ink,
+        backgroundColor: "transparent",
         borderDash: [8, 6],
         borderWidth: 2,
         pointRadius: 0,
