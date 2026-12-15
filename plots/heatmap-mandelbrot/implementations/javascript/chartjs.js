@@ -12,41 +12,45 @@
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Mandelbrot parameters ---------------------------------------------------
-const X_MIN = -2.5;
-const X_MAX = 1.0;
-const Y_MIN = -1.25;
-const Y_MAX = 1.25;
-const MAX_ITER = 100;
+// Constants: named structures of the Mandelbrot set that the callouts point at.
+// Both anchors lie inside their structure: (-0.3, 0.35) satisfies the main
+// cardioid's boundary test, (-1, 0.2) lies inside the period-2 bulb (center
+// -1, radius 0.25).
+const CALLOUTS = [
+  { text: "Cardioid", label: [-0.3, 0.85], target: [-0.3, 0.35] },
+  { text: "Period-2 bulb", label: [-1, 0.6], target: [-1, 0.2] },
+];
 const PIXEL_BUDGET = 480000; // grid resolution budget, spent proportional to aspect
 
-function hexToRgb(hex) {
-  const v = parseInt(hex.slice(1), 16);
-  return { r: (v >> 16) & 255, g: (v >> 8) & 255, b: v & 255 };
-}
+// the color at v (0..1) along [position, hex] stops, blended linearly in sRGB
+const rampAt = (stops, v) => {
+  const x = Math.min(1, Math.max(0, v));
+  const i = Math.max(1, stops.findIndex(([p]) => p >= x));
+  const [[p0, c0], [p1, c1]] = [stops[i - 1], stops[i]];
+  const f = (x - p0) / (p1 - p0);
+  const ch = (c, k) => parseInt(c.slice(1 + 2 * k, 3 + 2 * k), 16);
+  return [0, 1, 2].map((k) => Math.round(ch(c0, k) + (ch(c1, k) - ch(c0, k)) * f));
+};
 
-// Precompute a 256-step lookup table between the two imprint_seq stops so the
-// hot per-pixel loop below never parses hex strings.
-function buildPalette(seqColors) {
-  const c0 = hexToRgb(seqColors[0]);
-  const c1 = hexToRgb(seqColors[1]);
-  const steps = 256;
-  const pal = new Uint8ClampedArray(steps * 3);
-  for (let i = 0; i < steps; i++) {
-    const f = i / (steps - 1);
-    pal[i * 3] = c0.r + (c1.r - c0.r) * f;
-    pal[i * 3 + 1] = c0.g + (c1.g - c0.g) * f;
-    pal[i * 3 + 2] = c0.b + (c1.b - c0.b) * f;
-  }
-  return pal;
-}
+// Data: the region of the complex plane and the iteration limit; replace to explore elsewhere
+const data = {
+  xMin: -2.5, // real axis, left edge
+  xMax: 1.0, // real axis, right edge
+  yMin: -1.25, // imaginary axis, bottom edge
+  yMax: 1.25, // imaginary axis, top edge
+  maxIterations: 100, // escape iteration limit
+};
 
-const PALETTE = buildPalette(t.seq);
+// Plot: reads only data and the constants above
+// 256-step lookup table along the Imprint sequential "fields" ramp so the
+// per-pixel loop never parses hex strings.
+const PALETTE = new Uint8ClampedArray(256 * 3);
+for (let i = 0; i < 256; i++) PALETTE.set(rampAt(t.seqFields, i / 255), i * 3);
 
 // Draws a short leader line from a labeled point down to a target point inside
 // a fractal structure, plus a small dot marking the target — a lightweight
 // callout so the teaching-tool framing names the cardioid and period-2 bulb.
-function drawCallout(ctx, scaleX, scaleY, labelCx, labelCy, targetCx, targetCy, text) {
+function drawCallout(ctx, scaleX, scaleY, { text, label: [labelCx, labelCy], target: [targetCx, targetCy] }) {
   const labelPx = { x: scaleX.getPixelForValue(labelCx), y: scaleY.getPixelForValue(labelCy) };
   const targetPx = { x: scaleX.getPixelForValue(targetCx), y: scaleY.getPixelForValue(targetCy) };
 
@@ -74,7 +78,7 @@ function drawCallout(ctx, scaleX, scaleY, labelCx, labelCy, targetCx, targetCy, 
 // Renders the Mandelbrot set into an offscreen canvas using smooth (continuous)
 // escape-time coloring — no discrete iteration bands. Points that never escape
 // (bounded, inside the set) render solid black, per the spec.
-function renderMandelbrot(xMin, xMax, yMin, yMax, w, h) {
+function renderMandelbrot(xMin, xMax, yMin, yMax, maxIter, w, h) {
   const canvas = document.createElement("canvas");
   canvas.width = w;
   canvas.height = h;
@@ -94,7 +98,7 @@ function renderMandelbrot(xMin, xMax, yMin, yMax, w, h) {
       let zr2 = 0;
       let zi2 = 0;
       let n = 0;
-      while (zr2 + zi2 <= 4 && n < MAX_ITER) {
+      while (zr2 + zi2 <= 4 && n < maxIter) {
         zi = 2 * zr * zi + ci;
         zr = zr2 - zi2 + cr;
         zr2 = zr * zr;
@@ -102,7 +106,7 @@ function renderMandelbrot(xMin, xMax, yMin, yMax, w, h) {
         n++;
       }
       const idx = (py * w + px) * 4;
-      if (n >= MAX_ITER) {
+      if (n >= maxIter) {
         data[idx] = 0;
         data[idx + 1] = 0;
         data[idx + 2] = 0;
@@ -111,10 +115,10 @@ function renderMandelbrot(xMin, xMax, yMin, yMax, w, h) {
         const zn = Math.sqrt(zr2 + zi2);
         const nu = Math.log(Math.log(zn) / log2) / log2;
         const smoothN = n + 1 - nu;
-        let ft = smoothN / MAX_ITER;
+        let ft = smoothN / maxIter;
         if (ft < 0) ft = 0;
         if (ft > 1) ft = 1;
-        ft = Math.pow(ft, 0.6); // gamma-lift the low end so the green→blue gradient stays visible far from the boundary
+        ft = Math.pow(ft, 0.6); // gamma-lift the low end so the ramp stays visible far from the boundary
         const pi = Math.round(ft * 255);
         data[idx] = PALETTE[pi * 3];
         data[idx + 1] = PALETTE[pi * 3 + 1];
@@ -151,11 +155,7 @@ const mandelbrotPlugin = {
     ctx.strokeRect(chartArea.left, chartArea.top, areaW, areaH);
 
     // --- Callouts naming the mathematically significant structures --------
-    // Both anchor points are known to lie inside the respective structure:
-    // (-0.3, 0.35) satisfies the main cardioid's boundary test, and
-    // (-1, 0.2) lies inside the period-2 bulb (center -1, radius 0.25).
-    drawCallout(ctx, chart.scales.x, chart.scales.y, -0.3, 0.85, -0.3, 0.35, "Cardioid");
-    drawCallout(ctx, chart.scales.x, chart.scales.y, -1, 0.6, -1, 0.2, "Period-2 bulb");
+    CALLOUTS.forEach((c) => drawCallout(ctx, chart.scales.x, chart.scales.y, c));
 
     // --- Colorbar legend (escape-time scale + "in set" swatch) -------------
     const barX = chartArea.left;
@@ -170,8 +170,7 @@ const mandelbrotPlugin = {
     ctx.fillText("Escape iterations (smooth-colored)", barX, barY - 10);
 
     const gradient = ctx.createLinearGradient(barX, 0, barX + barW, 0);
-    gradient.addColorStop(0, t.seq[0]);
-    gradient.addColorStop(1, t.seq[1]);
+    t.seqFields.forEach(([p, hex]) => gradient.addColorStop(p, hex));
     ctx.fillStyle = gradient;
     ctx.fillRect(barX, barY, barW, barH);
     ctx.strokeStyle = t.inkSoft;
@@ -182,7 +181,7 @@ const mandelbrotPlugin = {
     ctx.textAlign = "left";
     ctx.fillText("0", barX, barY + barH + 18);
     ctx.textAlign = "right";
-    ctx.fillText(`${MAX_ITER}+`, barX + barW, barY + barH + 18);
+    ctx.fillText(`${data.maxIterations}+`, barX + barW, barY + barH + 18);
 
     const swatchX = barX + barW + 50;
     ctx.fillStyle = "#000000";
@@ -213,14 +212,14 @@ const chart = new Chart(canvas, {
         display: true,
         text: "heatmap-mandelbrot · javascript · chartjs · anyplot.ai",
         color: t.ink,
-        font: { size: 28 },
+        font: { size: 32 },
       },
       legend: { display: false },
     },
     scales: {
       x: {
-        min: X_MIN,
-        max: X_MAX,
+        min: data.xMin,
+        max: data.xMax,
         grid: { display: false },
         border: { display: false },
         // stepSize + includeBounds:false snap ticks to clean integers instead
@@ -229,8 +228,8 @@ const chart = new Chart(canvas, {
         title: { display: true, text: "Real axis — Re(c)", color: t.ink, font: { size: 16 } },
       },
       y: {
-        min: Y_MIN,
-        max: Y_MAX,
+        min: data.yMin,
+        max: data.yMax,
         grid: { display: false },
         border: { display: false },
         ticks: { color: t.inkSoft, font: { size: 14 }, callback: (v) => v.toFixed(2) },
@@ -247,9 +246,9 @@ const chart = new Chart(canvas, {
 // chart area's own aspect ratio.
 const area = chart.chartArea;
 const areaAspect = (area.right - area.left) / (area.bottom - area.top);
-const yRange = Y_MAX - Y_MIN;
+const yRange = data.yMax - data.yMin;
 const desiredXRange = yRange * areaAspect;
-const xCenter = (X_MIN + X_MAX) / 2;
+const xCenter = (data.xMin + data.xMax) / 2;
 const xMin2 = xCenter - desiredXRange / 2;
 const xMax2 = xCenter + desiredXRange / 2;
 
@@ -258,7 +257,7 @@ chart.options.scales.x.max = xMax2;
 
 const gridH = Math.round(Math.sqrt(PIXEL_BUDGET / areaAspect));
 const gridW = Math.round(gridH * areaAspect);
-mandelbrotCanvas = renderMandelbrot(xMin2, xMax2, Y_MIN, Y_MAX, gridW, gridH);
+mandelbrotCanvas = renderMandelbrot(xMin2, xMax2, data.yMin, data.yMax, data.maxIterations, gridW, gridH);
 
 chart.update("none");
 
