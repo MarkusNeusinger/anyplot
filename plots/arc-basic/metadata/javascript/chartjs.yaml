@@ -2,47 +2,53 @@ library: chartjs
 language: javascript
 specification_id: arc-basic
 created: '2026-08-24T15:17:38Z'
-updated: '2026-08-24T15:30:14Z'
+updated: '2026-12-15T04:34:36Z'
 generated_by: claude-sonnet
-workflow_run: 32743026230
+workflow_run: 49463299013
 issue: 991
-language_version: 22.23.2
-library_version: 4.4.7
+language_version: 22.23.5
+library_version: 4.6.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/arc-basic/javascript/chartjs/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/arc-basic/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/arc-basic/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/arc-basic/javascript/chartjs/plot-dark.html
-quality_score: 92
+quality_score: 77
 review:
   strengths:
-  - Node-marker clipping from attempt 1 is fully resolved - markers render as complete
-    circles in both themes
-  - Arc height cleanly proportional to node-index distance (span/maxSpan), matching
-    the spec's height-indicates-distance requirement
-  - Edge weight redundantly encoded via color (imprint_seq gradient), line thickness,
-    and opacity - a CVD-safe multi-channel encoding with visible floors so weak connections
-    still read clearly
-  - Realistic, neutral dataset (character dialogue-exchange network) closely matching
-    the spec's own worked example
-  - 'Clean minimal chrome: no grid, no spines/border, hidden y-axis, generous whitespace'
-  - Theme-correct backgrounds and chrome in both renders; palette compliant, identical
-    data colors across themes
-  - Idiomatic use of Chart.js's plugin architecture instead of reaching for an external/community
-    plugin
+  - Nodes come from the data in order of first appearance, so the file adapts to any
+    source/target table
+  - Arc height proportional to node-index span, so long-range links rise clearly above
+    neighbor links
+  - Edge weight carried redundantly by imprint_seq color (t.seqMarks, theme stops),
+    stroke width and opacity
+  - 'Theme-correct chrome in both renders; identical #009E73 node fill in light and
+    dark'
+  - Neutral, realistic character-dialogue network matching the spec's example
   weaknesses:
-  - No small legend or one-line caption communicates what the color/thickness gradient
-    encodes (edge weight) - not spec-mandated, but would strengthen data storytelling
+  - 'SC-04 (both): arc color and stroke width encode dialogue weight (2-9 exchanges)
+    but no key or label tells the reader so → a key for the weight encoding (a legend
+    entry or color key naming ''Dialogue exchanges'' with low/high values). Likely
+    cause: legend display false and no dataset carrying the weight scale.'
+  - 'LM-01 (code): the arcs, the plot''s main content, are painted by the file''s
+    own afterDatasetsDraw plugin with ctx.quadraticCurveTo (lines 75-101) beside a
+    scatter dataset holding only the nodes → hand each arc to Chart.js as a line dataset
+    of sampled curve points (type ''line'', showLine, per-dataset borderColor/borderWidth).
+    Likely cause: the arcDiagramPlugin.'
+  - 'Suggestion: the 45-degree tick labels sit about 90 px below the nodes; horizontal
+    labels closer to the line would tie each name to its node.'
+  - 'Suggestion: arcs are stroked after the nodes and run across the node circles;
+    drawing the nodes on top would give clean end points.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 - not pure white.
-      Chrome: Title "arc-basic · javascript · chartjs · anyplot.ai" in bold dark ink, clearly legible near the top with a clean gap before the tallest arc's peak. 14 character names run along the baseline as tick labels, rotated 45 degrees, in softer dark gray - all fully readable, none clipped at the canvas edges.
-      Data: Nodes render as full green (#009E73) circles with a dark ink border - the half-circle clipping artifact from attempt 1 is gone. Arcs curve above the baseline; color and thickness/opacity scale with edge weight from pale green through blue (imprint_seq gradient), height scales with node-index span.
+      Background: warm off-white, #FAF8F1, not pure white.
+      Chrome: title 'arc-basic · javascript · chartjs · anyplot.ai' in dark ink centered at top; 14 character names (Elena ... Omar) as 45-degree rotated tick labels in soft dark grey below the node line; no grid, no value axes. All readable.
+      Data: 14 #009E73 node circles with dark ink outline on one baseline; 30 arcs above, height growing with node distance (the tallest arc, Ines-Omar, just under the title, four mid arcs, many low neighbor arcs). Arc color runs from translucent teal (low weight) through blue to dark purple (heaviest), with width and opacity growing with weight.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 - not pure black.
-      Chrome: Same title, now in light off-white text, clearly legible. Tick labels are light gray, readable against the dark background - no dark-on-dark failures.
-      Data: Node markers are full circles with a light border on the same green fill - identical data color to the light render (only chrome flips, as required). Arc colors and the green-to-blue weight gradient are unchanged from the light render.
+      Background: warm near-black, #1A1A17, not pure black.
+      Chrome: title in light off-white, tick labels light grey; no dark-on-dark text.
+      Data: node fill #009E73 identical to light, outline flips to light ink. Arc ramp uses the dark stops: low-weight arcs dark green, heaviest arcs pale lavender, all visible against the page.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -54,73 +60,76 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All font sizes explicit, readable in both themes, no clipping
+        comment: Title 22 and tick labels 14 at the library prompt's reference sizes;
+          readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No overlap between text or data elements
+        comment: No text collisions; arc crossings are permitted by the spec
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Node markers now render as full circles after y.min=-0.08 fix; arc
-          line-width/alpha floors keep weak edges visible
+        comment: Nodes at radius 10 with an ink outline; arc width and alpha floors
+          keep weak arcs visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Good contrast, CVD-safe imprint_seq gradient plus thickness/opacity
-          redundancy
+        comment: Weight is carried redundantly by color, width and opacity; no red-green
+          signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Balanced margins, generous whitespace, nothing cut off
+        comment: Tallest arc fills the height under the title; balanced side margins;
+          nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Node names serve as descriptive categorical axis labels
+        comment: N/A for value axes (the spec asks for none); node names label the
+          line
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73, imprint_seq gradient for weight, theme-correct
-          chrome in both renders'
+        comment: 'First series #009E73 nodes; arcs colored with imprint_seq via t.seqMarks,
+          the theme''s own stops; #FAF8F1 / #1A1A17 backgrounds'
     design_excellence:
-      score: 15
+      score: 8
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 4
         max: 8
-        passed: true
-        comment: Custom weight-driven arc plugin (color + thickness + opacity), clearly
-          above a configured default
+        passed: false
+        comment: 'Style-guide baseline: explicit sizes, theme tokens, Imprint colors;
+          nothing beyond'
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 2
         max: 6
-        passed: true
-        comment: Clean chrome, no grid/spines, generous whitespace; marker-clipping
-          artifact from last round is fixed
+        passed: false
+        comment: No grid, hidden y axis as the spec requires; the 45-degree labels
+          sit far below the nodes; nothing beyond the baseline
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Color/thickness create clear visual hierarchy toward high-weight
-          connections; no explicit legend for the encoding
+        passed: false
+        comment: Weight color and width are the encoding the Notes allow; no hierarchy
+          chosen beyond it
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -128,48 +137,52 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct arc diagram: nodes on baseline, arcs above'
+        comment: 'Arc diagram: one row of nodes, arcs above, no unasked layers'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Arc height by distance, semi-transparent overlapping arcs, readable
-          node labels, weight-based color coding
+        comment: 'C1-C5 met: order of first appearance, height by distance, semi-transparent
+          arcs, labels at nodes, weight by width and color'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Nodes correctly mapped along x, arcs correctly connect node pairs
+        comment: Nodes at sequence positions, each arc joins its two nodes, height
+          proportional to span
       - id: SC-04
         name: Title & Legend
-        score: 3
+        score: 2
         max: 3
-        passed: true
-        comment: Title format correct, no legend needed for single node series
+        passed: false
+        comment: Title format correct; the arc color and width encode weight with
+          no key (defect line)
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Shows short-range and long-range arcs, varying weights
+        comment: Short-, mid- and long-range arcs, nesting and crossing, varying weights
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral, realistic character-dialogue network scenario
+        comment: Neutral dialogue network between named fictional characters, the
+          spec's own example
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Weights and node counts are plausible for the domain
+        comment: 14 nodes within the 10-50 range, 30 edges, weights 2-9 exchanges;
+          no Check values in the Notes
     code_quality:
       score: 10
       max: 10
@@ -179,59 +192,67 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Straightforward data -> plugin -> chart structure
+        comment: Top to bottom; the plugin is what the library asks for, the ramp
+          helper is short
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic hard-coded data
+        comment: Hard-coded data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No unused imports (no imports needed, Chart global)
+        comment: No imports; Chart global
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity for a custom canvas plugin, no fake UI
+        comment: Appropriate complexity, no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Correct mount-node contract, animation disabled, current Chart.js
-          API
+        comment: Mount-node contract, animation false, Chart.js 4 API
     library_mastery:
-      score: 8
+      score: 0
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 0
         max: 5
-        passed: true
-        comment: Uses Chart.js's own plugin architecture rather than an external plugin
+        passed: false
+        comment: The file draws the arcs, the main content, with ctx.quadraticCurveTo
+          in its own afterDatasetsDraw plugin; the dataset holds only the nodes (defect
+          line)
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 0
         max: 5
-        passed: true
-        comment: afterDatasetsDraw hook + raw canvas 2D API for weight-driven bezier
-          arcs
+        passed: false
+        comment: 'The file draws its data itself: no Library Mastery points'
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-5ee43a5243
+  rendered_at: '2026-12-15T04:31:19Z'
+  drawn_by_file: file
 impl_tags:
   dependencies: []
   techniques:
+  - custom-plugin
   - bezier-curves
+  - network-graph
   patterns:
   - data-generation
+  - iteration-over-groups
   dataprep:
   - normalization
   styling:
-  - custom-colormap
   - alpha-blending
-  - edge-highlighting
+  - minimal-chrome
+  - gradient-fill
