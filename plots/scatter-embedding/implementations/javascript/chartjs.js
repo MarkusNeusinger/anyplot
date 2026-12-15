@@ -61,14 +61,14 @@ const data = clusters.flatMap((cluster) =>
 // Plot: reads only data and the constants above
 const groups = [...new Set(data.map((d) => d[CELL_TYPE]))];
 const datasets = groups.map((group, i) => {
-  const color = t.palette[i % t.palette.length];
+  const color = t.palette[i];
   return {
     label: group,
     data: data.filter((d) => d[CELL_TYPE] === group).map((d) => ({ x: d[X], y: d[Y] })),
     backgroundColor: hexToRgba(color, 0.65),
     borderColor: color,
     borderWidth: 1,
-    pointStyle: POINT_STYLES[i % POINT_STYLES.length],
+    pointStyle: POINT_STYLES[i],
     pointRadius: 4,
     pointHoverRadius: 4,
   };
