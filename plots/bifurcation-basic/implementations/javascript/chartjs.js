@@ -128,6 +128,7 @@ new Chart(canvas, {
       y: {
         type: "linear",
         beginAtZero: true,
+        max: xHi * 1.15, // headroom above the marker lines for the period labels
         border: { display: false },
         title: {
           display: true,
