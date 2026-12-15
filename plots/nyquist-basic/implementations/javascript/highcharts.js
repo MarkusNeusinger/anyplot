@@ -1,7 +1,7 @@
 // anyplot.ai
 // nyquist-basic: Nyquist Plot for Control Systems
 // Library: highcharts 12.6.0 | JavaScript 22.22.3
-// Quality: 87/100 | Created: 2026-06-17
+// Quality: pending | Created: 2026-06-17
 //# anyplot-orientation: square
 
 const t = window.ANYPLOT_TOKENS;
