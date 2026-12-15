@@ -1,65 +1,65 @@
 // anyplot.ai
 // slope-basic: Basic Slope Chart (Slopegraph)
 // Library: highcharts 12.6.0 | JavaScript 22.23.1
+// License: Highcharts — commercial license, free for non-commercial use (highcharts.com/license)
 // Quality: 96/100 | Created: 2026-07-25
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic) ----------------------------------------
-// Customer satisfaction score (0-100) for 10 products, two survey waves.
-const products = [
-    { name: "CloudSync",   start: 62, end: 78 },
-    { name: "DataVault",   start: 88, end: 91 },
-    { name: "PixelPro",    start: 74, end: 65 },
-    { name: "NetGuard",    start: 55, end: 72 },
-    { name: "FlowStream",  start: 80, end: 76 },
-    { name: "CoreLogic",   start: 69, end: 84 },
-    { name: "ByteWave",    start: 91, end: 88 },
-    { name: "GridPoint",   start: 58, end: 61 },
-    { name: "LinkHub",     start: 77, end: 59 },
-    { name: "TaskFlow",    start: 66, end: 82 },
+// Columns: set these to your data's column names
+const ENTITY = "Product";  // role: entity
+const VALUE_START = "Survey Wave 1";  // role: value_start
+const VALUE_END = "Survey Wave 2";  // role: value_end
+const SCORE_TITLE = "Customer Satisfaction Score";
+
+// Data: replace this block with your own records, one object per row
+const data = [
+    { [ENTITY]: "CloudSync",  [VALUE_START]: 62, [VALUE_END]: 78 },
+    { [ENTITY]: "DataVault",  [VALUE_START]: 88, [VALUE_END]: 91 },
+    { [ENTITY]: "PixelPro",   [VALUE_START]: 74, [VALUE_END]: 65 },
+    { [ENTITY]: "NetGuard",   [VALUE_START]: 55, [VALUE_END]: 72 },
+    { [ENTITY]: "FlowStream", [VALUE_START]: 80, [VALUE_END]: 76 },
+    { [ENTITY]: "CoreLogic",  [VALUE_START]: 69, [VALUE_END]: 84 },
+    { [ENTITY]: "ByteWave",   [VALUE_START]: 91, [VALUE_END]: 88 },
+    { [ENTITY]: "GridPoint",  [VALUE_START]: 58, [VALUE_END]: 61 },
+    { [ENTITY]: "LinkHub",    [VALUE_START]: 77, [VALUE_END]: 59 },
+    { [ENTITY]: "TaskFlow",   [VALUE_START]: 66, [VALUE_END]: 82 },
 ];
 
-const INCREASE = t.palette[0]; // brand green — profit/up/gain
-const DECREASE = t.palette[4]; // matte red — loss/down
+// Plot: reads only data and the constants above
+const INCREASE = t.palette[0]; // brand green — gain
+const DECREASE = t.palette[4]; // matte red — loss
 const FLAT = t.muted;
 
-const lineOf = (p) => (p.end > p.start ? INCREASE : p.end < p.start ? DECREASE : FLAT);
+const lineOf = (d) => (d[VALUE_END] > d[VALUE_START] ? INCREASE : d[VALUE_END] < d[VALUE_START] ? DECREASE : FLAT);
 
-// Tighten the y-domain to the actual data band (55-91) instead of a fixed
-// 40-100 range, so the canvas isn't dominated by dead space.
-const scores = products.flatMap((p) => [p.start, p.end]);
-const yPad = 5;
-const yMin = Math.floor(Math.min(...scores) - yPad);
-const yMax = Math.ceil(Math.max(...scores) + yPad);
-
-// The mover with the largest absolute change gets a slightly heavier line
-// and marker so the standout swing reads at a glance.
-const standout = products.reduce((a, p) => (Math.abs(p.end - p.start) > Math.abs(a.end - a.start) ? p : a));
+// Tighten the y-domain to the data band, padded by 5 points.
+const scores = data.flatMap((d) => [d[VALUE_START], d[VALUE_END]]).filter((v) => v != null);
+const yMin = Math.floor(Math.min(...scores) - 5);
+const yMax = Math.ceil(Math.max(...scores) + 5);
 
 // Endpoint labels within NUDGE_GAP score points of a neighbor at the same
-// wave get nudged apart vertically (label only, marker stays put) so
-// stacked text doesn't crowd together.
+// wave are nudged apart vertically (label only, marker stays at its value).
 const NUDGE_GAP = 3;
 const NUDGE_PX = 6;
-const labelNudges = (values) => {
-    const byValue = [...values].sort((a, b) => a.value - b.value);
-    const nudge = new Map(values.map((v) => [v.name, 0]));
-    for (let i = 1; i < byValue.length; i++) {
-        const lo = byValue[i - 1];
-        const hi = byValue[i];
-        if (hi.value - lo.value <= NUDGE_GAP) {
-            nudge.set(lo.name, nudge.get(lo.name) + NUDGE_PX);
-            nudge.set(hi.name, nudge.get(hi.name) - NUDGE_PX);
+const labelNudges = (column) => {
+    const sorted = [...data].sort((a, b) => a[column] - b[column]);
+    const nudge = new Map(data.map((d) => [d[ENTITY], 0]));
+    for (let i = 1; i < sorted.length; i++) {
+        const lo = sorted[i - 1];
+        const hi = sorted[i];
+        if (hi[column] - lo[column] <= NUDGE_GAP) {
+            nudge.set(lo[ENTITY], nudge.get(lo[ENTITY]) + NUDGE_PX);
+            nudge.set(hi[ENTITY], nudge.get(hi[ENTITY]) - NUDGE_PX);
         }
     }
     return nudge;
 };
-const startNudge = labelNudges(products.map((p) => ({ name: p.name, value: p.start })));
-const endNudge = labelNudges(products.map((p) => ({ name: p.name, value: p.end })));
+const startNudge = labelNudges(VALUE_START);
+const endNudge = labelNudges(VALUE_END);
 
-// --- Chart -------------------------------------------------------------------
 Highcharts.chart("container", {
+    palette: { colorScheme: t.theme },
     chart: {
         type: "line",
         backgroundColor: "transparent",
@@ -69,12 +69,13 @@ Highcharts.chart("container", {
         marginRight: 170,
     },
     credits: { enabled: false },
+    colors: t.palette,
     title: {
         text: "slope-basic · javascript · highcharts · anyplot.ai",
         style: { color: t.ink, fontSize: "22px", fontWeight: "600" },
     },
     xAxis: {
-        categories: ["Survey Wave 1", "Survey Wave 2"],
+        categories: [VALUE_START, VALUE_END],
         lineColor: t.inkSoft,
         tickColor: t.inkSoft,
         gridLineWidth: 0,
@@ -83,10 +84,7 @@ Highcharts.chart("container", {
         labels: { style: { color: t.inkSoft, fontSize: "14px" } },
     },
     yAxis: {
-        title: {
-            text: "Customer Satisfaction Score",
-            style: { color: t.inkSoft, fontSize: "16px" },
-        },
+        title: { text: SCORE_TITLE, style: { color: t.inkSoft, fontSize: "16px" } },
         min: yMin,
         max: yMax,
         startOnTick: false,
@@ -124,41 +122,36 @@ Highcharts.chart("container", {
         },
     },
     series: [
-        // Legend-only entries — real product lines below are excluded from the legend
-        // since 10 individual names would overwhelm it; color already carries the story.
+        // Legend-only entries; the product lines below stay out of the legend
+        // because color carries the direction.
         { name: "Improved", type: "line", color: INCREASE, data: [], marker: { enabled: true }, enableMouseTracking: false },
         { name: "Declined", type: "line", color: DECREASE, data: [], marker: { enabled: true }, enableMouseTracking: false },
-        ...products.map((p) => {
-            const isStandout = p.name === standout.name;
-            return {
-                name: p.name,
-                showInLegend: false,
-                color: lineOf(p),
-                lineWidth: isStandout ? 3.5 : 2,
-                marker: { radius: isStandout ? 6.5 : 5 },
-                data: [
-                    {
-                        y: p.start,
-                        dataLabels: {
-                            align: "right",
-                            x: -12,
-                            y: startNudge.get(p.name),
-                            color: t.inkSoft,
-                            format: `${p.name} · ${p.start}`,
-                        },
+        ...data.map((d) => ({
+            name: d[ENTITY],
+            showInLegend: false,
+            color: lineOf(d),
+            data: [
+                {
+                    y: d[VALUE_START],
+                    dataLabels: {
+                        align: "right",
+                        x: -12,
+                        y: startNudge.get(d[ENTITY]),
+                        color: t.inkSoft,
+                        format: `${d[ENTITY]} · ${d[VALUE_START]}`,
                     },
-                    {
-                        y: p.end,
-                        dataLabels: {
-                            align: "left",
-                            x: 12,
-                            y: endNudge.get(p.name),
-                            color: t.inkSoft,
-                            format: `${p.end} · ${p.name}`,
-                        },
+                },
+                {
+                    y: d[VALUE_END],
+                    dataLabels: {
+                        align: "left",
+                        x: 12,
+                        y: endNudge.get(d[ENTITY]),
+                        color: t.inkSoft,
+                        format: `${d[VALUE_END]} · ${d[ENTITY]}`,
                     },
-                ],
-            };
-        }),
+                },
+            ],
+        })),
     ],
 });
