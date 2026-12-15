@@ -2,9 +2,9 @@ library: highcharts
 language: javascript
 specification_id: parallel-categories-basic
 created: '2026-09-05T10:17:58Z'
-updated: '2026-12-15T01:01:10Z'
+updated: '2026-12-15T01:09:17Z'
 generated_by: claude-sonnet
-workflow_run: 49433384517
+workflow_run: 49434616793
 issue: 2501
 language_version: 22.23.5
 library_version: 13.1.1
@@ -12,54 +12,41 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/parallel-
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/parallel-categories-basic/javascript/highcharts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/parallel-categories-basic/javascript/highcharts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/parallel-categories-basic/javascript/highcharts/plot-dark.html
-quality_score: 77
+quality_score: 81
 review:
   strengths:
-  - 'Data block follows the adaptable form: column constants with role comments, one
-    record array, and every axis order, total and color derived from the records'
-  - Hover on a ribbon, channel node or legend entry highlights that channel's whole
-    path across both hops and dims the rest, the interactive highlighting the Notes
-    ask for
+  - 'Data block in the adaptable form: column constants with role comments, one record
+    array, and every axis order, total and color derived from the records'
+  - Hover on a ribbon or legend entry highlights that channel's whole path across
+    both hops and dims the rest, the interactive highlighting the Notes ask for
   - One shared pixel scale keeps segment lengths and ribbon widths proportional in
     every column, so ribbons never taper between axes
-  - 'Theme tokens threaded through every renderer element: readable ink text, neutral
+  - Product labels set on the wide middle node face, so no label touches a ribbon
+  - 'Theme tokens threaded through every renderer element: readable text, neutral
     nodes that flip with the theme, identical Imprint data colors in both renders'
   weaknesses:
-  - 'VQ-02 (both): the middle-column labels ''Apparel · 650'' and ''Home & Garden
-    · 500'' sit on the translucent ribbons that curve into the top of their nodes
-    → keep each label clear of ribbons (e.g. place product labels on the node face
-    or widen the gap). Likely cause: r.text(..., colX(1), s.top - gap / 2 + 5) inside
-    a 36 px gap the ribbons also cross.'
-  - 'VQ-05 (both): about 190 of 1125 px (≈17 %) above the title is empty, while the
-    diagram below is pressed between headers and legend → shrink the top margin to
-    about 40-60 px and give the height to the plot (≈ −110 px). Likely cause: chart.spacingTop:
-    170.'
-  - 'CQ-01 (code): line 124 `function drawParallelCategories(chart)` holds the whole
-    drawing and is called from chart.events.load, with ribbon(), highlightChannel(),
-    resetRibbons() and drawNode() nested inside it → compute segments and ribbons
-    at the top level and draw them top to bottom. Likely cause: the whole chart drawn
-    inside a load callback.'
-  - 'LM-01 (code): lines 153-324 draw every ribbon, node and legend item with chart.renderer
-    path/rect/text beside the empty `series: []` at line 105; Highcharts core has
-    no series type that takes these values (sankey is a module that is not loaded).
-    Likely cause: no core series carries a parallel-categories layout.'
+  - 'LM-01, LM-02 (code): lines 161-172, 219-228 and 268-275 draw every ribbon, node
+    and legend item with chart.renderer path/rect/text beside the empty `series: []`
+    at line 100; Highcharts core has no series type that takes these values (sankey
+    is a module that is not loaded) → hand the flows to a Highcharts series when one
+    is available. Likely cause: no core series carries a parallel-categories layout.'
   - 'Suggestion: a fourth dimension (e.g. device type) would show more of the plot
     type''s multi-axis character.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: dark bold title 'parallel-categories-basic · javascript · highcharts · anyplot.ai', soft subtitle '1,900 e-commerce sessions · Acquisition Channel → Product Category → Purchase Outcome', bold dimension headers, category labels with counts beside the outer nodes and above the middle nodes, bottom legend of four channel swatches. All readable. A large empty band (~17 % of the height) sits above the title.
-      Data: four channel-colored ribbon families (#009E73 Paid Search, purple Organic Search, blue Social Media, ochre Referral) flow from colored channel nodes through dark-gray product nodes to dark-gray outcome nodes; translucent fills with thin strokes. 'Apparel · 650' and 'Home & Garden · 500' labels sit on ribbons entering their nodes.
+      Chrome: dark bold title 'parallel-categories-basic · javascript · highcharts · anyplot.ai' near the top, soft subtitle '1,900 e-commerce sessions · Acquisition Channel → Product Category → Purchase Outcome', bold dimension headers over the three columns, channel labels with counts left of the source nodes, outcome labels right of the outcome nodes, product labels in bold page-colored text on wide dark-gray middle nodes, a bottom legend of four channel swatches. All readable; no text on a ribbon.
+      Data: four channel ribbon families (#009E73 Paid Search, purple Organic Search, blue Social Media, ochre Referral) flow from colored channel nodes through wide neutral product nodes to narrow neutral outcome nodes; translucent fills with thin strokes. The diagram fills the canvas from the headers to the legend.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
-      Chrome: same title, subtitle, headers, labels and legend in light ink; no dark-on-dark text.
-      Data: identical channel colors to the light render; ribbons read darker on the dark page through their translucency; product/outcome nodes flip to light gray.
+      Chrome: same title, subtitle, headers, labels and legend in light ink; product labels in dark text on light-gray nodes; no dark-on-dark text.
+      Data: channel colors identical to the light render; ribbons read darker through their translucency on the dark page; product and outcome nodes flip to light gray.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -67,52 +54,53 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit sizes (title 22px, headers 16px, node labels 13-14px); all
-          text readable in both themes
+        comment: Explicit sizes (title 22px, headers 16px, labels 14px); every label
+          readable in both themes, product labels in page-colored bold text on the
+          neutral node face
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: The middle-column labels 'Apparel · 650' and 'Home & Garden · 500'
-          sit on the translucent ribbons entering their nodes (defect line)
+        passed: true
+        comment: 'No text collides with text or ribbons: product labels sit on the
+          node face, endpoint labels beside their nodes'
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Ribbons, nodes and legend swatches clearly visible in both themes;
-          thin strokes keep ribbon edges traceable
+        comment: Ribbons at 0.45 fill with thin colored strokes stay traceable where
+          they cross; legend swatches visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Four distinct Imprint hues, no red-green as sole signal, neutral
+        comment: Four distinct Imprint hues, no red-green as the sole signal; neutral
           nodes contrast in both themes
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: About a fifth of the canvas height above the title is empty while
-          the diagram is compressed below it (defect line)
+        passed: true
+        comment: Diagram fills the canvas between title block and legend; nothing
+          cut off, balanced side margins
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Dimension headers are reader text; node labels carry category and
-          count
+        comment: Dimension headers are reader text; every segment label carries category
+          and count
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Paid Search (first channel) is #009E73, others follow Imprint order;
-          #FAF8F1 / #1A1A17 surfaces; data colors identical across themes'
+        comment: 'Paid Search (first channel) #009E73, then Imprint order; #FAF8F1
+          / #1A1A17 surfaces; data colors identical across renders'
     design_excellence:
-      score: 12
+      score: 11
       max: 20
       items:
       - id: DE-01
@@ -120,24 +108,23 @@ review:
         score: 5
         max: 8
         passed: false
-        comment: 'Beyond baseline: neutral product/outcome nodes against colored source
-          nodes, bold dimension headers over lighter category labels, an explicit
-          typographic hierarchy'
+        comment: 'Beyond baseline: color only on the source nodes against neutral
+          product/outcome nodes, bold dimension headers over regular category labels,
+          bold product labels set on the node face'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: false
-        comment: 'Beyond baseline: endpoint labels placed beside their nodes, middle
-          labels in the gaps above nodes, page-colored node strokes and thin ribbon
-          strokes'
+        comment: 'Beyond baseline: labels placed off the ribbons (beside endpoints,
+          on the middle node face), page-colored node strokes and thin ribbon strokes'
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: false
-        comment: Color is kept only on the source dimension so hue alone traces a
-          channel through both hops; the subtitle states the flow order
+        comment: Hue kept only on the source dimension so a channel can be traced
+          through both hops; subtitle states the flow order
     spec_compliance:
       score: 15
       max: 15
@@ -147,22 +134,22 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Parallel categories with width-proportional ribbons between three
+        comment: Parallel categories with width-proportional ribbons across three
           categorical axes; no unasked layers
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: C1 axes with proportional labeled segments, C2 proportional ribbons,
-          C3 color by first dimension with legend, C4 data order, C5 no extra layers;
-          hover path highlighting present
+        comment: C1 named axes with proportional labeled segments, C2 proportional
+          ribbons, C3 color by first dimension with legend, C4 data order, C5 no extra
+          layers; hover path highlighting in the HTML
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: One shared scale keeps segment heights and ribbon widths proportional
+        comment: One shared pixel scale keeps segment lengths and ribbon widths proportional
           to sessions in every column
       - id: SC-04
         name: Title & Legend
@@ -179,8 +166,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Three dimensions, 4/3/2 categories, every combination present, splits
-          at both hops
+        comment: Three dimensions with 4/3/2 categories, every combination present,
+          splits at both hops
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -193,32 +180,31 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 1,900 sessions; checked totals 650/500/450/300, 750/650/500, 1,030/870
-          sum consistently; no Check values in the spec
+        comment: Checked totals 650/500/450/300, 750/650/500 and 1,030/870 against
+          the records; all sum to 1,900; no Check values in the spec
     code_quality:
-      score: 7
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 0
+        score: 3
         max: 3
-        passed: false
-        comment: The whole drawing sits in drawParallelCategories(), called from chart.events.load,
-          with ribbon/highlightChannel/resetRibbons/drawNode nested inside it (defect
-          line)
+        passed: true
+        comment: Top level, top to bottom; only short helpers (buildSegments, ribbon,
+          highlightChannel, resetRibbons, drawNodes) above their first use
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Hard-coded deterministic data
+        comment: Hard-coded deterministic records
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Uses only the Highcharts global and tokens
+        comment: Uses only the Highcharts global and the theme tokens
       - id: CQ-04
         name: Code Elegance
         score: 2
@@ -231,7 +217,7 @@ review:
         score: 1
         max: 1
         passed: true
-        comment: Mount-node contract, animation disabled, harness saves PNG/HTML
+        comment: Mount-node contract, animation disabled, harness saves PNG and HTML
     library_mastery:
       score: 0
       max: 10
@@ -242,7 +228,7 @@ review:
         max: 5
         passed: false
         comment: The file draws the data with chart.renderer beside an empty series
-          (route)
+          (route; defect line)
       - id: LM-02
         name: Distinctive Features
         score: 0
@@ -252,19 +238,21 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-61624e3655
-  rendered_at: '2026-12-15T00:57:50Z'
+  rendered_at: '2026-12-15T01:06:05Z'
   drawn_by_file: no_data
 impl_tags:
   dependencies: []
   techniques:
-  - custom-legend
   - bezier-curves
-  - edge-highlighting
+  - custom-legend
+  - annotations
+  - hover-tooltips
   - html-export
   patterns:
-  - iteration-over-groups
-  dataprep:
   - groupby-aggregation
+  - iteration-over-groups
+  dataprep: []
   styling:
-  - alpha-blending
   - minimal-chrome
+  - alpha-blending
+  - edge-highlighting

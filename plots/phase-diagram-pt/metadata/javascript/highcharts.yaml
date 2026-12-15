@@ -2,9 +2,9 @@ library: highcharts
 language: javascript
 specification_id: phase-diagram-pt
 created: '2026-08-20T21:58:06Z'
-updated: '2026-12-15T01:06:53Z'
+updated: '2026-12-15T01:13:51Z'
 generated_by: claude-sonnet
-workflow_run: 49434198590
+workflow_run: 49435507714
 issue: 4666
 language_version: 22.23.5
 library_version: 13.1.1
@@ -12,7 +12,7 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/phase-dia
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/phase-diagram-pt/javascript/highcharts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/phase-diagram-pt/javascript/highcharts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/phase-diagram-pt/javascript/highcharts/plot-dark.html
-quality_score: 85
+quality_score: 86
 review:
   strengths:
   - 'Physically grounded water data: liquid-gas curve via Clausius-Clapeyron calibrated
@@ -21,32 +21,28 @@ review:
     point'
   - Triple and critical points are derived from the boundary records (shared point,
     hottest point) and marked with ink diamonds plus direct dataLabels
-  - Phase regions labeled in place with italic text, and the supercritical corner
-    (T > Tc and P > Pc) tinted, so the diagram reads without the legend
-  - Logarithmic pressure axis with Highcharts' metric-suffix ticks (0.1 to 1G) and
-    theme-pinned colorScheme; Imprint palette identical across themes
+  - Phase regions labeled in place with italic text and the supercritical corner (T
+    > Tc and P > Pc) tinted, so the diagram reads without the legend
+  - Logarithmic pressure axis with Highcharts' metric-suffix ticks (0.1 to 1G), theme-pinned
+    colorScheme, Imprint palette identical across themes
   weaknesses:
-  - 'VQ-02 (both): the liquid-gas line leaving the triple point runs into the ''T''
-    of the ''Triple Point'' label → clear the line by a few px (shift the label up/right,
-    e.g. y -14). Likely cause: triple-point dataLabels { align: ''left'', x: 10, y:
-    -6 }.'
   - 'Suggestion: a slightly heavier liquid-gas line would emphasize the curve that
     ends at the critical point.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1.
-      Chrome: bold dark title 'Water Phase Diagram · phase-diagram-pt · javascript · highcharts · anyplot.ai', gray subtitle with triple/critical values, axis titles Temperature (K) / Pressure (Pa), log ticks 0.1..1G and 200..700, bottom legend of three boundaries, all readable; y-only subtle grid.
-      Data: green #009E73 solid-liquid curve rising almost vertically from the triple point and leaning to lower T up to ~210 MPa, purple liquid-gas curve to the critical point, blue solid-gas curve down to ~0.7 Pa at 210 K; dark diamonds with bold labels at both points; italic gray Solid/Liquid/Gas/Supercritical Fluid labels; light-gray tint in the supercritical corner. The liquid-gas line touches the start of the 'Triple Point' label.
+      Chrome: bold dark title 'Water Phase Diagram · phase-diagram-pt · javascript · highcharts · anyplot.ai' (about 43 % of the width), gray subtitle with the triple- and critical-point values, axis titles 'Temperature (K)' and 'Pressure (Pa)', log y ticks 0.1 to 1G and x ticks 200 to 700, bottom legend with three boundaries; y-only subtle grid; all text readable.
+      Data: green #009E73 solid-liquid curve rising almost vertically from the triple point and leaning to lower temperature up to about 210 MPa, purple liquid-gas curve from the triple point to the critical point, blue solid-gas curve down to about 0.7 Pa at 210 K; dark diamonds with bold 'Triple Point' (now below-right of its marker, clear of both curves) and 'Critical Point' labels; italic gray Solid / Liquid / Gas / Supercritical Fluid labels inside their regions; light ink tint over the supercritical corner (T > Tc, P > Pc).
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, subtitle, axis titles, ticks and legend in light tones, all readable; no dark-on-dark.
-      Data: curve colors identical to the light render; diamonds flip to light ink with dark outline; supercritical tint a slightly lighter gray.
+      Chrome: title, subtitle, axis titles, ticks and legend in light ink tones, all readable; no dark-on-dark.
+      Data: the three curve colors are identical to the light render; diamonds flip to light ink with a dark outline; the supercritical tint is a slightly lighter gray; region and point labels readable.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -54,34 +50,35 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 22px-scaled, axis titles 16px, ticks/legend 14px, region labels
-          18px; all readable in both themes
+        comment: Title 22px scaled to the title length, axis titles 16px, ticks and
+          legend 14px, region labels 18px italic; all readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: The liquid-gas line runs into the first letter of the 'Triple Point'
-          label (defect line)
+        comment: Triple Point label sits below-right of its marker, clear of both
+          curves; no collisions
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 3px boundary lines and radius-7 diamonds clearly visible; legend
-          swatches match
+        comment: 3px boundary lines and radius-7 diamonds clearly visible on both
+          surfaces; legend line samples match the curves
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green/purple/blue, no red-green sole signal
+        comment: Green, purple and blue curves, also told apart by position and legend;
+          no red-green sole signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Plot fills the canvas; nothing cut off; title within width
+        comment: Plot fills the 3200x1800 canvas; nothing cut off; balanced axis titles
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -93,8 +90,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73, canonical Imprint order, correct backgrounds
-          in both themes'
+        comment: 'First series #009E73, canonical Imprint order, #FAF8F1 / #1A1A17
+          surfaces, colors identical across themes'
     design_excellence:
       score: 11
       max: 20
@@ -104,21 +101,21 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Subtitle surfacing the triple/critical values, italic in-place region
-          labels as a secondary text tier, bold point labels
+        comment: A subtitle surfacing the triple and critical values, italic in-place
+          region labels as a secondary text tier, bold point labels
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: Vertical gridlines dropped for a y-only grid, generous headroom chosen
-          for the log axis, soft ink-tint supercritical corner
+        comment: Vertical gridlines dropped for a y-only grid, headroom chosen for
+          the log axis, soft ink-tint supercritical corner
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: Subtitle makes the two reference points the focal facts beyond the
+        comment: Subtitle makes the two reference points the focal facts, beyond the
           Notes
     spec_compliance:
       score: 15
@@ -129,21 +126,21 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: P-T phase diagram with log pressure axis
+        comment: P-T phase diagram with a logarithmic pressure axis
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
         comment: Regions labeled, triple and critical points marked and annotated,
-          liquid-gas ends at critical point, supercritical region labeled/shaded;
-          C1-C5 all met
+          liquid-gas ends at the critical point, supercritical region labeled and
+          shaded beyond it; C1-C5 met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: T on x, P on y, all data in range, log ticks 0.1..1G readable
+        comment: T on x, P on y, all data in range, log ticks 0.1 to 1G readable
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -160,7 +157,7 @@ review:
         max: 6
         passed: true
         comment: All three boundaries, both special points, water's negative fusion
-          slope
+          slope, supercritical region
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -173,8 +170,8 @@ review:
         max: 4
         passed: true
         comment: 'Checked: triple point 273.16 K / 611.73 Pa and critical point 647.1
-          K / 22.064 MPa in data and subtitle; fusion curve ends at ice III point
-          251 K / 210 MPa'
+          K / 22.064 MPa fall out of the curve computation (shared point, hottest
+          point) and read in the subtitle; fusion curve ends near 251 K / 210 MPa'
     code_quality:
       score: 10
       max: 10
@@ -184,7 +181,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat top-to-bottom script
+        comment: Flat top-to-bottom script; the pointKey helper and the render event
+          the library calls cost nothing
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -218,30 +216,30 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Logarithmic axis, scatter series with per-point dataLabels for annotations,
-          colors from t.palette
+        comment: Logarithmic axis with metric-suffix ticks, a scatter series with
+          per-point dataLabels options for the annotations, cropThreshold for the
+          dense curves
       - id: LM-02
         name: Distinctive Features
         score: 1
         max: 5
-        passed: false
-        comment: Render-event renderer.rect shade is a small extra; nothing beyond
+        passed: true
+        comment: The render-event renderer.rect shade is a small extra; nothing beyond
           the mandated features
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-61624e3655
-  rendered_at: '2026-12-15T01:03:36Z'
+  rendered_at: '2026-12-15T01:10:53Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
   - layer-composition
-  - patches
-  - hover-tooltips
   - html-export
+  - hover-tooltips
   patterns:
   - data-generation
   - iteration-over-groups
   dataprep: []
   styling:
-  - publication-ready
+  - alpha-blending
