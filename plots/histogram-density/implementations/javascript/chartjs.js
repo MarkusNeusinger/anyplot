@@ -6,67 +6,51 @@
 //# anyplot-orientation: landscape
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic) ---------------------------------------
-// Resting heart rate (bpm) for 600 adults, ~Normal(mean=72, std=8).
-let seed = 42;
-function rand() {
+// Columns: set these to your data's column names
+const HEART_RATE = "Resting Heart Rate (bpm)"; // role: values
+
+// Seeded generator: the browser has no seeded RNG
+const makeLcg = (seed) => () => {
   seed = (seed * 1103515245 + 12345) & 0x7fffffff;
   return seed / 0x7fffffff;
-}
+};
 
-const n = 600;
-const mean = 72;
-const std = 8;
-const samples = [];
-for (let i = 0; i < n; i++) {
-  const u1 = rand();
-  const u2 = rand();
-  const z = Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
-  samples.push(mean + std * z);
-}
+// Data: resting heart rate (bpm) for 600 adults, ~Normal(72, 8); replace with your own records
+const rand = makeLcg(42);
+const data = Array.from({ length: 600 }, () => {
+  const z = Math.sqrt(-2 * Math.log(rand())) * Math.cos(2 * Math.PI * rand());
+  return { [HEART_RATE]: 72 + 8 * z };
+});
+
+// Plot: reads only data and the constants above
+const values = data.map((d) => d[HEART_RATE]).filter((v) => v != null);
+const n = values.length;
+const mean = values.reduce((a, b) => a + b, 0) / n;
+const std = Math.sqrt(values.reduce((a, b) => a + (b - mean) ** 2, 0) / n);
 
 const binCount = 24;
-const dataMin = Math.min(...samples);
-const dataMax = Math.max(...samples);
+const dataMin = Math.min(...values);
+const dataMax = Math.max(...values);
 const binWidth = (dataMax - dataMin) / binCount;
 
 const counts = new Array(binCount).fill(0);
-for (const value of samples) {
-  const idx = Math.min(binCount - 1, Math.floor((value - dataMin) / binWidth));
-  counts[idx]++;
+for (const value of values) {
+  counts[Math.min(binCount - 1, Math.floor((value - dataMin) / binWidth))]++;
 }
 
 // Normalize so total bar area equals 1 (density, not raw count).
 const density = counts.map((c) => c / (n * binWidth));
-const binCenters = Array.from(
-  { length: binCount },
-  (_, i) => dataMin + (i + 0.5) * binWidth,
-);
+const binCenters = counts.map((_, i) => dataMin + (i + 0.5) * binWidth);
 const labels = binCenters.map((c) => c.toFixed(1));
 
-// Theoretical normal PDF evaluated at each bin center.
-const normalPdf = (x) =>
-  Math.exp(-0.5 * ((x - mean) / std) ** 2) / (std * Math.sqrt(2 * Math.PI));
-const pdfValues = binCenters.map(normalPdf);
+// Theoretical normal PDF (fitted mean and std) at each bin center.
+const pdfValues = binCenters.map(
+  (x) => Math.exp(-0.5 * ((x - mean) / std) ** 2) / (std * Math.sqrt(2 * Math.PI)),
+);
 
-// Goodness-of-fit residual per bin, used to scriptably shade bars: bins that
-// tightly track the theoretical curve render fully saturated, bins that
-// deviate render lighter — a visual callout for the fit without extra chrome.
-const residuals = density.map((d, i) => Math.abs(d - pdfValues[i]));
-const maxResidual = Math.max(...residuals) || 1;
-
-function hexToRgba(hex, alpha) {
-  const r = parseInt(hex.slice(1, 3), 16);
-  const g = parseInt(hex.slice(3, 5), 16);
-  const b = parseInt(hex.slice(5, 7), 16);
-  return `rgba(${r}, ${g}, ${b}, ${alpha})`;
-}
-
-// --- Mount -----------------------------------------------------------------
 const canvas = document.createElement("canvas");
 document.getElementById("container").appendChild(canvas);
 
-// --- Chart -----------------------------------------------------------------
 new Chart(canvas, {
   type: "bar",
   data: {
@@ -76,12 +60,7 @@ new Chart(canvas, {
         type: "bar",
         label: "Empirical density",
         data: density,
-        backgroundColor: (ctx) => {
-          const i = ctx.dataIndex;
-          if (i === undefined) return t.palette[0];
-          const fit = 1 - residuals[i] / maxResidual;
-          return hexToRgba(t.palette[0], 0.45 + 0.55 * fit);
-        },
+        backgroundColor: t.palette[0],
         borderWidth: 0,
         borderRadius: 2,
         categoryPercentage: 1.0,
@@ -126,6 +105,7 @@ new Chart(canvas, {
               text: ds.label,
               datasetIndex: i,
               hidden: !chart.isDatasetVisible(i),
+              fontColor: t.ink,
               pointStyle: ds.type === "line" ? "line" : "rect",
               fillStyle: ds.type === "line" ? ds.borderColor : t.palette[0],
               strokeStyle: ds.type === "line" ? ds.borderColor : t.palette[0],
@@ -157,7 +137,7 @@ new Chart(canvas, {
         grid: { display: false },
         title: {
           display: true,
-          text: "Resting Heart Rate (bpm)",
+          text: HEART_RATE,
           color: t.ink,
           font: { size: 18 },
         },
