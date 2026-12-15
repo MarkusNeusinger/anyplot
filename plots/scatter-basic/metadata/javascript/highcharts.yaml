@@ -2,9 +2,9 @@ library: highcharts
 language: javascript
 specification_id: scatter-basic
 created: '2026-06-25T01:32:02Z'
-updated: '2026-12-15T02:08:37Z'
+updated: '2026-12-15T02:15:51Z'
 generated_by: claude-sonnet
-workflow_run: 49443343976
+workflow_run: 49444406092
 issue: 611
 language_version: 22.23.5
 library_version: 13.1.1
@@ -12,37 +12,33 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/scatter-b
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-basic/javascript/highcharts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/scatter-basic/javascript/highcharts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-basic/javascript/highcharts/plot-dark.html
-quality_score: 83
+quality_score: 84
 review:
   strengths:
   - 'Clean basic scatter: one brand-green series of 120 points at their exact values,
     nothing the basic variant excludes'
   - Moderate transparency (0.65) with a page-colored marker edge, so overlaps read
     darker while points stay distinct in both themes
-  - Every chrome element threaded through ANYPLOT_TOKENS and palette.colorScheme pinned
-    to the theme — both renders read cleanly
+  - Every chrome element threaded through ANYPLOT_TOKENS with palette.colorScheme
+    pinned to the theme; both renders read cleanly
   - 'Idiomatic Highcharts: plotOptions.scatter cascade, declarative tooltip pointFormat
-    template and responsive.rules for small viewports'
+    and responsive.rules for small viewports'
   - Role constants and a separated Data block make the snippet adaptable to a user's
     columns
   weaknesses:
-  - 'DQ-03 (both): the cloud''s correlation is r ≈ 0.92 (computed from the seeded
-    data), far tighter than the moderate r ≈ 0.7 the spec''s Data example asks for
-    and the code comment claims → about 0.7 (−0.22). Likely cause: noise sd 100 against
-    slope 8 over a 10–100 spend range; raise the noise sd to about 210.'
   - 'Suggestion: marker radius 5 (the library prompt''s starting value) would give
-    the 120 points a little more presence on the 1600×900 mount.'
+    the 120 points a little more presence on the 1600x900 mount.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 (transparent chart over the page), not pure white
-      Chrome: bold dark title 'scatter-basic · javascript · highcharts · anyplot.ai' centred at top; axis titles 'Marketing Spend ($ thousands)' and 'Sales Revenue ($ thousands)' and tick labels (15–100, 100–1300) in dark grey — all readable; subtle light-grey grid both directions; no legend (single series)
-      Data: 120 brand-green #009E73 circles at 0.65 opacity with page-colored edge, rising from lower left to upper right with visible spread and one high outlier near (98, 1173)
+      Chrome: bold dark title 'scatter-basic · javascript · highcharts · anyplot.ai' centred at top; axis titles 'Marketing Spend ($ thousands)' and 'Sales Revenue ($ thousands)'; ticks 15-100 and 0-1700 in dark grey; subtle grid both directions; no legend (single series) - all readable
+      Data: 120 brand-green #009E73 circles at 0.65 opacity with a page-colored edge, a moderately correlated cloud rising from lower left to upper right with wide spread and outliers (e.g. ~98, 1530; ~18, 890; ~27, 80)
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black
-      Chrome: light title, light-grey axis titles and ticks, subtle grey grid — all readable, no dark-on-dark text
-      Data: same #009E73 series (reads deeper over the dark ground at 0.65 opacity, but identical color), same positions; points clearly distinguishable from the background
+      Chrome: light title, light-grey axis titles and ticks, subtle grey grid - all readable, no dark-on-dark text
+      Data: same #009E73 series at identical positions (reads deeper on the dark ground at 0.65 opacity, same color); points clearly distinct from the background
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -54,36 +50,36 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 22px, axis titles 16px, ticks 14px CSS; all readable in both
-          themes (ink/inkSoft tokens).
+        comment: Title 22px, axis titles 16px, ticks 14px CSS at the library prompt's
+          sizes; ink/inkSoft tokens keep all text readable in both themes.
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; point overlap minimal and handled by 0.65 opacity
-          plus page-colored outline.
+        comment: No text collisions; the few touching points are separated by 0.65
+          opacity and a page-colored outline.
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: '120 points at radius 4 with 0.65 opacity and page-colored outline:
-          visible in both themes, fits the density.'
+        comment: '120 points at radius 4 with 0.65 opacity and a 1px page-colored
+          edge: clearly visible in both themes, right for the density.'
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Single brand-green series, good contrast on both surfaces; no color-only
-          signal.
+        comment: Single brand-green series with good contrast on both surfaces; no
+          color-only signal.
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Landscape 3200×1800 (gate passed); plot area fills the canvas, no
-          overflow.
+        comment: Landscape 3200x1800 (gate passed); plot area fills the canvas, nothing
+          cut off or overflowing.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -97,7 +93,7 @@ review:
         max: 2
         passed: true
         comment: 'Series = palette[0] #009E73; transparent background over #FAF8F1
-          / #1A1A17; colorScheme pinned to theme.'
+          / #1A1A17; colorScheme pinned to the theme.'
     design_excellence:
       score: 8
       max: 20
@@ -106,7 +102,7 @@ review:
         name: Aesthetic Sophistication
         score: 4
         max: 8
-        passed: true
+        passed: false
         comment: The style-guide baseline (Imprint, tokens, explicit sizes); nothing
           decided beyond it.
       - id: DE-02
@@ -114,8 +110,8 @@ review:
         score: 2
         max: 6
         passed: false
-        comment: Subtle token grid and page-colored marker edge — the baseline (style
-          guide recommends marker edges); nothing beyond.
+        comment: Subtle token grid and page-colored marker edge meet the baseline;
+          nothing beyond it.
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -131,30 +127,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Plain scatter, x and y only — no trend line, extra channel or annotation
-          (C5 met).
+        comment: 'Plain scatter, x and y only: no trend line, extra channel or annotation
+          (C5 met).'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Moderate transparency (0.65), axis labels, grid lines, balanced point
-          size; C1, C3, C4, C5 all shown.
+        comment: Moderate transparency (0.65), axis labels, descriptive title, grid
+          lines and a balanced point size; C1, C3, C4, C5 shown.
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X = spend, Y = revenue; axes fit the data (≈11–100, 100–1300) with
-          round ticks; marks at their values.
+        comment: X = spend, Y = revenue; axes fit the data with round ticks; every
+          mark at its data value.
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title in mandated format; single series so legend disabled (N/A).
+        comment: Title in the mandated format; single series, legend disabled (N/A).
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -162,8 +158,7 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows direction, spread and an outlier (≈98, 1173) — all scatter
-          aspects.
+        comment: Shows direction, spread and outliers - all aspects of a scatter.
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -173,11 +168,11 @@ review:
           neutral.'
       - id: DQ-03
         name: Appropriate Scale
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: Values plausible ($10–100k spend, $170k–1.17M revenue), but r ≈ 0.92
-          vs the spec's r ≈ 0.7 (defect line).
+        comment: 'Checked: r = 0.755 computed from the seeded data, close to the spec''s
+          r~0.7; spend $10-100k, revenue ~$77k-1.53M, plausible.'
     code_quality:
       score: 10
       max: 10
@@ -187,8 +182,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Top to bottom: tokens → seeded LCG (harness-exempt) → role constants
-          → Data → Plot. randn is a short helper.'
+        comment: 'Top to bottom: tokens, seeded LCG (harness-exempt), short randn
+          helper, role constants, Data, Plot.'
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -200,7 +195,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: No imports; only provided globals used.
+        comment: No imports; only the provided globals used.
       - id: CQ-04
         name: Code Elegance
         score: 2
@@ -212,8 +207,8 @@ review:
         score: 1
         max: 1
         passed: true
-        comment: Highcharts.chart('container', …), animation disabled; harness writes
-          plot-{theme}.png/html.
+        comment: Highcharts.chart('container', ...) with animation disabled; harness
+          writes plot-{theme}.png/html.
     library_mastery:
       score: 6
       max: 10
@@ -232,19 +227,19 @@ review:
         max: 5
         passed: false
         comment: 'Above default: responsive.rules with a maxWidth condition to rescale
-          typography — a Highcharts-specific option system.'
+          typography, a Highcharts-specific option system.'
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-61624e3655
-  rendered_at: '2026-12-15T02:05:00Z'
+  rendered_at: '2026-12-15T02:12:52Z'
 impl_tags:
   dependencies: []
   techniques:
   - hover-tooltips
-  - html-export
   patterns:
   - data-generation
   dataprep: []
   styling:
   - alpha-blending
   - edge-highlighting
+  - grid-styling
