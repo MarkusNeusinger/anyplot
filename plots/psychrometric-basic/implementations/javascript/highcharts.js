@@ -1,7 +1,7 @@
 // anyplot.ai
 // psychrometric-basic: Psychrometric Chart for HVAC
 // Library: highcharts 13.1.1 | JavaScript 22.23.5
-// Quality: 85/100 | Updated: 2026-12-15
+// Quality: 86/100 | Updated: 2026-12-15
 //# anyplot-orientation: landscape
 
 const t = window.ANYPLOT_TOKENS;
@@ -105,7 +105,7 @@ function specVolumeLine(v) {
 // which property lines to draw, the process path, and the comfort zone.
 const data = {
   rhPercents: [10, 20, 30, 40, 50, 60, 70, 80, 90], // curves below the 100% saturation curve
-  rhLabelled: { 20: 0.82, 40: 0.82, 60: 0.55, 80: 0.82 }, // % → label position along the curve
+  rhLabelled: { 10: 0.82, 20: 0.82, 30: 0.82, 40: 0.82, 50: 0.82, 60: 0.55, 70: 0.82, 80: 0.82, 90: 0.82 }, // % → label position along the curve
   enthalpies: [20, 40, 60, 80, 100], // kJ/kg
   wetBulbs: [5, 10, 15, 20, 25], // °C
   specVolumes: [0.82, 0.86, 0.9, 0.94], // m³/kg
@@ -233,9 +233,8 @@ for (const twb of data.wetBulbs) {
     type: "line",
     data: pts,
     color: CYAN,
-    lineWidth: 1,
+    lineWidth: 1.5,
     dashStyle: "Dot",
-    opacity: 0.7,
     enableMouseTracking: false,
     zIndex: 2,
   });
@@ -378,7 +377,7 @@ Highcharts.chart("container", {
           .attr({ fill: RED, zIndex: 7 })
           .add();
         this.renderer
-          .text("Cooling &amp; Dehumidification", (x1 + x2) / 2 + 8, (y1 + y2) / 2 - 6)
+          .text("Cooling &amp; Dehumidification", (x1 + x2) / 2 + 72, (y1 + y2) / 2 + 6)
           .attr({ zIndex: 7 })
           .css({
             color: RED,

@@ -1,7 +1,7 @@
 // anyplot.ai
 // qrcode-basic: Basic QR Code Generator
 // Library: highcharts 13.1.1 | JavaScript 22.23.5
-// Quality: 78/100 | Updated: 2026-12-15
+// Quality: 83/100 | Updated: 2026-12-15
 //# anyplot-orientation: square
 
 const t = window.ANYPLOT_TOKENS;
@@ -50,13 +50,27 @@ const titleFontSize = TITLE.length > 67
 const size = data.length;
 const version = (size - 17) / 4;
 
-const chart = Highcharts.chart("container", {
+// The plot area is a square tile: the axes span the code plus its quiet zone,
+// so one axis unit is one module and a square marker of that width fills it
+const MARGIN = [90, 60, 30, 60];
+const { width, height } = window.ANYPLOT_SIZE;
+const plotSide = Math.min(width - MARGIN[1] - MARGIN[3], height - MARGIN[0] - MARGIN[2]);
+const moduleSize = plotSide / (size + 2 * QUIET_ZONE);
+
+// Dark modules as scatter points at module centres (row 0 is the top row)
+const darkModules = data.flatMap((row, r) =>
+  row.flatMap((dark, c) => (dark ? [[c + 0.5, r + 0.5]] : []))
+);
+
+Highcharts.chart("container", {
   palette: { colorScheme: t.theme },
   chart: {
+    type: "scatter",
     backgroundColor: "transparent",
+    plotBackgroundColor: TILE_COLOR,
     animation: false,
     style: { fontFamily: "inherit" },
-    margin: [90, 60, 30, 60],
+    margin: MARGIN,
   },
   credits: { enabled: false },
   colors: t.palette,
@@ -69,31 +83,35 @@ const chart = Highcharts.chart("container", {
     text: "Version " + version + " · " + size + " × " + size + " modules",
     style: { color: t.inkSoft, fontSize: "14px" },
   },
-  xAxis: { visible: false },
-  yAxis: { visible: false },
+  xAxis: {
+    visible: false,
+    min: -QUIET_ZONE,
+    max: size + QUIET_ZONE,
+    startOnTick: false,
+    endOnTick: false,
+  },
+  yAxis: {
+    visible: false,
+    reversed: true,
+    min: -QUIET_ZONE,
+    max: size + QUIET_ZONE,
+    startOnTick: false,
+    endOnTick: false,
+  },
   legend: { enabled: false },
-  plotOptions: { series: { animation: false } },
-  series: [],
-});
-
-// Square tile centred in the plot area, one whole device pixel per module edge
-const totalMods = size + 2 * QUIET_ZONE;
-const tileSize = Math.min(chart.plotWidth, chart.plotHeight);
-const cellSize = tileSize / totalMods;
-const offsetX = chart.plotLeft + (chart.plotWidth - tileSize) / 2;
-const offsetY = chart.plotTop + (chart.plotHeight - tileSize) / 2;
-
-chart.renderer
-  .rect(offsetX, offsetY, tileSize, tileSize)
-  .attr({ fill: TILE_COLOR, zIndex: 3, "shape-rendering": "crispEdges" })
-  .add();
-
-data.forEach((row, r) => {
-  row.forEach((dark, c) => {
-    if (!dark) return;
-    chart.renderer
-      .rect(offsetX + (c + QUIET_ZONE) * cellSize, offsetY + (r + QUIET_ZONE) * cellSize, cellSize, cellSize)
-      .attr({ fill: MODULE_COLOR, zIndex: 4, "shape-rendering": "crispEdges" })
-      .add();
-  });
+  tooltip: { enabled: false },
+  plotOptions: {
+    series: { animation: false, enableMouseTracking: false, states: { inactive: { enabled: false } } },
+    scatter: {
+      color: MODULE_COLOR,
+      marker: {
+        symbol: "square",
+        radius: moduleSize / 2 + 0.25,
+        fillColor: MODULE_COLOR,
+        lineWidth: 0,
+        states: { hover: { enabled: false } },
+      },
+    },
+  },
+  series: [{ name: "Dark modules", data: darkModules }],
 });
