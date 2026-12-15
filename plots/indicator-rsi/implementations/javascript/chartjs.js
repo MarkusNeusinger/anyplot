@@ -55,7 +55,7 @@ const rsiSeries = data.map((d) => d[RSI]);
 const constantLine = (value) => labels.map(() => value);
 
 const OVERBOUGHT_COLOR = t.palette[4]; // matte red
-const OVERSOLD_COLOR = t.palette[0]; // brand green
+const OVERSOLD_COLOR = t.palette[2]; // blue, distinct from the RSI line's brand green
 const withAlpha = (hex, alpha) => {
   const ch = (k) => parseInt(hex.slice(1 + 2 * k, 3 + 2 * k), 16);
   return `rgba(${ch(0)}, ${ch(1)}, ${ch(2)}, ${alpha})`;
@@ -94,6 +94,7 @@ new Chart(canvas, {
         borderColor: t.palette[0],
         backgroundColor: t.palette[0],
         borderWidth: 3,
+        pointStyle: "line",
         pointRadius: 0,
         tension: 0.15,
         fill: false,
@@ -104,6 +105,7 @@ new Chart(canvas, {
         borderColor: OVERBOUGHT_COLOR,
         borderWidth: 1.5,
         borderDash: [8, 5],
+        pointStyle: "line",
         pointRadius: 0,
         fill: false,
       },
@@ -113,6 +115,7 @@ new Chart(canvas, {
         borderColor: OVERSOLD_COLOR,
         borderWidth: 1.5,
         borderDash: [8, 5],
+        pointStyle: "line",
         pointRadius: 0,
         fill: false,
       },
@@ -147,7 +150,7 @@ new Chart(canvas, {
           font: { size: 14 },
           filter: (item) => item.datasetIndex !== 3,
           usePointStyle: true,
-          boxWidth: 10,
+          boxWidth: 40,
         },
       },
     },
