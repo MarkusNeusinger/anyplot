@@ -1,7 +1,7 @@
 // anyplot.ai
 // quiver-basic: Basic Quiver Plot
 // Library: chartjs 4.6.1 | JavaScript 22.23.5
-// Quality: 78/100 | Updated: 2026-12-15
+// Quality: 85/100 | Updated: 2026-12-15
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -38,40 +38,14 @@ const colorOf = (d) => rampAt(t.seqMarks, speed(d) / maxSpeed);
 const canvas = document.createElement("canvas");
 document.getElementById("container").appendChild(canvas);
 
-// Chart.js has no arrow mark: an inline plugin draws shafts and heads at the dataset's points,
-// and a color bar for the speed encoding
+// Chart.js has no arrow mark, so the datasets carry the arrows: one line dataset holds every shaft
+// (tail, tip, gap), and one scatter dataset holds a rotated triangle point at every tip as the head
 const quiverArrowsPlugin = {
   id: "quiverArrows",
   afterDatasetsDraw(chart) {
-    const { ctx, scales, chartArea } = chart;
-    const headLen = 9; // px, screen space
+    const { ctx, chartArea } = chart;
 
     ctx.save();
-    data.forEach((d) => {
-      const tailX = scales.x.getPixelForValue(d[X]);
-      const tailY = scales.y.getPixelForValue(d[Y]);
-      const tipX = scales.x.getPixelForValue(d[X] + d[U] * ARROW_SCALE);
-      const tipY = scales.y.getPixelForValue(d[Y] + d[V] * ARROW_SCALE);
-      const angle = Math.atan2(tipY - tailY, tipX - tailX);
-
-      ctx.strokeStyle = colorOf(d);
-      ctx.fillStyle = colorOf(d);
-      ctx.lineWidth = 1.8;
-      ctx.lineCap = "round";
-
-      ctx.beginPath();
-      ctx.moveTo(tailX, tailY);
-      ctx.lineTo(tipX, tipY);
-      ctx.stroke();
-
-      ctx.beginPath();
-      ctx.moveTo(tipX, tipY);
-      ctx.lineTo(tipX - headLen * Math.cos(angle - Math.PI / 7), tipY - headLen * Math.sin(angle - Math.PI / 7));
-      ctx.lineTo(tipX - headLen * Math.cos(angle + Math.PI / 7), tipY - headLen * Math.sin(angle + Math.PI / 7));
-      ctx.closePath();
-      ctx.fill();
-    });
-
     // color bar right of the plot area: low speed at the bottom, high speed at the top
     const barX = chartArea.right + 28;
     const barW = 22;
@@ -106,12 +80,38 @@ new Chart(canvas, {
   data: {
     datasets: [
       {
-        label: "Grid points",
-        data: data.map((d) => ({ x: d[X], y: d[Y] })),
+        label: "Shafts",
+        type: "line",
+        data: data.flatMap((d) => [
+          { x: d[X], y: d[Y] },
+          { x: d[X] + d[U] * ARROW_SCALE, y: d[Y] + d[V] * ARROW_SCALE },
+          { x: null, y: null },
+        ]),
+        borderWidth: 3,
+        borderCapStyle: "round",
+        pointRadius: 0,
+        pointHoverRadius: 0,
+        spanGaps: false,
+        segment: { borderColor: (c) => colorOf(data[Math.floor(c.p0DataIndex / 3)]) },
+      },
+      {
+        label: "Heads",
+        type: "scatter",
+        data: data.map((d) => ({ x: d[X] + d[U] * ARROW_SCALE, y: d[Y] + d[V] * ARROW_SCALE })),
+        pointStyle: "triangle",
+        pointRadius: (c) => (speed(data[c.dataIndex]) > 0 ? 7 : 0),
+        pointHoverRadius: 0,
         backgroundColor: data.map(colorOf),
-        pointRadius: 3,
-        pointHoverRadius: 3,
-        showLine: false,
+        borderWidth: 0,
+        // the triangle points up at 0°; turn it to the arrow's direction as drawn on screen
+        pointRotation: (c) => {
+          const { x, y } = c.chart.scales;
+          const d = data[c.dataIndex];
+          if (!x || !y) return 0;
+          const dx = x.getPixelForValue(d[X] + d[U] * ARROW_SCALE) - x.getPixelForValue(d[X]);
+          const dy = y.getPixelForValue(d[Y] + d[V] * ARROW_SCALE) - y.getPixelForValue(d[Y]);
+          return (Math.atan2(dx, -dy) * 180) / Math.PI;
+        },
       },
     ],
   },
