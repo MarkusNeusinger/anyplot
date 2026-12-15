@@ -31,19 +31,20 @@ const LABEL = "label"; // role: label
 const COVERAGE_POINTS = 90;
 const FORWARD_STRAND = "+"; // strand value drawn with right-pointing chevrons
 const QUALITY_SCALE = 100; // variant quality is a Phred-like score out of 100
+const TICK_INTERVALS = 8; // evenly spaced position ticks across the region
 
 // Data: replace this block with your own records, one object per row
 const rng = makeLcg(42);
 const REGION_START = 140720000;
 const REGION_END = 140880000;
 const exonRows = [
-  ["MYCT2", "+", [[140720000, 140722500], [140730000, 140731200], [140740000, 140741800], [140758000, 140760000]]],
+  ["MYCT2", "+", [[140723000, 140725500], [140732000, 140733200], [140741000, 140742800], [140758000, 140760000]]],
   ["PALB3", "-", [[140800000, 140802000], [140815000, 140816500], [140830000, 140832000], [140848000, 140850000]]],
 ].flatMap(([label, strand, exons]) =>
   exons.map(([s, e]) => ({ [CHROM]: "chr7", [START]: s, [END]: e, [TRACK]: "genes", [FEATURE]: "exon", [VALUE]: null, [STRAND]: strand, [LABEL]: label })),
 );
 const regulatoryRows = [
-  [140717200, 140719700, "promoter", "MYCT2 promoter"],
+  [140720400, 140723000, "promoter", "MYCT2 promoter"],
   [140762200, 140764600, "enhancer", "Enh-1"],
   [140795800, 140799200, "promoter", "PALB3 promoter"],
   [140835800, 140838900, "enhancer", "Enh-2"],
@@ -123,16 +124,110 @@ const maxDepth = Math.max(...covRows.map((d) => d[VALUE]));
 const qualityScale = Math.max(QUALITY_SCALE, ...varRows.map((d) => d[VALUE]));
 const chromosome = data[0][CHROM];
 
-// Chart.js ships no genome-track geometry (exon boxes, strand chevrons,
-// lollipop markers), so this plugin paints the tracks directly onto the
-// scale's coordinate system while Chart.js owns axes, ticks and legend.
-const genomeTracksPlugin = {
-  id: "genomeTracks",
+// Coverage and variant heights, mapped into each track's own row band.
+const covY = (d) => COV_BASE + (d[VALUE] / maxDepth) * (COV_TOP - COV_BASE);
+const varY = (d) => VAR_BASE + (d[VALUE] / qualityScale) * (VAR_TOP - VAR_BASE);
+
+// Datasets carry every mark; `legendHidden` keeps helper datasets (backbone,
+// stems, chevrons, lollipop heads) out of the legend.
+const datasets = [
+  // Intron backbone: one line per gene across its span.
+  ...genes.map((g) => ({
+    type: "line",
+    label: `${g.label} backbone`,
+    data: [
+      { x: g.exons[0][0], y: GENES_Y },
+      { x: g.exons[g.exons.length - 1][1], y: GENES_Y },
+    ],
+    borderColor: NEUTRAL,
+    borderWidth: 2,
+    pointRadius: 0,
+    legendHidden: true,
+    order: 6,
+  })),
+  // Strand chevrons at each intron midpoint, pointing along the gene's strand.
+  ...genes.map((g) => ({
+    type: "scatter",
+    label: `${g.label} strand`,
+    data: g.exons.slice(0, -1).map((ex, i) => ({ x: (ex[1] + g.exons[i + 1][0]) / 2, y: GENES_Y })),
+    pointStyle: "triangle",
+    pointRadius: 7,
+    rotation: g.strand === FORWARD_STRAND ? 90 : -90,
+    backgroundColor: NEUTRAL,
+    borderWidth: 0,
+    legendHidden: true,
+    order: 5,
+  })),
+  // Exons: floating bars from start to end.
+  {
+    type: "bar",
+    indexAxis: "y",
+    label: cap(geneRows[0][FEATURE]),
+    data: geneRows.map((d) => ({ x: [d[START], d[END]], y: GENES_Y })),
+    backgroundColor: EXON_COLOR,
+    barThickness: 36,
+    grouped: false,
+    borderSkipped: false,
+    order: 4,
+  },
+  // Regulatory elements: floating bars, one dataset per element type.
+  ...regTypes.map((ty) => ({
+    type: "bar",
+    indexAxis: "y",
+    label: cap(ty),
+    data: regRows.filter((d) => d[FEATURE] === ty).map((d) => ({ x: [d[START], d[END]], y: REG_Y })),
+    backgroundColor: REG_COLOR[ty],
+    barThickness: 30,
+    grouped: false,
+    borderSkipped: false,
+    order: 4,
+  })),
+  // Coverage: filled area from the track's own baseline.
+  {
+    type: "line",
+    label: "Coverage depth",
+    data: covRows.map((d) => ({ x: d[START], y: covY(d) })),
+    borderColor: COVERAGE_COLOR,
+    backgroundColor: COVERAGE_COLOR + "8c",
+    borderWidth: 2.5,
+    pointRadius: 0,
+    tension: 0,
+    fill: { target: { value: COV_BASE } },
+    order: 4,
+  },
+  // Lollipop stems and heads, per variant type; height encodes quality.
+  ...varTypes.map((ty) => ({
+    type: "bar",
+    label: ty === ty.toUpperCase() ? ty : cap(ty),
+    data: varRows.filter((d) => d[FEATURE] === ty).map((d) => ({ x: d[START], y: [VAR_BASE, varY(d)] })),
+    backgroundColor: VARIANT_COLOR[ty],
+    barThickness: 3,
+    grouped: false,
+    borderSkipped: false,
+    order: 4,
+  })),
+  ...varTypes.map((ty) => ({
+    type: "scatter",
+    label: `${ty} heads`,
+    data: varRows.filter((d) => d[FEATURE] === ty).map((d) => ({ x: d[START], y: varY(d) })),
+    pointRadius: 7.5,
+    backgroundColor: VARIANT_COLOR[ty],
+    borderColor: t.pageBg,
+    borderWidth: 1.5,
+    legendHidden: true,
+    order: 3,
+  })),
+];
+
+// Chart.js has no per-track band or text-on-data feature, so this plugin only
+// shades the track bands, draws the separator rules and writes gene names;
+// every data mark above is a dataset.
+const trackChromePlugin = {
+  id: "trackChrome",
   beforeDraw(chart) {
     const { ctx, chartArea, scales } = chart;
     const y = scales.y;
     ctx.save();
-    // Alternating subtle band shading to separate adjacent tracks.
     tracks.filter((_, i) => i % 2 === 0).forEach((name) => {
       const row = ROW[name];
       const top = y.getPixelForValue(row + 1);
@@ -140,7 +235,6 @@ const genomeTracksPlugin = {
       ctx.fillStyle = BAND_FILL;
       ctx.fillRect(chartArea.left, top, chartArea.right - chartArea.left, bottom - top);
     });
-    // Thin separator rules between tracks.
     ctx.strokeStyle = t.grid;
     ctx.lineWidth = 1;
     for (let row = 1; row < nRows; row++) {
@@ -154,110 +248,13 @@ const genomeTracksPlugin = {
   },
   afterDatasetsDraw(chart) {
     const { ctx, scales } = chart;
-    const x = scales.x;
-    const y = scales.y;
-    const px = (pos) => x.getPixelForValue(pos);
-    const py = (row) => y.getPixelForValue(row);
-
-    // --- Genes: backbone line, exon boxes, strand chevrons -----------------
     ctx.save();
+    ctx.fillStyle = t.ink;
+    ctx.font = "600 15px sans-serif";
+    ctx.textAlign = "left";
+    ctx.textBaseline = "bottom";
     genes.forEach((gene) => {
-      const spanStart = gene.exons[0][0];
-      const spanEnd = gene.exons[gene.exons.length - 1][1];
-      const rowPx = py(GENES_Y);
-
-      ctx.strokeStyle = NEUTRAL;
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.moveTo(px(spanStart), rowPx);
-      ctx.lineTo(px(spanEnd), rowPx);
-      ctx.stroke();
-
-      // Strand chevrons at each intron midpoint.
-      for (let i = 0; i < gene.exons.length - 1; i++) {
-        const midPos = (gene.exons[i][1] + gene.exons[i + 1][0]) / 2;
-        const cx = px(midPos);
-        const dir = gene.strand === FORWARD_STRAND ? 1 : -1;
-        ctx.fillStyle = NEUTRAL;
-        ctx.beginPath();
-        ctx.moveTo(cx - dir * 6, rowPx - 7);
-        ctx.lineTo(cx + dir * 6, rowPx);
-        ctx.lineTo(cx - dir * 6, rowPx + 7);
-        ctx.closePath();
-        ctx.fill();
-      }
-
-      // Exon boxes.
-      ctx.fillStyle = EXON_COLOR;
-      gene.exons.forEach(([s, e]) => {
-        const width = Math.max(px(e) - px(s), 2);
-        ctx.fillRect(px(s), rowPx - 18, width, 36);
-      });
-
-      // Gene label with strand arrow.
-      ctx.fillStyle = t.ink;
-      ctx.font = "600 15px sans-serif";
-      ctx.textAlign = "left";
-      ctx.textBaseline = "bottom";
-      ctx.fillText(`${gene.label} (${gene.strand})`, px(spanStart), rowPx - 24);
-    });
-    ctx.restore();
-
-    // --- Regulatory: colored boxes ------------------------------------------
-    ctx.save();
-    regRows.forEach((r) => {
-      const rowPx = py(REG_Y);
-      const width = Math.max(px(r[END]) - px(r[START]), 2);
-      ctx.fillStyle = REG_COLOR[r[FEATURE]];
-      ctx.fillRect(px(r[START]), rowPx - 15, width, 30);
-    });
-    ctx.restore();
-
-    // --- Coverage: filled area plot -----------------------------------------
-    ctx.save();
-    const covY = (c) => py(COV_BASE + (c[VALUE] / maxDepth) * (COV_TOP - COV_BASE));
-    ctx.beginPath();
-    covRows.forEach((c, i) => {
-      if (i === 0) ctx.moveTo(px(c[START]), py(COV_BASE));
-      ctx.lineTo(px(c[START]), covY(c));
-      if (i === covRows.length - 1) ctx.lineTo(px(c[START]), py(COV_BASE));
-    });
-    ctx.closePath();
-    ctx.fillStyle = COVERAGE_COLOR + "8c"; // ~55% alpha fill
-    ctx.fill();
-
-    ctx.beginPath();
-    covRows.forEach((c, i) => {
-      const fn = i === 0 ? "moveTo" : "lineTo";
-      ctx[fn](px(c[START]), covY(c));
-    });
-    ctx.strokeStyle = COVERAGE_COLOR;
-    ctx.lineWidth = 2.5;
-    ctx.stroke();
-    ctx.restore();
-
-    // --- Variants: lollipop markers -----------------------------------------
-    ctx.save();
-    varRows.forEach((v) => {
-      const cx = px(v[START]);
-      const topY = py(VAR_BASE + (v[VALUE] / qualityScale) * (VAR_TOP - VAR_BASE));
-      const baseY = py(VAR_BASE);
-      const color = VARIANT_COLOR[v[FEATURE]];
-
-      ctx.strokeStyle = color;
-      ctx.lineWidth = 3;
-      ctx.beginPath();
-      ctx.moveTo(cx, baseY);
-      ctx.lineTo(cx, topY);
-      ctx.stroke();
-
-      ctx.beginPath();
-      ctx.arc(cx, topY, 7.5, 0, Math.PI * 2);
-      ctx.fillStyle = color;
-      ctx.fill();
-      ctx.lineWidth = 1.5;
-      ctx.strokeStyle = t.pageBg;
-      ctx.stroke();
+      ctx.fillText(`${gene.label} (${gene.strand})`, scales.x.getPixelForValue(gene.exons[0][0]), scales.y.getPixelForValue(GENES_Y) - 24);
     });
     ctx.restore();
   },
@@ -268,19 +265,9 @@ const canvas = document.createElement("canvas");
 document.getElementById("container").appendChild(canvas);
 
 // --- Chart ---------------------------------------------------------------------
-// Chart.js supplies axes, legend and title; the plugin above paints the actual
-// genome-track geometry. Legend entries are color-only proxy datasets (empty
-// `data`) since Chart.js has no native exon/lollipop/area-band chart type.
 new Chart(canvas, {
-  type: "bar",
-  data: {
-    datasets: [
-      ...(geneRows.length ? [{ label: cap(geneRows[0][FEATURE]), data: [], backgroundColor: EXON_COLOR }] : []),
-      ...regTypes.map((ty) => ({ label: cap(ty), data: [], backgroundColor: REG_COLOR[ty] })),
-      ...(covRows.length ? [{ label: "Coverage depth", data: [], backgroundColor: COVERAGE_COLOR }] : []),
-      ...varTypes.map((ty) => ({ label: cap(ty), data: [], backgroundColor: VARIANT_COLOR[ty] })),
-    ],
-  },
+  type: "scatter",
+  data: { datasets },
   options: {
     responsive: true,
     maintainAspectRatio: false,
@@ -303,26 +290,35 @@ new Chart(canvas, {
       },
       legend: {
         position: "bottom",
-        labels: { color: t.inkSoft, font: { size: 14 }, boxWidth: 18, boxHeight: 14 },
+        labels: {
+          color: t.inkSoft,
+          font: { size: 14 },
+          boxWidth: 18,
+          boxHeight: 14,
+          filter: (item, chartData) => !chartData.datasets[item.datasetIndex].legendHidden,
+        },
       },
+      tooltip: { enabled: false },
     },
     scales: {
       x: {
         type: "linear",
-        min: regionStart - regionSpan * 0.01,
-        max: regionEnd + regionSpan * 0.01,
+        offset: false,
+        min: regionStart,
+        max: regionEnd,
         ticks: {
           color: t.inkSoft,
           font: { size: 14 },
+          stepSize: regionSpan / TICK_INTERVALS,
           callback: (value) => (value / 1e6).toFixed(2) + " Mb",
-          maxTicksLimit: 8,
         },
-        grid: { color: t.grid },
+        grid: { color: t.grid, offset: false },
         border: { color: t.grid },
         title: { display: true, text: `Genomic Position — ${chromosome} (Mb)`, color: t.ink, font: { size: 16 } },
       },
       y: {
         type: "linear",
+        offset: false,
         min: 0,
         max: nRows,
         afterBuildTicks: (axis) => {
@@ -333,10 +329,10 @@ new Chart(canvas, {
           font: { size: 15, weight: "600" },
           callback: (value) => ROW_LABELS[value] ?? "",
         },
-        grid: { display: false },
+        grid: { display: false, offset: false },
         border: { display: false },
       },
     },
   },
-  plugins: [genomeTracksPlugin],
+  plugins: [trackChromePlugin],
 });
