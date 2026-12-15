@@ -6,8 +6,11 @@
 
 const t = window.ANYPLOT_TOKENS;
 
-// Classic Sudoku puzzle (0 = empty cell, from Wikipedia's Sudoku article)
-const grid = [
+// Columns: set these to your data's column names
+const GRID = "grid"; // role: grid
+
+// Data: replace this block with your own 9×9 grid, one record per row (0 = empty cell)
+const data = [
   [5, 3, 0, 0, 7, 0, 0, 0, 0],
   [6, 0, 0, 1, 9, 5, 0, 0, 0],
   [0, 9, 8, 0, 0, 0, 0, 6, 0],
@@ -17,9 +20,11 @@ const grid = [
   [0, 6, 0, 0, 0, 0, 2, 8, 0],
   [0, 0, 0, 4, 1, 9, 0, 0, 5],
   [0, 0, 0, 0, 8, 0, 0, 7, 9],
-];
+].map((cells) => ({ [GRID]: cells }));
 
-// Mount
+// Plot: reads only data and the tokens above
+const SIZE = data.length;
+const BOX = Math.sqrt(SIZE);
 const canvas = document.createElement("canvas");
 document.getElementById("container").appendChild(canvas);
 
@@ -43,19 +48,19 @@ const sudokuPlugin = {
     const gridSz = Math.min(w, h) * 0.95;
     const startX = left + (w - gridSz) / 2;
     const startY = top + (h - gridSz) / 2;
-    const cell = gridSz / 9;
+    const cell = gridSz / SIZE;
 
     ctx.save();
 
-    const boxSz = cell * 3;
+    const boxSz = cell * BOX;
 
     // Grid background — full grid in pageBg
     ctx.fillStyle = t.pageBg;
     ctx.fillRect(startX, startY, gridSz, gridSz);
 
     // Alternating 3×3 box region tints for visual depth
-    for (let br = 0; br < 3; br++) {
-      for (let bc = 0; bc < 3; bc++) {
+    for (let br = 0; br < BOX; br++) {
+      for (let bc = 0; bc < BOX; bc++) {
         ctx.fillStyle = (br + bc) % 2 === 1 ? t.elevatedBg : t.pageBg;
         ctx.fillRect(startX + bc * boxSz, startY + br * boxSz, boxSz, boxSz);
       }
@@ -66,8 +71,8 @@ const sudokuPlugin = {
     ctx.lineWidth = 1;
     ctx.lineCap = "butt";
     ctx.beginPath();
-    for (let i = 1; i < 9; i++) {
-      if (i % 3 === 0) continue;
+    for (let i = 1; i < SIZE; i++) {
+      if (i % BOX === 0) continue;
       ctx.moveTo(startX + i * cell, startY);
       ctx.lineTo(startX + i * cell, startY + gridSz);
       ctx.moveTo(startX, startY + i * cell);
@@ -80,8 +85,8 @@ const sudokuPlugin = {
     ctx.lineWidth = 4;
     ctx.lineCap = "square";
     ctx.beginPath();
-    for (let i = 0; i <= 3; i++) {
-      const d = i * 3 * cell;
+    for (let i = 0; i <= BOX; i++) {
+      const d = i * BOX * cell;
       ctx.moveTo(startX + d, startY);
       ctx.lineTo(startX + d, startY + gridSz);
       ctx.moveTo(startX, startY + d);
@@ -95,17 +100,11 @@ const sudokuPlugin = {
     ctx.fillStyle = t.palette[0];
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    for (let r = 0; r < 9; r++) {
-      for (let c = 0; c < 9; c++) {
-        if (grid[r][c] !== 0) {
-          ctx.fillText(
-            String(grid[r][c]),
-            startX + c * cell + cell / 2,
-            startY + r * cell + cell / 2
-          );
-        }
-      }
-    }
+    data.forEach((row, r) => {
+      row[GRID].forEach((v, c) => {
+        if (v) ctx.fillText(String(v), startX + (c + 0.5) * cell, startY + (r + 0.5) * cell);
+      });
+    });
 
     ctx.restore();
   },
