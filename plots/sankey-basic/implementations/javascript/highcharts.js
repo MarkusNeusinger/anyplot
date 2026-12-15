@@ -3,10 +3,11 @@
 // Library: highcharts 13.1.1 | JavaScript 22.23.5
 // Quality: 79/100 | Updated: 2026-12-15
 
-// Only the core Highcharts bundle is loaded (no `sankey` module), so the
-// diagram is drawn natively with `chart.renderer`: node rectangles plus
-// cubic-bezier ribbons (width ∝ flow). Labels sit in the outer margins, clear
-// of every ribbon, so they never overlap a flow.
+// The core bundle has no `sankey` module, so the diagram is built from core
+// series only: every ribbon is a stacked `area` pair (a transparent base that
+// follows the bezier path, plus a band of constant thickness = flow value) and
+// every node bar is a stacked `column`. Axis units are TWh, so widths and bar
+// heights share one scale.
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -38,12 +39,113 @@ const data = [
 const links = data.filter((d) => d[VALUE] != null && d[VALUE] > 0 && d[SOURCE] !== d[TARGET]);
 const sources = [...new Set(links.map((d) => d[SOURCE]))];
 const sinks = [...new Set(links.map((d) => d[TARGET]))];
+const columns = [sources, sinks];
 
 // Sources get distinct Imprint hues (also the color of every link leaving
 // them); sinks stay neutral ink since they aggregate several source colors.
 const sourceColor = Object.fromEntries(sources.map((id, i) => [id, t.palette[i % t.palette.length]]));
 
-const chart = Highcharts.chart("container", {
+const totalFor = (id) =>
+  Math.max(
+    links.filter((d) => d[SOURCE] === id).reduce((sum, d) => sum + d[VALUE], 0),
+    links.filter((d) => d[TARGET] === id).reduce((sum, d) => sum + d[VALUE], 0),
+  );
+
+// Layout in axis units (TWh): nodes stack down each column with a fixed gap.
+const colTotals = columns.map((ids) => ids.reduce((sum, id) => sum + totalFor(id), 0));
+const gap = Math.max(...colTotals) * 0.045;
+const axisMax = Math.max(...columns.map((ids, c) => colTotals[c] + (ids.length - 1) * gap));
+
+const nodeById = {};
+columns.forEach((ids, col) => {
+  let cursor = 0;
+  ids.forEach((id, k) => {
+    const value = totalFor(id);
+    nodeById[id] = { id, col, k, value, outCursor: cursor, inCursor: cursor };
+    cursor += value + gap;
+  });
+});
+
+// Ribbon centre line: a cubic bezier with horizontal tangents at both ends,
+// sampled so that x ascends (a requirement of area series).
+const STEPS = 40;
+const curve = (y0, y1) =>
+  Array.from({ length: STEPS + 1 }, (_, i) => {
+    const s = i / STEPS;
+    return [1.5 * s * (1 - s) + s ** 3, y0 + (y1 - y0) * (3 * s ** 2 - 2 * s ** 3)];
+  });
+
+const edge = t.ink + "2E"; // faint ink edge keeps translucent ribbons separable
+const ribbonSeries = links.flatMap((d, i) => {
+  const src = nodeById[d[SOURCE]];
+  const tgt = nodeById[d[TARGET]];
+  const y0 = src.outCursor;
+  const y1 = tgt.inCursor;
+  src.outCursor += d[VALUE];
+  tgt.inCursor += d[VALUE];
+  const base = curve(y0, y1);
+  return [
+    {
+      type: "area",
+      stack: `ribbon${i}`,
+      data: base,
+      fillColor: "transparent",
+      color: edge,
+      lineWidth: 0.75,
+      enableMouseTracking: false,
+      showInLegend: false,
+    },
+    {
+      type: "area",
+      stack: `ribbon${i}`,
+      name: `${d[SOURCE]} → ${d[TARGET]}`,
+      data: base.map(([x]) => [x, d[VALUE]]),
+      color: sourceColor[d[SOURCE]],
+      fillOpacity: 0.55,
+      lineColor: edge,
+      lineWidth: 0.75,
+      trackByArea: true,
+      showInLegend: false,
+    },
+  ];
+});
+
+// Node bars: series k holds the k-th node of each column, preceded by a
+// transparent gap series, so the columns stack from the top of the axis.
+const maxNodes = Math.max(...columns.map((ids) => ids.length));
+const nodeSeries = Array.from({ length: maxNodes }, (_, k) => k).flatMap((k) => {
+  const nodes = columns.map((ids, col) => ({ col, id: ids[k] })).filter((n) => n.id);
+  const label = (n) => ({
+    align: n.col === 0 ? "right" : "left",
+    x: n.col === 0 ? -32 : 32,
+    format: `${n.id} · ${nodeById[n.id].value} TWh`,
+  });
+  const bars = {
+    type: "column",
+    name: `node ${k}`,
+    data: nodes.map((n) => ({
+      x: n.col,
+      y: nodeById[n.id].value,
+      color: n.col === 0 ? sourceColor[n.id] : t.ink,
+      name: n.id,
+      dataLabels: label(n),
+    })),
+    enableMouseTracking: false,
+    showInLegend: false,
+  };
+  const spacer = {
+    type: "column",
+    name: `gap ${k}`,
+    data: nodes.filter((n) => n.id && k > 0).map((n) => ({ x: n.col, y: gap })),
+    color: "transparent",
+    enableMouseTracking: false,
+    showInLegend: false,
+    dataLabels: { enabled: false },
+  };
+  return k > 0 ? [spacer, bars] : [bars];
+});
+
+Highcharts.chart("container", {
   palette: { colorScheme: t.theme },
   chart: {
     backgroundColor: "transparent",
@@ -51,8 +153,8 @@ const chart = Highcharts.chart("container", {
     style: { fontFamily: "inherit" },
     marginTop: 110,
     marginBottom: 40,
-    marginLeft: 175,
-    marginRight: 175,
+    marginLeft: 190,
+    marginRight: 190,
   },
   credits: { enabled: false },
   colors: t.palette,
@@ -61,116 +163,54 @@ const chart = Highcharts.chart("container", {
     style: { color: t.ink, fontSize: "22px", fontWeight: "600" },
   },
   subtitle: {
-    text: `Primary energy sources routed to end-use sectors (TWh) — ribbon width ∝ flow, coloured by source`,
+    text: "Primary energy sources routed to end-use sectors (TWh) — ribbon width ∝ flow, coloured by source",
     style: { color: t.inkSoft, fontSize: "14px" },
   },
-  xAxis: { visible: false },
-  yAxis: { visible: false },
+  xAxis: { visible: false, min: -0.02, max: 1.02, startOnTick: false, endOnTick: false },
+  yAxis: {
+    visible: false,
+    reversed: true,
+    reversedStacks: false,
+    min: 0,
+    max: axisMax,
+    startOnTick: false,
+    endOnTick: false,
+    gridLineWidth: 0,
+  },
   legend: { enabled: false },
-  plotOptions: { series: { animation: false } },
-  series: [],
-});
-
-// Layout: two node columns, values in the plot's own pixel space
-const nodeWidth = 22;
-const gapPx = 18;
-const x0Col = { source: chart.plotLeft, sink: chart.plotLeft + chart.plotWidth - nodeWidth };
-
-const totalFor = (id) =>
-  Math.max(
-    links.filter((d) => d[SOURCE] === id).reduce((sum, d) => sum + d[VALUE], 0),
-    links.filter((d) => d[TARGET] === id).reduce((sum, d) => sum + d[VALUE], 0),
-  );
-
-const columns = { source: sources, sink: sinks };
-const unitScale = Math.min(
-  ...Object.values(columns).map((ids) => {
-    const colTotal = ids.reduce((sum, id) => sum + totalFor(id), 0);
-    return (chart.plotHeight - (ids.length - 1) * gapPx) / colTotal;
-  }),
-);
-
-const nodeById = {};
-Object.entries(columns).forEach(([side, ids]) => {
-  let cursor = chart.plotTop;
-  ids.forEach((id) => {
-    const value = totalFor(id);
-    nodeById[id] = {
-      id,
-      side,
-      value,
-      x0: x0Col[side],
-      y0: cursor,
-      y1: cursor + value * unitScale,
-      outCursor: cursor,
-      inCursor: cursor,
-    };
-    cursor += value * unitScale + gapPx;
-  });
-});
-
-const g = chart.renderer.g("sankey").add();
-const f = (v) => v.toFixed(2);
-
-// Ribbons first so the node rectangles sit cleanly on top of their ends. A thin
-// ink stroke on every ribbon keeps flows traceable where translucent fills
-// overlap in the crossing zone.
-const ribbons = links.map((d) => {
-  const src = nodeById[d[SOURCE]];
-  const tgt = nodeById[d[TARGET]];
-  const h = d[VALUE] * unitScale;
-  const sy0 = src.outCursor;
-  const sy1 = sy0 + h;
-  const ty0 = tgt.inCursor;
-  const ty1 = ty0 + h;
-  src.outCursor = sy1;
-  tgt.inCursor = ty1;
-
-  const srcX = src.x0 + nodeWidth;
-  const midX = (srcX + tgt.x0) / 2;
-  const path = chart.renderer
-    .path()
-    .attr({
-      fill: sourceColor[d[SOURCE]],
-      "fill-opacity": 0.55,
-      stroke: t.ink,
-      "stroke-width": 0.75,
-      "stroke-opacity": 0.18,
-    })
-    .css({ cursor: "pointer" })
-    .add(g);
-  path.element.setAttribute(
-    "d",
-    `M ${f(srcX)} ${f(sy0)} C ${f(midX)} ${f(sy0)} ${f(midX)} ${f(ty0)} ${f(tgt.x0)} ${f(ty0)} ` +
-      `L ${f(tgt.x0)} ${f(ty1)} C ${f(midX)} ${f(ty1)} ${f(midX)} ${f(sy1)} ${f(srcX)} ${f(sy1)} Z`,
-  );
-
-  // Native tooltip for the interactive HTML view (absent from the PNG).
-  const titleEl = document.createElementNS("http://www.w3.org/2000/svg", "title");
-  titleEl.textContent = `${d[SOURCE]} → ${d[TARGET]}: ${d[VALUE]} TWh`;
-  path.element.appendChild(titleEl);
-
-  return path;
-});
-
-// Hover highlight for the HTML view: dim every other ribbon while one is hovered.
-ribbons.forEach((path) => {
-  path.on("mouseover", () => ribbons.forEach((other) => other.attr({ "fill-opacity": other === path ? 1 : 0.12 })));
-  path.on("mouseout", () => ribbons.forEach((other) => other.attr({ "fill-opacity": 0.55 })));
-});
-
-Object.values(nodeById).forEach((node) => {
-  const isSource = sources.includes(node.id);
-  chart.renderer
-    .rect(node.x0, node.y0, nodeWidth, node.y1 - node.y0, 2)
-    .attr({ fill: isSource ? sourceColor[node.id] : t.ink, "fill-opacity": isSource ? 1 : 0.85 })
-    .add(g);
-
-  chart.renderer
-    .text(`${node.id} · ${node.value} TWh`, isSource ? node.x0 - 12 : node.x0 + nodeWidth + 12, (node.y0 + node.y1) / 2 + 5)
-    .attr({ align: isSource ? "right" : "left" })
-    .css({ color: t.ink, fontSize: "14px", fontWeight: "500" })
-    .add(g);
+  tooltip: {
+    headerFormat: "",
+    pointFormat: "{series.name}: <b>{point.y} TWh</b>",
+    followPointer: true,
+    backgroundColor: t.elevatedBg,
+    borderColor: t.grid,
+    style: { color: t.ink, fontSize: "14px" },
+  },
+  plotOptions: {
+    series: {
+      animation: false,
+      stacking: "normal",
+      marker: { enabled: false },
+      states: { inactive: { opacity: 0.25 } },
+    },
+    column: {
+      pointWidth: 22,
+      borderWidth: 0,
+      borderRadius: 2,
+      zIndex: 3,
+      dataLabels: {
+        enabled: true,
+        inside: true,
+        verticalAlign: "middle",
+        crop: false,
+        overflow: "allow",
+        allowOverlap: true,
+        style: { color: t.ink, fontSize: "14px", fontWeight: "500", textOutline: "none" },
+      },
+    },
+    area: { zIndex: 1 },
+  },
+  series: [...ribbonSeries, ...nodeSeries],
 });
 
 // Static-frame timing signal for the harness.
