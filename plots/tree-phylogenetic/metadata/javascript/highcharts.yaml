@@ -2,119 +2,136 @@ library: highcharts
 language: javascript
 specification_id: tree-phylogenetic
 created: '2026-09-09T20:47:10Z'
-updated: '2026-09-09T20:58:57Z'
+updated: '2026-12-15T03:54:47Z'
 generated_by: claude-sonnet
-workflow_run: 34402362188
+workflow_run: 49457976308
 issue: 3070
-language_version: 22.23.2
-library_version: 12.6.0
+language_version: 22.23.5
+library_version: 13.1.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/tree-phylogenetic/javascript/highcharts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/tree-phylogenetic/javascript/highcharts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/tree-phylogenetic/javascript/highcharts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/tree-phylogenetic/javascript/highcharts/plot-dark.html
-quality_score: 93
+quality_score: 83
 review:
   strengths:
-  - 'Repair directly answered attempt 1''s feedback: added a second, nested visual-hierarchy
-    layer (Hominidae -> Hominini) with a bolder stroke on the inner clade, and moved
-    the clade callout from subtitle-only text into in-plot plotBands labels'
-  - Correct rectangular cladogram from core Highcharts line + scatter series, branch
-    lengths proportional to evolutionary distance
-  - 'Clean theme-adaptive chrome: transparent background, correct tokens, data colors
-    identical across themes, muted-grey token swapped per theme'
-  - Realistic ultrametric primate phylogeny with plausible branch-length values and
-    a clear scale-bar axis
+  - Correct rectangular phylogram built from core Highcharts line series per branch
+    plus a scatter of tips, branch lengths along x in substitutions per site
+  - Native yAxis plotBands with labels form a nested two-level clade callout (Hominidae,
+    Hominini) with stroke and marker weight reinforcing the inner clade
+  - Theme-adaptive chrome through the harness tokens; clade green identical across
+    themes, muted grey swapped per theme
+  - Tidy tabular data block (Node/Parent/Distance/Clade columns) from which the tree,
+    the clade colors and the band labels are all derived
   weaknesses:
-  - Hierarchy still stops at two nested layers; a third distinguishing touch (e.g.
-    per-genus tick emphasis or a small in-plot scale-bar glyph) would push data storytelling
-    further
-  - Still relies on two recursive helper functions (assignY, collect) for hierarchical
-    layout - reasonable for tree data, but strict KISS scoring keeps this shy of full
-    marks
+  - 'VQ-05, SC-03 (both): the x-axis runs to 0.16 substitutions per site while every
+    tip ends at 0.1 and the longest tip label at about 0.13, leaving the right ~20%
+    of the plot area empty → end the axis just past the labels, about 0.13 (−0.03).
+    Likely cause: xAxis max set to 1.6 × the largest tip distance.'
+  - 'VQ-01 (both): the in-plot clade band labels (''Hominidae'', ''Human / Chimpanzee
+    / Bonobo'') are 12px, below the 14px label reference, and read small beside the
+    14px tip labels → 14px (+2px). Likely cause: plotBands label style fontSize ''12px''.'
+  - 'DQ-01 (both): the data is built ultrametric, so all nine tips end at exactly
+    0.1 and the plot reads like a dendrogram; mtDNA substitution distances differ
+    per lineage → give the tips their own distances (e.g. 0.09–0.12). Likely cause:
+    every leaf row hardcoded at distance 0.1.'
+  - 'Suggestion: a short scale-bar glyph near the tips would let a reader measure
+    a branch without following the long axis.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1), matches spec.
-      Chrome: Bold dark title "tree-phylogenetic · javascript · highcharts · anyplot.ai" and soft dark-grey subtitle explaining the color code, both fully readable. X-axis labeled "Evolutionary distance (substitutions per site)" with ticks 0-0.16 serving as scale bar. Two nested in-plot shaded bands ("Hominidae" and "Human / Chimpanzee / Bonobo") with green labels reinforce the clade callout in-plot.
-      Data: Muted grey branches (Marmoset, Rhesus Macaque, Gibbon) and Imprint brand green (#009E73) branches for the Hominidae clade (Orangutan, Gorilla, Bonobo, Chimpanzee, Human), with a heavier stroke on the innermost Hominini split (Human/Chimp/Bonobo). Species names sit to the right of each leaf marker, fully legible.
+      Background: warm off-white #FAF8F1.
+      Chrome: bold dark title 'tree-phylogenetic · javascript · highcharts · anyplot.ai', soft-ink subtitle explaining the color code, x-axis 'Evolutionary distance (substitutions per site)' with ticks 0-0.16; y-axis hidden. All readable; the green clade band labels at 12px read small.
+      Data: rectangular phylogram of 9 primates; Marmoset, Rhesus Macaque and Gibbon branches in muted grey #6B6A63, Hominidae branches in #009E73 with a heavier stroke and larger markers for Human/Chimpanzee/Bonobo; two nested translucent green plotBands. All tips end at 0.1; the axis runs to 0.16, leaving the right side empty.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17), matches spec.
-      Chrome: Title/subtitle/axis chrome flip to white/light-grey, fully legible - no dark-on-dark issues. Same nested plotBand labels reproduce identically in layout.
-      Data: Muted-grey branches render lighter grey (theme-adaptive token swap); Imprint green (#009E73) branches and markers are pixel-identical to the light render. Only chrome flipped, as required.
+      Background: warm near-black #1A1A17.
+      Chrome: title, subtitle, axis title and ticks flip to light ink and are readable; no dark-on-dark text.
+      Data: #009E73 clade branches and markers identical to the light render; the muted grey becomes #A8A79F; bands render as dark green tints with readable green labels.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 30
+      score: 28
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 8
+        score: 7
         max: 8
-        passed: true
-        comment: All text readable in both themes at appropriate sizes
+        passed: false
+        comment: Title, axis text and tip labels readable in both themes; the clade
+          band labels at 12px sit below the 14px label reference and read small (defect
+          line)
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No collisions between labels, bands, or branches
+        comment: No text collides with text or data; tip labels sit clear of their
+          markers
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Markers and lines clearly visible, sparse leaf count sized appropriately
+        comment: Branches at 2.5/3.5px and tip markers at radius 5-6.5 are clearly
+          visible for 9 sparse tips in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green vs. muted grey, not red-green sole signal
+        comment: Green versus muted grey plus stroke weight; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: Canvas gate passed, good proportions, nothing clipped
+        passed: false
+        comment: The x-axis runs to 0.16 while every tip ends at 0.1 and the longest
+          label at about 0.13, leaving the right ~20% of the plot empty (defect line)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive axis title with units (substitutions per site)
+        comment: Axis title 'Evolutionary distance (substitutions per site)' with
+          unit; y-axis carries no value and is correctly hidden
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73, correct theme backgrounds, both renders theme-correct'
+        comment: 'Clade in #009E73, rest in the theme''s muted grey; #FAF8F1 / #1A1A17
+          surfaces; data colors identical across themes'
     design_excellence:
-      score: 17
+      score: 12
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 7
+        score: 5
         max: 8
         passed: true
-        comment: Nested clade bands add a custom, thought-out layer beyond attempt
-          1
+        comment: 'Beyond baseline: nested band opacities (0.06 / 0.14) and a heavier
+          stroke plus larger markers on the inner clade build a typographic and weight
+          hierarchy'
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: Y-axis chrome removed, subtle grid, generous whitespace
+        comment: 'Beyond baseline: the y-axis chrome is removed entirely because order
+          carries no value, and the grid is dropped for a tree where only the x scale
+          matters'
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 4
         max: 6
-        passed: false
-        comment: Two-layer nested hierarchy deepens the story but stops there
+        passed: true
+        comment: The implementation chose a two-level focal hierarchy (Hominidae,
+          then Hominini) with the subtitle explaining the color code
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -122,26 +139,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct rectangular phylogenetic tree/cladogram
+        comment: Rectangular phylogram with right-angled branches
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Branch lengths, species names, scale axis, clade highlighting all
-          present
+        comment: Proportional branch lengths (C1), right-angled layout (C2), tip labels
+          (C3), labeled distance axis (C4), clade color covering all clade branches
+          explained by band labels (C5)
       - id: SC-03
         name: Data Mapping
-        score: 3
+        score: 2
         max: 3
-        passed: true
-        comment: X = evolutionary distance, Y = leaf order, correct
+        passed: false
+        comment: x = cumulative distance, y = layout order; marks at their values,
+          but the x-axis extends 60% beyond the data maximum (defect line)
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches required format exactly
+        comment: Title in the mandated format; no legend needed, the clade colors
+          are explained by in-plot band labels and the subtitle
     data_quality:
       score: 14
       max: 15
@@ -150,79 +170,92 @@ review:
         name: Feature Coverage
         score: 5
         max: 6
-        passed: true
-        comment: Covers tree structure, branch lengths, clade highlight; rectangular
-          layout only (circular not attempted, optional per spec)
+        passed: false
+        comment: Topology, nested clades and varied internal branch lengths are shown,
+          but the data is built ultrametric so all tips end at exactly 0.1 (defect
+          line)
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Real, neutral primate phylogeny
+        comment: Primate mitochondrial phylogeny, the spec's own example; neutral
+          and plausible
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Plausible mtDNA substitution distances 0-0.1
+        comment: Distances 0-0.1 substitutions per site are a plausible magnitude
+          for primate mtDNA; no Check values in the Notes
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: Two small recursive helpers for tree layout, reasonable but not flat
+        comment: Reads top to bottom; the recursive layout helper(s) are short tree-layout
+          helpers that CQ-01 does not deduct
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Hard-coded deterministic tree
+        comment: Fully deterministic hardcoded data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Only Highcharts global used
+        comment: No imports; only the harness globals
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: No fake UI, appropriate complexity for tree data
+        comment: Appropriate complexity for a tree layout; nothing a library call
+          computes is written out
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'Highcharts.chart into #container, animation disabled, current API'
+        comment: 'Renders into #container with animation disabled; current Highcharts
+          12 API'
     library_mastery:
-      score: 8
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 3
         max: 5
         passed: true
-        comment: Sound line+scatter composition given core bundle has no dendrogram
-          module
+        comment: Line series per branch and a scatter of tips is a sound route; default
+          credit
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 2
         max: 5
         passed: true
-        comment: plotBands repurposed as nested in-plot clade annotations
+        comment: Native yAxis plotBands with labels for the clade callouts and point
+          dataLabels with overflow:'allow' for the tip names
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-61624e3655
+  rendered_at: '2026-12-15T03:51:21Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
+  - hover-tooltips
+  - html-export
   patterns:
   - data-generation
+  - iteration-over-groups
   dataprep: []
   styling:
   - minimal-chrome
