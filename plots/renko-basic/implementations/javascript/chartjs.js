@@ -1,7 +1,7 @@
 // anyplot.ai
 // renko-basic: Basic Renko Chart
 // Library: chartjs 4.6.1 | JavaScript 22.23.5
-// Quality: 83/100 | Updated: 2026-12-15
+// Quality: 85/100 | Updated: 2026-12-15
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -33,12 +33,18 @@ const data = Array.from({ length: 260 }, (_, day) => {
 // Plot: Renko bricks (fixed brick size, a new brick only on a BRICK_SIZE move)
 const bricks = [];
 let lastBrickClose = data[0][CLOSE];
+let lastDirection = 0;
 for (const d of data.slice(1)) {
-  while (Math.abs(d[CLOSE] - lastBrickClose) >= BRICK_SIZE) {
-    const direction = d[CLOSE] > lastBrickClose ? 1 : -1;
-    const newClose = lastBrickClose + direction * BRICK_SIZE;
-    bricks.push({ open: lastBrickClose, close: newClose, direction, date: d[DATE] });
+  // A reversal needs 2 x BRICK_SIZE from the last close: the new brick opens at the previous brick's open.
+  const move = () => d[CLOSE] - lastBrickClose;
+  const needed = (dir) => (lastDirection !== 0 && dir !== lastDirection ? 2 : 1) * BRICK_SIZE;
+  while (Math.abs(move()) >= needed(Math.sign(move()))) {
+    const direction = Math.sign(move());
+    const open = lastDirection !== 0 && direction !== lastDirection ? lastBrickClose - lastDirection * BRICK_SIZE : lastBrickClose;
+    const newClose = open + direction * BRICK_SIZE;
+    bricks.push({ open, close: newClose, direction, date: d[DATE] });
     lastBrickClose = newClose;
+    lastDirection = direction;
   }
 }
 
@@ -51,8 +57,9 @@ const values = bricks.map((b) => [Math.min(b.open, b.close), Math.max(b.open, b.
 const allPrices = bricks.flatMap((b) => [b.open, b.close]);
 const lo = allPrices.reduce((m, v) => Math.min(m, v), Infinity);
 const hi = allPrices.reduce((m, v) => Math.max(m, v), -Infinity);
-const yMin = lo - (hi - lo) * 0.1;
-const yMax = hi + (hi - lo) * 0.1;
+const TICK_STEP = 5;
+const yMin = Math.floor((lo - BRICK_SIZE / 2) / TICK_STEP) * TICK_STEP;
+const yMax = Math.ceil((hi + BRICK_SIZE / 2) / TICK_STEP) * TICK_STEP;
 
 // Finance semantic exception (default-style-guide.md): up -> Imprint green, down -> Imprint red
 const BULLISH = t.palette[0];
@@ -115,7 +122,7 @@ new Chart(canvas, {
       y: {
         min: yMin,
         max: yMax,
-        ticks: { color: t.inkSoft, font: { size: 14 } },
+        ticks: { color: t.inkSoft, font: { size: 14 }, stepSize: TICK_STEP },
         grid: { color: t.grid },
         title: { display: true, text: "Price ($)", color: t.ink, font: { size: 16 } },
       },

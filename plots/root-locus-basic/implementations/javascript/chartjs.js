@@ -1,7 +1,7 @@
 // anyplot.ai
 // root-locus-basic: Root Locus Plot for Control Systems
-// Library: chartjs 4.4.7 | JavaScript 22.22.3
-// Quality: 86/100 | Created: 2026-06-18
+// Library: chartjs 4.6.1 | JavaScript 22.23.5
+// Quality: 85/100 | Updated: 2026-12-15
 
 //# anyplot-orientation: landscape
 const t = window.ANYPLOT_TOKENS;
@@ -41,33 +41,62 @@ function cubicRoots(p, q, r) {
   );
 }
 
-// G(s) = K / [s(s+2)(s+4)]  →  s³ + 6s² + 8s + K = 0
-// Poles: 0, −2, −4 | Breakaway ≈ −0.845 (K≈3.08) | Im-axis ±j√8 ≈ ±j2.83 (K=48)
-const N = 600;
-const K_MAX = 70;
-const branches = [[], [], []];
-for (let i = 0; i <= N; i++) {
-  const K = (i / N) * K_MAX;
-  const roots = cubicRoots(6, 8, K);
-  for (let b = 0; b < 3; b++) {
-    branches[b].push({ x: roots[b].re, y: roots[b].im });
+// Columns: set these to your data's column names
+const REAL = "Real Axis";  // role: real
+const IMAG = "Imaginary Axis";  // role: imaginary
+const GAIN = "gain";  // role: gain
+const BRANCH = "branch";  // role: branch
+
+// Constants: G(s) = K / [s(s+2)(s+4)]  ->  s^3 + 6s^2 + 8s + K = 0
+const POLY_P = 6, POLY_Q = 8;
+const K_MAX = 70, N_STEPS = 600;
+const ZETAS = [0.3, 0.5, 0.7];
+const OMEGAS = [1, 2, 3];
+
+// Data: closed-loop roots for K = 0 ... K_MAX, one row per branch and gain
+const data = Array.from({ length: N_STEPS + 1 }, (_, i) => (i / N_STEPS) * K_MAX).flatMap((K) =>
+  cubicRoots(POLY_P, POLY_Q, K).map((r, b) => ({ [REAL]: r.re, [IMAG]: r.im, [GAIN]: K, [BRANCH]: `Branch ${b + 1}` }))
+);
+
+// Plot: reads only data and the constants above
+const branchNames = [...new Set(data.map((d) => d[BRANCH]))];
+const branches = branchNames.map((name) =>
+  data.filter((d) => d[BRANCH] === name).map((d) => ({ x: d[REAL], y: d[IMAG], k: d[GAIN] }))
+);
+// Open-loop poles are the roots at the lowest gain
+const openLoopPoles = branches.map((br) => ({ x: br[0].x, y: br[0].y }));
+// Imaginary-axis crossings: where a branch changes sign of its real part away from the real axis
+const stabMarkers = [];
+const stabGain = [];
+for (const br of branches) {
+  for (let i = 1; i < br.length; i++) {
+    const a = br[i - 1], b = br[i];
+    if (a.x * b.x < 0 && Math.abs(a.y) > 0.5) {
+      const f = a.x / (a.x - b.x);
+      const y = a.y + f * (b.y - a.y);
+      stabGain.push(a.k + f * (b.k - a.k));
+      stabMarkers.push({ x: 0, y }, { x: 0, y: -y });
+    }
   }
 }
+const kCross = stabGain.length ? Math.round(stabGain[0]) : null;
 
-const openLoopPoles = [{ x: 0, y: 0 }, { x: -2, y: 0 }, { x: -4, y: 0 }];
-const stabMarkers = [{ x: 0, y: Math.sqrt(8) }, { x: 0, y: -Math.sqrt(8) }];
+// Limits from the data, equal pixel-per-unit scaling on the 16:9 mount
+const allX = data.map((d) => d[REAL]);
+const Y_MAX = Math.ceil(Math.max(1, ...stabMarkers.map((m) => Math.abs(m.y)), ...branches.map((br) => Math.abs(br[Math.round(br.length * 0.3)].y))) * 1.15 * 10) / 10;
+const Y_MIN = -Y_MAX;
+const X_SPAN = 2 * Y_MAX * 16 / 9;
+const X_MIN = Math.min(...allX) - 0.6;
+const X_MAX = X_MIN + X_SPAN;
 
-// Equal pixel-per-unit scaling: canvas 3200×1800 → aspect 16:9
-// X span 10.67 units, Y span 6.0 units → 300 px/unit each
-const X_MIN = -8.33, X_MAX = 2.34, Y_MIN = -3.0, Y_MAX = 3.0;
-
-// Constant-ζ reference lines (radial rays from origin into left half-plane)
-// Slope: ω / |σ| = sqrt(1−ζ²) / ζ
-const zetaDatasets = [0.3, 0.5, 0.7].map((zeta) => {
+// Constant-zeta rays: slope omega / |sigma| = sqrt(1 - zeta^2) / zeta
+const rayEnd = (zeta) => {
   const slope = Math.sqrt(1 - zeta * zeta) / zeta;
-  // Clamp ray to Y boundary (Y_MAX / slope gives |σ| where ω hits Y_MAX)
   const sigmaEnd = Math.max(X_MIN, -Y_MAX / slope);
-  const omegaEnd = Math.abs(sigmaEnd) * slope;
+  return { sigmaEnd, omegaEnd: Math.abs(sigmaEnd) * slope };
+};
+const zetaDatasets = ZETAS.map((zeta) => {
+  const { sigmaEnd, omegaEnd } = rayEnd(zeta);
   return {
     label: `ζ = ${zeta}`,
     data: [{ x: sigmaEnd, y: -omegaEnd }, { x: 0, y: 0 }, { x: sigmaEnd, y: omegaEnd }],
@@ -81,8 +110,8 @@ const zetaDatasets = [0.3, 0.5, 0.7].map((zeta) => {
   };
 });
 
-// Constant-ωn reference arcs (left half-plane semicircles)
-const omegaNDatasets = [1, 2, 3].map((wn) => {
+// Constant-natural-frequency arcs (left half-plane semicircles)
+const omegaNDatasets = OMEGAS.map((wn) => {
   const pts = [];
   for (let i = 0; i <= 80; i++) {
     const angle = Math.PI / 2 + (Math.PI * i) / 80;
@@ -115,36 +144,16 @@ new Chart(canvas, {
       ...zetaDatasets,
       ...omegaNDatasets,
       // Locus branches
-      {
-        label: "Branch 1 (pole at 0)",
-        data: branches[0],
-        borderColor: t.palette[0],
+      ...branches.map((br, i) => ({
+        label: `${branchNames[i]} (pole at ${openLoopPoles[i].x.toFixed(0)})`,
+        data: br,
+        borderColor: t.palette[i],
         backgroundColor: "transparent",
         showLine: true,
         borderWidth: 2.5,
         pointRadius: 0,
         tension: 0,
-      },
-      {
-        label: "Branch 2 (pole at −2)",
-        data: branches[1],
-        borderColor: t.palette[1],
-        backgroundColor: "transparent",
-        showLine: true,
-        borderWidth: 2.5,
-        pointRadius: 0,
-        tension: 0,
-      },
-      {
-        label: "Branch 3 (pole at −4)",
-        data: branches[2],
-        borderColor: t.palette[2],
-        backgroundColor: "transparent",
-        showLine: true,
-        borderWidth: 2.5,
-        pointRadius: 0,
-        tension: 0,
-      },
+      })),
       // Landmarks
       {
         label: "Open-loop poles",
@@ -157,7 +166,7 @@ new Chart(canvas, {
         showLine: false,
       },
       {
-        label: "Stability boundary (K = 48)",
+        label: `Stability boundary (K = ${kCross})`,
         data: stabMarkers,
         borderColor: t.amber,
         backgroundColor: t.amber,
@@ -186,14 +195,15 @@ new Chart(canvas, {
         const ctx = chart.ctx;
         const xs = chart.scales.x;
         const ys = chart.scales.y;
-        const arrowSpec = [
-          { branch: branches[0], color: t.palette[0], midIdx: 180 },
-          { branch: branches[1], color: t.palette[1], midIdx: 180 },
-          { branch: branches[2], color: t.palette[2], midIdx: 350 },
-        ];
+        const arrowSpec = branches.map((branch, i) => ({
+          branch,
+          color: t.palette[i],
+          midIdx: Math.abs(branch[branch.length - 1].y) < 0.1 ? 0.58 : 0.3,
+        }));
         for (const { branch, color, midIdx } of arrowSpec) {
-          const p0 = branch[midIdx];
-          const p1 = branch[Math.min(midIdx + 10, branch.length - 1)];
+          const i0 = Math.round(midIdx * (branch.length - 1));
+          const p0 = branch[i0];
+          const p1 = branch[Math.min(i0 + 10, branch.length - 1)];
           const x0 = xs.getPixelForValue(p0.x);
           const y0 = ys.getPixelForValue(p0.y);
           const x1 = xs.getPixelForValue(p1.x);
@@ -227,20 +237,18 @@ new Chart(canvas, {
         ctx.textAlign = "right";
         ctx.textBaseline = "bottom";
         // ζ labels at upper ray endpoints
-        [0.3, 0.5, 0.7].forEach((zeta) => {
-          const slope = Math.sqrt(1 - zeta * zeta) / zeta;
-          const sigmaEnd = Math.max(X_MIN, -Y_MAX / slope);
-          const omegaEnd = Math.abs(sigmaEnd) * slope;
+        ZETAS.forEach((zeta) => {
+          const { sigmaEnd, omegaEnd } = rayEnd(zeta);
           const px = xs.getPixelForValue(sigmaEnd) - 4;
-          const py = ys.getPixelForValue(omegaEnd) + 2;
+          const py = ys.getPixelForValue(omegaEnd) + 28;
           ctx.fillText(`ζ=${zeta}`, px, py);
         });
         // ωn labels at leftmost arc point (angle = π)
         ctx.textAlign = "right";
-        ctx.textBaseline = "middle";
-        [1, 2, 3].forEach((wn) => {
-          const px = xs.getPixelForValue(-wn) - 6;
-          const py = ys.getPixelForValue(0);
+        ctx.textBaseline = "bottom";
+        OMEGAS.forEach((wn) => {
+          const px = xs.getPixelForValue(-wn) - 18;
+          const py = ys.getPixelForValue(0) - 18;
           ctx.fillText(`ωₙ=${wn}`, px, py);
         });
         ctx.restore();
@@ -251,7 +259,7 @@ new Chart(canvas, {
     responsive: true,
     maintainAspectRatio: false,
     animation: false,
-    layout: { padding: { top: 4, right: 20, bottom: 10, left: 10 } },
+    layout: { padding: { top: 16, right: 24, bottom: 16, left: 16 } },
     plugins: {
       title: {
         display: true,
@@ -281,7 +289,7 @@ new Chart(canvas, {
         border: { display: false },
         title: {
           display: true,
-          text: "Real Axis",
+          text: REAL,
           color: t.ink,
           font: { size: 15, weight: "500" },
         },
@@ -295,7 +303,7 @@ new Chart(canvas, {
         border: { display: false },
         title: {
           display: true,
-          text: "Imaginary Axis",
+          text: IMAG,
           color: t.ink,
           font: { size: 15, weight: "500" },
         },

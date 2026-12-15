@@ -12,38 +12,38 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/rose-basi
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/rose-basic/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/rose-basic/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/rose-basic/javascript/chartjs/plot-dark.html
-quality_score: 95
+quality_score: 78
 review:
   strengths:
-  - 'Repair directly and precisely addressed every Attempt 1 weakness: added typographic
-    hierarchy (bold title / italic subtitle), and gave the dominant wedge (W, 24%)
-    a heavier border + bold label exactly as requested'
-  - New subtitle turns 'prevailing westerlies' from an implicit pattern into an explicit,
-    immediately-readable insight — textbook DE-03 execution
-  - Chart.js scriptable options (borderWidth/font as functions of the data index)
-    are a nice library-idiomatic touch for conditional emphasis
-  - Palette order remains pixel-perfect against the canonical Imprint sequence; both
-    renders remain fully theme-correct
-  - Data quality and spec compliance remain flawless (100%-summing, realistic wind-rose
-    distribution, all required features present)
+  - 'Canonical Imprint palette starting at #009E73 with page-colored separators; identical
+    across themes'
+  - Realistic, neutral wind-rose data summing to 100 %
+  - Linear, simple Chart.js polarArea configuration with theme tokens threaded through
   weaknesses:
-  - Grid line styling (color, width, opacity) is unchanged from Attempt 1 — the earlier
-    feedback's 'soften/thin the grid' suggestion was only partially addressed via
-    the outer padding, not the grid strokes themselves
-  - DE-01 is still built from the standard token palette/typography scale rather than
-    any exceptional customization beyond what the style guide provides — solid but
-    not 'publication-ready' territory
+  - 'SC-01 (both): the basic variant carries an unasked callout subtitle ''Prevailing
+    wind: W (24%) → SW (19%) → S (15%)'' and a highlighted W wedge (5 px outline,
+    bold W label) → remove the subtitle and the per-wedge emphasis. Likely cause:
+    plugins.subtitle and the scriptable borderWidth/pointLabels font keyed on dominantDirection.'
+  - 'SC-02 (both): the compass labels sit on each wedge''s start edge, so N stands
+    between the NW and N wedges and every label is ambiguous between two wedges (C2)
+    → place each label at its wedge''s middle. Likely cause: pointLabels without centerPointLabels:
+    true.'
+  - 'SC-03 (both): every wedge spans its bearing to 45 deg clockwise instead of centering
+    on it, so each direction is drawn a half-sector off → center wedges on their bearings
+    (-22.5 deg). Likely cause: startAngle: 0; set startAngle: -22.5.'
+  - 'Suggestion: a descriptive title prefix such as ''Wind Direction Frequency · ''
+    would name the measure behind the % ticks.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 — not pure white, not dark.
-      Chrome: Bold dark title "rose-basic · javascript · chartjs · anyplot.ai" above a new italic gray subtitle "Prevailing wind: W (24%) → SW (19%) → S (15%)". Compass point labels (N/NE/E/SE/S/SW/W/NW) and radial "%" tick labels are dark and clearly legible; the "W" point label renders bold to match the emphasized dominant wedge.
-      Data: 8 wedges in canonical Imprint order — N=green #009E73 (8%), NE=lavender (11%), E=blue (9%), SE=ochre (6%), S=red (15%), SW=cyan (19%), W=rose (24%, largest, heavier border), NW=lime (8%). First series confirmed #009E73.
+      Background: Warm off-white, #FAF8F1.
+      Chrome: Bold dark title, italic gray subtitle 'Prevailing wind: W (24%) → SW (19%) → S (15%)', dark compass labels at the 8 compass bearings (W in bold), gray % ticks 10-25 % on the top vertical, subtle circular gridlines. All readable.
+      Data: 8 equal-angle wedges in Imprint order starting with #009E73 (N), each wedge starting at its labeled bearing and running 45 deg clockwise; the W wedge (24 %) has a heavier 5 px separator outline.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 — not pure black, not light.
-      Chrome: Title and subtitle now light-colored, fully legible. Compass/point labels light-colored with "W" still bold. Radial gridlines subtle light-gray on dark. No dark-on-dark failures observed.
-      Data: Wedge colors identical to light render (green/lavender/blue/ochre/red/cyan/rose/lime) — only chrome flipped, confirming theme-adaptive tokens were used correctly.
+      Background: Warm near-black, #1A1A17.
+      Chrome: Title, subtitle, compass labels (bold W) and ticks in light ink; gridlines subtle; no dark-on-dark text.
+      Data: Wedge colors identical to the light render; separators in the page color.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -55,106 +55,99 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All sizes explicit (title 24 bold, subtitle 15 italic, r-ticks 14,
-          point labels 16/bold-for-dominant); no overflow, readable in both themes
+        comment: Title 24 px, subtitle 15 px, labels 16 px, ticks 14 px; readable
+          in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No collisions; large wedges stay inside the 25% ring, tick labels
-          sit in the open N-axis band
+        comment: No text collisions
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 8 wedges clearly distinguished via color + border separation, dominant
-          wedge further emphasized
+        comment: Wedges clearly visible with separators
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint palette + border outlines give distinguishability beyond
-          hue alone
+        comment: Distinct hues plus separators
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Circle fills majority of the 2400x2400 canvas, well-centered, nothing
-          clipped; new layout.padding keeps margins balanced
+        comment: Rose fills the square canvas, nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Radial ticks carry % units via callback
+        comment: Compass labels and % ticks
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: N=#009E73, remaining 7 wedges follow canonical Imprint order exactly;
-          both renders theme-correct
+        comment: Canonical Imprint order, N=#009E73, correct backgrounds
     design_excellence:
-      score: 16
+      score: 8
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 4
         max: 8
-        passed: true
-        comment: Clear typographic hierarchy now present and intentional per-wedge
-          emphasis — clearly above a configured default, though still built from the
-          standard token set
+        passed: false
+        comment: Style-guide baseline; the subtitle and bold W label are excluded
+          additions and earn nothing
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Outer padding added giving the circle more breathing room; grid line
-          styling itself unchanged from Attempt 1, so refinement is partial
+        passed: false
+        comment: Grid rules met, nothing beyond
       - id: DE-03
         name: Data Storytelling
-        score: 6
+        score: 2
         max: 6
-        passed: true
-        comment: New subtitle explicitly narrates the insight and the dominant wedge
-          is visually emphasized — viewer sees the takeaway immediately
+        passed: false
+        comment: The prevailing-wind subtitle and highlighted W wedge are excluded
+          by the basic variant; no credit
     spec_compliance:
-      score: 15
+      score: 11
       max: 15
       items:
       - id: SC-01
         name: Plot Type
-        score: 5
+        score: 3
         max: 5
-        passed: true
-        comment: Correct rose/coxcomb chart via polarArea
+        passed: false
+        comment: Unasked callout subtitle and highlighted W wedge (heavier border,
+          bold label) (defect line)
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: Radius proportional to value, natural circular ordering, distinct
-          colors, 12-o'clock start, radial gridlines all present
+        passed: false
+        comment: Compass labels sit on wedge start edges, not at their wedges (C2,
+          defect line)
       - id: SC-03
         name: Data Mapping
-        score: 3
+        score: 2
         max: 3
-        passed: true
-        comment: Category to angle, value to radius correctly mapped; all 8 categories
-          visible
+        passed: false
+        comment: Each direction's wedge spans 0-45 deg clockwise of its bearing instead
+          of centering on it (defect line)
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format exact; legend intentionally omitted since point labels
-          + subtitle already identify categories
+        comment: Title format exact; no legend needed
     data_quality:
       score: 15
       max: 15
@@ -164,21 +157,19 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Full range of magnitudes (6%-24%) shown, sums to a clean 100%
+        comment: 8 directions, full magnitude range
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Coastal-station wind-direction frequency is a real, neutral, comprehensible
-          meteorological scenario
+        comment: Coastal wind rose, neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Values sum exactly to 100%; dominance pattern is a factually plausible
-          real-world wind rose shape
+        comment: Values sum to 100 %
     code_quality:
       score: 10
       max: 10
@@ -188,50 +179,56 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear data to mount to chart, no functions/classes
+        comment: Linear top to bottom
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Hardcoded deterministic arrays
+        comment: Hard-coded arrays
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No stray imports (browser globals only)
+        comment: No imports
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean, appropriately simple, no fake functionality
+        comment: Appropriately simple
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Correct mount-node contract, animation:false set
+        comment: Mount-node contract, animation:false
     library_mastery:
-      score: 9
+      score: 4
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
+        score: 3
         max: 5
-        passed: true
-        comment: Textbook new Chart() with polarArea type, correct token to options
-          mapping
+        passed: false
+        comment: polarArea dataset; default
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 1
         max: 5
-        passed: true
-        comment: Uses Chart.js scriptable options (function-valued borderWidth and
-          font) to conditionally emphasize the dominant wedge
+        passed: false
+        comment: Scriptable options serve the excluded highlight; no credit
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-5ee43a5243
+  last_kept:
+    pr: 22200
+    code: criterion_below
+    note: '#22200 was kept because it scored below the live version''s re-score on
+      these criteria: CQ-04 1 < 2: A custom plugin rewrites what pointLabels.centerPointLabels
+      does (defect line). Do not score lower than the live version on them.'
 impl_tags:
   dependencies: []
   techniques:

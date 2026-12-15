@@ -1,16 +1,17 @@
 // anyplot.ai
 // rug-basic: Basic Rug Plot
-// Library: chartjs 4.4.7 | JavaScript 22.23.1
-// Quality: 91/100 | Created: 2026-07-25
+// Library: chartjs 4.6.1 | JavaScript 22.23.5
+// Quality: 85/100 | Updated: 2026-12-15
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic fixed-seed LCG) -------------------------
+// Columns: set these to your data's column names
+const REACTION_TIME = "Reaction Time (ms)"; // role: values
+
+// Data: replace this block with your own records, one object per row
 // Reaction times (ms) from a two-alternative choice task: most responses are
 // fast, a slower "lapse" cluster shows attentional dips, and a handful of
-// outliers sit far past the main mass. The rug marks the exact position of
-// every trial; the translucent histogram behind it gives the shape context
-// that binning alone would hide the individual points for.
+// outliers sit far past the main mass (deterministic fixed-seed LCG).
 function lcg(seed) {
   let state = seed >>> 0;
   return function () {
@@ -30,13 +31,17 @@ const reactionTimes = [];
 for (let i = 0; i < 140; i++) reactionTimes.push(Math.max(140, gaussian(320, 42)));
 for (let i = 0; i < 75; i++) reactionTimes.push(Math.max(140, gaussian(560, 65)));
 reactionTimes.push(880, 905, 930, 860, 950); // slow outliers
+const data = reactionTimes.map((v) => ({ [REACTION_TIME]: v }));
 
+// Plot: the rug marks every trial's exact position; the translucent histogram
+// behind it gives the shape context that binning alone would hide.
+const values = data.map((d) => d[REACTION_TIME]).filter((v) => v != null);
 const binWidth = 25;
-const binStart = Math.floor(Math.min(...reactionTimes) / binWidth) * binWidth;
-const binEnd = Math.ceil(Math.max(...reactionTimes) / binWidth) * binWidth;
+const binStart = Math.floor(Math.min(...values) / binWidth) * binWidth;
+const binEnd = Math.ceil(Math.max(...values) / binWidth) * binWidth;
 const binCount = (binEnd - binStart) / binWidth;
 const counts = new Array(binCount).fill(0);
-reactionTimes.forEach((v) => {
+values.forEach((v) => {
   const idx = Math.min(binCount - 1, Math.floor((v - binStart) / binWidth));
   counts[idx]++;
 });
@@ -46,7 +51,7 @@ const maxCount = Math.max(...counts);
 const yMax = Math.ceil((maxCount * 1.15) / 10) * 10;
 const yMin = -Math.ceil(maxCount * 0.22);
 const rugY = -Math.ceil(maxCount * 0.11);
-const rugPoints = reactionTimes.map((v) => ({ x: v, y: rugY }));
+const rugPoints = values.map((v) => ({ x: v, y: rugY }));
 
 // --- Mount -------------------------------------------------------------------
 const canvas = document.createElement("canvas");
@@ -107,7 +112,7 @@ new Chart(canvas, {
     scales: {
       x: {
         type: "linear",
-        title: { display: true, text: "Reaction Time (ms)", color: t.ink, font: { size: 16 } },
+        title: { display: true, text: REACTION_TIME, color: t.ink, font: { size: 16 } },
         ticks: { color: t.inkSoft, font: { size: 14 } },
         grid: { display: false },
         border: { color: t.inkSoft },
