@@ -25,6 +25,7 @@ function randNormal() {
 // Columns: set these to your data's column names
 const LOG2_FC = "log2(Fold Change)"; // role: log2_fold_change
 const NEG_LOG10_P = "-log10(p-value)"; // role: neg_log10_pvalue
+const PROTEIN = "Protein ID"; // role: label
 
 const PVAL_THRESHOLD = 1.3; // -log10(0.05)
 const FC_THRESHOLD = 1; // log2(2)
@@ -32,12 +33,16 @@ const FC_THRESHOLD = 1; // log2(2)
 // Data: replace this block with your own records, one object per protein
 // (differential abundance, tumor vs. healthy tissue, mass-spec proteomics)
 const N_PROTEINS = 1400;
-const data = Array.from({ length: N_PROTEINS }, () => {
+const data = Array.from({ length: N_PROTEINS }, (_, i) => {
   const log2FoldChange = randNormal() * 1.6;
   const signalBoost = Math.abs(log2FoldChange) / 2.4;
   const rawPValue = Math.exp(-rand() * 7 - signalBoost * 6);
   const negLog10Pvalue = Math.min(-Math.log10(Math.max(rawPValue, 1e-30)), 26);
-  return { [LOG2_FC]: log2FoldChange, [NEG_LOG10_P]: negLog10Pvalue };
+  return {
+    [PROTEIN]: `P${String(i + 1).padStart(4, "0")}`,
+    [LOG2_FC]: log2FoldChange,
+    [NEG_LOG10_P]: negLog10Pvalue,
+  };
 });
 
 // Plot: reads only data and the constants above
@@ -45,7 +50,7 @@ const nonSigPoints = [];
 const downPoints = [];
 const upPoints = [];
 for (const d of data) {
-  const point = { x: d[LOG2_FC], y: d[NEG_LOG10_P] };
+  const point = { x: d[LOG2_FC], y: d[NEG_LOG10_P], name: d[PROTEIN] };
   const isSignificant = point.y > PVAL_THRESHOLD && Math.abs(point.x) > FC_THRESHOLD;
   if (!isSignificant) {
     nonSigPoints.push(point);
@@ -58,7 +63,8 @@ for (const d of data) {
 
 const allY = data.map((d) => d[NEG_LOG10_P]);
 const allX = data.map((d) => d[LOG2_FC]);
-const xLimit = Math.ceil(Math.max(...allX.map(Math.abs)) * 1.08 * 2) / 2;
+const X_TICK_STEP = 2;
+const xLimit = Math.ceil(Math.max(...allX.map(Math.abs)) / X_TICK_STEP) * X_TICK_STEP;
 const yLimit = Math.ceil(Math.max(...allY) * 1.08);
 
 const horizontalThreshold = [
@@ -75,13 +81,9 @@ const verticalThresholdUp = [
 ];
 
 // --- Top-hit labels (spec's "consider labeling top significant features") --
-const GENE_POOL = ["TP53", "EGFR", "KRAS", "BRCA1", "PTEN"];
 const topUp = [...upPoints].sort((a, b) => b.y - a.y).slice(0, 3);
 const topDown = [...downPoints].sort((a, b) => b.y - a.y).slice(0, 2);
-const topFeatures = [...topUp, ...topDown].map((p, i) => ({
-  ...p,
-  name: GENE_POOL[i % GENE_POOL.length],
-}));
+const topFeatures = [...topUp, ...topDown];
 
 const topFeatureLabels = {
   id: "topFeatureLabels",
@@ -186,6 +188,8 @@ new Chart(canvas, {
         labels: {
           color: t.ink,
           font: { size: 16 },
+          usePointStyle: true,
+          pointStyle: "circle",
           filter: (item) => item.datasetIndex >= 3,
         },
       },
@@ -194,7 +198,7 @@ new Chart(canvas, {
       x: {
         min: -xLimit,
         max: xLimit,
-        ticks: { color: t.inkSoft, font: { size: 14 } },
+        ticks: { color: t.inkSoft, font: { size: 14 }, stepSize: X_TICK_STEP },
         grid: { display: false },
         title: {
           display: true,
