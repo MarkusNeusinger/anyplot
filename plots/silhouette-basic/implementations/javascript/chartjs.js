@@ -89,7 +89,7 @@ clusters.forEach((cluster, clusterIndex) => {
   }
 });
 const overallAvg = values.reduce((sum, v) => sum + v, 0) / values.length;
-const minValue = Math.min(-0.1, Math.min(...values) - 0.05);
+const minValue = Math.round(Math.floor(Math.min(...values) / 0.2) * 0.2 * 10) / 10;
 
 const canvas = document.createElement("canvas");
 document.getElementById("container").appendChild(canvas);
@@ -113,7 +113,7 @@ const silhouetteAnnotations = {
 
     const avgLabel = `avg ${overallAvg.toFixed(2)}`;
     ctx.font = "600 14px sans-serif";
-    ctx.fillStyle = t.amber;
+    ctx.fillStyle = t.ink;
     ctx.textBaseline = "alphabetic";
     const nearRightEdge = avgX > chartArea.right - 100;
     ctx.textAlign = nearRightEdge ? "right" : "left";
