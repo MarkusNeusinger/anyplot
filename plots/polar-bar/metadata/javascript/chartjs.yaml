@@ -2,9 +2,9 @@ library: chartjs
 language: javascript
 specification_id: polar-bar
 created: '2026-09-05T11:06:46Z'
-updated: '2026-12-15T10:28:48Z'
+updated: '2026-12-15T10:36:14Z'
 generated_by: claude-sonnet
-workflow_run: 49517834794
+workflow_run: 49519108200
 issue: 2693
 language_version: 22.23.5
 library_version: 4.6.1
@@ -12,101 +12,90 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/polar-bar
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/polar-bar/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/polar-bar/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/polar-bar/javascript/chartjs/plot-dark.html
-quality_score: 82
+quality_score: 87
 review:
   strengths:
   - 'Native Chart.js polarArea: the library draws every wedge from one dataset, radius
     proportional to value from zero'
+  - Sectors centred on their compass bearings via the radial scale's startAngle, with
+    centerPointLabels placing N ... NW at the rim
+  - 'Radial tick labels drawn above the data (ticks z: 1) on a page-colored backdrop,
+    so every ring value reads in both themes'
   - 'Full Imprint palette in canonical order (N = #009E73), data colors identical
-    in light and dark, chrome flips correctly with no dark-on-dark text'
-  - Page-colored wedge borders give crisp sector separation, with a thicker separator
-    marking the dominant SW direction
-  - Subtitle names the radial quantity and its unit, and the realistic coastal wind
-    dataset sums to 100 %
+    in light and dark, chrome flips correctly'
+  - Realistic coastal wind dataset with a dominant SW direction, shares summing to
+    100 %
   weaknesses:
-  - 'SC-02 (both): no compass direction is labeled at the rim; a reader must match
-    eight colors to the legend to find N, SW, … (spec C2) → show the direction labels
-    around the rim. Likely cause: scales.r.pointLabels not enabled (polarArea hides
-    them by default; set pointLabels: { display: true, centerPointLabels: true, color:
-    t.ink, font: { size: 16 } }).'
-  - 'SC-03 (both): each wedge starts at its bearing and spans to the next one (N covers
-    0-45 deg, SW 225-270 deg) instead of being centered on its direction → rotate
-    by half a sector (-22.5 deg for 8 directions). Likely cause: default startAngle
-    of the polarArea chart; set options.startAngle = -180 / directions.length.'
-  - 'VQ-02 (both): the radial tick labels 2-8 are painted under the wedges and the
-    ''8'' is half covered by the N/NW wedges, so the inner rings cannot be read →
-    draw the tick labels above the data. Likely cause: scales.r.ticks without z: 1.'
-  - 'VQ-01 (both): legend labels at font size 14, below the library prompt''s 16 reference,
-    read small beside the large rose → 16 (+2). Likely cause: legend.labels.font.size:
-    14.'
   - 'Suggestion: stacked wind-speed bands, which the Notes allow, would turn the rose
     into a fuller meteorological wind rose.'
+  - 'Suggestion: with the directions now named at the rim, the bottom legend repeats
+    them; it could be dropped to give the rose more room.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, square 2400x2400.
-      Chrome: bold dark title 'Wind Rose · polar-bar · javascript · chartjs · anyplot.ai', soft-ink subtitle 'Radial axis: Frequency (% of hours)', radial tick labels 10-20 (step 2) along the north spoke, inner ticks hidden under the wedges with '8' half covered; legend row at the bottom (N … NW). All visible text readable.
-      Data: eight polarArea wedges radiating from the center in canonical Imprint order (N = #009E73, NE lavender, E blue, SE ochre, S red, SW cyan, W magenta, NW olive), page-colored separators, SW longest reaching the 20 ring with a thicker separator. Wedges start at their bearing (N spans north to NE). No direction labels at the rim.
+      Chrome: bold dark title 'Wind Rose · polar-bar · javascript · chartjs · anyplot.ai', soft-ink subtitle 'Radial axis: Frequency (% of hours)', compass labels N, NE, E, SE, S, SW, W, NW in dark ink at the rim centred on each sector, radial tick labels 2-20 (step 2) along the N/NW seam drawn above the wedges on small page-colored backdrops, legend row at the bottom (N ... NW). All text readable.
+      Data: eight polarArea wedges centred on their bearings, canonical Imprint order (N = #009E73, NE lavender, E blue, SE ochre, S red, SW cyan, W magenta, NW olive), page-colored separators, SW longest reaching the 20 ring with a thicker separator; subtle grey concentric rings.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, subtitle, tick labels and legend in light ink tones, grid rings subtle dark grey; no dark-on-dark text.
+      Chrome: title, rim labels and legend in light ink, subtitle and ticks in light soft ink, tick backdrops in the dark page color, grid rings subtle dark grey; no dark-on-dark text.
       Data: wedge colors and geometry identical to the light render; only chrome flipped.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
-        passed: false
-        comment: Title 22, ticks 14 readable in both themes; legend labels at 14 sit
-          below the 16 reference and read small beside the large rose (defect line)
+        passed: true
+        comment: Title 22, rim direction labels 16, legend 16, radial ticks 14 — all
+          at the library prompt's references and readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: Radial tick labels 2-8 are drawn under the wedges; the '8' is half
-          covered by the N/NW wedges (defect line)
+        passed: true
+        comment: 'Radial tick labels are drawn above the wedges (z: 1) on a page-colored
+          backdrop; no text collides with data or other text'
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Eight wedges clearly visible, page-colored separators, legend swatches
-          match the wedges in both themes
+        comment: Eight wedges clearly visible with page-colored separators; legend
+          swatches match the wedges in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint categorical colors, direction also named in the legend; no
-          red-green-only signal
+        comment: Imprint categorical colors, each direction also named at the rim
+          and in the legend; no red-green-only signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square 2400x2400 canvas, the rose fills it with title, subtitle and
-          legend; nothing cut off
+        comment: Square 2400x2400 canvas; the rose fills it with title, subtitle,
+          rim labels and legend; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'Subtitle names the radial quantity with unit: ''Radial axis: Frequency
-          (% of hours)'''
+        comment: 'Subtitle names the radial quantity with its unit: ''Radial axis:
+          Frequency (% of hours)'''
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First direction #009E73, canonical Imprint order, #FAF8F1 / #1A1A17
-          backgrounds, identical data colors in both renders'
+        comment: 'First direction N = #009E73, canonical Imprint order, #FAF8F1 /
+          #1A1A17 backgrounds, identical data colors in both renders'
     design_excellence:
       score: 10
       max: 20
@@ -115,25 +104,26 @@ review:
         name: Aesthetic Sophistication
         score: 4
         max: 8
-        passed: false
+        passed: true
         comment: 'Style-guide baseline: theme tokens, explicit font sizes, subtitle
           in soft ink; nothing beyond it'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: false
-        comment: Page-colored wedge borders cut clean separators between sectors and
-          the tick backdrop is made transparent so the ring labels sit on the page
+        passed: true
+        comment: Page-colored wedge separators and a page-colored tick backdrop let
+          the ring values sit cleanly over the N/NW seam; sectors centred on their
+          bearings with centred rim labels
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
-        passed: false
+        passed: true
         comment: The dominant SW direction gets a thicker separator (5 vs 3 px), a
           subtle focal choice the Notes do not prescribe
     spec_compliance:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -141,23 +131,23 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Native polarArea: one radial bar per direction extending from the
-          center'
+        comment: 'Native polarArea: one radial bar per compass direction extending
+          from the center'
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: 'C2 missed: no direction labels at the rim; directions are only identified
-          via the color legend (defect line). C1 and C3 met'
+        passed: true
+        comment: C1 (bars from center, zero-based), C2 (equal width, compass order,
+          labels at the rim) and C3 (rings with value labels) all met; stacking and
+          extra color encoding are optional
       - id: SC-03
         name: Data Mapping
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Radius proportional to value from zero, but each wedge spans from
-          its bearing to the next (N covers 0-45 deg) instead of being centered on
-          it (defect line)
+        passed: true
+        comment: Radius proportional to value from zero; each wedge is centred on
+          its bearing (startAngle = -180/n); SW = 20 reaches the 20 ring
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -188,7 +178,7 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Shares of 8-20 % summing to 100 %; spec has no Check values
+        comment: Shares of 8-20 % summing to 100 %; the spec has no Check values
     code_quality:
       score: 10
       max: 10
@@ -216,7 +206,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity, no fake UI
+        comment: Appropriate complexity, no fake UI, nothing a shorter call replaces
       - id: CQ-05
         name: Output & API
         score: 1
@@ -224,33 +214,34 @@ review:
         passed: true
         comment: 'Mounts a canvas in #container, animation: false, Chart.js 4 API'
     library_mastery:
-      score: 6
+      score: 7
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: false
-        comment: Native polarArea with a configured radial scale (r) and per-element
-          option arrays instead of separate datasets
+        passed: true
+        comment: Native polarArea with per-element option arrays and a configured
+          radialLinear scale (startAngle rotation, centerPointLabels) instead of hand-placed
+          labels
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 3
         max: 5
-        passed: false
-        comment: Per-data-point borderWidth array and transparent tick backdrops on
-          the radial scale are Chart.js-specific options
+        passed: true
+        comment: 'Chart.js radial-scale specifics: centerPointLabels, ticks z-order
+          with backdrop, scriptable per-point borderWidth array'
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-5ee43a5243
-  rendered_at: '2026-12-15T10:25:24Z'
+  rendered_at: '2026-12-15T10:33:04Z'
 impl_tags:
   dependencies: []
   techniques:
   - polar-projection
-  - hover-tooltips
   - html-export
+  - hover-tooltips
   patterns: []
   dataprep: []
   styling:
