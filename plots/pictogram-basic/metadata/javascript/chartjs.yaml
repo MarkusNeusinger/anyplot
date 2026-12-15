@@ -2,153 +2,164 @@ library: chartjs
 language: javascript
 specification_id: pictogram-basic
 created: '2026-06-03T14:17:30Z'
-updated: '2026-06-03T14:36:03Z'
+updated: '2026-12-15T10:21:42Z'
 generated_by: claude-sonnet
-workflow_run: 26890116822
+workflow_run: 49516523030
 issue: 4674
-language_version: 22.22.3
-library_version: 4.4.7
+language_version: 22.23.5
+library_version: 4.6.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/pictogram-basic/javascript/chartjs/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/pictogram-basic/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/pictogram-basic/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/pictogram-basic/javascript/chartjs/plot-dark.html
-quality_score: 89
+quality_score: 76
 review:
   strengths:
-  - 'Excellent spec compliance: all pictogram requirements (consistent unit, partial
-    icons, left-aligned rows, legend) fully implemented'
-  - Creative use of Chart.js plugin hooks (beforeDraw/afterDraw) to build a non-native
-    chart type without external libraries
-  - Correct Imprint palette assignment across all 5 categories with both themes handled
-    cleanly
-  - Real-world coffee production dataset with accurate proportions that reinforce
-    the visual storytelling
+  - Each country is one left-aligned row of identical circles on a shared 7-unit pitch,
+    so row length compares like bar length (Brazil 9, Vietnam 4 + partial, Colombia
+    2, Indonesia and Ethiopia 1 + partial)
+  - Partial icons are clipped left-to-right in proportion to the remainder and sit
+    on a 32 % ghost of the full circle, so they read as part of an icon in both themes
+  - 'Theme tokens thread through all chrome: title, category labels, ticks, axis title
+    and the unit legend are readable on #FAF8F1 and #1A1A17'
+  - 'Realistic, neutral dataset: approximate annual coffee production of the five
+    largest producers in million 60 kg bags, with values that make three of five rows
+    end in a partial icon'
+  - Animation disabled and tooltips off, so the harness captures a finished, stable
+    render
   weaknesses:
-  - Partial-circle ghost portions use globalAlpha=0.18 of the data color, which becomes
-    nearly invisible on dark background (especially red/ochre categories) — increase
-    alpha to ~0.30 or use t.inkSoft at low alpha for ghost fill so fraction indicator
-    reads equally well in both themes
-  - Two helper functions (filledCircle, partialCircle) defined — departs from strict
-    KISS; could be inlined into the plugin
+  - 'LM-01 (code): the dataset holds zeros (`values.map(() => 0)`, line 123) and the
+    `pictogramPlugin` canvas calls on lines 79–99 draw every icon, so the file draws
+    the data, not Chart.js → hand the icon positions to Chart.js as data, e.g. a `scatter`/`bubble`
+    dataset per row with `pointStyle: ''circle''` at x = (j + 0.5) × ICON_VALUE, keeping
+    a canvas clip only for the one partial icon. Likely cause: a transparent zero-value
+    bar scaffold used only for its y-scale.'
+  - 'SC-01 (both): each row is drawn in its own Imprint color (green, lavender, blue,
+    ochre, red), a color channel the spec''s basic variant excludes (C4: one icon
+    type and one color for every row) → draw every row in #009E73. Likely cause: `t.palette[i]`
+    on line 81.'
+  - 'SC-03 (both): the x-axis ends at the off-grid tick ''65.8'' crowded next to ''63'',
+    a value no icon boundary has → end the axis at a multiple of ICON_VALUE or hide
+    the last tick. Likely cause: `max: maxCols * ICON_VALUE + ICON_VALUE * 0.4` on
+    line 154.'
+  - 'Suggestion: draw the unit legend''s circle at the rows'' icon size instead of
+    a text bullet, and place it closer to the rows.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1) — correct
-      Chrome: Title "pictogram-basic · javascript · chartjs · anyplot.ai" in bold dark text — readable. Category labels (Brazil, Vietnam, Colombia, Indonesia, Ethiopia) in dark text — readable. X-axis ticks and title "Production (million 60 kg bags)" readable. Footnote readable.
-      Data: Brazil=9 green (#009E73) circles, Vietnam=4 lavender (#C475FD) + 1 partial, Colombia=2 blue (#4467A3), Indonesia=1 ochre (#BD8233) + 1 partial, Ethiopia=1 red (#AE3030) + 1 partial. Partial circles show ghosted outline at 18% alpha + clipped solid fill — clearly visible.
+      Background: warm off-white #FAF8F1, 3200x1800 landscape.
+      Chrome: bold dark title "pictogram-basic · javascript · chartjs · anyplot.ai" centered at top; category labels Brazil, Vietnam, Colombia, Indonesia, Ethiopia on the left in dark gray; x-axis ticks 0, 7, 14 … 63, 65.8 with title "Production (million 60 kg bags)"; subtle vertical gridlines every 7 units; footnote legend "● = 7 million 60 kg bags · partial circle = fractional unit" bottom-left. All text readable.
+      Data: Brazil 9 green (#009E73) circles; Vietnam 4 lavender + a thin partial; Colombia 2 blue; Indonesia 1 ochre + ~43 % partial; Ethiopia 1 red + ~29 % partial. Partials show a clipped solid part over a pale ghost of the full circle.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17) — correct
-      Chrome: Title and all category labels rendered in light text — fully readable. X-axis title and ticks in light text — readable. Footnote text readable. No dark-on-dark failures.
-      Data: Colors identical to light render (Imprint palette positions 1–5 unchanged). Partial-circle ghost portions noticeably more subtle on dark surface — 18% alpha of data color blends into near-black background, particularly for Ethiopia (red ghost nearly invisible) and Vietnam (faint purple ghost). Still perceptible but weaker than light render.
-      Legibility verdict: PASS (with minor note: partial ghost circles less visible in dark theme)
+      Background: warm near-black #1A1A17.
+      Chrome: title, category labels, ticks, axis title and footnote all in light ink — readable, no dark-on-dark text.
+      Data: the five category colors are identical to the light render; the partial-icon ghosts are visible as dim tinted circles (purple, brown, maroon) against the dark page. Brand green reads well.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: 'All font sizes explicitly set (title 22px, y-ticks 16px, x-ticks
-          14px, axis title 16px, footnote 16px), readable in both themes. Minor: footnote
-          uses plain sans-serif.'
+        comment: Font sizes set explicitly (title 22, y ticks 16, x ticks 14, axis
+          title 16, footnote 16); all readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No overlapping elements in either render.
+        comment: No text collisions; icons spaced on a regular pitch
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Circles well-sized and visible. Partial-circle ghost at 18% alpha
-          is significantly less visible in dark theme.
+        comment: Large circles for sparse data; partial ghosts at 32 % visible in
+          both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint palette used; CVD-safe, good contrast.
+        comment: Rows also separated by position and labels; no red-green sole signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Good use of space; empty right side is correct for pictogram chart
-          type.
+        comment: Rows fill the plot area; nothing cut off; empty right side follows
+          from row lengths
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: X-axis descriptive with units; no y-axis title needed for categorical
-          axis.
+        comment: Axis title with units
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: Imprint palette positions 1-5 correctly used; backgrounds and chrome
-          theme-adaptive.
+        comment: 'Imprint colors in canonical order starting #009E73; theme backgrounds
+          correct'
     design_excellence:
-      score: 13
+      score: 8
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
         passed: true
-        comment: Multi-color approach with Imprint palette per category, white-stroke
-          circle separation, clean typography. Above configured default.
+        comment: Style-guide baseline, nothing beyond it
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Spines hidden, y-axis grid off, subtle vertical grid, good padding.
+        passed: false
+        comment: Spine and grid rules met, nothing beyond
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: 'Visual hierarchy clear: Brazil''s 9-circle row dominates; declining
-          row lengths tell the production story at a glance.'
+        passed: false
+        comment: Data displayed; no hierarchy chosen beyond the Notes
     spec_compliance:
-      score: 15
+      score: 13
       max: 15
       items:
       - id: SC-01
         name: Plot Type
-        score: 5
+        score: 4
         max: 5
         passed: true
-        comment: Correct pictogram/isotype chart with repeated icons.
+        comment: Correct pictogram, but a per-row color channel the basic variant
+          excludes (C4) (defect line)
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Consistent unit (7M bags/icon), partial icons, left-aligned rows,
-          category labels, legend footnote.
+        comment: Consistent unit, unit legend with a circle, partial icons, left-aligned
+          rows, labels on the left (C1–C3 met)
       - id: SC-03
         name: Data Mapping
-        score: 3
+        score: 2
         max: 3
         passed: true
-        comment: X-axis=production quantity, Y-axis=countries; all data visible.
+        comment: Icons at their values, but the axis ends on an off-grid '65.8' tick
+          (defect line)
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title is 'pictogram-basic · javascript · chartjs · anyplot.ai'; footnote
-          serves as legend.
+        comment: Mandated title; unit legend present; rows directly labelled
     data_quality:
       score: 15
       max: 15
@@ -158,82 +169,85 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 5 categories, distinct values, all showing full and partial icons.
+        comment: Full icons, three partial remainders, very different row lengths
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Real-world coffee production data; neutral topic.
+        comment: Coffee production of top producers, neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Values match real-world approximate figures.
+        comment: 'Checked: Brazil 63, Vietnam 29, Colombia 14, Indonesia 10, Ethiopia
+          9 M bags match real approximate figures; icon counts 9, 4+1/7, 2, 1+3/7,
+          1+2/7 match in the render'
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: Two helper functions and two plugin objects defined; justified for
-          custom drawing but departs from strict KISS.
+        comment: Top-to-bottom; two short drawing helpers and Chart.js plugins are
+          allowed
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Hard-coded data; fully deterministic.
+        comment: Hard-coded data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports; Chart is a global.
+        comment: No imports; Chart global
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean, well-structured; no fake functionality.
+        comment: Appropriate complexity, no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Harness handles output; current Chart.js API used.
+        comment: Mount-node contract, animation off, current Chart.js 4 API
     library_mastery:
-      score: 9
+      score: 0
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
+        score: 0
         max: 5
-        passed: true
-        comment: Expert use of Chart.js plugin hooks, getPixelForValue, getDatasetMeta,
-          indexAxis:'y'.
+        passed: false
+        comment: 'The file draws the data: zero-value placeholder dataset, icons painted
+          by an afterDraw plugin (defect line)'
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 0
         max: 5
-        passed: true
-        comment: Transparent bar scaffold + plugin hooks to borrow coordinate system
-          for custom pictogram rendering — highly Chart.js-specific.
+        passed: false
+        comment: 0 because the file draws the data
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-5ee43a5243
+  rendered_at: '2026-12-15T10:18:17Z'
+  drawn_by_file: file
 impl_tags:
   dependencies: []
   techniques:
-  - annotations
   - custom-legend
-  - html-export
+  - annotations
   patterns:
-  - iteration-over-groups
+  - custom-plugin
   dataprep: []
   styling:
-  - edge-highlighting
   - alpha-blending

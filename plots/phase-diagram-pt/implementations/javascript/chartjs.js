@@ -1,7 +1,7 @@
 // anyplot.ai
 // phase-diagram-pt: Thermodynamic Phase Diagram (Pressure-Temperature)
 // Library: chartjs 4.6.1 | JavaScript 22.23.5
-// Quality: 84/100 | Updated: 2026-12-15
+// Quality: 85/100 | Updated: 2026-12-15
 
 // Columns: set these to your data's column names
 const TEMPERATURE = "Temperature (K)";  // role: temperature
@@ -10,7 +10,7 @@ const BOUNDARY = "Phase boundary";  // role: phase_boundary
 
 // Data: CO2 boundary curves, one record per point (pressures in atm, temperatures in K)
 const R = 8.314;
-const T_tp = 216.55, P_tp = 5.18;   // triple point
+const T_tp = 216.55, P_tp = 5.11;   // triple point (5.18 bar = 5.11 atm)
 const T_cp = 304.13, P_cp = 72.8;   // critical point
 const H_sub = 25200;                 // J/mol, sublimation enthalpy
 const H_vap = 16500;                 // J/mol, effective vaporization enthalpy
