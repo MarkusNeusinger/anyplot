@@ -1,7 +1,7 @@
 // anyplot.ai
 // venn-labeled-items: Chartgeist-Style Venn Diagram with Labeled Items
 // Library: highcharts 13.1.1 | JavaScript 22.23.5
-// Quality: 78/100 | Updated: 2026-12-15
+// Quality: 85/100 | Updated: 2026-12-15
 
 //# anyplot-orientation: landscape
 const t = window.ANYPLOT_TOKENS;
@@ -97,64 +97,22 @@ Object.entries(byZone).forEach(([key, rows]) => {
   });
 });
 
+// Plot coordinates are the CSS px of the mount: the axes span the plot area exactly
+const M = { top: 72, right: 20, bottom: 20, left: 20 };
+const W = 1600;
+const H = 900;
+const labelStyle = { textOutline: "none", color: t.ink };
+
 Highcharts.chart("container", {
   palette: { colorScheme: t.theme },
   chart: {
+    type: "scatter",
     backgroundColor: "transparent",
     plotBackgroundColor: "transparent",
     plotBorderWidth: 0,
     animation: false,
-    margin: [72, 20, 20, 20],
+    margin: [M.top, M.right, M.bottom, M.left],
     style: { fontFamily: "inherit" },
-    events: {
-      render: function () {
-        if (this._venn) {
-          this._venn.forEach((el) => el.destroy());
-        }
-        this._venn = [];
-        const r = this.renderer;
-
-        // Semi-transparent filled circles, so every overlap stays visible
-        circles.forEach((c) => {
-          this._venn.push(
-            r.circle(c.cx, c.cy, R)
-              .attr({
-                fill: c.color,
-                "fill-opacity": 0.18,
-                stroke: c.color,
-                "stroke-width": 2.5,
-                "stroke-opacity": 0.6,
-                zIndex: 2,
-              })
-              .add()
-          );
-        });
-
-        // Bold serif category labels outside each circle
-        catLabels.forEach((lb) => {
-          this._venn.push(
-            r.text(lb.text, lb.x, lb.y)
-              .attr({ align: lb.align, zIndex: 6 })
-              .css({ color: t.ink, fontSize: "19px", fontWeight: "700", fontFamily: "Georgia, serif" })
-              .add()
-          );
-        });
-
-        // Item labels, text only; the triple overlap is set bold and larger
-        items.forEach((item) => {
-          this._venn.push(
-            r.text(item.label, item.x, item.y)
-              .attr({ align: "center", zIndex: 5 })
-              .css({
-                color: t.ink,
-                fontSize: item.abc ? "17px" : "15px",
-                fontWeight: item.abc ? "700" : "400",
-              })
-              .add()
-          );
-        });
-      },
-    },
   },
   credits: { enabled: false },
   colors: t.palette,
@@ -167,10 +125,56 @@ Highcharts.chart("container", {
     text: "A Cultural Taxonomy of Technology Trends",
     style: { color: t.inkSoft, fontSize: "14px", fontStyle: "italic" },
   },
-  xAxis: { visible: false },
-  yAxis: { visible: false },
+  xAxis: { visible: false, min: M.left, max: W - M.right, startOnTick: false, endOnTick: false },
+  yAxis: { visible: false, min: M.top, max: H - M.bottom, reversed: true, startOnTick: false, endOnTick: false },
   legend: { enabled: false },
-  plotOptions: { series: { animation: false } },
-  series: [],
   tooltip: { enabled: false },
+  plotOptions: {
+    series: { animation: false, enableMouseTracking: false, states: { inactive: { enabled: false } } },
+    scatter: { dataLabels: { enabled: true, allowOverlap: true, crop: false, overflow: "allow" } },
+  },
+  series: [
+    // One semi-transparent disc per set (marker radius in px), so every overlap stays visible
+    ...circles.map((c) => ({
+      name: c.name,
+      data: [{ x: c.cx, y: c.cy }],
+      dataLabels: { enabled: false },
+      marker: {
+        symbol: "circle",
+        radius: R,
+        fillColor: Highcharts.color(c.color).setOpacity(0.18).get("rgba"),
+        lineColor: Highcharts.color(c.color).setOpacity(0.6).get("rgba"),
+        lineWidth: 2.5,
+        states: { hover: { enabled: false } },
+      },
+    })),
+    // Category names outside each circle, on its outer side
+    {
+      name: "Categories",
+      marker: { enabled: false },
+      data: catLabels.map((lb) => ({
+        x: lb.x,
+        y: lb.y,
+        name: lb.text,
+        dataLabels: { align: lb.align, x: lb.align === "right" ? 4 : lb.align === "left" ? -4 : 0 },
+      })),
+      dataLabels: {
+        format: "{point.name}",
+        verticalAlign: "middle",
+        style: { ...labelStyle, fontSize: "19px", fontWeight: "700", fontFamily: "Georgia, serif" },
+      },
+    },
+    // Item labels, text only; the triple overlap is set bold and larger
+    {
+      name: "Items",
+      marker: { enabled: false },
+      data: items.map((item) => ({
+        x: item.x,
+        y: item.y,
+        name: item.label,
+        dataLabels: { style: { ...labelStyle, fontSize: item.abc ? "17px" : "15px", fontWeight: item.abc ? "700" : "400" } },
+      })),
+      dataLabels: { format: "{point.name}", align: "center", verticalAlign: "middle" },
+    },
+  ],
 });

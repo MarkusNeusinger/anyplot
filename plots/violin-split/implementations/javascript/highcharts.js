@@ -1,7 +1,7 @@
 // anyplot.ai
 // violin-split: Split Violin Plot
-// Library: highcharts 12.6.0 | JavaScript 22.23.2
-// Quality: 87/100 | Created: 2026-09-09
+// Library: highcharts 13.1.1 | JavaScript 22.23.5
+// Quality: 82/100 | Updated: 2026-12-15
 
 // Only the core Highcharts bundle is loaded (no highcharts-more), so there is
 // no native arearange/violin series. Instead each half-violin is a plain
@@ -14,31 +14,70 @@
 //# anyplot-orientation: landscape
 const t = window.ANYPLOT_TOKENS;
 
-// --- Deterministic RNG (LCG) + Box-Muller normal samples -------------------
-let seed = 42;
-function rand() {
-  seed = (seed * 1103515245 + 12345) & 0x7fffffff;
-  return seed / 0x7fffffff;
+// Columns: set these to your data's column names
+const CLINIC = "Clinic"; // role: category
+const SCORE = "Recovery Score"; // role: value
+const PHASE = "Treatment phase"; // role: split_group
+
+// Constants
+const HALF_WIDTH = 0.42; // tallest density of a half reaches this far from the row's baseline
+
+// Data: replace this block with your own records, one object per row
+const rows = [];
+{
+  // Deterministic LCG + Box-Muller normal samples
+  let seed = 42;
+  const rand = () => {
+    seed = (seed * 1103515245 + 12345) & 0x7fffffff;
+    return seed / 0x7fffffff;
+  };
+  const normal = (mean, sd) => {
+    const u1 = Math.max(rand(), 1e-9);
+    const u2 = rand();
+    return mean + sd * Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
+  };
+  const spec = [
+    { clinic: "Clinic A", before: [52, 14], after: [68, 10] },
+    { clinic: "Clinic B", before: [48, 16], after: [64, 12] },
+    { clinic: "Clinic C", before: [58, 12], after: [70, 9] },
+    { clinic: "Clinic D", before: [45, 18], after: [60, 14] },
+  ];
+  for (const s of spec) {
+    for (const [phase, [mean, sd]] of [
+      ["Before treatment", s.before],
+      ["After treatment", s.after],
+    ]) {
+      for (let k = 0; k < 180; k++) {
+        rows.push({
+          [CLINIC]: s.clinic,
+          [SCORE]: Math.min(100, Math.max(0, normal(mean, sd))),
+          [PHASE]: phase,
+        });
+      }
+    }
+  }
 }
-function normal(mean, std) {
-  const u1 = Math.max(rand(), 1e-9);
-  const u2 = rand();
-  return mean + std * Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
-}
-function clamp01to100(v) {
-  return Math.min(100, Math.max(0, v));
-}
+const data = rows;
+
+// Plot: reads only data and the constants above
+const clinics = [...new Set(data.map((d) => d[CLINIC]))];
+const phases = [...new Set(data.map((d) => d[PHASE]))];
+const valid = data.map((d) => d[SCORE]).filter((v) => v != null);
+const lo = Math.min(...valid);
+const hi = Math.max(...valid);
+const grid = [];
+for (let i = 0; i <= 50; i++) grid.push(lo + ((hi - lo) * i) / 50);
+
 function std(arr) {
   const m = arr.reduce((a, b) => a + b, 0) / arr.length;
-  const v = arr.reduce((a, b) => a + (b - m) * (b - m), 0) / arr.length;
-  return Math.sqrt(v);
+  return Math.sqrt(arr.reduce((a, b) => a + (b - m) * (b - m), 0) / arr.length);
 }
 function median(arr) {
   const s = [...arr].sort((a, b) => a - b);
   const mid = Math.floor(s.length / 2);
   return s.length % 2 ? s[mid] : (s[mid - 1] + s[mid]) / 2;
 }
-function kde(samples, grid, bandwidth) {
+function kde(samples, bandwidth) {
   return grid.map((x) => {
     let sum = 0;
     for (const v of samples) {
@@ -49,62 +88,34 @@ function kde(samples, grid, bandwidth) {
   });
 }
 
-// --- Data: patient recovery scores before/after treatment, per clinic ------
-const clinics = [
-  { name: "Clinic A", before: { mean: 52, std: 14 }, after: { mean: 68, std: 10 } },
-  { name: "Clinic B", before: { mean: 48, std: 16 }, after: { mean: 64, std: 12 } },
-  { name: "Clinic C", before: { mean: 58, std: 12 }, after: { mean: 70, std: 9 } },
-  { name: "Clinic D", before: { mean: 45, std: 18 }, after: { mean: 60, std: 14 } },
-];
-const SAMPLES_PER_GROUP = 180;
-const HALF_WIDTH = 0.42;
-const grid = [];
-for (let x = 0; x <= 100; x += 2) grid.push(x);
-
 const areaSeries = [];
-const beforeMedians = [];
-const afterMedians = [];
+const medianPoints = phases.map(() => []);
 
 clinics.forEach((clinic, i) => {
-  const beforeSamples = Array.from({ length: SAMPLES_PER_GROUP }, () =>
-    clamp01to100(normal(clinic.before.mean, clinic.before.std)),
-  );
-  const afterSamples = Array.from({ length: SAMPLES_PER_GROUP }, () =>
-    clamp01to100(normal(clinic.after.mean, clinic.after.std)),
-  );
-
-  const beforeBw = 1.06 * std(beforeSamples) * Math.pow(beforeSamples.length, -0.2);
-  const afterBw = 1.06 * std(afterSamples) * Math.pow(afterSamples.length, -0.2);
-  const beforeDensity = kde(beforeSamples, grid, beforeBw);
-  const afterDensity = kde(afterSamples, grid, afterBw);
-  const beforeMax = Math.max(...beforeDensity);
-  const afterMax = Math.max(...afterDensity);
-
-  areaSeries.push({
-    name: "Before treatment",
-    type: "area",
-    color: t.palette[0],
-    threshold: i,
-    showInLegend: i === 0,
-    data: grid.map((x, idx) => ({ x, y: i - (beforeDensity[idx] / beforeMax) * HALF_WIDTH })),
-    tooltip: { pointFormatter: function () { return `Before · score ${this.x}`; } },
+  phases.forEach((phase, p) => {
+    const samples = data
+      .filter((d) => d[CLINIC] === clinic && d[PHASE] === phase && d[SCORE] != null)
+      .map((d) => d[SCORE]);
+    const bandwidth = 1.06 * std(samples) * Math.pow(samples.length, -0.2);
+    const density = kde(samples, bandwidth);
+    const peak = Math.max(...density);
+    // the first group hangs below the row's baseline, the second rises above it
+    const sign = p === 0 ? -1 : 1;
+    areaSeries.push({
+      name: phase,
+      type: "area",
+      color: t.palette[p],
+      threshold: i,
+      showInLegend: i === 0,
+      data: grid.map((x, idx) => ({ x, y: i + sign * (density[idx] / peak) * HALF_WIDTH })),
+      tooltip: { pointFormatter: function () { return `${phase} · ${SCORE} ${this.x.toFixed(0)}`; } },
+    });
+    medianPoints[p].push({ x: median(samples), y: i });
   });
-  areaSeries.push({
-    name: "After treatment",
-    type: "area",
-    color: t.palette[1],
-    threshold: i,
-    showInLegend: i === 0,
-    data: grid.map((x, idx) => ({ x, y: i + (afterDensity[idx] / afterMax) * HALF_WIDTH })),
-    tooltip: { pointFormatter: function () { return `After · score ${this.x}`; } },
-  });
-
-  beforeMedians.push({ x: median(beforeSamples), y: i });
-  afterMedians.push({ x: median(afterSamples), y: i });
 });
 
-// --- Chart -------------------------------------------------------------
 Highcharts.chart("container", {
+  palette: { colorScheme: t.theme },
   chart: {
     type: "area",
     backgroundColor: "transparent",
@@ -112,6 +123,7 @@ Highcharts.chart("container", {
     style: { fontFamily: "inherit" },
   },
   credits: { enabled: false },
+  colors: t.palette,
   title: {
     text: "violin-split · javascript · highcharts · anyplot.ai",
     style: { color: t.ink, fontSize: "22px", fontWeight: "600" },
@@ -121,9 +133,7 @@ Highcharts.chart("container", {
     style: { color: t.inkSoft, fontSize: "14px" },
   },
   xAxis: {
-    min: 0,
-    max: 100,
-    title: { text: "Recovery Score", style: { color: t.inkSoft, fontSize: "16px" } },
+    title: { text: SCORE, style: { color: t.inkSoft, fontSize: "16px" } },
     gridLineColor: t.grid,
     gridLineWidth: 1,
     lineColor: t.inkSoft,
@@ -143,7 +153,7 @@ Highcharts.chart("container", {
     labels: {
       style: { color: t.inkSoft, fontSize: "14px" },
       formatter: function () {
-        return clinics[this.value] ? clinics[this.value].name : "";
+        return clinics[this.value] ?? "";
       },
     },
     plotLines: clinics.map((_, i) => ({ value: i, color: t.grid, width: 1, zIndex: 2 })),
@@ -163,23 +173,14 @@ Highcharts.chart("container", {
   },
   series: [
     ...areaSeries,
-    {
-      name: "Median (before)",
+    ...phases.map((phase, p) => ({
+      name: `Median (${phase})`,
       type: "scatter",
       color: t.ink,
-      data: beforeMedians,
+      data: medianPoints[p],
       marker: { symbol: "diamond", radius: 4, lineWidth: 0 },
       showInLegend: false,
-      tooltip: { pointFormatter: function () { return `Median before: ${this.x}`; } },
-    },
-    {
-      name: "Median (after)",
-      type: "scatter",
-      color: t.ink,
-      data: afterMedians,
-      marker: { symbol: "diamond", radius: 4, lineWidth: 0 },
-      showInLegend: false,
-      tooltip: { pointFormatter: function () { return `Median after: ${this.x}`; } },
-    },
+      tooltip: { pointFormatter: function () { return `Median ${phase}: ${this.x.toFixed(1)}`; } },
+    })),
   ],
 });

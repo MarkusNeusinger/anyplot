@@ -1,14 +1,25 @@
 // anyplot.ai
 // volcano-basic: Volcano Plot for Statistical Significance
-// Library: highcharts 12.6.0 | JavaScript 22.23.2
-// Quality: 91/100 | Created: 2026-09-09
+// Library: highcharts 13.1.1 | JavaScript 22.23.5
+// Quality: 85/100 | Updated: 2026-12-15
 
 const t = window.ANYPLOT_TOKENS;
 // ANYPLOT_TOKENS has no "muted" anchor — derive it per default-style-guide.md
 // theme-adaptive chrome table (INK_MUTED: #6B6A63 light / #A8A79F dark).
 const MUTED = t.theme === "dark" ? "#A8A79F" : "#6B6A63";
 
-// --- Data (in-memory, deterministic LCG) ------------------------------------
+// Constants
+const FC_THRESHOLD = 1; // log2 fold change cutoff (2-fold)
+const P_THRESHOLD = 1.3; // -log10(0.05)
+const LABEL_COUNT = 6; // top significant features named on the chart
+
+// Columns: set these to your data's column names
+const LOG2FC = "log2 fold change"; // role: log2_fold_change
+const NEGLOGP = "-log10(p-value)"; // role: neg_log10_pvalue
+const GENE = "Gene"; // role: label
+const SIGNIFICANT = "Significant"; // role: significant
+
+// Data: replace this block with your own records, one object per row
 // Simulated differential gene expression results (RNA-seq treatment vs. control).
 function lcg(seed) {
   let state = seed;
@@ -23,39 +34,35 @@ const randn = () => {
   const u2 = rand();
   return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
 };
-
-const FC_THRESHOLD = 1; // log2 fold change cutoff (2-fold)
-const P_THRESHOLD = 1.3; // -log10(0.05)
-
 const genePrefixes = ["BRCA", "TP53", "MYC", "EGFR", "KRAS", "PTEN", "AKT", "PIK3", "VEGF", "CDK"];
 const geneCount = 600;
-const downregulated = [];
-const upregulated = [];
-const nonsignificant = [];
-
-for (let i = 0; i < geneCount; i++) {
+const data = Array.from({ length: geneCount }, (_, i) => {
   const logFc = randn() * 1.4;
   const noise = Math.abs(randn()) * 0.9;
   // Genes with larger |fold change| tend to carry more significance (realistic funnel shape).
   const negLog10P = Math.max(0.02, Math.abs(logFc) * 1.6 + noise);
-  const label = `${genePrefixes[i % genePrefixes.length]}${i}`;
-  const point = { x: Number(logFc.toFixed(3)), y: Number(negLog10P.toFixed(3)), name: label };
+  return {
+    [LOG2FC]: Number(logFc.toFixed(3)),
+    [NEGLOGP]: Number(negLog10P.toFixed(3)),
+    [GENE]: `${genePrefixes[i % genePrefixes.length]}${i}`,
+    [SIGNIFICANT]: negLog10P >= P_THRESHOLD && Math.abs(logFc) >= FC_THRESHOLD,
+  };
+});
 
-  const isSignificant = negLog10P >= P_THRESHOLD && Math.abs(logFc) >= FC_THRESHOLD;
-  if (isSignificant && logFc > 0) {
-    upregulated.push(point);
-  } else if (isSignificant && logFc < 0) {
-    downregulated.push(point);
-  } else {
-    nonsignificant.push(point);
-  }
-}
+// Plot: reads only data and the constants above
+const rows = data.filter((d) => d[LOG2FC] != null && d[NEGLOGP] != null);
+const toPoint = (d) => ({ x: d[LOG2FC], y: d[NEGLOGP], name: d[GENE] });
+const upregulated = rows.filter((d) => d[SIGNIFICANT] && d[LOG2FC] > 0).map(toPoint);
+const downregulated = rows.filter((d) => d[SIGNIFICANT] && d[LOG2FC] < 0).map(toPoint);
+const nonsignificant = rows.filter((d) => !d[SIGNIFICANT] || d[LOG2FC] === 0).map(toPoint);
 
 // Top significant features by combined score, labeled directly on the chart.
-const topLabeled = [...upregulated, ...downregulated]
-  .sort((a, b) => Math.abs(b.x) * b.y - Math.abs(a.x) * a.y)
-  .slice(0, 6);
-const topLabelSet = new Set(topLabeled.map((p) => p.name));
+const topLabelSet = new Set(
+  [...upregulated, ...downregulated]
+    .sort((a, b) => Math.abs(b.x) * b.y - Math.abs(a.x) * a.y)
+    .slice(0, LABEL_COUNT)
+    .map((p) => p.name),
+);
 
 const addDataLabel = (p) => ({
   ...p,
@@ -64,8 +71,8 @@ const addDataLabel = (p) => ({
     : undefined,
 });
 
-// --- Chart -------------------------------------------------------------------
 Highcharts.chart("container", {
+  palette: { colorScheme: t.theme },
   chart: {
     type: "scatter",
     backgroundColor: "transparent",
@@ -83,7 +90,7 @@ Highcharts.chart("container", {
     style: { color: t.inkSoft, fontSize: "14px" },
   },
   xAxis: {
-    title: { text: "log2 fold change", style: { color: t.inkSoft, fontSize: "16px" } },
+    title: { text: LOG2FC, style: { color: t.inkSoft, fontSize: "16px" } },
     lineColor: t.inkSoft,
     tickColor: t.inkSoft,
     gridLineColor: t.grid,
@@ -95,7 +102,7 @@ Highcharts.chart("container", {
     ],
   },
   yAxis: {
-    title: { text: "-log10(p-value)", style: { color: t.inkSoft, fontSize: "16px" } },
+    title: { text: NEGLOGP, style: { color: t.inkSoft, fontSize: "16px" } },
     lineColor: t.inkSoft,
     tickColor: t.inkSoft,
     gridLineColor: t.grid,
