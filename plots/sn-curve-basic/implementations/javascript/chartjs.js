@@ -1,14 +1,14 @@
 // anyplot.ai
 // sn-curve-basic: S-N Curve (Wöhler Curve)
 // Library: chartjs 4.6.1 | JavaScript 22.23.5
-// Quality: 83/100 | Updated: 2026-12-15
+// Quality: 84/100 | Updated: 2026-12-15
 
 const t = window.ANYPLOT_TOKENS;
 
 // Constants: material properties of the steel alloy (MPa) and where the endurance limit starts
 const ULTIMATE_STRENGTH = 780;
 const YIELD_STRENGTH = 620;
-const ENDURANCE_LIMIT = 230;
+const ENDURANCE_LIMIT = 200;
 const ENDURANCE_START = 1e6; // cycles beyond which the endurance limit applies
 
 // Columns: set these to your data's column names
@@ -54,7 +54,8 @@ const xMax = Math.pow(10, Math.ceil(Math.max(...logN)) + 1);
 const yMin = Math.min(...data.map((d) => d[STRESS])) * 0.68;
 const yMax = Math.max(ULTIMATE_STRENGTH, ...data.map((d) => d[STRESS])) * 1.09;
 
-const fitLine = [xMin, xMax].map((n) => ({ x: n, y: fitA * Math.pow(n, fitB) }));
+// The fit spans the tested cycle range, so it stays above the endurance limit
+const fitLine = [Math.min(...data.map((d) => d[CYCLES])), Math.max(...data.map((d) => d[CYCLES]))].map((n) => ({ x: n, y: fitA * Math.pow(n, fitB) }));
 const hLine = (y, x0 = xMin) => [
   { x: x0, y },
   { x: xMax, y },
@@ -89,6 +90,7 @@ new Chart(canvas, {
         label: "Basquin fit",
         data: fitLine,
         type: "line",
+        pointStyle: "line",
         borderColor: t.palette[1],
         backgroundColor: t.palette[1],
         borderWidth: 3,
@@ -100,6 +102,7 @@ new Chart(canvas, {
         label: `Ultimate strength (${ULTIMATE_STRENGTH} MPa)`,
         data: hLine(ULTIMATE_STRENGTH),
         type: "line",
+        pointStyle: "line",
         borderColor: t.palette[2],
         backgroundColor: t.palette[2],
         borderWidth: 2,
@@ -112,6 +115,7 @@ new Chart(canvas, {
         label: `Yield strength (${YIELD_STRENGTH} MPa)`,
         data: hLine(YIELD_STRENGTH),
         type: "line",
+        pointStyle: "line",
         borderColor: t.palette[3],
         backgroundColor: t.palette[3],
         borderWidth: 2,
@@ -124,6 +128,7 @@ new Chart(canvas, {
         label: `Endurance limit (${ENDURANCE_LIMIT} MPa)`,
         data: hLine(ENDURANCE_LIMIT, ENDURANCE_START),
         type: "line",
+        pointStyle: "line",
         borderColor: t.palette[5],
         backgroundColor: t.palette[5],
         borderWidth: 2,
