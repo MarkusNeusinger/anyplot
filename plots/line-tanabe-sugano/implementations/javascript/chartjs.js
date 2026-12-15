@@ -6,7 +6,13 @@
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data ------------------------------------------------------------------
+// Columns: set these to your data's column names
+const FIELD = "Δₒ/B"; // role: delta_over_b
+const TERM = "term"; // role: term
+const ENERGY = "E/B"; // role: energy_over_b
+const SPIN_ALLOWED = "spin_allowed"; // role: spin_allowed
+
+// Data
 // d² (V³⁺) in an octahedral field at C/B = 4.42. Term energies come from the
 // Tanabe-Sugano matrices for d², in units of B with the Racah A dropped and
 // Dq = Δo/10: every cubic term is a 1x1 or 2x2 block that is diagonalised
@@ -51,24 +57,36 @@ const terms = [
 // Δo/B from 0 to 40 in 321 steps — dense enough to keep avoided crossings smooth
 const fieldStrengths = Array.from({ length: 321 }, (_, i) => i / 8);
 
-// Imprint palette positions 1-8 in canonical order; spin-allowed terms (the ones
+const data = terms.flatMap((term) =>
+    fieldStrengths.map((fieldStrength) => ({
+        [FIELD]: fieldStrength,
+        [TERM]: term.label,
+        [ENERGY]: term.energy(fieldStrength / 10) - groundTerm(fieldStrength / 10),
+        [SPIN_ALLOWED]: term.spinAllowed,
+    }))
+);
+
+// Plot
+// Imprint palette positions in order of appearance; spin-allowed terms (the ones
 // sharing the ground term's triplet multiplicity, so the strong absorptions) are
 // thick and solid, spin-forbidden singlets thin and dashed.
-const datasets = terms.map((term, i) => ({
-    label: term.label,
-    data: fieldStrengths.map((fieldStrength) => ({
-        x: fieldStrength,
-        y: term.energy(fieldStrength / 10) - groundTerm(fieldStrength / 10),
-    })),
-    borderColor: t.palette[i],
-    borderWidth: term.spinAllowed ? 6 : 3,
-    borderDash: term.spinAllowed ? [] : [13, 10],
-    pointRadius: 0,
-    // the flat ground term runs along the x axis — let its full stroke draw
-    clip: 8,
-}));
+const termNames = [...new Set(data.map((d) => d[TERM]))];
+const datasets = termNames.map((name, i) => {
+    const rows = data.filter((d) => d[TERM] === name);
+    return {
+        label: name,
+        data: rows.map((d) => ({ x: d[FIELD], y: d[ENERGY] })),
+        borderColor: t.palette[i],
+        borderWidth: rows[0][SPIN_ALLOWED] ? 6 : 3,
+        borderDash: rows[0][SPIN_ALLOWED] ? [] : [13, 10],
+        pointRadius: 0,
+        // the flat ground term runs along the x axis — let its full stroke draw
+        clip: 8,
+    };
+});
+const xMax = Math.max(...data.map((d) => d[FIELD]));
+const yMax = Math.ceil(Math.max(...data.map((d) => d[ENERGY])) / 10) * 10;
 
-// --- Mount -----------------------------------------------------------------
 const canvas = document.createElement("canvas");
 document.getElementById("container").appendChild(canvas);
 
@@ -101,7 +119,6 @@ const termLabels = {
     },
 };
 
-// --- Chart -----------------------------------------------------------------
 new Chart(canvas, {
     type: "line",
     data: { datasets },
@@ -131,16 +148,16 @@ new Chart(canvas, {
             x: {
                 type: "linear",
                 min: 0,
-                max: 40,
-                title: { display: true, text: "Δₒ/B — reduced ligand-field strength", color: t.ink, font: { size: 19 } },
+                max: xMax,
+                title: { display: true, text: `${FIELD} — reduced ligand-field strength`, color: t.ink, font: { size: 19 } },
                 ticks: { color: t.inkSoft, font: { size: 16 }, stepSize: 5, padding: 8 },
                 grid: { color: t.grid, tickLength: 0 },
                 border: { color: t.grid },
             },
             y: {
                 min: 0,
-                max: 80,
-                title: { display: true, text: "E/B — term energy above ground term", color: t.ink, font: { size: 19 } },
+                max: yMax,
+                title: { display: true, text: `${ENERGY} — term energy above ground term`, color: t.ink, font: { size: 19 } },
                 ticks: { color: t.inkSoft, font: { size: 16 }, stepSize: 10, padding: 8 },
                 grid: { color: t.grid, tickLength: 0 },
                 border: { color: t.grid },
