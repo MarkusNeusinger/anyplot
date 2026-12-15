@@ -1,23 +1,10 @@
 // anyplot.ai
 // pie-basic: Basic Pie Chart
 // Library: chartjs 4.6.1 | JavaScript 22.23.5
-// Quality: 85/100 | Updated: 2026-12-05
+// Quality: 85/100 | Updated: 2026-12-15
 //# anyplot-orientation: square
 
 const t = window.ANYPLOT_TOKENS;
-
-// Data — global cloud-infrastructure market share (illustrative 2025 figures).
-// Real categories in descending share, "Others" pinned at the end as the
-// catch-all bucket.
-const labels = [
-  "AWS",
-  "Microsoft Azure",
-  "Google Cloud",
-  "Alibaba Cloud",
-  "Oracle Cloud",
-  "Others",
-];
-const shares = [31, 25, 11, 4, 3, 26];
 
 // --- Color helpers ----------------------------------------------------------
 const hexToRgb = (h) => [
@@ -33,9 +20,29 @@ const relLuminance = ([r, g, b]) => {
   return 0.2126 * norm[0] + 0.7152 * norm[1] + 0.0722 * norm[2];
 };
 
+// Columns: set these to your data's column names
+const CLOUD = "Provider"; // role: category
+const SHARE = "Market share (%)"; // role: value
+
+// Data — global cloud-infrastructure market share (illustrative 2025 figures).
+// Real categories in descending share, "Others" pinned at the end as the
+// catch-all bucket.
+const data = [
+  { [CLOUD]: "AWS", [SHARE]: 31 },
+  { [CLOUD]: "Microsoft Azure", [SHARE]: 25 },
+  { [CLOUD]: "Google Cloud", [SHARE]: 11 },
+  { [CLOUD]: "Alibaba Cloud", [SHARE]: 4 },
+  { [CLOUD]: "Oracle Cloud", [SHARE]: 3 },
+  { [CLOUD]: "Others", [SHARE]: 26 },
+];
+
+// Plot
+const labels = data.map((d) => d[CLOUD]);
+const shares = data.map((d) => d[SHARE]);
+
 // Imprint palette positions 1→6 — first slice (the AWS leader) is brand green.
 // Every slice keeps its own palette position, identical in both themes.
-const sliceRgb = shares.map((_, i) => hexToRgb(t.palette[i]));
+const sliceRgb = shares.map((_, i) => hexToRgb(t.palette[i % t.palette.length]));
 const sliceColors = sliceRgb.map(([r, g, b]) => `rgb(${r}, ${g}, ${b})`);
 
 // Per-slice label color: white on dark wedges, dark ink on light wedges.
