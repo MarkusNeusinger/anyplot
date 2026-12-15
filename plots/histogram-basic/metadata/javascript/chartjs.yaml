@@ -2,130 +2,128 @@ library: chartjs
 language: javascript
 specification_id: histogram-basic
 created: '2026-08-26T06:15:51Z'
-updated: '2026-08-26T06:31:53Z'
+updated: '2026-12-15T08:04:31Z'
 generated_by: claude-sonnet
-workflow_run: 32936943447
+workflow_run: 49492900486
 issue: 654
-language_version: 22.23.2
-library_version: 4.4.7
+language_version: 22.23.5
+library_version: 4.6.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/histogram-basic/javascript/chartjs/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/histogram-basic/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/histogram-basic/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/histogram-basic/javascript/chartjs/plot-dark.html
-quality_score: 91
+quality_score: 81
 review:
   strengths:
-  - Modal bin is highlighted with a second Imprint palette color (palette[2]) and
-    the mean score is annotated with a dashed reference line and label via a custom
-    afterDatasetsDraw plugin, directly fixing the attempt-1 'no visual hierarchy or
-    storytelling' finding.
-  - Widened separation between the two generating normal distributions (mean 78 vs
-    mean 40, 80/20 mix) now produces a clearly legible secondary bump around scores
-    32-46, fixing the attempt-1 'mixture barely visible' finding.
-  - Y-axis label now reads 'Frequency (Students)', adding the units that attempt 1
-    was missing.
-  - Correct zero-gap histogram encoding (categoryPercentage/barPercentage = 1.0) with
-    thin pageBg-colored borders between bins, beginAtZero on the y-axis, deterministic
-    fixed-seed LCG data generation, and theme-correct chrome in both renders.
-  - Custom Chart.js plugin (afterDatasetsDraw) for the mean-line annotation is a genuine
-    library-specific technique, not a generic bar-as-histogram default.
+  - Correct zero-gap histogram encoding (categoryPercentage and barPercentage 1.0)
+    with thin pageBg-colored borders that keep bin edges distinguishable in both themes
+  - Bimodal seeded data (80/20 mix of N(78,8) and N(40,10)) shows a dominant mode,
+    a secondary cluster and a sparse left tail
+  - 'Theme tokens threaded through title, axis titles, ticks and grid; both renders
+    theme-correct with #009E73 bars'
+  - 'Clean adaptable structure: role constant SCORE, one Data block of records, plot
+    code reading only data'
   weaknesses:
-  - The modal bin's blue highlight color has no legend or annotation explaining what
-    it represents — a viewer sees one bar colored differently from the rest with no
-    textual cue (unlike the mean line, which is self-labeled). Consider a small 'Most
-    common range' label or caption near the bar.
-  - 'Design Excellence is solid but still fairly minimal: one accent color plus one
-    reference line. Further hierarchy (e.g. a subtle callout box, secondary annotation
-    for the smaller cluster) would push this toward publication-grade polish.'
+  - 'SC-03 (both): x tick labels are the rounded left edges of the bins (4, 13, 23,
+    32, 41 ...) printed under the bar centers, so they are non-round and sit half
+    a bin (about 4.7 points) right of the value they name → bin edges at round values
+    (e.g. 0, 10, 20 ... with a bin width of 5) and ticks aligned to the edges, e.g.
+    a linear x axis with offset:false or round-width bins. Likely cause: binWidth
+    = (max-min)/20 and labels = Math.round(minValue + i*binWidth) on a category axis.'
+  - 'Suggestion: a light outline color one step off the page could make the bin edges
+    a touch crisper on the dark render.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 — not pure white, not dark.
-      Chrome: Title "histogram-basic · javascript · chartjs · anyplot.ai" bold dark ink, centered top, fully visible with no clipping. X-axis title "Exam Score" and Y-axis title "Frequency (Students)" in dark ink, both legible. Tick labels in a softer gray, readable. Subtle horizontal-only gridlines. A dashed black vertical reference line labeled "Mean: 70.1" sits above the modal bin cluster and does not overlap the title.
-      Data: 20 contiguous bars, no gaps, thin off-white (pageBg) borders between bins. All bars are Imprint brand green (#009E73) except the single tallest (modal) bin, which is a second Imprint palette blue. Distribution shows a dominant right-side cluster (scores ~63-92) plus a clearly visible secondary bump around scores 32-46, correctly reflecting the two-group generating mixture.
+      Background: warm off-white, consistent with #FAF8F1.
+      Chrome: title 'histogram-basic · javascript · chartjs · anyplot.ai' bold dark ink centered at the top; axis titles 'Exam Score' and 'Frequency (Students)' in dark ink; gray tick labels (x: 4, 13, 23 ... 89; y: 0-80 by 10); subtle horizontal grid only. All readable.
+      Data: 20 contiguous #009E73 bars with thin off-white edges, rising from zero; main mode at about 70-80 (peak 75), secondary bump at about 32-46 (peak 21), sparse left tail with one empty bin.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 — not pure black, not light.
-      Chrome: Same title, axis titles, and tick labels now rendered in light/off-white ink, fully legible against the dark background. The mean-line dashed reference and its label switch to white ink, still readable and non-overlapping with the title. Gridlines remain subtle.
-      Data: Same 20 bars with identical green/blue data colors as the light render (only the bin-separator border color flips to match pageBg) — confirms only chrome changed between themes. No dark-on-dark text failures found; all labels and the mean annotation are clearly visible.
+      Background: warm near-black, consistent with #1A1A17.
+      Chrome: same title, axis titles and ticks in light ink, fully readable; grid subtle. No dark-on-dark text.
+      Data: identical #009E73 bars and counts as the light render; bin edges now drawn in the dark page color, still distinguishable.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All fonts explicitly sized, readable in both themes and at ~400px
-          mobile scale
+        comment: Title 22 px bold, axis titles 16 px, ticks 14 px as the library prompt
+          sets them; all readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Mean-line label sits clear of the title and bars, no collisions
+        comment: No text collisions; bars do not overlap
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Bars and mean line clearly visible against both backgrounds
+        comment: 20 solid bars clearly visible on both backgrounds; thin page-colored
+          edges separate bins
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green/blue accent, not red-green as sole signal, good contrast
+        comment: Single green series, high contrast on both surfaces, no red-green
+          signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas dimension gate passed; no overflow or clipping
+        comment: Plot area fills the landscape canvas; nothing clipped or overflowing;
+          canvas gate passed
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Y-axis now includes units ('Frequency (Students)'), fixing attempt-1
-          feedback
+        comment: '''Exam Score'' and ''Frequency (Students)'' are descriptive with
+          the count unit'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First/majority series is #009E73; modal accent uses in-palette color;
-          backgrounds theme-correct in both renders'
+        comment: 'Bars are #009E73 (palette[0]); backgrounds #FAF8F1 / #1A1A17; chrome
+          flips correctly'
     design_excellence:
-      score: 14
+      score: 8
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 4
         max: 8
         passed: true
-        comment: Two-tone modal accent plus mean-line annotation create intentional
-          hierarchy, up from the flat single-color fill in attempt 1
+        comment: Style-guide baseline (token chrome, explicit sizes, one palette color);
+          nothing beyond it
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 2
         max: 6
         passed: true
-        comment: Clean y-axis-only grid, no clutter, but otherwise unchanged from
-          attempt 1's refinement level
+        comment: 'Vertical grid off, subtle horizontal grid: the spine and grid rules
+          met, nothing beyond'
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
         passed: true
-        comment: Modal bin and mean line give a clear focal point, but the blue modal
-          color is not itself labeled/explained
+        comment: Distribution displayed as-is; the bimodal data carries the story,
+          no hierarchy chosen beyond the spec
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -133,26 +131,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct histogram via binned bar chart
+        comment: 'Correct basic histogram: contiguous bars, one series, no reference
+          lines or highlights'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: No gaps between bars, thin bin-edge borders, y-axis starts at zero
+        comment: No gaps (categoryPercentage/barPercentage 1.0), thin pageBg edges
+          between bins, y from zero; C1-C4 all met
       - id: SC-03
         name: Data Mapping
-        score: 3
+        score: 2
         max: 3
-        passed: true
-        comment: X = score bins, Y = frequency, all data represented
+        passed: false
+        comment: Counts mapped correctly, y at zero; but x tick labels are rounded
+          bin starts (4, 13, 23, 32 ...) centered under bars, non-round and offset
+          from the edge they name (defect line)
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches required format; legend correctly omitted for single
-          series
+        comment: Title matches the required format; legend correctly hidden for one
+          series (N/A)
     data_quality:
       score: 15
       max: 15
@@ -162,31 +164,32 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Secondary cluster around scores 32-46 is now clearly visible, fixing
-          attempt-1's 'barely visible mixture' finding
+        comment: '400 values with a dominant mode near 78, a smaller mode near 40
+          and a sparse left tail: skew, clusters and tails all visible'
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Exam-score scenario is plausible and neutral
+        comment: 'Exam scores of 400 students: plausible and neutral'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 0-100 score range with sensible frequency counts for 400 students
+        comment: Scores clamped to 0-100, bin counts up to 75 for n=400; no Check
+          values in the spec
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: Small LCG/normal helpers and the plugin object are necessary for
-          the technique, not over-engineering
+        comment: Columns -> Data -> Plot zones top to bottom; only the seeded LCG
+          and a small normal() helper above use
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -198,45 +201,45 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: No unused imports; uses harness globals only
+        comment: No imports; harness globals only
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: No fake interactivity; plugin draws a real, functional reference
-          line
+        comment: Short written-out binning, which the library prompt permits (Chart.js
+          has no stats helpers); no dead code
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'Correct mount-node contract, animation: false, current Chart.js
-          API'
+        comment: Mount-node contract, animation false, current Chart.js 4 API; harness
+          writes plot-{theme}.png/.html
     library_mastery:
-      score: 9
+      score: 4
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
+        score: 3
         max: 5
         passed: true
-        comment: Idiomatic bar-as-histogram plus correct use of the Chart.js plugin
-          API (afterDatasetsDraw)
+        comment: 'Idiomatic bar dataset with categoryPercentage/barPercentage 1.0
+          for a histogram: the default level'
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 1
         max: 5
         passed: true
-        comment: Custom afterDatasetsDraw plugin for the mean-line annotation is a
-          genuine chartjs-specific feature, fixing attempt-1's 'generic technique'
-          finding
+        comment: No Chart.js-distinctive feature beyond what the library prompt mandates
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-5ee43a5243
+  rendered_at: '2026-12-15T08:01:25Z'
 impl_tags:
   dependencies: []
-  techniques:
-  - annotations
+  techniques: []
   patterns:
   - data-generation
   dataprep:
