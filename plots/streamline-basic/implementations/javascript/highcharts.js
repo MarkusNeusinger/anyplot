@@ -79,14 +79,22 @@ function velocityAt(x, y) {
 }
 
 // Trace one streamline by RK4, integrating both ways from its seed
-const STEP = 0.035;
-const MAX_STEPS = 480;
+// Steps are arc lengths, so segments stay short where the flow is fast
+const STEP = 0.03;
+const MAX_STEPS = 700;
+
+function unitVelocityAt(x, y) {
+  const w = velocityAt(x, y);
+  if (!w) return null;
+  const speed = Math.hypot(w[0], w[1]);
+  return speed > 0 ? [w[0] / speed, w[1] / speed] : null;
+}
 
 function rk4Step(x, y, h) {
-  const k1 = velocityAt(x, y);
-  const k2 = k1 && velocityAt(x + (h * k1[0]) / 2, y + (h * k1[1]) / 2);
-  const k3 = k2 && velocityAt(x + (h * k2[0]) / 2, y + (h * k2[1]) / 2);
-  const k4 = k3 && velocityAt(x + h * k3[0], y + h * k3[1]);
+  const k1 = unitVelocityAt(x, y);
+  const k2 = k1 && unitVelocityAt(x + (h * k1[0]) / 2, y + (h * k1[1]) / 2);
+  const k3 = k2 && unitVelocityAt(x + (h * k2[0]) / 2, y + (h * k2[1]) / 2);
+  const k4 = k3 && unitVelocityAt(x + h * k3[0], y + h * k3[1]);
   if (!k4) return null;
   return [
     x + (h * (k1[0] + 2 * k2[0] + 2 * k3[0] + k4[0])) / 6,
@@ -101,23 +109,52 @@ function traceHalf(x0, y0, h) {
     if (!velocityAt(point[0], point[1])) break;
     path.push(point);
     point = rk4Step(point[0], point[1], h);
+    // A closed loop around a vortex core ends where it meets its own start
+    if (point && i > 20 && Math.hypot(point[0] - x0, point[1] - y0) < STEP) {
+      path.push([x0, y0]);
+      break;
+    }
   }
   return path;
 }
 
-// Seeds: an upstream row across the full inflow edge; each line is traced
-// forward and backward, so the deflection around each vortex emerges from the field.
-const SEED_COUNT = 13;
+// Seeds: a column across the upstream edge plus short columns through each vortex
+// core, so the swirl around every core is traced; each line is traced forward and
+// backward, so the deflection emerges from the field.
+const SEED_COUNT = 9;
 const seedMargin = 0.07 * (Y_MAX - Y_MIN);
-const streamlines = Array.from({ length: SEED_COUNT }, (_, i) => {
-  const sy = Y_MIN + seedMargin + (i * (Y_MAX - Y_MIN - 2 * seedMargin)) / (SEED_COUNT - 1);
-  const forward = traceHalf(X_MIN + 8 * DX, sy, STEP);
-  const backward = traceHalf(X_MIN + 8 * DX, sy, -STEP);
-  const points = backward.reverse().concat(forward.slice(1));
-  const speeds = points.map(([px, py]) => Math.hypot(...velocityAt(px, py)));
-  const meanSpeed = speeds.reduce((sum, speed) => sum + speed, 0) / speeds.length;
-  return { points, meanSpeed };
-}).filter((line) => line.points.length > 4);
+const CORE_OFFSETS = [-0.7, -0.45, -0.25, 0.25, 0.45, 0.7];
+// Vortex cores are the grid points of strongest vorticity (dv/dx - du/dy), one per sign
+const cores = [1, -1].map((sign) => {
+  let best = { score: -Infinity, at: [X_MIN, Y_MIN] };
+  for (let r = 1; r < ys.length - 1; r += 1) {
+    for (let c = 1; c < xs.length - 1; c += 1) {
+      const dvdx = (gridV[r][c + 1] - gridV[r][c - 1]) / (2 * DX);
+      const dudy = (gridU[r + 1][c] - gridU[r - 1][c]) / (2 * DY);
+      const score = sign * (dvdx - dudy);
+      if (score > best.score) best = { score, at: [xs[c], ys[r]] };
+    }
+  }
+  return best.at;
+});
+const seeds = [
+  ...Array.from({ length: SEED_COUNT }, (_, i) => [
+    X_MIN + 8 * DX,
+    Y_MIN + seedMargin + (i * (Y_MAX - Y_MIN - 2 * seedMargin)) / (SEED_COUNT - 1),
+  ]),
+  ...cores.flatMap(([cx, cy]) => CORE_OFFSETS.map((offset) => [cx, cy + offset])),
+];
+const streamlines = seeds
+  .map(([sx, sy]) => {
+    const forward = traceHalf(sx, sy, STEP);
+    const closed = forward.length > 21 && forward[forward.length - 1][0] === sx;
+    const backward = closed ? [] : traceHalf(sx, sy, -STEP);
+    const points = backward.reverse().concat(forward.slice(1));
+    const speeds = points.map(([px, py]) => Math.hypot(...velocityAt(px, py)));
+    const meanSpeed = speeds.reduce((sum, speed) => sum + speed, 0) / speeds.length;
+    return { points, meanSpeed };
+  })
+  .filter((line) => line.points.length > 4);
 
 const speedMin = Math.min(...streamlines.map((line) => line.meanSpeed));
 const speedMax = Math.max(...streamlines.map((line) => line.meanSpeed));
@@ -153,16 +190,19 @@ const streamlineSeries = streamlines.map((line, index) => {
   };
 });
 
-const legendKeySeries = [
-  { name: "Slower flow", color: rampColor(0) },
-  { name: "Faster flow", color: rampColor(1) },
-].map((key) => ({
-  type: "scatter",
-  name: key.name,
-  data: [],
-  color: key.color,
-  marker: { enabled: true, radius: 7, symbol: "circle" },
-}));
+// The core bundle has no colorAxis, so the legend is a stepped color key: five
+// entries along the ramp, each named by the speed it stands for.
+const KEY_STEPS = 5;
+const legendKeySeries = Array.from({ length: KEY_STEPS }, (_, i) => {
+  const ratio = i / (KEY_STEPS - 1);
+  return {
+    type: "scatter",
+    name: (speedMin + ratio * (speedMax - speedMin)).toFixed(1),
+    data: [],
+    color: rampColor(ratio),
+    marker: { enabled: true, radius: 7, symbol: "circle" },
+  };
+});
 
 Highcharts.chart("container", {
   palette: { colorScheme: t.theme },
@@ -178,7 +218,7 @@ Highcharts.chart("container", {
     style: { color: t.ink, fontSize: "22px", fontWeight: "600" },
   },
   subtitle: {
-    text: "Streamlines around a counter-rotating vortex pair · color and thickness encode local speed",
+    text: "Streamlines around a counter-rotating vortex pair · color and thickness encode each line's mean speed",
     style: { color: t.inkSoft, fontSize: "14px" },
   },
   xAxis: {
@@ -202,6 +242,7 @@ Highcharts.chart("container", {
     labels: { style: { color: t.inkSoft, fontSize: "14px" } },
   },
   legend: {
+    title: { text: "Mean speed (km/h):", style: { color: t.inkSoft, fontSize: "14px", fontWeight: "400" } },
     itemStyle: { color: t.inkSoft, fontSize: "14px" },
     itemHoverStyle: { color: t.ink },
   },
