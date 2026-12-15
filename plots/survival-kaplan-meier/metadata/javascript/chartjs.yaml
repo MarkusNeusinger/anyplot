@@ -2,122 +2,126 @@ library: chartjs
 language: javascript
 specification_id: survival-kaplan-meier
 created: '2026-09-09T19:40:54Z'
-updated: '2026-09-09T19:44:51Z'
+updated: '2026-12-15T12:42:31Z'
 generated_by: claude-sonnet
-workflow_run: 34395908076
+workflow_run: 49541492176
 issue: 2441
-language_version: 22.23.2
-library_version: 4.4.7
+language_version: 22.23.5
+library_version: 4.6.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/survival-kaplan-meier/javascript/chartjs/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/survival-kaplan-meier/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/survival-kaplan-meier/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/survival-kaplan-meier/javascript/chartjs/plot-dark.html
-quality_score: 90
+quality_score: 84
 review:
   strengths:
-  - Real Greenwood-CI Kaplan-Meier estimator and Mantel-Haenszel log-rank test computed
-    from scratch, not a canned or simplified survival curve
-  - 'Correct Imprint palette usage (#009E73 / #C475FD) identical across both themes;
-    both renders pass the theme-readability checklist with no dark-on-dark or light-on-light
-    issues'
-  - 'Clever native-Chart.js techniques for CI-band shading (fill: "-1") and censoring
-    tick marks (pointStyle: "line", rotated), instead of reaching for an unsupported
-    plugin'
-  - 'All required spec features present: step function, CI bands, censoring marks,
-    two-group comparison with legend, log-rank p-value in the subtitle'
+  - Kaplan-Meier with Greenwood 95% CI and a Mantel-Haenszel log-rank test computed
+    from the data, the p-value written from the computation
+  - 'CI bands built natively with stepped datasets and fill: ''-1'', translucent enough
+    that the overlapping bands stay distinguishable in both themes'
+  - Censoring ticks via pointStyle 'line' rotated 90°, at each censoring time and
+    the curve's height
+  - 'Imprint palette #009E73 / #C475FD identical in both renders; all chrome threaded
+    through theme tokens'
+  - Legend filter keeps only the two arm entries, hiding CI and censor plumbing datasets
   weaknesses:
-  - Chart.js chrome (legend swatches, grid) still leans close to library defaults;
-    a touch more custom styling would lift Design Excellence further
-  - Optional spec extras (median survival annotation, at-risk table) are omitted -
-    not required, but would add data storytelling depth
+  - 'SC-03 (both): the y-axis top tick reads "102%", a survival probability that cannot
+    exist → end the axis at a 100% label (keep headroom without a 102% tick, e.g.
+    grace or an afterBuildTicks filter). Likely cause: y.max = 1.02 with stepSize
+    0.2.'
+  - 'Suggestion: a median survival annotation where each curve crosses 50% would let
+    the reader read the arms'' medians directly.'
+  - 'Suggestion: an at-risk table below the time axis, which the Notes allow.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white, consistent with #FAF8F1 — not pure white, not dark.
-      Chrome: Bold dark title "survival-kaplan-meier · javascript · chartjs · anyplot.ai" centered at top; gray subtitle "Log-rank test: p = 0.322 · tick marks show censored patients" below it; two-entry legend ("Standard Care" green swatch, "New Therapy" lavender swatch) above the plot area; axis titles "Time Since Enrollment (Months)" and "Survival Probability" both descriptive with units; all readable.
-      Data: Two Kaplan-Meier step curves from (0, ~98%) to 36 months — brand green #009E73 (Standard Care) dropping to ~36%, lavender #C475FD (New Therapy) settling near ~48%. Each curve has a translucent shaded 95% CI band and rotated tick marks for censored patients.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: bold dark title "survival-kaplan-meier · javascript · chartjs · anyplot.ai", gray subtitle "Log-rank test: p = 0.322 · tick marks show censored patients", legend (Standard Care / New Therapy) above the plot, axis titles "Time Since Enrollment (Months)" and "Survival Probability", x ticks every 6 months 0–36, y ticks 0%–102%; all readable, grid subtle.
+      Data: two step curves from 100% at t=0 — #009E73 Standard Care falling to ~36%, #C475FD New Therapy to ~48% — with translucent stepped 95% CI bands (overlap reads blue-gray) and vertical censoring ticks on the curves. First series is #009E73.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black, consistent with #1A1A17 — not pure black, not light.
-      Chrome: Same layout; title and axis titles in near-white text, subtitle/tick labels in light gray, legend text in white. All clearly legible against the dark surface — no dark-on-dark failures observed.
-      Data: Step curves and CI bands use the identical green/lavender hues as the light render — only chrome (background, text, grid) flips, data colors unchanged. Censoring tick marks remain visible.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: same layout; title, axis titles and legend in near-white, subtitle and ticks in light gray; no dark-on-dark text; grid subtle but visible.
+      Data: identical green/lavender curves and ticks as the light render; CI bands read as dark translucent tints, overlap distinguishable.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All font sizes explicit, readable in both themes; subtitle/tick gray
-          slightly tight at mobile scale
+        comment: Explicit sizes (title 22, subtitle 15, axis titles/legend 16, ticks
+          14); all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text/data collisions in either render
+        comment: No text collisions; overlapping CI bands stay distinguishable through
+          translucency
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Step lines and censoring tick marks read clearly against CI-band
-          shading
+        comment: 3.5 px step lines and 9 px censoring ticks read clearly over the
+          20% bands; legend swatches visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green/lavender pairing is CVD-distinguishable
+        comment: Green/lavender pair is CVD-distinguishable; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Clean proportions, nothing clipped
+        comment: Plot area fills the landscape canvas; nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive axis titles with units
+        comment: Descriptive axis titles with units (Months, Survival Probability)
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73, second #C475FD, canonical Imprint order; correct
-          theme backgrounds'
+        comment: '#009E73 first, #C475FD second, identical across themes; #FAF8F1
+          / #1A1A17 backgrounds'
     design_excellence:
-      score: 14
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 4
         max: 8
         passed: true
-        comment: Log-rank p-value, censoring ticks, CI shading show real intent; legend/grid
-          chrome close to defaults
+        comment: 'Style-guide baseline: theme tokens, explicit sizes, translucent
+          bands; nothing beyond'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Subtle low-alpha grid, no framing border, generous whitespace
+        comment: x ticks at stepSize 6 match the 6-month follow-up rhythm, a grid
+          density chosen for this chart
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Color contrast and CI bands guide the eye to arm divergence; p-value
-          contextualizes significance
+        passed: false
+        comment: Data displayed; the log-rank subtitle is what the Notes allow, no
+          hierarchy beyond it
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -125,26 +129,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct step-function KM curve, not smoothed
+        comment: Correct Kaplan-Meier step-function plot
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: CI bands, censoring ticks, group comparison + legend, log-rank p-value
-          all present
+        comment: Step curves from 100% at t=0, stepped Greenwood CI bands, censoring
+          ticks at curve height, two arms with legend, log-rank p-value as text clear
+          of curves
       - id: SC-03
         name: Data Mapping
-        score: 3
+        score: 2
         max: 3
         passed: true
-        comment: X=time, Y=survival probability, full range shown
+        comment: x=time, y=survival; but the y-axis top tick reads 102%, a survival
+          value that cannot exist (defect line)
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches mandated format; legend labels match arms
+        comment: Mandated title; legend shows only the two arms with readable labels
     data_quality:
       score: 15
       max: 15
@@ -154,57 +160,60 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Step curve, CI bands, censoring, group comparison, significance test
+        comment: Steps, censoring, CI bands, two-group comparison with crossing-free
+          divergence and a p-value
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible two-arm clinical trial with realistic medians and dropout
-          modeling
+        comment: Plausible two-arm clinical trial (Standard Care vs New Therapy) with
+          dropout
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 50 patients/arm, 36-month horizon, within spec's 50-1000 range
+        comment: 50 patients per arm, 36-month follow-up, medians ~18/~30 months;
+          KM and Greenwood CI computed, not placed
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: Helper functions reflect genuine KM/log-rank statistical complexity,
-          not unnecessary abstraction
+        comment: Top to bottom; seeded makeLcg and computation helpers (kaplanMeier,
+          erf, logRankP); datasets built inline in a flatMap arrow
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic fixed-seed LCG
+        comment: Fixed-seed LCG
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No unused imports; only browser globals
+        comment: No imports; browser globals only
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: No fake interactivity, appropriate complexity
+        comment: Appropriate complexity; Chart.js has no statistics helpers, so the
+          written-out KM/log-rank is allowed
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Correct mount-node contract, animation:false
+        comment: 'Mount-node contract, animation: false'
     library_mastery:
-      score: 8
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -212,26 +221,30 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: stepped lines, relative fill for CI bands, legend filter for plumbing
-          datasets
+        comment: 'stepped: true lines, relative fill ''-1'' between CI datasets, legend
+          labels.filter to hide plumbing datasets'
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 2
         max: 5
-        passed: true
-        comment: fill:"-1" banded CI technique and rotated line-style censoring ticks
-          are Chart.js-specific solutions
+        passed: false
+        comment: fill:'-1' band between datasets and pointStyle 'line' with pointRotation
+          90 for censoring ticks are Chart.js-specific techniques
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-5ee43a5243
+  rendered_at: '2026-12-15T12:39:43Z'
 impl_tags:
   dependencies: []
   techniques:
-  - custom-legend
-  - layer-composition
+  - confidence-band
+  - step-function
+  - legend-filter
   patterns:
   - data-generation
   - iteration-over-groups
   dataprep:
-  - survival-analysis
+  - kaplan-meier
+  - statistical-test
   styling:
   - alpha-blending
-  - publication-ready
