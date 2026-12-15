@@ -1,6 +1,7 @@
 // anyplot.ai
 // skewt-logp-atmospheric: Skew-T Log-P Atmospheric Diagram
 // Library: highcharts 12.6.0 | JavaScript 22.23.2
+// License: Highcharts — commercial license, free for non-commercial use (highcharts.com/license)
 // Quality: 91/100 | Created: 2026-08-26
 
 //# anyplot-orientation: square
@@ -61,19 +62,26 @@ function moistAdiabatCurve(startTempC, pressures) {
   });
 }
 
-// --- Sounding data (synthetic radiosonde profile) ---------------------------
-const pressureLevels = [1000, 975, 950, 925, 900, 850, 800, 750, 700, 650,
-  600, 550, 500, 450, 400, 350, 300, 250, 200, 150, 100];
-// Includes a shallow surface-based inversion (1000-950 hPa warms before
-// cooling resumes) and a near-saturated layer around 700 hPa (dewpoint
-// depression narrows to 0.5 degC) to showcase more of the diagram's range.
-const temperatureC = [16, 17.5, 18.5, 17, 14.5, 10, 6, 2, -2.5, -7.5,
-  -13, -18.5, -24.5, -30.5, -37, -44, -50, -55, -58.5, -59.5, -61];
-const dewpointC = [13, 13.5, 13, 12, 9, 5, 1, 0, -3, -9,
-  -16, -23, -30, -37, -44, -51, -58, -64, -68, -70, -72];
+// Columns: set these to your data's column names
+const PRESSURE = "pressure";  // role: pressure
+const TEMPERATURE = "temperature";  // role: temperature
+const DEWPOINT = "dewpoint";  // role: dewpoint
 
-const temperaturePoints = pressureLevels.map((p, i) => [skewX(temperatureC[i], p), p]);
-const dewpointPoints = pressureLevels.map((p, i) => [skewX(dewpointC[i], p), p]);
+// Data: synthetic radiosonde profile, one object per pressure level. Includes
+// a shallow surface-based inversion (1000-950 hPa warms before cooling
+// resumes) and a near-saturated layer around 700 hPa (dewpoint depression
+// narrows to 0.5 degC).
+const data = [
+  [1000, 16, 13], [975, 17.5, 13.5], [950, 18.5, 13], [925, 17, 12],
+  [900, 14.5, 9], [850, 10, 5], [800, 6, 1], [750, 2, 0], [700, -2.5, -3],
+  [650, -7.5, -9], [600, -13, -16], [550, -18.5, -23], [500, -24.5, -30],
+  [450, -30.5, -37], [400, -37, -44], [350, -44, -51], [300, -50, -58],
+  [250, -55, -64], [200, -58.5, -68], [150, -59.5, -70], [100, -61, -72],
+].map(([p, temp, dew]) => ({ [PRESSURE]: p, [TEMPERATURE]: temp, [DEWPOINT]: dew }));
+
+// Plot: reads only data and the constants above
+const temperaturePoints = data.map((d) => [skewX(d[TEMPERATURE], d[PRESSURE]), d[PRESSURE]]);
+const dewpointPoints = data.map((d) => [skewX(d[DEWPOINT], d[PRESSURE]), d[PRESSURE]]);
 
 // --- Reference-line families (isotherms, adiabats, mixing ratios) -----------
 const referencePressures = [];
@@ -145,6 +153,7 @@ for (const mixingRatioGkg of [1, 2, 4, 7, 10, 16]) {
 
 // --- Chart -------------------------------------------------------------------
 Highcharts.chart("container", {
+  palette: { colorScheme: t.theme },
   chart: { type: "line", backgroundColor: "transparent", animation: false,
            style: { fontFamily: "inherit" } },
   credits: { enabled: false },
