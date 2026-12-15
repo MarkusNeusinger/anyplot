@@ -1,7 +1,7 @@
 // anyplot.ai
 // sankey-basic: Basic Sankey Diagram
-// Library: highcharts 12.6.0 | JavaScript 22.23.1
-// Quality: pending | Created: 2026-07-25
+// Library: highcharts 13.1.1 | JavaScript 22.23.5
+// Quality: 79/100 | Updated: 2026-12-15
 
 // Only the core Highcharts bundle is loaded (no `sankey` module), so the
 // diagram is drawn natively with `chart.renderer`: node rectangles plus
