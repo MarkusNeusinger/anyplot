@@ -1,12 +1,14 @@
 // anyplot.ai
 // violin-box: Violin Plot with Embedded Box Plot
 // Library: highcharts 12.6.0 | JavaScript 22.23.2
+// License: Highcharts — commercial license, free for non-commercial use (highcharts.com/license)
 // Quality: 93/100 | Created: 2026-09-09
+
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic) ----------------------------------------
-// Tiny LCG PRNG + Box-Muller — the browser has no seeded RNG.
+// --- Helpers for the in-memory sample ---------------------------------------
+// Tiny LCG PRNG + Box-Muller: the browser has no seeded RNG.
 function makeLcg(seed) {
   let state = seed >>> 0;
   return function () {
@@ -21,25 +23,35 @@ function randNormal() {
   const u2 = rand();
   return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
 }
-function normalSample(n, mean, std) {
-  const out = [];
-  for (let i = 0; i < n; i++) {
-    out.push(Math.min(100, Math.max(0, mean + std * randNormal())));
-  }
-  return out;
+function normalSample(n, mean, std, group) {
+  return Array.from({ length: n }, () => ({
+    [GROUP]: group,
+    [SCORE]: Math.min(100, Math.max(0, mean + std * randNormal())),
+  }));
 }
 
-// Exam scores under 3 study methods. Self-Study is a mix of students who
-// never got going and students who thrived alone — a bimodal distribution
-// that a violin plot reveals but a bare box plot would hide.
-const groups = [
-  {
-    name: "Self-Study",
-    samples: [...normalSample(60, 58, 7), ...normalSample(60, 82, 6)],
-  },
-  { name: "Group Study", samples: normalSample(120, 72, 9) },
-  { name: "Tutored", samples: normalSample(120, 84, 5) },
+// Columns: set these to your data's column names
+const GROUP = "Study method"; // role: group
+const SCORE = "Exam Score (0–100)"; // role: value
+
+// Data: replace this block with your own records, one object per row.
+// Self-Study is a mix of students who never got going and students who
+// thrived alone: a bimodal distribution a violin reveals and a box hides.
+const data = [
+  ...normalSample(60, 58, 7, "Self-Study"),
+  ...normalSample(60, 82, 6, "Self-Study"),
+  ...normalSample(120, 72, 9, "Group Study"),
+  ...normalSample(120, 84, 5, "Tutored"),
 ];
+
+// Plot: reads only data and the constants above
+// Groups and their order come from the records.
+const groups = [...new Set(data.map((d) => d[GROUP]))].map((name) => ({
+  name,
+  samples: data
+    .filter((d) => d[GROUP] === name && d[SCORE] != null)
+    .map((d) => d[SCORE]),
+}));
 
 // --- Shared helpers ----------------------------------------------------------
 function quantile(sortedArr, q) {
@@ -265,6 +277,7 @@ const series = groups.flatMap((g, i) => {
 
 // --- Chart -------------------------------------------------------------------
 Highcharts.chart("container", {
+  palette: { colorScheme: t.theme },
   chart: {
     type: "line",
     backgroundColor: "transparent",
@@ -286,7 +299,7 @@ Highcharts.chart("container", {
     min: gridMin,
     max: gridMax,
     title: {
-      text: "Exam Score (0–100)",
+      text: SCORE,
       style: { color: t.inkSoft, fontSize: "16px" },
     },
     lineColor: t.inkSoft,
@@ -299,6 +312,8 @@ Highcharts.chart("container", {
     categories: groups.map((g) => g.name),
     min: -0.6,
     max: groups.length - 1 + 0.6,
+    startOnTick: false,
+    endOnTick: false,
     tickPositions: groups.map((_, i) => i),
     reversed: true,
     title: { text: null },
