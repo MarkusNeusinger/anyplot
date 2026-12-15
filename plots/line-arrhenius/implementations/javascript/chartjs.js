@@ -57,27 +57,42 @@ const regLineData = [
 const canvas = document.createElement("canvas");
 document.getElementById("container").appendChild(canvas);
 
-// Inline annotation plugin: Ea/R and R² in bottom-left (away from data cluster)
+// Inline annotation plugin: slope label anchored on the fit line, box above it in the empty upper right
 const annotPlugin = {
     id: "annot",
     afterDraw(chart) {
-        const { ctx, chartArea: ca } = chart;
-        const line1 = `Eₐ/R = ${(-slope).toFixed(0)} K   →   Eₐ = ${EaKJ} kJ/mol`;
-        const line2 = `R² = ${r2.toFixed(4)}`;
-        const x = ca.left + 14;
-        const y1 = ca.bottom - 74;
-        const y2 = ca.bottom - 48;
+        const { ctx, chartArea: ca, scales } = chart;
+        const xa = X_MIN + 0.58 * (X_MAX - X_MIN);
+        const px = scales.x.getPixelForValue(xa);
+        const py = scales.y.getPixelForValue(slope * xa + intercept);
+        const lines = [
+            `slope = −Eₐ/R = ${slope.toFixed(0)} K`,
+            `Eₐ = ${EaKJ} kJ/mol`,
+            `R² = ${r2.toFixed(4)}`,
+        ];
         ctx.save();
-        ctx.font = "bold 14px sans-serif";
-        const boxW = Math.max(ctx.measureText(line1).width, ctx.measureText(line2).width) + 18;
-        ctx.globalAlpha = 0.82;
+        ctx.font = "bold 15px sans-serif";
+        const boxW = Math.max(...lines.map((s) => ctx.measureText(s).width)) + 24;
+        const boxH = 82;
+        const bx = Math.min(px - 20, ca.right - boxW - 8);
+        const by = py - 60 - boxH;
         ctx.fillStyle = t.elevatedBg;
-        ctx.fillRect(x - 6, y1 - 18, boxW, 62);
-        ctx.globalAlpha = 1;
+        ctx.fillRect(bx, by, boxW, boxH);
+        ctx.strokeStyle = t.palette[1];
+        ctx.lineWidth = 2;
+        ctx.strokeRect(bx, by, boxW, boxH);
+        // leader from the box down to the point on the fit line
+        ctx.beginPath();
+        ctx.moveTo(px, by + boxH);
+        ctx.lineTo(px, py);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(px, py, 5, 0, 2 * Math.PI);
+        ctx.fillStyle = t.palette[1];
+        ctx.fill();
         ctx.fillStyle = t.ink;
         ctx.textAlign = "left";
-        ctx.fillText(line1, x, y1);
-        ctx.fillText(line2, x, y2);
+        lines.forEach((s, i) => ctx.fillText(s, bx + 12, by + 25 + i * 24));
         ctx.restore();
     },
 };
