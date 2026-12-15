@@ -32,12 +32,11 @@ const zones = bounds.slice(1).map((hi, i) => ({ lo: bounds[i], hi }));
 const SEMANTIC_COLORS = ["#AE3030", "#DDCC77", "#009E73"];
 const zoneColors = zones.map((z, i) => (zones.length === 3 ? SEMANTIC_COLORS[i] : t.palette[i % t.palette.length]));
 
-// Arc math: rotation:180 shifts default start angle by +180°.
-// Default start = -90° (top). After shift: -90°+180° = +90° (bottom).
-// Arc goes clockwise from 90° (bottom, min) → 180° (left) → 270° (top, max).
-// Angle for any fraction = PI/2 + fraction * PI (in radians, canvas convention).
+// Arc math: rotation:-90 moves the default start (top, -90°) to the left (-180°).
+// The arc runs clockwise over the top from the minimum (left) to the maximum (right),
+// so the angle for any fraction is PI + fraction * PI (canvas convention, radians).
 function arcAngle(frac) {
-  return Math.PI / 2 + frac * Math.PI;
+  return Math.PI + frac * Math.PI;
 }
 
 // --- Needle Plugin ----------------------------------------------------------
@@ -101,20 +100,28 @@ const needlePlugin = {
       ctx.fillText(`${thresh}`, lx, ly);
     }
 
-    // --- Prominent value display (inside opening, below hub) ---
+    // --- Scale end labels (minimum and maximum) under the two ends of the arc ---
+    const endR = (innerRadius + outerRadius) / 2;
+    ctx.font = `${Math.round(outerRadius * 0.075)}px system-ui, sans-serif`;
+    ctx.fillStyle = t.inkSoft;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "top";
+    ctx.fillText(`${minVal}`, x - endR, y + bandWidth * 0.2);
+    ctx.fillText(`${maxVal}`, x + endR, y + bandWidth * 0.2);
+
+    // --- Prominent value display (centered below the hub) ---
     const valSize = Math.round(outerRadius * 0.22);
     ctx.font = `bold ${valSize}px system-ui, sans-serif`;
     ctx.fillStyle = t.ink;
-    ctx.textAlign = "center";
     ctx.textBaseline = "alphabetic";
-    ctx.fillText(`${value}`, x, y + innerRadius * 0.55);
+    ctx.fillText(`${value}`, x, y + hubR + valSize * 1.15);
 
     // --- Metric label below value ---
-    const lblSize = Math.round(outerRadius * 0.05);
+    const lblSize = Math.round(outerRadius * 0.065);
     ctx.font = `${lblSize}px system-ui, sans-serif`;
     ctx.fillStyle = t.inkSoft;
     ctx.textBaseline = "top";
-    ctx.fillText(metricLabel, x, y + innerRadius * 0.72);
+    ctx.fillText(metricLabel, x, y + hubR + valSize * 1.15 + lblSize * 1.1);
 
     ctx.restore();
   },
@@ -139,7 +146,7 @@ new Chart(canvas, {
     responsive: true,
     maintainAspectRatio: false,
     animation: false,
-    rotation: 180,
+    rotation: -90,
     circumference: 180,
     cutout: "62%",
     layout: {
