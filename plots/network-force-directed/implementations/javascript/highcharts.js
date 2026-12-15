@@ -2,7 +2,7 @@
 // network-force-directed: Force-Directed Graph
 // Library: highcharts 12.6.0 | JavaScript 22.23.2
 // License: Highcharts — commercial license, free for non-commercial use (highcharts.com/license)
-// Quality: 93/100 | Created: 2026-08-24
+// Quality: pending | Created: 2026-08-24
 
 //# anyplot-orientation: square
 const t = window.ANYPLOT_TOKENS;
