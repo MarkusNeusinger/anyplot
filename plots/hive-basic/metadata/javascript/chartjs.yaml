@@ -2,63 +2,47 @@ library: chartjs
 language: javascript
 specification_id: hive-basic
 created: '2026-09-05T05:12:50Z'
-updated: '2026-09-05T05:26:46Z'
+updated: '2026-12-15T08:23:08Z'
 generated_by: claude-sonnet
-workflow_run: 33946246743
+workflow_run: 49495817335
 issue: 1879
-language_version: 22.23.2
-library_version: 4.4.7
+language_version: 22.23.5
+library_version: 4.6.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/hive-basic/javascript/chartjs/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/hive-basic/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/hive-basic/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/hive-basic/javascript/chartjs/plot-dark.html
-quality_score: 89
+quality_score: 86
 review:
   strengths:
-  - 'The two attempt-1 weaknesses are both genuinely fixed: the y-scale is now asymmetric
-    (-9..15) matching the actual hive geometry span, so the triangle fills the square
-    canvas far more efficiently with no large dead margin below the axis tips; cross-axis
-    edges now use a two-stop linear gradient between both endpoint colors instead
-    of only the lower-index node''s color.'
-  - Genuine custom hive-plot geometry via a Chart.js scatter chart plus a beforeDatasetsDraw
-    plugin (manually computed radial axes, quadratic-bezier edges) — real engineering
-    rather than a templated chart type, faithful to the spec's reproducible/non-hairball
-    motivation via a deterministic LCG.
-  - 'Node degree is encoded twice for emphasis: rank-based position along each axis
-    (avoids raw-value stacking collisions) and marker radius, both correctly reinforcing
-    the same key metric.'
-  - Imprint palette used correctly (brand green first, then lavender, then blue),
-    identical across light/dark; all chrome (background, axis lines, labels, legend)
-    is properly theme-adaptive with no dark-on-dark or light-on-light failures, confirmed
-    at both full size and the 400px mobile thumbnail.
-  - Only cross-axis edges are drawn (same-axis edges skipped, matching hive-plot convention),
-    and alpha=0.3 plus the new gradient keeps roughly 85 edges legible instead of
-    collapsing into a hairball.
+  - 'A subtitle names both encodings (distance and marker size: node degree; edge
+    width: dependency weight), so the reader knows what places each node'
+  - Edge width maps the optional weight column from 1 to 3 px under alpha 0.3, while
+    the edges stay thinner and lighter than the nodes
+  - Two-stop canvas gradients color each edge by both endpoint groups, and page-colored
+    node outlines separate the nodes from the edge bundle
+  - Scriptable pointRadius and pointHoverRadius options size the nodes by degree,
+    and tooltips show the module id and degree in the HTML
+  - 'Theme tokens throughout: identical Imprint data colors in both renders, with
+    every piece of chrome flipping correctly'
   weaknesses:
-  - Only one property (degree) drives both axis position and marker size — DQ-01 caps
-    just under full marks because a second distinct encoded property (e.g. edge weight
-    via line thickness, or a secondary node attribute) would show a broader feature
-    set.
-  - 'Design excellence is solid but not exceptional: the radial axis lines and edges
-    are functionally correct but visually plain (thin uniform gray axis lines, no
-    additional refinement like tapered edge widths or a stronger focal emphasis on
-    the highest-degree hub nodes) — there is room to push aesthetic sophistication
-    and storytelling further before this would read as publication-grade.'
+  - 'Suggestion: a soft-ink note at the inner end of an axis (for example ''low degree'')
+    could make the direction of the degree ordering explicit without a legend lookup.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, matching #FAF8F1 — not pure white.
-      Chrome: Title "hive-basic · javascript · chartjs · anyplot.ai" in bold dark ink at top, clearly readable. Three bold axis labels ("Core" top, "Utility" bottom-left, "Interface" bottom-right) in dark ink. Thin gray radial axis lines from center to each label. Bottom legend with three swatches ("Core modules", "Utility modules", "Interface modules") in dark text. The triangle now fills most of the square canvas — the previously reported dead margin below the Utility/Interface tips is gone; the plot reaches close to the bottom edge before the legend, with balanced whitespace on all sides.
-      Data: 12 nodes per axis, colored by axis (brand green #009E73 for Core, lavender for Utility, blue for Interface — first series correctly uses the brand green, canonical Imprint order for the rest). Node radius grows with degree, and higher-degree nodes also sit further out along their axis (redundant encoding). Semi-transparent curved (bezier) edges connect nodes across different axes only; each edge is now a two-color linear gradient between its two endpoint colors, symmetric rather than favoring one side, forming a converging braid toward the plot center without becoming an unreadable hairball.
-      Legibility verdict: PASS — all text (title, axis labels, legend) is clearly readable against the light background at both full resolution and the 400px mobile thumbnail; no light-on-light issues.
+      Background: Warm off-white #FAF8F1, not pure white.
+      Chrome: Bold title 'hive-basic · javascript · chartjs · anyplot.ai' at the top, with a soft-ink subtitle 'Distance from center and marker size: node degree · edge width: dependency weight' below it. The bold axis labels Core (top), Utility (bottom left) and Interface (bottom right) sit beyond the ends of three thin warm-gray radial axes. The legend at the bottom reads Core modules / Utility modules / Interface modules. All text is dark and readable.
+      Data: 12 nodes per axis: Core in #009E73, Utility in lavender, Interface in blue. Nodes grow in size and distance with degree and carry white outlines. Translucent curved edges with a gradient between the endpoint colors connect only nodes on different axes, with visible width differences (1–3 px) by weight. The edges converge on the outer hubs; Utility–Interface edges arc across the bottom.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, matching #1A1A17 — not pure black.
-      Chrome: Same title, now in light ink, clearly readable. Axis labels ("Core", "Utility", "Interface") in light ink. Axis lines rendered in a lighter gray appropriate for the dark surface. Legend text in light ink. Same improved canvas utilization as the light render.
-      Data: Identical node and edge colors to the light render (same green/lavender/blue palette, same symmetric gradient edges, same degree-based node sizing) — only chrome (background, text, axis-line gray) flipped, confirming theme-adaptive tokens were threaded through correctly.
-      Legibility verdict: PASS — no dark-on-dark failures; all title/axis-label/legend text remains clearly visible against the near-black background, confirmed at both full resolution and the 400px mobile thumbnail.
+      Background: Warm near-black #1A1A17, not pure black.
+      Chrome: Title and axis labels in light ink, subtitle in a lighter soft gray, dark-gray axes, light legend text. No dark-on-dark text.
+      Data: Node and edge colors are identical to the light render; node outlines switch to the dark page color. The edges stay visible at alpha 0.3.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -66,78 +50,74 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title, axis labels, and legend all use explicit font sizes and remain
-          clearly readable in both themes, including at the 400px mobile thumbnail.
+        comment: Title 22, axis labels 600 20px, legend 16, subtitle 16 — all explicit
+          and clearly readable in both themes.
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text/data collisions in either render.
+        comment: No text collides with text or data; edge crossings near the axes
+          are permitted by the spec.
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Degree-scaled marker radius plus edge alpha=0.3 keeps ~85 cross-axis
-          edges legible; the smallest low-degree markers are near the lower end of
-          the visible range.
+        comment: 36 nodes at 4–12 px radius with page-colored outlines; edges at alpha
+          0.3 stay traceable; legend swatches match the node fills.
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Three well-separated hues, no red-green-only encoding.
+        comment: Green, lavender and blue are well separated; no red-green signal.
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 'Fixed from attempt 1: asymmetric y-scale (-9..15) now matches the
-          hive geometry''s actual span, so the triangle fills the canvas efficiently
-          with balanced margins and no wasted space.'
+        comment: Square 2400×2400 canvas; the triangle is centered with balanced margins;
+          nothing clipped.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Title matches required format; Core/Utility/Interface axis labels
-          are descriptive.
+        comment: Axes labeled with their module groups (Core, Utility, Interface);
+          title in the mandated format.
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series is #009E73, correct Imprint order, correct theme backgrounds,
-          identical data colors across themes.'
+        comment: 'Imprint order #009E73, lavender, blue; identical in both themes;
+          backgrounds #FAF8F1 / #1A1A17; chrome theme-adaptive.'
     design_excellence:
-      score: 13
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: Custom canvas plugin builds genuine hive geometry (radial axes, symmetric-gradient
-          bezier edges) beyond a templated chart type; the canvas-utilization fix
-          removes the prior undercut.
+        comment: A three-level type hierarchy (bold title, soft-ink encoding subtitle,
+          bold axis labels) beyond the baseline.
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Grid/axis lines are subtle and unobtrusive and whitespace is now
-          balanced; axis lines remain a plain uniform gray with no further refinement
-          (e.g. tapering).
+        comment: Two-stop gradient edges that favor neither endpoint, and page-colored
+          node outlines that lift the nodes off the edge bundle.
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: Redundant degree encoding (position + size) plus the new symmetric
-          edge gradient create a converging focal point, but the story stops at a
-          single property (degree) with no additional emphasis technique.
+        comment: Marker size reinforces degree so the hubs at the axis tips read as
+          the focal points.
     spec_compliance:
       score: 15
       max: 15
@@ -147,55 +127,53 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correctly implements a hive plot: radial axes, property-based node
-          placement, cross-axis-only edges.'
+        comment: 'A true hive plot: three radial axes from one center, nodes on their
+          group''s axis, curved cross-axis edges; no excluded layers.'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 2-3 axes (3 used), meaningful property (degree) driving node position,
-          edge transparency for density — all present.
+        comment: 2–3 axes, degree-driven placement named in the subtitle, translucent
+          curved edges, edge width by weight — all bullets met.
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X/Y correctly derived from axis angle + rank-based radius; all 36
-          nodes and all cross-axis edges are shown.
+        comment: Distance follows degree rank within each axis — a fixed rule, not
+          a layout algorithm; all nodes and cross-axis edges shown.
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title exactly matches the required format; legend labels match the
-          three module-type groups.
+        comment: Title matches the format; legend entries name the three module groups.
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Covers axes, property-driven placement, cross-axis edges, and density
-          transparency; only encodes one property (degree) rather than two distinct
-          properties.
+        comment: Axes, property-based placement, curved edges with transparency —
+          all aspects of the plot type shown.
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Software module dependency network (core/utility/interface) is plausible
-          and neutral, matching the spec's own example.
+        comment: Software module dependency network (core/utility/interface), plausible
+          and neutral.
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 36 nodes, balanced 12 per axis, within the spec's 20-100 node guidance;
-          edge density (~85 edges) is reasonable.
+        comment: 36 nodes, 12 per axis, inside the spec's 20–100 range; balanced axes.
+          No Check values in the Notes.
     code_quality:
       score: 10
       max: 10
@@ -205,63 +183,68 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No classes; the small geometry helper functions are justified by
-          the custom hive-layout math the library doesn't provide natively.
+        comment: Top-down; the only named function is a short geometry helper; the
+          Chart.js plugin is what the library asks for.
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fixed-seed LCG, fully deterministic.
+        comment: Seeded LCG (seed 42).
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports beyond the provided globals.
+        comment: Only harness globals.
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity for the geometry required; no fake UI or simulated
-          interactivity.
+        comment: Complexity fits the custom hive geometry; no fake UI.
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Follows the mount-node contract; animation:false set; no filesystem
-          calls.
+        comment: 'Mount-node contract, animation: false, Chart.js 4 API.'
     library_mastery:
-      score: 8
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 3
         max: 5
         passed: true
-        comment: Skilled use of the Chart.js plugin extension API (beforeDatasetsDraw)
-          to add capabilities beyond the native chart types.
+        comment: 'Scatter datasets per group plus a beforeDatasetsDraw plugin: correct,
+          default level.'
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 2
         max: 5
-        passed: true
-        comment: Per-point radius/hover-radius callbacks, a custom drawing plugin,
-          and now symmetric canvas gradients on the edges are genuinely distinctive
-          Chart.js features, used correctly.
+        passed: false
+        comment: Scriptable pointRadius / pointHoverRadius options driven by raw.degree,
+          and tooltip callbacks showing id and degree.
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-5ee43a5243
+  rendered_at: '2026-12-15T08:20:10Z'
 impl_tags:
   dependencies: []
   techniques:
   - bezier-curves
+  - layer-composition
+  - hover-tooltips
+  - html-export
   patterns:
   - data-generation
   - iteration-over-groups
-  dataprep: []
+  dataprep:
+  - normalization
   styling:
+  - minimal-chrome
   - alpha-blending
   - edge-highlighting
   - gradient-fill
