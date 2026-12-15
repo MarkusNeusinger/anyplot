@@ -1,7 +1,7 @@
 // anyplot.ai
 // ma-differential-expression: MA Plot for Differential Expression
 // Library: highcharts 13.1.1 | JavaScript 22.23.5
-// Quality: 85/100 | Updated: 2026-12-15
+// Quality: 87/100 | Updated: 2026-12-15
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -114,7 +114,8 @@ Highcharts.chart("container", {
                 label: {
                     text: "+1 (2× up)",
                     align: "right",
-                    style: { color: t.inkSoft, fontSize: "12px" },
+                    y: -6,
+                    style: { color: t.inkSoft, fontSize: "14px" },
                 },
             },
             {
@@ -126,7 +127,8 @@ Highcharts.chart("container", {
                 label: {
                     text: "−1 (2× down)",
                     align: "right",
-                    style: { color: t.inkSoft, fontSize: "12px" },
+                    y: -6,
+                    style: { color: t.inkSoft, fontSize: "14px" },
                 },
             },
         ],
@@ -181,7 +183,7 @@ Highcharts.chart("container", {
             name: "LOESS-style bias trend",
             type: "spline",
             data: loess,
-            color: t.amber,
+            color: t.palette[2],
             lineWidth: 2.5,
             marker: { enabled: false },
             enableMouseTracking: false,
