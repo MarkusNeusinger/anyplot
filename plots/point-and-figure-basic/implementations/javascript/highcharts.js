@@ -1,7 +1,7 @@
 // anyplot.ai
 // point-and-figure-basic: Point and Figure Chart
 // Library: highcharts 13.1.1 | JavaScript 22.23.5
-// Quality: 83/100 | Updated: 2026-12-15
+// Quality: 85/100 | Updated: 2026-12-15
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -164,6 +164,14 @@ Highcharts.chart("container", {
   legend: {
     itemStyle: { color: t.inkSoft, fontSize: "14px" },
     itemHoverStyle: { color: t.ink },
+    // The series have no markers, so the legend key is the series' own glyph in its color
+    useHTML: true,
+    symbolWidth: 0,
+    symbolPadding: 0,
+    labelFormatter() {
+      const glyph = this.options.dataLabels.format;
+      return `<span style="color:${this.color};font-weight:700;font-size:18px;margin-right:8px">${glyph}</span>${this.name}`;
+    },
   },
   tooltip: {
     headerFormat: "",
