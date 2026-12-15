@@ -53,8 +53,7 @@ const hexToRgb = (hex) => {
   const n = parseInt(hex.slice(1), 16);
   return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
 };
-const heightColor = (z) => {
-  const f = (z - zMin) / (zMax - zMin);
+const rampColor = (f) => {
   const hi = t.seqMarks.findIndex(([pos]) => pos >= f);
   const [p1, c1] = t.seqMarks[Math.max(hi, 1)];
   const [p0, c0] = t.seqMarks[Math.max(hi, 1) - 1];
@@ -63,51 +62,78 @@ const heightColor = (z) => {
   const b = hexToRgb(c1);
   return `rgb(${a.map((v, i) => Math.round(v + (b[i] - v) * k)).join(", ")})`;
 };
-const mean = (arr) => arr.reduce((a, b) => a + b, 0) / arr.length;
 
-// Mesh: one line series per grid row and per grid column
+// Mesh: every grid segment is colored by the mean z of its two vertices.
+// Segments fall into color bins; one line series per bin, null-separated.
 const projected = ys.map((y, iy) => xs.map((x, ix) => project(x, y, zGrid[iy][ix])));
+const BINS = 28;
+const binOf = (z) => Math.min(BINS - 1, Math.floor(((z - zMin) / (zMax - zMin)) * BINS));
+const binned = Array.from({ length: BINS }, () => []);
+const addSegment = (iy0, ix0, iy1, ix1) => {
+  const z0 = zGrid[iy0][ix0];
+  const z1 = zGrid[iy1][ix1];
+  if (z0 == null || z1 == null) return; // a missing vertex leaves its segments out
+  const bin = binOf((z0 + z1) / 2);
+  binned[bin].push(projected[iy0][ix0], projected[iy1][ix1], null);
+};
+ys.forEach((_, iy) => xs.slice(1).forEach((_, ix) => addSegment(iy, ix, iy, ix + 1)));
+xs.forEach((_, ix) => ys.slice(1).forEach((_, iy) => addSegment(iy, ix, iy + 1, ix)));
+// scatter keeps the points in data order (a line series would sort them by x)
 const lineSeries = (points, color) => ({
-  type: "line",
+  type: "scatter",
   data: points,
   color,
   lineWidth: 1.3,
+  turboThreshold: 0,
   marker: { enabled: false },
   enableMouseTracking: false,
   showInLegend: false,
 });
-const meshSeries = [
-  ...ys.map((_, iy) => lineSeries(projected[iy], heightColor(mean(zGrid[iy])))),
-  ...xs.map((_, ix) => lineSeries(ys.map((_, iy) => projected[iy][ix]), heightColor(mean(zGrid.map((row) => row[ix]))))),
-];
+const meshSeries = binned.map((pts, i) => lineSeries(pts, rampColor((i + 0.5) / BINS)));
+
+// Color bar: a vertical strip of thick segments to the right of the mesh
+const meshX = projected.flat().map((p) => p[0]);
+const meshY = projected.flat().map((p) => p[1]);
+const barSpanY = (Math.max(...meshY) - Math.min(...meshY)) * 0.5;
+const barMidY = (Math.max(...meshY) + Math.min(...meshY)) / 2;
+const barX = Math.max(...meshX) + (Math.max(...meshX) - Math.min(...meshX)) * 0.07;
+const barY = (f) => barMidY - barSpanY / 2 + barSpanY * f;
+const colorBarSeries = Array.from({ length: BINS }, (_, i) => ({
+  ...lineSeries([[barX, barY(i / BINS)], [barX, barY((i + 1) / BINS)]], rampColor((i + 0.5) / BINS)),
+  lineWidth: 24,
+  linecap: "butt",
+}));
+const barTicks = [zMin, 0, zMax].map((v) => ({ x: barX, y: barY((v - zMin) / (zMax - zMin)), name: v.toFixed(1), dataLabels: { x: 30, y: 0, align: "left" } }));
+const barTitle = [{ x: barX, y: barY(1) + (barSpanY / BINS) * 3, name: "Height" }];
 
 // Axis frame: an L-shaped X/Y/Z reference resting below the surface
 const floorZ = zMin - (zMax - zMin) * 0.35;
 const topZ = zMax + (zMax - zMin) * 0.2;
 const corner = project(xLo, yLo, floorZ);
 const xEnd = project(xHi, yLo, floorZ);
-const yEnd = project(xLo, yHi, floorZ);
+const yCorner = project(xHi, yLo, floorZ);
+const yEnd = project(xHi, yHi, floorZ);
 const zEnd = project(xLo, yLo, topZ);
-const axisFrameSeries = [xEnd, yEnd, zEnd].map((end) => ({
-  ...lineSeries([corner, end], t.inkSoft),
+const axisFrameSeries = [[corner, xEnd], [yCorner, yEnd], [corner, zEnd]].map(([from, to]) => ({
+  ...lineSeries([from, to], t.inkSoft),
   lineWidth: 2,
 }));
 
-// Axis ticks and titles as labeled points (core dataLabels). The three axes
-// share one corner, so each axis puts its labels on its own side of it: X
-// below, Y to the lower left, Z to the left, with the Y corner label set
-// left of the corner, clear of the X label below it.
+// Axis ticks and titles as labeled points (core dataLabels). X runs along the
+// front-left floor edge, Y along the front-right edge, Z up the left corner,
+// so every label sits outside the mesh.
 const pt = ([x, y]) => ({ x, y });
 const xMid = (xLo + xHi) / 2;
 const yMid = (yLo + yHi) / 2;
 const tickPoints = [
-  ...[xLo, xMid, xHi].map((v) => ({ ...pt(project(v, yLo, floorZ)), name: String(v), dataLabels: { x: 0, y: 18 } })),
-  ...[yLo, yMid, yHi].map((v) => ({ ...pt(project(xLo, v, floorZ)), name: String(v), dataLabels: v === yLo ? { x: -30, y: 6 } : { x: -22, y: 0 } })),
+  ...[xLo, xMid, xHi].map((v) => ({ ...pt(project(v, yLo, floorZ)), name: String(v), dataLabels: { x: -8, y: 20 } })),
+  ...[yMid, yHi].map((v) => ({ ...pt(project(xHi, v, floorZ)), name: String(v), dataLabels: { x: 14, y: 20 } })),
   ...[zMin, 0, zMax].map((v) => ({ ...pt(project(xLo, yLo, v)), name: v.toFixed(1), dataLabels: { x: -26, y: 0 } })),
+  ...barTicks,
 ];
 const titlePoints = [
-  { ...pt(project(xHi + (xHi - xLo) * 0.09, yLo, floorZ)), name: X.toUpperCase() },
-  { ...pt(project(xLo, yHi + (yHi - yLo) * 0.09, floorZ)), name: Y.toUpperCase() },
+  { ...pt(project(xLo + (xHi - xLo) * 0.5, yLo - (yHi - yLo) * 0.12, floorZ)), name: X.toUpperCase() },
+  { ...pt(project(xHi, yMid + (yHi - yLo) * 0.3, floorZ)), name: Y.toUpperCase() },
   { ...pt(project(xLo, yLo, topZ + (zMax - zMin) * 0.2)), name: Z.toUpperCase() },
 ];
 const labelSeries = (points, style) => ({
@@ -120,7 +146,7 @@ const labelSeries = (points, style) => ({
 });
 
 // Axis bounds: fit every projected coordinate with padding
-const allPts = [...projected.flat(), corner, xEnd, yEnd, zEnd, ...tickPoints.map((p) => [p.x, p.y]), ...titlePoints.map((p) => [p.x, p.y])];
+const allPts = [...projected.flat(), corner, xEnd, yCorner, yEnd, zEnd, ...tickPoints.map((p) => [p.x, p.y]), ...titlePoints.map((p) => [p.x, p.y]), ...barTitle.map((p) => [p.x, p.y]), [barX + 150 * 0, barY(0)]];
 const allX = allPts.map((p) => p[0]);
 const allY = allPts.map((p) => p[1]);
 const padX = (Math.max(...allX) - Math.min(...allX)) * 0.08;
@@ -147,7 +173,9 @@ Highcharts.chart("container", {
   series: [
     ...meshSeries,
     ...axisFrameSeries,
+    ...colorBarSeries,
     labelSeries(tickPoints, { color: t.inkSoft, fontSize: "14px" }),
+    labelSeries(barTitle, { color: t.ink, fontSize: "16px", fontWeight: "600" }),
     labelSeries(titlePoints, { color: t.ink, fontSize: "16px", fontWeight: "600" }),
   ],
 });
