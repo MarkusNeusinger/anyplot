@@ -1,7 +1,7 @@
 // anyplot.ai
 // barcode-ean13: EAN-13 Barcode
 // Library: chartjs 4.6.1 | JavaScript 22.23.5
-// Quality: 84/100 | Updated: 2026-12-15
+// Quality: 85/100 | Updated: 2026-12-15
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -143,9 +143,9 @@ new Chart(canvas, {
         ctx.strokeStyle = t.grid;
         ctx.lineWidth = 1;
         ctx.strokeRect(
-          x.getPixelForValue(0),
+          x.getPixelForValue(0) - moduleWidth / 2,
           y.getPixelForValue(1.3),
-          x.getPixelForValue(labels.length - 1) + moduleWidth - x.getPixelForValue(0),
+          moduleWidth * labels.length,
           y.getPixelForValue(0.3) - y.getPixelForValue(1.3)
         );
         ctx.restore();
