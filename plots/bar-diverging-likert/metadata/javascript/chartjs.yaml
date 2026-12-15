@@ -2,9 +2,9 @@ library: chartjs
 language: javascript
 specification_id: bar-diverging-likert
 created: '2026-08-24T16:24:49Z'
-updated: '2026-12-15T04:58:59Z'
+updated: '2026-12-15T05:05:57Z'
 generated_by: claude-sonnet
-workflow_run: 49466388529
+workflow_run: 49467445344
 issue: 4429
 language_version: 22.23.5
 library_version: 4.6.1
@@ -12,44 +12,40 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bar-diver
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bar-diverging-likert/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/bar-diverging-likert/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/bar-diverging-likert/javascript/chartjs/plot-dark.html
-quality_score: 85
+quality_score: 87
 review:
   strengths:
-  - Neutral is split evenly across one shared midpoint with an ink-colored, emphasized
-    zero line drawn through scriptable per-tick grid options
-  - Ordered Likert colors are five discrete steps of the t.divMarks ramp (red pole,
-    grey midpoint, blue pole) and flip correctly per theme
+  - Neutral is split evenly across one shared midpoint, emphasized through scriptable
+    per-tick grid color and lineWidth
+  - Ordered Likert colors are five discrete steps of t.divMarks (red pole, grey midpoint,
+    blue pole) that follow the theme's stops
+  - Neutral labels are backed by their own fill, so the midpoint line breaks around
+    them and every digit reads cleanly in both themes
   - Segment labels take light or dark ink by fill luminance and are skipped on segments
-    under 6%, so every drawn label is readable in both themes
+    under 6%
   - Questions sorted by net agreement from most to least agreed, with word-wrapped
     question labels
-  - A single LEVELS table drives colors, datasets and the custom legend, keeping the
-    file compact (225 lines)
   - Themed tooltip shows the absolute percentage per segment in the HTML view
   weaknesses:
-  - 'VQ-02 (both): the 2 px midpoint line (ink on light, white on dark) runs through
-    the middle of every neutral percentage label, e.g. ''10%'' reads as ''1|0%'' →
-    keep the label clear of the line, e.g. draw a small fill-colored backing (halo)
-    behind the neutral label or offset the label baseline so the line passes outside
-    the glyphs. Likely cause: segmentLabels draws the neutral label at getPixelForValue(0),
-    exactly on the emphasized zero grid line.'
-  - 'Suggestion: the symmetric ±100% axis leaves the left 40% of the plot empty; a
-    symmetric limit nearer the data extent (e.g. ±90%) would widen the bars.'
+  - 'Suggestion: the symmetric +/-100% axis leaves the outer left part of the plot
+    empty; a symmetric limit nearer the data extent would widen the bars.'
+  - 'Suggestion: wrapLabel fails on a null question (advisory smoke test missing_nullable);
+    coercing the label with String() would make the snippet robust to empty cells.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1.
-      Chrome: title 'bar-diverging-likert · javascript · chartjs · anyplot.ai' in dark ink at top center; x-axis 'Share of Respondents' with 100%…0%…100% ticks every 20%; wrapped question labels on the left in soft ink; legend at bottom with five swatches. All readable.
-      Data: 8 horizontal diverging bars sorted by net agreement (most agreed on top). Strongly Disagree bright red, Disagree muted red, Neutral grey split across a bold black zero line, Agree slate blue, Strongly Agree blue. White bold percentage labels inside segments ≥6%. The zero line runs through the neutral labels. Ordered categories use divMarks steps (no green first series by design).
+      Chrome: title 'bar-diverging-likert · javascript · chartjs · anyplot.ai' in dark ink at top center; x-axis 'Share of Respondents' with 100%...0%...100% ticks every 20%; wrapped question labels on the left in soft ink; legend at the bottom with five swatches in scale order. All readable.
+      Data: 8 horizontal diverging bars sorted by net agreement (most agreed on top). Strongly Disagree bright red, Disagree muted red, Neutral grey split across a bold black zero line, Agree slate blue, Strongly Agree blue. Bold light percentage labels inside segments of 6% or more; the neutral labels sit on a grey backing so the zero line stops at each label. Ordered categories use divMarks steps (no green first series, by the ordered-categories exception).
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, axis title, ticks, question labels and legend text in light ink, all readable; no dark-on-dark text. Zero line flips to white.
-      Data: same five ramp steps (dark stops; the neutral grey midpoint stays dark grey), same layout and labels; white segment labels readable on every fill including neutral.
+      Chrome: title, axis title, ticks, question labels and legend text in light ink, all readable; no dark-on-dark text. The zero line flips to white.
+      Data: the same five ramp steps with the dark stops (grey midpoint #686762), same layout and labels; the white zero line breaks around the neutral labels, which read cleanly. Light segment labels readable on every fill.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -57,15 +53,16 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All text set explicitly (title 22, ticks 14, axis title 16, legend
-          15, segment labels 15 bold); readable in both themes
+        comment: All font sizes set explicitly (title 22, ticks 14, axis title 16,
+          legend 15, segment labels 15 bold); readable in both themes, no dark-on-dark
+          text
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: The 2 px midpoint line runs through every neutral percentage label
-          (defect line)
+        passed: true
+        comment: Neutral labels sit on a fill-colored backing, so the midpoint line
+          no longer crosses the digits; no other collisions
       - id: VQ-03
         name: Element Visibility
         score: 6
@@ -78,29 +75,31 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Red/blue diverging poles with grey midpoint, CVD-safe; white labels
-          contrast on every fill
+        comment: Red/blue diverging poles with a grey midpoint are CVD-safe; light
+          segment labels contrast on every fill
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Plot fills the canvas, legend and axis title balanced, nothing clipped
+        comment: Plot, legend and axis title fill the canvas in balance; nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Share of Respondents'' with % ticks on both sides; questions readable'
+        comment: '''Share of Respondents'' with % ticks on both sides; full question
+          text wrapped'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Five ordered steps of t.divMarks: red pole for disagree, grey midpoint
-          for neutral, blue pole for agree; theme-correct backgrounds'
+        comment: 'Ordered Likert levels as five steps of t.divMarks: red pole for
+          disagree, grey midpoint for neutral, blue pole for agree; theme-correct
+          backgrounds'
     design_excellence:
-      score: 10
+      score: 11
       max: 20
       items:
       - id: DE-01
@@ -108,15 +107,16 @@ review:
         score: 5
         max: 8
         passed: false
-        comment: Per-fill ink choice for segment labels and word-wrapped question
-          labels go beyond the baseline
+        comment: Per-fill ink choice for segment labels by luminance and word-wrapped
+          question labels go beyond the baseline
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
         passed: false
         comment: Emphasized ink-colored zero line against a subtle grid, y grid and
-          border removed, labels skipped on segments under 6%
+          border removed, labels skipped on segments under 6%; neutral labels backed
+          by their own fill so the midpoint line breaks around them
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -139,15 +139,15 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'C1–C5 all met: scale order, neutral split evenly on one midpoint,
-          diverging scheme with legend, net-agreement sort, in-segment labels readable
-          in both themes'
+        comment: 'C1-C5 met: scale order, neutral split evenly on one midpoint, diverging
+          scheme with legend, net-agreement sort, in-segment labels readable in both
+          themes'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Segment lengths equal percentages; symmetric ±100% axis with readable
+        comment: Segment lengths equal percentages; symmetric +/-100% axis with readable
           20% ticks
       - id: SC-04
         name: Title & Legend
@@ -178,7 +178,7 @@ review:
         max: 4
         passed: true
         comment: 'Checked: every row sums to 100%; nets 70, 56, 53, 45, 28, 13, 8,
-          −6 sorted descending'
+          -6 sorted descending and the render follows that order'
     code_quality:
       score: 10
       max: 10
@@ -188,7 +188,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top-to-bottom; short helpers (rampAt from the library prompt, textColorFor,
+        comment: Top to bottom; short helpers (rampAt from the library prompt, textColorFor,
           wrapLabel, segment) and a Chart.js plugin
       - id: CQ-02
         name: Reproducibility
@@ -201,13 +201,13 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Only the Chart global and tokens
+        comment: Only the Chart global and the tokens
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: 'Compact: levels table drives colors, datasets and legend'
+        comment: A LEVELS table drives colors, datasets and legend
       - id: CQ-05
         name: Output & API
         score: 1
@@ -231,22 +231,19 @@ review:
         max: 5
         passed: false
         comment: Scriptable grid color/lineWidth per tick for the midpoint and an
-          afterDatasetsDraw plugin hook
+          afterDatasetsDraw plugin hook for segment labels
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-5ee43a5243
-  rendered_at: '2026-12-15T04:55:17Z'
+  rendered_at: '2026-12-15T05:03:06Z'
 impl_tags:
   dependencies: []
   techniques:
   - custom-legend
   - annotations
-  - diverging-stack
-  patterns:
-  - data-generation
-  - custom-plugin
-  dataprep:
-  - sorting
+  - hover-tooltips
+  - html-export
+  patterns: []
+  dataprep: []
   styling:
-  - publication-ready
-  - theme-adaptive
+  - grid-styling

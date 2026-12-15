@@ -2,51 +2,49 @@ library: chartjs
 language: javascript
 specification_id: bar-heart-rate-zones
 created: '2026-06-14T21:50:41Z'
-updated: '2026-06-14T21:56:55Z'
+updated: '2026-12-15T05:02:56Z'
 generated_by: claude-sonnet
-workflow_run: 27512962331
+workflow_run: 49467100071
 issue: 8649
-language_version: 22.22.3
-library_version: 4.4.7
+language_version: 22.23.5
+library_version: 4.6.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bar-heart-rate-zones/javascript/chartjs/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bar-heart-rate-zones/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/bar-heart-rate-zones/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/bar-heart-rate-zones/javascript/chartjs/plot-dark.html
-quality_score: 92
+quality_score: 85
 review:
   strengths:
-  - Semantic Imprint palette mapping for all 5 heart rate zones — grey/blue/green/ochre/red
-    directly from palette anchors matching Garmin/Strava/Polar convention
-  - 'Perfect spec compliance: all 5 zones with correct HR boundary two-line x-axis
-    labels, duration annotations above each bar, and correct Z1→Z5 ordering'
-  - Idiomatic Chart.js custom plugin API (beforeDraw background fill, afterDatasetsDraw
-    value labels) plus multi-line tick labels and built-in subtitle plugin
-  - 'Flawless data quality: 60-minute threshold run totaling exactly 60 min with realistic
-    HR zone boundaries and plausible intensity distribution'
-  - 'Both renders pass theme-readability: all chrome adapts via ANYPLOT_TOKENS with
-    no dark-on-dark or light-on-light failures'
+  - 'Conventional zone colors mapped onto Imprint hues (grey, #4467A3, #009E73, #BD8233,
+    #AE3030) with a theme-adaptive grey for Z1, every bar clear on both surfaces'
+  - Zones named directly on two-line ticks with their bpm ranges, so no legend is
+    needed and the boundaries never collide with the duration labels
+  - Data held as records with one column constant per role, so the chart adapts to
+    a user's zones, bounds and durations
+  - 'Idiomatic Chart.js 4: per-bar backgroundColor on one bar dataset, array tick
+    labels, built-in subtitle plugin, beforeDraw/afterDatasetsDraw plugin hooks'
   weaknesses:
-  - 'DE-01 could be elevated: no visual emphasis distinguishes the dominant zone (Z3)
-    — a subtle highlight treatment (slightly brighter border, bolder label, or background
-    band) would elevate storytelling from good to publication-ready'
-  - 'DE-02 refinement: x-axis border line (border: { color: t.grid }) adds a mild
-    chrome element that could be removed (border: { display: false }) for a cleaner
-    minimal look matching the y-axis treatment'
+  - 'VQ-05 (both): the y-axis runs to 30 min while the tallest bar is 20 min, so the
+    top third of the plot area stays empty → an axis maximum of about 25 (−5), enough
+    to clear the duration label. Likely cause: yMax = ceil(max * 1.3 / 5) * 5 rounds
+    26 up to 30.'
+  - 'Suggestion: a light total-time readout in the subtitle (e.g. ''60 min total'')
+    would frame the distribution.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 — correct light surface.
-      Chrome: Title "bar-heart-rate-zones · javascript · chartjs · anyplot.ai" bold dark ink, ~65% canvas width. Italic subtitle "60-Minute Threshold Run" in soft ink. Y-axis label "Time (minutes)" in dark ink, rotated. Tick labels on both axes in secondary ink — all clearly readable.
-      Data: 5 bars in semantic Imprint colors — Z1 Recovery (muted grey #6B6A63), Z2 Endurance (blue #4467A3), Z3 Aerobic (brand green #009E73), Z4 Threshold (ochre #BD8233), Z5 Maximum (matte red #AE3030). Two-line x-axis labels include HR boundaries (e.g. "Z3 Aerobic / 135–155 bpm"). Bold "X min" labels above each bar. Rounded bar corners (borderRadius 6). Y-axis grid subtle, x-axis grid hidden.
-      Legibility verdict: PASS — all text elements clearly readable against warm off-white background.
+      Background: warm off-white #FAF8F1.
+      Chrome: bold title 'bar-heart-rate-zones · javascript · chartjs · anyplot.ai' centered in dark ink, italic soft-ink subtitle '60-Minute Threshold Run', rotated y-axis title 'Time (minutes)', y ticks 0–30 in steps of 5, two-line x ticks (zone name over bpm range, e.g. 'Z3 Aerobic / 135–155 bpm'); subtle horizontal grid, no vertical grid. All readable.
+      Data: five rounded bars Z1→Z5: grey 5 min, blue 18 min, green #009E73 20 min, ochre 14 min, red 3 min, each with a bold '<n> min' label above. Top third of the plot area (20–30) empty.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17 — correct dark surface.
-      Chrome: Title and subtitle in light ink (F0EFE8 / B8B7B0 via ANYPLOT_TOKENS), axis labels in light ink, tick labels in secondary light ink — all clearly readable. No dark-on-dark failures observed.
-      Data: Bar colors identical to light render — muted grey (Z1 uses isDark adaptive #A8A79F), #4467A3 (Z2), #009E73 (Z3), #BD8233 (Z4), #AE3030 (Z5). Duration labels above bars in light ink. Colors match light render exactly (only Z1 grey adapts for the muted anchor; palette positions 2-5 are theme-independent).
-      Legibility verdict: PASS — all text readable against near-black background; no dark-on-dark failures.
+      Background: warm near-black #1A1A17.
+      Chrome: title, subtitle, axis title and ticks in light inks; grid subtle but visible; no dark-on-dark text.
+      Data: blue, green, ochre and red identical to the light render; Z1 grey switches to the lighter muted tone (#A8A79F) for the dark surface. Duration labels in light ink, all readable.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 30
+      score: 29
       max: 30
       items:
       - id: VQ-01
@@ -54,80 +52,77 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set (title 22, subtitle 16, y-axis title
-          16, x-ticks 13, y-ticks 14, value labels 16px bold). Proportions balanced,
-          readable in both themes.
+        comment: All font sizes set explicitly (title 22, subtitle 16, axis title
+          16, ticks 13/14, value labels bold 16); everything reads clearly in both
+          themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No overlaps — two-line x-axis labels spaced cleanly, value labels
-          clear of bars and each other.
+        comment: 'No collisions: duration labels sit clear above the bars, two-line
+          tick labels are well spaced'
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: All 5 bars clearly visible including the short Z5 (3 min) bar. Rounded
-          corners add definition.
+        comment: Five bars, all visible including the 3-minute Z5 bar; one duration
+          label per bar as the spec requires
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Five hue families (grey, blue, green, ochre, red) well-spaced; no
-          red-green-only encoding.
+        comment: Grey, blue, green, ochre and red are distinct hues and every bar
+          is also named on its tick, so color is never the sole signal
       - id: VQ-05
         name: Layout & Canvas
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: Canvas gate passed. Plot fills ~75% width, ~70% height. Balanced
-          margins; y-axis headroom appropriate. No clipping.
+        passed: false
+        comment: The y-axis runs to 30 min while the tallest bar is 20 min, leaving
+          the top third of the plot area empty (defect line)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Y-axis 'Time (minutes)' with units; x-axis two-line zone name + HR
-          boundary; title correct format.
+        comment: '''Time (minutes)'' with unit; zone names with bpm ranges on the
+          x-axis'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Semantic exception applies (spec explicitly requires zone colors).
-          All colors from Imprint palette/anchors: Z1 muted anchor, Z2 #4467A3, Z3
-          #009E73, Z4 #BD8233, Z5 #AE3030. Backgrounds #FAF8F1/#1A1A17 correct.'
+        comment: 'Semantic zone colors from Imprint: muted grey Z1 (theme-adaptive
+          muted anchor), #4467A3, #009E73, #BD8233, #AE3030; backgrounds #FAF8F1 /
+          #1A1A17'
     design_excellence:
-      score: 13
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
-        comment: 'Clearly above defaults: intentional semantic color mapping, subtitle
-          context, two-line labels, bold value annotations. Not yet publication-ready
-          (no focal emphasis on dominant zone).'
+        passed: false
+        comment: 'Beyond the baseline: italic session subtitle in soft ink, bold duration
+          labels as a second type level, rounded bar corners'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
-        passed: true
-        comment: X-axis grid hidden, y-axis grid subtle via tokens, legend hidden,
-          rounded bar corners, generous padding. X-axis border line still present
-          — minor chrome that could be removed.
+        passed: false
+        comment: Two-line ticks give zone name and bpm range a quiet hierarchy without
+          extra chrome; x grid removed, generous padding
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Color intensity progression (grey→blue→green→ochre→red) and bar heights
-          together convey training intensity distribution. Subtitle anchors context.
-          Viewer quickly reads 'aerobic/threshold session, not recovery or VO2max.'
+        passed: false
+        comment: Data displayed clearly; no hierarchy or focal point chosen beyond
+          what the Notes prescribe
     spec_compliance:
       score: 15
       max: 15
@@ -137,28 +132,27 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct vertical bar chart for zone time distribution.
+        comment: Vertical bar chart of time per zone
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'All spec features: 5 zones, conventional colors, Z1→Z5 order, duration
-          labels, HR boundary annotations as two-line x-axis labels.'
+        comment: Conventional zone colors, fixed Z1→Z5 order, duration label on every
+          bar, zone names plus optional bpm ranges on the ticks (C1–C4 all met)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X=zones (Z1–Z5), Y=minutes. All 5 data points visible with correct
-          values.
+        comment: Bars from a zero baseline, beginAtZero, readable 5-minute ticks
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title is 'bar-heart-rate-zones · javascript · chartjs · anyplot.ai'.
-          Legend hidden (appropriate for single-dataset with labeled axes).
+        comment: Title in the mandated format; single series, so the legend is hidden
+          and zones are named directly on the ticks
     data_quality:
       score: 15
       max: 15
@@ -168,23 +162,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: All 5 zones shown with varied durations; realistic distribution demonstrates
-          chart's full purpose.
+        comment: All five zones with a varied distribution and HR boundaries
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: 60-minute threshold run — neutral, realistic fitness scenario. HR
-          boundaries (115/135/155/170 bpm) are physiologically plausible for running
-          zones.
+        comment: A 60-minute threshold run with plausible running HR zones (115/135/155/170
+          bpm)
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 5+18+20+14+3=60 min exactly as described in spec. Zone distribution
-          (Z2-Z4 heavy) realistic for a threshold run.
+        comment: Durations 5+18+20+14+3 sum to the stated 60 minutes; no Check values
+          in the Notes
     code_quality:
       score: 10
       max: 10
@@ -194,61 +186,61 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Clean linear flow: tokens → zone colors → data → canvas mount →
-          plugins → chart config.'
+        comment: Top to bottom; the only helper is the short bounds() formatter above
+          its use; Chart.js plugin objects are not scored
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic hard-coded arrays; no randomness.
+        comment: Deterministic hard-coded data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No explicit imports; uses globals (window.ANYPLOT_TOKENS, window.ANYPLOT_THEME,
-          Chart) per harness contract.
+        comment: No imports; only harness globals
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean, appropriate complexity. Plugin definitions are minimal and
-          purposeful.
+        comment: Appropriate complexity; nothing an available call computes
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'Harness handles output; animation: false set; appends single canvas
-          to #container. Current Chart.js 4.x API throughout.'
+        comment: 'Mounts one canvas in #container, animation: false, Chart.js 4 API'
     library_mastery:
-      score: 9
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: Correct responsive/maintainAspectRatio/animation config; custom plugin
-          API used idiomatically; multi-line array tick labels; built-in subtitle
-          plugin.
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
-        passed: true
-        comment: Custom plugin API (beforeDraw, afterDatasetsDraw), multi-line tick
-          labels via string arrays, borderRadius on bars, subtitle plugin, per-scale
-          border config — all Chart.js 4-specific.
+        passed: false
+        comment: A bar dataset with per-bar backgroundColor, array tick labels for
+          two-line ticks, built-in subtitle plugin, scale-level beginAtZero/stepSize
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: Chart.js plugin hooks (beforeDraw, afterDatasetsDraw) and borderRadius
+          on bars
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-5ee43a5243
+  rendered_at: '2026-12-15T05:00:06Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
+  - hover-tooltips
   - html-export
   patterns: []
   dataprep: []
-  styling: []
+  styling:
+  - grid-styling

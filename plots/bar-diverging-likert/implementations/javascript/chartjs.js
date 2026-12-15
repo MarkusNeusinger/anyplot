@@ -1,7 +1,7 @@
 // anyplot.ai
 // bar-diverging-likert: Likert Scale Diverging Bar Chart
 // Library: chartjs 4.6.1 | JavaScript 22.23.5
-// Quality: 85/100 | Updated: 2026-12-15
+// Quality: 87/100 | Updated: 2026-12-15
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -134,6 +134,12 @@ const segmentLabels = {
         const xCenter = dataset.labelAtZero
           ? chart.scales.x.getPixelForValue(0)
           : (bar.x + bar.base) / 2;
+        if (dataset.labelAtZero) {
+          // back the label with its own fill so the zero line does not cut the digits
+          const half = ctx.measureText(`${pct}%`).width / 2 + 5;
+          ctx.fillStyle = dataset.backgroundColor;
+          ctx.fillRect(xCenter - half, bar.y - 11, half * 2, 22);
+        }
         ctx.fillStyle = dataset.labelColor;
         ctx.fillText(`${pct}%`, xCenter, bar.y);
       });
