@@ -1,7 +1,7 @@
 // anyplot.ai
 // parallel-basic: Basic Parallel Coordinates Plot
 // Library: chartjs 4.6.1 | JavaScript 22.23.5
-// Quality: 81/100 | Updated: 2026-12-15
+// Quality: 82/100 | Updated: 2026-12-15
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -115,7 +115,7 @@ new Chart(canvas, {
       y: {
         min: 0,
         max: 1,
-        ticks: { color: t.inkSoft, font: { size: 14 }, stepSize: 0.25 },
+        ticks: { color: t.inkSoft, font: { size: 14 }, stepSize: 0.25, callback: (v) => v.toFixed(2) },
         grid: { display: false },
         title: {
           display: true,
