@@ -1,46 +1,46 @@
 // anyplot.ai
 // network-bipartite: Bipartite Network Graph
-// Library: chartjs 4.4.7 | JavaScript 22.23.2
-// Quality: 87/100 | Created: 2026-09-05
+// Library: chartjs 4.6.1 | JavaScript 22.23.5
+// Quality: 84/100 | Updated: 2026-12-15
 
-const t = window.ANYPLOT_TOKENS;
+// Columns: set these to your data's column names
+const SOURCE = "Author";  // role: source
+const TARGET = "Paper";  // role: target
+const WEIGHT = "Contribution share";  // role: weight
 
-// --- Data (in-memory, deterministic) ----------------------------------------
-// Author-paper affiliation network: which researchers contributed to which papers.
-const authors = [
-  "Chen", "Diaz", "Kumar", "Novak", "Osei", "Petrov",
-  "Silva", "Tanaka", "Ahmed", "Brooks", "Costa", "Duran",
-];
-const papers = Array.from({ length: 16 }, (_, i) => `Paper ${i + 1}`);
-
-// Fixed-seed LCG — the browser has no seeded RNG, so pseudo-randomness must be
-// hand-rolled for reproducible output.
-let seed = 42;
-function rand() {
-  seed = (seed * 1103515245 + 12345) & 0x7fffffff;
-  return seed / 0x7fffffff;
-}
-
-// Each paper draws 1-3 co-authors; weight is that author's credited
-// contribution share (0.3-1.0), encoded later as edge width/opacity.
-const edges = [];
-papers.forEach((_, paperIdx) => {
-  const numAuthors = 1 + Math.floor(rand() * 3);
-  const chosen = new Set();
-  while (chosen.size < numAuthors) {
-    chosen.add(Math.floor(rand() * authors.length));
+// Data: author-paper affiliation records, one object per edge
+const data = (() => {
+  const names = ["Chen", "Diaz", "Kumar", "Novak", "Osei", "Petrov", "Silva", "Tanaka", "Ahmed", "Brooks", "Costa", "Duran"];
+  // Fixed-seed LCG: the browser has no seeded RNG
+  let seed = 42;
+  const rand = () => {
+    seed = (seed * 1103515245 + 12345) & 0x7fffffff;
+    return seed / 0x7fffffff;
+  };
+  const rows = [];
+  for (let p = 1; p <= 16; p++) {
+    const k = 1 + Math.floor(rand() * 3);
+    const chosen = new Set();
+    while (chosen.size < k) chosen.add(Math.floor(rand() * names.length));
+    chosen.forEach((a) => rows.push({ [SOURCE]: names[a], [TARGET]: `Paper ${p}`, [WEIGHT]: 0.3 + rand() * 0.7 }));
   }
-  chosen.forEach((authorIdx) => {
-    edges.push({ authorIdx, paperIdx, weight: 0.3 + rand() * 0.7 });
-  });
-});
+  return rows;
+})();
+
+// Plot: reads only data and the constants above
+const t = window.ANYPLOT_TOKENS;
+const authors = [...new Set(data.map((d) => d[SOURCE]))];
+const papers = [...new Set(data.map((d) => d[TARGET]))];
+const edges = data.map((d) => ({
+  authorIdx: authors.indexOf(d[SOURCE]),
+  paperIdx: papers.indexOf(d[TARGET]),
+  weight: d[WEIGHT],
+}));
 
 const authorDegree = authors.map((_, i) => edges.filter((e) => e.authorIdx === i).length);
 const paperDegree = papers.map((_, j) => edges.filter((e) => e.paperIdx === j).length);
 
-// Reorder each column by degree (descending) so hub nodes cluster near the
-// top on both sides — a simple crossing-minimization heuristic that turns
-// the raw insertion-order "hairball" into a readable hub/cluster layout.
+// Degree-descending order per column puts hubs at the top on both sides.
 const authorOrder = authors.map((_, i) => i).sort((a, b) => authorDegree[b] - authorDegree[a] || a - b);
 const paperOrder = papers.map((_, j) => j).sort((a, b) => paperDegree[b] - paperDegree[a] || a - b);
 const authorPos = new Array(authors.length);
