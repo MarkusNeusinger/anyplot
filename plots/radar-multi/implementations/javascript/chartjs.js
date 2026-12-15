@@ -1,7 +1,7 @@
 // anyplot.ai
 // radar-multi: Multi-Series Radar Chart
-// Library: chartjs 4.4.7 | JavaScript 22.23.2
-// Quality: pending | Updated: 2026-08-18
+// Library: chartjs 4.6.1 | JavaScript 22.23.5
+// Quality: 87/100 | Updated: 2026-12-15
 
 //# anyplot-orientation: square
 const t = window.ANYPLOT_TOKENS;
