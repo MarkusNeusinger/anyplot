@@ -2,9 +2,9 @@ library: chartjs
 language: javascript
 specification_id: area-stacked-confidence
 created: '2026-08-26T17:50:01Z'
-updated: '2026-12-15T04:45:20Z'
+updated: '2026-12-15T04:53:13Z'
 generated_by: claude-sonnet
-workflow_run: 49464746860
+workflow_run: 49465678850
 issue: 3549
 language_version: 22.23.5
 library_version: 4.6.1
@@ -12,47 +12,46 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/area-stac
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/area-stacked-confidence/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/area-stacked-confidence/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/area-stacked-confidence/javascript/chartjs/plot-dark.html
-quality_score: 84
+quality_score: 85
 review:
   strengths:
-  - Chart.js fill-to-dataset-index chaining builds the stacked bands entirely from
-    datasets the library draws, with consistent stack order for central lines and
-    bands
-  - Scriptable backgroundColor builds a vertical canvas gradient per band, the gradient
-    fill the Notes suggest
-  - Legend identifies Hardware, Software, Services and a dedicated '90% prediction
-    interval' entry, with helper datasets hidden by a labels.filter callback
-  - Imprint palette in canonical order with identical data colors and fully theme-correct
+  - 'Each layer now fills from the previous series'' central dataset (fill: index)
+    up to its own central line, so layer thickness reads as the series'' value, the
+    lowest from ''origin'''
+  - Translucent lower-to-upper bands are drawn over the layers with Chart.js dataset
+    order, so the layer behind each band stays visible and central lines sit on top
+  - Scriptable backgroundColor builds a vertical canvas gradient per band from chartArea,
+    the gradient fill the Notes suggest
+  - Legend labels.filter hides helper datasets and keeps Hardware, Software, Services
+    and a '90% prediction interval' entry
+  - Imprint palette in canonical order with identical data colors and theme-correct
     chrome in both renders
-  - Seeded LCG keeps the 20-quarter forecast reproducible; bands widen with the forecast
-    horizon
   weaknesses:
-  - 'SC-02 (both): each series'' solid layer starts at the upper bound of the band
-    below instead of at that series'' stacked central edge, so the strip between the
-    lower series'' central line and its upper bound shows only that series'' translucent
-    band and not the next layer behind it (e.g. Software''s purple begins at ~80 instead
-    of ~66 at Q4 2028); layer thickness no longer reads as the series'' value (C1)
-    and the band does not sit over the layers behind it (C2) → fill each series from
-    the previous series'' central dataset to its own central line, and draw the band
-    lower→upper as a translucent overlay on top. Likely cause: `fill: prevBandTop`
-    on the solid dataset and the solid slice ending at `lower`.'
-  - 'Suggestion: re-enable the tooltip in the HTML view (mode ''index'') so hover
-    shows each line''s central value and bounds per quarter.'
+  - 'VQ-03 (both): the ''90% prediction interval'' legend swatch is a neutral grey
+    (inkSoft at 0.35) that matches none of the bands, which are green, purple and
+    blue tints → a swatch that reads as a band tint of the series colors (e.g. the
+    first series'' tint) or one swatch per series band. Likely cause: backgroundColor
+    hexToRgba(t.inkSoft, 0.35) on the legend-only dataset.'
+  - 'Suggestion: a thin dashed edge on each band''s lower and upper bound would make
+    the lower half of each band, which sits on its own 0.85-alpha layer, read more
+    crisply.'
+  - 'Suggestion: re-enable the tooltip in the HTML view (mode ''index'') to show each
+    series'' central value and bounds per quarter.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1.
-      Chrome: title 'area-stacked-confidence · javascript · chartjs · anyplot.ai' in dark ink, gray subtitle 'Shaded bands show the 90% prediction interval for each product line', legend top-right (Hardware, Software, Services, 90% prediction interval), y-axis 'Cumulative Revenue ($M)' 0-180, x-axis 'Fiscal Quarter' Q1 2024-Q3 2028; subtle horizontal grid only. All readable.
-      Data: three stacked layers bottom to top: green #009E73 Hardware, purple Software, slate-blue Services, each with a 2.5 px central line and a pale translucent band that widens toward 2028 (total ~76 to ~158). Each solid layer starts at the band top of the series below.
+      Chrome: title 'area-stacked-confidence · javascript · chartjs · anyplot.ai' in dark ink, grey subtitle 'Shaded bands show the 90% prediction interval for each product line', legend top-right (Hardware, Software, Services, 90% prediction interval), y-axis 'Cumulative Revenue ($M)' 0-180, x-axis 'Fiscal Quarter' Q1 2024-Q3 2028; subtle horizontal grid only. All readable.
+      Data: three stacked layers from a zero baseline: green #009E73 Hardware, purple Software, blue Services, each with a 2.5 px central line on top. Each layer starts at the central line of the series below (Software from ~66 at Q4 2028, Services from ~129). Translucent bands lower-to-upper around each central line widen toward 2028; the upper half of each band tints the layer above (green band over purple reads as a lavender-blue strip), the top Services band shows as a pale grey-blue strip over the background. Total rises ~76 to ~158. Legend band swatch is neutral grey.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
       Chrome: title, subtitle, legend, axis titles and ticks in light ink; grid subtle; no dark-on-dark text.
-      Data: same green/purple/blue data colors as light; bands read as darker translucent tints; brand green clearly visible; Services top band faint but visible.
+      Data: same green/purple/blue layer and line colors as the light render; bands visible as tints over the layers, the top Services band faint but visible over the background; brand green clearly visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 30
+      score: 29
       max: 30
       items:
       - id: VQ-01
@@ -60,8 +59,8 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 22, legend/axis titles 16, ticks and subtitle 14 (CSS px at
-          2x); all readable in both themes
+        comment: Title 22, legend and axis titles 16, ticks and subtitle 14 (CSS px
+          at 2x); all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
@@ -71,23 +70,24 @@ review:
           data
       - id: VQ-03
         name: Element Visibility
-        score: 6
+        score: 5
         max: 6
-        passed: true
-        comment: 2.5 px central lines and translucent bands visible in both themes;
-          the faint top Services band still reads on dark
+        passed: false
+        comment: The '90% prediction interval' legend swatch is a neutral grey that
+          matches none of the green, purple or blue bands (defect line)
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green/purple/blue Imprint hues, CVD-safe, no red-green signal
+        comment: Imprint green, purple and blue, CVD-safe; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Plot fills the 3200x1800 canvas, nothing cut off, balanced axis titles
+        comment: Plot fills the 3200x1800 canvas; nothing cut off; title, legend and
+          axis titles balanced
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -99,8 +99,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Imprint order #009E73, #C475FD, #4467A3; #FAF8F1 / #1A1A17 backgrounds;
-          data colors identical across themes'
+        comment: 'Imprint #009E73, #C475FD, #4467A3 in canonical order; #FAF8F1 /
+          #1A1A17 backgrounds; data colors identical across themes'
     design_excellence:
       score: 9
       max: 20
@@ -109,25 +109,26 @@ review:
         name: Aesthetic Sophistication
         score: 4
         max: 8
-        passed: true
+        passed: false
         comment: Style-guide baseline plus an explanatory subtitle; nothing further
           beyond the baseline
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: true
-        comment: x grid removed, y grid subtle, x ticks thinned to 10 unrotated labels
-          and legend right-aligned above the plot
+        passed: false
+        comment: x grid removed and only a subtle y grid kept for reading cumulative
+          totals, x ticks thinned to 10 unrotated labels, legend right-aligned above
+          the plot
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
-        passed: true
-        comment: Widening bands are the data itself; no hierarchy or focal point chosen
-          beyond the Notes
+        passed: false
+        comment: Widening bands are the data itself; no focal point chosen beyond
+          the Notes
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -138,12 +139,12 @@ review:
         comment: Stacked area chart with per-series confidence bands
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: 'C2-C5 met (lighter translucent bands, consistent stack order, symmetric,
-          legend entry for the bands); C1 missed: each layer starts at the band top
-          below, not at the series edge (defect line)'
+        passed: true
+        comment: 'C1-C5 met: layers start at the series below''s central edge, lighter
+          translucent bands over the layers, consistent stack order, symmetric bands,
+          legend entry for the bands'
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -156,8 +157,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Title in the mandated format; legend names the three series and the
-          90% prediction interval
+        comment: Title in the mandated format; legend names Hardware, Software, Services
+          and the 90% prediction interval
     data_quality:
       score: 15
       max: 15
@@ -167,22 +168,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Stacking, per-series bands and bands widening with the horizon are
-          all shown
+        comment: Stacking, per-series bands and bands widening with the forecast horizon
+          are all shown
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Quarterly revenue forecast for Hardware, Software, Services product
-          lines, neutral and plausible
+        comment: Quarterly revenue forecast for Hardware, Software and Services product
+          lines; neutral and plausible
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
         comment: $14M-$60M per line, ~$76M-$158M total, 90% intervals growing from
-          +/-5% to ~+/-22%; no Check values in the spec
+          +/-5% to ~+/-22%; the spec has no Check values
     code_quality:
       score: 10
       max: 10
@@ -192,8 +193,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Data IIFE with seeded LCG, then one short hexToRgba helper and the
-          bandGradient scriptable callback; reads top to bottom
+        comment: Data IIFE with seeded LCG, one short hexToRgba helper and the bandGradient
+          scriptable callback; reads top to bottom
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -205,48 +206,47 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: No imports; uses the harness globals only
+        comment: No imports; harness globals only
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Fill-between datasets is the appropriate technique; no fake UI
+        comment: Fill-between datasets are the appropriate technique; no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'Canvas appended to #container, responsive, maintainAspectRatio false,
-          animation false, Chart.js 4 API'
+        comment: 'Canvas appended to #container, maintainAspectRatio false, animation
+          false, Chart.js 4 API'
     library_mastery:
-      score: 6
+      score: 7
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: 'Uses Chart.js''s dataset-index fill targets (fill: index / ''origin'')
-          to build stacked bands, the idiomatic way without a plugin'
+        passed: false
+        comment: Chart.js dataset-index fill targets ('origin' and numeric indices)
+          build the stacked layers and bands from datasets the library draws; dataset
+          order controls layers below bands below central lines
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 3
         max: 5
-        passed: true
-        comment: Scriptable backgroundColor building a canvas gradient from chartArea,
-          and a legend labels.filter callback hiding helper datasets
+        passed: false
+        comment: Scriptable backgroundColor builds a canvas gradient from chartArea;
+          legend labels.filter hides helper datasets
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-5ee43a5243
-  rendered_at: '2026-12-15T04:42:19Z'
+  rendered_at: '2026-12-15T04:49:26Z'
 impl_tags:
   dependencies: []
   techniques:
-  - stacked-area
-  - confidence-bands
-  - gradient-fill
+  - layer-composition
   - custom-legend
   patterns:
   - data-generation
@@ -256,3 +256,4 @@ impl_tags:
   styling:
   - alpha-blending
   - gradient-fill
+  - grid-styling
