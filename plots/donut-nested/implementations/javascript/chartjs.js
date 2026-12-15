@@ -1,54 +1,33 @@
 // anyplot.ai
 // donut-nested: Nested Donut Chart
-// Library: chartjs 4.4.7 | JavaScript 22.23.2
-// Quality: 93/100 | Created: 2026-08-18
+// Library: chartjs 4.6.1 | JavaScript 22.23.5
+// Quality: 84/100 | Updated: 2026-12-15
 
 //# anyplot-orientation: square
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic) ----------------------------------------
-// Company budget: department totals (inner ring) split into expense
-// categories (outer ring). Category values sum exactly to their parent's
-// total, and children are listed grouped by department in the same order as
-// the departments array, so the two rings' arc boundaries line up radially.
-const departments = [
-  {
-    name: "Engineering",
-    color: t.palette[0],
-    children: [
-      { name: "R&D", value: 18 },
-      { name: "Infrastructure", value: 9 },
-      { name: "QA", value: 6 },
-    ],
-  },
-  {
-    name: "Marketing",
-    color: t.palette[1],
-    children: [
-      { name: "Advertising", value: 10 },
-      { name: "Content", value: 6 },
-      { name: "Events", value: 4 },
-    ],
-  },
-  {
-    name: "Sales",
-    color: t.palette[2],
-    children: [
-      { name: "Direct Sales", value: 14 },
-      { name: "Partnerships", value: 5 },
-      { name: "Customer Success", value: 6 },
-    ],
-  },
-  {
-    name: "Operations",
-    color: t.palette[3],
-    children: [
-      { name: "Facilities", value: 8 },
-      { name: "Logistics", value: 5 },
-    ],
-  },
+// Columns: set these to your data's column names
+const DEPARTMENT = "Department"; // role: level_1
+const CATEGORY = "Expense category"; // role: level_2
+const BUDGET = "Budget (million USD)"; // role: value
+
+// Data: company budget, one row per expense category. Rows are grouped by
+// department, so the two rings' arc boundaries line up radially.
+const data = [
+  { [DEPARTMENT]: "Engineering", [CATEGORY]: "R&D", [BUDGET]: 18 },
+  { [DEPARTMENT]: "Engineering", [CATEGORY]: "Infrastructure", [BUDGET]: 9 },
+  { [DEPARTMENT]: "Engineering", [CATEGORY]: "QA", [BUDGET]: 6 },
+  { [DEPARTMENT]: "Marketing", [CATEGORY]: "Advertising", [BUDGET]: 10 },
+  { [DEPARTMENT]: "Marketing", [CATEGORY]: "Content", [BUDGET]: 6 },
+  { [DEPARTMENT]: "Marketing", [CATEGORY]: "Events", [BUDGET]: 4 },
+  { [DEPARTMENT]: "Sales", [CATEGORY]: "Direct Sales", [BUDGET]: 14 },
+  { [DEPARTMENT]: "Sales", [CATEGORY]: "Partnerships", [BUDGET]: 5 },
+  { [DEPARTMENT]: "Sales", [CATEGORY]: "Customer Success", [BUDGET]: 6 },
+  { [DEPARTMENT]: "Operations", [CATEGORY]: "Facilities", [BUDGET]: 8 },
+  { [DEPARTMENT]: "Operations", [CATEGORY]: "Logistics", [BUDGET]: 5 },
 ];
 
+// Plot: reads only data and the constants above
 // --- Color families: children share their parent's hue at rising lightness -
 function hexToHsl(hex) {
   const r = parseInt(hex.slice(1, 3), 16) / 255;
@@ -98,17 +77,22 @@ function childShade(baseHex, index, count) {
 }
 
 // --- Flatten into the two rings ---------------------------------------------
-const departmentLabels = departments.map((d) => d.name);
-const departmentTotals = departments.map((d) =>
-  d.children.reduce((sum, c) => sum + c.value, 0),
+const departmentLabels = [...new Set(data.map((d) => d[DEPARTMENT]))];
+const departmentColors = departmentLabels.map((_, i) => t.palette[i % t.palette.length]);
+const departmentTotals = departmentLabels.map((dep) =>
+  data.filter((d) => d[DEPARTMENT] === dep).reduce((sum, d) => sum + d[BUDGET], 0),
 );
-const departmentColors = departments.map((d) => d.color);
 
-const categoryLabels = departments.flatMap((d) => d.children.map((c) => c.name));
-const categoryValues = departments.flatMap((d) => d.children.map((c) => c.value));
-const categoryColors = departments.flatMap((d) =>
-  d.children.map((c, i) => childShade(d.color, i, d.children.length)),
-);
+const categoryLabels = data.map((d) => d[CATEGORY]);
+const categoryValues = data.map((d) => d[BUDGET]);
+const categoryColors = data.map((d) => {
+  const siblings = data.filter((r) => r[DEPARTMENT] === d[DEPARTMENT]);
+  return childShade(
+    departmentColors[departmentLabels.indexOf(d[DEPARTMENT])],
+    siblings.indexOf(d),
+    siblings.length,
+  );
+});
 const grandTotal = departmentTotals.reduce((sum, v) => sum + v, 0);
 
 // --- Mount -------------------------------------------------------------------
@@ -168,7 +152,7 @@ new Chart(canvas, {
     labels: categoryLabels,
     datasets: [
       {
-        label: "Expense Category",
+        label: CATEGORY,
         data: categoryValues,
         backgroundColor: categoryColors,
         borderColor: t.pageBg,
@@ -176,7 +160,7 @@ new Chart(canvas, {
         weight: 1.4,
       },
       {
-        label: "Department",
+        label: DEPARTMENT,
         data: departmentTotals,
         backgroundColor: departmentColors,
         borderColor: t.pageBg,
