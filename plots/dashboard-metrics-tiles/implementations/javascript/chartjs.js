@@ -5,85 +5,73 @@
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic) ----------------------------------------
-// Tiny fixed-seed LCG — the browser has no seeded RNG.
-let seed = 42;
-function rand() {
-  seed = (seed * 1103515245 + 12345) & 0x7fffffff;
-  return seed / 0x7fffffff;
-}
+// Columns: set these to your data's column names
+const METRIC = "Metric"; // role: metric_name
+const VALUE = "Current value"; // role: current_value
+const HISTORY = "Reading"; // role: history
+const CHANGE = "Change (%)"; // role: change_percent
+const STATUS = "Status"; // role: status
+const UNIT = "Unit"; // role: extra
+const HIGHER_IS_BETTER = "Higher is better"; // role: extra
 
-// Builds a short trend history that drifts toward `drift` each step, then
-// derives the tile's headline value from the trend's final point so the
-// sparkline and the big number always agree.
-function buildMetric(
-  name,
-  unit,
-  decimals,
-  base,
-  spread,
-  drift,
-  points,
-  changePercent,
-  higherIsBetter,
-  status,
-) {
-  const data = [];
-  let v = base;
-  for (let i = 0; i < points; i++) {
-    v = Math.max(0, v + (rand() - 0.5) * spread + drift);
-    data.push(v);
-  }
-  const value =
-    decimals > 0
-      ? +data[data.length - 1].toFixed(decimals)
-      : Math.round(data[data.length - 1]);
-  return { name, unit, value, data, changePercent, higherIsBetter, status };
-}
-
-const metrics = [
-  buildMetric("CPU Usage", "%", 0, 50, 6, -0.35, 16, -5.2, false, "good"),
-  buildMetric("Memory", "%", 0, 64, 5, 0.55, 16, 8.4, false, "warning"),
-  buildMetric(
-    "Response Time",
-    "ms",
-    0,
-    140,
-    12,
-    -1.3,
-    16,
-    -15.3,
-    false,
-    "good",
-  ),
-  buildMetric(
-    "Error Rate",
-    "%",
-    1,
-    2.2,
-    0.6,
-    0.12,
-    16,
-    42.1,
-    false,
-    "critical",
-  ),
-  buildMetric("Requests/sec", "", 0, 1700, 90, 8, 16, 6.7, true, "good"),
-  buildMetric("Active Users", "", 0, 9500, 220, -18, 16, -2.1, true, "warning"),
-];
-
-// good/warning/critical are a traffic-light convention readers already expect —
-// semantic exception from the Imprint palette rather than ordinal position.
+// Constants
+// good/warning/critical are a traffic-light convention readers already expect:
+// a semantic exception from the Imprint palette rather than ordinal position.
 const STATUS_COLOR = {
   good: t.palette[0],
   warning: t.amber,
   critical: t.palette[4],
 };
 
-// null = flat (no favorable/unfavorable read); otherwise "does this change help".
-function favorableColor(m) {
-  if (m.changePercent === 0) return t.inkSoft;
-  const favorable = m.changePercent > 0 === m.higherIsBetter;
+// Data: replace this block with your own records, one object per reading;
+// the metric-level columns repeat on every row of their metric
+// Tiny fixed-seed LCG, because the browser has no seeded RNG.
+let seed = 42;
+function rand() {
+  seed = (seed * 1103515245 + 12345) & 0x7fffffff;
+  return seed / 0x7fffffff;
+}
+// [name, unit, decimals, base, spread, drift, change %, higher is better, status]
+const specs = [
+  ["CPU Usage", "%", 0, 50, 6, -0.35, -5.2, false, "good"],
+  ["Memory", "%", 0, 64, 5, 0.55, 8.4, false, "warning"],
+  ["Response Time", "ms", 0, 140, 12, -1.3, -15.3, false, "good"],
+  ["Error Rate", "%", 1, 2.2, 0.6, 0.12, 42.1, false, "critical"],
+  ["Requests/sec", null, 0, 1700, 90, 8, 6.7, true, "good"],
+  ["Active Users", null, 0, 9500, 220, -18, -2.1, true, "warning"],
+];
+// Each history drifts toward `drift` per step; the headline value is its last
+// point, so the sparkline and the big number always agree.
+const data = specs.flatMap(([name, unit, decimals, base, spread, drift, change, higher, status]) => {
+  const history = [];
+  let v = base;
+  for (let i = 0; i < 16; i++) {
+    v = Math.max(0, v + (rand() - 0.5) * spread + drift);
+    history.push(v);
+  }
+  const last = history[history.length - 1];
+  const current = decimals > 0 ? +last.toFixed(decimals) : Math.round(last);
+  return history.map((reading) => ({
+    [METRIC]: name,
+    [VALUE]: current,
+    [HISTORY]: reading,
+    [CHANGE]: change,
+    [STATUS]: status,
+    [UNIT]: unit,
+    [HIGHER_IS_BETTER]: higher,
+  }));
+});
+
+// Plot: reads only data and the constants above
+const metrics = [...new Set(data.map((d) => d[METRIC]))].map((name) => {
+  const rows = data.filter((d) => d[METRIC] === name);
+  return { ...rows[0], readings: rows.map((d) => d[HISTORY]) };
+});
+
+// Does this change help? A flat change has no favorable or unfavorable read.
+function favorableColor(d) {
+  if (d[CHANGE] === 0) return t.inkSoft;
+  const favorable = d[CHANGE] > 0 === d[HIGHER_IS_BETTER];
   return favorable ? t.palette[0] : t.palette[4];
 }
 
@@ -108,7 +96,7 @@ const endpointDotPlugin = {
   },
 };
 
-// --- Mount -------------------------------------------------------------------
+// Mount -------------------------------------------------------------------
 const root = document.getElementById("container");
 root.style.display = "flex";
 root.style.flexDirection = "column";
@@ -126,13 +114,15 @@ root.appendChild(heading);
 const grid = document.createElement("div");
 grid.style.flex = "1";
 grid.style.display = "grid";
-grid.style.gridTemplateColumns = "repeat(3, 1fr)";
-grid.style.gridTemplateRows = "repeat(2, 1fr)";
+// 2x2 for up to 4 tiles, 3 columns up to 9, 4 columns beyond.
+const columns = metrics.length <= 4 ? 2 : metrics.length <= 9 ? 3 : 4;
+grid.style.gridTemplateColumns = `repeat(${columns}, 1fr)`;
+grid.style.gridTemplateRows = `repeat(${Math.ceil(metrics.length / columns)}, 1fr)`;
 grid.style.gap = "22px";
 root.appendChild(grid);
 
-// --- Tiles ---------------------------------------------------------------
-metrics.forEach((m) => {
+metrics.forEach((d) => {
+  const color = STATUS_COLOR[d[STATUS]] ?? t.inkSoft;
   const tile = document.createElement("div");
   tile.style.background = t.elevatedBg;
   tile.style.borderRadius = "16px";
@@ -153,12 +143,12 @@ metrics.forEach((m) => {
   dot.style.width = "11px";
   dot.style.height = "11px";
   dot.style.borderRadius = "50%";
-  dot.style.background = STATUS_COLOR[m.status];
+  dot.style.background = color;
   dot.style.flex = "none";
   labelRow.appendChild(dot);
 
   const label = document.createElement("span");
-  label.textContent = m.name;
+  label.textContent = d[METRIC];
   label.style.fontSize = "16px";
   label.style.fontWeight = "500";
   label.style.color = t.inkSoft;
@@ -171,18 +161,18 @@ metrics.forEach((m) => {
   tile.appendChild(valueRow);
 
   const value = document.createElement("span");
-  value.textContent = `${m.value}${m.unit}`;
+  value.textContent = `${d[VALUE]}${d[UNIT] ?? ""}`;
   value.style.fontSize = "46px";
   value.style.fontWeight = "700";
   value.style.color = t.ink;
   valueRow.appendChild(value);
 
-  const arrow = m.changePercent > 0 ? "▲" : m.changePercent < 0 ? "▼" : "–";
+  const arrow = d[CHANGE] > 0 ? "▲" : d[CHANGE] < 0 ? "▼" : "–";
   const change = document.createElement("span");
-  change.textContent = `${arrow} ${Math.abs(m.changePercent).toFixed(1)}%`;
+  change.textContent = `${arrow} ${Math.abs(d[CHANGE]).toFixed(1)}%`;
   change.style.fontSize = "18px";
   change.style.fontWeight = "600";
-  change.style.color = favorableColor(m);
+  change.style.color = favorableColor(d);
   valueRow.appendChild(change);
 
   const sparkWrap = document.createElement("div");
@@ -195,24 +185,24 @@ metrics.forEach((m) => {
   new Chart(canvas, {
     type: "line",
     data: {
-      labels: m.data.map((_, i) => i),
+      labels: d.readings.map((_, i) => i),
       datasets: [
         {
-          data: m.data,
-          borderColor: STATUS_COLOR[m.status],
+          data: d.readings,
+          borderColor: color,
           // Canvas gradient (fades to transparent) instead of a flat alpha
           // fill — a genuine canvas/Chart.js scriptable-option feature.
           backgroundColor: (ctx) => {
             const { chartArea, ctx: c } = ctx.chart;
-            if (!chartArea) return `${STATUS_COLOR[m.status]}26`;
+            if (!chartArea) return `${color}26`;
             const gradient = c.createLinearGradient(
               0,
               chartArea.top,
               0,
               chartArea.bottom,
             );
-            gradient.addColorStop(0, `${STATUS_COLOR[m.status]}55`);
-            gradient.addColorStop(1, `${STATUS_COLOR[m.status]}00`);
+            gradient.addColorStop(0, `${color}55`);
+            gradient.addColorStop(1, `${color}00`);
             return gradient;
           },
           borderWidth: 2.5,
