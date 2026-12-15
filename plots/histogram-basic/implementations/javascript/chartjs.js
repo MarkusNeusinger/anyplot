@@ -33,16 +33,16 @@ const data = Array.from({ length: 400 }, () => {
 
 // Plot: reads only data and the constants above
 const values = data.map((d) => d[SCORE]).filter((v) => v != null);
-const binCount = 20;
-const minValue = Math.min(...values);
-const maxValue = Math.max(...values);
-const binWidth = (maxValue - minValue) / binCount;
-const counts = new Array(binCount).fill(0);
+// Round bin width (about 20 bins) so the bin edges fall on round values
+const binWidth = Math.max(1, Math.ceil((Math.max(...values) - Math.min(...values)) / 20 / 5) * 5);
+const lo = Math.floor(Math.min(...values) / binWidth) * binWidth;
+const hi = Math.max(lo + binWidth, Math.ceil(Math.max(...values) / binWidth) * binWidth);
+const counts = new Array(Math.round((hi - lo) / binWidth)).fill(0);
 values.forEach((v) => {
-  const idx = Math.min(binCount - 1, Math.floor((v - minValue) / binWidth));
-  counts[idx]++;
+  counts[Math.min(counts.length - 1, Math.floor((v - lo) / binWidth))]++;
 });
-const labels = counts.map((_, i) => Math.round(minValue + i * binWidth));
+// One point per bin, centred on its bin so the bar spans edge to edge on a linear axis
+const bins = counts.map((c, i) => ({ x: lo + (i + 0.5) * binWidth, y: c }));
 
 const canvas = document.createElement("canvas");
 document.getElementById("container").appendChild(canvas);
@@ -50,11 +50,10 @@ document.getElementById("container").appendChild(canvas);
 new Chart(canvas, {
   type: "bar",
   data: {
-    labels,
     datasets: [
       {
         label: "Frequency",
-        data: counts,
+        data: bins,
         backgroundColor: t.palette[0],
         borderColor: t.pageBg,
         borderWidth: 1,
@@ -78,11 +77,14 @@ new Chart(canvas, {
     },
     scales: {
       x: {
+        type: "linear",
+        offset: false,
+        min: lo,
+        max: hi,
         ticks: {
           color: t.inkSoft,
           font: { size: 14 },
-          autoSkip: true,
-          maxTicksLimit: 10,
+          stepSize: binWidth * 2,
         },
         grid: { display: false },
         title: {
