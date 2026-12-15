@@ -1,7 +1,7 @@
 // anyplot.ai
 // heatmap-risk-matrix: Risk Assessment Matrix (Probability vs Impact)
 // Library: chartjs 4.6.1 | JavaScript 22.23.5
-// Quality: 83/100 | Updated: 2026-12-15
+// Quality: 85/100 | Updated: 2026-12-15
 //# anyplot-orientation: square
 
 const t = window.ANYPLOT_TOKENS;
@@ -13,8 +13,8 @@ function cellColor(score) {
     { s: 1,  r: 0,   g: 158, b: 115, a: 0.75 }, // #009E73 low risk
     { s: 5,  r: 221, g: 204, b: 119, a: 0.80 }, // #DDCC77 medium risk
     { s: 10, r: 189, g: 130, b: 51,  a: 0.85 }, // #BD8233 high risk
-    { s: 17, r: 174, g: 48,  b: 48,  a: 0.90 }, // #AE3030 critical risk
-    { s: 25, r: 140, g: 20,  b: 20,  a: 0.95 },
+    { s: 20, r: 174, g: 48,  b: 48,  a: 0.90 }, // #AE3030 critical risk starts at 20
+    { s: 25, r: 174, g: 48,  b: 48,  a: 0.95 }, // #AE3030 matte red at the top
   ];
   let lo = stops[0], hi = stops[stops.length - 1];
   for (let i = 0; i < stops.length - 1; i++) {
@@ -26,6 +26,9 @@ function cellColor(score) {
   const a = +(lo.a + (hi.a - lo.a) * f).toFixed(2);
   return `rgba(${Math.round(lo.r + (hi.r - lo.r) * f)},${Math.round(lo.g + (hi.g - lo.g) * f)},${Math.round(lo.b + (hi.b - lo.b) * f)},${a})`;
 }
+
+// Text on a cell: dark ink on the light amber and ochre cells, white on green and red
+const cellText = (score) => (score >= 5 && score < 16 ? "#1A1A17" : "#FFFFFF");
 
 // Columns: set these to your data's column names
 const RISK = "Risk";  // role: risk_name
@@ -93,7 +96,7 @@ const matrixBg = {
 
         // Risk score in bottom-right corner
         ctx.font = "bold 12px sans-serif";
-        ctx.fillStyle = THEME === "light" ? "rgba(255,255,255,0.70)" : "rgba(255,255,255,0.65)";
+        ctx.fillStyle = cellText(score);
         ctx.textAlign = "right";
         ctx.textBaseline = "bottom";
         ctx.fillText(String(score), x1 - 7, y1 - 5);
@@ -113,7 +116,7 @@ const matrixBg = {
       ctx.font = "bold 13px sans-serif";
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
-      ctx.fillStyle = THEME === "light" ? "rgba(255,255,255,0.90)" : "rgba(255,255,255,0.85)";
+      ctx.fillStyle = cellText(imp * lik);
       ctx.fillText(label, cx, cy);
     });
 
