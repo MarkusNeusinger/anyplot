@@ -1,7 +1,7 @@
 // anyplot.ai
 // line-cycle-seasonal: Cycle Plot (Seasonal Subseries)
 // Library: highcharts 13.1.1 | JavaScript 22.23.5
-// Quality: 86/100 | Updated: 2026-12-14
+// Quality: 88/100 | Updated: 2026-12-14
 
 //# anyplot-orientation: landscape
 const t = window.ANYPLOT_TOKENS;
@@ -151,7 +151,7 @@ if (warming > 0) {
       chart.xAxis[0].toPixels(peak * groupWidth + (years.length - 1) / 2, false),
       chart.plotTop + 18
     )
-    .css({ color: TREND_COLOR, fontSize: "11px", fontWeight: "700" })
+    .css({ color: TREND_COLOR, fontSize: "14px", fontWeight: "700" })
     .attr({ align: "center", zIndex: 6 })
     .add();
 }
