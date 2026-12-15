@@ -13,20 +13,20 @@ const PRECIPITATION = "Precipitation (mm)";  // role: precipitation
 const STATION = "Station";  // role: station_name
 const ELEVATION = "Elevation (m a.s.l.)";  // role: elevation
 
-// Data: Kızılırmak Basin, Turkey — continental Anatolia, 1991–2020 normals
+// Data: Kayseri, Turkey — continental Anatolia, 1991–2020 normals
 const data = [
-  { [MONTH]: "J", [TEMPERATURE]: -3, [PRECIPITATION]: 48, [STATION]: "Kızılırmak Basin, Turkey", [ELEVATION]: 1050 },
-  { [MONTH]: "F", [TEMPERATURE]: -1, [PRECIPITATION]: 46, [STATION]: "Kızılırmak Basin, Turkey", [ELEVATION]: 1050 },
-  { [MONTH]: "M", [TEMPERATURE]: 5, [PRECIPITATION]: 50, [STATION]: "Kızılırmak Basin, Turkey", [ELEVATION]: 1050 },
-  { [MONTH]: "A", [TEMPERATURE]: 11, [PRECIPITATION]: 55, [STATION]: "Kızılırmak Basin, Turkey", [ELEVATION]: 1050 },
-  { [MONTH]: "M", [TEMPERATURE]: 16, [PRECIPITATION]: 48, [STATION]: "Kızılırmak Basin, Turkey", [ELEVATION]: 1050 },
-  { [MONTH]: "J", [TEMPERATURE]: 21, [PRECIPITATION]: 28, [STATION]: "Kızılırmak Basin, Turkey", [ELEVATION]: 1050 },
-  { [MONTH]: "J", [TEMPERATURE]: 25, [PRECIPITATION]: 12, [STATION]: "Kızılırmak Basin, Turkey", [ELEVATION]: 1050 },
-  { [MONTH]: "A", [TEMPERATURE]: 25, [PRECIPITATION]: 10, [STATION]: "Kızılırmak Basin, Turkey", [ELEVATION]: 1050 },
-  { [MONTH]: "S", [TEMPERATURE]: 20, [PRECIPITATION]: 19, [STATION]: "Kızılırmak Basin, Turkey", [ELEVATION]: 1050 },
-  { [MONTH]: "O", [TEMPERATURE]: 13, [PRECIPITATION]: 40, [STATION]: "Kızılırmak Basin, Turkey", [ELEVATION]: 1050 },
-  { [MONTH]: "N", [TEMPERATURE]: 6, [PRECIPITATION]: 42, [STATION]: "Kızılırmak Basin, Turkey", [ELEVATION]: 1050 },
-  { [MONTH]: "D", [TEMPERATURE]: 0, [PRECIPITATION]: 52, [STATION]: "Kızılırmak Basin, Turkey", [ELEVATION]: 1050 },
+  { [MONTH]: "J", [TEMPERATURE]: -3, [PRECIPITATION]: 48, [STATION]: "Kayseri, Turkey", [ELEVATION]: 1050 },
+  { [MONTH]: "F", [TEMPERATURE]: -1, [PRECIPITATION]: 46, [STATION]: "Kayseri, Turkey", [ELEVATION]: 1050 },
+  { [MONTH]: "M", [TEMPERATURE]: 5, [PRECIPITATION]: 50, [STATION]: "Kayseri, Turkey", [ELEVATION]: 1050 },
+  { [MONTH]: "A", [TEMPERATURE]: 11, [PRECIPITATION]: 55, [STATION]: "Kayseri, Turkey", [ELEVATION]: 1050 },
+  { [MONTH]: "M", [TEMPERATURE]: 16, [PRECIPITATION]: 48, [STATION]: "Kayseri, Turkey", [ELEVATION]: 1050 },
+  { [MONTH]: "J", [TEMPERATURE]: 21, [PRECIPITATION]: 28, [STATION]: "Kayseri, Turkey", [ELEVATION]: 1050 },
+  { [MONTH]: "J", [TEMPERATURE]: 25, [PRECIPITATION]: 12, [STATION]: "Kayseri, Turkey", [ELEVATION]: 1050 },
+  { [MONTH]: "A", [TEMPERATURE]: 25, [PRECIPITATION]: 10, [STATION]: "Kayseri, Turkey", [ELEVATION]: 1050 },
+  { [MONTH]: "S", [TEMPERATURE]: 20, [PRECIPITATION]: 19, [STATION]: "Kayseri, Turkey", [ELEVATION]: 1050 },
+  { [MONTH]: "O", [TEMPERATURE]: 13, [PRECIPITATION]: 40, [STATION]: "Kayseri, Turkey", [ELEVATION]: 1050 },
+  { [MONTH]: "N", [TEMPERATURE]: 6, [PRECIPITATION]: 42, [STATION]: "Kayseri, Turkey", [ELEVATION]: 1050 },
+  { [MONTH]: "D", [TEMPERATURE]: 0, [PRECIPITATION]: 52, [STATION]: "Kayseri, Turkey", [ELEVATION]: 1050 },
 ];
 
 // Plot
@@ -50,54 +50,6 @@ const PRCP_COL  = t.palette[2]; // #4467A3 blue
 const HUMID_CLR = 'rgba(68,103,163,0.28)';  // blue fill — humid period (precip > temp)
 const ARID_CLR  = 'rgba(174,48,48,0.30)';   // red fill  — arid period (temp > precip)
 const FROST_CLR = THEME === 'dark' ? 'rgba(240,239,232,0.85)' : 'rgba(26,26,23,0.80)';
-
-// --- Helper: fill quadrilateral between two curve segments ------------------
-function fillQuad(ctx, x0, ty0, py0, x1, ty1, py1, fill) {
-  ctx.save();
-  ctx.beginPath();
-  ctx.moveTo(x0, ty0);
-  ctx.lineTo(x1, ty1);
-  ctx.lineTo(x1, py1);
-  ctx.lineTo(x0, py0);
-  ctx.closePath();
-  ctx.fillStyle = fill;
-  ctx.fill();
-  ctx.restore();
-}
-
-// --- Plugin: Walter-Lieth fills (humid / arid zones between the two curves) -
-const wlFillPlugin = {
-  id: 'wlFill',
-  beforeDatasetsDraw(chart) {
-    const { ctx } = chart;
-    const d0 = chart.getDatasetMeta(0).data;  // temperature pixel points
-    const d1 = chart.getDatasetMeta(1).data;  // precipitation pixel points
-    if (!d0.length || !d1.length) return;
-
-    for (let i = 0; i < d0.length - 1; i++) {
-      const x0 = d0[i].x,    x1 = d0[i + 1].x;
-      const ty0 = d0[i].y,   ty1 = d0[i + 1].y;
-      const py0 = d1[i].y,   py1 = d1[i + 1].y;
-
-      // Lower pixel-y = higher value; temp > precip means ty < py (arid)
-      const arid0 = ty0 < py0;
-      const arid1 = ty1 < py1;
-
-      if (arid0 === arid1) {
-        fillQuad(ctx, x0, ty0, py0, x1, ty1, py1, arid0 ? ARID_CLR : HUMID_CLR);
-      } else {
-        // Crossover — find intersection in pixel space
-        // ty0 + f*(ty1-ty0) = py0 + f*(py1-py0)  →  f = (py0-ty0) / [(ty1-ty0)-(py1-py0)]
-        const denom = (ty1 - ty0) - (py1 - py0);
-        const f = Math.abs(denom) < 0.01 ? 0.5 : (py0 - ty0) / denom;
-        const cx = x0 + f * (x1 - x0);
-        const cy = ty0 + f * (ty1 - ty0);
-        fillQuad(ctx, x0, ty0, py0, cx, cy,  cy,  arid0 ? ARID_CLR : HUMID_CLR);
-        fillQuad(ctx, cx, cy,  cy,  x1, ty1, py1, arid1 ? ARID_CLR : HUMID_CLR);
-      }
-    }
-  },
-};
 
 // --- Plugin: frost bands at chart bottom for months with mean T < 0°C ------
 const frostPlugin = {
@@ -145,7 +97,7 @@ document.getElementById("container").appendChild(canvas);
 // --- Chart -----------------------------------------------------------------
 new Chart(canvas, {
   type: 'line',
-  plugins: [wlFillPlugin, frostPlugin, zeroLinePlugin],
+  plugins: [frostPlugin, zeroLinePlugin],
   data: {
     labels: months,
     datasets: [
@@ -160,7 +112,8 @@ new Chart(canvas, {
         pointBackgroundColor: TEMP_COL,
         pointBorderColor: t.pageBg,
         pointBorderWidth: 1.5,
-        fill: false,
+        // native crossover fill against the precipitation dataset: arid where temperature is above, humid below
+        fill: { target: 1, above: ARID_CLR, below: HUMID_CLR },
         tension: 0,
       },
       {
@@ -204,12 +157,20 @@ new Chart(canvas, {
       },
       legend: {
         display: true,
+        onClick: () => {},
         labels: {
           color: t.ink,
-          font: { size: 14 },
+          font: { size: 16 },
           usePointStyle: true,
           boxWidth: 20,
           padding: 16,
+          // add keys for the shaded areas and the frost bands to the two line entries
+          generateLabels: (chart) => [
+            ...Chart.defaults.plugins.legend.labels.generateLabels(chart),
+            ...[['Humid (precipitation above temperature)', HUMID_CLR], ['Arid (temperature above precipitation)', ARID_CLR], ['Frost month (mean < 0 °C)', FROST_CLR]].map(([text, color]) => ({
+              text, fillStyle: color, strokeStyle: color, lineWidth: 0, pointStyle: 'rect', hidden: false,
+            })),
+          ],
         },
       },
     },
@@ -232,7 +193,7 @@ new Chart(canvas, {
         },
         ticks: {
           color: TEMP_COL,
-          font: { size: 13 },
+          font: { size: 14 },
           stepSize: 10,
         },
         grid:   { color: t.grid },
@@ -251,7 +212,7 @@ new Chart(canvas, {
         },
         ticks: {
           color: PRCP_COL,
-          font: { size: 13 },
+          font: { size: 14 },
           stepSize: 20,
           callback: (v) => v < 0 ? '' : v,
         },
