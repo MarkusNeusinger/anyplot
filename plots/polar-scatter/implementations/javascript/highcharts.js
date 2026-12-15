@@ -15,43 +15,45 @@
 // drawn once with the core SVG renderer.
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (wind observations: bearing in degrees, speed in m/s) ------------
-function lcg(seed) {
-  let state = seed >>> 0;
-  return () => {
+// Columns: set these to your data's column names
+const THETA = "Wind direction (°)"; // role: theta
+const RADIUS = "Wind speed (m/s)"; // role: radius
+const CATEGORY = "Time of day"; // role: category
+
+// Data: replace this block with your own records, one object per row
+const data = (() => {
+  // Deterministic LCG: the browser has no seeded RNG.
+  let state = 42;
+  const rand = () => {
     state = (state * 1664525 + 1013904223) >>> 0;
     return state / 4294967296;
   };
-}
-const rand = lcg(42);
-const randNormal = (mean, std) => {
-  const u1 = Math.max(rand(), 1e-9);
-  const u2 = rand();
-  const z = Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
-  return mean + z * std;
-};
+  const randNormal = (mean, std) => {
+    const u1 = Math.max(rand(), 1e-9);
+    const u2 = rand();
+    return mean + std * Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
+  };
+  const names = ["Morning", "Afternoon", "Evening", "Night"];
+  return Array.from({ length: 130 }, () => {
+    // Two prevailing regimes: a strong south-westerly and a lighter north-easterly.
+    const southwesterly = rand() < 0.65;
+    const meanBearing = southwesterly ? 232 : 48;
+    const bearingSpread = southwesterly ? 22 : 28;
+    const meanSpeed = southwesterly ? 13.5 : 7.5;
+    const speedSpread = southwesterly ? 3.5 : 2.5;
+    const bearing = ((randNormal(meanBearing, bearingSpread) % 360) + 360) % 360;
+    const speed = Math.max(0.6, randNormal(meanSpeed, speedSpread));
+    return { [THETA]: bearing, [RADIUS]: speed, [CATEGORY]: names[Math.floor(rand() * names.length)] };
+  });
+})();
 
-const TIME_OF_DAY = ["Morning", "Afternoon", "Evening", "Night"];
-const N_OBSERVATIONS = 130;
-const observations = [];
-for (let i = 0; i < N_OBSERVATIONS; i += 1) {
-  // Two prevailing regimes: a strong south-westerly and a lighter north-easterly.
-  const southwesterly = rand() < 0.65;
-  const meanBearing = southwesterly ? 232 : 48;
-  const bearingSpread = southwesterly ? 22 : 28;
-  const meanSpeed = southwesterly ? 13.5 : 7.5;
-  const speedSpread = southwesterly ? 3.5 : 2.5;
-
-  const bearing = ((randNormal(meanBearing, bearingSpread) % 360) + 360) % 360;
-  const speed = Math.max(0.6, randNormal(meanSpeed, speedSpread));
-  const timeOfDay = Math.floor(rand() * TIME_OF_DAY.length);
-  observations.push({ bearing, speed, timeOfDay });
-}
-
-const maxSpeed = Math.max(...observations.map((o) => o.speed));
-// Round up to a multiple of 4 (not 5) so MAX_RADIUS/4 is always a whole
-// number — every ring label is a clean, evenly-spaced integer.
-const MAX_RADIUS = Math.ceil(maxSpeed / 4) * 4;
+// Plot: reads only data and the constants above
+const rows = data.filter((d) => d[THETA] != null && d[RADIUS] != null);
+const categories = [...new Set(rows.map((d) => d[CATEGORY]))];
+const maxSpeed = Math.max(...rows.map((d) => d[RADIUS]));
+// Round up to a multiple of 4 so MAX_RADIUS/4 is a whole number: every ring
+// label is a clean, evenly-spaced integer.
+const MAX_RADIUS = Math.max(4, Math.ceil(maxSpeed / 4) * 4);
 const RING_STEP = MAX_RADIUS / 4;
 const RING_LEVELS = [RING_STEP, RING_STEP * 2, RING_STEP * 3, MAX_RADIUS];
 const COMPASS = [
@@ -70,6 +72,7 @@ const titleFontSize = Math.round(22 * Math.min(1, 67 / TITLE.length)) + "px";
 
 // --- Chart (empty core chart used as a canvas for the renderer overlay) ----
 const chart = Highcharts.chart("container", {
+  palette: { colorScheme: t.theme },
   chart: {
     backgroundColor: "transparent",
     animation: false,
@@ -82,7 +85,7 @@ const chart = Highcharts.chart("container", {
     style: { color: t.ink, fontSize: titleFontSize, fontWeight: "600" },
   },
   subtitle: {
-    text: "Wind bearing and speed from 130 station observations",
+    text: `Wind bearing and speed from ${rows.length} station observations`,
     style: { color: t.inkSoft, fontSize: "14px" },
   },
   xAxis: { visible: false, gridLineWidth: 0, lineWidth: 0, tickLength: 0 },
@@ -193,25 +196,25 @@ COMPASS.forEach(({ deg, label }) => {
 });
 
 // --- Scatter series, one per time-of-day category (real data-bound points) --
-const series = TIME_OF_DAY.map((name, categoryIndex) => {
-  const data = observations
-    .filter((o) => o.timeOfDay === categoryIndex)
-    .map((o) => {
-      const [sx, sy] = pointAt(o.bearing, o.speed / MAX_RADIUS);
+const series = categories.map((name, categoryIndex) => {
+  const points = rows
+    .filter((d) => d[CATEGORY] === name)
+    .map((d) => {
+      const [sx, sy] = pointAt(d[THETA], d[RADIUS] / MAX_RADIUS);
       const [ax, ay] = toAxisXY([sx, sy]);
-      return { x: ax, y: ay, custom: { bearing: o.bearing, speed: o.speed } };
+      return { x: ax, y: ay, custom: { bearing: d[THETA], speed: d[RADIUS] } };
     });
   return {
     type: "scatter",
     name,
-    color: t.palette[categoryIndex],
+    color: t.palette[categoryIndex % t.palette.length],
     marker: {
       radius: 6,
       lineColor: t.pageBg,
       lineWidth: 1,
-      fillColor: hexToRgba(t.palette[categoryIndex], 0.85),
+      fillColor: hexToRgba(t.palette[categoryIndex % t.palette.length], 0.85),
     },
-    data,
+    data: points,
   };
 });
 series.forEach((s) => chart.addSeries(s, false));
