@@ -2,9 +2,9 @@ library: chartjs
 language: javascript
 specification_id: line-tanabe-sugano
 created: '2026-10-01T20:05:55Z'
-updated: '2026-12-15T09:25:15Z'
+updated: '2026-12-15T09:32:10Z'
 generated_by: claude-sonnet
-workflow_run: 49506320874
+workflow_run: 49507653193
 issue: 11846
 language_version: 22.23.5
 library_version: 4.6.1
@@ -12,47 +12,46 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-tana
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-tanabe-sugano/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/line-tanabe-sugano/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/line-tanabe-sugano/javascript/chartjs/plot-dark.html
-quality_score: 84
+quality_score: 86
 review:
   strengths:
-  - Term energies come from exact diagonalisation of the d² Tanabe-Sugano blocks at
-    C/B = 4.42, so ³T₁g(F)/³T₁g(P) stay a true avoided crossing and the check values
-    (15 at Δₒ/B = 0, ¹A₁g 20.84 → 34.60) fall out of the computation.
+  - Term energies come from exact diagonalisation of every d² Tanabe-Sugano block
+    at C/B = 4.42, and both roots of each 2x2 block are drawn, so ³T₁g(F)/³T₁g(P)
+    and the three singlet pairs stay true avoided crossings; all check values (15,
+    20.84 → 34.60, 52.94) fall out of the computation.
   - 'The ground term is a real curve: ³T₁g(F) in brand green runs flat along E/B =
     0, and the per-dataset clip option keeps its full 6 px stroke visible at the axis.'
   - Spin-allowed triplets at 6 px solid versus singlets at 3 px dashed separate the
     two classes at a glance in both themes, and the subtitle states configuration,
     C/B and the encoding in one line.
-  - An inline Chart.js afterDatasetsDraw plugin labels each curve at its right-hand
-    end in its own colour using chartArea and scales.y.getPixelForValue, replacing
-    a legend with direct labels.
-  - Theme chrome threaded through ANYPLOT_TOKENS (ink, inkSoft, grid) gives correct,
-    readable chrome in both renders with identical data colours.
+  - Colour per symmetry family ties the two roots of each singlet block together,
+    so the avoided-crossing pairs read as pairs.
+  - An inline Chart.js afterDatasetsDraw plugin labels each curve in its own colour
+    using chartArea and scales.y.getPixelForValue, replacing a legend with direct
+    labels.
+  - Theme chrome threaded through ANYPLOT_TOKENS (ink, inkSoft, grid) gives readable
+    chrome in both renders with identical data colours.
   weaknesses:
-  - 'SC-02 (both): only the lower root of the ¹Eg, ¹T₂g and ¹A₁g blocks is drawn —
-    the upper ¹G roots of ¹Eg (20.8 at Δₒ/B = 0, leaving the 80 limit near Δₒ/B ≈
-    33) and ¹T₂g (20.8 → 54.9, fully in range) and ¹A₁g(S) (52.9 at Δₒ/B = 0) are
-    missing, though the spec''s Data size rule and its first ''A good version shows''
-    bullet ask for every in-range root so each avoided crossing keeps both curves
-    → draw the [1] root of each of the three blocks as its own dashed singlet, with
-    unique keys such as ¹Eg(D)/¹Eg(G), ¹T₂g(D)/¹T₂g(G), ¹A₁g(G)/¹A₁g(S) (+3 curves).
-    Likely cause: the terms list takes eigenvalues(...)[0] only for the singlet 2x2
-    blocks.'
-  - 'Suggestion: a d⁶ or d⁷ configuration would also exhibit the high-spin/low-spin
-    crossover line and the kink it puts in every curve, which d² cannot show.'
-  - 'Suggestion: a short leader from the ¹T₂g label to its curve end would tie the
-    two near-coincident flat singlets to their symbols without relying on colour alone.'
+  - 'SC-02 (both): the ¹Eg(G) and ¹A₁g(S) labels sit in the right gutter at E/B ≈
+    80 and ≈ 78, but their curves leave the top of the plot at Δₒ/B ≈ 32.5 and ≈ 21
+    — about 7.5 and 19 Δₒ/B units away, and ¹A₁g(S) sits beside the end of the ³A₂g
+    line, so each label does not read as belonging to its curve (C3) → place the label
+    of a root that exits the top where it leaves the plot (along the curve), as the
+    Notes allow where the plot is crowded. Likely cause: termLabels always draws at
+    chartArea.right + 14 at the y of the last in-range sample.'
+  - 'Suggestion: a d⁶ or d⁷ configuration would also show the high-spin/low-spin crossover
+    line and the kink it puts in every curve, which d² cannot show.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 across the 2400x2400 square canvas; not pure white, not dark.
-      Chrome: title "line-tanabe-sugano · javascript · chartjs · anyplot.ai" in dark ink at the top, about half the width; grey subtitle "d² (V³⁺) in Oₕ, C/B = 4.42 · solid: spin-allowed triplets · dashed: spin-forbidden singlets" below it. Y-axis title "E/B — term energy above ground term" rotated at left, x-axis title "Δₒ/B — reduced ligand-field strength" at the bottom; ticks 0–80 by 10 and 0–40 by 5 in soft ink; light grey grid behind the curves; near-square plot area with both axes from 0. All text readable, nothing clipped.
-      Data: eight term curves in Imprint order. Thick solid triplets: ³T₁g(F) brand green #009E73 flat on E/B = 0, ³T₂g lavender rising to ~37.7, ³T₁g(P) blue from 15 to ~50.4, ³A₂g ochre from 0 to ~77.7. Thin dashed singlets: ¹Eg red and ¹T₂g cyan from ~13.8 flattening at ~15.3–15.4, ¹T₁g rose from ~20.8 to ~58.5, ¹A₁g lime from ~20.8 curving to ~34.6. Every curve carries a colour-matched term label right of the plot; ¹T₂g's label sits ~2 E/B below its curve end after de-collision. No crossover line (correct for d²). The upper ¹G roots of the ¹Eg and ¹T₂g blocks and the ¹A₁g(S) root are not drawn.
+      Chrome: title "line-tanabe-sugano · javascript · chartjs · anyplot.ai" in dark ink at the top, about half the width; grey subtitle "d² (V³⁺) in Oₕ, C/B = 4.42 · solid: spin-allowed triplets · dashed: spin-forbidden singlets". Y-axis title "E/B — term energy above ground term" rotated at left, x-axis title "Δₒ/B — reduced ligand-field strength" below; ticks 0–80 by 10 and 0–40 by 5 in soft ink; light grey grid behind the curves; near-square plot area with both axes from 0. All text readable, nothing clipped.
+      Data: eleven term curves. Thick solid triplets: ³T₁g(F) brand green #009E73 flat on E/B = 0, ³T₂g lavender rising to ~37.7, ³T₁g(P) blue from 15 to ~50.4, ³A₂g ochre from 0 to ~77.7. Thin dashed singlets, coloured per symmetry family: ¹Eg(D) red and ¹T₂g(D) cyan from ~13.8 flattening at ~15.4; ¹Eg(G) red from ~20.8 leaving the top near Δₒ/B 32.5; ¹T₂g(G) cyan from ~20.8 to ~54.9; ¹T₁g rose from ~20.8 to ~58.5; ¹A₁g(G) lime from ~20.8 to ~34.6; ¹A₁g(S) lime from ~53 leaving the top near Δₒ/B 21. Colour-matched term labels in the right gutter; the ¹Eg(G) and ¹A₁g(S) labels sit at the top right, far from where their curves exit. No crossover line (correct for d²).
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17; not pure black, not light.
-      Chrome: same layout; title and axis titles in light ink, subtitle and ticks in soft light ink, grid a subtle dark grey that stays behind the curves. No dark-on-dark text anywhere.
-      Data: the eight curve colours are identical to the light render; only chrome flipped. Brand green ground term clearly visible along the x axis; all colour-matched term labels, including the red ¹Eg, read cleanly on the dark ground.
+      Chrome: same layout; title and axis titles in light ink, subtitle and ticks in soft light ink, grid a subtle dark grey behind the curves. No dark-on-dark text anywhere.
+      Data: the curve colours are identical to the light render; only chrome flipped. Brand green ground term clearly visible along the x axis; all colour-matched labels, including the red ¹Eg ones, read cleanly.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -71,30 +70,30 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: No text collides with text or data; right-edge labels de-collided;
-          curve crossings and the near-coincident ¹Eg/¹T₂g pair are permitted by the
-          spec.
+        comment: No text collides with text or data; right-edge labels are spaced
+          28 px apart. Crossings of different symmetries and the near-coincident flat
+          singlets are permitted by the spec (C6).
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 6 px solid and 3 px dashed strokes both clearly visible in both themes;
-          no markers needed on 321-sample curves.
+        comment: 6 px solid triplets and 3 px dashed singlets clearly visible in both
+          themes; no markers needed on 321-sample curves.
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Colour is backed by direct labels and by line weight/dash, so no
-          hue is the sole signal.
+        comment: Hue is backed by direct labels and by line weight/dash, so no colour
+          is the sole signal.
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 2400x2400 square, no canvas-gate file; plot area near-square and
-          fills the canvas; label gutter fits the widest label.
+        comment: 2400x2400 square, no canvas-gate file; near-square plot area fills
+          the canvas with a label gutter that fits the widest label.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -107,10 +106,10 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73, Imprint positions in canonical order, #FAF8F1
-          / #1A1A17 backgrounds, data colours identical across themes.'
+        comment: 'First series #009E73, Imprint positions only, #FAF8F1 / #1A1A17
+          backgrounds, data colours identical across themes.'
     design_excellence:
-      score: 10
+      score: 11
       max: 20
       items:
       - id: DE-01
@@ -119,7 +118,7 @@ review:
         max: 8
         passed: false
         comment: 'Beyond the baseline: the subtitle doubles as the encoding key (solid
-          = spin-allowed, dashed = spin-forbidden), semibold colour-matched labels
+          = spin-allowed, dashed = spin-forbidden); semibold colour-matched term labels
           form a consistent type scale with the axis text.'
       - id: DE-02
         name: Visual Refinement
@@ -127,16 +126,17 @@ review:
         max: 6
         passed: false
         comment: 'Beyond the spine/grid rules: tickLength 0 with the axis border in
-          the grid token, a dedicated right gutter sized for the term labels.'
+          the grid token and a dedicated right gutter sized for the term labels.'
       - id: DE-03
         name: Data Storytelling
-        score: 2
+        score: 3
         max: 6
         passed: false
-        comment: The weight/dash hierarchy and right-edge labels are what the Notes
-          prescribe; no further focal point chosen.
+        comment: Colour is assigned per symmetry family, so the two roots of each
+          singlet avoided-crossing block (¹Eg, ¹T₂g, ¹A₁g) read as one pair — a grouping
+          chosen beyond the Notes.
     spec_compliance:
-      score: 13
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -148,21 +148,21 @@ review:
           one dⁿ configuration; no unasked layers.'
       - id: SC-02
         name: Required Features
-        score: 2
+        score: 3
         max: 4
         passed: false
-        comment: 'Missed: C1 and the Data ''Size'' rule — the upper roots of the ¹Eg,
-          ¹T₂g and ¹A₁g blocks are not drawn although they fall in range (defect line).
-          Met: C/B in subtitle, matrix diagonalisation, flat visible ground term,
-          solid vs dashed, right-edge labels, axes from 0 on a near-square area, light
-          grid. Unicode labels allowed for canvas text without markup.'
+        comment: 'Met: all in-range roots of every block drawn (C1), C/B in subtitle,
+          matrix diagonalisation, flat visible ground term, solid vs dashed (C2),
+          axes from 0 on a near-square area (C5). Partly missed: C3 — the ¹Eg(G) and
+          ¹A₁g(S) labels sit at the right edge far from where their curves leave the
+          top (defect line).'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: x 0–40, y 0–80 fitted to the data; marks at computed values, no spline
-          tension; label de-collision moves text only.
+        comment: x 0–40, y 0–80; marks at computed values, no spline tension; label
+          de-collision moves text only.
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -180,7 +180,8 @@ review:
         max: 6
         passed: true
         comment: Both spin classes, the flat ground term, the ³T₁g(F)/³T₁g(P) avoided
-          crossing and curved singlet roots; no crossover line is permitted for d².
+          crossing and curved singlet roots; no crossover line, which d² does not
+          have (conditional requirement not triggered).
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -192,10 +193,10 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Checked from the code: ³T₁g(P) − ground = 15.00 at Δₒ/B = 0 (check
-          value 1); ¹A₁g(G) = 20.84 = 12 + 2·4.42 at 0 and 34.60 at 40 (check value
-          3); ¹Eg/¹T₂g(D) start at 13.84 = 5 + 2·C/B. All fall out of the diagonalisation;
-          render agrees.'
+        comment: 'Checked from the code and the render: ³T₁g(P) − ground = 15.00 at
+          Δₒ/B = 0 (check 1); ¹A₁g(G) 20.84 = 12 + 2·4.42 at 0 and 34.60 at 40 (check
+          3); ¹Eg(G)/¹T₂g(G)/¹T₁g start at 20.84, ¹Eg(D)/¹T₂g(D) at 13.84 = 5 + 2·C/B,
+          ¹A₁g(S) at 52.94 = 22 + 7·C/B. All fall out of the diagonalisation.'
     code_quality:
       score: 10
       max: 10
@@ -205,8 +206,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top-to-bottom Data → Plot; the term-energy arrows are data definitions
-          and the plugin is Chart.js's own extension shape.
+        comment: Reads top to bottom Data → Plot; eigenvalues/groundTerm are short
+          helpers and the label plugin is Chart.js's own extension shape.
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -218,7 +219,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: No imports; only Chart and ANYPLOT_TOKENS globals.
+        comment: No imports; only the Chart and ANYPLOT_TOKENS globals.
       - id: CQ-04
         name: Code Elegance
         score: 2
@@ -242,8 +243,8 @@ review:
         score: 4
         max: 5
         passed: false
-        comment: Linear scale with {x, y} parsing, per-dataset borderWidth/borderDash/pointRadius,
-          the native title and subtitle plugins, layout padding for the label gutter.
+        comment: Linear scales with {x, y} point data, per-dataset borderWidth/borderDash/pointRadius,
+          native title and subtitle plugins, layout padding for the label gutter.
       - id: LM-02
         name: Distinctive Features
         score: 2
@@ -255,7 +256,7 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-5ee43a5243
-  rendered_at: '2026-12-15T09:21:34Z'
+  rendered_at: '2026-12-15T09:28:48Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -264,7 +265,6 @@ impl_tags:
   patterns:
   - data-generation
   - iteration-over-groups
-  dataprep:
-  - eigenvalue-decomposition
+  dataprep: []
   styling:
   - publication-ready
