@@ -2,9 +2,9 @@ library: chartjs
 language: javascript
 specification_id: indicator-ichimoku
 created: '2026-06-08T01:59:05Z'
-updated: '2026-12-15T08:34:11Z'
+updated: '2026-12-15T08:42:13Z'
 generated_by: claude-sonnet
-workflow_run: 49497565214
+workflow_run: 49498842132
 issue: 4669
 language_version: 22.23.5
 library_version: 4.6.1
@@ -12,7 +12,7 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/indicator
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/indicator-ichimoku/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/indicator-ichimoku/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/indicator-ichimoku/javascript/chartjs/plot-dark.html
-quality_score: 83
+quality_score: 85
 review:
   strengths:
   - 'All five Ichimoku components computed with the standard 9/26/52 parameters and
@@ -21,33 +21,27 @@ review:
     bodies) with green/red per direction
   - Two-tone Kumo drawn natively with fill {target, above, below} at 0.22 alpha, candles
     readable through it
-  - 'Clear line hierarchy: solid 2 px signal lines over a dashed Chikou and fine-dashed
-    cloud edges, layered with dataset order'
   - Every chrome element wired to theme tokens; both renders theme-correct with identical
     data colors
   - Data block keyed by named column constants, so the plot reads only the data and
     the Ichimoku constants
+  - 'Business-day axis: weekends skipped in the data and in the 26-period forward
+    extension'
+  - Legend uses usePointStyle with line samples for the five lines and rect swatches
+    for the candle classes
   weaknesses:
-  - 'VQ-01 (both): axis titles ''Trading Date'' and ''Price (USD)'' render at 13 px,
-    below the ~16 px axis-title reference and smaller than the 14 px tick labels they
-    head → 16 px (+3 px). Likely cause: scales.x.title.font.size and scales.y.title.font.size
-    = 13.'
-  - 'VQ-03 (both): the legend glyphs of the five line series (Tenkan-sen, Kijun-sen,
-    Chikou Span, Senkou Span B, Senkou Span A) are boxes filled with Chart.js''s default
-    translucent grey instead of line samples matching the solid and dashed lines →
-    line samples in the series'' color and dash. Likely cause: legend.labels without
-    usePointStyle/pointStyle ''line'', line datasets without backgroundColor.'
-  - 'DQ-02 (both): the Trading Date axis advances one calendar day per row, so 180
-    ''trading'' days include every weekend (Jan 3 to Jul 1) → business days only.
-    Likely cause: Date.UTC(2023, 0, 3 + i) in the data block and day0 + i * 86400000
-    for the axis labels.'
+  - 'Suggestion: the vertical grid lines fall between every second tick label instead
+    of on the labelled dates; aligning them (grid.offset false or ticks.align) would
+    make dates easier to read off.'
+  - 'Suggestion: Tenkan-sen shares #009E73 with the bullish candle bodies; a heavier
+    line width would lift it off the green candles it crosses.'
   - 'Suggestion: list Senkou Span A before Senkou Span B in the legend so the cloud
     pair reads in its conventional order.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: title 'indicator-ichimoku · javascript · chartjs · anyplot.ai' bold dark, centered, ~33% of width; legend row below it (Tenkan-sen, Kijun-sen, Chikou Span, Bullish, Bearish, Senkou Span B, Senkou Span A) in dark ink; y ticks $145–$175, x ticks Jan 3 – Jul 20 in soft ink; axis titles 'Trading Date' and 'Price (USD)' readable but small. Subtle grid.
-      Data: 180 daily candles moving sideways between ~$148 and ~$172, green up bodies and matte-red down bodies with thin wicks. Tenkan-sen solid #009E73, Kijun-sen solid lavender stepping flat, Chikou Span dashed cyan ending ~Jun 7, Span B ochre and Span A lime fine-dashed. Cloud tinted green where A > B and pink-red where B > A, switching several times, and running 26 days past the last candle (to Jul 27) as a red cloud with a green tip. Legend line glyphs are grey-filled boxes.
+      Chrome: bold dark title 'indicator-ichimoku · javascript · chartjs · anyplot.ai' centered; legend row below (Tenkan-sen, Kijun-sen, Chikou Span, Bullish, Bearish, Senkou Span B, Senkou Span A) with colored line samples and candle swatches; y ticks $145-$175, x ticks Jan 3 - Oct 6 in soft ink; axis titles 'Trading Date' and 'Price (USD)' at 16 px. Subtle grid; vertical grid lines sit between labelled ticks.
+      Data: 180 business-day candles between ~$148 and ~$172, green up bodies and matte-red down bodies with thin wicks. Tenkan-sen solid #009E73, Kijun-sen lavender stepping flat, Chikou dashed cyan ending ~Aug 7, Span B ochre and Span A lime fine-dashed. Cloud green where A > B, red where B > A, switching several times, running 26 business days past the last candle (to mid-Oct).
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
@@ -57,40 +51,39 @@ review:
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
-        passed: false
-        comment: Font sizes set explicitly (title 22 px, legend and ticks 14 px);
-          all text readable in both themes. Axis titles at 13 px sit below the ~16
-          px reference and below the 14 px tick labels (defect line).
+        passed: true
+        comment: Font sizes set explicitly (title 22, legend and ticks 14, axis titles
+          16 px); all text readable in both themes.
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; legend, ticks and axis titles clear of the data
-          in both renders.
+        comment: No text collisions; legend, ticks and axis titles clear of the data.
+          Chikou crossing candles is expected data-mark overlap that hides nothing.
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: Candles, wicks, five lines and the translucent cloud all visible.
-          Legend glyphs of the five line series are boxes filled with Chart.js's default
-          grey instead of line samples matching the solid/dashed lines (defect line).
+        passed: true
+        comment: Candles, wicks, five lines and the translucent cloud visible in both
+          themes; legend uses line samples in each series' color for the lines and
+          swatches for the candle classes.
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint palette lines are CVD-distinguishable; green/red candles
-          and cloud follow the spec's required convention and are backed by body position
-          and legend.
+        comment: Imprint line colors are CVD-distinguishable; green/red candles and
+          cloud are the spec's required convention, backed by body position and the
+          legend.
       - id: VQ-05
         name: Layout & Canvas
         score: 4
@@ -103,42 +96,41 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: '''Trading Date'' and ''Price (USD)'' are descriptive with unit;
+        comment: '''Trading Date'' and ''Price (USD)'' are descriptive, with unit;
           $ tick formatting.'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Tenkan-sen #009E73 leads the legend; Kijun lavender, Chikou cyan,
-          Span B ochre, Span A lime from Imprint; green/red candles as the semantic
-          exception. Backgrounds #FAF8F1 / #1A1A17, data colors identical across themes.'
+        comment: 'Tenkan-sen #009E73 leads; Kijun lavender, Chikou cyan, Span B ochre,
+          Span A lime from Imprint; green/red candles and Kumo as the semantic exception.
+          Backgrounds #FAF8F1 / #1A1A17; data colors identical across themes.'
     design_excellence:
-      score: 9
+      score: 8
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 4
         max: 8
-        passed: true
+        passed: false
         comment: 'Style-guide baseline: theme tokens, Imprint colors, explicit sizes.
           Nothing typographic beyond it.'
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 2
         max: 6
-        passed: true
-        comment: 'Beyond the baseline: a three-tier line hierarchy (signal lines 2
-          px solid, Chikou 1.5 px dashed, cloud edges 1 px fine dash) and a 0.22-alpha
-          cloud so candles read through; spines removed.'
+        passed: false
+        comment: Spine and grid rules met; the vertical grid lines fall between tick
+          labels rather than on them; nothing beyond the baseline.
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
-        passed: true
+        passed: false
         comment: Data displayed as the spec asks; no focal point chosen beyond the
-          Notes (a sideways ~$148–$172 range).
+          Notes.
     spec_compliance:
       score: 15
       max: 15
@@ -154,7 +146,7 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'All Notes and C1–C5 met: green/red candles with low–high wicks,
+        comment: 'All Notes and C1-C5 met: green/red candles with low-high wicks,
           five lines, cloud tinted by which span is on top, spans 26 periods ahead
           past the last candle, Chikou 26 behind ending early, distinct Tenkan/Kijun.'
       - id: SC-03
@@ -163,7 +155,7 @@ review:
         max: 3
         passed: true
         comment: Date on x, price on y; marks at their computed values; y fitted to
-          the data; calendar extended 26 days for the forward cloud.
+          the data; axis extended 26 periods for the forward cloud.
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -172,7 +164,7 @@ review:
         comment: Title in the mandated format; legend names every line series and
           both candle classes; internal wick series filtered out.
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -185,11 +177,11 @@ review:
           shown.'
       - id: DQ-02
         name: Realistic Context
-        score: 4
+        score: 5
         max: 5
-        passed: false
-        comment: Plausible neutral equity scenario, but the Trading Date axis advances
-          every calendar day including weekends (defect line).
+        passed: true
+        comment: Plausible neutral daily equity scenario on a business-day axis (weekends
+          skipped).
       - id: DQ-03
         name: Appropriate Scale
         score: 4
@@ -197,7 +189,7 @@ review:
         passed: true
         comment: 'Checked in code: Tenkan = 9-period mid, Kijun = 26-period mid, Span
           A = (Tenkan+Kijun)/2 shifted +26, Span B = 52-period mid shifted +26, Chikou
-          = close shifted −26; prices plausible for a ~$150 stock.'
+          = close shifted -26; prices plausible for a ~$150 stock.'
     code_quality:
       score: 10
       max: 10
@@ -208,7 +200,8 @@ review:
         max: 3
         passed: true
         comment: 'Reads top to bottom: constants, data block, plot; short helpers
-          above first use, harness-sanctioned seeded generator.'
+          above first use, harness-sanctioned seeded generator and a Chart.js background
+          plugin.'
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -243,7 +236,7 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
+        passed: false
         comment: 'Idiomatic mixed bar/line chart: floating-bar [low, high] and [open,
           close] data for candles, dataset order for z-layering, spanGaps false, legend
           label filter.'
@@ -251,19 +244,18 @@ review:
         name: Distinctive Features
         score: 3
         max: 5
-        passed: true
-        comment: Chart.js-specific conditional fill {target, above, below} draws the
-          two-tone Kumo natively between the span datasets.
+        passed: false
+        comment: Chart.js conditional fill {target, above, below} draws the two-tone
+          Kumo natively between the span datasets.
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-5ee43a5243
-  rendered_at: '2026-12-15T08:30:42Z'
+  rendered_at: '2026-12-15T08:38:45Z'
 impl_tags:
   dependencies: []
   techniques:
   - layer-composition
   - html-export
-  - hover-tooltips
   patterns:
   - data-generation
   dataprep:
@@ -271,4 +263,3 @@ impl_tags:
   - time-series
   styling:
   - alpha-blending
-  - edge-highlighting
