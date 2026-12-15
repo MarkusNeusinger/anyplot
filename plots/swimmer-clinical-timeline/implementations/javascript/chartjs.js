@@ -1,7 +1,7 @@
 // anyplot.ai
 // swimmer-clinical-timeline: Swimmer Plot for Clinical Trial Timelines
 // Library: chartjs 4.6.1 | JavaScript 22.23.5
-// Quality: 85/100 | Updated: 2026-12-15
+// Quality: 87/100 | Updated: 2026-12-15
 //# anyplot-orientation: landscape
 const t = window.ANYPLOT_TOKENS;
 
@@ -66,8 +66,8 @@ const data = [
 // Plot: reads only data and the constants above
 // Event styling per type: palette position, legend label, marker shape
 const EVENTS = {
-  partial_response: { label: "Partial Response (▲)", color: 2, style: "triangle", radius: 8 },
-  complete_response: { label: "Complete Response (★)", color: 3, style: "star", radius: 14 },
+  partial_response: { label: "Partial Response (▲)", color: 2, style: "triangle", radius: 10 },
+  complete_response: { label: "Complete Response", color: 3, style: "star", radius: 14 },
   progressive_disease: { label: "Progressive Disease (◆)", color: 4, style: "rectRot", radius: 8 },
   adverse_event: { label: "Adverse Event (●)", color: 5, style: "circle", radius: 7 },
 };
