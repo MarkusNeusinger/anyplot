@@ -2,9 +2,9 @@ library: chartjs
 language: javascript
 specification_id: area-stacked-percent
 created: '2026-09-02T11:54:20Z'
-updated: '2026-12-15T04:47:40Z'
+updated: '2026-12-15T04:54:59Z'
 generated_by: claude-sonnet
-workflow_run: 49464984101
+workflow_run: 49465979423
 issue: 2647
 language_version: 22.23.5
 library_version: 4.6.1
@@ -12,10 +12,10 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/area-stac
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/area-stacked-percent/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/area-stacked-percent/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/area-stacked-percent/javascript/chartjs/plot-dark.html
-quality_score: 82
+quality_score: 87
 review:
   strengths:
-  - 'Idiomatic Chart.js percent stack: line datasets with fill:''origin''/''-1'' chaining
+  - 'Idiomatic Chart.js percent stack: line datasets with fill ''origin''/''-1'' chaining
     and filler.propagate:false, y stacked and pinned 0-100 %'
   - 'tension: 0 keeps every band on straight segments, so the stack never overshoots
     0 or 100 % between years'
@@ -24,50 +24,38 @@ review:
     all chrome threaded through ink/inkSoft/grid tokens'
   - Interaction mode 'index' shows all five shares for a year in one tooltip in the
     HTML output
-  - Column-role constants and a single Data block make the file adaptable to other
-    data
+  - Shipment figures match the reported market, so the shares read off the axis are
+    credible
   weaknesses:
-  - 'DQ-03 (both): the 2015 shares read off the axis are Android ~62 %, Windows Phone
-    ~14 %, BlackBerry ~7 %, against commonly reported ~81 %, ~2 % and <1 % (Android
-    −19 pts, Windows Phone +12 pts, BlackBerry +6 pts) → shipment figures whose shares
-    match the reported market. Likely cause: the raw unit arrays in the Data block
-    (lines 16-20).'
-  - 'DQ-02 (both): real platform names (Android, iOS, Windows Phone, BlackBerry) carry
-    invented shipment numbers → use figures consistent with the real market for these
-    names. Likely cause: the raw dictionary in the Data block.'
-  - 'VQ-01 (both): the title is set at 17 px, below the 22 px Chart.js reference,
-    and reads small above the 3200 px canvas → 22 px (+5 px). Likely cause: plugins.title.font.size
-    = 17.'
-  - 'CQ-05 (code): y.grid.borderDash is the Chart.js 3 option and has no effect in
-    4.4.7 (the gridlines render solid in both PNGs) → border: { dash: [3, 4] } or
-    remove the key. Likely cause: a v3 option name.'
-  - 'Suggestion: Windows Phone and BlackBerry fade out in near lockstep; staggered
-    exits would read more like the real market.'
+  - 'Suggestion: Windows Phone, BlackBerry and Other read as hairlines at the top
+    of the stack from 2017 on; a window starting earlier (e.g. 2012) would show the
+    platform transition with thicker layers.'
+  - 'Suggestion: the hexToRgba helper could be replaced by an 8-digit hex color (palette
+    color + ''BF'') for the 0.75 fill.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white, #FAF8F1 — not pure white.
-      Chrome: title "Smartphone OS Market Share · area-stacked-percent · javascript · chartjs · anyplot.ai" in dark ink at top center (~40 % of width, smallish), italic subtitle "Annual global shipment share across 5 platforms, 2015-2024" in soft ink; x-axis title "Year" with ticks 2015–2024, y-axis title "Market Share (%)" with ticks 0 %–100 % in 20 % steps; subtle solid horizontal gridlines only; legend at the bottom (Android, iOS, Windows Phone, BlackBerry, Other). All readable.
-      Data: five stacked translucent bands filling 0–100 % at every year with a flat top: Android #009E73 at the bottom (~62 % → ~72 % → ~71 %) with a heavier border, iOS lavender growing ~14 % → ~28 %, Windows Phone blue and BlackBerry ochre shrinking to zero by ~2020, Other red as a thin top sliver. Straight segments, no overshoot.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: title "Smartphone OS Market Share · area-stacked-percent · javascript · chartjs · anyplot.ai" in dark ink at top center (~52 % of width, 22 px, fully visible), italic subtitle "Annual global shipment share across 5 platforms, 2015-2024" in soft ink; x-axis title "Year" with ticks 2015-2024, y-axis title "Market Share (%)" with ticks 0 %-100 % in 20 % steps; faint dashed horizontal gridlines only; legend at the bottom (Android, iOS, Windows Phone, BlackBerry, Other). All readable.
+      Data: five stacked translucent bands filling 0-100 % at every year with a flat top: Android #009E73 at the bottom (~81 % -> ~86 % in 2019 -> ~80 %) with a heavier border, iOS lavender filling ~14-19 % above it, Windows Phone blue (~2 % in 2015) and BlackBerry ochre thin slivers vanishing by 2017, Other red a hairline at the top. Straight segments, no overshoot.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black, #1A1A17 — not pure black.
-      Chrome: same title, subtitle, axis titles, ticks and legend in light ink / soft light gray; gridlines faint; no dark-on-dark text.
-      Data: same Imprint hues in the same order as the light render (the translucent fills look darker only because the dark page shows through alpha 0.75); Android still brand green with its heavier border.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: same title, subtitle, axis titles, ticks and legend in light ink / soft light gray; gridlines faint dashed; no dark-on-dark text.
+      Data: same Imprint hues in the same order as the light render (fills look darker only because the dark page shows through alpha 0.75); Android brand green with its heavier border.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All text readable in both themes; the title is set at 17 px, below
-          the 22 px Chart.js reference, and reads small at the top of the 3200 px
-          canvas (defect line)
+        comment: All text readable in both themes; title at the 22 px reference, ticks
+          14 px, axis titles and legend 16 px
       - id: VQ-02
         name: No Overlap
         score: 6
@@ -79,14 +67,14 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Five bands at alpha 0.75 with solid borders, all visible in both
-          themes; legend swatches match the fills
+        comment: Bands at alpha 0.75 with solid edge strokes, visible in both themes;
+          legend swatches match the fills
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint palette, CVD-safe, neighboring layers clearly distinct
+        comment: Imprint palette, CVD-safe; neighboring layers clearly distinct
       - id: VQ-05
         name: Layout & Canvas
         score: 4
@@ -116,22 +104,22 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Beyond baseline: a two-level title/italic-subtitle hierarchy in
-          ink/inkSoft and translucent fills with full-opacity edge strokes'
+        comment: 'Beyond baseline: two-level title / italic subtitle hierarchy in
+          ink/inkSoft, translucent fills with full-opacity edge strokes'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: x-grid dropped for the continuous stack, tuned title/subtitle/legend
-          padding, percent tick suffixes at 20 % steps
+        comment: x-grid dropped for the continuous stack, dashed faint y-grid at 20
+          % steps with % suffixes, tuned title/subtitle/legend padding
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: true
         comment: 'Self-chosen focal point: the dominant Android layer gets a 3 px
-          boundary against 1.5 px for the rest; scenario shows two platforms vanishing'
+          boundary against 1.5 px for the others'
     spec_compliance:
       score: 15
       max: 15
@@ -155,7 +143,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Years on x, shares on y, straight segments (tension 0) so no overshoot
+        comment: Years on x, shares on y; tension 0 keeps straight segments, so no
+          overshoot
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -164,7 +153,7 @@ review:
         comment: Descriptive prefix + mandated format; legend labels are platform
           names
     data_quality:
-      score: 12
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -172,24 +161,24 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Growing, shrinking and vanishing layers show composition change fully
+        comment: Growing, shrinking and vanishing layers show composition change
       - id: DQ-02
         name: Realistic Context
-        score: 4
+        score: 5
         max: 5
         passed: true
-        comment: Neutral tech scenario, but real platform names carry invented shipment
-          figures (defect line)
+        comment: Neutral tech scenario; real platform names carry shipment figures
+          consistent with the reported market
       - id: DQ-03
         name: Appropriate Scale
-        score: 2
+        score: 4
         max: 4
-        passed: false
-        comment: 'Checked 2015 shares against the commonly reported figures: Android
-          ~62 % vs ~81 %, Windows Phone ~14 % vs ~2 %, BlackBerry ~7 % vs <1 % (defect
-          line). Normalization itself is correct: every year sums to 100 %'
+        passed: true
+        comment: 'Checked 2015 shares: Android 81.0 %, iOS 16.2 %, Windows Phone 1.9
+          %, BlackBerry 0.4 %; 2024: Android 80.5 %, iOS 19.3 %; consistent with reported
+          figures; every year normalizes to 100 % in code'
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
@@ -219,11 +208,10 @@ review:
         comment: Appropriate complexity
       - id: CQ-05
         name: Output & API
-        score: 0
+        score: 1
         max: 1
-        passed: false
-        comment: Mount contract and animation:false correct, but y.grid.borderDash
-          is the Chart.js 3 key and is ignored by 4.4.7 (defect line)
+        passed: true
+        comment: Mount contract, animation:false, Chart.js 4 border.dash key
     library_mastery:
       score: 6
       max: 10
@@ -233,8 +221,8 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Filler-plugin chaining fill:'origin'/'-1' with filler.propagate:false
-          and the built-in subtitle plugin
+        comment: Filler-plugin chaining fill:'origin'/'-1' with filler.propagate:false,
+          the built-in subtitle plugin and the v4 border.dash scale option
       - id: LM-02
         name: Distinctive Features
         score: 2
@@ -245,13 +233,12 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-5ee43a5243
-  rendered_at: '2026-12-15T04:43:55Z'
+  rendered_at: '2026-12-15T04:51:38Z'
 impl_tags:
   dependencies: []
   techniques:
-  - stacked-area
-  - custom-legend
   - hover-tooltips
+  - html-export
   patterns:
   - data-generation
   - iteration-over-groups
@@ -259,4 +246,4 @@ impl_tags:
   - normalization
   styling:
   - alpha-blending
-  - minimal-chrome
+  - publication-ready
