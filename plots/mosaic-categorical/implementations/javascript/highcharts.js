@@ -5,113 +5,131 @@
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic) ----------------------------------------
-// Contingency table: performance rating counts by department.
-const departments = ["Engineering", "Sales", "Marketing", "Support"];
-const ratings = ["Exceeds", "Meets", "Below"];
-const counts = [
-  [42, 58, 10], // Engineering
-  [35, 70, 25], // Sales
-  [20, 45, 15], // Marketing
-  [15, 38, 12], // Support
+// Columns: set these to your data's column names
+const DEPARTMENT = "Department"; // role: category_1
+const RATING = "Performance rating"; // role: category_2
+const COUNT = "Employees"; // role: frequency
+
+// Data: performance rating counts by department (contingency table, one row per cell)
+const data = [
+  { [DEPARTMENT]: "Engineering", [RATING]: "Exceeds", [COUNT]: 42 },
+  { [DEPARTMENT]: "Engineering", [RATING]: "Meets", [COUNT]: 58 },
+  { [DEPARTMENT]: "Engineering", [RATING]: "Below", [COUNT]: 10 },
+  { [DEPARTMENT]: "Sales", [RATING]: "Exceeds", [COUNT]: 35 },
+  { [DEPARTMENT]: "Sales", [RATING]: "Meets", [COUNT]: 70 },
+  { [DEPARTMENT]: "Sales", [RATING]: "Below", [COUNT]: 25 },
+  { [DEPARTMENT]: "Marketing", [RATING]: "Exceeds", [COUNT]: 20 },
+  { [DEPARTMENT]: "Marketing", [RATING]: "Meets", [COUNT]: 45 },
+  { [DEPARTMENT]: "Marketing", [RATING]: "Below", [COUNT]: 15 },
+  { [DEPARTMENT]: "Support", [RATING]: "Exceeds", [COUNT]: 15 },
+  { [DEPARTMENT]: "Support", [RATING]: "Meets", [COUNT]: 38 },
+  { [DEPARTMENT]: "Support", [RATING]: "Below", [COUNT]: 12 },
 ];
 
-const colTotals = counts.map((row) => row.reduce((a, b) => a + b, 0));
+// Plot: each cell is a stacked area segment over its column's x-extent, so the
+// column widths (headcount, in axis units) and the stacked heights (share) are
+// carried by real Highcharts series.
+const departments = [...new Set(data.map((d) => d[DEPARTMENT]))];
+const ratings = [...new Set(data.map((d) => d[RATING]))];
+const cell = (dept, rating) => data.find((d) => d[DEPARTMENT] === dept && d[RATING] === rating)?.[COUNT] ?? 0;
+const colTotals = departments.map((dept) => ratings.reduce((sum, r) => sum + cell(dept, r), 0));
 const grandTotal = colTotals.reduce((a, b) => a + b, 0);
 
-// Column boundaries in raw-count data units — these back the real xAxis scale
-// (0..grandTotal) so tick centers and column widths both derive from it.
-let cum = 0;
+// Column extents in headcount units, with a fixed gap between neighbouring columns.
+const colGap = grandTotal * 0.012;
 const colStart = [];
-const colEnd = [];
+let cursor = 0;
 colTotals.forEach((ct) => {
-  colStart.push(cum);
-  cum += ct;
-  colEnd.push(cum);
+  colStart.push(cursor);
+  cursor += ct + colGap;
 });
+const colEnd = colStart.map((s, i) => s + colTotals[i]);
 const colCenters = colStart.map((s, i) => (s + colEnd[i]) / 2);
+const axisMax = colEnd[colEnd.length - 1];
 
-// Precomputed luminance-based text color per rating (a lookup, not a per-cell helper call).
-function luminance(hex) {
-  const r = parseInt(hex.slice(1, 3), 16);
-  const g = parseInt(hex.slice(3, 5), 16);
-  const b = parseInt(hex.slice(5, 7), 16);
-  return (0.299 * r + 0.587 * g + 0.114 * b) / 255;
-}
-const textColors = ratings.map((_, j) => (luminance(t.palette[j]) > 0.6 ? "#1A1A17" : "#FFFFFF"));
+// Percent share of a cell, and its bottom edge (stacks grow from the last series up).
+const share = (i, j) => (cell(departments[i], ratings[j]) / colTotals[i]) * 100;
+const cellBottom = (i, j) => ratings.reduce((sum, _, k) => (k > j ? sum + share(i, k) : sum), 0);
 
-// Standout cell for storytelling emphasis: department with the highest "Below" share.
+// Standout cell: department with the highest share of the last rating level.
 const belowIdx = ratings.length - 1;
-let standoutIdx = 0;
-let standoutRatio = -1;
-counts.forEach((row, i) => {
-  const ratio = row[belowIdx] / colTotals[i];
-  if (ratio > standoutRatio) {
-    standoutRatio = ratio;
-    standoutIdx = i;
-  }
-});
+const standoutIdx = departments.reduce((best, _, i) => (share(i, belowIdx) > share(best, belowIdx) ? i : best), 0);
 
-const colGap = 6;
-const rowGap = 3;
+const textOn = (hex) => {
+  const [r, g, b] = [1, 3, 5].map((k) => parseInt(hex.slice(k, k + 2), 16));
+  return (0.299 * r + 0.587 * g + 0.114 * b) / 255 > 0.6 ? "#1A1A17" : "#FFFFFF";
+};
 
-// --- Chart -------------------------------------------------------------------
+// Area series: one per rating, two points per column edge, a null point opens each gap.
+const areaSeries = ratings.map((rating, j) => ({
+  type: "area",
+  name: rating,
+  color: t.palette[j],
+  fillOpacity: 1,
+  lineWidth: 3,
+  lineColor: t.pageBg,
+  marker: { enabled: false },
+  data: departments.flatMap((dept, i) => {
+    const v = cell(dept, rating);
+    const pts = [
+      [colStart[i], v],
+      [colEnd[i], v],
+    ];
+    return i < departments.length - 1 ? [...pts, [colEnd[i] + colGap * 0.01, null], [colStart[i + 1] - colGap * 0.01, null]] : pts;
+  }),
+}));
+
+// Count labels at the cell centres, hidden for cells too small to hold one.
+const labelSeries = {
+  type: "scatter",
+  name: "Counts",
+  showInLegend: false,
+  enableMouseTracking: false,
+  marker: { enabled: false },
+  dataLabels: { enabled: true, allowOverlap: true, style: { fontSize: "14px", fontWeight: "600", textOutline: "none" } },
+  data: departments.flatMap((dept, i) =>
+    ratings.flatMap((rating, j) =>
+      share(i, j) >= 8 && colTotals[i] / grandTotal >= 0.1
+        ? [
+            {
+              x: colCenters[i],
+              y: cellBottom(i, j) + share(i, j) / 2,
+              name: String(cell(dept, rating)),
+              dataLabels: { format: String(cell(dept, rating)), style: { color: textOn(t.palette[j]) } },
+            },
+          ]
+        : [],
+    ),
+  ),
+};
+
+// Amber outline around the standout cell.
+const x0 = colStart[standoutIdx];
+const x1 = colEnd[standoutIdx];
+const y0 = cellBottom(standoutIdx, belowIdx);
+const y1 = y0 + share(standoutIdx, belowIdx);
+const outlineSeries = {
+  type: "line",
+  name: "Highest share",
+  showInLegend: false,
+  enableMouseTracking: false,
+  color: t.amber,
+  lineWidth: 4,
+  zIndex: 5,
+  marker: { enabled: false },
+  stacking: undefined,
+  data: [
+    [x0, y0],
+    [x1, y0],
+    [x1, y1],
+    [x0, y1],
+    [x0, y0],
+  ],
+};
+
 Highcharts.chart("container", {
-  chart: {
-    backgroundColor: "transparent",
-    animation: false,
-    style: { fontFamily: "inherit" },
-    events: {
-      load() {
-        const r = this.renderer;
-
-        // Draw on top of the real xAxis/yAxis coordinate system: Highcharts has
-        // already reserved space for the title, subtitle, axis titles/labels and
-        // legend, so this box is the actual plot area, not a hand-picked margin.
-        const plotLeftPx = this.plotLeft;
-        const plotTopPx = this.plotTop;
-        const plotWidthPx = this.plotWidth;
-        const plotHeightPx = this.plotHeight;
-
-        // Column x-boundaries: width proportional to department headcount share.
-        const availableWidth = plotWidthPx - (departments.length - 1) * colGap;
-        let cursorX = plotLeftPx;
-        const colX = [];
-        const colWidth = [];
-        departments.forEach((_, i) => {
-          const w = (colTotals[i] / grandTotal) * availableWidth;
-          colX.push(cursorX);
-          colWidth.push(w);
-          cursorX += w + colGap;
-        });
-
-        // Mosaic rectangles: column width ∝ department share, row height ∝ rating share.
-        departments.forEach((dept, i) => {
-          const availableHeight = plotHeightPx - (ratings.length - 1) * rowGap;
-          let cursorY = plotTopPx;
-          ratings.forEach((rating, j) => {
-            const cellHeight = (counts[i][j] / colTotals[i]) * availableHeight;
-            const isStandout = i === standoutIdx && j === belowIdx;
-            r.rect(colX[i], cursorY, colWidth[i], cellHeight, 2)
-              .attr({
-                fill: t.palette[j],
-                stroke: isStandout ? t.amber : t.pageBg,
-                "stroke-width": isStandout ? 3 : 2,
-              })
-              .add();
-
-            if (colWidth[i] > 46 && cellHeight > 28) {
-              r.text(String(counts[i][j]), colX[i] + colWidth[i] / 2, cursorY + cellHeight / 2 + 5)
-                .attr({ align: "center" })
-                .css({ color: textColors[j], fontSize: "14px", fontWeight: "600" })
-                .add();
-            }
-            cursorY += cellHeight + rowGap;
-          });
-        });
-      },
-    },
-  },
+  palette: { colorScheme: t.theme },
+  chart: { backgroundColor: "transparent", animation: false, style: { fontFamily: "inherit" } },
   credits: { enabled: false },
   colors: t.palette,
   title: {
@@ -119,14 +137,16 @@ Highcharts.chart("container", {
     style: { color: t.ink, fontSize: "22px", fontWeight: "600" },
   },
   subtitle: {
-    text: `${departments[standoutIdx]} has the highest 'Below' share, at ${Math.round(standoutRatio * 100)}%`,
+    text: `${departments[standoutIdx]} has the highest '${ratings[belowIdx]}' share, at ${Math.round(share(standoutIdx, belowIdx))}%`,
     style: { color: t.inkSoft, fontSize: "14px" },
   },
   xAxis: {
     type: "linear",
     min: 0,
-    max: grandTotal,
+    max: axisMax,
     tickPositions: colCenters,
+    startOnTick: false,
+    endOnTick: false,
     lineWidth: 0,
     tickLength: 0,
     gridLineWidth: 0,
@@ -137,7 +157,7 @@ Highcharts.chart("container", {
       style: { color: t.inkSoft, fontSize: "14px" },
     },
     title: {
-      text: "Department  ·  column width ∝ headcount",
+      text: `${DEPARTMENT}  ·  column width ∝ headcount`,
       style: { color: t.inkSoft, fontSize: "16px" },
     },
   },
@@ -146,6 +166,8 @@ Highcharts.chart("container", {
     min: 0,
     max: 100,
     tickPositions: [0, 25, 50, 75, 100],
+    startOnTick: false,
+    endOnTick: false,
     lineWidth: 0,
     gridLineColor: t.grid,
     labels: {
@@ -154,27 +176,19 @@ Highcharts.chart("container", {
       },
       style: { color: t.inkSoft, fontSize: "14px" },
     },
-    title: {
-      text: "Rating share within department",
-      style: { color: t.inkSoft, fontSize: "16px" },
-    },
+    title: { text: `${RATING} share within ${DEPARTMENT.toLowerCase()}`, style: { color: t.inkSoft, fontSize: "16px" } },
   },
   legend: {
     enabled: true,
     align: "right",
     verticalAlign: "middle",
     layout: "vertical",
-    title: { text: "Performance rating", style: { color: t.inkSoft, fontSize: "14px", fontWeight: "600" } },
+    title: { text: RATING, style: { color: t.inkSoft, fontSize: "14px", fontWeight: "600" } },
     itemStyle: { color: t.inkSoft, fontSize: "14px" },
     itemHoverStyle: { color: t.ink },
     symbolRadius: 2,
   },
   tooltip: { enabled: false },
-  plotOptions: { series: { animation: false, enableMouseTracking: false } },
-  series: ratings.map((rating, j) => ({
-    type: "column",
-    name: rating,
-    data: [],
-    color: t.palette[j],
-  })),
+  plotOptions: { series: { animation: false, enableMouseTracking: false }, area: { stacking: "percent" } },
+  series: [...areaSeries, labelSeries, outlineSeries],
 });
