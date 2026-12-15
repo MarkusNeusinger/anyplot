@@ -1,11 +1,19 @@
 // anyplot.ai
 // stock-event-flags: Stock Chart with Event Flags
 // Library: highcharts 12.6.0 | JavaScript 22.23.2
+// License: Highcharts — commercial license, free for non-commercial use (highcharts.com/license)
 // Quality: 92/100 | Created: 2026-08-26
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Helpers -----------------------------------------------------------------
+// Columns: set these to your data's column names
+const DATE = "date"; // role: date
+const CLOSE = "close"; // role: close
+const EVENT_DATE = "event_date"; // role: event_date
+const EVENT_TYPE = "event_type"; // role: event_type
+const EVENT_LABEL = "event_label"; // role: event_label
+
+// Seeded generator: the browser has no seedable Math.random
 function makeLcg(seed) {
   let state = seed >>> 0;
   return function lcg() {
@@ -13,6 +21,42 @@ function makeLcg(seed) {
     return state / 4294967296;
   };
 }
+
+// Data: one trading year for a fictional tech company, one row per trading day;
+// the event columns are null on days without an event
+const TRADING_DAYS = 190;
+const rng = makeLcg(20260826);
+const eventAt = {
+  10: ["earnings", "Q4 Earnings Beat"],
+  34: ["news", "AI Chip Unveiled"],
+  49: ["dividend", "Ex-Div $0.24"],
+  71: ["earnings", "Q1 Earnings Miss"],
+  96: ["split", "2-for-1 Split"],
+  119: ["dividend", "Ex-Div $0.26"],
+  141: ["earnings", "Q2 Earnings Beat"],
+  169: ["news", "Analyst Upgrade"],
+};
+const days = [];
+const cursor = new Date(Date.UTC(2024, 0, 2));
+while (days.length < TRADING_DAYS) {
+  const weekday = cursor.getUTCDay();
+  if (weekday !== 0 && weekday !== 6) days.push(cursor.toISOString().slice(0, 10));
+  cursor.setUTCDate(cursor.getUTCDate() + 1);
+}
+let price = 148;
+const data = days.map((iso, i) => {
+  price = Math.max(30, price * 1.00065 + (rng() - 0.5) * 4.4 * 0.4);
+  const [type, label] = eventAt[i] ?? [null, null];
+  return {
+    [DATE]: iso,
+    [CLOSE]: Math.round(price * 100) / 100,
+    [EVENT_DATE]: type ? iso : null,
+    [EVENT_TYPE]: type,
+    [EVENT_LABEL]: label,
+  };
+});
+
+// Plot: reads only data and the constants above
 function hexToRgba(hex, alpha) {
   const r = parseInt(hex.slice(1, 3), 16);
   const g = parseInt(hex.slice(3, 5), 16);
@@ -20,58 +64,41 @@ function hexToRgba(hex, alpha) {
   return `rgba(${r}, ${g}, ${b}, ${alpha})`;
 }
 
-// --- Data: one trading year for a fictional tech company ---------------------
-const TRADING_DAYS = 190;
-const tradingDates = [];
-const cursor = new Date(Date.UTC(2024, 0, 2));
-while (tradingDates.length < TRADING_DAYS) {
-  const weekday = cursor.getUTCDay();
-  if (weekday !== 0 && weekday !== 6) tradingDates.push(cursor.getTime());
-  cursor.setUTCDate(cursor.getUTCDate() + 1);
-}
+const priceRows = data.filter((d) => d[DATE] != null && d[CLOSE] != null);
+const events = data.filter((d) => d[EVENT_DATE] != null);
+const eventTime = (d) => new Date(d[EVENT_DATE]).getTime();
 
-const rng = makeLcg(20260826);
-let price = 148;
-const closePrices = tradingDates.map(() => {
-  const drift = 0.00065;
-  const shock = (rng() - 0.5) * 4.4;
-  price = Math.max(30, price * (1 + drift) + shock * 0.4);
-  return Math.round(price * 100) / 100;
-});
-
-const EVENTS = [
-  { i: 10, type: "earnings", label: "Q4 Earnings Beat" },
-  { i: 34, type: "news", label: "AI Chip Unveiled" },
-  { i: 49, type: "dividend", label: "Ex-Div $0.24" },
-  { i: 71, type: "earnings", label: "Q1 Earnings Miss" },
-  { i: 96, type: "split", label: "2-for-1 Split" },
-  { i: 119, type: "dividend", label: "Ex-Div $0.26" },
-  { i: 141, type: "earnings", label: "Q2 Earnings Beat" },
-  { i: 169, type: "news", label: "Analyst Upgrade" },
-];
-
+// One series per event type, in legend order; marker shape and color both tell types apart
 const EVENT_STYLE = {
   earnings: { name: "Earnings", color: t.palette[1], symbol: "triangle" },
   dividend: { name: "Dividend", color: t.palette[2], symbol: "diamond" },
   split: { name: "Stock Split", color: t.palette[3], symbol: "square" },
   news: { name: "News", color: t.palette[5], symbol: "circle" },
 };
-
-const eventSeriesData = { earnings: [], dividend: [], split: [], news: [] };
-EVENTS.forEach((event, idx) => {
-  eventSeriesData[event.type].push({
-    x: tradingDates[event.i],
-    y: closePrices[event.i],
-    label: event.label,
-    dataLabels: { y: idx % 2 === 0 ? -60 : -96 },
-  });
-});
+const eventSeries = Object.entries(EVENT_STYLE).map(([type, style]) => ({
+  name: style.name,
+  type: "scatter",
+  data: events
+    .map((d, idx) => ({ d, idx }))
+    .filter(({ d }) => d[EVENT_TYPE] === type)
+    .map(({ d, idx }) => ({
+      x: eventTime(d),
+      y: d[CLOSE],
+      label: d[EVENT_LABEL],
+      // alternate flag heights so neighbouring labels never collide
+      dataLabels: { y: idx % 2 === 0 ? -60 : -96 },
+    })),
+  color: style.color,
+  marker: { symbol: style.symbol },
+  dataLabels: { borderColor: style.color },
+  zIndex: 3,
+}));
 
 // Dashed connector from each flag down to its trading date, theme-adaptive.
 const connectorColor = hexToRgba(t.ink, 0.3);
 
-// --- Chart -------------------------------------------------------------------
 Highcharts.chart("container", {
+  palette: { colorScheme: t.theme },
   chart: {
     type: "line",
     backgroundColor: "transparent",
@@ -90,8 +117,8 @@ Highcharts.chart("container", {
     tickColor: t.inkSoft,
     gridLineColor: t.grid,
     labels: { style: { color: t.inkSoft, fontSize: "14px" } },
-    plotLines: EVENTS.map((event) => ({
-      value: tradingDates[event.i],
+    plotLines: events.map((d) => ({
+      value: eventTime(d),
       color: connectorColor,
       dashStyle: "Dash",
       width: 1,
@@ -145,46 +172,11 @@ Highcharts.chart("container", {
     {
       name: "Close Price",
       type: "line",
-      data: tradingDates.map((date, i) => [date, closePrices[i]]),
+      data: priceRows.map((d) => [new Date(d[DATE]).getTime(), d[CLOSE]]),
       color: t.palette[0],
       lineWidth: 2.5,
       zIndex: 1,
     },
-    {
-      name: EVENT_STYLE.earnings.name,
-      type: "scatter",
-      data: eventSeriesData.earnings,
-      color: EVENT_STYLE.earnings.color,
-      marker: { symbol: EVENT_STYLE.earnings.symbol },
-      dataLabels: { borderColor: EVENT_STYLE.earnings.color },
-      zIndex: 3,
-    },
-    {
-      name: EVENT_STYLE.dividend.name,
-      type: "scatter",
-      data: eventSeriesData.dividend,
-      color: EVENT_STYLE.dividend.color,
-      marker: { symbol: EVENT_STYLE.dividend.symbol },
-      dataLabels: { borderColor: EVENT_STYLE.dividend.color },
-      zIndex: 3,
-    },
-    {
-      name: EVENT_STYLE.split.name,
-      type: "scatter",
-      data: eventSeriesData.split,
-      color: EVENT_STYLE.split.color,
-      marker: { symbol: EVENT_STYLE.split.symbol },
-      dataLabels: { borderColor: EVENT_STYLE.split.color },
-      zIndex: 3,
-    },
-    {
-      name: EVENT_STYLE.news.name,
-      type: "scatter",
-      data: eventSeriesData.news,
-      color: EVENT_STYLE.news.color,
-      marker: { symbol: EVENT_STYLE.news.symbol },
-      dataLabels: { borderColor: EVENT_STYLE.news.color },
-      zIndex: 3,
-    },
+    ...eventSeries,
   ],
 });
