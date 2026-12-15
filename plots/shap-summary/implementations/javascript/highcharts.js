@@ -1,11 +1,21 @@
 // anyplot.ai
 // shap-summary: SHAP Summary Plot
-// Library: highcharts 12.6.0 | JavaScript 22.23.2
-// Quality: 89/100 | Created: 2026-09-09
+// Library: highcharts 13.1.1 | JavaScript 22.23.5
+// Quality: 85/100 | Updated: 2026-12-15
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic fixed-seed LCG) -------------------------
+// Constants
+const ROW_HALF = 0.5; // half the height of one feature row, in row units
+const JITTER = 0.62; // total vertical spread of the dots inside a row
+const BAR_BANDS = 60; // thin bands that make up the colorbar
+
+// Columns: set these to your data's column names
+const FEATURE = "Feature"; // role: feature_names
+const SHAP = "SHAP value (impact on predicted price, $1,000s)"; // role: shap_values
+const FEATURE_VALUE = "Feature value"; // role: feature_values
+
+// Deterministic fixed-seed LCG (the browser has no seeded RNG)
 let seed = 42;
 function rand() {
   seed = (1664525 * seed + 1013904223) % 4294967296;
@@ -13,118 +23,80 @@ function rand() {
 }
 function randNormal() {
   const u1 = Math.max(rand(), 1e-9);
-  const u2 = rand();
-  return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
+  return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * rand());
 }
 
+// Data: replace this block with your own records, one object per sample and feature
 const N_SAMPLES = 180;
-
-function zscore(values) {
-  const mean = values.reduce((a, b) => a + b, 0) / values.length;
-  const variance = values.reduce((a, b) => a + (b - mean) ** 2, 0) / values.length;
-  const std = Math.sqrt(variance);
-  return values.map((v) => (v - mean) / std);
-}
-
-function minMaxNorm(values) {
-  const min = Math.min(...values);
-  const max = Math.max(...values);
-  return values.map((v) => (v - min) / (max - min));
-}
-
-// Raw feature values for a synthetic gradient-boosted house-price model
-const rawFeatures = {
-  "Living Area (sqft)": Array.from({ length: N_SAMPLES }, () => 1450 + randNormal() * 480),
-  Bathrooms: Array.from({ length: N_SAMPLES }, () => 2 + randNormal() * 0.9),
-  "House Age (years)": Array.from({ length: N_SAMPLES }, () => 28 + randNormal() * 16),
-  "Garage Spaces": Array.from({ length: N_SAMPLES }, () => 1.6 + randNormal() * 0.8),
-  "Lot Size (acres)": Array.from({ length: N_SAMPLES }, () => 0.35 + randNormal() * 0.18),
-  "Distance to Downtown (km)": Array.from({ length: N_SAMPLES }, () => 12 + randNormal() * 7),
-  "Walk Score": Array.from({ length: N_SAMPLES }, () => 55 + randNormal() * 22),
-};
-const featureNames = Object.keys(rawFeatures);
-
-const zFeatures = {};
-featureNames.forEach((name) => {
-  zFeatures[name] = zscore(rawFeatures[name]);
+// Synthetic gradient-boosted house-price model: raw feature values, and the
+// SHAP contribution each one makes, in $1,000s of predicted price. House Age
+// is non-linear: both historic and brand-new homes earn a premium.
+const specs = [
+  ["Living Area (sqft)", 1450, 480, (z, n) => 26 * z + n],
+  ["Bathrooms", 2, 0.9, (z, n) => 14 * z + n],
+  ["House Age (years)", 28, 16, (z, n) => 9 * z ** 2 - 6 + n * 0.8],
+  ["Garage Spaces", 1.6, 0.8, (z, n) => 8 * z + n * 0.7],
+  ["Lot Size (acres)", 0.35, 0.18, (z, n) => 7 * z + n * 0.7],
+  ["Distance to Downtown (km)", 12, 7, (z, n) => -11 * z + n],
+  ["Walk Score", 55, 22, (z, n) => 6 * z + n * 0.8],
+];
+const data = specs.flatMap(([name, mean, sd, effect]) => {
+  const raw = Array.from({ length: N_SAMPLES }, () => mean + randNormal() * sd);
+  const m = raw.reduce((a, b) => a + b, 0) / raw.length;
+  const s = Math.sqrt(raw.reduce((a, b) => a + (b - m) ** 2, 0) / raw.length);
+  return raw.map((v) => ({
+    [FEATURE]: name,
+    [SHAP]: effect((v - m) / s, randNormal() * 4),
+    [FEATURE_VALUE]: v,
+  }));
 });
 
-// SHAP-like contribution per feature, in $1,000s of predicted price.
-// "House Age" is modeled as non-linear: both historic and brand-new homes
-// command a premium over mid-age housing stock.
-const shapValues = {};
-featureNames.forEach((name) => {
-  shapValues[name] = zFeatures[name].map((zi) => {
-    const noise = randNormal() * 4;
-    switch (name) {
-      case "Living Area (sqft)":
-        return 26 * zi + noise;
-      case "Bathrooms":
-        return 14 * zi + noise;
-      case "House Age (years)":
-        return 9 * zi ** 2 - 6 + noise * 0.8;
-      case "Garage Spaces":
-        return 8 * zi + noise * 0.7;
-      case "Lot Size (acres)":
-        return 7 * zi + noise * 0.7;
-      case "Distance to Downtown (km)":
-        return -11 * zi + noise;
-      case "Walk Score":
-        return 6 * zi + noise * 0.8;
-      default:
-        return noise;
-    }
-  });
+// Plot: reads only data and the constants above
+// Rank features by mean absolute SHAP value, most important at the top.
+const names = [...new Set(data.map((d) => d[FEATURE]))];
+const rows = names.map((name) => {
+  const recs = data.filter((d) => d[FEATURE] === name);
+  const vals = recs.map((d) => d[FEATURE_VALUE]);
+  return {
+    name,
+    recs,
+    lo: Math.min(...vals),
+    hi: Math.max(...vals),
+    meanAbs: recs.reduce((a, d) => a + Math.abs(d[SHAP]), 0) / recs.length,
+  };
 });
+rows.sort((a, b) => b.meanAbs - a.meanAbs);
+const categories = rows.map((r) => r.name);
 
-// Rank features by mean absolute SHAP value — most important at the top.
-const meanAbsShap = {};
-featureNames.forEach((name) => {
-  const vals = shapValues[name];
-  meanAbsShap[name] = vals.reduce((a, b) => a + Math.abs(b), 0) / vals.length;
-});
-const orderedFeatures = [...featureNames].sort((a, b) => meanAbsShap[b] - meanAbsShap[a]);
-const categories = orderedFeatures;
-
-const normFeatures = {};
-featureNames.forEach((name) => {
-  normFeatures[name] = minMaxNorm(rawFeatures[name]);
-});
-
-// --- Color mapping ------------------------------------------------------------
-// The `coloraxis` module (colorAxis + automatic legend gradient) lives in
-// modules/coloraxis.js, which isn't loaded — only the core bundle is. Interpolate
-// each point's fill from the Imprint imprint_seq gradient by hand instead, and
-// draw a matching colorbar with the core SVG renderer.
-function hexToRgb(hex) {
+// The coloraxis module is not loaded, so interpolate each dot's fill along the
+// Imprint diverging marks stops by hand and draw the matching colorbar below.
+const hexToRgb = (hex) => {
   const v = parseInt(hex.slice(1), 16);
   return [(v >> 16) & 255, (v >> 8) & 255, v & 255];
-}
-const seqLow = hexToRgb(t.seq[0]);
-const seqHigh = hexToRgb(t.seq[1]);
+};
 function valueColor(ratio) {
-  const [r, g, b] = seqLow.map((c, i) => Math.round(c + (seqHigh[i] - c) * ratio));
-  return `rgb(${r}, ${g}, ${b})`;
+  const stops = t.divMarks;
+  const k = Math.min(stops.length - 1, Math.max(1, stops.findIndex(([p]) => p >= ratio)));
+  const [p0, c0] = stops[k - 1];
+  const [p1, c1] = stops[k];
+  const f = Math.min(1, Math.max(0, (ratio - p0) / (p1 - p0)));
+  const a = hexToRgb(c0);
+  const b = hexToRgb(c1);
+  return `rgb(${a.map((c, i) => Math.round(c + (b[i] - c) * f)).join(", ")})`;
 }
 
-// Beeswarm points: one dot per sample per feature, jittered around its row.
-const points = [];
-orderedFeatures.forEach((name, rowIndex) => {
-  const shap = shapValues[name];
-  const norm = normFeatures[name];
-  shap.forEach((value, j) => {
-    const jitter = (rand() - 0.5) * 0.62;
-    points.push({
-      x: value,
-      y: rowIndex + jitter,
-      color: valueColor(norm[j]),
-      custom: { feature: name, featureValue: rawFeatures[name][j] },
-    });
-  });
-});
+// One dot per sample per feature, jittered inside its own row.
+const points = rows.flatMap((row, rowIndex) =>
+  row.recs.map((d) => ({
+    x: d[SHAP],
+    y: rowIndex + (rand() - 0.5) * JITTER,
+    color: valueColor((d[FEATURE_VALUE] - row.lo) / (row.hi - row.lo)),
+    custom: { feature: row.name, featureValue: d[FEATURE_VALUE] },
+  })),
+);
 
-// --- Chart -------------------------------------------------------------------
 Highcharts.chart("container", {
+  palette: { colorScheme: t.theme },
   chart: {
     type: "scatter",
     backgroundColor: "transparent",
@@ -133,31 +105,25 @@ Highcharts.chart("container", {
     style: { fontFamily: "inherit" },
     events: {
       load: function () {
-        // Manual colorbar (see "Color mapping" note above) mirroring the
-        // imprint_seq gradient used for the point fills.
+        // Manual colorbar mirroring the diverging ramp used for the dot fills.
+        // Built from thin bands: fragment-url gradients don't resolve on the
+        // harness's about:blank document.
         const chart = this;
         const barWidth = 26;
         const barX = chart.plotLeft + chart.plotWidth + 46;
         const barY = chart.plotTop;
         const barHeight = chart.plotHeight;
-
-        // Fragment-url paint servers (linearGradient defs) don't resolve on the
-        // harness's about:blank document, so the bar is built from many thin
-        // interpolated bands instead of a single gradient fill.
-        const bandCount = 60;
-        const bandHeight = barHeight / bandCount;
-        for (let i = 0; i < bandCount; i++) {
-          const frac = (i + 0.5) / bandCount; // 0 = bottom (low), 1 = top (high)
+        const bandHeight = barHeight / BAR_BANDS;
+        for (let i = 0; i < BAR_BANDS; i++) {
           chart.renderer
             .rect(barX, barY + barHeight - (i + 1) * bandHeight, barWidth, bandHeight + 0.5)
-            .attr({ fill: valueColor(frac) })
+            .attr({ fill: valueColor((i + 0.5) / BAR_BANDS) })
             .add();
         }
         chart.renderer
           .rect(barX, barY, barWidth, barHeight)
           .attr({ fill: "none", stroke: t.inkSoft, "stroke-width": 1 })
           .add();
-
         chart.renderer
           .text("High", barX + barWidth + 10, barY + 14)
           .css({ color: t.inkSoft, fontSize: "14px" })
@@ -167,7 +133,7 @@ Highcharts.chart("container", {
           .css({ color: t.inkSoft, fontSize: "14px" })
           .add();
         chart.renderer
-          .text("Feature value", barX + barWidth + 58, barY + barHeight / 2)
+          .text(FEATURE_VALUE, barX + barWidth + 58, barY + barHeight / 2)
           .attr({ rotation: 90, align: "center" })
           .css({ color: t.inkSoft, fontSize: "16px" })
           .add();
@@ -181,20 +147,16 @@ Highcharts.chart("container", {
     style: { color: t.ink, fontSize: "22px", fontWeight: "600" },
   },
   subtitle: {
-    text: "Gradient-boosted house-price model · 180 samples",
+    text: `Gradient-boosted house-price model · ${data.length / names.length} samples`,
     style: { color: t.inkSoft, fontSize: "14px" },
   },
   legend: { enabled: false },
   tooltip: {
     headerFormat: "",
-    pointFormat:
-      "<b>{point.custom.feature}</b><br/>Feature value: {point.custom.featureValue:.2f}<br/>SHAP value: {point.x:.2f}",
+    pointFormat: `<b>{point.custom.feature}</b><br/>${FEATURE_VALUE}: {point.custom.featureValue:.2f}<br/>SHAP value: {point.x:.2f}`,
   },
   xAxis: {
-    title: {
-      text: "SHAP value (impact on predicted price, $1,000s)",
-      style: { color: t.inkSoft, fontSize: "16px" },
-    },
+    title: { text: SHAP, style: { color: t.inkSoft, fontSize: "16px" } },
     lineColor: t.inkSoft,
     tickColor: t.inkSoft,
     gridLineColor: t.grid,
@@ -214,9 +176,8 @@ Highcharts.chart("container", {
     tickColor: t.inkSoft,
     gridLineColor: t.grid,
     labels: { style: { color: t.inkSoft, fontSize: "14px" } },
-    // Faint focal-point band on the most important feature (row 0) so the
-    // ranking hierarchy reads at a glance, not just via row order.
-    plotBands: [{ from: -0.5, to: 0.5, color: t.elevatedBg, zIndex: 0 }],
+    // Faint focal band on the most important feature (row 0).
+    plotBands: [{ from: -ROW_HALF, to: ROW_HALF, color: t.elevatedBg, zIndex: 0 }],
   },
   plotOptions: {
     series: { animation: false },
