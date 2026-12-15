@@ -7,7 +7,7 @@
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data: 60-session trading dashboard (deterministic LCG walk) -----------
+// Seeded generator (short helpers for the Data block)
 function lcg(seed) {
   let state = seed >>> 0;
   return function () {
@@ -15,29 +15,43 @@ function lcg(seed) {
     return state / 0x7fffffff;
   };
 }
-const rand = lcg(42);
-const gaussian = () => {
-  let sum = 0;
-  for (let i = 0; i < 12; i++) sum += rand();
-  return sum - 6;
-};
 
-const numDays = 60;
-const dayLabels = Array.from({ length: numDays }, (_, i) => `Day ${i + 1}`);
+// Columns: set these to your data's column names
+const DAY = "Trading Day"; // role: x
+const PRICE = "Price ($)"; // role: y
+// Further measures of the same sessions, named once like the roles above
+const VOLUME = "Volume";
+const RETURN = "Return (%)";
 
-let price = 150;
-const prices = [];
-const volumes = [];
-const returns = [];
-for (let i = 0; i < numDays; i++) {
-  const prevPrice = price;
-  const change = gaussian() * 1.1 + 0.15;
-  price = Math.max(price + change, 50);
-  prices.push(Number(price.toFixed(2)));
-  returns.push(((price - prevPrice) / prevPrice) * 100);
-  const volume = Math.round(2_200_000 + Math.abs(change) * 850_000 + rand() * 500_000);
-  volumes.push(volume);
-}
+// Data: replace this block with your own records, one object per row
+const data = (() => {
+  const rand = lcg(42);
+  const gaussian = () => {
+    let sum = 0;
+    for (let i = 0; i < 12; i++) sum += rand();
+    return sum - 6;
+  };
+  let price = 150;
+  const rows = [];
+  for (let i = 0; i < 60; i++) {
+    const prevPrice = price;
+    const change = gaussian() * 1.1 + 0.15;
+    price = Math.max(price + change, 50);
+    rows.push({
+      [DAY]: `Day ${i + 1}`,
+      [PRICE]: Number(price.toFixed(2)),
+      [VOLUME]: Math.round(2_200_000 + Math.abs(change) * 850_000 + rand() * 500_000),
+      [RETURN]: ((price - prevPrice) / prevPrice) * 100,
+    });
+  }
+  return rows;
+})();
+
+// Plot: reads only data and the constants above
+const dayLabels = data.map((d) => d[DAY]);
+const prices = data.map((d) => d[PRICE]);
+const volumes = data.map((d) => d[VOLUME]);
+const returns = data.map((d) => d[RETURN]);
 
 // Binned distribution of daily returns
 const numBins = 8;
@@ -58,7 +72,7 @@ const binColors = binCounts.map((_, i) => {
   return binCenter >= 0 ? t.palette[0] : t.palette[4];
 });
 
-const priceVolumePoints = prices.map((p, i) => ({ x: p, y: volumes[i] }));
+const priceVolumePoints = data.map((d) => ({ x: d[PRICE], y: d[VOLUME] }));
 
 // --- Layout: header + 2x2 grid of independent Chart.js canvases ------------
 const root = document.createElement("div");
@@ -115,7 +129,7 @@ const sharedDayTicks = {
   autoSkip: false,
   callback: (_value, index) => (index % 10 === 0 ? dayLabels[index] : null),
 };
-const sharedDayTitle = { display: true, text: "Trading Day", color: t.inkSoft, font: { size: 12 } };
+const sharedDayTitle = { display: true, text: DAY, color: t.inkSoft, font: { size: 12 } };
 
 const commonTitle = (text) => ({
   display: true,
@@ -159,7 +173,7 @@ new Chart(makeCell(), {
     plugins: { title: commonTitle("Closing Price"), legend: { display: false } },
     scales: {
       x: { ticks: sharedDayTicks, grid: { display: false }, title: sharedDayTitle },
-      y: { ticks: axisTicks, grid: { color: t.grid }, title: axisTitle("Price ($)") },
+      y: { ticks: axisTicks, grid: { color: t.grid }, title: axisTitle(PRICE) },
     },
   },
 });
@@ -171,7 +185,7 @@ new Chart(makeCell(), {
     labels: dayLabels,
     datasets: [
       {
-        label: "Volume",
+        label: VOLUME,
         data: volumes,
         backgroundColor: t.palette[2],
         borderWidth: 0,
@@ -228,14 +242,14 @@ new Chart(makeCell(), {
           boxWidth: 10,
           boxHeight: 10,
           generateLabels: () => [
-            { text: "Gain (≥0%)", fillStyle: t.palette[0], strokeStyle: t.palette[0] },
-            { text: "Loss (<0%)", fillStyle: t.palette[4], strokeStyle: t.palette[4] },
+            { text: "Gain (≥0%)", fillStyle: t.palette[0], strokeStyle: t.palette[0], fontColor: t.inkSoft },
+            { text: "Loss (<0%)", fillStyle: t.palette[4], strokeStyle: t.palette[4], fontColor: t.inkSoft },
           ],
         },
       },
     },
     scales: {
-      x: { ticks: axisTicks, grid: { display: false }, title: axisTitle("Return (%)") },
+      x: { ticks: axisTicks, grid: { display: false }, title: axisTitle(RETURN) },
       y: { ticks: axisTicks, grid: { color: t.grid }, title: axisTitle("Sessions"), beginAtZero: true },
     },
   },
@@ -261,11 +275,11 @@ new Chart(makeCell(), {
     animation: false,
     plugins: { title: commonTitle("Price vs. Volume"), legend: { display: false } },
     scales: {
-      x: { ticks: axisTicks, grid: { color: t.grid }, title: axisTitle("Price ($)") },
+      x: { ticks: axisTicks, grid: { color: t.grid }, title: axisTitle(PRICE) },
       y: {
         ticks: { ...axisTicks, callback: (v) => `${(v / 1e6).toFixed(1)}M` },
         grid: { color: t.grid },
-        title: axisTitle("Volume"),
+        title: axisTitle(VOLUME),
       },
     },
   },
