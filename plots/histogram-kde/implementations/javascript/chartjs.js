@@ -1,7 +1,7 @@
 // anyplot.ai
 // histogram-kde: Histogram with KDE Overlay
 // Library: chartjs 4.6.1 | JavaScript 22.23.5
-// Quality: 81/100 | Updated: 2026-12-15
+// Quality: 82/100 | Updated: 2026-12-15
 
 //# anyplot-orientation: landscape
 const t = window.ANYPLOT_TOKENS;
@@ -80,13 +80,6 @@ const kdeData = Array.from({ length: gridPoints }, (_, i) => {
 });
 
 // --- Mount -------------------------------------------------------------------
-function hexToRgba(hex, alpha) {
-  const r = parseInt(hex.slice(1, 3), 16);
-  const g = parseInt(hex.slice(3, 5), 16);
-  const b = parseInt(hex.slice(5, 7), 16);
-  return `rgba(${r}, ${g}, ${b}, ${alpha})`;
-}
-
 const canvas = document.createElement("canvas");
 document.getElementById("container").appendChild(canvas);
 
@@ -98,7 +91,7 @@ new Chart(canvas, {
         type: "bar",
         label: "Histogram (density)",
         data: histData,
-        backgroundColor: hexToRgba(t.palette[0], 0.5),
+        backgroundColor: `${t.palette[0]}80`,
         borderColor: t.palette[0],
         borderWidth: 1,
         barPercentage: 1.0,
@@ -139,7 +132,7 @@ new Chart(canvas, {
         offset: false,
         min: gridMin,
         max: gridMax,
-        ticks: { color: t.inkSoft, font: { size: 14 } },
+        ticks: { color: t.inkSoft, font: { size: 14 }, includeBounds: false },
         grid: { display: false },
         title: {
           display: true,
