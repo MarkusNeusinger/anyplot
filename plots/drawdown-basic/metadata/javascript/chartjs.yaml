@@ -2,66 +2,68 @@ library: chartjs
 language: javascript
 specification_id: drawdown-basic
 created: '2026-08-24T23:13:16Z'
-updated: '2026-08-24T23:30:30Z'
+updated: '2026-12-15T06:54:52Z'
 generated_by: claude-sonnet
-workflow_run: 32787868681
+workflow_run: 49482303587
 issue: 3752
-language_version: 22.23.2
-library_version: 4.4.7
+language_version: 22.23.5
+library_version: 4.6.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/drawdown-basic/javascript/chartjs/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/drawdown-basic/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/drawdown-basic/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/drawdown-basic/javascript/chartjs/plot-dark.html
-quality_score: 91
+quality_score: 83
 review:
   strengths:
-  - 'Mobile legibility fix from attempt 1 is confirmed effective: pixel measurement
-    of plot-light_400.png / plot-dark_400.png shows the title glyphs are now clearly
-    separated and readable (~9px cap height) versus the ~5px illegible smear in attempt
-    1 - the targeted 1.5-2x font-size scaling worked exactly as prescribed'
-  - Title now occupies ~50.4% of canvas width (pixel-measured), landing inside the
-    comfortable 50-70% proportion range, up from the ~33% flagged in attempt 1
-  - 'Pixel-verified palette + theme compliance holds after the edit: light bg exactly
-    #FAF8F1, dark bg exactly #1A1A17, brand green exactly #009E73, matte red exactly
-    #AE3030, amber exactly #DDCC77 - counts and hues are pixel-identical between light
-    and dark renders'
-  - Zero edge clipping in either render at any of the four canvas borders (pixel-verified
-    3px edge strips)
-  - 'Well-justified semantic color mapping for a finance chart: matte red for drawdown/loss,
-    brand green for recovery, amber for the max-drawdown warning marker, gray reference
-    line for the underlying portfolio value'
-  - Strong data storytelling via the narrative subtitle (max drawdown %, days-to-trough,
-    recovery time) plus non-color-redundant marker shapes (rectRot diamond vs. circle)
-    for the two highlighted events
-  - 'Clean, deterministic, KISS code: fixed-seed LCG, no fake interactivity, correct
-    mount-node contract, animation disabled'
+  - 'Semantic roles within Imprint: matte red semi-transparent loss fill, amber diamond
+    for the deepest trough, brand-green circle for the recovery, inkSoft for the underlying
+    value'
+  - Key statistics (max drawdown -11.5%, 23 trading days to trough, recovered in 62
+    trading days) are computed from the series and shown in a subtitle clear of the
+    curve
+  - 'Idiomatic Chart.js: fill: ''origin'' for the area, dual y axes via yAxisID with
+    the drawdown axis capped at max: 0, sparse null-padded datasets for single-point
+    highlights'
+  - Theme tokens threaded through every chrome element; both renders read cleanly
+  - 'Adaptable structure: column constants with role comments, one Data block, null-row
+    filter before plotting'
   weaknesses:
-  - Only the first return-to-baseline after the deepest trough is marked 'Recovery',
-    even though the drawdown line visibly touches 0% many other times across the two-year
-    series - consider a caption tweak (e.g. 'Recovery from max drawdown') if this
-    is ever revisited, though it is not required for approval
-  - 'Design Excellence and Library Mastery are solid but not exceptional: default
-    sans-serif typography and no distinctive Chart.js capability beyond the two sparse-array
-    highlight datasets and the dual y-axis'
+  - 'VQ-03 (both): the Recovery circle sits at 0% on the top edge of the chart area
+    and its upper half is clipped away → draw the whole marker. Likely cause: Chart.js
+    clips datasets to chartArea; set clip: false on the Recovery (and Max Drawdown)
+    dataset.'
+  - 'VQ-03 (both): the legend shows a hollow circle for the Portfolio Value line and
+    a filled circle for the Drawdown area, so the glyphs do not match the marks they
+    explain → line samples for the two line datasets. Likely cause: legend.labels.usePointStyle:
+    true applied to every dataset; give the line datasets pointStyle: ''line'' or
+    filter usePointStyle to the marker datasets.'
+  - 'VQ-02 (both): legend entries run into each other: each glyph touches the end
+    of the previous label (''Value'' / Drawdown circle, ''Drawdown'' / diamond) with
+    about 0-4 px gap → at least ~20 px between entries. Likely cause: default legend.labels.padding
+    with 21 px label font.'
+  - 'SC-02 (both): only the recovery after the maximum drawdown is marked, while the
+    curve returns to 0% (new highs) many times; the Notes ask to indicate recovery
+    points where drawdown returns to zero → mark the recoveries (returns to zero after
+    a drawdown), or label the single marker as the max-drawdown recovery. Likely cause:
+    recoveryPoint holds only recoveryIndex.'
+  - 'Suggestion: tick labels at month starts (a linear axis with a date tick callback)
+    would space the x labels evenly instead of the irregular Jan/Mar/May/Aug sequence
+    from autoSkip.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, pixel-verified as exactly #FAF8F1 (RGB 250,248,241).
-      Chrome: Title "drawdown-basic · javascript · chartjs · anyplot.ai" (dark ink, ~50.4% of canvas width, not clipped - starts cleanly at y=11px) followed by the subtitle "Max drawdown -11.5% · 23 trading days to trough · recovered in 62 trading days" and a 4-item point-style legend (Portfolio Value, Drawdown, Max Drawdown, Recovery). All title/subtitle/legend/axis/tick text is clearly readable at full canvas size; no overlap between legend and the topmost data (recovery marker sits ~30px below the legend row).
-      Data: A jagged matte-red (#AE3030) drawdown line filled to the 0% baseline shows repeated decline episodes over ~2 years of daily data; a thin gray (inkSoft) portfolio-value reference line tracks the underlying series on the right axis; an amber (#DDCC77) rectRot diamond marks the deepest trough and a brand-green (#009E73) circle marks the recovery point.
-      Legibility verdict: PASS - all chrome text readable at full resolution; no clipping at any of the four canvas edges (pixel-verified).
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: title "drawdown-basic · javascript · chartjs · anyplot.ai" in dark ink at top centre (~50% width), inkSoft subtitle "Max drawdown -11.5% · 23 trading days to trough · recovered in 62 trading days", a one-row legend (Portfolio Value, Drawdown, Max Drawdown, Recovery) whose entries touch each other, left axis "Drawdown (%)" 0% to -12%, right axis "Portfolio Value" 90-180, x axis "Date" Jan 2024 to Oct 2025 with irregularly spaced month labels. All text dark and readable.
+      Data: jagged matte-red drawdown line with a light-red semi-transparent fill to the 0% top edge; thin dark-gray portfolio value line on the right axis; amber diamond at the -11.5% trough (Feb 2025); brand-green #009E73 circle at 0% (late Apr 2025) half-clipped by the top of the chart area. Legend shows circles for both line datasets.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, pixel-verified as exactly #1A1A17 (RGB 26,26,23).
-      Chrome: Identical layout, now in light ink (t.ink/t.inkSoft) - clearly readable, no dark-on-dark issues anywhere (title, subtitle, legend, tick labels, axis titles all light-colored against the near-black surface).
-      Data: Data colors are pixel-identical to the light render (#AE3030 red ~163k px, #009E73 green ~2.4k px, #DDCC77 amber ~1.7k px, all within tolerance 15) - only the chrome flipped, as required. No edge clipping (pixel-verified).
-      Legibility verdict: PASS - no dark-on-dark failures; all text and data elements clearly distinguishable from the near-black background.
-
-    Mobile (~400px) check, both themes:
-      Measured plot-light_400.png / plot-dark_400.png directly: the title glyph band is ~9-10px cap height with clearly separated, individually legible letterforms - a marked improvement over attempt 1's ~5px illegible smear. This was the sole attempt-1 rejection reason (VQ-01) and repair applied exactly the prescribed fix (title 22->38, subtitle 15->22, legend 14->21, tick labels 13->20, axis titles 15->22 CSS px), verified via git diff of the only changed commit.
-      Legibility verdict: PASS in both themes.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: same layout with light ink title, light-gray subtitle, ticks and axis titles; grid lines subtle but visible; no dark-on-dark text.
+      Data: same red line, amber diamond and brand-green circle as the light render (categorical colors identical); fill is the same semi-transparent red, reading as dark maroon over the near-black page; value line in light gray. Recovery marker likewise half-clipped at the top.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 30
+      score: 27
       max: 30
       items:
       - id: VQ-01
@@ -69,79 +71,75 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: 'Mobile legibility fixed: all font sizes explicitly set (title 38,
-          subtitle 22, legend 21, ticks 20, axis titles 22 CSS px) and pixel-verified
-          readable at both full 3200x1800 size and the ~400px mobile crop in both
-          themes.'
+        comment: All font sizes set explicitly (title 38, subtitle 22, legend 21,
+          ticks 20, axis titles 22); every label reads clearly in both themes
       - id: VQ-02
         name: No Overlap
-        score: 6
+        score: 5
         max: 6
         passed: true
-        comment: No overlap between legend, title, subtitle, ticks, or data elements
-          in either render.
+        comment: 'Legend entries run into each other: each glyph touches the end of
+          the previous label (defect line)'
       - id: VQ-03
         name: Element Visibility
-        score: 6
+        score: 4
         max: 6
         passed: true
-        comment: 2.5px drawdown line, 1.5px reference line, 8px-radius highlight markers
-          - appropriate for a ~504-point medium-density daily series.
+        comment: Recovery marker half-clipped at the 0% edge of the chart area; legend
+          shows circles for the two line series (defect lines)
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Distinct marker shapes (rectRot vs circle) supplement color, good
-          contrast in both themes, no red-green-only encoding.
+        comment: Highlight markers differ by shape (diamond vs circle) as well as
+          color; good contrast in both themes
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Title now ~50.4% of canvas width (pixel-measured, up from ~33% in
-          attempt 1); no clipping at any edge (pixel-verified); balanced margins.
+        comment: Plot fills the 3200x1800 canvas with balanced margins; nothing overflows
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Drawdown (%) has units; Date and Portfolio Value are descriptive.
+        comment: Drawdown (%) has its unit; Date and Portfolio Value are descriptive
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Pixel-verified: bg exactly #FAF8F1/#1A1A17, brand green #009E73,
-          matte red #AE3030, amber #DDCC77 - all pixel-identical counts between light
-          and dark renders.'
+        comment: 'Backgrounds #FAF8F1 / #1A1A17; Imprint red for the loss fill, amber
+          warning marker, brand green recovery marker; same data colors in both renders'
     design_excellence:
-      score: 15
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: Thoughtful semantic red/green/amber colors and dual-axis composition,
-          clearly above library defaults.
+        comment: 'Clear type hierarchy: 38 px ink title over a 22 px inkSoft stats
+          subtitle; semantic red/amber/green roles within Imprint'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Subtle single-axis grid, x-grid and secondary-axis grid disabled,
-          generous spacing - good but not exceptional polish.
+        comment: 'Grid density chosen for the dual-axis chart: x grid and right-axis
+          grid turned off, so only the drawdown % axis has horizontal guides'
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: Narrative subtitle with max-drawdown/duration/recovery stats plus
-          distinct trough/recovery markers create a clear focal point.
+        comment: The underlying value is shown as a thin 1.5 px inkSoft line so the
+          red drawdown fill stays the focal layer
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -149,52 +147,54 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct drawdown chart: filled area from drawdown line to zero baseline.'
+        comment: 'Correct drawdown chart: filled area from the drawdown line to the
+          0% baseline, with only the value series the Notes allow'
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
         passed: true
-        comment: Fill-to-zero, max-drawdown marker, recovery marker, key stats in
-          subtitle, secondary axis for portfolio value, zero line as implicit top
-          boundary - all present.
+        comment: Fill, max-drawdown marker, stats and secondary value axis are present;
+          only one recovery is marked although the curve returns to zero many times
+          (C3, defect line)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X=date, primary Y=drawdown%, secondary Y=portfolio value; axes show
-          all data.
+        comment: Drawdown axis caps at 0% at the top with deeper losses lower; all
+          504 points shown; markers at their data values
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format correct; legend labels match the four datasets.
+        comment: Title in the mandated format; legend labels match the four datasets
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Shows multiple decline episodes of varying depth; only a single recovery
-          event highlighted despite several zero-touches.
+        comment: Many shallow dips, several deep episodes, a clear maximum drawdown
+          with recovery, and runs of new highs
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Realistic, neutral finance/portfolio scenario.
+        comment: Neutral two-year daily portfolio NAV starting at 100
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Plausible ~9%/yr drift, ~17.5%/yr volatility, realistic 2-year daily
-          portfolio path and drawdown magnitudes.
+        comment: '~9%/yr drift and ~17.5%/yr volatility; checked: trough marker sits
+          at -11.5% on the axis, matching the subtitle, and the stats are computed
+          from the series, not placed'
     code_quality:
       score: 10
       max: 10
@@ -204,33 +204,34 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat imports -> data -> mount -> chart structure.
+        comment: 'Top-to-bottom: column constants, Data block (seeded LCG), drawdown
+          computation, mount, chart'
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fixed-seed LCG (seed=42), fully deterministic.
+        comment: Fixed-seed LCG (seed = 42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No unused imports; only the global Chart is used.
+        comment: No imports; only the global Chart
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean, no fake UI or fake-interactivity code.
+        comment: Short running-max and trough loops; Chart.js has no computation helpers
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Correct mount-node contract, animation disabled, no filesystem calls.
+        comment: 'Mounts a canvas into #container, animation: false, Chart.js 4 API'
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -238,24 +239,29 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Idiomatic multi-dataset config with fill, order, and dual yAxisID.
+        comment: 'Multi-dataset line config with fill: ''origin'', dataset order,
+          and per-dataset yAxisID for the dual axes'
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
-        passed: true
-        comment: Dual y-axis plus sparse-array single-point highlight datasets is
-          a real Chart.js-specific technique, though not maximally unique.
+        passed: false
+        comment: Sparse null-padded single-point datasets with Chart.js pointStyle
+          (rectRot/circle) for the highlights
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-5ee43a5243
+  rendered_at: '2026-12-15T06:51:32Z'
 impl_tags:
   dependencies: []
   techniques:
   - twin-axes
+  - layer-composition
+  - hover-tooltips
+  - html-export
   patterns:
   - data-generation
   dataprep:
   - time-series
   styling:
   - alpha-blending
-  - edge-highlighting
-  - publication-ready

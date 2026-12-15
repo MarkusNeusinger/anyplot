@@ -1,7 +1,7 @@
 // anyplot.ai
 // donut-nested: Nested Donut Chart
 // Library: chartjs 4.6.1 | JavaScript 22.23.5
-// Quality: 84/100 | Updated: 2026-12-15
+// Quality: 89/100 | Updated: 2026-12-15
 
 //# anyplot-orientation: square
 const t = window.ANYPLOT_TOKENS;
@@ -71,8 +71,11 @@ function hslToHex(h, s, l) {
 
 function childShade(baseHex, index, count) {
   const [h, s, l] = hexToHsl(baseHex);
-  const step = count > 1 ? 24 / (count - 1) : 0;
-  const lightness = Math.min(l + 12 + step * index, 88);
+  // Spread the siblings over a fixed range below the cap so each gets its own step.
+  const top = Math.min(l + 36, 88);
+  const bottom = Math.min(l + 12, top - 22);
+  const step = count > 1 ? (top - bottom) / (count - 1) : 0;
+  const lightness = bottom + step * index;
   return hslToHex(h, s, lightness);
 }
 
@@ -128,6 +131,21 @@ const ringLabelsPlugin = {
       ctx.font = "400 20px sans-serif";
       ctx.strokeText(`$${departmentTotals[i]}M`, x, y + 14);
       ctx.fillText(`$${departmentTotals[i]}M`, x, y + 14);
+    });
+
+    // Category ring: name the larger segments on their arc; smaller ones stay in the legend.
+    chart.getDatasetMeta(0).data.forEach((arc, i) => {
+      if (categoryValues[i] / grandTotal < 0.1) return;
+      const angle = (arc.startAngle + arc.endAngle) / 2;
+      const radius = (arc.innerRadius + arc.outerRadius) / 2;
+      const x = arc.x + Math.cos(angle) * radius;
+      const y = arc.y + Math.sin(angle) * radius;
+      ctx.font = "600 19px sans-serif";
+      ctx.strokeStyle = "rgba(0,0,0,0.35)";
+      ctx.lineWidth = 4;
+      ctx.fillStyle = "#FFFFFF";
+      ctx.strokeText(categoryLabels[i], x, y);
+      ctx.fillText(categoryLabels[i], x, y);
     });
 
     // Center label in the donut hole: the grand total ties the two rings
