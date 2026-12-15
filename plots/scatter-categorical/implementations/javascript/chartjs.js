@@ -56,7 +56,7 @@ const groups = [...new Set(data.map((d) => d[SEGMENT]))];
 const datasets = groups.map((group, i) => ({
   label: group,
   data: data.filter((d) => d[SEGMENT] === group).map((d) => ({ x: d[SPEND], y: d[VISITS] })),
-  backgroundColor: hexToRgba(t.palette[i % t.palette.length], 0.8),
+  backgroundColor: hexToRgba(t.palette[i] ?? t.inkSoft, 0.8),
   borderColor: "#FFFFFF",
   borderWidth: 1,
   pointStyle: shapes[i % shapes.length],
