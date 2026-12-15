@@ -4,11 +4,11 @@
 // Quality: 79/100 | Updated: 2026-12-15
 //# anyplot-orientation: square
 
-// Only the core `highcharts` bundle is loaded (no highcharts-more), so the
-// native polar chart mode isn't available. As with anyplot's other radar
-// specs, each axis's polar coordinate is projected to Cartesian by hand and
-// the grid, spokes, labels, and data polygons are drawn with the core SVG
-// renderer on top of an otherwise-empty chart.
+// Only the core `highcharts` bundle is loaded (no highcharts-more), so there is
+// no polar mode. Each polar coordinate is projected to Cartesian by hand and
+// every visible mark (rings, spokes, closed data outlines with their fills,
+// vertex markers, labels, legend) is drawn by Highcharts series on hidden
+// square axes.
 const t = window.ANYPLOT_TOKENS;
 
 // Columns: set these to your data's column names
@@ -38,28 +38,115 @@ const RING_COUNT = 5;
 const SCALE_MAX = Math.ceil(Math.max(...data.map((d) => d[SCORE]).filter((v) => v != null)) / RING_COUNT / 10) * RING_COUNT * 10;
 const RINGS = Array.from({ length: RING_COUNT }, (_, i) => ((i + 1) * SCALE_MAX) / RING_COUNT);
 const axisCount = axes.length;
+const EXTENT = 1.1; // half-width of the hidden square axes, in units of the outer ring
 
 const TITLE = "radar-multi · javascript · highcharts · anyplot.ai";
 const titleFontSize = Math.max(15, Math.round(22 * Math.min(1, 67 / TITLE.length))) + "px";
 
-// --- Chart shell (core-only; the polygon overlay is drawn below) ----------
-const chart = Highcharts.chart("container", {
+// axis 0 points straight up, remaining axes proceed clockwise
+function project(axisIndex, fraction) {
+  const angle = -Math.PI / 2 + axisIndex * ((2 * Math.PI) / axisCount);
+  return { x: fraction * Math.cos(angle), y: -fraction * Math.sin(angle), cos: Math.cos(angle), sin: Math.sin(angle) };
+}
+// a closed outline: the first vertex is repeated at the end
+function closedRing(fractionAt) {
+  return [...Array(axisCount + 1).keys()].map((i) => project(i % axisCount, fractionAt(i % axisCount)));
+}
+const chrome = { enableMouseTracking: false, showInLegend: false, marker: { enabled: false }, states: { hover: { enabled: false } } };
+
+const gridSeries = RINGS.map((level, r) => ({
+  ...chrome,
+  type: "line",
+  name: `Ring ${level}`,
+  color: t.grid,
+  lineWidth: r === RINGS.length - 1 ? 1.5 : 1,
+  zIndex: 1,
+  // the value label sits beside the top spoke
+  data: closedRing(() => level / SCALE_MAX).map(({ x, y }, i) => ({
+    x,
+    y,
+    dataLabels:
+      i === 0
+        ? { enabled: true, format: String(level), align: "left", verticalAlign: "middle", x: 8, y: 0,
+            style: { color: t.inkSoft, fontSize: "14px", fontWeight: "500", textOutline: "none" } }
+        : { enabled: false },
+  })),
+}));
+
+const spokeSeries = {
+  ...chrome,
+  type: "line",
+  name: "Axes",
+  color: t.inkSoft,
+  lineWidth: 1,
+  zIndex: 2,
+  // one segment per spoke, separated by null gaps; the label sits at each outer end
+  data: axes.flatMap((label, i) => {
+    const tip = project(i, 1);
+    const align = tip.cos > 0.3 ? "left" : tip.cos < -0.3 ? "right" : "center";
+    const vertical = tip.sin < -0.3 ? "bottom" : tip.sin > 0.3 ? "top" : "middle";
+    return [
+      { x: 0, y: 0 },
+      { x: tip.x, y: tip.y,
+        dataLabels: { enabled: true, format: label, align, verticalAlign: vertical, x: tip.cos * 10, y: tip.sin * 12,
+          style: { color: t.ink, fontSize: "15px", fontWeight: "600", textOutline: "none" } } },
+      null,
+    ];
+  }),
+};
+
+const modelSeries = models.map((model) => ({
+  type: "line",
+  name: model.name,
+  color: model.color,
+  lineWidth: 2.75,
+  zIndex: 3,
+  legendSymbol: "rectangle",
+  marker: { enabled: true, radius: 7, symbol: "circle", fillColor: model.color, lineWidth: 2, lineColor: t.pageBg },
+  data: closedRing((i) => model.scores[i] / SCALE_MAX).map(({ x, y }, i) => ({
+    x,
+    y,
+    name: axes[i % axisCount],
+    custom: { score: model.scores[i % axisCount] },
+    marker: { enabled: i < axisCount },
+  })),
+}));
+
+Highcharts.chart("container", {
+  palette: { colorScheme: t.theme },
+  colors: t.palette,
   chart: {
     backgroundColor: "transparent",
     animation: false,
     style: { fontFamily: "inherit" },
-    margin: [110, 90, 150, 90],
+    margin: [110, 130, 150, 130], // a 940 x 940 plot area: equal scale on both axes
+    events: {
+      // a closed line series is a polygon: fill its own path with the series color
+      render() {
+        this.series.forEach((s) => {
+          const model = models.find((m) => m.name === s.name);
+          if (model && s.graph) s.graph.attr({ fill: model.color, "fill-opacity": 0.22, "stroke-linejoin": "round" });
+        });
+      },
+    },
   },
   credits: { enabled: false },
-  title: {
-    text: TITLE,
-    style: { color: t.ink, fontSize: titleFontSize, fontWeight: "600" },
-  },
-  xAxis: { visible: false, gridLineWidth: 0, lineWidth: 0, tickLength: 0 },
-  yAxis: { visible: false, gridLineWidth: 0, lineWidth: 0, tickLength: 0 },
-  legend: { enabled: false },
-  tooltip: {
+  title: { text: TITLE, style: { color: t.ink, fontSize: titleFontSize, fontWeight: "600" } },
+  xAxis: { visible: false, min: -EXTENT, max: EXTENT, gridLineWidth: 0 },
+  yAxis: { visible: false, min: -EXTENT, max: EXTENT, gridLineWidth: 0 },
+  legend: {
     enabled: true,
+    align: "center",
+    verticalAlign: "bottom",
+    y: -40,
+    symbolWidth: 14,
+    symbolHeight: 14,
+    symbolRadius: 4,
+    itemDistance: 30,
+    itemStyle: { color: t.ink, fontSize: "15px", fontWeight: "500" },
+    itemHoverStyle: { color: t.ink },
+  },
+  tooltip: {
     backgroundColor: t.elevatedBg,
     borderColor: t.grid,
     style: { color: t.ink },
@@ -67,153 +154,14 @@ const chart = Highcharts.chart("container", {
       return `<b>${this.series.name}</b><br/>${this.point.name}: ${this.point.custom.score}`;
     },
   },
-  plotOptions: { series: { animation: false } },
-  series: [],
-});
-
-// Pin the hidden axes to a known pixel extent so a real scatter series can be
-// data-bound at the same projected vertices the renderer overlay draws below
-// — the PNG stays untouched, but the interactive HTML gets genuine tooltips.
-chart.xAxis[0].setExtremes(0, chart.plotWidth, false);
-chart.yAxis[0].setExtremes(0, chart.plotHeight, false);
-
-// --- Polar → Cartesian projection ------------------------------------------
-const centerX = chart.plotLeft + chart.plotWidth / 2;
-const centerY = chart.plotTop + chart.plotHeight / 2;
-const radius = Math.min(chart.plotWidth, chart.plotHeight) / 2 - 80;
-
-// axis 0 points straight up, remaining axes proceed clockwise
-function angleFor(axisIndex) {
-  return -Math.PI / 2 + axisIndex * ((2 * Math.PI) / axisCount);
-}
-function project(axisIndex, fraction) {
-  const angle = angleFor(axisIndex);
-  return [centerX + radius * fraction * Math.cos(angle), centerY + radius * fraction * Math.sin(angle)];
-}
-function polygonPath(fractionAt) {
-  const path = ["M"];
-  for (let i = 0; i < axisCount; i += 1) {
-    const [x, y] = project(i, fractionAt(i));
-    path.push(...(i === 0 ? [x, y] : ["L", x, y]));
-  }
-  path.push("Z");
-  return path;
-}
-
-// --- Concentric grid rings --------------------------------------------------
-RINGS.forEach((level, i) => {
-  chart.renderer
-    .path(polygonPath(() => level / SCALE_MAX))
-    .attr({
-      stroke: t.grid,
-      "stroke-width": i === RINGS.length - 1 ? 1.5 : 1,
-      "stroke-linejoin": "round",
-      fill: "none",
-      zIndex: 1,
-    })
-    .add();
-});
-
-// --- Spokes + axis labels ---------------------------------------------------
-axes.forEach((label, i) => {
-  const [tipX, tipY] = project(i, 1);
-  chart.renderer
-    .path(["M", centerX, centerY, "L", tipX, tipY])
-    .attr({ stroke: t.inkSoft, "stroke-width": 1, "stroke-linecap": "round", zIndex: 1 })
-    .add();
-
-  const angle = angleFor(i);
-  const cos = Math.cos(angle);
-  const sin = Math.sin(angle);
-  const [labelX, labelY] = project(i, 1 + 30 / radius);
-  const align = cos > 0.3 ? "left" : cos < -0.3 ? "right" : "center";
-  chart.renderer
-    .text(label, labelX, labelY + sin * 6 + 5)
-    .attr({ align, zIndex: 5 })
-    .css({ fontSize: "15px", fontWeight: "600", color: t.ink, fontFamily: "inherit" })
-    .add();
-});
-
-// --- Ring scale labels (along the top spoke) --------------------------------
-RINGS.forEach((level) => {
-  const [, ringY] = project(0, level / SCALE_MAX);
-  chart.renderer
-    .text(String(level), centerX + 8, ringY + 5)
-    .attr({ align: "left", zIndex: 4 })
-    .css({ fontSize: "14px", fontWeight: "500", color: t.inkSoft, fontFamily: "inherit" })
-    .add();
-});
-
-// --- Data polygons + real (hidden-marker) scatter series for tooltips ------
-models.forEach((model) => {
-  const vertices = model.scores.map((score, i) => project(i, score / SCALE_MAX));
-
-  chart.renderer
-    .path(polygonPath((i) => model.scores[i] / SCALE_MAX))
-    .attr({
-      fill: model.color,
-      "fill-opacity": 0.22,
-      stroke: model.color,
-      "stroke-width": 2.75,
-      "stroke-linejoin": "round",
-      zIndex: 3,
-    })
-    .add();
-
-  vertices.forEach(([x, y]) => {
-    chart.renderer
-      .circle(x, y, 9)
-      .attr({ fill: model.color, stroke: t.pageBg, "stroke-width": 2, zIndex: 4 })
-      .add();
-  });
-
-  chart.addSeries(
-    {
-      type: "scatter",
-      name: model.name,
-      color: model.color,
-      enableMouseTracking: true,
-      stickyTracking: false,
+  plotOptions: {
+    series: {
       animation: false,
-      marker: {
-        enabled: false,
-        radius: 9,
-        states: { hover: { enabled: true, radius: 9, lineWidth: 2, lineColor: t.pageBg } },
-      },
-      data: vertices.map(([x, y], i) => ({
-        x: x - chart.plotLeft,
-        y: chart.plotTop + chart.plotHeight - y,
-        name: axes[i],
-        custom: { score: model.scores[i] },
-      })),
+      stickyTracking: false,
+      lineJoin: "round",
+      dataLabels: { allowOverlap: true, crop: false, overflow: "allow" },
+      states: { inactive: { enabled: false } },
     },
-    false
-  );
-});
-chart.redraw();
-
-// --- Legend ------------------------------------------------------------------
-const swatchSize = 14;
-const itemGap = 30;
-const legendFontSize = 15;
-const labelWidths = models.map((model) => model.name.length * 8.4);
-const legendTotalWidth = models.reduce(
-  (sum, _model, i) => sum + swatchSize + 10 + labelWidths[i] + (i < models.length - 1 ? itemGap : 0),
-  0
-);
-let cursorX = centerX - legendTotalWidth / 2;
-const legendY = chart.plotTop + chart.plotHeight + 70;
-
-models.forEach((model, i) => {
-  chart.renderer
-    .rect(cursorX, legendY - swatchSize / 2, swatchSize, swatchSize, swatchSize / 3)
-    .attr({ fill: model.color, stroke: t.pageBg, "stroke-width": 1.5, zIndex: 5 })
-    .shadow({ color: t.ink, opacity: 0.12, width: 2, offsetX: 0, offsetY: 1 })
-    .add();
-  chart.renderer
-    .text(model.name, cursorX + swatchSize + 10, legendY + swatchSize / 2 - 2)
-    .attr({ align: "left", zIndex: 5 })
-    .css({ fontSize: `${legendFontSize}px`, fontWeight: "500", color: t.ink, fontFamily: "inherit" })
-    .add();
-  cursorX += swatchSize + 10 + labelWidths[i] + itemGap;
+  },
+  series: [...gridSeries, spokeSeries, ...modelSeries],
 });
