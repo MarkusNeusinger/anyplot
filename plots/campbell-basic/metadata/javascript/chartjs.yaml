@@ -2,67 +2,63 @@ library: chartjs
 language: javascript
 specification_id: campbell-basic
 created: '2026-08-24T19:43:34Z'
-updated: '2026-08-24T19:57:30Z'
+updated: '2026-12-15T05:52:38Z'
 generated_by: claude-sonnet
-workflow_run: 32769236633
+workflow_run: 49473707509
 issue: 4241
-language_version: 22.23.2
-library_version: 4.4.7
+language_version: 22.23.5
+library_version: 4.6.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/campbell-basic/javascript/chartjs/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/campbell-basic/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/campbell-basic/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/campbell-basic/javascript/chartjs/plot-dark.html
-quality_score: 87
+quality_score: 81
 review:
   strengths:
-  - 'All three attempt-1 weaknesses are fixed: the legend now renders dashed-line
-    swatches for the 1x/2x/3x engine-order entries (generateLabels override with pointStyle:''line'')
-    instead of indistinguishable circles, the critical-speed marker color is sourced
-    from t.palette[4] instead of a hardcoded hex, and a custom orderLabelPlugin now
-    draws ''1x''/''2x''/''3x'' text directly on the excitation lines'
-  - 'Palette compliance is exemplary: first series is brand green #009E73, all four
-    natural-frequency curves follow canonical Imprint order (positions 1-4), and data
-    hues are pixel-identical between light and dark renders while chrome correctly
-    flips'
-  - Critical speeds are computed algebraically as exact line-line intersections (mode.a
-    / (slope - mode.b)), not approximated, then sorted and capped at 10 per the spec's
-    6-10 range
-  - The custom afterDatasetsDraw plugin and generateLabels legend override demonstrate
-    genuine Chart.js plugin-API mastery beyond basic dataset configuration
-  - Fully deterministic, in-memory data generation with no RNG anywhere - reproducible
-    by construction
-  - 'Theme-adaptive chrome is fully correct: title/axis/tick colors follow t.ink/t.inkSoft,
-    grid uses t.grid, backgrounds are the warm #FAF8F1/#1A1A17 surfaces, canvas saved
-    at the exact 3200x1800 landscape target'
+  - Critical speeds solved algebraically as exact line-mode intersections, so every
+    marker sits exactly on its crossing
+  - 'Imprint palette in canonical order with #009E73 first, Imprint red diamonds with
+    a page-colored ring readable in both themes'
+  - Engine orders encoded redundantly by dash pattern and direct 1x/2x/3x labels,
+    independent of hue
+  - 'Theme tokens thread through all chrome: text, grid and order lines flip correctly
+    between light and dark'
+  - 'Idiomatic Chart.js: mixed line datasets on a linear axis and a showLine:false
+    marker dataset; legend extended through Chart.defaults generateLabels'
   weaknesses:
-  - Two clusters of critical-speed diamonds still sit close together (~1700-1800 RPM
-    near 60 Hz and near 85 Hz) - not overlapping badly, but a small radial offset
-    would improve clarity at that density
-  - The spec's optional enhancement - shading or highlighting the critical-speed zones
-    around intersection points - is still not implemented; only the point markers
-    and on-line order labels carry the storytelling
-  - Chart.js default axis border/tick marks remain at default weight with no explicit
-    spine refinement (e.g. removing tick marks, thinning the axis line) beyond the
-    token-based color mapping, keeping visual refinement at a good-but-not-exceptional
-    level
-  - The on-line '1x'/'2x'/'3x' text labels are drawn with a flat fill color and no
-    background pill or halo, so where a label crosses a gridline or another curve
-    near the top of the chart the contrast is slightly reduced
+  - 'VQ-02 (both): the bold ''3x'' and ''2x'' labels sit where their own lines exit
+    the top of the plot, so the line strokes run through the ''x'' of each label →
+    place each label beside its line, clear of the stroke by a few px. Likely cause:
+    orderLabelPlugin uses textAlign ''right'' at px = line pixel − 6 and clamps py
+    to chartArea.top + 12, which puts the text on the steep line.'
+  - 'VQ-03 (both): the legend''s ''1x/2x/3x Engine Order'' glyphs are three identical
+    solid strokes, while the plot draws them dotted, dashed and dash-dot → legend
+    samples that match each line''s dash pattern. Likely cause: pointStyle ''line''
+    is drawn as a point glyph that ignores borderDash; set item.lineDash/usePointStyle:false
+    with boxHeight 0 for those entries, or a pointStyle canvas carrying the dash.'
+  - 'SC-02 (both): the 1x engine-order line crosses 1st Torsional near 5,170 RPM /
+    86 Hz with no critical-speed marker, although the spec asks to mark the critical
+    speeds where lines cross modes → mark all 11 intersections. Likely cause: criticalSpeeds.slice(0,
+    10) drops the highest one.'
+  - 'Suggestion: the spec''s optional shaded critical-speed zones around the intersections
+    could add emphasis.'
+  - 'Suggestion: a lighter grid or dropping the outer frame would let the mode curves
+    carry more weight.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, matches #FAF8F1 - not pure white, not dark.
-      Chrome: Title "campbell-basic · javascript · chartjs · anyplot.ai" in dark ink, centered, comfortably within plot width. Axis titles "Rotational Speed (RPM)" and "Natural Frequency (Hz)" in dark ink. Tick labels in softer gray-ink, comma-formatted (e.g. "6,000"). Subtle light gridlines on both axes, clearly visible but not competing with data. Bottom legend with 8 entries (4 mode names as circle swatches, 3 engine-order labels as dashed-line swatches matching their on-plot dash pattern, "Critical Speeds" as a diamond swatch), all in dark ink text.
-      Data: Four solid mode curves in canonical Imprint order - green (1st Bending), lavender/violet (2nd Bending), blue (1st Torsional), ochre (Axial). Three black diagonal reference lines from the origin with distinct dash patterns (dotted/dashed/dash-dot) for 1x/2x/3x engine order, each labeled directly on the line near its upper end ("1x", "2x", "3x" in dark ink). Red rotated-square (diamond) markers with a light edge ring mark critical-speed intersections. First series confirmed #009E73 green.
-      Legibility verdict: PASS - all title, axis, tick, legend, and on-line order-label text is clearly readable against the light background; no light-on-light issues.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: title 'campbell-basic · javascript · chartjs · anyplot.ai' centred in dark ink; axis titles 'Rotational Speed (RPM)' and 'Natural Frequency (Hz)'; comma-formatted ticks 0-6,000 and 0-150 in soft ink; subtle grid; bottom legend with 4 mode circles, 3 engine-order line samples (all three solid, identical) and a red diamond for Critical Speeds. Bold '1x'/'2x'/'3x' labels at the line ends; '3x' and '2x' are crossed by their own lines at the top edge.
+      Data: four nearly flat mode curves - 1st Bending #009E73 (rising 25->32 Hz), 2nd Bending #C475FD (falling 62->53), 1st Torsional #4467A3 (~85-86), Axial #BD8233 (112->117); three black engine-order lines from the origin (dotted 1x, dashed 2x, dash-dot 3x); ten red #AE3030 diamonds with page-colored rings on the crossings; the 1x x 1st Torsional crossing near 5,170 RPM is unmarked.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, matches #1A1A17 - not pure black, not light.
-      Chrome: Same title and axis titles rendered in light ink (near-white), tick labels in a softer light-gray. Gridlines are faint light lines on the dark surface. Engine-order reference lines flip from black to white/off-white (theme-correctly), keeping the same dash patterns, and their on-line "1x"/"2x"/"3x" labels flip to light ink text, staying legible. Legend text and dashed-line swatches are light-colored and fully legible.
-      Data: The four mode curve colors (green, lavender, blue, ochre) and the red critical-speed diamonds are pixel-identical to the light render - only chrome elements (background, text, grid, engine-order line/label color) flipped, as required. No dark-on-dark failures were found; text stays high-contrast against the near-black surface.
-      Legibility verdict: PASS - no dark-on-dark title/label/tick/legend issues; brand green and matte-red markers remain clearly visible.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title, axis titles, ticks, legend text and order labels in light ink; grid faint; no dark-on-dark text. Engine-order lines flip to off-white.
+      Data: mode colors and red diamonds identical to the light render; only chrome and the ink-colored order lines flip.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 28
       max: 30
       items:
       - id: VQ-01
@@ -70,80 +66,76 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All text (title, axes, ticks, legend, and the new on-line order labels)
-          is clearly readable in both themes
+        comment: Sizes explicitly set (title 22, axis titles 16, ticks/legend 14,
+          order labels 13 bold); all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 5
         max: 6
-        passed: true
-        comment: No text collisions; two critical-speed diamond clusters sit close
-          together around 1700-1800 RPM
+        passed: false
+        comment: The '3x' and '2x' order labels are crossed by their own lines where
+          the lines exit the top of the plot (defect line)
       - id: VQ-03
         name: Element Visibility
-        score: 6
+        score: 5
         max: 6
-        passed: true
-        comment: Sparse dataset with prominent 3.5px lines, 9px diamond critical markers
-          with edge rings, and now-legible legend dash swatches plus on-line order
-          labels
+        passed: false
+        comment: Mode lines 3.5 px and 9 px critical diamonds suit the sparse data;
+          the legend's three engine-order glyphs render as identical solid strokes
+          instead of their dash patterns (defect line)
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Redundant dash-pattern + text-label encoding on engine-order lines
-          aids CVD readers; semantic red used only for critical markers
+        comment: Engine orders distinguished by dash pattern and direct labels, not
+          hue; red markers outlined in the page color
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Exact 3200x1800 landscape canvas, no overflow or clipping, balanced
-          margins
+        comment: Plot fills the landscape canvas; legend sits directly below the x-axis
+          title; margins balanced
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive axis titles with units (RPM, Hz)
+        comment: 'Rotational Speed (RPM) and Natural Frequency (Hz): descriptive with
+          units'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73, canonical Imprint order for all 4 modes, critical
-          marker now sourced from t.palette[4], correct theme backgrounds in both
-          renders'
+        comment: 'Modes in canonical Imprint order starting #009E73; critical markers
+          Imprint #AE3030; backgrounds #FAF8F1/#1A1A17; chrome flips correctly'
     design_excellence:
-      score: 12
+      score: 8
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
         passed: false
-        comment: On-line order labels and dashed legend swatches add real polish over
-          attempt 1, but overall look remains token-based-default rather than exceptionally
-          custom
+        comment: The style-guide baseline (tokens, Imprint, explicit sizes) and nothing
+          decided beyond it
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 2
         max: 6
         passed: false
-        comment: Subtle grid and generous whitespace; Chart.js default axis border/tick
-          marks still present, no explicit spine refinement
+        comment: Full default Chart.js grid and frame; the baseline and nothing beyond
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
         passed: false
-        comment: On-line order labels plus critical-speed diamonds create a much clearer
-          story than attempt 1, but the spec's optional critical-zone shading is still
-          absent
+        comment: Data displayed; no hierarchy chosen beyond what the Notes prescribe
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -151,53 +143,55 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct Campbell/interference diagram: natural frequency curves
-          overlaid with engine-order excitation lines'
+        comment: Correct Campbell diagram; no unasked layers
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: Mode labels, engine-order labels (now on-line, not just legend),
-          distinct critical-speed markers, and clean legend all present
+        passed: false
+        comment: Modes named, orders labelled, distinct critical markers, legend present;
+          but the 1x line's crossing with 1st Torsional near 5,170 RPM carries no
+          marker (defect line)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X=Rotational Speed (RPM), Y=Natural Frequency (Hz), correct axis
-          ranges covering all data
+        comment: Speed on x, frequency on y; marks at their data values; axes 0-6,000
+          RPM and 0-150 Hz with origin needed for the order lines; readable round
+          ticks
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches mandated format; legend labels match mode/order naming
-          from the spec and now visually distinguish dash patterns
+        comment: Title in the mandated format; legend separates modes, engine orders
+          and critical speeds, and the order lines carry direct 1x/2x/3x labels
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: 4 modes (spec range 4-5, at the low end), 3 engine orders, up to
-          10 critical speeds - all covered
+        comment: Four modes, two softening/two stiffening (2nd Bending falls), three
+          orders, critical speeds on several modes
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible rotordynamics domain values, neutral machinery context
+        comment: Neutral rotordynamics scenario with real mode-shape names
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 0-6000 RPM and 0-150 Hz are sensible ranges for turbomachinery/automotive
-          rotordynamics
+        comment: 'No Check values bullet; checked: 1x line reaches 100 Hz at 6,000
+          RPM (slope order/60), intersections solved algebraically (e.g. 3x x 1st
+          Bending at ~508 RPM, 25.4 Hz) and read off the axes'
     code_quality:
       score: 10
       max: 10
@@ -207,61 +201,65 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No functions/classes, flat declarative structure
+        comment: Top to bottom; the label plugin and generateLabels callback are library
+          callbacks
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic algebraic generation, no RNG
+        comment: Fully deterministic, no randomness
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Only uses the global Chart and ANYPLOT_TOKENS
+        comment: No imports; uses the Chart global and tokens only
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: No fake UI or simulated interactivity
+        comment: Appropriate complexity; closed-form intersections, no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Correct mount-node contract, animation disabled, current Chart.js
-          v4 API
+        comment: Mount-node contract, animation:false, Chart.js 4 API
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: Idiomatic linear-scale line chart mixing multiple datasets including
-          a showLine:false scatter-style dataset for markers
+        passed: false
+        comment: 'Library draws the data: mixed line datasets on a linear scale plus
+          a showLine:false dataset for markers; legend customised by extending Chart.defaults
+          generateLabels'
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
         passed: false
-        comment: Custom afterDatasetsDraw plugin for on-line labels and a generateLabels
-          legend override go beyond basic dataset config, though no further plugin/annotation
-          features are used
+        comment: generateLabels override reusing the default generator and a rectRot
+          pointStyle are Chart.js-specific idioms
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-5ee43a5243
+  rendered_at: '2026-12-15T05:49:17Z'
 impl_tags:
   dependencies: []
   techniques:
-  - layer-composition
-  - annotations
   - custom-legend
+  - annotations
+  - layer-composition
   patterns:
   - data-generation
   - iteration-over-groups
+  - explicit-figure
   dataprep: []
   styling:
-  - edge-highlighting
+  - publication-ready
