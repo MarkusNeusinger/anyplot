@@ -5,15 +5,12 @@
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic LCG) ------------------------------------
-const WINDOW_DAYS = 7;
-const NUM_DAYS = 120;
+// Constants
+const WINDOW_DAYS = 7; // days in the rolling window
 
-let seed = 42;
-function nextRandom() {
-  seed = (seed * 1664525 + 1013904223) % 4294967296;
-  return seed / 4294967296;
-}
+// Columns: set these to your data's column names
+const DATE = "Date"; // role: date
+const USERS = "Daily Active Users (count)"; // role: value
 
 function hexToRgba(hex, alpha) {
   const r = parseInt(hex.slice(1, 3), 16);
@@ -22,34 +19,33 @@ function hexToRgba(hex, alpha) {
   return `rgba(${r}, ${g}, ${b}, ${alpha})`;
 }
 
-const startDate = new Date(Date.UTC(2026, 0, 1));
-const labels = [];
-const dailyActiveUsers = [];
-
-for (let i = 0; i < NUM_DAYS; i++) {
-  const day = new Date(startDate);
-  day.setUTCDate(day.getUTCDate() + i);
-  labels.push(day.toISOString().slice(0, 10));
-
-  const trend = 4200 + i * 9.5;
-  const weekday = day.getUTCDay();
-  const weekendDip = weekday === 0 || weekday === 6 ? -420 : 0;
-  const noise = (nextRandom() - 0.5) * 520;
-  dailyActiveUsers.push(Math.round(trend + weekendDip + noise));
-}
-
-const rollingAvg = dailyActiveUsers.map((_, i) => {
-  if (i < WINDOW_DAYS - 1) return null;
-  let sum = 0;
-  for (let j = i - WINDOW_DAYS + 1; j <= i; j++) sum += dailyActiveUsers[j];
-  return Math.round(sum / WINDOW_DAYS);
+// Data: replace this block with your own records, one object per row
+let seed = 42;
+const startDate = Date.UTC(2026, 0, 1);
+const data = Array.from({ length: 120 }, (_, i) => {
+  const day = new Date(startDate + i * 86400000);
+  seed = (seed * 1664525 + 1013904223) % 4294967296;
+  const noise = (seed / 4294967296 - 0.5) * 520;
+  const weekend = day.getUTCDay() === 0 || day.getUTCDay() === 6 ? -420 : 0;
+  return { [DATE]: day.toISOString().slice(0, 10), [USERS]: Math.round(4200 + i * 9.5 + weekend + noise) };
 });
 
-// --- Mount -------------------------------------------------------------------
+// Plot: reads only data and the constants above
+const labels = data.map((d) => d[DATE].slice(0, 10));
+const values = data.map((d) => d[USERS]);
+
+// Rolling mean over a full window; null until the window is filled or when it holds a gap
+const rollingAvg = values.map((_, i) => {
+  if (i < WINDOW_DAYS - 1) return null;
+  const win = values.slice(i - WINDOW_DAYS + 1, i + 1);
+  if (win.some((v) => v == null)) return null;
+  return Math.round(win.reduce((a, b) => a + b, 0) / WINDOW_DAYS);
+});
+const lastValid = rollingAvg.reduce((acc, v, i) => (v != null ? i : acc), -1);
+
 const canvas = document.createElement("canvas");
 document.getElementById("container").appendChild(canvas);
 
-// --- Chart -------------------------------------------------------------------
 new Chart(canvas, {
   type: "line",
   data: {
@@ -57,7 +53,7 @@ new Chart(canvas, {
     datasets: [
       {
         label: "Raw Data",
-        data: dailyActiveUsers,
+        data: values,
         borderColor: hexToRgba(t.ink, 0.28),
         backgroundColor: hexToRgba(t.ink, 0.28),
         borderWidth: 1.5,
@@ -70,7 +66,7 @@ new Chart(canvas, {
         data: rollingAvg,
         borderColor: t.palette[0],
         borderWidth: 4,
-        pointRadius: rollingAvg.map((v, i) => (v !== null && i === rollingAvg.length - 1 ? 7 : 0)),
+        pointRadius: rollingAvg.map((_, i) => (i === lastValid ? 7 : 0)),
         pointBackgroundColor: t.palette[0],
         pointBorderColor: t.pageBg,
         pointBorderWidth: 2,
@@ -118,17 +114,12 @@ new Chart(canvas, {
       x: {
         ticks: { color: t.inkSoft, font: { size: 14 }, maxTicksLimit: 10 },
         grid: { color: t.grid },
-        title: { display: true, text: "Date", color: t.ink, font: { size: 16 } },
+        title: { display: true, text: DATE, color: t.ink, font: { size: 16 } },
       },
       y: {
         ticks: { color: t.inkSoft, font: { size: 14 } },
         grid: { color: t.grid },
-        title: {
-          display: true,
-          text: "Daily Active Users (count)",
-          color: t.ink,
-          font: { size: 16 },
-        },
+        title: { display: true, text: USERS, color: t.ink, font: { size: 16 } },
       },
     },
   },
