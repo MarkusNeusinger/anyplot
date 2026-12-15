@@ -93,115 +93,92 @@ const axisMax = Math.ceil((dataMax + dataPad) / 5) * 5;
 const canvas = document.createElement("canvas");
 document.getElementById("container").appendChild(canvas);
 
-// --- Custom notched-box renderer ----------------------------------------------
-// Chart.js has no built-in box-plot type; the box + notch + whisker geometry is
-// drawn by hand with the canvas API inside a plugin hook, using the bar chart's
-// own category/linear scales for coordinate conversion. No external chart type
-// or plugin package is involved — this is core Chart.js's public plugin API.
-function hexToRgba(hex, alpha) {
-  const r = parseInt(hex.slice(1, 3), 16);
-  const g = parseInt(hex.slice(3, 5), 16);
-  const b = parseInt(hex.slice(5, 7), 16);
-  return `rgba(${r}, ${g}, ${b}, ${alpha})`;
-}
+// --- Datasets ------------------------------------------------------------------
+// Chart.js has no box-plot type, so each box is a closed line dataset on a
+// linear x axis (category i sits at x = i): `fill: "shape"` fills the notched
+// outline, whiskers are a line broken by null gaps, outliers are scatter points.
+const HALF = 0.28; // box half-width in category units
+const INNER = HALF * 0.45; // half-width of the notch at the median
+const CAP = HALF * 0.6;
 
-const notchedBoxPlugin = {
-  id: "notchedBox",
-  afterDatasetsDraw(chart) {
-    const { ctx, scales } = chart;
-    const xScale = scales.x;
-    const yScale = scales.y;
-    const bandWidth =
-      groups.length > 1
-        ? xScale.getPixelForValue(1) - xScale.getPixelForValue(0)
-        : chart.chartArea.width;
-    const halfWidth = bandWidth * 0.24;
-    const innerHalfWidth = halfWidth * 0.45;
+const boxSets = groups.flatMap((g, i) => {
+  const s = g.stats;
+  const color = t.palette[i % t.palette.length];
+  const outline = [
+    [-HALF, s.q3],
+    [HALF, s.q3],
+    [HALF, s.notchTop],
+    [INNER, s.median],
+    [HALF, s.notchBottom],
+    [HALF, s.q1],
+    [-HALF, s.q1],
+    [-HALF, s.notchBottom],
+    [-INNER, s.median],
+    [-HALF, s.notchTop],
+    [-HALF, s.q3],
+  ].map(([dx, y]) => ({ x: i + dx, y }));
+  const whiskers = [
+    [0, s.q3, 0, s.whiskerHi],
+    [-CAP, s.whiskerHi, CAP, s.whiskerHi],
+    [0, s.q1, 0, s.whiskerLo],
+    [-CAP, s.whiskerLo, CAP, s.whiskerLo],
+  ].flatMap(([x0, y0, x1, y1]) => [{ x: i + x0, y: y0 }, { x: i + x1, y: y1 }, { x: i, y: null }]);
+  return [
+    {
+      type: "line",
+      label: g.name,
+      data: outline,
+      borderColor: color,
+      backgroundColor: color + "59",
+      borderWidth: 2.5,
+      fill: "shape",
+      pointRadius: 0,
+      pointHitRadius: 0,
+      tension: 0,
+      order: 3,
+    },
+    {
+      type: "line",
+      label: g.name + " whiskers",
+      data: whiskers,
+      borderColor: color,
+      borderWidth: 2.5,
+      pointRadius: 0,
+      spanGaps: false,
+      order: 3,
+    },
+    {
+      type: "scatter",
+      label: g.name + " outliers",
+      data: s.outliers.map((v) => ({ x: i, y: v })),
+      backgroundColor: color,
+      borderColor: t.pageBg,
+      borderWidth: 1.5,
+      pointRadius: 6,
+      order: 1,
+    },
+  ];
+});
 
-    groups.forEach((g, i) => {
-      const s = g.stats;
-      const color = t.palette[i] ?? t.palette[i % t.palette.length]; // past 8 groups the palette repeats instead of failing
-      const cx = xScale.getPixelForValue(i);
-      const yQ1 = yScale.getPixelForValue(s.q1);
-      const yQ3 = yScale.getPixelForValue(s.q3);
-      const yMed = yScale.getPixelForValue(s.median);
-      const yNotchTop = yScale.getPixelForValue(s.notchTop);
-      const yNotchBottom = yScale.getPixelForValue(s.notchBottom);
-      const yWhiskerLo = yScale.getPixelForValue(s.whiskerLo);
-      const yWhiskerHi = yScale.getPixelForValue(s.whiskerHi);
-
-      // Whiskers
-      ctx.save();
-      ctx.strokeStyle = color;
-      ctx.lineWidth = 2.5;
-      ctx.beginPath();
-      ctx.moveTo(cx, yQ3);
-      ctx.lineTo(cx, yWhiskerHi);
-      ctx.moveTo(cx - halfWidth * 0.6, yWhiskerHi);
-      ctx.lineTo(cx + halfWidth * 0.6, yWhiskerHi);
-      ctx.moveTo(cx, yQ1);
-      ctx.lineTo(cx, yWhiskerLo);
-      ctx.moveTo(cx - halfWidth * 0.6, yWhiskerLo);
-      ctx.lineTo(cx + halfWidth * 0.6, yWhiskerLo);
-      ctx.stroke();
-
-      // Notched box (hourglass taper toward the median CI)
-      ctx.beginPath();
-      ctx.moveTo(cx - halfWidth, yQ3);
-      ctx.lineTo(cx + halfWidth, yQ3);
-      ctx.lineTo(cx + halfWidth, yNotchTop);
-      ctx.lineTo(cx + innerHalfWidth, yMed);
-      ctx.lineTo(cx + halfWidth, yNotchBottom);
-      ctx.lineTo(cx + halfWidth, yQ1);
-      ctx.lineTo(cx - halfWidth, yQ1);
-      ctx.lineTo(cx - halfWidth, yNotchBottom);
-      ctx.lineTo(cx - innerHalfWidth, yMed);
-      ctx.lineTo(cx - halfWidth, yNotchTop);
-      ctx.closePath();
-      ctx.fillStyle = hexToRgba(color, 0.35);
-      ctx.fill();
-      ctx.stroke();
-
-      // Median line, spanning the notch's pinched width
-      ctx.strokeStyle = t.ink;
-      ctx.lineWidth = 3;
-      ctx.beginPath();
-      ctx.moveTo(cx - innerHalfWidth, yMed);
-      ctx.lineTo(cx + innerHalfWidth, yMed);
-      ctx.stroke();
-      ctx.restore();
-
-      // Outliers
-      ctx.save();
-      ctx.fillStyle = color;
-      ctx.strokeStyle = t.pageBg;
-      ctx.lineWidth = 1.5;
-      s.outliers.forEach((v) => {
-        const cy = yScale.getPixelForValue(v);
-        ctx.beginPath();
-        ctx.arc(cx, cy, 6, 0, 2 * Math.PI);
-        ctx.fill();
-        ctx.stroke();
-      });
-      ctx.restore();
-    });
-  },
+const medianSet = {
+  type: "line",
+  label: "Median",
+  data: groups.flatMap((g, i) => [
+    { x: i - INNER, y: g.stats.median },
+    { x: i + INNER, y: g.stats.median },
+    { x: i, y: null },
+  ]),
+  borderColor: t.ink,
+  borderWidth: 3,
+  pointRadius: 0,
+  spanGaps: false,
+  order: 2,
 };
 
 // --- Chart ---------------------------------------------------------------------
 new Chart(canvas, {
-  type: "bar",
-  data: {
-    labels: groups.map((g) => g.name),
-    datasets: [
-      {
-        label: SCORE,
-        data: groups.map(() => null),
-        backgroundColor: "transparent",
-        borderWidth: 0,
-      },
-    ],
-  },
+  type: "scatter",
+  data: { datasets: [...boxSets, medianSet] },
   options: {
     responsive: true,
     maintainAspectRatio: false,
@@ -219,28 +196,23 @@ new Chart(canvas, {
     },
     scales: {
       x: {
-        ticks: { color: t.inkSoft, font: { size: 16 } },
-        grid: { display: false },
-        title: {
-          display: true,
-          text: ARM,
-          color: t.ink,
-          font: { size: 16 },
+        type: "linear",
+        min: -0.6,
+        max: groups.length - 0.4,
+        afterBuildTicks: (scale) => {
+          scale.ticks = groups.map((_, i) => ({ value: i }));
         },
+        ticks: { color: t.inkSoft, font: { size: 16 }, callback: (v) => groups[v]?.name ?? "" },
+        grid: { display: false },
+        title: { display: true, text: ARM, color: t.ink, font: { size: 16 } },
       },
       y: {
         min: axisMin,
         max: axisMax,
         ticks: { color: t.inkSoft, font: { size: 14 } },
         grid: { color: t.grid },
-        title: {
-          display: true,
-          text: SCORE,
-          color: t.ink,
-          font: { size: 16 },
-        },
+        title: { display: true, text: SCORE, color: t.ink, font: { size: 16 } },
       },
     },
   },
-  plugins: [notchedBoxPlugin],
 });
