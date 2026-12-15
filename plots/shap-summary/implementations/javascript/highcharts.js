@@ -90,7 +90,8 @@ const points = rows.flatMap((row, rowIndex) =>
   row.recs.map((d) => ({
     x: d[SHAP],
     y: rowIndex + (rand() - 0.5) * JITTER,
-    color: valueColor((d[FEATURE_VALUE] - row.lo) / (row.hi - row.lo)),
+    // divMarks runs red (0) to blue (1); low feature values are blue, high are red.
+    color: valueColor(1 - (d[FEATURE_VALUE] - row.lo) / (row.hi - row.lo)),
     custom: { feature: row.name, featureValue: d[FEATURE_VALUE] },
   })),
 );
@@ -117,7 +118,7 @@ Highcharts.chart("container", {
         for (let i = 0; i < BAR_BANDS; i++) {
           chart.renderer
             .rect(barX, barY + barHeight - (i + 1) * bandHeight, barWidth, bandHeight + 0.5)
-            .attr({ fill: valueColor((i + 0.5) / BAR_BANDS) })
+            .attr({ fill: valueColor(1 - (i + 0.5) / BAR_BANDS) })
             .add();
         }
         chart.renderer
