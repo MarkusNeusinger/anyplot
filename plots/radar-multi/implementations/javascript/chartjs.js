@@ -1,69 +1,71 @@
 // anyplot.ai
 // radar-multi: Multi-Series Radar Chart
-// Library: chartjs 4.4.7 | JavaScript 22.23.2
-// Quality: 94/100 | Updated: 2026-08-18
+// Library: chartjs 4.6.1 | JavaScript 22.23.5
+// Quality: 87/100 | Updated: 2026-12-15
 
 //# anyplot-orientation: square
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic) ----------------------------------------
+// Columns: set these to your data's column names
+const ATTRIBUTE = "Attribute";  // role: category
+const MODEL = "Model";  // role: series
+const SCORE = "Score (0-100)";  // role: value
+
+// Data: replace this block with your own records, one object per row
 // Wireless headphone models scored on a 0-100 scale across six attributes.
-const categories = [
-  "Sound Quality",
-  "Battery Life",
-  "Comfort",
-  "Noise Cancelling",
-  "Build Quality",
-  "Value",
+const data = [
+  { [MODEL]: "AuraSound Studio", [ATTRIBUTE]: "Sound Quality", [SCORE]: 88 },
+  { [MODEL]: "AuraSound Studio", [ATTRIBUTE]: "Battery Life", [SCORE]: 72 },
+  { [MODEL]: "AuraSound Studio", [ATTRIBUTE]: "Comfort", [SCORE]: 80 },
+  { [MODEL]: "AuraSound Studio", [ATTRIBUTE]: "Noise Cancelling", [SCORE]: 90 },
+  { [MODEL]: "AuraSound Studio", [ATTRIBUTE]: "Build Quality", [SCORE]: 75 },
+  { [MODEL]: "AuraSound Studio", [ATTRIBUTE]: "Value", [SCORE]: 65 },
+  { [MODEL]: "PulseWave Air", [ATTRIBUTE]: "Sound Quality", [SCORE]: 70 },
+  { [MODEL]: "PulseWave Air", [ATTRIBUTE]: "Battery Life", [SCORE]: 95 },
+  { [MODEL]: "PulseWave Air", [ATTRIBUTE]: "Comfort", [SCORE]: 85 },
+  { [MODEL]: "PulseWave Air", [ATTRIBUTE]: "Noise Cancelling", [SCORE]: 60 },
+  { [MODEL]: "PulseWave Air", [ATTRIBUTE]: "Build Quality", [SCORE]: 82 },
+  { [MODEL]: "PulseWave Air", [ATTRIBUTE]: "Value", [SCORE]: 78 },
+  { [MODEL]: "EchoFit Sport", [ATTRIBUTE]: "Sound Quality", [SCORE]: 65 },
+  { [MODEL]: "EchoFit Sport", [ATTRIBUTE]: "Battery Life", [SCORE]: 60 },
+  { [MODEL]: "EchoFit Sport", [ATTRIBUTE]: "Comfort", [SCORE]: 92 },
+  { [MODEL]: "EchoFit Sport", [ATTRIBUTE]: "Noise Cancelling", [SCORE]: 55 },
+  { [MODEL]: "EchoFit Sport", [ATTRIBUTE]: "Build Quality", [SCORE]: 68 },
+  { [MODEL]: "EchoFit Sport", [ATTRIBUTE]: "Value", [SCORE]: 90 },
 ];
 
-// AuraSound Studio leads on the two attributes buyers weigh most (Sound
-// Quality, Noise Cancelling), so it is drawn as the featured pick.
-const models = [
-  {
-    name: "AuraSound Studio",
-    scores: [88, 72, 80, 90, 75, 65],
-    pointStyle: "circle",
-    featured: true,
-  },
-  {
-    name: "PulseWave Air",
-    scores: [70, 95, 85, 60, 82, 78],
-    pointStyle: "triangle",
-  },
-  {
-    name: "EchoFit Sport",
-    scores: [65, 60, 92, 55, 68, 90],
-    pointStyle: "rectRot",
-  },
-];
+// Plot: reads only data and the constants above
+const attributes = [...new Set(data.map((d) => d[ATTRIBUTE]))];
+const models = [...new Set(data.map((d) => d[MODEL]))];
+// Redundant shape encoding beyond hue; the first model is drawn as the featured pick.
+const pointStyles = ["circle", "triangle", "rectRot", "rect", "star"];
 
-// --- Mount -------------------------------------------------------------------
 const canvas = document.createElement("canvas");
 document.getElementById("container").appendChild(canvas);
 
-// --- Chart ---------------------------------------------------------------
 new Chart(canvas, {
   type: "radar",
   data: {
-    labels: categories,
+    labels: attributes,
     datasets: models.map((model, i) => {
-      const color = t.palette[i % t.palette.length];
+      const color = t.palette[i];
+      const featured = i === 0;
       return {
-        label: model.name,
-        // 8-digit hex appends an alpha channel; keeps the fill in the
-        // spec's 0.2-0.3 range without a hex->rgba helper.
-        backgroundColor: color + (model.featured ? "4D" : "33"),
-        data: model.scores,
+        label: model,
+        data: attributes.map(
+          (a) => data.find((d) => d[MODEL] === model && d[ATTRIBUTE] === a)?.[SCORE] ?? null,
+        ),
+        // 8-digit hex appends an alpha channel (0.2-0.3 range)
+        backgroundColor: color + (featured ? "4D" : "33"),
         borderColor: color,
-        borderWidth: model.featured ? 4 : 2,
-        pointStyle: model.pointStyle,
+        borderWidth: featured ? 4 : 2,
+        pointStyle: pointStyles[i % pointStyles.length],
         pointBackgroundColor: color,
         pointBorderColor: t.pageBg,
         pointBorderWidth: 2,
-        pointRadius: model.featured ? 6 : 4,
-        pointHoverRadius: model.featured ? 8 : 6,
-        order: model.featured ? 0 : 1,
+        pointRadius: featured ? 6 : 4,
+        pointHoverRadius: featured ? 8 : 6,
+        order: featured ? 0 : 1,
       };
     }),
   },
