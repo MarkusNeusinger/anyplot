@@ -2,59 +2,61 @@ library: chartjs
 language: javascript
 specification_id: maze-circular
 created: '2026-09-02T02:47:11Z'
-updated: '2026-09-02T03:03:26Z'
+updated: '2026-12-15T09:47:01Z'
 generated_by: claude-sonnet
-workflow_run: 33584031328
+workflow_run: 49510220419
 issue: 3804
-language_version: 22.23.2
-library_version: 4.4.7
+language_version: 22.23.5
+library_version: 4.6.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/maze-circular/javascript/chartjs/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/maze-circular/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/maze-circular/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/maze-circular/javascript/chartjs/plot-dark.html
-quality_score: 93
+quality_score: 78
 review:
   strengths:
-  - Recursive-backtracker spanning-tree algorithm guarantees exactly one solvable
-    path from entry to goal, matching the spec's core requirement
-  - Sector count doubles every other ring so corridor width stays visually consistent
-    as circumference grows -- genuinely thoughtful geometry
-  - New drop-shadow + hairline border on the maze disc gives the print-ready puzzle
-    a more finished, polished edge (fixes attempt-1 DE-02 weakness)
-  - 'New genuine chart.js-native interactivity: the afterEvent hook drives a hover-reveal
-    of the BFS-solved path via args.changed, exercising the library''s own event/redraw
-    lifecycle instead of staying purely static (fixes attempt-1 LM-02 weakness)'
-  - Caption font size bumped from minDim*0.018 to minDim*0.022 for a safer mobile-scale
-    legibility margin
-  - Data colors (green start, blue goal) are pixel-identical between light and dark
-    renders; only chrome flips as required
-  - Deterministic fixed-seed LCG makes the maze fully reproducible despite the browser
-    having no seeded RNG
+  - Recursive-backtracker spanning tree over every cell guarantees exactly one route
+    from the entry gap to the centre (C3)
+  - Sector count doubles every other ring (1/6/6/12/12/24/24), keeping corridors evenly
+    wide for pen solving as the circumference grows
+  - Elevated maze disc with soft drop shadow and hairline rim plus rounded wall caps
+    gives a finished, print-ready look in both themes
+  - 'Walls use the ink token: near-black on the near-white disc in light, light ink
+    on the dark disc in dark - strong contrast in both themes'
+  - 'Real chart.js interactivity: the plugin''s afterEvent hook toggles a hover reveal
+    of the BFS-solved path via args.changed in the HTML view'
+  - Deterministic fixed-seed LCG makes the maze reproducible
   weaknesses:
-  - Aesthetic sophistication (DE-01) still plateaus at thoughtful geometry plus fairly
-    plain wall styling -- a subtle sector fill variation or accent could push this
-    further
-  - 'Library Mastery: the core maze geometry remains generic canvas arc/line drawing;
-    only the interaction layer (afterEvent hover) and lifecycle hosting (afterDatasetsDraw)
-    are genuinely chart.js-specific'
-  - The hover-reveal solution path is a nice touch but is only visible in the HTML
-    detail view -- by definition absent from the static PNG, so it can't lift static
-    Data Storytelling further
+  - 'VQ-02 (both): the ''GOAL'' caption is drawn across the innermost ring wall -
+    the ring-1 boundary arc passes through the letters just below the goal disc →
+    keep the caption clear of every wall (inside the centre cell, e.g. smaller and
+    centred on the disc in pageBg ink, or no caption since the disc is already distinct).
+    Likely cause: fillText(''GOAL'', cx, cy + goalRadiusPx + labelSize*0.5) places
+    the text at about radius 0.5-1.1 units while the ring-1 wall sits at radius 1.'
+  - 'LM-01 (code): the file draws the data - the only dataset is empty (data: [] at
+    line 309) and every wall, the entry and the goal are painted with raw canvas arc/lineTo
+    calls in the plugin''s afterDatasetsDraw (lines 155-299) → hand the wall segments
+    to Chart.js as data (e.g. a line/scatter dataset per wall segment with showLine,
+    on a linear x/y scale in maze units), or note that core Chart.js has no maze type.
+    Likely cause: the plugin-as-renderer approach beside an empty scatter dataset.'
+  - 'Suggestion: the static ''Hover to trace the solution path'' hint is chrome that
+    only means something in the HTML view; a quieter placement or dropping it from
+    the PNG would keep the puzzle sheet clean.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 -- not pure white.
-      Chrome: Title "maze-circular · javascript · chartjs · anyplot.ai" in dark ink, centered top, fully legible. "Hover to trace the solution path" hint in soft gray, top-left, legible.
-      Data: Seven concentric rings of dark walls sit on a very slightly lighter, drop-shadowed maze disc with a hairline border, subdivided by radial walls into sectors. A green (#009E73, Imprint position 1) diagonal tick marks the entry gap on the outer perimeter with a "START" caption in the same green below it. A filled blue (Imprint position 3) disc at dead center marks the goal with a "GOAL" caption in the same blue directly under it.
-      Legibility verdict: PASS -- all text reads clearly against the light background, no light-on-light issues.
+      Background: warm off-white page (#FAF8F1) with a slightly lighter elevated maze disc carrying a soft drop shadow and hairline rim.
+      Chrome: title 'maze-circular · javascript · chartjs · anyplot.ai' in dark ink centred at top; 'Hover to trace the solution path' hint in soft grey at top-left; all readable.
+      Data: seven-ring circular maze with near-black walls of one thickness, radial walls dividing rings into 6/12/24 sectors; green (#009E73) tick through a gap at the lower-left perimeter with a green 'START' caption; blue (Imprint 3) disc at the centre with a blue 'GOAL' caption below it, which is crossed by the ring-1 wall arc.
+      Legibility verdict: PASS (GOAL caption overlaps a wall but stays readable)
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 -- not pure black.
-      Chrome: Same title and hint text, now rendered in light ink -- both fully legible against the dark background. No dark-on-dark failures.
-      Data: Same seven-ring maze structure with light-ink walls against the dark disc (drop shadow + hairline border still present). START stays the identical brand green, GOAL stays the identical blue -- confirming only chrome (background, wall/text ink) flipped between themes, exactly as required.
-      Legibility verdict: PASS -- every label is clearly legible, no dark-on-dark text anywhere.
+      Background: warm near-black page (#1A1A17) with a slightly lighter disc, shadow and rim.
+      Chrome: title and hint in light ink, clearly readable; no dark-on-dark text.
+      Data: identical maze in light-ink walls; START green and GOAL blue identical to the light render, the goal disc rimmed in the page colour; the same GOAL/wall overlap.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 30
+      score: 28
       max: 30
       items:
       - id: VQ-01
@@ -62,77 +64,78 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit font sizes computed from minDim; caption size bumped from
-          0.018 to 0.022*minDim for a safer mobile-scale margin; all text reads clearly
-          in both themes.
+        comment: Title 22 px (scaled), START/GOAL captions at 0.022*minDim, hint at
+          0.75 of that; all text reads clearly in both themes, GOAL blue on near-black
+          still legible.
       - id: VQ-02
         name: No Overlap
-        score: 6
+        score: 4
         max: 6
         passed: true
-        comment: No collisions; GOAL label and hint text placed clear of walls and
-          markers.
+        comment: 'The GOAL caption sits on the innermost ring wall: the arc of the
+          ring-1 boundary runs through the letters ''GOAL'' in both renders (defect
+          line).'
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Wall thickness, marker sizes and label sizes all scale with minDim;
-          consistent visibility in both renders.
+        comment: Walls about 5 px at 2x, consistent and clearly visible; START tick
+          and GOAL disc prominent in both themes.
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green start vs. blue goal -- not a red-green pairing, CVD-safe, redundantly
-          labeled with text.
+        comment: Green entry vs. blue goal, each also labelled in text; no red-green
+          signal; walls in strong ink contrast.
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Maze disc well-centered, fills the square canvas generously, nothing
-          clipped.
+        comment: Maze disc centred and fills most of the square canvas; nothing clipped,
+          title and START caption fit with margin.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: No axes needed for this plot type; title exactly matches the mandated
-          format.
+        comment: N/A - no axes for a puzzle; the title follows the mandated format.
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: Entry uses Imprint position 1 (#009E73), goal uses position 3 (blue);
-          backgrounds are theme-correct in both renders; walls use the theme-adaptive
-          ink token.
+        comment: 'Entry #009E73 (Imprint 1), goal Imprint 3 blue, identical in both
+          themes; page #FAF8F1 / #1A1A17, walls from the ink token, disc from elevatedBg.'
     design_excellence:
-      score: 15
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: Thoughtful ring/sector geometry (sector-doubling) goes beyond a generic
-          default, though wall styling itself stays fairly plain.
+        comment: 'Beyond baseline: an elevated maze disc on the page with a soft drop
+          shadow and hairline rim, rounded caps/joins on every wall, bold coloured
+          START/GOAL captions in their marker colours.'
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: New drop shadow and hairline border around the maze disc, plus rounded
-          line joins/caps -- a meaningfully more polished finish than attempt 1.
+        comment: Disc shadow and rim give a finished print-ready edge; the START tick
+          is angled through the gap along its radius. The GOAL caption collision keeps
+          it from more.
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Clear color-coded start-to-goal hierarchy; the hover-reveal solution
-          path adds real storytelling value in the interactive HTML view.
+        passed: false
+        comment: Start and goal markers are what the Notes ask for; no focal choice
+          beyond them in the static render.
     spec_compliance:
       score: 15
       max: 15
@@ -142,27 +145,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct circular maze with concentric rings and radial passages.
+        comment: 'Correct circular maze: concentric ring walls, radial walls, passages
+          between rings.'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Entry on outer edge, goal at center, ring/radial walls, guaranteed
-          single solution via spanning-tree generation.
+        comment: 'C1-C4 met: rings + sectors + openings, entry gap marked on the perimeter,
+          goal at the centre, spanning-tree carve gives exactly one route, consistent
+          wall thickness, black on near-white in light.'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Cell graph correctly maps to radius/angle geometry.
+        comment: Cell graph maps correctly to radius/angle; sector doubling keeps
+          corridors traceable.
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title exactly matches the mandated format; no legend needed for two
-          labeled markers.
+        comment: Title 'maze-circular · javascript · chartjs · anyplot.ai' matches
+          the format; no legend needed (both markers labelled directly).
     data_quality:
       score: 15
       max: 15
@@ -172,20 +178,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 7 rings, medium sectoring, full spanning-tree carve covers every
-          notes item.
+        comment: 7 rings, 1/6/6/12/12/24/24 sectors, dead ends and long curved corridors
+          - every aspect of the plot type shown.
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral, non-controversial generative puzzle.
+        comment: Neutral generated puzzle matching the spec example (7 rings, medium).
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Sector-doubling keeps corridor width proportionate as rings grow.
+        comment: 'Ring count inside the recommended 5-10; corridor widths appropriate
+          for pen solving. Checked the generation code: recursive backtracker over
+          all cells (spanning tree) guarantees a unique solution.'
     code_quality:
       score: 10
       max: 10
@@ -195,63 +203,67 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Helper functions are the minimum needed for the maze-generation algorithm,
-          not gratuitous abstraction.
+        comment: Data block is one IIFE ending in const data, plot below; the drawing
+          lives in a Chart.js plugin, which CQ-01 does not score.
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fixed-seed LCG (seed=20260902).
+        comment: Fixed-seed LCG (seed 20260902).
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports beyond the Chart.js global.
+        comment: No imports; only the Chart global and tokens.
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriately complex for the algorithm, no fake UI.
+        comment: Appropriate complexity for maze generation and BFS path; no fake
+          UI (the hover reveal is real chart.js event handling).
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'Correct mount-node contract, animation: false set.'
+        comment: 'Mount-node contract met, animation: false, responsive, no canvas
+          sizing.'
     library_mastery:
-      score: 8
+      score: 0
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 0
         max: 5
-        passed: true
-        comment: Uses Chart.js's own plugin lifecycle (afterDatasetsDraw, afterEvent,
-          chartArea) for both rendering and interaction rather than reaching for an
-          external library.
+        passed: false
+        comment: 'The file draws the data: the only dataset is empty (line 309) and
+          the whole maze is painted by a custom plugin''s afterDatasetsDraw with raw
+          canvas calls (lines 155-299) (defect line).'
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 0
         max: 5
-        passed: true
-        comment: New afterEvent-driven hover reveal of the BFS-solved path is a genuine
-          chart.js-native interactive feature, redrawn via args.changed -- short of
-          full marks since the core maze geometry is still generic canvas drawing.
+        passed: false
+        comment: The file draws the data, so no Library Mastery credit.
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-5ee43a5243
+  rendered_at: '2026-12-15T09:43:28Z'
+  drawn_by_file: no_data
 impl_tags:
   dependencies: []
   techniques:
-  - polar-projection
-  - patches
   - annotations
-  - hover-tooltips
+  - patches
+  - html-export
   patterns:
   - data-generation
+  - matrix-construction
   dataprep: []
   styling:
   - minimal-chrome
-  - alpha-blending
+  - edge-highlighting
