@@ -6,7 +6,7 @@
 //# anyplot-orientation: landscape
 const t = window.ANYPLOT_TOKENS;
 
-// Data — marketing spend vs sales revenue, 120 companies, r ≈ 0.7
+// Seeded generator: the browser has no seeded RNG
 let seed = 42;
 function lcg() {
     seed = (seed * 1664525 + 1013904223) & 0xffffffff;
@@ -17,34 +17,23 @@ function randn() {
     return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * lcg());
 }
 
-const N = 120;
-const data = [];
-for (let i = 0; i < N; i++) {
+// Columns: set these to your data's column names
+const SPEND = "Marketing Spend ($ thousands)"; // role: x
+const REVENUE = "Sales Revenue ($ thousands)"; // role: y
+
+// Data: marketing spend vs sales revenue, 120 companies, r ≈ 0.7
+const data = Array.from({ length: 120 }, () => {
     const spend = 10 + lcg() * 90;
     const revenue = 200 + 8 * spend + randn() * 100;
-    data.push([
-        Math.round(spend * 10) / 10,
-        Math.round(revenue * 10) / 10
-    ]);
-}
+    return {
+        [SPEND]: Math.round(spend * 10) / 10,
+        [REVENUE]: Math.round(revenue * 10) / 10
+    };
+});
 
-// OLS regression line
-const sumX = data.reduce((s, [x]) => s + x, 0);
-const sumY = data.reduce((s, [, y]) => s + y, 0);
-const sumXY = data.reduce((s, [x, y]) => s + x * y, 0);
-const sumX2 = data.reduce((s, [x]) => s + x * x, 0);
-const slope = (N * sumXY - sumX * sumY) / (N * sumX2 - sumX * sumX);
-const intercept = (sumY - slope * sumX) / N;
-const xVals = data.map(([x]) => x);
-const xMin = Math.min.apply(null, xVals);
-const xMax = Math.max.apply(null, xVals);
-const trendLine = [
-    [Math.round(xMin * 10) / 10, Math.round((slope * xMin + intercept) * 10) / 10],
-    [Math.round(xMax * 10) / 10, Math.round((slope * xMax + intercept) * 10) / 10]
-];
-
-// Chart
+// Plot: reads only data and the constants above
 Highcharts.chart("container", {
+    palette: { colorScheme: t.theme },
     chart: {
         type: "scatter",
         backgroundColor: "transparent",
@@ -58,10 +47,7 @@ Highcharts.chart("container", {
         style: { color: t.ink, fontSize: "22px", fontWeight: "600" }
     },
     xAxis: {
-        title: {
-            text: "Marketing Spend ($ thousands)",
-            style: { color: t.inkSoft, fontSize: "16px" }
-        },
+        title: { text: SPEND, style: { color: t.inkSoft, fontSize: "16px" } },
         lineColor: t.inkSoft,
         tickColor: t.inkSoft,
         gridLineColor: t.grid,
@@ -69,32 +55,18 @@ Highcharts.chart("container", {
         labels: { style: { color: t.inkSoft, fontSize: "14px" } }
     },
     yAxis: {
-        title: {
-            text: "Sales Revenue ($ thousands)",
-            style: { color: t.inkSoft, fontSize: "16px" }
-        },
+        title: { text: REVENUE, style: { color: t.inkSoft, fontSize: "16px" } },
         lineColor: t.inkSoft,
         tickColor: t.inkSoft,
         gridLineColor: t.grid,
         labels: { style: { color: t.inkSoft, fontSize: "14px" } }
     },
-    legend: {
-        enabled: true,
-        itemStyle: { color: t.inkSoft, fontSize: "13px" },
-        itemHoverStyle: { color: t.ink }
-    },
+    legend: { enabled: false },
     tooltip: {
         backgroundColor: t.elevatedBg,
         borderColor: t.grid,
         style: { color: t.ink, fontSize: "13px" },
-        formatter: function () {
-            if (this.series.type === "line") {
-                return false;
-            }
-            return "<b>" + this.series.name + "</b><br>" +
-                   "Spend: <b>$" + this.x + "k</b><br>" +
-                   "Revenue: <b>$" + this.y + "k</b>";
-        }
+        pointFormat: "Spend: <b>${point.x}k</b><br>Revenue: <b>${point.y}k</b>"
     },
     plotOptions: {
         series: { animation: false },
@@ -106,11 +78,6 @@ Highcharts.chart("container", {
                 lineWidth: 1,
                 lineColor: t.pageBg
             }
-        },
-        line: {
-            marker: { enabled: false },
-            enableMouseTracking: false,
-            states: { hover: { lineWidthPlus: 0 } }
         }
     },
     responsive: {
@@ -133,18 +100,8 @@ Highcharts.chart("container", {
         {
             type: "scatter",
             name: "Companies",
-            data: data,
+            data: data.map((d) => [d[SPEND], d[REVENUE]]),
             color: t.palette[0]
-        },
-        {
-            type: "line",
-            name: "Trend (r ≈ 0.7)",
-            data: trendLine,
-            color: t.palette[1],
-            dashStyle: "LongDash",
-            lineWidth: 2.5,
-            marker: { enabled: false },
-            enableMouseTracking: false
         }
     ]
 });
