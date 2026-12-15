@@ -1,54 +1,80 @@
 // anyplot.ai
 // windrose-basic: Wind Rose Chart
-// Library: chartjs 4.4.7 | JavaScript 22.23.1
-// Quality: 91/100 | Created: 2026-08-05
+// Library: chartjs 4.6.1 | JavaScript 22.23.5
+// Quality: 86/100 | Updated: 2026-12-15
 //# anyplot-orientation: square
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic) ----------------------------------------
-// One year of hourly wind observations from a coastal weather station,
-// binned into 8 compass sectors × 4 speed classes. Values are % of all
-// observations and sum to 100 (calm-sector totals show the prevailing
-// westerly/south-westerly wind with a secondary north-westerly lobe from
-// post-frontal outflow).
-const directions = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"];
-const speedBinLabels = ["0–5 m/s", "5–10 m/s", "10–15 m/s", "15+ m/s"];
+// Columns: set these to your data's column names
+const DIRECTION = "Wind direction";  // role: direction
+const SPEED = "Wind speed";  // role: speed
+const FREQUENCY = "Frequency of observations (%)";  // role: frequency
 
-const frequencyCalm = [2.5, 2.2, 2.2, 2.8, 3.5, 5.0, 5.0, 4.0];
-const frequencyLight = [2.0, 1.8, 1.8, 2.5, 3.8, 8.0, 8.5, 6.0];
-const frequencyModerate = [1.0, 0.7, 0.7, 1.2, 2.5, 7.0, 7.5, 4.5];
-const frequencyStrong = [0.5, 0.3, 0.3, 0.5, 1.2, 4.0, 4.0, 2.5];
-const frequencyBySpeedBin = [
-  frequencyCalm,
-  frequencyLight,
-  frequencyModerate,
-  frequencyStrong,
+// Data: one year of hourly wind observations from a coastal weather station,
+// pre-aggregated into 8 compass sectors x 4 speed classes. Values are % of all
+// observations and sum to 100 (prevailing westerly/south-westerly wind with a
+// secondary north-westerly lobe from post-frontal outflow).
+const data = [
+  { [DIRECTION]: "N", [SPEED]: "0–5 m/s", [FREQUENCY]: 2.5 },
+  { [DIRECTION]: "N", [SPEED]: "5–10 m/s", [FREQUENCY]: 2.0 },
+  { [DIRECTION]: "N", [SPEED]: "10–15 m/s", [FREQUENCY]: 1.0 },
+  { [DIRECTION]: "N", [SPEED]: "15+ m/s", [FREQUENCY]: 0.5 },
+  { [DIRECTION]: "NE", [SPEED]: "0–5 m/s", [FREQUENCY]: 2.2 },
+  { [DIRECTION]: "NE", [SPEED]: "5–10 m/s", [FREQUENCY]: 1.8 },
+  { [DIRECTION]: "NE", [SPEED]: "10–15 m/s", [FREQUENCY]: 0.7 },
+  { [DIRECTION]: "NE", [SPEED]: "15+ m/s", [FREQUENCY]: 0.3 },
+  { [DIRECTION]: "E", [SPEED]: "0–5 m/s", [FREQUENCY]: 2.2 },
+  { [DIRECTION]: "E", [SPEED]: "5–10 m/s", [FREQUENCY]: 1.8 },
+  { [DIRECTION]: "E", [SPEED]: "10–15 m/s", [FREQUENCY]: 0.7 },
+  { [DIRECTION]: "E", [SPEED]: "15+ m/s", [FREQUENCY]: 0.3 },
+  { [DIRECTION]: "SE", [SPEED]: "0–5 m/s", [FREQUENCY]: 2.8 },
+  { [DIRECTION]: "SE", [SPEED]: "5–10 m/s", [FREQUENCY]: 2.5 },
+  { [DIRECTION]: "SE", [SPEED]: "10–15 m/s", [FREQUENCY]: 1.2 },
+  { [DIRECTION]: "SE", [SPEED]: "15+ m/s", [FREQUENCY]: 0.5 },
+  { [DIRECTION]: "S", [SPEED]: "0–5 m/s", [FREQUENCY]: 3.5 },
+  { [DIRECTION]: "S", [SPEED]: "5–10 m/s", [FREQUENCY]: 3.8 },
+  { [DIRECTION]: "S", [SPEED]: "10–15 m/s", [FREQUENCY]: 2.5 },
+  { [DIRECTION]: "S", [SPEED]: "15+ m/s", [FREQUENCY]: 1.2 },
+  { [DIRECTION]: "SW", [SPEED]: "0–5 m/s", [FREQUENCY]: 5.0 },
+  { [DIRECTION]: "SW", [SPEED]: "5–10 m/s", [FREQUENCY]: 8.0 },
+  { [DIRECTION]: "SW", [SPEED]: "10–15 m/s", [FREQUENCY]: 7.0 },
+  { [DIRECTION]: "SW", [SPEED]: "15+ m/s", [FREQUENCY]: 4.0 },
+  { [DIRECTION]: "W", [SPEED]: "0–5 m/s", [FREQUENCY]: 5.0 },
+  { [DIRECTION]: "W", [SPEED]: "5–10 m/s", [FREQUENCY]: 8.5 },
+  { [DIRECTION]: "W", [SPEED]: "10–15 m/s", [FREQUENCY]: 7.5 },
+  { [DIRECTION]: "W", [SPEED]: "15+ m/s", [FREQUENCY]: 4.0 },
+  { [DIRECTION]: "NW", [SPEED]: "0–5 m/s", [FREQUENCY]: 4.0 },
+  { [DIRECTION]: "NW", [SPEED]: "5–10 m/s", [FREQUENCY]: 6.0 },
+  { [DIRECTION]: "NW", [SPEED]: "10–15 m/s", [FREQUENCY]: 4.5 },
+  { [DIRECTION]: "NW", [SPEED]: "15+ m/s", [FREQUENCY]: 2.5 },
 ];
 
+// Plot: reads only data and the constants above
+const directions = [...new Set(data.map((d) => d[DIRECTION]))];
+const speedBins = [...new Set(data.map((d) => d[SPEED]))];
+
 // Chart.js polarArea draws dataset 0 last (on top). Feeding it the running
-// cumulative sum per bin — smallest (calm) first, total last — turns the
-// overlapping wedges into an honest stacked ring per direction: each dataset's
-// arc reaches exactly its own cumulative frequency, so the visible band width
-// between two rings equals that bin's real share, not an approximation.
-const cumulativeBySpeedBin = frequencyBySpeedBin.map((_, bin) =>
-  directions.map((_, dir) =>
-    frequencyBySpeedBin
-      .slice(0, bin + 1)
-      .reduce((sum, series) => sum + series[dir], 0),
+// cumulative sum per bin (smallest first, total last) turns the overlapping
+// wedges into a stacked ring per direction: each dataset's arc reaches exactly
+// its own cumulative frequency, so the band between two rings equals that
+// bin's real share.
+const cumulativeBySpeedBin = speedBins.map((_, bin) =>
+  directions.map((dir) =>
+    data
+      .filter((d) => d[DIRECTION] === dir && speedBins.indexOf(d[SPEED]) <= bin)
+      .reduce((sum, d) => sum + d[FREQUENCY], 0),
   ),
 );
 
-// --- Mount -------------------------------------------------------------------
 const canvas = document.createElement("canvas");
 document.getElementById("container").appendChild(canvas);
 
-// --- Chart ---------------------------------------------------------------
 new Chart(canvas, {
   type: "polarArea",
   data: {
     labels: directions,
-    datasets: frequencyBySpeedBin.map((_, bin) => ({
+    datasets: speedBins.map((_, bin) => ({
       data: cumulativeBySpeedBin[bin],
       backgroundColor: t.palette[bin],
       borderColor: t.pageBg,
@@ -68,7 +94,7 @@ new Chart(canvas, {
       },
       subtitle: {
         display: true,
-        text: "Frequency of observations (%)",
+        text: FREQUENCY,
         color: t.inkSoft,
         font: { size: 15 },
         padding: { bottom: 16 },
@@ -83,7 +109,7 @@ new Chart(canvas, {
           // Default polarArea legend lists one entry per direction, all colored
           // from dataset 0 — not useful here. Build one entry per speed bin instead.
           generateLabels: (chart) =>
-            speedBinLabels.map((label, bin) => ({
+            speedBins.map((label, bin) => ({
               text: label,
               fillStyle: t.palette[bin],
               strokeStyle: t.palette[bin],
@@ -104,11 +130,16 @@ new Chart(canvas, {
     },
     scales: {
       r: {
+        // polarArea wedges start at the scale's angle 0 and run clockwise, so
+        // rotate by half a sector and centre the labels: N is then centred on
+        // north and each wedge on its compass label.
+        startAngle: -22.5,
         beginAtZero: true,
         angleLines: { color: t.grid },
         grid: { color: t.grid, circular: true },
         pointLabels: {
           display: true,
+          centerPointLabels: true,
           color: t.ink,
           font: { size: 16, weight: "500" },
         },
