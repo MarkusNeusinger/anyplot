@@ -59,7 +59,7 @@ Highcharts.chart("container", {
         plotBorderWidth: 0,
         animation: false,
         style: { fontFamily: "inherit" },
-        margin: [80, 50, 95, 90]
+        margin: [80, 85, 95, 90]
     },
     credits: { enabled: false },
     colors: t.palette,
