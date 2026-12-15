@@ -2,108 +2,99 @@ library: chartjs
 language: javascript
 specification_id: line-reaction-coordinate
 created: '2026-06-24T08:01:35Z'
-updated: '2026-06-24T08:23:41Z'
+updated: '2026-12-15T09:15:07Z'
 generated_by: claude-sonnet
-workflow_run: 28083692278
+workflow_run: 49504370137
 issue: 4409
-language_version: 22.22.3
-library_version: 4.4.7
+language_version: 22.23.5
+library_version: 4.6.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-reaction-coordinate/javascript/chartjs/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-reaction-coordinate/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/line-reaction-coordinate/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/line-reaction-coordinate/javascript/chartjs/plot-dark.html
-quality_score: 89
+quality_score: 87
 review:
   strengths:
-  - 'All three attempt-1 weaknesses addressed: borders removed (border: {display:false}),
-    annotation text bumped to 16px italic, ΔH arrow repositioned to x=0.91 for better
-    span across both reference lines'
-  - Full spec compliance with all five required elements (species labels, Ea arrow,
-    ΔH arrow, smooth curve, dashed reference lines) correctly implemented
-  - 'Mathematically consistent data: Reactants=50, TS=120, Products=20 kJ/mol → Ea=70
-    kJ/mol, ΔH=−30 kJ/mol, all correctly labeled'
-  - 'Both renders pass theme-readability: correct Imprint palette and theme-adaptive
-    chrome (t.pageBg, t.ink, t.inkSoft, t.grid) throughout'
-  - Custom annotation system using Chart.js afterDraw plugin with hand-drawn double-headed
-    arrows and typographic hierarchy (bold direct labels / italic measurements)
+  - 'All spec elements present and placed cleanly: direct state labels, Ea and ΔH
+    double-headed arrows with computed values, dashed levels that reach both arrows'
+  - Energy levels and the curve are native Chart.js line datasets (borderDash, tension)
+    on a linear scale; annotations are positioned through scale.getPixelForValue in
+    an afterDraw plugin
+  - Ea and ΔH values are computed from the data rather than typed, so the labels stay
+    correct when the data changes
+  - 'Theme tokens throughout: identical #009E73 curve in both renders, chrome and
+    arrows flip correctly'
   weaknesses:
-  - 'Grid is shown on both x and y axes — style guide recommends y-axis only for line
-    charts; suppress x-axis grid with x: { grid: { display: false } } to reduce visual
-    noise'
-  - Annotation text at 16px italic is near the low end for mobile-scaled viewing (400px
-    viewport); bumping to 17–18px would provide more comfortable reading margin
+  - 'Suggestion: the empty band between 120 and 140 kJ/mol could be tightened by a
+    smaller y headroom factor'
+  - 'Suggestion: a subtle shading of the Ea span could emphasise the barrier height'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1) — correct theme surface
-      Chrome: Title "line-reaction-coordinate · javascript · chartjs · anyplot.ai" in dark ink, clearly readable. Axis labels "Reaction Coordinate" (x) and "Potential Energy (kJ/mol)" (y) in dark ink, readable. Tick labels in inkSoft muted-dark color, readable. State labels "Reactants", "Transition State ‡", "Products" in bold dark text, all legible. Arrow annotations with italic labels "Ea = 70 kJ/mol" and "ΔH = −30 kJ/mol" in dark ink, readable.
-      Data: Smooth bell-shaped energy curve in brand green (#009E73), 3px width, 200 points. Dashed gray reference lines at Reactants (y=50) and Products (y=20) levels. Double-headed arrows for Ea and ΔH rendered in dark ink with arrowheads.
-      Legibility verdict: PASS — all text clearly readable against warm off-white background; no light-on-light issues detected
+      Background: warm off-white #FAF8F1
+      Chrome: dark-ink title 'line-reaction-coordinate · javascript · chartjs · anyplot.ai', axis titles 'Reaction Coordinate' and 'Potential Energy (kJ/mol)', muted tick labels 0-1.0 and 0-140; subtle horizontal grid only, no axis borders
+      Data: smooth #009E73 curve from 50 kJ/mol over a 120 kJ/mol peak at mid-coordinate down to 20 kJ/mol; grey dashed level at 50 running from 0 to the ΔH arrow, dashed level at 20 from 0.72 to 1.0; dark double-headed arrows for Ea (50→120, labelled 'Ea = 70 kJ/mol' upper left) and ΔH (50→20 at 0.91, labelled 'ΔH = −30 kJ/mol' to its right); bold 'Reactants', 'Transition State ‡', 'Products' labels clear of the curve
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17) — correct dark theme surface
-      Chrome: Title, axis labels, tick labels, state labels, and arrow annotations all render in white/off-white (t.ink = #F0EFE8 in dark mode) — clearly readable against the dark background. Dashed reference lines and arrows in light ink. No dark-on-dark failures detected.
-      Data: Brand green (#009E73) curve identical to light render — data colors unchanged between themes as required. Dashed reference lines and arrows appear in light ink, clearly visible.
-      Legibility verdict: PASS — all text clearly readable against warm near-black background; no dark-on-dark failures
+      Background: warm near-black #1A1A17
+      Chrome: title, axis titles, ticks, state and measurement labels all in light ink; grid subtle; no dark-on-dark text
+      Data: curve identical #009E73; arrows and dashed levels switch to light ink and stay visible
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: 'All sizes explicitly set: title 22px, axis labels 16px, ticks 13px,
-          state labels 16px bold, measurement labels 16px italic. Readable in both
-          themes. Annotation text is marginal at mobile scaling but acceptable.'
+        comment: All sizes explicit (title 22, axis titles 18, ticks 14, state and
+          measurement labels 18 CSS px); everything reads clearly in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: All text, data, and annotation elements cleanly separated. State
-          labels, arrows, and reference lines are well spaced. Lower-right area (Products
-          + ΔH arrow) is close but non-overlapping.
+        comment: Ea label sits in empty space left of the arrow's upper part, Products
+          label below its dashed line, ΔH label right of its arrow; no text touches
+          the curve or another label
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Brand green curve at 3px borderWidth is prominent and smooth (200
-          points). Dashed reference lines visible but appropriately subtle. Double-headed
-          arrows clearly convey energy differences.
+        comment: 3 px green curve prominent; dashed levels at 1.5 px in inkSoft are
+          lighter than the curve; arrowheads clear in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: 'Single data series in #009E73. Chrome uses theme-adaptive tokens.
-          No CVD issues.'
+        comment: Single green series plus neutral ink annotations; no color-only encoding
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed (3200x1800 landscape). Right padding (140px CSS)
-          reserves space for ΔH annotation without overflow or clipping. Y-axis 0-145
-          kJ/mol is appropriate — 0 kJ/mol is a meaningful reference in chemistry.
+        comment: Canvas gate passed (3200x1800); right padding sized for the ΔH label;
+          nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Reaction Coordinate (x) and Potential Energy (kJ/mol) (y) with units.
-          Title matches required format exactly.
+        comment: '''Reaction Coordinate'' and ''Potential Energy (kJ/mol)'' with units'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: t.palette[0] (#009E73) for data series. Background via t.pageBg bgPlugin.
-          All chrome (t.ink, t.inkSoft, t.grid) is theme-adaptive. Both renders correct.
+        comment: 'Curve t.palette[0] #009E73; background, text, grid and arrows from
+          theme tokens; both renders theme-correct'
     design_excellence:
-      score: 13
+      score: 11
       max: 20
       items:
       - id: DE-01
@@ -111,27 +102,23 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Above default. Custom canvas annotation plugin with typographic hierarchy
-          (bold direct labels vs italic measurements), legend correctly suppressed
-          in favor of direct labeling, scientific minimal style appropriate to chemistry
-          context.
+        comment: 'Typographic hierarchy chosen by the implementation: bold state labels
+          against italic measurement labels, ‡ transition-state notation'
       - id: DE-02
         name: Visual Refinement
         score: 4
         max: 6
         passed: true
-        comment: 'Improved from attempt 1. Frame borders removed on both axes (border:
-          {display:false}), tooltips disabled, no legend clutter, adequate padding.
-          Grid shown on both axes — style guide recommends y-only for line charts.'
+        comment: 'Labels placed for this chart: Ea label in the empty band above the
+          curve''s rising flank, Products label beneath its level line clear of the
+          curve, right padding sized to the ΔH label, rounded y-axis maximum (140)'
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: 'Clear narrative: Reactants -> Transition State -> Products flows
-          naturally left-to-right. Ea and ΔH quantified with double-headed arrows.
-          Transition state ‡ notation signals chemistry expertise. Effective visual
-          hierarchy.'
+        passed: false
+        comment: Data displayed with the elements the Notes prescribe; no hierarchy
+          chosen beyond them
     spec_compliance:
       score: 15
       max: 15
@@ -141,30 +128,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct reaction coordinate energy diagram with smooth line chart.
+        comment: Smooth reaction coordinate energy curve, single-step exothermic
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'All five required features: species labels (Reactants/Transition
-          State/Products), Ea double-headed arrow with label, ΔH double-headed arrow
-          with label, smooth curve, dashed horizontal reference lines.'
+        comment: 'All Notes bullets and C1-C5 met: direct labels for reactants/TS/products,
+          Ea and ΔH double-headed arrows with labels and ends on the levels, dashed
+          levels reaching both arrows, smooth curve with a clear maximum'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: 'X: Reaction Coordinate 0-1; Y: Potential Energy 0-145 kJ/mol. Reactants=50,
-          TS=120, Products=20 kJ/mol as specified.'
+        comment: Energy axis to scale from 0; reactants 50, peak 120, products 20
+          at their values; tension 0.3 over 201 points shows no visible overshoot
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title is exactly 'line-reaction-coordinate · javascript · chartjs
-          · anyplot.ai'. No legend — appropriate for single-series annotated scientific
-          plot.
+        comment: Title in mandated format; legend suppressed in favor of direct labels
+          (single series)
     data_quality:
       score: 15
       max: 15
@@ -174,24 +160,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Full coverage: smooth energy profile, activation energy (Ea), enthalpy
-          change (ΔH), species identification, quantified arrows, dashed reference
-          energy levels.'
+        comment: Barrier, transition state, exothermic drop, Ea and ΔH all shown
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible single-step exothermic reaction (Ea=70 kJ/mol, ΔH=-30 kJ/mol).
-          Neutral educational chemistry context. Values are mathematically consistent.
+        comment: Plausible single-step exothermic reaction in kJ/mol, neutral educational
+          context
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: kJ/mol is the correct unit for reaction energies. Reaction coordinate
-          0-1 is standard. 200 data points for smooth Gaussian curve. Values match
-          spec example exactly.
+        comment: 'Checked on the axis: reactants 50, TS 120, products 20 kJ/mol; Ea=70
+          and ΔH=−30 are computed from the data (lines 27-32), not typed'
     code_quality:
       score: 10
       max: 10
@@ -201,34 +184,34 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat script with two plugin objects and one arrowHead helper function.
-          No unnecessary abstraction.
+        comment: Constants → Data → Plot; two Chart.js plugin objects and a short
+          arrowHead helper
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic mathematical formula (Gaussian + linear base). No Math.random().
+        comment: Deterministic formula, no randomness
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports. Only Chart.js global and window.ANYPLOT_TOKENS used.
+        comment: No imports; Chart global and tokens only
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean use of Chart.js plugin API. No fake interactivity.
+        comment: Shared refStyle for the two level datasets; no dead code
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Harness handles file output. Current Chart.js 4.x API throughout.
+        comment: Mount-node contract, animation:false, Chart.js 4 API
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -236,24 +219,29 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: 'Correct {x,y} scatter-mode data for line, borderDash for dashed
-          datasets, tension for curve smoothing, plugin registration API. animation:
-          false, responsive: true, maintainAspectRatio: false correctly set.'
+        comment: Curve and both energy levels are native line datasets ({x,y} points
+          on a linear scale, borderDash for the levels, tension for smoothing), annotations
+          positioned via scale.getPixelForValue
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
         passed: true
-        comment: Custom Chart.js plugin API (beforeDraw + afterDraw hooks) for background
-          and canvas-native annotation arrows. getPixelForValue() coordinate mapping
-          for accurate arrow placement. Multiple datasets with borderDash for reference
-          lines.
+        comment: Chart.js plugin lifecycle hooks (beforeDraw background, afterDraw
+          annotation layer) bound to the chart's own scales
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-5ee43a5243
+  rendered_at: '2026-12-15T09:11:21Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
+  - layer-composition
+  - html-export
   patterns:
   - data-generation
   dataprep: []
-  styling: []
+  styling:
+  - minimal-chrome
+  - grid-styling
