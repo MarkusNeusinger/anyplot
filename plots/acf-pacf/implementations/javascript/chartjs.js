@@ -17,10 +17,11 @@ function makeLcg(seed) {
 }
 
 // Columns: set these to your data's column names
-const TIME = "Time index"; // role: timestamp
-const VALUE = "Value"; // role: value
+const TIME = "Day"; // role: timestamp
+const VALUE = "Daily temperature anomaly (°C)"; // role: value
 
-// Data: AR(2) process x_t = 0.7*x_{t-1} + 0.2*x_{t-2} + ε_t, 240 observations
+// Data: daily temperature anomaly of a weather station, 240 days, modeled as an
+// AR(2) process x_t = 0.7*x_{t-1} + 0.2*x_{t-2} + ε_t (weather persists over days)
 // Classic diagnostic: ACF decays exponentially; PACF cuts off exactly after lag 2
 const rand = makeLcg(42);
 const stdNormal = () => Math.sqrt(-2 * Math.log(rand() || 1e-10)) * Math.cos(2 * Math.PI * rand());
