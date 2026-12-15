@@ -5,52 +5,62 @@
 
 const t = window.ANYPLOT_TOKENS;
 
-// Deterministic LCG for reproducible pseudo-random data
-let seed = 42;
-function lcg() {
-  seed = (seed * 1664525 + 1013904223) >>> 0;
-  return seed / 4294967295;
-}
+// Columns: set these to your data's column names
+const MINUTE = "Game Time (minutes)"; // role: game_time
+const WIN_PROB = "Home Team Win Probability (%)"; // role: win_probability
 
-// NBA game: Lakers (home) vs Celtics (away), 48 minutes
-// Narrative: home team trails in Q2, stages comeback, seals win in Q4
-const TOTAL_MINUTES = 48;
-const N = 97; // ~one point per 30 seconds
+// Constants: annotation content for the sample game
+const HOME_TEAM = "Lakers";
+const AWAY_TEAM = "Celtics";
+const FINAL_SCORE = [112, 101];
+const BASELINE = 50; // even odds
+const EVENTS = [
+  { minute: 13, label: "Celtics Run", dir: 1, align: "right" },
+  { minute: 21, label: "Celtics +12", dir: 1, align: "center" },
+  { minute: 27, label: "LeBron 3-PTR", dir: 1, align: "left" },
+  { minute: 39, label: "AD Putback", dir: -1, align: "right" },
+];
 
-function trendAt(m) {
-  if (m < 4)  return 0.500 + m * 0.010;
-  if (m < 12) return 0.540 + (m - 4) * 0.004;
-  if (m < 18) return 0.572 - (m - 12) * 0.042;
-  if (m < 24) return 0.320 - (m - 18) * 0.005;
-  if (m < 30) return 0.290 + (m - 24) * 0.038;
-  if (m < 36) return 0.518 + (m - 30) * 0.008;
-  if (m < 42) return 0.566 + (m - 36) * 0.038;
-  return 0.794 + (m - 42) * 0.017;
-}
+// Data: replace this block with your own records, one object per row
+const data = (() => {
+  // Fixed-seed LCG for reproducible noise
+  let seed = 42;
+  const lcg = () => {
+    seed = (seed * 1664525 + 1013904223) >>> 0;
+    return seed / 4294967295;
+  };
+  // Narrative: home team trails in Q2, stages a comeback, seals the win in Q4
+  const trendAt = (m) => {
+    if (m < 4) return 0.5 + m * 0.01;
+    if (m < 12) return 0.54 + (m - 4) * 0.004;
+    if (m < 18) return 0.572 - (m - 12) * 0.042;
+    if (m < 24) return 0.32 - (m - 18) * 0.005;
+    if (m < 30) return 0.29 + (m - 24) * 0.038;
+    if (m < 36) return 0.518 + (m - 30) * 0.008;
+    if (m < 42) return 0.566 + (m - 36) * 0.038;
+    return 0.794 + (m - 42) * 0.017;
+  };
+  const n = 97; // one point per 30 seconds of a 48-minute game
+  return Array.from({ length: n }, (_, i) => {
+    const m = (i / (n - 1)) * 48;
+    const prob = Math.min(0.98, Math.max(0.02, trendAt(m) + (lcg() - 0.5) * 0.055));
+    return { [MINUTE]: +m.toFixed(2), [WIN_PROB]: +(prob * 100).toFixed(1) };
+  });
+})();
 
-const points = Array.from({ length: N }, (_, i) => {
-  const m = (i / (N - 1)) * TOTAL_MINUTES;
-  const trend = trendAt(m);
-  const noise = (lcg() - 0.5) * 0.055;
-  const prob = Math.min(0.98, Math.max(0.02, trend + noise));
-  return { x: +m.toFixed(2), y: +(prob * 100).toFixed(1) };
-});
-
-const refLine = points.map(p => ({ x: p.x, y: 50 }));
+// Plot: reads only data and the constants above
+const minutes = data.map((d) => d[MINUTE]);
+const xMin = Math.min(...minutes);
+const xMax = Math.max(...minutes);
+const quarterLen = (xMax - xMin) / 4;
+const points = data.map((d) => ({ x: d[MINUTE], y: d[WIN_PROB] }));
+const refLine = points.map((p) => ({ x: p.x, y: BASELINE }));
 
 // Imprint palette: home team = brand green, away team = matte red (semantic: win/loss)
 const homeColor = t.palette[0]; // #009E73
 const awayColor = t.palette[4]; // #AE3030
 const HOME_FILL = "rgba(0, 158, 115, 0.22)";
 const AWAY_FILL = "rgba(174, 48, 48, 0.22)";
-
-// Key scoring events annotated on the probability line
-const EVENTS = [
-  { minute: 13, label: "Celtics Run" },   // Q2 start of big decline
-  { minute: 21, label: "Celtics +12" },   // deepest deficit, ~30%
-  { minute: 27, label: "LeBron 3-PTR" },  // comeback begins, ~40%
-  { minute: 39, label: "AD Putback" },    // decisive surge, ~68%
-];
 
 // Quarter boundary + event annotation plugin
 const quarterPlugin = {
@@ -60,8 +70,8 @@ const quarterPlugin = {
     ctx.save();
 
     // Quarter dividers
-    [12, 24, 36].forEach((q, i) => {
-      const x = scales.x.getPixelForValue(q);
+    [1, 2, 3].forEach((q) => {
+      const x = scales.x.getPixelForValue(xMin + q * quarterLen);
       ctx.beginPath();
       ctx.setLineDash([7, 5]);
       ctx.strokeStyle = t.inkSoft + "70";
@@ -73,7 +83,7 @@ const quarterPlugin = {
       ctx.fillStyle = t.inkSoft;
       ctx.font = "bold 14px sans-serif";
       ctx.textAlign = "left";
-      ctx.fillText(`Q${i + 2}`, x + 5, ca.top + 20);
+      ctx.fillText(`Q${q + 1}`, x + 5, ca.top + 20);
     });
 
     // Q1 label
@@ -81,7 +91,7 @@ const quarterPlugin = {
     ctx.fillStyle = t.inkSoft;
     ctx.font = "bold 14px sans-serif";
     ctx.textAlign = "left";
-    ctx.fillText("Q1", scales.x.getPixelForValue(0) + 5, ca.top + 20);
+    ctx.fillText("Q1", scales.x.getPixelForValue(xMin) + 5, ca.top + 20);
 
     // Scoring event annotations: dot + dashed connector + label
     EVENTS.forEach(ev => {
@@ -90,9 +100,9 @@ const quarterPlugin = {
       );
       const ex = scales.x.getPixelForValue(closest.x);
       const ey = scales.y.getPixelForValue(closest.y);
-      const isAbove = closest.y >= 50;
+      const isAbove = closest.y >= BASELINE;
       const color = isAbove ? homeColor : awayColor;
-      const dir = isAbove ? -1 : 1;
+      const dir = ev.dir;
       const connLen = 24;
 
       // Dot on data line
@@ -113,10 +123,11 @@ const quarterPlugin = {
 
       // Event label
       ctx.fillStyle = color;
-      ctx.font = "11px sans-serif";
-      ctx.textAlign = "center";
-      const labelY = isAbove ? ey - connLen - 6 : ey + connLen + 12;
-      ctx.fillText(ev.label, ex, labelY);
+      ctx.font = "13px sans-serif";
+      ctx.textAlign = ev.align;
+      const labelY = dir < 0 ? ey - connLen - 6 : ey + connLen + 12;
+      const shift = ev.align === "right" ? 6 : ev.align === "left" ? -6 : 0;
+      ctx.fillText(ev.label, ex + shift, labelY);
     });
 
     // HOME / AWAY directional labels
@@ -131,7 +142,7 @@ const quarterPlugin = {
     ctx.fillStyle = t.ink;
     ctx.font = "bold 15px sans-serif";
     ctx.textAlign = "right";
-    ctx.fillText("Final: Lakers 112 – Celtics 101", ca.right - 10, ca.top + 44);
+    ctx.fillText(`Final: ${HOME_TEAM} ${FINAL_SCORE[0]} – ${AWAY_TEAM} ${FINAL_SCORE[1]}`, ca.right - 10, ca.top + 44);
 
     ctx.restore();
   },
@@ -145,13 +156,13 @@ new Chart(canvas, {
   data: {
     datasets: [
       {
-        label: "Home Win Probability",
+        label: `${HOME_TEAM} win probability`,
         data: points,
         borderColor: homeColor,
         borderWidth: 2.5,
         pointRadius: 0,
         fill: {
-          target: { value: 50 },
+          target: { value: BASELINE },
           above: HOME_FILL,
           below: AWAY_FILL,
         },
@@ -184,7 +195,7 @@ new Chart(canvas, {
       legend: {
         labels: {
           color: t.ink,
-          font: { size: 14 },
+          font: { size: 16 },
           filter: item => !item.text.startsWith("_"),
         },
       },
@@ -192,37 +203,39 @@ new Chart(canvas, {
     scales: {
       x: {
         type: "linear",
-        min: 0,
-        max: 48,
+        min: xMin,
+        max: xMax,
         ticks: {
           color: t.inkSoft,
-          font: { size: 13 },
-          stepSize: 6,
+          font: { size: 14 },
+          stepSize: quarterLen / 2,
           callback: v => `${v}'`,
         },
+        border: { display: false },
         grid: { color: t.grid },
         title: {
           display: true,
-          text: "Game Time (minutes)",
+          text: MINUTE,
           color: t.ink,
-          font: { size: 15 },
+          font: { size: 16 },
         },
       },
       y: {
         min: 0,
         max: 100,
+        border: { display: false },
         ticks: {
           color: t.inkSoft,
-          font: { size: 13 },
+          font: { size: 14 },
           stepSize: 25,
           callback: v => `${v}%`,
         },
         grid: { color: t.grid },
         title: {
           display: true,
-          text: "Home Team Win Probability",
+          text: WIN_PROB,
           color: t.ink,
-          font: { size: 15 },
+          font: { size: 16 },
         },
       },
     },
