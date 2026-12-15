@@ -2,57 +2,44 @@ library: chartjs
 language: javascript
 specification_id: line-loss-training
 created: '2026-09-05T07:14:46Z'
-updated: '2026-09-05T07:28:18Z'
+updated: '2026-12-15T09:04:41Z'
 generated_by: claude-sonnet
-workflow_run: 33951819974
+workflow_run: 49502739284
 issue: 2860
-language_version: 22.23.2
-library_version: 4.4.7
+language_version: 22.23.5
+library_version: 4.6.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-loss-training/javascript/chartjs/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-loss-training/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/line-loss-training/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/line-loss-training/javascript/chartjs/plot-dark.html
-quality_score: 94
+quality_score: 88
 review:
   strengths:
-  - 'Palette fix applied correctly: Validation loss now uses t.palette[1] (#C475FD
-    lavender, canonical position 2) instead of the prior skip to position 3 — first
-    series stays #009E73 brand green as required'
-  - New overfitting-region plugin shades epoch > 32 with a subtle theme-adaptive fill
-    and an italic 'Overfitting region →' label, giving the divergence insight a clear
-    visual anchor beyond the marker alone
-  - 'Axis border treatment is now consistent — both x and y scales set border: { display:
-    false }, resolving the prior asymmetric-spine inconsistency'
-  - 'All spec features present: distinct colors for both curves, legend labeling all
-    three series, epoch axis 1–60, loss-function-specific y-axis label (''Cross-Entropy
-    Loss''), and an explicit early-stopping marker at the validation-loss minimum'
-  - Excellent theme adaptation — both renders are fully legible with no dark-on-dark
-    or light-on-light failures, and data colors are pixel-identical between light
-    and dark
-  - Deterministic, closed-form data generation showing a realistic overfitting pattern
-    (validation loss tracks training loss, then diverges upward past ~epoch 30)
-  - 'Clean, idiomatic Chart.js usage: mixed line + scatter dataset types for the early-stopping
-    marker, custom plugin hooks (beforeDatasetsDraw/afterDraw) for the region shading,
-    animation disabled per the mount-node contract'
+  - 'Training loss in brand green #009E73 and validation loss in Imprint position
+    2, identical across both themes; all chrome flips cleanly with no dark-on-dark
+    text'
+  - Minimum-validation epoch marked by an ink-ringed amber scatter point exactly at
+    the curve's lowest point (epoch 32), named in the legend
+  - 'Mixed-type Chart.js chart: a scatter dataset inside a line chart, linear x scale
+    clamped to epochs 1–60'
+  - Interactive HTML view with themed nearest-mode tooltips (intersect false) for
+    reading any epoch's losses
+  - Deterministic closed-form data that shows the full convergence-then-overfitting
+    lifecycle on a linear axis where the late gap stays readable
   weaknesses:
-  - 'DE-01: Still reads as a well-configured but somewhat conventional line-chart
-    design overall — the region shading helps, but typography and color use elsewhere
-    (legend, ticks) remain close to library defaults rather than a fully bespoke composition'
-  - The 'Overfitting region →' annotation label sits close to the early-stopping marker
-    and the validation curve as it climbs past epoch 50–60 — consider nudging it upward
-    slightly in a future pass so it never risks touching the rising validation line
-    at larger canvas scales
+  - 'Suggestion: the overfitting-region fill is written as two raw rgba strings; deriving
+    it from t.ink / t.pageBg would keep it on the theme tokens if they ever change.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1), not pure white — matches the required light-theme surface.
-      Chrome: Title "line-loss-training · javascript · chartjs · anyplot.ai" in dark ink at top center; legend row below with three swatches — green circle "Training loss", lavender circle "Validation loss", amber-ringed circle "Early-stopping point (epoch 32)". Y-axis title "Cross-Entropy Loss" and x-axis title "Epoch" in dark ink; tick labels in softer gray-black. Subtle horizontal-only gridlines (x-axis grid hidden). A faint gray shaded band covers epoch > 32 with an italic "Overfitting region →" label. All text is dark-on-light and fully readable.
-      Data: Training loss (brand green #009E73) descends smoothly from ~2.45 to near 0 by epoch 60. Validation loss (lavender #C475FD) starts higher (~2.6), tracks the training curve down to a minimum around epoch 30–35, then climbs back up to ~1.25 by epoch 60 — a textbook overfitting divergence. A single amber-filled, dark-ringed circle marks the validation-loss minimum at epoch 32, sitting right at the edge of the shaded overfitting band.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: title 'line-loss-training · javascript · chartjs · anyplot.ai' centered in dark ink; legend row (Training loss, Validation loss, Early-stopping point (epoch 32)) with point-style glyphs; axis titles 'Epoch' and 'Cross-Entropy Loss' in ink, ticks in inkSoft (x 1, 10–60; y 0–3.0 in 0.5 steps); subtle horizontal gridlines only; a faint grey shaded band from epoch 32 to 60 with an italic 'Overfitting region →' label above the marker. All text readable.
+      Data: training loss in #009E73 falls from ~2.45 to ~0.07; validation loss in lavender #C475FD falls from ~2.62 to a minimum of ~0.67 at epoch 32, then climbs to ~1.26 at epoch 60; amber dot ringed in dark ink sits on the validation minimum.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17), not pure black — matches the required dark-theme surface.
-      Chrome: Same title, legend, and axis titles now rendered in light ink/off-white, tick labels in a lighter soft gray. Gridlines remain subtle and visible against the dark background. The overfitting-region shading uses a lighter, low-alpha off-white fill appropriate for the dark surface, with the same italic label. No dark-on-dark text anywhere — every label, title, and tick reads cleanly against the near-black surface.
-      Data: Training loss and validation loss curves are the identical #009E73 green and #C475FD lavender as the light render; the amber early-stopping marker is unchanged. Only the chrome (background, text, grid, region-shade tint) flipped, exactly as required — data colors are pixel-identical across themes.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: same title, legend, axis titles in light ink and ticks in light grey; gridlines subtle but visible; shaded band is a slightly lighter warm grey; italic annotation in light soft grey. No dark-on-dark text.
+      Data: green and lavender curves identical to the light render; the amber marker's ring flips to light ink. Only chrome changed.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -64,74 +51,79 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set; readable in both themes with no overflow
-          or clipping
+        comment: Font sizes set explicitly (title 24, axis titles 20, ticks and legend
+          16, annotation 15); all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No overlapping text or data elements in either render
+        comment: No text collides with text or data; the 'Overfitting region →' label
+          sits clear above the validation curve
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Line thickness (3.5) and early-stopping marker (radius 10) well suited
-          to a 60-point series
+        comment: 3.5 px lines without point markers suit 60 points per series; ink-ringed
+          amber stop marker at radius 10; legend glyphs visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green/lavender pairing has good contrast and is CVD-safe; not relying
-          on red-green alone
+        comment: Green vs lavender is CVD-safe and differs in lightness; no red-green
+          signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed; plot fills the canvas with balanced margins,
-          legend close to plot, no overflow
+        comment: Canvas gate passed (3200x1800 both); plot fills the canvas with balanced
+          margins, nothing overflows
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Cross-Entropy Loss'' and ''Epoch'' are descriptive and specify
-          the loss function per spec'
+        comment: '''Epoch'' and ''Cross-Entropy Loss'' name the loss function as the
+          Notes ask'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Fixed from prior attempt: first series #009E73, second series now
-          t.palette[1] (#C475FD lavender, canonical position 2); both renders theme-correct'
+        comment: 'Training #009E73, validation Imprint position 2 (#C475FD); amber
+          anchor only for the stop marker; #FAF8F1 / #1A1A17 backgrounds; chrome flips
+          correctly'
     design_excellence:
-      score: 16
+      score: 12
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: Overfitting-region shading plugin and early-stopping marker add real
-          polish, though overall composition still leans conventional
+        comment: 'Beyond baseline: the stop marker is set apart as an amber dot ringed
+          in ink, and the annotation is typeset as a quieter italic inkSoft secondary
+          layer under the 24/20/16 hierarchy'
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: 'Fixed from prior attempt: both axis borders now hidden consistently;
-          x-grid off, y-grid subtle; generous whitespace'
+        comment: 'Beyond baseline: x grid off with only y gridlines and no tick marks
+          (drawTicks false), axis borders hidden, x axis clamped to exactly 1–60 with
+          10-epoch steps, tuned layout and legend padding'
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 4
         max: 6
         passed: true
-        comment: 'Fixed from prior attempt: shaded + labeled overfitting region plus
-          the early-stopping marker create a clear, immediate visual hierarchy'
+        comment: 'Self-chosen focal point: the shaded region past the validation minimum
+          makes the overfitting phase read at a glance, beyond the optional marker
+          the Notes allow'
     spec_compliance:
       score: 15
       max: 15
@@ -141,26 +133,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct dual-curve line chart
+        comment: Two-line training/validation loss chart over one epoch axis
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Distinct colors, legend, epoch range 1-60, loss-function-specific
-          y label, optimal-epoch marker all present
+        comment: Distinct colors, legend, epoch axis 1–60, loss-specific y label,
+          optional minimum-validation marker at the curve's lowest point (C1–C5 all
+          met)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X=epoch, Y=loss, full range shown on both axes
+        comment: x = epoch, y = loss; low tension (0.15) shows no visible overshoot;
+          zero-based loss axis with round 0.5 ticks
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format exact match; legend labels match dataset semantics
+        comment: Exact mandated title; legend labels Training loss, Validation loss
+          and the early-stopping point; shading directly labelled
     data_quality:
       score: 15
       max: 15
@@ -170,22 +165,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows convergence, plateau, and post-overfitting divergence — the
-          full lifecycle the spec calls for
+        comment: Steep early drop, convergence, a validation minimum and a post-minimum
+          divergence while training loss keeps falling
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible, neutral ML-training scenario (cross-entropy loss over
-          60 epochs)
+        comment: Neutral ML training run, cross-entropy over 60 epochs
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Loss values and decay/divergence rates are realistic for a cross-entropy
-          training curve
+        comment: Losses 2.6 → ~0.07 (train) and minimum ~0.67 at epoch 32 rising to
+          ~1.26 are plausible for cross-entropy; the marked epoch is computed from
+          the data (no Check values in the spec)
     code_quality:
       score: 10
       max: 10
@@ -195,34 +190,34 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Flat script: data generation, plugin, mount, chart config'
+        comment: 'Top to bottom: tokens, column constants and one Data block, mount,
+          inline Chart.js plugin object (library-asked), chart config'
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic closed-form functions, no RNG
+        comment: Deterministic closed-form curves, no RNG
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No unused imports; only the Chart.js global and provided tokens
+        comment: No imports; only the Chart.js global and harness tokens
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriately simple, no fake UI or over-engineering
+        comment: Appropriate complexity, no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Follows mount-node contract; animation disabled; current Chart.js
-          v4 API
+        comment: Mount-node contract, animation disabled, current Chart.js 4 API
     library_mastery:
-      score: 8
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -230,22 +225,31 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Proper use of scales, tension, interaction mode, and theme tokens
+        comment: 'Mixed-type chart: a per-dataset type:''scatter'' override inside
+          a line chart for the stop marker, linear x scale with min/max/stepSize,
+          interaction mode ''nearest'' with intersect false'
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 2
         max: 5
-        passed: true
-        comment: Mixes a scatter dataset with a line dataset for the marker, plus
-          a custom plugin with beforeDatasetsDraw/afterDraw hooks for the region shading
+        passed: false
+        comment: Chart.js per-dataset type mixing and themed nearest-mode tooltips
+          for the HTML view; the plugin-drawn shading is a file-drawn extra and earns
+          no LM credit
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-5ee43a5243
+  rendered_at: '2026-12-15T09:01:30Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
+  - layer-composition
+  - hover-tooltips
+  - html-export
   patterns:
   - data-generation
   dataprep: []
   styling:
-  - alpha-blending
-  - minimal-chrome
+  - edge-highlighting
+  - grid-styling
