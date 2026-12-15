@@ -6,8 +6,8 @@
 const t = window.ANYPLOT_TOKENS;
 
 // Columns: set these to your data's column names
-const X1 = "Feature 1 (X1)"; // role: X1
-const X2 = "Feature 2 (X2)"; // role: X2
+const X1 = "Vibration amplitude (z-score)"; // role: X1
+const X2 = "Vibration frequency (z-score)"; // role: X2
 const CLASS = "Class"; // role: y
 
 // Seeded LCG + Gaussian via Box-Muller, so the sample is reproducible
@@ -30,12 +30,12 @@ const data = [
   ...Array.from({ length: perMoon }, (_, i) => ({
     [X1]: Math.cos(moon(i)) + gaussian() * noiseStd,
     [X2]: Math.sin(moon(i)) + gaussian() * noiseStd,
-    [CLASS]: "Class A",
+    [CLASS]: "Normal",
   })),
   ...Array.from({ length: perMoon }, (_, i) => ({
     [X1]: 1 - Math.cos(moon(i)) + gaussian() * noiseStd,
     [X2]: 0.5 - Math.sin(moon(i)) + gaussian() * noiseStd,
-    [CLASS]: "Class B",
+    [CLASS]: "Faulty",
   })),
 ];
 
@@ -63,8 +63,8 @@ const xMin = Math.min(...px) - pad;
 const xMax = Math.max(...px) + pad;
 const yMin = Math.min(...py) - pad;
 const yMax = Math.max(...py) + pad;
-const nx = 180;
-const ny = 160;
+const nx = 200;
+const ny = 200;
 const stepX = (xMax - xMin) / (nx - 1);
 const stepY = (yMax - yMin) / (ny - 1);
 
@@ -118,7 +118,7 @@ const decisionRegionPlugin = {
   },
 };
 
-// Correct points first, misclassified triangles last so none is occluded
+// Misclassified triangles get the lower `order`, which Chart.js draws last (on top)
 const pointsOf = (k, wrong) =>
   rows.flatMap((d, i) => (labelIdx[i] === k && (trainPred[i] !== k) === wrong ? [{ x: px[i], y: py[i] }] : []));
 const datasets = [
@@ -129,6 +129,7 @@ const datasets = [
     borderColor: t.pageBg,
     borderWidth: 1.5,
     pointStyle: "circle",
+    order: 1,
     pointRadius: 9,
     pointHoverRadius: 9,
   })),
@@ -139,6 +140,7 @@ const datasets = [
     borderColor: t.ink,
     borderWidth: 2,
     pointStyle: "triangle",
+    order: 0,
     pointRadius: 10,
     pointHoverRadius: 10,
   })),
@@ -163,7 +165,7 @@ new Chart(canvas, {
         font: { size: 22 },
         padding: { bottom: 16 },
       },
-      legend: { position: "top", labels: { color: t.ink, font: { size: 15 }, boxWidth: 16 } },
+      legend: { position: "top", labels: { color: t.ink, font: { size: 15 }, usePointStyle: true, pointStyleWidth: 16 } },
     },
     scales: {
       x: {
