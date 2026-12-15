@@ -2,126 +2,113 @@ library: chartjs
 language: javascript
 specification_id: root-locus-basic
 created: '2026-06-18T00:20:48Z'
-updated: '2026-06-18T00:57:09Z'
+updated: '2026-12-15T11:10:34Z'
 generated_by: claude-sonnet
-workflow_run: 27727591689
+workflow_run: 49525014088
 issue: 4414
-language_version: 22.22.3
-library_version: 4.4.7
+language_version: 22.23.5
+library_version: 4.6.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/root-locus-basic/javascript/chartjs/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/root-locus-basic/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/root-locus-basic/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/root-locus-basic/javascript/chartjs/plot-dark.html
-quality_score: 86
+quality_score: 85
 review:
   strengths:
-  - Sophisticated Durand-Kerner root-finding algorithm correctly traces all three
-    locus branches with 600 data points each, producing smooth and accurate pole trajectories
-    for G(s) = K/[s(s+2)(s+4)]
-  - Three custom Chart.js plugins implement gain-direction arrows (afterDatasetsDraw
-    with canvas path drawing), theme-adaptive background (beforeDraw fillRect), and
-    inline ζ/ωn reference labels using scale.getPixelForValue() for precise coordinate
-    conversion
-  - 'All spec-required features present: open-loop pole × markers, amber stability-boundary
-    triangles at ±j√8 ≈ ±j2.83, constant-ζ damping-ratio rays and constant-ωn natural-frequency
-    semicircular arcs as dashed overlays, and per-branch gain-direction arrows'
-  - Legend filter correctly excludes the six reference-overlay datasets (ζ and ωn
-    lines) so the legend shows only the three locus branches, open-loop poles, and
-    stability boundary — clean and focused
-  - Imprint palette used in canonical order (palette[0] green, palette[1] lavender,
-    palette[2] blue) for branches; amber anchor for stability boundary; data colors
-    identical between light and dark renders with correct theme-adaptive chrome throughout
+  - Closed-loop poles computed from the characteristic polynomial s³ + 6s² + 8s +
+    K for 601 gains, so branches, breakaway near -0.85 and the ±j2.83 crossings fall
+    out of the data
+  - Imaginary-axis crossings and their gain (K = 48) are found from the computed branches,
+    not typed in, and shown as amber triangles named in the legend
+  - Constant-ζ rays and constant-ωn arcs drawn as grid-token dashed datasets behind
+    the locus, with direct on-chart labels placed clear of markers and legend
+  - 'Idiomatic Chart.js: scatter datasets with showLine for trajectories, crossRot
+    pointStyle for the open-loop poles, legend labels.filter hiding the reference
+    datasets'
+  - Theme tokens threaded through every chrome element; both renders read cleanly
+    and the data colors are identical
   weaknesses:
-  - 'ωn=2 label is positioned right-aligned at x=-2 (the exact x of the open-loop
-    pole at -2), causing the trailing characters of the label to overlap with the
-    × marker (pointRadius=12). Fix: offset the label further left, e.g. use x = xs.getPixelForValue(-wn)
-    - 20 instead of -6, or shift the ωn=2 entry to x=-2.3 so the text clears the marker.'
-  - 'ζ reference labels are drawn at py = ys.getPixelForValue(Y_MAX) + 2, placing
-    them at the very top boundary of the plot area with only 2 CSS px of clearance.
-    Combined with the minimal top padding (layout.padding.top = 4), the upper region
-    feels cramped. Fix: set Y_MAX to 3.3 or draw ζ labels 8–10 px lower (py + 10)
-    so they sit comfortably inside the chart with breathing room.'
-  - Layout padding is very tight (top:4, right:20, bottom:10, left:10), reducing whitespace
-    around the plot. Increase to at least {top:16, right:24, bottom:16, left:16} to
-    give axis labels and tick numbers more room.
+  - 'VQ-03 (both): the three branch entries in the legend show hollow circles, while
+    the branches are 2.5 px lines without markers, so the glyph does not match the
+    mark → line samples for the branch datasets (pointStyle: ''line'' on those datasets).
+    Likely cause: legend.labels.usePointStyle: true with the default circle pointStyle
+    on the line datasets.'
+  - 'SC-02 (both): the axes are not equally scaled: about 159 px per unit on the real
+    axis against about 136 px per unit on the imaginary axis (−14 %), so the ωn circles
+    draw as wide ellipses → equal px per unit on both axes. Likely cause: X_SPAN =
+    2·Y_MAX·16/9 uses the canvas aspect, not the plot area''s (about 2.08:1 after
+    title, legend and axis titles).'
+  - 'Suggestion: the edge ticks 3.3/−3.3 and −7.0/4.7 sit right next to round ticks;
+    round limits would give a cleaner scale.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1), matching the required surface — not pure white.
-      Chrome: Title "root-locus-basic · javascript · chartjs · anyplot.ai" in dark ink at top, clearly readable. Axis labels "Real Axis" and "Imaginary Axis" in dark ink, readable. Tick labels in inkSoft, readable. Legend shows five entries (three branches, open-loop poles, stability boundary) in one row, readable.
-      Data: Three locus branches in Imprint palette order — Branch 1 (green #009E73) starting at origin and curving up through the stability crossing; Branch 2 (lavender #C475FD) starting at -2 and curving downward; Branch 3 (blue #4467A3) going left from -4 as a horizontal line. Open-loop pole × markers at 0, -2, -4 on the real axis. Amber stability-boundary triangles at ±j2.83 on the imaginary axis. Constant-ζ damping-ratio rays (0.3, 0.5, 0.7) and constant-ωn semicircular arcs (1, 2, 3) rendered as subtle dashed overlays. Gain-direction arrows on each branch. First series is #009E73 ✓.
-      Overlap note: The "ωn=2" label and the × marker at the open-loop pole x=-2 are in the same area; the trailing characters of the label slightly overlap the marker.
-      Legibility verdict: PASS — all text readable; minor overlap of ωn=2 label with × marker at x=-2.
+      Background: warm off-white #FAF8F1 across the whole canvas, not pure white.
+      Chrome: title 'root-locus-basic · javascript · chartjs · anyplot.ai' in dark ink at the top; legend row below it (Branch 1 (pole at 0), Branch 2 (pole at -2), Branch 3 (pole at -4), Open-loop poles, Stability boundary (K = 48)); 'Real Axis' and 'Imaginary Axis' titles and ticks in soft ink; ζ=0.7/0.5/0.3 labels inside the plot top and ωn=3/2/1 labels just above the real axis, clear of the markers. All readable.
+      Data: Branch 1 green #009E73 leaves 0, breaks away near -0.85 and rises through the amber triangle at +j2.83 into the right half-plane; Branch 2 lavender mirrors it downward; Branch 3 blue runs left from -4 along the real axis. Filled direction arrows on all three. Black × markers at 0, -2, -4. Dashed light ζ rays and ωn arcs behind the locus; the arcs look slightly elliptical (x and y scales differ).
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17), matching the required dark surface — not pure black.
-      Chrome: Title in light ink (#F0EFE8), clearly readable against the dark background. Axis labels and tick labels in theme-adapted light tones, all readable. No dark-on-dark failures observed; no black text on near-black background.
-      Data: Locus branch colors identical to the light render — green Branch 1, lavender Branch 2, blue Branch 3. Open-loop pole markers visible as light × symbols. Amber stability-boundary triangles visible at ±j2.83. Reference ζ/ωn dashed overlays visible against dark background. Data colors are identical to the light render; only chrome (text, grid, background) flips.
-      Legibility verdict: PASS — all text and data elements readable on the dark surface.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title, legend, axis titles, ticks and the ζ/ωn labels in light ink tones; no dark-on-dark text anywhere.
+      Data: branch colors, arrows and amber triangles identical to the light render; × markers flip to light ink; the grid and reference overlays use the dark grid token and stay visible but subtle.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 25
+      score: 29
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: 'All font sizes explicitly set; title 22px adaptive, axis labels
-          15px, tick labels 13px, legend 14px, ref labels 22px bold. Readable in both
-          themes. Minor deduction: ωn label cluster on real axis slightly crowded;
-          ζ labels at Y_MAX boundary tight.'
+        comment: All text sized explicitly (title 22, axis titles 15, ticks 13, legend
+          14, reference labels 22 px CSS) and readable in both themes; no dark-on-dark.
       - id: VQ-02
         name: No Overlap
-        score: 4
+        score: 6
         max: 6
         passed: true
-        comment: 'Minimal overlap: ωn=2 label right-aligned at x=-2 slightly overlaps
-          the × marker at the open-loop pole at -2. Other text elements are clear.'
+        comment: 'No collisions: the ζ labels sit inside the plot under the legend,
+          the ωn labels sit above the real axis clear of the × markers.'
       - id: VQ-03
         name: Element Visibility
         score: 5
         max: 6
         passed: true
-        comment: 'All locus branches clearly visible with borderWidth=2.5. Gain-direction
-          arrows functional. Open-loop poles and stability markers prominent. Minor:
-          arrows at fixed midIdx may not always be at the most visually informative
-          curve point.'
+        comment: Branches, arrows, × markers and amber triangles all clearly visible;
+          the legend shows hollow circles for the three line branches (defect line).
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: 'Imprint palette positions 1-3 used for branches — CVD-safe. Amber
-          anchor for stability boundary. Redundant encoding: branches also distinguished
-          by trajectory (horizontal, upper, lower arcs).'
+        comment: Imprint positions 1-3 plus amber; branches also separated by position;
+          CVD-safe.
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: 'Canvas gate passed. Plot fills canvas well. Minor deduction: layout
-          padding very tight (top:4, right:20, bottom:10, left:10), leaving minimal
-          breathing room at top and bottom edges.'
+        comment: Plot fills the landscape canvas with balanced padding; nothing cut
+          off; title and axis labels proportionate.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Title correct format. Axes labeled 'Real Axis' and 'Imaginary Axis'
-          — appropriate descriptive labels for the complex plane; units not applicable
-          for this dimensionless system.
+        comment: Title in the mandated format; 'Real Axis' / 'Imaginary Axis' are
+          the standard s-plane labels.
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series (Branch 1) uses t.palette[0] = #009E73. Multi-series
-          in canonical Imprint order. Background via t.pageBg (#FAF8F1 light, #1A1A17
-          dark). Chrome tokens used for all non-data elements. Data colors identical
-          between renders.'
+        comment: 'Branch 1 is #009E73, Imprint order for branches, amber token for
+          the crossings; #FAF8F1 / #1A1A17 surfaces; data colors identical across
+          themes.'
     design_excellence:
-      score: 12
+      score: 11
       max: 20
       items:
       - id: DE-01
@@ -129,28 +116,25 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Above defaults: three custom Chart.js plugins, gain-direction arrows,
-          filtered legend, adaptive title font size. Not quite FiveThirtyEight-level
-          due to the ωn overlap and tight layout.'
+        comment: 'Beyond the baseline: direct on-chart ζ/ωn labels in a bolder soft-ink
+          weight that read as a secondary layer, and a filtered legend that names
+          each branch''s starting pole.'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: 'Axis border removed (border: {display: false}). Grid via theme token
-          (subtle). Reference overlays styled as dashed thin lines. Tight padding
-          prevents a higher score.'
+        comment: Axis borders removed, reference grid in the grid token with two dash
+          patterns (rays vs arcs), labels placed clear of markers and legend.
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: 'Good storytelling: gain-direction arrows show pole migration direction,
-          stability-boundary markers highlight the key engineering insight (K=48 →
-          imaginary axis crossing), reference ζ/ωn grid provides control design context.
-          Clear focal point.'
+        comment: The crossing gain K = 48 is computed and put into the legend, so
+          the stability limit is the focal point of the chart.
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -158,35 +142,31 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Root locus plot correctly implemented as Chart.js scatter with showLine:true.
-          Three branches trace pole migration through complex plane as K increases
-          from 0 to 70.
+        comment: Correct root locus of one system; no asymptotes, regions or second
+          locus.
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
         passed: true
-        comment: 'All spec features present: open-loop pole × markers, locus branches
-          as continuous curves, gain-direction arrows, real-axis segments (naturally
-          traced by root locus computation), imaginary axis crossings (stability boundary
-          triangles at ±j√8), constant-ζ rays, constant-ωn arcs. No zeros in this
-          system — zero markers N/A.'
+        comment: 'Poles as x markers, continuous branches with arrows, real-axis segments,
+          imaginary-axis crossings marked, ζ/ωn grid all present; equal axis scaling
+          (C4) is missed: ~159 vs ~136 px per unit (defect line).'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X=Real Axis (real part of closed-loop poles), Y=Imaginary Axis (imaginary
-          part). All three branches fully traced. Axes span the full range of pole
-          motion.
+        comment: X = real part, Y = imaginary part; all branches shown within the
+          data-derived limits; marks at their computed values.
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: 'Title: ''root-locus-basic · javascript · chartjs · anyplot.ai''
-          — correct format. Legend shows Branch 1/2/3, Open-loop poles, Stability
-          boundary. Reference overlays correctly filtered from legend.'
+        comment: Title correct; legend entries readable text (branch with its starting
+          pole, open-loop poles, stability boundary with K); reference overlays labelled
+          directly.
     data_quality:
       score: 15
       max: 15
@@ -196,26 +176,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Shows all root locus features: real-axis branches, complex-plane
-          migration, breakaway point at ≈-0.845, stability boundary crossing, asymptotic
-          behavior. Both real and imaginary parts of pole motion covered.'
+        comment: Shows real-axis segments, breakaway near -0.85, complex branches
+          mirrored, crossing into the right half-plane, a branch to -infinity.
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: G(s)=K/[s(s+2)(s+4)] is a classic control systems textbook example.
-          Poles at 0, -2, -4 are physically realistic (marginally stable + stable
-          open-loop poles). Neutral educational context.
+        comment: G(s) = K/[s(s+2)(s+4)] is the classic textbook control system; neutral.
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: K range 0–70 correctly spans from open-loop poles through stability
-          crossing (K=48) and beyond. Axis range X:-8.33 to 2.34, Y:-3 to 3 covers
-          all branch activity. Breakaway at ≈-0.845 visible. Equal pixel-per-unit
-          scaling preserves geometric relationships.
+        comment: 'Checked: open-loop poles at 0, -2, -4; crossings at ±j2.83 (√8)
+          with K = 48 computed from the roots (Routh value 48); breakaway around -0.85
+          on the axis.'
     code_quality:
       score: 10
       max: 10
@@ -225,70 +201,64 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Two helper functions (evalCubic, cubicRoots) are minimal and necessary
-          — polynomial root finding is unavoidable for a root locus plot. No over-engineering
-          or unnecessary abstractions.
+        comment: Constants → data block → plot; short helpers evalCubic/cubicRoots/rayEnd
+          above use; plugins are the Chart.js idiom.
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Durand-Kerner initialized with fixed complex seeds {re:0.5,im:0.6},
-          {re:-0.7,im:0.3}, {re:0.2,im:-0.8}. No random number generation. Deterministic
-          for all K values.
+        comment: Fully deterministic (fixed Durand–Kerner seeds, no randomness).
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports — Chart.js is a global, ANYPLOT_TOKENS from window. Only
-          used globals referenced.
+        comment: No imports; only harness globals used.
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean, well-organized code with appropriate complexity for the task.
-          Custom plugins properly structured. No fake UI or interactivity simulated.
+        comment: Root finding written out is acceptable (Chart.js has no computation);
+          limits and crossings derived from the data, no dead code.
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'Chart.js harness contract followed: canvas appended to #container,
-          animation:false, responsive:true, maintainAspectRatio:false. Orientation
-          directive on its own line. Harness generates plot-{theme}.png and .html.'
+        comment: 'Canvas appended to #container, responsive, maintainAspectRatio false,
+          animation false; harness writes PNG + HTML.'
     library_mastery:
-      score: 9
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: 'Expert Chart.js usage: scatter type with showLine for line-connected
-          trajectories, pointRadius:0 on branch datasets, custom pointStyle for landmarks,
-          legend filter function, borderDash for reference overlays, plugin registration
-          pattern.'
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
         passed: true
-        comment: 'Chart.js plugin API (beforeDraw, afterDatasetsDraw hooks) used for
-          background painting, gain arrows, and reference labels. scale.getPixelForValue()
-          for data→pixel coordinate conversion — distinctively Chart.js. Legend filter
-          is also a Chart.js-specific API. Slight deduction: similar canvas-drawing
-          approaches exist in other libraries.'
+        comment: Scatter datasets with showLine for trajectories, crossRot/triangle
+          pointStyles for landmarks, legend labels.filter to hide reference datasets.
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: Chart.js plugin hooks (beforeDraw, afterDatasetsDraw) with scale.getPixelForValue
+          for gain arrows and reference labels.
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-5ee43a5243
+  rendered_at: '2026-12-15T11:06:49Z'
 impl_tags:
   dependencies: []
   techniques:
-  - annotations
   - custom-legend
+  - annotations
   patterns:
   - data-generation
   - iteration-over-groups
   dataprep: []
-  styling: []
+  styling:
+  - minimal-chrome
