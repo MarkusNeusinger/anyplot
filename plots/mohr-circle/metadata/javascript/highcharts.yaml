@@ -2,131 +2,130 @@ library: highcharts
 language: javascript
 specification_id: mohr-circle
 created: '2026-08-26T09:08:41Z'
-updated: '2026-08-26T09:26:08Z'
+updated: '2026-12-15T00:37:57Z'
 generated_by: claude-sonnet
-workflow_run: 32950409402
+workflow_run: 49429945549
 issue: 4432
-language_version: 22.23.2
-library_version: 12.6.0
+language_version: 22.23.5
+library_version: 13.1.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/mohr-circle/javascript/highcharts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/mohr-circle/javascript/highcharts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/mohr-circle/javascript/highcharts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/mohr-circle/javascript/highcharts/plot-dark.html
-quality_score: 92
+quality_score: 88
 review:
   strengths:
-  - 'Correct physics: circle center, radius, sigma1, sigma2, tau_max, and 2-theta-p
-    are all mathematically consistent and correctly rendered'
-  - Genuine equal-aspect-ratio enforcement via dynamic pixel-scale computation in
-    chart.events.load, so the circle renders as a true circle instead of an ellipse
-  - Distinctive custom Highcharts renderer technique (chart.renderer.arc + halo-backed
-    renderer.label) for the 2-theta-p angle annotation, avoiding the dashed arc cutting
-    through the text
-  - 'Palette compliance: canonical Imprint order used correctly across all series
-    (green circle, lavender stress points, blue principal stresses, ochre max-shear
-    markers), identical between light and dark renders'
-  - Direct point labeling with legend disabled keeps the chart uncluttered while every
-    element stays identified
-  - Realistic engineering scenario (steel shaft under combined bending and torsion)
-    with plausible stress magnitudes for the domain
+  - 'Correct geometry checked against the data: center 80 MPa, radius √(40² + 55²)
+    = 68.0 MPa, σ1 = 148.0, σ2 = 12.0, τmax = 68.0 and 2θp = atan2(55, 40) = 54.0°,
+    all computed from sigma_x/sigma_y/tau_xy rather than placed'
+  - 'True equal aspect ratio: chart.events.load computes one pixel-per-MPa scale and
+    re-sets both axes'' extremes with setExtremes, so the circle is round on the square
+    canvas'
+  - Per-point dataLabels with individual align/x/y offsets and page-colored label
+    backgrounds keep σ1, σ2, τmax and the A/B labels off the circle stroke and the
+    dashed reference lines
+  - A and B sit on opposite ends of a dashed diameter through the center dot, and
+    the 2θp arc spans exactly the angle between the +σ axis and the radius to A
+  - Canonical Imprint order (green circle, then the next positions for stress points,
+    principal stresses, max shear) with distinct marker shapes, identical in both
+    themes; chrome threads ink/inkSoft/grid tokens
+  - Library-native tooltip on the marker series shows σ and τ in MPa in the HTML view
   weaknesses:
-  - Title occupies only ~45% of plot width, slightly under the 50-70% comfortable
-    range for a title this length (minor, no clipping or overflow)
-  - 'Chrome around the origin is a bit busy: grid lines plus the dashed diameter (A-B)
-    line, the dashed sigma=center reference line, and the dashed angle arc all converge
-    near the center — consider lightening or dropping the sigma=center reference line
-    since the diameter line and angle arc already anchor that geometry'
-  - LM-02 distinctive-feature usage (renderer.arc/label for annotation) is solid but
-    not maximal; could be pushed further into more uniquely Highcharts-specific territory
+  - 'Suggestion: give the bottom marker its value too ("−τmax = −68.0") so it reads
+    like its top counterpart.'
+  - 'Suggestion: drop the xAxis/yAxis min and max at lines 108–109 and 122–123 into
+    one padding constant, since the load handler recomputes the extremes anyway.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 — not pure white.
-      Chrome: Bold dark title "mohr-circle · javascript · highcharts · anyplot.ai" and gray subtitle "Steel shaft under combined bending and torsion" at top, both clearly readable. Axis titles "Normal Stress σ (MPa)" (x) and "Shear Stress τ (MPa)" (y) in medium-gray, dark tick labels on both axes, subtle light-gray gridlines. Solid reference lines through sigma=0/tau=0 and a dashed reference line at sigma=center, all in soft ink gray.
-      Data: A brand-green (#009E73) circle traces the Mohr's circle locus. A gray dashed diameter line connects point A(120, 55) and point B(40, -55), both marked with lavender (#C475FD) circular markers and labeled. Principal stresses sigma2=12.0 and sigma1=148.0 are marked with navy-blue (#4467A3) diamonds on the horizontal axis. Max shear stress tau_max=68.0 and -tau_max are marked with ochre (#BD8233) triangles at the top/bottom of the circle. A small dark dot marks the center, and a dashed angle arc with a halo-backed label reads "2θp = 54.0°". All data-label text sits on/near the plot without overlapping other elements.
-      Legibility verdict: PASS — every title, axis label, tick label, and data annotation is clearly readable against the light background; no overlap or clipping observed.
+      Background: warm off-white, consistent with #FAF8F1, square 2400x2400 canvas.
+      Chrome: bold dark title "mohr-circle · javascript · highcharts · anyplot.ai" with a gray subtitle "Steel shaft under combined bending and torsion"; axis titles "Normal Stress σ (MPa)" and "Shear Stress τ (MPa)" in ink-soft gray; tick labels 0–160 (x) and −90–90 (y) readable; subtle gray grid; solid reference lines at σ=0 and τ=0, a dashed one at σ=80 (center).
+      Data: brand-green #009E73 circle centered at (80, 0) with radius 68; lavender circle markers A(120, 55) and B(40, −55) joined by a dashed gray diameter through a dark center dot; blue diamonds σ2 = 12.0 and σ1 = 148.0 on the horizontal axis with outward labels; ochre triangles at the top (τmax = 68.0) and bottom (−τmax); a dashed arc from the +σ direction to the radius toward A labeled "2θp = 54.0°" on a page-colored halo. No overlap or clipping.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 — not pure black.
-      Chrome: Title and subtitle now render in light/off-white text, axis titles and tick labels in light gray, gridlines a subtle light-on-dark tint, reference lines in light ink-soft gray. All chrome elements flipped correctly from the light render.
-      Data: The same brand-green circle, lavender A/B stress-point markers, navy-blue principal-stress diamonds, and ochre max-shear triangles as the light render — colors are pixel-identical to the light theme; only the background, text, and grid flipped. The center dot is now light-colored to remain visible against the dark background.
-      Legibility verdict: PASS — no dark-on-dark failures found; every label (including the halo-backed "2θp = 54.0°" annotation) remains fully legible, and the halo backing correctly switched to the dark page color so it doesn't show as a light box on the dark theme.
+      Background: warm near-black, consistent with #1A1A17.
+      Chrome: title, subtitle, axis titles and tick labels flip to light text; grid subtle light-on-dark; reference lines light gray. No dark-on-dark text anywhere.
+      Data: same green circle, lavender A/B, blue diamonds and ochre triangles as the light render — categorical colors identical; center dot and dashed diameter/arc now light. Label halos switch to the dark page color.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set, readable in both themes; title slightly
-          under the 50-70% width guideline but not cramped or clipped
+        comment: All font sizes set explicitly (22/16/14 px in the 1200 px mount);
+          every label readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No overlapping text or data elements in either render
+        comment: No text collisions; labels offset clear of the circle stroke and
+          the reference lines, halos where lines cross
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Markers and line weights well adapted to a sparse, single-circle
-          dataset
+        comment: 3 px circle stroke and 6–7 px markers prominent for the handful of
+          key points
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Distinct hues plus distinct marker shapes and page-bg outline strokes
-          for definition; no reliance on hue alone
+        comment: Distinct marker shapes (circle, diamond, triangle) back up hue; good
+          contrast in both themes
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Circle and annotations fill a large, well-balanced portion of the
-          square canvas
+        comment: Circle fills most of the square plot area; margins from the equal
+          aspect ratio are permitted by the spec
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Both axis titles are descriptive and include units (MPa)
+        comment: Normal Stress σ (MPa) and Shear Stress τ (MPa), exactly as the Notes
+          ask
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series is #009E73; remaining series follow canonical Imprint
-          order; theme-correct chrome and identical data colors across both renders'
+        comment: 'First series #009E73, then Imprint positions 2–4 in canonical order;
+          theme-correct backgrounds and chrome in both renders'
     design_excellence:
-      score: 14
+      score: 12
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: Thoughtful custom renderer-based angle annotation and direct labeling
-          in place of a legend, clearly above a library default
+        comment: 'Clear typographic hierarchy: bold ink data labels vs. lighter inkSoft
+          angle label and chrome, plus a context subtitle'
       - id: DE-02
         name: Visual Refinement
         score: 4
         max: 6
         passed: true
-        comment: Subtle grid and axis lines with generous whitespace, though the cluster
-          of dashed reference lines near the center is slightly busy
+        comment: Page-colored label backgrounds and per-label offsets chosen so no
+          stroke cuts through text; halo-backed angle label
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Color- and shape-coded series plus the angle annotation create a
-          clear visual hierarchy that guides the reader through the geometry
+        comment: Subtitle ties the stress state to a concrete member; the green circle
+          dominates with subordinate gray construction lines
     spec_compliance:
       score: 15
       max: 15
@@ -136,28 +135,27 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct Mohr's circle rendered as a true circle via an equal-aspect-ratio
-          trick
+        comment: Mohr's circle on σ–τ axes
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Principal stresses, tau_max, points A/B, 2-theta-p annotation, equal
-          aspect ratio, grid, and center reference lines are all present
+        comment: 'All Notes and C1–C5 present: center/radius, σ1/σ2, ±τmax, A/B on
+          a diameter, 2θp arc at the center, equal aspect, light grid and center reference
+          lines'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: sigma on x, tau on y, full circle visible with margin
+        comment: σ on x, τ on y, every mark at its computed value, circle fully visible
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches the mandated format exactly; no legend needed since
-          every element is directly labeled
+        comment: Mandated title format; legend disabled, every element directly labeled
     data_quality:
       score: 15
       max: 15
@@ -167,22 +165,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Shows all aspects: principal stresses, max shear, stress points,
-          and rotation angle'
+        comment: Shows principal stresses, max shear, both stress points and the principal-plane
+          angle
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral, comprehensible mechanical-engineering scenario (steel shaft
-          under combined bending and torsion)
+        comment: Steel shaft under combined bending and torsion; neutral engineering
+          scenario
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Stress magnitudes (120/40/55 MPa) are realistic for steel and the
-          derived values are mathematically correct
+        comment: 'Checked: center (120+40)/2 = 80, R = √(40²+55²) = 68.0, σ1 148.0,
+          σ2 12.0, 2θp = 54.0° — read off the axes and computed in code'
     code_quality:
       score: 10
       max: 10
@@ -192,60 +190,66 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat data-then-chart structure; the load event callback is the idiomatic
-          way to do post-render pixel math in Highcharts
+        comment: 'Top to bottom: data → derived values → chart; the load callback
+          holds only the post-layout aspect fix and the angle arc the library hands
+          pixel coordinates for'
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic hard-coded stress values
+        comment: Deterministic fixed stress state
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No unused imports; only the provided ANYPLOT_TOKENS/Highcharts globals
-          are used
+        comment: Only the provided Highcharts and ANYPLOT_TOKENS globals
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: No fake UI or over-engineering; complexity matches the custom annotation
-          requirement
+        comment: Appropriate complexity; the parametric circle is the core-bundle
+          way to draw it
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Uses Highcharts.chart("container", ...) with animation disabled per
-          the mount-node contract
+        comment: 'Renders into #container with animation disabled; current API'
     library_mastery:
-      score: 9
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: Expert use of the series API plus chart.renderer for custom annotations
-          and events.load for post-layout adjustments
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
         passed: true
-        comment: chart.renderer.arc/label with a halo-backed label and dynamic toPixels-based
-          equal-aspect scaling are genuinely Highcharts-specific techniques
+        comment: Series API with per-point dataLabels configs, chart.events.load with
+          axis.toPixels and setExtremes(…, false) + a single redraw
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: true
+        comment: Per-point dataLabels with background boxes and formatter; the renderer
+          arc/label is a small extra and earns no LM point
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-61624e3655
+  rendered_at: '2026-12-15T00:34:44Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
-  patterns:
-  - data-generation
+  - hover-tooltips
+  - html-export
+  - layer-composition
+  patterns: []
   dataprep: []
   styling:
+  - publication-ready
   - edge-highlighting
+  - grid-styling
