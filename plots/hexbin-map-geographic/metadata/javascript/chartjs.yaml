@@ -2,9 +2,9 @@ library: chartjs
 language: javascript
 specification_id: hexbin-map-geographic
 created: '2026-08-25T02:04:20Z'
-updated: '2026-12-15T08:04:06Z'
+updated: '2026-12-15T08:13:22Z'
 generated_by: claude-sonnet
-workflow_run: 49492336170
+workflow_run: 49493903380
 issue: 3767
 language_version: 22.23.5
 library_version: 4.6.1
@@ -12,102 +12,84 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/hexbin-ma
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/hexbin-map-geographic/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/hexbin-map-geographic/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/hexbin-map-geographic/javascript/chartjs/plot-dark.html
-quality_score: 81
+quality_score: 88
 review:
   strengths:
-  - Genuine axial hex binning (cube rounding) from raw lat/lon, handed to Chart.js
-    as one scatter dataset whose per-point pointStyle is a pre-rendered hexagon canvas
+  - Genuine axial hex binning (cube rounding) of raw lat/lon handed to Chart.js as
+    one scatter dataset, each cell drawn as a per-point HTMLCanvasElement pointStyle
+  - hexSize plugin (beforeDatasetsUpdate) sizes every hexagon from HEX_SIZE through
+    the scales' pixel extents, so neighbouring cells share edges and tile the grid
+    at any canvas size
   - imprint_seq fields ramp with each theme's stops (t.seqFields), opacity falling
-    from 1 to 0.7 toward the dense cells, and a colorbar gradient that carries the
-    same opacity
-  - Colorbar title names the statistic ('Sightings per hex (count)') and sits in the
-    empty upper-right corner
-  - Theme-correct chrome in both renders, including the Coastline legend label (fontColor
-    from t.ink)
-  - Tooltip surfaces count, sum, mean pod size and cell-center coordinates for each
-    hexagon in the HTML
-  - 'Realistic, neutral scenario: gray whale sightings at real Central California
-    feeding grounds; data block with role constants and a fixed-seed LCG'
+    from 1 to 0.7 toward dense cells, and a colorbar gradient carrying the same opacity
+    with round ticks 0-80 and a title naming the statistic
+  - Coastline drawn over the cells via dataset order and keyed by a real line sample
+    in the legend (usePointStyle + generateLabels)
+  - Peak cell callout '84' picks dark or light ink from the cell as drawn (top stop
+    blended at 0.7 alpha), readable in both themes
+  - Tooltip surfaces count, pod-size sum and mean and the cell-center coordinates
+    in the HTML
+  - 'Realistic, neutral scenario: gray whale sightings around real Central California
+    feeding grounds, filtered to the ocean side of the coast, fixed-seed LCG'
   weaknesses:
-  - 'SC-02 (both): the hexagon icons are a fixed 78 px wide and do not tile the hex
-    grid — cells in a row sit about 140 px apart with about 60 px gaps, rows nearly
-    touch, no two cells share an edge, and each icon covers only about half of its
-    data cell, so points at a cell''s edge lie outside the drawn hexagon (C1) → size
-    each hexagon from the cell''s data extent, its pixel radius from scales.x.getPixelForValue(HEX_SIZE·√3/2)
-    and the y scale, so neighbouring cells meet. Likely cause: ICON_PX = 78 constant
-    and pointRadius: ICON_PX / 2 instead of a radius derived from HEX_SIZE through
-    the scales.'
-  - 'VQ-01 (light): the peak callout ''84'' is near-black ink on the dark-violet cell
-    (blended #351E45 at alpha 0.7, about 3:1) and reads weakly → light ink (t.pageBg)
-    on that cell, at least 4.5:1. Likely cause: peakInk tests the luminance of the
-    opaque top stop rampRgb(t.seqFields, 1) and ignores the 0.7 alpha that lightens
-    the drawn cell.'
-  - 'VQ-03 (both): the ''Coastline'' legend glyph is a hollow rectangle, not the 2.5
-    px line it keys → a line sample. Likely cause: legend.labels.usePointStyle is
-    not set, so pointStyle: ''line'' in generateLabels is ignored.'
-  - 'SC-03 (both): the colorbar is labelled only at 0 and 84, so no count can be read
-    off a middle color → round ticks across the range (0, 20, 40, 60, 80). Likely
-    cause: colorbarPlugin writes only the maxCount and ''0'' labels.'
-  - 'DQ-03 (both): cells at about 122.5°W 38.6°N and 121.0–121.5°W 38.3–38.6°N lie
-    east of the coast, putting whale sightings on land → drop points north of the
-    coastline''s first vertex or extend the coastline north. Likely cause: coastLonAtLat
-    returns the southern end''s longitude (−119.85) for any latitude above 38.3, so
-    the ocean filter passes inland points.'
+  - 'Suggestion: the x axis autoskips 124 and 120 next to the 124.6 and 119.6 end
+    ticks, leaving uneven tick spacing; whole-degree ticks only (bounds rounded outward)
+    would read more evenly.'
+  - 'Suggestion: about 790 sightings survive the ocean filter, a little under the
+    spec''s 1,000-point lower bound; a larger sample would sit inside the Data range.'
   - 'Suggestion: a subtle land fill east of the coastline would anchor the geography
     more strongly.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: title 'hexbin-map-geographic · javascript · chartjs · anyplot.ai' in dark ink at about 37% of the width; 'Coastline' legend below it; axis titles 'Longitude (°W)' / 'Latitude (°N)' and tick labels (124.6–119.6, 33.7–38.9) dark and readable; subtle warm grid; colorbar top right 'Sightings per hex (count)', 0 to 84, readable.
-      Data: about 70 pointy-top hexagons colored by the imprint_seq light fields ramp (pale mint for low counts through brand green and deep blue to a muted violet peak), with a page-colored edge; four clusters (Cordell Bank, Monterey canyon, Big Sur, Point Conception) and scattered single cells; dark-grey smoothed coastline drawn over the cells. Cells sit in rows with wide gaps between neighbours rather than a tessellation. Peak cell labelled '84' in dark ink on the violet cell (weaker contrast). A few cells north of 38.3°N lie east of the coastline (on land).
-      Legibility verdict: PASS (peak label low-contrast but readable)
+      Chrome: title 'hexbin-map-geographic · javascript · chartjs · anyplot.ai' in dark bold ink at about 37% of the width; 'Coastline' legend with a dark line sample below it; axis titles 'Longitude (°W)' / 'Latitude (°N)' and tick labels (124.6–119.6, 33.7–38.6) dark and readable; subtle warm grid; colorbar in the free upper-right corner titled 'Sightings per hex (count)' with ticks 0, 20, 40, 60, 80.
+      Data: about 75 pointy-top hexagons (wide under the projection) that now tessellate: neighbouring cells share edges with a thin page-colored seam. Colored by the imprint_seq light fields ramp, pale mint for low counts through brand green and deep blue to a muted violet peak; four clusters (Cordell Bank, Monterey canyon, Big Sur, Point Conception) plus scattered single cells; dark-grey smoothed coastline drawn over the cells. Peak cell labelled '84' in light ink on the violet cell, clearly readable. No cells north of the coastline's start on land.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
-      Chrome: title, legend label 'Coastline', axis titles, tick labels and colorbar text all in light ink and readable; no dark-on-dark text; grid subtle.
-      Data: same cells at the same positions, colored with the dark fields stops (dark olive for low counts through brand green to pale blue-lavender at the peak), as a continuous ramp should flip; light-grey coastline; peak '84' in dark ink on the pale cell, readable.
+      Chrome: title, 'Coastline' legend (light line sample), axis titles, tick labels and colorbar text all in light ink and readable; no dark-on-dark text; grid subtle.
+      Data: same cells at the same positions, colored with the dark fields stops (dark olive for low counts through brand green to pale blue-lavender at the peak), as a continuous ramp should flip; cells separated by thin dark seams; light-grey coastline; peak '84' in dark ink on the pale lavender cell, readable.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
-        passed: false
-        comment: Sizes set explicitly (title 22, axis titles/legend/colorbar 16, ticks
-          14) and readable in both themes; the peak callout '84' in the light render
-          is dark ink on the dark-violet cell at about 3:1 (defect line)
+        passed: true
+        comment: Sizes set explicitly (title 22, legend/axis titles/colorbar 16, ticks
+          14) and readable in both themes; peak '84' takes the ink that reads on the
+          drawn cell
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collides with text, data or the colorbar; the colorbar sits
-          in the empty upper-right corner
+        comment: No text collides with text or data; colorbar sits in the empty upper-right
+          corner
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: Cells clearly visible in both themes; the Coastline legend glyph
-          is a hollow box, not the line it keys (defect line)
+        passed: true
+        comment: Cells clearly visible in both themes; Coastline legend shows a line
+          sample matching the 2.5 px line
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: imprint_seq fields ramp varies in lightness and hue; low-count cells
-          stay distinguishable from both pages
+        comment: Fields ramp varies in lightness and hue; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Plot area fills the canvas, colorbar inside the free corner, nothing
-          cut off
+        comment: Plot area fills the canvas, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -119,27 +101,27 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'imprint_seq fields stops of each theme via t.seqFields (light mint→green→blue→violet,
-          dark olive→green→pale blue); backgrounds #FAF8F1/#1A1A17; chrome theme-correct'
+        comment: 'imprint_seq fields stops of each theme via t.seqFields; backgrounds
+          #FAF8F1 / #1A1A17; chrome theme-correct'
     design_excellence:
-      score: 10
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 4
+        score: 5
         max: 8
         passed: true
-        comment: 'The style-guide baseline: Imprint ramp, theme tokens, explicit sizes;
-          nothing decided beyond it'
+        comment: 'Beyond the baseline: a colorbar whose gradient carries the cells''
+          opacity fall-off, rotated statistic title and tick marks typeset to match
+          the axes'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: 'Beyond the baseline: page-colored edge on every cell, colorbar gradient
-          carrying the same opacity fall-off as the cells, colorbar placed in the
-          free upper-right corner'
+        comment: Thin page-colored seams between tessellated cells; colorbar placed
+          in the free corner
       - id: DE-03
         name: Data Storytelling
         score: 3
@@ -148,7 +130,7 @@ review:
         comment: The labelled peak cell (Monterey canyon) gives a focal point the
           implementation chose itself
     spec_compliance:
-      score: 12
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -156,35 +138,31 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Hexagonal binning map: axial hex binning of lat/lon points over
-          a coastline'
+        comment: 'Hexagonal binning map: axial hex binning of lat/lon over a coastline'
       - id: SC-02
         name: Required Features
-        score: 2
+        score: 4
         max: 4
-        passed: false
-        comment: 'C1 broken: the hexagon icons are a fixed 78 px and do not tile the
-          hex grid — wide gaps between cells in a row, no shared edges, and the icon
-          covers about half of its cell''s area (defect line). Colormap+legend, coastline
-          base map, translucency, configurable HEX_COLUMNS, tooltip with count/sum/mean/coordinates
-          present'
+        passed: true
+        comment: C1 regular tessellated grid with shared edges, C2 ~75 cells via HEX_COLUMNS,
+          C3 sequential ramp + colorbar naming count, C4 coastline base map with partially
+          translucent cells; tooltip with count/sum/mean/coordinates
       - id: SC-03
         name: Data Mapping
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Lat/lon mapped correctly and axes fit the cells; the colorbar is
-          labelled only at 0 and 84, so no value can be read off a middle color (defect
-          line)
+        passed: true
+        comment: Lat/lon mapped correctly, axes fit the cells, colorbar ticks 0-80
+          readable
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format exact; Coastline legend entry and colorbar title 'Sightings
-          per hex (count)' name what is drawn
+        comment: Title format exact; Coastline legend entry and colorbar title name
+          what is drawn
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -193,22 +171,21 @@ review:
         max: 6
         passed: true
         comment: Four dense hotspots plus sparse background give a wide count range
-          and the clustered-vs-sparse pattern
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Gray whale sightings at real Central California feeding grounds (Cordell
-          Bank, Monterey canyon, Big Sur, Point Conception) — real, neutral
+        comment: Gray whale sightings at real Central California feeding grounds,
+          neutral
       - id: DQ-03
         name: Appropriate Scale
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: 'Checked: coordinates, pod sizes 1–6, counts per cell plausible;
-          but cells north of 38.3°N east of the coastline (about 122.5°W and 121.0–121.5°W)
-          put whale sightings on land (defect line)'
+        passed: true
+        comment: 'Checked: coordinates offshore (filter now drops points north of
+          the coastline start), pod sizes 1-6, counts per cell plausible; no Check
+          values in the spec'
     code_quality:
       score: 10
       max: 10
@@ -218,8 +195,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top to bottom; short pure helpers (toHex, hexCenter, rampRgb, seqColor)
-          and the per-bin icon helper; makeLcg and plugins are not scored
+        comment: Top to bottom; short helpers (toHex, hexCenter, rampRgb, seqColor,
+          hexIcon) and Chart.js plugins
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -253,35 +230,33 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Mixed scatter + line chart with dataset order layering, custom generateLabels
-          and multi-line tooltip callbacks
+        comment: Mixed scatter + line with dataset order layering, custom generateLabels
+          with usePointStyle, multi-line tooltip callbacks
       - id: LM-02
         name: Distinctive Features
         score: 3
         max: 5
         passed: true
-        comment: Per-point pointStyle array of pre-rendered HTMLCanvasElement hexagons
-          — a Chart.js-specific marker mechanism
+        comment: Per-point pointStyle array of canvas hexagons sized in a beforeDatasetsUpdate
+          plugin hook from the scales' pixel extents
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-5ee43a5243
-  rendered_at: '2026-12-15T07:58:48Z'
+  rendered_at: '2026-12-15T08:09:08Z'
 impl_tags:
   dependencies: []
   techniques:
   - colorbar
   - annotations
-  - layer-composition
   - custom-legend
   - hover-tooltips
-  - html-export
+  - layer-composition
   patterns:
   - data-generation
-  - groupby-aggregation
+  - iteration-over-groups
   dataprep:
   - binning
-  - normalization
+  - hexagonal-binning
   styling:
-  - custom-colormap
   - alpha-blending
   - edge-highlighting
