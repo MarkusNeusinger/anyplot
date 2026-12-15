@@ -1,7 +1,7 @@
 // anyplot.ai
 // hexbin-map-geographic: Hexagonal Binning Map
-// Library: chartjs 4.4.7 | JavaScript 22.23.2
-// Quality: 92/100 | Created: 2026-08-25
+// Library: chartjs 4.6.1 | JavaScript 22.23.5
+// Quality: 81/100 | Updated: 2026-12-15
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -13,20 +13,8 @@ function makeLcg(seed) {
     return state / 4294967296;
   };
 }
-const rand = makeLcg(42);
-function gaussian(mean, std) {
-  const u1 = Math.max(rand(), 1e-9);
-  const u2 = rand();
-  const z = Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
-  return mean + z * std;
-}
 
-// --- Geography: bounding box + simplified Central California coastline -----
-const LAT_MIN = 34.0;
-const LAT_MAX = 38.5;
-const LON_MIN = -124.6;
-const LON_MAX = -119.6;
-
+// --- Base map: simplified Central California coastline ----------------------
 // [lat, lon] north -> south, deliberately simplified for map context (not navigational)
 const COASTLINE = [
   [38.3, -123.05],
@@ -54,35 +42,57 @@ function coastLonAtLat(lat) {
   return COASTLINE[COASTLINE.length - 1][1];
 }
 
-// --- Sightings: gray whale pods offshore, clustered near known feeding grounds
-const HOTSPOTS = [
-  { lat: 37.85, lon: -123.55, weight: 260 }, // Cordell Bank / Farallones
-  { lat: 36.78, lon: -122.25, weight: 300 }, // Monterey Bay submarine canyon
-  { lat: 35.35, lon: -121.35, weight: 190 }, // offshore Big Sur / Cambria
-  { lat: 34.55, lon: -120.55, weight: 160 }, // Point Conception approach
-];
-const BACKGROUND_COUNT = 45;
+// Columns: set these to your data's column names
+const LAT = "Latitude (°N)"; // role: lat
+const LON = "Longitude (°W)"; // role: lon
+const VALUE = "Pod size (individuals)"; // role: value
 
-const sightings = [];
-for (const spot of HOTSPOTS) {
-  for (let i = 0; i < spot.weight; i++) {
-    sightings.push({ lat: gaussian(spot.lat, 0.24), lon: gaussian(spot.lon, 0.24) });
+// Constants
+const HEX_COLUMNS = 12; // hexagons across the map width: the detail vs. aggregation knob
+
+// Data: gray whale sightings offshore, clustered near known feeding grounds
+const data = (() => {
+  const rand = makeLcg(42);
+  const gaussian = (mean, std) => {
+    const u1 = Math.max(rand(), 1e-9);
+    const u2 = rand();
+    return mean + std * Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
+  };
+  const box = { latMin: 34.0, latMax: 38.5, lonMin: -124.6, lonMax: -119.6 };
+  const hotspots = [
+    { lat: 37.85, lon: -123.55, weight: 260 }, // Cordell Bank / Farallones
+    { lat: 36.78, lon: -122.25, weight: 300 }, // Monterey Bay submarine canyon
+    { lat: 35.35, lon: -121.35, weight: 190 }, // offshore Big Sur / Cambria
+    { lat: 34.55, lon: -120.55, weight: 160 }, // Point Conception approach
+  ];
+  const points = [];
+  for (const spot of hotspots) {
+    for (let i = 0; i < spot.weight; i++) {
+      points.push({ lat: gaussian(spot.lat, 0.24), lon: gaussian(spot.lon, 0.24) });
+    }
   }
-}
-for (let i = 0; i < BACKGROUND_COUNT; i++) {
-  sightings.push({
-    lat: LAT_MIN + rand() * (LAT_MAX - LAT_MIN),
-    lon: LON_MIN + rand() * (LON_MAX - LON_MIN),
-  });
-}
+  for (let i = 0; i < 45; i++) {
+    points.push({
+      lat: box.latMin + rand() * (box.latMax - box.latMin),
+      lon: box.lonMin + rand() * (box.lonMax - box.lonMin),
+    });
+  }
+  return points
+    .filter((p) => p.lat >= box.latMin && p.lat <= box.latMax && p.lon >= box.lonMin && p.lon <= box.lonMax)
+    .filter((p) => p.lon <= coastLonAtLat(p.lat) - 0.05)
+    .map((p) => ({ [LAT]: p.lat, [LON]: p.lon, [VALUE]: 1 + Math.floor(rand() * 6) }));
+})();
 
-const oceanSightings = sightings
-  .filter((p) => p.lat >= LAT_MIN && p.lat <= LAT_MAX && p.lon >= LON_MIN && p.lon <= LON_MAX)
-  .filter((p) => p.lon <= coastLonAtLat(p.lat) - 0.05)
-  .map((p) => ({ ...p, pod: 1 + Math.floor(rand() * 6) })); // individuals per sighting
+// Plot: reads only data and the constants above
+// --- Map extent: the points and the base map ---------------------------------
+const lats = [...data.map((d) => d[LAT]), ...COASTLINE.map(([lat]) => lat)];
+const lons = [...data.map((d) => d[LON]), ...COASTLINE.map(([, lon]) => lon)];
+const LAT_MIN = Math.min(...lats);
+const LON_MIN = Math.min(...lons);
+const LON_MAX = Math.max(...lons);
+const LAT_MAX = Math.max(...lats);
 
 // --- Hexagonal binning (pointy-top axial grid) ------------------------------
-const HEX_COLUMNS = 12;
 const HEX_SIZE = (LON_MAX - LON_MIN) / (HEX_COLUMNS * Math.sqrt(3)); // circumradius, degrees
 
 function toHex(x, y) {
@@ -108,15 +118,13 @@ function hexCenter(q, r) {
 }
 
 const bins = new Map();
-for (const s of oceanSightings) {
-  const x = s.lon - LON_MIN;
-  const y = s.lat - LAT_MIN;
-  const { q, r } = toHex(x, y);
+for (const d of data) {
+  const { q, r } = toHex(d[LON] - LON_MIN, d[LAT] - LAT_MIN);
   const key = `${q},${r}`;
   if (!bins.has(key)) bins.set(key, { q, r, count: 0, podSum: 0 });
   const bin = bins.get(key);
   bin.count += 1;
-  bin.podSum += s.pod;
+  bin.podSum += d[VALUE];
 }
 
 const hexBins = Array.from(bins.values()).map((bin) => {
@@ -132,19 +140,18 @@ const hexBins = Array.from(bins.values()).map((bin) => {
 
 const maxCount = Math.max(...hexBins.map((b) => b.count));
 
-// --- Color: imprint_seq (sequential, single-polarity density) --------------
-function hexToRgb(hex) {
-  const n = parseInt(hex.slice(1), 16);
-  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
-}
-function seqColor(ratio, alpha) {
-  const [r0, g0, b0] = hexToRgb(t.seq[0]);
-  const [r1, g1, b1] = hexToRgb(t.seq[1]);
-  const r = Math.round(r0 + (r1 - r0) * ratio);
-  const g = Math.round(g0 + (g1 - g0) * ratio);
-  const b = Math.round(b0 + (b1 - b0) * ratio);
-  return `rgba(${r}, ${g}, ${b}, ${alpha})`;
-}
+// --- Color: imprint_seq fields ramp (cells fill the map) ---------------------
+// the [r, g, b] at v (0..1) along [position, hex] stops, blended linearly in sRGB
+const rampRgb = (stops, v) => {
+  const x = Math.min(1, Math.max(0, v));
+  const i = Math.max(1, stops.findIndex(([p]) => p >= x));
+  const [[p0, c0], [p1, c1]] = [stops[i - 1], stops[i]];
+  const f = (x - p0) / (p1 - p0);
+  const ch = (c, k) => parseInt(c.slice(1 + 2 * k, 3 + 2 * k), 16);
+  return [0, 1, 2].map((k) => Math.round(ch(c0, k) + (ch(c1, k) - ch(c0, k)) * f));
+};
+// opaque at the low end, falling to 0.7 at the high end so the coastline shows through dense cells
+const seqColor = (ratio) => `rgba(${rampRgb(t.seqFields, ratio).join(", ")}, ${1 - 0.3 * ratio})`;
 
 // --- Hexagon marker icons (pointy-top, pre-rendered per bin) ---------------
 const ICON_PX = 78;
@@ -173,8 +180,11 @@ function hexIcon(color) {
   return iconCanvas;
 }
 
-const hexPointStyles = hexBins.map((b) => hexIcon(seqColor(b.count / maxCount, 0.82)));
+const hexPointStyles = hexBins.map((b) => hexIcon(seqColor(b.count / maxCount)));
 const peakBin = hexBins.find((b) => b.count === maxCount);
+// peak callout ink: dark on a light cell, white on a dark one
+const [pr, pg, pb] = rampRgb(t.seqFields, 1);
+const peakInk = 0.299 * pr + 0.587 * pg + 0.114 * pb > 150 ? t.pageBg : t.ink;
 
 // --- Mount -------------------------------------------------------------------
 const canvas = document.createElement("canvas");
@@ -188,12 +198,11 @@ const colorbarPlugin = {
     const barW = 26;
     const barH = 190;
     const x = chartArea.right - barW - 90;
-    const y = chartArea.bottom - barH - 46;
+    const y = chartArea.top + 60;
 
     ctx.save();
     const gradient = ctx.createLinearGradient(0, y, 0, y + barH);
-    gradient.addColorStop(0, seqColor(1, 0.9));
-    gradient.addColorStop(1, seqColor(0, 0.9));
+    for (let i = 0; i <= 10; i++) gradient.addColorStop(i / 10, seqColor(1 - i / 10));
     ctx.fillStyle = gradient;
     ctx.fillRect(x, y, barW, barH);
     ctx.strokeStyle = t.inkSoft;
@@ -201,17 +210,18 @@ const colorbarPlugin = {
     ctx.strokeRect(x, y, barW, barH);
 
     ctx.fillStyle = t.ink;
-    ctx.font = "13px sans-serif";
+    ctx.font = "16px sans-serif";
     ctx.textAlign = "left";
     ctx.textBaseline = "middle";
     ctx.fillText(String(maxCount), x + barW + 8, y);
     ctx.fillText("0", x + barW + 8, y + barH);
 
     ctx.save();
-    ctx.translate(x - 8, y + barH / 2);
+    ctx.translate(x - 12, y + barH / 2);
     ctx.rotate(-Math.PI / 2);
     ctx.textAlign = "center";
-    ctx.fillText("Sightings / hex", 0, 0);
+    ctx.textBaseline = "bottom";
+    ctx.fillText("Sightings per hex (count)", 0, 0);
     ctx.restore();
     ctx.restore();
   },
@@ -226,12 +236,10 @@ const peakLabelPlugin = {
     const py = scales.y.getPixelForValue(peakBin.y);
 
     ctx.save();
-    ctx.fillStyle = "#FFFFFF";
-    ctx.font = "bold 15px sans-serif";
+    ctx.fillStyle = peakInk;
+    ctx.font = "bold 16px sans-serif";
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.shadowColor = "rgba(0, 0, 0, 0.6)";
-    ctx.shadowBlur = 3;
     ctx.fillText(String(peakBin.count), px, py);
     ctx.restore();
   },
@@ -287,6 +295,7 @@ new Chart(canvas, {
                 strokeStyle: coastline.borderColor,
                 lineWidth: coastline.borderWidth,
                 fillStyle: "transparent",
+                fontColor: t.ink,
                 pointStyle: "line",
                 datasetIndex: 0,
               },
@@ -314,16 +323,16 @@ new Chart(canvas, {
     },
     scales: {
       x: {
-        min: LON_MIN - HEX_SIZE,
-        max: LON_MAX + HEX_SIZE,
-        title: { display: true, text: "Longitude (°W)", color: t.ink, font: { size: 16 } },
+        min: Math.min(...hexBins.map((b) => b.x)) - HEX_SIZE,
+        max: Math.max(...hexBins.map((b) => b.x), LON_MAX) + HEX_SIZE,
+        title: { display: true, text: LON, color: t.ink, font: { size: 16 } },
         ticks: { color: t.inkSoft, font: { size: 14 }, callback: (v) => Math.abs(v).toFixed(1) },
         grid: { color: t.grid },
       },
       y: {
-        min: LAT_MIN - HEX_SIZE,
-        max: LAT_MAX + HEX_SIZE,
-        title: { display: true, text: "Latitude (°N)", color: t.ink, font: { size: 16 } },
+        min: Math.min(...hexBins.map((b) => b.y)) - 1.4 * HEX_SIZE,
+        max: Math.max(...hexBins.map((b) => b.y)) + 1.4 * HEX_SIZE,
+        title: { display: true, text: LAT, color: t.ink, font: { size: 16 } },
         ticks: { color: t.inkSoft, font: { size: 14 } },
         grid: { color: t.grid },
       },
