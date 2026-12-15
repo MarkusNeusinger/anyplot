@@ -2,156 +2,142 @@ library: chartjs
 language: javascript
 specification_id: line-cycle-seasonal
 created: '2026-06-15T04:05:59Z'
-updated: '2026-06-15T04:28:11Z'
+updated: '2026-12-15T08:56:07Z'
 generated_by: claude-sonnet
-workflow_run: 27522852445
+workflow_run: 49501221123
 issue: 8658
-language_version: 22.22.3
-library_version: 4.4.7
+language_version: 22.23.5
+library_version: 4.6.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-cycle-seasonal/javascript/chartjs/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-cycle-seasonal/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/line-cycle-seasonal/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/line-cycle-seasonal/javascript/chartjs/plot-dark.html
-quality_score: 92
+quality_score: 87
 review:
   strengths:
-  - 'Full spec compliance: all required cycle-plot elements present — seasonal groups,
-    chronological within-group subseries lines, horizontal mean reference lines, shared
-    y-axis, subtle vertical separators, natural calendar order'
-  - Custom Chart.js plugin for range bands (min-max envelope) and month labels below
-    x-axis is a sophisticated addition that shows deep library knowledge
-  - Clean consolidated legend (only 2 entries for 24 datasets) via generateLabels
-    — avoids the 12-legend-entry clutter that would normally result from the multi-dataset
-    architecture
-  - Insightful subtitle ('Upward slopes in every group reveal consistent +1.8°C warming
-    across all seasons (2000–2019)') guides the viewer directly to the story
-  - Deterministic LCG RNG with fixed seed ensures reproducibility without Math.random()
-  - Dynamic title font scaling (22 * 67 / title.length) correctly handles the long
-    descriptive title prefix
-  - 'Theme-adaptive chrome fully correct in both renders: data colors identical (#009E73),
-    only backgrounds and text flip'
-  - 'Perfect code quality: KISS structure, clean helper functions gs() and rng(),
-    no functions/classes, no over-engineering'
+  - 'Every Notes bullet and every ''A good version shows:'' property is met: twelve
+    month groups in calendar order, each with its 20-year subseries as a thin connected
+    line, a horizontal mean line spanning each group, one shared y axis in a single
+    panel, light vertical dividers in the gaps and no line joining one group to the
+    next'
+  - 'Month names are the x-axis tick labels themselves: afterBuildTicks places one
+    tick at each group''s centre and the tick callback names it from the data, so
+    the axis carries no repeated cycle values'
+  - Mean lines in theme-adaptive inkSoft at 2.5 px stand clearly apart from the green
+    subseries in both renders, so seasonal levels compare at a glance
+  - The subtitle states a warming figure (+1.9 °C) computed from the data's per-month
+    least-squares slopes rather than typed in, which guides the reader to the within-season
+    trend
+  - 'Data block follows the adaptable-code zones: role constants, one array of records,
+    plot code that derives months, years and means from the records'
+  - Two-entry consolidated legend via generateLabels instead of 24 dataset entries;
+    deterministic Park-Miller LCG; animation disabled and the mount-node contract
+    followed
   weaknesses:
-  - X-axis tick labels all display '2000' repeated 12 times (once per group), which
-    is technically accurate (each subseries starts at 2000) but confusing for viewers
-    who may wonder why the axis always reads the same value — consider removing x-axis
-    ticks entirely and relying solely on month names, or show '2000–2019' as an annotation
-    or axis subtitle instead
-  - Data points within each group are compact (20 years across ~116 CSS px at pointRadius
-    3.5) — individual year identification within a group is difficult; this is inherent
-    to 20-year data in a cycle plot, but could be slightly improved with marginally
-    increased group spacing or slightly smaller point radius to reduce visual crowding
-  - Range band fill uses hardcoded rgba(0,158,115,0.08) instead of deriving from t.palette[0]
-    — should be constructed dynamically e.g. via a hex-to-rgba utility or a CSS var
-    for full theme-token purity
-  - Design lacks any focal-point emphasis distinguishing the summer-peak months or
-    highlighting the warming trend magnitude — color variation or size variation across
-    groups could elevate storytelling from 'good' to 'excellent'
+  - 'VQ-03 (both): the legend glyphs do not match the marks they explain — ''Annual
+    subseries'' is a filled green rectangle for a line with dots, and ''Monthly mean''
+    is a hollow grey rectangle for a horizontal line → line samples (a green line
+    with a dot, a grey line). Likely cause: generateLabels items without pointStyle
+    and legend labels without usePointStyle (e.g. usePointStyle: true with pointStyle:
+    ''line'').'
+  - 'Suggestion: the min-max range bands behind each group are not asked for by the
+    spec; dropping them would leave the mean lines as the only per-group summary and
+    quiet the figure.'
+  - 'Suggestion: legend text at 13 px and y tick labels at 13 px could move to the
+    library prompt''s 14–16 px to balance the 17 px title.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1) — correct surface, not pure white.
-      Chrome: Title "Monthly Temperature Cycles · line-cycle-seasonal · javascript · chartjs · anyplot.ai" in dark ink, well-scaled. Italic subtitle in inkSoft below. Legend shows two entries ("Annual subseries" / "Monthly mean"). Y-axis title "Avg Monthly Temperature (°C)" in dark ink, readable. Month names (Jan–Dec) drawn in bold ink below the x-axis. All text clearly readable against the light background.
-      Data: 12 grouped subseries in brand green (#009E73) with horizontal mean reference lines in inkSoft (grey). Subtle translucent green range bands behind each group. Vertical separators between groups in grid color.
-      Legibility verdict: PASS — all text, labels, and data elements are clearly readable.
+      Background: warm off-white, matches #FAF8F1; no pure white anywhere.
+      Chrome: bold dark title "Monthly Temperature Cycles · line-cycle-seasonal · javascript · chartjs · anyplot.ai" centred at the top, italic inkSoft subtitle "Upward slopes in every group reveal consistent +1.9°C warming across all seasons (2000–2019)", a two-entry legend (green filled box "Annual subseries", hollow grey box "Monthly mean"), y-axis title "Avg Monthly Temperature (°C)" with ticks 0°C–30°C every 5, bold month names Jan–Dec centred under each group as x tick labels. Subtle horizontal grid and light vertical dividers between groups. All text is dark and clearly readable.
+      Data: twelve groups of 20 brand-green (#009E73) connected points each, rising Jan (~2.8 °C mean) to Jul (~27 °C) and falling to Dec (~3.8 °C); a dark-grey mean line spans each group; a faint green min-max band sits behind each group. No line joins adjacent groups.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17) — correct surface, not pure black.
-      Chrome: Title, subtitle, legend, axis labels, and month names all render in light-colored ink (F0EFE8 range), clearly readable against the dark background. Grid lines remain subtle. No dark-on-dark failures observed.
-      Data: Colors are identical to the light render — brand green (#009E73) subseries lines, inkSoft mean reference lines, and the same translucent range bands. Only chrome flips between themes.
-      Legibility verdict: PASS — all elements are fully readable on the dark surface.
+      Background: warm near-black, matches #1A1A17; no pure black.
+      Chrome: title, subtitle, legend text, y-axis title, ticks and month names all render in light ink and read clearly; grid and dividers subtle grey. No dark-on-dark text.
+      Data: the subseries are the same #009E73 green as in the light render; the mean lines flip to a light grey (inkSoft) and stay prominent; the bands are a faint dark green tint. Layout identical to the light render.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 29
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: 'All font sizes explicitly set and rendered proportionally. Title
-          dynamically scaled. Minor concern: x-axis tick labels all read ''2000''
-          repeated 12 times which is technically correct but potentially confusing;
-          no readability failure.'
+        comment: All sizes set explicitly (title 17 px scaled to its length, subtitle
+          13 px italic, month ticks 14 px bold, y ticks and legend 13 px, y title
+          14 px); everything reads clearly in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text-on-text or text-on-data overlap. Month labels, tick labels,
-          legend, and title have adequate separation.
+        comment: No text collides with text or data; legend sits clear above the plot
+          area
       - id: VQ-03
         name: Element Visibility
         score: 5
         max: 6
         passed: true
-        comment: Lines and markers well-visible; 20 data points per narrow group column
-          is inherently dense for a cycle plot, making individual year identification
-          difficult within groups. Appropriate for the data volume.
+        comment: 240 points at radius 3.5 with 2 px lines suit 20 points per group;
+          legend glyphs are rectangles rather than line samples for lines (defect
+          line)
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: 'Brand green #009E73 has adequate contrast on both surfaces. inkSoft
-          for mean lines provides sufficient differentiation. CVD-safe palette. No
-          red-green sole distinguishing pairs.'
+        comment: Green subseries vs grey mean lines differ in hue and luminance; CVD-safe
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas dimension gate passed. Good plot area utilization, 12 groups
-          fill the full width. Bottom padding accommodates month labels. No elements
-          cut off in either render.
+        comment: Plot spans the full width and height; balanced margins; nothing cut
+          off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Y-axis labeled 'Avg Monthly Temperature (°C)' with units. Month names
-          serve as categorical x-axis labels. Title follows 'Descriptive · spec-id
-          · language · library · anyplot.ai' format correctly.
+        comment: Y title 'Avg Monthly Temperature (°C)' with unit; month names name
+          the x groups
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First (and all) subseries use t.palette[0] = #009E73. Mean reference
-          lines use t.inkSoft (theme-adaptive). Range bands use brand-green-derived
-          rgba. Backgrounds #FAF8F1 (light) / #1A1A17 (dark). Data colors identical
-          across themes. Chrome correctly flips.'
+        comment: 'Subseries #009E73 in both themes, mean lines theme-adaptive inkSoft,
+          backgrounds #FAF8F1 / #1A1A17, chrome flips correctly'
     design_excellence:
-      score: 15
+      score: 12
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: 'Clearly above defaults: custom plugin for range bands, consolidated
-          legend, dynamic title scaling, subtitle with direct insight. Monochromatic
-          palette is intentional and appropriate for a cycle plot but limits visual
-          richness relative to publication-ready.'
+        comment: 'Beyond baseline: clear typographic hierarchy (bold scaled title,
+          italic soft subtitle, bold month labels as the x axis) and a consolidated
+          two-entry legend'
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: 'Good refinement: no x/y axis borders, Y-only subtle grid, range
-          bands at 8% opacity, vertical separators using grid color, tooltip disabled.
-          Legend border present (Chart.js default) but not distracting.'
+        comment: 'Beyond baseline: x grid off with custom dividers set in the gaps,
+          borders removed, grid density only on y at 5 °C steps'
       - id: DE-03
         name: Data Storytelling
         score: 4
         max: 6
         passed: true
-        comment: Subtitle directly states the insight. Data choice (20-year climate
-          record with warming trend) naturally shows the key pattern. Visual hierarchy
-          guides viewer to the upward slopes. Stops short of excellent due to no focal
-          emphasis distinguishing the highest-variance or highest-impact groups.
+        comment: Subtitle states the within-season warming computed from the data,
+          directing the reader to the slopes the cycle plot exists to show
     spec_compliance:
       score: 15
       max: 15
@@ -161,32 +147,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct cycle plot / seasonal subseries plot — all definitional elements
-          present.
+        comment: Correct cycle plot (seasonal subseries) in a single shared panel
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'All spec features: seasonal groups L-to-R, chronological within-group
-          subseries, horizontal mean reference lines, shared y-axis, subtle vertical
-          separators, natural calendar order, single shared panel. Bonus: range bands.'
+        comment: 'All Notes and ''A good version shows'' bullets met: calendar order
+          (C1), per-group mean lines (C2), shared y (C3), gaps plus dividers and no
+          joins (C4), mean lines in one distinct style (C5)'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Season (month) maps to x-axis groups; cycle (year) maps to within-group
-          x-position; value (temperature) maps to shared y-axis. All 240 data points
-          visible.
+        comment: Month groups on x with year order inside, temperature on y; marks
+          at their values; y 0–30 °C fits data 1.5–29 °C with readable 5 °C ticks
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
         comment: Title 'Monthly Temperature Cycles · line-cycle-seasonal · javascript
-          · chartjs · anyplot.ai' follows the optional descriptive-prefix format correctly.
-          Legend labels 'Annual subseries' and 'Monthly mean' are accurate and clear.
+          · chartjs · anyplot.ai' is the allowed format; legend entries readable and
+          correct
     data_quality:
       score: 15
       max: 15
@@ -196,26 +180,24 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Shows all cycle-plot aspects: seasonal pattern (summer peak clearly
-          visible), within-group chronological trend (warming slope), mean comparison
-          across seasons, and variability within seasons via range bands.'
+        comment: Shows the seasonal effect (mean levels 2.8–27 °C), within-season
+          upward slopes and noise; all aspects of the type
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Monthly average temperatures over 20 years — a canonical real-world
-          cycle-plot domain. Values (Jan 2.1°C to Jul 26.2°C) plausible for temperate
-          northern hemisphere city. Topic is neutral climate science data.
+        comment: 'Monthly average temperatures over 20 years: a neutral, canonical
+          climate example'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Temperature range and seasonal amplitude are realistic. Warming trend
-          +1.8°C over 20 years is slightly high vs real-world ~0.4°C for Europe but
-          within illustrative range and clearly acknowledged in subtitle. Noise amplitude
-          ±1.2°C per observation is realistic.
+        comment: 'Checked: Jan mean ~2.8 °C and Jul ~27 °C read off the axis match
+          BASE_TEMPS plus half the 1.8 °C trend; the +1.9 °C subtitle is computed
+          from the fitted slopes (lines 51-60), consistent with the 1.8 °C generating
+          trend plus noise'
     code_quality:
       score: 10
       max: 10
@@ -225,64 +207,70 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Linear structure: tokens → data → mount → datasets → plugin → chart.
-          GroupPlugin is appropriately scoped for its purpose.'
+        comment: 'Top to bottom: constants, data, plot; only arrow helpers (rng, groupStart)
+          and the plugin object the library calls'
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Park-Miller LCG with fixed seed 12345 — fully deterministic.
+        comment: Fixed-seed Park-Miller LCG
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports (Chart.js is a global); all tokens and variables are used.
+        comment: No imports; every constant and token is used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean helper functions (rng, gs), well-structured plugin, elegant
-          generateLabels — no fake functionality, no over-engineering.
+        comment: Appropriate complexity; the closed-form slope is a few lines and
+          nothing available computes it
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'Harness handles file output. Uses Chart.js 4.4.7 API correctly with
-          animation: false, responsive: true, maintainAspectRatio: false.'
+        comment: 'Mount-node contract followed, animation: false, Chart.js 4 API'
     library_mastery:
-      score: 9
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: Scatter-with-showLine for custom x-positioning, afterBuildTicks for
-          precision tick control, plugin API for custom drawing, generateLabels for
-          consolidated legend — all idiomatic Chart.js patterns.
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
         passed: true
-        comment: Chart.js plugin API (beforeDatasetsDraw / afterDraw hooks) for range
-          bands and custom labels; afterBuildTicks scale override — clearly Chart.js-specific
-          knowledge. Not 5 because the multi-dataset approach (separate dataset per
-          group) is a generic workaround rather than a distinctive Chart.js feature.
+        comment: Datasets carry all data (scatter with showLine, linear x with group
+          offsets), afterBuildTicks plus a tick callback put month names on the native
+          axis, generateLabels consolidates the legend
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: Scale hook afterBuildTicks used to place category-like ticks on a
+          linear axis — a Chart.js-specific idiom; the plugin bands and dividers are
+          small extras and earn nothing
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-5ee43a5243
+  rendered_at: '2026-12-15T08:52:30Z'
 impl_tags:
   dependencies: []
   techniques:
-  - custom-legend
   - manual-ticks
+  - custom-legend
+  - layer-composition
+  - html-export
   patterns:
   - data-generation
   - iteration-over-groups
-  dataprep: []
+  - groupby-aggregation
+  dataprep:
+  - regression
   styling:
   - alpha-blending
+  - grid-styling
