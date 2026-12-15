@@ -1,56 +1,59 @@
 // anyplot.ai
 // pictogram-basic: Pictogram Chart (Isotype Visualization)
 // Library: highcharts 12.6.0 | JavaScript 22.23.2
+// License: Highcharts — commercial license, free for non-commercial use (highcharts.com/license)
 // Quality: 90/100 | Created: 2026-08-20
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic) ----------------------------------------
-const UNIT = 5; // thousand tons represented by each icon
-const rows = [
-  { category: "Apples", value: 47 },
-  { category: "Bananas", value: 38 },
-  { category: "Oranges", value: 29 },
-  { category: "Grapes", value: 21 },
-  { category: "Strawberries", value: 14 },
+// Constants
+const UNIT = 5; // thousand tons represented by one icon
+const RADIUS = 24; // icon radius in CSS px
+
+// Columns: set these to your data's column names
+const FRUIT = "Fruit"; // role: category
+const PRODUCTION = "Production (thousand tons)"; // role: value
+
+// Data: replace this block with your own records, one object per row
+const data = [
+  { [FRUIT]: "Apples", [PRODUCTION]: 47 },
+  { [FRUIT]: "Bananas", [PRODUCTION]: 38 },
+  { [FRUIT]: "Oranges", [PRODUCTION]: 29 },
+  { [FRUIT]: "Grapes", [PRODUCTION]: 21 },
+  { [FRUIT]: "Strawberries", [PRODUCTION]: 14 },
 ];
 
-const iconCounts = rows.map(({ value }) => {
-  const full = Math.floor(value / UNIT);
-  const remainder = (value - full * UNIT) / UNIT;
-  // Cap partial-icon opacity well below full (1.0) so fractional remainders
-  // stay visually distinct from whole icons at a glance.
-  const partial = remainder > 0.02 ? [0.45 + 0.15 * remainder] : [];
-  return [...Array(full).fill(1), ...partial];
+// Plot: reads only data and the constants above
+// A circle cut at a fraction of its width, so a remainder reads as part of an icon.
+const symbols = Highcharts.SVGRenderer.prototype.symbols;
+const cutSymbol = (fraction) => (x, y, w, h) => {
+  const r = w / 2;
+  const cy = y + h / 2;
+  const cutX = x + fraction * w;
+  const half = Math.sqrt(Math.max(r * r - (cutX - (x + r)) ** 2, 0));
+  return ["M", cutX, cy - half, "A", r, r, 0, fraction > 0.5 ? 1 : 0, 0, cutX, cy + half, "Z"];
+};
+
+const points = data.flatMap((d, row) => {
+  const icons = d[PRODUCTION] / UNIT;
+  const full = Math.floor(icons + 1e-9);
+  const fraction = icons - full;
+  const whole = Array.from({ length: full }, (_, x) => ({ x, y: row }));
+  if (fraction < 0.02) return whole;
+  const name = `cut-${row}`;
+  symbols[name] = cutSymbol(fraction);
+  return [...whole, { x: full, y: row, marker: { symbol: name } }];
 });
-const maxIcons = Math.max(...iconCounts.map((icons) => icons.length));
+const maxIcons = Math.max(...data.map((d) => Math.ceil(d[PRODUCTION] / UNIT - 1e-9)));
 
-const categories = rows.map((row) => `${row.category} — ${row.value}k t`);
-
-const series = rows.map((row, i) => ({
-  name: row.category,
-  dataLabels: { style: { color: t.palette[i] } },
-  data: iconCounts[i].map((opacity, x) => ({
-    x,
-    y: i,
-    dataLabels: {
-      style: {
-        opacity,
-        fontSize: i === 0 ? "34px" : "30px", // emphasize the top category
-        // Thin ink stroke keeps faint partial icons visible on light bg.
-        textOutline: opacity < 1 ? `1px ${t.ink}` : "none",
-      },
-    },
-  })),
-}));
-
-// --- Chart -------------------------------------------------------------------
 Highcharts.chart("container", {
+  palette: { colorScheme: t.theme },
   chart: {
     type: "scatter",
     backgroundColor: "transparent",
     animation: false,
     style: { fontFamily: "inherit" },
+    spacingBottom: 24,
   },
   credits: { enabled: false },
   colors: t.palette,
@@ -58,14 +61,9 @@ Highcharts.chart("container", {
     text: "pictogram-basic · javascript · highcharts · anyplot.ai",
     style: { color: t.ink, fontSize: "22px", fontWeight: "600" },
   },
-  caption: {
-    text: `Each ● represents ${UNIT},000 tons of annual fruit production`,
-    align: "left",
-    style: { color: t.inkSoft, fontSize: "14px" },
-  },
   xAxis: {
-    min: -0.5,
-    max: maxIcons - 0.5,
+    min: -0.6,
+    max: maxIcons - 0.4,
     gridLineWidth: 0,
     lineWidth: 0,
     tickLength: 0,
@@ -73,34 +71,39 @@ Highcharts.chart("container", {
     title: { text: null },
   },
   yAxis: {
-    categories,
+    categories: data.map((d) => `${d[FRUIT]} — ${d[PRODUCTION]}k t`),
     reversed: true,
+    min: -0.5,
+    max: data.length - 0.5,
+    tickPositions: data.map((_, i) => i),
+    startOnTick: false,
+    endOnTick: false,
     gridLineWidth: 0,
     lineWidth: 0,
     tickLength: 0,
     title: { text: null },
-    labels: { style: { color: t.inkSoft, fontSize: "16px" } },
-    // Alternate subtle row banding for visual rhythm beyond icon count/opacity.
-    plotBands: rows
-      .map((_, i) => i)
-      .filter((i) => i % 2 === 1)
-      .map((i) => ({ from: i - 0.5, to: i + 0.5, color: t.grid })),
+    labels: { style: { color: t.inkSoft, fontSize: "18px" } },
   },
-  legend: { enabled: false },
+  legend: {
+    enabled: true,
+    align: "left",
+    verticalAlign: "bottom",
+    itemStyle: { color: t.inkSoft, fontSize: "16px", fontWeight: "normal" },
+    itemHoverStyle: { color: t.inkSoft },
+    symbolRadius: RADIUS / 2,
+  },
   tooltip: { enabled: false },
   plotOptions: {
+    series: { animation: false, states: { hover: { enabled: false }, inactive: { enabled: false } } },
     scatter: {
-      animation: false,
-      marker: { enabled: false },
-      dataLabels: {
-        enabled: true,
-        format: "●",
-        align: "center",
-        verticalAlign: "middle",
-        y: 0,
-        style: { fontWeight: "normal" },
-      },
+      marker: { enabled: true, symbol: "circle", radius: RADIUS, lineWidth: 0 },
     },
   },
-  series,
+  series: [
+    {
+      name: `1 icon = ${UNIT},000 tons of annual production`,
+      color: t.palette[0],
+      data: points,
+    },
+  ],
 });
