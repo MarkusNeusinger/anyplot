@@ -1,7 +1,7 @@
 // anyplot.ai
 // line-markers: Line Plot with Markers
-// Library: chartjs 4.4.7 | JavaScript 22.23.2
-// Quality: 92/100 | Created: 2026-09-05
+// Library: chartjs 4.6.1 | JavaScript 22.23.5
+// Quality: 86/100 | Updated: 2026-12-15
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -12,55 +12,61 @@ function withAlpha(hex, alpha) {
   return `rgba(${r}, ${g}, ${b}, ${alpha})`;
 }
 
-// --- Data (in-memory, deterministic) ---------------------------------------
-const inspectionNumber = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14];
-const lineATorque = [24.8, 25.1, 24.6, 25.3, 24.9, 25.6, 25.0, 24.7, 25.2, 24.5, 25.4, 24.9, 25.1, 24.8];
-const lineBTorque = [23.9, 24.2, 24.6, 23.7, 24.1, 24.4, 23.8, 24.5, 24.0, 24.3, 23.6, 24.2, 23.9, 24.4];
+// Columns: set these to your data's column names
+const INSPECTION = "Inspection Number"; // role: x
+const LINES = ["Assembly Line A", "Assembly Line B"]; // role: y
 
-const lineAData = inspectionNumber.map((x, i) => ({ x, y: lineATorque[i] }));
-const lineBData = inspectionNumber.map((x, i) => ({ x, y: lineBTorque[i] }));
+// Data: replace this block with your own records, one object per row
+const data = [
+  { [INSPECTION]: 1, "Assembly Line A": 24.8, "Assembly Line B": 23.9 },
+  { [INSPECTION]: 2, "Assembly Line A": 25.1, "Assembly Line B": 24.2 },
+  { [INSPECTION]: 3, "Assembly Line A": 24.6, "Assembly Line B": 24.6 },
+  { [INSPECTION]: 4, "Assembly Line A": 25.3, "Assembly Line B": 23.7 },
+  { [INSPECTION]: 5, "Assembly Line A": 24.9, "Assembly Line B": 24.1 },
+  { [INSPECTION]: 6, "Assembly Line A": 25.6, "Assembly Line B": 24.4 },
+  { [INSPECTION]: 7, "Assembly Line A": 25.0, "Assembly Line B": 23.8 },
+  { [INSPECTION]: 8, "Assembly Line A": 24.7, "Assembly Line B": 24.5 },
+  { [INSPECTION]: 9, "Assembly Line A": 25.2, "Assembly Line B": 24.0 },
+  { [INSPECTION]: 10, "Assembly Line A": 24.5, "Assembly Line B": 24.3 },
+  { [INSPECTION]: 11, "Assembly Line A": 25.4, "Assembly Line B": 23.6 },
+  { [INSPECTION]: 12, "Assembly Line A": 24.9, "Assembly Line B": 24.2 },
+  { [INSPECTION]: 13, "Assembly Line A": 25.1, "Assembly Line B": 23.9 },
+  { [INSPECTION]: 14, "Assembly Line A": 24.8, "Assembly Line B": 24.4 },
+];
 
-// --- Mount -------------------------------------------------------------------
+// Plot: reads only data and the constants above
+const lines = LINES;
+const shapes = ["circle", "triangle", "rect", "rectRot", "star", "crossRot", "cross", "rectRounded"];
+
+const datasets = lines.map((line, i) => {
+  const filled = i % 2 === 0;
+  return {
+    label: line,
+    data: data.map((d) => ({ x: d[INSPECTION], y: d[line] })),
+    borderColor: t.palette[i],
+    backgroundColor: withAlpha(t.palette[i], 0.12),
+    // shade the band between the first two lines only
+    fill: i === 0 && lines.length > 1 ? "+1" : false,
+    pointStyle: shapes[i % shapes.length],
+    pointRadius: filled ? 7 : 8,
+    pointHoverRadius: filled ? 7 : 8,
+    // filled markers for even series, hollow (page-colored) for odd ones
+    pointBackgroundColor: filled ? t.palette[i] : t.pageBg,
+    pointBorderColor: filled ? t.pageBg : t.palette[i],
+    pointBorderWidth: filled ? 1.5 : 2,
+    borderWidth: 3,
+    tension: 0,
+    // later series draw on top, so a hollow marker stays whole where values coincide
+    order: lines.length - i,
+  };
+});
+
 const canvas = document.createElement("canvas");
 document.getElementById("container").appendChild(canvas);
 
-// --- Chart -------------------------------------------------------------------
 new Chart(canvas, {
   type: "line",
-  data: {
-    datasets: [
-      {
-        label: "Assembly Line A",
-        data: lineAData,
-        borderColor: t.palette[0],
-        backgroundColor: withAlpha(t.palette[0], 0.12),
-        fill: "+1",
-        pointStyle: "circle",
-        pointRadius: 7,
-        pointHoverRadius: 7,
-        pointBackgroundColor: t.palette[0],
-        pointBorderColor: t.pageBg,
-        pointBorderWidth: 1.5,
-        borderWidth: 3,
-        tension: 0,
-        order: 2,
-      },
-      {
-        label: "Assembly Line B",
-        data: lineBData,
-        borderColor: t.palette[1],
-        pointStyle: "triangle",
-        pointRadius: 8,
-        pointHoverRadius: 8,
-        pointBackgroundColor: t.pageBg,
-        pointBorderColor: t.palette[1],
-        pointBorderWidth: 2,
-        borderWidth: 3,
-        tension: 0,
-        order: 1,
-      },
-    ],
-  },
+  data: { datasets },
   options: {
     responsive: true,
     maintainAspectRatio: false,
@@ -74,7 +80,13 @@ new Chart(canvas, {
       },
       legend: {
         position: "top",
-        labels: { color: t.ink, font: { size: 16 }, usePointStyle: true },
+        labels: {
+          color: t.ink,
+          font: { size: 16 },
+          usePointStyle: true,
+          // keep the legend in data order, whatever the draw order is
+          sort: (a, b) => a.datasetIndex - b.datasetIndex,
+        },
       },
     },
     scales: {
@@ -83,7 +95,7 @@ new Chart(canvas, {
         ticks: { color: t.inkSoft, font: { size: 14 }, stepSize: 1 },
         grid: { display: false },
         border: { color: t.inkSoft },
-        title: { display: true, text: "Inspection Number", color: t.ink, font: { size: 16 } },
+        title: { display: true, text: INSPECTION, color: t.ink, font: { size: 16 } },
       },
       y: {
         ticks: { color: t.inkSoft, font: { size: 14 } },
