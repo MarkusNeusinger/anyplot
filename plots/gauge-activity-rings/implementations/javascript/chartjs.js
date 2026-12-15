@@ -114,7 +114,7 @@ new Chart(canvas, {
     responsive: true,
     maintainAspectRatio: false,
     animation: false,
-    rotation: -90,
+    rotation: 0,
     circumference: 360,
     cutout: "42%",
     layout: { padding: { left: 36, right: 36, top: 4, bottom: 8 } },
