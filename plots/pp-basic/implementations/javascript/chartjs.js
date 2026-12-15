@@ -5,34 +5,7 @@
 //# anyplot-orientation: square
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data: 200 samples from a right-skewed distribution vs normal reference ---
-// Deterministic LCG for reproducibility (no seeded Math.random in browser)
-let seed = 987654321;
-function lcg() {
-  seed = (seed * 1664525 + 1013904223) >>> 0;
-  return seed / 0x100000000;
-}
-
-function randn() {
-  const u1 = Math.max(lcg(), 1e-10);
-  const u2 = lcg();
-  return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
-}
-
-// 200 samples with slight right skew: z + 0.3*z^2 shifts mass rightward
-const n = 200;
-const rawData = Array.from({ length: n }, () => {
-  const z = randn();
-  return z + 0.3 * z * z;
-});
-
-// Sort ascending for empirical CDF
-const sorted = [...rawData].sort((a, b) => a - b);
-
-// Fit normal: sample mean and standard deviation
-const mean = sorted.reduce((s, v) => s + v, 0) / n;
-const std = Math.sqrt(sorted.reduce((s, v) => s + (v - mean) ** 2, 0) / n);
-
+// Constants
 // Error function (Abramowitz & Stegun, max error ~1.5e-7)
 function erf(x) {
   const sign = x >= 0 ? 1 : -1;
@@ -47,6 +20,36 @@ function normCDF(x, mu, sigma) {
   return 0.5 * (1 + erf((x - mu) / (sigma * Math.SQRT2)));
 }
 
+// Columns: set these to your data's column names
+const OBSERVED = "Observed value";  // role: observed
+const DISTRIBUTION = "Theoretical distribution";  // role: theoretical_distribution
+
+// Data: replace this block with your own records, one object per observation
+// 200 samples from a right-skewed distribution (z + 0.3*z^2), compared against a normal reference
+let seed = 987654321;
+function lcg() {
+  seed = (seed * 1664525 + 1013904223) >>> 0;
+  return seed / 0x100000000;
+}
+function randn() {
+  const u1 = Math.max(lcg(), 1e-10);
+  const u2 = lcg();
+  return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
+}
+const data = Array.from({ length: 200 }, () => {
+  const z = randn();
+  return { [OBSERVED]: z + 0.3 * z * z, [DISTRIBUTION]: "Normal" };
+});
+
+// Plot: reads only data and the constants above
+const dist = data[0][DISTRIBUTION];
+const sorted = data.map((d) => d[OBSERVED]).filter((v) => v != null).sort((a, b) => a - b);
+const n = sorted.length;
+
+// Fit the theoretical distribution: sample mean and standard deviation
+const mean = sorted.reduce((s, v) => s + v, 0) / n;
+const std = Math.sqrt(sorted.reduce((s, v) => s + (v - mean) ** 2, 0) / n);
+
 // P-P coordinates: (theoretical CDF, empirical CDF) for each sorted observation
 const ppPoints = sorted.map((val, i) => ({
   x: normCDF(val, mean, std),
@@ -59,20 +62,16 @@ const refLine = [
   { x: 1, y: 1 },
 ];
 
-// KS 95% confidence band: ±1.36/sqrt(n) from the diagonal
-// Highlights whether S-curve deviation is statistically significant
+// KS 95% confidence band: +-1.36/sqrt(n) from the diagonal
 const ksEps = 1.36 / Math.sqrt(n);
 const xs = Array.from({ length: 101 }, (_, i) => i / 100);
 const upperBand = xs.map((x) => ({ x, y: Math.min(1, x + ksEps) }));
 const lowerBand = xs.map((x) => ({ x, y: Math.max(0, x - ksEps) }));
 
-// --- Mount -----------------------------------------------------------------
 const canvas = document.createElement("canvas");
 document.getElementById("container").appendChild(canvas);
 
-// Suppress grid lines at axis boundaries (value=0 and value=1) to achieve
-// an L-shaped frame — removes the top and right box spines that Chart.js
-// draws by default when tick grid lines coincide with the chart edge.
+// Suppress grid lines at axis boundaries (0 and 1) for an L-shaped frame
 const innerGrid = (ctx) =>
   ctx.tick.value <= 0 || ctx.tick.value >= 1 ? "transparent" : t.grid;
 
@@ -86,7 +85,7 @@ new Chart(canvas, {
         label: "95% confidence band",
         data: upperBand,
         type: "line",
-        backgroundColor: t.palette[0] + "20",
+        backgroundColor: t.palette[0] + "30",
         borderColor: "transparent",
         borderWidth: 0,
         pointRadius: 0,
@@ -165,7 +164,7 @@ new Chart(canvas, {
         grid: { color: innerGrid },
         title: {
           display: true,
-          text: "Theoretical CDF (Normal)",
+          text: `Theoretical CDF (${dist})`,
           color: t.ink,
           font: { size: 16 },
           padding: { top: 12 },
