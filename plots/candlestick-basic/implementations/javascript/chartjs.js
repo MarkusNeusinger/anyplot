@@ -44,9 +44,7 @@ const data = (() => {
 
 // Plot: reads only data and the constants above
 const dated = data.filter((d) => d[DAY] != null);
-const labels = dated.map((d) =>
-  new Date(d[DAY]).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" }),
-);
+const labels = dated.map((d) => d[DAY].slice(0, 10));
 const isBearish = dated.map((d) => d[CLOSE] < d[OPEN]);
 const barColors = isBearish.map((b) => (b ? t.palette[4] : t.palette[0]));
 // Redundant shape cue: bearish bodies get an ink outline so direction
@@ -57,6 +55,10 @@ const barBorderWidths = isBearish.map((b) => (b ? 1 : 0));
 const priceMin = Math.min(...dated.map((d) => d[LOW]));
 const priceMax = Math.max(...dated.map((d) => d[HIGH]));
 const pricePad = (priceMax - priceMin) * 0.08;
+// Bounds sit on tick steps so no edge tick carries a rounded-off value.
+const priceStep = 2;
+const axisMin = Math.floor((priceMin - pricePad) / priceStep) * priceStep;
+const axisMax = Math.ceil((priceMax + pricePad) / priceStep) * priceStep;
 
 const canvas = document.createElement("canvas");
 document.getElementById("container").appendChild(canvas);
@@ -136,9 +138,10 @@ new Chart(canvas, {
         title: { display: true, text: DAY, color: t.ink, font: { size: 16 } },
       },
       y: {
-        min: priceMin - pricePad,
-        max: priceMax + pricePad,
+        min: axisMin,
+        max: axisMax,
         ticks: {
+          stepSize: priceStep,
           color: t.inkSoft,
           font: { size: 14 },
           callback: (value) => "$" + value.toFixed(0),
