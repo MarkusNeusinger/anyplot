@@ -42,18 +42,21 @@ const data = storeNames.map((name) => ({
 // ship those, and they are not vendored), so each cell is a convex polygon
 // built by intersecting, for every other site, the half-plane closer to this
 // site than to that one, starting from the bounding box.
+const sideOf = (v, mid, dir) => (v.x - mid.x) * dir.x + (v.y - mid.y) * dir.y;
+
 function clipHalfPlane(poly, p, q) {
   const mid = { x: (p.x + q.x) / 2, y: (p.y + q.y) / 2 };
   const dir = { x: q.x - p.x, y: q.y - p.y };
-  const side = (v) => (v.x - mid.x) * dir.x + (v.y - mid.y) * dir.y;
   const out = [];
   for (let i = 0; i < poly.length; i++) {
     const curr = poly[i];
     const prev = poly[(i - 1 + poly.length) % poly.length];
-    const currIn = side(curr) <= 1e-9;
-    const prevIn = side(prev) <= 1e-9;
+    const sideCurr = sideOf(curr, mid, dir);
+    const sidePrev = sideOf(prev, mid, dir);
+    const currIn = sideCurr <= 1e-9;
+    const prevIn = sidePrev <= 1e-9;
     if (currIn !== prevIn) {
-      const f = side(prev) / (side(prev) - side(curr));
+      const f = sidePrev / (sidePrev - sideCurr);
       out.push({ x: prev.x + f * (curr.x - prev.x), y: prev.y + f * (curr.y - prev.y) });
     }
     if (currIn) out.push(curr);
@@ -110,6 +113,12 @@ cells.forEach((poly, i) => {
 const pxPerUnit = (window.ANYPLOT_SIZE.width * 0.85) / Math.max(maxX - minX, maxY - minY);
 const MARKER = 12;
 const placed = [];
+// True when a label box (CSS px around seed s) covers the marker of `other`.
+const hitsMarker = (box, s, other) => {
+  const dx = (other.x - s.x) * pxPerUnit;
+  const dy = (s.y - other.y) * pxPerUnit;
+  return !(box[2] < dx - MARKER || box[0] > dx + MARKER || box[3] < dy - MARKER || box[1] > dy + MARKER);
+};
 const labelSlots = sites.map((s, i) => {
   const w = s.label.length * 7.5 + 4;
   const options = [
@@ -118,13 +127,8 @@ const labelSlots = sites.map((s, i) => {
     { box: [12, -9, 12 + w, 9], dl: { align: "left", x: 14, y: 4 } },
     { box: [-12 - w, -9, -12, 9], dl: { align: "right", x: -14, y: 4 } },
   ];
-  const hits = (box, ox, oy, other) => {
-    const dx = (other.x - s.x) * pxPerUnit;
-    const dy = (s.y - other.y) * pxPerUnit;
-    return !(box[2] + ox < dx - MARKER || box[0] + ox > dx + MARKER || box[3] + oy < dy - MARKER || box[1] + oy > dy + MARKER);
-  };
   const free = options.find((o) =>
-    sites.every((other, j) => j === i || !hits(o.box, 0, 0, other)) &&
+    sites.every((other, j) => j === i || !hitsMarker(o.box, s, other)) &&
     placed.every((p) => {
       const dx = (s.x - p.s.x) * pxPerUnit;
       const dy = (p.s.y - s.y) * pxPerUnit;
