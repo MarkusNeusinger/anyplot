@@ -5,38 +5,40 @@
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic) ----------------------------------------
+// Columns: set these to your data's column names
+const AD_SPEND = "Weekly Ad Spend ($1,000s)"; // role: x
+const CONVERSION = "Conversion Rate (%)"; // role: y
+
+// Data: replace this block with your own records, one object per row.
 // Weekly ad-spend campaigns and their conversion rate: response rises with
 // spend, plateaus, then dips slightly at very high spend (ad fatigue) — a
 // non-linear pattern with no obvious closed-form model, well suited to LOWESS.
-function makeRng(seed) {
-  let state = seed >>> 0;
-  return () => {
+const data = (() => {
+  let state = 42;
+  const rng = () => {
     state = (1664525 * state + 1013904223) >>> 0;
     return state / 4294967296;
   };
-}
-const rng = makeRng(42);
-function gaussian() {
-  const u1 = Math.max(rng(), 1e-9);
-  const u2 = rng();
-  return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
-}
+  const gaussian = () => {
+    const u1 = Math.max(rng(), 1e-9);
+    const u2 = rng();
+    return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
+  };
+  const n = 150;
+  const spend = [];
+  for (let i = 0; i < n; i++) {
+    spend.push(1 + (99 * i) / (n - 1) + (rng() - 0.5) * 0.6);
+  }
+  spend.sort((a, b) => a - b);
+  return spend.map((x) => {
+    const rise = 8 * (1 - Math.exp(-x / 20));
+    const fatigue = x > 70 ? 0.015 * Math.pow(x - 70, 1.5) : 0;
+    return { [AD_SPEND]: x, [CONVERSION]: 2 + rise - fatigue + gaussian() * 0.9 };
+  });
+})();
 
-const n = 150;
-const adSpend = [];
-for (let i = 0; i < n; i++) {
-  adSpend.push(1 + (99 * i) / (n - 1) + (rng() - 0.5) * 0.6);
-}
-adSpend.sort((a, b) => a - b);
-
-const conversionRate = adSpend.map((x) => {
-  const rise = 8 * (1 - Math.exp(-x / 20));
-  const fatigue = x > 70 ? 0.015 * Math.pow(x - 70, 1.5) : 0;
-  return 2 + rise - fatigue + gaussian() * 0.9;
-});
-
-// --- LOWESS (locally weighted regression with tricube weights + two
+// Plot: reads only data and the constants above
+// LOWESS (locally weighted regression with tricube weights + two
 //     bisquare robustness iterations, following Cleveland 1979) -------------
 function lowess(xs, ys, frac, iterations) {
   const count = xs.length;
@@ -92,9 +94,6 @@ function lowess(xs, ys, frac, iterations) {
   return fitted;
 }
 
-const lowessFit = lowess(adSpend, conversionRate, 0.35, 2);
-const curvePoints = adSpend.map((x, i) => ({ x, y: lowessFit[i] }));
-
 // --- Helpers -----------------------------------------------------------------
 function withAlpha(hex, alpha) {
   const r = parseInt(hex.slice(1, 3), 16);
@@ -106,6 +105,11 @@ function withAlpha(hex, alpha) {
 const TITLE_TEXT =
   "Ad Spend vs. Conversion Rate · scatter-regression-lowess · javascript · chartjs · anyplot.ai";
 const TITLE_FONT_SIZE = Math.max(15, Math.round(22 * Math.min(1, 67 / TITLE_TEXT.length)));
+
+const rows = data.filter((d) => d[AD_SPEND] != null && d[CONVERSION] != null).sort((a, b) => a[AD_SPEND] - b[AD_SPEND]);
+const LOWESS_FRAC = 0.35;
+const lowessFit = lowess(rows.map((d) => d[AD_SPEND]), rows.map((d) => d[CONVERSION]), LOWESS_FRAC, 2);
+const curvePoints = rows.map((d, i) => ({ x: d[AD_SPEND], y: lowessFit[i] }));
 
 // --- Mount -------------------------------------------------------------------
 const canvas = document.createElement("canvas");
@@ -119,7 +123,8 @@ new Chart(canvas, {
       {
         type: "scatter",
         label: "Weekly campaigns",
-        data: adSpend.map((x, i) => ({ x, y: conversionRate[i] })),
+        pointStyle: "circle",
+        data: rows.map((d) => ({ x: d[AD_SPEND], y: d[CONVERSION] })),
         backgroundColor: withAlpha(t.palette[0], 0.6),
         borderColor: t.pageBg,
         borderWidth: 1,
@@ -128,7 +133,8 @@ new Chart(canvas, {
       },
       {
         type: "line",
-        label: "LOWESS fit (frac = 0.35)",
+        label: `LOWESS fit (frac = ${LOWESS_FRAC})`,
+        pointStyle: "line",
         data: curvePoints,
         borderColor: t.palette[1],
         backgroundColor: t.palette[1],
@@ -162,12 +168,12 @@ new Chart(canvas, {
         type: "linear",
         ticks: { color: t.inkSoft, font: { size: 14 } },
         grid: { color: t.grid },
-        title: { display: true, text: "Weekly Ad Spend ($1,000s)", color: t.ink, font: { size: 18 } },
+        title: { display: true, text: AD_SPEND, color: t.ink, font: { size: 18 } },
       },
       y: {
         ticks: { color: t.inkSoft, font: { size: 14 } },
         grid: { color: t.grid },
-        title: { display: true, text: "Conversion Rate (%)", color: t.ink, font: { size: 18 } },
+        title: { display: true, text: CONVERSION, color: t.ink, font: { size: 18 } },
       },
     },
   },
