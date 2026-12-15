@@ -6,16 +6,25 @@
 
 const t = window.ANYPLOT_TOKENS;
 
-// Data — quarterly revenue (USD millions) by product line
-const labels = [
-  "Apparel",
-  "Footwear",
-  "Accessories",
-  "Equipment",
-  "Eyewear",
-  "Wellness",
+// Columns: set these to your data's column names
+const PRODUCT_LINE = "Product line"; // role: category
+const REVENUE = "Revenue (USD millions)"; // role: value
+
+// Data: replace this block with your own records, one object per row
+const data = [
+  { [PRODUCT_LINE]: "Apparel", [REVENUE]: 42.8 },
+  { [PRODUCT_LINE]: "Footwear", [REVENUE]: 51.3 },
+  { [PRODUCT_LINE]: "Accessories", [REVENUE]: 18.9 },
+  { [PRODUCT_LINE]: "Equipment", [REVENUE]: 33.7 },
+  { [PRODUCT_LINE]: "Eyewear", [REVENUE]: 12.4 },
+  { [PRODUCT_LINE]: "Wellness", [REVENUE]: 27.1 },
 ];
-const revenue = [42.8, 51.3, 18.9, 33.7, 12.4, 27.1];
+
+// Plot: reads only data and the constants above
+// Product lines have no natural order, so rank them by value, largest first.
+const ranked = data.filter((d) => d[REVENUE] != null).sort((a, b) => b[REVENUE] - a[REVENUE]);
+const labels = ranked.map((d) => d[PRODUCT_LINE]);
+const revenue = ranked.map((d) => d[REVENUE]);
 
 // Focal-point treatment: brand green for the top performer, muted ink for the
 // rest. Spec explicitly invites "highlight specific bars to draw attention".
@@ -59,7 +68,7 @@ new Chart(canvas, {
     labels,
     datasets: [
       {
-        label: "Revenue (USD millions)",
+        label: REVENUE,
         data: revenue,
         backgroundColor: barColors,
         hoverBackgroundColor: hoverColors,
@@ -103,7 +112,7 @@ new Chart(canvas, {
       x: {
         title: {
           display: true,
-          text: "Product line",
+          text: PRODUCT_LINE,
           color: t.ink,
           font: { size: 16 },
           padding: { top: 12 },
@@ -115,7 +124,7 @@ new Chart(canvas, {
       y: {
         title: {
           display: true,
-          text: "Revenue (USD millions)",
+          text: REVENUE,
           color: t.ink,
           font: { size: 16 },
           padding: { bottom: 12 },
