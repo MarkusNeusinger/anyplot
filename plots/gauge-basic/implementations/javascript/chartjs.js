@@ -7,22 +7,30 @@
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data -------------------------------------------------------------------
-const value = 72;
-const minVal = 0;
-const maxVal = 100;
-const thresholds = [30, 70];
-const metricLabel = "Customer Satisfaction Score";
+// Columns: set these to your data's column names
+const VALUE = "Customer Satisfaction Score";  // role: value
+const MIN_VALUE = "Minimum";  // role: min_value
+const MAX_VALUE = "Maximum";  // role: max_value
+const THRESHOLDS = ["Threshold 1", "Threshold 2"];  // role: threshold_
 
-// Zone sizes (proportion of range)
-const zone1Size = thresholds[0] - minVal;         // 30: Poor
-const zone2Size = thresholds[1] - thresholds[0];  // 40: Average
-const zone3Size = maxVal - thresholds[1];         // 30: Good
+// Data: replace this block with your own record, one object with the current value, the range and the zone boundaries
+const data = [
+  { [VALUE]: 72, [MIN_VALUE]: 0, [MAX_VALUE]: 100, [THRESHOLDS[0]]: 30, [THRESHOLDS[1]]: 70 },
+];
 
-// Semantic color exception: red/amber/green = bad/caution/good
-const COLOR_POOR = "#AE3030";
-const COLOR_AVG  = "#DDCC77";
-const COLOR_GOOD = "#009E73";
+// Plot: reads only data and the constants above
+const row = data[0];
+const value = row[VALUE];
+const metricLabel = VALUE;
+const minVal = row[MIN_VALUE];
+const maxVal = row[MAX_VALUE];
+const thresholds = THRESHOLDS.map((c) => row[c]).filter((v) => v != null);
+const bounds = [minVal, ...thresholds, maxVal];
+const zones = bounds.slice(1).map((hi, i) => ({ lo: bounds[i], hi }));
+
+// Semantic color exception: red/amber/green = bad/caution/good (other zone counts fall back to the palette)
+const SEMANTIC_COLORS = ["#AE3030", "#DDCC77", "#009E73"];
+const zoneColors = zones.map((z, i) => (zones.length === 3 ? SEMANTIC_COLORS[i] : t.palette[i % t.palette.length]));
 
 // Arc math: rotation:180 shifts default start angle by +180°.
 // Default start = -90° (top). After shift: -90°+180° = +90° (bottom).
@@ -102,11 +110,11 @@ const needlePlugin = {
     ctx.fillText(`${value}`, x, y + innerRadius * 0.55);
 
     // --- Metric label below value ---
-    const lblSize = Math.round(outerRadius * 0.072);
+    const lblSize = Math.round(outerRadius * 0.05);
     ctx.font = `${lblSize}px system-ui, sans-serif`;
     ctx.fillStyle = t.inkSoft;
     ctx.textBaseline = "top";
-    ctx.fillText(metricLabel, x, y + innerRadius * 0.78);
+    ctx.fillText(metricLabel, x, y + innerRadius * 0.72);
 
     ctx.restore();
   },
@@ -120,10 +128,10 @@ document.getElementById("container").appendChild(canvas);
 new Chart(canvas, {
   type: "doughnut",
   data: {
-    labels: ["Poor (0–30)", "Average (30–70)", "Good (70–100)"],
+    labels: zones.map((z, i) => `${zones.length === 3 ? ["Poor", "Average", "Good"][i] : "Zone " + (i + 1)} (${z.lo}–${z.hi})`),
     datasets: [{
-      data: [zone1Size, zone2Size, zone3Size],
-      backgroundColor: [COLOR_POOR, COLOR_AVG, COLOR_GOOD],
+      data: zones.map((z) => z.hi - z.lo),
+      backgroundColor: zoneColors,
       borderWidth: 0,
     }],
   },
