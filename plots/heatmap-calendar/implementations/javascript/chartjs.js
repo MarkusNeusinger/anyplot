@@ -6,8 +6,8 @@
 //# anyplot-orientation: landscape
 const t = window.ANYPLOT_TOKENS;
 
-// Semantic "muted" anchor (no activity) — theme-adaptive, derived per prompts/default-style-guide.md
-const MUTED = window.ANYPLOT_THEME === "dark" ? "#A8A79F" : "#6B6A63";
+// No-activity cells: a faint ink wash that recedes toward the page instead of sitting on the ramp
+const ZERO = t.grid.replace("0.15", "0.28");
 
 // Constants
 const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
@@ -65,7 +65,7 @@ for (const d of [...days].sort((a, b) => a.date - b.date)) {
   lastYear = year;
 }
 
-// Imprint sequential ramp for fields: [position, hex] stops blended linearly; zero days take the muted anchor
+// Imprint sequential ramp for fields: [position, hex] stops blended linearly; zero days take the faint ZERO wash
 const rampAt = (stops, v) => {
   const x = Math.min(1, Math.max(0, v));
   const i = Math.max(1, stops.findIndex(([p]) => p >= x));
@@ -74,19 +74,13 @@ const rampAt = (stops, v) => {
   const ch = (c, k) => parseInt(c.slice(1 + 2 * k, 3 + 2 * k), 16);
   return "#" + [0, 1, 2].map((k) => Math.round(ch(c0, k) + (ch(c1, k) - ch(c0, k)) * f).toString(16).padStart(2, "0")).join("");
 };
-const colorForValue = (v) => (v <= 0 ? MUTED : rampAt(t.seqFields, Math.sqrt(v / maxValue)));
+const colorForValue = (v) => (v <= 0 ? ZERO : rampAt(t.seqFields, Math.sqrt(v / maxValue)));
 
-// Legend bins from the data's terciles, each swatch in the colour of the bin's middle value
-const positives = days.map((d) => d.value).filter((v) => v > 0).sort((a, b) => a - b);
-const quantile = (p) => positives[Math.floor(p * (positives.length - 1))];
-const q1 = quantile(0.33);
-const q2 = quantile(0.66);
-const legendBins = [
-  { label: "0", color: MUTED },
-  { label: `1–${q1}`, color: colorForValue(Math.max(1, Math.round(q1 / 2))) },
-  { label: `${q1 + 1}–${q2}`, color: colorForValue(Math.round((q1 + q2) / 2)) },
-  { label: `${q2 + 1}–${maxValue}`, color: colorForValue(maxValue) },
-];
+// Legend: 0 plus five sample values spread evenly along the sqrt colour scale, each swatch in exactly its cell colour
+const legendBins = [0, ...[1, 2, 3, 4, 5].map((k) => Math.max(1, Math.round(maxValue * (k / 5) ** 2)))].map((v) => ({
+  label: String(v),
+  color: colorForValue(v),
+}));
 
 // Vertical padding sizes the grid so rows are only slightly taller than columns
 const { width: W, height: H } = window.ANYPLOT_SIZE;
