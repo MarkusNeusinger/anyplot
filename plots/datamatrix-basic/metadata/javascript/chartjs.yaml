@@ -2,9 +2,9 @@ library: chartjs
 language: javascript
 specification_id: datamatrix-basic
 created: '2026-09-02T00:06:09Z'
-updated: '2026-12-15T06:39:09Z'
+updated: '2026-12-15T06:47:53Z'
 generated_by: claude-sonnet
-workflow_run: 49480265341
+workflow_run: 49481197955
 issue: 3811
 language_version: 22.23.5
 library_version: 4.6.1
@@ -12,50 +12,35 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/datamatri
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/datamatrix-basic/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/datamatrix-basic/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/datamatrix-basic/javascript/chartjs/plot-dark.html
-quality_score: 76
+quality_score: 84
 review:
   strengths:
-  - 'Structurally correct Data Matrix anatomy in both renders: a solid L-shaped finder
-    along the left column and bottom row meeting in the lower-left corner, and an
-    alternating clock track on the top row and right column in step with the 16x16
-    grid (C1, C2).'
-  - 'Fixed black-on-white module tile in both themes with square, equal-size, crisp
-    modules (cell + 0.6 px overdraw avoids hairline seams), while title, subtitle
-    and caption follow the theme tokens: no dark-on-dark text (C3).'
-  - A 2-module quiet zone of blank white on all four sides of the symbol (C4).
-  - 'Deterministic data built from the content string''s bits, with the encoded content
-    stated in the subtitle; square orientation directive, animation: false, and the
-    mount-node contract are honored.'
+  - 'Real ECC 200 symbol: ASCII encodation with digit pairs, scrambled padding, 12
+    Reed-Solomon check codewords over GF(256) and the Annex F module placement, so
+    the 16x16 grid actually encodes SERIAL:12345678'
+  - 'Chart.js draws the modules itself: a scatter dataset of dark-module points with
+    pointStyle ''rect'' and a scriptable pointRadius sized from chartArea to exactly
+    one module, on fixed reversed square axes'
+  - 'Correct symbol anatomy in both renders: solid L finder on the left and bottom,
+    clock tracks in step on the top and right edges, a 2-module white quiet zone (C1-C4)'
+  - Fixed black-on-white symbol tile in both themes while the title and subtitle follow
+    theme ink tokens; computed side padding keeps modules square
+  - 'Role constant and a one-record Data block for the content, deterministic, animation:
+    false and the mount-node contract honored'
   weaknesses:
-  - 'SC-01 (both): a 3 px #009E73 frame is stroked around the white symbol tile, highlighting
-    the symbol region, an addition the basic variant excludes (C5: no tinted or highlighted
-    regions) → remove the frame and leave the plain white quiet-zone tile. Likely
-    cause: ctx.strokeStyle = t.palette[0]; ctx.strokeRect(...) in moduleGridPlugin.afterDraw.'
-  - 'DQ-01 (both): the data region is the content''s raw ASCII bits laid out in raster
-    order and repeated with bits[bitIndex % bits.length] (120 bits wrapped over 196
-    cells), not ECC 200 codewords with Reed-Solomon error correction in the standard
-    module placement, so the symbol does not encode "SERIAL:12345678" → compute the
-    ECC 200 codewords (ASCII encodation, digit pairs, Reed-Solomon over GF(256)) and
-    place them with the standard placement algorithm for the 16x16 symbol. Likely
-    cause: the interior-module branch of the modules loop (lines 33-36).'
-  - 'LM-01 (code): the file draws the data: moduleGridPlugin paints every module with
-    ctx.fillRect (lines 76-91) beside an empty scatter dataset (datasets: [], line
-    110) → hand the dark modules to Chart.js as a scatter dataset of {x: col, y: row}
-    points with pointStyle ''rect'' and a pointRadius sized to one module on fixed
-    square axes. Likely cause: the afterDraw plugin approach.'
-  - 'Suggestion: drop the separate caption line and let the subtitle carry the module
-    count, which would free height for a larger symbol.'
+  - 'Suggestion: the subtitle could drop the module count and keep only the encoded
+    content, leaving the symbol as the single focus.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 page around a fixed white symbol tile.
-      Chrome: bold dark title "datamatrix-basic · javascript · chartjs · anyplot.ai" (~43% of the width) and a soft-ink subtitle 'Encodes "SERIAL:12345678"' at the top; the caption "16×16 modules · ECC 200 (stylized)" sits below the tile in soft ink at 18 px. All of it is readable. There are no axes, ticks, grid or legend (permitted).
-      Data: a 16x16 module grid in pure black on white: solid left column and bottom row (L finder), alternating top row and right column (clock), and a noise-like interior. There is a 2-module white quiet zone, and a thin #009E73 frame is stroked around the white tile. The tile fills ~72% of the width, with a fairly large gap under the subtitle.
+      Background: warm off-white #FAF8F1 page; a pure white square tile (the 2-module quiet zone) sits centered and fills about 88% of the width.
+      Chrome: bold dark title "datamatrix-basic · javascript · chartjs · anyplot.ai" (~43% of the width) and a soft-ink subtitle 'Encodes "SERIAL:12345678" · 16×16 modules · ECC 200'. No axes, ticks, grid or legend (permitted). All text readable.
+      Data: 16x16 pure black square modules on white: solid left column and bottom row meeting in the lower left (L finder), alternating top row starting dark and right column dark on odd rows (light at the top right and just above the finder), noise-like data region; no seams, no frame.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17 page; the symbol tile stays white (permitted).
-      Chrome: title in light ink, subtitle and caption in a light muted ink, all clearly readable with no dark-on-dark text.
-      Data: modules, quiet zone and the #009E73 frame are identical to the light render; only the page and the text colors flip.
+      Chrome: title in light ink, subtitle in a light muted ink, both clearly readable; no dark-on-dark text.
+      Data: modules and quiet zone identical to the light render; only the page and text colors flip.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -67,20 +52,20 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 22, subtitle 16, caption explicitly sized; all readable in
-          both themes
+        comment: Title 22 px and subtitle 16 px set explicitly; readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No collisions between title, subtitle, tile and caption
+        comment: Title, subtitle and symbol tile are clear of each other
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Crisp equal-size square modules, maximum contrast
+        comment: Crisp, equal-size square modules at full black-on-white contrast;
+          no seams
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -92,20 +77,21 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Square canvas, the tile fills most of it, nothing cut off
+        comment: Square canvas; the white symbol tile fills about 88% of the width,
+          nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: N/A axes (permitted); descriptive subtitle
+        comment: N/A axes (permitted); subtitle names content, size and ECC 200
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: Theme backgrounds correct; the fixed black-on-white tile is what
-          the spec asks for
+        comment: 'Page #FAF8F1 / #1A1A17, theme ink for text; fixed black-on-white
+          symbol as the spec asks'
     design_excellence:
       score: 8
       max: 20
@@ -115,43 +101,44 @@ review:
         score: 4
         max: 8
         passed: true
-        comment: Style-guide baseline; the brand frame is an excluded addition and
-          earns nothing
+        comment: 'Style-guide baseline: title/subtitle hierarchy, nothing beyond it'
       - id: DE-02
         name: Visual Refinement
         score: 2
         max: 6
-        passed: true
-        comment: Clean chrome, nothing beyond the baseline
+        passed: false
+        comment: Clean chrome; square plot area is what C3 requires, nothing beyond
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
-        passed: true
+        passed: false
         comment: The symbol is displayed; no hierarchy chosen beyond the Notes
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
         name: Plot Type
-        score: 4
+        score: 5
         max: 5
         passed: true
-        comment: 'A #009E73 frame highlights the symbol region, an addition the basic
-          variant excludes (C5; defect line)'
+        comment: A single Data Matrix symbol; no frame, highlight or other addition
+          (C5)
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Quiet zone, L finder, clock track, black on white all present (C1-C4)
+        comment: C1 solid L finder left+bottom meeting at lower left; C2 clock in
+          step on top and right (right track light at row 0 and next to the finder);
+          C3 square equal modules; C4 2-module quiet zone
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Module positions follow the grid, not data axes
+        comment: Module positions follow the ISO placement on fixed square axes
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -159,29 +146,31 @@ review:
         passed: true
         comment: Title format correct; no legend needed
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: The data region is raw ASCII bits in raster order, not ECC 200 codewords
-          with Reed-Solomon, so the symbol encodes nothing (defect line)
+        comment: 'Real ECC 200: ASCII encodation with digit pairs, pad 129 plus scrambled
+          pads, 12 Reed-Solomon check words over GF(256)/0x12D, Annex F placement
+          with corner cases and fixed corner pattern'
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: SERIAL:12345678 is a plausible, neutral serial-number payload
+        comment: SERIAL:12345678 is a plausible neutral serial payload (the spec's
+          example)
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 16x16 is a plausible ECC 200 size for this payload (11 codewords
-          in ASCII with digit pairs, capacity 12); no Check values in the Notes
+        comment: 'Checked: 7 ASCII + 4 digit-pair codewords = 11, 12-word capacity
+          of the 16x16 symbol with 12 check words; no Check values in the Notes'
     code_quality:
       score: 10
       max: 10
@@ -191,7 +180,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Data then Plot top to bottom; the Chart.js plugin is not deducted
+        comment: Top to bottom; short helpers (gfMul, setBit, setUtah, setCorner)
+          above first use; plugin and scriptable radius are library-asked
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -209,43 +199,42 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity, no fake UI
+        comment: Encoder written out because no encoder is available in the runtime;
+          no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'Mount-node contract, animation: false'
+        comment: 'Mount-node contract, animation: false, Chart.js 4 API'
     library_mastery:
-      score: 0
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 0
+        score: 4
         max: 5
-        passed: false
-        comment: 'The file draws the data: an afterDraw plugin fillRect beside an
-          empty scatter dataset (defect line)'
+        passed: true
+        comment: 'Chart.js draws the modules: a scatter dataset of {x: col, y: row}
+          with pointStyle ''rect'' on fixed, reversed linear axes'
       - id: LM-02
         name: Distinctive Features
-        score: 0
+        score: 2
         max: 5
         passed: false
-        comment: The file draws the data, so LM-02 is 0
+        comment: Scriptable pointRadius computed from chartArea and scale range so
+          a rect point is exactly one module; built-in subtitle plugin
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-5ee43a5243
-  rendered_at: '2026-12-15T06:35:53Z'
-  drawn_by_file: no_data
+  rendered_at: '2026-12-15T06:44:18Z'
 impl_tags:
   dependencies: []
   techniques:
   - patches
-  - annotations
   - html-export
   patterns:
-  - data-generation
   - matrix-construction
   dataprep: []
   styling:

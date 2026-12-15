@@ -1,7 +1,7 @@
 // anyplot.ai
 // density-basic: Basic Density Plot
 // Library: chartjs 4.6.1 | JavaScript 22.23.5
-// Quality: 83/100 | Updated: 2026-12-15
+// Quality: 84/100 | Updated: 2026-12-15
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -66,7 +66,7 @@ for (let i = 0; i <= gridSize; i++) {
 const maxDensity = Math.max(...densityPoints.map((p) => p.y));
 
 // --- Rug plot: individual observations along the baseline -------------------
-const rugY = -0.07 * maxDensity;
+const rugY = 0.025 * maxDensity;
 const rugPoints = commuteMinutes.map((minutes) => ({ x: minutes, y: rugY }));
 
 // --- Fill color (Imprint brand green at low alpha) --------------------------
@@ -136,7 +136,7 @@ new Chart(canvas, {
         },
       },
       y: {
-        min: rugY * 1.6,
+        min: 0,
         max: maxDensity * 1.15,
         ticks: { color: t.inkSoft, font: { size: 14 } },
         grid: { color: t.grid },
