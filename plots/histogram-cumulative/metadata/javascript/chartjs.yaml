@@ -2,54 +2,56 @@ library: chartjs
 language: javascript
 specification_id: histogram-cumulative
 created: '2026-09-05T04:08:47Z'
-updated: '2026-09-05T04:21:46Z'
+updated: '2026-12-15T08:09:08Z'
 generated_by: claude-sonnet
-workflow_run: 33943575561
+workflow_run: 49493469492
 issue: 2549
-language_version: 22.23.2
-library_version: 4.4.7
+language_version: 22.23.5
+library_version: 4.6.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/histogram-cumulative/javascript/chartjs/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/histogram-cumulative/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/histogram-cumulative/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/histogram-cumulative/javascript/chartjs/plot-dark.html
-quality_score: 92
+quality_score: 84
 review:
   strengths:
-  - 'Directly addresses all three attempt-1 weaknesses: the tail is now trimmed to
-    the 96th percentile with a collapsed overflow bin, so the informative S-curve
-    rise occupies most of the chart width instead of a long flat plateau.'
-  - 'Replaced the solid zero-gap bar workaround with an idiomatic stepped line (`stepped:
-    ''after''`, `fill: ''origin''`) at low-alpha fill, giving the ogive a lighter,
-    more refined look while staying a genuine step function.'
-  - Custom `afterDraw` plugin draws a dashed p90 guide line and label directly against
-    the chart's own scales — a real distinctive Chart.js technique (not a community
-    plugin) that gives the chart a clear percentile-threshold focal point, exactly
-    answering the spec's 'what percentage is below X?' application.
-  - 'Deterministic, realistic data: fixed-seed LCG produces a right-skewed, lognormal-like
-    package-delivery-time distribution; nearest-rank percentile computed on the raw
-    sample (not the coarser bins) for an accurate p90 marker.'
-  - 'Theme-adaptive chrome is clean in both renders: correct backgrounds, all text
-    legible, first series is Imprint brand green, y-axis locked to 0-1 with %-formatted
-    ticks, title matches the exact mandated format.'
+  - 'Native Chart.js step interpolation (stepped: "after", fill: "origin") draws a
+    genuine monotone step function from the dataset, with percentage ticks from a
+    tick callback'
+  - Y axis locked to 0–100 % and reached in full at the last bin, labeled as a cumulative
+    share
+  - 'Theme tokens threaded through every chrome element: both renders readable, #009E73
+    identical in both'
+  - Deterministic, plausible right-skewed delivery-time data; p90 computed on the
+    raw sample rather than the bins
+  - The sparse tail collapsed into one overflow bin so the informative rise gets most
+    of the width
   weaknesses:
-  - The p90 label uses the amber anchor color on the light (#FAF8F1) background, which
-    the style guide itself flags as sitting below the 3:1 WCAG contrast threshold
-    for that combination — legible here due to the bold 600-weight font, but worth
-    keeping an eye on if the annotation text ever gets smaller.
-  - The synthetic overflow bin label '50+' collapses all values above the 96th percentile
-    into a single wide bin; this is a reasonable trade-off for spacing but slightly
-    understates the shape of the true tail compared to continuing uniform bins.
+  - 'VQ-01 (light): the amber "p90 ≈ 46 min" label (#DDCC77, about 1.5:1 contrast
+    on #FAF8F1) reads faint against the light page while every other text is ink →
+    draw the label text in the ink token (keep the amber dashed line) so it clears
+    3:1 in both themes. Likely cause: ctx.fillStyle = t.amber in p90MarkerPlugin.afterDraw.'
+  - 'SC-03 (both): the bins sit on a category axis as points, so each cumulative level
+    spans the gap between the previous range label and its own (the 94.75 % level
+    for ≤50 min runs from "40–45" to "45–50"), the "0–5" and "55+" bins get no width,
+    and the p90 guide at the "45–50" tick meets the curve at the 95 → 97 % step instead
+    of where the steps cross 90 % (at the "40–45" tick, about one bin to the left)
+    → a linear x axis in minutes with each level drawn across its own bin edges ({x:
+    upper edge, y: running share}) and the guide at x = the p90 value. Likely cause:
+    labels: binLabels with stepped: "after" and scales.x.getPixelForValue(p90BinIndex).'
+  - 'Suggestion: continue uniform 5-minute bins to the sample maximum (about 102 min)
+    instead of the "55+" overflow bin, so the flat top shows the real tail length.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white, consistent with #FAF8F1, not pure white and not dark.
-      Chrome: title "histogram-cumulative · javascript · chartjs · anyplot.ai" in dark ink at top, comfortably sized (~55-60% width). Axis titles "Delivery Time (minutes)" (x) and "Cumulative Share of Deliveries" (y) are dark and legible; tick labels (bin ranges 0-5...55+ on x, 0%-100% on y) are a softer gray-brown, all readable with no overlap. Horizontal gridlines are subtle; x-axis gridlines are intentionally hidden.
-      Data: a stepped brand-green (#009E73) line with a low-alpha green fill beneath it forms the ogive: near-zero on the left, rising steadily through the 10-40 minute bins, reaching 100% at the final bin. A dashed amber guide line marks the p90 threshold (~46 min) with a bold amber label near the top-right, positioned clear of the title and other text.
-      Legibility verdict: PASS
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: title "histogram-cumulative · javascript · chartjs · anyplot.ai" in dark ink at the top, about a third of the width; axis titles "Delivery Time (minutes)" and "Cumulative Share of Deliveries" in ink; x ticks are the range labels 0–5 … 50–55 and 55+, y ticks 0 %–100 % in soft ink; subtle horizontal grid, no vertical grid. All readable; the amber "p90 ≈ 46 min" label near the top right is faint on the light page.
+      Data: one #009E73 stepped line, 3 px, with a pale green fill to zero, climbing 0 → 2 → 12.5 → 28 → 49 → 67 → 80 → 89 → 95 → 97 → 100 %; an amber dashed vertical guide at the 45–50 tick.
+      Legibility verdict: PASS (amber label faint but readable)
 
     Dark render (plot-dark.png):
-      Background: warm near-black, consistent with #1A1A17, not pure black and not light.
-      Chrome: same title, axis titles, and tick labels now rendered in light/off-white ink, clearly legible against the dark surface; gridlines remain subtle and visible.
-      Data: the stepped line and fill are the same brand-green as light mode (identical data color, confirming only chrome flips), now reading as a bright mint-green line over a darker green fill area. The dashed amber guide line and "p90 ≈ 46 min" label are clearly visible against the dark background — no dark-on-dark failure.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: same title, axis titles and ticks in light ink, all clearly readable; no dark-on-dark text; grid subtle.
+      Data: the same #009E73 line (identical to light) over a dark green fill; the amber guide and its label read well on the dark page.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -61,71 +63,78 @@ review:
         score: 7
         max: 8
         passed: true
-        comment: All text readable in both themes at set font sizes
+        comment: Sizes set explicitly (title 22, axis titles 16, ticks 14 CSS px)
+          and readable in both themes; the amber p90 label reads faint on the light
+          page (defect line)
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: p90 label placed clear of title and axis; no collisions
+        comment: No collisions; the p90 label sits clear of the step line and the
+          title
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Stepped line + fill + dashed marker all clearly distinguishable
+        comment: 3 px stepped line with low-alpha fill, clearly visible in both themes;
+          no point markers needed for a step function
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Good contrast; no red-green as sole signal
+        comment: Single series, no red-green signal; the guide line is also told apart
+          by its dash
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed; title ~55-60% width, balanced axes, no overflow
+        comment: Canvas gate passed; plot fills the canvas, title about a third of
+          the width, balanced axis titles, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive labels with units
+        comment: '"Delivery Time (minutes)" and "Cumulative Share of Deliveries" with
+          % ticks'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73; amber used correctly as a semantic threshold
-          anchor, not an overflow color; correct theme backgrounds'
+        comment: 'First series #009E73, amber used as the threshold anchor, correct
+          page colors in both themes'
     design_excellence:
-      score: 14
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
         passed: true
-        comment: Low-alpha stepped fill plus custom percentile annotation reads as
-          intentional, above generic defaults
+        comment: 'The style-guide baseline: clean typography and hierarchy, nothing
+          decided beyond it'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: X-grid removed, y-grid subtle, softer fill than a solid block; still
-          fairly minimal overall
+        comment: Vertical grid removed on purpose so the steps carry the x structure,
+          and the sparse tail collapsed into one bin so the rise gets the width
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: p90 guide line plus trimmed tail gives the chart a clear focal point,
-          directly addressing the spec's percentile-analysis use case
+        comment: A self-chosen p90 threshold guide gives the chart a focal point answering
+          'what share arrives within X minutes'
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -133,27 +142,27 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Stepped cumulative ogive matches spec's 'often displayed as steps'
-          note
+        comment: Cumulative histogram as a stepped, filled line
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Numeric variable binned, monotonic cumulative proportion 0-1
+        comment: Y from 0 to 100 % labeled cumulative share, monotone steps per bin,
+          reaches 100 % at the last bin; discrete bins readable as steps
       - id: SC-03
         name: Data Mapping
-        score: 3
+        score: 2
         max: 3
         passed: true
-        comment: X = binned delivery time, Y = cumulative share, correct
+        comment: Levels placed between category points instead of across their bin
+          edges; the p90 guide meets the curve one bin late (defect line)
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches exact mandated format; legend correctly omitted for
-          single series
+        comment: Exact mandated title; single series with legend hidden (N/A)
     data_quality:
       score: 15
       max: 15
@@ -163,20 +172,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Binning, cumulative proportion, monotonic step, and percentile marker
-          all present
+        comment: Steep middle rise, flat start and flattening top all shown
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Package delivery times, right-skewed and plausible, neutral domain
+        comment: Package delivery times, plausible and neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 400 samples, 5-90+ minute range, sensible for the domain
+        comment: 'Checked: 400 lognormal times around 30 min; running shares 0 → 1
+          computed from the counts (0.89 at ≤45, 0.9475 at ≤50, 1.0 at the end); p90
+          = 45.9 min from the raw sample'
     code_quality:
       score: 10
       max: 10
@@ -186,55 +196,59 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Small necessary helpers (LCG, percentile, plugin) for browser-side
-          determinism and the custom annotation
+        comment: Top to bottom; the LCG, a normal draw and a percentile helper are
+          short helpers, the inline plugin is what Chart.js asks for
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fixed-seed LCG, deterministic
+        comment: Fixed-seed LCG
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports; uses only provided globals
+        comment: No imports; uses the harness globals
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Real canvas-drawn annotation, not fake UI; appropriate complexity
+        comment: Short written-out binning, which the library prompt allows
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Correct mount-node contract, animation:false, current Chart.js API
+        comment: 'Mount-node contract, animation: false, Chart.js 4 API'
     library_mastery:
-      score: 9
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: stepped:'after' + fill:'origin' is the idiomatic Chart.js technique
-          for a cumulative histogram
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
         passed: true
-        comment: Custom afterDraw plugin drawing a dashed threshold marker is a genuine,
-          well-executed distinctive feature
+        comment: 'Native step interpolation (stepped: "after") with fill: "origin"
+          and a tick callback for percentages instead of hand-drawn steps'
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: An inline Chart.js plugin on the afterDraw hook, drawn against the
+          chart's own scales
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-5ee43a5243
+  rendered_at: '2026-12-15T08:05:22Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
+  - html-export
   patterns:
   - data-generation
   dataprep:
