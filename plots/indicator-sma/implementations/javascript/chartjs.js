@@ -135,7 +135,25 @@ new Chart(canvas, {
       legend: {
         position: "top",
         align: "end",
-        labels: { color: t.ink, font: { size: 16 }, boxWidth: 24, boxHeight: 3 },
+        labels: {
+          color: t.ink,
+          font: { size: 16 },
+          boxWidth: 24,
+          boxHeight: 3,
+          // Key both Close states: the default Close entry becomes the bullish
+          // state and a second entry explains the red (below SMA 50) segments.
+          generateLabels: (chart) => {
+            const items = Chart.defaults.plugins.legend.labels.generateLabels(chart);
+            return items.flatMap((item) =>
+              item.datasetIndex === 0
+                ? [
+                    { ...item, text: `${CLOSE}, above ${SMA_MEDIUM}` },
+                    { ...item, text: `${CLOSE}, below ${SMA_MEDIUM}`, fillStyle: bearish, strokeStyle: bearish },
+                  ]
+                : [item],
+            );
+          },
+        },
       },
     },
     scales: {
