@@ -2,56 +2,48 @@ library: chartjs
 language: javascript
 specification_id: scatter-regression-linear
 created: '2026-08-05T13:31:03Z'
-updated: '2026-08-05T13:44:59Z'
+updated: '2026-12-15T11:41:24Z'
 generated_by: claude-sonnet
-workflow_run: 31010032529
+workflow_run: 49530792978
 issue: 1821
-language_version: 22.23.1
-library_version: 4.4.7
+language_version: 22.23.5
+library_version: 4.6.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/scatter-regression-linear/javascript/chartjs/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-regression-linear/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/scatter-regression-linear/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-regression-linear/javascript/chartjs/plot-dark.html
-quality_score: 89
+quality_score: 88
 review:
   strengths:
-  - 'Palette fix applied correctly: regression line now uses canonical position 2
-    (#C475FD lavender) instead of skipping to position 3'
-  - New annotation callout (leader line + anchor dot + rounded box) directly visualizes
-    the regression equation on the fit line, addressing both the DE feedback and the
-    spec's annotation note
-  - Callout box is correctly theme-adaptive (t.elevatedBg fill, t.grid border, t.ink
-    text) and legible in both renders
-  - 'All spec-required features remain present: R² in subtitle, visually distinct
-    regression line, semi-transparent 95% CI band, alpha-0.65 scatter points'
-  - Both renders remain correctly theme-adapted with no dark-on-dark/light-on-light
-    failures; data colors are identical across themes
-  - Canvas is exactly 3200x1800 landscape with no clipped or overflowing chrome text
+  - 'Chart.js draws every data element through datasets: a scatter dataset for the
+    observations and line datasets with fill: ''-1'' for the 95% CI band'
+  - Equation callout is placed by a search over anchor positions on the fit that leaves
+    every point and the line uncovered, joined to the line by a leader and anchor
+    dot
+  - R² as the built-in subtitle and an empty upper-bound series filtered out of the
+    legend keep the chrome clean
+  - Theme tokens threaded through all chrome; Imprint positions 1 and 2 identical
+    across both renders
+  - Correct 95% CI of the mean (t ≈ 1.995, sqrt(1/n + (x−x̄)²/Sxx)) gives the band
+    its characteristic narrow-middle, wide-ends shape
   weaknesses:
-  - The callout box's top-right rounded corner overlaps/clips the top portion of a
-    nearby data point in both light and dark renders; the box's collision-avoidance
-    logic does not account for nearby scatter points
-  - Design excellence is improved but still moderate - most of the chart (legend,
-    axis styling, grid) remains close to library/token defaults; the callout is currently
-    the only bespoke visual element
-  - Helper functions (lcg, randNormal, withAlpha) plus the new calloutPlugin object
-    keep the file a step above pure KISS single-block style, though largely justified
-    by the lack of a browser-native seeded RNG and the plugin API's requirements
+  - 'Suggestion: the R² subtitle could carry the correlation r beside R² for readers
+    who think in correlation coefficients.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (~#FAF8F1), matches spec.
-      Chrome: Dark-ink title "scatter-regression-linear · javascript · chartjs · anyplot.ai", softer-ink subtitle "R² = 0.817", legend ("95% Confidence Interval", "Linear regression", "Observations") and axis titles/ticks all in dark ink / soft gray - all clearly readable.
-      Data: ~70 semi-transparent brand-green (#009E73) points with pale page-colored edge stroke; solid lavender (#C475FD, canonical palette position 2) regression line; light-gray 95% CI band; new annotation callout box "y = 1.97x + 12.3" connected via a thin lavender leader line to a point on the regression line.
-      Legibility verdict: PASS. Minor non-legibility issue: the callout box's rounded corner clips the top portion of one nearby data point (VQ-02 deduction, not a legibility failure).
+      Background: warm off-white #FAF8F1.
+      Chrome: bold dark title "scatter-regression-linear · javascript · chartjs · anyplot.ai", soft-ink subtitle "R² = 0.817", legend (95% Confidence Interval, Linear regression, Observations), axis titles "Monthly Ad Spend ($1,000s)" / "Monthly Sales Revenue ($1,000s)", ticks 5–50 and 0–140; all readable, subtle grid.
+      Data: 70 translucent #009E73 points with thin page-colored outline; solid lavender #C475FD regression line rising from ~24 to ~110; light-gray 95% CI band narrow in the middle, widening at both ends; callout box "y = 1.97x + 12.3" below-right of the line at x≈38, joined by a lavender leader line and anchor dot, covering no point or line.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (~#1A1A17), matches spec.
-      Chrome: Same title/subtitle/legend/axis text now rendered in light ink - clearly legible, no dark-on-dark failures. Gridlines dim but visible.
-      Data: Colors pixel-identical to the light render (green points, lavender regression line, lavender leader line); only the CI-band fill, callout box fill/border, and chrome adapt to the dark surface.
-      Legibility verdict: PASS. Same minor callout/data-point overlap present as in the light render.
+      Background: warm near-black #1A1A17.
+      Chrome: title, subtitle, legend, axis titles and ticks in light ink, all readable; no dark-on-dark; grid dim but visible.
+      Data: same green points and lavender line as the light render; band and callout box adapt to dark surface (elevated dark fill, light text); identical layout.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -59,71 +51,74 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All text readable in both themes
+        comment: 'Explicit sizes (title 22, legend/axis titles 16, ticks 14, callout
+          15); all text readable on #FAF8F1 and #1A1A17'
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: New callout annotation box clips the top of one nearby data point
-          in both themes (minor)
+        comment: No text collisions; the equation callout sits in an empty region
+          right of the line, covering no point and no part of the line
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Points, regression line, and CI band all clearly visible at appropriate
-          density
+        comment: 70 points at radius 7 with alpha 0.65 and a page-colored outline;
+          line at 3.5 px; band and legend swatches visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Good contrast, CVD-safe green/lavender combination
+        comment: 'Green points vs lavender line vs neutral gray band: distinct under
+          CVD, good contrast'
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas exactly 3200x1800, no clipping or overflow
+        comment: 3200x1800, plot area fills the canvas, nothing clipped or overflowing
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive axis titles with units ($1,000s)
+        comment: 'Monthly Ad Spend ($1,000s) / Monthly Sales Revenue ($1,000s): descriptive
+          with units'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Fixed: regression line now uses t.palette[1] (#C475FD), canonical
-          position 2'
+        comment: 'Points #009E73 (position 1), line #C475FD (position 2), neutral
+          band; theme backgrounds correct in both renders'
     design_excellence:
-      score: 13
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
-        passed: true
-        comment: New pointer-style annotation callout adds intentional hierarchy beyond
-          the previous subtitle-only equation
+        passed: false
+        comment: 'Clear hierarchy: bold title, soft-ink R² subtitle, elevated rounded
+          callout box with ink text — beyond the baseline'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: false
-        comment: Callout box styling is a nice touch, but the rest of the chart remains
-          close to token defaults
+        comment: Page-colored point outlines separate overlapping markers; callout
+          placement searches for a spot clear of every point
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
-        passed: true
-        comment: Callout visually anchors the regression equation to a point on the
-          fit line, creating a real focal point
+        passed: false
+        comment: Equation tied to the fit by a leader line and anchor dot draws the
+          eye to the model; R² as subtitle frames it
     spec_compliance:
       score: 15
       max: 15
@@ -133,25 +128,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct scatter + regression + CI band
+        comment: Scatter + fitted line + CI band, as specified
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Regression equation is now a proper annotation per spec notes
+        comment: R² shown prominently, solid contrasting line, semi-transparent 95%
+          CI band, alpha 0.65 points, axis labels, equation annotation; all A-good-version
+          bullets (C1–C4) met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X/Y correctly mapped, axes show all data
+        comment: Points at exact (x, y); straight line; axes cover all data
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format correct, legend labels match
+        comment: Title in mandated format; legend entries 95% Confidence Interval
+          / Linear regression / Observations, the empty upper-bound series filtered
+          out
     data_quality:
       score: 15
       max: 15
@@ -161,77 +160,83 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Shows all aspects: scatter, regression line, CI band, R², equation'
+        comment: Shows scatter, fit, band widening toward both ends, outliers and
+          R²/equation
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral, plausible ad-spend-vs-revenue scenario
+        comment: Neutral, plausible ad-spend vs revenue scenario
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Sensible dollar-scale values
+        comment: Ad spend $5k–$50k, revenue ~$10k–$133k, slope 1.97 near generating
+          1.8; no Check values in the spec; t(0.975, 68) ≈ 1.995 checked
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: Helper functions plus new calloutPlugin push past pure single-block
-          style, though justified
+        comment: Top to bottom; lcg (exempt), short randNormal/withAlpha helpers,
+          calloutPlugin is a Chart.js plugin object (exempt)
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic seeded LCG
+        comment: Seeded LCG (42), deterministic
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No unused imports
+        comment: No imports beyond the harness globals
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: calloutPlugin.afterDraw is a legitimate canvas plugin, not fake UI
+        comment: Closed-form OLS and CI are appropriate in JS (no stats helpers);
+          callout search is compact
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Follows mount-node contract correctly
+        comment: Mount-node contract followed, animation disabled
     library_mastery:
-      score: 8
+      score: 7
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: Idiomatic Chart.js plugin API usage
+        passed: false
+        comment: The library draws the data via datasets; mixed scatter/line chart,
+          dataset-relative fill, legend label filter — idiomatic
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 3
         max: 5
-        passed: true
-        comment: fill:'-1' CI band, legend.filter, and new custom afterDraw annotation
-          plugin
+        passed: false
+        comment: 'fill: ''-1'' band between datasets, built-in subtitle plugin, inline
+          afterDraw plugin using scale.getPixelForValue'
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-5ee43a5243
+  rendered_at: '2026-12-15T11:38:07Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
-  - custom-legend
   - layer-composition
   patterns:
   - data-generation
@@ -239,4 +244,4 @@ impl_tags:
   - regression
   styling:
   - alpha-blending
-  - edge-highlighting
+  - publication-ready
