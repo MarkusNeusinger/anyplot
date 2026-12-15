@@ -1,7 +1,7 @@
 // anyplot.ai
 // venn-labeled-items: Chartgeist-Style Venn Diagram with Labeled Items
 // Library: chartjs 4.6.1 | JavaScript 22.23.5
-// Quality: 76/100 | Updated: 2026-12-15
+// Quality: 83/100 | Updated: 2026-12-15
 //# anyplot-orientation: square
 
 const t = window.ANYPLOT_TOKENS;
@@ -41,121 +41,105 @@ for (const d of data) {
   if (key) (byZone[key] = byZone[key] || []).push(d[ITEM]);
 }
 
-const canvas = document.createElement("canvas");
-document.getElementById("container").appendChild(canvas);
+// Chart units: circle radius 1, the plot area spans [-HALF, HALF] on both axes
+const HALF = 1.95;
+const D = 0.7;
+const centers = [
+  { x: -D * Math.cos(Math.PI / 6), y: D * 0.55 },
+  { x: D * Math.cos(Math.PI / 6), y: D * 0.55 },
+  { x: 0, y: -D * 0.8 },
+];
+// Label anchors per zone, each chosen with clearance from every circle outline
+const anchors = {
+  A: { x: -0.96, y: 0.71 },
+  B: { x: 0.96, y: 0.71 },
+  C: { x: 0, y: -1.02 },
+  AB: { x: 0, y: 0.68 },
+  AC: { x: -0.56, y: -0.3 },
+  BC: { x: 0.56, y: -0.3 },
+  ABC: { x: 0, y: 0.18 },
+};
+const LINE_GAP = 0.18;
+const itemPoints = Object.entries(byZone).flatMap(([zone, names]) =>
+  names.map((name, k) => ({
+    x: anchors[zone].x,
+    y: anchors[zone].y + ((names.length - 1) / 2 - k) * LINE_GAP,
+    label: name,
+  }))
+);
+// Category names sit outside each circle, on its outer side
+const namePoints = [
+  { x: -1.25, y: 1.62, label: CIRCLE_A },
+  { x: 1.25, y: 1.62, label: CIRCLE_B },
+  { x: 0, y: -1.75, label: CIRCLE_C },
+];
 
-const vennPlugin = {
-  id: "vennLabeled",
-  afterDraw(chart) {
+// Square plot area under a header band, so one unit is the same length on both axes
+const size = window.ANYPLOT_SIZE;
+const topBand = size.height * 0.12;
+const sidePad = (size.width - (size.height - topBand)) / 2;
+const unitPx = (size.height - topBand) / (2 * HALF);
+
+const circleDatasets = circleCols.map((name, i) => ({
+  label: name,
+  data: [centers[i]],
+  pointRadius: unitPx,
+  pointHoverRadius: unitPx,
+  backgroundColor: `color-mix(in srgb, ${circleColors[i]} 21%, transparent)`,
+  borderColor: `color-mix(in srgb, ${circleColors[i]} 60%, transparent)`,
+  borderWidth: 3,
+  clip: false,
+}));
+const textDatasets = [
+  { label: "items", data: itemPoints, ink: () => t.inkSoft, em: 0.1 },
+  { label: "names", data: namePoints, ink: (i) => circleColors[i], em: 0.13, bold: true },
+].map((ds) => ({ ...ds, pointRadius: 0, pointHoverRadius: 0, showLine: false }));
+
+// Writes each text point's label at the pixel position Chart.js gave the point
+const pointLabels = {
+  id: "pointLabels",
+  afterDatasetsDraw(chart) {
     const ctx = chart.ctx;
-    const W = chart.width;
-    const H = chart.height;
-
-    // Background
-    ctx.fillStyle = t.pageBg;
-    ctx.fillRect(0, 0, W, H);
-
-    // Layout geometry: equal circles on an equilateral-style triangle
-    const cx = W * 0.5;
-    const cy = H * 0.515;
-    const r = Math.min(W, H) * 0.27;
-    const d = r * 0.58;
-    const A = { x: cx - d * Math.cos(Math.PI / 6), y: cy - d * 0.55 };
-    const B = { x: cx + d * Math.cos(Math.PI / 6), y: cy - d * 0.55 };
-    const C = { x: cx, y: cy + d * 0.8 };
-    const ctrs = [A, B, C];
-
-    // Semi-transparent fills, then outlines
-    for (let i = 0; i < 3; i++) {
-      ctx.save();
-      ctx.globalAlpha = 0.21;
-      ctx.beginPath();
-      ctx.arc(ctrs[i].x, ctrs[i].y, r, 0, 2 * Math.PI);
-      ctx.fillStyle = circleColors[i];
-      ctx.fill();
-      ctx.restore();
-    }
-    for (let i = 0; i < 3; i++) {
-      ctx.save();
-      ctx.globalAlpha = 0.6;
-      ctx.beginPath();
-      ctx.arc(ctrs[i].x, ctrs[i].y, r, 0, 2 * Math.PI);
-      ctx.strokeStyle = circleColors[i];
-      ctx.lineWidth = 3;
-      ctx.stroke();
-      ctx.restore();
-    }
-
-    // Zone anchor points, each inside its region
-    const z = {
-      A: { x: A.x - r * 0.5, y: A.y - r * 0.2 },
-      B: { x: B.x + r * 0.5, y: B.y - r * 0.2 },
-      C: { x: cx, y: C.y + r * 0.4 },
-      AB: { x: cx, y: cy - d * 1.1 },
-      AC: { x: cx - d * 0.75, y: cy + d * 0.3 },
-      BC: { x: cx + d * 0.75, y: cy + d * 0.3 },
-      ABC: { x: cx, y: cy },
-    };
-
-    // Category names outside each circle, on its outer side
-    const catFontSize = Math.round(r * 0.13);
-    ctx.font = `bold ${catFontSize}px Georgia, serif`;
-    ctx.textBaseline = "middle";
+    const px = unitPx;
+    ctx.save();
     ctx.textAlign = "center";
-    const catPos = [
-      { x: A.x - r * 0.7, y: A.y - r * 1.0 },
-      { x: B.x + r * 0.7, y: B.y - r * 1.0 },
-      { x: cx, y: C.y + r * 1.05 },
-    ];
-    for (let i = 0; i < 3; i++) {
-      ctx.fillStyle = circleColors[i];
-      ctx.fillText(circleCols[i], catPos[i].x, catPos[i].y);
-    }
-
-    // Item labels inside each zone
-    const itemFontSize = Math.round(r * 0.095);
-    const lineH = itemFontSize * 1.65;
-    ctx.font = `${itemFontSize}px Georgia, serif`;
-    ctx.fillStyle = t.inkSoft;
-    for (const [zone, labels] of Object.entries(byZone)) {
-      const base = z[zone];
-      if (!base) continue;
-      const startY = base.y - ((labels.length - 1) * lineH) / 2;
-      labels.forEach((label, i) => ctx.fillText(label, base.x, startY + i * lineH));
-    }
-
-    // Title and subtitle
-    const titleText = "Tech Zeitgeist · venn-labeled-items · javascript · chartjs · anyplot.ai";
-    const titleSize = Math.round(W * 0.0215);
+    ctx.textBaseline = "middle";
+    chart.data.datasets.forEach((ds, di) => {
+      if (!ds.em) return;
+      ctx.font = `${ds.bold ? "bold " : ""}${Math.round(ds.em * px)}px Georgia, serif`;
+      chart.getDatasetMeta(di).data.forEach((pt, i) => {
+        ctx.fillStyle = ds.ink(i);
+        ctx.fillText(ds.data[i].label, pt.x, pt.y);
+      });
+    });
+    const titleSize = Math.round(size.width * 0.0215);
+    ctx.textBaseline = "top";
     ctx.font = `bold ${titleSize}px Georgia, serif`;
     ctx.fillStyle = t.ink;
-    ctx.textBaseline = "top";
-    ctx.fillText(titleText, W / 2, H * 0.022);
-
-    const subtitleSize = Math.round(titleSize * 0.72);
-    ctx.font = `italic ${subtitleSize}px Georgia, serif`;
+    ctx.fillText("Tech Zeitgeist · venn-labeled-items · javascript · chartjs · anyplot.ai", chart.width / 2, size.height * 0.022);
+    ctx.font = `italic ${Math.round(titleSize * 0.72)}px Georgia, serif`;
     ctx.fillStyle = t.inkSoft;
-    ctx.fillText("Where does it live — hype, utility, or quiet devotion?", W / 2, H * 0.022 + titleSize * 1.5);
+    ctx.fillText("Where does it live — hype, utility, or quiet devotion?", chart.width / 2, size.height * 0.022 + titleSize * 1.5);
+    ctx.restore();
   },
 };
 
-// Blank scatter chart as the canvas container; the plugin draws the Venn
+const canvas = document.createElement("canvas");
+document.getElementById("container").appendChild(canvas);
+
 new Chart(canvas, {
   type: "scatter",
-  data: { datasets: [] },
+  data: { datasets: [...circleDatasets, ...textDatasets] },
   options: {
     responsive: true,
     maintainAspectRatio: false,
     animation: false,
-    layout: { padding: 0 },
-    plugins: {
-      legend: { display: false },
-      title: { display: false },
-    },
+    layout: { autoPadding: false, padding: { top: topBand, left: sidePad, right: sidePad, bottom: 0 } },
+    plugins: { legend: { display: false }, title: { display: false }, tooltip: { enabled: false } },
     scales: {
-      x: { display: false },
-      y: { display: false },
+      x: { display: false, min: -HALF, max: HALF },
+      y: { display: false, min: -HALF, max: HALF },
     },
   },
-  plugins: [vennPlugin],
+  plugins: [pointLabels],
 });
