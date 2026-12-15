@@ -1,11 +1,18 @@
 // anyplot.ai
 // renko-basic: Basic Renko Chart
-// Library: chartjs 4.4.7 | JavaScript 22.23.2
-// Quality: 93/100 | Created: 2026-09-02
+// Library: chartjs 4.6.1 | JavaScript 22.23.5
+// Quality: 83/100 | Updated: 2026-12-15
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data: deterministic LCG price walk with alternating trend regimes -----
+// Constants
+const BRICK_SIZE = 2; // price move that earns one brick
+
+// Columns: set these to your data's column names
+const DATE = "Date"; // role: date
+const CLOSE = "Close ($)"; // role: close
+
+// Deterministic generator (the browser has no seeded RNG)
 function lcg(seed) {
   let state = seed >>> 0;
   return () => {
@@ -14,84 +21,46 @@ function lcg(seed) {
   };
 }
 const rand = lcg(20240315);
-
-const NUM_OBSERVATIONS = 260;
-const REGIME_LENGTH = 30;
-const BRICK_SIZE = 2;
-const START_DATE = Date.UTC(2024, 0, 2);
-
-const closes = [];
 let price = 100;
-for (let day = 0; day < NUM_OBSERVATIONS; day++) {
-  const regime = Math.floor(day / REGIME_LENGTH) % 2 === 0 ? 1 : -1;
-  const drift = regime * 0.35;
-  const noise = (rand() - 0.5) * 2.4;
-  price += drift + noise;
-  closes.push(price);
-}
 
-// --- Renko brick construction (fixed brick size, direction on reversal) ----
+// Data: price walk with alternating trend regimes, one record per day
+const data = Array.from({ length: 260 }, (_, day) => {
+  const regime = Math.floor(day / 30) % 2 === 0 ? 1 : -1;
+  price += regime * 0.35 + (rand() - 0.5) * 2.4;
+  return { [DATE]: new Date(Date.UTC(2024, 0, 2) + day * 86400000).toISOString(), [CLOSE]: price };
+});
+
+// Plot: Renko bricks (fixed brick size, a new brick only on a BRICK_SIZE move)
 const bricks = [];
-let lastBrickClose = closes[0];
-for (let day = 1; day < closes.length; day++) {
-  const observedPrice = closes[day];
-  while (Math.abs(observedPrice - lastBrickClose) >= BRICK_SIZE) {
-    const direction = observedPrice > lastBrickClose ? 1 : -1;
+let lastBrickClose = data[0][CLOSE];
+for (const d of data.slice(1)) {
+  while (Math.abs(d[CLOSE] - lastBrickClose) >= BRICK_SIZE) {
+    const direction = d[CLOSE] > lastBrickClose ? 1 : -1;
     const newClose = lastBrickClose + direction * BRICK_SIZE;
-    bricks.push({ open: lastBrickClose, close: newClose, direction, day });
+    bricks.push({ open: lastBrickClose, close: newClose, direction, date: d[DATE] });
     lastBrickClose = newClose;
   }
 }
 
-const labels = bricks.map((b) => {
-  const d = new Date(START_DATE + b.day * 86400000);
-  return d.toLocaleDateString("en-US", { month: "short", day: "numeric" });
-});
+const labels = bricks.map((b) =>
+  new Date(b.date).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" })
+);
 const values = bricks.map((b) => [Math.min(b.open, b.close), Math.max(b.open, b.close)]);
 
-// Price range is far from zero — anchor the axis to the brick range, not the origin.
+// Price range is far from zero: anchor the axis to the brick range, not the origin.
 const allPrices = bricks.flatMap((b) => [b.open, b.close]);
-const priceRange = Math.max(...allPrices) - Math.min(...allPrices);
-const yPadding = priceRange * 0.1;
-const yMin = Math.min(...allPrices) - yPadding;
-const yMax = Math.max(...allPrices) + yPadding;
+const lo = allPrices.reduce((m, v) => Math.min(m, v), Infinity);
+const hi = allPrices.reduce((m, v) => Math.max(m, v), -Infinity);
+const yMin = lo - (hi - lo) * 0.1;
+const yMax = hi + (hi - lo) * 0.1;
 
-// Finance semantic exception (default-style-guide.md): up -> brand green, down -> matte red
+// Finance semantic exception (default-style-guide.md): up -> Imprint green, down -> Imprint red
 const BULLISH = t.palette[0];
 const BEARISH = t.palette[4];
 
-// Thin edge highlight: a darker shade of each brick's own hue for subtle depth.
-function shade(hex, factor) {
-  const r = Math.round(parseInt(hex.slice(1, 3), 16) * factor);
-  const g = Math.round(parseInt(hex.slice(3, 5), 16) * factor);
-  const b = Math.round(parseInt(hex.slice(5, 7), 16) * factor);
-  return `rgb(${r}, ${g}, ${b})`;
-}
-const BULLISH_EDGE = shade(BULLISH, 0.7);
-const BEARISH_EDGE = shade(BEARISH, 0.7);
-
-// Find the longest run of consecutive same-direction bricks - the strongest
-// trend move in the series - to call it out with a bolder ink-color edge.
-let streakStart = 0;
-let streakEnd = 0;
-let runStart = 0;
-for (let i = 1; i <= bricks.length; i++) {
-  if (i === bricks.length || bricks[i].direction !== bricks[i - 1].direction) {
-    if (i - runStart > streakEnd - streakStart + 1) {
-      streakStart = runStart;
-      streakEnd = i - 1;
-    }
-    runStart = i;
-  }
-}
-const streakLength = streakEnd - streakStart + 1;
-const streakLabel = bricks[streakStart].direction === 1 ? "bullish" : "bearish";
-
-// --- Mount -------------------------------------------------------------
 const canvas = document.createElement("canvas");
 document.getElementById("container").appendChild(canvas);
 
-// --- Chart ---------------------------------------------------------------
 new Chart(canvas, {
   type: "bar",
   data: {
@@ -101,12 +70,7 @@ new Chart(canvas, {
         label: "Brick",
         data: values,
         backgroundColor: (ctx) => (bricks[ctx.dataIndex].direction === 1 ? BULLISH : BEARISH),
-        borderColor: (ctx) => {
-          const i = ctx.dataIndex;
-          if (i >= streakStart && i <= streakEnd) return t.ink;
-          return bricks[i].direction === 1 ? BULLISH_EDGE : BEARISH_EDGE;
-        },
-        borderWidth: (ctx) => (ctx.dataIndex >= streakStart && ctx.dataIndex <= streakEnd ? 3 : 1),
+        borderWidth: 0,
         barPercentage: 0.82,
         categoryPercentage: 0.92,
       },
@@ -125,7 +89,7 @@ new Chart(canvas, {
       },
       subtitle: {
         display: true,
-        text: `Brick size: $${BRICK_SIZE} · Longest run: ${streakLength} ${streakLabel} bricks`,
+        text: `Brick size: $${BRICK_SIZE}`,
         color: t.inkSoft,
         font: { size: 14, style: "italic" },
         padding: { bottom: 16 },
@@ -136,8 +100,8 @@ new Chart(canvas, {
           color: t.ink,
           font: { size: 16 },
           generateLabels: () => [
-            { text: "Bullish (up)", fillStyle: BULLISH, strokeStyle: BULLISH, lineWidth: 0 },
-            { text: "Bearish (down)", fillStyle: BEARISH, strokeStyle: BEARISH, lineWidth: 0 },
+            { text: "Bullish (up)", fillStyle: BULLISH, strokeStyle: BULLISH, lineWidth: 0, fontColor: t.ink },
+            { text: "Bearish (down)", fillStyle: BEARISH, strokeStyle: BEARISH, lineWidth: 0, fontColor: t.ink },
           ],
         },
       },
