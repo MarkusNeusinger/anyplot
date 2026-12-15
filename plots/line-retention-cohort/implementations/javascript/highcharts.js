@@ -89,7 +89,7 @@ Highcharts.chart("container", {
           align: "left",
           x: 8,
         },
-        zIndex: 3,
+        zIndex: 1,
       },
     ],
   },
