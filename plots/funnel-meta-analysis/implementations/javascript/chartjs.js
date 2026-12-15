@@ -64,6 +64,7 @@ new Chart(canvas, {
         borderWidth: 2,
         borderDash: [8, 5],
         pointRadius: 0,
+        pointStyle: "line",
         tension: 0,
         fill: false,
       },
@@ -77,6 +78,7 @@ new Chart(canvas, {
         borderWidth: 2,
         borderDash: [8, 5],
         pointRadius: 0,
+        pointStyle: "line",
         tension: 0,
         fill: false,
       },
@@ -89,6 +91,7 @@ new Chart(canvas, {
         backgroundColor: "transparent",
         borderWidth: 2.5,
         pointRadius: 0,
+        pointStyle: "line",
         tension: 0,
       },
       // Null effect reference line
@@ -101,6 +104,7 @@ new Chart(canvas, {
         borderWidth: 1.5,
         borderDash: [4, 4],
         pointRadius: 0,
+        pointStyle: "line",
         tension: 0,
       },
       // Individual study points — Imprint palette position 1 as first series
