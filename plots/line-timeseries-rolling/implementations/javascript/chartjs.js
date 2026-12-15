@@ -72,15 +72,7 @@ new Chart(canvas, {
         pointBorderWidth: 2,
         tension: 0.25,
         spanGaps: false,
-        fill: true,
-        backgroundColor: (context) => {
-          const { chartArea, ctx } = context.chart;
-          if (!chartArea) return hexToRgba(t.palette[0], 0.18);
-          const gradient = ctx.createLinearGradient(0, chartArea.top, 0, chartArea.bottom);
-          gradient.addColorStop(0, hexToRgba(t.palette[0], 0.32));
-          gradient.addColorStop(1, hexToRgba(t.palette[0], 0));
-          return gradient;
-        },
+        fill: false,
       },
     ],
   },
