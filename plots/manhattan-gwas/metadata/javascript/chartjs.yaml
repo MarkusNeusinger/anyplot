@@ -2,9 +2,9 @@ library: chartjs
 language: javascript
 specification_id: manhattan-gwas
 created: '2026-09-05T08:53:56Z'
-updated: '2026-12-15T09:43:39Z'
+updated: '2026-12-15T09:51:02Z'
 generated_by: claude-sonnet
-workflow_run: 49509571397
+workflow_run: 49510958964
 issue: 2925
 language_version: 22.23.5
 library_version: 4.6.1
@@ -16,39 +16,33 @@ quality_score: 86
 review:
   strengths:
   - 'Correct Manhattan layout: chromosomes laid end to end at their base-pair positions,
-    -log10(p) on y from 0, both threshold lines (genome-wide red dashed at 7.3, suggestive
-    ink dashed at 5) distinguishable'
+    -log10(p) on y from 0, dashed genome-wide line at 7.3 in red and a distinguishable
+    ink suggestive line at 5'
   - afterBuildTicks + tick callback place exactly one tick at each chromosome midpoint,
     a Chart.js-native way to center chromosome labels
   - Dense noise band at 2.5 px and alpha 0.65 stays readable while significant hits
     stand out in red above the threshold
-  - Data block now follows the adaptable-code zones (role constants, records keyed
-    by column names, chromosome ranges derived from the data)
+  - Legend entries name the chromosomes each alternating color holds, and the amber
+    top-hit diamond matches its legend swatch in both themes
   - Theme tokens threaded through all chrome; both renders legible
   weaknesses:
-  - 'SC-04 (both): the legend labels the green series ''Chr (even)'' but it colors
-    chromosomes 1, 3, 5 … X (odd numbers), and ''Chr (odd)'' colors 2, 4, 6 … → label
-    each series by the chromosomes it actually holds (or by neutral names such as
-    ''Chromosomes 1, 3, 5 …''). Likely cause: parity taken from the 0-based chromIndex
-    instead of the chromosome number.'
-  - 'VQ-03 (both): the ''Top hit'' legend swatch is a filled amber box, but the marker
-    is a stroke-only asterisk in ink (Chart.js ''star'' has no fill, so backgroundColor
-    t.amber never shows) → make the glyph and the swatch match (an ink-colored star
-    in the legend via usePointStyle, or a fillable pointStyle such as ''rectRot''
-    in amber). Likely cause: pointStyle ''star'' with backgroundColor t.amber.'
+  - 'VQ-01 (both): legend labels at 13 px and x-axis tick labels at 13 px sit below
+    the library prompt''s 16 px legend and 14 px tick references and read small beside
+    the 16 px axis titles → legend 16 px (+3 px), x ticks 14 px (+1 px). Likely cause:
+    legend.labels.font.size = 13 and scales.x.ticks.font.size = 13.'
   - 'Suggestion: label every peak''s lead SNP rather than only the single top hit,
     which the Notes allow.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1.
-      Chrome: title 'manhattan-gwas · javascript · chartjs · anyplot.ai' bold dark ink, not clipped; axis titles '-log10(p-value)' and 'Chromosome' dark; chromosome ticks 1-22, X centred below each band; subtle horizontal grid only; legend of six entries at the bottom.
-      Data: ~4,600 variants alternating #009E73 green and lavender (palette[1]) at alpha 0.65; four red peak columns (chr 2, 6, 11, 17) above the red dashed genome-wide line at 7.3; ink dotted suggestive line at 5; ink asterisk with bold 'Top hit — Chr 17' callout at ~16.5. The 'Top hit' legend swatch is amber while the marker is ink.
+      Chrome: title 'manhattan-gwas · javascript · chartjs · anyplot.ai' bold dark ink, not clipped; axis titles '-log10(p-value)' and 'Chromosome' in dark ink; chromosome ticks 1-22, X centred below each band; subtle horizontal grid only; six-entry legend at the bottom ('Chromosomes 1, 3, 5 …', 'Chromosomes 2, 4, 6 …', 'Genome-wide significant', 'Genome-wide (p < 5e-8)', 'Suggestive (p < 1e-5)', 'Top hit (Chr 17)'), smallish but readable.
+      Data: ~4,600 variants alternating #009E73 green and lavender (Imprint position 2) at alpha 0.65; four red peak columns (chr 2, 6, 11, 17) above the red dashed genome-wide line at 7.3; ink dotted suggestive line at 5; amber diamond with ink outline and bold 'Top hit — Chr 17' callout at ~16.6, matching its amber legend swatch.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
       Chrome: title, axis titles, ticks and legend in light ink, all readable; no dark-on-dark; grid subtle.
-      Data: green, lavender and red identical to the light render; the suggestive line and the top-hit asterisk flip to light ink; callout in light ink.
+      Data: green, lavender, red and amber identical to the light render; the suggestive line, the diamond outline and the callout flip to light ink.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -57,11 +51,13 @@ review:
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 8
+        score: 7
         max: 8
-        passed: true
-        comment: Explicit sizes (title 22, axis titles 16, ticks 13-14, legend 13,
-          callout 13 bold); all text readable in both themes
+        passed: false
+        comment: Explicit sizes (title 22, axis titles 16, y ticks 14, callout 13
+          bold); all text readable in both themes, but legend labels and x ticks at
+          13 px sit below the library prompt's 16 px legend and 14 px tick references
+          and read small beside the 16 px axis titles (defect line)
       - id: VQ-02
         name: No Overlap
         score: 6
@@ -71,19 +67,18 @@ review:
           above its marker
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: Background points 2.5 px at alpha 0.65 suit ~4,600 variants; but
-          the 'Top hit' legend swatch is an amber box while the marker is a stroke-only
-          ink asterisk (defect line)
+        passed: true
+        comment: Background points 2.5 px at alpha 0.65 suit ~4,600 variants; red
+          hits 3.5 px; the amber diamond with ink outline matches its legend swatch
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green/lavender/red plus ink star are CVD-distinguishable; red is
-          never the sole signal (position above the threshold carries it)
+        comment: Green/lavender/red/amber are CVD-distinguishable; red is never the
+          sole signal (height above the threshold carries it)
       - id: VQ-05
         name: Layout & Canvas
         score: 4
@@ -101,11 +96,12 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Alternating chromosomes use palette[0] #009E73 and palette[1]; significant
-          hits and the genome-wide line use the red position semantically; backgrounds
-          #FAF8F1 / #1A1A17, chrome flips correctly'
+        comment: 'Alternating chromosomes use Imprint #009E73 and position 2 lavender;
+          significant hits and the genome-wide line use the red position; backgrounds
+          #FAF8F1 / #1A1A17, chrome flips correctly; categorical colors identical
+          across themes'
     design_excellence:
-      score: 12
+      score: 11
       max: 20
       items:
       - id: DE-01
@@ -113,24 +109,24 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Clear three-level color hierarchy (bands, red hits, ink star with
-          bold callout) beyond the baseline
+        comment: Clear three-level color hierarchy (alternating bands, red hits, a
+          separately styled top-hit marker with a bold callout) beyond the baseline
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: x grid removed in favour of chromosome-centred ticks via afterBuildTicks;
-          two threshold lines differentiated by color, width and dash length
+        comment: x grid removed in favour of chromosome-centred ticks; the two threshold
+          lines differentiated by color, width and dash length
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
         passed: true
         comment: The implementation picks the single strongest association as a labelled
-          focal point beyond the Notes
+          focal point
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -138,7 +134,7 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct Manhattan scatter with line datasets for thresholds
+        comment: Correct Manhattan scatter with line datasets for the thresholds
       - id: SC-02
         name: Required Features
         score: 4
@@ -152,14 +148,14 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: x = cumulative position, y = -log10(p); y from 0; no jitter or displacement
+        comment: x = cumulative position, y = -log10(p) from 0; no jitter or displacement
       - id: SC-04
         name: Title & Legend
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Title format correct; legend entries 'Chr (even)' / 'Chr (odd)' are
-          inverted against the chromosome numbers they color (defect line)
+        passed: true
+        comment: Title format correct; legend entries 'Chromosomes 1, 3, 5 …' / 'Chromosomes
+          2, 4, 6 …' match the bands they color
     data_quality:
       score: 15
       max: 15
@@ -169,7 +165,7 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Noise band, four peaks with stacked columns, both thresholds, top
+        comment: Noise band, four peaks with stacked columns, both thresholds, a top
           hit
       - id: DQ-02
         name: Realistic Context
@@ -183,7 +179,7 @@ review:
         max: 4
         passed: true
         comment: 'Checked: genome-wide line read at ~7.3 on the axis and computed
-          as -log10(5e-8); suggestive at 5 = -log10(1e-5); peaks 7.3-16.5 plausible'
+          as -log10(5e-8); suggestive at 5 = -log10(1e-5); peaks 7.3-16.6 plausible'
     code_quality:
       score: 10
       max: 10
@@ -194,7 +190,7 @@ review:
         max: 3
         passed: true
         comment: 'Reads top to bottom: constants, columns, data, plot; small LCG and
-          hexToRgba helpers cost nothing'
+          hexToRgba helpers and the inline Chart.js plugin cost nothing'
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -228,7 +224,8 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Mixed scatter + line datasets, scale options, plugin API used idiomatically
+        comment: Mixed scatter + line datasets, scale options and the plugin API (afterDatasetsDraw)
+          used idiomatically
       - id: LM-02
         name: Distinctive Features
         score: 2
@@ -239,7 +236,7 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-5ee43a5243
-  rendered_at: '2026-12-15T09:40:25Z'
+  rendered_at: '2026-12-15T09:47:40Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -250,7 +247,8 @@ impl_tags:
   patterns:
   - data-generation
   - iteration-over-groups
-  dataprep: []
+  dataprep:
+  - cumulative-sum
   styling:
   - alpha-blending
-  - grid-styling
+  - publication-ready
