@@ -7,34 +7,38 @@
 const t = window.ANYPLOT_TOKENS;
 const THEME = window.ANYPLOT_THEME;
 
-// --- Data -------------------------------------------------------------------
-const accidentYears = [2015, 2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024];
-const devPeriods    = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
-const ROWS = 10, COLS = 10;
+// Columns: set these to your data's column names
+const YEAR = "Accident Year";  // role: accident_year
+const PERIOD = "Development Period (Years)";  // role: development_period
+const AMOUNT = "Cumulative Paid Claims (USD thousands)";  // role: cumulative_amount
+const PROJECTED = "Projected";  // role: is_projected
 
-// Base ultimate losses ($thousands) per accident year
+// Data: replace this block with your own records, one object per cell
 const ultimates = [18500, 19200, 17800, 20600, 21100, 19800, 22000, 20500, 19700, 21800];
-
-// Cumulative development pattern (fraction of ultimate reported by each period)
 const devPct = [0.30, 0.52, 0.68, 0.79, 0.87, 0.92, 0.96, 0.98, 0.99, 1.00];
+const data = ultimates.flatMap((ult, r) =>
+    devPct.map((pct, c) => ({
+        [YEAR]: 2015 + r,
+        [PERIOD]: c + 1,
+        [AMOUNT]: Math.round(ult * pct),
+        [PROJECTED]: r + c + 1 >= ultimates.length,
+    })));
 
-// Build loss triangle — upper-left actual, lower-right projected
-const cumulative = [], isProjected = [];
-for (let r = 0; r < ROWS; r++) {
-    cumulative[r] = [];
-    isProjected[r] = [];
-    for (let c = 0; c < COLS; c++) {
-        cumulative[r][c] = Math.round(ultimates[r] * devPct[c]);
-        isProjected[r][c] = (r + c) >= ROWS;
-    }
-}
+// Plot: reads only data and the constants above
+const accidentYears = [...new Set(data.map((d) => d[YEAR]))];
+const devPeriods    = [...new Set(data.map((d) => d[PERIOD]))];
+const ROWS = accidentYears.length, COLS = devPeriods.length;
+const cumulative = accidentYears.map((y) =>
+    devPeriods.map((p) => data.find((d) => d[YEAR] === y && d[PERIOD] === p)?.[AMOUNT] ?? null));
+const isProjected = accidentYears.map((y) =>
+    devPeriods.map((p) => data.find((d) => d[YEAR] === y && d[PERIOD] === p)?.[PROJECTED] ?? false));
 
-// Volume-weighted age-to-age factors (only actual observations)
+// Volume-weighted age-to-age factors (only observed pairs)
 const ataFactors = [];
 for (let c = 0; c < COLS - 1; c++) {
     let num = 0, den = 0;
     for (let r = 0; r < ROWS; r++) {
-        if (r + c < ROWS - 1) {
+        if (!isProjected[r][c] && !isProjected[r][c + 1] && cumulative[r][c] != null && cumulative[r][c + 1] != null) {
             den += cumulative[r][c];
             num += cumulative[r][c + 1];
         }
@@ -42,24 +46,30 @@ for (let c = 0; c < COLS - 1; c++) {
     ataFactors[c] = den > 0 ? num / den : null;
 }
 
-const maxVal = Math.max(...cumulative.flat());
+const values = cumulative.flat().filter((v) => v != null);
+const minVal = Math.min(...values);
+const maxVal = Math.max(...values);
 
-// Interpolate between two hex colors
-function lerpColor(hex1, hex2, f) {
-    const parse = h => [parseInt(h.slice(1,3),16), parseInt(h.slice(3,5),16), parseInt(h.slice(5,7),16)];
-    const [r1,g1,b1] = parse(hex1);
-    const [r2,g2,b2] = parse(hex2);
-    return `rgb(${Math.round(r1+(r2-r1)*f)},${Math.round(g1+(g2-g1)*f)},${Math.round(b1+(b2-b1)*f)})`;
+const parseHex = (h) => [0, 1, 2].map((k) => parseInt(h.slice(1 + 2 * k, 3 + 2 * k), 16));
+const mix = (a, b, f) => a.map((v, k) => Math.round(v + (b[k] - v) * f));
+const rgb = (c) => `rgb(${c[0]},${c[1]},${c[2]})`;
+
+// Imprint sequential (fields) ramp, blended linearly between [position, hex] stops
+function rampAt(stops, v) {
+    const x = Math.min(1, Math.max(0, v));
+    const i = Math.max(1, stops.findIndex(([p]) => p >= x));
+    const [[p0, c0], [p1, c1]] = [stops[i - 1], stops[i]];
+    return mix(parseHex(c0), parseHex(c1), (x - p0) / (p1 - p0));
 }
 
-// imprint_seq fill — projected cells blended toward page bg for visual distinction
-function cellFill(value, proj) {
-    const ratio = Math.pow(value / maxVal, 0.5);
-    const base  = lerpColor(t.seq[0], t.seq[1], ratio * 0.85 + 0.05);
-    return proj ? lerpColor(t.pageBg, base, 0.68) : base;
+// Projected cells keep the ramp hue but are blended toward the page
+function cellColor(value, proj) {
+    const base = rampAt(t.seqFields, (value - minVal) / (maxVal - minVal));
+    return proj ? mix(parseHex(t.pageBg), base, 0.68) : base;
 }
 
-function fmtK(v) { return v >= 1000 ? (v / 1000).toFixed(0) + 'K' : String(v); }
+const luminance = ([r, g, b]) => (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
+const fmtAmount = (v) => v.toLocaleString('en-US');
 
 // --- Custom drawing plugin --------------------------------------------------
 const trianglePlugin = {
@@ -75,7 +85,7 @@ const trianglePlugin = {
         // Layout proportions
         const mTop   = height * 0.10;
         const mBot   = height * 0.13;
-        const mLeft  = width  * 0.085;
+        const mLeft  = width  * 0.10;
         const mRight = width  * 0.02;
         const gX = mLeft, gY = mTop;
         const gW = width  - mLeft - mRight;
@@ -84,7 +94,7 @@ const trianglePlugin = {
 
         // Title
         const title     = 'heatmap-loss-triangle · javascript · chartjs · anyplot.ai';
-        const titleSize = Math.round(Math.min(width, height) * 0.024);
+        const titleSize = Math.round(Math.min(width, height) * 0.028);
         ctx.save();
         ctx.font         = `bold ${titleSize}px sans-serif`;
         ctx.fillStyle    = t.ink;
@@ -100,7 +110,7 @@ const trianglePlugin = {
         ctx.fillStyle    = t.inkSoft;
         ctx.textAlign    = 'center';
         ctx.textBaseline = 'middle';
-        ctx.fillText('Development Period (Years)', gX + gW / 2, gY - cH * 0.55);
+        ctx.fillText(PERIOD, gX + gW / 2, gY - cH * 0.55);
         ctx.restore();
 
         // Column headers
@@ -117,13 +127,13 @@ const trianglePlugin = {
 
         // Row axis label (rotated)
         ctx.save();
-        ctx.translate(gX - mLeft * 0.58, gY + gH / 2);
+        ctx.translate(gX - mLeft * 0.90, gY + gH / 2);
         ctx.rotate(-Math.PI / 2);
         ctx.font         = `${axisLblSize}px sans-serif`;
         ctx.fillStyle    = t.inkSoft;
         ctx.textAlign    = 'center';
         ctx.textBaseline = 'middle';
-        ctx.fillText('Accident Year', 0, 0);
+        ctx.fillText(YEAR, 0, 0);
         ctx.restore();
 
         // Row headers
@@ -139,15 +149,17 @@ const trianglePlugin = {
         ctx.restore();
 
         // Draw all cells
-        const valSize = Math.round(Math.min(cW, cH) * 0.20);
+        const valSize = Math.round(Math.min(cW, cH) * 0.22);
         for (let r = 0; r < ROWS; r++) {
             for (let c = 0; c < COLS; c++) {
                 const cx   = gX + c * cW;
                 const cy   = gY + r * cH;
                 const val  = cumulative[r][c];
+                if (val == null) continue;
                 const proj = isProjected[r][c];
 
-                ctx.fillStyle = cellFill(val, proj);
+                const fillRgb = cellColor(val, proj);
+                ctx.fillStyle = rgb(fillRgb);
                 ctx.fillRect(cx + 1, cy + 1, cW - 2, cH - 2);
 
                 // Diagonal hatching on projected cells
@@ -175,14 +187,13 @@ const trianglePlugin = {
                 ctx.strokeRect(cx + 0.5, cy + 0.5, cW - 1, cH - 1);
 
                 // Cell value text
-                const ratio   = Math.pow(val / maxVal, 0.5);
-                const darkBg  = (ratio > 0.55 && !proj) || (ratio > 0.72 && proj);
+                const darkBg  = luminance(fillRgb) < 0.45;
                 ctx.save();
                 ctx.font         = `${valSize}px sans-serif`;
-                ctx.fillStyle    = darkBg ? t.pageBg : t.ink;
+                ctx.fillStyle    = darkBg ? '#FAF8F1' : '#1A1A17';
                 ctx.textAlign    = 'center';
                 ctx.textBaseline = 'middle';
-                ctx.fillText(fmtK(val), cx + cW / 2, cy + cH / 2);
+                ctx.fillText(fmtAmount(val), cx + cW / 2, cy + cH / 2);
                 ctx.restore();
             }
         }
@@ -227,7 +238,7 @@ const trianglePlugin = {
 
         // Actual swatch
         const legX1 = width * 0.28;
-        ctx.fillStyle = cellFill(maxVal * 0.65, false);
+        ctx.fillStyle = rgb(cellColor(minVal + (maxVal - minVal) * 0.65, false));
         ctx.fillRect(legX1, legY - boxH / 2, boxW, boxH);
         ctx.strokeStyle = THEME === 'light' ? 'rgba(26,26,23,0.3)' : 'rgba(240,239,232,0.3)';
         ctx.lineWidth   = 0.5;
@@ -240,7 +251,7 @@ const trianglePlugin = {
 
         // Projected swatch
         const legX2 = width * 0.60;
-        ctx.fillStyle = cellFill(maxVal * 0.5, true);
+        ctx.fillStyle = rgb(cellColor(minVal + (maxVal - minVal) * 0.5, true));
         ctx.fillRect(legX2, legY - boxH / 2, boxW, boxH);
         ctx.save();
         ctx.beginPath();
