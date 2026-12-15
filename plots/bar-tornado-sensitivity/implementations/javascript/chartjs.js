@@ -1,40 +1,33 @@
 // anyplot.ai
 // bar-tornado-sensitivity: Tornado Diagram for Sensitivity Analysis
 // Library: chartjs 4.6.1 | JavaScript 22.23.5
-// Quality: 83/100 | Updated: 2026-12-04
+// Quality: 84/100 | Updated: 2026-12-15
 
 const t = window.ANYPLOT_TOKENS;
-const BASE_VALUE = 5.0;
 
-// One-way NPV sensitivity for a renewable energy project ($ millions, base = $5M)
-// Sorted by total range (|high - low|) descending — widest bar at top
-const parameters = [
-  { label: "Electricity Price",   low: 1.2, high: 9.8 },
-  { label: "Capacity Factor",     low: 2.3, high: 7.9 },
-  { label: "Discount Rate",       low: 7.2, high: 3.1 },
-  { label: "Construction Cost",   low: 6.5, high: 2.8 },
-  { label: "Project Lifetime",    low: 3.2, high: 6.8 },
-  { label: "Carbon Credit Price", low: 3.8, high: 6.4 },
-  { label: "Operating Cost",      low: 5.8, high: 3.9 },
-  { label: "Financing Rate",      low: 5.4, high: 4.2 },
-  { label: "Grid Connection Fee", low: 4.7, high: 5.3 },
+// Columns: set these to your data's column names
+const PARAMETER = "Parameter";  // role: parameter
+const LOW = "Net Present Value ($ millions), low input";  // role: low_value
+const HIGH = "Net Present Value ($ millions), high input";  // role: high_value
+const BASE = "Net Present Value ($ millions), base case";  // role: base_value
+const METRIC = "Net Present Value ($ millions)";
+
+// Data: one-way NPV sensitivity for a renewable energy project, one row per parameter
+const data = [
+  { [PARAMETER]: "Electricity Price",   [LOW]: 1.2, [HIGH]: 9.8, [BASE]: 5.0 },
+  { [PARAMETER]: "Capacity Factor",     [LOW]: 2.3, [HIGH]: 7.9, [BASE]: 5.0 },
+  { [PARAMETER]: "Discount Rate",       [LOW]: 7.2, [HIGH]: 3.1, [BASE]: 5.0 },
+  { [PARAMETER]: "Construction Cost",   [LOW]: 6.5, [HIGH]: 2.8, [BASE]: 5.0 },
+  { [PARAMETER]: "Project Lifetime",    [LOW]: 3.2, [HIGH]: 6.8, [BASE]: 5.0 },
+  { [PARAMETER]: "Carbon Credit Price", [LOW]: 3.8, [HIGH]: 6.4, [BASE]: 5.0 },
+  { [PARAMETER]: "Operating Cost",      [LOW]: 5.8, [HIGH]: 3.9, [BASE]: 5.0 },
+  { [PARAMETER]: "Financing Rate",      [LOW]: 5.4, [HIGH]: 4.2, [BASE]: 5.0 },
+  { [PARAMETER]: "Grid Connection Fee", [LOW]: 4.7, [HIGH]: 5.3, [BASE]: 5.0 },
 ];
 
-// Three-dataset stacked approach: transparent filler + left segment + right segment.
-// Regular (non-floating) stacked bars guarantee correct x-axis positioning.
-// Left segment = green (low scenario effect), right segment = purple (high scenario effect).
-// For inverted parameters (low NPV > base), segments swap sides — handled via per-bar colors.
-const lowColor  = t.palette[0];  // Imprint green — first series, low scenario
-const highColor = t.palette[1];  // Imprint purple — high scenario
-
-const fillerData = parameters.map(p => Math.min(p.low, p.high));
-const leftData   = parameters.map(p => BASE_VALUE - Math.min(p.low, p.high));
-const rightData  = parameters.map(p => Math.max(p.low, p.high) - BASE_VALUE);
-
-// Left segment: green if p.low is on the left of base (normal), purple if inverted
-const leftColors  = parameters.map(p => p.low <= BASE_VALUE ? lowColor : highColor);
-// Right segment: purple if p.high is on the right of base (normal), green if inverted
-const rightColors = parameters.map(p => p.high >= BASE_VALUE ? highColor : lowColor);
+// Plot: reads only data and the constants above
+const base = data[0][BASE];
+const rows = [...data].sort((a, b) => Math.abs(b[HIGH] - b[LOW]) - Math.abs(a[HIGH] - a[LOW]));
 
 const canvas = document.createElement("canvas");
 document.getElementById("container").appendChild(canvas);
@@ -52,7 +45,7 @@ const bgPlugin = {
 const baseLinePlugin = {
   id: "baseLine",
   afterDraw({ ctx, scales: { x, y } }) {
-    const bx = x.getPixelForValue(BASE_VALUE);
+    const bx = x.getPixelForValue(base);
     ctx.save();
     ctx.beginPath();
     ctx.moveTo(bx, y.top);
@@ -65,7 +58,7 @@ const baseLinePlugin = {
     ctx.font = "bold 13px sans-serif";
     ctx.fillStyle = t.inkSoft;
     ctx.textAlign = "center";
-    ctx.fillText("Base: $5M", bx, y.top - 6);
+    ctx.fillText(`Base: $${base}M`, bx, y.top - 6);
     ctx.restore();
   },
 };
@@ -73,25 +66,21 @@ const baseLinePlugin = {
 new Chart(canvas, {
   type: "bar",
   data: {
-    labels: parameters.map(p => p.label),
+    labels: rows.map((d) => d[PARAMETER]),
     datasets: [
       {
-        label: "_filler",
-        data: fillerData,
-        backgroundColor: "transparent",
-        borderWidth: 0,
-      },
-      {
         label: "Low Scenario",
-        data: leftData,
-        backgroundColor: leftColors,
+        data: rows.map((d) => [d[LOW], d[BASE]]),
+        backgroundColor: t.palette[0],
         borderWidth: 0,
+        borderSkipped: false,
       },
       {
         label: "High Scenario",
-        data: rightData,
-        backgroundColor: rightColors,
+        data: rows.map((d) => [d[BASE], d[HIGH]]),
+        backgroundColor: t.palette[1],
         borderWidth: 0,
+        borderSkipped: false,
       },
     ],
   },
@@ -100,6 +89,7 @@ new Chart(canvas, {
     responsive: true,
     maintainAspectRatio: false,
     animation: false,
+    grouped: false,
     plugins: {
       title: {
         display: true,
@@ -116,17 +106,15 @@ new Chart(canvas, {
           padding: 24,
           boxWidth: 20,
           boxHeight: 14,
-          filter: (item) => !item.text.startsWith("_"),
         },
       },
     },
     scales: {
       x: {
-        stacked: true,
-        min: 0,
+        beginAtZero: true,
         title: {
           display: true,
-          text: "Net Present Value ($ millions)",
+          text: METRIC,
           color: t.ink,
           font: { size: 18 },
         },
@@ -138,7 +126,6 @@ new Chart(canvas, {
         grid: { color: t.grid },
       },
       y: {
-        stacked: true,
         ticks: {
           color: t.inkSoft,
           font: { size: 14 },
