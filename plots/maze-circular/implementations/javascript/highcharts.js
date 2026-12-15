@@ -2,7 +2,7 @@
 // maze-circular: Circular Maze Puzzle
 // Library: highcharts 13.1.1 | JavaScript 22.23.5
 // License: Highcharts — commercial license, free for non-commercial use (highcharts.com/license)
-// Quality: 78/100 | Updated: 2026-12-15
+// Quality: pending | Updated: 2026-12-15
 
 //# anyplot-orientation: square
 const t = window.ANYPLOT_TOKENS;
