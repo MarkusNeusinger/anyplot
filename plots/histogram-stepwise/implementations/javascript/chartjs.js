@@ -1,7 +1,7 @@
 // anyplot.ai
 // histogram-stepwise: Step Histogram
 // Library: chartjs 4.6.1 | JavaScript 22.23.5
-// Quality: 87/100 | Updated: 2026-12-15
+// Quality: 88/100 | Updated: 2026-12-15
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -117,6 +117,9 @@ new Chart(canvas, {
     scales: {
       x: {
         type: "linear",
+        // Bounds hug the outer bin edges so no empty band flanks the outline.
+        min: edges[0],
+        max: edges[binCount],
         ticks: { color: t.inkSoft, font: { size: 13 } },
         grid: { display: false },
         title: {
