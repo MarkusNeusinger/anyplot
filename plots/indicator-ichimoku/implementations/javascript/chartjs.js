@@ -10,6 +10,7 @@ const t = window.ANYPLOT_TOKENS;
 const TENKAN_PERIOD = 9;
 const KIJUN_PERIOD = 26;
 const SPAN_B_PERIOD = 52;
+const WEEKEND = [0, 6]; // UTC weekdays with no trading (Sunday, Saturday)
 const SHIFT = 26; // spans run this many periods ahead, the Chikou Span this many behind
 
 // Columns: set these to your data's column names
@@ -36,6 +37,12 @@ const data = (() => {
   };
   const randn = () => Math.sqrt(-2 * Math.log(rng() + 1e-10)) * Math.cos(2 * Math.PI * rng());
 
+  // i-th business day from Tue 2023-01-03: weekends are skipped
+  const businessDay = (i) => {
+    const d = new Date(Date.UTC(2023, 0, 3 + i + 2 * Math.floor((i + 1) / 5)));
+    return d.toISOString().slice(0, 10);
+  };
+
   const n = 180;
   const opens = [], closes = [], highs = [], lows = [];
   let price = 150;
@@ -56,7 +63,7 @@ const data = (() => {
   const kijun = closes.map((_, i) => (i >= KIJUN_PERIOD - 1 ? mid(i, KIJUN_PERIOD) : null));
 
   return closes.map((_, i) => ({
-    [DATE]: new Date(Date.UTC(2023, 0, 3 + i)).toISOString().slice(0, 10),
+    [DATE]: businessDay(i),
     [OPEN]: opens[i],
     [HIGH]: highs[i],
     [LOW]: lows[i],
@@ -73,11 +80,15 @@ const data = (() => {
 const n = data.length;
 const total = n + SHIFT;
 
-// Calendar-day axis in UTC: the rows' dates, then SHIFT more days for the cloud
+// Business-day axis in UTC: the rows' dates, then SHIFT more business days for the cloud
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-const day0 = new Date(data[0][DATE]).getTime();
-const labels = Array.from({ length: total }, (_, i) => {
-  const d = new Date(day0 + i * 86400000);
+const axisDates = data.map((d) => new Date(d[DATE]));
+while (axisDates.length < total) {
+  let next = new Date(axisDates[axisDates.length - 1].getTime() + 86400000);
+  while (WEEKEND.includes(next.getUTCDay())) next = new Date(next.getTime() + 86400000);
+  axisDates.push(next);
+}
+const labels = axisDates.map((d) => {
   return MONTHS[d.getUTCMonth()] + " " + d.getUTCDate();
 });
 
@@ -130,6 +141,7 @@ new Chart(canvas, {
         borderColor: t.palette[0],        // #009E73 brand green
         borderWidth: 2,
         pointRadius: 0,
+        pointStyle: "line",
         spanGaps: false,
         fill: false,
         order: 1,
@@ -141,6 +153,7 @@ new Chart(canvas, {
         borderColor: t.palette[1],        // #C475FD lavender
         borderWidth: 2,
         pointRadius: 0,
+        pointStyle: "line",
         spanGaps: false,
         fill: false,
         order: 1,
@@ -154,6 +167,7 @@ new Chart(canvas, {
         borderWidth: 1.5,
         borderDash: [6, 3],
         pointRadius: 0,
+        pointStyle: "line",
         spanGaps: false,
         fill: false,
         order: 1,
@@ -167,6 +181,7 @@ new Chart(canvas, {
         borderWidth: 1,
         borderDash: [4, 4],
         pointRadius: 0,
+        pointStyle: "line",
         spanGaps: false,
         fill: false,
         order: 10,
@@ -179,6 +194,7 @@ new Chart(canvas, {
         borderWidth: 1,
         borderDash: [4, 4],
         pointRadius: 0,
+        pointStyle: "line",
         spanGaps: false,
         // Fill between Span A and Span B (dataset index 3):
         // above = Span A > Span B = bullish Kumo (green), below = bearish (red)
@@ -208,6 +224,7 @@ new Chart(canvas, {
         borderColor: t.palette[0],
         borderWidth: 1,
         barThickness: 6,
+        pointStyle: "rect",
         order: 4,
       },
       {
@@ -218,6 +235,7 @@ new Chart(canvas, {
         borderColor: t.palette[4],
         borderWidth: 1,
         barThickness: 6,
+        pointStyle: "rect",
         order: 4,
       },
     ],
@@ -240,7 +258,9 @@ new Chart(canvas, {
           color: t.ink,
           font: { size: 14 },
           filter: (item) => !item.text.startsWith("_"),
-          boxWidth: 24,
+          usePointStyle: true,
+          pointStyleWidth: 32,
+          boxHeight: 10,
         },
       },
     },
@@ -258,7 +278,7 @@ new Chart(canvas, {
           display: true,
           text: DATE,
           color: t.ink,
-          font: { size: 13 },
+          font: { size: 16 },
         },
       },
       y: {
@@ -274,7 +294,7 @@ new Chart(canvas, {
           display: true,
           text: PRICE,
           color: t.ink,
-          font: { size: 13 },
+          font: { size: 16 },
         },
       },
     },
