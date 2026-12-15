@@ -13,63 +13,67 @@
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic) ----------------------------------------
+// Columns: set these to your data's column names
+const DIMENSIONS = ["Acquisition Channel", "Product Category", "Purchase Outcome"]; // role: dimension_
+const SESSIONS = "Sessions"; // role: count
+
+const [CHANNEL, PRODUCT, OUTCOME] = DIMENSIONS;
+
+// Data: replace this block with your own records, one object per row
 // 1,900 e-commerce sessions classified across three categorical dimensions:
 // how the visitor arrived, which product category they browsed, and whether
-// they purchased. Every session is exactly one (channel, product, outcome)
-// combination, so ribbon widths and node heights stay internally consistent
-// by construction — no separate rollup can drift out of balance.
-const CHANNEL_ORDER = ["Paid Search", "Organic Search", "Social Media", "Referral"];
-const PRODUCT_ORDER = ["Electronics", "Apparel", "Home & Garden"];
-const OUTCOME_ORDER = ["Purchased", "Abandoned"];
-const COLUMN_LABELS = ["Acquisition Channel", "Product Category", "Purchase Outcome"];
-
-// Color by the first dimension (channel) so a ribbon's hue traces a session's
-// origin all the way through the product and outcome columns. Palette
-// positions follow CHANNEL_ORDER exactly — brand green goes to the first
-// (topmost, largest) channel, not cherry-picked.
-const CHANNEL_COLOR = {
-  "Paid Search": t.palette[0], // brand green — first channel in canonical/visual order
-  "Organic Search": t.palette[1],
-  "Social Media": t.palette[2],
-  Referral: t.palette[3],
-};
-
-const SESSIONS = [
-  { channel: "Organic Search", product: "Electronics", outcome: "Purchased", value: 130 },
-  { channel: "Organic Search", product: "Electronics", outcome: "Abandoned", value: 70 },
-  { channel: "Organic Search", product: "Apparel", outcome: "Purchased", value: 90 },
-  { channel: "Organic Search", product: "Apparel", outcome: "Abandoned", value: 60 },
-  { channel: "Organic Search", product: "Home & Garden", outcome: "Purchased", value: 80 },
-  { channel: "Organic Search", product: "Home & Garden", outcome: "Abandoned", value: 70 },
-  { channel: "Paid Search", product: "Electronics", outcome: "Purchased", value: 170 },
-  { channel: "Paid Search", product: "Electronics", outcome: "Abandoned", value: 130 },
-  { channel: "Paid Search", product: "Apparel", outcome: "Purchased", value: 100 },
-  { channel: "Paid Search", product: "Apparel", outcome: "Abandoned", value: 100 },
-  { channel: "Paid Search", product: "Home & Garden", outcome: "Purchased", value: 70 },
-  { channel: "Paid Search", product: "Home & Garden", outcome: "Abandoned", value: 80 },
-  { channel: "Social Media", product: "Electronics", outcome: "Purchased", value: 70 },
-  { channel: "Social Media", product: "Electronics", outcome: "Abandoned", value: 80 },
-  { channel: "Social Media", product: "Apparel", outcome: "Purchased", value: 110 },
-  { channel: "Social Media", product: "Apparel", outcome: "Abandoned", value: 90 },
-  { channel: "Social Media", product: "Home & Garden", outcome: "Purchased", value: 40 },
-  { channel: "Social Media", product: "Home & Garden", outcome: "Abandoned", value: 60 },
-  { channel: "Referral", product: "Electronics", outcome: "Purchased", value: 65 },
-  { channel: "Referral", product: "Electronics", outcome: "Abandoned", value: 35 },
-  { channel: "Referral", product: "Apparel", outcome: "Purchased", value: 55 },
-  { channel: "Referral", product: "Apparel", outcome: "Abandoned", value: 45 },
-  { channel: "Referral", product: "Home & Garden", outcome: "Purchased", value: 50 },
-  { channel: "Referral", product: "Home & Garden", outcome: "Abandoned", value: 50 },
+// they purchased. Order of appearance sets the order of every axis.
+const data = [
+  { [CHANNEL]: "Paid Search", [PRODUCT]: "Electronics", [OUTCOME]: "Purchased", [SESSIONS]: 170 },
+  { [CHANNEL]: "Paid Search", [PRODUCT]: "Electronics", [OUTCOME]: "Abandoned", [SESSIONS]: 130 },
+  { [CHANNEL]: "Paid Search", [PRODUCT]: "Apparel", [OUTCOME]: "Purchased", [SESSIONS]: 100 },
+  { [CHANNEL]: "Paid Search", [PRODUCT]: "Apparel", [OUTCOME]: "Abandoned", [SESSIONS]: 100 },
+  { [CHANNEL]: "Paid Search", [PRODUCT]: "Home & Garden", [OUTCOME]: "Purchased", [SESSIONS]: 70 },
+  { [CHANNEL]: "Paid Search", [PRODUCT]: "Home & Garden", [OUTCOME]: "Abandoned", [SESSIONS]: 80 },
+  { [CHANNEL]: "Organic Search", [PRODUCT]: "Electronics", [OUTCOME]: "Purchased", [SESSIONS]: 130 },
+  { [CHANNEL]: "Organic Search", [PRODUCT]: "Electronics", [OUTCOME]: "Abandoned", [SESSIONS]: 70 },
+  { [CHANNEL]: "Organic Search", [PRODUCT]: "Apparel", [OUTCOME]: "Purchased", [SESSIONS]: 90 },
+  { [CHANNEL]: "Organic Search", [PRODUCT]: "Apparel", [OUTCOME]: "Abandoned", [SESSIONS]: 60 },
+  { [CHANNEL]: "Organic Search", [PRODUCT]: "Home & Garden", [OUTCOME]: "Purchased", [SESSIONS]: 80 },
+  { [CHANNEL]: "Organic Search", [PRODUCT]: "Home & Garden", [OUTCOME]: "Abandoned", [SESSIONS]: 70 },
+  { [CHANNEL]: "Social Media", [PRODUCT]: "Electronics", [OUTCOME]: "Purchased", [SESSIONS]: 70 },
+  { [CHANNEL]: "Social Media", [PRODUCT]: "Electronics", [OUTCOME]: "Abandoned", [SESSIONS]: 80 },
+  { [CHANNEL]: "Social Media", [PRODUCT]: "Apparel", [OUTCOME]: "Purchased", [SESSIONS]: 110 },
+  { [CHANNEL]: "Social Media", [PRODUCT]: "Apparel", [OUTCOME]: "Abandoned", [SESSIONS]: 90 },
+  { [CHANNEL]: "Social Media", [PRODUCT]: "Home & Garden", [OUTCOME]: "Purchased", [SESSIONS]: 40 },
+  { [CHANNEL]: "Social Media", [PRODUCT]: "Home & Garden", [OUTCOME]: "Abandoned", [SESSIONS]: 60 },
+  { [CHANNEL]: "Referral", [PRODUCT]: "Electronics", [OUTCOME]: "Purchased", [SESSIONS]: 65 },
+  { [CHANNEL]: "Referral", [PRODUCT]: "Electronics", [OUTCOME]: "Abandoned", [SESSIONS]: 35 },
+  { [CHANNEL]: "Referral", [PRODUCT]: "Apparel", [OUTCOME]: "Purchased", [SESSIONS]: 55 },
+  { [CHANNEL]: "Referral", [PRODUCT]: "Apparel", [OUTCOME]: "Abandoned", [SESSIONS]: 45 },
+  { [CHANNEL]: "Referral", [PRODUCT]: "Home & Garden", [OUTCOME]: "Purchased", [SESSIONS]: 50 },
+  { [CHANNEL]: "Referral", [PRODUCT]: "Home & Garden", [OUTCOME]: "Abandoned", [SESSIONS]: 50 },
 ];
 
-const sumBy = (key, name) => SESSIONS.filter((s) => s[key] === name).reduce((sum, s) => sum + s.value, 0);
-const channelTotal = Object.fromEntries(CHANNEL_ORDER.map((c) => [c, sumBy("channel", c)]));
-const productTotal = Object.fromEntries(PRODUCT_ORDER.map((p) => [p, sumBy("product", p)]));
-const outcomeTotal = Object.fromEntries(OUTCOME_ORDER.map((o) => [o, sumBy("outcome", o)]));
-const TOTAL = SESSIONS.reduce((sum, s) => sum + s.value, 0);
+// Plot: reads only data and the constants above
+const count = (d) => d[SESSIONS] ?? 0;
+const categoriesOf = (dim) => [...new Set(data.map((d) => d[dim]))];
+const totalsOf = (dim) => {
+  const totals = Object.fromEntries(categoriesOf(dim).map((c) => [c, 0]));
+  data.forEach((d) => (totals[d[dim]] += count(d)));
+  return totals;
+};
+const CHANNEL_ORDER = categoriesOf(CHANNEL);
+const PRODUCT_ORDER = categoriesOf(PRODUCT);
+const OUTCOME_ORDER = categoriesOf(OUTCOME);
+const COLUMN_LABELS = DIMENSIONS;
+const channelTotal = totalsOf(CHANNEL);
+const productTotal = totalsOf(PRODUCT);
+const outcomeTotal = totalsOf(OUTCOME);
+const TOTAL = data.reduce((sum, d) => sum + count(d), 0);
+
+// Color by the first dimension (channel) so a ribbon's hue traces a session's
+// origin all the way through the product and outcome columns.
+const CHANNEL_COLOR = Object.fromEntries(CHANNEL_ORDER.map((c, i) => [c, t.palette[i % t.palette.length]]));
 
 // --- Chart (series-less; ribbons hand-drawn via chart.renderer) ------------
 Highcharts.chart("container", {
+  palette: { colorScheme: t.theme },
   chart: {
     backgroundColor: "transparent",
     animation: false,
@@ -91,12 +95,13 @@ Highcharts.chart("container", {
     margin: 50,
   },
   subtitle: {
-    text: "1,900 e-commerce sessions · acquisition channel → product category → outcome",
+    text: `${TOTAL.toLocaleString()} e-commerce sessions · ${CHANNEL} → ${PRODUCT} → ${OUTCOME}`,
     style: { color: t.inkSoft, fontSize: "14px" },
   },
   xAxis: { visible: false },
   yAxis: { visible: false },
   legend: { enabled: false },
+  plotOptions: { series: { animation: false } },
   series: [],
 });
 
@@ -202,7 +207,7 @@ function drawParallelCategories(chart) {
 
   PRODUCT_ORDER.forEach((product) => {
     CHANNEL_ORDER.forEach((channel) => {
-      const value = sumBy2("channel", channel, "product", product);
+      const value = sumBy2(channel, product);
       if (value <= 0) return;
       const h = value * scale;
       const y0 = srcCursor[channel];
@@ -227,7 +232,7 @@ function drawParallelCategories(chart) {
       if (!subBand[key]) return;
       let localTop = subBand[key].top;
       OUTCOME_ORDER.forEach((outcome) => {
-        const value = SESSIONS.find((s) => s.channel === channel && s.product === product && s.outcome === outcome)?.value ?? 0;
+        const value = data.filter((d) => d[CHANNEL] === channel && d[PRODUCT] === product && d[OUTCOME] === outcome).reduce((sum, d) => sum + count(d), 0);
         if (value <= 0) return;
         const h = value * scale;
         const y1 = tgtCursor2[outcome];
@@ -319,8 +324,7 @@ function drawParallelCategories(chart) {
   });
 }
 
-// Small helper for the two-key sum used in stage 1 (kept separate from `sumBy`
-// above, which only filters on one key).
-function sumBy2(keyA, valA, keyB, valB) {
-  return SESSIONS.filter((s) => s[keyA] === valA && s[keyB] === valB).reduce((sum, s) => sum + s.value, 0);
+// Small helper for the two-key sum used in stage 1.
+function sumBy2(channel, product) {
+  return data.filter((d) => d[CHANNEL] === channel && d[PRODUCT] === product).reduce((sum, d) => sum + count(d), 0);
 }
