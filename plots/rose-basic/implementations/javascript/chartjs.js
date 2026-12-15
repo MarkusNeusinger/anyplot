@@ -7,35 +7,66 @@
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic) ----------------------------------------
-// Annual wind direction frequency at a coastal station — prevailing westerlies.
-// N and NW (the two wedges touching the top radial axis) are kept in the same
-// tick band on purpose: Chart.js draws the r-scale's numeric labels only along
-// that top axis, and an opaque wedge reaching past a ring on just one side of
-// it visually eats half the label — keeping both wedges below the 10% ring
-// avoids that split.
-const directions = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"];
-const frequencyPct = [8, 11, 9, 6, 15, 19, 24, 8];
-const dominantDirection = "W";
+// Columns: set these to your data's column names
+const DIRECTION = "Wind direction"; // role: category
+const FREQUENCY = "Frequency (%)"; // role: value
 
-// --- Mount -------------------------------------------------------------------
+// Data: replace this block with your own records, one object per row
+// Annual wind direction frequency at a coastal station. N and NW, the two
+// wedges touching the top radial axis, stay in the same tick band so an
+// opaque wedge does not cover half of a tick label there.
+const data = [
+  { [DIRECTION]: "N", [FREQUENCY]: 8 },
+  { [DIRECTION]: "NE", [FREQUENCY]: 11 },
+  { [DIRECTION]: "E", [FREQUENCY]: 9 },
+  { [DIRECTION]: "SE", [FREQUENCY]: 6 },
+  { [DIRECTION]: "S", [FREQUENCY]: 15 },
+  { [DIRECTION]: "SW", [FREQUENCY]: 19 },
+  { [DIRECTION]: "W", [FREQUENCY]: 24 },
+  { [DIRECTION]: "NW", [FREQUENCY]: 8 },
+];
+
+// Plot: reads only data and the constants above
 const canvas = document.createElement("canvas");
 document.getElementById("container").appendChild(canvas);
 
-// --- Chart ---------------------------------------------------------------
+// Chart.js puts point labels on a wedge's start edge; this plugin writes each
+// label at its wedge's middle angle, just outside the outer ring.
+const wedgeLabels = {
+  id: "wedgeLabels",
+  afterDatasetsDraw(chart) {
+    const { ctx, scales } = chart;
+    const r = scales.r;
+    const radius = r.drawingArea + 28;
+    ctx.save();
+    ctx.fillStyle = t.ink;
+    ctx.font = "16px sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    chart.getDatasetMeta(0).data.forEach((arc, i) => {
+      const mid = (arc.startAngle + arc.endAngle) / 2;
+      ctx.fillText(
+        chart.data.labels[i],
+        r.xCenter + Math.cos(mid) * radius,
+        r.yCenter + Math.sin(mid) * radius,
+      );
+    });
+    ctx.restore();
+  },
+};
+
 new Chart(canvas, {
   type: "polarArea",
+  plugins: [wedgeLabels],
   data: {
-    labels: directions,
+    labels: data.map((d) => d[DIRECTION]),
     datasets: [
       {
-        data: frequencyPct,
-        backgroundColor: t.palette,
+        label: FREQUENCY,
+        data: data.map((d) => d[FREQUENCY]),
+        backgroundColor: data.map((_, i) => t.palette[i]),
         borderColor: t.pageBg,
-        // Scriptable width: give the prevailing direction (W, 24%) a heavier
-        // outline so the "prevailing wind" takeaway reads at a glance.
-        borderWidth: (ctx) =>
-          directions[ctx.dataIndex] === dominantDirection ? 5 : 2,
+        borderWidth: 2,
       },
     ],
   },
@@ -51,13 +82,6 @@ new Chart(canvas, {
         text: "rose-basic · javascript · chartjs · anyplot.ai",
         color: t.ink,
         font: { size: 24, weight: "bold" },
-        padding: { bottom: 4 },
-      },
-      subtitle: {
-        display: true,
-        text: "Prevailing wind: W (24%) → SW (19%) → S (15%)",
-        color: t.inkSoft,
-        font: { size: 15, style: "italic" },
         padding: { bottom: 16 },
       },
       legend: { display: false },
@@ -73,15 +97,7 @@ new Chart(canvas, {
         },
         grid: { color: t.grid, lineWidth: 1, circular: true },
         angleLines: { color: t.grid, lineWidth: 1 },
-        pointLabels: {
-          display: true,
-          color: t.ink,
-          font: (ctx) => ({
-            size: 16,
-            weight:
-              directions[ctx.index] === dominantDirection ? "bold" : "normal",
-          }),
-        },
+        pointLabels: { display: false },
       },
     },
   },
