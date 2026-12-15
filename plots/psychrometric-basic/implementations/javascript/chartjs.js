@@ -1,7 +1,7 @@
 // anyplot.ai
 // psychrometric-basic: Psychrometric Chart for HVAC
-// Library: chartjs 4.4.7 | JavaScript 22.22.3
-// Quality: 90/100 | Created: 2026-06-16
+// Library: chartjs 4.6.1 | JavaScript 22.23.5
+// Quality: 85/100 | Updated: 2026-12-15
 //# anyplot-orientation: landscape
 
 const t = window.ANYPLOT_TOKENS;
@@ -15,11 +15,8 @@ const C_ENTHALPY = t.palette[3]; // #BD8233 ochre  — energy / enthalpy
 const C_VOLUME = t.palette[5]; //  #2ABCCD cyan   — specific volume
 const C_PROCESS = t.palette[4]; // #AE3030 red    — highlighted process path
 
-// --- Psychrometrics at sea-level standard pressure (ASHRAE) -----------------
-const P = 101.325; // total atmospheric pressure, kPa
-const X_MIN = -10,
-  X_MAX = 50; // dry-bulb range, °C
-const Y_MAX = 30; // humidity ratio cap, g water / kg dry air
+// Constants: physics of the chart, true for any data
+const P = 101.325; // standard sea-level pressure, kPa
 
 // Saturation vapor pressure over water (kPa) — Magnus form
 const pws = (tdb) => 0.61094 * Math.exp((17.625 * tdb) / (tdb + 243.04));
@@ -27,8 +24,26 @@ const pws = (tdb) => 0.61094 * Math.exp((17.625 * tdb) / (tdb + 243.04));
 // Humidity ratio (g/kg) from dry-bulb (°C) and relative humidity (fraction)
 const humRatio = (tdb, rh) => {
   const pw = rh * pws(tdb);
-  return (0.62198 * pw) / (P - pw) * 1000;
+  return (((0.62198 * pw) / (P - pw)) * 1000);
 };
+
+// Data: the chart is generated from ASHRAE formulas; these are its parameters
+const data = {
+  tMin: -10, // dry-bulb range, °C
+  tMax: 50,
+  wMax: 30, // humidity ratio cap, g water / kg dry air
+  rhPct: [10, 20, 30, 40, 50, 60, 70, 80, 90],
+  wetBulb: [0, 5, 10, 15, 20, 25, 30], // °C
+  enthalpy: [20, 40, 60, 80, 100], // kJ/kg dry air
+  volume: [0.78, 0.82, 0.86, 0.9, 0.94], // m³/kg dry air
+  comfort: { tLo: 20, tHi: 26, rhLo: 0.3, rhHi: 0.6 },
+  process: { from: { t: 30, rh: 0.5 }, to: { t: 13, rh: 0.95 } },
+};
+
+// Plot: everything below derives from data
+const X_MIN = data.tMin;
+const X_MAX = data.tMax;
+const Y_MAX = data.wMax;
 
 // --- Build the property-line families ---------------------------------------
 const labels = []; // {text, x, y, color, dx, dy, align, size, weight}
@@ -56,7 +71,7 @@ const rhCurve = (rh) => {
   return pts;
 };
 
-for (let rhPct = 10; rhPct <= 90; rhPct += 10) {
+for (const rhPct of data.rhPct) {
   const pts = rhCurve(rhPct / 100);
   const ds = lineDataset(pts, C_RH, 2, []);
   ds.tension = 0.3;
@@ -93,7 +108,7 @@ labels.push({
 });
 
 // Wet-bulb temperature lines (diagonal, anchored on the saturation curve)
-for (const twb of [0, 5, 10, 15, 20, 25, 30]) {
+for (const twb of data.wetBulb) {
   const wsWb = humRatio(twb, 1.0) / 1000; // kg/kg at saturation
   const pts = [];
   for (let tdb = twb; tdb <= X_MAX + 0.001; tdb += 0.5) {
@@ -119,7 +134,7 @@ for (const twb of [0, 5, 10, 15, 20, 25, 30]) {
 }
 
 // Constant-enthalpy lines (oblique, kJ/kg of dry air)
-for (const h of [20, 40, 60, 80, 100]) {
+for (const h of data.enthalpy) {
   const pts = [];
   for (let tdb = X_MIN; tdb <= X_MAX + 0.001; tdb += 0.5) {
     const w = (h - 1.006 * tdb) / (2501 + 1.86 * tdb); // kg/kg
@@ -142,7 +157,7 @@ for (const h of [20, 40, 60, 80, 100]) {
 }
 
 // Constant-specific-volume lines (steep diagonal, m³/kg of dry air)
-for (const v of [0.78, 0.82, 0.86, 0.9, 0.94]) {
+for (const v of data.volume) {
   const pts = [];
   for (let tdb = X_MIN; tdb <= X_MAX + 0.001; tdb += 0.5) {
     const w = ((v * P) / (0.287042 * (tdb + 273.15)) - 1) / 1.6078; // kg/kg
@@ -165,24 +180,24 @@ for (const v of [0.78, 0.82, 0.86, 0.9, 0.94]) {
 }
 
 // --- Comfort zone (≈20–26 °C, 30–60% RH), traced along the RH curves --------
-const comfortPts = [];
-for (let tdb = 20; tdb <= 26 + 0.001; tdb += 0.5) comfortPts.push({ x: tdb, y: humRatio(tdb, 0.3) });
-for (let tdb = 26; tdb >= 20 - 0.001; tdb -= 0.5) comfortPts.push({ x: tdb, y: humRatio(tdb, 0.6) });
-comfortPts.push({ x: 20, y: humRatio(20, 0.3) });
-datasets.unshift({
-  data: comfortPts,
-  borderColor: "rgba(0,158,115,0.7)",
-  backgroundColor: "rgba(0,158,115,0.2)",
-  borderWidth: 2,
-  pointRadius: 0,
-  fill: true,
-  tension: 0,
-  order: 6,
-});
+const { tLo, tHi, rhLo, rhHi } = data.comfort;
+const comfortLo = [];
+const comfortHi = [];
+for (let tdb = tLo; tdb <= tHi + 0.001; tdb += 0.5) {
+  comfortLo.push({ x: tdb, y: humRatio(tdb, rhLo) });
+  comfortHi.push({ x: tdb, y: humRatio(tdb, rhHi) });
+}
+// the upper edge fills down to the lower edge ("-1"), so the zone is a real shaded polygon
+const comfortBase = { borderColor: "rgba(0,158,115,0.8)", borderWidth: 2, pointRadius: 0, tension: 0, order: 6 };
+datasets.unshift(
+  { ...comfortBase, data: comfortLo, fill: false },
+  { ...comfortBase, data: comfortHi, fill: "-1", backgroundColor: "rgba(0,158,115,0.35)" },
+);
 
 // --- Example HVAC process: cooling + dehumidification -----------------------
-const stateA = { x: 30, y: humRatio(30, 0.5) }; // warm humid supply air
-const stateB = { x: 13, y: humRatio(13, 0.95) }; // cooled, near-saturated air
+const { from: pA, to: pB } = data.process;
+const stateA = { x: pA.t, y: humRatio(pA.t, pA.rh) }; // warm humid supply air
+const stateB = { x: pB.t, y: humRatio(pB.t, pB.rh) }; // cooled, near-saturated air
 datasets.push({
   data: [stateA, stateB],
   borderColor: C_PROCESS,
@@ -223,10 +238,12 @@ const annotations = {
     ctx.fillStyle = t.ink;
     ctx.textAlign = "center";
     ctx.font = "600 15px sans-serif";
-    ctx.fillText("Comfort zone", px(23), py(humRatio(23, 0.45)));
+    const cx = px((tLo + tHi) / 2);
+    const cy = py(humRatio((tLo + tHi) / 2, (rhLo + rhHi) / 2));
+    ctx.fillText("Comfort zone", cx, cy);
     ctx.font = "400 12px sans-serif";
     ctx.fillStyle = t.inkSoft;
-    ctx.fillText("20–26 °C · 30–60% RH", px(23), py(humRatio(23, 0.45)) + 16);
+    ctx.fillText(`${tLo}–${tHi} °C · ${rhLo * 100}–${rhHi * 100}% RH`, cx, cy + 16);
 
     // process arrowhead at state B
     const ax = px(stateA.x),
@@ -247,7 +264,7 @@ const annotations = {
     ctx.fillStyle = t.ink;
     ctx.font = "600 13px sans-serif";
     ctx.textAlign = "left";
-    ctx.fillText("A · supply (30 °C, 50% RH)", ax + 12, ay - 4);
+    ctx.fillText(`A · supply (${pA.t} °C, ${pA.rh * 100}% RH)`, ax + 12, ay - 4);
     ctx.textAlign = "right";
     ctx.fillText("B · cooled & dehumidified", bx - 16, by + 6);
     ctx.fillStyle = C_PROCESS;
@@ -255,8 +272,8 @@ const annotations = {
     ctx.textAlign = "center";
     ctx.fillText(
       "cooling + dehumidification",
-      (ax + bx) / 2 + 70,
-      (ay + by) / 2 - 14,
+      (ax + bx) / 2 + 40,
+      (ay + by) / 2 - 40,
     );
 
     ctx.restore();
