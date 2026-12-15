@@ -1,50 +1,54 @@
 // anyplot.ai
 // waterfall-basic: Basic Waterfall Chart
-// Library: highcharts 12.6.0 | JavaScript 22.23.1
-// Quality: 88/100 | Created: 2026-08-04
+// Library: highcharts 13.1.1 | JavaScript 22.23.5
+// Quality: 85/100 | Updated: 2026-12-15
 
 //# anyplot-orientation: landscape
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic) ----------------------------------------
-// Quarterly financial breakdown: revenue streams down to net profit.
-// Only the core Highcharts bundle is loaded (no `modules/waterfall.js`), so the
-// waterfall is built from stacked `column` series instead of the native
-// `type: "waterfall"` series — an invisible "base" series floats each visible
-// segment at the right height, and a thin connector line bridges consecutive
-// running totals.
-const steps = [
-  { label: "Starting Balance", type: "total", value: 500 },
-  { label: "Product Revenue", type: "increase", value: 350 },
-  { label: "Service Revenue", type: "increase", value: 150 },
-  { label: "COGS", type: "decrease", value: -220 },
-  { label: "Operating Expenses", type: "decrease", value: -180 },
-  { label: "Interest Expense", type: "decrease", value: -30 },
-  { label: "Tax Adjustment", type: "decrease", value: -70 },
-  { label: "Net Profit", type: "total", value: null },
+// Columns: set these to your data's column names
+const STEP = "Step";  // role: category
+const AMOUNT = "Amount ($ thousands)";  // role: value
+
+// Data: first row is the start total, last row the end total (its amount is
+// the running sum, so null here), every row between is a change
+const data = [
+  { [STEP]: "Starting Balance", [AMOUNT]: 500 },
+  { [STEP]: "Product Revenue", [AMOUNT]: 350 },
+  { [STEP]: "Service Revenue", [AMOUNT]: 150 },
+  { [STEP]: "COGS", [AMOUNT]: -220 },
+  { [STEP]: "Operating Expenses", [AMOUNT]: -180 },
+  { [STEP]: "Interest Expense", [AMOUNT]: -30 },
+  { [STEP]: "Tax Adjustment", [AMOUNT]: -70 },
+  { [STEP]: "Net Profit", [AMOUNT]: null },
 ];
 
-const categories = steps.map((s) => s.label);
+// Plot: reads only data and the constants above
+// Only the core Highcharts bundle is loaded (no `modules/waterfall.js`), so the
+// waterfall is built from stacked `column` series: an invisible "base" series
+// floats each visible segment, and a dashed line bridges consecutive totals.
+const last = data.length - 1;
+const categories = data.map((d) => d[STEP]);
+const steps = data.map((d, i) => ({
+  type: i === 0 || i === last ? "total" : (d[AMOUNT] ?? 0) >= 0 ? "increase" : "decrease",
+  value: d[AMOUNT] ?? 0,
+}));
 
-// Running cumulative total after each step; the final "total" step reads its
-// own displayed value off this running sum instead of a hard-coded number.
+// Running cumulative total after each step; the end total reads its value off
+// the running sum.
 const cumulative = [];
 let running = 0;
 steps.forEach((s, i) => {
-  if (s.type === "total") {
-    if (i === 0) running = s.value;
-    else s.value = running;
-  } else {
-    running += s.value;
-  }
+  if (i === 0) running = s.value;
+  else if (s.type === "total") s.value = running;
+  else running += s.value;
   cumulative.push(running);
 });
 
 const fmtTotal = (v) => `$${v.toLocaleString()}`;
 const fmtChange = (v) =>
   v >= 0 ? `+$${v.toLocaleString()}` : `−$${Math.abs(v).toLocaleString()}`;
-// Change label plus the running cumulative total it leaves the waterfall at,
-// so intermediate bars communicate both the step delta and the running total.
+// Change label plus the running total it leaves the waterfall at.
 const fmtChangeWithRunningTotal = (v, cum) => `${fmtChange(v)} → ${fmtTotal(cum)}`;
 
 const baseData = [];
@@ -91,7 +95,6 @@ function firstShapeArgsAt(chart, index) {
   return null;
 }
 
-// --- Chart -------------------------------------------------------------------
 Highcharts.chart("container", {
   chart: {
     type: "column",
@@ -145,10 +148,11 @@ Highcharts.chart("container", {
   },
   yAxis: {
     title: {
-      text: "Amount ($ thousands)",
+      text: AMOUNT,
       style: { color: t.inkSoft, fontSize: "16px" },
     },
     gridLineColor: t.grid,
+    reversedStacks: false,
     labels: { style: { color: t.inkSoft, fontSize: "14px" } },
   },
   legend: {
@@ -163,6 +167,7 @@ Highcharts.chart("container", {
   plotOptions: {
     series: { animation: false, stacking: "normal" },
     column: {
+      stacking: "normal",
       borderWidth: 0,
       borderRadius: 2,
       pointPadding: 0.08,
@@ -195,11 +200,13 @@ Highcharts.chart("container", {
       name: "Increase",
       data: increaseData,
       color: t.palette[0],
+      dataLabels: { verticalAlign: "top", y: -22 },
     },
     {
       name: "Decrease",
       data: decreaseData,
       color: t.palette[4],
+      dataLabels: { verticalAlign: "bottom", y: 22 },
     },
     {
       name: "Total",

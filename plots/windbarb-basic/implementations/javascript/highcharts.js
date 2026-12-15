@@ -1,12 +1,19 @@
 // anyplot.ai
 // windbarb-basic: Wind Barb Plot for Meteorological Data
-// Library: highcharts 12.6.0 | JavaScript 22.23.2
-// Quality: 89/100 | Created: 2026-09-02
+// Library: highcharts 13.1.1 | JavaScript 22.23.5
+// Quality: 76/100 | Updated: 2026-12-15
 //# anyplot-orientation: landscape
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic) ----------------------------------------
+
+// Columns: set these to your data's column names
+const X = "Longitude (° from reference)"; // role: x
+const Y = "Latitude (° from reference)"; // role: y
+const U = "Zonal wind u (kt)"; // role: u
+const V = "Meridional wind v (kt)"; // role: v
+
+// Data
 // Small fixed-seed LCG — no network, no Math.random(), fully reproducible.
 function makeLcg(seed) {
   let s = seed >>> 0;
@@ -42,27 +49,35 @@ for (let row = 0; row < ROWS; row++) {
     const u = (-dy / r) * rotSpeed + 7 + (rand() - 0.5) * 3; // eastward component
     const v = (dx / r) * rotSpeed + (rand() - 0.5) * 3; // northward component
 
-    stations.push({ x, y, u, v });
+    stations.push({ [X]: x, [Y]: y, [U]: u, [V]: v });
   }
 }
 // Force a couple of calm stations (< 2.5 kt) so the "open circle" notation
 // actually appears in the plot, per the specification's notes.
-stations[Math.floor(COLS * 1.5)].u = 0.5;
-stations[Math.floor(COLS * 1.5)].v = -0.3;
-stations[stations.length - Math.floor(COLS * 1.5)].u = -0.4;
-stations[stations.length - Math.floor(COLS * 1.5)].v = 0.6;
+const calmA = Math.floor(COLS * 1.5);
+const calmB = stations.length - calmA;
+stations[calmA][U] = 0.5;
+stations[calmA][V] = -0.3;
+stations[calmB][U] = -0.4;
+stations[calmB][V] = 0.6;
 // Force one station past 50 kt so the pennant (triangle) glyph actually
 // renders in the data itself, not only in the static notation key.
 const pennantIdx = Math.floor(stations.length / 2);
-stations[pennantIdx].u = 34;
-stations[pennantIdx].v = -38;
+stations[pennantIdx][U] = 34;
+stations[pennantIdx][V] = -38;
+const data = stations;
 
-const xPad = SPAN_X * 0.12;
-const yPad = SPAN_Y * 0.14;
-const xMin = -xPad;
-const xMax = SPAN_X + xPad;
-const yMin = -yPad;
-const yMax = SPAN_Y + yPad;
+// Plot: reads only data and the constants above
+const xs = data.map((d) => d[X]);
+const ys = data.map((d) => d[Y]);
+const xLo = Math.min(...xs);
+const xHi = Math.max(...xs);
+const yLo = Math.min(...ys);
+const yHi = Math.max(...ys);
+const xMin = xLo - (xHi - xLo) * 0.12;
+const xMax = xHi + (xHi - xLo) * 0.12;
+const yMin = yLo - (yHi - yLo) * 0.14;
+const yMax = yHi + (yHi - yLo) * 0.14;
 
 // --- Wind barb glyph ---------------------------------------------------------
 // Meteorological convention: the staff points toward the direction the wind
@@ -197,10 +212,10 @@ function drawBarbs(chart) {
 
   const xAxis = chart.xAxis[0];
   const yAxis = chart.yAxis[0];
-  stations.forEach((s) => {
-    const px = xAxis.toPixels(s.x, false);
-    const py = yAxis.toPixels(s.y, false);
-    windBarbShapes(px, py, s.u, s.v, t.palette[0]).forEach((shape) =>
+  data.forEach((d) => {
+    const px = xAxis.toPixels(d[X], false);
+    const py = yAxis.toPixels(d[Y], false);
+    windBarbShapes(px, py, d[U], d[V], t.palette[0]).forEach((shape) =>
       paintShape(chart.renderer, chart.barbGroup, shape),
     );
   });
@@ -218,7 +233,7 @@ function drawLegendKey(chart) {
   // Lives in the reserved right margin (chart.marginRight below), never over
   // the plot area, so it can never occlude a station's barb.
   const boxW = 200;
-  const boxH = 150;
+  const boxH = 316;
   const boxX = chart.plotLeft + chart.plotWidth + 16;
   const boxY = chart.plotTop + 8;
 
@@ -244,8 +259,8 @@ function drawLegendKey(chart) {
     { label: "25", u: 0, v: -25 },
     { label: "50", u: 0, v: -50 },
   ];
-  const rowY0 = boxY + 46;
-  const rowGap = 21;
+  const rowY0 = boxY + 74; // staffs rise SHAFT_LEN above each row's base
+  const rowGap = SHAFT_LEN + 14;
   const iconX = boxX + 34;
   entries.forEach((entry, i) => {
     const rowY = rowY0 + i * rowGap;
@@ -253,7 +268,7 @@ function drawLegendKey(chart) {
       paintShape(renderer, group, shape),
     );
     renderer
-      .text(entry.label, boxX + 64, rowY + 5)
+      .text(entry.label, boxX + 64, rowY - SHAFT_LEN / 2 + 4)
       .css({ color: t.inkSoft, fontSize: "12px" })
       .add(group);
   });
@@ -289,7 +304,7 @@ Highcharts.chart("container", {
     startOnTick: false,
     endOnTick: false,
     title: {
-      text: "Longitude (° from reference)",
+      text: X,
       style: { color: t.inkSoft, fontSize: "16px" },
     },
     lineColor: t.inkSoft,
@@ -303,7 +318,7 @@ Highcharts.chart("container", {
     startOnTick: false,
     endOnTick: false,
     title: {
-      text: "Latitude (° from reference)",
+      text: Y,
       style: { color: t.inkSoft, fontSize: "16px" },
     },
     lineColor: t.inkSoft,
@@ -320,7 +335,7 @@ Highcharts.chart("container", {
   series: [
     {
       name: "Stations",
-      data: stations.map((s) => [s.x, s.y]),
+      data: data.map((d) => [d[X], d[Y]]),
       marker: { enabled: false },
     },
   ],
