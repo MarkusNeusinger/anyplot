@@ -72,7 +72,7 @@ const meanLineDatasets = categories.map((label, i) => {
   const groupValues = data.filter((d) => d[GROUP] === label).map((d) => d[RESPONSE]);
   const mean = groupValues.reduce((a, b) => a + b, 0) / groupValues.length;
   return {
-    label: `${label} mean`,
+    label: "Group mean",
     type: "line",
     order: 1,
     data: [
@@ -106,7 +106,15 @@ new Chart(canvas, {
         font: { size: 26 },
         padding: { bottom: 24 },
       },
-      legend: { display: false },
+      legend: {
+        position: "top",
+        labels: {
+          color: t.ink,
+          font: { size: 16 },
+          // one key for the dashed mean lines; the strips are already named on the x axis
+          filter: (item) => item.datasetIndex === 0,
+        },
+      },
     },
     scales: {
       x: {
