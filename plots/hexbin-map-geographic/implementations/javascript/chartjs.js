@@ -1,7 +1,7 @@
 // anyplot.ai
 // hexbin-map-geographic: Hexagonal Binning Map
 // Library: chartjs 4.6.1 | JavaScript 22.23.5
-// Quality: 81/100 | Updated: 2026-12-15
+// Quality: 88/100 | Updated: 2026-12-15
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -31,6 +31,8 @@ const COASTLINE = [
 ];
 
 function coastLonAtLat(lat) {
+  // north of the first vertex there is no coastline drawn: NaN keeps every comparison false
+  if (lat > COASTLINE[0][0]) return NaN;
   for (let i = 0; i < COASTLINE.length - 1; i++) {
     const [latA, lonA] = COASTLINE[i];
     const [latB, lonB] = COASTLINE[i + 1];
@@ -153,38 +155,43 @@ const rampRgb = (stops, v) => {
 // opaque at the low end, falling to 0.7 at the high end so the coastline shows through dense cells
 const seqColor = (ratio) => `rgba(${rampRgb(t.seqFields, ratio).join(", ")}, ${1 - 0.3 * ratio})`;
 
-// --- Hexagon marker icons (pointy-top, pre-rendered per bin) ---------------
-const ICON_PX = 78;
-function hexIcon(color) {
+// --- Hexagon marker icons (pointy-top, sized from the cell's data extent) ---
+// the icon is drawn at its canvas size, so each bin's canvas is w x h pixels of one cell
+function hexIcon(color, w, h) {
   const iconCanvas = document.createElement("canvas");
-  iconCanvas.width = ICON_PX;
-  iconCanvas.height = ICON_PX;
+  iconCanvas.width = Math.ceil(w) + 2;
+  iconCanvas.height = Math.ceil(h) + 2;
   const ctx = iconCanvas.getContext("2d");
-  const cx = ICON_PX / 2;
-  const cy = ICON_PX / 2;
-  const radius = ICON_PX / 2 - 1;
+  const cx = iconCanvas.width / 2;
+  const cy = iconCanvas.height / 2;
+  const corners = [
+    [0, -h / 2],
+    [w / 2, -h / 4],
+    [w / 2, h / 4],
+    [0, h / 2],
+    [-w / 2, h / 4],
+    [-w / 2, -h / 4],
+  ];
   ctx.beginPath();
-  for (let i = 0; i < 6; i++) {
-    const angle = (Math.PI / 3) * i - Math.PI / 2;
-    const px = cx + radius * Math.cos(angle);
-    const py = cy + radius * Math.sin(angle);
-    if (i === 0) ctx.moveTo(px, py);
-    else ctx.lineTo(px, py);
-  }
+  corners.forEach(([dx, dy], i) => {
+    if (i === 0) ctx.moveTo(cx + dx, cy + dy);
+    else ctx.lineTo(cx + dx, cy + dy);
+  });
   ctx.closePath();
   ctx.fillStyle = color;
   ctx.fill();
   ctx.lineWidth = 1.75;
+  ctx.lineJoin = "round";
   ctx.strokeStyle = t.pageBg;
   ctx.stroke();
   return iconCanvas;
 }
 
-const hexPointStyles = hexBins.map((b) => hexIcon(seqColor(b.count / maxCount)));
 const peakBin = hexBins.find((b) => b.count === maxCount);
-// peak callout ink: dark on a light cell, white on a dark one
-const [pr, pg, pb] = rampRgb(t.seqFields, 1);
-const peakInk = 0.299 * pr + 0.587 * pg + 0.114 * pb > 150 ? t.pageBg : t.ink;
+// peak callout ink: the dark page color on a light cell, the light page color on a dark one (cell judged as drawn: top stop at 0.7 alpha over the page)
+const hexRgb = (hex) => [0, 1, 2].map((k) => parseInt(hex.slice(1 + 2 * k, 3 + 2 * k), 16));
+const [pr, pg, pb] = rampRgb(t.seqFields, 1).map((c, k) => 0.7 * c + 0.3 * hexRgb(t.pageBg)[k]);
+const peakInk = 0.299 * pr + 0.587 * pg + 0.114 * pb > 128 ? "#1A1A17" : "#FAF8F1";
 
 // --- Mount -------------------------------------------------------------------
 const canvas = document.createElement("canvas");
@@ -213,8 +220,15 @@ const colorbarPlugin = {
     ctx.font = "16px sans-serif";
     ctx.textAlign = "left";
     ctx.textBaseline = "middle";
-    ctx.fillText(String(maxCount), x + barW + 8, y);
-    ctx.fillText("0", x + barW + 8, y + barH);
+    const step = [1, 2, 5, 10, 20, 50, 100].find((v) => maxCount / v <= 5);
+    for (let v = 0; v <= maxCount; v += step) {
+      const ty = y + barH * (1 - v / maxCount);
+      ctx.fillText(String(v), x + barW + 8, ty);
+      ctx.beginPath();
+      ctx.moveTo(x + barW, ty);
+      ctx.lineTo(x + barW + 5, ty);
+      ctx.stroke();
+    }
 
     ctx.save();
     ctx.translate(x - 12, y + barH / 2);
@@ -245,6 +259,21 @@ const peakLabelPlugin = {
   },
 };
 
+// --- Custom plugin: size each hexagon from the cell's data extent ------------
+// runs after every layout, so neighbouring cells meet at any canvas size
+const hexSizePlugin = {
+  id: "hexSize",
+  beforeDatasetsUpdate(chart) {
+    const { x, y } = chart.scales;
+    const wPx = ((x.right - x.left) / (x.max - x.min)) * Math.sqrt(3) * HEX_SIZE;
+    const hPx = ((y.bottom - y.top) / (y.max - y.min)) * 2 * HEX_SIZE;
+    const dataset = chart.data.datasets[1];
+    dataset.pointStyle = hexBins.map((b) => hexIcon(seqColor(b.count / maxCount), wPx, hPx));
+    dataset.pointRadius = wPx / 2;
+    dataset.pointHoverRadius = wPx / 2;
+  },
+};
+
 // --- Chart -------------------------------------------------------------------
 new Chart(canvas, {
   type: "scatter",
@@ -264,9 +293,8 @@ new Chart(canvas, {
       {
         label: "Sighting density",
         data: hexBins,
-        pointStyle: hexPointStyles,
-        pointRadius: ICON_PX / 2,
-        pointHoverRadius: ICON_PX / 2 + 3,
+        pointStyle: "rectRot",
+        pointRadius: 0,
         order: 2,
       },
     ],
@@ -285,6 +313,7 @@ new Chart(canvas, {
       },
       legend: {
         labels: {
+          usePointStyle: true,
           color: t.ink,
           font: { size: 16 },
           generateLabels: (chart) => {
@@ -338,5 +367,5 @@ new Chart(canvas, {
       },
     },
   },
-  plugins: [colorbarPlugin, peakLabelPlugin],
+  plugins: [hexSizePlugin, colorbarPlugin, peakLabelPlugin],
 });
