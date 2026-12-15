@@ -1,11 +1,10 @@
 // anyplot.ai
 // line-loss-training: Training Loss Curve
-// Library: highcharts 12.6.0 | JavaScript 22.23.2
-// Quality: 90/100 | Created: 2026-09-05
+// Library: highcharts 13.1.1 | JavaScript 22.23.5
+// Quality: 85/100 | Updated: 2026-12-14
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic) ----------------------------------------
 // Fixed-seed LCG so runs are reproducible without a browser RNG.
 let seed = 42;
 function lcgRandom() {
@@ -13,34 +12,33 @@ function lcgRandom() {
   return seed / 4294967296;
 }
 
-const epochs = 60;
-const epochArray = [];
-const trainLoss = [];
-const valLoss = [];
+// Columns: set these to your data's column names
+const EPOCH = "Epoch"; // role: epoch
+const TRAIN_LOSS = "Training loss"; // role: train_loss
+const VAL_LOSS = "Validation loss"; // role: val_loss
 
-for (let epoch = 1; epoch <= epochs; epoch++) {
-  epochArray.push(epoch);
+// Data: replace this block with your own records, one object per epoch
+const data = Array.from({ length: 60 }, (_, i) => {
+  const epoch = i + 1;
   const trainNoise = (lcgRandom() - 0.5) * 0.04;
   const valNoise = (lcgRandom() - 0.5) * 0.09;
   const trainValue = 0.15 + 2.1 * Math.exp(-epoch / 12) + trainNoise;
   // Validation loss tracks training early on, then overfits and creeps back up.
   const overfitTerm = epoch > 22 ? 0.0026 * Math.pow(epoch - 22, 1.35) : 0;
   const valValue = 0.28 + 2.3 * Math.exp(-epoch / 13) + overfitTerm + valNoise;
-  trainLoss.push(Math.max(0.05, Number(trainValue.toFixed(4))));
-  valLoss.push(Math.max(0.08, Number(valValue.toFixed(4))));
-}
+  return {
+    [EPOCH]: epoch,
+    [TRAIN_LOSS]: Math.max(0.05, Number(trainValue.toFixed(4))),
+    [VAL_LOSS]: Math.max(0.08, Number(valValue.toFixed(4))),
+  };
+});
 
-let minValEpoch = 1;
-let minValLoss = valLoss[0];
-for (let i = 0; i < valLoss.length; i++) {
-  if (valLoss[i] < minValLoss) {
-    minValLoss = valLoss[i];
-    minValEpoch = epochArray[i];
-  }
-}
+// Plot: reads only data and the constants above
+const epochs = data.map((d) => d[EPOCH]);
+const best = data.reduce((a, d) => (d[VAL_LOSS] < a[VAL_LOSS] ? d : a), data[0]);
 
-// --- Chart -------------------------------------------------------------------
 Highcharts.chart("container", {
+  palette: { colorScheme: t.theme },
   chart: {
     type: "line",
     backgroundColor: "transparent",
@@ -54,21 +52,21 @@ Highcharts.chart("container", {
     style: { color: t.ink, fontSize: "22px", fontWeight: "600" },
   },
   xAxis: {
-    title: { text: "Epoch", style: { color: t.inkSoft, fontSize: "16px" } },
+    title: { text: EPOCH, style: { color: t.inkSoft, fontSize: "16px" } },
     lineColor: t.inkSoft,
     tickColor: t.inkSoft,
     labels: { style: { color: t.inkSoft, fontSize: "14px" } },
-    min: 1,
-    max: epochs,
+    min: Math.min(...epochs),
+    max: Math.max(...epochs),
     plotLines: [
       {
-        value: minValEpoch,
+        value: best[EPOCH],
         color: t.amber,
         width: 1.5,
         dashStyle: "Dash",
         zIndex: 3,
         label: {
-          text: `Best epoch: ${minValEpoch}`,
+          text: `Best epoch: ${best[EPOCH]}`,
           style: { color: t.inkSoft, fontSize: "13px" },
           y: 16,
         },
@@ -95,19 +93,19 @@ Highcharts.chart("container", {
   tooltip: { enabled: false },
   series: [
     {
-      name: "Training loss",
-      data: trainLoss,
+      name: TRAIN_LOSS,
+      data: data.map((d) => [d[EPOCH], d[TRAIN_LOSS]]),
       color: t.palette[0],
     },
     {
-      name: "Validation loss",
-      data: valLoss,
+      name: VAL_LOSS,
+      data: data.map((d) => [d[EPOCH], d[VAL_LOSS]]),
       color: t.palette[1],
     },
     {
       name: "Best epoch (min val. loss)",
       type: "scatter",
-      data: [[minValEpoch, minValLoss]],
+      data: [[best[EPOCH], best[VAL_LOSS]]],
       color: t.amber,
       marker: { enabled: true, radius: 7, symbol: "circle", lineWidth: 1.5, lineColor: t.ink },
       enableMouseTracking: false,
