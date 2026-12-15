@@ -2,138 +2,143 @@ library: chartjs
 language: javascript
 specification_id: point-and-figure-basic
 created: '2026-09-02T05:11:20Z'
-updated: '2026-09-02T05:27:31Z'
+updated: '2026-12-15T10:27:32Z'
 generated_by: claude-sonnet
-workflow_run: 33592935640
+workflow_run: 49517195479
 issue: 3755
-language_version: 22.23.2
-library_version: 4.4.7
+language_version: 22.23.5
+library_version: 4.6.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/point-and-figure-basic/javascript/chartjs/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/point-and-figure-basic/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/point-and-figure-basic/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/point-and-figure-basic/javascript/chartjs/plot-dark.html
-quality_score: 90
+quality_score: 76
 review:
   strengths:
-  - 'Repair correctly added the spec-required 45-degree support/resistance trend lines:
-    two segmented line datasets connecting ascending column lows (support, dashed)
-    and descending column highs (resistance, dotted), with NaN-gap breaks between
-    segments so each trend line only spans the columns it actually applies to'
-  - 'P&F box/column construction remains correct: close-based boxing, classic 3-box
-    reversal, one column per reversal, X-axis is reversal sequence not time'
-  - 'Both renders are clean, correctly themed (#FAF8F1 light / #1A1A17 dark), fully
-    legible, no clipping or text/marker overlap'
-  - 'First series is brand green #009E73 (X/rising) and matte red #AE3030 (O/falling)
-    — correct semantic-exception use of the Imprint palette for finance up/down coloring,
-    identical across themes'
-  - Deterministic data generation via a fixed-seed LCG (seed=42)
+  - 'Correct P&F construction: close-based $1 boxes, a classic 3-box reversal that
+    starts each new column one box beyond the prior extreme, and an x axis that counts
+    reversal columns, not time'
+  - 'Native Chart.js pointStyle glyphs (crossRot X in #009E73, hollow circle O in
+    Imprint red) draw the P&F symbols directly from scatter data'
+  - '45° support/resistance lines advance one box per column and restart after a break,
+    drawn as segmented line datasets with NaN gaps and spanGaps: false'
+  - 'Both themes are correct: #FAF8F1 / #1A1A17 backgrounds, ink tokens on all text,
+    identical data colors'
+  - 'Adaptable data block: role constants and a single records array drive the construction'
   weaknesses:
-  - Y-axis gridlines remain at $10 steps rather than the $1 box-size intervals the
-    spec suggests considering — still an open optional refinement from attempt 1,
-    not blocking
-  - 'Legend swatches for ''Support (45°)'' and ''Resistance (45°)'' render as plain
-    grey circles (from usePointStyle: true) rather than a dashed/dotted line sample,
-    so the legend doesn''t visually preview the dash pattern that distinguishes the
-    two trend lines on the plot'
-  - No visual differentiation between the most recent (still-forming) column and completed
-    columns — a common P&F convention that would add extra data-storytelling polish
-  - The trend-line construction (buildTrendSegments, startSegment, withGaps) adds
-    several helper functions beyond the flat Imports→Data→Plot script shape; justified
-    by the domain algorithm but pushes CQ-01 below a perfect score
+  - 'VQ-03, SC-02 (both): each X/O glyph is about 44 px tall (pointRadius 11 at 2x)
+    while a $1 box row is only about 22 px, so stacked O''s fuse into chains and X''s
+    into a continuous zigzag. Single symbols cannot be counted and C2 (each symbol
+    in its own box) is missed → one glyph per box with a visible gap, about 0.8 of
+    the row height: raise boxSize to about $2-3 for this $116-$178 range or lower
+    pointRadius to about 5 (-6). Likely cause: pointRadius 11 with boxSize = 1.'
+  - 'VQ-03, SC-04 (both): the ''Support (45°)'' and ''Resistance (45°)'' legend entries
+    are grey filled circles, not the dashed and dotted line samples they explain,
+    so the legend does not tell the two line styles apart → line-style legend glyphs.
+    Likely cause: legend usePointStyle: true with the trend datasets falling back
+    to the default circle; set pointStyle: ''line'' on those datasets.'
+  - 'SC-03 (both): the x axis runs to 30 while the last column is 25, leaving an empty
+    band of about 15 % on the right → max at columns.length + 1 (-4 columns of empty
+    range). Likely cause: suggestedMax lets Chart.js round the scale up to 30; use
+    max instead.'
+  - 'CQ-01 (code): lines 107-133 define a nested flush() arrow inside the trend-line
+    .map callback → write the segment flush inline or as a short top-level helper.
+    Likely cause: closure-based segment builder.'
+  - 'Suggestion: optional $1 box-size gridlines (the Notes allow them) would make
+    each box readable as a price.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, matches #FAF8F1, not pure white.
-      Chrome: Title "point-and-figure-basic · javascript · chartjs · anyplot.ai" centered at top in dark ink; legend below it with four entries ("X — rising", "O — falling", "Support (45°)", "Resistance (45°)"); axis titles "Column (price reversal sequence)" (x) and "Price ($)" (y) in dark ink; tick labels in a softer dark ink; $10-step horizontal gridlines, subtle. All fully readable.
-      Data: 25 P&F columns of stacked green crossRot markers (#009E73, rising) and hollow red circle markers (#AE3030, falling), identical box heights per column as attempt 1. New in this attempt: a grey dashed line ("Support") connecting ascending column lows across two segments (columns ~2-12 and ~12-25), and a grey dotted line ("Resistance") connecting descending column highs across two segments (columns ~4-13 and ~22-25). Trend lines are visually distinct from the X/O markers (thin, muted ink color vs. the vivid green/red box markers) and don't obscure any data.
+      Background: Warm off-white (#FAF8F1), not pure white.
+      Chrome: Title "point-and-figure-basic · javascript · chartjs · anyplot.ai" centered in dark ink. Legend below it: "X — rising", "O — falling", "Support (45°)", "Resistance (45°)"; the last two show grey filled circles. Y axis "Price ($)" with $110-$180 ticks every $10 and subtle horizontal grid; x axis "Column (price reversal sequence)" from 0 to 30, ticks every 5, no x grid. All text readable.
+      Data: 25 alternating columns. Rising X columns use green #009E73 crossRot markers and falling O columns red #AE3030 hollow circles. The glyphs overlap their neighbours vertically, so columns read as chains and zigzags rather than separate boxes. Grey dashed support segments (cols 2-4, 8-10, 12-25) and dotted resistance segments (cols 5-13, 23-25). Columns end at 25, leaving the 25-30 band empty.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, matches #1A1A17, not pure black.
-      Chrome: Same title/legend/axis-title/tick-label content, switched to light ink; gridlines subtle but visible against the dark surface.
-      Data: Column heights, box counts, X/O placement, and trend-line segments are pixel-identical to the light render. Green X and red O marker colors are unchanged (#009E73 / #AE3030); trend lines switch from dark grey to light grey/white ink to stay visible on the dark background — correct chrome-only flip, data colors held constant.
-      Legibility verdict: PASS — no dark-on-dark issues; all text (title, legend, axis titles, ticks) is clearly legible in light ink against the dark background.
+      Background: Warm near-black (#1A1A17), not pure black.
+      Chrome: Same title, legend, and axis titles in light ink; tick labels in a soft light grey; grid subtle but visible. No dark-on-dark text.
+      Data: Green X and red O colors are identical to the light render. Trend lines switch to light grey ink; the legend circles for Support/Resistance are outlined in light grey. Layout matches the light render.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 26
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All text readable in both themes at sensible sizes; axis-title weight
-          vs tick-label weight still not strongly differentiated
+        comment: Title 22, legend 16, ticks 14, axis titles 16 set explicitly; ink/inkSoft
+          tokens readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No collisions between text, markers, or the new trend lines
+        comment: No text collisions; legend sits clear of the data; the thin trend
+          lines leave the symbols readable
       - id: VQ-03
         name: Element Visibility
-        score: 6
+        score: 2
         max: 6
-        passed: true
-        comment: 11px point radius / 3px border keep dense stacked columns legible;
-          trend lines thin enough not to compete with markers
+        passed: false
+        comment: Radius-11 glyphs on a $1 box (about 22 px per row at full size) cover
+          about two rows each, so O's fuse into chains and X's into a zigzag. The
+          Support/Resistance legend glyphs are grey circles, not line samples (defect
+          lines)
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green/red pair is also shape-coded (X vs O) and now dash-coded (dashed
-          vs dotted) for the trend lines, so color is never the sole signal
+        comment: X vs O shape coding backs up green/red; trend lines differ by dash
+          pattern
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed (3200x1800); no clipping or overflow, four-item
-          legend still fits on one line
+        comment: Plot area fills the canvas, balanced margins, legend near the title
+          (empty x range is scored in SC-03)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive axis titles with units (Price ($), Column (price reversal
-          sequence))
+        comment: Price ($) and Column (price reversal sequence)
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73 (X), semantic-anchor #AE3030 (O) per finance
-          up/down convention; both theme backgrounds correct; data colors identical
-          across themes'
+        comment: 'X in #009E73, O in Imprint red #AE3030 (semantic up/down), identical
+          across themes; #FAF8F1 / #1A1A17 backgrounds, theme-correct chrome'
     design_excellence:
-      score: 15
+      score: 8
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 4
         max: 8
         passed: true
-        comment: Scatter-as-P&F-columns remains the core clever solve; trend-line
-          addition is a spec/storytelling win more than an aesthetic one
+        comment: Style-guide baseline (Imprint, tokens, explicit sizes) and nothing
+          decided beyond it
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 2
         max: 6
         passed: true
-        comment: Trend lines add refinement; still no box-size ($1) gridline context
-          and legend swatches don't preview the dash patterns
+        comment: 'Subtle $10 grid, x grid off: the baseline, nothing beyond it'
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 2
         max: 6
         passed: true
-        comment: Support/resistance trend lines now surface the pattern-recognition
-          signal the spec calls out; no differentiation of the still-forming last
-          column keeps this short of full marks
+        comment: Data is displayed, with no hierarchy chosen beyond the Notes; the
+          trend lines are required by the Notes
     spec_compliance:
-      score: 15
+      score: 12
       max: 15
       items:
       - id: SC-01
@@ -141,30 +146,31 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct P&F construction: close-based boxing, 3-box reversal, column-per-reversal,
-          x-axis is reversal sequence'
+        comment: 'A true P&F chart: close-based $1 boxes, 3-box reversal, and the
+          x axis is the column sequence. No variant creep'
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: Box size, 3-box reversal, X/O columns, green/red coloring, and now
-          the support/resistance trend lines are all present
+        passed: false
+        comment: 'C1, C3, C4 and C5 are met. C2 is missed: stacked symbols do not
+          stay separate glyphs in their own boxes (defect line)'
       - id: SC-03
         name: Data Mapping
-        score: 3
+        score: 2
         max: 3
-        passed: true
-        comment: X = column index, Y = price in $
+        passed: false
+        comment: Mapping is correct, but the x axis runs to 30 while the last column
+          is 25, leaving an empty band on the right (defect line)
       - id: SC-04
         name: Title & Legend
-        score: 3
+        score: 2
         max: 3
-        passed: true
-        comment: Title matches the mandated format; legend labels match data semantics
-          including the two new trend-line entries
+        passed: false
+        comment: Title format is correct. The Support/Resistance legend entries show
+          circles, so their dashed and dotted line styles have no key (defect line)
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -172,22 +178,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Box construction, reversal logic, column coloring, and trend lines
-          now cover the full P&F feature set from the spec
+        comment: 25 alternating columns, short and long, revisited levels, and broken
+          and restarted support/resistance segments
       - id: DQ-02
         name: Realistic Context
-        score: 4
+        score: 5
         max: 5
         passed: true
-        comment: Plausible fictitious-stock daily closes with macro cycle plus noise;
-          neutral, no real ticker implied
+        comment: '300 daily closes of a fictitious stock with highs and lows: a neutral,
+          real-world trading scenario'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 300 daily observations (~14 months), $1 box / 3-box reversal are
-          standard defaults, $110-180 is a sensible mid-cap range
+        comment: 'Checked: each new O column starts one box below the prior X top
+          (col 2 top $144, col 3 top $143) and each reversal is at least 3 boxes;
+          $116-$178 with a $1 box is sensible. No Check values in the spec'
     code_quality:
       score: 9
       max: 10
@@ -196,38 +203,36 @@ review:
         name: KISS Structure
         score: 2
         max: 3
-        passed: true
-        comment: The trend-line pass adds several helper functions (buildTrendSegments,
-          startSegment, withGaps) beyond the flat script shape; justified by the segment-break
-          algorithm but no longer minimal
+        passed: false
+        comment: The trend-line .map callback (lines 107-133) defines a nested flush()
+          function inside it (defect line)
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fixed-seed LCG, fully deterministic
+        comment: Fixed-seed makeLcg(42)/makeLcg(7)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports; only the provided Chart global and ANYPLOT_TOKENS
+        comment: No imports; Chart global only
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Complexity is appropriate for the P&F + trend-line domain logic;
-          no fake UI or simulated interactivity
+        comment: P&F boxing and trend segments are domain logic that Chart.js does
+          not provide; no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'Canvas appended to #container, animation: false, current Chart.js
-          scatter/line API'
+        comment: 'Mount-node contract kept, animation: false, Chart.js 4 scatter API'
     library_mastery:
-      score: 8
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -235,24 +240,30 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: 'Correct scatter type with linear x-scale, showLine: false for markers,
-          showLine: true + spanGaps: false for the trend datasets'
+        comment: Native pointStyle markers (crossRot for X, hollow circle for O) on
+          a linear scatter, mixed with showLine datasets; tick callback for $ labels
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 2
         max: 5
         passed: true
-        comment: Creative repurposing of pointStyle (crossRot/circle) for P&F markers
-          plus a NaN-gap technique to draw discontinuous 45-degree trend segments
-          in a single dataset
+        comment: NaN points with spanGaps:false break each trend-line dataset into
+          separate segments
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-5ee43a5243
+  rendered_at: '2026-12-15T10:23:33Z'
 impl_tags:
   dependencies: []
   techniques:
-  - layer-composition
+  - custom-markers
+  - trend-lines
+  - custom-legend
   patterns:
   - data-generation
   - iteration-over-groups
   dataprep:
   - binning
-  styling: []
+  - cumulative
+  styling:
+  - minimal-chrome
