@@ -32,6 +32,7 @@ function lcgNext() {
   lcgState = (lcgState * 1664525 + 1013904223) >>> 0;
   return lcgState / 4294967296;
 }
+let phase = 0; // accumulated so the 0.4 % vibrato bends the pitch instead of scaling with time
 const data = Array.from({ length: Math.round(RATE * MELODY_HZ.length * NOTE_SECONDS) }, (_, n) => {
   const time = n / RATE;
   const noteIdx = Math.min(MELODY_HZ.length - 1, Math.floor(time / NOTE_SECONDS));
@@ -41,7 +42,8 @@ const data = Array.from({ length: Math.round(RATE * MELODY_HZ.length * NOTE_SECO
   const attack = timeInNote < 0.01 ? 0.5 - 0.5 * Math.cos((Math.PI * timeInNote) / 0.01) : 1;
   const release = timeInNote > 0.27 ? 0.5 + 0.5 * Math.cos((Math.PI * (timeInNote - 0.27)) / 0.03) : 1;
   const envelope = attack * release * Math.exp(-4 * timeInNote);
-  const tone = Math.sin(2 * Math.PI * f0 * time) + 0.3 * Math.sin(4 * Math.PI * f0 * time) + 0.12 * Math.sin(6 * Math.PI * f0 * time);
+  phase += (2 * Math.PI * f0) / RATE;
+  const tone = Math.sin(phase) + 0.3 * Math.sin(2 * phase) + 0.12 * Math.sin(3 * phase);
   const breath = (lcgNext() - 0.5) * 0.004;
   return { [AUDIO_SIGNAL]: 0.3 * envelope * tone + breath, [SAMPLE_RATE]: RATE, [N_MELS]: 64 };
 });
