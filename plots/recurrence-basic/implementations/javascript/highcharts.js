@@ -1,7 +1,7 @@
 // anyplot.ai
 // recurrence-basic: Recurrence Plot for Nonlinear Time Series
 // Library: highcharts 13.1.1 | JavaScript 22.23.5
-// Quality: 82/100 | Updated: 2026-12-15
+// Quality: 83/100 | Updated: 2026-12-15
 
 //# anyplot-orientation: square
 
@@ -60,6 +60,11 @@ const chart = Highcharts.chart("container", {
         animation: false,
         style: { fontFamily: "inherit" },
         spacing: [20, 20, 20, 20],
+        // Margins sum to 200 px on each axis of the 1200 px mount, so the plot area is exactly square
+        marginTop: 90,
+        marginBottom: 110,
+        marginLeft: 110,
+        marginRight: 90,
         plotBorderWidth: 0
     },
     credits: { enabled: false },
