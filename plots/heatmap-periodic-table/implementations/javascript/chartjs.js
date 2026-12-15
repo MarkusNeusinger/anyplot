@@ -1,8 +1,8 @@
 // anyplot.ai
 // heatmap-periodic-table: Periodic Table Property Heatmap
 // Library: chartjs 4.6.1 | JavaScript 22.23.5
-// Quality: 85/100 | Updated: 2026-12-15
-//# anyplot-orientation: square
+// Quality: 88/100 | Updated: 2026-12-15
+//# anyplot-orientation: landscape
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -34,11 +34,19 @@ const GROUPS = Math.max(...data.map((d) => d[GRP]));
 const LAST_ROW = rowOf(Math.max(...data.map((d) => d[PER])));
 
 // Tile geometry: one grid step in CSS pixels, square tiles with a small gap
-const MARGIN_X = 24;
-const STEP = Math.floor((window.ANYPLOT_SIZE.width - 2 * MARGIN_X) / GROUPS);
+const PAD_TOP = 14;
+const TITLE_H = 66; // title and subtitle block above the group numbers
+const AXIS_H = 26; // height reserved for the group labels
+const BAR_H = 112; // colorbar, its ticks and its title below the table
+const STEP = Math.floor(
+  Math.min(
+    (window.ANYPLOT_SIZE.width - 48) / GROUPS,
+    (window.ANYPLOT_SIZE.height - PAD_TOP - TITLE_H - AXIS_H - BAR_H) / LAST_ROW,
+  ),
+);
+const MARGIN_X = Math.floor((window.ANYPLOT_SIZE.width - GROUPS * STEP) / 2);
 const TILE = STEP - 6;
 const AXIS_W = 22; // width reserved for the period labels
-const AXIS_H = 26; // height reserved for the group labels
 
 // Colour at v (0..1) along the Imprint fields ramp (colored cells fill the plot)
 const rampAt = (stops, v) => {
@@ -192,7 +200,7 @@ new Chart(canvas, {
     responsive: true,
     maintainAspectRatio: false,
     animation: false,
-    layout: { padding: { left: MARGIN_X - AXIS_W, right: MARGIN_X, top: 212, bottom: 297 } },
+    layout: { padding: { left: MARGIN_X - AXIS_W, right: MARGIN_X, top: PAD_TOP, bottom: window.ANYPLOT_SIZE.height - PAD_TOP - TITLE_H - AXIS_H - LAST_ROW * STEP } },
     plugins: {
       title: { display: true, text: "heatmap-periodic-table · javascript · chartjs · anyplot.ai", color: t.ink, font: { size: 24 }, padding: { top: 0, bottom: 4 } },
       subtitle: { display: true, text: "Electronegativity of all 118 elements, Pauling scale; grey tiles have no defined value", color: t.inkSoft, font: { size: 15, weight: "normal" }, padding: { bottom: 8 } },
