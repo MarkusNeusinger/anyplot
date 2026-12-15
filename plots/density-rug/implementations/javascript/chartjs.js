@@ -138,7 +138,7 @@ const modeGuidesPlugin = {
     ctx.strokeStyle = hexToRgba(t.inkSoft, 0.5);
     ctx.lineWidth = 1;
     ctx.setLineDash([4, 4]);
-    ctx.font = "12px sans-serif";
+    ctx.font = "14px sans-serif";
     ctx.fillStyle = t.inkSoft;
     ctx.textAlign = "center";
     ctx.textBaseline = "top";
