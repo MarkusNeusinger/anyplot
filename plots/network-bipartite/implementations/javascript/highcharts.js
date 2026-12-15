@@ -90,6 +90,10 @@ const maxWeight = Math.max(...data.map((d) => d[PURCHASES]));
 function nodeRadius(deg, maxDeg) {
   return 7 + (deg / maxDeg) * 12;
 }
+// Label gap: clear of the node and, for the hub, of its outer halo ring (radius + 12)
+function labelGap(name, r) {
+  return r + (hubNode && name === hubNode.name ? 12 : 0) + 8;
+}
 
 // Hub node: highest-degree node across both sets, highlighted below
 let hubNode = null;
@@ -152,14 +156,14 @@ const userSeries = {
     y: d.y,
     name: d.name,
     marker: { radius: nodeRadius(degreeA[d.name], maxDegA) },
+    dataLabels: { x: -labelGap(d.name, nodeRadius(degreeA[d.name], maxDegA)) },
   })),
   marker: { lineColor: t.pageBg, lineWidth: 1.5 },
   dataLabels: {
     enabled: true,
     format: "{point.name}",
     align: "right",
-    x: -14,
-    style: { color: t.inkSoft, fontSize: "13px", textOutline: "none" },
+    style: { color: t.inkSoft, fontSize: "14px", textOutline: "none" },
   },
 };
 
@@ -172,14 +176,14 @@ const productSeries = {
     y: d.y,
     name: d.name,
     marker: { radius: nodeRadius(degreeB[d.name], maxDegB) },
+    dataLabels: { x: labelGap(d.name, nodeRadius(degreeB[d.name], maxDegB)) },
   })),
   marker: { lineColor: t.pageBg, lineWidth: 1.5 },
   dataLabels: {
     enabled: true,
     format: "{point.name}",
     align: "left",
-    x: 14,
-    style: { color: t.inkSoft, fontSize: "13px", textOutline: "none" },
+    style: { color: t.inkSoft, fontSize: "14px", textOutline: "none" },
   },
 };
 
