@@ -5,36 +5,42 @@
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic) ----------------------------------------
-// Warehouse inventory levels through a week of restocks, orders, and losses.
-const categories = [
-  "Starting Stock",
-  "Restock A",
-  "Restock B",
-  "Online Orders",
-  "Retail Orders",
-  "Returns",
-  "Damaged Stock",
-  "Ending Stock",
-];
-const changes = [1200, 450, 300, -520, -380, 65, -45, null]; // null: last bar is a computed total
+// Columns: set these to your data's column names
+const EVENT = "Inventory Event"; // role: category
+const UNITS = "Units in Stock"; // role: value
 
-// --- Cumulative running total + per-bar [low, high] span --------------------
+// Constants
+const END_LABEL = "Ending Stock";
+
+// Data: replace this block with your own records, one object per row.
+// Warehouse inventory through a week: the first row is the starting total,
+// every other row is a change. The ending total is computed below.
+const data = [
+  { [EVENT]: "Starting Stock", [UNITS]: 1200 },
+  { [EVENT]: "Restock A", [UNITS]: 450 },
+  { [EVENT]: "Restock B", [UNITS]: 300 },
+  { [EVENT]: "Online Orders", [UNITS]: -520 },
+  { [EVENT]: "Retail Orders", [UNITS]: -380 },
+  { [EVENT]: "Returns", [UNITS]: 65 },
+  { [EVENT]: "Damaged Stock", [UNITS]: -45 },
+];
+
+// Plot: running total and per-bar [low, high] span
+const categories = [...data.map((d) => d[EVENT]), END_LABEL];
 const cumulative = [];
 let running = 0;
-for (let i = 0; i < changes.length - 1; i++) {
-  running += changes[i];
+data.forEach((d) => {
+  running += d[UNITS];
   cumulative.push(running);
-}
-const endingTotal = running;
-cumulative.push(endingTotal);
+});
+cumulative.push(running);
 
 const isTotal = (i) => i === 0 || i === categories.length - 1;
 const bars = categories.map((_, i) => {
   if (isTotal(i)) return { lo: 0, hi: cumulative[i], kind: "total", after: cumulative[i] };
   const before = cumulative[i - 1];
   const after = cumulative[i];
-  return { lo: Math.min(before, after), hi: Math.max(before, after), kind: changes[i] >= 0 ? "increase" : "decrease", after };
+  return { lo: Math.min(before, after), hi: Math.max(before, after), kind: data[i][UNITS] >= 0 ? "increase" : "decrease", after };
 });
 
 const barColor = (kind) => (kind === "total" ? t.ink : kind === "increase" ? t.palette[0] : t.palette[4]);
@@ -50,7 +56,7 @@ new Chart(canvas, {
     labels: categories,
     datasets: [
       {
-        label: "Stock level",
+        label: UNITS,
         data: bars.map((b) => [b.lo, b.hi]),
         backgroundColor: bars.map((b) => barColor(b.kind)),
         borderWidth: 0,
@@ -77,9 +83,9 @@ new Chart(canvas, {
           color: t.ink,
           font: { size: 16 },
           generateLabels: () => [
-            { text: "Increase", fillStyle: t.palette[0], strokeStyle: t.palette[0], lineWidth: 0 },
-            { text: "Decrease", fillStyle: t.palette[4], strokeStyle: t.palette[4], lineWidth: 0 },
-            { text: "Total", fillStyle: t.ink, strokeStyle: t.ink, lineWidth: 0 },
+            { text: "Increase", fillStyle: t.palette[0], strokeStyle: t.palette[0], lineWidth: 0, fontColor: t.ink },
+            { text: "Decrease", fillStyle: t.palette[4], strokeStyle: t.palette[4], lineWidth: 0, fontColor: t.ink },
+            { text: "Total", fillStyle: t.ink, strokeStyle: t.ink, lineWidth: 0, fontColor: t.ink },
           ],
         },
       },
@@ -93,12 +99,12 @@ new Chart(canvas, {
       x: {
         ticks: { color: t.inkSoft, font: { size: 14 } },
         grid: { display: false },
-        title: { display: true, text: "Inventory Event", color: t.ink, font: { size: 16 } },
+        title: { display: true, text: EVENT, color: t.ink, font: { size: 16 } },
       },
       y: {
         ticks: { color: t.inkSoft, font: { size: 14 } },
         grid: { color: t.grid },
-        title: { display: true, text: "Units in Stock", color: t.ink, font: { size: 16 } },
+        title: { display: true, text: UNITS, color: t.ink, font: { size: 16 } },
         beginAtZero: true,
       },
     },
