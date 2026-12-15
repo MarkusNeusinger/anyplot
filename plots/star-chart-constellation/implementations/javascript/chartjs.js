@@ -7,183 +7,219 @@
 const t = window.ANYPLOT_TOKENS;
 const THEME = window.ANYPLOT_THEME;
 
-// --- Theme-adaptive chrome --------------------------------------------------
+// Theme-adaptive chrome
 const INK = t.ink;
 const INK_SOFT = t.inkSoft;
 const GRID = t.grid;
+const PAGE_BG = t.pageBg;
 const LINE_COL = THEME === "light" ? "rgba(74,74,68,0.45)" : "rgba(184,183,176,0.45)";
+const FONT = "-apple-system, Segoe UI, Roboto, sans-serif";
 
-// --- Named constellation stars: [RA hours, Dec degrees, apparent magnitude] -
-// Real bright northern-sky stars (J2000). The northern celestial hemisphere is
-// projected onto a circular azimuthal-equidistant sky map below.
-const namedStars = {
-  // Ursa Major (Big Dipper)
-  Dubhe: [11.062, 61.75, 1.79], Merak: [11.030, 56.38, 2.37],
-  Phecda: [11.897, 53.69, 2.44], Megrez: [12.257, 57.03, 3.31],
-  Alioth: [12.900, 55.96, 1.77], Mizar: [13.399, 54.93, 2.27],
-  Alkaid: [13.792, 49.31, 1.86],
-  // Ursa Minor (Little Dipper)
-  Polaris: [2.530, 89.26, 1.98], Yildun: [17.537, 86.59, 4.36],
-  EpsUMi: [16.766, 82.04, 4.21], ZetaUMi: [15.734, 77.79, 4.32],
-  Kochab: [14.845, 74.16, 2.08], Pherkad: [15.345, 71.83, 3.05],
-  // Cassiopeia (the W)
-  Segin: [1.906, 63.67, 3.35], Ruchbah: [1.430, 60.24, 2.68],
-  Navi: [0.945, 60.72, 2.47], Schedar: [0.675, 56.54, 2.24],
-  Caph: [0.153, 59.15, 2.28],
-  // Cepheus (house)
-  Alderamin: [21.310, 62.59, 2.45], Alfirk: [21.477, 70.56, 3.23],
-  Errai: [23.656, 77.63, 3.21], CepIota: [22.828, 66.20, 3.52],
-  CepZeta: [22.181, 58.20, 3.35],
-  // Cygnus (Northern Cross)
-  Deneb: [20.690, 45.28, 1.25], Sadr: [20.370, 40.26, 2.23],
-  Gienah: [20.770, 33.97, 2.48], CygDelta: [19.749, 45.13, 2.87],
-  Albireo: [19.512, 27.96, 3.05],
-  // Lyra
-  Vega: [18.615, 38.78, 0.03], Sheliak: [18.835, 33.36, 3.52],
-  Sulafat: [18.982, 32.69, 3.25], LyrZeta: [18.746, 37.60, 4.36],
-  // Bootes (kite)
-  Arcturus: [14.261, 19.18, -0.05], Izar: [14.750, 27.07, 2.35],
-  Seginus: [14.534, 38.31, 3.03], Nekkar: [15.032, 40.39, 3.49],
-  BooDelta: [15.258, 33.31, 3.46], BooRho: [14.532, 30.37, 3.58],
-  // Corona Borealis (arc)
-  Alphecca: [15.578, 26.71, 2.22], CrBBeta: [15.464, 29.11, 3.66],
-  CrBTheta: [15.553, 31.36, 4.14], CrBGamma: [15.713, 26.30, 3.81],
-  CrBDelta: [15.825, 26.07, 4.59],
-  // Gemini
-  Pollux: [7.755, 28.03, 1.14], Castor: [7.577, 31.89, 1.58],
-  Alhena: [6.629, 16.40, 1.93], Wasat: [7.335, 21.98, 3.53],
-  Mebsuta: [6.382, 25.13, 3.06], Tejat: [6.383, 22.51, 2.87],
-  // Auriga (pentagon)
-  Capella: [5.278, 45.998, 0.08], Menkalinan: [5.992, 44.95, 1.90],
-  AurTheta: [5.995, 37.21, 2.62], ElNath: [5.438, 28.61, 1.65],
-  AurIota: [4.950, 33.17, 2.69],
-  // Leo
-  Regulus: [10.139, 11.97, 1.40], Denebola: [11.818, 14.57, 2.14],
-  Algieba: [10.333, 19.84, 2.08], Zosma: [11.235, 20.52, 2.56],
-  LeoTheta: [11.237, 15.43, 3.34], LeoEps: [9.879, 23.77, 2.98],
-  LeoEta: [10.122, 16.76, 3.48],
-  // Andromeda
-  Alpheratz: [0.140, 29.09, 2.06], Mirach: [1.162, 35.62, 2.05],
-  Almach: [2.065, 42.33, 2.10], AndDelta: [0.655, 30.86, 3.27],
-  // Perseus
-  Mirfak: [3.405, 49.86, 1.79], Algol: [3.136, 40.96, 2.12],
-  PerZeta: [3.902, 31.88, 2.85], PerEps: [3.964, 40.01, 2.89],
-  PerGamma: [3.080, 53.51, 2.91], PerDelta: [3.715, 47.79, 3.01],
-  // Draco (head + body)
-  Eltanin: [17.943, 51.49, 2.36], Rastaban: [17.507, 52.30, 2.79],
-  Grumium: [17.892, 56.87, 3.73], DraNu: [17.690, 55.18, 4.88],
-  Altais: [19.209, 67.66, 3.07], DraZeta: [17.146, 65.71, 3.17],
-  Edasich: [15.415, 58.97, 3.29], DraEta: [16.400, 61.51, 2.73],
-  // Triangulum
-  TriBeta: [2.159, 34.99, 3.00], TriGamma: [2.288, 33.85, 4.01],
-  TriAlpha: [1.884, 29.58, 3.41],
-  // Aries
-  Hamal: [2.119, 23.46, 2.00], Sheratan: [1.911, 20.81, 2.64],
-  Mesarthim: [1.892, 19.29, 3.86],
-  // Pegasus (great square, with shared Alpheratz)
-  Markab: [23.079, 15.21, 2.48], Scheat: [23.063, 28.08, 2.42],
-  Algenib: [0.220, 15.18, 2.83],
-  // Hercules (keystone)
-  HerZeta: [16.688, 31.60, 2.81], HerEta: [16.715, 38.92, 3.48],
-  HerPi: [17.251, 36.81, 3.16], HerEps: [17.005, 30.93, 3.92],
-  // Canes Venatici
-  CorCaroli: [12.934, 38.32, 2.89], Chara: [12.563, 41.36, 4.24],
-  // Delphinus
-  Sualocin: [20.660, 15.91, 3.77], Rotanev: [20.626, 14.60, 3.64],
-  DelGamma: [20.776, 16.12, 4.27], DelDelta: [20.725, 15.07, 4.43],
+// Columns: set these to your data's column names
+const STAR = "Star";  // role: star_id
+const RA = "Right ascension (h)";  // role: ra
+const DEC = "Declination (°)";  // role: dec
+const MAG = "Apparent magnitude";  // role: magnitude
+const CONSTELLATION = "Constellation";  // role: constellation
+const LINKS = "Links";  // role: links
+
+// Fixed-seed generator for the faint field stars (the browser has no seeded RNG)
+const makeLcg = (seed) => () => {
+  seed = (seed * 1103515245 + 12345) & 0x7fffffff;
+  return seed / 0x7fffffff;
 };
 
-// Constellation stick-figures: name + edges between named stars.
-const constellations = [
-  { name: "Ursa Major", edges: [["Dubhe", "Merak"], ["Merak", "Phecda"], ["Phecda", "Megrez"], ["Megrez", "Dubhe"], ["Megrez", "Alioth"], ["Alioth", "Mizar"], ["Mizar", "Alkaid"]] },
-  { name: "Ursa Minor", edges: [["Polaris", "Yildun"], ["Yildun", "EpsUMi"], ["EpsUMi", "ZetaUMi"], ["ZetaUMi", "Kochab"], ["Kochab", "Pherkad"], ["Pherkad", "EpsUMi"]] },
-  { name: "Cassiopeia", edges: [["Segin", "Ruchbah"], ["Ruchbah", "Navi"], ["Navi", "Schedar"], ["Schedar", "Caph"]] },
-  { name: "Cepheus", edges: [["Alderamin", "Alfirk"], ["Alfirk", "Errai"], ["Errai", "CepIota"], ["CepIota", "CepZeta"], ["CepZeta", "Alderamin"]] },
-  { name: "Cygnus", edges: [["Deneb", "Sadr"], ["Sadr", "Albireo"], ["CygDelta", "Sadr"], ["Sadr", "Gienah"]] },
-  { name: "Lyra", edges: [["Vega", "LyrZeta"], ["LyrZeta", "Sulafat"], ["Sulafat", "Sheliak"], ["Sheliak", "LyrZeta"]] },
-  { name: "Bootes", edges: [["Arcturus", "Izar"], ["Izar", "Nekkar"], ["Nekkar", "Seginus"], ["Seginus", "BooRho"], ["BooRho", "Arcturus"], ["Izar", "BooDelta"]] },
-  { name: "Corona Borealis", edges: [["CrBTheta", "CrBBeta"], ["CrBBeta", "Alphecca"], ["Alphecca", "CrBGamma"], ["CrBGamma", "CrBDelta"]] },
-  { name: "Gemini", edges: [["Pollux", "Castor"], ["Pollux", "Wasat"], ["Wasat", "Alhena"], ["Castor", "Mebsuta"], ["Mebsuta", "Tejat"]] },
-  { name: "Auriga", edges: [["Capella", "Menkalinan"], ["Menkalinan", "AurTheta"], ["AurTheta", "ElNath"], ["ElNath", "AurIota"], ["AurIota", "Capella"]] },
-  { name: "Leo", edges: [["Regulus", "LeoEta"], ["LeoEta", "Algieba"], ["Algieba", "LeoEps"], ["Regulus", "LeoTheta"], ["LeoTheta", "Zosma"], ["Zosma", "Algieba"], ["Zosma", "Denebola"]] },
-  { name: "Andromeda", edges: [["Alpheratz", "AndDelta"], ["AndDelta", "Mirach"], ["Mirach", "Almach"]] },
-  { name: "Perseus", edges: [["Mirfak", "PerGamma"], ["Mirfak", "PerDelta"], ["PerDelta", "PerEps"], ["PerEps", "PerZeta"], ["Mirfak", "Algol"]] },
-  { name: "Draco", edges: [["Eltanin", "Rastaban"], ["Rastaban", "Grumium"], ["Grumium", "DraNu"], ["DraNu", "Eltanin"], ["Eltanin", "Altais"], ["Altais", "DraZeta"], ["DraZeta", "DraEta"], ["DraEta", "Edasich"]] },
-  { name: "Triangulum", edges: [["TriAlpha", "TriBeta"], ["TriBeta", "TriGamma"], ["TriGamma", "TriAlpha"]] },
-  { name: "Aries", edges: [["Hamal", "Sheratan"], ["Sheratan", "Mesarthim"]] },
-  { name: "Pegasus", edges: [["Markab", "Scheat"], ["Scheat", "Alpheratz"], ["Alpheratz", "Algenib"], ["Algenib", "Markab"]] },
-  { name: "Hercules", edges: [["HerZeta", "HerEta"], ["HerEta", "HerPi"], ["HerPi", "HerEps"], ["HerEps", "HerZeta"]] },
-  { name: "Canes Venatici", edges: [["CorCaroli", "Chara"]] },
-  { name: "Delphinus", edges: [["Sualocin", "DelGamma"], ["DelGamma", "DelDelta"], ["DelDelta", "Rotanev"], ["Rotanev", "Sualocin"]] },
+// Data: replace this block with your own records, one object per row
+// Real bright northern-sky stars (J2000) in 20 constellations, each stick-figure
+// line listed at one of its two stars, followed by a deterministic faint field.
+const named = [
+  // Ursa Major (Big Dipper)
+  { [STAR]: "Dubhe", [RA]: 11.062, [DEC]: 61.75, [MAG]: 1.79, [CONSTELLATION]: "Ursa Major", [LINKS]: "Merak;Megrez" },
+  { [STAR]: "Merak", [RA]: 11.030, [DEC]: 56.38, [MAG]: 2.37, [CONSTELLATION]: "Ursa Major", [LINKS]: "Phecda" },
+  { [STAR]: "Phecda", [RA]: 11.897, [DEC]: 53.69, [MAG]: 2.44, [CONSTELLATION]: "Ursa Major", [LINKS]: "Megrez" },
+  { [STAR]: "Megrez", [RA]: 12.257, [DEC]: 57.03, [MAG]: 3.31, [CONSTELLATION]: "Ursa Major", [LINKS]: "Alioth" },
+  { [STAR]: "Alioth", [RA]: 12.900, [DEC]: 55.96, [MAG]: 1.77, [CONSTELLATION]: "Ursa Major", [LINKS]: "Mizar" },
+  { [STAR]: "Mizar", [RA]: 13.399, [DEC]: 54.93, [MAG]: 2.27, [CONSTELLATION]: "Ursa Major", [LINKS]: "Alkaid" },
+  { [STAR]: "Alkaid", [RA]: 13.792, [DEC]: 49.31, [MAG]: 1.86, [CONSTELLATION]: "Ursa Major", [LINKS]: null },
+  // Ursa Minor (Little Dipper)
+  { [STAR]: "Polaris", [RA]: 2.530, [DEC]: 89.26, [MAG]: 1.98, [CONSTELLATION]: "Ursa Minor", [LINKS]: "Yildun" },
+  { [STAR]: "Yildun", [RA]: 17.537, [DEC]: 86.59, [MAG]: 4.36, [CONSTELLATION]: "Ursa Minor", [LINKS]: "EpsUMi" },
+  { [STAR]: "EpsUMi", [RA]: 16.766, [DEC]: 82.04, [MAG]: 4.21, [CONSTELLATION]: "Ursa Minor", [LINKS]: "ZetaUMi" },
+  { [STAR]: "ZetaUMi", [RA]: 15.734, [DEC]: 77.79, [MAG]: 4.32, [CONSTELLATION]: "Ursa Minor", [LINKS]: "Kochab" },
+  { [STAR]: "Kochab", [RA]: 14.845, [DEC]: 74.16, [MAG]: 2.08, [CONSTELLATION]: "Ursa Minor", [LINKS]: "Pherkad" },
+  { [STAR]: "Pherkad", [RA]: 15.345, [DEC]: 71.83, [MAG]: 3.05, [CONSTELLATION]: "Ursa Minor", [LINKS]: "EpsUMi" },
+  // Cassiopeia (the W)
+  { [STAR]: "Segin", [RA]: 1.906, [DEC]: 63.67, [MAG]: 3.35, [CONSTELLATION]: "Cassiopeia", [LINKS]: "Ruchbah" },
+  { [STAR]: "Ruchbah", [RA]: 1.430, [DEC]: 60.24, [MAG]: 2.68, [CONSTELLATION]: "Cassiopeia", [LINKS]: "Navi" },
+  { [STAR]: "Navi", [RA]: 0.945, [DEC]: 60.72, [MAG]: 2.47, [CONSTELLATION]: "Cassiopeia", [LINKS]: "Schedar" },
+  { [STAR]: "Schedar", [RA]: 0.675, [DEC]: 56.54, [MAG]: 2.24, [CONSTELLATION]: "Cassiopeia", [LINKS]: "Caph" },
+  { [STAR]: "Caph", [RA]: 0.153, [DEC]: 59.15, [MAG]: 2.28, [CONSTELLATION]: "Cassiopeia", [LINKS]: null },
+  // Cepheus (house)
+  { [STAR]: "Alderamin", [RA]: 21.310, [DEC]: 62.59, [MAG]: 2.45, [CONSTELLATION]: "Cepheus", [LINKS]: "Alfirk" },
+  { [STAR]: "Alfirk", [RA]: 21.477, [DEC]: 70.56, [MAG]: 3.23, [CONSTELLATION]: "Cepheus", [LINKS]: "Errai" },
+  { [STAR]: "Errai", [RA]: 23.656, [DEC]: 77.63, [MAG]: 3.21, [CONSTELLATION]: "Cepheus", [LINKS]: "CepIota" },
+  { [STAR]: "CepIota", [RA]: 22.828, [DEC]: 66.20, [MAG]: 3.52, [CONSTELLATION]: "Cepheus", [LINKS]: "CepZeta" },
+  { [STAR]: "CepZeta", [RA]: 22.181, [DEC]: 58.20, [MAG]: 3.35, [CONSTELLATION]: "Cepheus", [LINKS]: "Alderamin" },
+  // Cygnus (Northern Cross)
+  { [STAR]: "Deneb", [RA]: 20.690, [DEC]: 45.28, [MAG]: 1.25, [CONSTELLATION]: "Cygnus", [LINKS]: "Sadr" },
+  { [STAR]: "Sadr", [RA]: 20.370, [DEC]: 40.26, [MAG]: 2.23, [CONSTELLATION]: "Cygnus", [LINKS]: "Albireo;Gienah" },
+  { [STAR]: "Gienah", [RA]: 20.770, [DEC]: 33.97, [MAG]: 2.48, [CONSTELLATION]: "Cygnus", [LINKS]: null },
+  { [STAR]: "CygDelta", [RA]: 19.749, [DEC]: 45.13, [MAG]: 2.87, [CONSTELLATION]: "Cygnus", [LINKS]: "Sadr" },
+  { [STAR]: "Albireo", [RA]: 19.512, [DEC]: 27.96, [MAG]: 3.05, [CONSTELLATION]: "Cygnus", [LINKS]: null },
+  // Lyra
+  { [STAR]: "Vega", [RA]: 18.615, [DEC]: 38.78, [MAG]: 0.03, [CONSTELLATION]: "Lyra", [LINKS]: "LyrZeta" },
+  { [STAR]: "Sheliak", [RA]: 18.835, [DEC]: 33.36, [MAG]: 3.52, [CONSTELLATION]: "Lyra", [LINKS]: "LyrZeta" },
+  { [STAR]: "Sulafat", [RA]: 18.982, [DEC]: 32.69, [MAG]: 3.25, [CONSTELLATION]: "Lyra", [LINKS]: "Sheliak" },
+  { [STAR]: "LyrZeta", [RA]: 18.746, [DEC]: 37.60, [MAG]: 4.36, [CONSTELLATION]: "Lyra", [LINKS]: "Sulafat" },
+  // Bootes (kite)
+  { [STAR]: "Arcturus", [RA]: 14.261, [DEC]: 19.18, [MAG]: -0.05, [CONSTELLATION]: "Bootes", [LINKS]: "Izar" },
+  { [STAR]: "Izar", [RA]: 14.750, [DEC]: 27.07, [MAG]: 2.35, [CONSTELLATION]: "Bootes", [LINKS]: "Nekkar;BooDelta" },
+  { [STAR]: "Seginus", [RA]: 14.534, [DEC]: 38.31, [MAG]: 3.03, [CONSTELLATION]: "Bootes", [LINKS]: "BooRho" },
+  { [STAR]: "Nekkar", [RA]: 15.032, [DEC]: 40.39, [MAG]: 3.49, [CONSTELLATION]: "Bootes", [LINKS]: "Seginus" },
+  { [STAR]: "BooDelta", [RA]: 15.258, [DEC]: 33.31, [MAG]: 3.46, [CONSTELLATION]: "Bootes", [LINKS]: null },
+  { [STAR]: "BooRho", [RA]: 14.532, [DEC]: 30.37, [MAG]: 3.58, [CONSTELLATION]: "Bootes", [LINKS]: "Arcturus" },
+  // Corona Borealis (arc)
+  { [STAR]: "Alphecca", [RA]: 15.578, [DEC]: 26.71, [MAG]: 2.22, [CONSTELLATION]: "Corona Borealis", [LINKS]: "CrBGamma" },
+  { [STAR]: "CrBBeta", [RA]: 15.464, [DEC]: 29.11, [MAG]: 3.66, [CONSTELLATION]: "Corona Borealis", [LINKS]: "Alphecca" },
+  { [STAR]: "CrBTheta", [RA]: 15.553, [DEC]: 31.36, [MAG]: 4.14, [CONSTELLATION]: "Corona Borealis", [LINKS]: "CrBBeta" },
+  { [STAR]: "CrBGamma", [RA]: 15.713, [DEC]: 26.30, [MAG]: 3.81, [CONSTELLATION]: "Corona Borealis", [LINKS]: "CrBDelta" },
+  { [STAR]: "CrBDelta", [RA]: 15.825, [DEC]: 26.07, [MAG]: 4.59, [CONSTELLATION]: "Corona Borealis", [LINKS]: null },
+  // Gemini
+  { [STAR]: "Pollux", [RA]: 7.755, [DEC]: 28.03, [MAG]: 1.14, [CONSTELLATION]: "Gemini", [LINKS]: "Castor;Wasat" },
+  { [STAR]: "Castor", [RA]: 7.577, [DEC]: 31.89, [MAG]: 1.58, [CONSTELLATION]: "Gemini", [LINKS]: "Mebsuta" },
+  { [STAR]: "Alhena", [RA]: 6.629, [DEC]: 16.40, [MAG]: 1.93, [CONSTELLATION]: "Gemini", [LINKS]: "Wasat" },
+  { [STAR]: "Wasat", [RA]: 7.335, [DEC]: 21.98, [MAG]: 3.53, [CONSTELLATION]: "Gemini", [LINKS]: null },
+  { [STAR]: "Mebsuta", [RA]: 6.382, [DEC]: 25.13, [MAG]: 3.06, [CONSTELLATION]: "Gemini", [LINKS]: "Tejat" },
+  { [STAR]: "Tejat", [RA]: 6.383, [DEC]: 22.51, [MAG]: 2.87, [CONSTELLATION]: "Gemini", [LINKS]: null },
+  // Auriga (pentagon)
+  { [STAR]: "Capella", [RA]: 5.278, [DEC]: 45.998, [MAG]: 0.08, [CONSTELLATION]: "Auriga", [LINKS]: "Menkalinan" },
+  { [STAR]: "Menkalinan", [RA]: 5.992, [DEC]: 44.95, [MAG]: 1.90, [CONSTELLATION]: "Auriga", [LINKS]: "AurTheta" },
+  { [STAR]: "AurTheta", [RA]: 5.995, [DEC]: 37.21, [MAG]: 2.62, [CONSTELLATION]: "Auriga", [LINKS]: "ElNath" },
+  { [STAR]: "ElNath", [RA]: 5.438, [DEC]: 28.61, [MAG]: 1.65, [CONSTELLATION]: "Auriga", [LINKS]: "AurIota" },
+  { [STAR]: "AurIota", [RA]: 4.950, [DEC]: 33.17, [MAG]: 2.69, [CONSTELLATION]: "Auriga", [LINKS]: "Capella" },
+  // Leo
+  { [STAR]: "Regulus", [RA]: 10.139, [DEC]: 11.97, [MAG]: 1.40, [CONSTELLATION]: "Leo", [LINKS]: "LeoEta;LeoTheta" },
+  { [STAR]: "Denebola", [RA]: 11.818, [DEC]: 14.57, [MAG]: 2.14, [CONSTELLATION]: "Leo", [LINKS]: null },
+  { [STAR]: "Algieba", [RA]: 10.333, [DEC]: 19.84, [MAG]: 2.08, [CONSTELLATION]: "Leo", [LINKS]: "LeoEps" },
+  { [STAR]: "Zosma", [RA]: 11.235, [DEC]: 20.52, [MAG]: 2.56, [CONSTELLATION]: "Leo", [LINKS]: "Algieba;Denebola" },
+  { [STAR]: "LeoTheta", [RA]: 11.237, [DEC]: 15.43, [MAG]: 3.34, [CONSTELLATION]: "Leo", [LINKS]: "Zosma" },
+  { [STAR]: "LeoEps", [RA]: 9.879, [DEC]: 23.77, [MAG]: 2.98, [CONSTELLATION]: "Leo", [LINKS]: null },
+  { [STAR]: "LeoEta", [RA]: 10.122, [DEC]: 16.76, [MAG]: 3.48, [CONSTELLATION]: "Leo", [LINKS]: "Algieba" },
+  // Andromeda
+  { [STAR]: "Alpheratz", [RA]: 0.140, [DEC]: 29.09, [MAG]: 2.06, [CONSTELLATION]: "Andromeda", [LINKS]: "AndDelta;Algenib" },
+  { [STAR]: "Mirach", [RA]: 1.162, [DEC]: 35.62, [MAG]: 2.05, [CONSTELLATION]: "Andromeda", [LINKS]: "Almach" },
+  { [STAR]: "Almach", [RA]: 2.065, [DEC]: 42.33, [MAG]: 2.10, [CONSTELLATION]: "Andromeda", [LINKS]: null },
+  { [STAR]: "AndDelta", [RA]: 0.655, [DEC]: 30.86, [MAG]: 3.27, [CONSTELLATION]: "Andromeda", [LINKS]: "Mirach" },
+  // Perseus
+  { [STAR]: "Mirfak", [RA]: 3.405, [DEC]: 49.86, [MAG]: 1.79, [CONSTELLATION]: "Perseus", [LINKS]: "PerGamma;PerDelta;Algol" },
+  { [STAR]: "Algol", [RA]: 3.136, [DEC]: 40.96, [MAG]: 2.12, [CONSTELLATION]: "Perseus", [LINKS]: null },
+  { [STAR]: "PerZeta", [RA]: 3.902, [DEC]: 31.88, [MAG]: 2.85, [CONSTELLATION]: "Perseus", [LINKS]: null },
+  { [STAR]: "PerEps", [RA]: 3.964, [DEC]: 40.01, [MAG]: 2.89, [CONSTELLATION]: "Perseus", [LINKS]: "PerZeta" },
+  { [STAR]: "PerGamma", [RA]: 3.080, [DEC]: 53.51, [MAG]: 2.91, [CONSTELLATION]: "Perseus", [LINKS]: null },
+  { [STAR]: "PerDelta", [RA]: 3.715, [DEC]: 47.79, [MAG]: 3.01, [CONSTELLATION]: "Perseus", [LINKS]: "PerEps" },
+  // Draco (head + body)
+  { [STAR]: "Eltanin", [RA]: 17.943, [DEC]: 51.49, [MAG]: 2.36, [CONSTELLATION]: "Draco", [LINKS]: "Rastaban;Altais" },
+  { [STAR]: "Rastaban", [RA]: 17.507, [DEC]: 52.30, [MAG]: 2.79, [CONSTELLATION]: "Draco", [LINKS]: "Grumium" },
+  { [STAR]: "Grumium", [RA]: 17.892, [DEC]: 56.87, [MAG]: 3.73, [CONSTELLATION]: "Draco", [LINKS]: "DraNu" },
+  { [STAR]: "DraNu", [RA]: 17.690, [DEC]: 55.18, [MAG]: 4.88, [CONSTELLATION]: "Draco", [LINKS]: "Eltanin" },
+  { [STAR]: "Altais", [RA]: 19.209, [DEC]: 67.66, [MAG]: 3.07, [CONSTELLATION]: "Draco", [LINKS]: "DraZeta" },
+  { [STAR]: "DraZeta", [RA]: 17.146, [DEC]: 65.71, [MAG]: 3.17, [CONSTELLATION]: "Draco", [LINKS]: "DraEta" },
+  { [STAR]: "Edasich", [RA]: 15.415, [DEC]: 58.97, [MAG]: 3.29, [CONSTELLATION]: "Draco", [LINKS]: null },
+  { [STAR]: "DraEta", [RA]: 16.400, [DEC]: 61.51, [MAG]: 2.73, [CONSTELLATION]: "Draco", [LINKS]: "Edasich" },
+  // Triangulum
+  { [STAR]: "TriBeta", [RA]: 2.159, [DEC]: 34.99, [MAG]: 3.00, [CONSTELLATION]: "Triangulum", [LINKS]: "TriGamma" },
+  { [STAR]: "TriGamma", [RA]: 2.288, [DEC]: 33.85, [MAG]: 4.01, [CONSTELLATION]: "Triangulum", [LINKS]: "TriAlpha" },
+  { [STAR]: "TriAlpha", [RA]: 1.884, [DEC]: 29.58, [MAG]: 3.41, [CONSTELLATION]: "Triangulum", [LINKS]: "TriBeta" },
+  // Aries
+  { [STAR]: "Hamal", [RA]: 2.119, [DEC]: 23.46, [MAG]: 2.00, [CONSTELLATION]: "Aries", [LINKS]: "Sheratan" },
+  { [STAR]: "Sheratan", [RA]: 1.911, [DEC]: 20.81, [MAG]: 2.64, [CONSTELLATION]: "Aries", [LINKS]: "Mesarthim" },
+  { [STAR]: "Mesarthim", [RA]: 1.892, [DEC]: 19.29, [MAG]: 3.86, [CONSTELLATION]: "Aries", [LINKS]: null },
+  // Pegasus (great square, sharing Alpheratz with Andromeda)
+  { [STAR]: "Markab", [RA]: 23.079, [DEC]: 15.21, [MAG]: 2.48, [CONSTELLATION]: "Pegasus", [LINKS]: "Scheat" },
+  { [STAR]: "Scheat", [RA]: 23.063, [DEC]: 28.08, [MAG]: 2.42, [CONSTELLATION]: "Pegasus", [LINKS]: "Alpheratz" },
+  { [STAR]: "Algenib", [RA]: 0.220, [DEC]: 15.18, [MAG]: 2.83, [CONSTELLATION]: "Pegasus", [LINKS]: "Markab" },
+  // Hercules (keystone)
+  { [STAR]: "HerZeta", [RA]: 16.688, [DEC]: 31.60, [MAG]: 2.81, [CONSTELLATION]: "Hercules", [LINKS]: "HerEta" },
+  { [STAR]: "HerEta", [RA]: 16.715, [DEC]: 38.92, [MAG]: 3.48, [CONSTELLATION]: "Hercules", [LINKS]: "HerPi" },
+  { [STAR]: "HerPi", [RA]: 17.251, [DEC]: 36.81, [MAG]: 3.16, [CONSTELLATION]: "Hercules", [LINKS]: "HerEps" },
+  { [STAR]: "HerEps", [RA]: 17.005, [DEC]: 30.93, [MAG]: 3.92, [CONSTELLATION]: "Hercules", [LINKS]: "HerZeta" },
+  // Canes Venatici
+  { [STAR]: "CorCaroli", [RA]: 12.934, [DEC]: 38.32, [MAG]: 2.89, [CONSTELLATION]: "Canes Venatici", [LINKS]: "Chara" },
+  { [STAR]: "Chara", [RA]: 12.563, [DEC]: 41.36, [MAG]: 4.24, [CONSTELLATION]: "Canes Venatici", [LINKS]: null },
+  // Delphinus
+  { [STAR]: "Sualocin", [RA]: 20.660, [DEC]: 15.91, [MAG]: 3.77, [CONSTELLATION]: "Delphinus", [LINKS]: "DelGamma" },
+  { [STAR]: "Rotanev", [RA]: 20.626, [DEC]: 14.60, [MAG]: 3.64, [CONSTELLATION]: "Delphinus", [LINKS]: "Sualocin" },
+  { [STAR]: "DelGamma", [RA]: 20.776, [DEC]: 16.12, [MAG]: 4.27, [CONSTELLATION]: "Delphinus", [LINKS]: "DelDelta" },
+  { [STAR]: "DelDelta", [RA]: 20.725, [DEC]: 15.07, [MAG]: 4.43, [CONSTELLATION]: "Delphinus", [LINKS]: "Rotanev" },
 ];
 
-// --- Projection: azimuthal equidistant from the north celestial pole --------
-// Radius = angular distance from pole (90 - dec); azimuth = right ascension.
-// Disk boundary sits at the celestial equator (dec = 0, r = 90).
+const rng = makeLcg(20260617);
+const field = Array.from({ length: 240 }, (_, i) => ({
+  [STAR]: `Field ${i + 1}`,
+  [DEC]: 90 - 90 * Math.sqrt(rng()), // uniform over the disk area
+  [RA]: rng() * 24,
+  [MAG]: 3.6 + rng() * 2.7,
+  [CONSTELLATION]: null,
+  [LINKS]: null,
+}));
+const data = [...named, ...field];
+
+// Plot: reads only data and the constants above
+// Azimuthal-equidistant projection from the north celestial pole: radius is the
+// angular distance from the pole (90 - dec), azimuth is right ascension, growing
+// clockwise from the top, as the sky looks from the ground.
+const RIM = 90; // celestial equator, the disk boundary
 const project = (raHours, decDeg) => {
-  const r = 90 - decDeg;
+  const r = RIM - decDeg;
   const ang = (raHours / 24) * 2 * Math.PI;
   return { x: r * Math.sin(ang), y: r * Math.cos(ang) };
 };
 
-// --- Magnitude → continuous Imprint colour + point size ---------------------
-// Continuous data (brightness), so use the Imprint sequential ramp: the
-// brightest stars anchor at #009E73 (palette position 1), faint stars → blue.
-const MAG_MIN = -0.1;
-const MAG_MAX = 6.5;
-const hexToRgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
-const seqA = hexToRgb(t.seq[0]);
-const seqB = hexToRgb(t.seq[1]);
-const magColor = (mag) => {
-  const f = Math.min(1, Math.max(0, (mag - MAG_MIN) / (MAG_MAX - MAG_MIN)));
-  const c = seqA.map((a, i) => Math.round(a + (seqB[i] - a) * f));
-  return `rgb(${c[0]},${c[1]},${c[2]})`;
+// Magnitude → size (brighter = larger) and the Imprint marks ramp
+const mags = data.map((d) => d[MAG]);
+const MAG_MIN = Math.min(...mags);
+const MAG_MAX = Math.max(...mags);
+const rampAt = (stops, v) => {
+  if (!Number.isFinite(v)) return "transparent";
+  const x = Math.min(1, Math.max(0, v));
+  const i = Math.max(1, stops.findIndex(([p]) => p >= x));
+  const [[p0, c0], [p1, c1]] = [stops[i - 1], stops[i]];
+  const f = (x - p0) / (p1 - p0);
+  const ch = (c, k) => parseInt(c.slice(1 + 2 * k, 3 + 2 * k), 16);
+  return "#" + [0, 1, 2].map((k) => Math.round(ch(c0, k) + (ch(c1, k) - ch(c0, k)) * f).toString(16).padStart(2, "0")).join("");
 };
+// The brightest stars take the high end of the ramp: pale on the dark sky, deep on the light page
+const magColor = (mag) => rampAt(t.seqMarks, (MAG_MAX - mag) / (MAG_MAX - MAG_MIN));
 const magRadius = (mag) => 1.5 + (MAG_MAX - mag) * 1.45;
 
-// --- Build the star point set -----------------------------------------------
-const points = [];
-const radii = [];
-const colors = [];
-const projected = {}; // name → {x, y} for the line/label plugin
+const points = data.map((d) => project(d[RA], d[DEC]));
+const byStar = Object.fromEntries(data.map((d, i) => [d[STAR], points[i]]));
 
-for (const [name, [ra, dec, mag]] of Object.entries(namedStars)) {
-  const p = project(ra, dec);
-  projected[name] = p;
-  points.push(p);
-  radii.push(magRadius(mag));
-  colors.push(magColor(mag));
-}
+// Stick-figure edges come from the links column; labels sit at the centroid of each constellation
+const edges = data.flatMap((d, i) =>
+  (d[LINKS] ? d[LINKS].split(";") : []).filter((to) => byStar[to]).map((to) => [points[i], byStar[to]]));
+const constellations = [...new Set(data.map((d) => d[CONSTELLATION]).filter((c) => c != null))];
+const labels = constellations.map((name) => {
+  const pts = data.map((d, i) => (d[CONSTELLATION] === name ? points[i] : null)).filter(Boolean);
+  return {
+    name,
+    x: pts.reduce((s, p) => s + p.x, 0) / pts.length,
+    y: pts.reduce((s, p) => s + p.y, 0) / pts.length,
+  };
+});
 
-// Deterministic faint field stars (fixed-seed LCG) for an even, areal sky fill.
-let seed = 20260617;
-const rng = () => {
-  seed = (seed * 1103515245 + 12345) & 0x7fffffff;
-  return seed / 0x7fffffff;
-};
-for (let i = 0; i < 240; i++) {
-  const r = 90 * Math.sqrt(rng()); // uniform over the disk area
-  const ang = rng() * 2 * Math.PI;
-  const mag = 3.6 + rng() * 2.7;
-  points.push({ x: r * Math.sin(ang), y: r * Math.cos(ang) });
-  radii.push(magRadius(mag));
-  colors.push(magColor(mag));
-}
-
-// --- Plugin: RA/Dec grid, constellation lines, labels, magnitude key --------
+// Plugin: RA/Dec grid and stick figures behind the stars; labels and key in front
 const skyPlugin = {
   id: "skyChart",
   beforeDatasetsDraw(chart) {
     const { ctx, scales: { x, y } } = chart;
     const toPx = (X, Y) => [x.getPixelForValue(X), y.getPixelForValue(Y)];
 
-    // Dec circles (dec = 0, 30, 60) sampled through the projection so they stay
-    // aligned with the star coordinates regardless of plot-area aspect.
+    // Dec circles (0°, 30°, 60°) sampled through the projection
     ctx.save();
     ctx.strokeStyle = GRID;
-    ctx.lineWidth = 1;
     for (const decRing of [0, 30, 60]) {
-      const rad = 90 - decRing;
+      const rad = RIM - decRing;
       ctx.lineWidth = decRing === 0 ? 1.8 : 1;
       ctx.beginPath();
       for (let k = 0; k <= 120; k++) {
@@ -195,12 +231,12 @@ const skyPlugin = {
       ctx.stroke();
     }
 
-    // RA spokes every 2h from centre to the equator boundary.
+    // RA spokes every 2 h from the pole to the rim
     ctx.lineWidth = 1;
     const [cx, cy] = toPx(0, 0);
     for (let h = 0; h < 24; h += 2) {
       const a = (h / 24) * 2 * Math.PI;
-      const [ex, ey] = toPx(90 * Math.sin(a), 90 * Math.cos(a));
+      const [ex, ey] = toPx(RIM * Math.sin(a), RIM * Math.cos(a));
       ctx.beginPath();
       ctx.moveTo(cx, cy);
       ctx.lineTo(ex, ey);
@@ -208,20 +244,18 @@ const skyPlugin = {
     }
     ctx.restore();
 
-    // Constellation stick-figure lines (thin, semi-transparent).
+    // Constellation stick figures: thin, semi-transparent
     ctx.save();
     ctx.strokeStyle = LINE_COL;
     ctx.lineWidth = 1.6;
     ctx.lineCap = "round";
-    for (const c of constellations) {
-      for (const [a, b] of c.edges) {
-        const [ax, ay] = toPx(projected[a].x, projected[a].y);
-        const [bx, by] = toPx(projected[b].x, projected[b].y);
-        ctx.beginPath();
-        ctx.moveTo(ax, ay);
-        ctx.lineTo(bx, by);
-        ctx.stroke();
-      }
+    for (const [a, b] of edges) {
+      const [ax, ay] = toPx(a.x, a.y);
+      const [bx, by] = toPx(b.x, b.y);
+      ctx.beginPath();
+      ctx.moveTo(ax, ay);
+      ctx.lineTo(bx, by);
+      ctx.stroke();
     }
     ctx.restore();
   },
@@ -230,10 +264,10 @@ const skyPlugin = {
     const { ctx, chartArea, scales: { x, y } } = chart;
     const toPx = (X, Y) => [x.getPixelForValue(X), y.getPixelForValue(Y)];
 
-    // RA labels (hours) just outside the boundary.
+    // RA labels just outside the rim
     ctx.save();
     ctx.fillStyle = INK_SOFT;
-    ctx.font = "600 13px -apple-system, Segoe UI, Roboto, sans-serif";
+    ctx.font = `600 17px ${FONT}`;
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     for (const h of [0, 3, 6, 9, 12, 15, 18, 21]) {
@@ -242,42 +276,46 @@ const skyPlugin = {
       ctx.fillText(`${h}h`, px, py);
     }
 
-    // Dec ring labels along the 0h spoke (top); skip the boundary to avoid
-    // colliding with the 0h RA label.
-    ctx.font = "12px -apple-system, Segoe UI, Roboto, sans-serif";
+    // Dec ring labels along the 0h spoke, with a page-colour halo
+    ctx.font = `15px ${FONT}`;
     ctx.textAlign = "left";
+    ctx.lineJoin = "round";
+    ctx.lineWidth = 4;
+    ctx.strokeStyle = PAGE_BG;
     for (const decRing of [30, 60]) {
-      const [px, py] = toPx(0, 90 - decRing);
-      ctx.fillText(`+${decRing}°`, px + 5, py - 8);
+      const [px, py] = toPx(0, RIM - decRing);
+      ctx.strokeText(`+${decRing}°`, px + 5, py - 9);
+      ctx.fillText(`+${decRing}°`, px + 5, py - 9);
     }
     ctx.restore();
 
-    // Constellation name labels near each group's centroid.
+    // Constellation names at their centroids, haloed so markers and spokes do not cut the letters
     ctx.save();
     ctx.fillStyle = INK;
-    ctx.font = "italic 600 13px -apple-system, Segoe UI, Roboto, sans-serif";
+    ctx.strokeStyle = PAGE_BG;
+    ctx.lineJoin = "round";
+    ctx.lineWidth = 5;
+    ctx.font = `italic 600 16px ${FONT}`;
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    for (const c of constellations) {
-      const names = [...new Set(c.edges.flat())];
-      let sx = 0, sy = 0;
-      for (const n of names) { sx += projected[n].x; sy += projected[n].y; }
-      const [px, py] = toPx(sx / names.length, sy / names.length);
-      ctx.fillText(c.name, px, py);
+    for (const l of labels) {
+      const [px, py] = toPx(l.x, l.y);
+      ctx.strokeText(l.name, px, py);
+      ctx.fillText(l.name, px, py);
     }
     ctx.restore();
 
-    // Magnitude size key (bottom-left): a legend, not a fake control.
+    // Magnitude size key (bottom-left)
     ctx.save();
     const keyX = chartArea.left + 20;
-    let keyY = chartArea.bottom - 96;
+    let keyY = chartArea.bottom - 104;
     ctx.fillStyle = INK;
-    ctx.font = "600 14px -apple-system, Segoe UI, Roboto, sans-serif";
+    ctx.font = `600 17px ${FONT}`;
     ctx.textAlign = "left";
     ctx.textBaseline = "middle";
-    ctx.fillText("Apparent magnitude", keyX, keyY);
-    keyY += 26;
-    ctx.font = "12px -apple-system, Segoe UI, Roboto, sans-serif";
+    ctx.fillText(MAG, keyX, keyY);
+    keyY += 28;
+    ctx.font = `15px ${FONT}`;
     for (const mag of [0, 2, 4]) {
       ctx.beginPath();
       ctx.fillStyle = magColor(mag);
@@ -286,27 +324,25 @@ const skyPlugin = {
       ctx.fillStyle = INK_SOFT;
       const note = mag === 0 ? " · bright" : mag === 4 ? " · faint" : "";
       ctx.fillText(`mag ${mag}${note}`, keyX + 30, keyY);
-      keyY += 24;
+      keyY += 25;
     }
     ctx.restore();
   },
 };
 
-// --- Mount ------------------------------------------------------------------
 const canvas = document.createElement("canvas");
 document.getElementById("container").appendChild(canvas);
 
-// --- Chart ------------------------------------------------------------------
 new Chart(canvas, {
   type: "scatter",
   data: {
     datasets: [{
       label: "Stars",
       data: points,
-      pointRadius: radii,
-      pointBackgroundColor: colors,
+      pointRadius: data.map((d) => magRadius(d[MAG])),
+      pointBackgroundColor: data.map((d) => magColor(d[MAG])),
       pointBorderWidth: 0,
-      pointHoverRadius: radii,
+      pointHoverRadius: data.map((d) => magRadius(d[MAG])),
     }],
   },
   options: {
@@ -326,8 +362,8 @@ new Chart(canvas, {
       tooltip: { enabled: false },
     },
     scales: {
-      x: { type: "linear", min: -98, max: 98, display: false },
-      y: { type: "linear", min: -98, max: 98, display: false },
+      x: { type: "linear", min: -105, max: 105, display: false },
+      y: { type: "linear", min: -105, max: 105, display: false },
     },
   },
   plugins: [skyPlugin],
