@@ -6,32 +6,36 @@
 const t = window.ANYPLOT_TOKENS;
 const theme = window.ANYPLOT_THEME || "light";
 
-// --- Data (in-memory, deterministic) ----------------------------------------
-// Quarterly KPIs normalized to a common "% of target" scale so the bullets
-// stay comparable at a glance, per anyplot's own dashboard-alignment note.
-// Market Share deliberately lands in the "Poor" band so the demo covers all
-// three qualitative outcomes, not just satisfactory/good.
-const metrics = [
-  { name: "Revenue Growth", actual: 92, target: 100 },
-  { name: "Customer Retention", actual: 105, target: 100 },
-  { name: "Market Share", actual: 45, target: 100 },
-  { name: "Net Promoter Score", actual: 130, target: 100 },
-];
-const ranges = [60, 85, 140]; // poor / satisfactory / good band boundaries
-const rangeBounds = [
-  [0, ranges[0]],
-  [ranges[0], ranges[1]],
-  [ranges[1], ranges[2]],
-];
-
-// Grayscale bands read as chrome (structural, not data) — built from the ink
+// Grayscale bands read as chrome (structural, not data): built from the ink
 // token so they stay theme-adaptive while staying strictly grayscale.
 const inkRGB = theme === "light" ? "26,26,23" : "240,239,232";
-const bandColors = [`rgba(${inkRGB},0.10)`, `rgba(${inkRGB},0.18)`, `rgba(${inkRGB},0.28)`];
+const bandColors = [`rgba(${inkRGB},0.14)`, `rgba(${inkRGB},0.26)`, `rgba(${inkRGB},0.40)`];
 
-const categories = metrics.map((m) => m.name);
-const bandThickness = 70;
-const actualThickness = 26;
+// Constants
+const BAND_NAMES = ["Poor", "Satisfactory", "Good"]; // qualitative range names, low to high
+
+// Columns: set these to your data's column names
+const LABEL = "Metric"; // role: label
+const ACTUAL = "Actual"; // role: actual
+const TARGET = "Target"; // role: target
+const RANGES = ["Poor limit", "Satisfactory limit", "Good limit"]; // role: range_
+
+// Data: replace this block with your own records, one object per row.
+// Quarterly KPIs normalized to a common "% of target" scale so the bullets
+// stay comparable at a glance. Market Share lands in the "Poor" band so the
+// example covers all three qualitative outcomes.
+const data = [
+  { [LABEL]: "Revenue Growth", [ACTUAL]: 92, [TARGET]: 100, [RANGES[0]]: 60, [RANGES[1]]: 85, [RANGES[2]]: 140 },
+  { [LABEL]: "Customer Retention", [ACTUAL]: 105, [TARGET]: 100, [RANGES[0]]: 60, [RANGES[1]]: 85, [RANGES[2]]: 140 },
+  { [LABEL]: "Market Share", [ACTUAL]: 45, [TARGET]: 100, [RANGES[0]]: 60, [RANGES[1]]: 85, [RANGES[2]]: 140 },
+  { [LABEL]: "Net Promoter Score", [ACTUAL]: 130, [TARGET]: 100, [RANGES[0]]: 60, [RANGES[1]]: 85, [RANGES[2]]: 140 },
+];
+
+// Plot: reads only data and the constants above
+const topValue = Math.max(
+  ...data.flatMap((d) => [d[ACTUAL], d[TARGET], ...RANGES.map((r) => d[r])]).filter((v) => v != null),
+);
+const axisMax = Math.ceil((topValue * 1.05) / 10) * 10;
 
 // --- Mount -------------------------------------------------------------------
 const canvas = document.createElement("canvas");
@@ -44,17 +48,22 @@ document.getElementById("container").appendChild(canvas);
 // still gets its own lane), so bands, target ticks, and labels are all drawn
 // manually here off the single "Actual" bar's own row geometry — guaranteeing
 // every visual element for a row shares one y-center and never drifts apart.
+// Band height: most of the category lane, so bands fill the row
+const bulletBandHeight = (chart) => (chart.chartArea.bottom - chart.chartArea.top) / data.length * 0.8;
+
 const bulletExtrasPlugin = {
   id: "bulletExtras",
   beforeDatasetsDraw(chart) {
     const { ctx, scales } = chart;
     const meta = chart.getDatasetMeta(0);
+    const bandThickness = bulletBandHeight(chart);
     const half = bandThickness / 2;
     ctx.save();
-    metrics.forEach((m, i) => {
+    data.forEach((d, i) => {
       const row = meta.data[i];
-      rangeBounds.forEach(([lo, hi], bandIdx) => {
-        const x0 = scales.x.getPixelForValue(lo);
+      const bounds = [0, ...RANGES.map((r) => d[r])];
+      bounds.slice(1).forEach((hi, bandIdx) => {
+        const x0 = scales.x.getPixelForValue(bounds[bandIdx]);
         const x1 = scales.x.getPixelForValue(hi);
         ctx.fillStyle = bandColors[bandIdx];
         ctx.fillRect(x0, row.y - half, x1 - x0, bandThickness);
@@ -65,11 +74,11 @@ const bulletExtrasPlugin = {
   afterDatasetsDraw(chart) {
     const { ctx, scales } = chart;
     const meta = chart.getDatasetMeta(0);
-    const half = (bandThickness / 2) * 1.35;
+    const half = (bulletBandHeight(chart) / 2) * 1.2;
     ctx.save();
-    metrics.forEach((m, i) => {
+    data.forEach((d, i) => {
       const row = meta.data[i];
-      const targetX = scales.x.getPixelForValue(m.target);
+      const targetX = scales.x.getPixelForValue(d[TARGET]);
       ctx.strokeStyle = t.ink;
       ctx.lineWidth = 4;
       ctx.beginPath();
@@ -79,12 +88,12 @@ const bulletExtrasPlugin = {
 
       // Shape-coded (not hue-coded) over/under-target cue — keeps the CVD-safe
       // all-ink text while still calling out which metrics missed target.
-      const arrow = m.actual >= m.target ? "▲" : "▼";
+      const arrow = d[ACTUAL] >= d[TARGET] ? "▲" : "▼";
       ctx.fillStyle = t.ink;
       ctx.font = "600 16px sans-serif";
       ctx.textBaseline = "middle";
       ctx.textAlign = "left";
-      ctx.fillText(`${arrow} ${m.actual}%`, row.x + 10, row.y);
+      ctx.fillText(`${arrow} ${d[ACTUAL]}%`, row.x + 10, row.y);
     });
     ctx.restore();
   },
@@ -94,13 +103,14 @@ const bulletExtrasPlugin = {
 new Chart(canvas, {
   type: "bar",
   data: {
-    labels: categories,
+    labels: data.map((d) => d[LABEL]),
     datasets: [
       {
-        label: "Actual",
-        data: metrics.map((m) => [0, m.actual]),
+        label: ACTUAL,
+        data: data.map((d) => [0, d[ACTUAL]]),
         backgroundColor: t.palette[0],
-        barThickness: actualThickness,
+        barPercentage: 0.3,
+        categoryPercentage: 0.8,
         borderWidth: 0,
       },
     ],
@@ -110,7 +120,7 @@ new Chart(canvas, {
     responsive: true,
     maintainAspectRatio: false,
     animation: false,
-    layout: { padding: { right: 60 } },
+    layout: { padding: { left: 16, right: 60 } },
     plugins: {
       title: {
         display: true,
@@ -124,11 +134,9 @@ new Chart(canvas, {
           color: t.ink,
           font: { size: 16 },
           generateLabels: () => [
-            { text: "Poor", fillStyle: bandColors[0], strokeStyle: bandColors[0], lineWidth: 0 },
-            { text: "Satisfactory", fillStyle: bandColors[1], strokeStyle: bandColors[1], lineWidth: 0 },
-            { text: "Good", fillStyle: bandColors[2], strokeStyle: bandColors[2], lineWidth: 0 },
-            { text: "Actual", fillStyle: t.palette[0], strokeStyle: t.palette[0], lineWidth: 0 },
-            { text: "Target", fillStyle: t.ink, strokeStyle: t.ink, lineWidth: 0 },
+            ...BAND_NAMES.map((text, i) => ({ text, fillStyle: bandColors[i], strokeStyle: bandColors[i], lineWidth: 0, fontColor: t.ink })),
+            { text: ACTUAL, fillStyle: t.palette[0], strokeStyle: t.palette[0], lineWidth: 0, fontColor: t.ink },
+            { text: TARGET, fillStyle: t.ink, strokeStyle: t.ink, lineWidth: 0, fontColor: t.ink },
           ],
         },
       },
@@ -136,7 +144,7 @@ new Chart(canvas, {
     scales: {
       x: {
         min: 0,
-        max: 150,
+        max: axisMax,
         ticks: { color: t.inkSoft, font: { size: 14 }, callback: (v) => `${v}%` },
         grid: { color: t.grid },
         title: { display: true, text: "Percent of Quarterly Target", color: t.ink, font: { size: 16 } },
