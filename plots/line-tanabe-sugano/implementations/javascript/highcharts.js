@@ -1,7 +1,7 @@
 // anyplot.ai
 // line-tanabe-sugano: Tanabe-Sugano Diagram for Crystal Field Theory
-// Library: highcharts 12.6.0 | JavaScript 22.23.3
-// Quality: pending | Created: 2026-10-01
+// Library: highcharts 13.1.1 | JavaScript 22.23.5
+// Quality: 85/100 | Updated: 2026-12-15
 
 //# anyplot-orientation: square
 
