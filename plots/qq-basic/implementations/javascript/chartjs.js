@@ -70,10 +70,11 @@ const xs = qqPoints.map((p) => p.x);
 const ys = qqPoints.map((p) => p.y);
 const xPad = (Math.max(...xs) - Math.min(...xs)) * 0.06;
 const yPad = (Math.max(...ys) - Math.min(...ys)) * 0.06;
-const xMin = Math.min(...xs) - xPad;
-const xMax = Math.max(...xs) + xPad;
-const yMin = Math.min(...ys) - yPad;
-const yMax = Math.max(...ys) + yPad;
+// Padded extremes rounded outward to whole numbers, so every tick is an integer
+const xMin = Math.floor(Math.min(...xs) - xPad);
+const xMax = Math.ceil(Math.max(...xs) + xPad);
+const yMin = Math.floor(Math.min(...ys) - yPad);
+const yMax = Math.ceil(Math.max(...ys) + yPad);
 const referenceLine = [xMin, xMax].map((x) => ({ x, y: intercept + slope * x }));
 
 const canvas = document.createElement('canvas');
@@ -132,7 +133,7 @@ new Chart(canvas, {
         min: xMin,
         max: xMax,
         title: { display: true, text: 'Theoretical Quantiles', color: t.ink, font: { size: 16 } },
-        ticks: { color: t.inkSoft, font: { size: 14 } },
+        ticks: { color: t.inkSoft, font: { size: 14 }, stepSize: 1 },
         grid: { color: t.grid },
         border: { color: t.inkSoft },
       },
@@ -140,7 +141,7 @@ new Chart(canvas, {
         min: yMin,
         max: yMax,
         title: { display: true, text: 'Sample Quantiles', color: t.ink, font: { size: 16 } },
-        ticks: { color: t.inkSoft, font: { size: 14 } },
+        ticks: { color: t.inkSoft, font: { size: 14 }, stepSize: 1 },
         grid: { color: t.grid },
         border: { color: t.inkSoft },
       },
