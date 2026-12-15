@@ -2,52 +2,47 @@ library: chartjs
 language: javascript
 specification_id: density-basic
 created: '2026-08-24T20:27:33Z'
-updated: '2026-08-24T20:32:06Z'
+updated: '2026-12-15T06:40:39Z'
 generated_by: claude-sonnet
-workflow_run: 32773345060
+workflow_run: 49480490246
 issue: 912
-language_version: 22.23.2
-library_version: 4.4.7
+language_version: 22.23.5
+library_version: 4.6.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/density-basic/javascript/chartjs/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/density-basic/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/density-basic/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/density-basic/javascript/chartjs/plot-dark.html
-quality_score: 90
+quality_score: 83
 review:
   strengths:
-  - Correct Gaussian KDE implementation from scratch (Silverman's rule bandwidth),
-    not a fake/simulated curve
-  - Adds an optional rug plot below the baseline via a clever scatter+rotated-line-pointStyle
-    technique, giving the reader a secondary view of raw observation density
-  - Deterministic mulberry32 PRNG with fixed seed produces a realistic right-skewed
-    commute-time distribution
-  - 'Clean theme-adaptive chrome: correct Imprint backgrounds and text colors in both
-    light and dark renders, identical data colors across themes'
-  - Grid decluttered (x-axis grid off, y-axis grid subtle) for a less cluttered read
-  - Explicit font sizing throughout, well-proportioned title and axis labels, no overflow
-    or clipping
+  - Gaussian KDE with Silverman bandwidth shows the right skew, the shoulder near
+    42 min and the thin tail without spiky noise
+  - Rug of all 400 observations drawn by Chart.js itself as a scatter dataset with
+    a rotated 'line' pointStyle
+  - 'Mixed line plus scatter chart with fill: ''origin'' and a translucent fill; gridlines
+    stay visible through it'
+  - 'Theme tokens threaded through every chrome element; identical #009E73 data color
+    in both renders'
+  - Data block with a COMMUTE role constant, so the plot reads only data and the constants
   weaknesses:
-  - Design Excellence is at the 'well-configured default' tier — the single mandated
-    brand-green fill/line is compliant but not visually distinctive; consider a subtle
-    secondary accent (e.g. a dashed mean/median marker) to lift DE-01
-  - No explicit annotation or emphasis calling out the distribution's peak or skew
-    — visual hierarchy relies entirely on the curve shape itself; a light annotation
-    could strengthen the storytelling (DE-03)
-  - Rug plot ticks are dense/overlapping near the peak (expected for 400 points concentrated
-    in a narrow range) — acceptable, but a slightly lower alpha there would reduce
-    the 'solid block' look
+  - 'SC-03 (both): the density axis runs below zero to about -0.011 and labels a -0.01
+    tick, a value no density has, to make room for the rug → start the density axis
+    at 0 and draw the rug on its own scale or just above 0 so no negative density
+    is labelled. Likely cause: y.min = rugY * 1.6 with rugY = -0.07 * maxDensity.'
+  - 'Suggestion: a slightly lower rug alpha would keep the densest stretch near the
+    peak from reading as a solid block.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, matches #FAF8F1 — not pure white.
-      Chrome: Title "density-basic · javascript · chartjs · anyplot.ai" in dark ink, centered, fully visible and not clipped. Axis titles "Commute Time (minutes)" (x) and "Density" (y) are dark and clearly legible. Tick labels are a softer gray-ink and readable. Horizontal gridlines are subtle; vertical gridlines are intentionally disabled for a cleaner look.
-      Data: Single KDE curve in Imprint brand green (#009E73), 3.5px stroke, with a light green area fill (alpha ~0.25) under the curve. A rug plot of individual observations (thin vertical green ticks, alpha ~0.45) sits along the baseline. Distribution is right-skewed, peaking around x≈19 minutes with a long tail out to ~70 minutes.
-      Legibility verdict: PASS — all text is clearly readable against the light background, no light-on-light issues.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: centered bold title 'density-basic · javascript · chartjs · anyplot.ai' in dark ink; axis titles 'Commute Time (minutes)' and 'Density' dark; soft-ink tick labels 0-70 and -0.01-0.06; subtle horizontal gridlines only.
+      Data: one smooth #009E73 KDE curve (about 3.5 px) with a translucent green fill from 0; peak about 0.052 near 19 min, a shoulder near 42 min, a thin tail to about 65 min, falling to 0 at both ends. Below the baseline a rug of thin translucent green ticks from about 7 to 61 min sits in a band that the axis extends to -0.01.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, matches #1A1A17 — not pure black.
-      Chrome: Same title and axis titles now rendered in light/white text, clearly legible. Tick labels are a lighter soft gray, readable. Gridlines match the light render's subtlety (horizontal only).
-      Data: The KDE curve stroke and rug ticks use the identical #009E73 green as the light render — confirmed unchanged. The area fill reads as a dark teal (green at low alpha over a near-black background), which is expected alpha-compositing behavior, not a color-token substitution; it remains clearly distinguishable from the pure black canvas.
-      Legibility verdict: PASS — all text is clearly readable against the dark background; no dark-on-dark failures found (tick labels, axis titles, and title all render in visibly light color).
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title, axis titles and tick labels in light ink, all clearly readable; no dark-on-dark text; subtle gridlines.
+      Data: the same #009E73 curve and rug as in the light render; the 0.25 alpha fill composites to a dark teal over the background and the curve outline stays distinct.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
       score: 30
@@ -58,47 +53,50 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit font sizes (22/16/14), no overflow, readable in both themes
+        comment: Explicit sizes (title 22, axis titles 16, ticks 14); all text readable
+          in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text or element collisions in either render
+        comment: No text collisions; rug ticks overlap near the peak, which is expected
+          for 400 observations at alpha 0.45
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Curve stroke and rug tick size/alpha well matched to 400-point density
+        comment: 3.5 px curve, no point markers on the 201-point grid, thin translucent
+          rug ticks suited to n=400
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Single-hue, high contrast on both backgrounds, no red-green reliance
+        comment: Single hue with strong contrast on both surfaces; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Plot fills most of the 3200x1800 canvas with balanced margins; canvas-size
-          gate passed
+        comment: The plot area fills the 3200x1800 canvas with balanced margins; nothing
+          cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive axis titles with units (minutes)
+        comment: '''Commute Time (minutes)'' with unit, ''Density'''
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73, correct Imprint backgrounds and theme-correct
-          chrome in both renders'
+        comment: 'Curve, fill and rug in #009E73; #FAF8F1 / #1A1A17 backgrounds; theme-correct
+          chrome'
     design_excellence:
-      score: 12
+      score: 8
       max: 20
       items:
       - id: DE-01
@@ -106,24 +104,23 @@ review:
         score: 4
         max: 8
         passed: false
-        comment: 'Well-configured default: mandated brand-green single series, no
-          distinctive color/typography treatment beyond that'
+        comment: 'Style-guide baseline: Imprint green, token chrome, explicit sizes;
+          nothing beyond it'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 2
         max: 6
         passed: false
-        comment: Grid adjusted (x-axis off, subtle y-axis), generous whitespace, but
-          not maximally polished
+        comment: Vertical grid off and a subtle horizontal grid meet the spine and
+          grid rules; nothing beyond
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
         passed: false
-        comment: Rug plot adds a secondary layer of hierarchy and the peak is a clear
-          focal point, but no explicit emphasis/annotation
+        comment: Data displayed; no hierarchy chosen beyond what the Notes give
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -131,28 +128,26 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct KDE/density plot
+        comment: A single KDE curve with fill and optional rug; no excluded layers
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Smooth curve, transparent fill, rug plot, appropriate Silverman bandwidth
-          all present
+        comment: Smooth curve, transparent fill, rug, Silverman bandwidth; C2-C5 met
       - id: SC-03
         name: Data Mapping
-        score: 3
+        score: 2
         max: 3
-        passed: true
-        comment: X=commute minutes, Y=density, full data range shown with sensible
-          padding
+        passed: false
+        comment: The density axis runs down to -0.0112 to make room for the rug and
+          labels a -0.01 tick that is not a density value (defect line)
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format matches exactly; legend correctly omitted for single
-          series
+        comment: Title format correct; legend N/A for a single series
     data_quality:
       score: 15
       max: 15
@@ -162,19 +157,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows skew, unimodal peak, and long tail — all key density-plot aspects
+        comment: Right skew, a clear mode near 19 min, a shoulder near 42 min and
+          a long thin tail
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Commute times are a realistic, neutral, comprehensible scenario
+        comment: Daily commute times are a neutral real-world scenario
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 4-70 minute range with n=400 is sensible for commute-time data
+        comment: Commute times of about 7-61 min with a mode near 19 min are plausible;
+          the peak density of about 0.052 is consistent with the spread. The spec
+          has no Check values
     code_quality:
       score: 10
       max: 10
@@ -184,56 +182,61 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Only necessary helper functions (PRNG, kernel, hex-to-rgba); no classes,
-          flat top-level flow
+        comment: Flat top-to-bottom flow with short helpers (mulberry32, randomNormal,
+          gaussianKernel, hexToRgba)
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fixed-seed mulberry32 PRNG
+        comment: Seeded mulberry32(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports needed; only browser globals used
+        comment: No imports; only harness globals
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity for a from-scratch KDE, no fake functionality
+        comment: A written-out KDE, which the library prompt allows because Chart.js
+          has no statistics helpers
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Follows mount-node contract exactly; animation:false set
+        comment: Follows the mount-node contract; animation false; Chart.js 4 API
     library_mastery:
-      score: 8
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
+        score: 4
         max: 5
-        passed: true
-        comment: Idiomatic mixed line+scatter dataset composition, correct harness
-          contract
+        passed: false
+        comment: 'Mixed chart with a per-dataset type (line plus scatter) and fill:
+          ''origin'' on a linear axis'
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
-        passed: true
-        comment: Creative use of scatter + rotated line pointStyle to fake a rug plot,
-          a Chart.js-specific low-level trick
+        passed: false
+        comment: Rug drawn as a scatter dataset with pointStyle 'line' rotated 90
+          degrees, a Chart.js point-style idiom
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-5ee43a5243
+  rendered_at: '2026-12-15T06:37:42Z'
 impl_tags:
   dependencies: []
   techniques:
   - layer-composition
-  - rug-plot
+  - html-export
+  - hover-tooltips
   patterns:
   - data-generation
   dataprep:
