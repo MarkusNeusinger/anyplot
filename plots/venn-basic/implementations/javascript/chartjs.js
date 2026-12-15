@@ -1,40 +1,12 @@
 // anyplot.ai
 // venn-basic: Venn Diagram
-// Library: chartjs 4.4.7 | JavaScript 22.23.2
-// Quality: 93/100 | Created: 2026-09-09
+// Library: chartjs 4.6.1 | JavaScript 22.23.5
+// Quality: 79/100 | Updated: 2026-12-15
 
 //# anyplot-orientation: square
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic) ----------------------------------------
-// Reading-habit survey of 500 adults: which genres they read regularly.
-// Respondents may read more than one genre, so the three sets overlap.
-const totalReaders = 500;
-const fictionTotal = 280;
-const nonfictionTotal = 210;
-const memoirTotal = 150;
-
-// Pairwise totals (each includes the triple-overlap readers, standard
-// inclusion-exclusion convention) plus the triple overlap itself.
-const fictionNonfiction = 95;
-const fictionMemoir = 60;
-const nonfictionMemoir = 70;
-const allThree = 35;
-
-const sets = [
-  { name: "Fiction readers", total: fictionTotal, color: t.palette[0] },
-  { name: "Nonfiction readers", total: nonfictionTotal, color: t.palette[1] },
-  { name: "Memoir readers", total: memoirTotal, color: t.palette[2] },
-];
-
-// Exclusive region counts, derived from the pairwise/triple totals above.
-const onlyFiction = fictionTotal - fictionNonfiction - fictionMemoir + allThree;
-const onlyNonfiction = nonfictionTotal - fictionNonfiction - nonfictionMemoir + allThree;
-const onlyMemoir = memoirTotal - fictionMemoir - nonfictionMemoir + allThree;
-const onlyFictionNonfiction = fictionNonfiction - allThree;
-const onlyFictionMemoir = fictionMemoir - allThree;
-const onlyNonfictionMemoir = nonfictionMemoir - allThree;
-
+// Constants: pure formulas that hold for any data
 function withAlpha(hex, alpha) {
   const n = parseInt(hex.slice(1), 16);
   const r = (n >> 16) & 255;
@@ -43,7 +15,6 @@ function withAlpha(hex, alpha) {
   return `rgba(${r}, ${g}, ${b}, ${alpha})`;
 }
 
-// --- Proportional-Venn geometry ----------------------------------------------
 // Circle-circle lens (intersection) area for radii r1, r2 with center
 // distance d — the standard two-circle-lens formula.
 function lensArea(r1, r2, d) {
@@ -80,24 +51,64 @@ function normalize(vx, vy) {
   return [vx / len, vy / len];
 }
 
-// --- Venn diagram plugin -------------------------------------------------------
-// Chart.js has no native Venn geometry. A "bubble" dataset sized to the real
-// circle radius would work in principle, but Chart.js auto-reserves layout
-// padding equal to the largest point radius on every side (so large bubbles
-// never clip) — at this scale that padding eats almost the whole chart area.
-// Instead the dataset stays a near-invisible placeholder (keeps `new Chart`
-// idiomatic) and this plugin draws the three circles and their region labels
-// directly onto the canvas, sized from `chart.chartArea` (native Chart.js
-// plugin API — not an external library).
+// Columns: set these to your data's column names
+const SET_A = "Fiction readers";  // role: set_a
+const SET_B = "Nonfiction readers";  // role: set_b
+const SET_C = "Memoir readers";  // role: set_c
+const SIZE = "Readers";  // role: size
+
+// Data: replace this block with your own records, one object per row.
+// Each row flags the sets it covers; its size counts every element in all
+// of those sets, so an overlap row includes the elements shared with more sets.
+const data = [
+  { [SET_A]: true, [SET_B]: false, [SET_C]: false, [SIZE]: 280 },
+  { [SET_A]: false, [SET_B]: true, [SET_C]: false, [SIZE]: 210 },
+  { [SET_A]: false, [SET_B]: false, [SET_C]: true, [SIZE]: 150 },
+  { [SET_A]: true, [SET_B]: true, [SET_C]: false, [SIZE]: 95 },
+  { [SET_A]: true, [SET_B]: false, [SET_C]: true, [SIZE]: 60 },
+  { [SET_A]: false, [SET_B]: true, [SET_C]: true, [SIZE]: 70 },
+  { [SET_A]: true, [SET_B]: true, [SET_C]: true, [SIZE]: 35 },
+];
+
+// Plot: reads only data and the constants above
+// Sets present in the table (the third is optional); a row's flags become a bit mask.
+const setCols = [SET_A, SET_B, SET_C].filter((c) => data.some((d) => d[c] != null));
+const n = setCols.length;
+const inclusive = new Map();
+data.forEach((d) => {
+  const mask = setCols.reduce((m, c, i) => m | (d[c] ? 1 << i : 0), 0);
+  inclusive.set(mask, (inclusive.get(mask) ?? 0) + (d[SIZE] ?? 0));
+});
+const sizeOf = (mask) => inclusive.get(mask) ?? 0;
+const bitCount = (mask) => setCols.filter((_, i) => mask & (1 << i)).length;
+
+// Exclusive count of a region by inclusion-exclusion over the rows that
+// contain it: add the rows with one more set, subtract those with two more…
+const allMasks = Array.from({ length: 1 << n }, (_, m) => m).filter((m) => m > 0);
+const exclusive = (mask) =>
+  Math.max(
+    0,
+    allMasks
+      .filter((s) => (s & mask) === mask)
+      .reduce((sum, s) => sum + (-1) ** (bitCount(s) - bitCount(mask)) * sizeOf(s), 0)
+  );
+const totals = setCols.map((_, i) => sizeOf(1 << i));
+const readers = allMasks.reduce((sum, m) => sum + exclusive(m), 0);
+
+// Captions drop a trailing word that every set name shares ("… readers").
+const lastWords = setCols.map((c) => c.split(" ").pop());
+const shared = n > 1 && setCols.every((c) => c.includes(" ")) && lastWords.every((w) => w === lastWords[0]);
+const shortName = (c) => (shared ? c.slice(0, c.length - lastWords[0].length - 1) : c);
+
+// Venn diagram plugin: Chart.js has no native Venn geometry, and a bubble
+// dataset sized to the real circle radius reserves layout padding equal to its
+// radius on every side. The dataset stays a near-invisible placeholder and
+// this plugin draws the circles and region labels from `chart.chartArea`.
 //
-// Circle radii scale with sqrt(set total) (area proportional to size). Each
-// pairwise center distance is then solved so the two-circle lens area
-// matches that pair's real overlap count at the same area-per-reader scale
-// — a true proportional derivation, not a fixed geometric factor. The third
-// circle is triangulated from the two solved pairwise distances to its
-// neighbors, so all three pairwise overlaps are simultaneously exact; the
-// resulting triple-overlap lens is the geometric consequence of that
-// triangle, and its label reports the real data-derived count.
+// Circle radii scale with sqrt(set size) (area proportional to size). Each
+// pairwise center distance is solved so the two-circle lens area matches that
+// pair's overlap size at the same area-per-element scale; the third circle is
+// trilaterated from its two solved distances.
 const vennDiagram = {
   id: "vennDiagram",
   afterDatasetsDraw(chart) {
@@ -107,45 +118,36 @@ const vennDiagram = {
     const cxMid = area.left + width / 2;
     const cyMid = area.top + height / 2;
 
-    // Radii proportional to sqrt(total) so circle area scales with set size.
-    const rFiction0 = height * 0.34;
-    const k = rFiction0 / Math.sqrt(fictionTotal);
-    const radii = sets.map((s) => k * Math.sqrt(s.total));
-    const areaPerReader = Math.PI * k * k;
+    const k = (height * 0.34) / Math.sqrt(Math.max(...totals));
+    const radii = totals.map((v) => k * Math.sqrt(v));
+    const areaPerElement = Math.PI * k * k;
+    const dist = (i, j) =>
+      solveDistanceForArea(radii[i], radii[j], areaPerElement * sizeOf((1 << i) | (1 << j)));
 
-    const dAB = solveDistanceForArea(radii[0], radii[1], areaPerReader * fictionNonfiction);
-    const dAC = solveDistanceForArea(radii[0], radii[2], areaPerReader * fictionMemoir);
-    const dBC = solveDistanceForArea(radii[1], radii[2], areaPerReader * nonfictionMemoir);
-
-    // Triangulate: A at origin, B on the x-axis at distance dAB, C placed so
-    // its distances to A and B match dAC and dBC (standard trilateration).
-    const localA = { x: 0, y: 0 };
-    const localB = { x: dAB, y: 0 };
-    const cx = (dAC * dAC - dBC * dBC + dAB * dAB) / (2 * dAB);
-    const cy = Math.sqrt(Math.max(dAC * dAC - cx * cx, 0));
-    const localC = { x: cx, y: cy };
-
+    // Set 0 at the origin, set 1 on the x-axis, set 2 by trilateration.
+    const dAB = dist(0, 1);
+    const localRaw = [{ x: 0, y: 0 }, { x: dAB, y: 0 }];
+    if (n === 3) {
+      const dAC = dist(0, 2);
+      const dBC = dist(1, 2);
+      const px = (dAC * dAC - dBC * dBC + dAB * dAB) / (2 * dAB);
+      localRaw.push({ x: px, y: Math.sqrt(Math.max(dAC * dAC - px * px, 0)) });
+    }
     const centroid = {
-      x: (localA.x + localB.x + localC.x) / 3,
-      y: (localA.y + localB.y + localC.y) / 3,
+      x: localRaw.reduce((s, p) => s + p.x, 0) / n,
+      y: localRaw.reduce((s, p) => s + p.y, 0) / n,
     };
-    const local = [localA, localB, localC].map((p) => ({ x: p.x - centroid.x, y: p.y - centroid.y }));
+    const local = localRaw.map((p) => ({ x: p.x - centroid.x, y: p.y - centroid.y }));
 
-    // Fit the triangle + circles inside the chart area, leaving room for
-    // set-name labels above/around the cluster.
+    // Fit the circles inside the chart area, leaving room for set names.
     const labelMargin = 170;
-    let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
-    local.forEach((p, i) => {
-      minX = Math.min(minX, p.x - radii[i]);
-      maxX = Math.max(maxX, p.x + radii[i]);
-      minY = Math.min(minY, p.y - radii[i]);
-      maxY = Math.max(maxY, p.y + radii[i]);
-    });
-    const bboxW = maxX - minX;
-    const bboxH = maxY - minY;
+    const minX = Math.min(...local.map((p, i) => p.x - radii[i]));
+    const maxX = Math.max(...local.map((p, i) => p.x + radii[i]));
+    const minY = Math.min(...local.map((p, i) => p.y - radii[i]));
+    const maxY = Math.max(...local.map((p, i) => p.y + radii[i]));
     const fitScale = Math.min(
-      (width - 2 * labelMargin) / bboxW,
-      (height - 2 * labelMargin) / bboxH,
+      (width - 2 * labelMargin) / (maxX - minX),
+      (height - 2 * labelMargin) / (maxY - minY),
       1
     );
 
@@ -162,76 +164,74 @@ const vennDiagram = {
     centers.forEach((c, i) => {
       ctx.beginPath();
       ctx.arc(c.x, c.y, c.r, 0, Math.PI * 2);
-      ctx.fillStyle = withAlpha(sets[i].color, 0.5);
+      ctx.fillStyle = withAlpha(t.palette[i], 0.5);
       ctx.fill();
       ctx.lineWidth = 1.5;
-      ctx.strokeStyle = withAlpha(sets[i].color, 0.9);
+      ctx.strokeStyle = withAlpha(t.palette[i], 0.9);
       ctx.stroke();
     });
 
     // Set names, placed radially outward from the cluster center so they
-    // clear the neighboring circles regardless of triangle shape.
+    // clear the neighboring circles regardless of the layout.
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    sets.forEach((s, i) => {
+    setCols.forEach((name, i) => {
       const c = centers[i];
       const [dx, dy] = normalize(c.x - cxMid, c.y - cyMid);
-      const lx = c.x + dx * (c.r + 26);
-      const ly = c.y + dy * (c.r + 26);
       ctx.fillStyle = t.ink;
       ctx.font = "bold 24px -apple-system, sans-serif";
-      ctx.fillText(s.name, lx, ly);
+      ctx.fillText(name, c.x + dx * (c.r + 26), c.y + dy * (c.r + 26));
     });
 
-    // Region counts: one-per-set exclusive regions, the three pairwise-only
-    // regions, and the triple overlap at the triangle centroid.
-    const mid = (p, q) => ({ x: (p.x + q.x) / 2, y: (p.y + q.y) / 2 });
-    const [A, B, C] = centers;
-    const midAB = mid(A, B);
-    const midAC = mid(A, C);
-    const midBC = mid(B, C);
-    const [dirAB_x, dirAB_y] = normalize(midAB.x - C.x, midAB.y - C.y);
-    const [dirAC_x, dirAC_y] = normalize(midAC.x - B.x, midAC.y - B.y);
-    const [dirBC_x, dirBC_y] = normalize(midBC.x - A.x, midBC.y - A.y);
-    const [dirA_x, dirA_y] = normalize(A.x - cxMid, A.y - cyMid);
-    const [dirB_x, dirB_y] = normalize(B.x - cxMid, B.y - cyMid);
-    const [dirC_x, dirC_y] = normalize(C.x - cxMid, C.y - cyMid);
+    // Region anchors: an exclusive region sits inside its circle, away from
+    // the cluster; a pairwise-only region sits between its two centers, pushed
+    // away from the third circle; the triple overlap sits at the centroid.
+    const anchor = (mask) => {
+      const members = centers.filter((_, i) => mask & (1 << i));
+      if (members.length === 1) {
+        const c = members[0];
+        const [dx, dy] = normalize(c.x - cxMid, c.y - cyMid);
+        return { x: c.x + dx * c.r * 0.45, y: c.y + dy * c.r * 0.45 };
+      }
+      if (members.length === n && n === 3) return { x: cxMid, y: cyMid };
+      const mid = {
+        x: (members[0].x + members[1].x) / 2,
+        y: (members[0].y + members[1].y) / 2,
+      };
+      if (n < 3) return mid;
+      const other = centers.find((_, i) => !(mask & (1 << i)));
+      const [dx, dy] = normalize(mid.x - other.x, mid.y - other.y);
+      return { x: mid.x + dx * 22, y: mid.y + dy * 22 };
+    };
+    const caption = (mask) => {
+      const names = setCols.filter((_, i) => mask & (1 << i)).map(shortName);
+      if (names.length === 1) return `${names[0]} only`;
+      return names.length === n && n === 3 ? "All three" : names.join(" & ");
+    };
 
-    const regions = [
-      { count: onlyFiction, label: "Fiction only", x: A.x + dirA_x * A.r * 0.45, y: A.y + dirA_y * A.r * 0.45 },
-      { count: onlyNonfiction, label: "Nonfiction only", x: B.x + dirB_x * B.r * 0.45, y: B.y + dirB_y * B.r * 0.45 },
-      { count: onlyMemoir, label: "Memoir only", x: C.x + dirC_x * C.r * 0.45, y: C.y + dirC_y * C.r * 0.45 },
-      { count: onlyFictionNonfiction, label: "Fiction & Nonfiction", x: midAB.x + dirAB_x * 22, y: midAB.y + dirAB_y * 22 },
-      { count: onlyFictionMemoir, label: "Fiction & Memoir", x: midAC.x + dirAC_x * 22, y: midAC.y + dirAC_y * 22 },
-      { count: onlyNonfictionMemoir, label: "Nonfiction & Memoir", x: midBC.x + dirBC_x * 22, y: midBC.y + dirBC_y * 22 },
-      { count: allThree, label: "All three", x: cxMid, y: cyMid },
-    ];
-    regions.forEach((r) => {
+    allMasks.forEach((mask) => {
+      const p = anchor(mask);
       ctx.fillStyle = t.ink;
       ctx.font = "bold 26px -apple-system, sans-serif";
-      ctx.fillText(String(r.count), r.x, r.y - 12);
+      ctx.fillText(String(exclusive(mask)), p.x, p.y - 12);
       ctx.fillStyle = t.inkSoft;
       ctx.font = "13px -apple-system, sans-serif";
-      ctx.fillText(r.label, r.x, r.y + 12);
+      ctx.fillText(caption(mask), p.x, p.y + 12);
     });
 
     ctx.restore();
   },
 };
 
-// --- Mount -------------------------------------------------------------------
 const canvas = document.createElement("canvas");
 document.getElementById("container").appendChild(canvas);
 
-// --- Chart ---------------------------------------------------------------------
 new Chart(canvas, {
   type: "bubble",
   data: {
-    // Invisible placeholder points — the visible circles are hand-drawn by
-    // vennDiagram above, sized to the actual chart area instead of Chart.js's
-    // radius-based auto-padding.
-    datasets: sets.map((s) => ({
-      label: s.name,
+    // Invisible placeholder points — the circles are drawn by vennDiagram.
+    datasets: setCols.map((name) => ({
+      label: name,
       data: [{ x: 0, y: 0, r: 1 }],
       backgroundColor: "transparent",
       borderWidth: 0,
@@ -252,7 +252,7 @@ new Chart(canvas, {
       },
       subtitle: {
         display: true,
-        text: `Reading habits of ${totalReaders} surveyed adults`,
+        text: `Reading habits: ${readers} adults read at least one genre`,
         color: t.inkSoft,
         font: { size: 16 },
         padding: { bottom: 20 },
