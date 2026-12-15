@@ -1,7 +1,7 @@
 // anyplot.ai
 // radar-innovation-timeline: Innovation Radar with Time-Horizon Rings
 // Library: highcharts 13.1.1 | JavaScript 22.23.5
-// Quality: 81/100 | Updated: 2026-12-15
+// Quality: 85/100 | Updated: 2026-12-15
 
 //# anyplot-orientation: square
 const t = window.ANYPLOT_TOKENS;
@@ -68,24 +68,18 @@ const seriesData = SECTORS.map((sectorName, sectorIndex) => {
   const points = items.map((item, i) => {
     const angleDeg = sectorStart + inset + ((i + 0.5) / items.length) * usableSpan;
     const ring = RINGS.indexOf(item[RING]);
-    // Alternate items inward/outward inside their ring cell so neighbours at close angles separate.
+    // Vary the depth inside the ring cell so neighbours at close angles separate.
     const ringWidth = RING_BOUNDS[ring + 1] - RING_BOUNDS[ring];
-    const ringMid = (RING_BOUNDS[ring] + RING_BOUNDS[ring + 1]) / 2 + (i % 2 ? -0.3 : 0.3) * ringWidth;
+    const ringMid = (RING_BOUNDS[ring] + RING_BOUNDS[ring + 1]) / 2 + ((i + ring) % 2 ? -0.3 : 0.3) * ringWidth;
     const [x, y] = toXY(ringMid, angleDeg);
-    // Push the data label radially outward from the chart center.
-    const [dx, dy] = toXY(1, angleDeg);
     return {
       x,
       y,
       name: item[NAME],
       ring: item[RING],
       sector: sectorName,
-      dataLabels: {
-        x: dx * 24,
-        y: -dy * 24,
-        align: dx >= 0 ? "left" : "right",
-        verticalAlign: dy >= 0 ? "bottom" : "top",
-      },
+      // Name sits right beside its own marker, on the side facing away from the centre line.
+      dataLabels: { align: x >= 0 ? "left" : "right", verticalAlign: "middle", x: x >= 0 ? 6 : -6, y: 0 },
     };
   });
   return {
@@ -97,17 +91,12 @@ const seriesData = SECTORS.map((sectorName, sectorIndex) => {
 });
 
 // --- Chart -------------------------------------------------------------------
-Highcharts.chart("container", {
+const chart = Highcharts.chart("container", {
   palette: { colorScheme: t.theme },
   chart: {
     backgroundColor: "transparent",
     animation: false,
     style: { fontFamily: "inherit" },
-    events: {
-      load() {
-        drawRadarChrome(this);
-      },
-    },
   },
   credits: { enabled: false },
   colors: t.palette,
@@ -147,94 +136,78 @@ Highcharts.chart("container", {
   series: seriesData.map((s) => ({ type: "scatter", ...s })),
 });
 
-// Draws the concentric ring bands, boundary rings, sector dividers, and the
-// ring/sector labels — geometry Highcharts core has no polar/radar support
-// for (that lives in the highcharts-more module, which isn't loaded), so the
-// radial chrome is built by hand with the SVG renderer and kept in lockstep
-// with the scatter series by reusing the same axis pixel conversion.
-function drawRadarChrome(chart) {
-  const r = chart.renderer;
-  const xAxis = chart.xAxis[0];
-  const yAxis = chart.yAxis[0];
-  const cx = xAxis.toPixels(0);
-  const cy = yAxis.toPixels(0);
-  const pxPerUnitX = xAxis.toPixels(1) - cx;
-  const pxPerUnitY = cy - yAxis.toPixels(1);
-  const toPx = (x, y) => [cx + x * pxPerUnitX, cy - y * pxPerUnitY];
+// --- Radar chrome -------------------------------------------------------------
+// The core bundle has no polar support (highcharts-more is not loaded), so the
+// ring bands, boundaries, spokes and labels are drawn with the SVG renderer and
+// kept in lockstep with the scatter series through the axes' pixel conversion.
+const renderer = chart.renderer;
+const cx = chart.xAxis[0].toPixels(0);
+const cy = chart.yAxis[0].toPixels(0);
+const pxPerUnitX = chart.xAxis[0].toPixels(1) - cx;
+const pxPerUnitY = cy - chart.yAxis[0].toPixels(1);
 
-  // Highcharts' arc angles are 0 = 12 o'clock, clockwise — the same
-  // convention as toXY() — but renderer.arc() only draws true circles, and
-  // the plot area here isn't guaranteed square (the legend eats vertical
-  // space asymmetrically). So ring geometry is built as a polygon that
-  // samples toPx() every 3°, which stays exactly in lockstep with the
-  // scatter series (positioned through the same per-axis pixel conversion)
-  // even when x and y pixel-per-unit differ.
-  const arcPoints = (radius, fromDeg, toDeg) => {
-    const steps = Math.ceil((toDeg - fromDeg) / 3);
-    const pts = [];
-    for (let s = 0; s <= steps; s++) {
-      const deg = fromDeg + ((toDeg - fromDeg) * s) / steps;
-      pts.push(toPx(...toXY(radius, deg)));
-    }
-    return pts;
-  };
-  const ringStart = SECTOR_START_DEG;
-  const ringEnd = SECTOR_START_DEG + (360 - GAP_DEG);
-  const pathFromPoints = (pts, closed) => {
-    const cmds = pts.flatMap(([x, y], i) => [i === 0 ? "M" : "L", x, y]);
-    return closed ? [...cmds, "Z"] : cmds;
-  };
-
-  const group = r.g("radar-chrome").add();
-  group.attr({ zIndex: 1 });
-
-  // Alternating ring bands (subtle fill for time-horizon separation) — only
-  // every other ring gets the elevated tone so the banding stays legible.
-  RING_BOUNDS.slice(0, -1).forEach((inner, i) => {
-    if (i % 2 !== 0) return;
-    const outer = RING_BOUNDS[i + 1];
-    const outline = [...arcPoints(outer, ringStart, ringEnd), ...arcPoints(inner, ringStart, ringEnd).reverse()];
-    r.path(pathFromPoints(outline, true))
-      .attr({ fill: t.elevatedBg })
-      .add(group);
-  });
-
-  // Ring boundary lines.
-  RING_BOUNDS.slice(1).forEach((radius) => {
-    r.path(pathFromPoints(arcPoints(radius, ringStart, ringEnd), false))
-      .attr({ stroke: t.grid, "stroke-width": 1.5, fill: "none" })
-      .add(group);
-  });
-
-  // Sector divider lines (radial spokes at every sector boundary).
-  for (let i = 0; i <= SECTORS.length; i++) {
-    const angleDeg = SECTOR_START_DEG + i * SECTOR_SPAN_DEG;
-    const [x, y] = toXY(MAX_R, angleDeg);
-    const [px, py] = toPx(x, y);
-    r.path(["M", cx, cy, "L", px, py])
-      .attr({ stroke: t.grid, "stroke-width": 1.5 })
-      .add(group);
-  }
-
-  // Sector labels along the outer edge, anchored to stay inside the canvas.
-  SECTORS.forEach((name, i) => {
-    const angleDeg = SECTOR_START_DEG + (i + 0.5) * SECTOR_SPAN_DEG;
-    const [x, y] = toXY(MAX_R + 0.05, angleDeg);
-    const [px, py] = toPx(x, y);
-    const align = x > 0.15 ? "left" : x < -0.15 ? "right" : "center";
-    r.text(name, px, py + 5)
-      .attr({ align, "text-anchor": align === "left" ? "start" : align === "right" ? "end" : "middle" })
-      .css({ color: t.ink, fontSize: "15px", fontWeight: "600" })
-      .add(group);
-  });
-
-  // Ring labels stacked along the vertical gap axis (angle = 0, straight up).
-  RING_BOUNDS.slice(1).forEach((_, i) => {
-    const ringMid = (RING_BOUNDS[i] + RING_BOUNDS[i + 1]) / 2;
-    const [, py] = toPx(0, ringMid);
-    r.text(RINGS[i], cx, py + 4)
-      .attr({ align: "center", "text-anchor": "middle" })
-      .css({ color: t.inkSoft, fontSize: "13px" })
-      .add(group);
-  });
+function toPx(x, y) {
+  return [cx + x * pxPerUnitX, cy - y * pxPerUnitY];
 }
+
+// renderer.arc() only draws true circles and x/y pixel scales may differ, so
+// rings are polygons sampled every 3° through toPx().
+function arcPoints(radius, fromDeg, toDeg) {
+  const steps = Math.ceil((toDeg - fromDeg) / 3);
+  return Array.from({ length: steps + 1 }, (_, s) => toPx(...toXY(radius, fromDeg + ((toDeg - fromDeg) * s) / steps)));
+}
+
+function pathFromPoints(pts, closed) {
+  const cmds = pts.flatMap(([x, y], i) => [i === 0 ? "M" : "L", x, y]);
+  return closed ? [...cmds, "Z"] : cmds;
+}
+
+const ringStart = SECTOR_START_DEG;
+const ringEnd = SECTOR_START_DEG + (360 - GAP_DEG);
+const chrome = renderer.g("radar-chrome").attr({ zIndex: 1 }).add();
+
+// Alternating ring bands: only every other ring gets the elevated tone.
+RING_BOUNDS.slice(0, -1).forEach((inner, i) => {
+  if (i % 2 !== 0) return;
+  const outline = [
+    ...arcPoints(RING_BOUNDS[i + 1], ringStart, ringEnd),
+    ...arcPoints(inner, ringStart, ringEnd).reverse(),
+  ];
+  renderer.path(pathFromPoints(outline, true)).attr({ fill: t.elevatedBg }).add(chrome);
+});
+
+// Ring boundary lines.
+RING_BOUNDS.slice(1).forEach((radius) => {
+  renderer
+    .path(pathFromPoints(arcPoints(radius, ringStart, ringEnd), false))
+    .attr({ stroke: t.grid, "stroke-width": 1.5, fill: "none" })
+    .add(chrome);
+});
+
+// Sector divider spokes.
+for (let i = 0; i <= SECTORS.length; i++) {
+  const [px, py] = toPx(...toXY(MAX_R, SECTOR_START_DEG + i * SECTOR_SPAN_DEG));
+  renderer.path(["M", cx, cy, "L", px, py]).attr({ stroke: t.grid, "stroke-width": 1.5 }).add(chrome);
+}
+
+// Sector headers along the outer edge.
+SECTORS.forEach((name, i) => {
+  const [x, y] = toXY(MAX_R + 0.05, SECTOR_START_DEG + (i + 0.5) * SECTOR_SPAN_DEG);
+  const [px, py] = toPx(x, y);
+  const anchor = x > 0.15 ? "start" : x < -0.15 ? "end" : "middle";
+  renderer
+    .text(name, px, py + 5)
+    .attr({ align: anchor === "start" ? "left" : anchor === "end" ? "right" : "center", "text-anchor": anchor })
+    .css({ color: t.ink, fontSize: "15px", fontWeight: "600" })
+    .add(chrome);
+});
+
+// Ring labels stacked in the open top quarter (angle 0).
+RINGS.forEach((label, i) => {
+  const [, py] = toPx(0, (RING_BOUNDS[i] + RING_BOUNDS[i + 1]) / 2);
+  renderer
+    .text(label, cx, py + 4)
+    .attr({ align: "center", "text-anchor": "middle" })
+    .css({ color: t.inkSoft, fontSize: "13px" })
+    .add(chrome);
+});
