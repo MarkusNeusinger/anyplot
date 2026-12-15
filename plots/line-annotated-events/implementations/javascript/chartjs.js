@@ -1,7 +1,7 @@
 // anyplot.ai
 // line-annotated-events: Annotated Line Plot with Event Markers
 // Library: chartjs 4.6.1 | JavaScript 22.23.5
-// Quality: 84/100 | Updated: 2026-12-15
+// Quality: 85/100 | Updated: 2026-12-15
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -112,6 +112,7 @@ new Chart(canvas, {
         backgroundColor: t.palette[0],
         borderWidth: 3,
         pointRadius: 0,
+        pointStyle: "line",
         tension: 0.15,
         order: 2,
       },
@@ -144,7 +145,7 @@ new Chart(canvas, {
         font: { size: 22 },
       },
       legend: {
-        labels: { color: t.ink, font: { size: 16 }, sort: (a, b) => a.datasetIndex - b.datasetIndex },
+        labels: { color: t.ink, font: { size: 16 }, usePointStyle: true, pointStyleWidth: 28, sort: (a, b) => a.datasetIndex - b.datasetIndex },
       },
     },
     scales: {
