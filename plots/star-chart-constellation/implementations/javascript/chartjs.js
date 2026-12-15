@@ -169,6 +169,7 @@ const data = [...named, ...field];
 // angular distance from the pole (90 - dec), azimuth is right ascension, growing
 // clockwise from the top, as the sky looks from the ground.
 const RIM = 90; // celestial equator, the disk boundary
+const RA_STEP = 3; // hours between labelled RA spokes
 const project = (raHours, decDeg) => {
   const r = RIM - decDeg;
   const ang = (raHours / 24) * 2 * Math.PI;
@@ -189,7 +190,9 @@ const rampAt = (stops, v) => {
   return "#" + [0, 1, 2].map((k) => Math.round(ch(c0, k) + (ch(c1, k) - ch(c0, k)) * f).toString(16).padStart(2, "0")).join("");
 };
 // The brightest stars take the high end of the ramp: pale on the dark sky, deep on the light page
-const magColor = (mag) => rampAt(t.seqMarks, (MAG_MAX - mag) / (MAG_MAX - MAG_MIN));
+// On the dark sky only the pale top of the ramp is used, so every star reads white to pale blue
+const RAMP_FLOOR = THEME === "dark" ? 0.8 : 0;
+const magColor = (mag) => rampAt(t.seqMarks, RAMP_FLOOR + (1 - RAMP_FLOOR) * (MAG_MAX - mag) / (MAG_MAX - MAG_MIN));
 const magRadius = (mag) => 1.5 + (MAG_MAX - mag) * 1.45;
 
 const points = data.map((d) => project(d[RA], d[DEC]));
@@ -207,6 +210,13 @@ const labels = constellations.map((name) => {
     y: pts.reduce((s, p) => s + p.y, 0) / pts.length,
   };
 });
+
+// Label placement: the free spot (rectangle centred at the offset) with no star under it and the least distance
+const rectHitsStar = (r, s) => Math.hypot(s.x - Math.max(r.x0, Math.min(s.x, r.x1)), s.y - Math.max(r.y0, Math.min(s.y, r.y1))) < s.r + 2;
+const rectsOverlap = (a, b) => a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;
+const labelRect = (cx, cy, w, h) => ({ x0: cx - w / 2, x1: cx + w / 2, y0: cy - h / 2, y1: cy + h / 2 });
+const labelCost = (r, stars, placed) =>
+  1000 * stars.filter((s) => rectHitsStar(r, s)).length + 1000 * placed.filter((q) => rectsOverlap(r, q)).length;
 
 // Plugin: RA/Dec grid and stick figures behind the stars; labels and key in front
 const skyPlugin = {
@@ -231,10 +241,10 @@ const skyPlugin = {
       ctx.stroke();
     }
 
-    // RA spokes every 2 h from the pole to the rim
+    // RA spokes every 3 h from the pole to the rim, one per RA label
     ctx.lineWidth = 1;
     const [cx, cy] = toPx(0, 0);
-    for (let h = 0; h < 24; h += 2) {
+    for (let h = 0; h < 24; h += RA_STEP) {
       const a = (h / 24) * 2 * Math.PI;
       const [ex, ey] = toPx(RIM * Math.sin(a), RIM * Math.cos(a));
       ctx.beginPath();
@@ -270,26 +280,64 @@ const skyPlugin = {
     ctx.font = `600 17px ${FONT}`;
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    for (const h of [0, 3, 6, 9, 12, 15, 18, 21]) {
+    for (let h = 0; h < 24; h += RA_STEP) {
       const a = (h / 24) * 2 * Math.PI;
       const [px, py] = toPx(98 * Math.sin(a), 98 * Math.cos(a));
       ctx.fillText(`${h}h`, px, py);
     }
+    ctx.restore();
 
-    // Dec ring labels along the 0h spoke, with a page-colour halo
+    // Place the labels first: constellation names near their centroids, then the Dec labels between two spokes
+    const stars = points.map((p, i) => {
+      const [sx, sy] = toPx(p.x, p.y);
+      return { x: sx, y: sy, r: magRadius(data[i][MAG]) };
+    });
+    const placed = [];
+    ctx.font = `italic 600 16px ${FONT}`;
+    const names = labels.map((l) => {
+      const [bx, by] = toPx(l.x, l.y);
+      const w = ctx.measureText(l.name).width + 6;
+      let best = null;
+      for (let dy = -40; dy <= 40; dy += 6) {
+        for (let dx = -80; dx <= 80; dx += 8) {
+          const r = labelRect(bx + dx, by + dy, w, 20);
+          const cost = labelCost(r, stars, placed) + Math.hypot(dx, dy);
+          if (!best || cost < best.cost) best = { cost, r, x: bx + dx, y: by + dy };
+        }
+      }
+      placed.push(best.r);
+      return { name: l.name, x: best.x, y: best.y };
+    });
+    const DEC_RINGS = [30, 60];
     ctx.font = `15px ${FONT}`;
-    ctx.textAlign = "left";
+    let decSpot = null;
+    for (let h = RA_STEP / 2; h < 24; h += RA_STEP) {
+      const a = (h / 24) * 2 * Math.PI;
+      const spots = DEC_RINGS.map((decRing) => {
+        const rad = RIM - decRing;
+        const [px, py] = toPx(rad * Math.sin(a), rad * Math.cos(a));
+        return { text: `+${decRing}°`, x: px, y: py, r: labelRect(px, py, ctx.measureText(`+${decRing}°`).width + 6, 18) };
+      });
+      const cost = spots.reduce((c, sp) => c + labelCost(sp.r, stars, placed), 0);
+      if (!decSpot || cost < decSpot.cost) decSpot = { cost, spots };
+    }
+
+    // Dec ring labels, with a page-colour halo
+    ctx.save();
+    ctx.fillStyle = INK_SOFT;
+    ctx.font = `15px ${FONT}`;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
     ctx.lineJoin = "round";
     ctx.lineWidth = 4;
     ctx.strokeStyle = PAGE_BG;
-    for (const decRing of [30, 60]) {
-      const [px, py] = toPx(0, RIM - decRing);
-      ctx.strokeText(`+${decRing}°`, px + 5, py - 9);
-      ctx.fillText(`+${decRing}°`, px + 5, py - 9);
+    for (const sp of decSpot.spots) {
+      ctx.strokeText(sp.text, sp.x, sp.y);
+      ctx.fillText(sp.text, sp.x, sp.y);
     }
     ctx.restore();
 
-    // Constellation names at their centroids, haloed so markers and spokes do not cut the letters
+    // Constellation names, haloed so spokes and lines do not cut the letters
     ctx.save();
     ctx.fillStyle = INK;
     ctx.strokeStyle = PAGE_BG;
@@ -298,10 +346,9 @@ const skyPlugin = {
     ctx.font = `italic 600 16px ${FONT}`;
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    for (const l of labels) {
-      const [px, py] = toPx(l.x, l.y);
-      ctx.strokeText(l.name, px, py);
-      ctx.fillText(l.name, px, py);
+    for (const l of names) {
+      ctx.strokeText(l.name, l.x, l.y);
+      ctx.fillText(l.name, l.x, l.y);
     }
     ctx.restore();
 
