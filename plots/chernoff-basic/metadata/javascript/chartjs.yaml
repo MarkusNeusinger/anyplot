@@ -2,132 +2,134 @@ library: chartjs
 language: javascript
 specification_id: chernoff-basic
 created: '2026-09-02T14:59:25Z'
-updated: '2026-09-02T15:16:22Z'
+updated: '2026-12-15T06:01:20Z'
 generated_by: claude-sonnet
-workflow_run: 33645052048
+workflow_run: 49474685629
 issue: 3003
-language_version: 22.23.2
-library_version: 4.4.7
+language_version: 22.23.5
+library_version: 4.6.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/chernoff-basic/javascript/chartjs/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/chernoff-basic/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/chernoff-basic/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/chernoff-basic/javascript/chartjs/plot-dark.html
-quality_score: 93
+quality_score: 77
 review:
   strengths:
-  - All 8 spec-suggested facial-feature mappings are now used (face width/height,
-    eye size, eyebrow slant, mouth curvature, nose length, eye spacing, mouth width)
-    — full multivariate coverage per company.
-  - liquidity_ratio and rd_intensity now use realistic domain-appropriate scales (0.8-3.2x
-    current-ratio multiple, 1-22% of revenue) instead of raw 0-100% figures, with
-    matching tooltip units.
-  - 'Explicit data-storytelling touch added: a dashed highlight ring and star-prefixed
-    label mark the company with the strongest composite overall profile, giving the
-    grid a clear focal point.'
-  - Creative, technically sound use of Chart.js's plugin system (afterDatasetsDraw)
-    combined with an invisible scatter dataset to position and hand-draw genuine Chernoff
-    faces.
-  - 'Correct Imprint palette usage: sector colors map to canonical positions 1-3,
-    identical across light/dark renders, with theme-adaptive chrome correctly threaded
-    through every canvas drawing call.'
-  - Deterministic seeded LCG keeps the data reproducible since the browser has no
-    RNG seed.
+  - 'Complete Chernoff encoding: eight normalized variables drive face width, face
+    height, eye size, mouth curvature, eyebrow slant, nose length, eye spacing and
+    mouth width, so every face reads differently'
+  - A clear feature-to-variable key beside the grid, with bold feature names over
+    soft-ink variable names and units, makes the faces decodable
+  - 'Theme tokens threaded through every canvas call: outlines in identical Imprint
+    colors in both renders, features and labels in ink that flips with the theme'
+  - 'Library-native interactivity: the hidden scatter points carry a hit radius, so
+    hovering a face in the HTML shows the company, its sector and all eight raw values'
   weaknesses:
-  - The highlighted top-performer (Bluepeak Retail) has a frowning mouth (its liquidity_ratio
-    is comparatively low) which can read as visually incongruous next to the star/highlight
-    — inherent to independent per-feature encoding rather than a bug, but worth a
-    one-line legend/caption note in a future pass to preempt viewer confusion.
-  - Several helper functions (lcg, scaleRange, normalize, drawFace) are required for
-    the custom-drawing plugin, a larger deviation from the flat 'Imports -> Data ->
-    Plot' structure than most chartjs specs — justified here but still the largest
-    remaining code-quality gap.
+  - 'LM-01 (code): the faces are painted by the chernoffFacesPlugin (lines 96-164,
+    168-203) with ctx.ellipse/arc/lineTo next to a scatter dataset hidden by pointRadius:
+    0, so the file draws the data → Chart.js has no chart type that draws a face from
+    its data; no dataset call takes these marks. Likely cause: a plugin-drawn plot
+    type.'
+  - 'DQ-03 (code): revenue growth, employee growth, profit margin and market share
+    are drawn uniformly over 0-100 %, so margins and growth near 100 % appear → realistic
+    ranges (e.g. profit margin about -5 to 35 %, revenue growth about -10 to 40 %,
+    market share about 1 to 30 %). Likely cause: between(0, 100) on lines 63-67.'
+  - 'CQ-01 (code): line 96 `const drawFace = (...) => {...}` holds the whole drawing
+    of each face (about 70 lines) and is called from the plugin → write the face drawing
+    out inside the plugin''s afterDatasetsDraw loop. Likely cause: a named face-builder
+    helper.'
+  - 'Suggestion: center the title over the full canvas instead of over the chart area
+    so it does not sit left of the key column.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 — not pure white.
-      Chrome: Bold dark title "chernoff-basic · javascript · chartjs · anyplot.ai" at top; 12 company-name labels below each face in medium-gray ink; bottom legend with Technology/Retail/Energy swatches. All text clearly legible against the light background.
-      Data: 12 Chernoff faces in a 4x3 grid, outlined in the three Imprint sector colors (green #009E73 Technology, lavender/purple Retail, blue Energy). Eyes/eyebrows/mouth/nose drawn in dark ink. Face shape, eye size, eyebrow slant, mouth curvature/width, eye spacing, and nose length all visibly vary per company, encoding all 8 spec metrics. The composite-score top performer (Bluepeak Retail, top-right) has a dashed highlight ring and a star-prefixed bold label.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: bold dark title "chernoff-basic · javascript · chartjs · anyplot.ai" at the top, centered over the face grid; company labels in soft ink under each face (15px); a right-hand key "Key: feature ← variable" listing the eight features in bold ink with their variable names and units in soft ink beneath; bottom legend Technology / Retail / Energy. All text clearly readable.
+      Data: 12 Chernoff faces in a 4x3 grid, head outlines in #009E73 (Technology), lavender (Retail) and blue (Energy); eyes, eyebrows and mouth in dark ink, nose in soft ink. Face width, height, eye size and spacing, brow slant, nose length, mouth curvature and width vary visibly (smiles, flat mouths and frowns). First series is #009E73. No highlight or annotation layer.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 — not pure black.
-      Chrome: Title, company labels, and legend text all render in light/cream ink, clearly readable against the dark background. No dark-on-dark failures observed.
-      Data: Same 4x3 face grid with pixel-identical outline colors (green/lavender/blue) to the light render, confirming only chrome flipped. Eyes are now filled cream/light instead of dark, eyebrows/mouth/nose in light ink — correctly adapted. The highlight ring/star label on Bluepeak Retail is preserved and legible (white dashed ring, white star+bold text).
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title, key, labels and legend in light ink, all readable; no dark-on-dark text anywhere.
+      Data: outline colors identical to the light render (only chrome and feature ink flip); eyes, brows and mouths in light ink, nose in soft light ink, all clearly visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: Explicit font sizes throughout; readable in both themes; title's
-          narrower width proportion is expected chartjs CSS-px convention, not a defect
+        comment: Title 22px, legend 16px, face labels and key 15px (CSS px at 2x);
+          all at or above the chartjs references and readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No collisions between labels, faces, highlight ring, or legend
+        comment: No text collides with faces, labels, key or legend
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 12 faces at grid density render with clear, distinguishable strokes
+        comment: 12 faces with 2.5-3px strokes, all features clearly visible in both
+          themes; legend swatches match the outline colors
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Good contrast; sector encoded by color + position, not color alone
+        comment: Sector shown by outline color plus a label under each face; strong
+          ink contrast; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed; balanced grid, no overflow/clipping in either
-          render
+        comment: Canvas gate passed (3200x1800); 4x3 grid plus a right-hand key fill
+          the canvas, nothing cut off or overflowing
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: No traditional axes needed for a face grid; title + per-face labels
-          are descriptive
+        comment: N/A for axes (no data axes, as the spec asks); title and key text
+          read as prose with units
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73, canonical order, identical data colors across
-          themes'
+        comment: 'Technology #009E73, Retail and Energy at Imprint positions 2 and
+          3, identical in both renders; backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 16
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: Genuinely custom hand-drawn face illustration, clearly above defaults,
-          but rendering stays simple line-art (no fill/shading nuance)
+        comment: 'Raised one: the key sets a two-level typographic hierarchy (bold
+          ink feature name over soft-ink variable name) that makes the decoding list
+          scannable'
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 2
         max: 6
-        passed: true
-        comment: No grid, hidden axes, generous whitespace, clean legend
+        passed: false
+        comment: 'Style-guide baseline: no axes or grid, even spacing; nothing beyond
+          it'
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 2
         max: 6
-        passed: true
-        comment: Dashed highlight ring + star label on the top-composite-score company
-          gives the grid a clear focal point
+        passed: false
+        comment: Data displayed with no hierarchy or focal point beyond the Notes
     spec_compliance:
       score: 15
       max: 15
@@ -137,30 +139,31 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Faithful Chernoff-faces implementation via a custom plugin, the correct
-          approach given no native chart type exists
+        comment: Correct Chernoff-faces grid; no unasked additions (the color by sector
+          is allowed by the Notes)
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: All 8 spec-suggested feature mappings now used (face width/height,
-          eye size, eyebrow slant, mouth curvature/width, nose length, eye spacing)
+        comment: 'All C-bullets met: one face per observation, 8 variables on 8 features,
+          grid with observation labels, normalized features, feature-variable key,
+          color by group with legend'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Each metric normalized 0-1 and mapped consistently to its facial
-          feature
+        comment: Each variable min-max normalized and mapped to its feature; faces
+          sit on their layout grid
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches required format; legend labels match sector names
+        comment: Title in the mandated format; legend names the three sectors
     data_quality:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: DQ-01
@@ -168,20 +171,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Full range of variation visible across all 8 facial features
+        comment: All 8 features vary visibly across the faces (smiles to frowns, small
+          to large eyes, tall to wide heads)
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral, plausible business scenario across three sectors
+        comment: Neutral, plausible financial-health comparison of 12 fictional companies
+          in three sectors
       - id: DQ-03
         name: Appropriate Scale
-        score: 4
+        score: 3
         max: 4
         passed: true
-        comment: liquidity_ratio (0.8-3.2x) and rd_intensity (1-22% of revenue) now
-          use realistic domain scales with matching tooltip units
+        comment: Liquidity, R&D intensity, debt-to-equity and retention use realistic
+          ranges; revenue growth, employee growth, profit margin and market share
+          run uniformly over 0-100 % (defect line)
     code_quality:
       score: 9
       max: 10
@@ -191,55 +197,62 @@ review:
         score: 2
         max: 3
         passed: true
-        comment: Helper functions (lcg, scaleRange, normalize, drawFace) are necessary
-          for the custom-drawing plugin but deviate from the flat-structure ideal
+        comment: drawFace (lines 96-164) holds the whole drawing of every face and
+          is called by the plugin (defect line); the plugin object itself is not deducted
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic seeded LCG
+        comment: Seeded LCG, deterministic
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No unused imports; browser globals only
+        comment: No imports; browser globals only
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: No fake functionality; genuine plugin-drawn faces
+        comment: Lean; no dead code, no written-out algorithm an available call computes
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: animation:false set; harness-owned mount/canvas contract respected
+        comment: 'Mount-node contract respected, animation: false, Chart.js 4 API'
     library_mastery:
-      score: 9
+      score: 0
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
+        score: 0
         max: 5
-        passed: true
-        comment: Expert use of the plugin lifecycle (afterDatasetsDraw) with a scatter
-          dataset for pixel-position anchoring
+        passed: false
+        comment: 'The file draws the data: the plugin paints the faces next to a scatter
+          dataset hidden with pointRadius: 0 (defect line)'
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 0
         max: 5
-        passed: true
-        comment: Genuinely leverages Chart.js's plugin/extension API beyond core chart
-          types
+        passed: false
+        comment: The file draws the data, so no Library Mastery points
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-5ee43a5243
+  rendered_at: '2026-12-15T05:57:23Z'
+  drawn_by_file: file
 impl_tags:
   dependencies: []
   techniques:
-  - annotations
+  - patches
+  - bezier-curves
+  - custom-legend
+  - hover-tooltips
+  - html-export
   patterns:
   - data-generation
   - iteration-over-groups
@@ -247,4 +260,3 @@ impl_tags:
   - normalization
   styling:
   - minimal-chrome
-  - edge-highlighting

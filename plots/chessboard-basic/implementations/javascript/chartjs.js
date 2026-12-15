@@ -1,23 +1,33 @@
 // anyplot.ai
 // chessboard-basic: Chess Board Grid Visualization
-// Library: chartjs 4.4.7 | JavaScript 22.23.2
-// Quality: 94/100 | Created: 2026-09-01
+// Library: chartjs 4.6.1 | JavaScript 22.23.5
+// Quality: 84/100 | Updated: 2026-12-15
 
 //# anyplot-orientation: square
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic) ----------------------------------------
-// Standard 8x8 board: files a-h left-to-right, ranks 1-8 bottom-to-top.
-// Light squares fall on h1 and a8 (file-index + rank-index is odd).
-const FILES = ["a", "b", "c", "d", "e", "f", "g", "h"];
-const RANKS = ["1", "2", "3", "4", "5", "6", "7", "8"];
+// Columns: set these to your data's column names
+const FILE = "File";  // role: columns
+const RANK = "Rank";  // role: rows
 
-const squares = [];
-for (let r = 0; r < 8; r++) {
-  for (let c = 0; c < 8; c++) {
-    squares.push({ x: c, y: r, file: FILES[c], rank: RANKS[r], isLight: (c + r) % 2 === 1 });
+// Data
+// Standard 8x8 board: one row per square, files a-h and ranks 1-8.
+const data = [];
+for (const rank of ["1", "2", "3", "4", "5", "6", "7", "8"]) {
+  for (const file of ["a", "b", "c", "d", "e", "f", "g", "h"]) {
+    data.push({ [FILE]: file, [RANK]: rank });
   }
 }
+
+// Plot
+const FILES = [...new Set(data.map((d) => d[FILE]))];
+const RANKS = [...new Set(data.map((d) => d[RANK]))];
+// Light squares fall on h1 and a8 (file-index + rank-index is odd).
+const squares = data.map((d) => {
+  const c = FILES.indexOf(d[FILE]);
+  const r = RANKS.indexOf(d[RANK]);
+  return { x: c, y: r, file: d[FILE], rank: d[RANK], isLight: (c + r) % 2 === 1 };
+});
 
 // Semantic exception (default-style-guide.md): a chess board is a real-world
 // object with a strong cream/wood color expectation, so dark squares use the
@@ -85,7 +95,8 @@ new Chart(canvas, {
           if (!x || !y) return 8;
           const pxPerCol = Math.abs(x.getPixelForValue(1) - x.getPixelForValue(0));
           const pxPerRow = Math.abs(y.getPixelForValue(1) - y.getPixelForValue(0));
-          return Math.min(pxPerCol, pxPerRow) / 2 + 0.5; // slight overlap hides seams
+          // A "rect" point is drawn with a side of radius * sqrt(2); +0.5 px hides seams
+          return Math.min(pxPerCol, pxPerRow) / Math.SQRT2 + 0.5;
         },
         pointHoverBackgroundColor: (ctx) => (ctx.raw.isLight ? LIGHT_SQUARE : DARK_SQUARE),
         pointHoverBorderColor: t.ink,
@@ -118,7 +129,7 @@ new Chart(canvas, {
       x: {
         type: "linear",
         min: -0.5,
-        max: 7.5,
+        max: FILES.length - 0.5,
         afterBuildTicks: (axis) => {
           axis.ticks = FILES.map((_, i) => ({ value: i }));
         },
@@ -129,7 +140,7 @@ new Chart(canvas, {
       y: {
         type: "linear",
         min: -0.5,
-        max: 7.5,
+        max: RANKS.length - 0.5,
         afterBuildTicks: (axis) => {
           axis.ticks = RANKS.map((_, i) => ({ value: i }));
         },
