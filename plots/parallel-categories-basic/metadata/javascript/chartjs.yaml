@@ -2,9 +2,9 @@ library: chartjs
 language: javascript
 specification_id: parallel-categories-basic
 created: '2026-09-05T10:06:14Z'
-updated: '2026-12-15T10:13:56Z'
+updated: '2026-12-15T10:21:15Z'
 generated_by: claude-sonnet
-workflow_run: 49514860872
+workflow_run: 49516442279
 issue: 2501
 language_version: 22.23.5
 library_version: 4.6.1
@@ -12,7 +12,7 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/parallel-
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/parallel-categories-basic/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/parallel-categories-basic/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/parallel-categories-basic/javascript/chartjs/plot-dark.html
-quality_score: 83
+quality_score: 84
 review:
   strengths:
   - 'Ribbons are built with Chart.js''s dataset-relative fill (`fill: "-1"`) between
@@ -25,22 +25,15 @@ review:
   - Hover tooltips name each flow and node count in the HTML view, the interactive
     path tracing the Notes mention
   - Neutral, plausible support-ticket routing scenario from the spec's application
-    list, with dimension names held in role constants for easy adaptation
+    list, with dimension names held in one role constant for easy adaptation
   weaknesses:
-  - 'VQ-02 (both): node labels drawn 10 px above each node''s top end land on neighbouring
-    ribbons or against the preceding node: "Billing" and "Account" sit on the ribbons
-    crossing just above their nodes, "Escalated" touches the bottom of the Resolved
-    node, "Low" touches the bottom of the Medium node → each label clear of other
-    marks, for example by widening the gap between category segments (GAP total/28
-    → about total/16) so a label fits in it. Likely cause: GAP = sumTickets()/28 is
-    narrower than the 15 px label plus its 10 px offset.'
   - 'Suggestion: placing the category labels beside the node (left of the first axis,
-    right of the last) would free the gaps entirely.'
+    right of the last) would leave the gaps between segments narrower.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1.
-      Chrome: title 'parallel-categories-basic · javascript · chartjs · anyplot.ai' centred at the top in dark ink; legend titled 'Priority' with High/Medium/Low circle swatches; dimension names Priority, Department, Outcome under the three axes; bold category labels above each node. All text dark and readable.
-      Data: three columns of dark-grey node blocks joined by smoothstep ribbons coloured by priority (#009E73 High first, #C475FD Medium, #4467A3 Low) at alpha 0.55 with thin matching edge strokes; all ribbons share one treatment. Labels 'Billing', 'Account', 'Escalated' and 'Low' sit on ribbons or touch the node above.
+      Chrome: title 'parallel-categories-basic · javascript · chartjs · anyplot.ai' centred at the top in dark ink; legend titled 'Priority' with High/Medium/Low circle swatches; dimension names Priority, Department, Outcome under the three axes; bold category labels in the gap above each node. All text dark and readable.
+      Data: three columns of dark-grey node blocks with wider gaps between segments, joined by smoothstep ribbons coloured by priority (#009E73 High first, #C475FD Medium, #4467A3 Low) at alpha 0.55 with thin matching edge strokes. 'Billing', 'Account', 'Escalated', 'Medium' and 'Low' now sit clear of ribbons and of the node above.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
@@ -50,7 +43,7 @@ review:
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -58,15 +51,15 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit sizes (title 22, ticks 16, node labels 15 bold, legend 14);
-          every label readable in both themes
+        comment: Explicit sizes (title 22, axis names 16, node labels 15 bold, legend
+          14); every label readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: Category labels ("Billing", "Account", "Escalated", "Low") sit on
-          passing ribbons or against the preceding node's end (defect line)
+        passed: true
+        comment: Every category label sits in the gap above its node, clear of passing
+          ribbons and of the preceding node
       - id: VQ-03
         name: Element Visibility
         score: 6
@@ -93,7 +86,7 @@ review:
         max: 2
         passed: true
         comment: Each axis named (Priority, Department, Outcome); counts carry no
-          axis, so no units are needed
+          axis, so no units needed
       - id: VQ-07
         name: Palette Compliance
         score: 2
@@ -117,9 +110,9 @@ review:
         score: 3
         max: 6
         passed: false
-        comment: Within each node the flows are stacked by priority so every priority
-          stays one contiguous colour block through all three axes, and ribbon edges
-          carry a thin matching stroke that separates neighbouring bands
+        comment: Flows inside each node are stacked by priority so each priority stays
+          one contiguous colour block through all three axes, and ribbon edges carry
+          a thin matching stroke separating neighbouring bands
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -142,9 +135,10 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: C1 named axes with proportional segments, C2 proportional ribbons,
-          C3 colour by first dimension kept across axes with a legend, C4 natural
-          category order; tooltips give the interactive path tracing the Notes mention
+        comment: C1 named axes with proportional labelled segments, C2 proportional
+          ribbons, C3 colour by first dimension kept across axes with a legend, C4
+          natural category order; tooltips give the interactive tracing the Notes
+          mention
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -181,8 +175,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Path counts 2-30, 195 tickets in total; checked that High totals
-          45, Medium 75, Low 75 match the segment lengths. The spec has no Check values
+        comment: Path counts 2-30, 195 tickets; checked High 45, Medium 75, Low 75
+          against the segment lengths. The spec has no Check values
     code_quality:
       score: 10
       max: 10
@@ -193,8 +187,7 @@ review:
         max: 3
         passed: true
         comment: Top to bottom; short helpers (hexToRgba, curvePoints, sumTickets,
-          priorityColor) above their first use; the label plugin is a Chart.js plugin
-          object
+          priorityColor) above first use; the label plugin is a Chart.js plugin object
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -228,21 +221,21 @@ review:
         name: Idiomatic Usage
         score: 3
         max: 5
-        passed: false
+        passed: true
         comment: Core 'line' datasets carry every ribbon and node; standard options/plugins
-          config
+          config (default)
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: 'Chart.js dataset-relative fill (''fill: "-1"'') builds each ribbon
-          as a band between two line datasets; legend.labels.filter and tooltip filter/callbacks
-          drive the legend and hover text from dataset properties'
+        comment: 'Dataset-relative fill (''fill: "-1"'') builds each ribbon as a band
+          between two line datasets; legend.labels.filter and tooltip filter/callbacks
+          driven by dataset properties'
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-5ee43a5243
-  rendered_at: '2026-12-15T10:10:45Z'
+  rendered_at: '2026-12-15T10:18:18Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -251,11 +244,9 @@ impl_tags:
   - html-export
   - annotations
   patterns:
-  - data-generation
   - iteration-over-groups
-  - columns-constants
-  dataprep:
-  - aggregation
+  dataprep: []
   styling:
-  - alpha-blending
   - minimal-chrome
+  - alpha-blending
+  - edge-highlighting
