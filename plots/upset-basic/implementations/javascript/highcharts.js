@@ -77,21 +77,16 @@ const intersections = combos.slice(0, Math.min(12, combos.length));
 const nCols = intersections.length;
 const colLabels = intersections.map((iv) => String(iv.degree));
 
-function hexToRgb(hex) {
-  const n = parseInt(hex.slice(1), 16);
-  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
-}
-function lerpColor(hexA, hexB, frac) {
-  const a = hexToRgb(hexA);
-  const b = hexToRgb(hexB);
-  const c = a.map((v, i) => Math.round(v + (b[i] - v) * frac));
-  return `rgb(${c[0]},${c[1]},${c[2]})`;
-}
 const minDeg = Math.min(...intersections.map((iv) => iv.degree));
 const maxDeg = Math.max(...intersections.map((iv) => iv.degree));
 const degreeSpan = maxDeg - minDeg || 1;
+// Degree steps sample the Imprint marks ramp (t.seqMarks stops of the render theme).
 function degreeColor(degree) {
-  return lerpColor(t.seq[0], t.seq[1], (degree - minDeg) / degreeSpan);
+  const pos = (degree - minDeg) / degreeSpan;
+  const hi = Math.max(1, t.seqMarks.findIndex(([p]) => p >= pos));
+  const [p0, c0] = t.seqMarks[hi - 1];
+  const [p1, c1] = t.seqMarks[hi];
+  return Highcharts.color(c0).tweenTo(Highcharts.color(c1), (pos - p0) / (p1 - p0));
 }
 
 // --- Layout: three synced Highcharts panes inside #container -----------------
@@ -135,13 +130,13 @@ function makeDiv(x, y, w, h) {
 // Compact swatch legend decoding the top-bar degree gradient — sits in the
 // column chart's own top margin (20px), so it never overlaps the bars.
 const degreesShown = Array.from(new Set(intersections.map((iv) => iv.degree))).sort((a, b) => a - b);
-const legendW = 60 + degreesShown.length * 64;
+const legendW = 70 + degreesShown.length * 76;
 const legendDiv = makeDiv(chartRight - legendW, CHART_TOP + 2, legendW, 18);
 legendDiv.style.display = "flex";
 legendDiv.style.alignItems = "center";
 legendDiv.style.justifyContent = "flex-end";
 legendDiv.style.gap = "10px";
-legendDiv.style.fontSize = "12px";
+legendDiv.style.fontSize = "14px";
 legendDiv.style.color = t.inkSoft;
 legendDiv.style.whiteSpace = "nowrap";
 const legendPrefix = document.createElement("span");
@@ -201,11 +196,14 @@ Highcharts.chart(leftDiv, {
   },
   yAxis: {
     title: { text: "Set size", style: { color: t.inkSoft, fontSize: "16px" } },
+    max: Math.max(...setSizes) * 1.4,
+    tickInterval: 200,
+    endOnTick: false,
     gridLineColor: t.grid,
     gridLineWidth: 1,
     lineColor: t.inkSoft,
     tickColor: t.inkSoft,
-    labels: { style: { color: t.inkSoft, fontSize: "12px" } },
+    labels: { style: { color: t.inkSoft, fontSize: "14px" } },
   },
   legend: { enabled: false },
   tooltip: {
@@ -221,7 +219,7 @@ Highcharts.chart(leftDiv, {
       dataLabels: {
         enabled: true,
         color: t.ink,
-        style: { fontSize: "12px", textOutline: "none" },
+        style: { fontSize: "14px", textOutline: "none" },
       },
     },
   },
@@ -252,7 +250,7 @@ Highcharts.chart(topDiv, {
     gridLineWidth: 1,
     lineColor: t.inkSoft,
     tickColor: t.inkSoft,
-    labels: { style: { color: t.inkSoft, fontSize: "12px" } },
+    labels: { style: { color: t.inkSoft, fontSize: "14px" } },
   },
   legend: { enabled: false },
   tooltip: {
@@ -271,7 +269,7 @@ Highcharts.chart(topDiv, {
       dataLabels: {
         enabled: true,
         color: t.ink,
-        style: { fontSize: "12px", textOutline: "none" },
+        style: { fontSize: "14px", textOutline: "none" },
       },
     },
   },
@@ -312,7 +310,7 @@ Highcharts.chart(matrixDiv, {
   title: { text: null },
   xAxis: {
     categories: colLabels,
-    title: { text: "Sets per intersection", style: { color: t.inkSoft, fontSize: "16px" } },
+    title: { text: "Intersections, sorted by size", style: { color: t.inkSoft, fontSize: "16px" } },
     lineColor: t.inkSoft,
     tickWidth: 0,
     gridLineWidth: 1,
