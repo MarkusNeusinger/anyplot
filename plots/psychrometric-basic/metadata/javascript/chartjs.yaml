@@ -2,9 +2,9 @@ library: chartjs
 language: javascript
 specification_id: psychrometric-basic
 created: '2026-06-16T23:23:53Z'
-updated: '2026-12-15T10:43:12Z'
+updated: '2026-12-15T10:51:40Z'
 generated_by: claude-sonnet
-workflow_run: 49520181788
+workflow_run: 49521745956
 issue: 4583
 language_version: 22.23.5
 library_version: 4.6.1
@@ -12,54 +12,49 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/psychrome
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/psychrometric-basic/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/psychrometric-basic/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/psychrometric-basic/javascript/chartjs/plot-dark.html
-quality_score: 85
+quality_score: 88
 review:
   strengths:
-  - All property families computed from ASHRAE formulas at 101.325 kPa and drawn as
-    Chart.js datasets (scatter + showLine), with a 4 px saturation curve as the prominent
-    boundary
+  - All property families computed from psychrometric formulas at 101.325 kPa and
+    drawn as Chart.js datasets (scatter + showLine), with a 4 px saturation curve
+    as the prominent upper boundary
   - Comfort zone drawn as a real shaded polygon between the 30% and 60% RH datasets
-    via Chart.js dataset-relative fill ('-1'), clearly visible in both themes
-  - Every family labeled directly on the chart through an afterDatasetsDraw plugin
+    via Chart.js dataset-relative fill ('-1'), visible in both themes
+  - Every family labelled directly on the chart through an afterDatasetsDraw plugin
     using scales.getPixelForValue, and told apart by both Imprint color and dash pattern
-  - Red cooling + dehumidification process with arrowhead and coordinate-labeled state
-    points is the clear focal layer
+  - Enthalpy and specific-volume lines end at the saturation curve and page-colored
+    halos lift every line label off the property lines
+  - Red cooling + dehumidification process with arrowhead and coordinate-labelled
+    state points is the clear focal layer
   - Per-family legend via legend.labels.generateLabels; y axis on the right as on
     engineering psychrometric charts
   - 'Both themes correct: warm backgrounds, all chrome on theme tokens, data colors
     identical across renders'
   weaknesses:
-  - 'VQ-02 (both): text collides with property lines — the italic ''cooling + dehumidification''
-    caption is crossed by the 20 °C wet-bulb and an enthalpy line and touches the
-    comfort-zone corner; the left-edge enthalpy labels 20/40/60 sit on their own dotted
-    lines so ''20'' reads like ''-20''; the ''30°'' wet-bulb label is crossed by the
-    0.86 m³/kg line → each label clear of every line (offset the enthalpy labels above
-    their line, place the process caption in open space, or give labels a page-colored
-    halo). Likely cause: fixed dx/dy offsets in the labels array and the caption offset
-    (+40, -40) in the annotations plugin.'
-  - 'SC-02 (both): the enthalpy and specific-volume lines continue above the saturation
-    curve across the supersaturated region (the 0.78 m³/kg line runs from (-10, 28.6)
-    to (2, 0) almost entirely above saturation; the 60-100 kJ/kg lines cross the empty
-    upper-left area), so the saturation curve is not the chart''s upper boundary (C1)
-    → start or end each line where it meets the saturation curve. Likely cause: the
-    point filters keep wg <= Y_MAX + 2 instead of wg <= humRatio(tdb, 1.0).'
-  - 'Suggestion: a light halo behind the small lavender wet-bulb labels would lift
-    them on the light surface.'
+  - 'VQ-02 (both): the comfort-zone subtitle ''20–26 °C · 30–60% RH'' (and the lower
+    edge of the ''Comfort zone'' title) is crossed by the dotted 40 kJ/kg enthalpy
+    line and the dashed 15° wet-bulb line, drawn without the halo the other labels
+    get → give both comfort-zone texts the same page-colored strokeText halo (or place
+    them where no line passes). Likely cause: the comfort-zone label block in the
+    annotations plugin calls fillText only.'
+  - 'Suggestion: the ''30°'' wet-bulb and ''100'' enthalpy labels (and ''15°''/''40'')
+    sit nearly touching on the saturation curve; a small horizontal offset between
+    the pairs would separate them.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white (#FAF8F1), not pure white.
-      Chrome: centered bold title "psychrometric-basic · javascript · chartjs · anyplot.ai"; six-entry legend row (Comfort zone, Relative humidity, Wet-bulb temp (°C), Enthalpy (kJ/kg), Specific volume (m³/kg), Process path); x axis "Dry-Bulb Temperature (°C)" -10..50, y axis on the right "Humidity Ratio (g water / kg dry air)" 0..30; dark ink text, subtle grid. All readable.
-      Data: blue RH curves 10-90% with a thick 4 px saturation curve labeled "100% (saturation)", RH percent labels along the top and right edges; lavender dashed wet-bulb lines 0-30° from the saturation curve; ochre dotted enthalpy lines 20-100 labeled at the left/top; cyan dash-dot specific-volume lines 0.78-0.94 labeled at the bottom; brand-green (#009E73) shaded comfort polygon 20-26 °C between 30% and 60% RH with "Comfort zone" title; red process A (30 °C, 50% RH) -> B (13 °C, 95%) with arrowhead and italic caption. Enthalpy and volume lines continue above the saturation curve; the process caption and some line labels are crossed by property lines.
+      Chrome: centered bold title 'psychrometric-basic · javascript · chartjs · anyplot.ai'; six-entry legend row (Comfort zone, Relative humidity, Wet-bulb temp (°C), Enthalpy (kJ/kg), Specific volume (m³/kg), Process path); x axis 'Dry-Bulb Temperature (°C)' -10..50, y axis on the right 'Humidity Ratio (g water / kg dry air)' 0..30; dark ink text, subtle grid. All readable.
+      Data: blue RH curves 10-90% with a thick saturation curve labelled '100% (saturation)', RH labels along the top and right edges; lavender dashed wet-bulb lines 0-30° starting on the saturation curve; ochre dotted enthalpy lines 20-100 that now start at the saturation curve with labels at their upper ends; cyan dash-dot specific-volume lines 0.78-0.94 cut at saturation, labelled near the x axis; brand-green (#009E73) shaded comfort polygon 20-26 °C between 30% and 60% RH with title and subtitle; red process A (30 °C, 50% RH) -> B (13 °C, 95%) with arrowhead and italic caption. The upper-left area above saturation is empty. Line labels carry page-colored halos; the comfort subtitle is crossed by the 40 kJ/kg and 15° lines.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black (#1A1A17), not pure black.
-      Chrome: title, legend text, axis titles and ticks in light ink, all clearly readable; no dark-on-dark text. State labels A/B and the comfort-zone title switch to light ink.
-      Data: identical categorical colors to the light render (blue, lavender, ochre, cyan, green, red); the comfort fill reads as a darker green block on the dark page and stays clearly visible; brand green reads well. Only chrome flipped.
+      Chrome: title, legend text, axis titles and ticks in light ink, all clearly readable; no dark-on-dark text. State labels and the comfort-zone title switch to light ink; halos use the dark page color.
+      Data: identical categorical colors to the light render (green, blue, lavender, ochre, cyan, red); the comfort fill reads as a darker green block and stays visible; brand green reads well. Only chrome flipped.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 29
       max: 30
       items:
       - id: VQ-01
@@ -72,33 +67,34 @@ review:
           themes, no dark-on-dark.
       - id: VQ-02
         name: No Overlap
-        score: 4
+        score: 5
         max: 6
         passed: false
-        comment: Process label crossed by wet-bulb/enthalpy lines; left-edge enthalpy
-          labels and the 30° wet-bulb label pierced by lines (defect line).
+        comment: Page-colored halos keep line labels, state labels and the process
+          caption clear; the comfort-zone subtitle is still crossed by the 40 kJ/kg
+          enthalpy and 15° wet-bulb lines (defect line).
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
         comment: Saturation curve 4 px and prominent; each family distinct by color
-          and dash; comfort zone clearly shaded (alpha 0.35) in both themes; legend
-          swatches visible.
+          and dash pattern; comfort zone shaded (alpha 0.35) and visible in both themes;
+          legend swatches visible.
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint hues plus distinct dash patterns per family, so color is
+        comment: Imprint hues plus a distinct dash pattern per family, so color is
           never the sole signal.
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800, plot area fills the canvas, nothing clipped, title and
-          axis labels balanced.
+        comment: 3200x1800; plot area fills the canvas, nothing clipped, title and
+          axis titles balanced.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -112,9 +108,10 @@ review:
         max: 2
         passed: true
         comment: 'First legend entry brand green #009E73; all families from Imprint
-          positions; backgrounds #FAF8F1 / #1A1A17; data colors identical across themes.'
+          positions (blue for humidity, red for the highlighted process); backgrounds
+          #FAF8F1 / #1A1A17; data colors identical across themes.'
     design_excellence:
-      score: 11
+      score: 12
       max: 20
       items:
       - id: DE-01
@@ -122,26 +119,25 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Deliberate typographic hierarchy beyond the baseline: semibold saturation
-          label, bold state labels, italic process caption, soft-ink comfort-zone
-          subtitle.'
+        comment: 'Typographic hierarchy beyond the baseline: semibold saturation label,
+          bold state labels, italic process caption, soft-ink comfort-zone subtitle.'
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
         passed: true
-        comment: Y axis moved to the right as on engineering psychrometric charts,
-          RH labels lined up along the top edge, tick steps 10/5 chosen for the chart.
+        comment: Y axis on the right as on engineering charts, RH labels lined along
+          the top edge, page-colored halos behind every line label, tick steps 10/5
+          chosen for the chart.
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: 'Visual weight chosen beyond the Notes: thick red process with state
-          coordinates as the focal layer over thin property lines, the state A label
-          carries its coordinates.'
+        comment: 'Visual weight chosen beyond the Notes: 4.5 px red process with coordinate-labelled
+          state A over thin property lines makes the process the focal layer.'
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -152,12 +148,12 @@ review:
         comment: Psychrometric chart with only the spec's elements; no extra layers.
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
+        passed: true
         comment: All families, direct labels, process arrow and comfort polygon present;
-          but enthalpy and specific-volume lines run on above the saturation curve,
-          so it is not the upper boundary (C1, defect line).
+          enthalpy and volume lines now end at the saturation curve, which is the
+          upper boundary (C1-C4 met).
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -188,8 +184,8 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Standard-atmosphere HVAC chart with a realistic cooling coil process
-          (30 °C/50% -> 13 °C/95%).
+        comment: Standard-atmosphere HVAC chart with a realistic cooling-coil process
+          (30 °C / 50% -> 13 °C / 95%).
       - id: DQ-03
         name: Appropriate Scale
         score: 4
@@ -208,7 +204,7 @@ review:
         max: 3
         passed: true
         comment: Top to bottom; short helpers pws, humRatio, lineDataset, rhCurve
-          above use; the plugin object is library-asked.
+          above first use; the plugin object is library-asked.
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -242,9 +238,8 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: 'All lines are datasets (scatter + showLine), the comfort zone uses
-          dataset-relative fill: ''-1'' between two datasets, per-dataset order for
-          z-stacking.'
+        comment: All lines are datasets (scatter + showLine); comfort zone uses dataset-relative
+          fill '-1' between two datasets; per-dataset order for z-stacking.
       - id: LM-02
         name: Distinctive Features
         score: 3
@@ -256,14 +251,13 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-5ee43a5243
-  rendered_at: '2026-12-15T10:38:39Z'
+  rendered_at: '2026-12-15T10:47:43Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
   - custom-legend
   - layer-composition
-  - manual-ticks
   - hover-tooltips
   - html-export
   patterns:
@@ -272,3 +266,4 @@ impl_tags:
   dataprep: []
   styling:
   - alpha-blending
+  - publication-ready
