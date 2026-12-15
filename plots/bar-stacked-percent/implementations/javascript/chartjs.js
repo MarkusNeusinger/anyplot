@@ -7,12 +7,16 @@ const t = window.ANYPLOT_TOKENS;
 // "muted" anchor (other / rest) isn't in ANYPLOT_TOKENS — theme-adaptive per default-style-guide.md
 const MUTED = window.ANYPLOT_THEME === "light" ? "#6B6A63" : "#A8A79F";
 
-// --- Data (in-memory, deterministic) ----------------------------------------
-// Quarterly public-cloud infrastructure revenue by provider, $ billions.
-// Each bar normalizes its own row to 100% so quarter-over-quarter share
-// shifts are comparable even though the total market is growing.
-const quarters = ["Q1 2023", "Q2 2023", "Q3 2023", "Q4 2023", "Q1 2024", "Q2 2024"];
-const providers = ["AWS", "Azure", "Google Cloud", "Alibaba Cloud", "Other"];
+// Columns: set these to your data's column names
+const QUARTER = "Quarter";  // role: category
+const PROVIDER = "Provider";  // role: component
+const REVENUE = "Cloud Infrastructure Revenue";  // role: value
+
+// Data: quarterly public-cloud infrastructure revenue by provider, $ billions.
+// Each bar normalizes its own quarter to 100% so share shifts are comparable
+// even though the total market is growing.
+const quarterList = ["Q1 2023", "Q2 2023", "Q3 2023", "Q4 2023", "Q1 2024", "Q2 2024"];
+const providerList = ["AWS", "Azure", "Google Cloud", "Alibaba Cloud", "Other"];
 const revenueByQuarter = [
   [21.4, 14.3, 6.2, 3.9, 18.7],
   [22.1, 15.8, 7.1, 3.8, 19.2],
@@ -21,21 +25,30 @@ const revenueByQuarter = [
   [25.6, 20.8, 9.9, 3.3, 22.9],
   [26.9, 22.5, 11.2, 3.1, 24.3],
 ];
+const data = quarterList.flatMap((quarter, q) =>
+  providerList.map((provider, p) => ({ [QUARTER]: quarter, [PROVIDER]: provider, [REVENUE]: revenueByQuarter[q][p] })),
+);
 
-const shareByQuarter = revenueByQuarter.map((row) => {
-  const total = row.reduce((sum, value) => sum + value, 0);
-  return row.map((value) => (value / total) * 100);
-});
-const totalByQuarter = revenueByQuarter.map((row) => row.reduce((sum, value) => sum + value, 0));
+// Plot: reads only data and the constants above
+const quarters = [...new Set(data.map((d) => d[QUARTER]))];
+const providers = [...new Set(data.map((d) => d[PROVIDER]))];
+const valueOf = (quarter, provider) =>
+  data.find((d) => d[QUARTER] === quarter && d[PROVIDER] === provider)?.[REVENUE] ?? null;
+const totalByQuarter = quarters.map((q) =>
+  providers.reduce((sum, provider) => sum + (valueOf(q, provider) ?? 0), 0),
+);
 
 const datasets = providers.map((provider, i) => {
-  const isLeader = provider === "AWS";
+  const isLeader = i === 0;
   return {
     label: provider,
-    data: shareByQuarter.map((row) => row[i]),
-    backgroundColor: provider === "Other" ? MUTED : t.palette[i],
+    data: quarters.map((q, k) => {
+      const v = valueOf(q, provider);
+      return v == null ? null : (v / totalByQuarter[k]) * 100;
+    }),
+    backgroundColor: i === providers.length - 1 ? MUTED : t.palette[i], // last series is the "other" rest
     // Subtle page-bg seam between stacked segments (style guide "Bar edges"); the
-    // leader series gets an ink outline instead, calling out AWS's persistent lead.
+    // first series gets an ink outline instead, calling out its persistent lead.
     borderColor: isLeader ? t.ink : t.pageBg,
     borderWidth: isLeader ? 2 : 1,
     borderSkipped: false,
@@ -73,7 +86,7 @@ const segmentPercentLabels = {
       const labelColor = textColorFor(dataset.backgroundColor);
       meta.data.forEach((bar, index) => {
         const segmentHeight = Math.abs(bar.base - bar.y);
-        if (segmentHeight < MIN_LABEL_HEIGHT) return;
+        if (dataset.data[index] == null || segmentHeight < MIN_LABEL_HEIGHT) return;
         ctx.fillStyle = labelColor;
         ctx.fillText(`${Math.round(dataset.data[index])}%`, bar.x, (bar.base + bar.y) / 2);
       });
@@ -119,7 +132,7 @@ new Chart(canvas, {
         stacked: true,
         ticks: { color: t.inkSoft, font: { size: 14 } },
         grid: { display: false },
-        title: { display: true, text: "Quarter", color: t.ink, font: { size: 16 } },
+        title: { display: true, text: QUARTER, color: t.ink, font: { size: 16 } },
       },
       y: {
         stacked: true,
@@ -134,7 +147,7 @@ new Chart(canvas, {
         grid: { color: t.grid },
         title: {
           display: true,
-          text: "Share of Cloud Infrastructure Revenue",
+          text: `Share of ${REVENUE}`,
           color: t.ink,
           font: { size: 16 },
         },
