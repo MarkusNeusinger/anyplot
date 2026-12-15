@@ -225,7 +225,7 @@ Highcharts.chart("container", {
         },
         {
           enabled: true,
-          y: 34,
+          y: 41,
           formatter() {
             return this.point.custom.valueLabel;
           },
