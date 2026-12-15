@@ -109,11 +109,27 @@ const locusData = data.map((d) => {
 
 const labelStep = Math.max(1, Math.round((locusData.length - 1) / (LABEL_COUNT - 1)));
 const labelIndices = [...new Set([...locusData.keys()].filter((i) => i % labelStep === 0).concat(locusData.length - 1))];
-const labeledPoints = labelIndices.map((i) => ({
-  x: locusData[i].x,
-  y: locusData[i].y,
-  name: `${locusData[i].freqGHz.toFixed(1)} GHz`,
-}));
+// The locus lies on one constant-resistance circle; each label goes radially
+// outward from that circle's centre, beside its point and clear of the line.
+const locusResistance = data[0][Z_REAL] / Z0;
+const locusCenterX = locusResistance / (1 + locusResistance);
+const FREQ_LABEL_OFFSET_PX = 16;
+const labeledPoints = labelIndices.map((i) => {
+  const dx = locusData[i].x - locusCenterX;
+  const dy = locusData[i].y;
+  const norm = Math.hypot(dx, dy) || 1;
+  return {
+    x: locusData[i].x,
+    y: locusData[i].y,
+    name: `${locusData[i].freqGHz.toFixed(1)} GHz`,
+    dataLabels: {
+      align: dx < 0 ? "right" : "left",
+      verticalAlign: "middle",
+      x: (dx / norm) * FREQ_LABEL_OFFSET_PX,
+      y: -(dy / norm) * FREQ_LABEL_OFFSET_PX,
+    },
+  };
+});
 
 const freqLow = Math.min(...data.map((d) => d[FREQUENCY])) / 1e9;
 const freqHigh = Math.max(...data.map((d) => d[FREQUENCY])) / 1e9;
@@ -160,8 +176,8 @@ Highcharts.chart("container", {
   },
   // Gamma lies inside the unit disc; the fixed limits leave room for the labels
   xAxis: {
-    min: -1.15,
-    max: 1.15,
+    min: -1.1,
+    max: 1.1,
     lineWidth: 0,
     tickLength: 0,
     gridLineWidth: 0,
@@ -169,8 +185,8 @@ Highcharts.chart("container", {
     title: { text: null },
   },
   yAxis: {
-    min: -1.15,
-    max: 1.15,
+    min: -1.1,
+    max: 1.1,
     lineWidth: 0,
     tickLength: 0,
     gridLineWidth: 0,
@@ -220,9 +236,9 @@ Highcharts.chart("container", {
         format: "{point.name}",
         align: "center",
         // below the real axis and to the right of the circle's vertical tangent
-        x: 8,
+        x: 13,
         y: 16,
-        style: { color: t.inkSoft, fontSize: "12px", textOutline: "none" },
+        style: { color: t.inkSoft, fontSize: "14px", textOutline: "none" },
       },
     },
     {
@@ -235,7 +251,7 @@ Highcharts.chart("container", {
         format: "{point.name}",
         align: "center",
         verticalAlign: "middle",
-        style: { color: t.inkSoft, fontSize: "11px", textOutline: "none" },
+        style: { color: t.inkSoft, fontSize: "14px", textOutline: "none" },
       },
     },
     {
@@ -249,7 +265,7 @@ Highcharts.chart("container", {
         format: "{point.name}",
         align: "center",
         y: -14,
-        style: { color: t.inkSoft, fontSize: "11px", fontStyle: "italic", textOutline: "none" },
+        style: { color: t.inkSoft, fontSize: "14px", fontStyle: "italic", textOutline: "none" },
       },
     },
     {
@@ -269,8 +285,7 @@ Highcharts.chart("container", {
       dataLabels: {
         enabled: true,
         format: "{point.name}",
-        y: -14,
-        style: { color: t.ink, fontSize: "13px", fontWeight: "500", textOutline: "none" },
+        style: { color: t.ink, fontSize: "14px", fontWeight: "500", textOutline: "none" },
       },
     },
   ],
