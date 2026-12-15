@@ -85,6 +85,7 @@ new Chart(canvas, {
     responsive: true,
     maintainAspectRatio: false,
     animation: false,
+    layout: { padding: { right: 30 } },
     plugins: {
       title: {
         display: true,
