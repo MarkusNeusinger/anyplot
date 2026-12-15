@@ -7,61 +7,58 @@
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic LCG — wind observations) ---------------
-// Wind direction (theta, degrees, compass convention: 0=N, 90=E, clockwise)
-// and wind speed (radius, m/s), grouped by time of day. Each period has its
-// own prevailing direction and typical speed, like a small wind rose.
-function lcg(seed) {
-  let s = seed >>> 0;
-  return () => {
+// Columns: set these to your data's column names
+const THETA = "Wind direction (°)"; // role: theta
+const RADIUS = "Wind speed (m/s)"; // role: radius
+const PERIOD = "Time of day"; // role: category
+
+// Data: replace this block with your own records, one object per observation.
+// Wind direction (compass convention: 0=N, 90=E, clockwise) and wind speed,
+// grouped by time of day. Each period has its own prevailing direction and
+// typical speed, like a small wind rose; Afternoon carries two modes.
+const data = (() => {
+  let s = 42;
+  const rand = () => {
     s = (1103515245 * s + 12345) >>> 0;
     return s / 4294967296;
   };
-}
-const rand = lcg(42);
-
-function windObservations(prevailingDeg, spreadDeg, speedMean, speedSpread, n) {
-  const points = [];
-  for (let i = 0; i < n; i++) {
-    // Sum of 3 uniforms approximates a bell-shaped jitter around the prevailing direction.
-    const jitter = (rand() + rand() + rand() - 1.5) * spreadDeg;
-    const theta = ((prevailingDeg + jitter) % 360 + 360) % 360;
-    const radius = Math.max(0.5, speedMean + (rand() + rand() - 1) * speedSpread);
-    points.push({ theta, radius });
+  const periods = [
+    { label: "Morning", modes: [{ prevailing: 45, spread: 30, speedMean: 6, speedSpread: 4, n: 44 }] },
+    {
+      label: "Afternoon",
+      modes: [
+        { prevailing: 200, spread: 22, speedMean: 10, speedSpread: 4, n: 22 },
+        { prevailing: 258, spread: 22, speedMean: 13, speedSpread: 5, n: 21 },
+      ],
+    },
+    { label: "Evening", modes: [{ prevailing: 285, spread: 45, speedMean: 7, speedSpread: 4, n: 43 }] },
+  ];
+  const rows = [];
+  for (const period of periods) {
+    for (const m of period.modes) {
+      for (let i = 0; i < m.n; i++) {
+        // Sum of 3 uniforms approximates a bell-shaped jitter around the prevailing direction.
+        const jitter = (rand() + rand() + rand() - 1.5) * m.spread;
+        const theta = (((m.prevailing + jitter) % 360) + 360) % 360;
+        const radius = Math.max(0.5, m.speedMean + (rand() + rand() - 1) * m.speedSpread);
+        rows.push({ [THETA]: theta, [RADIUS]: radius, [PERIOD]: period.label });
+      }
+    }
   }
-  return points;
-}
+  return rows;
+})();
 
-// Afternoon carries two modes (a squall shifting the prevailing direction
-// mid-period) so the dataset also demonstrates a bimodal angular spread,
-// not just three narrow jitter cones.
-const periods = [
-  {
-    label: "Morning",
-    modes: [{ prevailing: 45, spread: 30, speedMean: 6, speedSpread: 4, n: 44 }],
-  },
-  {
-    label: "Afternoon",
-    modes: [
-      { prevailing: 200, spread: 22, speedMean: 10, speedSpread: 4, n: 22 },
-      { prevailing: 258, spread: 22, speedMean: 13, speedSpread: 5, n: 21 },
-    ],
-  },
-  {
-    label: "Evening",
-    modes: [{ prevailing: 285, spread: 45, speedMean: 7, speedSpread: 4, n: 43 }],
-  },
-];
-
-const datasetsRaw = periods.map((period, i) => ({
-  label: period.label,
+// Plot: reads only data and the constants above
+const categories = [...new Set(data.map((d) => d[PERIOD]))];
+const datasetsRaw = categories.map((label, i) => ({
+  label,
   color: t.palette[i],
-  observations: period.modes.flatMap((m) =>
-    windObservations(m.prevailing, m.spread, m.speedMean, m.speedSpread, m.n)
-  ),
+  observations: data
+    .filter((d) => d[PERIOD] === label)
+    .map((d) => ({ theta: d[THETA], radius: d[RADIUS] })),
 }));
 
-const maxSpeed = Math.max(...datasetsRaw.flatMap((d) => d.observations.map((o) => o.radius)));
+const maxSpeed = Math.max(...data.map((d) => d[RADIUS]).filter((v) => v != null));
 const ringMax = Math.ceil(maxSpeed / 5) * 5;
 const axisMax = ringMax * 1.22;
 const ringFractions = [0.25, 0.5, 0.75, 1];
@@ -143,7 +140,7 @@ const polarChrome = {
     });
     ctx.font = "italic 12px -apple-system, BlinkMacSystemFont, sans-serif";
     const captionP = toPixel(135, ringMax * 1.16);
-    ctx.fillText("Wind speed (m/s)", captionP.x + 6, captionP.y);
+    ctx.fillText(RADIUS, captionP.x + 6, captionP.y);
 
     ctx.restore();
   },
