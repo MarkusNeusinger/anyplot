@@ -2,60 +2,57 @@ library: highcharts
 language: javascript
 specification_id: rose-basic
 created: '2026-07-25T10:26:42Z'
-updated: '2026-07-25T10:31:24Z'
+updated: '2026-12-15T01:57:44Z'
 generated_by: claude-sonnet
-workflow_run: 30154267538
+workflow_run: 49441813628
 issue: 1003
-language_version: 22.23.1
-library_version: 12.6.0
+language_version: 22.23.5
+library_version: 13.1.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/rose-basic/javascript/highcharts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/rose-basic/javascript/highcharts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/rose-basic/javascript/highcharts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/rose-basic/javascript/highcharts/plot-dark.html
-quality_score: 91
+quality_score: 78
 review:
   strengths:
-  - Radius correctly proportional to value (not area) per spec — verified via outerR
-    * (value/max) scaling, satisfying the spec's explicit accuracy note
-  - 'Clever, honest workaround for the core-bundle-only constraint: custom SVG-renderer
-    wedges/rings paired with a genuine data-bound scatter series at each wedge tip,
-    so hover tooltips are real Highcharts interactivity rather than a static image
-    with no interactive layer'
-  - 'Canonical Imprint palette applied in correct order across all 8 directions, first
-    series (N) is #009E73, and data colors are pixel-identical between light and dark
-    renders'
-  - Radial scale is clearly labeled with gridline rings, tick values (200/400/600/800),
-    and an explicit 'hrs/yr' unit label placed in a spoke-free gap so it never collides
-    with a wedge
-  - 'Theme chrome fully correct: transparent chart background over the themed page
-    background, credits disabled, text/grid tokens threaded through consistently in
-    both renders'
-  - Title matches the mandated '{spec-id} · {language} · {library} · anyplot.ai' format
-    exactly, and animation is disabled on the chart, series, and all three addSeries
-    calls per the Highcharts screenshot gotcha
+  - 'Correct rose geometry: equal-angle wedges with radius (not area) proportional
+    to value on a zero-based radial scale (200/400/600/800)'
+  - Compass order clockwise from N at top, each wedge directly labeled; radial rings
+    with an explicit hrs/yr unit label
+  - 'Imprint palette and theme tokens applied correctly; chrome flips cleanly between
+    #FAF8F1 and #1A1A17'
+  - Ring labels on page-colored boxes along a spoke-free bearing keep the scale readable
+    where it meets the wedges
+  - Genuine Highcharts tooltip via a data-bound scatter series at the wedge tips (library-native
+    interactivity)
+  - Data block with column constants and MAX_VALUE/ring levels derived from the data,
+    so the chart adapts to new records
   weaknesses:
-  - Radial scale labels (200/400/600/800, hrs/yr) are set at 11-12px — noticeably
-    smaller than the other chrome text; bumping to ~13-14px would improve balance
-    and mobile-scale legibility without other changes
-  - 'Design storytelling is competent but conservative: wedge sizes and color naturally
-    differentiate directions, but there is no additional emphasis (e.g. subtle highlight
-    or annotation) calling out the dominant direction (W, 710 hrs/yr) to sharpen the
-    focal point'
-  - Wedge-tip markers are small plain circles with a thin page-colored stroke — functional
-    for the hover affordance but visually utilitarian; a touch more refinement (e.g.
-    slightly larger radius or a subtle shadow) would lift Design Excellence further
+  - 'LM-01 (code): the wedges, rings and spokes are drawn by chart.renderer.arc()/circle()/path()
+    (lines 96-120) beside an empty series; the scatter series only carries tip markers
+    → the core bundle has no polar column series, so no core-series call can take
+    the wedge data and LM stays at 0. Likely cause: highcharts-more (polar) is not
+    loaded.'
+  - 'VQ-02 (both): the boxed 600 and 200 ring labels sit on the edge of the green
+    N wedge and their boxes cover a corner of it → place the scale labels clear of
+    the wedge fills, e.g. on a bearing inside a wedge gap further out or with a smaller
+    box. Likely cause: scaleAngle = -π/2 - SLICE_ANGLE/2 puts the labels on the N/NW
+    boundary where the N wedge (620) extends past the 200-600 rings.'
+  - 'Suggestion: the subtitle ''Hours per year by direction'' no longer says what
+    is measured; naming the wind (e.g. ''Wind observation hours per year by direction'')
+    would restore the context.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 — not pure white, not dark.
-      Chrome: Title "rose-basic · javascript · highcharts · anyplot.ai" in bold dark ink at top, subtitle "Wind frequency by compass direction" in softer gray beneath it — both clearly readable. Eight compass letters (N, NE, E, SE, S, SW, W, NW) ring the outer edge in bold dark text. Radial gridline rings labeled 200/400/600/800 plus an italic "hrs/yr" unit label sit in the gap between N and NW, fully legible against the light background.
-      Data: Eight wedges radiate from center, radius proportional to value, separated by thin gaps. N (top) is #009E73 green; the remaining seven directions cycle through the canonical Imprint palette (violet, blue, ochre, red, cyan, wine, olive) in index order. A small circular marker sits at each wedge tip (real Highcharts scatter points for hover tooltips).
-      Legibility verdict: PASS — all title, subtitle, compass, and scale text is clearly readable against the light background; no light-on-light issues.
+      Background: warm off-white #FAF8F1
+      Chrome: bold dark title "rose-basic · javascript · highcharts · anyplot.ai", grey subtitle "Hours per year by direction", bold compass labels N, NE, E, SE, S, SW, W, NW outside the outer ring, ring value labels 200/400/600/800 at 14px on page-colored boxes and an italic "hrs/yr" unit along the N-NW bearing; all readable
+      Data: eight equal-angle wedges in Imprint order starting with #009E73 at N, radius proportional to value, thin page-colored gaps, small tip markers; W longest (710), SE shortest (290); subtle grey rings and spokes
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 — not pure black, not light.
-      Chrome: Same title and subtitle now rendered in light/white text, fully legible. Compass letters and radial scale labels also flipped to light-colored text against the dark background. Grid rings and spokes are subtle light-gray strokes, visible but not dominant.
-      Data: All eight wedge colors are pixel-identical to the light render (green N, violet NE, blue E, ochre SE, red S, cyan SW, wine W, olive NW) — only the chrome (background, text, grid) flipped as expected.
-      Legibility verdict: PASS — no dark-on-dark failures found; every text element (title, subtitle, compass letters, ring labels, unit label) is clearly visible against the near-black background.
+      Background: warm near-black #1A1A17
+      Chrome: light title, subtitle, compass labels and ring labels (ring-label boxes in the dark page color); grid rings and spokes subtle grey; no dark-on-dark text
+      Data: wedge colors identical to the light render; separators and marker outlines flip to the dark page color
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
       score: 29
@@ -63,77 +60,75 @@ review:
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All font sizes explicit and readable in both themes; radial scale
-          labels (11-12px) are slightly small relative to the rest of the chrome
+        comment: All text at or above the library reference sizes (title 22px, compass
+          labels 15px, ring labels 14px, unit 13px), readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 6
+        score: 5
         max: 6
         passed: true
-        comment: No collisions between labels, markers, or wedges in either render
+        comment: The boxed 600 and 200 ring labels sit on the edge of the green N
+          wedge and cover a corner of it (defect line)
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 8 wedges with sparse-appropriate marker sizing, clearly distinguishable
-          from each other and the background
+        comment: Eight wedges clearly visible with page-colored gaps; tip markers
+          visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: 8 distinct hues plus direct compass-letter labeling, not reliant
-          on color alone
+        comment: Distinct Imprint hues plus radius encode the value; no red-green
+          as sole signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Chart fills ~70-80% of the square canvas with balanced margins; canvas
-          dimension gate passed
+        comment: Square canvas, rose centered and well sized, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Radial scale carries an explicit 'hrs/yr' unit label plus a descriptive
-          subtitle
+        comment: Ring values with explicit hrs/yr unit; compass labels
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'N = #009E73, remaining 7 directions follow canonical Imprint order,
-          data colors identical across themes, theme-correct backgrounds'
+        comment: 'Imprint palette in canonical order, first wedge #009E73; #FAF8F1/#1A1A17
+          backgrounds, chrome flips correctly'
     design_excellence:
-      score: 15
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 4
         max: 8
         passed: true
-        comment: Custom radial rendering with wedge gaps, spoke-avoiding label placement,
-          and genuine tooltip markers shows real design effort beyond defaults
+        comment: 'Style-guide baseline: Imprint, theme tokens, clean typography; nothing
+          beyond'
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: No default axes/spines (fully custom chrome), subtle grid rings,
-          generous whitespace; tip markers are functional but plain
+        comment: Ring labels on page-colored rounded boxes placed along the spoke-free
+          bearing between N and NW; wedge gaps
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Wedge size variation naturally creates hierarchy, but nothing additionally
-          emphasizes the dominant direction
+        passed: false
+        comment: Data displayed; no hierarchy chosen beyond the Notes
     spec_compliance:
       score: 15
       max: 15
@@ -143,51 +138,54 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct rose/wind chart with radius (not area) proportional to value
+        comment: 'Correct rose chart: equal-angle wedges, radius proportional to value,
+          no unasked layers'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Radial gridlines, equal-angle wedges, natural circular ordering,
-          consistent distinct color scheme, N at top
+        comment: Radius-not-area, natural compass order, N at top, radial gridlines,
+          consistent color scheme all present (C1-C5)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: category -> angular position, value -> radius, correctly mapped
+        comment: Radial scale starts at zero, ring ticks 200/400/600/800 readable;
+          wedges at their values
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches mandated format exactly; direction letters substitute
-          for a legend appropriately (single-series-per-category chart)
+        comment: Title in mandated format; single series, each wedge directly labeled
+          by direction (no legend needed)
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Shows radius encoding, angular categories, and radial scale; could
-          add finer-grained gridlines
+        comment: Varying radii show the periodic directional pattern, a dominant W
+          wedge and a small SE wedge
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Wind-observation-hours-by-direction is plausible, neutral, real-world
-          data
+        comment: 'Annual wind-observation hours by compass direction: plausible and
+          neutral'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Values 290-710 sit well within the 0-800 ring range chosen
+        comment: 290-710 hrs/yr per direction; total ~3850 hrs/yr is plausible for
+          observed (non-calm) hours; no Check values in the spec
     code_quality:
       score: 10
       max: 10
@@ -197,62 +195,65 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat script with small one-line geometry helpers, no classes
+        comment: Flat top-to-bottom script; only one-line geometry helpers
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic hard-coded data
+        comment: Deterministic hard-coded data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports beyond the provided browser globals
+        comment: No imports beyond harness globals
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity for the constraint; tooltip is genuine, not
-          faked
+        comment: Complexity matches the core-bundle constraint; tooltip is genuine
+          Highcharts tooltip
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Mount-node contract respected, animation disabled everywhere, credits
-          disabled
+        comment: Mount-node contract respected, animation disabled, current API
     library_mastery:
-      score: 8
+      score: 0
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 0
         max: 5
-        passed: true
-        comment: Idiomatic use of the SVG renderer and series API given the core-bundle-only
-          constraint (no highcharts-more polar type)
+        passed: false
+        comment: 'The file draws the data: wedges are chart.renderer.arc() paths beside
+          an empty series (lines 112-120)'
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 0
         max: 5
-        passed: true
-        comment: 'Distinctive technique: real data-bound scatter series overlaid on
-          custom-drawn shapes to get genuine tooltips without add-on modules'
+        passed: false
+        comment: 0 because the file draws the data
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-61624e3655
+  rendered_at: '2026-12-15T01:54:19Z'
+  drawn_by_file: file
 impl_tags:
   dependencies: []
   techniques:
   - polar-projection
-  - patches
-  - manual-ticks
   - hover-tooltips
+  - html-export
+  - layer-composition
+  - manual-ticks
   patterns:
-  - data-generation
+  - iteration-over-groups
   dataprep: []
   styling:
   - minimal-chrome
-  - grid-styling
+  - edge-highlighting
