@@ -1,7 +1,7 @@
 // anyplot.ai
 // network-weighted: Weighted Network Graph with Edge Thickness
-// Library: highcharts 12.6.0 | JavaScript 22.23.2
-// Quality: 89/100 | Created: 2026-09-02
+// Library: highcharts 13.1.1 | JavaScript 22.23.5
+// Quality: 87/100 | Updated: 2026-12-15
 //# anyplot-orientation: square
 
 // Only the core Highcharts bundle is loaded (no `networkgraph` module), so
@@ -12,37 +12,62 @@
 // continuously with weight (a single series can't vary per-segment).
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data: bilateral goods-trade volume among 15 major economies (USD billions, approx.) ---
-const NODES = [
-  { id: "USA", region: "North America" },
-  { id: "Canada", region: "North America" },
-  { id: "Mexico", region: "North America" },
-  { id: "Brazil", region: "South America" },
-  { id: "Germany", region: "Europe" },
-  { id: "France", region: "Europe" },
-  { id: "UK", region: "Europe" },
-  { id: "Netherlands", region: "Europe" },
-  { id: "Italy", region: "Europe" },
-  { id: "China", region: "Asia" },
-  { id: "Japan", region: "Asia" },
-  { id: "South Korea", region: "Asia" },
-  { id: "India", region: "Asia" },
-  { id: "Singapore", region: "Asia" },
-  { id: "Australia", region: "Oceania" },
+// Columns: set these to your data's column names
+const SOURCE = "Source"; // role: source
+const TARGET = "Target"; // role: target
+const WEIGHT = "Trade volume (USD billions)"; // role: weight
+const SOURCE_GROUP = "Source region"; // role: source_group
+const TARGET_GROUP = "Target region"; // role: target_group
+
+// Data: bilateral goods-trade volume among 15 major economies (USD billions, approx.)
+// One row per edge; nodes are the distinct values of Source and Target.
+const data = [
+  { [SOURCE]: "USA", [TARGET]: "Canada", [WEIGHT]: 770, [SOURCE_GROUP]: "North America", [TARGET_GROUP]: "North America" },
+  { [SOURCE]: "USA", [TARGET]: "Mexico", [WEIGHT]: 780, [SOURCE_GROUP]: "North America", [TARGET_GROUP]: "North America" },
+  { [SOURCE]: "USA", [TARGET]: "Brazil", [WEIGHT]: 90, [SOURCE_GROUP]: "North America", [TARGET_GROUP]: "South America" },
+  { [SOURCE]: "USA", [TARGET]: "Germany", [WEIGHT]: 200, [SOURCE_GROUP]: "North America", [TARGET_GROUP]: "Europe" },
+  { [SOURCE]: "Germany", [TARGET]: "France", [WEIGHT]: 170, [SOURCE_GROUP]: "Europe", [TARGET_GROUP]: "Europe" },
+  { [SOURCE]: "USA", [TARGET]: "UK", [WEIGHT]: 140, [SOURCE_GROUP]: "North America", [TARGET_GROUP]: "Europe" },
+  { [SOURCE]: "Germany", [TARGET]: "Netherlands", [WEIGHT]: 190, [SOURCE_GROUP]: "Europe", [TARGET_GROUP]: "Europe" },
+  { [SOURCE]: "Germany", [TARGET]: "Italy", [WEIGHT]: 130, [SOURCE_GROUP]: "Europe", [TARGET_GROUP]: "Europe" },
+  { [SOURCE]: "USA", [TARGET]: "China", [WEIGHT]: 575, [SOURCE_GROUP]: "North America", [TARGET_GROUP]: "Asia" },
+  { [SOURCE]: "USA", [TARGET]: "Japan", [WEIGHT]: 220, [SOURCE_GROUP]: "North America", [TARGET_GROUP]: "Asia" },
+  { [SOURCE]: "USA", [TARGET]: "South Korea", [WEIGHT]: 130, [SOURCE_GROUP]: "North America", [TARGET_GROUP]: "Asia" },
+  { [SOURCE]: "USA", [TARGET]: "India", [WEIGHT]: 120, [SOURCE_GROUP]: "North America", [TARGET_GROUP]: "Asia" },
+  { [SOURCE]: "USA", [TARGET]: "Singapore", [WEIGHT]: 50, [SOURCE_GROUP]: "North America", [TARGET_GROUP]: "Asia" },
+  { [SOURCE]: "China", [TARGET]: "Australia", [WEIGHT]: 220, [SOURCE_GROUP]: "Asia", [TARGET_GROUP]: "Oceania" },
+  { [SOURCE]: "Canada", [TARGET]: "China", [WEIGHT]: 100, [SOURCE_GROUP]: "North America", [TARGET_GROUP]: "Asia" },
+  { [SOURCE]: "Mexico", [TARGET]: "China", [WEIGHT]: 100, [SOURCE_GROUP]: "North America", [TARGET_GROUP]: "Asia" },
+  { [SOURCE]: "China", [TARGET]: "Germany", [WEIGHT]: 260, [SOURCE_GROUP]: "Asia", [TARGET_GROUP]: "Europe" },
+  { [SOURCE]: "China", [TARGET]: "Japan", [WEIGHT]: 210, [SOURCE_GROUP]: "Asia", [TARGET_GROUP]: "Asia" },
+  { [SOURCE]: "China", [TARGET]: "South Korea", [WEIGHT]: 300, [SOURCE_GROUP]: "Asia", [TARGET_GROUP]: "Asia" },
+  { [SOURCE]: "China", [TARGET]: "Netherlands", [WEIGHT]: 100, [SOURCE_GROUP]: "Asia", [TARGET_GROUP]: "Europe" },
+  { [SOURCE]: "China", [TARGET]: "Brazil", [WEIGHT]: 150, [SOURCE_GROUP]: "Asia", [TARGET_GROUP]: "South America" },
+  { [SOURCE]: "China", [TARGET]: "India", [WEIGHT]: 115, [SOURCE_GROUP]: "Asia", [TARGET_GROUP]: "Asia" },
+  { [SOURCE]: "China", [TARGET]: "Singapore", [WEIGHT]: 90, [SOURCE_GROUP]: "Asia", [TARGET_GROUP]: "Asia" },
+  { [SOURCE]: "Germany", [TARGET]: "UK", [WEIGHT]: 130, [SOURCE_GROUP]: "Europe", [TARGET_GROUP]: "Europe" },
+  { [SOURCE]: "France", [TARGET]: "UK", [WEIGHT]: 90, [SOURCE_GROUP]: "Europe", [TARGET_GROUP]: "Europe" },
+  { [SOURCE]: "France", [TARGET]: "Italy", [WEIGHT]: 80, [SOURCE_GROUP]: "Europe", [TARGET_GROUP]: "Europe" },
+  { [SOURCE]: "Netherlands", [TARGET]: "UK", [WEIGHT]: 70, [SOURCE_GROUP]: "Europe", [TARGET_GROUP]: "Europe" },
+  { [SOURCE]: "Japan", [TARGET]: "South Korea", [WEIGHT]: 80, [SOURCE_GROUP]: "Asia", [TARGET_GROUP]: "Asia" },
+  { [SOURCE]: "Japan", [TARGET]: "Australia", [WEIGHT]: 60, [SOURCE_GROUP]: "Asia", [TARGET_GROUP]: "Oceania" },
 ];
 
-const EDGES = [
-  ["USA", "China", 575], ["USA", "Mexico", 780], ["USA", "Canada", 770],
-  ["USA", "Germany", 200], ["USA", "Japan", 220], ["USA", "UK", 140],
-  ["USA", "India", 120], ["USA", "South Korea", 130], ["USA", "Brazil", 90],
-  ["USA", "Singapore", 50], ["Canada", "China", 100], ["Mexico", "China", 100],
-  ["China", "Germany", 260], ["China", "Japan", 210], ["China", "South Korea", 300],
-  ["China", "Australia", 220], ["China", "Netherlands", 100], ["China", "Brazil", 150],
-  ["China", "India", 115], ["China", "Singapore", 90], ["Germany", "France", 170],
-  ["Germany", "Netherlands", 190], ["Germany", "Italy", 130], ["Germany", "UK", 130],
-  ["France", "UK", 90], ["France", "Italy", 80], ["Netherlands", "UK", 70],
-  ["Japan", "South Korea", 80], ["Japan", "Australia", 60],
-];
+// Plot: reads only data and the constants above
+// Rows without a weight draw no edge; nodes come from the remaining rows in
+// order of first appearance, each with the group its first row names.
+const edges = data.filter((d) => d[WEIGHT] != null);
+const NODES = [];
+const nodeGroup = {};
+edges.forEach((d) => {
+  [[d[SOURCE], d[SOURCE_GROUP]], [d[TARGET], d[TARGET_GROUP]]].forEach(([id, group]) => {
+    if (!(id in nodeGroup)) {
+      nodeGroup[id] = group;
+      NODES.push({ id, region: group });
+    }
+  });
+});
+const EDGES = edges.map((d) => [d[SOURCE], d[TARGET], d[WEIGHT]]);
 
 // Weighted degree (sum of incident trade volume) drives node size — a hub
 // with many small links can rank below a pair with one dominant trade lane.
@@ -56,7 +81,7 @@ const degreeValues = Object.values(weightedDegree);
 const minDegree = Math.min(...degreeValues);
 const maxDegree = Math.max(...degreeValues);
 function nodeRadius(id) {
-  const norm = (weightedDegree[id] - minDegree) / (maxDegree - minDegree);
+  const norm = maxDegree > minDegree ? (weightedDegree[id] - minDegree) / (maxDegree - minDegree) : 0.5;
   return 14 + Math.sqrt(norm) * (34 - 14);
 }
 // All country labels share one size — node radius alone carries the degree
@@ -68,13 +93,14 @@ const NODE_LABEL_SIZE = 13;
 const edgeWeights = EDGES.map(([, , w]) => w);
 const minWeight = Math.min(...edgeWeights);
 const maxWeight = Math.max(...edgeWeights);
+function weightNorm(w) {
+  return maxWeight > minWeight ? (w - minWeight) / (maxWeight - minWeight) : 0.5;
+}
 function edgeWidth(w) {
-  const norm = (w - minWeight) / (maxWeight - minWeight);
-  return 1.25 + norm * (9 - 1.25);
+  return 1.25 + weightNorm(w) * (9 - 1.25);
 }
 function edgeAlpha(w) {
-  const norm = (w - minWeight) / (maxWeight - minWeight);
-  return 0.2 + norm * (0.75 - 0.2);
+  return 0.2 + weightNorm(w) * (0.75 - 0.2);
 }
 
 // --- Force-directed layout (Fruchterman-Reingold, weight-aware attraction) --
@@ -134,15 +160,11 @@ for (let iter = 0; iter < 350; iter += 1) {
 }
 
 // Weighted-degree hubs sit close to the centroid while lightly-connected
-// nodes (Singapore, Italy) settle far outside the core under pure repulsion —
-// a continuous spread, not just one or two outliers. A min/max rescale
+// nodes settle far outside the core under pure repulsion. A min/max rescale
 // stretches the whole canvas to fit the single farthest node, cramming the
-// rest of the network into a small central patch and leaving wide empty
-// bands near the edges. Apply a radial power-law compression (exponent < 1)
-// around the centroid: distances shrink relative to each other the farther
-// out they are, so the far nodes move inward and the near ones spread out,
-// filling the canvas evenly while preserving each node's direction and
-// relative ordering from the centroid.
+// rest of the network into a small central patch. Apply a radial power-law
+// compression (exponent < 1) around the centroid: far nodes move inward and
+// near ones spread out, preserving each node's direction and relative order.
 const centroid0 = { x: 0, y: 0 };
 NODES.forEach((node) => {
   centroid0.x += pos[node.id].x / NODES.length;
@@ -166,7 +188,11 @@ NODES.forEach((node) => {
 });
 
 // The layout has no fixed boundary — recenter and rescale it into a known
-// frame before handing coordinates to the axes.
+// frame before handing coordinates to the axes. Independent x/y scaling:
+// force-directed positions only encode approximate proximity, so stretching
+// each axis to fill the square canvas is safe.
+const FRAME = 48;
+const FRAME_LIMIT = 58;
 let minX = Infinity;
 let maxX = -Infinity;
 let minY = Infinity;
@@ -177,29 +203,18 @@ NODES.forEach((node) => {
   minY = Math.min(minY, pos[node.id].y);
   maxY = Math.max(maxY, pos[node.id].y);
 });
-// Independent x/y scaling (rather than a shared aspect-preserving factor) —
-// force-directed positions only encode approximate proximity, not exact
-// distance, so stretching each axis to fill the square canvas is safe and
-// avoids leaving one axis mostly blank when the graph's natural bounding
-// box isn't itself square.
 const centerX = (minX + maxX) / 2;
 const centerY = (minY + maxY) / 2;
-const scaleX = 48 / ((maxX - minX) / 2);
-const scaleY = 48 / ((maxY - minY) / 2);
+const scaleX = maxX > minX ? FRAME / ((maxX - minX) / 2) : 1;
+const scaleY = maxY > minY ? FRAME / ((maxY - minY) / 2) : 1;
 NODES.forEach((node) => {
   pos[node.id].x = (pos[node.id].x - centerX) * scaleX;
   pos[node.id].y = (pos[node.id].y - centerY) * scaleY;
 });
 
-// --- Chart -------------------------------------------------------------------
-const REGIONS = ["North America", "South America", "Europe", "Asia", "Oceania"];
-const REGION_COLOR = {};
-const REGION_SYMBOL = {};
+// Regions and their colors/shapes come from the data, in order of appearance
+const REGIONS = [...new Set(NODES.map((node) => node.region))];
 const SYMBOLS = ["circle", "square", "diamond", "triangle", "triangle-down"];
-REGIONS.forEach((region, i) => {
-  REGION_COLOR[region] = t.palette[i];
-  REGION_SYMBOL[region] = SYMBOLS[i];
-});
 
 const edgeSeries = EDGES.map(([a, b, w]) => ({
   type: "line",
@@ -215,11 +230,11 @@ const edgeSeries = EDGES.map(([a, b, w]) => ({
   zIndex: 0,
 }));
 
-const nodeSeries = REGIONS.map((region) => ({
+const nodeSeries = REGIONS.map((region, i) => ({
   type: "scatter",
   name: region,
-  color: REGION_COLOR[region],
-  marker: { symbol: REGION_SYMBOL[region], lineColor: t.pageBg, lineWidth: 1.5 },
+  color: t.palette[i % t.palette.length],
+  marker: { symbol: SYMBOLS[i % SYMBOLS.length], lineColor: t.pageBg, lineWidth: 1.5 },
   data: NODES.filter((node) => node.region === region).map((node) => {
     const radius = nodeRadius(node.id);
     return {
@@ -235,12 +250,14 @@ const nodeSeries = REGIONS.map((region) => ({
     enabled: true,
     format: "{point.name}",
     allowOverlap: false,
-    style: { color: t.ink, fontWeight: "normal", textOutline: "none" },
+    // Page-colored halo keeps each label legible where an edge passes under it
+    style: { color: t.ink, fontWeight: "normal", textOutline: `3px ${t.pageBg}` },
   },
   zIndex: 1,
 }));
 
 Highcharts.chart("container", {
+  palette: { colorScheme: t.theme },
   chart: {
     backgroundColor: "transparent",
     animation: false,
@@ -252,11 +269,11 @@ Highcharts.chart("container", {
     style: { color: t.ink, fontSize: "22px", fontWeight: "600" },
   },
   subtitle: {
-    text: "Bilateral trade volume among 15 economies — edge thickness & opacity = USD billions traded, node size = weighted trade degree",
+    text: `${WEIGHT} drives edge thickness & opacity — node size = weighted trade degree`,
     style: { color: t.inkSoft, fontSize: "14px" },
   },
-  xAxis: { visible: false, min: -58, max: 58 },
-  yAxis: { visible: false, min: -58, max: 58, title: { text: null } },
+  xAxis: { visible: false, min: -FRAME_LIMIT, max: FRAME_LIMIT },
+  yAxis: { visible: false, min: -FRAME_LIMIT, max: FRAME_LIMIT, title: { text: null } },
   legend: {
     enabled: true,
     title: { text: "Region", style: { color: t.inkSoft, fontSize: "13px" } },
@@ -270,9 +287,9 @@ Highcharts.chart("container", {
     formatter: function formatTooltip() {
       const seriesCustom = this.series.userOptions.custom;
       if (seriesCustom && seriesCustom.weight !== undefined) {
-        return `<b>${seriesCustom.source} ↔ ${seriesCustom.target}</b><br/>Trade volume: $${seriesCustom.weight}B`;
+        return `<b>${seriesCustom.source} ↔ ${seriesCustom.target}</b><br/>${WEIGHT}: ${seriesCustom.weight}`;
       }
-      return `<b>${this.point.name}</b><br/>Weighted trade degree: $${this.point.custom.weightedDegree}B`;
+      return `<b>${this.point.name}</b><br/>Weighted degree: ${this.point.custom.weightedDegree}`;
     },
   },
   plotOptions: {
