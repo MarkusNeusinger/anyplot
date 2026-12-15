@@ -68,27 +68,57 @@ data.forEach((d) => {
   traces.get(d[TRACE]).push({ x: d[TIME], y: d[VOLTAGE] });
 });
 
-// Density tier per trace: the fewer level crossings, the longer it sits on the
-// densely visited rails. Sparse crossing traces first, dense rail traces drawn last.
-const tiers = [...traces.values()].map((pts) => {
-  let crossings = 0;
-  for (let i = 1; i < pts.length; i++) if ((pts[i - 1].y - vMid) * (pts[i].y - vMid) < 0) crossings++;
-  return { pts, crossings: Math.min(crossings, 2) };
+// Density per region: samples counted on a time x voltage grid (3x3 smoothed), so a
+// trace segment takes the color of how often traces pass through where it lies.
+const T_BINS = 100;
+const V_BINS = 70;
+const binT = (x) => Math.min(T_BINS - 1, Math.floor(((x - tMin) / (tMax - tMin)) * T_BINS));
+const binV = (y) => Math.min(V_BINS - 1, Math.floor(((y - vMin) / (vMax - vMin)) * V_BINS));
+const counts = Array.from({ length: T_BINS }, () => new Array(V_BINS).fill(0));
+data.forEach((d) => counts[binT(d[TIME])][binV(d[VOLTAGE])]++);
+const smooth = counts.map((col, i) =>
+  col.map((_, j) => {
+    let sum = 0;
+    for (let di = -1; di <= 1; di++) for (let dj = -1; dj <= 1; dj++) sum += counts[i + di]?.[j + dj] ?? 0;
+    return sum / 9;
+  })
+);
+const maxDensity = smooth.reduce((m, col) => Math.max(m, ...col), 0);
+const NUM_TIERS = 8;
+const tierOf = (x, y) => {
+  const share = smooth[binT(x)][binV(y)] / maxDensity;
+  return Math.min(NUM_TIERS - 1, Math.floor(Math.sqrt(share) * NUM_TIERS));
+};
+
+// One dataset per density tier, sparse first so the dense bands land on top;
+// consecutive segments of a trace in one tier form a run, runs are split by null gaps.
+const tierPoints = Array.from({ length: NUM_TIERS }, () => []);
+const lastEnd = new Array(NUM_TIERS).fill(null);
+traces.forEach((pts) => {
+  lastEnd.fill(null);
+  for (let i = 1; i < pts.length; i++) {
+    const k = tierOf((pts[i - 1].x + pts[i].x) / 2, (pts[i - 1].y + pts[i].y) / 2);
+    if (lastEnd[k] !== i - 1) {
+      if (tierPoints[k].length) tierPoints[k].push({ x: pts[i - 1].x, y: null });
+      tierPoints[k].push(pts[i - 1]);
+    }
+    tierPoints[k].push(pts[i]);
+    lastEnd[k] = i;
+  }
 });
-tiers.sort((a, b) => b.crossings - a.crossings);
-const tierColor = [
-  rampAt(t.seqMarks, 0.687) + "20", // stable rail: densest, deep end of the ramp
-  rampAt(t.seqMarks, 0.21) + "0e", // one crossing
-  rampAt(t.seqMarks, 0) + "09", // several crossings: sparsest
-];
-const traceDatasets = tiers.map(({ pts, crossings }) => ({
-  data: pts,
-  borderColor: tierColor[crossings],
-  borderWidth: 1.5,
-  pointRadius: 0,
-  fill: false,
-  tension: 0,
-}));
+const hexAlpha = (a) => Math.round(a * 255).toString(16).padStart(2, "0");
+const traceDatasets = tierPoints.map((pts, k) => {
+  const level = (k + 0.5) / NUM_TIERS;
+  return {
+    data: pts,
+    borderColor: rampAt(t.seqMarks, level) + hexAlpha(0.1 + 0.3 * level),
+    borderWidth: 1.5,
+    pointRadius: 0,
+    fill: false,
+    tension: 0,
+    spanGaps: false,
+  };
+});
 
 // Eye height at both sampling points (the middle of each unit interval):
 // 5th percentile of the high rail minus 95th percentile of the low rail.
