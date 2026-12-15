@@ -1,7 +1,7 @@
 // anyplot.ai
 // forest-basic: Meta-Analysis Forest Plot
 // Library: chartjs 4.6.1 | JavaScript 22.23.5
-// Quality: 83/100 | Updated: 2026-12-15
+// Quality: pending | Updated: 2026-12-15
 
 const t = window.ANYPLOT_TOKENS;
 const MUTED = window.ANYPLOT_THEME === "dark" ? "#A8A79F" : "#6B6A63";
@@ -19,7 +19,7 @@ const NULL_EFFECT = 1;  // odds ratio of no effect
 // Data: replace this block with your own records, one object per row.
 // Meta-analysis of 11 randomized controlled trials comparing a new therapy
 // against placebo on treatment response (odds ratio > 1 favors the therapy);
-// the last row is the pooled estimate and carries no weight.
+// the pooled estimate is computed below from these rows.
 const data = [
   { [STUDY]: "Anderson 2014", [EFFECT]: 1.35, [CI_LOWER]: 0.82, [CI_UPPER]: 2.22, [WEIGHT]: 5.4 },
   { [STUDY]: "Bianchi 2015", [EFFECT]: 1.62, [CI_LOWER]: 1.05, [CI_UPPER]: 2.5, [WEIGHT]: 6.8 },
@@ -32,15 +32,27 @@ const data = [
   { [STUDY]: "Ivanov 2021", [EFFECT]: 1.1, [CI_LOWER]: 0.71, [CI_UPPER]: 1.7, [WEIGHT]: 6.9 },
   { [STUDY]: "Jensen 2022", [EFFECT]: 1.78, [CI_LOWER]: 1.28, [CI_UPPER]: 2.48, [WEIGHT]: 9.8 },
   { [STUDY]: "Kowalski 2023", [EFFECT]: 1.48, [CI_LOWER]: 1.18, [CI_UPPER]: 1.86, [WEIGHT]: 19.7 },
-  { [STUDY]: "Pooled Effect", [EFFECT]: 1.45, [CI_LOWER]: 1.28, [CI_UPPER]: 1.65, [WEIGHT]: null },
 ];
 
 // Plot: reads only data and the constants above
-const studies = data.filter((d) => d[WEIGHT] != null);
-const pooled = data.filter((d) => d[WEIGHT] == null);
-const labels = data.map((d) => d[STUDY]);
-const axisMin = Math.floor(Math.min(...data.map((d) => d[CI_LOWER])) * 0.69 * 10) / 10;
-const axisMax = Math.ceil(Math.max(...data.map((d) => d[CI_UPPER])) * 1.12 * 10) / 10;
+const studies = data;
+// Inverse-variance pooling on the log odds ratio; each standard error comes from its 95 % interval
+const logOr = studies.map((d) => Math.log(d[EFFECT]));
+const invVar = studies.map((d) => 1 / ((Math.log(d[CI_UPPER]) - Math.log(d[CI_LOWER])) / (2 * 1.96)) ** 2);
+const sumInvVar = invVar.reduce((a, b) => a + b, 0);
+const pooledLog = invVar.reduce((a, w, i) => a + w * logOr[i], 0) / sumInvVar;
+const pooledSe = 1 / Math.sqrt(sumInvVar);
+const pooled = {
+  [STUDY]: "Pooled Effect",
+  [EFFECT]: Math.exp(pooledLog),
+  [CI_LOWER]: Math.exp(pooledLog - 1.96 * pooledSe),
+  [CI_UPPER]: Math.exp(pooledLog + 1.96 * pooledSe),
+};
+const labels = [...studies.map((d) => d[STUDY]), pooled[STUDY]];
+const pooledRow = labels.length - 1;
+const DIAMOND_HALF_HEIGHT = 0.3;
+const axisMin = Math.floor(Math.min(...studies.map((d) => d[CI_LOWER])) * 0.69 * 10) / 10;
+const axisMax = Math.ceil(Math.max(...studies.map((d) => d[CI_UPPER])) * 1.12 * 10) / 10;
 
 const canvas = document.createElement("canvas");
 document.getElementById("container").appendChild(canvas);
@@ -65,7 +77,7 @@ new Chart(canvas, {
       },
       {
         label: "95% confidence interval",
-        data: data.map((d) => [d[CI_LOWER], d[CI_UPPER]]),
+        data: [...studies.map((d) => [d[CI_LOWER], d[CI_UPPER]]), null],
         backgroundColor: MUTED,
         barThickness: 4,
         borderSkipped: false,
@@ -81,14 +93,23 @@ new Chart(canvas, {
         borderWidth: 0,
       },
       {
-        label: "Pooled OR",
+        label: "Pooled OR (95% CI)",
         type: "scatter",
-        data: pooled.map((d) => ({ x: d[EFFECT], y: d[STUDY] })),
-        pointStyle: "rectRot",
-        pointRadius: 20,
-        pointHoverRadius: 20,
+        showLine: true,
+        yAxisID: "yRows",
+        data: [
+          { x: pooled[CI_LOWER], y: pooledRow },
+          { x: pooled[EFFECT], y: pooledRow - DIAMOND_HALF_HEIGHT },
+          { x: pooled[CI_UPPER], y: pooledRow },
+          { x: pooled[EFFECT], y: pooledRow + DIAMOND_HALF_HEIGHT },
+          { x: pooled[CI_LOWER], y: pooledRow },
+        ],
+        borderColor: t.ink,
         backgroundColor: t.ink,
-        borderWidth: 0,
+        borderWidth: 2,
+        pointRadius: 0,
+        fill: "shape",
+        tension: 0,
       },
     ],
   },
@@ -102,7 +123,7 @@ new Chart(canvas, {
       title: { display: true, text: title, color: t.ink, font: { size: 22 } },
       subtitle: {
         display: true,
-        text: "Drug A vs. placebo · square markers sized by study weight · diamond = pooled estimate",
+        text: "Adjunct statin therapy vs. placebo · square markers sized by study weight · diamond = pooled estimate",
         color: t.inkSoft,
         font: { size: 14, style: "italic" },
         padding: { bottom: 12 },
@@ -133,6 +154,7 @@ new Chart(canvas, {
         ticks: { color: t.inkSoft, font: { size: 14 } },
         grid: { display: false },
       },
+      yRows: { type: "linear", bounds: "data", offset: false, display: false, reverse: true, ticks: { display: false }, grid: { display: false }, min: -0.5, max: labels.length - 0.5 },
     },
   },
 });
