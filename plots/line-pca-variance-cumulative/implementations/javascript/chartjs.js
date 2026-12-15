@@ -1,15 +1,11 @@
 // anyplot.ai
 // line-pca-variance-cumulative: Cumulative Explained Variance for PCA Component Selection
-// Library: chartjs 4.4.7 | JavaScript 22.23.2
-// Quality: 93/100 | Created: 2026-08-26
+// Library: chartjs 4.6.1 | JavaScript 22.23.5
+// Quality: 86/100 | Updated: 2026-12-15
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic) ----------------------------------------
-// 13 standardized chemical-composition features (alcohol, acidity, phenols,
-// color intensity, etc.) from a wine-cultivar dataset — a classic PCA example.
-// Individual variance ratios decay geometrically with a small deterministic
-// wobble (fixed-seed LCG), then are normalized so they sum to 1.0.
+// Seeded generator (fixed-seed LCG): the browser has no seeded RNG
 function lcg(seed) {
   let state = seed;
   return () => {
@@ -17,29 +13,35 @@ function lcg(seed) {
     return state / 0x7fffffff;
   };
 }
+
+// Constants
+const THRESHOLDS = [90, 95]; // reference lines named by the spec (percent)
+
+// Columns: set these to your data's column names
+const N_COMPONENTS = "n_components"; // role: n_components
+const VARIANCE_RATIO = "explained_variance_ratio"; // role: explained_variance_ratio
+
+// Data: replace this block with your own records, one object per row
+// 13 standardized chemical-composition features from a wine-cultivar dataset,
+// a classic PCA example. Variance ratios decay geometrically with a small
+// deterministic wobble, then are normalized so they sum to 1.0.
 const rand = lcg(42);
-
-const nComponents = 13;
-const rawRatios = Array.from({ length: nComponents }, (_, i) => {
-  const decay = Math.exp(-0.34 * i);
-  const wobble = 1 + (rand() - 0.5) * 0.12;
-  return decay * wobble;
-});
+const rawRatios = Array.from({ length: 13 }, (_, i) => Math.exp(-0.34 * i) * (1 + (rand() - 0.5) * 0.12));
 const rawTotal = rawRatios.reduce((a, b) => a + b, 0);
-const individualRatio = rawRatios.map((v) => v / rawTotal);
+const data = rawRatios.map((v, i) => ({ [N_COMPONENTS]: i + 1, [VARIANCE_RATIO]: v / rawTotal }));
 
-const componentLabels = individualRatio.map((_, i) => String(i + 1));
+// Plot: reads only data and the constants above
+const componentLabels = data.map((d) => String(d[N_COMPONENTS]));
+const individualPct = data.map((d) => d[VARIANCE_RATIO] * 100);
 const cumulativePct = [];
-individualRatio.reduce((acc, v, i) => {
-  const next = acc + v;
-  cumulativePct[i] = next * 100;
-  return next;
+individualPct.reduce((acc, v, i) => {
+  cumulativePct[i] = acc + v;
+  return acc + v;
 }, 0);
-const individualPct = individualRatio.map((v) => v * 100);
 
 // Elbow detection (kneedle-style): the point on the cumulative curve with the
 // largest perpendicular distance from the line connecting the first and last
-// points — the classic scree-plot "knee".
+// points, the classic scree-plot "knee".
 function findElbowIndex(xs, ys) {
   const x1 = xs[0], y1 = ys[0];
   const xN = xs[xs.length - 1], yN = ys[ys.length - 1];
@@ -55,10 +57,7 @@ function findElbowIndex(xs, ys) {
   });
   return bestIdx;
 }
-const elbowIdx = findElbowIndex(
-  componentLabels.map(Number),
-  cumulativePct
-);
+const elbowIdx = findElbowIndex(data.map((d) => d[N_COMPONENTS]), cumulativePct);
 
 // --- Mount -------------------------------------------------------------------
 const canvas = document.createElement("canvas");
@@ -135,8 +134,8 @@ new Chart(canvas, {
       },
       {
         type: "line",
-        label: "90% threshold",
-        data: componentLabels.map(() => 90),
+        label: `${THRESHOLDS[0]}% threshold`,
+        data: componentLabels.map(() => THRESHOLDS[0]),
         borderColor: t.ink,
         borderDash: [10, 6],
         borderWidth: 2,
@@ -146,8 +145,8 @@ new Chart(canvas, {
       },
       {
         type: "line",
-        label: "95% threshold",
-        data: componentLabels.map(() => 95),
+        label: `${THRESHOLDS[1]}% threshold`,
+        data: componentLabels.map(() => THRESHOLDS[1]),
         borderColor: t.ink,
         borderDash: [3, 5],
         borderWidth: 2,
@@ -199,7 +198,7 @@ new Chart(canvas, {
       y: {
         position: "left",
         min: 0,
-        max: 105,
+        max: Math.ceil(Math.max(...cumulativePct) * 1.05),
         title: { display: true, text: "Cumulative Explained Variance (%)", color: t.ink, font: { size: 16 } },
         ticks: { color: t.inkSoft, font: { size: 13 }, stepSize: 20 },
         grid: { color: t.grid },
@@ -207,7 +206,7 @@ new Chart(canvas, {
       y1: {
         position: "right",
         min: 0,
-        max: 45,
+        max: Math.ceil(Math.max(...individualPct) * 1.55 / 5) * 5,
         title: { display: true, text: "Individual Component Variance (%)", color: t.inkSoft, font: { size: 16 } },
         ticks: { color: t.inkSoft, font: { size: 13 } },
         grid: { display: false },

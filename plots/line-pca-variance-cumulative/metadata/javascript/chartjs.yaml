@@ -2,51 +2,54 @@ library: chartjs
 language: javascript
 specification_id: line-pca-variance-cumulative
 created: '2026-08-26T07:16:39Z'
-updated: '2026-08-26T07:31:47Z'
+updated: '2026-12-15T09:12:12Z'
 generated_by: claude-sonnet
-workflow_run: 32941411390
+workflow_run: 49504057733
 issue: 4131
-language_version: 22.23.2
-library_version: 4.4.7
+language_version: 22.23.5
+library_version: 4.6.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-pca-variance-cumulative/javascript/chartjs/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-pca-variance-cumulative/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/line-pca-variance-cumulative/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/line-pca-variance-cumulative/javascript/chartjs/plot-dark.html
-quality_score: 93
+quality_score: 86
 review:
   strengths:
-  - Real kneedle-style elbow-detection algorithm (perpendicular distance from the
-    chord) rather than a hardcoded guess
-  - New elbow callout (speech-bubble annotation reading "5 components · 83.1%") directly
-    resolves the prior review's main feedback — the recommendation is now self-explanatory
-    on the chart itself
-  - 'Deliberate visual hierarchy: brand green reserved for the hero cumulative curve,
-    muted alpha-blended lavender bars for the secondary overlay'
-  - Distinct dash patterns differentiate the 90% vs. 95% threshold lines
-  - Fully theme-adaptive; Imprint data colors and the new callout box both flip correctly
-    between light and dark
-  - Idiomatic Chart.js mixed-chart construction with a custom plugin hook for the
-    annotation
+  - Kneedle-style elbow detection (largest perpendicular distance from the first-to-last
+    chord) finds component 5 from the data, and the elbow marker sits on the curve's
+    own point for that count
+  - 'Clear hierarchy: the cumulative curve is the brand-green hero with page-ringed
+    markers, the individual-variance bars sit behind it in translucent Imprint lavender
+    on their own right axis'
+  - The 90% and 95% thresholds are told apart by two dash patterns, both in ink so
+    they flip correctly between themes
+  - 'Idiomatic Chart.js mixed chart: per-dataset type, yAxisID for the dual axes and
+    order for z-stacking on one Chart instance'
+  - 'Fully theme-adaptive from ANYPLOT_TOKENS: chrome, callout box and elbow marker
+    flip, the categorical colors stay identical'
   weaknesses:
-  - Legend swatches for the dashed/dotted threshold lines still render as hollow bordered
-    boxes rather than visible dash strokes — a Chart.js default legend-rendering quirk,
-    not a code defect
-  - No optional 99% threshold line included (spec listed it as optional, so not a
-    compliance miss)
-  - Three small helper functions/plugin push slightly past minimal KISS structure
-    — acceptable given they directly implement required spec features (elbow detection
-    + annotation)
+  - 'VQ-02 (both): the elbow callout box ("5 components · 83.1%") is drawn over the
+    90% threshold line, hiding about 220 px of it, and its lower-right corner reaches
+    the cumulative curve between components 5 and 6 → keep the box clear of the threshold
+    line and the curve, for example by drawing it below-right of the elbow marker
+    where the plot area is empty. Likely cause: boxY = y - boxHeight - 20 in the elbowCallout
+    plugin always places the box above the marker, into the threshold band.'
+  - 'Suggestion: the left axis prints a 105 tick right above 100 on a share that cannot
+    exceed 100%; a max of 100 with a little grace, or hiding the non-step tick, would
+    keep the ticks at round 20s.'
+  - 'Suggestion: the legend swatch for the elbow point is a square while the marker
+    is a circle; usePointStyle on the legend would match glyphs to marks.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, matches #FAF8F1, not pure white.
-      Chrome: Title, both axis titles, tick labels, and legend all render in dark ink / soft grey; all clearly readable against the light background. New elbow callout box (dark fill, light text) sits cleanly above the elbow marker without overlapping the 90%/95% threshold lines.
-      Data: First series (cumulative variance line) is #009E73 brand green with white-ringed markers; secondary series (individual variance bars) is palette[1] lavender with alpha blending. 90%/95% threshold lines and elbow marker in ink (black in light theme).
+      Background: warm off-white, matches #FAF8F1.
+      Chrome: title "line-pca-variance-cumulative · javascript · chartjs · anyplot.ai" in dark ink at the top; left axis "Cumulative Explained Variance (%)" 0–105 with ticks every 20 (plus 105), right axis "Individual Component Variance (%)" 0–50 in steps of 5 in soft ink, x axis "Number of Principal Components" with whole-number ticks 1–13; legend at the bottom (Elbow point, Cumulative variance, 90% threshold, 95% threshold, Individual variance). All text readable, subtle horizontal grid only.
+      Data: cumulative curve in #009E73 with page-ringed markers at every count, rising from ~29% to 100%; translucent lavender (#C475FD) individual-variance bars behind it, falling from ~29% to under 1%; black dashed 90% and dotted 95% lines; black elbow marker at component 5 with a black callout "5 components · 83.1%" that sits over the 90% line and touches the curve near component 6.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, matches #1A1A17, not pure black.
-      Chrome: Title, axis titles, tick labels, and legend all render in light ink / soft light-grey; all clearly legible against the dark background. No dark-on-dark failures. Callout box flips to light fill with dark text, elbow marker flips to near-white with a green ring, threshold lines flip to white dashes.
-      Data: Cumulative line remains identical #009E73 green; bars remain identical lavender purple — confirming Imprint data colors are unchanged between themes, only chrome flipped.
+      Background: warm near-black, matches #1A1A17.
+      Chrome: title, axis titles, tick labels and legend all in light ink / soft light grey, clearly readable; no dark-on-dark text. Grid subtle dark grey.
+      Data: green curve and lavender bars identical in hue to the light render (bars appear deeper because the translucent fill blends with the dark page); threshold lines flip to light dashes and dots; elbow marker and callout box flip to near-white with dark text. Same callout overlap with the 90% line as in light.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -55,74 +58,76 @@ review:
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All text explicitly sized and readable in both themes; muted right-axis
-          title is intentional
+        comment: All sizes set (title 22, axis titles 16, ticks 13, legend 14); readable
+          in both themes
       - id: VQ-02
         name: No Overlap
-        score: 6
+        score: 5
         max: 6
         passed: true
-        comment: New elbow callout does not collide with threshold lines or other
-          elements
+        comment: Elbow callout box covers part of the 90% line and touches the curve
+          (defect line)
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Sparse 13-point series with prominent, density-appropriate markers
+        comment: 13 sparse points with prominent markers; legend glyphs visible in
+          both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Good contrast, no red-green-only encoding
+        comment: Green vs lavender plus line vs bar form; thresholds told apart by
+          dash pattern
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed, balanced layout, no clipping
+        comment: Plot fills the canvas, balanced margins, legend close below
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Both axis titles descriptive with units (%)
+        comment: All three axis titles descriptive with units (%)
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: Brand green first series, Imprint palette secondary, theme-correct
-          backgrounds
+        comment: 'First series #009E73, second Imprint #C475FD, correct backgrounds
+          and chrome in both themes'
     design_excellence:
-      score: 16
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: Hero/secondary hierarchy, dash-differentiated thresholds, hand-built
-          speech-bubble annotation
+        comment: Hero green curve over translucent subordinate bars, muted right-axis
+          title, theme-inverted callout box
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: Subtle grid, generous padding, polished callout; legend swatches
-          for dashed lines are a minor Chart.js default quirk
+        comment: Page-ringed markers, two distinct dash patterns, vertical grid removed;
+          callout placement not refined
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: Elbow callout makes the recommendation immediately obvious without
-          the legend
+        comment: Alpha-muted bars keep focus on the cumulative curve; the elbow annotation
+          itself is what the Notes ask
     spec_compliance:
       score: 15
       max: 15
@@ -132,26 +137,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct mixed line+bar chart, cumulative line is hero encoding
+        comment: Cumulative line with markers and optional bar overlay
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Cumulative curve, %-scale axis, 90/95 thresholds, elbow detection
-          + annotation, markers, x starts at 1
+        comment: Cumulative sum, % axis, 90/95 dashed lines, elbow marked on its own
+          marker, markers at each count, x starts at 1; C1–C5 met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: x = component count, dual y-axes correctly mapped
+        comment: x = component count, curve on left axis, bars on right axis, zero
+          baselines
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format exact, legend labels descriptive and correct
+        comment: Exact title format; every series and both thresholds have a legend
+          entry
     data_quality:
       score: 15
       max: 15
@@ -161,82 +168,90 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Individual + cumulative variance, both thresholds, elbow all present
+        comment: Steep rise, elbow, long flat approach, both thresholds crossed
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Wine-cultivar PCA is a classic, neutral, real-world example
+        comment: 13 standardized wine-cultivar features, a classic neutral PCA example
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Realistic geometrically decaying scree pattern summing to 100%
+        comment: 'Checked: ratios normalized to sum 1 (curve ends at 100%), curve
+          monotonic, 90% crossed between 6 and 7, 95% between 8 and 9, callout 83.1%
+          matches the plotted point'
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: Three small helpers, each justified by required elbow-detection/annotation
-          feature
+        comment: Top to bottom; findElbowIndex is a pure math helper, the plugin object
+          and lcg are library/harness-asked
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fixed-seed LCG, fully deterministic
+        comment: Fixed-seed LCG
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports; only harness globals used
+        comment: No imports; harness globals only
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity, no fake interactivity
+        comment: Appropriate complexity, no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Correct mount-node pattern, animation disabled
+        comment: Mount-node contract, animation false, Chart.js 4 API
     library_mastery:
-      score: 9
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: Mixed-chart per-dataset type, order for z-index, afterDatasetsDraw
-          plugin hook
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
         passed: true
-        comment: Custom canvas plugin reading point pixel coords via getDatasetMeta/getProps
-          for the annotation
+        comment: Mixed chart with per-dataset type, yAxisID dual scales and order
+          for z-stacking
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: true
+        comment: Per-dataset type mixing and order on one Chart instance; the canvas
+          callout is a small extra and earns nothing
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-5ee43a5243
+  rendered_at: '2026-12-15T09:09:01Z'
 impl_tags:
   dependencies: []
   techniques:
   - twin-axes
   - annotations
+  - layer-composition
+  - html-export
   patterns:
   - data-generation
   dataprep:
   - cumulative-sum
+  - normalization
   styling:
   - alpha-blending
   - edge-highlighting

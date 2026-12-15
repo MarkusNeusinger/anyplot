@@ -69,6 +69,7 @@ new Chart(canvas, {
         backgroundColor: t.palette[0],
         borderWidth: 4,
         pointRadius: 0,
+        pointStyle: "line",
         tension: 0,
       },
       {
@@ -79,6 +80,7 @@ new Chart(canvas, {
         borderWidth: 3,
         borderDash: [10, 6],
         pointRadius: 0,
+        pointStyle: "line",
         tension: 0,
       },
     ],
