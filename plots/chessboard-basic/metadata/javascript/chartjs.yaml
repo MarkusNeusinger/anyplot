@@ -2,138 +2,130 @@ library: chartjs
 language: javascript
 specification_id: chessboard-basic
 created: '2026-09-01T23:16:28Z'
-updated: '2026-09-01T23:20:51Z'
+updated: '2026-12-15T06:01:29Z'
 generated_by: claude-sonnet
-workflow_run: 33569562265
+workflow_run: 49474914725
 issue: 3340
-language_version: 22.23.2
-library_version: 4.4.7
+language_version: 22.23.5
+library_version: 4.6.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/chessboard-basic/javascript/chartjs/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/chessboard-basic/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/chessboard-basic/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/chessboard-basic/javascript/chartjs/plot-dark.html
-quality_score: 94
+quality_score: 84
 review:
   strengths:
-  - Custom squareBoard plugin (afterLayout) precisely re-centers the chart area to
-    a square before scale.configure() re-runs, so the board stays 1:1 even though
-    the title consumes vertical space asymmetrically — a real Chart.js-specific solution
-    rather than a fixed-margin guess.
-  - pointRadius is computed per-render from getPixelForValue() deltas so the 64 rect
-    markers tile edge-to-edge with a deliberate +0.5px overlap that hides antialiasing
-    seams between squares.
-  - 'Well-reasoned, explicitly documented semantic color exception: dark squares use
-    Imprint ochre (wood association) and light squares use the theme-adaptive elevated-surface
-    token instead of the canonical brand-green-first order — matches the style guide''s
-    real-world-object exception and stays correct in both themes.'
-  - 'Correct chess convention: light square at h1 and a8 (isLight = (c+r)%2===1),
-    matching the specification''s orientation note.'
-  - Crisp outer strokeRect frame (afterDatasetsDraw) reads as one solid block even
-    where a corner square's fill is close in value to the page background.
-  - 'Clean mount-node contract: animation:false, single canvas appended once, no fixed
-    canvas sizing, tooltip callbacks add algebraic notation + square color without
-    needing to be visible in the static PNG.'
+  - Scatter dataset of 64 rect points with scriptable color and pixel-derived radius
+    tiles a contiguous, true-square board (radius / SQRT2 matches Chart.js' rect geometry).
+  - squareBoard plugin (afterLayout) shrinks the chart area to a centred square and
+    re-runs scale.configure() so the board stays 1:1 despite the title block.
+  - Outer frame drawn in afterDatasetsDraw binds the board into one solid block in
+    both themes.
+  - 'Documented semantic color exception: wood -> Imprint ochre for the dark squares.'
+  - 'Data block follows the adaptable-code zones: role constants, one record per square,
+    plot code reading the records.'
+  - Tooltips name each square in algebraic notation (e4 - Light square) in the HTML
+    view.
   weaknesses:
-  - Light squares (elevated-surface token) sit close in luminance to the page background
-    in both themes — legible thanks to the outer frame and per-square borders, but
-    a slightly higher-contrast grid stroke would reinforce the board edge further
-    at small (400px) preview sizes.
-  - No static legend/key spelling out 'light square / dark square' — fine since the
-    checkerboard pattern and tooltip cover it, but a small caption would help on truly
-    static (non-interactive) embeds.
+  - 'SC-02 (dark): the light squares (h1, a8 and their diagonals) use the dark elevated-surface
+    #242420, which is darker than the ochre #BD8233 dark squares, so the dark render
+    shows dark corners at h1 and a8 and the standard orientation reads reversed →
+    keep the light squares lighter than the dark squares in both themes, e.g. a light
+    cream that stays constant across themes (the board is a real-world object) while
+    only the chrome flips. Likely cause: LIGHT_SQUARE = t.elevatedBg.'
+  - 'Suggestion: tick labels in t.ink rather than t.inkSoft would give the file and
+    rank letters a little more presence beside the strong board frame.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (~#FAF8F1), not pure white — matches the light theme surface.
-      Chrome: Title "chessboard-basic · javascript · chartjs · anyplot.ai" in dark ink, centered, ~50% of plot width, clearly legible. File letters a-h along the bottom and rank numbers 1-8 along the left in a softer dark grey — all clearly legible against the light background. A dark ink outer frame outlines the 8x8 board.
-      Data: 64 squares in a perfect 8x8 grid, alternating ochre (#BD8233, "dark" squares) and near-white cream (elevated-surface token, "light" squares), each with a thin subtle border. Dark square at a1 (bottom-left) and h8 (top-right); light square at h1 (bottom-right) and a8 (top-left) — matches standard chess orientation from the spec.
-      Legibility verdict: PASS.
+      Background: warm off-white #FAF8F1 around the board.
+      Chrome: title 'chessboard-basic · javascript · chartjs · anyplot.ai' in dark ink, centred, ~48 % of the width; files a-h below and ranks 1-8 left in ink-soft grey, each centred on its square; 2.5 px dark frame around the board. All readable.
+      Data: 64 squares tiling edge to edge in a true square: ochre #BD8233 dark squares and cream #FFFDF6 light squares with thin grid borders; a1 ochre, h1 cream, a8 cream, h8 ochre - correct orientation.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (~#1A1A17), not pure black — matches the dark theme surface.
-      Chrome: Same title text now in light ink, fully legible against the dark background. File/rank labels in a lighter soft grey, fully legible — no dark-on-dark issue. A light-grey outer frame outlines the board.
-      Data: Ochre squares are pixel-identical to the light render (data color held constant across themes, as required). Squares that were cream in light mode are now a dark charcoal (elevated-surface dark token) instead of white — this is the intended theme-adaptive chrome behavior for the "light square" role, not a data-color violation, and it keeps the board readable and correctly oriented (h1/a8 still the lighter of the pair relative to the theme).
-      Legibility verdict: PASS.
-
-    Both renders were viewed directly. Board orientation, square coloring, and text legibility are consistent and correct in both themes; no dark-on-dark or light-on-light failures observed.
+      Background: warm near-black #1A1A17.
+      Chrome: title in light ink, file/rank labels in light grey, light-grey frame - all readable, no dark-on-dark.
+      Data: ochre squares identical to the light render; the light squares become charcoal #242420, now darker than the ochre squares, so h1 and a8 read as dark corners (orientation visually reversed). Board stands out via the frame and the ochre tiles.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: Explicit font sizes (title 26px, ticks 16px), fully readable in both
-          themes; no dark-on-dark or light-on-light.
+        comment: Title 26 px and tick labels 16 px set explicitly; all text readable
+          in both themes (dark ink on light, light ink on dark).
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No collisions between text, squares, or frame.
+        comment: 'No collisions: labels sit outside the framed board, nothing overlaps.'
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Pixel-computed point radius tiles the 64 squares edge-to-edge with
-          no gaps.
+        comment: 64 squares tile edge to edge; both tones and the board frame clearly
+          visible in both renders.
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Ochre vs. cream/charcoal contrast is not red-green dependent.
+        comment: Ochre against cream or charcoal is a luminance contrast, no red-green
+          dependence.
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Exact 2400x2400 canvas confirmed; custom plugin enforces true 1:1
-          board aspect; nothing clipped.
+        comment: Square 2400x2400 canvas; afterLayout plugin keeps the board a true
+          square that fills the canvas; nothing clipped.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Algebraic notation (a-h, 1-8) is the correct 'axis label' for this
-          domain.
+        comment: Algebraic notation a-h / 1-8 is the right labelling; the spec permits
+          no data axes.
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Documented semantic exception (wood->ochre) per style guide; backgrounds
-          correct #FAF8F1/#1A1A17; both renders theme-correct.'
+        comment: 'Documented semantic exception (wood -> Imprint ochre #BD8233) plus
+          the elevated-surface token; backgrounds #FAF8F1 / #1A1A17 correct.'
     design_excellence:
-      score: 15
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 7
+        score: 4
         max: 8
-        passed: true
-        comment: Custom layout plugin, pixel-precise marker sizing, and a deliberate
-          documented color-semantic decision — well above generic defaults.
+        passed: false
+        comment: 'Style-guide baseline: token-driven colors and explicit sizes; nothing
+          beyond it.'
       - id: DE-02
         name: Visual Refinement
-        score: 5
-        max: 6
-        passed: true
-        comment: Grid disabled, generous padding, subtle per-square borders, crisp
-          outer frame.
-      - id: DE-03
-        name: Data Storytelling
         score: 3
         max: 6
         passed: false
-        comment: A reference chessboard grid has an inherent ceiling on hierarchy/focal-point
-          storytelling — all 64 squares carry equal weight by design.
+        comment: 'Beyond the baseline: a 2.5 px ink-soft outer frame binds the board
+          into one block and thin grid-token square borders separate the tiles cleanly.'
+      - id: DE-03
+        name: Data Storytelling
+        score: 2
+        max: 6
+        passed: false
+        comment: A reference board; no hierarchy chosen beyond the Notes.
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -141,28 +133,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Scatter-with-rect-markers is the correct native-Chart.js route to
-          a grid chart; no native grid type exists.
+        comment: 'Correct plot type: an empty 8x8 chess board, no unasked layers.'
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: Alternating squares, a-h/1-8 labels, light square at h1/a8, 1:1 aspect,
-          square borders — all present.
+        passed: false
+        comment: Alternation, 1:1 aspect, labels a-h bottom / 1-8 left and borders
+          present; in the dark render the light squares at h1/a8 are drawn darker
+          than the dark squares, so C2's orientation reads reversed (defect line).
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X/Y map to file/rank; full 8x8 range shown.
+        comment: File/rank mapped to x/y, a at left, 1 at bottom, every label centred
+          on its square.
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches the mandated format exactly; legend correctly omitted
-          (redundant given tooltip + visual pattern).
+        comment: Title matches the mandated format; no legend needed (N/A).
     data_quality:
       score: 15
       max: 15
@@ -172,19 +164,20 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: All 64 squares, both colors, both label axes.
+        comment: All 64 squares, both tones, both label sets.
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Standard chess board, neutral and plausible.
+        comment: Standard chess board, neutral.
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Fixed 8x8 exactly as specified.
+        comment: Fixed 8x8 exactly as specified; checked light squares at h1 and a8
+          in the code ((c+r)%2===1) and the light render.
     code_quality:
       score: 10
       max: 10
@@ -194,60 +187,63 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Scriptable options and a custom plugin are the idiomatic Chart.js
-          way to solve this layout problem, not needless abstraction.
+        comment: 'Reads top to bottom: role constants, data records, plot; the Chart.js
+          plugin and scriptable callbacks are what the library asks for.'
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic, no RNG.
+        comment: Fully deterministic.
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Only the global Chart / ANYPLOT_TOKENS used.
+        comment: Only the Chart global and ANYPLOT_TOKENS used.
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: No fake UI; complexity is justified by the layout problem being solved.
+        comment: Rect-point radius derived from the scale's pixel spacing (radius
+          / SQRT2 maps Chart.js' rect size correctly); no dead code.
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Mount-node contract followed; animation:false; plot-{theme}.png/.html
-          both produced.
+        comment: Mount-node contract followed, animation:false, harness writes plot-{theme}.png/.html.
     library_mastery:
-      score: 10
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
+        score: 4
         max: 5
-        passed: true
-        comment: Scriptable point color/radius, plugin lifecycle hooks (afterLayout/afterDatasetsDraw),
-          scale.configure() re-run — deep API knowledge.
+        passed: false
+        comment: Library draws the data (one scatter dataset of 64 rect points); scriptable
+          pointBackgroundColor / pointRadius from scale.getPixelForValue are idiomatic.
       - id: LM-02
         name: Distinctive Features
-        score: 5
+        score: 2
         max: 5
-        passed: true
-        comment: Custom plugin system usage is genuinely Chart.js-specific, not a
-          generic port from another library.
+        passed: false
+        comment: Plugin lifecycle hooks (afterLayout re-running scale.configure(),
+          afterDatasetsDraw) are Chart.js-specific.
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-5ee43a5243
+  rendered_at: '2026-12-15T05:58:05Z'
 impl_tags:
   dependencies: []
   techniques:
   - manual-ticks
-  - custom-plugin
+  - hover-tooltips
+  - html-export
   patterns:
   - data-generation
-  - matrix-construction
   dataprep: []
   styling:
-  - publication-ready
+  - edge-highlighting
