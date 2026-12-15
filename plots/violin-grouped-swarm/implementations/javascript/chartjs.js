@@ -1,7 +1,7 @@
 // anyplot.ai
 // violin-grouped-swarm: Grouped Violin Plot with Swarm Overlay
 // Library: chartjs 4.6.1 | JavaScript 22.23.5
-// Quality: 84/100 | Updated: 2026-12-15
+// Quality: 85/100 | Updated: 2026-12-15
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -89,7 +89,7 @@ categories.forEach((cat, ci) => {
     const cellMean = values.reduce((a, b) => a + b, 0) / n;
     const cellStd = Math.sqrt(values.reduce((a, b) => a + (b - cellMean) ** 2, 0) / n);
     const bandwidth = Math.max(1.06 * cellStd * n ** -0.2, 1e-3);
-    const lo = Math.min(...values) - bandwidth * 2;
+    const lo = Math.max(0, Math.min(...values) - bandwidth * 2);
     const hi = Math.max(...values) + bandwidth * 2;
     const samples = 50;
     const curve = [];
