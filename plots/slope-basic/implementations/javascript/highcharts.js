@@ -9,7 +9,7 @@ const t = window.ANYPLOT_TOKENS;
 const ENTITY = "Product";  // role: entity
 const VALUE_START = "Survey Wave 1";  // role: value_start
 const VALUE_END = "Survey Wave 2";  // role: value_end
-const SCORE_TITLE = "Customer Satisfaction Score";
+const SCORE_TITLE = "Customer Satisfaction Score (0–100)";
 
 // Data: replace this block with your own records, one object per row
 const data = [
@@ -64,8 +64,8 @@ Highcharts.chart("container", {
         backgroundColor: "transparent",
         animation: false,
         style: { fontFamily: "inherit" },
-        marginLeft: 170,
-        marginRight: 170,
+        marginLeft: 90,
+        marginRight: 40,
     },
     credits: { enabled: false },
     colors: t.palette,
@@ -74,13 +74,15 @@ Highcharts.chart("container", {
         style: { color: t.ink, fontSize: "22px", fontWeight: "600" },
     },
     xAxis: {
-        categories: [VALUE_START, VALUE_END],
+        tickPositions: [0, 1],
+        labels: { formatter() { return [VALUE_START, VALUE_END][this.value]; }, style: { color: t.inkSoft, fontSize: "14px" } },
         lineColor: t.inkSoft,
         tickColor: t.inkSoft,
         gridLineWidth: 0,
-        minPadding: 0.08,
-        maxPadding: 0.08,
-        labels: { style: { color: t.inkSoft, fontSize: "14px" } },
+        startOnTick: false,
+        endOnTick: false,
+        min: -0.16,
+        max: 1.16,
     },
     yAxis: {
         title: { text: SCORE_TITLE, style: { color: t.inkSoft, fontSize: "16px" } },
@@ -131,6 +133,7 @@ Highcharts.chart("container", {
             color: lineOf(d),
             data: [
                 {
+                    x: 0,
                     y: d[VALUE_START],
                     dataLabels: {
                         align: "right",
@@ -141,6 +144,7 @@ Highcharts.chart("container", {
                     },
                 },
                 {
+                    x: 1,
                     y: d[VALUE_END],
                     dataLabels: {
                         align: "left",
