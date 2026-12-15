@@ -5,7 +5,6 @@
 //# anyplot-orientation: landscape
 
 const t = window.ANYPLOT_TOKENS;
-const THEME = window.ANYPLOT_THEME;
 
 // Deterministic LCG RNG (seed 42)
 let _s = 42;
@@ -19,22 +18,33 @@ const rgba = (hex, a) => {
     return `rgba(${r},${g},${b},${a})`;
 };
 
-// FIFA pitch dimensions (meters)
+// Constants: FIFA pitch dimensions (meters) and plot-type conventions
 const PW = 105, PH = 68;
-
-// Pitch appearance — grass color is semantic (always green regardless of theme)
-const GRASS_BG = '#2d5a27';
+const PAD_Y = 2;                       // vertical breathing room around the pitch (m)
+const GRASS_BG = '#2d5a27';            // semantic grass green, same in both themes
 const PITCH_LINE = 'rgba(255,255,255,0.85)';
-
-// Imprint palette — canonical order for 4 event categories (first = brand green)
-const C_PASS  = t.palette[0]; // #009E73 brand green  — passes
-const C_SHOT  = t.palette[1]; // #C475FD lavender     — shots
-const C_TACK  = t.palette[2]; // #4467A3 blue         — tackles
-const C_INTER = t.palette[3]; // #BD8233 ochre        — interceptions
-
-// White outline makes markers pop against dark grass
 const MARK_LINE = 'rgba(255,255,255,0.65)';
-const MARK_LW   = 1.5;
+const MARK_LW = 1.5;
+const FADED_ALPHA = 0.22;              // fill opacity of unsuccessful events
+const HEAD_LEN = 1.8, HEAD_ANGLE = Math.PI / 7;  // arrowhead size (m) and half-opening
+// Per event type: marker symbol and radius (colors come from the Imprint palette in order)
+const MARKER = {
+    Pass: { symbol: 'circle', radius: 5 },
+    Shot: { symbol: 'diamond', radius: 7 },
+    Tackle: { symbol: 'triangle', radius: 6 },
+    Interception: { symbol: 'square', radius: 5 },
+};
+const SUCCESS = "Successful";          // outcome value that gets a solid fill
+const ARROW_SUCCESS_ONLY = ['Pass'];   // types whose arrows are drawn for successful events only
+const FALLBACK_MARKER = { symbol: 'circle', radius: 5 };
+
+// Columns: set these to your data's column names
+const X = "x (m)";  // role: x
+const Y = "y (m)";  // role: y
+const EVENT = "Event type";  // role: event_type
+const OUTCOME = "Outcome";  // role: outcome
+const END_X = "End x (m)";  // role: end_x
+const END_Y = "End y (m)";  // role: end_y
 
 // --- Circle / arc point generators ---
 const circlePts = (cx, cy, r, n = 60) =>
@@ -49,7 +59,14 @@ const arcPts = (cx, cy, r, a0, a1, n = 24) =>
         return { x: cx + r * Math.cos(a), y: cy + r * Math.sin(a) };
     });
 
-// --- Pitch markings as null-separated line segments ---
+// Arrow polyline: start → tip, then back along each wing of the head
+const arrowPts = (x0, y0, x1, y1) => {
+    const a = Math.atan2(y1 - y0, x1 - x0);
+    const wing = s => ({ x: x1 - HEAD_LEN * Math.cos(a + s * HEAD_ANGLE), y: y1 - HEAD_LEN * Math.sin(a + s * HEAD_ANGLE) });
+    return [{ x: x0, y: y0 }, { x: x1, y: y1 }, wing(1), { x: x1, y: y1 }, wing(-1)];
+};
+
+// Pitch markings as null-separated line segments
 function buildPitchLines() {
     const d = [];
     const seg = pts => { if (d.length) d.push(null); d.push(...pts); };
@@ -74,7 +91,7 @@ function buildPitchLines() {
     seg(circlePts(11, PH / 2, 0.6, 12));
     seg(circlePts(94, PH / 2, 0.6, 12));
     // Penalty arcs — portions of r=9.15 circle outside each penalty area
-    const la = Math.acos((16.5 - 11) / 9.15); // ~53.1°
+    const la = Math.acos((16.5 - 11) / 9.15);
     seg(arcPts(11, PH / 2, 9.15, -la, la));
     const ra = Math.acos((94 - 88.5) / 9.15);
     seg(arcPts(94, PH / 2, 9.15, Math.PI - ra, Math.PI + ra));
@@ -90,63 +107,53 @@ function buildPitchLines() {
     return d;
 }
 
-// --- Event data generation (all using rng() in fixed order for determinism) ---
+// Data: replace this block with your own events, one object per row
+const row = (type, x, y, suc, ex = null, ey = null) =>
+    ({ [X]: x, [Y]: y, [EVENT]: type, [OUTCOME]: suc ? SUCCESS : "Unsuccessful", [END_X]: ex, [END_Y]: ey });
 
-// Passes: spread across the full pitch
-const passes = Array.from({ length: 70 }, () => ({
-    x: 5 + rng() * 90, y: 2 + rng() * 64, suc: rng() > 0.28,
-    ex: 0, ey: 0
-}));
-passes.forEach(p => {
+// Passes: spread across the full pitch, end point 5-20 m away
+const passRows = Array.from({ length: 70 }, () => ({ x: 5 + rng() * 90, y: 2 + rng() * 64, suc: rng() > 0.28 })).map(p => {
     const dx = (rng() * 0.6 + 0.25) * 22 * (rng() > 0.3 ? 1 : -1);
     const dy = (rng() - 0.5) * 14;
-    p.ex = Math.min(104, Math.max(1, p.x + dx));
-    p.ey = Math.min(67, Math.max(1, p.y + dy));
+    return row("Pass", p.x, p.y, p.suc, Math.min(104, Math.max(1, p.x + dx)), Math.min(67, Math.max(1, p.y + dy)));
 });
 
-// Shots: concentrated in attacking third
-const shots = Array.from({ length: 20 }, () => ({
-    x: 72 + rng() * 28, y: 12 + rng() * 44, suc: rng() > 0.72,
-    ex: 0, ey: 0
-}));
-shots.forEach(s => {
-    const goalY = 27 + rng() * 14; // target point in goal opening
+// Shots: concentrated in the attacking third, arrow points toward the goal mouth
+const shotRows = Array.from({ length: 20 }, () => ({ x: 72 + rng() * 28, y: 12 + rng() * 44, suc: rng() > 0.72 })).map(s => {
+    const goalY = 27 + rng() * 14;
     const dx = PW - s.x, dy = goalY - s.y;
     const dist = Math.sqrt(dx * dx + dy * dy);
-    const tLen = Math.min(dist * 0.65, 14); // arrow length (fraction toward goal)
-    s.ex = s.x + (dx / dist) * tLen;
-    s.ey = s.y + (dy / dist) * tLen;
+    const tLen = Math.min(dist * 0.65, 14);
+    return row("Shot", s.x, s.y, s.suc, s.x + (dx / dist) * tLen, s.y + (dy / dist) * tLen);
 });
 
-// Tackles: distributed mid-field to defensive third
-const tackles = Array.from({ length: 28 }, () => ({
-    x: 10 + rng() * 80, y: 3 + rng() * 62, suc: rng() > 0.42
-}));
+// Tackles: mid-field to defensive third
+const tackleRows = Array.from({ length: 28 }, () => ({ x: 10 + rng() * 80, y: 3 + rng() * 62, suc: rng() > 0.42 }))
+    .map(e => row("Tackle", e.x, e.y, e.suc));
 
 // Interceptions: mid-field zone
-const inters = Array.from({ length: 22 }, () => ({
-    x: 15 + rng() * 70, y: 3 + rng() * 62, suc: rng() > 0.25
-}));
+const interceptionRows = Array.from({ length: 22 }, () => ({ x: 15 + rng() * 70, y: 3 + rng() * 62, suc: rng() > 0.25 }))
+    .map(e => row("Interception", e.x, e.y, e.suc));
 
-// Build null-separated arrow line data from events with end coords
-const arrowData = evts => {
-    const d = [];
-    evts.forEach(e => { if (d.length) d.push(null); d.push({ x: e.x, y: e.y }, { x: e.ex, y: e.ey }); });
-    return d;
+const data = [...passRows, ...shotRows, ...tackleRows, ...interceptionRows];
+
+// Plot: reads only data and the constants above
+const types = [...new Set(data.map(d => d[EVENT]))];
+const color = Object.fromEntries(types.map((ty, i) => [ty, t.palette[i % t.palette.length]]));
+const arrowTypes = types.filter(ty => data.some(d => d[EVENT] === ty && d[END_X] != null));
+const arrowData = ty => {
+    const out = [];
+    data.filter(d => d[EVENT] === ty && d[END_X] != null && (!ARROW_SUCCESS_ONLY.includes(ty) || d[OUTCOME] === SUCCESS))
+        .forEach(d => { if (out.length) out.push(null); out.push(...arrowPts(d[X], d[Y], d[END_X], d[END_Y])); });
+    return out;
 };
 
-// Per-point outcome encoding: solid fill = successful, faded fill = unsuccessful
-const markerData = (evts, color) => evts.map(e => ({
-    x: e.x, y: e.y,
-    marker: { fillColor: e.suc ? color : rgba(color, 0.22) }
-}));
-
-// X-axis padding to maintain 105:68 pitch aspect ratio
+// X-axis padding to maintain the pitch aspect ratio (equal px per meter on both axes)
 // Plot area CSS: (1600-80) × (900-170) = 1520 × 730 px  (margins top=70,right=40,bottom=100,left=40)
-// px/m constrained by height: 730 / (68+4) ≈ 10.14; x range = 1520 / 10.14 ≈ 150 m
-const X_PAD = ((1520 / (730 / (PH + 4))) - PW) / 2; // ≈ 22.4 m each side
+const X_PAD = ((1520 / (730 / (PH + 2 * PAD_Y))) - PW) / 2;
 
 Highcharts.chart("container", {
+    palette: { colorScheme: t.theme },
     chart: {
         type: "scatter",
         backgroundColor: "transparent",
@@ -162,8 +169,8 @@ Highcharts.chart("container", {
         style: { color: t.ink, fontSize: "22px", fontWeight: "600" }
     },
     subtitle: {
-        text: "Filled = successful · Faded = unsuccessful · Lines show pass/shot direction · Attacking direction →",
-        style: { color: t.inkSoft, fontSize: "13px" }
+        text: "Filled = successful · Faded = unsuccessful · Arrows show pass/shot direction · Attacking direction →",
+        style: { color: t.inkSoft, fontSize: "15px" }
     },
     xAxis: {
         min: -X_PAD, max: PW + X_PAD,
@@ -172,7 +179,7 @@ Highcharts.chart("container", {
         title: { text: null },
     },
     yAxis: {
-        min: -2, max: PH + 2,
+        min: -PAD_Y, max: PH + PAD_Y,
         lineWidth: 0, tickWidth: 0, gridLineWidth: 0,
         labels: { enabled: false },
         title: { text: null },
@@ -201,6 +208,7 @@ Highcharts.chart("container", {
             enableMouseTracking: false,
             marker: { enabled: false },
             connectNulls: false,
+            cropThreshold: Infinity,
         },
     },
     series: [
@@ -211,51 +219,23 @@ Highcharts.chart("container", {
             color: PITCH_LINE, lineWidth: 1.5,
             showInLegend: false, zIndex: 1,
         },
-        // Pass trajectory lines (successful passes only)
-        {
-            type: 'line', name: '_passArrows',
-            data: arrowData(passes.filter(p => p.suc)),
-            color: rgba(C_PASS, 0.4), lineWidth: 1.2,
+        // Direction arrows (shaft + arrowhead): successful passes, and all shots
+        ...arrowTypes.map(ty => ({
+            type: 'line', name: `_${ty}Arrows`,
+            data: arrowData(ty),
+            color: rgba(color[ty], 0.65), lineWidth: 1.5,
             showInLegend: false, zIndex: 2,
-        },
-        // Shot trajectory lines (all shots, toward goal)
-        {
-            type: 'line', name: '_shotArrows',
-            data: arrowData(shots),
-            color: rgba(C_SHOT, 0.45), lineWidth: 1.5,
-            showInLegend: false, zIndex: 2,
-        },
-        // Pass events — circle markers
-        {
-            type: 'scatter', name: 'Pass',
-            data: markerData(passes, C_PASS),
-            color: C_PASS,
-            marker: { symbol: 'circle', radius: 5, lineColor: MARK_LINE, lineWidth: MARK_LW },
+        })),
+        // Event markers: one scatter series per type, outcome encoded in the fill
+        ...types.map(ty => ({
+            type: 'scatter', name: ty,
+            data: data.filter(d => d[EVENT] === ty).map(d => ({
+                x: d[X], y: d[Y],
+                marker: { fillColor: d[OUTCOME] === SUCCESS ? color[ty] : rgba(color[ty], FADED_ALPHA) },
+            })),
+            color: color[ty],
+            marker: { symbol: (MARKER[ty] || FALLBACK_MARKER).symbol, radius: (MARKER[ty] || FALLBACK_MARKER).radius, lineColor: MARK_LINE, lineWidth: MARK_LW },
             zIndex: 4,
-        },
-        // Shot events — diamond markers
-        {
-            type: 'scatter', name: 'Shot',
-            data: markerData(shots, C_SHOT),
-            color: C_SHOT,
-            marker: { symbol: 'diamond', radius: 7, lineColor: MARK_LINE, lineWidth: MARK_LW },
-            zIndex: 4,
-        },
-        // Tackle events — triangle markers
-        {
-            type: 'scatter', name: 'Tackle',
-            data: markerData(tackles, C_TACK),
-            color: C_TACK,
-            marker: { symbol: 'triangle', radius: 6, lineColor: MARK_LINE, lineWidth: MARK_LW },
-            zIndex: 4,
-        },
-        // Interception events — square markers
-        {
-            type: 'scatter', name: 'Interception',
-            data: markerData(inters, C_INTER),
-            color: C_INTER,
-            marker: { symbol: 'square', radius: 5, lineColor: MARK_LINE, lineWidth: MARK_LW },
-            zIndex: 4,
-        },
+        })),
     ],
 });
