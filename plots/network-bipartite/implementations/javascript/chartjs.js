@@ -1,7 +1,7 @@
 // anyplot.ai
 // network-bipartite: Bipartite Network Graph
 // Library: chartjs 4.4.7 | JavaScript 22.23.2
-// Quality: 87/100 | Created: 2026-09-05
+// Quality: pending | Created: 2026-09-05
 
 // Columns: set these to your data's column names
 const SOURCE = "Author";  // role: source
