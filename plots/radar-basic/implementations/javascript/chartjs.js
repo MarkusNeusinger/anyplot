@@ -1,60 +1,46 @@
 // anyplot.ai
 // radar-basic: Basic Radar Chart
-// Library: chartjs 4.4.7 | JavaScript 22.23.1
-// Quality: 93/100 | Created: 2026-07-24
+// Library: chartjs 4.6.1 | JavaScript 22.23.5
+// Quality: 85/100 | Updated: 2026-12-15
 
 //# anyplot-orientation: square
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic) ----------------------------------------
-// Sports player statistics: two forwards compared across six attributes.
-const attributes = [
-  "Speed",
-  "Strength",
-  "Accuracy",
-  "Stamina",
-  "Agility",
-  "Vision",
-];
-const playerA = [88, 62, 79, 70, 91, 68];
-const playerB = [65, 84, 88, 75, 60, 82];
+// Columns: set these to your data's column names
+const ATTRIBUTE = "Attribute"; // role: category
+const PLAYERS = ["Kova (Forward)", "Renn (Forward)"]; // role: value
 
-// --- Mount -------------------------------------------------------------------
+// Data: sports player statistics, two forwards compared across six attributes
+const data = [
+  { [ATTRIBUTE]: "Speed", "Kova (Forward)": 88, "Renn (Forward)": 65 },
+  { [ATTRIBUTE]: "Strength", "Kova (Forward)": 62, "Renn (Forward)": 84 },
+  { [ATTRIBUTE]: "Accuracy", "Kova (Forward)": 79, "Renn (Forward)": 88 },
+  { [ATTRIBUTE]: "Stamina", "Kova (Forward)": 70, "Renn (Forward)": 75 },
+  { [ATTRIBUTE]: "Agility", "Kova (Forward)": 91, "Renn (Forward)": 60 },
+  { [ATTRIBUTE]: "Vision", "Kova (Forward)": 68, "Renn (Forward)": 82 },
+];
+
+// Plot: reads only data and the constants above
+const pointStyles = ["circle", "triangle", "rect", "rectRot"];
+const datasets = PLAYERS.map((player, i) => ({
+  label: player,
+  data: data.map((d) => d[player] ?? null),
+  borderColor: t.palette[i],
+  backgroundColor: `${t.palette[i]}40`,
+  borderWidth: 3,
+  pointBackgroundColor: t.palette[i],
+  pointBorderColor: t.pageBg,
+  pointBorderWidth: 2,
+  pointRadius: 6,
+  pointStyle: pointStyles[i % pointStyles.length],
+}));
+
 const canvas = document.createElement("canvas");
 document.getElementById("container").appendChild(canvas);
 
-// --- Chart ---------------------------------------------------------------
 new Chart(canvas, {
   type: "radar",
-  data: {
-    labels: attributes,
-    datasets: [
-      {
-        label: "Kova (Forward)",
-        data: playerA,
-        borderColor: t.palette[0],
-        backgroundColor: `${t.palette[0]}40`,
-        borderWidth: 3,
-        pointBackgroundColor: t.palette[0],
-        pointBorderColor: t.pageBg,
-        pointBorderWidth: 2,
-        pointRadius: 6,
-        pointStyle: "circle",
-      },
-      {
-        label: "Renn (Forward)",
-        data: playerB,
-        borderColor: t.palette[1],
-        backgroundColor: `${t.palette[1]}40`,
-        borderWidth: 3,
-        pointBackgroundColor: t.palette[1],
-        pointBorderColor: t.pageBg,
-        pointBorderWidth: 2,
-        pointRadius: 6,
-        pointStyle: "triangle",
-      },
-    ],
-  },
+  data: { labels: data.map((d) => d[ATTRIBUTE]), datasets },
   options: {
     responsive: true,
     maintainAspectRatio: false,
@@ -65,13 +51,6 @@ new Chart(canvas, {
         text: "radar-basic · javascript · chartjs · anyplot.ai",
         color: t.ink,
         font: { size: 22 },
-        padding: { bottom: 4 },
-      },
-      subtitle: {
-        display: true,
-        text: "Kova's biggest edge is Agility (+31); Renn's is Strength (+22)",
-        color: t.inkSoft,
-        font: { size: 16, style: "italic" },
         padding: { bottom: 20 },
       },
       legend: {
@@ -96,13 +75,7 @@ new Chart(canvas, {
         },
         grid: { color: t.grid },
         angleLines: { color: t.grid },
-        pointLabels: {
-          color: t.ink,
-          font: (ctx) => ({
-            size: 15,
-            weight: attributes[ctx.index] === "Agility" ? "bold" : "normal",
-          }),
-        },
+        pointLabels: { color: t.ink, font: { size: 15 } },
       },
     },
   },
