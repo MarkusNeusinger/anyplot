@@ -5,7 +5,11 @@
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Deterministic PRNG (mulberry32) ----------------------------------------
+// Columns: set these to your data's column names
+const COMMUTE = "Commute Time (minutes)"; // role: values
+
+// Data: replace this block with your own records, one object per row
+// Deterministic PRNG (mulberry32) for the daily commute times, right-skewed
 function mulberry32(seed) {
   return function () {
     seed |= 0;
@@ -23,15 +27,15 @@ function randomNormal() {
   return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
 }
 
-// --- Data: daily commute times (minutes), right-skewed ----------------------
-const n = 400;
-const commuteMinutes = [];
-for (let i = 0; i < n; i++) {
-  const minutes = Math.exp(3.1 + 0.35 * randomNormal());
-  commuteMinutes.push(Math.max(4, minutes));
-}
+const data = Array.from({ length: 400 }, () => ({
+  [COMMUTE]: Math.max(4, Math.exp(3.1 + 0.35 * randomNormal())),
+}));
 
-// --- Kernel density estimate (Gaussian kernel, Silverman bandwidth) --------
+// Plot: reads only data and the constants above
+const commuteMinutes = data.map((d) => d[COMMUTE]).filter((v) => v != null);
+const n = commuteMinutes.length;
+
+// Kernel density estimate (Gaussian kernel, Silverman bandwidth) --------
 const mean = commuteMinutes.reduce((a, b) => a + b, 0) / n;
 const variance =
   commuteMinutes.reduce((a, b) => a + (b - mean) ** 2, 0) / (n - 1);
@@ -126,7 +130,7 @@ new Chart(canvas, {
         grid: { display: false },
         title: {
           display: true,
-          text: "Commute Time (minutes)",
+          text: COMMUTE,
           color: t.ink,
           font: { size: 16 },
         },
