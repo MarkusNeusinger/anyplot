@@ -1,7 +1,7 @@
 // anyplot.ai
 // marimekko-basic: Basic Marimekko Chart
 // Library: highcharts 12.6.0 | JavaScript 22.23.1
-// Quality: 90/100 | Created: 2026-07-24
+// Quality: pending | Created: 2026-07-24
 
 //# anyplot-orientation: landscape
 
