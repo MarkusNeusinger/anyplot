@@ -7,10 +7,9 @@
 const t = window.ANYPLOT_TOKENS;
 
 // Constants
-const QR_TEXT = "https://anyplot.ai"; // content to encode
 const MASK_IDX = 0; // mask pattern 0: (row + col) % 2 === 0
 
-// Data: a QR code is generated, so the block encodes QR_TEXT into a 25x25 module matrix (1 = dark)
+// QR encoder helpers: turn text into a 25x25 module matrix (1 = dark module)
 // ── GF(256) arithmetic for Reed-Solomon (primitive poly 0x11D) ───────────────
 const GF_EXP = new Uint8Array(512);
 const GF_LOG = new Uint8Array(256);
@@ -133,17 +132,7 @@ function buildMatrix(text, maskIdx) {
   for (const cw of [...dataCW, ...ecCW])
     for (let i = 7; i >= 0; i--) allBits.push((cw >> i) & 1);
 
-  const MASKS = [
-    (r, c) => (r + c) % 2 === 0,
-    (r, c) => r % 2 === 0,
-    (r, c) => c % 3 === 0,
-    (r, c) => (r + c) % 3 === 0,
-    (r, c) => (Math.floor(r / 2) + Math.floor(c / 3)) % 2 === 0,
-    (r, c) => (r * c) % 2 + (r * c) % 3 === 0,
-    (r, c) => ((r * c) % 2 + (r * c) % 3) % 2 === 0,
-    (r, c) => ((r + c) % 2 + (r * c) % 3) % 2 === 0,
-  ];
-  const maskFn = MASKS[maskIdx];
+  const maskFn = (r, c) => (r + c) % 2 === 0; // mask pattern 0, matches MASK_IDX
   let bitIdx = 0;
   let upward = true;
   for (let col = N - 1; col > 0; col -= 2) {
@@ -179,97 +168,79 @@ function buildMatrix(text, maskIdx) {
   return mat;
 }
 
-const data = buildMatrix(QR_TEXT, MASK_IDX);
+// Columns: the spec's inputs
+const CONTENT = "content"; // role: content
+const EC_LEVEL = "error_correction"; // role: error_correction
+
+// Data: one record, the text to encode and its error correction level (the encoder below supports M)
+const data = [{ [CONTENT]: "https://anyplot.ai", [EC_LEVEL]: "M" }];
 
 // Plot
-const QR_N = data.length;
+const matrix = buildMatrix(data[0][CONTENT], MASK_IDX);
+const N = matrix.length; // modules per side
+const QUIET = 4; // quiet zone, in modules
+const SPAN = N + 2 * QUIET;
+const CELL = 30; // CSS px per module, a whole number so the squares meet without seams
+const SIDE = SPAN * CELL;
+const size = window.ANYPLOT_SIZE;
+const sideGap = (size.width - SIDE) / 2;
 
-// ── Chart.js plugin: renders QR code inside the chart canvas ─────────────────
-const qrPlugin = {
-  id: 'qrcode',
-  beforeDraw(chart) {
-    // Fill page background before Chart.js draws anything
-    chart.ctx.fillStyle = t.pageBg;
-    chart.ctx.fillRect(0, 0, chart.width, chart.height);
-  },
-  afterDraw(chart) {
-    const ctx = chart.ctx;
-    const ca = chart.chartArea;
-    const caW = ca.right - ca.left;
-    const caH = ca.bottom - ca.top;
-
-    const QUIET = 4;
-    const totalModules = QR_N + QUIET * 2; // 33 modules (incl. quiet zone)
-    const PAD = 16;
-    const LABEL_H = 90; // vertical space for URL + version note below QR
-
-    const availForQR = Math.min(caW - PAD * 2, caH - LABEL_H - PAD);
-    const cellSize = Math.floor(availForQR / totalModules);
-    const qrPx = totalModules * cellSize;
-    const qrLeft = ca.left + Math.round((caW - qrPx) / 2);
-    const qrTop = ca.top + PAD;
-
-    // White card required for QR scannability
+// White tile behind the code: the quiet zone and the scan contrast, kept in both themes
+const tile = {
+  id: "tile",
+  beforeDatasetsDraw(chart) {
+    const { ctx, chartArea: ca } = chart;
+    ctx.save();
     ctx.fillStyle = "#FFFFFF";
-    ctx.fillRect(qrLeft, qrTop, qrPx, qrPx);
-
-    // QR modules: black on white
-    ctx.fillStyle = "#000000";
-    for (let r = 0; r < QR_N; r++) {
-      for (let c = 0; c < QR_N; c++) {
-        if (data[r][c] === 1) {
-          ctx.fillRect(
-            qrLeft + (QUIET + c) * cellSize,
-            qrTop + (QUIET + r) * cellSize,
-            cellSize,
-            cellSize
-          );
-        }
-      }
-    }
-
-    // URL label below QR
-    const centerX = ca.left + caW / 2;
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    ctx.fillStyle = t.inkSoft;
-    ctx.font = `20px "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace`;
-    ctx.fillText(QR_TEXT, centerX, qrTop + qrPx + 36);
-
-    // Version + EC level note
-    ctx.font = `18px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif`;
-    ctx.fillText("Version 2 · Error Correction M (15%)", centerX, qrTop + qrPx + 70);
-  }
+    ctx.fillRect(ca.left, ca.top, ca.right - ca.left, ca.bottom - ca.top);
+    ctx.restore();
+  },
 };
 
-// ── Mount canvas and instantiate Chart.js ─────────────────────────────────────
 const canvas = document.createElement("canvas");
 document.getElementById("container").appendChild(canvas);
 
 new Chart(canvas, {
-  type: 'scatter',
-  data: { datasets: [] },
-  plugins: [qrPlugin],
+  type: "scatter",
+  plugins: [tile],
+  data: {
+    datasets: [{
+      label: data[0][CONTENT],
+      data: matrix.flatMap((cells, r) => Array.from(cells, (v, c) => (v === 1 ? { x: c, y: r } : null)).filter(Boolean)),
+      pointStyle: "rect",
+      radius: (CELL + 0.5) / Math.SQRT2, // 'rect' side = radius * sqrt(2); the half pixel closes antialiasing seams
+      hoverRadius: (CELL + 0.5) / Math.SQRT2,
+      backgroundColor: "#000000",
+      borderWidth: 0,
+    }],
+  },
   options: {
     responsive: true,
     maintainAspectRatio: false,
     animation: false,
-    layout: {
-      padding: { bottom: 20 }
-    },
+    layout: { padding: { left: sideGap, right: sideGap, top: 34, bottom: 34 } },
     plugins: {
       title: {
         display: true,
         text: "qrcode-basic · javascript · chartjs · anyplot.ai",
         color: t.ink,
-        font: { size: 22, weight: '600' },
-        padding: { top: 16, bottom: 12 }
+        font: { size: 22, weight: "600", lineHeight: "30px" },
+        padding: { top: 16, bottom: 12 },
+      },
+      subtitle: {
+        display: true,
+        position: "bottom",
+        text: [data[0][CONTENT], `Version 2 · Error Correction ${data[0][EC_LEVEL]} (15%)`],
+        color: t.inkSoft,
+        font: { size: 20, lineHeight: "28px" },
+        padding: { top: 12, bottom: 16 },
       },
       legend: { display: false },
+      tooltip: { enabled: false },
     },
     scales: {
-      x: { display: false },
-      y: { display: false },
+      x: { display: false, min: -QUIET - 0.5, max: N + QUIET - 0.5 },
+      y: { display: false, reverse: true, min: -QUIET - 0.5, max: N + QUIET - 0.5 },
     },
   },
 });
