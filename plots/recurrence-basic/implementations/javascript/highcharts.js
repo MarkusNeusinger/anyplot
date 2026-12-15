@@ -60,6 +60,11 @@ const chart = Highcharts.chart("container", {
         animation: false,
         style: { fontFamily: "inherit" },
         spacing: [20, 20, 20, 20],
+        // Margins sum to 200 px on each axis of the 1200 px mount, so the plot area is exactly square
+        marginTop: 90,
+        marginBottom: 110,
+        marginLeft: 110,
+        marginRight: 90,
         plotBorderWidth: 0
     },
     credits: { enabled: false },
