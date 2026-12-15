@@ -1,24 +1,26 @@
 // anyplot.ai
 // qq-basic: Basic Q-Q Plot
-// Library: chartjs 4.4.7 | JavaScript 22.23.1
-// Quality: 92/100 | Created: 2026-07-24
+// Library: chartjs 4.6.1 | JavaScript 22.23.5
+// Quality: 83/100 | Updated: 2026-12-15
 //# anyplot-orientation: landscape
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Deterministic PRNG (Park-Miller LCG) + Box-Muller normal sampler ------
-let seed = 42;
-function nextUniform() {
-  seed = (seed * 16807) % 2147483647;
-  return seed / 2147483647;
-}
-function nextStandardNormal() {
-  const u1 = Math.max(nextUniform(), 1e-12);
-  const u2 = nextUniform();
-  return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
+// Seeded Park-Miller LCG + Box-Muller sampler, so the sample is reproducible
+function makeNormalSampler(seed) {
+  let state = seed;
+  const uniform = () => {
+    state = (state * 16807) % 2147483647;
+    return state / 2147483647;
+  };
+  return () => {
+    const u1 = Math.max(uniform(), 1e-12);
+    const u2 = uniform();
+    return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
+  };
 }
 
-// --- Inverse standard-normal CDF (Acklam's rational approximation) --------
+// Inverse standard-normal CDF (Acklam's rational approximation)
 function normInv(p) {
   const a = [-3.969683028665376e1, 2.209460984245205e2, -2.759285104469687e2,
     1.383577518672690e2, -3.066479806614716e1, 2.506628277459239e0];
@@ -29,109 +31,65 @@ function normInv(p) {
   const d = [7.784695709041462e-3, 3.224671290700398e-1, 2.445134137142996e0,
     3.754408661907416e0];
   const pLow = 0.02425;
-  const pHigh = 1 - pLow;
   if (p < pLow) {
     const q = Math.sqrt(-2 * Math.log(p));
     return (((((c[0] * q + c[1]) * q + c[2]) * q + c[3]) * q + c[4]) * q + c[5]) /
       ((((d[0] * q + d[1]) * q + d[2]) * q + d[3]) * q + 1);
   }
-  if (p <= pHigh) {
+  if (p <= 1 - pLow) {
     const q = p - 0.5;
     const r = q * q;
     return (((((a[0] * r + a[1]) * r + a[2]) * r + a[3]) * r + a[4]) * r + a[5]) * q /
       (((((b[0] * r + b[1]) * r + b[2]) * r + b[3]) * r + b[4]) * r + 1);
   }
-  const q = Math.sqrt(-2 * Math.log(1 - p));
-  return -(((((c[0] * q + c[1]) * q + c[2]) * q + c[3]) * q + c[4]) * q + c[5]) /
-    ((((d[0] * q + d[1]) * q + d[2]) * q + d[3]) * q + 1);
+  return -normInv(1 - p);
 }
 
-// --- Data: standardized residuals from a precision gauge calibration run ---
-// (z-scores; a Q-Q plot against the standard normal tests whether the
-// instrument's error distribution supports the normality assumption behind
-// its control-chart limits)
-const n = 100;
-const residuals = [];
-for (let i = 0; i < n; i++) residuals.push(nextStandardNormal());
-residuals.sort((x, y) => x - y);
+// Columns: set these to your data's column names
+const RESIDUAL = "Standardized residual";  // role: sample
 
-const qqPoints = residuals.map((sampleQuantile, i) => ({
-  x: normInv((i + 0.5) / n),
-  y: sampleQuantile,
-}));
+// Data: standardized residuals from a precision gauge calibration run
+const nextNormal = makeNormalSampler(42);
+const data = Array.from({ length: 100 }, () => ({ [RESIDUAL]: nextNormal() }));
 
-// The point with the largest departure from the reference line — the visual
-// signature of the heavy-tail/outlier behavior this plot is meant to surface.
-const maxDevPoint = qqPoints.reduce((worst, p) =>
-  Math.abs(p.y - p.x) > Math.abs(worst.y - worst.x) ? p : worst
-);
+// Plot: reads only data and the constants above
+const sample = data.map((d) => d[RESIDUAL]).filter((v) => v != null).sort((x, y) => x - y);
+const n = sample.length;
+const qqPoints = sample.map((y, i) => ({ x: normInv((i + 0.5) / n), y }));
 
-// 45-degree reference line spanning the data range, with a little padding.
-// The axis min/max below are set explicitly to this same [lo - pad, hi + pad]
-// range, so the dashed line always reaches the plot corners instead of
-// stopping short of Chart.js's auto-scaled (and independently rounded) extent.
-const allCoords = qqPoints.flatMap((p) => [p.x, p.y]);
-const lo = Math.min(...allCoords);
-const hi = Math.max(...allCoords);
-const pad = (hi - lo) * 0.08;
-const axisMin = lo - pad;
-const axisMax = hi + pad;
-const referenceLine = [
-  { x: axisMin, y: axisMin },
-  { x: axisMax, y: axisMax },
-];
+// Reference line through the quartiles of the sample and of the standard normal
+const quantile = (p) => {
+  const pos = p * (n - 1);
+  const lower = Math.floor(pos);
+  return sample[lower] + (sample[Math.min(lower + 1, n - 1)] - sample[lower]) * (pos - lower);
+};
+const slope = (quantile(0.75) - quantile(0.25)) / (normInv(0.75) - normInv(0.25));
+const intercept = quantile(0.25) - slope * normInv(0.25);
 
-// --- Mount -------------------------------------------------------------------
+const xs = qqPoints.map((p) => p.x);
+const ys = qqPoints.map((p) => p.y);
+const xPad = (Math.max(...xs) - Math.min(...xs)) * 0.06;
+const yPad = (Math.max(...ys) - Math.min(...ys)) * 0.06;
+const xMin = Math.min(...xs) - xPad;
+const xMax = Math.max(...xs) + xPad;
+const yMin = Math.min(...ys) - yPad;
+const yMax = Math.max(...ys) + yPad;
+const referenceLine = [xMin, xMax].map((x) => ({ x, y: intercept + slope * x }));
+
 const canvas = document.createElement('canvas');
 document.getElementById('container').appendChild(canvas);
 
-// --- Title — scale font size for length (baseline: 22px at 67 chars) -------
+// Title font scales with length (baseline: 22px at 67 chars)
 const titleText = 'Calibration Residuals · qq-basic · javascript · chartjs · anyplot.ai';
 const titleSize = Math.max(14, Math.round(22 * 67 / titleText.length));
 
-// --- Custom plugin: callout labeling the largest tail deviation ------------
-// A native Chart.js plugin (afterDatasetsDraw hook) rather than a bundled
-// datalabels plugin — draws a leader line + text pointing at the point that
-// diverges most from the reference line, reinforcing the outlier/heavy-tail
-// story the spec calls for.
-const tailCalloutPlugin = {
-  id: 'tailCallout',
-  afterDatasetsDraw(chart) {
-    const { ctx, chartArea, scales } = chart;
-    const px = scales.x.getPixelForValue(maxDevPoint.x);
-    const py = scales.y.getPixelForValue(maxDevPoint.y);
-    const cx = (chartArea.left + chartArea.right) / 2;
-    const cy = (chartArea.top + chartArea.bottom) / 2;
-    const dirX = px >= cx ? 1 : -1;
-    const dirY = py >= cy ? 1 : -1;
-    const labelX = px + dirX * 90;
-    const labelY = py + dirY * 30;
-
-    ctx.save();
-    ctx.strokeStyle = t.inkSoft;
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.moveTo(px, py);
-    ctx.lineTo(labelX, labelY);
-    ctx.stroke();
-
-    ctx.fillStyle = t.inkSoft;
-    ctx.font = '13px sans-serif';
-    ctx.textAlign = dirX > 0 ? 'left' : 'right';
-    ctx.textBaseline = 'middle';
-    ctx.fillText('Largest tail deviation', labelX + dirX * 4, labelY);
-    ctx.restore();
-  },
-};
-
-// --- Chart -------------------------------------------------------------------
 new Chart(canvas, {
   type: 'scatter',
   data: {
     datasets: [
       {
         type: 'line',
-        label: 'Reference Line (y = x)',
+        label: 'Quartile Reference Line',
         data: referenceLine,
         borderColor: t.ink,
         borderDash: [10, 6],
@@ -153,7 +111,6 @@ new Chart(canvas, {
       },
     ],
   },
-  plugins: [tailCalloutPlugin],
   options: {
     responsive: true,
     maintainAspectRatio: false,
@@ -167,23 +124,23 @@ new Chart(canvas, {
         padding: { top: 8, bottom: 16 },
       },
       legend: {
-        labels: { color: t.ink, font: { size: 15 }, boxWidth: 22, padding: 14 },
+        labels: { color: t.ink, font: { size: 16 }, boxWidth: 22, padding: 14 },
       },
     },
     scales: {
       x: {
-        min: axisMin,
-        max: axisMax,
+        min: xMin,
+        max: xMax,
         title: { display: true, text: 'Theoretical Quantiles', color: t.ink, font: { size: 16 } },
-        ticks: { color: t.inkSoft, font: { size: 13 } },
+        ticks: { color: t.inkSoft, font: { size: 14 } },
         grid: { color: t.grid },
         border: { color: t.inkSoft },
       },
       y: {
-        min: axisMin,
-        max: axisMax,
+        min: yMin,
+        max: yMax,
         title: { display: true, text: 'Sample Quantiles', color: t.ink, font: { size: 16 } },
-        ticks: { color: t.inkSoft, font: { size: 13 } },
+        ticks: { color: t.inkSoft, font: { size: 14 } },
         grid: { color: t.grid },
         border: { color: t.inkSoft },
       },
