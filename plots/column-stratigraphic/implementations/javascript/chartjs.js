@@ -1,7 +1,7 @@
 // anyplot.ai
 // column-stratigraphic: Stratigraphic Column with Lithology Patterns
 // Library: chartjs 4.6.1 | JavaScript 22.23.5
-// Quality: 75/100 | Updated: 2026-12-15
+// Quality: 85/100 | Updated: 2026-12-15
 //# anyplot-orientation: landscape
 
 const t = window.ANYPLOT_TOKENS;
@@ -150,7 +150,7 @@ const datasets = layers.map((l) => ({
   borderWidth: 1.6,
   borderSkipped: false,
   categoryPercentage: 0.92,
-  barPercentage: 0.34,
+  barPercentage: 0.5,
 }));
 
 // --- Plugin: formation / age / thickness labels, unconformity --------------
@@ -244,6 +244,7 @@ new Chart(canvas, {
             LITHOS.map((l) => ({
               text: l.label,
               fillStyle: patterns[l.key],
+              fontColor: INK,
               strokeStyle: INK,
               lineWidth: 1.4,
             })),
