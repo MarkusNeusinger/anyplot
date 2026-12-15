@@ -67,16 +67,26 @@ new Chart(canvas, {
       legend: {
         position: "bottom",
         align: "center",
-        labels: { color: t.ink, font: { size: 14 }, boxWidth: 16, padding: 12 },
+        labels: { color: t.ink, font: { size: 16 }, boxWidth: 16, padding: 12 },
       },
     },
     scales: {
       r: {
+        // half a sector back, so each wedge is centered on its compass bearing
+        startAngle: -180 / directions.length,
         beginAtZero: true,
         ticks: {
           color: t.inkSoft,
-          backdropColor: "transparent",
+          backdropColor: t.pageBg,
+          backdropPadding: 2,
           font: { size: 14 },
+          z: 1,
+        },
+        pointLabels: {
+          display: true,
+          centerPointLabels: true,
+          color: t.ink,
+          font: { size: 16 },
         },
         grid: { color: t.grid },
         angleLines: { color: t.grid },
