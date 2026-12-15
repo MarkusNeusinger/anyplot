@@ -6,25 +6,30 @@
 //# anyplot-orientation: landscape
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data: train/validation cross-entropy loss over 60 epochs ---------------
-// Deterministic — no RNG needed, both curves are closed-form functions of epoch.
-const EPOCHS = 60;
-const epochs = [];
-const trainLoss = [];
-const valLoss = [];
-for (let e = 1; e <= EPOCHS; e++) {
-  epochs.push(e);
-  trainLoss.push(2.6 * Math.exp(-0.085 * e) + 0.06 + 0.015 * Math.sin(e * 0.9));
-  // Validation loss tracks training loss early on, then overfitting sets in:
-  // a slow quadratic climb overtakes the exponential decay past ~epoch 30.
-  valLoss.push(2.7 * Math.exp(-0.07 * e) + 0.00033 * (e - 1) ** 2 + 0.09 + 0.02 * Math.sin(e * 0.7 + 1));
-}
+// Columns: set these to your data's column names
+const EPOCH = "Epoch";  // role: epoch
+const TRAIN_LOSS = "Training loss";  // role: train_loss
+const VAL_LOSS = "Validation loss";  // role: val_loss
 
-// --- Optimal early-stopping point: epoch with minimum validation loss -------
-let minIdx = 0;
-for (let i = 1; i < valLoss.length; i++) {
-  if (valLoss[i] < valLoss[minIdx]) minIdx = i;
-}
+// Data: replace this block with your own records, one object per epoch.
+// Deterministic closed-form curves, no RNG; validation loss tracks training
+// loss early on, then a slow quadratic climb overtakes the decay past ~epoch 30.
+const data = Array.from({ length: 60 }, (_, i) => {
+  const e = i + 1;
+  return {
+    [EPOCH]: e,
+    [TRAIN_LOSS]: 2.6 * Math.exp(-0.085 * e) + 0.06 + 0.015 * Math.sin(e * 0.9),
+    [VAL_LOSS]: 2.7 * Math.exp(-0.07 * e) + 0.00033 * (e - 1) ** 2 + 0.09 + 0.02 * Math.sin(e * 0.7 + 1),
+  };
+});
+
+// Plot: reads only data and the constants above
+const epochs = data.map((d) => d[EPOCH]);
+const trainLoss = data.map((d) => d[TRAIN_LOSS]);
+const valLoss = data.map((d) => d[VAL_LOSS]);
+
+// Optimal early-stopping point: epoch with minimum validation loss
+const minIdx = valLoss.indexOf(Math.min(...valLoss.filter((v) => v != null)));
 const stopEpoch = epochs[minIdx];
 const stopLoss = valLoss[minIdx];
 
@@ -68,7 +73,7 @@ new Chart(canvas, {
     labels: epochs,
     datasets: [
       {
-        label: "Training loss",
+        label: TRAIN_LOSS,
         data: trainLoss,
         borderColor: t.palette[0],
         backgroundColor: t.palette[0],
@@ -78,7 +83,7 @@ new Chart(canvas, {
         tension: 0.15,
       },
       {
-        label: "Validation loss",
+        label: VAL_LOSS,
         data: valLoss,
         borderColor: t.palette[1],
         backgroundColor: t.palette[1],
@@ -131,12 +136,12 @@ new Chart(canvas, {
     scales: {
       x: {
         type: "linear",
-        title: { display: true, text: "Epoch", color: t.ink, font: { size: 20 }, padding: { top: 14 } },
+        title: { display: true, text: EPOCH, color: t.ink, font: { size: 20 }, padding: { top: 14 } },
         ticks: { color: t.inkSoft, font: { size: 16 }, stepSize: 10 },
         grid: { display: false },
         border: { display: false },
-        min: 1,
-        max: EPOCHS,
+        min: Math.min(...epochs),
+        max: Math.max(...epochs),
       },
       y: {
         title: {
