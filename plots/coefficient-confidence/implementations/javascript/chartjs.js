@@ -1,7 +1,7 @@
 // anyplot.ai
 // coefficient-confidence: Coefficient Plot with Confidence Intervals
 // Library: chartjs 4.6.1 | JavaScript 22.23.5
-// Quality: 81/100 | Updated: 2026-12-15
+// Quality: 84/100 | Updated: 2026-12-15
 
 //# anyplot-orientation: landscape
 const t = window.ANYPLOT_TOKENS;
@@ -37,7 +37,8 @@ const labels = data.map((d) => d[VARIABLE]);
 const ciRanges = data.map((d) => [d[CI_LOWER], d[CI_UPPER]]);
 const significantEstimates = data.map((d) => (d[SIGNIFICANT] ? [d[COEFFICIENT] - half, d[COEFFICIENT] + half] : null));
 const notSignificantEstimates = data.map((d) => (d[SIGNIFICANT] ? null : [d[COEFFICIENT] - half, d[COEFFICIENT] + half]));
-const zeroLine = labels.map((label) => ({ x: 0, y: label }));
+// The zero line sits on a hidden 0..1 value axis, so it spans the full plot height
+const zeroLine = [{ x: 0, y: 0 }, { x: 0, y: 1 }];
 
 const canvas = document.createElement("canvas");
 document.getElementById("container").appendChild(canvas);
@@ -54,9 +55,12 @@ new Chart(canvas, {
         borderWidth: 0,
         barThickness: 6,
         borderSkipped: false,
+        grouped: false,
+        yAxisID: "y",
       },
       {
         type: "line",
+        yAxisID: "yZero",
         label: "Zero effect",
         data: zeroLine,
         borderColor: t.inkSoft,
@@ -74,6 +78,8 @@ new Chart(canvas, {
         barThickness: 20,
         borderRadius: 10,
         borderSkipped: false,
+        grouped: false,
+        yAxisID: "y",
       },
       {
         label: "Not significant",
@@ -83,6 +89,8 @@ new Chart(canvas, {
         barThickness: 20,
         borderRadius: 10,
         borderSkipped: false,
+        grouped: false,
+        yAxisID: "y",
       },
     ],
   },
@@ -112,6 +120,7 @@ new Chart(canvas, {
         ticks: { color: t.inkSoft, font: { size: 14 } },
         grid: { color: t.grid },
       },
+      yZero: { type: "linear", min: 0, max: 1, display: false, grid: { display: false } },
       y: {
         ticks: { color: t.ink, font: { size: 15 } },
         grid: { display: false },
