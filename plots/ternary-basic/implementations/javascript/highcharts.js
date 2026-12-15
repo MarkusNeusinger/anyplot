@@ -36,11 +36,11 @@ const data = Array.from({ length: 48 }, (_, i) => {
 // Barycentric -> Cartesian: Sand at the apex, Silt bottom-left, Clay bottom-right.
 // x = 0.5 * sand_frac + clay_frac, y = sand_frac * TRI_H
 const TRI_H = Math.sqrt(3) / 2;
-const PLOT_MARGIN_LR = 100;
-const PLOT_MARGIN_TOP = 100;
-const PLOT_MARGIN_BOTTOM = 100; // marginTop + marginBottom == 2 * marginLR -> square plot area
+const PLOT_MARGIN_LR = 60;
+const PLOT_MARGIN_TOP = 90;
+const PLOT_MARGIN_BOTTOM = 110; // plot area 2280 x 2200 px for an x span of 1.12 and a y span of 1.08 -> equal px per unit
 
-Highcharts.chart("container", {
+const chart = Highcharts.chart("container", {
   palette: { colorScheme: t.theme },
   chart: {
     type: "scatter",
@@ -51,91 +51,6 @@ Highcharts.chart("container", {
     marginTop: PLOT_MARGIN_TOP,
     marginBottom: PLOT_MARGIN_BOTTOM,
     style: { fontFamily: "inherit" },
-    events: {
-      render: function () {
-        const chart = this;
-        if (chart.ternaryFrame) chart.ternaryFrame.destroy();
-        const group = chart.renderer.g("ternary-frame").add();
-        chart.ternaryFrame = group;
-
-        const xAxis = chart.xAxis[0];
-        const yAxis = chart.yAxis[0];
-        const toPx = (x, y) => [xAxis.toPixels(x), yAxis.toPixels(y)];
-
-        const apex = toPx(0.5, TRI_H); // Sand
-        const bottomLeft = toPx(0, 0); // Silt
-        const bottomRight = toPx(1, 0); // Clay
-
-        // Outer triangle
-        chart.renderer
-          .path(["M", apex[0], apex[1], "L", bottomRight[0], bottomRight[1], "L", bottomLeft[0], bottomLeft[1], "Z"])
-          .attr({ stroke: t.inkSoft, "stroke-width": 2, fill: "none" })
-          .add(group);
-
-        // Internal gridlines at 20% composition steps
-        [0.2, 0.4, 0.6, 0.8].forEach((k) => {
-          const sandLine = [toPx(0.5 * k, k * TRI_H), toPx(1 - 0.5 * k, k * TRI_H)];
-          const siltLine = [toPx(1 - k, 0), toPx(0.5 * (1 - k), (1 - k) * TRI_H)];
-          const clayLine = [toPx(k, 0), toPx(0.5 + 0.5 * k, (1 - k) * TRI_H)];
-          [sandLine, siltLine, clayLine].forEach(([from, to]) => {
-            chart.renderer
-              .path(["M", from[0], from[1], "L", to[0], to[1]])
-              .attr({ stroke: t.grid, "stroke-width": 1 })
-              .add(group);
-          });
-        });
-
-        // Vertex labels
-        [
-          { text: SAND.split(" ")[0], x: 0.5, y: TRI_H, nx: 0, ny: 0.06, anchor: "middle" },
-          { text: SILT.split(" ")[0], x: 0, y: 0, nx: -0.07, ny: 0.06, anchor: "end" },
-          { text: CLAY.split(" ")[0], x: 1, y: 0, nx: 0.07, ny: 0.06, anchor: "start" },
-        ].forEach((v) => {
-          const [px, py] = toPx(v.x + v.nx, v.y + v.ny);
-          chart.renderer
-            .text(v.text, px, py)
-            .attr({ align: v.anchor })
-            .css({ color: t.ink, fontSize: "18px", fontWeight: "600" })
-            .add(group);
-        });
-
-        // Edge tick labels (% composition, every 20%) with short outward tick marks
-        const edgeTicks = [];
-        [0.2, 0.4, 0.6, 0.8].forEach((k) => {
-          edgeTicks.push({ x: k, y: 0, nx: 0, ny: -0.055, anchor: "middle", label: Math.round(100 * k) }); // Clay, bottom edge
-          edgeTicks.push({
-            x: 0.5 * (1 - k),
-            y: (1 - k) * TRI_H,
-            nx: -0.055,
-            ny: 0.03,
-            anchor: "end",
-            label: Math.round(100 * k),
-          }); // Silt, left edge
-          edgeTicks.push({
-            x: 1 - 0.5 * k,
-            y: k * TRI_H,
-            nx: 0.055,
-            ny: 0.03,
-            anchor: "start",
-            label: Math.round(100 * k),
-          }); // Sand, right edge
-        });
-        edgeTicks.forEach((tick) => {
-          const [tx1, ty1] = toPx(tick.x, tick.y);
-          const [tx2, ty2] = toPx(tick.x + tick.nx * 0.4, tick.y + tick.ny * 0.4);
-          chart.renderer
-            .path(["M", tx1, ty1, "L", tx2, ty2])
-            .attr({ stroke: t.inkSoft, "stroke-width": 1 })
-            .add(group);
-          const [lx, ly] = toPx(tick.x + tick.nx, tick.y + tick.ny);
-          chart.renderer
-            .text(String(tick.label), lx, ly)
-            .attr({ align: tick.anchor })
-            .css({ color: t.inkSoft, fontSize: "12px" })
-            .add(group);
-        });
-      },
-    },
   },
   credits: { enabled: false },
   colors: t.palette,
@@ -145,8 +60,8 @@ Highcharts.chart("container", {
     margin: 30,
   },
   xAxis: {
-    min: -0.1,
-    max: 1.1,
+    min: -0.05,
+    max: 1.07,
     startOnTick: false,
     endOnTick: false,
     gridLineWidth: 0,
@@ -156,10 +71,9 @@ Highcharts.chart("container", {
     title: { text: null },
   },
   yAxis: {
-    // Same 1.2 total span as xAxis (keeps the triangle undistorted), but shifted
-    // down so the apex sits close to the top instead of leaving a blank band.
-    min: -0.15,
-    max: 1.05,
+    // Span chosen so px per unit matches the xAxis (keeps the triangle undistorted)
+    min: -0.09,
+    max: 0.99,
     startOnTick: false,
     endOnTick: false,
     gridLineWidth: 0,
@@ -199,4 +113,62 @@ Highcharts.chart("container", {
       }),
     },
   ],
+});
+
+// Ternary frame: drawn once at the top level, in pixel space of the finished chart
+const group = chart.renderer.g("ternary-frame").add();
+const toPx = (x, y) => [chart.xAxis[0].toPixels(x), chart.yAxis[0].toPixels(y)];
+
+const apex = toPx(0.5, TRI_H); // Sand
+const bottomLeft = toPx(0, 0); // Silt
+const bottomRight = toPx(1, 0); // Clay
+
+// Outer triangle
+chart.renderer
+  .path(["M", apex[0], apex[1], "L", bottomRight[0], bottomRight[1], "L", bottomLeft[0], bottomLeft[1], "Z"])
+  .attr({ stroke: t.inkSoft, "stroke-width": 2, fill: "none" })
+  .add(group);
+
+// Internal gridlines at 20% composition steps
+[0.2, 0.4, 0.6, 0.8].forEach((k) => {
+  const sandLine = [toPx(0.5 * k, k * TRI_H), toPx(1 - 0.5 * k, k * TRI_H)];
+  const siltLine = [toPx(1 - k, 0), toPx(0.5 * (1 - k), (1 - k) * TRI_H)];
+  const clayLine = [toPx(k, 0), toPx(0.5 + 0.5 * k, (1 - k) * TRI_H)];
+  [sandLine, siltLine, clayLine].forEach(([from, to]) => {
+    chart.renderer.path(["M", from[0], from[1], "L", to[0], to[1]]).attr({ stroke: t.grid, "stroke-width": 1 }).add(group);
+  });
+});
+
+// Vertex labels
+[
+  { text: SAND.split(" ")[0], x: 0.5, y: TRI_H, nx: 0, ny: 0.06, anchor: "middle" },
+  { text: SILT.split(" ")[0], x: 0, y: 0, nx: -0.07, ny: 0.06, anchor: "end" },
+  { text: CLAY.split(" ")[0], x: 1, y: 0, nx: 0.07, ny: 0.06, anchor: "start" },
+].forEach((v) => {
+  const [px, py] = toPx(v.x + v.nx, v.y + v.ny);
+  chart.renderer
+    .text(v.text, px, py)
+    .attr({ align: v.anchor })
+    .css({ color: t.ink, fontSize: "18px", fontWeight: "600" })
+    .add(group);
+});
+
+// Edge tick labels (% composition, every 20%) with short outward tick marks
+const edgeTicks = [];
+[0.2, 0.4, 0.6, 0.8].forEach((k) => {
+  const label = Math.round(100 * k);
+  edgeTicks.push({ x: k, y: 0, nx: 0, ny: -0.055, anchor: "middle", label }); // Clay, bottom edge
+  edgeTicks.push({ x: 0.5 * (1 - k), y: (1 - k) * TRI_H, nx: -0.055, ny: 0.03, anchor: "end", label }); // Silt, left edge
+  edgeTicks.push({ x: 1 - 0.5 * k, y: k * TRI_H, nx: 0.055, ny: 0.03, anchor: "start", label }); // Sand, right edge
+});
+edgeTicks.forEach((tick) => {
+  const [tx1, ty1] = toPx(tick.x, tick.y);
+  const [tx2, ty2] = toPx(tick.x + tick.nx * 0.4, tick.y + tick.ny * 0.4);
+  chart.renderer.path(["M", tx1, ty1, "L", tx2, ty2]).attr({ stroke: t.inkSoft, "stroke-width": 1 }).add(group);
+  const [lx, ly] = toPx(tick.x + tick.nx, tick.y + tick.ny);
+  chart.renderer
+    .text(String(tick.label), lx, ly)
+    .attr({ align: tick.anchor })
+    .css({ color: t.inkSoft, fontSize: "14px" })
+    .add(group);
 });
