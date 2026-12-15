@@ -1,8 +1,7 @@
 // anyplot.ai
 // line-training-load-pmc: Training Load Performance Management Chart
-// Library: highcharts 12.6.0 | JavaScript 22.22.3
-// License: Highcharts — commercial license, free for non-commercial use (highcharts.com/license)
-// Quality: pending | Created: 2026-06-13
+// Library: highcharts 13.1.1 | JavaScript 22.23.5
+// Quality: 88/100 | Updated: 2026-12-15
 
 //# anyplot-orientation: landscape
 
