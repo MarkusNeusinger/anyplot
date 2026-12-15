@@ -201,6 +201,8 @@ Highcharts.chart(mainEl, {
   yAxis: {
     min: yAxisMin,
     max: yAxisMax,
+    startOnTick: false,
+    endOnTick: false,
     gridLineColor: t.grid,
     lineColor: t.inkSoft,
     tickColor: t.inkSoft,
@@ -226,6 +228,8 @@ Highcharts.chart(rightEl, {
   xAxis: {
     min: yAxisMin,
     max: yAxisMax,
+    startOnTick: false,
+    endOnTick: false,
     lineColor: t.inkSoft,
     tickLength: 0,
     gridLineColor: t.grid,
