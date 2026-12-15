@@ -7,7 +7,7 @@ const t = window.ANYPLOT_TOKENS;
 
 // Columns: set these to your data's column names
 const DAY = "Date";  // role: date
-const TSS = "Daily TSS";  // role: tss
+const TSS = "Daily TSS (own scale)";  // role: tss
 const CTL = "Fitness (CTL)";  // role: ctl
 const ATL = "Fatigue (ATL)";  // role: atl
 const TSB = "Form (TSB)";  // role: tsb
@@ -74,8 +74,8 @@ new Chart(canvas, {
                 type: "bar",
                 label: TSS,
                 data: data.map((d) => d[TSS]),
-                yAxisID: "y",
-                backgroundColor: t.palette[2] + "59",
+                yAxisID: "yTss",
+                backgroundColor: t.palette[3] + "80",
                 borderWidth: 0,
                 barPercentage: 0.7,
             },
@@ -174,7 +174,7 @@ new Chart(canvas, {
                 align: "end",
                 labels: {
                     color: t.ink,
-                    font: { size: 14 },
+                    font: { size: 16 },
                     filter: (item) => !item.text.startsWith("_"),
                     usePointStyle: true,
                     pointStyleWidth: 28,
@@ -187,7 +187,7 @@ new Chart(canvas, {
             x: {
                 ticks: {
                     color: t.inkSoft,
-                    font: { size: 12 },
+                    font: { size: 14 },
                     maxTicksLimit: 13,
                     maxRotation: 0,
                 },
@@ -197,7 +197,7 @@ new Chart(canvas, {
                     display: true,
                     text: DAY,
                     color: t.ink,
-                    font: { size: 14 },
+                    font: { size: 16 },
                     padding: { top: 6 },
                 },
             },
@@ -206,22 +206,29 @@ new Chart(canvas, {
                 min: 0,
                 ticks: {
                     color: t.inkSoft,
-                    font: { size: 12 },
+                    font: { size: 14 },
                 },
                 grid: { color: t.grid },
                 border: { color: t.inkSoft },
                 title: {
                     display: true,
-                    text: "Load (CTL / ATL / TSS)",
+                    text: "Load (CTL / ATL)",
                     color: t.ink,
-                    font: { size: 14 },
+                    font: { size: 16 },
                 },
+            },
+            // Hidden TSS axis: 3x headroom keeps the raw bars in the lower third
+            yTss: {
+                display: false,
+                min: 0,
+                max: Math.max(...data.map((d) => d[TSS])) * 3,
+                grid: { drawOnChartArea: false },
             },
             y1: {
                 position: "right",
                 ticks: {
                     color: t.inkSoft,
-                    font: { size: 12 },
+                    font: { size: 14 },
                 },
                 grid: { drawOnChartArea: false },
                 border: { color: t.inkSoft },
@@ -229,7 +236,7 @@ new Chart(canvas, {
                     display: true,
                     text: "TSB (Form)",
                     color: t.ink,
-                    font: { size: 14 },
+                    font: { size: 16 },
                 },
             },
         },
