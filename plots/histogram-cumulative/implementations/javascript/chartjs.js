@@ -1,31 +1,33 @@
 // anyplot.ai
 // histogram-cumulative: Cumulative Histogram
-// Library: chartjs 4.4.7 | JavaScript 22.23.2
-// Quality: 92/100 | Created: 2026-09-05
+// Library: chartjs 4.6.1 | JavaScript 22.23.5
+// Quality: 84/100 | Updated: 2026-12-15
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic fixed-seed LCG) -------------------------
-// Package delivery times (minutes) — a right-skewed distribution where the
-// cumulative view answers "what share of packages arrive within X minutes?"
-let seed = 42;
-function lcgRandom() {
+// Columns: set these to your data's column names
+const TIME = "Delivery Time (minutes)"; // role: numeric
+const SHARE_LABEL = "Cumulative Share of Deliveries";
+
+// Data: replace this block with your own records, one object per row.
+// Package delivery times (minutes), right-skewed, from a fixed-seed LCG.
+const makeLcg = (seed) => () => {
   seed = (seed * 1664525 + 1013904223) % 4294967296;
   return seed / 4294967296;
-}
-function randomNormal(mean, stdDev) {
-  const u1 = lcgRandom() || 1e-9;
-  const u2 = lcgRandom();
-  const z = Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
-  return mean + z * stdDev;
-}
+};
+const rand = makeLcg(42);
+const randomNormal = (mean, stdDev) => {
+  const u1 = rand() || 1e-9;
+  const u2 = rand();
+  return mean + Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2) * stdDev;
+};
+const data = Array.from({ length: 400 }, () => ({
+  [TIME]: Math.max(5, Math.exp(randomNormal(Math.log(30), 0.35))),
+}));
 
-const sampleCount = 400;
-const deliveryTimes = [];
-for (let i = 0; i < sampleCount; i++) {
-  const base = Math.exp(randomNormal(Math.log(30), 0.35));
-  deliveryTimes.push(Math.max(5, base));
-}
+// Plot: reads only data and the constants above
+const deliveryTimes = data.map((d) => d[TIME]).filter((v) => v != null && Number.isFinite(v));
+const sampleCount = deliveryTimes.length;
 
 // Nearest-rank percentile helper on the raw (unbinned) sample.
 const sortedTimes = [...deliveryTimes].sort((a, b) => a - b);
@@ -122,7 +124,7 @@ new Chart(canvas, {
       x: {
         ticks: { color: t.inkSoft, font: { size: 14 }, maxRotation: 0, autoSkip: true },
         grid: { display: false },
-        title: { display: true, text: "Delivery Time (minutes)", color: t.ink, font: { size: 16 } },
+        title: { display: true, text: TIME, color: t.ink, font: { size: 16 } },
       },
       y: {
         min: 0,
@@ -133,7 +135,7 @@ new Chart(canvas, {
           callback: (value) => `${Math.round(value * 100)}%`,
         },
         grid: { color: t.grid },
-        title: { display: true, text: "Cumulative Share of Deliveries", color: t.ink, font: { size: 16 } },
+        title: { display: true, text: SHARE_LABEL, color: t.ink, font: { size: 16 } },
       },
     },
   },
