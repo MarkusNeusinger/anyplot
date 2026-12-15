@@ -74,7 +74,7 @@ const canvas = document.createElement("canvas");
 document.getElementById("container").appendChild(canvas);
 
 // --- Chrome layout constants (CSS px, symmetric so the plot area stays square) ---
-const PAD = 130;
+const PAD_X = 120;
 const title = "polar-scatter · javascript · chartjs · anyplot.ai";
 const subtitle = "Prevailing wind direction rotates clockwise through the day";
 
@@ -85,8 +85,7 @@ function hexToRgba(hex, alpha) {
   return `rgba(${r}, ${g}, ${b}, ${alpha})`;
 }
 
-// Custom plugin: draws the polar grid behind the points, then cardinal ticks,
-// the title, and the category legend on top — Chart.js's own plugin hooks
+// Custom plugin: draws the polar grid behind the points, then cardinal labels on top — Chart.js's own plugin hooks
 // (beforeDraw/afterDraw), no external plugin package involved.
 const polarChrome = {
   id: "polarChrome",
@@ -131,21 +130,21 @@ const polarChrome = {
     // cluster) — a single axis caption carries the unit so the ticks
     // themselves stay terse.
     ctx.fillStyle = t.inkSoft;
-    ctx.font = "13px -apple-system, BlinkMacSystemFont, sans-serif";
+    ctx.font = "16px -apple-system, BlinkMacSystemFont, sans-serif";
     ctx.textAlign = "left";
     ctx.textBaseline = "middle";
     ringFractions.forEach((frac) => {
       const p = toPixel(135, ringMax * frac);
       ctx.fillText(`${Math.round(ringMax * frac)}`, p.x + 6, p.y);
     });
-    ctx.font = "italic 12px -apple-system, BlinkMacSystemFont, sans-serif";
+    ctx.font = "italic 15px -apple-system, BlinkMacSystemFont, sans-serif";
     const captionP = toPixel(135, ringMax * 1.16);
     ctx.fillText(RADIUS, captionP.x + 6, captionP.y);
 
     ctx.restore();
   },
   afterDraw(chart) {
-    const { ctx, scales, width } = chart;
+    const { ctx, scales } = chart;
     const toPixel = (thetaDeg, radius) => {
       const p = toXY(thetaDeg, radius);
       return { x: scales.x.getPixelForValue(p.x), y: scales.y.getPixelForValue(p.y) };
@@ -155,7 +154,7 @@ const polarChrome = {
 
     // Cardinal direction labels
     ctx.fillStyle = t.ink;
-    ctx.font = "600 15px -apple-system, BlinkMacSystemFont, sans-serif";
+    ctx.font = "600 18px -apple-system, BlinkMacSystemFont, sans-serif";
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     const cardinals = [
@@ -167,40 +166,6 @@ const polarChrome = {
     cardinals.forEach(({ deg, text }) => {
       const p = toPixel(deg, axisMax * 0.94);
       ctx.fillText(text, p.x, p.y);
-    });
-
-    // Title (top padding band)
-    ctx.fillStyle = t.ink;
-    ctx.font = "600 22px -apple-system, BlinkMacSystemFont, sans-serif";
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    ctx.fillText(title, width / 2, PAD * 0.35);
-
-    // Subtitle: calls out the insight directly instead of leaving the reader
-    // to infer it from the color-coded clusters alone.
-    ctx.fillStyle = t.inkSoft;
-    ctx.font = "14px -apple-system, BlinkMacSystemFont, sans-serif";
-    ctx.fillText(subtitle, width / 2, PAD * 0.65);
-
-    // Legend (bottom padding band): swatch + label per category, centered row
-    ctx.font = "14px -apple-system, BlinkMacSystemFont, sans-serif";
-    const swatchR = 7;
-    const gapAfterSwatch = 8;
-    const gapBetweenItems = 28;
-    const widths = datasetsRaw.map((d) => ctx.measureText(d.label).width);
-    const itemWidths = widths.map((w) => swatchR * 2 + gapAfterSwatch + w);
-    const totalWidth = itemWidths.reduce((a, b) => a + b, 0) + gapBetweenItems * (datasetsRaw.length - 1);
-    let cursorX = width / 2 - totalWidth / 2;
-    const legendY = chart.height - PAD / 2;
-    datasetsRaw.forEach((d, i) => {
-      ctx.fillStyle = d.color;
-      ctx.beginPath();
-      ctx.arc(cursorX + swatchR, legendY, swatchR, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = t.inkSoft;
-      ctx.textAlign = "left";
-      ctx.fillText(d.label, cursorX + swatchR * 2 + gapAfterSwatch, legendY);
-      cursorX += itemWidths[i] + gapBetweenItems;
     });
 
     ctx.restore();
@@ -225,10 +190,14 @@ new Chart(canvas, {
     responsive: true,
     maintainAspectRatio: false,
     animation: false,
-    layout: { padding: PAD },
+    layout: { padding: { left: PAD_X, right: PAD_X, top: 10, bottom: 10 } },
     plugins: {
-      title: { display: false },
-      legend: { display: false },
+      title: { display: true, text: title, color: t.ink, font: { size: 24, weight: 600 }, padding: { top: 14, bottom: 4 } },
+      subtitle: { display: true, text: subtitle, color: t.inkSoft, font: { size: 16 }, padding: { bottom: 14 } },
+      legend: {
+        position: "bottom",
+        labels: { color: t.inkSoft, font: { size: 16 }, usePointStyle: true, pointStyle: "circle", boxWidth: 12, boxHeight: 12, padding: 24 },
+      },
       tooltip: { enabled: false },
     },
     scales: {
