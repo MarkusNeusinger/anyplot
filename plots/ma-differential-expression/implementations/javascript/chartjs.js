@@ -1,12 +1,21 @@
 // anyplot.ai
 // ma-differential-expression: MA Plot for Differential Expression
-// Library: chartjs 4.4.7 | JavaScript 22.22.3
-// Quality: 86/100 | Created: 2026-06-21
+// Library: chartjs 4.6.1 | JavaScript 22.23.5
+// Quality: 85/100 | Updated: 2026-12-15
 //# anyplot-orientation: landscape
 
 const t = window.ANYPLOT_TOKENS;
 
-// Seeded LCG pseudo-random number generator (deterministic, no Math.random)
+// Constants
+const FOLD_THRESHOLD = 1; // 2-fold change reference lines (log2 scale)
+const SIGNIFICANCE_CUTOFF = 1.5; // |M| above this counts as significant
+
+// Columns: set these to your data's column names
+const MEAN_EXPRESSION = "Mean average expression (log₂)"; // role: mean_expression
+const LOG_FOLD_CHANGE = "Log₂ fold change"; // role: log_fold_change
+const SIGNIFICANT = "Significant"; // role: significant
+
+// Short helpers for the seeded generator (deterministic, no Math.random)
 function lcg(seed) {
   let s = seed >>> 0;
   return () => {
@@ -22,61 +31,61 @@ function randn(rng) {
   return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
 }
 
-// --- Data ------------------------------------------------------------------
+// Data: replace this block with your own records, one object per row
 const rng = lcg(42);
-const genes = [];
-
-// 4000 background genes: noise increases at low expression levels
-for (let i = 0; i < 4000; i++) {
-  const a = 0.5 + Math.pow(rng(), 0.65) * 13.5;
-  const sigma = 0.12 + 0.55 * Math.exp(-a / 4.5);
-  const bias = -0.28 * Math.exp(-a / 2.8);
-  const m = randn(rng) * sigma + bias;
-  genes.push({ a, m });
-}
-
-// 500 true differentially expressed genes (medium-high expression)
 const rng2 = lcg(7919);
-for (let i = 0; i < 500; i++) {
-  const a = 2.5 + rng2() * 10;
-  const up = rng2() > 0.45;
-  const m = (up ? 1 : -1) * (1.8 + rng2() * 2.5) + randn(rng2) * 0.35;
-  genes.push({ a, m });
-}
+const record = (a, m) => ({ [MEAN_EXPRESSION]: a, [LOG_FOLD_CHANGE]: m, [SIGNIFICANT]: Math.abs(m) > SIGNIFICANCE_CUTOFF });
 
-// Classify by |M| > 1.5 significance threshold
-const notSig = [], sigUp = [], sigDown = [];
-genes.forEach(({ a, m }) => {
-  if (m > 1.5) sigUp.push({ x: a, y: m });
-  else if (m < -1.5) sigDown.push({ x: a, y: m });
-  else notSig.push({ x: a, y: m });
-});
+// 9500 background genes (noise increases at low expression) and 500 true
+// differentially expressed genes at medium-high expression
+const data = [
+  ...Array.from({ length: 9500 }, () => {
+    const a = 0.5 + Math.pow(rng(), 0.65) * 13.5;
+    const sigma = 0.12 + 0.55 * Math.exp(-a / 4.5);
+    const bias = -0.28 * Math.exp(-a / 2.8);
+    return record(a, randn(rng) * sigma + bias);
+  }),
+  ...Array.from({ length: 500 }, () => {
+    const a = 2.5 + rng2() * 10;
+    const up = rng2() > 0.45;
+    return record(a, (up ? 1 : -1) * (1.8 + rng2() * 2.5) + randn(rng2) * 0.35);
+  }),
+];
 
-// --- LOESS smooth (tricube kernel, bandwidth = 2.5 A-units) ----------------
+// Plot: reads only data and the constants above
+const point = (d) => ({ x: d[MEAN_EXPRESSION], y: d[LOG_FOLD_CHANGE] });
+const notSig = data.filter((d) => !d[SIGNIFICANT]).map(point);
+const sigUp = data.filter((d) => d[SIGNIFICANT] && d[LOG_FOLD_CHANGE] > 0).map(point);
+const sigDown = data.filter((d) => d[SIGNIFICANT] && d[LOG_FOLD_CHANGE] < 0).map(point);
+
+// Axis extents from the data: x from 0 to the next whole unit, y symmetric around 0
+const xs = data.map((d) => d[MEAN_EXPRESSION]).filter((v) => v != null);
+const ys = data.map((d) => d[LOG_FOLD_CHANGE]).filter((v) => v != null);
+const xMax = Math.ceil(Math.max(...xs));
+const yLim = Math.ceil(Math.max(...ys.map(Math.abs)));
+const xMinData = Math.min(...xs);
+
+// LOESS smooth (tricube kernel, bandwidth = 2.5 A-units)
 const smooth = Array.from({ length: 51 }, (_, i) => {
-  const ax = 0.5 + (14.0 / 50) * i;
+  const ax = xMinData + ((Math.max(...xs) - xMinData) / 50) * i;
   let ws = 0, wt = 0;
-  genes.forEach(({ a, m }) => {
-    const d = Math.abs(a - ax) / 2.5;
-    if (d < 1) {
-      const w = Math.pow(1 - d * d * d, 3);
-      ws += w * m;
+  data.forEach((d) => {
+    const dist = Math.abs(d[MEAN_EXPRESSION] - ax) / 2.5;
+    if (dist < 1) {
+      const w = Math.pow(1 - dist * dist * dist, 3);
+      ws += w * d[LOG_FOLD_CHANGE];
       wt += w;
     }
   });
   return wt > 2 ? { x: ax, y: ws / wt } : null;
 }).filter(Boolean);
 
-// --- Reference lines -------------------------------------------------------
-const refZero = [{ x: 0.2, y: 0 }, { x: 14.8, y: 0 }];
-const refPos1 = [{ x: 0.2, y: 1 }, { x: 14.8, y: 1 }];
-const refNeg1 = [{ x: 0.2, y: -1 }, { x: 14.8, y: -1 }];
+// Reference lines across the whole expression range
+const refLine = (y) => [{ x: 0, y }, { x: xMax, y }];
 
-// --- Mount -----------------------------------------------------------------
 const canvas = document.createElement("canvas");
 document.getElementById("container").appendChild(canvas);
 
-// --- Chart -----------------------------------------------------------------
 const TITLE = "ma-differential-expression · javascript · chartjs · anyplot.ai";
 
 new Chart(canvas, {
@@ -102,7 +111,7 @@ new Chart(canvas, {
       {
         label: "Down-regulated (" + sigDown.length + ")",
         data: sigDown,
-        backgroundColor: "#AE3030CC",
+        backgroundColor: t.palette[4] + "CC",
         borderWidth: 0,
         pointRadius: 3.5,
         pointHoverRadius: 5,
@@ -110,17 +119,17 @@ new Chart(canvas, {
       {
         label: "M = 0",
         type: "line",
-        data: refZero,
+        data: refLine(0),
         borderColor: t.ink + "99",
         borderWidth: 1.5,
         pointRadius: 0,
         fill: false,
       },
       {
-        label: "±1 fold change",
+        label: "±" + FOLD_THRESHOLD + " fold change",
         type: "line",
-        data: refPos1,
-        borderColor: t.inkSoft + "77",
+        data: refLine(FOLD_THRESHOLD),
+        borderColor: t.inkSoft + "99",
         borderWidth: 1.5,
         borderDash: [8, 5],
         pointRadius: 0,
@@ -129,8 +138,8 @@ new Chart(canvas, {
       {
         label: "",
         type: "line",
-        data: refNeg1,
-        borderColor: t.inkSoft + "77",
+        data: refLine(-FOLD_THRESHOLD),
+        borderColor: t.inkSoft + "99",
         borderWidth: 1.5,
         borderDash: [8, 5],
         pointRadius: 0,
@@ -165,7 +174,7 @@ new Chart(canvas, {
         position: "top",
         labels: {
           color: t.ink,
-          font: { size: 14 },
+          font: { size: 16 },
           usePointStyle: true,
           filter: (item) => item.text !== "",
           padding: 20,
@@ -176,30 +185,30 @@ new Chart(canvas, {
       x: {
         type: "linear",
         min: 0,
-        max: 15,
+        max: xMax,
         title: {
           display: true,
-          text: "A: Mean Average Expression (log₂)",
+          text: "A: " + MEAN_EXPRESSION,
           color: t.ink,
           font: { size: 16 },
           padding: { top: 8 },
         },
-        ticks: { color: t.inkSoft, font: { size: 13 } },
+        ticks: { color: t.inkSoft, font: { size: 14 } },
         grid: { display: false },
         border: { display: false },
       },
       y: {
         type: "linear",
-        min: -7,
-        max: 7,
+        min: -yLim,
+        max: yLim,
         title: {
           display: true,
-          text: "M: Log₂ Fold Change",
+          text: "M: " + LOG_FOLD_CHANGE,
           color: t.ink,
           font: { size: 16 },
           padding: { bottom: 8 },
         },
-        ticks: { color: t.inkSoft, font: { size: 13 } },
+        ticks: { color: t.inkSoft, font: { size: 14 } },
         grid: { color: t.grid },
         border: { display: false },
       },
