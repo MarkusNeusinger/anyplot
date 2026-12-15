@@ -69,11 +69,13 @@ const focusHalo = {
   },
 };
 
-const clusterSeries = families.map((family, i) => {
+const needsLift = (i) => i === 4 && t.theme === "dark";
+
+const clusterSeries =families.map((family, i) => {
   // Matte red sits close to the WCAG contrast floor on the near-black dark
   // background; a theme-adaptive ink-colored outline lifts it above the floor
   // there. Every other family keeps the page-background outline.
-  const outlineColor = i === 4 && t.theme === "dark" ? t.ink : t.pageBg;
+  const outlineColor = needsLift(i) ? t.ink : t.pageBg;
   return {
     type: "scatter",
     name: family,
@@ -103,6 +105,7 @@ const clusterSeries = families.map((family, i) => {
 const series = [focusHalo, ...clusterSeries];
 
 Highcharts.chart("container", {
+  palette: { colorScheme: t.theme },
   chart: {
     backgroundColor: "transparent",
     animation: false,
@@ -121,7 +124,10 @@ Highcharts.chart("container", {
     },
     min: Math.min(...xs) - pad,
     max: Math.max(...xs) + pad,
-    labels: { enabled: false },
+    tickInterval: 2,
+    startOnTick: false,
+    endOnTick: false,
+    labels: { style: { color: t.inkSoft, fontSize: "14px" } },
     lineColor: t.inkSoft,
     tickLength: 0,
     gridLineWidth: 1,
@@ -134,7 +140,10 @@ Highcharts.chart("container", {
     },
     min: Math.min(...ys) - pad,
     max: Math.max(...ys) + pad,
-    labels: { enabled: false },
+    tickInterval: 2,
+    startOnTick: false,
+    endOnTick: false,
+    labels: { style: { color: t.inkSoft, fontSize: "14px" } },
     lineColor: t.inkSoft,
     tickLength: 0,
     gridLineWidth: 1,
@@ -149,7 +158,10 @@ Highcharts.chart("container", {
     // lives in the legend text itself instead of a swatch.
     useHTML: true,
     labelFormatter: function () {
-      return `<span style="color:${this.color}">${this.name}</span>`;
+      const lift = needsLift(this.index - 1)
+        ? `;-webkit-text-stroke:0.5px ${t.ink}`
+        : "";
+      return `<span style="color:${this.color}${lift}">${this.name}</span>`;
     },
     itemStyle: { fontSize: "14px", fontWeight: "600" },
     itemHoverStyle: { color: t.ink },
