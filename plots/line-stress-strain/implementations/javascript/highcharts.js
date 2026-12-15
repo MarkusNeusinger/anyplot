@@ -1,7 +1,7 @@
 // anyplot.ai
 // line-stress-strain: Engineering Stress-Strain Curve
 // Library: highcharts 13.1.1 | JavaScript 22.23.5
-// Quality: 83/100 | Updated: 2026-12-15
+// Quality: 87/100 | Updated: 2026-12-15
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -60,9 +60,10 @@ const share = span > 0 ? Math.min(Math.max(gap(before) / span, 0), 1) : 1;
 const yieldStrain = before[STRAIN] + share * (after[STRAIN] - before[STRAIN]);
 const yieldStress = before[STRESS] + share * (after[STRESS] - before[STRESS]);
 
+// Elastic slope line: stress = E * strain, drawn up to the yield stress
 const elasticModulusLine = [
   [0, 0],
-  [yieldStrain, yieldStress],
+  [yieldStress / E, yieldStress],
 ];
 const offsetEnd = yieldStrain + 0.0015;
 const offsetLine = [
@@ -74,29 +75,35 @@ const offsetLine = [
 // and offset construction lines get breathing room from the left edge.
 const xAxisMin = -fractureRow[STRAIN] * 0.03;
 
-const criticalPoints = [
+const yieldUtsPoints = [
   {
     x: yieldStrain,
     y: yieldStress,
     name: "Yield (0.2% offset)",
-    color: t.ink,
-    dataLabels: { align: "left", x: 20, y: -14 },
+    dataLabels: { align: "left", verticalAlign: "top", x: 12, y: 16 },
   },
   {
     x: utsRow[STRAIN],
     y: utsRow[STRESS],
     name: "UTS",
-    color: t.ink,
-    dataLabels: { align: "center", x: 0, y: -16 },
+    dataLabels: { align: "center", verticalAlign: "bottom", x: 0, y: -14 },
   },
+];
+const fracturePoints = [
   {
     x: fractureRow[STRAIN],
     y: fractureRow[STRESS],
     name: "Fracture",
-    color: t.palette[4],
-    dataLabels: { align: "right", x: -10, y: -10 },
+    dataLabels: { align: "right", verticalAlign: "top", x: 10, y: 16 },
   },
 ];
+const pointLabels = {
+  enabled: true,
+  formatter() {
+    return `${this.point.name}: ${Math.round(this.y)} MPa`;
+  },
+  style: { color: t.ink, fontSize: "13px", fontWeight: "500", textOutline: "none" },
+};
 
 const regionLabelStyle = { color: t.inkSoft, fontSize: "13px", fontStyle: "italic" };
 const tint = Highcharts.color(t.palette[0]).setOpacity(0.05).get();
@@ -190,20 +197,21 @@ Highcharts.chart("container", {
       zIndex: 1,
     },
     {
-      name: "Critical points",
+      name: "Yield and UTS",
       type: "scatter",
-      data: criticalPoints,
+      data: yieldUtsPoints,
       color: t.ink,
-      marker: { enabled: true, radius: 6, lineWidth: 1.5, lineColor: t.pageBg },
-      dataLabels: {
-        enabled: true,
-        formatter() {
-          return `${this.point.name}: ${Math.round(this.y)} MPa`;
-        },
-        style: { color: t.ink, fontSize: "13px", fontWeight: "500", textOutline: "none" },
-        verticalAlign: "bottom",
-        y: -12,
-      },
+      marker: { enabled: true, symbol: "triangle", radius: 7, lineWidth: 1.5, lineColor: t.pageBg },
+      dataLabels: pointLabels,
+      zIndex: 4,
+    },
+    {
+      name: "Fracture",
+      type: "scatter",
+      data: fracturePoints,
+      color: t.palette[4],
+      marker: { enabled: true, symbol: "triangle", radius: 7, lineWidth: 1.5, lineColor: t.pageBg },
+      dataLabels: pointLabels,
       zIndex: 4,
     },
   ],
