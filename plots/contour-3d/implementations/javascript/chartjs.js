@@ -8,26 +8,40 @@ const t = window.ANYPLOT_TOKENS;
 const INK = t.ink;
 const INK_SOFT = t.inkSoft;
 
-// --- Data: optimization landscape — two local maxima joined by a saddle ridge, so
-// both the overall shape and specific level curves matter (spec application #1) --
-const GRID_N = 42; // grid points per axis (spec recommends 30x30 - 50x50)
-const X_MIN = -4, X_MAX = 4, Y_MIN = -4, Y_MAX = 4;
+// Columns: set these to your data's column names
+const X = "X"; // role: x
+const Y = "Y"; // role: y
+const Z = "Z"; // role: z
 
+// Data: replace this block with your own records, one object per grid point
+// (optimization landscape — two local maxima joined by a saddle ridge, so both the
+// overall shape and specific level curves matter, spec application #1)
+const gridN = 42; // grid points per axis (spec recommends 30x30 - 50x50)
 const bump = (x, y, cx, cy, sx, sy, amp) =>
   amp * Math.exp(-(((x - cx) ** 2) / (2 * sx * sx) + ((y - cy) ** 2) / (2 * sy * sy)));
-
 const heightFn = (x, y) =>
   bump(x, y, 1.6, 1.5, 1.3, 1.3, 2.4) +
   bump(x, y, -1.8, -1.6, 1.5, 1.5, 1.9) +
   bump(x, y, 0, 0, 2.6, 2.6, 0.55) +
   0.12;
+const data = Array.from({ length: gridN * gridN }, (_, k) => {
+  const x = -4 + (8 * (k % gridN)) / (gridN - 1);
+  const y = -4 + (8 * Math.floor(k / gridN)) / (gridN - 1);
+  return { [X]: x, [Y]: y, [Z]: heightFn(x, y) };
+});
 
-const xs = Array.from({ length: GRID_N }, (_, i) => X_MIN + ((X_MAX - X_MIN) * i) / (GRID_N - 1));
-const ys = Array.from({ length: GRID_N }, (_, j) => Y_MIN + ((Y_MAX - Y_MIN) * j) / (GRID_N - 1));
-const Z = ys.map((y) => xs.map((x) => heightFn(x, y)));
+// Plot: reads only data and the constants above
+const rows = data.filter((d) => d[X] != null && d[Y] != null && d[Z] != null);
+const xs = [...new Set(rows.map((d) => d[X]))].sort((a, b) => a - b);
+const ys = [...new Set(rows.map((d) => d[Y]))].sort((a, b) => a - b);
+const X_MIN = xs[0], X_MAX = xs[xs.length - 1], Y_MIN = ys[0], Y_MAX = ys[ys.length - 1];
+const xIndex = new Map(xs.map((v, i) => [v, i]));
+const yIndex = new Map(ys.map((v, j) => [v, j]));
+const grid = ys.map(() => xs.map(() => NaN));
+for (const d of rows) grid[yIndex.get(d[Y])][xIndex.get(d[X])] = d[Z];
 
 let zMin = Infinity, zMax = -Infinity;
-for (const row of Z) for (const v of row) { if (v < zMin) zMin = v; if (v > zMax) zMax = v; }
+for (const row of grid) for (const v of row) { if (v < zMin) zMin = v; if (v > zMax) zMax = v; }
 
 // --- Normalize into a stable cube + camera (elevation/azimuth, true perspective) --
 // Standard axonometric-camera technique: build a right/up/forward basis from
@@ -97,9 +111,10 @@ const edgeXY = (e, i, j, z00, z10, z11, z01, thresh) => {
 const BASE_LINE_W = 1.6;
 const drawItems = []; // { kind: "quad" | "line", ..., depth }
 
-for (let j = 0; j < GRID_N - 1; j++) {
-  for (let i = 0; i < GRID_N - 1; i++) {
-    const z00 = Z[j][i], z10 = Z[j][i + 1], z11 = Z[j + 1][i + 1], z01 = Z[j + 1][i];
+for (let j = 0; j < ys.length - 1; j++) {
+  for (let i = 0; i < xs.length - 1; i++) {
+    const z00 = grid[j][i], z10 = grid[j][i + 1], z11 = grid[j + 1][i + 1], z01 = grid[j + 1][i];
+    if ([z00, z10, z11, z01].some(Number.isNaN)) continue; // a missing value leaves its cells blank
     const corners = [
       [xs[i], ys[j], z00], [xs[i + 1], ys[j], z10],
       [xs[i + 1], ys[j + 1], z11], [xs[i], ys[j + 1], z01],
@@ -130,9 +145,10 @@ drawItems.sort((a, b) => b.depth - a.depth); // painter's algorithm: farthest fi
 // --- Floor reference: same band fill + isolines, flattened onto the base plane --
 const floorQuads = [];
 const floorLines = [];
-for (let j = 0; j < GRID_N - 1; j++) {
-  for (let i = 0; i < GRID_N - 1; i++) {
-    const z00 = Z[j][i], z10 = Z[j][i + 1], z11 = Z[j + 1][i + 1], z01 = Z[j + 1][i];
+for (let j = 0; j < ys.length - 1; j++) {
+  for (let i = 0; i < xs.length - 1; i++) {
+    const z00 = grid[j][i], z10 = grid[j][i + 1], z11 = grid[j + 1][i + 1], z01 = grid[j + 1][i];
+    if ([z00, z10, z11, z01].some(Number.isNaN)) continue; // a missing value leaves its cells blank
     const pts = [[xs[i], ys[j]], [xs[i + 1], ys[j]], [xs[i + 1], ys[j + 1]], [xs[i], ys[j + 1]]]
       .map(([x, y]) => project(x, y, zMin));
     floorQuads.push({ pts, color: bandColor((z00 + z10 + z11 + z01) / 4) });
@@ -162,10 +178,13 @@ const yAtCorner = cSignY > 0 ? Y_MAX : Y_MIN;
 const zAtCorner = cSignZ > 0 ? zMax : zMin;
 
 const zTicks = [0, 1, 2, 3, 4].map((k) => +(zMin + ((zMax - zMin) * k) / 4).toFixed(2));
+const evenTicks = (lo, hi) => [0, 1, 2, 3, 4].map((k) => lo + ((hi - lo) * k) / 4);
+const xTicks = evenTicks(X_MIN, X_MAX), yTicks = evenTicks(Y_MIN, Y_MAX);
+const fmtTick = (v) => `${+v.toFixed(2)}`;
 const axisEdges = [
-  { from: [X_MIN, yAtCorner, zAtCorner], to: [X_MAX, yAtCorner, zAtCorner], ticks: [-4, -2, 0, 2, 4], label: "X", fmt: (v) => `${v}` },
-  { from: [xAtCorner, Y_MIN, zAtCorner], to: [xAtCorner, Y_MAX, zAtCorner], ticks: [-4, -2, 0, 2, 4], label: "Y", fmt: (v) => `${v}` },
-  { from: [xAtCorner, yAtCorner, zMin], to: [xAtCorner, yAtCorner, zMax], ticks: zTicks, label: "Z", fmt: (v) => v.toFixed(2) },
+  { from: [X_MIN, yAtCorner, zAtCorner], to: [X_MAX, yAtCorner, zAtCorner], ticks: xTicks, label: X, fmt: fmtTick },
+  { from: [xAtCorner, Y_MIN, zAtCorner], to: [xAtCorner, Y_MAX, zAtCorner], ticks: yTicks, label: Y, fmt: fmtTick },
+  { from: [xAtCorner, yAtCorner, zMin], to: [xAtCorner, yAtCorner, zMax], ticks: zTicks, label: Z, fmt: (v) => v.toFixed(2) },
 ];
 
 // --- Fit chart scales to the projected content (no clipping, no guessing) -------
