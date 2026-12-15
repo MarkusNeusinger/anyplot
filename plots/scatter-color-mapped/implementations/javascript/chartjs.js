@@ -1,7 +1,7 @@
 // anyplot.ai
 // scatter-color-mapped: Color-Mapped Scatter Plot
 // Library: chartjs 4.6.1 | JavaScript 22.23.5
-// Quality: 82/100 | Updated: 2026-12-15
+// Quality: 83/100 | Updated: 2026-12-15
 
 //# anyplot-orientation: landscape
 const t = window.ANYPLOT_TOKENS;
@@ -60,8 +60,16 @@ document.getElementById("container").appendChild(canvas);
 const colorbarFont = "16px sans-serif";
 const measureCtx = canvas.getContext("2d");
 measureCtx.font = colorbarFont;
-const tickLabels = [tempMax.toFixed(1), tempMin.toFixed(1)];
-const maxTickWidth = Math.max(...tickLabels.map((label) => measureCtx.measureText(label).width));
+// Round tick values across the range, step 1, 2 or 5 (times a power of ten)
+const rawStep = (tempMax - tempMin) / 7;
+const magnitude = 10 ** Math.floor(Math.log10(rawStep));
+const tickStep = magnitude * ([1, 2, 5, 10].find((m) => m * magnitude >= rawStep) ?? 10);
+const tickValues = [];
+for (let v = Math.ceil(tempMin / tickStep) * tickStep; v <= tempMax; v += tickStep) {
+  tickValues.push(Math.round(v / tickStep) * tickStep);
+}
+const tickText = (v) => String(parseFloat(v.toFixed(6)));
+const maxTickWidth = Math.max(...tickValues.map((v) => measureCtx.measureText(tickText(v)).width));
 const barGap = 20;
 const barWidth = 24;
 const tickLabelGap = 8;
@@ -94,8 +102,9 @@ const colorbarPlugin = {
     ctx.font = colorbarFont;
     ctx.textBaseline = "middle";
     ctx.textAlign = "left";
-    ctx.fillText(tickLabels[0], barX + barWidth + tickLabelGap, top);
-    ctx.fillText(tickLabels[1], barX + barWidth + tickLabelGap, bottom);
+    tickValues.forEach((v) => {
+      const y = bottom - ((v - tempMin) / (tempMax - tempMin)) * (bottom - top);
+      ctx.fillText(tickText(v), barX + barWidth + tickLabelGap, y);    });
 
     ctx.translate(barX + axisLabelOffset, (top + bottom) / 2);
     ctx.rotate(-Math.PI / 2);
