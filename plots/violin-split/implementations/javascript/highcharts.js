@@ -1,7 +1,7 @@
 // anyplot.ai
 // violin-split: Split Violin Plot
 // Library: highcharts 13.1.1 | JavaScript 22.23.5
-// Quality: 82/100 | Updated: 2026-12-15
+// Quality: 86/100 | Updated: 2026-12-15
 
 // Only the core Highcharts bundle is loaded (no highcharts-more), so there is
 // no native arearange/violin series. Instead each half-violin is a plain
@@ -62,11 +62,6 @@ const data = rows;
 // Plot: reads only data and the constants above
 const clinics = [...new Set(data.map((d) => d[CLINIC]))];
 const phases = [...new Set(data.map((d) => d[PHASE]))];
-const valid = data.map((d) => d[SCORE]).filter((v) => v != null);
-const lo = Math.min(...valid);
-const hi = Math.max(...valid);
-const grid = [];
-for (let i = 0; i <= 50; i++) grid.push(lo + ((hi - lo) * i) / 50);
 
 function std(arr) {
   const m = arr.reduce((a, b) => a + b, 0) / arr.length;
@@ -77,7 +72,7 @@ function median(arr) {
   const mid = Math.floor(s.length / 2);
   return s.length % 2 ? s[mid] : (s[mid - 1] + s[mid]) / 2;
 }
-function kde(samples, bandwidth) {
+function kde(samples, bandwidth, grid) {
   return grid.map((x) => {
     let sum = 0;
     for (const v of samples) {
@@ -88,6 +83,9 @@ function kde(samples, bandwidth) {
   });
 }
 
+const valid = data.map((d) => d[SCORE]).filter((v) => v != null);
+const lo = Math.min(...valid);
+const hi = Math.max(...valid);
 const areaSeries = [];
 const medianPoints = phases.map(() => []);
 
@@ -97,7 +95,12 @@ clinics.forEach((clinic, i) => {
       .filter((d) => d[CLINIC] === clinic && d[PHASE] === phase && d[SCORE] != null)
       .map((d) => d[SCORE]);
     const bandwidth = 1.06 * std(samples) * Math.pow(samples.length, -0.2);
-    const density = kde(samples, bandwidth);
+    // each half is evaluated only over its own data range, padded by one bandwidth
+    // and kept inside the observed score range so the axis stays within valid scores
+    const from = Math.max(Math.min(...samples) - bandwidth, lo);
+    const to = Math.min(Math.max(...samples) + bandwidth, hi);
+    const grid = Array.from({ length: 61 }, (_, k) => from + ((to - from) * k) / 60);
+    const density = kde(samples, bandwidth, grid);
     const peak = Math.max(...density);
     // the first group hangs below the row's baseline, the second rises above it
     const sign = p === 0 ? -1 : 1;
@@ -110,7 +113,8 @@ clinics.forEach((clinic, i) => {
       data: grid.map((x, idx) => ({ x, y: i + sign * (density[idx] / peak) * HALF_WIDTH })),
       tooltip: { pointFormatter: function () { return `${phase} · ${SCORE} ${this.x.toFixed(0)}`; } },
     });
-    medianPoints[p].push({ x: median(samples), y: i });
+    // the median diamond sits inside the half it describes
+    medianPoints[p].push({ x: median(samples), y: i + sign * HALF_WIDTH * 0.35 });
   });
 });
 
@@ -178,7 +182,7 @@ Highcharts.chart("container", {
       type: "scatter",
       color: t.ink,
       data: medianPoints[p],
-      marker: { symbol: "diamond", radius: 4, lineWidth: 0 },
+      marker: { symbol: "diamond", radius: 5, lineWidth: 1.5, lineColor: t.pageBg },
       showInLegend: false,
       tooltip: { pointFormatter: function () { return `Median ${phase}: ${this.x.toFixed(1)}`; } },
     })),
