@@ -65,27 +65,26 @@ function hexToRgba(hex, alpha) {
 // from faint (t=0, far from equilibrium) to solid (final points, at rest) —
 // a time-evolution cue that follows the actual path order, unlike a bounding-box
 // SVG gradient which would fade by spatial position instead of by time.
-function fadedTrailSegments(traj, baseColor) {
+const trailSeries = [];
+trajectories.forEach((traj, i) => {
   const pts = traj.points;
   const segLen = Math.ceil(pts.length / SEGMENTS);
-  const segments = [];
   for (let s = 0; s < SEGMENTS; s++) {
     const start = s * segLen;
     if (start >= pts.length - 1) break;
     const end = Math.min(pts.length - 1, start + segLen);
-    const alpha = 0.22 + (0.78 * s) / (SEGMENTS - 1);
-    segments.push({
+    const alpha = 0.45 + (0.55 * s) / (SEGMENTS - 1);
+    trailSeries.push({
       name: traj.name,
       type: "line",
       data: pts.slice(start, end + 1),
-      color: hexToRgba(baseColor, alpha),
+      color: hexToRgba(t.palette[i % t.palette.length], alpha),
       lineWidth: 2.5,
       marker: { enabled: false },
       showInLegend: s === SEGMENTS - 1,
     });
   }
-  return segments;
-}
+});
 
 // --- Chart -------------------------------------------------------------------
 Highcharts.chart("container", {
@@ -103,7 +102,7 @@ Highcharts.chart("container", {
     style: { color: t.ink, fontSize: "22px", fontWeight: "600" },
   },
   subtitle: {
-    text: "Damped pendulum: four initial conditions spiraling into the same equilibrium",
+    text: "Damped pendulum: four initial conditions spiraling into the same equilibrium · faint = early, solid = later in time",
     style: { color: t.inkSoft, fontSize: "14px" },
   },
   xAxis: {
@@ -146,7 +145,7 @@ Highcharts.chart("container", {
       showInLegend: false,
       zIndex: 0,
     },
-    ...trajectories.flatMap((traj, i) => fadedTrailSegments(traj, t.palette[i % t.palette.length])),
+    ...trailSeries,
     ...trajectories.map((traj, i) => ({
       name: `${traj.name} start`,
       type: "scatter",
