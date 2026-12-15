@@ -2,135 +2,130 @@ library: chartjs
 language: javascript
 specification_id: waterfall-basic
 created: '2026-08-04T11:29:32Z'
-updated: '2026-08-04T11:34:33Z'
+updated: '2026-12-15T13:23:01Z'
 generated_by: claude-sonnet
-workflow_run: 30904626392
+workflow_run: 49548943117
 issue: 777
-language_version: 22.23.1
-library_version: 4.4.7
+language_version: 22.23.5
+library_version: 4.6.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/waterfall-basic/javascript/chartjs/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/waterfall-basic/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/waterfall-basic/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/waterfall-basic/javascript/chartjs/plot-dark.html
-quality_score: 91
+quality_score: 85
 review:
   strengths:
-  - 'Correct semantic color usage: brand green (#009E73) for increases, matte red
-    (#AE3030) for decreases (Imprint semantic exception for gain/loss), and theme-adaptive
-    ink (neutral anchor) for total bars — exactly matches the style guide''s recommended
-    semantic mapping'
-  - Dashed connector lines between consecutive bars clearly visualize the cumulative
-    flow, and running-total value labels are placed intelligently above or below each
-    bar depending on direction
-  - Clean, deterministic in-memory data with a realistic, neutral warehouse-inventory
-    scenario covering both large and small increases/decreases plus two distinct total
-    bars
-  - Custom Chart.js plugin (afterDatasetsDraw) is the correct idiomatic approach given
-    Chart.js has no native waterfall type — floating-bar [lo, hi] data pairs plus
-    manual connectors and labels
-  - 'Both renders are fully theme-correct: legible text, correct backgrounds (#FAF8F1
-    / #1A1A17), identical data colors across themes'
+  - Floating-bar [lo, hi] data pairs let Chart.js draw every bar from the dataset,
+    with a per-bar backgroundColor array for increase/decrease/total
+  - 'Semantic colors: brand green #009E73 for increases, matte red #AE3030 for decreases,
+    theme-adaptive neutral ink for the start and end totals'
+  - Running-total labels placed at the bar end where the running total lands, clear
+    of the dashed connectors
+  - Inline afterDatasetsDraw plugin uses the chart's own metadata and scales (getDatasetMeta,
+    getPixelForValue) to align connectors exactly with the bar edges
+  - Chrome theme-correct in both renders, legend labels included; tooltip shows the
+    running total in the HTML view
+  - Data block as records keyed by role constants; the ending total is computed from
+    the data
   weaknesses:
-  - Value labels and tick labels are relatively small (14px CSS mount space) — could
-    be nudged slightly larger to strengthen legibility at the ~400px mobile-thumbnail
-    scale
-  - No subtle edge stroke on bars; the matte-red decrease bars sit below the 3:1 WCAG
-    contrast threshold on the cream background per the style guide's optional-outline
-    note — a thin ink-colored stroke would add definition
-  - Design is very well executed and correct but stops short of an extra storytelling
-    touch (e.g. a subtle emphasis on the single largest driver of the net change)
-    beyond the inherent waterfall structure
+  - 'Suggestion: a thin neutral-ink outline on the bars would lift the matte-red decrease
+    bars further off the cream background.'
+  - 'Suggestion: the change delta (e.g. +450, −520) beside each running-total label,
+    which the spec allows, would let a reader see each step''s size without subtracting.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 — not pure white.
-      Chrome: Title "waterfall-basic · javascript · chartjs · anyplot.ai" in bold dark ink, fully visible with no clipping. X-axis title "Inventory Event" and Y-axis title "Units in Stock" both in dark ink, readable. Tick labels (category names and y-axis numbers) in a slightly lighter ink, all legible. Legend ("Increase", "Decrease", "Total") sits above the plot area with clear swatches. Subtle horizontal gridlines only, low opacity, do not compete with data.
-      Data: 8 floating bars — green (#009E73) for increases (Restock A, Restock B, Returns), matte red (#AE3030) for decreases (Online Orders, Retail Orders, Damaged Stock), and near-black ink for the two total bars (Starting Stock, Ending Stock). Dashed connector lines link the top/bottom of each bar to the next, and bold running-total value labels (e.g. "1,200", "1,650", "1,950" ... "1,070") are placed above or below each bar depending on whether the cumulative total rose or fell.
-      Legibility verdict: PASS — all text is clearly readable against the light background, no light-on-light issues.
+      Background: Warm off-white #FAF8F1, not pure white.
+      Chrome: Bold title 'waterfall-basic · javascript · chartjs · anyplot.ai' centred at top; legend Increase / Decrease / Total in dark ink above the plot; axis titles 'Inventory Event' and 'Units in Stock' and tick labels all dark and legible; subtle horizontal gridlines only, x grid off.
+      Data: Eight bars — near-black ink totals for Starting Stock (1,200) and Ending Stock (1,070) rising from zero; green #009E73 floating bars for Restock A, Restock B, Returns; matte red #AE3030 for Online Orders, Retail Orders, Damaged Stock; dashed connectors at each running-total level; bold running-total labels above rising bars and below falling ones.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 — not pure black.
-      Chrome: Same title, axis titles, and tick labels now rendered in light/cream ink, fully legible against the dark surface. Legend swatches for "Total" flip to a light cream fill matching the ink token, consistent with the total-bar color in this theme. Gridlines remain subtle.
-      Data: Identical green (#009E73) and matte red (#AE3030) data colors as the light render — confirmed unchanged. Total bars flip from near-black to near-white ink, which is the expected theme-adaptive "neutral" behavior, not a data-color change.
-      Legibility verdict: PASS — no dark-on-dark failures observed; all title, axis, tick, and value-label text is clearly visible against the dark background.
+      Background: Warm near-black #1A1A17, not pure black.
+      Chrome: Title, legend labels (Increase / Decrease / Total), axis titles and tick labels all in light ink and readable; no dark-on-dark text. Gridlines subtle.
+      Data: Green and red bars identical to the light render; total bars flip to the light neutral ink #F0EFE8 as the theme-adaptive neutral anchor; connectors and value labels light.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set (title 22px, axis titles 16px, ticks/legend
-          14-16px, value labels 14px); well-proportioned and readable in both themes.
-          Value/tick labels are on the smaller side for mobile thumbnails.
+        comment: Title 22 px, legend 16 px, axis titles 16 px, ticks and value labels
+          14 px, all at the Chart.js prompt's reference sizes; every text element
+          readable in both themes, legend labels included (fontColor set to t.ink)
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No overlap between labels, bars, dashed connectors, or legend
+        comment: 'No collisions: running-total labels sit clear of the bars and the
+          dashed connectors, legend clear of the plot'
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 8 bars sized appropriately (barPercentage 0.7) for this sparse category
-          count, clearly visible
+        comment: Eight wide bars (barPercentage 0.7), 1.5 px dashed connectors visible
+          in both themes; legend swatches match the bar fills
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green/red distinction is reinforced by bar position relative to the
-          connector line and by category-name semantics, not color alone
+        comment: Green/red direction is also carried by bar position against the connector
+          level and by the labels; ink totals contrast fully
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Plot area uses ~80% of canvas, balanced margins, nothing cut off
+        comment: Plot fills the 3200x1800 canvas with balanced margins; nothing cut
+          off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '"Units in Stock" and "Inventory Event" are descriptive with an implicit
-          unit'
+        comment: '''Units in Stock'' and ''Inventory Event'' are descriptive and carry
+          the unit'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: Brand green first series, matte-red semantic exception for decreases,
-          theme-adaptive ink (neutral anchor) for totals, correct backgrounds in both
-          themes, identical data colors across themes
+        comment: '#009E73 for increases, matte red #AE3030 for decreases (gain/loss
+          semantic exception), theme-adaptive neutral ink for totals; backgrounds
+          #FAF8F1 / #1A1A17; chrome theme-correct in both renders'
     design_excellence:
-      score: 14
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 4
         max: 8
         passed: true
-        comment: Thoughtful, correct use of Imprint semantic-exception colors and
-          the neutral anchor for totals; clearly above library defaults
+        comment: 'Style-guide baseline: Imprint semantic colors and neutral anchor,
+          explicit sizes; nothing beyond it'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Subtle gridlines, no bar borders, generous whitespace, dashed connector
-          lines add refinement
+        comment: 'Beyond the spine/grid rules: each running-total label is placed
+          at the bar end where the running total lands (above a rise, below a fall),
+          and the x grid is switched off for a category axis'
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Color contrast between increase/decrease/total plus connector lines
-          creates clear visual hierarchy guiding the reader through the flow
+        passed: false
+        comment: The waterfall structure the Notes prescribe; no hierarchy of its
+          own
     spec_compliance:
       score: 15
       max: 15
@@ -140,27 +135,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct waterfall chart with floating bars
+        comment: 'Correct waterfall: two zero-based totals and floating change bars;
+          no unasked layers'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Color-coded pos/neg, connecting lines, distinct start/end totals,
-          running-total labels — all present
+        comment: Semantic colors, connectors, distinct start/end totals in a third
+          color, running-total labels on every bar — all present (C1–C5 met)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Categories on X, cumulative units on Y, all data visible
+        comment: Categories on x, units on y from zero; floating bars span previous
+          to new running total exactly
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title exactly matches "waterfall-basic · javascript · chartjs · anyplot.ai";
-          legend labels (Increase/Decrease/Total) match the data semantics
+        comment: Title 'waterfall-basic · javascript · chartjs · anyplot.ai'; legend
+          Increase / Decrease / Total explains all three colors
     data_quality:
       score: 15
       max: 15
@@ -170,21 +167,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows large and small increases, large and small decreases, and two
-          total bars
+        comment: Large and small increases and decreases, start and computed end totals
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral, comprehensible warehouse-inventory scenario
+        comment: Neutral, plausible warehouse-inventory week (restocks, online/retail
+          orders, returns, damaged stock)
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Values and proportions are realistic for a warehouse inventory week;
-          arithmetic is internally consistent (1200+450+300-520-380+65-45=1070)
+        comment: 'Checked: 1200+450+300-520-380+65-45 = 1070, the end total is computed
+          in code, not typed, and reads 1,070 on the render; no Check values in the
+          Notes'
     code_quality:
       score: 10
       max: 10
@@ -194,35 +192,35 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Sequential data -> compute -> mount -> chart, no classes
+        comment: Reads top to bottom; short helpers (isTotal, barColor) and an inline
+          Chart.js plugin, which CQ-01 does not score
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic hardcoded arrays
+        comment: Hard-coded deterministic data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No unused imports; uses only the global Chart
+        comment: No imports; uses the Chart global only
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean, appropriately complex; the custom plugin is a legitimate Chart.js
-          extension pattern, not fake UI
+        comment: Appropriate complexity; no fake UI, no hand-written algorithm a call
+          would replace
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'Correct mount-node contract, animation: false set, current Chart.js
-          API'
+        comment: 'Mount-node contract, animation: false, current Chart.js 4 API'
     library_mastery:
-      score: 8
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -230,23 +228,29 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Floating-bar data pairs plus a custom afterDatasetsDraw plugin is
-          the correct idiomatic route since Chart.js has no native waterfall type
+        comment: Floating-bar [lo, hi] data pairs let Chart.js draw every bar from
+          the dataset; per-bar backgroundColor array
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 2
         max: 5
-        passed: true
-        comment: Chart.js's plugin-hook system (afterDatasetsDraw) and floating-bar
-          [lo, hi] data pairs are genuinely distinctive, canvas-specific techniques
+        passed: false
+        comment: Inline plugin hook (afterDatasetsDraw) using getDatasetMeta and scale
+          getPixelForValue for connectors and labels; custom legend via generateLabels
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-5ee43a5243
+  rendered_at: '2026-12-15T13:19:53Z'
 impl_tags:
   dependencies: []
   techniques:
-  - annotations
   - custom-legend
+  - annotations
+  - hover-tooltips
+  - html-export
   patterns:
   - data-generation
   dataprep:
   - cumulative-sum
-  styling: []
+  styling:
+  - publication-ready

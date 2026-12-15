@@ -2,9 +2,9 @@ library: chartjs
 language: javascript
 specification_id: violin-swarm
 created: '2026-09-02T09:49:56Z'
-updated: '2026-12-15T13:15:59Z'
+updated: '2026-12-15T13:23:34Z'
 generated_by: claude-sonnet
-workflow_run: 49547531088
+workflow_run: 49548991896
 issue: 3526
 language_version: 22.23.5
 library_version: 4.6.1
@@ -12,50 +12,39 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/violin-sw
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/violin-swarm/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/violin-swarm/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/violin-swarm/javascript/chartjs/plot-dark.html
-quality_score: 82
+quality_score: 86
 review:
   strengths:
-  - 'Library-native mixed chart: per-category line datasets carry the KDE outline
-    and a scatter dataset carries the raw observations, so Chart.js draws every mark
-    from data.'
-  - afterBuildTicks places the category ticks on the violin centers, so every label
-    sits under its own violin.
-  - Swarm offsets are clipped to the local KDE half-width, keeping every point inside
-    its violin while staying at its exact value.
-  - Scatter-only tooltip filter with category title and 'NNN ms' label gives clean
-    hover inspection in the HTML view.
+  - Each violin is a single closed line dataset with fill:'shape' and a ~40% category-color
+    fill, so Chart.js itself draws the translucent density shape.
+  - Distance-aware swarm placement keeps all 45 points per category individually visible
+    at their exact values and inside the violin outline.
+  - afterBuildTicks places the category ticks on the violin centers of a linear x
+    scale.
+  - Bold median tick in ink color gives each violin a central-tendency focal point
+    that flips correctly between themes.
+  - Scatter-only tooltip filter with category title and 'NNN ms' label for hover inspection
+    in the HTML view.
   - Theme tokens thread through all chrome; both renders readable, categorical colors
     identical across themes.
   weaknesses:
-  - 'SC-02 (both): the violins render as outlines only - no translucent fill, missing
-    the Notes'' alpha 0.3-0.5 fill and C3 → a visible ~40 % fill in each category
-    color. Likely cause: fill:''-1'' between the left/right edge line datasets does
-    not paint because Chart.js''s Filler interpolates the target along x, and the
-    violin edges are not monotonic in x; draw each violin as one closed outline dataset
-    with fill:''shape'' (or order points by y on an indexAxis:''y'' line) instead.'
-  - 'VQ-02 (both): in Placebo two observations near 320 ms land on the same spot,
-    one almost fully hidden behind the other → both individually visible, values unchanged.
-    Likely cause: computeSwarm bins on fixed 32 value bins, so neighbours in adjacent
-    bins both get offset 0; a slightly smaller marker or offsets that consider adjacent
-    bins fixes it.'
-  - 'VQ-07 (code): colors are taken with t.palette[i % t.palette.length], which recycles
-    hues for a ninth category against the style guide''s ''never recycled'' rule →
-    t.palette[i]. Likely cause: the modulo in the dataset loop.'
+  - 'Suggestion: a slightly shorter KDE tail range (KDE_RANGE_SIGMAS) would end the
+    Placebo needle tips closer to its outermost observations.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, not pure white.
-      Chrome: bold dark title 'violin-swarm · javascript · chartjs · anyplot.ai' centered top; y title 'Reaction Time (ms)' with ticks 200-700, x title 'Experimental Condition' with Placebo / Low-Dose Caffeine / High-Dose Caffeine / Sleep-Deprived centered under their violins; subtle horizontal grid only. All readable.
-      Data: four violin outlines (green #009E73, lavender, blue, ochre - Imprint order) WITHOUT any visible fill, each with 45 swarm points in the category color with page-colored rings and a dark median tick. Placebo has a long thin needle tail up to ~645 and down to ~210; two Placebo points near 320 ms overlap.
+      Background: warm off-white #FAF8F1.
+      Chrome: bold dark title 'violin-swarm · javascript · chartjs · anyplot.ai' centered top; y title 'Reaction Time (ms)' ticks 200-700; x title 'Experimental Condition' with four category labels under their violins; subtle horizontal grid only. All readable.
+      Data: four violins with translucent ~40% fills and matching outlines in Imprint order (green #009E73 first, lavender, blue, ochre); 45 swarm points each in the category color with page-colored rings, packed around the violin axis and inside the outline; dark ink median tick per violin.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
       Chrome: title, axis titles and tick labels in light ink, all readable; no dark-on-dark text; grid subtle.
-      Data: identical green/lavender/blue/ochre categorical colors; median ticks flip to light ink; violins again outline-only with no fill.
+      Data: identical categorical colors and point layout; translucent fills read as darker tints on the near-black page with points clearly visible; median ticks flip to light ink.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -63,22 +52,22 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 22px, axis titles 16px, ticks 14px (the chartjs.md sizes);
-          all text readable in both themes.
+        comment: Title 22px, axis titles 16px, ticks 14px (chartjs.md sizes); all
+          text readable in both themes.
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: Two Placebo points near 320 ms render on top of each other, one almost
-          hidden (defect line).
+        passed: true
+        comment: No text collisions; the new swarm placement keeps every observation
+          clear of its neighbours; median ticks cross points without hiding them.
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
         comment: 4.5px points with page-colored rings suit 45 points per category;
-          outlines and median ticks visible in both themes.
+          translucent fills, outlines and median ticks visible in both themes.
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -100,14 +89,13 @@ review:
         comment: '''Reaction Time (ms)'' with unit and ''Experimental Condition''.'
       - id: VQ-07
         name: Palette Compliance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Render colors are Imprint positions 1-4 in canonical order, identical
-          across themes, correct backgrounds; code recycles the palette with i % t.palette.length
-          (defect line).
+        passed: true
+        comment: 'Imprint positions 1-4 in canonical order via t.palette[i], identical
+          across themes; backgrounds #FAF8F1 / #1A1A17.'
     design_excellence:
-      score: 9
+      score: 10
       max: 20
       items:
       - id: DE-01
@@ -121,18 +109,17 @@ review:
         score: 3
         max: 6
         passed: false
-        comment: Page-colored point rings separate touching points and the x grid
-          is switched off for the categorical axis - a grid density chosen for this
-          chart.
+        comment: Page-colored point rings separate touching points; x grid switched
+          off for the categorical axis - a grid density chosen for this chart.
       - id: DE-03
         name: Data Storytelling
-        score: 2
+        score: 3
         max: 6
         passed: false
-        comment: Data displayed; the median tick is an unrequested addition and earns
-          no storytelling credit.
+        comment: A bold ink-colored median tick per violin gives a central-tendency
+          focal point beyond the Notes (spec is not -basic).
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -143,19 +130,19 @@ review:
         comment: Violin plus overlaid swarm, correct type.
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: Swarm centered and clipped inside the outline, but the translucent
-          violin fill the Notes and C3 ask for is not drawn - outlines only (defect
-          line).
+        passed: true
+        comment: Swarm centered on each violin axis and clipped inside it; translucent
+          ~40% fill (C3); points individually visible (C4); shared axis not forced
+          to zero (C5).
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Category labels sit under their violin centers via afterBuildTicks;
-          values on a shared y axis not forced to zero.
+        comment: Category labels under violin centers via afterBuildTicks; points
+          at their exact values, only sideways swarm offsets (exempt).
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -172,7 +159,7 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Four categories, 45 observations each, differing widths and a skewed/flat-topped
+        comment: Four categories, 45 observations each, differing widths and a flat-topped/skewed
           Sleep-Deprived shape.
       - id: DQ-02
         name: Realistic Context
@@ -197,9 +184,9 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Imports-free top-to-bottom flow; median, stdDev, silvermanBandwidth,
-          kdeAt, halfWidthAt, computeSwarm are math/layout helpers above first use;
-          no function holds the plot.
+        comment: Top-to-bottom flow; median, stdDev, silvermanBandwidth, kdeAt, halfWidthAt,
+          computeSwarm are math/layout helpers above first use; no function holds
+          the plot.
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -235,19 +222,20 @@ review:
         score: 4
         max: 5
         passed: false
-        comment: Mixed line/scatter datasets with fill:'-1' and a linear-scale afterBuildTicks
-          hook that places ticks on category centers - beyond the default.
+        comment: Mixed line/scatter chart where each violin is one closed line dataset
+          with fill:'shape', plus an afterBuildTicks hook placing ticks on category
+          centers of a linear scale.
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: Scatter-only tooltip filter with custom title/label callbacks, afterBuildTicks
-          scale hook.
+        comment: Scatter-only tooltip filter with custom title/label callbacks (HTML
+          view).
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-5ee43a5243
-  rendered_at: '2026-12-15T13:12:08Z'
+  rendered_at: '2026-12-15T13:20:00Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -260,7 +248,6 @@ impl_tags:
   - iteration-over-groups
   dataprep:
   - kde
-  - binning
   styling:
   - alpha-blending
   - edge-highlighting
