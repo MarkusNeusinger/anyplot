@@ -1,21 +1,27 @@
 // anyplot.ai
 // parliament-basic: Parliament Seat Chart
-// Library: highcharts 12.6.0 | JavaScript 22.23.2
-// Quality: 92/100 | Created: 2026-09-02
+// Library: highcharts 13.1.1 | JavaScript 22.23.5
+// Quality: 78/100 | Updated: 2026-12-15
 
 //# anyplot-orientation: landscape
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic) ---------------------------------------
-const parties = [
-  { name: "Coastal Alliance", seats: 58 },
-  { name: "Progress Union", seats: 46 },
-  { name: "Heritage Party", seats: 38 },
-  { name: "Civic Forum", seats: 30 },
-  { name: "Green Horizon", seats: 18 },
-  { name: "Unity Bloc", seats: 10 },
+// Columns: set these to your data's column names
+const PARTY = "Party"; // role: party
+const SEATS = "Seats"; // role: seats
+
+// Data: replace this block with your own records, one object per row
+const data = [
+  { [PARTY]: "Coastal Alliance", [SEATS]: 58 },
+  { [PARTY]: "Progress Union", [SEATS]: 46 },
+  { [PARTY]: "Heritage Party", [SEATS]: 38 },
+  { [PARTY]: "Civic Forum", [SEATS]: 30 },
+  { [PARTY]: "Lantern Guild", [SEATS]: 18 },
+  { [PARTY]: "Unity Bloc", [SEATS]: 10 },
 ];
-const totalSeats = parties.reduce((sum, party) => sum + party.seats, 0);
+
+// Plot: reads only data and the constants above
+const totalSeats = data.reduce((sum, d) => sum + d[SEATS], 0);
 const majoritySeats = Math.floor(totalSeats / 2) + 1;
 
 // --- Hemicycle seat layout ---------------------------------------------------
@@ -62,15 +68,16 @@ const majorityAngle =
   (seatPoints[majoritySeats - 2].angle + seatPoints[majoritySeats - 1].angle) / 2;
 
 let cursor = 0;
-const series = parties.map((party, i) => {
-  const data = seatPoints.slice(cursor, cursor + party.seats).map((p) => ({ x: p.x, y: p.y }));
-  cursor += party.seats;
-  return { name: `${party.name} (${party.seats})`, color: t.palette[i], data };
+const series = data.map((d, i) => {
+  const points = seatPoints.slice(cursor, cursor + d[SEATS]).map((p) => ({ x: p.x, y: p.y }));
+  cursor += d[SEATS];
+  return { name: `${d[PARTY]} (${d[SEATS]})`, color: t.palette[i], data: points };
 });
 
 // --- Chart -------------------------------------------------------------------
 const pad = 40;
 Highcharts.chart("container", {
+  palette: { colorScheme: t.theme },
   chart: {
     type: "scatter",
     backgroundColor: "transparent",
