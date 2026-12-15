@@ -1,6 +1,7 @@
 // anyplot.ai
 // swimmer-clinical-timeline: Swimmer Plot for Clinical Trial Timelines
 // Library: highcharts 12.6.0 | JavaScript 22.23.2
+// License: Highcharts — commercial license, free for non-commercial use (highcharts.com/license)
 // Quality: 93/100 | Created: 2026-08-24
 
 const t = window.ANYPLOT_TOKENS;
@@ -40,85 +41,72 @@ Highcharts.SVGRenderer.prototype.symbols.arrow = function (x, y, w, h) {
   ];
 };
 
-// --- Data (in-memory, deterministic, tiny fixed-seed LCG) -------------------
+// Constants: how each event type of the study is drawn, in legend order
+const EVENT_STYLES = {
+  partial_response: { name: "Partial response", color: t.amber, symbol: "triangle", radius: 7 },
+  complete_response: { name: "Complete response", color: t.palette[0], symbol: "star", radius: 8 },
+  progressive_disease: { name: "Progressive disease", color: t.palette[4], symbol: "diamond", radius: 7 },
+  adverse_event: { name: "Adverse event", color: inkMuted, symbol: "square", radius: 6 },
+  ongoing: { name: "Ongoing (censored)", color: t.ink, symbol: "arrow", radius: 9 },
+};
+
+// Columns: set these to your data's column names
+const PATIENT = "Patient ID"; // role: patient_id
+const DURATION = "Time on Study (weeks)"; // role: duration
+const EVENT_TIME = "Event time (weeks)"; // role: event_time
+const EVENT_TYPE = "Event type"; // role: event_type
+const GROUP = "Treatment arm"; // role: group
+
+// Data: replace this block with your own records, one object per event
+// (a patient without events has one row with null event fields)
+const rows = [];
 let seed = 42;
-function nextRandom() {
+const nextRandom = () => {
   seed = (seed * 1103515245 + 12345) & 0x7fffffff;
   return seed / 0x7fffffff;
-}
-
-const patientCount = 25;
-const patients = [];
-for (let i = 0; i < patientCount; i += 1) {
-  const group = nextRandom() < 0.52 ? "Arm A" : "Arm B";
-  const durationWeeks = Math.round(6 + nextRandom() * 52);
+};
+for (let i = 0; i < 25; i += 1) {
+  const arm = nextRandom() < 0.52 ? "Arm A" : "Arm B";
+  const weeks = Math.round(6 + nextRandom() * 52);
   const ongoing = nextRandom() < 0.28;
+  const id = `PT-${String(i + 1).padStart(3, "0")}`;
   const events = [];
 
   if (nextRandom() < 0.7) {
-    const time = Math.round(durationWeeks * (0.15 + nextRandom() * 0.2));
-    events.push({ time, type: "partial_response" });
+    events.push({ time: Math.round(weeks * (0.15 + nextRandom() * 0.2)), type: "partial_response" });
   }
-
   const outcomeRoll = nextRandom();
   if (!ongoing && outcomeRoll < 0.35) {
-    const time = Math.round(durationWeeks * (0.55 + nextRandom() * 0.35));
-    events.push({ time: Math.min(time, durationWeeks), type: "complete_response" });
+    const time = Math.round(weeks * (0.55 + nextRandom() * 0.35));
+    events.push({ time: Math.min(time, weeks), type: "complete_response" });
   } else if (!ongoing && outcomeRoll < 0.65) {
-    events.push({ time: durationWeeks, type: "progressive_disease" });
+    events.push({ time: weeks, type: "progressive_disease" });
   }
-
   if (nextRandom() < 0.3) {
-    const time = Math.round(durationWeeks * (0.1 + nextRandom() * 0.7));
-    events.push({ time, type: "adverse_event" });
+    events.push({ time: Math.round(weeks * (0.1 + nextRandom() * 0.7)), type: "adverse_event" });
   }
+  if (ongoing) events.push({ time: weeks, type: "ongoing" });
 
-  patients.push({
-    id: `PT-${String(i + 1).padStart(3, "0")}`,
-    group,
-    durationWeeks,
-    ongoing,
-    events,
+  if (events.length === 0) events.push({ time: null, type: null });
+  events.forEach((e) => {
+    rows.push({ [PATIENT]: id, [DURATION]: weeks, [EVENT_TIME]: e.time, [EVENT_TYPE]: e.type, [GROUP]: arm });
   });
 }
 
-// Sorted so the longest-running patient lands at the top of the inverted axis
-patients.sort((a, b) => a.durationWeeks - b.durationWeeks);
+const data = rows;
 
-// Cohort median duration — a data-derived focal point for the "story" of the
-// cohort (patients array is already duration-sorted, so the middle entry is
-// the median), not an arbitrary annotation.
-const medianDurationWeeks = patients[Math.floor(patients.length / 2)].durationWeeks;
+// Plot: reads only data and the constants above
+// One row per patient, sorted so the longest-running patient lands at the
+// bottom of the inverted axis.
+const patients = [...new Map(data.map((d) => [d[PATIENT], d])).values()].sort((a, b) => a[DURATION] - b[DURATION]);
+const patientIndex = new Map(patients.map((p, i) => [p[PATIENT], i]));
+const categories = patients.map((p) => p[PATIENT]);
+const arms = [...new Set(patients.map((p) => p[GROUP]))].sort();
 
-const categories = patients.map((p) => p.id);
-const armAData = [];
-const armBData = [];
-const partialResponseData = [];
-const completeResponseData = [];
-const progressiveDiseaseData = [];
-const adverseEventData = [];
-const ongoingData = [];
+// Cohort median duration: a data-derived focal point for the cohort
+const medianDuration = patients[Math.floor(patients.length / 2)][DURATION];
 
-patients.forEach((p, index) => {
-  const bar = { x: index, y: p.durationWeeks };
-  if (p.group === "Arm A") {
-    armAData.push(bar);
-  } else {
-    armBData.push(bar);
-  }
-  if (p.ongoing) {
-    ongoingData.push({ x: index, y: p.durationWeeks });
-  }
-  p.events.forEach((event) => {
-    const point = { x: index, y: event.time };
-    if (event.type === "partial_response") partialResponseData.push(point);
-    if (event.type === "complete_response") completeResponseData.push(point);
-    if (event.type === "progressive_disease") progressiveDiseaseData.push(point);
-    if (event.type === "adverse_event") adverseEventData.push(point);
-  });
-});
-
-// Subtle zebra banding across the 25 patient rows aids scanning without
+// Subtle zebra banding across the patient rows aids scanning without
 // competing with the data (kept within the grid-opacity range).
 const rowBandColor = t.theme === "dark" ? "rgba(255,255,255,0.035)" : "rgba(0,0,0,0.035)";
 const rowBands = categories
@@ -126,8 +114,27 @@ const rowBands = categories
   .filter((i) => i % 2 === 1)
   .map((i) => ({ from: i - 0.5, to: i + 0.5, color: rowBandColor }));
 
-// --- Chart -------------------------------------------------------------------
+const armSeries = arms.map((arm, i) => ({
+  type: "column",
+  name: arm,
+  data: patients.filter((p) => p[GROUP] === arm).map((p) => ({ x: patientIndex.get(p[PATIENT]), y: p[DURATION] })),
+  color: t.palette[i],
+}));
+
+const eventSeries = Object.entries(EVENT_STYLES)
+  .map(([type, style]) => ({
+    type: "scatter",
+    name: style.name,
+    data: data
+      .filter((d) => d[EVENT_TYPE] === type)
+      .map((d) => ({ x: patientIndex.get(d[PATIENT]), y: d[EVENT_TIME] })),
+    color: style.color,
+    marker: { symbol: style.symbol, radius: style.radius },
+  }))
+  .filter((s) => s.data.length > 0);
+
 Highcharts.chart("container", {
+  palette: { colorScheme: t.theme },
   chart: {
     type: "column",
     inverted: true,
@@ -142,19 +149,19 @@ Highcharts.chart("container", {
     style: { color: t.ink, fontSize: "23px", fontWeight: "700", letterSpacing: "-0.2px" },
   },
   subtitle: {
-    text: "Phase II oncology trial · 25 patients · two treatment arms",
+    text: `Phase II oncology trial · ${patients.length} patients · ${arms.length} treatment arms`,
     style: { color: t.inkSoft, fontSize: "14px", fontWeight: "400", letterSpacing: "0.3px" },
   },
   xAxis: {
     categories,
     plotBands: rowBands,
-    title: { text: "Patient ID", style: { color: t.inkSoft, fontSize: "16px" } },
+    title: { text: PATIENT, style: { color: t.inkSoft, fontSize: "16px" } },
     lineColor: t.inkSoft,
     tickColor: t.inkSoft,
     labels: { style: { color: t.inkSoft, fontSize: "12px", fontWeight: "500" } },
   },
   yAxis: {
-    title: { text: "Time on Study (weeks)", style: { color: t.inkSoft, fontSize: "16px" } },
+    title: { text: DURATION, style: { color: t.inkSoft, fontSize: "16px" } },
     gridLineColor: t.grid,
     lineColor: t.inkSoft,
     tickColor: t.inkSoft,
@@ -162,13 +169,13 @@ Highcharts.chart("container", {
     min: 0,
     plotLines: [
       {
-        value: medianDurationWeeks,
+        value: medianDuration,
         color: t.inkSoft,
         width: 1.5,
         dashStyle: "Dash",
         zIndex: 5,
         label: {
-          text: `Cohort median: ${medianDurationWeeks} wk`,
+          text: `Cohort median: ${medianDuration} wk`,
           rotation: 0,
           align: "left",
           verticalAlign: "top",
@@ -195,43 +202,5 @@ Highcharts.chart("container", {
     headerFormat: "<b>{point.key}</b><br/>",
     pointFormat: "{series.name}: {point.y} wk",
   },
-  series: [
-    { type: "column", name: "Arm A", data: armAData, color: t.palette[0] },
-    { type: "column", name: "Arm B", data: armBData, color: t.palette[1] },
-    {
-      type: "scatter",
-      name: "Partial response",
-      data: partialResponseData,
-      color: t.amber,
-      marker: { symbol: "triangle", radius: 7 },
-    },
-    {
-      type: "scatter",
-      name: "Complete response",
-      data: completeResponseData,
-      color: t.palette[0],
-      marker: { symbol: "star", radius: 8 },
-    },
-    {
-      type: "scatter",
-      name: "Progressive disease",
-      data: progressiveDiseaseData,
-      color: t.palette[4],
-      marker: { symbol: "diamond", radius: 7 },
-    },
-    {
-      type: "scatter",
-      name: "Adverse event",
-      data: adverseEventData,
-      color: inkMuted,
-      marker: { symbol: "square", radius: 6 },
-    },
-    {
-      type: "scatter",
-      name: "Ongoing (censored)",
-      data: ongoingData,
-      color: t.ink,
-      marker: { symbol: "arrow", radius: 9 },
-    },
-  ],
+  series: [...armSeries, ...eventSeries],
 });
