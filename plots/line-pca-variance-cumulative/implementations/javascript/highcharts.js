@@ -78,9 +78,10 @@ Highcharts.chart("container", {
           return Math.round(this.value * 100) + "%";
         },
       },
-      gridLineColor: t.grid,
+      gridLineWidth: 0,
       min: 0,
       max: 1,
+      endOnTick: false,
       opposite: true,
       plotLines: THRESHOLDS.map((value) => ({
         value,
