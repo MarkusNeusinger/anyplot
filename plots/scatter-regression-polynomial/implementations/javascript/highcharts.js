@@ -1,7 +1,7 @@
 // anyplot.ai
 // scatter-regression-polynomial: Scatter Plot with Polynomial Regression
 // Library: highcharts 13.1.1 | JavaScript 22.23.5
-// Quality: 86/100 | Updated: 2026-12-15
+// Quality: 88/100 | Updated: 2026-12-15
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -88,8 +88,9 @@ const xMin = Math.min(...xs);
 const xMax = Math.max(...xs);
 
 // Approximate 90% prediction band: the OLS leverage formula (se widens away
-// from the mean of x) applied to the quadratic's residual SE. A close visual
-// approximation that pinches near the data's center and widens at the ends.
+// from the mean of x) applied to the quadratic's residual SE, with the "1 +"
+// term for a new observation's own noise. Pinches near the data's center and
+// widens at the ends.
 const xBar = xs.reduce((a, b) => a + b, 0) / n;
 const sxx = xs.reduce((acc, x) => acc + (x - xBar) ** 2, 0);
 const df = n - 3; // three fitted parameters
@@ -103,7 +104,7 @@ const bandWidth = [];
 for (let i = 0; i <= 100; i++) {
   const x = xMin + ((xMax - xMin) * i) / 100;
   const y = predict(x);
-  const half = tCrit90 * residualStdErr * Math.sqrt(1 / n + (x - xBar) ** 2 / sxx);
+  const half = tCrit90 * residualStdErr * Math.sqrt(1 + 1 / n + (x - xBar) ** 2 / sxx);
   curvePoints.push([x, y]);
   bandLower.push([x, y - half]);
   bandWidth.push([x, 2 * half]);
