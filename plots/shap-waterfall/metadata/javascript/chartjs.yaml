@@ -2,120 +2,121 @@ library: chartjs
 language: javascript
 specification_id: shap-waterfall
 created: '2026-09-09T07:35:46Z'
-updated: '2026-09-09T07:47:41Z'
+updated: '2026-12-15T11:53:37Z'
 generated_by: claude-sonnet
-workflow_run: 34323881020
+workflow_run: 49532829305
 issue: 5237
-language_version: 22.23.2
-library_version: 4.4.7
+language_version: 22.23.5
+library_version: 4.6.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/shap-waterfall/javascript/chartjs/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/shap-waterfall/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/shap-waterfall/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/shap-waterfall/javascript/chartjs/plot-dark.html
-quality_score: 91
+quality_score: 87
 review:
   strengths:
-  - 'Both attempt-1 weaknesses were correctly fixed: value labels now use Chart.defaults.font.family
-    instead of hardcoded Arial, and the x-axis max padding was tightened from *1.2
-    to *1.1, giving bars more of the canvas width.'
-  - Custom canvas plugin (afterDatasetsDraw) renders dashed cumulative-flow connectors
-    and per-bar value labels — an idiomatic, native-API use of Chart.js rather than
-    an external plugin.
-  - 'Correct floating-bar technique (data: [start, end]) faithfully implements the
-    cumulative waterfall flow.'
-  - 'Full theme-adaptive chrome: title, ticks, grid, and neutral base/final bars all
-    flip correctly between light and dark, while red/blue data colors stay pixel-identical.'
-  - Realistic, neutral loan-approval data with 12 features, correctly sorted by descending
-    |SHAP| magnitude, and internally consistent (base + sum(shap) = final).
+  - 'Idiomatic Chart.js waterfall: floating bars ([start, end]) on indexAxis ''y''
+    with the base and final totals as full bars'
+  - Native plugin hook (afterDatasetsDraw) anchors dashed connectors and signed value
+    labels to the library's bar geometry via getDatasetMeta/getProps
+  - 'Fully theme-adaptive: legend fontColor, ticks, title, grid and the neutral total
+    bars flip with the theme while red/blue segments stay identical'
+  - Realistic neutral loan-approval attribution, sorted by |SHAP| in code, base +
+    sum = final (54.6 %) computed
+  - Adaptable data block with role constants; axis title driven by the OUTCOME column
+    name
   weaknesses:
-  - 'Row spacing across the 14 rows (categoryPercentage: 0.85) is still on the denser
-    side — a touch more headroom would give slightly more breathing room, though it''s
-    not currently a legibility problem.'
+  - 'Suggestion: the axis title''s ''(%)'' repeats the percent tick suffix; one of
+    the two would do.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (~#FAF8F1), not pure white.
-      Chrome: Bold dark-ink title "shap-waterfall · javascript · chartjs · anyplot.ai" top-centered; legend with red/blue/black swatches; subtle vertical gridlines; dark axis tick labels and x-axis title "Predicted Approval Probability" with % suffix. All clearly legible.
-      Data: Twelve feature bars flow from a black "Base value" bar (45.0%) through alternating red positive segments (Income +18.5, Credit Score +12.8, ...) and blue negative segments (Missed Payments -14.2, Debt-to-Income Ratio -9.6, ...), connected by dashed grey connector lines, to a black "Final prediction" bar (54.6%). First categorical color intentionally red/blue per spec's SHAP convention, not #009E73 (semantic exception, legend-labeled). X-axis max now tops out at 70% (tightened from 80% in attempt 1), so bars fill more of the canvas.
+      Background: Warm off-white #FAF8F1, not pure white.
+      Chrome: Bold dark title "shap-waterfall · javascript · chartjs · anyplot.ai" top-centered; legend (Positive contribution red, Negative contribution blue, Base value / prediction black) in dark ink; feature names on the y axis and 0–70 % x ticks in soft ink; x title "Predicted Approval Probability (%)"; subtle vertical gridlines. All readable; longest label "Missed Payments (12mo)" has a margin to the left edge.
+      Data: Black Base value bar 0→45.0 %, then 12 floating segments ordered by |SHAP| (Income +18.5 red, Missed Payments −14.2 blue, Credit Score +12.8 … Age +0.9) chained by light dashed connectors, ending at a black Final prediction bar 54.6 %. Signed value labels right of every segment, totals in bold ink. Red/blue is the spec's semantic SHAP convention (no #009E73 series).
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (~#1A1A17), not pure black.
-      Chrome: Same title/legend/axis structure rendered in light cream ink; ticks and axis title flip to soft cream; gridlines subtle light-on-dark. No dark-on-dark failures found.
-      Data: Base/Final total bars flip from black to a cream/off-white fill (theme-adaptive t.ink token); red (#AE3030) and blue (#4467A3) segment colors are pixel-identical to the light render, confirming only chrome flipped.
+      Background: Warm near-black #1A1A17.
+      Chrome: Title, legend text, axis title in light ink; tick labels in soft light ink; subtle dark gridlines. Legend text is light and readable — no dark-on-dark.
+      Data: Red and blue segments identical to the light render; the total bars flip to cream (ink token) with light labels; connectors visible as subtle dashes.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All text readable in both themes; plugin label font-family fix resolved
-          attempt-1 mismatch
+        comment: All text readable in both themes, explicit sizes (title 22, legend/axis
+          title 16, ticks 14, labels 15)
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No collisions between labels, bars, or connectors
+        comment: No text collisions; value labels sit clear right of each segment,
+          connectors pass between rows
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Bars clearly visible; 14-row spacing still slightly dense
+        comment: 14 rows of bars well sized; the 0.9 sliver still visible and labelled;
+          legend swatches visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Red/blue (not red-green) plus redundant +/- text encoding
+        comment: Red/blue (not red-green) plus redundant +/- sign in every value label
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Nothing cut off; x-axis max padding tightened from 1.2x to 1.1x
+        comment: Canvas well used, left padding keeps the longest feature name off
+          the edge; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive axis title with units
+        comment: Descriptive axis title with unit; y axis holds readable feature names
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: Red/blue is a spec-mandated semantic exception from Imprint palette
-          positions; both renders theme-correct
+        comment: 'Red #AE3030 / blue #4467A3 as the spec''s SHAP semantic exception;
+          totals in the theme ink token; both backgrounds correct, all chrome theme-correct'
     design_excellence:
-      score: 16
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: Custom plugin and rounded bar corners show polish above generic defaults
+        comment: 'Beyond baseline: a two-level label hierarchy (totals in bold ink
+          with %, contributions in inkSoft with signed points), rounded segment ends'
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: Clean chrome, subtle connectors, tightened scale gives purposeful
-          whitespace
+        comment: 'Beyond baseline: y gridlines dropped for the category axis, bar
+          thickness (barPercentage 0.6) tuned so connectors read between rows'
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: Dashed cumulative-flow connectors and labeled anchors create a clear
-          narrative arc
+        comment: Neutral ink totals bookend the colored chain, so the base-to-prediction
+          path reads as the focal story
     spec_compliance:
       score: 15
       max: 15
@@ -125,26 +126,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct horizontal waterfall (floating-bar) chart
+        comment: Horizontal SHAP waterfall of floating segments
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Ordering, cumulative flow, coloring, labeled anchors, value labels,
-          connectors all present
+        comment: 'C1–C5 all met: unbroken chain, |SHAP| order largest at top, red
+          positive / blue negative, labelled base and final anchors at the chain ends,
+          value beside every segment; dashed connectors from the Notes'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X/Y correctly mapped
+        comment: Segments sit at their exact cumulative values; zero-based axis is
+          used because base/final are full bars; ticks every 10 %
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format correct; legend matches semantics
+        comment: Title format correct; legend readable in both themes and matches
+          the three mark kinds
     data_quality:
       score: 15
       max: 15
@@ -154,41 +158,44 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 12 features plus base/final anchors
+        comment: 12 features with mixed signs, a doubling-back chain, slivers to large
+          segments
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible, neutral loan-approval feature set
+        comment: Plausible, neutral loan-approval scenario with real feature names
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Internally consistent base + sum(shap) = final
+        comment: 'Checked: 45.0 + sum(SHAP)=+9.6 → 54.6 %, read off the axis and the
+          final label; computed, not placed'
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: One helper plus one plugin object, justified by overlay requirement
+        comment: Top to bottom; one Chart.js plugin object (allowed) and one short
+          rowColor helper
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic in-memory data
+        comment: Hard-coded deterministic data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Only browser globals used
+        comment: Only harness globals used
       - id: CQ-04
         name: Code Elegance
         score: 2
@@ -200,9 +207,10 @@ review:
         score: 1
         max: 1
         passed: true
-        comment: Correct mount-node contract, animation false
+        comment: Mount-node contract honored, animation:false, current Chart.js 4
+          API
     library_mastery:
-      score: 8
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -210,25 +218,29 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Floating-bar technique plus native plugin API
+        comment: Floating bars via [start,end] data with indexAxis:'y' — the idiomatic
+          Chart.js waterfall; native plugin hook for the overlays
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 2
         max: 5
         passed: true
-        comment: Custom canvas-drawn connectors and labels without external plugin
+        comment: Uses getDatasetMeta()/getProps() to anchor connectors and labels
+          to the library's own bar geometry; custom generateLabels legend
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-5ee43a5243
+  rendered_at: '2026-12-15T11:50:25Z'
 impl_tags:
   dependencies: []
   techniques:
-  - waterfall-flow
-  - floating-bar
+  - custom-legend
   - annotations
-  - connector-lines
-  - custom-plugin
+  - html-export
   patterns:
   - data-generation
-  dataprep: []
+  dataprep:
+  - cumulative-sum
   styling:
   - publication-ready
-  - theme-adaptive
+  - minimal-chrome

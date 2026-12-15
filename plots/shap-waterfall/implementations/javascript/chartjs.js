@@ -1,53 +1,63 @@
 // anyplot.ai
 // shap-waterfall: SHAP Waterfall Plot for Feature Attribution
-// Library: chartjs 4.4.7 | JavaScript 22.23.2
-// Quality: 91/100 | Created: 2026-09-09
+// Library: chartjs 4.6.1 | JavaScript 22.23.5
+// Quality: 87/100 | Updated: 2026-12-15
 
 const t = window.ANYPLOT_TOKENS;
 const POSITIVE_COLOR = t.palette[4]; // #AE3030 matte red (Imprint) — SHAP convention: pushes prediction up
 const NEGATIVE_COLOR = t.palette[2]; // #4467A3 blue (Imprint) — SHAP convention: pushes prediction down
 const TOTAL_COLOR = t.ink; // neutral — theme-adaptive baseline/total anchor
 
-// --- Data (in-memory, deterministic) ----------------------------------------
-// Loan-approval model: SHAP attribution for a single applicant's predicted
-// approval probability, ordered by descending absolute contribution.
-const BASE_VALUE = 45.0;
-const contributions = [
-  { feature: "Income", shap: 18.5 },
-  { feature: "Missed Payments (12mo)", shap: -14.2 },
-  { feature: "Credit Score", shap: 12.8 },
-  { feature: "Debt-to-Income Ratio", shap: -9.6 },
-  { feature: "Credit History Length", shap: 7.3 },
-  { feature: "Recent Credit Inquiries", shap: -6.1 },
-  { feature: "Employment Length", shap: 5.4 },
-  { feature: "Existing Loans", shap: -4.2 },
-  { feature: "Savings Balance", shap: 3.1 },
-  { feature: "Loan Amount", shap: -2.5 },
-  { feature: "Open Accounts", shap: -1.8 },
-  { feature: "Age", shap: 0.9 },
-];
-const FINAL_VALUE = contributions.reduce((sum, c) => sum + c.shap, BASE_VALUE);
+// Columns: set these to your data's column names
+const FEATURE = "Feature"; // role: feature
+const SHAP = "SHAP value (probability points)"; // role: shap_value
+const BASE = "Base value (%)"; // role: base_value
+const OUTCOME = "Predicted Approval Probability (%)"; // role: extra
 
-// Build cumulative waterfall rows: a leading "Base value" total, one floating
-// segment per feature (already sorted by |shap| descending), a trailing
-// "Final prediction" total.
+// Data: loan-approval model, SHAP attribution for one applicant (replace with your own records)
+const data = [
+  { [FEATURE]: "Income", [SHAP]: 18.5, [BASE]: 45.0 },
+  { [FEATURE]: "Missed Payments (12mo)", [SHAP]: -14.2, [BASE]: 45.0 },
+  { [FEATURE]: "Credit Score", [SHAP]: 12.8, [BASE]: 45.0 },
+  { [FEATURE]: "Debt-to-Income Ratio", [SHAP]: -9.6, [BASE]: 45.0 },
+  { [FEATURE]: "Credit History Length", [SHAP]: 7.3, [BASE]: 45.0 },
+  { [FEATURE]: "Recent Credit Inquiries", [SHAP]: -6.1, [BASE]: 45.0 },
+  { [FEATURE]: "Employment Length", [SHAP]: 5.4, [BASE]: 45.0 },
+  { [FEATURE]: "Existing Loans", [SHAP]: -4.2, [BASE]: 45.0 },
+  { [FEATURE]: "Savings Balance", [SHAP]: 3.1, [BASE]: 45.0 },
+  { [FEATURE]: "Loan Amount", [SHAP]: -2.5, [BASE]: 45.0 },
+  { [FEATURE]: "Open Accounts", [SHAP]: -1.8, [BASE]: 45.0 },
+  { [FEATURE]: "Age", [SHAP]: 0.9, [BASE]: 45.0 },
+];
+
+// Plot: reads only data and the constants above
+// Cumulative waterfall rows: a leading "Base value" total, one floating segment
+// per feature ordered by |shap| descending, a trailing "Final prediction" total.
+const contributions = data
+  .filter((d) => d[SHAP] != null)
+  .sort((a, b) => Math.abs(b[SHAP]) - Math.abs(a[SHAP]));
+const BASE_VALUE = data.find((d) => d[BASE] != null)?.[BASE] ?? 0;
+const FINAL_VALUE = contributions.reduce((sum, d) => sum + d[SHAP], BASE_VALUE);
+
 let running = BASE_VALUE;
 const rows = [{ label: "Base value", start: 0, end: BASE_VALUE, kind: "total", displayValue: BASE_VALUE }];
-for (const { feature, shap } of contributions) {
+for (const d of contributions) {
   const start = running;
-  running += shap;
+  running += d[SHAP];
   rows.push({
-    label: feature,
+    label: d[FEATURE],
     start,
     end: running,
-    kind: shap >= 0 ? "positive" : "negative",
-    displayValue: shap,
+    kind: d[SHAP] >= 0 ? "positive" : "negative",
+    displayValue: d[SHAP],
   });
 }
 rows.push({ label: "Final prediction", start: 0, end: FINAL_VALUE, kind: "total", displayValue: FINAL_VALUE });
 
 const rowColor = (row) =>
   row.kind === "total" ? TOTAL_COLOR : row.kind === "positive" ? POSITIVE_COLOR : NEGATIVE_COLOR;
+const lowest = Math.min(...rows.map((r) => Math.min(r.start, r.end)));
+const highest = Math.max(...rows.map((r) => Math.max(r.start, r.end)));
 
 // --- Mount -------------------------------------------------------------------
 const canvas = document.createElement("canvas");
@@ -117,7 +127,7 @@ new Chart(canvas, {
     responsive: true,
     maintainAspectRatio: false,
     animation: false,
-    layout: { padding: { right: 60 } },
+    layout: { padding: { left: 16, right: 60 } },
     plugins: {
       title: {
         display: true,
@@ -131,11 +141,12 @@ new Chart(canvas, {
         labels: {
           color: t.ink,
           font: { size: 16 },
-          generateLabels: () => [
-            { text: "Positive contribution", fillStyle: POSITIVE_COLOR, strokeStyle: POSITIVE_COLOR, index: 0 },
-            { text: "Negative contribution", fillStyle: NEGATIVE_COLOR, strokeStyle: NEGATIVE_COLOR, index: 1 },
-            { text: "Base value / prediction", fillStyle: TOTAL_COLOR, strokeStyle: TOTAL_COLOR, index: 2 },
-          ],
+          generateLabels: () =>
+            [
+              ["Positive contribution", POSITIVE_COLOR],
+              ["Negative contribution", NEGATIVE_COLOR],
+              ["Base value / prediction", TOTAL_COLOR],
+            ].map(([text, color], index) => ({ text, fillStyle: color, strokeStyle: color, fontColor: t.ink, index })),
         },
       },
       tooltip: {
@@ -152,11 +163,11 @@ new Chart(canvas, {
     },
     scales: {
       x: {
-        min: 0,
-        max: Math.ceil((Math.max(...rows.map((r) => Math.max(r.start, r.end))) * 1.1) / 10) * 10,
+        suggestedMin: Math.min(0, lowest),
+        suggestedMax: highest * 1.1,
         ticks: { color: t.inkSoft, font: { size: 14 }, callback: (v) => `${v}%` },
         grid: { color: t.grid },
-        title: { display: true, text: "Predicted Approval Probability", color: t.ink, font: { size: 16 } },
+        title: { display: true, text: OUTCOME, color: t.ink, font: { size: 16 } },
       },
       y: {
         ticks: { color: t.inkSoft, font: { size: 14 } },
