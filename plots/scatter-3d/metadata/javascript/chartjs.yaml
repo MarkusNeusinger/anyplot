@@ -2,127 +2,134 @@ library: chartjs
 language: javascript
 specification_id: scatter-3d
 created: '2026-09-10T00:12:52Z'
-updated: '2026-09-10T00:29:30Z'
+updated: '2026-12-15T11:14:22Z'
 generated_by: claude-sonnet
-workflow_run: 34419413213
+workflow_run: 49526003035
 issue: 1945
-language_version: 22.23.2
-library_version: 4.4.7
+language_version: 22.23.5
+library_version: 4.6.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/scatter-3d/javascript/chartjs/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-3d/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/scatter-3d/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-3d/javascript/chartjs/plot-dark.html
-quality_score: 89
+quality_score: 85
 review:
   strengths:
-  - 'All three attempt-1 weaknesses were directly and correctly fixed: the "Temperature
-    (°C)" label no longer collides with a data bubble, 0.8 alpha is now applied to
-    combat overplotting, and WORLD_SCALE 10→13 substantially raised canvas utilization'
-  - Creative isometric-projection 3D scatter built entirely on Chart.js's canvas plugin
-    system, staying within the library's no-3D-scale constraint without reaching for
-    an external library
-  - Continuous PM2.5 variable correctly encoded with imprint_seq, identical between
-    light/dark renders, with a properly labeled colorbar
-  - 'Deterministic seeded LCG, self-contained single-file snippet, animation: false
-    for a clean capture'
+  - Isometric 3D projection on Chart.js's own linear scales, with mixed line datasets
+    for spines and floor grid and a bubble dataset for the data, painter-sorted back
+    to front
+  - PM2.5 on imprint_seq with the theme's marks stops via the prompt's rampAt helper,
+    so the ramp runs light->dark on the light page and dark->bright on the dark page,
+    with a matching labelled colorbar
+  - Two-tier axis labels (bold name over a soft-ink range) and overshooting spines
+    keep the 3D frame readable
+  - Tooltip filter and callbacks give the four raw values per point in the HTML view;
+    deterministic seeded data, animation off
   weaknesses:
-  - The bottom-center bubble cluster (highest-PM2.5, high-temperature/low-humidity
-    readings) still shows meaningful point-on-point overlap even with 0.8 alpha -
-    consider shrinking the bubble radius range slightly or nudging alpha down further
-    for that specific density band
-  - No interactive rotation, though this is an inherent Chart.js limitation (no native
-    3D scale) rather than an implementation oversight - the spec's "where library
-    supports it" clause applies
+  - 'VQ-01 (both): the axis range sub-labels (''5–34'', ''44–95'', ''17–1995'') and
+    the colorbar end values (''4'', ''58'') are drawn at 12px, below the library prompt''s
+    14px tick size, and read small beside the 15px axis names → 14px (+2px). Likely
+    cause: ctx.font = "12px sans-serif" in axisLabelPlugin and colorbarPlugin.'
+  - 'SC-03 (both): each axis shows only its min–max range and the colorbar only its
+    two end values, so a reader cannot read any value off an axis → 3-5 labelled ticks
+    along each spine and on the colorbar. Likely cause: the plugins draw a range string
+    at the spine tip instead of ticks along it.'
+  - 'Suggestion: a short note or size key would tell the reader that bubble size repeats
+    the PM2.5 color encoding.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 - correct light theme surface.
-      Chrome: Title "scatter-3d · javascript · chartjs · anyplot.ai" in dark ink, centered top, legible. Three isometric axis spines (Altitude (m) 0-2000 top/vertical, Humidity (%) 20-95 bottom-left, Temperature (°C) 5-35 bottom-right), each with bold label + lighter sub-range, all in dark ink. Colorbar on the right labeled "PM2.5 (µg/m³)" with legible min/max labels (4/58). No bubble overlaps the "Temperature (°C)" label anymore (attempt-1 collision fixed).
-      Data: ~160 bubbles sized and colored by PM2.5 using imprint_seq (green -> blue), first-series-adjacent continuous colormap, 0.8 alpha applied. Cube + labels fill a substantially larger share of the 3200x1800 canvas than attempt 1.
+      Background: warm off-white #FAF8F1.
+      Chrome: title 'scatter-3d · javascript · chartjs · anyplot.ai' centered top in dark ink; three isometric spines in soft ink with bold labels 'Altitude (m)' (17–1995, top), 'Humidity (%)' (44–95, left), 'Temperature (°C)' (5–34, right); subtle floor grid; vertical colorbar on the right labelled 'PM2.5 (µg/m³)' with end values 4 and 58. All text readable; range sub-labels and colorbar values small.
+      Data: ~160 translucent bubbles with a page-colored outline, sized and colored by PM2.5 on the light marks stops of imprint_seq (brand green at low values to deep blue/indigo at high); small green bubbles float at high altitude, large dark ones cluster at low altitude.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 - correct dark theme surface.
-      Chrome: Same title/axis-label structure, now in light ink - clearly legible, no dark-on-dark anywhere. Grid lines light gray and subtle. Colorbar and its min/max labels legible.
-      Data: Bubble colors (green -> blue gradient, alpha) pixel-identical to the light render - only chrome flipped. Axis-label/bubble overlap from attempt 1 is resolved here too.
+      Background: warm near-black #1A1A17.
+      Chrome: same layout with light ink title and labels, light spines, subtle dark-grey floor grid; no dark-on-dark text.
+      Data: same bubbles, now on the dark marks stops of imprint_seq (olive/lime at low values through green to pale blue/lavender at high), as the continuous ramp should flip per theme; outlines in the dark page color.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 26
+      score: 29
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
         score: 7
         max: 8
-        passed: true
-        comment: All chrome text readable in both themes; attempt-1 bubble/label overlap
-          is fixed
+        passed: false
+        comment: Title 22px, axis names 15px bold, theme-correct in both renders;
+          the axis range sub-labels and colorbar end values at 12px read small beside
+          the 15px axis names (defect line)
       - id: VQ-02
         name: No Overlap
-        score: 4
+        score: 6
         max: 6
         passed: true
-        comment: Axis-label overlap resolved, but densest bottom-center cluster still
-          shows point-on-point overlap
+        comment: No text collides with text or marks; bubble overlap in the dense
+          low-altitude cluster is handled by 0.8 alpha and a page-colored outline
+          and is permitted by the spec
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: 0.8 alpha now applied per feedback, improves discrimination in the
-          dense cluster
+        comment: 160 bubbles at 4-14px radius with alpha 0.8 and outline; spines and
+          floor grid visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Adequate contrast, sequential palette, no red-green reliance
+        comment: Sequential ramp varies in hue and lightness; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: WORLD_SCALE 10->13 fix substantially raises canvas fill
+        comment: Isometric cube, labels and colorbar use the 3200x1800 canvas well;
+          nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: All three axes carry units and explicit ranges
+        comment: All three axes and the colorbar carry descriptive names with units
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: Continuous PM2.5 correctly uses imprint_seq; theme-correct chrome
-          in both renders
+        comment: 'PM2.5 on imprint_seq with the theme''s marks stops (t.seqMarks via
+          rampAt): light->dark on the light page, dark->bright on the dark page; chrome
+          theme-correct'
     design_excellence:
-      score: 16
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: Custom isometric projection, colorbar and axis-label plugins clearly
-          above defaults
+        comment: Two-tier axis labels (bold ink name over a soft-ink range line) give
+          a typographic hierarchy beyond the baseline
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: Subtle grid, minimal spine styling, better canvas utilization than
-          attempt 1
+        comment: Spines overshoot the data cube to leave clean room for the labels;
+          colorbar aligned to the chart area
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: Color+size double-encode PM2.5, improved scale makes the density
-          pattern easier to read
+        comment: Bubble size reinforces the PM2.5 color so the large, polluted low-altitude
+          readings form the visual focus
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -130,114 +137,125 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Best-effort correct 3-axis isometric scatter given Chart.js's lack
-          of native 3D
+        comment: 3D scatter via isometric projection with a visible 3D frame (three
+          spines + floor grid)
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Point transparency for the dense dataset (attempt 1's gap) is now
-          implemented
+        comment: Axis labels with units, translucent markers, color as fourth dimension
+          with a colorbar; rotation is not supported by Chart.js (spec's 'where library
+          supports it'); C1-C4 met
       - id: SC-03
         name: Data Mapping
-        score: 3
+        score: 2
         max: 3
-        passed: true
-        comment: X/Y/Z correctly mapped to temperature/altitude/humidity with visible
-          ranges
+        passed: false
+        comment: Marks at their projected values, but the three axes show only a min-max
+          range and the colorbar only its two end values, so no value can be read
+          off (defect line)
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format matches convention; colorbar substitutes for legend
+        comment: Title in the mandated format; single dataset, colorbar labelled with
+          the color variable
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Shows correlated multivariate relationships across all encoded dimensions
+        comment: Correlated cloud with altitude and temperature driving PM2.5 shows
+          clusters, spread and the fourth dimension
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral air-quality sensor scenario
+        comment: Neutral, specific air-quality sensor scenario
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: All value ranges physically realistic
+        comment: 'Temperature 5-35 °C, humidity 44-95 %, altitude 0-2000 m, PM2.5
+          4-58 µg/m³: plausible; no Check values in the spec'
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: Several small helper functions, justified by the isometric-projection
-          math
+        comment: Top to bottom; Chart.js plugins and the seeded LCG are allowed, helpers
+          are short
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Seeded LCG, fully deterministic
+        comment: Seeded LCG, deterministic
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No unused imports; no imports needed
+        comment: No imports needed; nothing unused
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: No fake functionality
+        comment: rampAt is the library prompt's helper; projection math is minimal
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'Correct mount contract, animation: false, no savefig-style calls'
+        comment: 'Mounts into #container, animation: false, no canvas sizing'
     library_mastery:
-      score: 9
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: Idiomatic use of Chart.js plugin API (afterDatasetsDraw/afterDraw)
-          and mixed dataset types
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
         passed: true
-        comment: Custom canvas-native plugins for 3D axis labels and colorbar remain
-          distinctive
+        comment: Mixed line+bubble datasets in one scatter chart and the plugin hooks
+          (afterDatasetsDraw/afterDraw) are idiomatic Chart.js
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: Tooltip filter and multi-line label callbacks restore all four raw
+          values in the HTML; little beyond that
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-5ee43a5243
+  rendered_at: '2026-12-15T11:11:01Z'
 impl_tags:
   dependencies: []
   techniques:
   - 3d-projection
   - colorbar
-  - annotations
-  - custom-legend
+  - hover-tooltips
+  - html-export
+  - layer-composition
   patterns:
   - data-generation
-  dataprep: []
+  dataprep:
+  - normalization
   styling:
-  - custom-colormap
   - alpha-blending
+  - edge-highlighting
+  - minimal-chrome
