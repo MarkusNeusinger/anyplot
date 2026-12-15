@@ -2,196 +2,208 @@ library: echarts
 language: javascript
 specification_id: cartogram-area-distortion
 created: '2026-06-08T04:05:33Z'
-updated: '2026-06-08T04:31:02Z'
+updated: '2026-12-15T02:55:14Z'
 generated_by: claude-sonnet
-workflow_run: 27114977804
+workflow_run: 49449823170
 issue: 4671
-language_version: 22.22.3
-library_version: 5.5.1
+language_version: 22.23.5
+library_version: 6.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/cartogram-area-distortion/javascript/echarts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/cartogram-area-distortion/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/cartogram-area-distortion/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/cartogram-area-distortion/javascript/echarts/plot-dark.html
-quality_score: 85
+quality_score: 76
 review:
   strengths:
-  - Dual encoding (circle area proportional to GDP + color proportional to GDP per
-    capita) is immediately readable and informative
-  - Reference inset with equal-area grey dots is a thoughtful and spec-compliant geographic
-    context layer
-  - Hand-crafted size legend with three reference circles ($500B / $2T / $4.5T) clearly
-    communicates the area encoding
-  - Full imprint_seq continuous colormap applied correctly via t.seq — green for lower,
-    blue for higher GDP per capita
-  - Both themes render correctly with proper token usage throughout; no dark-on-dark
-    failures in either render
-  - Realistic, neutral European 2023 GDP data with accurate factual proportions
+  - Dorling-style circles with area proportional to GDP (sqrt diameter scaling) and
+    color for GDP per capita give two clearly separated encodings
+  - Country-code labels pick dark or light ink from the fill's luminance, so they
+    read on every circle in both themes
+  - Continuous color uses the theme's imprint_seq marks stops via rampAt and visualMap,
+    dark-to-bright on the dark page
+  - 'Idiomatic ECharts: scatter with per-item symbolSize, visualMap bound to dimension
+    3, a second grid for the inset, and a rich item tooltip in the HTML'
+  - Realistic, neutral European 2023 GDP data
   weaknesses:
-  - Dorling circles don't preserve country shapes or adjacency — spec specifically
-    mentions contiguous cartograms; consider adding a subtitle note clarifying this
-    is a Dorling (non-contiguous) approximation
-  - Large empty space in upper-right of chart (latitude 56-72 degrees, longitude 25-38
-    degrees) reduces canvas utilization — could tighten axis bounds or add more Eastern
-    European/Baltic countries
-  - Bottom section (reference inset + size legend) is compressed with hardcoded pixel
-    coordinates; legBaseY=828 in a 900px CSS container leaves very little breathing
-    room near the bottom edge
-  - Country codes inside small circles (FI, SE, GR, PT) are 11px CSS (22px at 2x)
-    — borderline readable at mobile scale (~400px width); consider increasing to 12-13px
+  - 'VQ-01 (both): tick labels at 11 px, axis titles at 12 px and the legend/inset
+    text at 11 px CSS sit below the JavaScript reference (ticks ~14 px, axis titles
+    ~16 px) and read small beside the 22 px title → ticks 14 px (+3), axis titles
+    16 px (+4), legend and inset text 14 px (+3). Likely cause: axisLabel fontSize
+    11, nameTextStyle fontSize 12, graphic text fontSize 11.'
+  - 'VQ-03, SC-04 (both): the size-legend circles are drawn at 55 % of the marks''
+    scale - the ''$4.5T'' circle is about 44 px CSS across while Germany ($4,456B)
+    is drawn at 80 px, so a reader comparing them misreads values by about 3x → draw
+    the legend circles with the same diameter formula as the marks (+82 %). Likely
+    cause: the ''* 0.55'' factor in legR.'
+  - 'VQ-05 (both): the circles fill a small part of the plot: latitudes 65-72°, longitudes
+    28-38° and the right two-thirds of the bottom band stay empty → fit the axis ranges
+    to the data extent plus the largest radius and use the freed space for larger
+    circles. Likely cause: hard-coded min/max (-15/38, 34/72) and the 80 px maximum
+    symbolSize.'
+  - 'SC-02 (both): C2 partly missed - neighbours are not kept close: the circles sit
+    at raw coordinates with wide gaps (PT-ES, IT-GR, DK-NO) so the map reads as a
+    bubble map rather than a Dorling cartogram → scale the circles up so neighbouring
+    circles nearly touch without overlapping. Likely cause: maximum symbolSize 80
+    px on a grid about 1350 px wide.'
+  - 'SC-02 (both): C3 partly missed - the ''Geographic reference'' inset is 18 unlabeled
+    grey dots that repeat the main view''s positions and show no undistorted geography
+    → original country outlines or a labeled reference map in the inset. Likely cause:
+    refData scatter with uniform 7 px dots and no outlines.'
+  - 'Suggestion: give the color bar its own title (''GDP per capita'') so the color
+    key reads without the subtitle.'
+  - 'Suggestion: the ''GR'' label is slightly wider than its 18 px circle; a smaller
+    font for the smallest circles would keep it inside.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (~#FAF8F1) — correct theme surface
-      Chrome: Title "cartogram-area-distortion · javascript · echarts · anyplot.ai" in dark ink at center-top, clearly readable. Subtitle in dark-soft tone readable. Axis labels "Latitude" (left, rotated) and "Longitude" (bottom) in dark-soft. Tick labels (lat: 34°–72°, lon: -15°–38°) in dark-soft at 11px — all readable. Colorbar labels "$108k" and "$20k" readable. Size legend labels "$500B", "$2T", "$4.5T" readable. Reference inset italic label readable.
-      Data: 18 Dorling bubbles sized by GDP (Germany largest ~80px CSS, small countries ~16px). Color gradient teal-green (#009E73) to blue (#4467A3) via imprint_seq — Ireland/Switzerland/Norway in blue (high GDP per capita $100k+), Poland/Portugal/Greece in teal-green (lower ~$20-25k). Country code labels (2-letter) in white bold inside circles. Reference inset shows small grey dots at geographic positions. Colorbar on right side.
-      Legibility verdict: PASS — all text readable against warm off-white background; no light-on-light failures.
+      Background: warm off-white #FAF8F1.
+      Chrome: title 'cartogram-area-distortion · javascript · echarts · anyplot.ai' and subtitle centered in dark ink; Latitude/Longitude axis titles and degree tick labels in soft dark ink, readable but small (11-12 px CSS); subtle grid; color bar on the right labelled $108k / $20k; bottom band with an italic 'Geographic reference (equal area)' inset of 18 grey dots and a 'Circle area ∝ GDP' size legend with three outlined circles ($500B, $2T, $4.5T); the right two-thirds of the bottom band and the top/right of the plot are empty.
+      Data: 18 European countries as circles at their lon/lat, sized by GDP (DE largest, GB/FR next, GR/PT smallest), colored by GDP per capita on the light imprint_seq marks ramp: green (PL, PT, GR, CZ, IT, ES) through teal/blue to dark navy-purple (IE, CH, NO). Country codes in bold, white on dark fills and dark on the green ones; 'GR' slightly wider than its circle.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (~#1A1A17) — correct dark theme surface
-      Chrome: Title renders in light cream/off-white, clearly readable against dark background. Subtitle in muted light tone readable. Axis tick labels and axis name labels appear in light muted color (inkSoft token) — all readable. Colorbar text labels in light tone readable. Size legend labels and reference inset label in light muted tone readable. No dark-on-dark failures observed anywhere.
-      Data: Circle colors (teal/blue gradient) are visually identical to the light render — data colors unchanged, only chrome flipped. Brand green/teal circles (lower GDP per capita countries) clearly visible against dark background. Blue circles (higher GDP per capita) visible. White country code labels inside circles readable.
-      Legibility verdict: PASS — all text readable against dark background; no dark-on-dark failures detected; data colors identical to light render confirming correct theme-adaptive token usage.
+      Background: warm near-black #1A1A17.
+      Chrome: title, subtitle, axis titles, ticks, color-bar labels, inset and legend text in light tones, all readable; no dark-on-dark text; legend circles outlined in light ink.
+      Data: same positions and sizes; the continuous ramp takes its dark stops (olive/green for low per capita: PL, GR, PT, CZ; teal for the middle; pale lavender for IE, CH, NO), so high values stand out. Country codes dark on every fill, readable; on the olive PT/GR/PL circles contrast is lower (~4:1) but legible.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 26
+      score: 25
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 6
         max: 8
-        passed: true
-        comment: 'All font sizes explicitly set. Title 22px, axis labels 12px, tick
-          labels 11px, circle labels 11px bold. Minor: small circle labels (FI, SE,
-          GR) and reference inset text at 11px borderline at 400px mobile scale.'
+        passed: false
+        comment: Tick labels 11 px, axis titles 12 px, legend/inset text 11 px CSS,
+          below the JS reference 14/16 px (defect line). Country codes take dark or
+          light ink by fill luminance and read in both themes.
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: 'No text overlaps. Central European cluster is dense but distinct.
-          Minor: DE/FR/IT/CH region somewhat tight.'
+        comment: No text collides with other text; the Dorling circles do not overlap
+          each other.
       - id: VQ-03
         name: Element Visibility
         score: 5
         max: 6
-        passed: true
-        comment: 'Main circles well-sized with 16px CSS floor. Reference inset dots
-          at 7px CSS intentionally minimal. Minor: reference dots borderline at mobile
-          scale.'
+        passed: false
+        comment: Bubbles and inset dots visible in both themes; size-legend circles
+          do not match the marks' scale (defect line).
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: imprint_seq (teal-to-blue) is CVD-safe perceptually uniform. White
-          labels inside circles add redundant encoding.
+        comment: Sequential Imprint ramp varies in lightness and hue; size and color
+          are independent channels, no red-green signal.
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 2
         max: 4
-        passed: true
-        comment: No canvas gate failure. Functional layout but upper-right quadrant
-          (lat 56-72, lon 25-38) has notable empty space inherent to European data
-          distribution.
+        passed: false
+        comment: Circles fill a small part of the plot; lat 65-72 and lon 28-38 empty,
+          right two-thirds of the bottom band empty (defect line).
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Latitude and Longitude with degree units. Descriptive subtitle explains
-          all encodings.
+        comment: Latitude/Longitude with degree tick units; subtitle explains both
+          encodings.
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 't.seq (imprint_seq #009E73->#4467A3) for continuous colormap. t.ink/t.inkSoft/t.grid
-          tokens used throughout. Backgrounds correct in both themes.'
+        comment: 'Continuous color via t.seqMarks sampled with rampAt at 256 steps
+          (imprint_seq marks stops per theme); backgrounds #FAF8F1 / #1A1A17.'
     design_excellence:
-      score: 14
+      score: 8
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 4
         max: 8
         passed: true
-        comment: Dual encoding, reference inset, hand-crafted size legend with reference
-          circles, clean axis-free grid — clearly above defaults. Some empty space
-          and compressed bottom section prevent publication-ready rating.
+        comment: 'Style-guide baseline: explicit sizes, theme tokens, explanatory
+          subtitle; nothing beyond it.'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 2
         max: 6
         passed: true
-        comment: Axis lines and ticks hidden, only subtle grid remains. Bottom section
-          somewhat compressed with hardcoded pixel coordinates.
+        comment: Axis lines and ticks hidden, subtle grid (the baseline); bottom band
+          is unbalanced with a large empty right part.
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
         passed: true
-        comment: Germany's dominant circle creates immediate visual anchor. Color
-          reveals Ireland/Switzerland GDP per capita story. Visual hierarchy via size
-          and color is effective.
+        comment: Dual encoding is what the Notes prescribe; no focal point chosen
+          beyond it.
     spec_compliance:
-      score: 14
+      score: 12
       max: 15
       items:
       - id: SC-01
         name: Plot Type
-        score: 4
+        score: 5
         max: 5
         passed: true
-        comment: Dorling bubble cartogram with area proportional to GDP. Valid cartogram
-          form. Spec mentions contiguous adjacency preservation which Dorling doesn't
-          achieve — ECharts limitation.
+        comment: Dorling circle cartogram, a form the Notes accept.
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 2
         max: 4
-        passed: true
-        comment: 'All required: region IDs, area=GDP, color=GDP per capita, reference
-          inset, country code labels, size legend, colorbar legend.'
+        passed: false
+        comment: 'C2 partly missed: neighbours are not kept close, wide gaps make
+          it read as a bubble map; C3 partly missed: the inset is unlabeled grey dots
+          that repeat the main positions and show no geography (defect lines). C1,
+          C4, C5 met.'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Lat/lon correctly position countries. GDP drives symbolSize via sqrt
-          scaling. GDP per capita drives visualMap color dimension 3.
+        comment: Circle diameter = sqrt(GDP/max)*80, so area is proportional to GDP
+          (16 px floor never triggers, min 17.9 px); color mapped to dimension 3 (GDP
+          per capita).
       - id: SC-04
         name: Title & Legend
-        score: 3
+        score: 2
         max: 3
-        passed: true
-        comment: Title matches required format. Colorbar labeled with min/max. Size
-          legend explains area encoding.
+        passed: false
+        comment: Title in the mandated format. Size legend circles are drawn at 55%
+          of the marks' scale (defect line).
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: 'Demonstrates dual encoding, geographic positioning, reference inset,
-          size legend. 18 countries. Minor: GDP range slightly clustered in middle
-          tiers.'
+        comment: Shows size encoding across a 20x GDP range, a secondary color variable,
+          labels, inset and legends.
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: European GDP 2023 estimates — real, neutral economic data.
+        comment: Real European countries with plausible 2023 GDP and GDP per capita
+          figures; neutral economic data.
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Germany ~$4.5T, France/UK ~$3.1T — correct proportions. Ireland $108k
-          per capita reflects real economic data. Factually accurate.
+        comment: 'Checked: DE $4,456B largest, IE $107.8k highest per capita, PL $19.7k
+          lowest - sensible magnitudes; no Check values in the spec.'
     code_quality:
       score: 10
       max: 10
@@ -201,35 +213,34 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'No functions or classes. Flat imperative: data -> compute -> setOption.'
+        comment: Flat top-to-bottom script; only short helpers (rampAt, lum) and a
+          legend loop.
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: All data hardcoded; deterministic by design.
+        comment: Hard-coded data, deterministic.
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: ECharts is global; no imports needed.
+        comment: No imports; echarts global used.
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean code. Loop for size legend is idiomatic. Dorling adjustment
-          commented appropriately.
+        comment: Appropriate complexity; no algorithm an ECharts call computes.
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Correct ECharts usage with animation:false; harness handles PNG/HTML
-          output.
+        comment: 'echarts.init on #container, animation false; harness writes PNG/HTML.'
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -237,23 +248,27 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Expert use of multiple grid indices, scatter with dynamic symbolSize,
-          visualMap continuous mode, graphic overlay component, tooltip formatter.
-          Idiomatic throughout.
+        comment: ECharts scatter + continuous visualMap on dimension 3, per-item symbolSize,
+          multi-grid layout for the inset.
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
         passed: true
-        comment: ECharts multi-grid layout for main+reference chart, graphic overlay
-          circles and text for custom legend, symbolSize function-style — distinctly
-          ECharts features.
+        comment: Multi-grid inset with its own axes and visualMap.seriesIndex scoping
+          are ECharts-specific; the size legend is hand-built with graphic.
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-567e6a01f7
+  rendered_at: '2026-12-15T02:50:57Z'
 impl_tags:
   dependencies: []
   techniques:
   - colorbar
   - annotations
+  - custom-legend
+  - inset-axes
+  - hover-tooltips
   - html-export
   patterns:
   - data-generation
@@ -261,5 +276,4 @@ impl_tags:
   - normalization
   styling:
   - custom-colormap
-  - alpha-blending
-  - minimal-chrome
+  - grid-styling
