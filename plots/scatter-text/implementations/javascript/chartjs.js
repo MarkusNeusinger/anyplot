@@ -5,47 +5,37 @@
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic t-SNE-style embedding) ------------------
-// Fixed-seed LCG — the browser has no seeded Math.random().
+// Columns: set these to your data's column names
+const X = "Semantic Dimension 1 (t-SNE)"; // role: x
+const Y = "Semantic Dimension 2 (t-SNE)"; // role: y
+const LABEL = "Language"; // role: label
+const DOMAIN = "Domain"; // color grouping, not a spec role
+
+// Data: replace this block with your own records, one object per row
+// Deterministic t-SNE-style embedding; fixed-seed LCG because the browser has no seeded Math.random().
+const clusters = [
+  { domain: "Systems & Low-Level", center: [-7, 3], spread: 6, words: ["C", "C++", "Rust", "Go", "Zig", "Ada", "Fortran", "Assembly", "D", "Nim"] },
+  { domain: "Scripting & Web", center: [6, 1], spread: 7, words: ["JavaScript", "TypeScript", "Python", "Ruby", "PHP", "Perl", "Lua", "Dart", "Elixir", "Swift"] },
+  { domain: "Functional & Data", center: [1, -7], spread: 6, words: ["Haskell", "Scala", "Clojure", "F#", "Erlang", "OCaml", "Julia", "Elm", "Racket", "R"] },
+];
 let seed = 42;
-function rand() {
+const rand = () => {
   seed = (seed * 1664525 + 1013904223) % 4294967296;
   return seed / 4294967296;
-}
-function jitter(cx, cy, spread) {
-  return { x: cx + (rand() - 0.5) * spread, y: cy + (rand() - 0.5) * spread };
-}
-
-// Cluster centers/spreads chosen to spread coverage across all four quadrants
-// of the wide 16:9 canvas (avoids the empty bottom-right seen at attempt 1) and
-// to open up the previously crowded Scripting & Web cluster.
-const clusters = [
-  {
-    domain: "Systems & Low-Level",
-    center: [-7, 3],
-    spread: 6,
-    words: ["C", "C++", "Rust", "Go", "Zig", "Ada", "Fortran", "Assembly", "D", "Nim"],
-  },
-  {
-    domain: "Scripting & Web",
-    center: [6, 1],
-    spread: 7,
-    words: ["JavaScript", "TypeScript", "Python", "Ruby", "PHP", "Perl", "Lua", "Dart", "Elixir", "Swift"],
-  },
-  {
-    domain: "Functional & Data",
-    center: [1, -7],
-    spread: 6,
-    words: ["Haskell", "Scala", "Clojure", "F#", "Erlang", "OCaml", "Julia", "Elm", "Racket", "R"],
-  },
-];
-
-const datasets = clusters.map((cluster, i) => ({
-  label: cluster.domain,
-  data: cluster.words.map((word) => {
-    const p = jitter(cluster.center[0], cluster.center[1], cluster.spread);
-    return { x: p.x, y: p.y, label: word };
+};
+const data = clusters.flatMap((c) =>
+  c.words.map((word) => {
+    const x = c.center[0] + (rand() - 0.5) * c.spread;
+    const y = c.center[1] + (rand() - 0.5) * c.spread;
+    return { [DOMAIN]: c.domain, [LABEL]: word, [X]: x, [Y]: y };
   }),
+);
+
+// Plot: reads only data and the constants above
+const domains = [...new Set(data.map((d) => d[DOMAIN]))];
+const datasets = domains.map((domain, i) => ({
+  label: domain,
+  data: data.filter((d) => d[DOMAIN] === domain).map((d) => ({ x: d[X], y: d[Y], label: d[LABEL] })),
   backgroundColor: t.palette[i],
   borderColor: t.palette[i],
   pointRadius: 0,
@@ -115,13 +105,13 @@ new Chart(canvas, {
       // going fully borderless (no grid, no axis line) avoids the four-sided box
       // a bare grid would draw and keeps focus on the text-label clusters.
       x: {
-        title: { display: true, text: "Semantic Dimension 1 (t-SNE)", color: t.ink, font: { size: 16 } },
+        title: { display: true, text: X, color: t.ink, font: { size: 16 } },
         ticks: { display: false },
         grid: { display: false },
         border: { display: false },
       },
       y: {
-        title: { display: true, text: "Semantic Dimension 2 (t-SNE)", color: t.ink, font: { size: 16 } },
+        title: { display: true, text: Y, color: t.ink, font: { size: 16 } },
         ticks: { display: false },
         grid: { display: false },
         border: { display: false },
