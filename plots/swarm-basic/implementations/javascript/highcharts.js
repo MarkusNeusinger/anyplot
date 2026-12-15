@@ -1,7 +1,7 @@
 // anyplot.ai
 // swarm-basic: Basic Swarm Plot
-// Library: highcharts 12.6.0 | JavaScript 22.23.1
-// Quality: pending | Created: 2026-07-26
+// Library: highcharts 13.1.1 | JavaScript 22.23.5
+// Quality: 80/100 | Updated: 2026-12-15
 
 const t = window.ANYPLOT_TOKENS;
 
