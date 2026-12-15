@@ -27,35 +27,36 @@ function cellColor(score) {
   return `rgba(${Math.round(lo.r + (hi.r - lo.r) * f)},${Math.round(lo.g + (hi.g - lo.g) * f)},${Math.round(lo.b + (hi.b - lo.b) * f)},${a})`;
 }
 
-// --- Data: IT security risk register ----------------------------------------
-// 12 risks, all in unique cells — no jitter needed
-const risks = [
-  { name: "Data Breach",      likelihood: 4, impact: 5, cat: 0 },
-  { name: "Ransomware",       likelihood: 3, impact: 5, cat: 0 },
-  { name: "Integration Fail", likelihood: 2, impact: 5, cat: 0 },
-  { name: "Phishing Attack",  likelihood: 5, impact: 3, cat: 0 },
-  { name: "Network Outage",   likelihood: 4, impact: 3, cat: 0 },
-  { name: "Vendor Failure",   likelihood: 2, impact: 4, cat: 1 },
-  { name: "Regulatory Fine",  likelihood: 2, impact: 3, cat: 1 },
-  { name: "Budget Overrun",   likelihood: 4, impact: 2, cat: 1 },
-  { name: "System Downtime",  likelihood: 3, impact: 4, cat: 2 },
-  { name: "Key Staff Loss",   likelihood: 3, impact: 3, cat: 2 },
-  { name: "Scope Creep",      likelihood: 5, impact: 2, cat: 2 },
-  { name: "Hardware Failure", likelihood: 2, impact: 2, cat: 2 },
+// Columns: set these to your data's column names
+const RISK = "Risk";  // role: risk_name
+const LIKELIHOOD = "Likelihood";  // role: likelihood
+const IMPACT = "Impact";  // role: impact
+const CATEGORY = "Category";  // role: category
+
+// Data: IT security risk register, one object per risk, each in its own cell
+const data = [
+  { [RISK]: "Data Breach",      [LIKELIHOOD]: 4, [IMPACT]: 5, [CATEGORY]: "Technical" },
+  { [RISK]: "Ransomware",       [LIKELIHOOD]: 3, [IMPACT]: 5, [CATEGORY]: "Technical" },
+  { [RISK]: "Integration Fail", [LIKELIHOOD]: 2, [IMPACT]: 5, [CATEGORY]: "Technical" },
+  { [RISK]: "Phishing Attack",  [LIKELIHOOD]: 5, [IMPACT]: 3, [CATEGORY]: "Technical" },
+  { [RISK]: "Network Outage",   [LIKELIHOOD]: 4, [IMPACT]: 3, [CATEGORY]: "Technical" },
+  { [RISK]: "Vendor Failure",   [LIKELIHOOD]: 2, [IMPACT]: 4, [CATEGORY]: "Financial" },
+  { [RISK]: "Regulatory Fine",  [LIKELIHOOD]: 2, [IMPACT]: 3, [CATEGORY]: "Financial" },
+  { [RISK]: "Budget Overrun",   [LIKELIHOOD]: 4, [IMPACT]: 2, [CATEGORY]: "Financial" },
+  { [RISK]: "System Downtime",  [LIKELIHOOD]: 3, [IMPACT]: 4, [CATEGORY]: "Operational" },
+  { [RISK]: "Key Staff Loss",   [LIKELIHOOD]: 3, [IMPACT]: 3, [CATEGORY]: "Operational" },
+  { [RISK]: "Scope Creep",      [LIKELIHOOD]: 5, [IMPACT]: 2, [CATEGORY]: "Operational" },
+  { [RISK]: "Hardware Failure", [LIKELIHOOD]: 2, [IMPACT]: 2, [CATEGORY]: "Operational" },
 ];
 
-const catConfig = [
-  { label: "Technical",   color: t.palette[0] }, // #009E73
-  { label: "Financial",   color: t.palette[1] }, // #C475FD
-  { label: "Operational", color: t.palette[2] }, // #4467A3
-];
-
-const datasets = catConfig.map((cat, ci) => ({
-  label: cat.label,
-  data: risks
-    .filter(r => r.cat === ci)
-    .map(r => ({ x: r.impact, y: r.likelihood, name: r.name })),
-  backgroundColor: cat.color,
+// Plot: reads only data and the constants above
+const categories = [...new Set(data.map((d) => d[CATEGORY]))];
+const datasets = categories.map((cat, ci) => ({
+  label: cat,
+  data: data
+    .filter((d) => d[CATEGORY] === cat)
+    .map((d) => ({ x: d[IMPACT], y: d[LIKELIHOOD], name: d[RISK] })),
+  backgroundColor: t.palette[ci],
   borderColor: THEME === "light" ? "rgba(250,248,241,0.85)" : "rgba(26,26,23,0.85)",
   borderWidth: 2.5,
   pointRadius: 12,
@@ -169,7 +170,7 @@ const zoneLegend = {
       { label: "Low (1–4)",      score: 2  },
       { label: "Medium (5–9)",   score: 7  },
       { label: "High (10–16)",   score: 13 },
-      { label: "Critical (17–25)", score: 22 },
+      { label: "Critical (20–25)", score: 22 },
     ];
 
     ctx.font = "12px sans-serif";
@@ -178,8 +179,8 @@ const zoneLegend = {
     const boxW = pad * 2 + swW + gap + maxW + 4;
     const boxH = pad * 2 + entries.length * lineH - (lineH - swH);
 
-    const bx = ca.right - boxW - 10;
-    const by = ca.bottom - boxH - 10;
+    const bx = ca.right + 14;
+    const by = ca.top;
 
     // Legend box background
     ctx.fillStyle = t.elevatedBg;
@@ -250,10 +251,12 @@ new Chart(canvas, {
         type: "linear",
         min: 0.5,
         max: 5.5,
+        afterBuildTicks(scale) {
+          scale.ticks = [1, 2, 3, 4, 5].map((value) => ({ value }));
+        },
         ticks: {
           color: t.inkSoft,
           font: { size: 13 },
-          stepSize: 1,
           callback(val) {
             const v = Math.round(val);
             return v >= 1 && v <= 5 ? IMPACT_LABELS[v] : "";
@@ -264,7 +267,7 @@ new Chart(canvas, {
         border: { color: t.inkSoft, width: 1.5 },
         title: {
           display: true,
-          text: "Impact",
+          text: IMPACT,
           color: t.ink,
           font: { size: 15, weight: "600" },
           padding: { top: 8 },
@@ -274,10 +277,12 @@ new Chart(canvas, {
         type: "linear",
         min: 0.5,
         max: 5.5,
+        afterBuildTicks(scale) {
+          scale.ticks = [1, 2, 3, 4, 5].map((value) => ({ value }));
+        },
         ticks: {
           color: t.inkSoft,
           font: { size: 13 },
-          stepSize: 1,
           callback(val) {
             const v = Math.round(val);
             return v >= 1 && v <= 5 ? LIKELIHOOD_LABELS[v] : "";
@@ -287,7 +292,7 @@ new Chart(canvas, {
         border: { color: t.inkSoft, width: 1.5 },
         title: {
           display: true,
-          text: "Likelihood",
+          text: LIKELIHOOD,
           color: t.ink,
           font: { size: 15, weight: "600" },
           padding: { bottom: 8 },
@@ -295,7 +300,7 @@ new Chart(canvas, {
       },
     },
     layout: {
-      padding: { top: 8, right: 16, bottom: 8, left: 8 },
+      padding: { top: 8, right: 190, bottom: 8, left: 8 },
     },
   },
   plugins: [matrixBg, riskLabels, zoneLegend],
