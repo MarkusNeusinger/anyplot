@@ -7,7 +7,7 @@
 const t = window.ANYPLOT_TOKENS;
 const isDark = window.ANYPLOT_THEME === "dark";
 
-// --- Helpers ---
+// A hex colour as an rgba() string with the given alpha
 function hexToRgba(hex, alpha) {
   const r = parseInt(hex.slice(1, 3), 16);
   const g = parseInt(hex.slice(3, 5), 16);
@@ -15,37 +15,43 @@ function hexToRgba(hex, alpha) {
   return `rgba(${r}, ${g}, ${b}, ${alpha})`;
 }
 
-// --- Data (daily fitness summary) ---
-const rings = [
-  { label: "Move",     value: 420, goal: 600, unit: "kcal" },
-  { label: "Exercise", value: 38,  goal: 30,  unit: "min"  },
-  { label: "Stand",    value: 9,   goal: 12,  unit: "hr"   },
+// Columns: set these to your data's column names
+const METRIC = "Metric"; // role: metric
+const VALUE = "Value"; // role: value
+const GOAL = "Goal"; // role: goal
+const UNIT = "Unit";
+
+// Data: replace this block with your own records, one object per row (daily fitness summary)
+const data = [
+  { [METRIC]: "Move", [VALUE]: 420, [GOAL]: 600, [UNIT]: "kcal" },
+  { [METRIC]: "Exercise", [VALUE]: 38, [GOAL]: 30, [UNIT]: "min" },
+  { [METRIC]: "Stand", [VALUE]: 9, [GOAL]: 12, [UNIT]: "hr" },
 ];
 
-// Theme-adaptive track opacity: dark bg absorbs translucent colours; increase alpha
+// Plot: reads only data and the constants above
+// Theme-adaptive track opacity: the dark page absorbs translucent colours
 const trackAlpha = isDark ? 0.28 : 0.15;
+const fractionOf = (d) => d[VALUE] / d[GOAL];
+// One Imprint colour per ring; rings past the eighth fall back to the soft ink
+const ringColors = data.map((_, i) => t.palette[i] ?? t.inkSoft);
 
-const datasets = rings.map((ring, i) => {
-  const fraction = Math.min(ring.value / ring.goal, 1.0);
-  const color = t.palette[i];
+const datasets = data.map((d, i) => {
+  const fraction = Math.min(fractionOf(d), 1);
   return {
-    label: ring.label,
+    label: d[METRIC],
     data: [fraction, 1 - fraction],
-    backgroundColor: [color, hexToRgba(color, trackAlpha)],
+    backgroundColor: [ringColors[i], hexToRgba(ringColors[i], trackAlpha)],
     borderWidth: 0,
     borderRadius: (ctx) => (ctx.dataIndex === 0 ? 32 : 0),
   };
 });
 
-const avgPct = Math.round(
-  rings.reduce((sum, r) => sum + Math.min(r.value / r.goal, 1), 0) / rings.length * 100
-);
+const avgPct = Math.round((data.reduce((sum, d) => sum + Math.min(fractionOf(d), 1), 0) / data.length) * 100);
 
-// --- Mount ---
 const canvas = document.createElement("canvas");
 document.getElementById("container").appendChild(canvas);
 
-// --- Plugin: center summary + glowing progress-tip dots ---
+// Plugin: center summary + glowing progress-tip dots
 const centerTextPlugin = {
   id: "centerText",
   afterDraw(chart) {
@@ -53,11 +59,12 @@ const centerTextPlugin = {
     const cx = (chartArea.left + chartArea.right) / 2;
     const cy = (chartArea.top + chartArea.bottom) / 2;
 
-    // Soft radial glow behind the percentage — lifts the focal point
+    // Soft radial glow behind the percentage, sized to the hole of the innermost ring
+    const inner = chart.getDatasetMeta(data.length - 1).data[0];
+    const glowR = inner.innerRadius * 0.95;
     ctx.save();
-    const glowR = 90;
     const grad = ctx.createRadialGradient(cx, cy, 0, cx, cy, glowR);
-    grad.addColorStop(0, hexToRgba(t.palette[0], isDark ? 0.12 : 0.06));
+    grad.addColorStop(0, hexToRgba(t.palette[0], isDark ? 0.22 : 0.14));
     grad.addColorStop(1, "rgba(0,0,0,0)");
     ctx.fillStyle = grad;
     ctx.beginPath();
@@ -69,29 +76,26 @@ const centerTextPlugin = {
     ctx.save();
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.font = `bold 62px system-ui, sans-serif`;
+    ctx.font = "bold 62px system-ui, sans-serif";
     ctx.fillStyle = t.ink;
     ctx.fillText(`${avgPct}%`, cx, cy - 28);
-    ctx.font = `20px system-ui, sans-serif`;
+    ctx.font = "20px system-ui, sans-serif";
     ctx.fillStyle = t.inkSoft;
     ctx.fillText("avg. complete", cx, cy + 30);
     ctx.restore();
 
-    // Glowing dot at each ring's progress endpoint (skips full/over-100% rings)
-    rings.forEach((ring, i) => {
-      if (ring.value / ring.goal >= 1.0) return;
-      const meta = chart.getDatasetMeta(i);
-      const arc = meta.data[0];
+    // Glowing dot at each ring's progress endpoint (skips full / over-100% rings)
+    data.forEach((d, i) => {
+      if (fractionOf(d) >= 1) return;
+      const arc = chart.getDatasetMeta(i).data[0];
       if (!arc) return;
       const dotR = (arc.outerRadius - arc.innerRadius) / 2;
       const midR = (arc.outerRadius + arc.innerRadius) / 2;
-      const tipX = arc.x + midR * Math.cos(arc.endAngle);
-      const tipY = arc.y + midR * Math.sin(arc.endAngle);
       ctx.save();
       ctx.beginPath();
-      ctx.arc(tipX, tipY, dotR, 0, Math.PI * 2);
-      ctx.fillStyle = t.palette[i];
-      ctx.shadowColor = hexToRgba(t.palette[i], 0.55);
+      ctx.arc(arc.x + midR * Math.cos(arc.endAngle), arc.y + midR * Math.sin(arc.endAngle), dotR, 0, Math.PI * 2);
+      ctx.fillStyle = ringColors[i];
+      ctx.shadowColor = hexToRgba(ringColors[i], 0.55);
       ctx.shadowBlur = 14;
       ctx.fill();
       ctx.restore();
@@ -99,7 +103,6 @@ const centerTextPlugin = {
   },
 };
 
-// --- Chart ---
 new Chart(canvas, {
   type: "doughnut",
   plugins: [centerTextPlugin],
@@ -114,6 +117,7 @@ new Chart(canvas, {
     rotation: -90,
     circumference: 360,
     cutout: "42%",
+    layout: { padding: { left: 36, right: 36, top: 4, bottom: 8 } },
     plugins: {
       title: {
         display: true,
@@ -127,18 +131,18 @@ new Chart(canvas, {
         position: "bottom",
         labels: {
           color: t.ink,
-          font: { size: 17 },
-          padding: 28,
+          font: { size: 19 },
+          padding: 24,
           usePointStyle: true,
           pointStyle: "circle",
           generateLabels() {
-            return rings.map((ring, i) => {
-              const fraction = ring.value / ring.goal;
-              const pct = Math.round(fraction * 100);
+            return data.map((d, i) => {
+              const fraction = fractionOf(d);
               const prefix = fraction > 1 ? ">" : "";
               return {
-                text: `${ring.label}  ·  ${ring.value} / ${ring.goal} ${ring.unit}  ·  ${prefix}${pct}%`,
-                fillStyle: t.palette[i],
+                text: `${d[METRIC]} · ${d[VALUE]}/${d[GOAL]} ${d[UNIT]} · ${prefix}${Math.round(fraction * 100)}%`,
+                fillStyle: ringColors[i],
+                fontColor: t.ink,
                 strokeStyle: "transparent",
                 lineWidth: 0,
                 hidden: false,
