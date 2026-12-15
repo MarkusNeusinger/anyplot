@@ -1,7 +1,7 @@
 // anyplot.ai
 // swimmer-clinical-timeline: Swimmer Plot for Clinical Trial Timelines
 // Library: highcharts 13.1.1 | JavaScript 22.23.5
-// Quality: 86/100 | Updated: 2026-12-15
+// Quality: 88/100 | Updated: 2026-12-15
 
 const t = window.ANYPLOT_TOKENS;
 // ANYPLOT_TOKENS has no "muted" anchor — derive it the same way the style
@@ -43,7 +43,7 @@ Highcharts.SVGRenderer.prototype.symbols.arrow = function (x, y, w, h) {
 // Constants: how each event type of the study is drawn, in legend order
 const EVENT_STYLES = {
   partial_response: { name: "Partial response", color: t.amber, symbol: "triangle", radius: 7 },
-  complete_response: { name: "Complete response", color: t.palette[0], symbol: "star", radius: 8 },
+  complete_response: { name: "Complete response", color: t.palette[5], symbol: "star", radius: 9 },
   progressive_disease: { name: "Progressive disease", color: t.palette[4], symbol: "diamond", radius: 7 },
   adverse_event: { name: "Adverse event", color: inkMuted, symbol: "square", radius: 6 },
   ongoing: { name: "Ongoing (censored)", color: t.ink, symbol: "arrow", radius: 9 },
@@ -191,7 +191,7 @@ Highcharts.chart("container", {
   },
   plotOptions: {
     series: { animation: false },
-    column: { borderWidth: 0, pointWidth: 12, pointPadding: 0.15, groupPadding: 0.05 },
+    column: { borderWidth: 0, grouping: false, pointWidth: 12 },
     scatter: { marker: { lineColor: t.pageBg, lineWidth: 1.5 } },
   },
   tooltip: {
