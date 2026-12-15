@@ -1,32 +1,68 @@
 // anyplot.ai
 // manhattan-gwas: Manhattan Plot for GWAS
 // Library: highcharts 12.6.0 | JavaScript 22.23.2
+// License: Highcharts — commercial license, free for non-commercial use (highcharts.com/license)
 // Quality: 93/100 | Created: 2026-09-05
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic) ----------------------------------------
-// Tiny LCG so the browser (no seeded Math.random) still reproduces the sample.
-function lcg(seed) {
-  let state = seed >>> 0;
-  return function () {
+// Constants
+const SIG_P = 5e-8; // genome-wide significance
+const SUGGESTIVE_P = 1e-5; // suggestive association
+const BP_PER_MB = 1e6;
+
+// Columns: set these to your data's column names
+const CHROMOSOME = "Chromosome"; // role: chromosome
+const POSITION = "Position (bp)"; // role: position
+const P_VALUE = "p-value"; // role: p_value
+
+// Data: replace this block with your own records, one object per row
+// (for example one per variant loaded from a GWAS results table).
+// Simulated GWAS: p-values uniform under the null, plus a few Gaussian
+// association peaks (LD blocks). A tiny LCG keeps the browser-side sample
+// reproducible.
+const data = (() => {
+  let state = 42;
+  const rand = () => {
     state = (1664525 * state + 1013904223) >>> 0;
     return state / 4294967296;
   };
+  // Approximate human chromosome lengths in Mb (1-22, X, Y, MT). MT's true
+  // length (16.5 kb) would collapse to a sliver, so it gets a nominal width.
+  const lengthsMb = [
+    249, 243, 198, 191, 181, 171, 159, 146, 141, 136, 135, 133, 115, 107, 102, 90, 83, 80, 59, 64, 47, 51, 156, 57, 15,
+  ];
+  const names = [...Array.from({ length: 22 }, (_, i) => String(i + 1)), "X", "Y", "MT"];
+  const peakChroms = new Set([1, 5, 10, 14, 18]);
+  const snpsPerMb = 15;
+  const rows = [];
+  lengthsMb.forEach((length, c) => {
+    const hasPeak = peakChroms.has(c);
+    const peakPos = hasPeak ? rand() * length : null;
+    const peakHeight = hasPeak ? 9 + rand() * 5 : 0;
+    const peakWidth = 2.5 + rand() * 2;
+    const snpCount = Math.round(length * snpsPerMb);
+    for (let i = 0; i < snpCount; i++) {
+      const pos = rand() * length;
+      let negLogP = -Math.log10(1 - rand());
+      if (hasPeak) {
+        const dist = pos - peakPos;
+        negLogP += peakHeight * Math.exp(-(dist * dist) / (2 * peakWidth * peakWidth)) * (0.7 + rand() * 0.3);
+      }
+      rows.push({ [CHROMOSOME]: names[c], [POSITION]: Math.round(pos * BP_PER_MB), [P_VALUE]: Math.pow(10, -negLogP) });
+    }
+  });
+  return rows;
+})();
+
+// Plot: reads only data and the constants above
+// Chromosomes in order of appearance, each as wide as its last variant.
+const chromNames = [...new Set(data.map((d) => d[CHROMOSOME]))];
+const chromLengths = chromNames.map(() => 0);
+for (const d of data) {
+  const c = chromNames.indexOf(d[CHROMOSOME]);
+  chromLengths[c] = Math.max(chromLengths[c], d[POSITION] / BP_PER_MB);
 }
-const rand = lcg(42);
-
-// Approximate human chromosome lengths in Mb (autosomes 1-22 + X/Y/MT) —
-// gives chromosomes realistic relative widths along the cumulative
-// genomic-position axis, matching the spec's full chromosome vocabulary.
-// MT's true length (16.5 kb) is thousands of times smaller than Y and would
-// collapse to an invisible sliver whose tick label collides with Y's — given
-// a nominal display width instead, as real Manhattan plots commonly do.
-const chromLengths = [
-  249, 243, 198, 191, 181, 171, 159, 146, 141, 136, 135, 133, 115, 107, 102, 90, 83, 80, 59, 64, 47, 51, 156, 57, 15,
-];
-const chromNames = [...Array.from({ length: 22 }, (_, i) => String(i + 1)), "X", "Y", "MT"];
-
 const offsets = [];
 let cumulative = 0;
 for (const length of chromLengths) {
@@ -36,54 +72,20 @@ for (const length of chromLengths) {
 const genomeLength = cumulative;
 const tickPositions = chromLengths.map((length, i) => offsets[i] + length / 2);
 
-const sigThreshold = -Math.log10(5e-8); // ≈ 7.30, genome-wide significance
-const suggestiveThreshold = -Math.log10(1e-5); // 5, suggestive association
-
-// A handful of chromosomes carry a simulated association peak (a Gaussian
-// bump in -log10(p) around a random locus, mimicking an LD block).
-const peakChroms = new Set([1, 5, 10, 14, 18]);
-// Density-based SNP count (per Mb) instead of a flat per-chromosome count —
-// scales naturally across the wide length range from chr1 (249 Mb) down to
-// MT's nominal 15 Mb, landing near the spec's 100k-1M GWAS variant scale
-// while staying renderable as plain (non-boosted) SVG scatter points.
-const snpsPerMb = 15;
+const sigThreshold = -Math.log10(SIG_P); // ≈ 7.30
+const suggestiveThreshold = -Math.log10(SUGGESTIVE_P); // 5
 
 const oddPoints = [];
 const evenPoints = [];
 const sigPoints = [];
+for (const d of data) {
+  const c = chromNames.indexOf(d[CHROMOSOME]);
+  const point = [offsets[c] + d[POSITION] / BP_PER_MB, -Math.log10(d[P_VALUE])];
+  if (d[P_VALUE] <= SIG_P) sigPoints.push(point);
+  else (c % 2 === 0 ? oddPoints : evenPoints).push(point);
+}
 
-chromLengths.forEach((length, c) => {
-  const offset = offsets[c];
-  const bucket = c % 2 === 0 ? oddPoints : evenPoints;
-  const hasPeak = peakChroms.has(c);
-  const peakPos = hasPeak ? rand() * length : null;
-  const peakHeight = hasPeak ? 9 + rand() * 5 : 0;
-  const peakWidth = 2.5 + rand() * 2; // Mb, LD-block scale
-  const snpCount = Math.round(length * snpsPerMb);
-
-  for (let i = 0; i < snpCount; i++) {
-    const pos = rand() * length;
-    // Under the null, p-values are Uniform(0,1), so -log10(p) is exponential
-    // with mean 1/ln(10) — a realistic background association-test noise floor.
-    let negLogP = -Math.log10(1 - rand());
-
-    if (hasPeak) {
-      const dist = pos - peakPos;
-      const bump = peakHeight * Math.exp(-(dist * dist) / (2 * peakWidth * peakWidth));
-      negLogP += bump * (0.7 + rand() * 0.3);
-    }
-
-    const point = [offset + pos, negLogP];
-    if (negLogP >= sigThreshold) {
-      sigPoints.push(point);
-    } else {
-      bucket.push(point);
-    }
-  }
-});
-
-// Subtle alternating background band per chromosome region — reinforces the
-// chromosome boundaries beyond just the point-color alternation.
+// Subtle alternating background band per chromosome region.
 const chromBands = chromLengths.map((length, i) => ({
   from: offsets[i],
   to: offsets[i] + length,
@@ -92,6 +94,7 @@ const chromBands = chromLengths.map((length, i) => ({
 
 // --- Chart -------------------------------------------------------------------
 Highcharts.chart("container", {
+  palette: { colorScheme: t.theme },
   chart: {
     type: "scatter",
     backgroundColor: "transparent",
@@ -105,7 +108,7 @@ Highcharts.chart("container", {
     style: { color: t.ink, fontSize: "22px", fontWeight: "600" },
   },
   xAxis: {
-    title: { text: "Chromosome", style: { color: t.inkSoft, fontSize: "16px" } },
+    title: { text: CHROMOSOME, style: { color: t.inkSoft, fontSize: "16px" } },
     min: 0,
     // 5% of blank headroom past MT reserves a data-free strip for the
     // right-anchored threshold-line labels below, so they never collide with
