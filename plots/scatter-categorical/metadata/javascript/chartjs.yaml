@@ -2,128 +2,125 @@ library: chartjs
 language: javascript
 specification_id: scatter-categorical
 created: '2026-09-05T13:22:13Z'
-updated: '2026-09-05T13:35:21Z'
+updated: '2026-12-15T11:22:11Z'
 generated_by: claude-sonnet
-workflow_run: 33968518578
+workflow_run: 49527294033
 issue: 2597
-language_version: 22.23.2
-library_version: 4.4.7
+language_version: 22.23.5
+library_version: 4.6.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/scatter-categorical/javascript/chartjs/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-categorical/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/scatter-categorical/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-categorical/javascript/chartjs/plot-dark.html
-quality_score: 88
+quality_score: 82
 review:
   strengths:
-  - 'Both weaknesses from Attempt 1 are fixed: hexToRgba alpha-blending (0.8) now
-    handles overplotting in the dense Budget/Regular clusters, and each segment gets
-    a distinct pointStyle (circle/triangle/rect/rectRot) for a colorblind-safe redundant
-    channel.'
-  - 'First categorical series is the mandated brand green #009E73, and the remaining
-    three segments follow the canonical Imprint palette order (lavender, blue, ochre)
-    exactly.'
-  - Data colors, alpha, and marker shapes are pixel-identical between light and dark
-    renders — only chrome flips, as required.
-  - 'Four customer segments are cleanly separable with a realistic, monotonic spend-vs-visits
-    relationship; legend uses matching point-style swatches (usePointStyle: true).'
-  - Deterministic in-memory data generation via a fixed-seed LCG + Box-Muller gaussian,
-    no external dependencies, no filesystem access.
-  - 'animation: false, responsive: true, maintainAspectRatio: false all correctly
-    set; single canvas appended to #container.'
+  - Translucent fills (alpha 0.8) plus thin white marker outlines keep points of neighbouring
+    segments visible where the clouds overlap (C3)
+  - Shape per segment (circle, triangle, square, diamond) mirrored in the legend via
+    usePointStyle gives a colorblind-safe redundant channel the Notes allow (C2)
+  - 'Theme tokens drive all chrome; data colors identical in both renders and first
+    series is #009E73'
+  - Deterministic seeded LCG with Box-Muller produces four plausible, unequal customer
+    segments
+  - Chart.js scatter datasets carry the data; animation disabled and mount-node contract
+    respected
   weaknesses:
-  - No explicit visual hierarchy or storytelling device beyond the four same-weight
-    clusters — e.g. no annotation calling out the VIP segment's higher variance, no
-    trend guide.
-  - Styling still leans on Chart.js defaults for grid/legend chrome beyond the palette
-    tokens; a bit more visual refinement would lift DE-02 further.
-  - Library Mastery is solid but not exceptional — pointStyle variation is the only
-    distinctive Chart.js touch; no scriptable options, custom tooltip formatting,
-    or other library-specific features.
+  - 'LM-01 (code): dataset colors are taken as t.palette[i % t.palette.length], which
+    recycles palette positions against the library prompt''s rule (one palette position
+    per series, never recycled) → t.palette[i]. Likely cause: the backgroundColor
+    expression in the datasets map (line 59).'
+  - 'Suggestion: a lighter grid (x grid only, or fewer y lines) would give the clusters
+    more room.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, matches #FAF8F1 — not pure white.
-      Chrome: Bold dark title "scatter-categorical · javascript · chartjs · anyplot.ai" centered at top; top legend with four point-style swatches (circle/Budget, triangle/Regular, square/Premium, diamond/VIP); dark axis titles; softer-gray tick labels; subtle light-gray gridlines on both axes. All clearly readable.
-      Data: Four color-and-shape-coded clusters (green circles, lavender triangles, blue squares, ochre diamonds) with semi-transparent fills (alpha 0.8) and white marker borders. First series is #009E73 brand green. Clear positive spend-vs-visits trend across segments.
+      Background: warm off-white, matches #FAF8F1; not pure white.
+      Chrome: bold dark title "scatter-categorical · javascript · chartjs · anyplot.ai" centered at the top; legend under it with point-style glyphs (circle Budget, triangle Regular, square Premium, diamond VIP); dark axis titles "Monthly Spend ($)" and "Visit Frequency (visits/month)"; softer gray ticks (x 0-350, y 0-14); subtle gray grid. All readable, nothing clipped.
+      Data: 140 points in four segments, translucent fills (alpha 0.8) with thin white outlines: Budget #009E73 green circles lower left, Regular lavender triangles, Premium blue squares, VIP ochre diamonds upper right; partial overlap between neighbouring clouds stays legible. First series is #009E73.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, matches #1A1A17 — not pure black.
-      Chrome: Title, legend, axis titles and tick labels render in light/white ink and remain fully legible; gridlines are subtle light-on-dark. No dark-on-dark failures.
-      Data: Colors, alpha, and marker shapes are pixel-identical to the light render — only chrome flipped. Brand green #009E73 unmistakable on both surfaces.
+      Background: warm near-black, matches #1A1A17; not pure black.
+      Chrome: title, legend labels and axis titles in light ink, ticks in soft light gray, grid subtle; no dark-on-dark text.
+      Data: same four colors, shapes, alpha and positions as the light render; only chrome flips. White marker outlines read clearly on the dark page; brand green is clearly visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All text readable in both themes at appropriate font sizes
+        comment: Title 22 px, legend and axis titles 16 px, ticks 14 px; readable
+          in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text/data collisions
+        comment: No text collisions; marker overlap between clouds is permitted (C4)
+          and handled by alpha and outlines
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Alpha-blended fills + white borders keep overlapping points in dense
-          clusters distinguishable
+        comment: 140 points at radius 9 with alpha 0.8 and white outline; legend glyphs
+          match the marks in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Marker-shape redundancy on top of Imprint palette is CVD-safe
+        comment: Imprint colors plus a redundant shape per segment; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas dimension gate passed; good proportions, no overflow
+        comment: 3200x1800, plot fills the canvas, nothing cut off, balanced axis
+          labels
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive with units ($, visits/month)
+        comment: Descriptive axis titles with units ($, visits/month)
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73, canonical order, correct theme-adaptive backgrounds'
+        comment: 'First series #009E73, Imprint positions 1-4 in canonical order,
+          correct theme backgrounds, identical data colors in both renders'
     design_excellence:
-      score: 13
+      score: 8
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 4
         max: 8
-        passed: true
-        comment: pointStyle variation + alpha-blended fills + white borders read as
-          deliberate polish
+        passed: false
+        comment: 'Style-guide baseline: theme tokens, Imprint palette, explicit font
+          sizes; nothing beyond it'
       - id: DE-02
         name: Visual Refinement
-        score: 4
-        max: 6
-        passed: true
-        comment: Overplotting now handled via alpha; grid/whitespace still library-default
-          otherwise
-      - id: DE-03
-        name: Data Storytelling
-        score: 3
+        score: 2
         max: 6
         passed: false
-        comment: Shape+color redundancy aids readability but no explicit focal point
-          or emphasis device
+        comment: Default Chart.js grid on both axes and the mandated white marker
+          edge; no refinement beyond the style guide
+      - id: DE-03
+        name: Data Storytelling
+        score: 2
+        max: 6
+        passed: false
+        comment: Four same-weight clusters; no hierarchy or focal point chosen beyond
+          the Notes
     spec_compliance:
       score: 15
       max: 15
@@ -133,48 +130,51 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct categorical scatter
+        comment: Correct categorical scatter, no unasked layers
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Marker-shape variation AND alpha transparency both implemented, matching
-          spec Notes
+        comment: Colorblind-safe colors, legend, shape variation and alpha from the
+          Notes; C1-C3 all met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X/Y correct, all data shown
+        comment: Points at their generated (x, y); axes cover all data with readable
+          ticks
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format correct, legend labels match categories
+        comment: Mandated title format; legend names every segment with matching glyphs
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Covers categorical grouping, correlation-by-category, overlap handling
+        comment: Four groups with different centers and spreads, partial overlap and
+          stray points; shows grouping and correlation by category
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Realistic, neutral customer-segment scenario
+        comment: Neutral customer-segment scenario (Budget/Regular/Premium/VIP)
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Sensible spend/visit ranges
+        comment: Spend $5-325/month and 0.4-13 visits/month are plausible; no Check
+          values in the Notes
     code_quality:
       score: 10
       max: 10
@@ -184,7 +184,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No unnecessary classes; small helper functions only
+        comment: Top to bottom; short rgba helper and a seeded generator inside the
+          Data block only
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -196,7 +197,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: No unused imports (none needed)
+        comment: No imports; harness globals only
       - id: CQ-04
         name: Code Elegance
         score: 2
@@ -208,28 +209,34 @@ review:
         score: 1
         max: 1
         passed: true
-        comment: Correct mount-node contract, animation disabled
+        comment: 'Mount-node contract, animation: false, current Chart.js 4 API'
     library_mastery:
-      score: 7
+      score: 4
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
-        max: 5
-        passed: true
-        comment: Idiomatic scatter config, per-dataset styling
-      - id: LM-02
-        name: Distinctive Features
         score: 3
         max: 5
         passed: false
-        comment: pointStyle-per-dataset is a real secondary channel but the only distinctive
-          touch
+        comment: scatter type with one dataset per segment and theme tokens; palette
+          index recycled with i % t.palette.length (defect line)
+      - id: LM-02
+        name: Distinctive Features
+        score: 1
+        max: 5
+        passed: false
+        comment: pointStyle per dataset with usePointStyle legend serves the shape
+          variation the Notes offer; nothing beyond the library prompt
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-5ee43a5243
+  rendered_at: '2026-12-15T11:18:46Z'
 impl_tags:
   dependencies: []
-  techniques: []
+  techniques:
+  - hover-tooltips
+  - html-export
   patterns:
   - data-generation
   - iteration-over-groups
