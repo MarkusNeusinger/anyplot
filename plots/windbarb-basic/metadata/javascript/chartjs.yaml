@@ -2,149 +2,134 @@ library: chartjs
 language: javascript
 specification_id: windbarb-basic
 created: '2026-09-02T10:31:22Z'
-updated: '2026-09-02T10:37:22Z'
+updated: '2026-12-15T13:26:24Z'
 generated_by: claude-sonnet
-workflow_run: 33619255771
+workflow_run: 49549618357
 issue: 3694
-language_version: 22.23.2
-library_version: 4.4.7
+language_version: 22.23.5
+library_version: 4.6.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/windbarb-basic/javascript/chartjs/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/windbarb-basic/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/windbarb-basic/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/windbarb-basic/javascript/chartjs/plot-dark.html
-quality_score: 90
+quality_score: 79
 review:
   strengths:
-  - 'Domain-accurate wind barb notation implemented from scratch via a Chart.js afterDatasetsDraw
-    plugin: correct staff/feather/pennant geometry with half barbs (5kt), full barbs
-    (10kt), and filled-triangle pennants (50kt), verified by zooming into individual
-    barbs at the high-speed vortex points.'
-  - Calm-wind convention (< 2.5 kt shown as an open circle without a staff) is correctly
-    implemented and clearly visible at the vortex center in both renders.
-  - 'Synthetic data tells a real story: a Rankine-vortex cyclonic low-pressure system
-    centered in the domain, so the barb rotation pattern visibly conveys circulation
-    instead of being random noise.'
-  - 'Theme handling is clean: identical brand-green (#009E73) barbs in both renders,
-    correct warm off-white / near-black surfaces, all chrome (title, axis labels,
-    ticks, grid) readable in both themes with no dark-on-dark or light-on-light failures.'
-  - Axis tick labels append °E/°N units via a callback, a nice touch for geographic
-    data readability.
-  - Grid spacing (2° lon/lat) keeps all 30 barbs well separated with no overlap between
-    neighboring stations.
-  - 'Clean mount-node contract usage: animation disabled, single canvas appended,
-    no stray DOM, deterministic in-memory data generation.'
+  - 'Correct meteorological barb notation in both renders: staffs point upwind, the
+    speed is rounded to 5 kt and split into 50 kt filled pennants, 10 kt full barbs
+    and 5 kt half barbs, with every feather on the same (low-pressure) side, e.g.
+    a west wind at 4°E 40°N carries its pennant on the north side.'
+  - The calm station at the vortex centre (4°E, 44°N) is an open circle with no staff,
+    as the spec asks, and clearly visible in both themes.
+  - The Rankine-vortex data turns the 30 barbs counterclockwise around a calm eye,
+    so the field reads as a Northern-Hemisphere low and covers every notation element
+    (calm, half barb, full barbs, pennant).
+  - Axis limits come from the data, with a 2° margin and clean 2° ticks carrying °E/°N
+    units; grid lines at the axis ends are made transparent, so only the left and
+    bottom axis lines remain (the style guide's L-shaped frame).
+  - 'Theme handling is clean: #009E73 barbs identical in both renders, chrome from
+    ANYPLOT_TOKENS, readable text on #FAF8F1 and #1A1A17.'
+  - 'Mount-node contract followed: one canvas appended, responsive, maintainAspectRatio
+    false, animation false, deterministic data.'
   weaknesses:
-  - All four chart borders are drawn (a closed rectangle), not the style guide's default
-    L-shaped left+bottom spines — visible at every corner of both renders. Set grid.drawBorder
-    appropriately or hide the top/right axis lines so only left/bottom remain.
-  - At the two highest-speed vortex points, the pennant triangle and the trailing
-    full barb are packed very tightly at the staff tip and nearly touch/overlap at
-    native zoom — accurate to real synoptic notation, but consider a hair more spacing
-    (bump BARB_SPACING or PENNANT_WIDTH by 1-2px) so the barb count stays unambiguous
-    at small preview sizes.
-  - No small legend/key decodes the barb notation (half barb = 5kt, full barb = 10kt,
-    pennant = 50kt) — not required by the spec, but wind barbs are a niche symbology
-    and a compact caption or legend would make the chart accessible to a general audience.
-  - Design excellence is mostly technical accuracy rather than added aesthetic polish
-    beyond the single brand-green hue — fine given the plot type, but there's room
-    for a touch more visual refinement (e.g. subtle station dot beneath calm/data
-    points, refined grid opacity).
+  - 'LM-01 (code): the barbs (the plot''s main content) are painted by the inline
+    afterDatasetsDraw plugin with ctx.moveTo/lineTo/fill on lines 82-150, beside a
+    scatter dataset hidden with pointRadius 0; Chart.js only supplies the scales →
+    Chart.js has no call that takes u/v and draws barbs, so the data marks stay the
+    file''s drawing and Library Mastery stays 0. Likely cause: no core Chart.js chart
+    type for wind barbs.'
+  - 'Suggestion: write negative longitudes as °W (the left axis end reads ''-2°E'')
+    in the tick callback.'
+  - 'Suggestion: a compact key decoding half barb = 5 kt, full barb = 10 kt, pennant
+    = 50 kt, which the spec allows, would help readers unfamiliar with the notation.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1-consistent), not pure white, not dark.
-      Chrome: Title "windbarb-basic · javascript · chartjs · anyplot.ai" in bold dark ink, centered top. Axis titles "Longitude"/"Latitude" in dark ink. Tick labels ("-1.5°E" ... "11.5°E", "38.5°N" ... "49.5°N") in medium-grey, all clearly legible. Subtle light-grey gridlines at every 2° step, visible but not competing with data. A full four-sided border rectangle is drawn around the plot area (confirmed via corner crop) rather than the style-guide default L-shaped left+bottom spines.
-      Data: 30 stations on a 6x5 lon/lat grid. 29 render as wind barbs in brand green (#009E73): a staff from the station in the direction the wind blows from, with half/full barbs and filled-triangle pennants sized to wind speed (verified via zoomed crops at (2,42), (6,42), (2,46), (6,46) — each shows a correctly formed pennant triangle plus a trailing full-barb line, consistent with speeds ~60kt exceeding the 50kt pennant threshold). One station at the vortex center (4°E, 44°N) renders as a small open circle with no staff, correctly representing the calm-wind case (<2.5kt). The barb pattern visibly spirals counterclockwise around the center, reading as a cyclonic vortex.
-      Legibility verdict: PASS — all title/axis/tick text is clearly readable against the light background, no light-on-light text found.
+      Background: warm off-white consistent with #FAF8F1, not pure white.
+      Chrome: title "windbarb-basic · javascript · chartjs · anyplot.ai" bold dark ink, centred at the top; axis titles "Longitude" / "Latitude" in dark ink; ticks -2°E ... 12°E and 38°N ... 50°N every 2° in soft grey, all readable. Subtle light-grey grid at the inner 2° lines; only the left and bottom axis lines drawn (no top/right border).
+      Data: 30 stations on a 6x5 grid (0-10°E, 40-48°N). 29 barbs in #009E73 with 2.5 px staffs pointing upwind, full/half barbs and filled pennants on one side; pennants at the five stations near the radius of maximum wind (e.g. 0°E 44°N, 2°E 46°N, 6°E 42°N, 8°E 44°N, 4°E 40°N/48°N). Calm open circle at 4°E 44°N with no staff. Barbs turn counterclockwise around the centre; neighbours do not touch.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17-consistent), not pure black, not light.
-      Chrome: Title in white/light ink, axis titles in light ink, tick labels in light grey — all clearly legible against the dark surface. Gridlines are subtle light-grey at low opacity. Same four-sided border rectangle present as in the light render (consistent, but same DE-02 spine issue carries over).
-      Data: Identical brand-green (#009E73) barbs, same staff/feather/pennant geometry and positions as the light render — confirms data colors are unchanged between themes, only chrome flipped. The calm-wind open circle at the vortex center is clearly visible against the dark background.
-      Legibility verdict: PASS — no dark-on-dark failures; all text (title, axis labels, tick labels) is clearly visible against the near-black background.
+      Background: warm near-black consistent with #1A1A17, not pure black.
+      Chrome: title, axis titles and tick labels in light ink / light grey, all readable; no dark-on-dark text. Grid lines subtle dark grey, visible.
+      Data: identical #009E73 barbs, pennants and calm circle at the same positions as the light render; only chrome flipped. Brand green clearly visible on the dark surface.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 27
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: Title, axis labels, and tick labels are explicitly sized and clearly
-          readable in both themes; no dark-on-dark or light-on-light issues.
+        comment: Title 22, axis titles 16, ticks 14 (CSS px at 2x); all readable in
+          both themes.
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: No text/data collisions between stations; at the two highest-speed
-          points the pennant triangle and trailing full-barb line are packed very
-          tightly and nearly touch at native zoom.
+        comment: No text collisions; neighbouring barbs stay apart, feathers and pennants
+          separated (spacing 15 px, pennant 16 px).
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Barb elements are clearly visible for a sparse 30-point grid; tightly-spaced
-          feathers at high-speed points are legible but leave little margin at small
-          preview sizes.
+        comment: 30 sparse barbs at 2.5 px stroke; every half barb, full barb and
+          pennant countable in both themes.
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Single brand-green hue, high contrast on both surfaces, no red-green
-          reliance.
+        comment: Single high-contrast hue, no red-green signal.
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800 canvas confirmed, no clipping or overflow at any edge,
-          generous margins.
+        comment: Plot area fills the 3200x1800 canvas, nothing cut off, no canvas
+          gate file.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive 'Longitude'/'Latitude' axis titles; tick labels carry
-          °E/°N units.
+        comment: '''Longitude''/''Latitude'' with °E/°N units on the ticks.'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First (only) series uses #009E73, identical in both themes; backgrounds
-          match Imprint light/dark surfaces.'
+        comment: '#009E73 barbs identical in both themes; correct page backgrounds.'
     design_excellence:
-      score: 14
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
-        passed: true
-        comment: Custom-built wind barb glyph system is technically sophisticated,
-          but visual polish is largely single-hue functional accuracy rather than
-          added aesthetic flourish.
+        passed: false
+        comment: 'Style-guide baseline: explicit font sizes, theme tokens, single
+          brand hue; nothing beyond.'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Grid is subtle and whitespace generous, but a full four-sided border
-          rectangle is drawn around the plot instead of the default L-shaped left+bottom
-          spines (confirmed via corner crop, both themes).
+        passed: false
+        comment: Spine and grid rules met (end grid lines transparent, L-shaped frame);
+          nothing beyond.
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 3
         max: 6
-        passed: true
-        comment: The Rankine-vortex data genuinely tells a story — the barb rotation
-          visibly conveys cyclonic circulation with a calm eye at center, not just
-          scattered arbitrary values.
+        passed: false
+        comment: 'The chosen Rankine vortex gives the field a focal point: barbs strengthen
+          toward the radius of maximum wind around a calm eye.'
     spec_compliance:
       score: 15
       max: 15
@@ -154,30 +139,26 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Genuine wind barb plot with staff/feather/pennant/calm-circle notation,
-          not a stand-in chart type.
+        comment: Standard wind barb plot, no unasked layers.
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Half barb (5kt), full barb (10kt), pennant (50kt), and calm circle
-          (<2.5kt) all present and verified via zoomed crops; staff points from the
-          wind-source direction as specified.
+        comment: Upwind staffs, 5/10/50 kt notation on one side, calm circle without
+          staff, spacing without overlap (C1-C4 met).
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: x/y correctly map to longitude/latitude; u/v drive barb direction
-          and speed decomposition.
+        comment: Stations at their lon/lat; limits from the data with clean 2° ticks.
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches the mandated format exactly; legend correctly omitted
-          for a single series.
+        comment: Mandated title; single series, legend correctly hidden (N/A).
     data_quality:
       score: 15
       max: 15
@@ -187,22 +168,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'All wind barb notation elements are exercised: calm, half barb,
-          full barb, and pennant.'
+        comment: Calm, half barbs, full barbs and pennants all present; directions
+          span all quadrants.
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Rankine-vortex synthetic data models a plausible cyclonic low-pressure
-          system over a real-world lon/lat domain, neutral subject matter.
+        comment: Surface-station grid around a cyclonic low over a plausible 0-10°E
+          / 40-48°N domain.
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Wind speeds (0-65kt) and spatial domain (10deg lon x 8deg lat) are
-          sensible for a regional synoptic wind field.
+        comment: 0-65 kt, plausible for a strong low; no Check values in the spec.
+          Verified (2,44)->45 kt = 4 full + half, (0,44)->50 kt = pennant, (2,42)->60
+          kt = pennant + full.
     code_quality:
       score: 10
       max: 10
@@ -212,59 +194,62 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Helper functions (rotate, decomposeKnots, attach) are minimal and
-          justified by the geometry the custom notation requires; no unnecessary classes.
+        comment: Columns -> Data -> Plot zones; the plugin object is what Chart.js
+          asks for; short helpers (rotate, decomposeKnots, innerGrid).
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic, no randomness.
+        comment: Fully deterministic.
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Only uses provided globals (window.ANYPLOT_TOKENS, Chart).
+        comment: Only harness globals.
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity for hand-rolled meteorological notation; no
-          fake UI or simulated interactivity.
+        comment: Geometry is as small as the notation requires; Chart.js has no barb
+          computation.
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Correctly follows the mount-node contract; animation disabled; current
-          Chart.js API.
+        comment: Mount-node contract, animation false, Chart.js 4 API.
     library_mastery:
-      score: 9
+      score: 0
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
+        score: 0
         max: 5
-        passed: true
-        comment: Uses the scatter type plus an afterDatasetsDraw plugin — the idiomatic
-          Chart.js way to draw custom glyphs since no native windbarb chart type exists.
+        passed: false
+        comment: 'The file draws the data: barbs painted by its own plugin beside
+          a hidden scatter dataset (defect line).'
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 0
         max: 5
-        passed: true
-        comment: Custom canvas plugin drawing full meteorological wind barb symbology
-          is a genuinely distinctive, non-generic use of Chart.js's plugin architecture.
+        passed: false
+        comment: 'The file draws the data: no Library Mastery points.'
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-5ee43a5243
+  rendered_at: '2026-12-15T13:23:00Z'
+  drawn_by_file: file
 impl_tags:
   dependencies: []
   techniques:
-  - custom-plugin
-  - vector-field
+  - patches
+  - html-export
   patterns:
   - data-generation
   dataprep: []
-  styling: []
+  styling:
+  - grid-styling
