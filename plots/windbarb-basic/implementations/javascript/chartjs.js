@@ -5,45 +5,49 @@
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic) ----------------------------------------
-// Synthetic surface-station grid over a regional domain, with a low-pressure
-// vortex (Rankine profile, counterclockwise / cyclonic — Northern Hemisphere)
-// centred on one of the grid points so the demo also exercises the calm case.
+// Columns: set these to your data's column names
+const LON = "Longitude";  // role: x
+const LAT = "Latitude";  // role: y
+const U = "Eastward wind (kt)";  // role: u
+const V = "Northward wind (kt)";  // role: v
+
+// Data: synthetic surface-station grid with a cyclonic low-pressure vortex
+// (Rankine profile, counterclockwise) centred on one grid point, so the
+// field also contains a calm station.
 const LONS = [0, 2, 4, 6, 8, 10];
 const LATS = [40, 42, 44, 46, 48];
 const CENTER = { lon: 4, lat: 44 };
 const R_MAX = 3; // radius (deg) of peak tangential wind
-const V_MAX = 65; // peak tangential speed (knots) — exceeds 50kt so a pennant appears
-
-const stations = [];
-for (const lat of LATS) {
-  for (const lon of LONS) {
+const V_MAX = 65; // peak tangential speed (knots), above 50 kt so a pennant appears
+const data = LATS.flatMap((lat) =>
+  LONS.map((lon) => {
     const dx = lon - CENTER.lon;
     const dy = lat - CENTER.lat;
     const r = Math.sqrt(dx * dx + dy * dy);
-    let u = 0;
-    let v = 0;
-    if (r > 1e-9) {
-      const speed = r <= R_MAX ? (V_MAX * r) / R_MAX : (V_MAX * R_MAX) / r;
-      // Tangential (counterclockwise) unit vector around the vortex center.
-      const tx = -dy / r;
-      const ty = dx / r;
-      u = speed * tx;
-      v = speed * ty;
-    }
-    stations.push({ x: lon, y: lat, u, v });
-  }
-}
+    if (r < 1e-9) return { [LON]: lon, [LAT]: lat, [U]: 0, [V]: 0 };
+    const speed = r <= R_MAX ? (V_MAX * r) / R_MAX : (V_MAX * R_MAX) / r;
+    return { [LON]: lon, [LAT]: lat, [U]: (speed * -dy) / r, [V]: (speed * dx) / r };
+  }),
+);
+
+// Plot: reads only data and the constants above
+const lonMin = Math.floor(Math.min(...data.map((d) => d[LON])) / 2) * 2 - 2;
+const lonMax = Math.ceil(Math.max(...data.map((d) => d[LON])) / 2) * 2 + 2;
+const latMin = Math.floor(Math.min(...data.map((d) => d[LAT])) / 2) * 2 - 2;
+const latMax = Math.ceil(Math.max(...data.map((d) => d[LAT])) / 2) * 2 + 2;
+// Grid lines at the axis ends would close the plot into a box
+const innerGrid = (min, max) => (c) => (c.tick.value <= min || c.tick.value >= max ? "transparent" : t.grid);
+const points = data.map((d) => ({ x: d[LON], y: d[LAT], u: d[U], v: d[V] }));
 
 // --- Mount -------------------------------------------------------------------
 const canvas = document.createElement("canvas");
 document.getElementById("container").appendChild(canvas);
 
 // --- Wind barb rendering plugin ----------------------------------------------
-const STAFF_LEN = 65; // px, station to barb tip
+const STAFF_LEN = 76; // px, station to barb tip
 const BARB_LEN = 20; // px, feather length
-const BARB_SPACING = 13; // px, spacing between feathers along the staff
-const PENNANT_WIDTH = 13; // px, base width of a 50kt pennant along the staff
+const BARB_SPACING = 15; // px, spacing between feathers along the staff
+const PENNANT_WIDTH = 16; // px, base width of a 50kt pennant along the staff
 const CALM_RADIUS = 6; // px, open circle for calm winds
 
 const rotate = (v, deg) => {
@@ -68,7 +72,7 @@ const windBarbPlugin = {
   afterDatasetsDraw(chart) {
     const ctx = chart.ctx;
     const meta = chart.getDatasetMeta(0);
-    const data = chart.data.datasets[0].data;
+    const pts = chart.data.datasets[0].data;
 
     ctx.save();
     ctx.strokeStyle = t.palette[0];
@@ -76,7 +80,7 @@ const windBarbPlugin = {
     ctx.lineWidth = 2.5;
     ctx.lineCap = "round";
 
-    data.forEach((point, i) => {
+    pts.forEach((point, i) => {
       const cx = meta.data[i].x;
       const cy = meta.data[i].y;
       const speed = Math.sqrt(point.u * point.u + point.v * point.v);
@@ -155,7 +159,7 @@ new Chart(canvas, {
     datasets: [
       {
         label: "Surface stations",
-        data: stations,
+        data: points,
         pointRadius: 0,
         showLine: false,
       },
@@ -178,19 +182,19 @@ new Chart(canvas, {
     scales: {
       x: {
         type: "linear",
-        min: -1.5,
-        max: 11.5,
+        min: lonMin,
+        max: lonMax,
         ticks: { color: t.inkSoft, font: { size: 14 }, stepSize: 2, callback: (v) => `${v}°E` },
-        grid: { color: t.grid },
-        title: { display: true, text: "Longitude", color: t.ink, font: { size: 16 } },
+        grid: { color: innerGrid(lonMin, lonMax) },
+        title: { display: true, text: LON, color: t.ink, font: { size: 16 } },
       },
       y: {
         type: "linear",
-        min: 38.5,
-        max: 49.5,
+        min: latMin,
+        max: latMax,
         ticks: { color: t.inkSoft, font: { size: 14 }, stepSize: 2, callback: (v) => `${v}°N` },
-        grid: { color: t.grid },
-        title: { display: true, text: "Latitude", color: t.ink, font: { size: 16 } },
+        grid: { color: innerGrid(latMin, latMax) },
+        title: { display: true, text: LAT, color: t.ink, font: { size: 16 } },
       },
     },
   },
