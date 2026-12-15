@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 map-connection-lines: Connection Lines Map (Origin-Destination)
 Library: altair 6.3.0 | Python 3.14.10
 Quality: 86/100 | Updated: 2026-12-15
@@ -169,7 +169,7 @@ vol_lo, vol_hi = arcs_df["volume"].min(), arcs_df["volume"].max()
 # Arc connection lines — wider strokeWidth range makes volume differences impactful
 arcs_layer = (
     alt.Chart(arcs_df)
-    .mark_line(opacity=0.5)
+    .mark_line()
     .encode(
         longitude="longitude:Q",
         latitude="latitude:Q",
@@ -192,6 +192,7 @@ arcs_layer = (
                 symbolStrokeWidth=3,
             ),
         ),
+        opacity=alt.Opacity("volume:Q", scale=alt.Scale(range=[1.0, 0.5]), legend=None),
         strokeWidth=alt.StrokeWidth("volume:Q", scale=alt.Scale(range=[0.3, 2.5]), legend=None),
         tooltip=[alt.Tooltip("route:N", title="Route"), alt.Tooltip("volume:Q", title="Passengers (k/yr)")],
     )
