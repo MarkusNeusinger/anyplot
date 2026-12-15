@@ -1,7 +1,7 @@
 // anyplot.ai
 // network-bipartite: Bipartite Network Graph
 // Library: chartjs 4.6.1 | JavaScript 22.23.5
-// Quality: 84/100 | Updated: 2026-12-15
+// Quality: 86/100 | Updated: 2026-12-15
 
 // Columns: set these to your data's column names
 const SOURCE = "Author";  // role: source
@@ -17,12 +17,18 @@ const data = (() => {
     seed = (seed * 1103515245 + 12345) & 0x7fffffff;
     return seed / 0x7fffffff;
   };
+  const titles = [
+    "Graph Sparsifiers", "Kernel Pruning", "Sparse Attention", "Robust Embeddings",
+    "Federated Ranking", "Latent Clustering", "Causal Forests", "Adaptive Sampling",
+    "Spectral Hashing", "Neural Caching", "Bandit Routing", "Contrastive Probing",
+    "Streaming Quantiles", "Tensor Sketching", "Active Labeling", "Meta Calibration",
+  ];
   const rows = [];
   for (let p = 1; p <= 16; p++) {
     const k = 1 + Math.floor(rand() * 3);
     const chosen = new Set();
     while (chosen.size < k) chosen.add(Math.floor(rand() * names.length));
-    chosen.forEach((a) => rows.push({ [SOURCE]: names[a], [TARGET]: `Paper ${p}`, [WEIGHT]: 0.3 + rand() * 0.7 }));
+    chosen.forEach((a) => rows.push({ [SOURCE]: names[a], [TARGET]: titles[p - 1], [WEIGHT]: 0.3 + rand() * 0.7 }));
   }
   return rows;
 })();
@@ -152,7 +158,7 @@ new Chart(canvas, {
       },
     },
     scales: {
-      x: { display: false, min: -0.45, max: 1.45 },
+      x: { display: false, min: -0.2, max: 1.4 },
       y: { display: false, min: -0.05, max: 1.05 },
     },
   },

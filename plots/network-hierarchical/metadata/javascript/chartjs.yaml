@@ -2,138 +2,126 @@ library: chartjs
 language: javascript
 specification_id: network-hierarchical
 created: '2026-09-02T06:58:19Z'
-updated: '2026-09-02T07:12:11Z'
+updated: '2026-12-15T10:01:16Z'
 generated_by: claude-sonnet
-workflow_run: 33600667755
+workflow_run: 49512843578
 issue: 3343
-language_version: 22.23.2
-library_version: 4.4.7
+language_version: 22.23.5
+library_version: 4.6.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/network-hierarchical/javascript/chartjs/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/network-hierarchical/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/network-hierarchical/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/network-hierarchical/javascript/chartjs/plot-dark.html
-quality_score: 91
+quality_score: 87
 review:
   strengths:
-  - Node radius scales down by hierarchy level (24/19/15/12), giving the tree an immediate
-    visual sense of depth and rank without any extra text
-  - 'Chart.js has no native network/tree chart type; the mixed line+scatter dataset
-    technique (edges as zero-marker line datasets under `order: 2`, nodes as scatter
-    datasets under `order: 1`) plus a custom `afterDatasetsDraw` plugin for role labels
-    is a clean, idiomatic workaround within the library''s constraints'
-  - Imprint categorical palette applied in canonical order across the four org levels
-    (green/lavender/blue/ochre), identical between light and dark renders; only chrome
-    flips correctly
-  - Post-order layout algorithm (`assignPositions`/`collect`) centers parents over
-    their children and gives leaves sequential slots, producing a well-balanced, non-overlapping
-    tree even with asymmetric branching (VPs have 3/2/2 managers, managers have 1-3
-    reports)
-  - Edges rendered at low alpha (`hexToRgba(t.inkSoft, 0.35)`) so they recede behind
-    the nodes and labels — subtle, polished detail
-  - Title fontsize scales via the length-based formula, and the legend correctly filters
-    out edge datasets so only the four level categories appear
+  - 'Chart.js mixed chart: each edge is a two-point line dataset under `order: 2`,
+    each level a scatter dataset under `order: 1`, so edges always sit beneath the
+    nodes'
+  - Post-order layout centers every parent over its children and gives leaves sequential
+    slots, so siblings group and no level crowds despite 1-3 reports per manager
+  - Node radius shrinks with depth (24 to 12 px) and page-colored rings separate the
+    nodes from the low-alpha edges, giving a clear rank hierarchy in both themes
+  - Imprint palette in canonical order by level, identical in light and dark; only
+    the chrome and the inkSoft edge color flip
+  - Legend `labels.filter` hides the 22 edge datasets so only the four level entries
+    appear
   weaknesses:
-  - 'Whitespace is imbalanced top-to-bottom: the gap between the title and the CEO
-    node is noticeably larger than the margin below the legend — tightening the top
-    padding or nudging the tree down slightly would improve canvas balance'
-  - Tree depth is uniform (every leaf is exactly 3 levels below the CEO); a small
-    amount of depth variation (e.g. one manager reporting directly, or a leaf with
-    zero children shown as a dead-end) would demonstrate DQ-01 feature coverage more
-    fully
-  - Recursive layout (`assignPositions`, `collect`) and the `nodeLabelPlugin` object
-    add real code structure beyond simple imports/data/plot — justified by the algorithm's
-    needs, but keep an eye on KISS as the file evolves
+  - 'Suggestion: an elbow (orthogonal) edge routing would make each parent''s span
+    of reports easier to scan on the wide lowest level.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white, consistent with #FAF8F1 — not pure white, not dark.
-      Chrome: Title "network-hierarchical · javascript · chartjs · anyplot.ai" in bold dark ink, centered top, clearly readable. Bottom legend ("Executive", "VP", "Manager", "Individual Contributor") in dark text with matching colored circular swatches, clearly readable. Role-title labels below every node (e.g. "CEO", "VP Engineering", "Sr Engineer") are dark, bold, and legible against the light background.
-      Data: A 4-level org chart tree — CEO (green #009E73) at the top, 3 VPs (lavender) on the second level, 7 Managers (blue) on the third level, 12 individual contributors (ochre) as leaves. Straight, thin, low-alpha ink-soft edges connect parent to child without arrowheads. First categorical series (Executive) confirmed as brand green #009E73.
-      Legibility verdict: PASS — all text is clearly readable against the light background, no light-on-light issues.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: Title "network-hierarchical · javascript · chartjs · anyplot.ai" bold dark ink, centered top; legend at the bottom (Executive, VP, Manager, Individual Contributor) in dark text with circular swatches; bold dark role labels under all 23 nodes. No axes or grid.
+      Data: 4-level top-down org tree: green #009E73 CEO, three lavender VPs, seven blue managers, twelve ochre ICs; node size shrinks by level; thin grey low-alpha straight edges without arrowheads, parents centered over their children. The tree sits close under the title; the space above the root and below the leaves is about balanced.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black, consistent with #1A1A17 — not pure black.
-      Chrome: Same title and legend, now rendered in light/white text against the dark background — fully readable, no dark-on-dark failures anywhere (title, node role labels, legend, and category labels all flip to light ink correctly).
-      Data: Identical tree structure and identical node colors to the light render — green root, lavender VPs, blue managers, ochre ICs — confirming the Imprint categorical palette (positions 1-4) is unchanged between themes. Only the chrome (background, text, edge line color via inkSoft token) adapts to the dark theme.
-      Legibility verdict: PASS — all text remains crisp and legible against the dark background; brand green is equally visible on both surfaces.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: Title, role labels and legend text flip to light ink and are fully readable; no dark-on-dark text.
+      Data: Same layout and the same node colors as the light render (green, lavender, blue, ochre); edges drawn in the dark inkSoft at low alpha remain visible; brand green clearly visible.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set (title dynamically scaled, legend 16px,
-          node labels 15px bold); readable in both themes with no overlap or clipping
+        comment: All sizes set (title 22, legend 16, node labels 600 15 px); readable
+          in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text/text or text/data collisions in either render
+        comment: No label collides with another label or a node; leaf labels well
+          spaced
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Node radii shrink by level (24/19/15/12), appropriately sized for
-          a 23-node tree
+        comment: 23 nodes at 12-24 px radius are prominent; legend swatches match
+          the node fills in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Good contrast and CVD-safe distinction across only 4 categories,
-          well within palette discrimination range
+        comment: Four well separated Imprint hues plus size by level, so rank never
+          relies on hue alone
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: Good canvas utilization overall, but top margin (title-to-CEO) is
-          noticeably larger than the bottom margin below the legend
+        comment: Tree fills the width; the band between title and root is close to
+          the margin below the leaves, legend sits just under the tree
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: No cartesian axes needed for a network diagram; role labels on nodes
-          serve the descriptive purpose
+        comment: 'N/A: no axes on a layout-positioned tree; node labels and legend
+          describe the content'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Root uses #009E73; VP/Manager/IC follow canonical Imprint order;
-          identical across themes; correct theme-adaptive chrome in both renders'
+        comment: 'Root #009E73, then #C475FD, #4467A3, #BD8233 in canonical order,
+          identical in both themes; backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 16
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: Level-based node sizing and low-alpha edges show clear intentional
-          hierarchy, above a plain default network render
+        comment: 'Beyond the baseline: node radius scales by rank (24/20/16/12 px)
+          and weight-600 role labels give a typographic and size hierarchy the spec
+          does not prescribe'
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: No grid/spines clutter, subtle edge lines, clean legend; minor top/bottom
-          whitespace imbalance keeps it from a perfect score
+        comment: Page-colored 2.5 px rings around every node cut the edges cleanly
+          where they meet the marks; labels sit a consistent radius+6 px below each
+          node
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: Color + size hierarchy and asymmetric real-world branching (3/2/2
-          VPs, 1-3 reports per manager) let the viewer read organizational structure
-          at a glance
+        comment: Rank-scaled node size makes the CEO the focal point and lets seniority
+          read before the legend; otherwise the data is displayed, not interpreted
     spec_compliance:
       score: 15
       max: 15
@@ -143,118 +131,124 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct hierarchical tree layout, root at top, straight unarrowed
-          edges
+        comment: Top-down hierarchical tree, straight edges without arrows, no axes
+          or grid
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Nodes with labels/levels, parent-child edges, explicit level assignment,
-          23 nodes within the 10-50 spec range
+        comment: 'C1 levels on rows, C2 layout-computed positions with siblings grouped,
+          C3 thin light edges without arrowheads, C4 spaced nodes with labels under
+          their own node: all met'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: x/y computed via post-order layout algorithm; full tree visible,
-          no cut-off branches
+        comment: Layout-positioned type; every node and edge visible, no branch cut
+          off
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches required format exactly; legend labels (Executive/VP/Manager/Individual
-          Contributor) correctly describe the four levels, edges excluded from legend
+        comment: Title in the mandated format; legend lists the four levels (Executive,
+          VP, Manager, Individual Contributor), edges filtered out
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Shows asymmetric branching and varying report counts, but every leaf
-          sits at the same depth — no skip-level or dead-end variation
+        comment: Four levels, varying fan-out (3/2/2 managers per VP, 1-3 reports
+          per manager); unequal depth is a permission, not an aspect to exhibit
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral, real-world small-company org chart (CEO/VP/Manager/IC roles)
+        comment: Neutral small-company org chart with plausible role titles
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 23 employees across 4 levels with plausible team-size ratios (e.g.
-          Engineering VP has more managers/reports than Sales/Product)
+        comment: 23 nodes within the spec's 10-50 range, 4 management levels; the
+          spec has no Check values
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: Uses recursive helper functions (assignPositions, collect) and a
-          plugin object beyond plain imports/data/plot, but justified by the tree-layout
-          algorithm the library doesn't provide
+        comment: Top-level code; the recursive layout helper is a short helper above
+          its first use, the label plugin is a Chart.js plugin object CQ-01 does not
+          score
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic hardcoded org tree, no randomness
+        comment: Hard-coded data, deterministic
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports beyond the provided Chart.js global
+        comment: No imports beyond the harness globals
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity for a tree layout algorithm, no fake functionality
+        comment: Appropriate complexity; Chart.js has no tree layout, so the short
+          post-order layout is not a hand-rolled available call
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Correct mount-node contract, animation disabled, current Chart.js
-          API
+        comment: 'Mount-node contract, animation: false, current Chart.js 4 API'
     library_mastery:
-      score: 9
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: Mixed line+scatter datasets with `order` control and a custom afterDatasetsDraw
-          plugin is the idiomatic Chart.js pattern for node-link diagrams
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
         passed: true
-        comment: Leverages Chart.js's plugin system and dataset ordering — features
-          distinctive to this library's architecture
+        comment: Mixed-type datasets layered with `order`, and `legend.labels.filter`
+          reading a custom dataset flag to hide the edge datasets from the legend
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: 'Chart.js mixed chart: line datasets inside a scatter chart, one
+          dataset per edge, with per-dataset draw order; the label plugin is a small
+          extra and earns nothing'
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-5ee43a5243
+  rendered_at: '2026-12-15T09:57:48Z'
 impl_tags:
   dependencies: []
   techniques:
-  - annotations
   - layer-composition
+  - annotations
+  - html-export
   patterns:
-  - data-generation
-  dataprep:
-  - hierarchical-layout
+  - iteration-over-groups
+  dataprep: []
   styling:
+  - minimal-chrome
   - alpha-blending
   - edge-highlighting
