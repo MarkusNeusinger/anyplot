@@ -1,7 +1,7 @@
 // anyplot.ai
 // bar-3d-categorical: 3D Bar Chart for Categorical Comparison
 // Library: chartjs 4.6.1 | JavaScript 22.23.5
-// Quality: pending | Updated: 2026-12-15
+// Quality: 80/100 | Updated: 2026-12-16
 //# anyplot-orientation: landscape
 
 // Chart.js has no native 3D chart type — this hand-builds an isometric bar
