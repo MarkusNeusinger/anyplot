@@ -2,68 +2,61 @@ library: chartjs
 language: javascript
 specification_id: heatmap-loss-triangle
 created: '2026-06-03T10:37:11Z'
-updated: '2026-06-03T10:45:13Z'
+updated: '2026-12-16T12:40:48Z'
 generated_by: claude-sonnet
-workflow_run: 26877733993
+workflow_run: 49797256028
 issue: 4581
-language_version: 22.22.3
-library_version: 4.4.7
+language_version: 22.23.5
+library_version: 4.6.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-loss-triangle/javascript/chartjs/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-loss-triangle/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-loss-triangle/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-loss-triangle/javascript/chartjs/plot-dark.html
-quality_score: 72
+quality_score: 84
 review:
   strengths:
-  - 'Correct triangle: isProjected = r + c >= 10 gives 55 observed and 45 projected
-    cells, 2024 with a single observed cell, and nine ATA factors'
-  - Hatching plus a strong step line on the evaluation diagonal separates the regions
-    in both themes
-  - Theme chrome threaded through tokens; no dark-on-dark text
-  - Deterministic data and the mount-node contract with animation:false
+  - 'Library draws the matrix: one stacked bar dataset per accident year with per-cell
+    imprint_seq fills, plus a scatter step line on hidden linear axes for the evaluation
+    diagonal'
+  - Projected cells keep their ramp color under a native CanvasPattern hatch, and
+    the legend reuses the same ramp color and pattern so the key matches the cells
+  - Full amounts with thousands separators, each in the ink that has the higher contrast
+    ratio on its fill, legible in both themes
+  - Age-to-age factors computed volume-weighted from observed pairs and placed on
+    the column boundaries they link
+  - 'Theme tokens throughout: t.seqFields stops flip per theme, page-colored gutters,
+    no dark-on-dark text'
   weaknesses:
-  - 'VQ-02 (both): the rotated ''Accident Year'' title overlaps the 2019 and 2020
-    row labels → clear of the row labels by at least a few px. Likely cause: `ctx.translate(gX
-    - mLeft * 0.58, …)` with `mLeft = width * 0.085` leaves no room beside the bold
-    row headers.'
-  - 'VQ-03, SC-04 (both): the ''Projected / IBNR'' legend swatch is solid near-black
-    on light and near-white on dark, matching none of the washed, hatched projected
-    cells → fill it with a projected cell color plus the same hatching. Likely cause:
-    the projected swatch''s fill in the legend block.'
-  - 'VQ-07 (both): cells use the legacy two-stop `t.seq` ramp (teal → blue), identical
-    in both themes, instead of the theme''s `t.seqFields` stops for a field → `rampAt(t.seqFields,
-    (v - min) / (max - min))`. Likely cause: `lerpColor(t.seq[0], t.seq[1], …)` in
-    cellFill.'
-  - 'SC-02 (both): amounts are shown in K-notation (''6K'', ''19K'') without a thousands
-    separator (C3), and the color hardly changes between 5K and 22K so magnitude is
-    barely readable from the fill (C4) → full amounts with `toLocaleString(''en-US'')`
-    and the full ramp span from min to max. Likely cause: `fmtK` and `Math.pow(value
-    / maxVal, 0.5) * 0.85 + 0.05` on two near stops.'
-  - 'LM-01, LM-02 (code): the file draws the data — every cell, value, the boundary,
-    the ATA row and the legend are painted with canvas 2D calls in the trianglePlugin
-    afterDraw hook beside an empty scatter dataset (`datasets: []`); Chart.js core
-    has no matrix type and the chartjs-chart-matrix plugin is not installed, so there
-    is no Chart.js call that would take these cells → let a Chart.js dataset carry
-    the cells if a core type can (e.g. one stacked bar dataset per period with value-colored
-    backgroundColor arrays), otherwise LM stays 0. Likely cause: the custom-plugin
-    drawing route.'
-  - 'Suggestion: a small continuous key for the ramp would make the magnitude encoding
-    readable without reading the cell values.'
+  - 'VQ-03 (light): the projected hatching is t.ink at 0.3 alpha, which nearly vanishes
+    on the navy and plum projected cells (rows 2018–2024, periods 6–10), so only the
+    step line separates the regions there → hatch strokes that contrast with each
+    fill, e.g. the textOn() ink of that fill. Likely cause: g.strokeStyle = t.ink
+    with globalAlpha 0.3 in hatched().'
+  - 'VQ-06 (both): the cell amounts carry no measure or unit anywhere — the AMOUNT
+    constant ''Cumulative Paid Claims ($ thousands)'' is never shown → show the measure
+    with its unit as chart text (e.g. a subtitle or the legend heading). Likely cause:
+    AMOUNT is used only as a data key.'
+  - 'DQ-02 (both): every accident year develops by exactly the same percentages (one
+    devPct array times an ultimate), so each column''s age-to-age ratio is identical
+    for all years → per-year variation in the development pattern. Likely cause: ultimates[r]
+    * devPct[c] with a single shared devPct.'
+  - 'Suggestion: a small continuous key for the ramp would let the magnitude encoding
+    be read without the cell values.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1.
-      Chrome: bold dark title, soft-ink 'Development Period (Years)' over bold column headers 1-10, bold row headers 2015-2024; the rotated 'Accident Year' title runs into the 2019 and 2020 row labels. ATA row with nine factors (1.733 … 1.010) and a legend below.
-      Data: 10x10 grid in a narrow teal → steel-blue ramp, so 6K and 22K cells look nearly alike; projected cells (lower-right, 45 cells) faintly hatched; dark step boundary on the evaluation diagonal; 2024 has one observed cell. Cell values in K-notation ('6K', '19K'), no thousands separator. The 'Projected / IBNR' legend swatch is solid near-black and matches no cell.
-      Legibility verdict: PASS (text readable; the y-title collision is an overlap, not a contrast failure)
+      Chrome: bold dark title 'heatmap-loss-triangle · javascript · chartjs · anyplot.ai' (~60% width); 'Development Period (Years)' over bold column headers 1–10 at the top; bold row labels 2015–2024 with a rotated 'Accident Year' title clear of them; an 'ATA' row with nine factors 1.733 → 1.010 on the column boundaries; legend at the bottom (Actual swatch, hatched Projected swatch, black diagonal line). All readable.
+      Data: 10x10 grid on the imprint_seq light fields ramp (mint → green #009E73 → navy → plum); full values with thousands separators in dark or light ink per fill; projected cells (45, lower right) carry a faint dark diagonal hatch that is clear on teal cells and nearly invisible on navy/plum ones; a thick black step line runs along the latest evaluation diagonal; 2024 has one observed cell.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, headers and labels in light ink; no dark-on-dark text; the 'Accident Year' title again collides with the 2019/2020 labels.
-      Data: the same teal → blue ramp as the light render (the legacy two-stop ramp does not flip per theme); light hatching on projected cells, light step boundary. The 'Projected / IBNR' legend swatch is solid near-white and matches no cell.
+      Chrome: title, headers, row labels, axis titles, ATA row and legend in light ink; no dark-on-dark text.
+      Data: same grid on the dark fields ramp (dark olive → green → teal → pale lavender, dark → bright); values flip to dark ink on the bright cells and light ink on the dark ones; projected cells have a light hatch visible throughout; the step boundary is drawn in light ink. Continuous ramp uses the dark stops as required.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 25
+      score: 28
       max: 30
       items:
       - id: VQ-01
@@ -71,50 +64,54 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title, headers, cell values, ATA row and legend readable in both
-          themes
+        comment: Title 28px bold, headers 22px bold, cell values 17px bold, ATA factors
+          18px bold; every label takes the light or dark ink that reads on its fill;
+          readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 4
+        score: 6
         max: 6
-        passed: false
-        comment: Rotated 'Accident Year' title collides with the 2019 and 2020 row
-          labels in both renders (defect line)
+        passed: true
+        comment: 'No collisions: the rotated ''Accident Year'' title sits clear of
+          the row labels; cell values fit their cells'
       - id: VQ-03
         name: Element Visibility
-        score: 4
+        score: 5
         max: 6
         passed: false
-        comment: Projected legend swatch is solid near-black (light) / near-white
-          (dark) and matches no projected cell (defect line)
+        comment: In the light render the 0.3-alpha ink hatching nearly vanishes on
+          the navy and plum projected cells (defect line); legend swatches match the
+          cells
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Projected cells told apart by hatching and the boundary line, not
-          hue alone
+        comment: Projected cells told apart by hatching and the step line, not hue
+          alone; ramp changes in lightness
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square canvas filled well; nothing cut off
+        comment: Square canvas filled by the grid, ATA row and legend; nothing cut
+          off
       - id: VQ-06
         name: Axis Labels & Title
-        score: 2
-        max: 2
-        passed: true
-        comment: '''Development Period (Years)'' and ''Accident Year'' are descriptive'
-      - id: VQ-07
-        name: Palette Compliance
         score: 1
         max: 2
         passed: false
-        comment: Legacy two-stop t.seq ramp, identical in both themes, instead of
-          the theme's t.seqFields stops for a field (defect line)
+        comment: Axis titles descriptive, but the cell amounts carry no measure or
+          unit anywhere (defect line)
+      - id: VQ-07
+        name: Palette Compliance
+        score: 2
+        max: 2
+        passed: true
+        comment: imprint_seq fields ramp via rampAt(t.seqFields) with the theme's
+          stops (light→dark on light, dark→bright on dark); correct page backgrounds
     design_excellence:
-      score: 10
+      score: 11
       max: 20
       items:
       - id: DE-01
@@ -122,23 +119,26 @@ review:
         score: 5
         max: 8
         passed: false
-        comment: 'Beyond baseline: per-cell text color flip and a bold header hierarchy
-          over soft axis titles'
+        comment: 'Beyond baseline: per-cell ink flip by contrast ratio, bold header
+          hierarchy over regular axis titles, hatching derived from each cell''s own
+          ramp color'
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
         passed: false
-        comment: Page-colored gutters as the grid, faint cell outlines, ATA values
-          on the column boundaries
+        comment: Page-colored 3px gutters as the grid, ATA factors placed exactly
+          on the column boundaries they link, legend swatches built from the same
+          ramp and pattern as the cells
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: 'Default: the split and boundary are what the Notes prescribe'
+        comment: 'Default: the split, the boundary and the factor row are what the
+          Notes prescribe'
     spec_compliance:
-      score: 12
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -149,27 +149,29 @@ review:
         comment: Correct triangular heatmap matrix
       - id: SC-02
         name: Required Features
-        score: 2
+        score: 4
         max: 4
-        passed: false
-        comment: 'C3 missed: amounts in K-notation without thousands separator; C4
-          weak: color barely changes between 5K and 22K (defect line)'
+        passed: true
+        comment: 'All Notes bullets and C1–C5 met: thousands separators, ramp magnitude,
+          hatched projected cells, step boundary on the evaluation diagonal, ATA row
+          below the triangle, legend for both regions'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Rows = accident years, columns = periods; isProjected = r + c >=
-          10 gives the correct triangle
+        comment: Rows = accident years 2015–2024, columns = periods 1–10; r + c >=
+          10 gives 55 observed and 45 projected cells; every cell at its year and
+          period
       - id: SC-04
         name: Title & Legend
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Title correct, but the Projected legend glyph does not match the
-          projected cells (defect line)
+        passed: true
+        comment: Title in the mandated format; legend names Actual, Projected (hatched
+          swatch) and the diagonal line
     data_quality:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: DQ-01
@@ -177,20 +179,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 55 observed / 45 projected cells, 2024 with a single observed cell,
-          nine ATA factors
+        comment: Observed and projected regions, a single observed cell for 2024,
+          nine factors, cumulative growth that levels off
       - id: DQ-02
         name: Realistic Context
-        score: 5
+        score: 4
         max: 5
-        passed: true
-        comment: Plausible cumulative paid claims for accident years 2015-2024, neutral
+        passed: false
+        comment: Plausible paid-claims triangle, but every accident year follows the
+          identical development percentages (defect line)
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Development 30%→100%, ATA 1.733→1.010 computed from observed pairs
+        comment: $-thousand amounts 5,340–22,000 sensible; checked ATA 1.733 = 0.52/0.30
+          and 1.010 = 1.00/0.99, computed volume-weighted from observed pairs, not
+          typed
     code_quality:
       score: 10
       max: 10
@@ -200,26 +205,26 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear Data → helpers → plugin → mount; plugin drawing not scored
-          by CQ-01
+        comment: Columns → Data → Plot; short helpers above first use and a Chart.js
+          plugin, nothing CQ-01 deducts
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic, no RNG
+        comment: Deterministic data, no RNG
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports
+        comment: No imports; uses the Chart global
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity
+        comment: Appropriate complexity; no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
@@ -227,45 +232,40 @@ review:
         passed: true
         comment: Mount-node contract, animation:false, square directive
     library_mastery:
-      score: 0
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 0
+        score: 4
         max: 5
         passed: false
-        comment: 'The file draws the data: an afterDraw plugin paints every cell beside
-          an empty scatter dataset (defect line)'
+        comment: 'Library draws the data: one stacked bar dataset per accident year
+          with per-cell backgroundColor arrays as the matrix, a mixed scatter dataset
+          on hidden linear axes for the step boundary, afterBuildTicks for row labels'
       - id: LM-02
         name: Distinctive Features
-        score: 0
+        score: 2
         max: 5
         passed: false
-        comment: 0 — the file draws the data (route rule)
+        comment: CanvasPattern objects as native backgroundColor for the hatching,
+          custom legend via labels.generateLabels with pattern and line point styles
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-5ee43a5243
-  last_kept:
-    pr: 22003
-    code: regression
-    note: '#22003 was kept because the review found it worse than the live version
-      here: Observed/projected split shifted by one diagonal: 2015''s period-10 cell
-      is now projected, 2024 has no observed cell, and the 9→10 ATA factor is gone
-      (8 factors instead of 9) — lost C1/C5 property (top. Keep these as the live
-      version has them.'
-  drawn_by_file: no_data
+  rendered_at: '2026-12-16T12:36:56Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
   - custom-legend
+  - layer-composition
+  - manual-ticks
   - html-export
   patterns:
   - data-generation
-  - matrix-construction
   - iteration-over-groups
   dataprep: []
   styling:
   - custom-colormap
-  - alpha-blending
+  - edge-highlighting

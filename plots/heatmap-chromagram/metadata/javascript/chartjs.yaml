@@ -2,51 +2,54 @@ library: chartjs
 language: javascript
 specification_id: heatmap-chromagram
 created: '2026-06-24T13:39:56Z'
-updated: '2026-06-24T14:00:33Z'
+updated: '2026-12-16T12:35:26Z'
 generated_by: claude-sonnet
-workflow_run: 28101835330
+workflow_run: 49796629653
 issue: 4564
-language_version: 22.22.3
-library_version: 4.4.7
+language_version: 22.23.5
+library_version: 4.6.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-chromagram/javascript/chartjs/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-chromagram/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-chromagram/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-chromagram/javascript/chartjs/plot-dark.html
-quality_score: 80
+quality_score: 88
 review:
   strengths:
-  - Realistic I-V-vi-IV progression in C with musically correct chord tones and low-level
-    leakage in the other rows
-  - All 12 pitch classes labelled, time in seconds, and a color bar titled 'Energy'
-    with round ticks
-  - 'Chrome threaded through theme tokens: all text readable on both backgrounds'
+  - 'Chart.js draws every cell: one stacked horizontal bar dataset per time frame
+    (lines 63-75, indexAxis ''y'', linear x axis), with per-element backgroundColor
+    from the theme''s t.seqFields ramp, so cells sit exactly at their frame and pitch
+    class'
+  - 'Energy on imprint_seq with the theme''s field stops: light mint to navy on #FAF8F1,
+    dark olive to pale blue on #1A1A17; the chord tones stand out as bright horizontal
+    bands in both themes'
+  - Per-side borderWidth objects ({top, bottom} only) with the page color separate
+    the pitch-class rows without breaking the time tiling
+  - Color bar built in the plugin API (afterDraw) from the same rampAt sampler as
+    the cells, with 0.00-1.00 ticks and an 'Energy' title, so key and cells cannot
+    drift apart
+  - Explicit type hierarchy (22 bold title, 16 axis titles, 14 ticks, bold 14 chord
+    headers) readable in both themes; animation disabled for the harness
   weaknesses:
-  - 'VQ-07 (both): energy is colored on the legacy two-stop t.seq ramp (#009E73 to
-    #4467A3), identical in both themes and nearly flat in lightness → imprint_seq
-    with the theme''s field stops (t.seqFields sampled with rampAt). Likely cause:
-    energyToColor built from t.seq[0] and t.seq[1] at lines 33-38.'
-  - 'LM-01, LM-02 (code): the chart is a scatter with datasets: [] and an afterDraw
-    plugin paints every cell with fillRect (lines 48-57), so the file draws the data
-    → hand the cells to Chart.js as datasets, e.g. stacked horizontal bar datasets
-    with per-element backgroundColor. Likely cause: type ''scatter'' with an empty
-    data.datasets at lines 132-133.'
-  - 'Suggestion: a wider color bar (about 22 px instead of 16) would match the weight
-    of the axis text.'
+  - 'Suggestion: an enabled tooltip whose label callback reads the cell''s energy
+    and pitch class would make the HTML view inspectable (the default tooltip would
+    show the frame duration, hence the current disable).'
+  - 'Suggestion: the color bar is 16 px wide; about 22 px would balance it against
+    the 14 px axis text.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, not pure white.
-      Chrome: bold title 'heatmap-chromagram · javascript · chartjs · anyplot.ai' in dark ink; y title 'Pitch Class', x title 'Time (seconds)' in dark ink; ticks C (bottom) to B (top) and 0.0s-8.0s in inkSoft; bold chord headers 'C maj', 'G maj', 'A min', 'F maj' above each 2 s span; narrow color bar at right labelled 0.00-1.00 with a rotated 'Energy' title. All readable.
-      Data: 12 x 80 grid of cells colored on a two-stop ramp from green #009E73 (low energy) to blue #4467A3 (high); chord tones show as blue bands (C/E/G, then G/B/D, A/C/E, F/A/C), the rest green. Thin page-colored row separators and translucent chord-change rules at 2/4/6 s. Low and high cells differ mostly in hue, little in lightness.
+      Background: warm off-white #FAF8F1, landscape 3200x1800.
+      Chrome: dark bold title "heatmap-chromagram · javascript · chartjs · anyplot.ai", bold chord headers C maj / G maj / A min / F maj over the four 2-second spans, y axis "Pitch Class" with C at bottom to B at top, x axis "Time (seconds)" with ticks 0.0s-8.0s, rotated "Energy" color bar title with ticks 0.00-1.00 at the right. All readable.
+      Data: 80 frames x 12 pitch classes as cells on the light imprint_seq field ramp (light mint at 0 through #009E73 to dark navy at 1). Chord tones are dark navy bands (C/E/G, G/B/D, A/C/E, F/A/C) that hand over sharply at 2, 4 and 6 s; non-chord rows are light mint with frame-level noise. Thin page-colored row separators and translucent chord-change rules.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17, not pure black.
-      Chrome: title, axis titles, chord headers in light ink; ticks and color bar labels in light inkSoft; no dark-on-dark text.
-      Data: the same green-to-blue ramp as the light render (it does not take the dark theme's field stops); row separators and chord rules now dark. Bands read as in light.
+      Background: warm near-black #1A1A17.
+      Chrome: title, chord headers, axis titles and ticks in light ink, color bar ticks in soft light ink; no dark-on-dark text.
+      Data: same cells on the dark field stops of imprint_seq (dark olive at 0 to pale blue at 1), so the chord bands are bright on the dark page; the continuous ramp flips per theme as required. Row separators drawn in the dark page color.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -54,71 +57,71 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit sizes (title 22, axis titles 16, ticks 14, chord headers
-          bold 14, colorbar ticks 12, colorbar title 13); readable in both themes.
+        comment: Explicit sizes (title 22 bold, axis titles 16, ticks 14, chord headers
+          bold 14, color bar ticks 12, title 13); readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions.
+        comment: No text collisions; chord headers sit clear above the plot area
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Cells, row separators and chord rules visible in both themes.
+        comment: Cells, row separators and chord rules visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green-blue ramp avoids red-green; chord bands distinguishable.
+        comment: Lightness-ordered mint-to-navy ramp, no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800; heatmap fills the canvas, color bar fits the right padding.
+        comment: 3200x1800; heatmap fills the canvas, color bar fits the right padding,
+          nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Time (seconds)'', ''Pitch Class'', ''Energy''.'
+        comment: '''Time (seconds)'', ''Pitch Class'', ''Energy'' (normalized, unitless)'
       - id: VQ-07
         name: Palette Compliance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Continuous energy uses the legacy two-stop t.seq ramp, identical
-          in both themes, instead of imprint_seq with the theme's field stops (defect
-          line). Backgrounds and chrome correct.
+        passed: true
+        comment: 'imprint_seq via t.seqFields, light and dark field stops per theme;
+          backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 11
+      score: 12
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
-        comment: 'Type hierarchy beyond the baseline: bold 22 title, bold chord headers,
-          rotated colorbar title.'
+        passed: false
+        comment: 'Beyond the baseline: bold chord headers as a second type level over
+          the plot, rotated color bar title'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: true
-        comment: Page-colored row separators instead of a grid; translucent chord-change
-          rules; outlined color bar.
+        passed: false
+        comment: Page-colored row separators instead of a grid, translucent chord-change
+          rules, outlined color bar
       - id: DE-03
         name: Data Storytelling
-        score: 3
+        score: 4
         max: 6
-        passed: true
+        passed: false
         comment: Chord-span headers and change rules give the C-G-Am-F progression
-          a reading order.
+          a reading order (not asked by the Notes)
     spec_compliance:
       score: 15
       max: 15
@@ -128,27 +131,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Chromagram heatmap.
+        comment: Chromagram heatmap
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
         comment: C1 12 pitch classes C to B, time in seconds; C2 80 frames tiling
-          the axis; C3 sequential ramp with an 'Energy' color bar; C4 chord bands
-          handing over at chord changes.
+          0-8 s; C3 sequential ramp with 'Energy' color bar; C4 chord bands handing
+          over at chord changes
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Cells at their frame and pitch; color bar with round ticks 0.00-1.00.
+        comment: Cells at their frame and pitch; x axis 0-8 s fitted; color bar ticks
+          0.00-1.00
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Exact mandated title; color bar is the key.
+        comment: Exact mandated title; color bar is the key; no legend needed
     data_quality:
       score: 15
       max: 15
@@ -158,21 +162,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Four chords, shared tones, sharp transitions, leakage in non-chord
-          rows.
+        comment: Four chords, shared tones (C, E, G, A across chords), sharp transitions,
+          leakage in non-chord rows
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: I-V-vi-IV progression in C.
+        comment: I-V-vi-IV progression in C, a plausible music analysis scenario
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
         comment: Normalized 0-1 energy; checked chord tones C/E/G, G/B/D, A/C/E, F/A/C
-          bright at their spans; 10 frames per second.
+          bright in their spans in the render; 10 frames per second
     code_quality:
       score: 10
       max: 10
@@ -182,70 +186,63 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Data, color helper, plugin, mount, chart top to bottom; the plugin
-          object is the library's.
+        comment: Columns, Data block, ramp sampler, datasets, plugin, chart top to
+          bottom; plugin object is the library's
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fixed-seed LCG.
+        comment: Fixed-seed LCG
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports.
+        comment: No imports
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: No fake UI or dead code.
+        comment: No dead code, no fake UI; the color bar has no Chart.js equivalent
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Mount-node contract met, animation false.
+        comment: 'Mount-node contract met, animation: false'
     library_mastery:
-      score: 0
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 0
+        score: 4
         max: 5
         passed: false
-        comment: 'The file draws the data: an afterDraw plugin fillRects every cell
-          beside an empty scatter dataset (defect line).'
+        comment: Stacked horizontal bar datasets (indexAxis 'y', linear x, barPercentage/categoryPercentage
+          1) turn Chart.js's own bars into heatmap cells with per-element backgroundColor
       - id: LM-02
         name: Distinctive Features
-        score: 0
+        score: 2
         max: 5
         passed: false
-        comment: The file draws the data, so no library feature carries it.
+        comment: Plugin API (afterDraw with chart.scales pixel mapping) for the color
+          bar; per-side borderWidth objects
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-5ee43a5243
-  last_kept:
-    pr: 22001
-    code: regression
-    note: '#22001 was kept because the review found it worse than the live version
-      here: Color bar ticks were round (0.00, 0.25, 0.50, 0.75, 1.00) and are now
-      at non-round data-derived values (0.00, 0.24, 0.47, 0.71, 0.95) (color bar tick
-      labels, both renders). Keep these as the live version has them.'
-  drawn_by_file: no_data
+  rendered_at: '2026-12-16T12:32:21Z'
 impl_tags:
   dependencies: []
   techniques:
   - colorbar
   - annotations
-  - manual-ticks
+  - custom-legend
   patterns:
   - data-generation
-  - matrix-construction
+  - iteration-over-groups
   dataprep: []
   styling:
-  - custom-colormap
-  - alpha-blending
+  - publication-ready
