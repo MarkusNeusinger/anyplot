@@ -100,6 +100,7 @@ const fillSeries = { type: "area", yAxis: 1, lineWidth: 0, enableMouseTracking: 
 
 Highcharts.chart("container", {
   palette: { colorScheme: t.theme },
+  colors: t.palette,
   chart: {
     backgroundColor: "transparent",
     animation: false,
