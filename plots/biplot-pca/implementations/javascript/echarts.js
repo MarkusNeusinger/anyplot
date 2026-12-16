@@ -6,65 +6,60 @@
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic) ----------------------------------------
+// Columns: set these to your data's column names
+const FEATURES = ["Temperature", "Pressure", "Vibration", "Humidity", "Throughput"]; // role: feature_
+const LINE = "Production line"; // role: labels
+
+// Data: replace this block with your own records, one object per row
 // Five correlated process-quality measurements from three production lines,
 // generated from two latent factors so PC1/PC2 recover most of the variance.
-function makeLcg(seed) {
-  let state = seed % 2147483647;
-  if (state <= 0) state += 2147483646;
-  return function uniform() {
+const data = (() => {
+  // Seeded generator: the browser has no seeded RNG
+  let state = 42;
+  const rand = () => {
     state = (state * 16807) % 2147483647;
     return (state - 1) / 2147483646;
   };
-}
-const rand = makeLcg(42);
+  const randNormal = () => Math.sqrt(-2 * Math.log(rand())) * Math.cos(2 * Math.PI * rand());
+  const lines = [
+    { name: "Line A", f1: 1.6, f2: 0.0, n: 30 },
+    { name: "Line B", f1: -1.1, f2: 1.3, n: 30 },
+    { name: "Line C", f1: -0.2, f2: -1.4, n: 30 },
+  ];
+  const rows = [];
+  lines.forEach((g) => {
+    for (let i = 0; i < g.n; i++) {
+      const f1 = g.f1 + randNormal() * 0.9;
+      const f2 = g.f2 + randNormal() * 0.9;
+      rows.push({
+        [LINE]: g.name,
+        [FEATURES[0]]: 70 + 2.2 * f1 + 0.5 * randNormal(), // °C
+        [FEATURES[1]]: 120 + 1.6 * f1 + 0.6 * f2 + 0.5 * randNormal(), // kPa
+        [FEATURES[2]]: 3 - 1.8 * f1 + 0.4 * randNormal(), // mm/s
+        [FEATURES[3]]: 45 + 1.7 * f2 + 0.5 * randNormal(), // %
+        [FEATURES[4]]: 200 - 1.3 * f2 + 0.5 * f1 + 0.5 * randNormal(), // units/hr
+      });
+    }
+  });
+  return rows;
+})();
 
-function randNormal() {
-  const u1 = rand();
-  const u2 = rand();
-  return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
-}
+// Plot: reads only data and the constants above
+const rows = data.filter((d) => FEATURES.every((f) => d[f] != null));
+const groups = [...new Set(rows.map((d) => d[LINE]))];
+const nObs = rows.length;
+const nFeat = FEATURES.length;
 
-const featureNames = ["Temperature", "Pressure", "Vibration", "Humidity", "Throughput"];
-const groups = [
-  { name: "Line A", f1: 1.6, f2: 0.0, n: 30 },
-  { name: "Line B", f1: -1.1, f2: 1.3, n: 30 },
-  { name: "Line C", f1: -0.2, f2: -1.4, n: 30 },
-];
-
-const rawRows = [];
-const groupOf = [];
-groups.forEach((g) => {
-  for (let i = 0; i < g.n; i++) {
-    const f1 = g.f1 + randNormal() * 0.9;
-    const f2 = g.f2 + randNormal() * 0.9;
-    rawRows.push([
-      70 + 2.2 * f1 + 0.5 * randNormal(), // Temperature (°C)
-      120 + 1.6 * f1 + 0.6 * f2 + 0.5 * randNormal(), // Pressure (kPa)
-      3 - 1.8 * f1 + 0.4 * randNormal(), // Vibration (mm/s)
-      45 + 1.7 * f2 + 0.5 * randNormal(), // Humidity (%)
-      200 - 1.3 * f2 + 0.5 * f1 + 0.5 * randNormal(), // Throughput (units/hr)
-    ]);
-    groupOf.push(g.name);
-  }
-});
-
-const nObs = rawRows.length;
-const nFeat = featureNames.length;
-
-// --- Standardize (z-score), then correlation matrix -------------------------
-const means = featureNames.map((_, j) => rawRows.reduce((s, r) => s + r[j], 0) / nObs);
-const stds = featureNames.map((_, j) => {
-  const variance = rawRows.reduce((s, r) => s + (r[j] - means[j]) ** 2, 0) / (nObs - 1);
-  return Math.sqrt(variance);
-});
-const z = rawRows.map((r) => r.map((v, j) => (v - means[j]) / stds[j]));
+// Standardize (z-score), then the correlation matrix
+const means = FEATURES.map((f) => rows.reduce((s, r) => s + r[f], 0) / nObs);
+const stds = FEATURES.map((f, j) => Math.sqrt(rows.reduce((s, r) => s + (r[f] - means[j]) ** 2, 0) / (nObs - 1)));
+const z = rows.map((r) => FEATURES.map((f, j) => (r[f] - means[j]) / stds[j]));
 const corr = Array.from({ length: nFeat }, (_, i) =>
   Array.from({ length: nFeat }, (_, j) => z.reduce((s, row) => s + row[i] * row[j], 0) / (nObs - 1))
 );
 
-// --- Top-2 eigenpairs of the correlation matrix (power iteration + Hotelling
-// deflation) — this is the linear algebra behind PCA, done without a library.
+// Top-2 eigenpairs of the correlation matrix by power iteration with Hotelling
+// deflation: no JavaScript runtime here has an eigen decomposition.
 function matVecMul(M, v) {
   return M.map((row) => row.reduce((s, x, j) => s + x * v[j], 0));
 }
@@ -84,26 +79,25 @@ const pc1 = powerIteration(corr, nFeat);
 const deflated = corr.map((row, i) => row.map((x, j) => x - pc1.value * pc1.vector[i] * pc1.vector[j]));
 const pc2 = powerIteration(deflated, nFeat);
 
-// Scores = standardized data projected onto each eigenvector. Correlation
-// loadings = eigenvector * sqrt(eigenvalue) — the correlation between each
-// original variable and the component, which is why they fit inside the unit
-// circle for a correlation-scaled biplot.
+// Scores: standardized data projected on each eigenvector. Correlation loadings:
+// eigenvector * sqrt(eigenvalue), the correlation of each variable with the
+// component, so they fit inside the unit circle.
 let scores1 = z.map((row) => dot(row, pc1.vector));
 let scores2 = z.map((row) => dot(row, pc2.vector));
 let loadings1 = pc1.vector.map((v) => v * Math.sqrt(pc1.value));
 let loadings2 = pc2.vector.map((v) => v * Math.sqrt(pc2.value));
 
-// PCA sign is mathematically arbitrary — orient axes so "Line A" reads on the
-// positive PC1 side and "Line B" on the positive PC2 side.
-const lineAIdx = groupOf.flatMap((g, i) => (g === "Line A" ? [i] : []));
-const lineBIdx = groupOf.flatMap((g, i) => (g === "Line B" ? [i] : []));
-const meanLineA1 = lineAIdx.reduce((s, i) => s + scores1[i], 0) / lineAIdx.length;
-const meanLineB2 = lineBIdx.reduce((s, i) => s + scores2[i], 0) / lineBIdx.length;
-if (meanLineA1 < 0) {
+// PCA sign is arbitrary: orient the axes so the first group reads on +PC1 and
+// the second on +PC2.
+const meanOf = (vals, group) => {
+  const sel = vals.filter((_, i) => rows[i][LINE] === group);
+  return sel.reduce((s, v) => s + v, 0) / sel.length;
+};
+if (meanOf(scores1, groups[0]) < 0) {
   scores1 = scores1.map((v) => -v);
   loadings1 = loadings1.map((v) => -v);
 }
-if (meanLineB2 < 0) {
+if (groups.length > 1 && meanOf(scores2, groups[1]) < 0) {
   scores2 = scores2.map((v) => -v);
   loadings2 = loadings2.map((v) => -v);
 }
@@ -111,51 +105,63 @@ if (meanLineB2 < 0) {
 const varRatio1 = pc1.value / nFeat;
 const varRatio2 = pc2.value / nFeat;
 
-// --- Layout: scale loadings to reach into the score cloud; equal PC1/PC2 axis
-// ranges keep vector angles visually meaningful — a core biplot requirement.
+// One common factor scales every loading into the score cloud; equal PC1/PC2
+// ranges keep the vector angles meaningful.
 const maxAbsScore = Math.max(...scores1.map(Math.abs), ...scores2.map(Math.abs));
 const arrowScale = maxAbsScore * 0.8;
 const axisLimit = Math.ceil(maxAbsScore * 1.15 * 10) / 10;
 
+const CIRCLE_NAME = "Correlation circle (r = 1)";
 const circlePoints = Array.from({ length: 145 }, (_, i) => {
   const theta = (i / 144) * 2 * Math.PI;
   return [Math.cos(theta) * arrowScale, Math.sin(theta) * arrowScale];
 });
 
-const loadingsData = featureNames.map((name, j) => {
-  const x = loadings1[j] * arrowScale;
-  const y = loadings2[j] * arrowScale;
-  const angle = Math.atan2(y, x);
-  return {
-    name,
-    coords: [
-      [0, 0],
-      [x, y],
-    ],
-    label: {
-      show: true,
-      formatter: () => name,
-      color: t.ink,
-      fontSize: 16,
-      fontWeight: 600,
-      position: "end",
-      distance: [Math.cos(angle) * 34, -Math.sin(angle) * 34],
-      backgroundColor: t.pageBg,
-      padding: [3, 6],
-    },
+const tips = FEATURES.map((_, j) => [loadings1[j] * arrowScale, loadings2[j] * arrowScale]);
+const arrows = tips.map((tip) => ({
+  coords: [
+    [0, 0],
+    tip,
+  ],
+}));
+
+// Names sit beyond the arrow tip, on the side with the fewest score points
+// under the label (about 90 CSS px per axis unit; label 16 px bold).
+const pxPerUnit = 900 / (2 * axisLimit);
+const labelSide = ([x, y], name) => {
+  const w = (name.length * 10 + 14) / pxPerUnit;
+  const h = 26 / pxPerUnit;
+  const gap = 16 / pxPerUnit;
+  const boxes = {
+    right: [x + gap, x + gap + w, y - h / 2, y + h / 2],
+    left: [x - gap - w, x - gap, y - h / 2, y + h / 2],
+    top: [x - w / 2, x + w / 2, y + gap, y + gap + h],
+    bottom: [x - w / 2, x + w / 2, y - gap - h, y - gap],
   };
-});
+  const natural = Math.abs(x) >= Math.abs(y) * 0.6 ? (x >= 0 ? "right" : "left") : y >= 0 ? "top" : "bottom";
+  const cost = (side) => {
+    const [x0, x1, y0, y1] = boxes[side];
+    return scores1.filter((px, i) => px > x0 - 0.2 && px < x1 + 0.2 && scores2[i] > y0 - 0.2 && scores2[i] < y1 + 0.2).length;
+  };
+  return ["right", "left", "top", "bottom"].reduce(
+    (best, side) => (cost(side) < cost(best) || (cost(side) === cost(best) && side === natural) ? side : best),
+    natural
+  );
+};
+const labelPoints = FEATURES.map((name, j) => ({
+  value: tips[j],
+  label: { position: labelSide(tips[j], name), formatter: name },
+}));
 
 const groupSeries = groups.map((g, gi) => ({
-  name: g.name,
+  name: g,
   type: "scatter",
-  data: scores1.flatMap((x, i) => (groupOf[i] === g.name ? [[x, scores2[i]]] : [])),
+  data: scores1.flatMap((x, i) => (rows[i][LINE] === g ? [[x, scores2[i]]] : [])),
   symbolSize: 16,
   itemStyle: { color: t.palette[gi], opacity: 0.75, borderColor: t.pageBg, borderWidth: 1.5 },
   z: 5,
 }));
 
-// --- Chart --------------------------------------------------------------
 const chart = echarts.init(document.getElementById("container"));
 chart.setOption({
   animation: false,
@@ -168,18 +174,15 @@ chart.setOption({
     textStyle: { color: t.ink, fontSize: 24, fontWeight: 500 },
   },
   legend: {
-    top: 84,
+    top: 80,
     left: "center",
-    // Only the score groups — the loading-vector series already has its own
-    // arrow labels on the plot, and its default legend swatch (a plain
-    // rectangle) doesn't read as a vector, so it's dropped here.
-    data: groups.map((g) => g.name),
+    data: [...groups, { name: CIRCLE_NAME, icon: "path://M0 6h6v2H0z M10 6h6v2h-6z M20 6h6v2h-6z M0 0v0 M26 14v0", itemStyle: { color: t.inkSoft } }],
     textStyle: { color: t.ink, fontSize: 15 },
     itemGap: 28,
-    itemWidth: 22,
+    itemWidth: 26,
     itemHeight: 14,
   },
-  grid: { left: 170, right: 110, top: 190, bottom: 90 },
+  grid: { left: 170, right: 130, top: 140, bottom: 90 },
   xAxis: {
     type: "value",
     min: -axisLimit,
@@ -212,33 +215,54 @@ chart.setOption({
     borderColor: t.grid,
     textStyle: { color: t.ink, fontSize: 14 },
     formatter: (params) => {
-      if (params.seriesType !== "scatter") return "";
+      if (params.seriesType !== "scatter" || params.name === "label") return "";
       const [pc1v, pc2v] = params.value;
       return `<b>${params.seriesName}</b><br/>PC1 ${pc1v.toFixed(2)}, PC2 ${pc2v.toFixed(2)}`;
     },
   },
   series: [
     {
+      name: CIRCLE_NAME,
       type: "line",
       data: circlePoints,
       showSymbol: false,
+      symbol: "none",
       smooth: true,
-      lineStyle: { type: "dashed", width: 1.5, color: t.inkSoft, opacity: 0.5 },
+      lineStyle: { type: "dashed", width: 2, color: t.inkSoft, opacity: 0.7 },
+      itemStyle: { color: t.inkSoft },
       silent: true,
       z: 1,
       tooltip: { show: false },
     },
     {
-      name: "Variable loadings",
       type: "lines",
       coordinateSystem: "cartesian2d",
-      data: loadingsData,
-      itemStyle: { color: t.ink },
+      data: arrows,
       lineStyle: { color: t.ink, width: 2.5, opacity: 0.9 },
+      itemStyle: { color: t.ink },
       symbol: ["none", "arrow"],
       symbolSize: [0, 14],
       silent: true,
       z: 10,
+    },
+    {
+      // Invisible anchors at the arrow tips that carry the variable names
+      type: "scatter",
+      name: "label",
+      data: labelPoints,
+      symbolSize: 0,
+      silent: true,
+      tooltip: { show: false },
+      label: {
+        show: true,
+        distance: 14,
+        color: t.ink,
+        fontSize: 16,
+        fontWeight: 600,
+        textBorderColor: t.pageBg,
+        textBorderWidth: 4,
+      },
+      z: 11,
     },
     ...groupSeries,
   ],
