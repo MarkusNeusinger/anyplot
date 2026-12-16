@@ -6,11 +6,7 @@
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic fixed-seed PRNG) -------------------------
-// Rose cultivar bloom measurements — 3 cultivars, 4 continuous traits, 45
-// specimens each. The cultivars cluster distinctly across the traits, which is
-// what a scatter plot matrix is for: spot the pairwise correlations and the
-// group separation at a glance.
+// Seeded generator (mulberry32) so the sample is reproducible
 function mulberry32(seed) {
   return function () {
     seed = (seed + 0x6d2b79f5) | 0;
@@ -19,54 +15,47 @@ function mulberry32(seed) {
     return ((x ^ (x >>> 14)) >>> 0) / 4294967296;
   };
 }
+
+// Columns: set these to your data's column names
+const VARIABLES = ["Bloom Diameter (cm)", "Petal Count", "Stem Length (cm)", "Fragrance Score"]; // role: variable_
+const CULTIVAR = "Cultivar"; // role: group
+
+// Data: replace this block with your own records, one object per row.
+// Rose cultivar measurements: 3 cultivars, 4 traits, 45 specimens each.
 const rand = mulberry32(42);
-function randNormal(mean, std) {
+const randNormal = (mean, std) => {
   const u1 = Math.max(rand(), 1e-9);
   const u2 = rand();
-  const z = Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
-  return mean + z * std;
-}
-
-const variables = [
-  { key: "bloom", label: "Bloom Diameter (cm)" },
-  { key: "petals", label: "Petal Count" },
-  { key: "stem", label: "Stem Length (cm)" },
-  { key: "fragrance", label: "Fragrance Score" },
+  return mean + Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2) * std;
+};
+const specs = [
+  { name: "Hybrid Tea", mean: [11.0, 35, 55, 6.5], std: [1.1, 4, 6, 1.0] },
+  { name: "Floribunda", mean: [7.0, 25, 40, 4.5], std: [0.8, 3, 5, 1.1] },
+  { name: "Climbing", mean: [8.5, 20, 90, 7.5], std: [0.9, 3, 10, 0.9] },
 ];
+const data = specs.flatMap((s) =>
+  Array.from({ length: 45 }, () => {
+    const v = s.mean.map((m, i) => randNormal(m, s.std[i]));
+    return { [CULTIVAR]: s.name, ...Object.fromEntries(VARIABLES.map((name, i) => [name, v[i]])) };
+  }),
+);
 
-const cultivars = [
-  {
-    name: "Hybrid Tea",
-    n: 45,
-    mean: { bloom: 11.0, petals: 35, stem: 55, fragrance: 6.5 },
-    std: { bloom: 1.1, petals: 4, stem: 6, fragrance: 1.0 },
-  },
-  {
-    name: "Floribunda",
-    n: 45,
-    mean: { bloom: 7.0, petals: 25, stem: 40, fragrance: 4.5 },
-    std: { bloom: 0.8, petals: 3, stem: 5, fragrance: 1.1 },
-  },
-  {
-    name: "Climbing",
-    n: 45,
-    mean: { bloom: 8.5, petals: 20, stem: 90, fragrance: 7.5 },
-    std: { bloom: 0.9, petals: 3, stem: 10, fragrance: 0.9 },
-  },
-];
-
-cultivars.forEach((c) => {
-  c.data = { bloom: [], petals: [], stem: [], fragrance: [] };
-  for (let k = 0; k < c.n; k++) {
-    variables.forEach((v) => {
-      c.data[v.key].push(randNormal(c.mean[v.key], c.std[v.key]));
-    });
-  }
+// Plot: reads only data and the constants above
+const variables = VARIABLES.map((label) => ({ key: label, label }));
+const groupNames = [...new Set(data.map((d) => d[CULTIVAR]))];
+const cultivars = groupNames.map((name) => {
+  const rows = data.filter((d) => d[CULTIVAR] === name);
+  const c = { name, data: {}, mean: {} };
+  variables.forEach((v) => {
+    c.data[v.key] = rows.map((d) => d[v.key]);
+    c.mean[v.key] = c.data[v.key].reduce((a, b) => a + b, 0) / rows.length;
+  });
+  return c;
 });
 
 const combined = {};
 variables.forEach((v) => {
-  combined[v.key] = cultivars.flatMap((c) => c.data[v.key]);
+  combined[v.key] = data.map((d) => d[v.key]);
   const rawMin = Math.min(...combined[v.key]);
   const rawMax = Math.max(...combined[v.key]);
   const pad = (rawMax - rawMin) * 0.08;
@@ -74,6 +63,13 @@ variables.forEach((v) => {
   v.rawMax = rawMax;
   v.min = rawMin - pad;
   v.max = rawMax + pad;
+  // Round tick values inside the padded range: 3 or fewer ticks, a "nice" step.
+  const rough = (v.max - v.min) / 3;
+  const mag = 10 ** Math.floor(Math.log10(rough));
+  const step = [1, 2, 5, 10].map((m) => m * mag).find((m) => m >= rough);
+  v.decimals = step < 1 ? 1 : 0;
+  v.ticks = [];
+  for (let tick = Math.ceil(v.min / step) * step; tick <= v.max; tick += step) v.ticks.push(tick);
 });
 
 // Identify the pairwise relationship with the clearest cultivar separation so
@@ -129,7 +125,7 @@ function histogram(values, min, max, bins) {
 // one axis pair per cell, aligned min/max down each column and across each
 // row. Only the outer edge axes carry tick labels and titles.
 const n = variables.length;
-const gapPct = 3;
+const gapPct = 4;
 const cellPct = (100 - (n - 1) * gapPct) / n;
 const cellStart = (idx) => idx * (cellPct + gapPct);
 
@@ -162,8 +158,11 @@ for (let row = 0; row < n; row++) {
     const bins = isDiagonal ? histogram(combined[colVar.key], colVar.rawMin, colVar.rawMax, 11) : null;
     const yMin = isDiagonal ? 0 : rowVar.min;
     const yMax = isDiagonal ? Math.max(...bins.map((b) => b.y)) * 1.15 : rowVar.max;
-    const tickFormatter = function () {
-      return Highcharts.numberFormat(this.value, 1);
+    const xFormatter = function () {
+      return Highcharts.numberFormat(this.value, colVar.decimals);
+    };
+    const yFormatter = function () {
+      return Highcharts.numberFormat(this.value, rowVar.decimals);
     };
 
     xAxes.push({
@@ -180,7 +179,7 @@ for (let row = 0; row < n; row++) {
       max: colVar.max,
       startOnTick: false,
       endOnTick: false,
-      tickPositions: [colVar.min, (colVar.min + colVar.max) / 2, colVar.max],
+      tickPositions: colVar.ticks,
       gridLineWidth: 1,
       gridLineColor: t.grid,
       lineWidth: 0,
@@ -195,11 +194,11 @@ for (let row = 0; row < n; row++) {
         : undefined,
       labels: {
         enabled: isBottomRow,
-        formatter: tickFormatter,
-        style: { color: t.inkSoft, fontSize: "13px" },
+        formatter: xFormatter,
+        style: { color: t.inkSoft, fontSize: "14px" },
       },
       title: isBottomRow
-        ? { text: colVar.label, style: { color: t.inkSoft, fontSize: "13px" } }
+        ? { text: colVar.label, style: { color: t.inkSoft, fontSize: "16px" } }
         : { text: null },
     });
 
@@ -213,7 +212,7 @@ for (let row = 0; row < n; row++) {
       max: yMax,
       startOnTick: false,
       endOnTick: false,
-      tickPositions: isDiagonal ? [yMin, yMax] : [yMin, (yMin + yMax) / 2, yMax],
+      tickPositions: isDiagonal ? [yMin, yMax] : rowVar.ticks,
       gridLineWidth: 1,
       gridLineColor: t.grid,
       lineWidth: 0,
@@ -224,12 +223,12 @@ for (let row = 0; row < n; row++) {
         : undefined,
       labels: {
         enabled: !isDiagonal && isLeftCol,
-        formatter: tickFormatter,
-        style: { color: t.inkSoft, fontSize: "13px" },
+        formatter: yFormatter,
+        style: { color: t.inkSoft, fontSize: "14px" },
       },
       title:
-        !isDiagonal && isLeftCol
-          ? { text: rowVar.label, style: { color: t.inkSoft, fontSize: "13px" } }
+        isLeftCol
+          ? { text: rowVar.label, style: { color: t.inkSoft, fontSize: "16px" } }
           : { text: null },
     });
 
@@ -270,6 +269,7 @@ for (let row = 0; row < n; row++) {
 
 // --- Chart ---------------------------------------------------------------
 Highcharts.chart("container", {
+  palette: { colorScheme: t.theme },
   chart: {
     type: "scatter",
     backgroundColor: "transparent",
@@ -289,7 +289,7 @@ Highcharts.chart("container", {
     style: { color: t.ink, fontSize: "26px", fontWeight: "600" },
   },
   subtitle: {
-    text: "Rose cultivar bloom measurements · n=135, colored by cultivar",
+    text: `Rose cultivar bloom measurements · n=${data.length}, colored by cultivar`,
     align: "left",
     x: 10,
     style: { color: t.inkSoft, fontSize: "14px" },
@@ -297,10 +297,11 @@ Highcharts.chart("container", {
   legend: {
     align: "right",
     verticalAlign: "top",
-    layout: "vertical",
+    layout: "horizontal",
+    floating: true,
     x: -10,
-    y: 100,
-    itemStyle: { color: t.inkSoft, fontSize: "13px" },
+    y: 95,
+    itemStyle: { color: t.inkSoft, fontSize: "14px" },
     itemHoverStyle: { color: t.ink },
     symbolRadius: 6,
   },
