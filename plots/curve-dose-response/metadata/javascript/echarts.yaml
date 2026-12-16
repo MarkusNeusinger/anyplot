@@ -2,136 +2,127 @@ library: echarts
 language: javascript
 specification_id: curve-dose-response
 created: '2026-06-24T15:56:34Z'
-updated: '2026-06-24T16:06:29Z'
+updated: '2026-12-16T19:28:57Z'
 generated_by: claude-sonnet
-workflow_run: 28110236606
+workflow_run: 49883050878
 issue: 4556
-language_version: 22.23.0
-library_version: 5.5.1
+language_version: 22.23.5
+library_version: 6.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/curve-dose-response/javascript/echarts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/curve-dose-response/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/curve-dose-response/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/curve-dose-response/javascript/echarts/plot-dark.html
-quality_score: 75
+quality_score: 85
 review:
   strengths:
-  - Custom renderItem draws capped error bars with a page-colored ring on each point
-  - minorSplitLine/minorTick on the log axis give a subtle per-decade grid
+  - Least-squares 4PL fit per compound with a jackknife 95% CI band drawn as a polygon
+    in a custom series, enclosing Inhibitor A's sigmoid
+  - EC50 marked by markLine coord segments that stop exactly on each curve at its
+    half-maximal response
+  - Custom renderItem draws ±SEM capped error bars and page-ringed points at their
+    data values
+  - Plateau labels per compound in full ink, each placed on the side of its own line
+    away from the other compound's line
+  - Superscript decade ticks and per-decade minor split lines on the log axis
   - Chrome threaded through ANYPLOT_TOKENS; categorical colors identical across themes
-  - Realistic, neutral kinase-inhibitor scenario with two clearly separated potencies
   weaknesses:
-  - 'SC-02 (both): the 95% CI band is a flat strip from 0 to ~10 % across the full
-    width instead of enclosing Inhibitor A''s curve → a band of lower and upper bounds
-    following the sigmoid. Likely cause: stacking ciLow/ciDiff line series on the
-    log x axis; draw the band as a polygon from paired bounds (custom series).'
-  - 'SC-02 (both): no vertical EC50 lines are visible, so EC50 is marked only by horizontal
-    lines across the whole plot → dashed vertical lines at each EC50 meeting the horizontal
-    line on the curve. Likely cause: markLine {xAxis: ec50} not rendering on the log
-    axis; use coord segment pairs.'
-  - 'SC-02 (both): error bars span ±1.96·SEM where the spec asks for SEM, and the
-    curves use the generating parameters instead of a 4PL fit to the points → ±SEM
-    bars and a fitted 4PL. Likely cause: api.value(2) * 1.96 in renderItem; pl4 called
-    with cmpA/cmpB truth values.'
-  - 'SC-03 (both): y ticks at -8, 12, 32, 52, 72, 92 and 110 are off-round and unevenly
-    spaced at the top → round ticks every 10 or 20 from 0 or -10. Likely cause: min:-8
-    with interval:20 and max:110.'
-  - 'VQ-06 (both): decade ticks read ''10^-9'' … ''10^-4'', caret code notation →
-    superscript 10⁻⁹. Likely cause: the axisLabel formatter returns ''10^'' + e.'
-  - 'VQ-01 (both): ''Top'' and ''Bottom'' labels at 11 px and EC50 labels at 12 px
-    in faded inkSoft read faint beside the 13 px ticks → 14 px in full ink (+2 to
-    +3 px). Likely cause: markLine label fontSize 11/12, color inkSoft.'
-  - 'VQ-03, SC-04 (both): the ''95% CI (A)'' legend entry shows a solid dot that matches
-    neither the band nor any mark → a band swatch. Likely cause: no legend icon for
-    the CI entry; set icon:''rect''.'
-  - 'Suggestion: labelling each EC50 line with its value (e.g. 80 nM) would make the
-    potency comparison direct.'
+  - 'SC-03 (both): the y axis runs from -20 to 120 while bars, band and plateaus span
+    about -1 to 103 %, leaving roughly a quarter of the plot height empty below 0
+    and above 105 → limits around -10 and 110 (or 0 and 110 with the band clipped),
+    on the same round step. Likely cause: the ±6 padding pushes min/max past a 20-step
+    boundary in the yMin/yMax floor/ceil.'
+  - 'Suggestion: labelling each EC50 line with its value (e.g. 72 nM, 650 nM) would
+    make the potency comparison direct.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1.
-      Chrome: bold centered title 'curve-dose-response · javascript · echarts · anyplot.ai'; axis titles 'Concentration (M)' and 'Response (%)'; x ticks in caret notation '10^-9' … '10^-4'; y ticks at -8, 12, 32, 52, 72, 92 and 110; right legend Inhibitor A, Inhibitor B, 95% CI (A) with a solid dot. 'EC₅₀', 'Top' and 'Bottom' labels small and faint.
-      Data: Inhibitor A in #009E73 and Inhibitor B in #C475FD, sigmoids with 11 ringed points each and bars spanning ±1.96·SEM; horizontal dashed EC50 lines across the full width, no vertical EC50 lines; a flat translucent green strip from 0 to ~10 % across nearly the whole width; faint dashed plateau lines.
-      Legibility verdict: PASS (reference labels faint)
+      Chrome: bold centered title 'curve-dose-response · javascript · echarts · anyplot.ai'; axis titles 'Concentration (M)' and 'Response (%)'; superscript decade ticks 10⁻⁹…10⁻⁴; y ticks -20 to 120 every 20; vertical legend at right: Inhibitor A, Inhibitor B, 95% CI (Inhibitor A) with a band swatch. Plateau labels 'Inhibitor A top/bottom', 'Inhibitor B top/bottom' in dark ink at the right end. All readable.
+      Data: Inhibitor A #009E73 and Inhibitor B #C475FD fitted sigmoids, 11 ringed points each with capped ±SEM bars; translucent green CI band following A's curve; dashed EC50 horizontals from the left axis and verticals from the bottom, meeting on each curve near 49 % and 47 %; faint dashed top/bottom asymptote lines per compound.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, axis titles, ticks and legend in light ink; no dark-on-dark text; reference labels very faint.
-      Data: same green and lavender as light; the flat band reads as a dark green strip at the bottom.
-      Legibility verdict: PASS (reference labels faint)
+      Chrome: title, axis titles, ticks, legend and plateau labels in light ink; no dark-on-dark text; grid subtle.
+      Data: same green and lavender as light; CI band a darker translucent green, still visible around A's curve; reference lines dimmer but visible.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 26
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 6
+        score: 8
         max: 8
-        passed: false
-        comment: Main text fine; 'Top'/'Bottom' plateau labels at 11 px and EC50 labels
-          at 12 px in faded inkSoft read faint in both themes (defect line)
+        passed: true
+        comment: Title 22 px, axis titles 16 px, ticks 14 px, legend 15 px, plateau
+          labels 14 px in full ink; all readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions
+        comment: No collisions; every plateau label sits clear of the other compound's
+          line and of the end points
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: Points, bars and curves well sized; the '95% CI (A)' legend glyph
-          is a solid dot that matches no mark (defect line)
+        passed: true
+        comment: Points r=7 with page-colored ring, 3 px curves, band swatch in the
+          legend matches the band; all visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green and lavender, CVD-safe
+        comment: Green and lavender, distinct under CVD; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas well used, nothing clipped
+        comment: Plot fills the canvas, legend at the right edge, nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Axis titles with units, but decade ticks in caret code notation '10^-9'
-          (defect line)
+        passed: true
+        comment: '''Concentration (M)'' and ''Response (%)'' with units; superscript
+          decade ticks 10⁻⁹…10⁻⁴'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: Imprint order, correct backgrounds and chrome in both themes
+        comment: 'Imprint #009E73 then #C475FD, identical in both themes; #FAF8F1
+          / #1A1A17 surfaces, theme-correct chrome'
     design_excellence:
-      score: 9
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 4
+        score: 5
         max: 8
         passed: true
-        comment: Style-guide baseline, nothing beyond it
+        comment: Plateau labels named per compound in full ink, superscript exponents,
+          ringed points; a step above the baseline
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: Minor split lines chosen for the log decades and page-colored rings
-          on points
+        comment: Per-decade minor split lines on the log axis, plateau labels placed
+          above/below their own line by compound, EC50 lines stopping at the curve
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
-        passed: true
-        comment: Required marks only
+        passed: false
+        comment: Displays the required elements; no hierarchy chosen beyond the Notes
     spec_compliance:
-      score: 10
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -139,27 +130,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Dose-response sigmoids on a log axis
+        comment: 4PL dose-response sigmoids on a log x axis
       - id: SC-02
         name: Required Features
-        score: 1
+        score: 4
         max: 4
-        passed: false
-        comment: CI band is a flat strip at 0–10 % (C5 missed); no vertical EC50 lines
-          (C3 missed); bars span ±1.96·SEM and curves are the generating parameters,
-          not a fit (defect lines)
+        passed: true
+        comment: 'All Notes met: log axis, 4PL fit (least squares), dashed EC50 horizontal+vertical
+          lines meeting on the curve, ±SEM bars, dashed top/bottom asymptotes, 2 compounds,
+          legend, 95% CI band around Inhibitor A; C1–C5 shown'
       - id: SC-03
         name: Data Mapping
         score: 2
         max: 3
-        passed: false
-        comment: Y ticks at -8, 12, 32, 52, 72, 92, 110 are off-round (defect line)
+        passed: true
+        comment: Marks at their values, but the y axis runs -20 to 120 for data spanning
+          about -1 to 103 % (defect line)
       - id: SC-04
         name: Title & Legend
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Title correct; CI legend glyph does not match the band (defect line)
+        passed: true
+        comment: Title in the mandated format; legend entries Inhibitor A, Inhibitor
+          B, 95% CI (Inhibitor A) with matching glyphs
     data_quality:
       score: 15
       max: 15
@@ -169,19 +162,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Two full sigmoids with different potency and slope
+        comment: Two full sigmoids differing in potency, slope and plateau, with scatter
+          around the fits
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Kinase-inhibitor study, neutral
+        comment: Kinase-inhibitor study, neutral and plausible
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: 1 nM–100 µM, EC50 8e-8 / 7e-7 M, SEM 1.2–3.6 %'
+        comment: 'Checked: 1 nM–100 µM, EC50 read off ~7e-8 M (A) and ~6.5e-7 M (B)
+          against generating 8e-8/7e-7, plateaus ~2/96 and ~5.5/88, SEM 1.2–3.6 %'
     code_quality:
       score: 10
       max: 10
@@ -191,8 +186,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top to bottom; makeEBSeries is mostly the renderItem callback, makeExpData
-          a short data helper
+        comment: Top to bottom; fit4pl is a data helper, pointSeries mostly the renderItem
+          callback, short label helpers
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -204,56 +199,55 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: No imports
+        comment: No imports; uses the harness globals
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity
+        comment: Least-squares 4PL and jackknife band computed by hand; ECharts has
+          no fitting call
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Mount-node contract, animation:false
+        comment: Mount-node contract, animation:false, current API
     library_mastery:
-      score: 5
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 3
+        score: 4
         max: 5
         passed: true
-        comment: Log axis, markLine, palette via color; the stacked-area band and
-          xAxis markLine do not work on the log axis
+        comment: Log axis, markLine coord segments for EC50 and plateaus, legend data
+          with a rect icon, palette via color; above default
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
-        passed: true
-        comment: Custom series renderItem for error bars, minorSplitLine on the log
-          axis
+        passed: false
+        comment: Custom series renderItem for the CI polygon and capped error bars,
+          minorSplitLine on the log axis
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-567e6a01f7
-  last_kept:
-    pr: 22402
-    code: criterion_below
-    note: '#22402 was kept because it scored below the live version''s re-score on
-      these criteria: VQ-02 5 < 6: Inhibitor B''s bottom-plateau dashed line runs
-      through the top of the ''Bottom'' label at the right edge (defect line); no
-      other collisions. Do not score lower than the live version on them.'
+  rendered_at: '2026-12-16T19:25:15Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
+  - custom-legend
+  - layer-composition
+  - manual-ticks
   - html-export
   patterns:
   - data-generation
   - iteration-over-groups
-  dataprep: []
+  dataprep:
+  - regression
   styling:
   - alpha-blending
   - grid-styling
