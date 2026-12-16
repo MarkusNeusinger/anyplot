@@ -13,17 +13,17 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bar-spine
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bar-spine/javascript/highcharts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/bar-spine/javascript/highcharts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/bar-spine/javascript/highcharts/plot-dark.html
-quality_score: 86
+quality_score: 87
 review:
   strengths:
   - 'Faithful spine geometry: Free 4000 / Basic 2500 / Pro 1200 / Enterprise 300 give
     bars at 50/31/15/4% of the width, adjacent with no gaps, each running 0-100%'
   - 'Native percent stacking (stacking: ''percent'') normalizes each tier, so segment
-    heights fall out of the counts; the tooltip reads point.percentage'
-  - 'Works within the core bundle: flat, opaque, percent-stacked area series on a
-    linear x-axis produce variable-width bars without the variwide module'
-  - 'Semantic Imprint pair: Retained in brand green #009E73, Churned on the red loss
-    anchor #AE3030, identical in both themes, Churned on the baseline in every bar'
+    heights fall out of the counts; the shared tooltip reads point.percentage'
+  - Flat, opaque, percent-stacked area series on a linear x-axis produce variable-width
+    bars within the core bundle
+  - 'Semantic Imprint pair: Retained in brand green #009E73, Churned on the red anchor
+    #AE3030, identical in both themes, Churned on the baseline in every bar'
   - Percentage labels centred in each segment, white with a soft outline, readable
     on green and red in both themes; MIN_LABEL_SHARE skips slivers
   - Tier labels centred under their variable-width bars via tickPositions at bar centres;
@@ -31,16 +31,13 @@ review:
   - Theme-correct chrome in both renders through tokens (ink, inkSoft, grid, elevatedBg,
     pageBg) and palette.colorScheme pinned to the theme
   weaknesses:
-  - 'Suggestion: restore the `// License: Highcharts — commercial license, free for
-    non-commercial use (highcharts.com/license)` line in the header block, as the
-    library prompt asks.'
   - 'Suggestion: the percentage labels at 14 px could go up a step (about 16 px) to
     give the large Free and Basic segments more presence.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 (page showing through the transparent chart).
-      Chrome: title "SaaS Subscription Churn by Tier · bar-spine · javascript · highcharts · anyplot.ai" in dark bold ink, centred, about 60% of the width; y-axis "Share within subscription tier (%)" with 0%-100% ticks every 20%; x-axis "Subscription tier — width ∝ customer count" with Free, Basic, Pro, Enterprise centred under their bars; bottom-centred legend (Retained, Churned) in a rounded box on the elevated surface. All readable, nothing clipped; "Enterprise" is near the right edge but fully visible.
-      Data: four adjacent full-height bars at about 50/31/15/4% of the plot width. Churned (#AE3030) on the baseline at 30/20/10/4%, Retained (#009E73) above at 70/80/90/96%. White bold percentage labels with a thin dark outline centred in every segment; "4%" fits the Enterprise sliver. Hairline page-coloured seams between bars.
+      Chrome: title 'SaaS Subscription Churn by Tier · bar-spine · javascript · highcharts · anyplot.ai' in dark bold ink, centred, about 60% of the width; y-axis 'Share within subscription tier (%)' with 0%-100% ticks every 20%; x-axis 'Subscription tier — width ∝ customer count' with Free, Basic, Pro, Enterprise centred under their bars; bottom-centred legend (Retained, Churned) in a rounded box on the elevated surface. All readable, nothing clipped; 'Enterprise' sits near the right edge but is fully visible.
+      Data: four adjacent full-height bars at about 50/31/15/4% of the plot width. Churned (#AE3030) on the baseline at 30/20/10/4%, Retained (#009E73) above at 70/80/90/96%. White bold percentage labels with a thin dark outline centred in every segment; '4%' fits the Enterprise sliver. Hairline page-coloured seams between bars.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
@@ -58,8 +55,8 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit sizes at the library prompt's values (title 25 px, axis
-          titles 16 px, ticks/legend/labels 14 px); all text readable in both themes
+        comment: Explicit sizes (title 24 px, axis titles 16 px, ticks/legend/labels
+          14 px); all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
@@ -73,7 +70,7 @@ review:
         max: 6
         passed: true
         comment: Opaque segments, seams visible, legend swatches match the fills in
-          both themes; labels only once per segment
+          both themes; one label per segment
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -86,8 +83,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800, gate passed; plot area fills the canvas, legend balanced
-          at the bottom, nothing clipped
+        comment: 3200x1800, canvas gate passed; plot area fills the canvas, legend
+          balanced at the bottom, nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -100,31 +97,31 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Retained in brand green first slot; Churned on the semantic red
-          anchor (bad); backgrounds #FAF8F1 / #1A1A17'
+        comment: 'Retained in brand green #009E73; Churned on the Imprint semantic
+          red #AE3030; backgrounds #FAF8F1 / #1A1A17; colours identical across themes'
     design_excellence:
-      score: 10
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 4
         max: 8
-        passed: true
+        passed: false
         comment: Clean style-guide baseline; bold title and boxed legend do not go
           beyond it
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
-        passed: true
+        passed: false
         comment: 'Page-coloured hairline seams between bars, no x grid, tick marks
           only at bar centres: refinement chosen for a spine plot'
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
-        passed: true
+        passed: false
         comment: Churned stacked on the baseline in loss red makes the falling churn
           from Free to Enterprise the focal read against zero
     spec_compliance:
@@ -142,7 +139,7 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'C1-C5 all met: proportional widths, no gaps, full height, consistent
+        comment: 'C1-C5 met: proportional widths, no gaps, full height, consistent
           colours and order with legend, centred labels, in-segment percentage labels'
       - id: SC-03
         name: Data Mapping
@@ -156,7 +153,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Title format correct with descriptive prefix; legend names Retained/Churned
+        comment: Title 'SaaS Subscription Churn by Tier · bar-spine · javascript ·
+          highcharts · anyplot.ai'; legend Retained/Churned matches the fills
     data_quality:
       score: 15
       max: 15
@@ -210,8 +208,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Area workaround justified (variwide not loaded) and explained; label
-          series needed to centre labels in bands
+        comment: Area-series geometry is justified (variwide module not loaded); no
+          dead code
       - id: CQ-05
         name: Output & API
         score: 1
@@ -227,14 +225,14 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
+        passed: false
         comment: 'stacking: ''percent'' with point.percentage in a shared tooltip,
           tickPositions at bar centres with a label formatter: idiomatic Highcharts'
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
-        passed: true
+        passed: false
         comment: Percent stacking on a linear axis builds the variwide geometry; axis
           plotLines with zIndex as page-coloured seams
   verdict: APPROVED
@@ -242,9 +240,9 @@ review:
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-61624e3655
   rendered_at: '2026-11-08T22:52:57Z'
   last_kept:
-    pr: 21325
+    pr: 22373
     code: no_visible_improvement
-    note: '#21325 was kept because the review saw no visible improvement over the
+    note: '#22373 was kept because the review saw no visible improvement over the
       live version.'
 impl_tags:
   dependencies: []

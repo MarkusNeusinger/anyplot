@@ -2,52 +2,58 @@ library: d3
 language: javascript
 specification_id: bar-permutation-importance
 created: '2026-08-26T18:31:21Z'
-updated: '2026-08-26T18:46:09Z'
+updated: '2026-12-16T11:16:02Z'
 generated_by: claude-sonnet
-workflow_run: 32999666254
+workflow_run: 49782586860
 issue: 2998
-language_version: 22.23.2
-library_version: 7.9.0
+language_version: 22.23.5
+library_version: 7.9.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bar-permutation-importance/javascript/d3/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bar-permutation-importance/javascript/d3/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/bar-permutation-importance/javascript/d3/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/bar-permutation-importance/javascript/d3/plot-dark.html
-quality_score: 84
+quality_score: 88
 review:
   strengths:
-  - 'Spec-complete horizontal permutation-importance chart: 14 bars sorted highest
-    at top, horizontal ±1 std error bars with caps visible on every bar, a dashed
-    zero line, and a negative ''Gender'' bar'
-  - 'Typographic focal point: the top feature''s label is bold in full ink, and its
-    bar carries a visible ink outline'
-  - 'Clean d3 idioms: data join, scaleBand/scaleLinear/scaleSequential, axis generators
-    with tickFormat; theme tokens threaded through all chrome'
-  - Plausible churn-model scenario covering dominant features, a near-zero tail and
-    a negative importance
+  - 'Spec-complete permutation-importance chart: 14 horizontal bars from zero sorted
+    highest at top, ±1 std horizontal error bars with caps on every bar, a dashed
+    zero line over the full bar height, and the negative Gender bar extending left
+    of zero'
+  - Sequential color now uses the theme's imprint_seq marks stops through a positioned
+    d3.scaleLinear (t.seqMarks) — green-to-deep-purple on light, olive-to-lavender
+    on dark — so color and bar length tell the same ranking and the weakest bars stay
+    distinct from the page in both themes
+  - 'The color key is a real color bar: the gradient is built from the same t.seqMarks
+    stops in an SVG linearGradient and labelled with d3.axisBottom ticks (0.00–0.15)
+    on a scale sharing the color domain, so a value can be read off any color'
+  - Error-bar whiskers carry a page-colored halo under the ink stroke, keeping them
+    crisp on both the dark top bars of the light render and the pale top bars of the
+    dark render
+  - 'Clear focal point chosen by the implementation: the top feature''s label is bold
+    in full ink and its bar has an offset ink outline'
+  - 'Idiomatic d3: data join for the bar groups, scaleBand/scaleLinear, axis generators
+    with tickFormat, role constants and a // Data block of records'
   weaknesses:
-  - 'VQ-07 (both): the bars use the deprecated two-stop t.seq ramp (#009E73 → #4467A3),
-    identical in both themes, instead of the theme''s imprint_seq marks stops → t.seqMarks
-    with a positioned scaleLinear. Likely cause: d3.scaleSequential(d3.interpolateRgbBasis(t.seq)).'
-  - 'SC-03 (both): the gradient key reads only ''Lower importance'' / ''Higher importance'',
-    so no value can be read off a color → labelled round ticks across its range. Likely
-    cause: the legend draws two text labels instead of an axis.'
-  - 'Suggestion: the two legend captions sit only about 14 px apart above the 220
-    px gradient; a wider key would separate them.'
+  - 'Suggestion: the x scale takes its lower bound from the filtered `shown` rows
+    but its upper bound from `data`; using `shown` for both keeps the domain consistent
+    when a row lacks a value.'
+  - 'Suggestion: the left part of the x axis (−0.02 to 0) carries no labelled tick;
+    a tick at −0.01 would make the Gender bar''s value easier to read.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1.
-      Chrome: bold title 'Customer Churn Model · bar-permutation-importance · javascript · d3 · anyplot.ai'; x-axis 0.00-0.20 with title 'Mean Decrease in ROC-AUC (Permutation Importance)'; 14 feature labels, 'Monthly Charges' bold; small gradient key top right with 'Lower importance' / 'Higher importance' captions close together. All text readable.
-      Data: 14 horizontal bars sorted descending, colored from brand green #009E73 to steel blue #4467A3; top bar outlined in ink; black error bars with caps clearly visible on every fill; dashed zero line; Gender bar left of zero.
+      Chrome: semibold title 'Customer Churn Model · bar-permutation-importance · javascript · d3 · anyplot.ai' (~48% of width); x-axis −0.02 to 0.20 with ticks 0.00–0.20 and title 'Mean Decrease in ROC-AUC (Permutation Importance)'; 14 humanized feature labels in inkSoft, 'Monthly Charges' bold in full ink; color bar top right titled 'Mean importance' with ticks 0.00, 0.05, 0.10, 0.15. All text readable, dark on light.
+      Data: 14 horizontal bars sorted descending, colored on the light imprint_seq marks ramp from brand green #009E73 (weakest) through teal and blue to deep purple (Monthly Charges); top bar framed by an offset ink outline; black haloed error bars with caps visible on every fill; dashed zero line full height; Gender bar left of zero, Phone Service and Senior Citizen error bars crossing zero.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: same text in light ink, readable; no dark-on-dark.
-      Data: identical green-to-blue bar colors as the light render (the two-stop ramp does not change with theme); white error bars and top-bar outline clearly visible.
+      Chrome: same title, axis title, tick and feature labels in light ink/inkSoft, clearly readable; color bar ticks light; no dark-on-dark text.
+      Data: continuous ramp takes its dark stops (olive for the weakest bars through #009E73 green and teal to pale lavender for Monthly Charges), as intended for a continuous ramp; weakest olive bars still distinct from the page; white error bars with dark halo visible on every fill including the pale top bars; top-bar outline in light ink; dashed zero line visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -55,50 +61,51 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 20px, axis title 16px, tick and feature labels 14px, legend
-          labels 13px; all readable in both themes.
+        comment: All sizes explicit (title 20px, axis title 16px, ticks and feature
+          labels 14px, legend 13-14px); readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collides with text or marks in either render.
+        comment: No text collides with text or marks in either render
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 14 bars with clearly visible error bars and caps on every fill in
-          both themes.
+        comment: 14 thick bars; haloed error bars and caps visible on every fill in
+          both themes; color bar visible
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Sequential ramp carries order in lightness; no red-green signal.
+        comment: Ramp is monotone in lightness and redundant with bar length; no red-green
+          signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800 in both themes; the bars fill the canvas with label-driven
-          margins; nothing cut off.
+        comment: 3200x1800 in both; bars fill the plot area, margins hold labels,
+          title and color bar; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: X-axis names the metric, Mean Decrease in ROC-AUC; feature names
-          are humanized from snake_case.
+        comment: X-axis names the metric (Mean Decrease in ROC-AUC); features humanized
+          from snake_case
       - id: VQ-07
         name: Palette Compliance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Colors bars with the deprecated two-stop t.seq instead of the theme's
-          t.seqMarks stops; identical ramp in both themes (defect line).
+        passed: true
+        comment: 'imprint_seq marks stops of each theme via t.seqMarks; backgrounds
+          #FAF8F1 / #1A1A17; chrome theme-correct'
     design_excellence:
-      score: 11
+      score: 13
       max: 20
       items:
       - id: DE-01
@@ -106,24 +113,25 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Beyond the baseline: the top feature''s y label set bold in full
-          ink against inkSoft labels, giving a typographic hierarchy.'
+        comment: 'Beyond baseline: typographic hierarchy (bold full-ink top label
+          against inkSoft labels) and a titled, ticked color bar aligned to the plot''s
+          right edge'
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
         passed: true
-        comment: 'Beyond the baseline: no grid at all, y-axis domain and ticks removed
-          so the labels sit freely, dashed zero line kept light.'
+        comment: 'Beyond baseline: no grid, y-axis domain and ticks removed, page-colored
+          halo under every whisker, focal outline offset outside the bar'
       - id: DE-03
         name: Data Storytelling
-        score: 3
+        score: 4
         max: 6
         passed: true
-        comment: 'Beyond the Notes: a focal point on the top feature (bold label plus
-          outline stroke on its bar).'
+        comment: Self-chosen focal point on the top feature (bold label plus offset
+          outline) guides the eye to what matters most
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -131,28 +139,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct horizontal permutation-importance bar chart.
+        comment: Horizontal permutation-importance bar chart
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Sorted bars, horizontal error bars visible on every bar, zero line,
-          sequential gradient all present.
+        comment: Sorted bars, horizontal error bars, zero reference line, sequential
+          gradient; all five C bullets met
       - id: SC-03
         name: Data Mapping
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Axes correct and zero-anchored; the gradient key has no value ticks
-          (defect line).
+        passed: true
+        comment: Bars from zero; axis covers all error bars; color bar has labelled
+          round ticks
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title 'Customer Churn Model · bar-permutation-importance · javascript
-          · d3 · anyplot.ai' matches the format; gradient key labels the encoded quantity.
+        comment: Title format correct with descriptive prefix; color bar titled 'Mean
+          importance'
     data_quality:
       score: 15
       max: 15
@@ -163,20 +171,20 @@ review:
         max: 6
         passed: true
         comment: Dominant features, long near-zero tail, error bars crossing zero
-          and a negative mean (gender) all shown.
+          and a negative mean
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral, plausible telecom churn model with realistic feature names.
+        comment: Neutral telecom churn model with realistic feature names
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: ROC-AUC decreases 0.18 down to -0.003 with stds 0.003-0.014 are plausible
-          for n_repeats=10; no Check values in the spec.
+        comment: 'Checked: ROC-AUC decreases 0.182 to -0.003 with std 0.003-0.014
+          match the bars and whiskers on the axis; no Check values in the spec'
     code_quality:
       score: 10
       max: 10
@@ -187,31 +195,31 @@ review:
         max: 3
         passed: true
         comment: Flat top-to-bottom script; labelize is a short helper above its first
-          use.
+          use
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic hardcoded data.
+        comment: Hard-coded deterministic data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Only the d3 global and harness tokens are used.
+        comment: Only the d3 global and harness tokens
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity; no fake UI.
+        comment: Appropriate complexity; no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Mount-node contract followed, no transitions, current d3 7 API.
+        comment: Mount-node contract, no transitions, current d3 7 API
     library_mastery:
       score: 5
       max: 10
@@ -221,34 +229,29 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: 'Data join for the bars, scaleBand/scaleLinear, axisBottom/axisLeft
-          generators with tickFormat; beyond the textbook: positioned multi-stop color
-          scale.'
+        comment: 'Data join, scaleBand/scaleLinear, axis generators; beyond the textbook:
+          the color bar reuses d3.axisBottom on a scale sharing the color domain'
       - id: LM-02
         name: Distinctive Features
         score: 1
         max: 5
         passed: true
-        comment: Nothing beyond what the library prompt mandates.
+        comment: Nothing beyond what the library prompt mandates
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-1833aa32d7
-  last_kept:
-    pr: 20319
-    code: regression
-    note: '#20319 was kept because the review found it worse than the live version
-      here: Error bars inside the highest bars lost their contrast against the fill
-      (from 3.1-4.9:1 to 1.2-1.8:1), so C3''s ''visible against the bar''s fill in
-      both themes'' no longer holds (error bars of Monthly Ch; The top bar''s highlight
-      outline no longer shows against its fill (Monthly Charges bar outline, both
-      renders). Keep these as the live version has them.'
+  rendered_at: '2026-12-16T11:12:25Z'
 impl_tags:
   dependencies: []
   techniques:
   - colorbar
-  - error-bars
+  - custom-legend
+  - html-export
   patterns:
   - data-generation
   dataprep: []
   styling:
   - custom-colormap
+  - gradient-fill
+  - minimal-chrome
+  - edge-highlighting
