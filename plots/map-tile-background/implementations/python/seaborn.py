@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 map-tile-background: Map with Tile Background
 Library: seaborn 0.13.2 | Python 3.13.13
 Quality: 89/100 | Updated: 2026-06-16
@@ -23,7 +23,7 @@ ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
-MIDPOINT = "#FAF8F1" if THEME == "light" else "#1A1A17"
+MIDPOINT = "#6B6A63" if THEME == "light" else "#686762"  # marks midpoint of the Imprint diverging ramp
 
 # Continuous data → Imprint diverging cmap, oriented cold-blue → neutral → hot-red
 # so the temperature reads with the conventional hot→red / cold→blue mapping.
@@ -195,7 +195,7 @@ for _, row in df.iterrows():
     )
 
 # Title banner (overlaid on the full-bleed map, theme-adaptive box)
-title = "Bay Area Weather Stations · map-tile-background · seaborn · anyplot.ai"
+title = "Bay Area Weather Stations · map-tile-background · python · seaborn · anyplot.ai"
 ax.text(
     0.5,
     0.955,
@@ -211,7 +211,7 @@ ax.text(
 )
 
 # Colorbar in a translucent panel, bottom-left (over Pacific water — no markers there)
-panel = ax.inset_axes([0.025, 0.05, 0.30, 0.105], zorder=5)
+panel = ax.inset_axes([0.025, 0.04, 0.30, 0.13], zorder=5)
 panel.set_facecolor(ELEVATED_BG)
 panel.patch.set_alpha(0.92)
 panel.set_xticks([])
@@ -220,7 +220,7 @@ for spine in panel.spines.values():
     spine.set_edgecolor(INK_SOFT)
     spine.set_linewidth(0.6)
 
-cax = ax.inset_axes([0.05, 0.075, 0.25, 0.022], zorder=6)
+cax = ax.inset_axes([0.05, 0.095, 0.25, 0.022], zorder=6)
 sm = plt.cm.ScalarMappable(cmap=imprint_div, norm=norm)
 sm.set_array([])
 cbar = fig.colorbar(sm, cax=cax, orientation="horizontal")
@@ -229,7 +229,7 @@ cbar.outline.set_linewidth(0.6)
 cbar.ax.tick_params(labelsize=7, color=INK_SOFT, labelcolor=INK_SOFT, length=2)
 ax.text(
     0.175,
-    0.13,
+    0.147,
     "Temperature (°C)",
     transform=ax.transAxes,
     ha="center",
