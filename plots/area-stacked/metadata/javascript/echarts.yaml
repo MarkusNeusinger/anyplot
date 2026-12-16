@@ -2,82 +2,78 @@ library: echarts
 language: javascript
 specification_id: area-stacked
 created: '2026-08-17T12:44:38Z'
-updated: '2026-08-17T13:20:26Z'
+updated: '2026-12-16T11:02:58Z'
 generated_by: claude-sonnet
-workflow_run: 32033557890
+workflow_run: 49780071674
 issue: 2022
-language_version: 22.23.2
+language_version: 22.23.5
 library_version: 6.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/area-stacked/javascript/echarts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/area-stacked/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/area-stacked/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/area-stacked/javascript/echarts/plot-dark.html
-quality_score: 84
+quality_score: 90
 review:
   strengths:
-  - 'Idiomatic ECharts stacked area: type ''line'' with stack: ''total'' and areaStyle,
-    layers stacked without gaps and the top edge showing the total'
-  - 'Zero baseline (min: 0), axis to 210 above the 185 TWh peak, largest layer at
-    the bottom and the order held at every year'
-  - Imprint palette in canonical order, identical across themes, with theme-adaptive
-    chrome
-  - Transportation emphasised with a heavier stroke and full opacity, plus markLine
-    and markArea annotations and emphasis.focus in the HTML view
+  - 'Idiomatic ECharts stacked area: four type ''line'' series with stack: ''total''
+    and areaStyle, so each layer starts where the one below ends with no gaps and
+    the top edge is the total (C1)'
+  - 'Zero baseline (min: 0) and a value axis to 200 computed from the data, above
+    the 185 TWh peak; Residential (largest) at the bottom and the order held at every
+    year (C2, C3)'
+  - Imprint palette in canonical order (#009E73 first), identical across themes, with
+    theme-adaptive chrome from ANYPLOT_TOKENS
+  - Legend uses filled roundRect swatches that match the layer fills (C4)
+  - Transportation emphasised with a heavier stroke and full opacity; markLine at
+    2018 and markArea over 2019-2021 carry horizontal 14 px bold ink labels placed
+    in clear space above the stack and at the top of the band
+  - 'Axis tooltip and emphasis.focus: ''series'' add native interactivity in the HTML
+    view'
+  - Data read from records keyed by YEAR/SECTORS constants; plausible utility-electricity
+    scenario with a 2020 dip and accelerating EV load
   weaknesses:
-  - 'VQ-01 (both): the ''2020 downturn'' markArea label sits at the bottom inside
-    the green Residential band and takes on the fill''s color, barely readable in
-    light and nearly lost in dark → place it where it reads against the page or the
-    grey band, in ink or inkSoft. Likely cause: markArea label position ''insideBottom''
-    with the label drawn under the Residential fill.'
-  - 'VQ-01 (both): annotation labels at 12px read small beside the 14px tick labels,
-    below the 14px reference → 14-16px (+2 to +4px). Likely cause: markLine/markArea
-    label fontSize: 12.'
-  - 'VQ-02 (both): the ''2020 downturn'' label is printed over the Residential band
-    data → keep annotation text clear of the layers. Likely cause: position ''insideBottom''
-    on a markArea that spans the full plot height.'
-  - 'VQ-03 (both): legend icons are a line with a hollow circle, not the filled areas
-    they name → filled swatches matching the layer fills. Likely cause: the default
-    legend icon for line series.'
+  - 'Suggestion: the markArea''s grid-colored fill also tints the data layers inside
+    2019-2021; drawing it only above the stack (or lighter) would keep each layer''s
+    color exactly constant along the axis.'
   - 'Suggestion: straight segments (smooth: 0) would show the yearly values more literally.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1.
-      Chrome: title "area-stacked · javascript · echarts · anyplot.ai" centred in dark ink; axis titles and ticks readable; subtle horizontal grid; legend at bottom with line + hollow-circle icons at 14px. Dashed ochre markLine at 2018 with a small rotated label "EV adoption accelerates" above the stack; grey markArea 2019-2021 whose label "2020 downturn" sits at the bottom inside the green Residential band, small and tinted green.
-      Data: four smoothed stacked areas bottom to top: Residential #009E73, Commercial #C475FD, Industrial #4467A3, Transportation #BD8233 (bold edge, full opacity); zero baseline, total ~150-185 TWh.
-      Legibility verdict: PASS for title, axes and legend; the '2020 downturn' label reads poorly on the green fill.
+      Chrome: title "area-stacked · javascript · echarts · anyplot.ai" centred in dark ink; "Year" and "Electricity Consumption (TWh)" axis titles and 14 px ticks (2010-2024, 0-200) readable; subtle horizontal grid, no vertical grid, y-axis line hidden. Legend at bottom with filled roundRect swatches. Dashed ochre markLine at 2018 labelled "EV adoption accelerates" horizontally above the plot top; grey markArea 2019-2021 with "2020 downturn" in bold ink at the top of the band, in clear space above the stack.
+      Data: four smoothed stacked areas bottom to top: Residential #009E73, Commercial #C475FD, Industrial #4467A3, Transportation #BD8233 (bold edge, full opacity); zero baseline, totals ~150-185 TWh with a 2020 dip.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, axis titles, ticks and legend text in light ink, readable; 'EV adoption accelerates' readable but small; '2020 downturn' is barely visible inside the green band.
-      Data: same four categorical colors as light; layers distinguishable.
-      Legibility verdict: FAIL for the '2020 downturn' label (lost on the green fill); all other text PASS.
+      Chrome: title, axis titles, ticks, legend text and both annotation labels in light ink, all readable; no dark-on-dark text. Grid subtle but visible; markArea a lighter grey band.
+      Data: the same four categorical colors as the light render, in the same order; layers clearly distinguishable; brand green visible.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 25
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 5
+        score: 8
         max: 8
         passed: true
-        comment: Sizes set, but the annotation labels are 12px, below the 14px tick
-          reference, and '2020 downturn' sits inside the green Residential band and
-          nearly vanishes, especially in dark (defect lines)
+        comment: Title 28 px, axis titles 16 px, ticks/legend 14 px (at the reference);
+          annotation labels 14 px bold in ink, readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: '''2020 downturn'' label printed over the Residential band (defect
-          line); the 2018 label sits clear above the stack'
+        comment: No text collisions; both annotation labels sit in clear space off
+          the data layers
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Layers clear and the thin top band crisp; legend glyphs are line
-          + hollow circle icons that do not show the area fills (defect line)
+        comment: Layers clear, thin Transportation band crisp; filled legend swatches
+          match the fills
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -89,7 +85,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Plot fills the canvas with balanced margins; nothing cut off
+        comment: Plot fills the 3200x1800 canvas with balanced margins; nothing cut
+          off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -104,7 +101,7 @@ review:
         comment: 'First series #009E73, canonical Imprint order, identical across
           themes; backgrounds theme-correct'
     design_excellence:
-      score: 12
+      score: 13
       max: 20
       items:
       - id: DE-01
@@ -112,22 +109,23 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Emphasised top band with full opacity and heavier stroke, bold annotation
-          weight above the baseline
+        comment: Emphasised top band (full opacity, 3.5 px stroke), bold horizontal
+          annotation typography and rounded filled legend swatches beyond the baseline
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
         passed: true
-        comment: Y-axis line hidden, no vertical grid, generous margins; the buried
-          downturn label holds it back
+        comment: Y-axis line hidden, no vertical grid, annotation labels placed in
+          empty space above the stack and at the band top, axis max computed to sit
+          just above the peak
       - id: DE-03
         name: Data Storytelling
         score: 4
         max: 6
         passed: true
-        comment: 'Chosen focal points: Transportation emphasis, an EV-adoption marker
-          and a 2020 downturn band'
+        comment: 'Chosen focal points: Transportation emphasis plus an EV-adoption
+          marker and a 2020 downturn band guide the eye'
     spec_compliance:
       score: 15
       max: 15
@@ -151,13 +149,13 @@ review:
         max: 3
         passed: true
         comment: 'Year on x, TWh on y; smooth: 0.2 shows no visible overshoot; axis
-          0-210 covers the peak'
+          0-200 covers the 185 peak'
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title; legend names the four sectors
+        comment: Mandated title; legend names the four sectors with matching swatches
     data_quality:
       score: 15
       max: 15
@@ -167,7 +165,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Steady, dipping and fast-growing layers
+        comment: Steady, dipping and fast-growing layers; composition and total both
+          visible
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -179,7 +178,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: No Check values in the spec; sector magnitudes plausible
+        comment: No Check values in the spec; sector magnitudes (40-66 TWh, EV 0.5-15
+          TWh) plausible
     code_quality:
       score: 10
       max: 10
@@ -189,7 +189,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No functions; data → init → option top to bottom
+        comment: Constants, Data block, Plot top to bottom; only a series map callback
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -201,7 +201,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: No imports
+        comment: No imports; uses the echarts global
       - id: CQ-04
         name: Code Elegance
         score: 2
@@ -213,7 +213,7 @@ review:
         score: 1
         max: 1
         passed: true
-        comment: 'Mount-node contract, animation: false'
+        comment: 'Mount-node contract, animation: false, ECharts 6 API'
     library_mastery:
       score: 7
       max: 10
@@ -223,7 +223,8 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Canonical line + stack + areaStyle with top-level color array
+        comment: Canonical line + stack + areaStyle with top-level color array and
+          data-derived axis max
       - id: LM-02
         name: Distinctive Features
         score: 3
@@ -233,21 +234,17 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-567e6a01f7
-  last_kept:
-    pr: 20780
-    code: regression
-    note: '#20780 was kept because the review found it worse than the live version
-      here: The 2018 markLine label, which sat in the empty space above the stack,
-      now runs down over the Transportation and Industrial bands and their boundary
-      lines (dashed 2018 line label, both renders). Keep these as the live version
-      has them.'
+  rendered_at: '2026-12-16T10:59:08Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
+  - hover-tooltips
+  - html-export
   patterns:
   - data-generation
   - iteration-over-groups
   dataprep: []
   styling:
   - alpha-blending
+  - grid-styling
