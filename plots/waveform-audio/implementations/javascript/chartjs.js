@@ -1,7 +1,7 @@
 // anyplot.ai
 // waveform-audio: Audio Waveform Plot
 // Library: chartjs 4.6.1 | JavaScript 22.23.5
-// Quality: 81/100 | Updated: 2026-12-16
+// Quality: 84/100 | Updated: 2026-12-16
 //# anyplot-orientation: landscape
 
 const t = window.ANYPLOT_TOKENS;
@@ -79,6 +79,7 @@ new Chart(canvas, {
         responsive: true,
         maintainAspectRatio: false,
         animation: false,
+        parsing: false, // decimation only runs when parsing is off at chart level too
         plugins: {
             // min/max envelope: keeps the true peak and trough of every pixel column
             decimation: { enabled: true, algorithm: "min-max" },
