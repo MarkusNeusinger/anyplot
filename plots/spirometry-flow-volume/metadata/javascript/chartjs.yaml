@@ -2,12 +2,12 @@ library: chartjs
 language: javascript
 specification_id: spirometry-flow-volume
 created: '2026-06-17T04:17:11Z'
-updated: '2026-06-17T04:20:29Z'
-generated_by: claude-opus
-workflow_run: 27665231532
+updated: '2026-12-16T14:58:29Z'
+generated_by: claude-sonnet
+workflow_run: 49824991119
 issue: 4557
-language_version: 22.22.3
-library_version: 4.4.7
+language_version: 22.23.5
+library_version: 4.6.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/spirometry-flow-volume/javascript/chartjs/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/spirometry-flow-volume/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/spirometry-flow-volume/javascript/chartjs/plot-light.html
@@ -15,32 +15,34 @@ preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/spirometr
 quality_score: 86
 review:
   strengths:
-  - 'Closed flow-volume loop drawn by Chart.js: two scatter datasets with showLine
-    carry measured and predicted loops in draw order.'
-  - Scriptable y-grid callbacks emphasize the zero-flow line natively.
+  - 'Closed flow-volume loop drawn by Chart.js: scatter datasets with showLine carry
+    the measured and predicted loops in draw order'
+  - Scriptable y-grid callbacks emphasize the zero-flow line natively
   - Clinical card tints measured values in the series green and predicted in INK_SOFT;
-    theme tokens threaded through all chrome, both renders readable.
-  - Measured solid green loop stays more prominent than the dashed neutral predicted
-    loop.
+    theme tokens threaded through all chrome, both renders readable
+  - Solid green measured loop stays more prominent than the dashed neutral predicted
+    loop
   weaknesses:
-  - 'VQ-03 (both): the ''Predicted normal'' legend glyph is a filled grey box with
-    a jagged dashed outline instead of a dashed line sample, so it does not match
-    the dashed line it explains → a line-style sample (e.g. pointStyle ''line'' with
-    usePointStyle and the dataset''s borderDash). Likely cause: default box legend
-    with backgroundColor set to PREDICTED.'
+  - 'VQ-03 (both): the ''Predicted normal'' legend sample is a solid grey line while
+    the loop it explains is dashed, so the solid-vs-dashed cue is missing from the
+    key → a dashed line sample matching borderDash [10, 7]. Likely cause: usePointStyle
+    with pointStyle ''line'' draws the sample without the dataset''s borderDash (set
+    lineDash via legend.labels.generateLabels).'
+  - 'Suggestion: axis limits on round steps (e.g. y -8 to 12, x 0 to 6) would avoid
+    the odd end ticks -7.5, 11 and 5.6.'
   - 'Suggestion: an obstruction-style scooped measured limb would show the diagnostic
     contrast the spec mentions.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white (~#FAF8F1), not pure white.
-      Chrome: dark title "spirometry-flow-volume · javascript · chartjs · anyplot.ai" with grey subtitle, axis titles "Volume (L)" and "Flow (L/s)", soft-grey tick labels (x: 0,1,2,3,4,5,5.6; y: -7.5,-6…10,11), subtle grid, darker emphasized zero-flow line; rounded elevated clinical card top-right (FVC 4.6/5.2, FEV1 3.8/4.2, PEF 8.6/10.2); bottom legend Measured / Predicted normal. All text readable.
-      Data: measured loop solid brand green #009E73 with a green PEF dot labelled "PEF" at the peak (~0.6 L, 8.6 L/s); predicted loop dashed dark grey, larger and enclosing the measured loop; loops closed through zero at both ends.
+      Chrome: dark title "spirometry-flow-volume · javascript · chartjs · anyplot.ai" with grey subtitle, axis titles "Volume (L)" and "Flow (L/s)", soft-grey tick labels (x 0-5 plus 5.6, y -7.5 to 11), subtle grid, emphasized zero-flow line; rounded elevated card top-right (FVC 4.6/5.2, FEV1 3.8/4.2, PEF 8.6/10.2); bottom legend with line samples: green solid 'Measured', grey solid 'Predicted normal'. All text readable.
+      Data: measured loop solid #009E73 with a green PEF dot labelled 'PEF' at (0.6 L, 8.6 L/s); dashed dark-grey predicted loop enclosing it; both loops closed at zero flow.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black (~#1A1A17), not pure black.
-      Chrome: light title, subtitle, axis titles and ticks, subtle grid, light-grey zero line, card on an elevated dark surface with light/green text; no dark-on-dark text.
-      Data: measured loop identical #009E73 green as in light; predicted dashed line flips to light grey (neutral ink token, chrome-like); PEF dot and label readable.
+      Chrome: light title, subtitle, axis titles and ticks, subtle grid, light-grey zero line, card on an elevated dark surface with light and green text; no dark-on-dark text.
+      Data: measured loop the identical #009E73 green; predicted dashed loop and its legend sample flip to light grey (neutral ink token); PEF dot and label readable.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -52,7 +54,8 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All fonts set explicitly (22/14/17/14/16 px); readable in both themes
+        comment: Fonts set explicitly (title 22, axis titles 17, ticks 14, legend
+          16, card 15/16 px); every element readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
@@ -64,20 +67,20 @@ review:
         score: 5
         max: 6
         passed: false
-        comment: Lines and PEF marker prominent; predicted legend glyph is a filled
-          box with jagged dashed outline, not a dashed line sample (defect line)
+        comment: Thick solid measured loop and PEF dot prominent; the 'Predicted normal'
+          legend sample is a solid line while its loop is dashed (defect line)
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green solid vs neutral dashed; CVD-safe
+        comment: Green solid vs neutral dashed; no red-green signal, CVD-safe
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Plot fills the canvas, nothing clipped; canvas gate passed
+        comment: Loops fill the plot area; nothing clipped; canvas gate passed
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -89,7 +92,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Measured = #009E73; backgrounds #FAF8F1 / #1A1A17'
+        comment: 'Measured = #009E73 in both renders; predicted uses the neutral ink
+          token; backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
       score: 11
       max: 20
@@ -99,22 +103,22 @@ review:
         score: 5
         max: 8
         passed: false
-        comment: 'Card typography hierarchy: bold header row, measured values tinted
-          in the series green, predicted in INK_SOFT'
+        comment: Clinical card with a bold header row, measured values tinted in the
+          series green and predicted in INK_SOFT; explanatory subtitle under the title
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: false
-        comment: Emphasized zero-flow line, rounded elevated card, PEF legend entry
-          filtered out
+        comment: Zero-flow line emphasized via scriptable grid, rounded elevated card
+          set in the empty top-right corner, PEF entry filtered out of the legend
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: false
-        comment: Measured vs predicted columns side by side turn the card into a comparison
-          the viewer reads at once
+        comment: Measured vs predicted columns side by side turn the value box into
+          a comparison read at once
     spec_compliance:
       score: 15
       max: 15
@@ -124,27 +128,27 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Closed flow-volume loop
+        comment: Closed flow-volume loop; PEF marker, value box and predicted overlay
+          are all asked for
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: PEF marked, FEV1/FVC/PEF values in a box, dashed predicted overlay,
-          closed loop, required axis labels; C1–C5 met
+        comment: PEF labelled point, FVC/FEV1/PEF values in a box, dashed predicted
+          loop, closed loop, required axis labels; C1-C5 met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Volume on x, flow on y, marks at their values; integer ticks 0–5
-          labelled, end labels 5.6 / -7.5 / 11 readable
+        comment: Volume on x, flow on y, marks at their values; ticks readable
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title exact; legend Measured / Predicted normal
+        comment: Title exact; legend Measured / Predicted normal, PEF labelled directly
     data_quality:
       score: 15
       max: 15
@@ -154,21 +158,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Sharp rise to PEF, linear decline, U-shaped inspiration, predicted
-          overlay
+        comment: Sharp rise to PEF, near-linear decline, U-shaped inspiratory limb,
+          larger predicted loop
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible adult spirometry, mildly reduced vs predicted
+        comment: Plausible adult spirometry, mildly reduced versus predicted
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: PEF 8.6 matches the marked peak on the y axis, FVC 4.6
-          matches the loop''s right end; FEV1/FVC 0.83 plausible'
+        comment: 'Checked: PEF 8.6 L/s matches the marked peak on the y axis, FVC
+          4.6 L matches the loop''s right end (5.2 for predicted); FEV1/FVC 0.83 plausible'
     code_quality:
       score: 10
       max: 10
@@ -178,13 +182,14 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top to bottom; short data helpers and a Chart.js plugin object only
+        comment: Top to bottom; short helpers above first use and a Chart.js plugin
+          object
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic
+        comment: Deterministic, no randomness
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -196,7 +201,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: No fake UI; appropriate complexity
+        comment: Appropriate complexity, no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
@@ -213,34 +218,28 @@ review:
         max: 5
         passed: false
         comment: Scatter datasets with showLine carry both loops; scriptable grid
-          callbacks and a legend filter are idiomatic Chart.js 4
+          color/lineWidth and a legend filter are idiomatic Chart.js 4
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: Inline afterDatasetsDraw plugin for the PEF label and clinical card
-          plus scriptable per-tick grid options
+        comment: Inline afterDatasetsDraw plugin for the PEF label and value card,
+          per-tick scriptable grid options
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-5ee43a5243
-  last_kept:
-    pr: 22262
-    code: regression
-    note: '#22262 was kept because the review found it worse than the live version
-      here: x-axis tick 5 is no longer labelled (autoskipped beside the 5.6 end label)
-      and the y axis now ends at 11.0 / -7.7, so the predicted FVC near 5.2 has no
-      nearby labelled tick (x axis right end, both ren. Keep these as the live version
-      has them.'
+  rendered_at: '2026-12-16T14:55:02Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
   - custom-legend
+  - layer-composition
   patterns:
   - data-generation
-  - iteration-over-groups
+  - explicit-figure
   dataprep: []
   styling:
   - publication-ready
-  - edge-highlighting
+  - grid-styling
