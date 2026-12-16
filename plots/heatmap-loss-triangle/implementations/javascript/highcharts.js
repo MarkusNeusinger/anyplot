@@ -8,12 +8,21 @@
 const t = window.ANYPLOT_TOKENS;
 
 // --- Color helpers -----------------------------------------------------
-// Data-mark fills (Imprint sequential hues) stay dark on both themes, so
-// on-mark labels use a fixed light tone — the light-theme page background
-// hex, reused here as a foreground — instead of the theme-adaptive ink
-// token, which would render dark-on-dark for the projected cells in dark
-// mode once blended toward a near-black page background.
+// On-mark labels pick the light or the dark tone per cell from the luminance
+// of the color actually shown, so they read on every part of the ramp.
 const LIGHT_LABEL = "#FAF8F1";
+const DARK_LABEL = "#1A1A17";
+
+// Interpolate the theme's fields stops ([position, hex] pairs, low to high).
+function rampColor(stops, frac) {
+  for (let i = 1; i < stops.length; i++) {
+    if (frac <= stops[i][0] || i === stops.length - 1) {
+      const [p0, c0] = stops[i - 1];
+      const [p1, c1] = stops[i];
+      return mixRgb(c0, c1, Math.min(1, Math.max(0, (frac - p0) / (p1 - p0))));
+    }
+  }
+}
 
 function hexToRgb(hex) {
   const n = parseInt(hex.replace("#", ""), 16);
@@ -38,6 +47,12 @@ function relLuminance(rgb) {
   return 0.2126 * srgb[0] + 0.7152 * srgb[1] + 0.0722 * srgb[2];
 }
 
+function contrastRatio(rgb, hex) {
+  const a = relLuminance(rgb);
+  const b = relLuminance(hexToRgb(hex));
+  return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+}
+
 function rgbStr(rgb) {
   return `rgb(${rgb[0]}, ${rgb[1]}, ${rgb[2]})`;
 }
@@ -46,75 +61,71 @@ function rgbaStr(rgb, alpha) {
   return `rgba(${rgb[0]}, ${rgb[1]}, ${rgb[2]}, ${alpha})`;
 }
 
-// --- Data (in-memory, deterministic) ----------------------------------
+// Columns: the data's column names
+const ACCIDENT_YEAR = "Accident Year"; // role: accident_year
+const DEV_PERIOD = "Development Period"; // role: development_period
+const AMOUNT = "Cumulative amount (USD)"; // role: cumulative_amount
+const PROJECTED = "Projected"; // role: is_projected
+
+// Data
 // Chain-ladder style claim development: a fixed reporting pattern (the
 // fraction of ultimate loss reported by each development period) applied
 // to a per-accident-year ultimate loss estimate. A tiny seeded LCG adds
 // realistic accident-year variation without relying on Math.random().
 let lcgSeed = 42;
-function nextRandom() {
-  lcgSeed = (lcgSeed * 1103515245 + 12345) & 0x7fffffff;
-  return lcgSeed / 0x7fffffff;
-}
-
-const LATEST_CALENDAR_YEAR = 2024;
-const accidentYears = Array.from({ length: 10 }, (_, i) => 2015 + i);
-const devPeriods = Array.from({ length: 10 }, (_, i) => i + 1);
-
-// Cumulative fraction of ultimate loss reported by development period
 const reportPattern = [0.294, 0.512, 0.678, 0.792, 0.868, 0.918, 0.951, 0.972, 0.986, 1.0];
-// Age-to-age development factors between consecutive periods
-const devFactors = reportPattern.slice(1).map((p, i) => p / reportPattern[i]);
-
-const ultimateByYear = accidentYears.map((_, i) => {
-  const trend = 4_000_000 * Math.pow(1.045, i);
-  const jitter = 0.94 + nextRandom() * 0.12;
-  return trend * jitter;
+const ultimates = Array.from({ length: 10 }, (_, i) => {
+  lcgSeed = (lcgSeed * 1103515245 + 12345) & 0x7fffffff;
+  return 4_000_000 * Math.pow(1.045, i) * (0.94 + (lcgSeed / 0x7fffffff) * 0.12);
 });
+const data = ultimates.flatMap((ultimate, row) =>
+  reportPattern.map((share, i) => ({
+    [ACCIDENT_YEAR]: 2015 + row,
+    [DEV_PERIOD]: i + 1,
+    [AMOUNT]: Math.round((ultimate * share) / 100) * 100,
+    [PROJECTED]: 2015 + row + i > 2024,
+  })),
+);
 
-const cells = [];
-accidentYears.forEach((year, rowIdx) => {
-  devPeriods.forEach((dev, colIdx) => {
-    const calendarYear = year + dev - 1;
-    const amount = Math.round((ultimateByYear[rowIdx] * reportPattern[colIdx]) / 100) * 100;
-    cells.push({
-      x: colIdx,
-      y: rowIdx,
-      amount,
-      isProjected: calendarYear > LATEST_CALENDAR_YEAR,
-    });
-  });
-});
+// Plot: everything below derives from data
+const accidentYears = [...new Set(data.map((d) => d[ACCIDENT_YEAR]))].sort((a, b) => a - b);
+const devPeriods = [...new Set(data.map((d) => d[DEV_PERIOD]))].sort((a, b) => a - b);
+const columnTotal = (dev) => data.filter((d) => d[DEV_PERIOD] === dev).reduce((s, d) => s + d[AMOUNT], 0);
+// Age-to-age development factor linking each period to the previous one
+const devFactors = devPeriods.slice(1).map((dev, i) => columnTotal(dev) / columnTotal(devPeriods[i]));
 
-const amounts = cells.map((c) => c.amount);
+const amounts = data.map((d) => d[AMOUNT]);
 const minAmount = Math.min(...amounts);
 const maxAmount = Math.max(...amounts);
 
-function pointFor(cell) {
-  const frac = (cell.amount - minAmount) / (maxAmount - minAmount);
-  const solidRgb = mixRgb(t.seq[0], t.seq[1], frac);
-  const alpha = cell.isProjected ? 0.4 : 1;
-  const displayedRgb = cell.isProjected ? blendOver(solidRgb, alpha, t.pageBg) : solidRgb;
-  const labelColor = relLuminance(displayedRgb) < 0.5 ? LIGHT_LABEL : t.ink;
+function pointFor(d) {
+  const frac = (d[AMOUNT] - minAmount) / (maxAmount - minAmount);
+  const solidRgb = rampColor(t.seqFields, frac);
+  const alpha = d[PROJECTED] ? 0.6 : 1;
+  const displayedRgb = d[PROJECTED] ? blendOver(solidRgb, alpha, t.pageBg) : solidRgb;
+  const labelColor =
+    contrastRatio(displayedRgb, LIGHT_LABEL) > contrastRatio(displayedRgb, DARK_LABEL) ? LIGHT_LABEL : DARK_LABEL;
 
   return {
-    x: cell.x,
-    y: cell.y,
-    amount: cell.amount,
+    x: devPeriods.indexOf(d[DEV_PERIOD]),
+    y: accidentYears.indexOf(d[ACCIDENT_YEAR]),
+    amount: d[AMOUNT],
     marker: {
-      fillColor: cell.isProjected ? rgbaStr(solidRgb, alpha) : rgbStr(solidRgb),
-      lineColor: cell.isProjected ? t.amber : t.pageBg,
+      fillColor: d[PROJECTED] ? rgbaStr(solidRgb, alpha) : rgbStr(solidRgb),
+      lineColor: d[PROJECTED] ? t.amber : t.pageBg,
       lineWidth: 2,
     },
     dataLabels: { style: { color: labelColor } },
   };
 }
 
-const actualPoints = cells.filter((c) => !c.isProjected).map(pointFor);
-const projectedPoints = cells.filter((c) => c.isProjected).map(pointFor);
+const actualPoints = data.filter((d) => !d[PROJECTED]).map(pointFor);
+const projectedPoints = data.filter((d) => d[PROJECTED]).map(pointFor);
 
 // --- Chart ---------------------------------------------------------------
+// --- Chart ---------------------------------------------------------------
 Highcharts.chart("container", {
+  palette: { colorScheme: t.theme },
   chart: {
     type: "scatter",
     backgroundColor: "transparent",
@@ -162,7 +173,7 @@ Highcharts.chart("container", {
     gridLineWidth: 0,
     lineWidth: 0,
     tickLength: 0,
-    title: { text: "Development Period", style: { color: t.inkSoft, fontSize: "16px" } },
+    title: { text: DEV_PERIOD, style: { color: t.inkSoft, fontSize: "16px" } },
     labels: {
       style: { color: t.inkSoft, fontSize: "12px" },
       formatter: function () {
@@ -184,7 +195,7 @@ Highcharts.chart("container", {
     gridLineWidth: 0,
     lineWidth: 0,
     tickLength: 0,
-    title: { text: "Accident Year", style: { color: t.inkSoft, fontSize: "16px" } },
+    title: { text: ACCIDENT_YEAR, style: { color: t.inkSoft, fontSize: "16px" } },
     labels: {
       style: { color: t.inkSoft, fontSize: "14px" },
       formatter: function () {
@@ -213,9 +224,9 @@ Highcharts.chart("container", {
       dataLabels: {
         enabled: true,
         formatter: function () {
-          return "$" + (this.point.amount / 1e6).toFixed(2) + "M";
+          return this.point.amount == null ? "" : "$" + this.point.amount.toLocaleString("en-US");
         },
-        style: { fontSize: "11px", fontWeight: "600", textOutline: "none" },
+        style: { fontSize: "13px", fontWeight: "600", textOutline: "none" },
       },
       animation: false,
       states: { hover: { enabled: false } },
@@ -223,6 +234,11 @@ Highcharts.chart("container", {
   },
   series: [
     { name: "Actual (observed)", color: t.palette[0], data: actualPoints },
-    { name: "Projected (IBNR estimate)", color: t.amber, data: projectedPoints },
+    {
+      name: "Projected (IBNR estimate)",
+      color: t.amber,
+      marker: { fillColor: rgbaStr(rampColor(t.seqFields, 0.5), 0.6), lineColor: t.amber, lineWidth: 2 },
+      data: projectedPoints,
+    },
   ],
 });
