@@ -1,15 +1,15 @@
 // anyplot.ai
 // subplot-grid: Subplot Grid Layout
 // Library: echarts 6.1.0 | JavaScript 22.23.5
-// Quality: 86/100 | Updated: 2026-12-16
+// Quality: 89/100 | Updated: 2026-12-16
 
 const t = window.ANYPLOT_TOKENS;
 
 // Columns: set these to your data's column names
 const DAY = "Trading day"; // role: x
 const CLOSE = "Closing price ($)"; // role: y
-const VOLUME = "Volume (shares)"; // role: y
-const RETURN = "Daily return (%)"; // role: y
+const VOLUME = "Volume (shares)"; // role: extra
+const RETURN = "Daily return (%)"; // role: extra
 
 // Mulberry32 PRNG: the browser has no seeded Math.random(), so a tiny
 // fixed-seed generator keeps the 60 trading days deterministic.
@@ -190,7 +190,6 @@ chart.setOption({
       data: data.map((d) => d[CLOSE]),
       showSymbol: false,
       lineStyle: { width: 3, color: t.palette[0] },
-      areaStyle: { color: t.palette[0], opacity: 0.08 },
     },
     {
       name: "Volume",
