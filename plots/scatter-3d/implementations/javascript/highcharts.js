@@ -1,7 +1,7 @@
 // anyplot.ai
 // scatter-3d: 3D Scatter Plot
 // Library: highcharts 12.6.0 | JavaScript 22.23.2
-// Quality: 76/100 | Created: 2026-09-10
+// Quality: pending | Created: 2026-09-10
 
 const t = window.ANYPLOT_TOKENS;
 
