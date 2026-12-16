@@ -18,8 +18,8 @@ review:
   strengths:
   - 'Faithful warming-stripes form: 125 equal-width, touching, full-height stripes
     (band axis with categoryGapRatio 0, axes hidden with position ''none'', zero margin)'
-  - Colour from imprint_div with symmetric limits set by the largest absolute anomaly,
-    so equal cold and warm anomalies get equal intensity
+  - Colour from imprint_div fields stops with symmetric limits set by the largest
+    absolute anomaly, so equal cold and warm anomalies get equal intensity
   - An intensity floor keeps the palest stripes distinct from the page-coloured midpoint
     on both the cream and the near-black page
   - Per-datum colorGetter plus a valueFormatter tooltip exposes each year's anomaly
@@ -56,8 +56,8 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: The only text is the 22 px semibold title in the ink token (style-guide
-          JS title size), readable in both themes
+        comment: Only text is the 22 px semibold title in the ink token (style-guide
+          JS title size); readable on both pages
       - id: VQ-02
         name: No Overlap
         score: 6
@@ -82,21 +82,21 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800 canvas, band 94 % of the width at 3.1:1, centred with the
+        comment: 3200x1800 canvas; band 94 % of the width at 3.1:1, centred with the
           title; nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: N/A for axis labels (the spec forbids axes); title correct
+        comment: N/A for axis labels (spec forbids axes); title correct
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'imprint_div fields stops (#4467A3 cold, #AE3030 warm, page midpoint);
-          backgrounds #FAF8F1 / #1A1A17'
+        comment: 'imprint_div fields stops (cold blue, warm #AE3030, page midpoint)
+          in both themes; backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
       score: 9
       max: 20
@@ -106,22 +106,22 @@ review:
         score: 4
         max: 8
         passed: true
-        comment: Clean restrained composition at the style-guide baseline
+        comment: Clean, restrained composition at the style-guide baseline
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
         comment: A chosen 20 % intensity floor so the palest stripes never dissolve
-          into the page-coloured midpoint, and a separate pale neutral for an exact-zero
+          into the page-coloured midpoint, plus a separate pale neutral for an exact-zero
           year
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: true
-        comment: The warming story is carried by the data itself; no hierarchy chosen
-          beyond the spec
+        comment: The warming story is carried by the data; no hierarchy chosen beyond
+          the spec
     spec_compliance:
       score: 15
       max: 15
@@ -145,7 +145,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Years sorted left to right; colour monotonic in |anomaly| per side
+        comment: Years sorted left to right; colour monotonic in |anomaly| per side;
+          bars at full height by design
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -170,7 +171,7 @@ review:
         max: 5
         passed: true
         comment: Global-mean temperature anomaly 1900-2024 against a 1961-1990-style
-          baseline
+          baseline; neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
@@ -206,8 +207,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Short linear interpolation carrying the intensity floor; no call
-          replaces it
+        comment: Short linear interpolation carrying the intensity floor; no available
+          call replaces it
       - id: CQ-05
         name: Output & API
         score: 0
@@ -238,9 +239,9 @@ review:
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-56c14fb5c8
   rendered_at: '2026-11-08T02:35:42Z'
   last_kept:
-    pr: 20050
+    pr: 22441
     code: no_visible_improvement
-    note: '#20050 was kept because the review saw no visible improvement over the
+    note: '#22441 was kept because the review saw no visible improvement over the
       live version.'
 impl_tags:
   dependencies: []
