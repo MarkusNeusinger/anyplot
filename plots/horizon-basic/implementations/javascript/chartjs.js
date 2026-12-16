@@ -16,11 +16,8 @@
 // — no custom draw plugin, no other library.
 
 const t = window.ANYPLOT_TOKENS;
-const SIZE = window.ANYPLOT_SIZE;
 
-// --- Data (in-memory, deterministic) ----------------------------------------
-// Ten backend services; CPU deviation (percentage points) from a 50% baseline,
-// sampled every 5 minutes over a 10-hour window — 120 points per series.
+// Seeded generator: the browser has no seedable RNG
 function lcg(seed) {
   let s = seed >>> 0;
   return () => {
@@ -29,7 +26,14 @@ function lcg(seed) {
   };
 }
 
-const SERVICES = [
+// Columns: set these to your data's column names
+const SERVICE = "Service"; // role: series
+const TIME = "Time"; // role: date
+const CPU = "CPU deviation (pp)"; // role: value
+
+// Data: ten backend services, CPU deviation in percentage points from a 50%
+// baseline, sampled every 5 minutes over 10 hours (121 points per series)
+const names = [
   "api-gateway",
   "auth-service",
   "cache-primary",
@@ -41,39 +45,46 @@ const SERVICES = [
   "cdn-edge",
   "websocket-gw",
 ];
-const N_POINTS = 121; // 5-minute samples over a 10-hour window (00:00..10:00 inclusive)
-
-const labels = Array.from({ length: N_POINTS }, (_, i) => {
-  const totalMin = i * 5;
-  const h = String(Math.floor(totalMin / 60)).padStart(2, "0");
-  const m = String(totalMin % 60).padStart(2, "0");
-  return `${h}:${m}`;
-});
-
-const series = SERVICES.map((name, k) => {
+const data = names.flatMap((name, k) => {
   const rnd = lcg(1000 + k * 37);
   const amplitude = 15 + (k % 4) * 5;
   const period = 30 + (k % 3) * 10;
   const phase = k * 0.7;
-  const values = Array.from({ length: N_POINTS }, (_, i) => {
+  const rows = [];
+  for (let i = 0; i <= 120; i++) {
     const wave = amplitude * Math.sin((2 * Math.PI * i) / period + phase);
     const noise = (rnd() - 0.5) * 10;
     const spike = rnd() < 0.04 ? (rnd() < 0.5 ? 1 : -1) * amplitude * 1.4 : 0;
-    return wave + noise + spike;
-  });
-  const peak = Math.max(...values.map(Math.abs));
-  return { name, values, peak };
+    rows.push({
+      [SERVICE]: name,
+      [TIME]: new Date(Date.UTC(2024, 0, 1) + i * 5 * 60000).toISOString(),
+      [CPU]: wave + noise + spike,
+    });
+  }
+  return rows;
 });
 
-// Rows are ordered by peak magnitude (most volatile first) instead of the
-// data-generation order — gives the dense 10-row layout a clear focal point
-// at the top instead of leaving every row visually equal-weight.
-const orderedSeries = [...series].sort((a, b) => b.peak - a.peak);
+// Plot: one row per service, ordered by peak magnitude (most volatile first)
+const services = [...new Set(data.map((d) => d[SERVICE]))];
+const rowSeries = services.map((name) => {
+  const rows = data.filter((d) => d[SERVICE] === name);
+  const values = rows.map((d) => d[CPU]);
+  const peak = Math.max(...values.filter((v) => v != null).map(Math.abs));
+  return { name, values, peak };
+});
+const orderedSeries = rowSeries.sort((a, b) => b.peak - a.peak);
+const times = data.filter((d) => d[SERVICE] === services[0]).map((d) => d[TIME]);
+const labels = times.map((iso) => iso.slice(11, 16));
+const N_POINTS = labels.length;
 
-// --- Band color ramps (Imprint diverging, matching spec's "blue up / red down") ---
-const N_BANDS = 3; // per polarity — 6 bands total, within the spec's "2-4 bands" note
-const BAND_HEIGHT = 9; // deviation points per band
+// Three bands per polarity; each spans a third of the 90th percentile of |deviation|
+const N_BANDS = 3;
+const magnitudes = data.map((d) => Math.abs(d[CPU])).filter(Number.isFinite).sort((a, b) => a - b);
+const BAND_HEIGHT = Math.max(1, Math.round(magnitudes[Math.floor(0.9 * (magnitudes.length - 1))] / N_BANDS));
 
+// Imprint diverging ramp, page-colored midpoint: pale steps for small deviations, poles for large
+const BLUE = t.divFields[t.divFields.length - 1][1];
+const RED = t.divFields[0][1];
 function hexToRgb(hex) {
   const n = parseInt(hex.slice(1), 16);
   return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
@@ -84,9 +95,8 @@ function mix(hexA, hexB, frac) {
   const c = a.map((v, i) => Math.round(v + (b[i] - v) * frac));
   return `rgb(${c[0]}, ${c[1]}, ${c[2]})`;
 }
-
-const posColors = Array.from({ length: N_BANDS }, (_, i) => mix(t.pageBg, t.div[2], (i + 1) / N_BANDS));
-const negColors = Array.from({ length: N_BANDS }, (_, i) => mix(t.pageBg, t.div[0], (i + 1) / N_BANDS));
+const posColors = Array.from({ length: N_BANDS }, (_, i) => mix(t.pageBg, BLUE, (i + 1) / N_BANDS));
+const negColors = Array.from({ length: N_BANDS }, (_, i) => mix(t.pageBg, RED, (i + 1) / N_BANDS));
 
 // --- Layout ------------------------------------------------------------------
 // Append a wrapper instead of restyling #container directly — the harness sets
@@ -102,7 +112,7 @@ title.style.cssText = `color:${t.ink}; font-size:22px; font-weight:600; margin-b
 root.appendChild(title);
 
 const subtitle = document.createElement("div");
-subtitle.textContent = "CPU deviation from 50% baseline · 10 services · 5-minute samples over 10 hours";
+subtitle.textContent = `${CPU} from 50% baseline · each band = ${BAND_HEIGHT} pp · ${services.length} services · 5-minute samples over 10 hours`;
 subtitle.style.cssText = `color:${t.inkSoft}; font-size:16px; margin-bottom:12px;`;
 root.appendChild(subtitle);
 
@@ -135,44 +145,6 @@ const rowsWrap = document.createElement("div");
 rowsWrap.style.cssText = "display:flex; flex-direction:column; flex:1 1 auto; min-height:0; gap:5px;";
 root.appendChild(rowsWrap);
 
-function makeBandLayer(parent, values, bandIndex, color) {
-  const canvas = document.createElement("canvas");
-  canvas.style.cssText = "position:absolute; inset:0; width:100%; height:100%;";
-  parent.appendChild(canvas);
-  new Chart(canvas, {
-    type: "line",
-    data: {
-      labels,
-      datasets: [
-        {
-          data: values,
-          borderWidth: 0,
-          fill: "start",
-          backgroundColor: color,
-          pointRadius: 0,
-          tension: 0,
-        },
-      ],
-    },
-    options: {
-      responsive: true,
-      maintainAspectRatio: false,
-      animation: false,
-      layout: { padding: 0 },
-      plugins: { legend: { display: false }, title: { display: false }, tooltip: { display: false } },
-      scales: {
-        x: { type: "category", offset: false, display: false, grid: { display: false } },
-        y: {
-          min: bandIndex * BAND_HEIGHT,
-          max: (bandIndex + 1) * BAND_HEIGHT,
-          display: false,
-          grid: { display: false },
-        },
-      },
-    },
-  });
-}
-
 orderedSeries.forEach((s) => {
   const row = document.createElement("div");
   row.style.cssText = "display:flex; align-items:stretch; flex:1 1 auto; min-height:0;";
@@ -186,11 +158,43 @@ orderedSeries.forEach((s) => {
   plotWrap.style.cssText = `position:relative; flex:1 1 auto; min-width:0; background:${t.grid}; border-radius:2px;`;
   row.appendChild(plotWrap);
 
-  const posValues = s.values.map((v) => Math.max(v, 0));
-  const negValues = s.values.map((v) => Math.max(-v, 0));
+  const posValues = s.values.map((v) => (v == null ? null : Math.max(v, 0)));
+  const negValues = s.values.map((v) => (v == null ? null : Math.max(-v, 0)));
 
-  for (let i = 0; i < N_BANDS; i++) makeBandLayer(plotWrap, posValues, i, posColors[i]);
-  for (let i = 0; i < N_BANDS; i++) makeBandLayer(plotWrap, negValues, i, negColors[i]);
+  // Layer one transparent line chart per band; its y-scale is clamped to the band's window
+  [posValues, negValues].forEach((values, polarity) => {
+    const colors = polarity === 0 ? posColors : negColors;
+    for (let bandIndex = 0; bandIndex < N_BANDS; bandIndex++) {
+      const canvas = document.createElement("canvas");
+      canvas.style.cssText = "position:absolute; inset:0; width:100%; height:100%;";
+      plotWrap.appendChild(canvas);
+      new Chart(canvas, {
+        type: "line",
+        data: {
+          labels,
+          datasets: [
+            { data: values, borderWidth: 0, fill: "start", backgroundColor: colors[bandIndex], pointRadius: 0, tension: 0 },
+          ],
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          animation: false,
+          layout: { padding: 0 },
+          plugins: { legend: { display: false }, title: { display: false }, tooltip: { display: false } },
+          scales: {
+            x: { type: "category", offset: false, display: false, grid: { display: false } },
+            y: {
+              min: bandIndex * BAND_HEIGHT,
+              max: (bandIndex + 1) * BAND_HEIGHT,
+              display: false,
+              grid: { display: false },
+            },
+          },
+        },
+      });
+    }
+  });
 
   rowsWrap.appendChild(row);
 });
