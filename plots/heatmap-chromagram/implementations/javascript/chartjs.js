@@ -1,7 +1,7 @@
 // anyplot.ai
 // heatmap-chromagram: Music Chromagram (Pitch Class Distribution over Time)
-// Library: chartjs 4.4.7 | JavaScript 22.22.3
-// Quality: pending | Created: 2026-06-24
+// Library: chartjs 4.6.1 | JavaScript 22.23.5
+// Quality: 88/100 | Updated: 2026-12-16
 
 //# anyplot-orientation: landscape
 
