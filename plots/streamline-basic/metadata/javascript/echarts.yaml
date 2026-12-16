@@ -2,57 +2,54 @@ library: echarts
 language: javascript
 specification_id: streamline-basic
 created: '2026-09-09T19:04:53Z'
-updated: '2026-09-09T19:22:28Z'
+updated: '2026-12-16T19:30:29Z'
 generated_by: claude-sonnet
-workflow_run: 34392068443
+workflow_run: 49883391620
 issue: 2861
-language_version: 22.23.2
+language_version: 22.23.5
 library_version: 6.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/streamline-basic/javascript/echarts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/streamline-basic/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/streamline-basic/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/streamline-basic/javascript/echarts/plot-dark.html
-quality_score: 75
+quality_score: 84
 review:
   strengths:
-  - Genuine RK4-traced closed loops in all four Taylor-Green cells, smooth and non-crossing
-  - Native ECharts arrow symbols on a second lines series show each cell's rotation
-    sense
-  - Line width grows with mean speed as the Notes allow
+  - Genuine RK4-traced closed loops in all four Taylor-Green cells, six per cell from
+    the center out to the separatrices, smooth and never crossing
+  - Color from t.seqMarks via rampAt with the theme's own stops, explained by a native
+    continuous visualMap color bar named Speed
+  - Line width grows with mean speed (1.6-4 px) as the Notes allow
+  - One native ECharts 'arrow' symbol per loop, rotated with symbolRotate in pixel
+    space and staggered so neighboring arrowheads never stack
+  - Field read from tidy x/y/u/v records with bilinear interpolation, so the file
+    adapts to any gridded field
   weaknesses:
-  - 'VQ-03 (dark): streamlines drawn at the lines series'' default 0.5 opacity in
-    dark blue-teal nearly vanish on #1A1A17 → opacity 1 with the dark marks stops.
-    Likely cause: lineStyle without opacity and t.seq colors.'
-  - 'VQ-07 (both): line colors interpolate the legacy two-stop t.seq ramp, the same
-    in both themes → sample t.seqMarks with rampAt. Likely cause: hexToRgb(t.seq[0])
-    / t.seq[1].'
-  - 'VQ-06 (both): axis titles are the bare ''x'' and ''y'' → ''x position'' / ''y
-    position''. Likely cause: name: ''x'' / ''y''.'
-  - 'SC-02 (both): arrow shafts are straight 0.22-unit chords that leave the curve
-    on the inner loops (C3) → take both shaft points from the path. Likely cause:
-    arrowAt halfLen 0.11.'
-  - 'SC-04 (both): color encodes mean speed but no color bar explains it → a visualMap
-    color bar naming speed. Likely cause: no visualMap.'
-  - 'DQ-01 (both): the separatrices along x=0, y=0 and the cell-corner saddles stay
-    as a blank cross → seeds out near the cell boundaries. Likely cause: radii stop
-    at 1.45.'
-  - 'Suggestion: hide the 3.2 boundary tick labels (showMinLabel/showMaxLabel false)
-    so they do not crowd the 3 ticks.'
+  - 'CQ-01 (code): line 54 defines the `at` function inside velocity() (lines 45-56),
+    a nested helper → hoist `at` to a top-level helper taking (g, i, j, a, b), or
+    inline the two bilinear sums. Likely cause: closure over the cell indices.'
+  - 'Suggestion: color each arrowhead with its own line''s mean-speed color, so that
+    a violet arrowhead does not sit on a blue loop (e.g. near (1.5, 0.05) and (-1.6,
+    -3.0)).'
+  - 'Suggestion: hide the +-3.2 boundary tick labels (axisLabel showMinLabel/showMaxLabel
+    false) so they do not crowd the 3 ticks.'
+  - 'Suggestion: set axisLine.onZero false so the axis lines sit on the plot frame
+    instead of crossing the field at x=0 and y=0.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1.
-      Chrome: dark title 'streamline-basic · javascript · echarts · anyplot.ai', gray 'x' / 'y' axis titles, ticks -3.2 to 3.2 (3.2 crowds 3), axis lines through zero; all readable.
-      Data: 20 nested closed loops in four cells, translucent teal (inner) to slate blue (outer), width growing outward; arrowheads at each loop's midpoint, some shafts leaving the curve on the inner loops; no color bar; blank cross along x=0, y=0.
+      Chrome: dark title 'streamline-basic · javascript · echarts · anyplot.ai', gray 'x position' / 'y position' axis titles, ticks -3.2 to 3.2 (the 3.2 labels sit close to 3), axis lines crossing at zero, subtle grid; color bar on the right, labelled 'Speed 1.0' on top and '0.0' at the bottom; all readable.
+      Data: 24 nested closed loops, six per Taylor-Green cell, opaque, from brand green (inner, slow) through teal to deep blue/violet (outer, fast); width grows with speed; one filled arrowhead per loop, staggered, pointing with the flow (top-right cell counterclockwise, top-left clockwise). The ramp's low end is #009E73.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: light title, ticks and axis titles, readable; no dark-on-dark text.
-      Data: same loops in the same two-stop colors at half opacity; the dark blue outer loops are faint against the page.
-      Legibility verdict: PASS (text), lines low-contrast
+      Chrome: light title, axis titles, ticks and color-bar labels, readable; no dark-on-dark text; grid subtle.
+      Data: the same loops and arrowheads on the dark marks stops (brand green to teal to pale blue; color bar runs olive -> green -> pale blue), so the continuous ramp flips as it should; all lines opaque and clearly visible.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 25
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -60,70 +57,76 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 22, axis names 16, ticks 14, all set explicitly; readable in
-          both themes
+        comment: Title 22, axis names 16, ticks 14, color-bar labels 16, all set explicitly;
+          readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; closed loops stay separate
+        comment: No text collisions; the 24 loops stay separate and each arrowhead
+          sits on its own loop
       - id: VQ-03
         name: Element Visibility
-        score: 3
+        score: 6
         max: 6
-        passed: false
-        comment: Lines drawn at the lines series' default half opacity in dark blue-teal
-          fade into the dark page (defect line)
+        passed: true
+        comment: Opaque lines 1.6-4 px on the marks ramp read clearly on both pages;
+          22 px arrowheads visible without dominating
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Ramp varies in lightness; no red-green signal
+        comment: Ramp varies in lightness and hue; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square canvas well used
+        comment: Square canvas well filled; plot area plus color bar balanced, nothing
+          cut off
       - id: VQ-06
         name: Axis Labels & Title
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Bare 'x' / 'y' axis titles (defect line)
+        passed: true
+        comment: '''x position'' / ''y position'' and a ''Speed'' color bar; the field
+          is dimensionless, so no unit applies'
       - id: VQ-07
         name: Palette Compliance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Legacy two-stop t.seq ramp, same in both themes (defect line)
+        passed: true
+        comment: t.seqMarks sampled with rampAt per theme (green to deep blue/violet
+          on light, olive to pale blue on dark); backgrounds correct
     design_excellence:
-      score: 8
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 4
         max: 8
-        passed: true
-        comment: 'Style-guide baseline: tokens, explicit sizes, centered title'
+        passed: false
+        comment: 'Style-guide baseline: tokens, explicit sizes, centered title; nothing
+          beyond it'
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 3
         max: 6
         passed: false
-        comment: Spine and grid rules met; 3.2 boundary ticks crowd the 3 ticks
+        comment: Arrowheads staggered along the loops (0.15 + 0.12k + 0.06cell) so
+          neighbors never stack; color bar sized to the plot height
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Speed hierarchy from the color/width encodings the Notes allow; no
-          further focal point
+        comment: Speed hierarchy comes from the color and width encodings the Notes
+          allow; no further focal point
     spec_compliance:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -135,35 +138,35 @@ review:
           arrow encodings
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: Arrow shafts are straight chords that leave the curve on the inner
-          loops (C3, defect line)
+        passed: true
+        comment: 'C1-C4 met: smooth non-crossing loops, seeds out to the separatrices,
+          sparse arrows on the curves pointing with the field, color bar naming speed,
+          width growing with speed'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Axes fit the field at +-3.2
+        comment: Axes fit the +-pi field; marks at their integrated positions
       - id: SC-04
         name: Title & Legend
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Title correct; color encodes speed but no color bar explains it (defect
-          line)
+        passed: true
+        comment: Title format correct; color bar names Speed
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: Separatrices and cell-corner saddles left as a blank cross (defect
-          line)
+        passed: true
+        comment: All four counter-rotating Taylor-Green cells traced from the center
+          out to the cell boundaries
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -175,19 +178,20 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Speeds 0-1 correct; rotation alternates between cells as the field
-          requires
+        comment: 'Checked: speeds 0-1 (max |u,v| = 1); rotation alternates between
+          cells (top-right counterclockwise, top-left clockwise), as u = sin x cos
+          y, v = -cos x sin y requires'
     code_quality:
-      score: 10
+      score: 9
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 3
+        score: 2
         max: 3
-        passed: true
-        comment: Top to bottom; velocity, traceStreamline, arrowAt are short math/layout
-          helpers, no nesting
+        passed: false
+        comment: Top to bottom with short helpers, but velocity() nests an `at` function
+          (defect line)
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -205,7 +209,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: RK4 has no ECharts call; nothing a shorter form replaces
+        comment: RK4 and bilinear lookup have no ECharts call; rampAt + 256 samples
+          are the library prompt's mandated helper
       - id: CQ-05
         name: Output & API
         score: 1
@@ -213,42 +218,38 @@ review:
         passed: true
         comment: Mount-node contract, animation false
     library_mastery:
-      score: 5
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 3
+        score: 4
         max: 5
-        passed: true
-        comment: lines series with polyline and per-line lineStyle; colors interpolated
-          by hand, no visualMap
+        passed: false
+        comment: lines series with polyline coords and per-line lineStyle, continuous
+          visualMap as the color bar, scatter with the built-in 'arrow' symbol
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: Second lines series with symbol ['none','arrow'] draws the arrows
-          natively
+        comment: ECharts' lines series (polyline) plus symbolRotate on native arrow
+          symbols, rotated in pixel space
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-567e6a01f7
-  last_kept:
-    pr: 22559
-    code: criterion_below
-    note: '#22559 was kept because it scored below the live version''s re-score on
-      these criteria: CQ-01 2 < 3: traceStreamline (line 71) nests a unit function
-      (line 72) inside it (defect line); CQ-04 1 < 2: Color-bar end values drawn as
-      hand-placed graphic text at pixel offsets that the visualMap text option replaces
-      (defect line); RK4 and bilinear interpolation have no ECharts call. Do not score
-      lower than the live version on them.'
+  rendered_at: '2026-12-16T19:26:08Z'
 impl_tags:
   dependencies: []
   techniques:
-  - numerical-integration
+  - colorbar
+  - layer-composition
+  - html-export
   patterns:
   - data-generation
-  - iteration-over-groups
-  dataprep: []
+  - matrix-construction
+  dataprep:
+  - interpolation
+  - normalization
   styling:
   - custom-colormap
