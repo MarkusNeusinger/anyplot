@@ -2,59 +2,56 @@ library: highcharts
 language: javascript
 specification_id: heatmap-chromagram
 created: '2026-06-24T13:35:51Z'
-updated: '2026-06-24T13:55:20Z'
+updated: '2026-12-16T12:38:52Z'
 generated_by: claude-sonnet
-workflow_run: 28101328517
+workflow_run: 49796936212
 issue: 4564
-language_version: 22.22.3
-library_version: 12.6.0
+language_version: 22.23.5
+library_version: 13.1.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-chromagram/javascript/highcharts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-chromagram/javascript/highcharts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-chromagram/javascript/highcharts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-chromagram/javascript/highcharts/plot-dark.html
-quality_score: 81
+quality_score: 82
 review:
   strengths:
-  - Deterministic LCG (seed 42) with realistic attack/decay envelopes and off-chord
-    leakage
-  - I-V-vi-IV progression in C, a recognizable and neutral musical example
-  - Color bar labels at round values 0.0 / 0.5 / 1.0 aligned exactly to the plot height
-  - Theme tokens threaded through all chrome; text readable in both renders
+  - Stacked core column series, one per pitch class, carry every frame's energy, so
+    Highcharts draws the cells (lines 166-171)
+  - Cells and color bar on the theme's t.seqFields stops, with a clear lightness ramp
+    in both renders
+  - Chord segmentation through native xAxis plotBands labels and plotLines rather
+    than renderer calls
+  - Deterministic LCG (seed 42) with attack/decay envelopes and off-chord leakage
+    over an I-V-vi-IV progression
+  - Theme tokens threaded through all chrome; every text readable in both renders
   weaknesses:
-  - 'VQ-07 (both): cells and color bar use the earlier two-stop imprint_seq (t.seq,
-    #009E73 to #4467A3), identical in both themes → the theme''s fields stops, colorAxis/gradient
-    stops t.seqFields. Likely cause: seqColor() at lines 48–54 interpolates t.seq[0]
-    to t.seq[1].'
-  - 'VQ-04 (both): low (#009E73) and high (#4467A3) energy are of close lightness,
-    so the chord bands stand out by hue alone and read weakly for CVD viewers → a
-    ramp that changes lightness from low to high, as the t.seqFields stops do. Likely
-    cause: the two-stop t.seq ramp in seqColor().'
-  - 'LM-01 (code): lines 120–127 paint every heatmap cell with chart.renderer.rect()
-    beside a placeholder scatter series (lines 59, 100–108) whose 12 points hold no
-    energy, so the file draws the data → hand the values to a core series: one stacked
-    `column` series per pitch class (pointPadding 0, groupPadding 0, borderWidth 0,
-    points {x: time, y: 1, value: energy}) with `colorKey: ''value''` and a core `colorAxis`
-    with the Imprint stops, which also draws the color bar. Likely cause: the heatmap
-    module is not loaded, and the renderer was used instead of a core series.'
-  - 'Suggestion: chord labels at 13px could match the 14px tick labels for uniform
-    typography.'
-  - 'Suggestion: the 80-rect stepped color bar (lines 137–144) could be one rect with
-    a linearGradient fill on the same stops.'
+  - 'CQ-04, LM-01 (code): rampColor() (lines 58-67) interpolates t.seqFields by hand
+    for every cell, and the color bar is a one-point gradient column on a hidden second
+    xAxis and an extra yAxis (lines 115, 135-150, 172-180) → give each point {x, y:
+    1, value: energy} with colorKey: ''value'' and a core colorAxis {min: 0, max:
+    energyTop, stops: t.seqFields}, whose legend draws the color bar. Likely cause:
+    colors computed in the file instead of handed to colorAxis.'
+  - 'Suggestion: size the cells with pointRange: frameWidth (or derive the width from
+    chart.plotWidth) instead of plotWidth / times.length from guessed margins; the
+    cells sit about a quarter frame left of their times, visible where a chord change
+    meets its dashed divider.'
+  - 'Suggestion: chord names could use t.inkSoft at a lighter weight so the cells
+    stay the focal layer.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, correct.
-      Chrome: mandated title bold dark; 'Pitch Class' and 'Time (s)' axis titles, tick labels C..B and 0..8, bold chord names 'C maj', 'G maj', 'Am', 'F maj' above the sections, color bar titled 'Energy' with labels 1.0 / 0.5 / 0.0. All readable.
-      Data: 80 x 12 cells colored on a two-stop ramp from brand green #009E73 (low) to blue #4467A3 (high). Chord bands C-E-G, G-B-D, A-C-E, F-A-C visible at 0–2, 2–4, 4–6, 6–8 s with dashed dividers, but low and high energy differ mainly in hue, with little lightness contrast.
+      Chrome: mandated title bold dark ink; 'Pitch class' and 'Time (s)' axis titles, tick labels C..B and 0..8, bold chord names 'C maj', 'G maj', 'Am', 'F maj' above the four sections, color bar at the right titled 'Energy' (rotated) with 0.0 / 0.5 / 1.0. All readable.
+      Data: 80 x 12 cells on the light t.seqFields ramp, pale mint (low) through teal to dark navy (high). Bands C-E-G (0-2 s), G-B-D (2-4 s), A-C-E (4-6 s), F-A-C (6-8 s) stand out by lightness; thin dashed dividers at 2, 4, 6 s. Cells sit about a quarter frame left of the dividers.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, correct.
-      Chrome: title and chord names in light ink, axis titles, ticks and color-bar labels in light inkSoft; no dark-on-dark text.
-      Data: cell and color-bar colors identical to the light render: the same green-to-blue ramp in both themes rather than per-theme stops.
+      Chrome: title and chord names in light ink, axis titles, ticks and color-bar labels in light inkSoft; no dark-on-dark text; dividers in light dashes.
+      Data: cells on the dark t.seqFields stops, dark olive (low) through teal to pale blue (high), so chord bands are bright on a dark field; the ramp flips per theme as intended.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -62,71 +59,71 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All sizes set explicitly; chord labels 13px beside 14px ticks read
-          fine; all readable in both themes
+        comment: Title 22px, axis titles 16px, ticks and color-bar labels 14px, chord
+          names 14px bold; all readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions
+        comment: No text collisions; chord names sit clear above the cells
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 80 x 12 cells tile the plot; chord bands visible
+        comment: 80 x 12 cells tile the plot; chord bands stand out in both themes
       - id: VQ-04
         name: Color Accessibility
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Low and high energy end in green and blue of close lightness, so
-          energy reads mainly by hue (defect line)
+        passed: true
+        comment: t.seqFields ramp changes lightness from low to high, so energy reads
+          without hue
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Heatmap fills the canvas; color bar close at the right
+        comment: Heatmap fills the canvas; color bar close at the right; nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Time (s)'' with unit, ''Pitch Class'', ''Energy'''
+        comment: '''Time (s)'' with unit, ''Pitch class'', ''Energy'''
       - id: VQ-07
         name: Palette Compliance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: 'Earlier two-stop imprint_seq (t.seq, #009E73 to #4467A3), the same
-          in both themes, instead of the theme''s fields stops (defect line)'
+        passed: true
+        comment: 'Cells and color bar on the theme''s t.seqFields stops (light: mint
+          to navy; dark: olive to pale blue); backgrounds correct'
     design_excellence:
-      score: 13
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
         passed: false
-        comment: 'Beyond baseline: bold ink chord names over inkSoft chrome, color
-          bar aligned to the plot height'
+        comment: 'Style-guide baseline: explicit sizes, ink/inkSoft hierarchy; nothing
+          beyond'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 2
         max: 6
         passed: false
-        comment: 'Beyond baseline: no grid for a filled matrix, thin top/right frame,
-          0.5 px cell overlap avoids seams, color bar framed'
+        comment: No grid for a filled matrix, spines as required; nothing beyond the
+          baseline
       - id: DE-03
         name: Data Storytelling
         score: 4
         max: 6
         passed: false
-        comment: Chord names and dashed dividers segment the progression so the bands
-          read as chords
+        comment: Chord names above each section and dashed dividers at 2/4/6 s segment
+          the progression so the bands read as chords
     spec_compliance:
       score: 15
       max: 15
@@ -142,20 +139,21 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'C1–C4 all shown: 12 labeled rows C to B, 80 frames over 0–8 s, sequential
+        comment: 'C1-C4 shown: 12 labeled rows C to B, 80 frames over 0-8 s, sequential
           map with ''Energy'' color bar, chord bands'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Time on x, pitch on y, color bar ticks at round 0.0/0.5/1.0
+        comment: Time on x, pitch on y, color bar 0.0/0.5/1.0; cells sit about a quarter
+          frame early (under 0.5 % of the axis), no deduction
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title; color bar is the key
+        comment: Mandated title; the color bar is the key
     data_quality:
       score: 15
       max: 15
@@ -165,7 +163,7 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Four chords, leakage, attack/decay
+        comment: Four chords, off-chord leakage, attack/decay envelopes
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -177,10 +175,11 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: chord tones per section (lines 12–17) against the render;
-          energies within the 0–1 bar; 10 frames/s. No check values in the spec'
+        comment: 'Checked: chord tones per section (lines 14-19) against the render
+          (C-E-G, G-B-D, A-C-E, F-A-C); energies within the 0-1 bar; 10 frames/s.
+          No check values in the spec'
     code_quality:
-      score: 10
+      score: 9
       max: 10
       items:
       - id: CQ-01
@@ -188,7 +187,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top to bottom with short helpers (rand, h2r, seqColor)
+        comment: Top to bottom, short rand and rampColor helpers
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -203,10 +202,11 @@ review:
         comment: No imports
       - id: CQ-04
         name: Code Elegance
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: Appropriate; no fake UI
+        passed: false
+        comment: rampColor() and a gradient column on hidden axes rebuild what core
+          colorAxis computes (defect line)
       - id: CQ-05
         name: Output & API
         score: 1
@@ -214,43 +214,38 @@ review:
         passed: true
         comment: Mount-node contract, animation off
     library_mastery:
-      score: 0
+      score: 3
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 0
+        score: 2
         max: 5
         passed: false
-        comment: 'The file draws the data: renderer rects beside a placeholder scatter
-          series (defect line)'
+        comment: Library draws the data with stacked core column series, but colors
+          are precomputed hex instead of colorKey + colorAxis, and the color bar is
+          a fake series (defect line)
       - id: LM-02
         name: Distinctive Features
-        score: 0
+        score: 1
         max: 5
         passed: false
-        comment: The file draws the data, so no Library Mastery points
+        comment: xAxis plotBands labels and plotLines for chord segmentation; nothing
+          beyond the defaults
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-61624e3655
-  last_kept:
-    pr: 21467
-    code: regression
-    note: '#21467 was kept because the review found it worse than the live version
-      here: Color-bar ticks moved from round values 0.0 / 0.5 / 1.0 to the data''s
-      min/mid/max 0.03 / 0.49 / 0.95, which a reader cannot read a value off as easily
-      (color-bar labels at the right, both renders). Keep these as the live version
-      has them.'
-  drawn_by_file: file
+  rendered_at: '2026-12-16T12:34:37Z'
 impl_tags:
   dependencies: []
   techniques:
   - colorbar
   - annotations
+  - manual-ticks
   - html-export
   patterns:
   - data-generation
-  - matrix-construction
+  - iteration-over-groups
   dataprep: []
   styling:
-  - custom-colormap
+  - publication-ready
