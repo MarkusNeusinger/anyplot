@@ -1,23 +1,25 @@
 // anyplot.ai
 // line-styled: Styled Line Plot
-// Library: echarts 6.1.0 | JavaScript 22.23.2
-// Quality: 84/100 | Created: 2026-09-05
+// Library: echarts 6.1.0 | JavaScript 22.23.5
+// Quality: 84/100 | Updated: 2026-12-16
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic) ----------------------------------------
-// Daily average temperature by city over one year (day-of-year 1-365, °C).
-// Seasonal cycle (annual cosine) plus small monthly/weekly wobbles so the
-// four line styles stay distinguishable across many segments, not just
-// twelve monthly points.
-const monthNames = [
-  "Jan", "Feb", "Mar", "Apr", "May", "Jun",
-  "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
+// Columns: set these to your data's column names
+const DAY = "Date";  // role: x
+const CITIES = ["Berlin", "Madrid", "Oslo", "Cairo"];  // role: y_
+const TEMP_TITLE = "Avg. Temperature (°C)";  // role: extra
+
+// Data: replace this block with your own records, one object per row
+// Daily average temperature by city over one year (2023, °C): an annual
+// cosine plus small short-period wobbles so the four line styles stay
+// distinguishable across many segments, not just twelve monthly points.
+const climate = [
+  { mean: 10, amplitude: 10, peakDay: 208 },
+  { mean: 17, amplitude: 10, peakDay: 208 },
+  { mean: 7, amplitude: 11, peakDay: 208 },
+  { mean: 21.5, amplitude: 7.5, peakDay: 208 },
 ];
-const monthStarts = [1, 32, 60, 91, 121, 152, 182, 213, 244, 274, 305, 335];
-
-const days = Array.from({ length: 365 }, (_, i) => i + 1);
-
 function seasonalTemp(mean, amplitude, peakDay, day) {
   const annual = amplitude * Math.cos((2 * Math.PI * (day - peakDay)) / 365);
   const wobble =
@@ -25,24 +27,22 @@ function seasonalTemp(mean, amplitude, peakDay, day) {
     0.6 * Math.cos((2 * Math.PI * day) / 23);
   return Math.round((mean + annual + wobble) * 10) / 10;
 }
+const data = Array.from({ length: 365 }, (_, i) => ({
+  [DAY]: new Date(Date.UTC(2023, 0, i + 1)).toISOString().slice(0, 10),
+  ...Object.fromEntries(
+    CITIES.map((name, k) => [name, seasonalTemp(climate[k].mean, climate[k].amplitude, climate[k].peakDay, i + 1)]),
+  ),
+}));
 
-const cities = [
-  { name: "Berlin", mean: 10, amplitude: 10, peakDay: 208 },
-  { name: "Madrid", mean: 17, amplitude: 10, peakDay: 208 },
-  { name: "Oslo", mean: 7, amplitude: 11, peakDay: 208 },
-  { name: "Cairo", mean: 21.5, amplitude: 7.5, peakDay: 208 },
-];
-const seriesData = cities.map((city) =>
-  days.map((day) => seasonalTemp(city.mean, city.amplitude, city.peakDay, day)),
-);
-
+// Plot: reads only data and the constants above
+const days = data.map((d) => d[DAY]);
 const dashPatterns = ["solid", "dashed", "dotted", [8, 4, 2, 4]];
 const lineWidth = 3;
+const monthLabel = (iso) =>
+  new Date(iso).toLocaleString("en-US", { month: "short", timeZone: "UTC" });
 
-// --- Init --------------------------------------------------------------------
 const chart = echarts.init(document.getElementById("container"));
 
-// --- Option --------------------------------------------------------------------
 chart.setOption({
   animation: false,
   color: t.palette,
@@ -67,15 +67,8 @@ chart.setOption({
     axisLabel: {
       color: t.inkSoft,
       fontSize: 14,
-      interval: (index, value) => monthStarts.includes(Number(value)),
-      formatter: (value) => {
-        const day = Number(value);
-        let month = monthNames[0];
-        for (let i = 0; i < monthStarts.length; i++) {
-          if (day >= monthStarts[i]) month = monthNames[i];
-        }
-        return month;
-      },
+      interval: (index, value) => String(value).endsWith("-01"),
+      formatter: (value) => monthLabel(value),
     },
     axisLine: { onZero: false, lineStyle: { color: t.inkSoft } },
     axisTick: { show: false },
@@ -83,7 +76,7 @@ chart.setOption({
   },
   yAxis: {
     type: "value",
-    name: "Avg. Temperature (°C)",
+    name: TEMP_TITLE,
     nameLocation: "middle",
     nameGap: 55,
     nameTextStyle: { color: t.ink, fontSize: 15 },
@@ -92,12 +85,12 @@ chart.setOption({
     axisTick: { show: false },
     splitLine: { lineStyle: { color: t.grid } },
   },
-  series: cities.map((city, i) => ({
-    name: city.name,
+  series: CITIES.map((city, i) => ({
+    name: city,
     type: "line",
-    data: seriesData[i],
-    lineStyle: { type: dashPatterns[i], width: lineWidth, color: t.palette[i] },
-    itemStyle: { color: t.palette[i] },
+    data: data.map((d) => d[city] ?? null),
+    lineStyle: { type: dashPatterns[i % dashPatterns.length], width: lineWidth, color: t.palette[i % t.palette.length] },
+    itemStyle: { color: t.palette[i % t.palette.length] },
     symbol: "none",
   })),
 });
