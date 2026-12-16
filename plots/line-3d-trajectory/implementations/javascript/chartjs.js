@@ -9,26 +9,28 @@ const t = window.ANYPLOT_TOKENS;
 // Columns: set these to your data's column names
 const X = "X position (1000 km)"; // role: x
 const Y = "Y position (1000 km)"; // role: y
-const Z = "Altitude (1000 km)"; // role: z
+const Z = "Z position (1000 km)"; // role: z
 const ELAPSED = "Elapsed time (h)"; // role: color
 
 // Data: replace this block with your own records, one object per row
-// A decaying satellite orbit spiraling inward and down toward re-entry
+// A decaying satellite orbit: an inclined circular plane through the Earth's center (X, Y, Z are
+// Earth-centered), the radius shrinking from 2,600 km to 80 km above the 6,371 km surface
 const POINT_COUNT = 260;
 const REVOLUTIONS = 3.5;
 const DURATION_H = 18;
-const data = [];
-for (let i = 0; i < POINT_COUNT; i++) {
+const EARTH_RADIUS = 6.371;
+const INCLINATION = (130 * Math.PI) / 180;
+const data = Array.from({ length: POINT_COUNT }, (_, i) => {
   const progress = i / (POINT_COUNT - 1);
   const angle = progress * REVOLUTIONS * 2 * Math.PI;
-  const radius = 6.4 - 5.2 * progress;
-  data.push({
+  const radius = EARTH_RADIUS + 2.6 - 2.52 * Math.pow(progress, 1.4);
+  return {
     [X]: radius * Math.cos(angle),
-    [Y]: radius * Math.sin(angle),
-    [Z]: 5.5 * Math.pow(1 - progress, 1.3),
+    [Y]: radius * Math.sin(angle) * Math.cos(INCLINATION),
+    [Z]: radius * Math.sin(angle) * Math.sin(INCLINATION),
     [ELAPSED]: progress * DURATION_H,
-  });
-}
+  };
+});
 
 // Plot: reads only data and the constants above
 // Chart.js has no 3D chart type, so every (x, y, z) point is projected onto the 2D canvas with an
@@ -44,7 +46,15 @@ const magnitude = 10 ** Math.floor(Math.log10(rawStep));
 const tickStep = [1, 2, 5, 10].map((m) => m * magnitude).find((s) => s >= rawStep);
 const times = data.map((d) => d[ELAPSED]);
 const [timeLow, timeHigh] = [Math.min(...times), Math.max(...times)];
-const seqRgb = t.seq.map((hex) => [16, 8, 0].map((shift) => (parseInt(hex.slice(1), 16) >> shift) & 255));
+// The color at v (0..1) along the Imprint marks ramp's [position, hex] stops
+const rampAt = (stops, v) => {
+  const x = Math.min(1, Math.max(0, v));
+  const i = Math.max(1, stops.findIndex(([p]) => p >= x));
+  const [[p0, c0], [p1, c1]] = [stops[i - 1], stops[i]];
+  const f = (x - p0) / (p1 - p0);
+  const ch = (c, k) => parseInt(c.slice(1 + 2 * k, 3 + 2 * k), 16);
+  return "#" + [0, 1, 2].map((k) => Math.round(ch(c0, k) + (ch(c1, k) - ch(c0, k)) * f).toString(16).padStart(2, "0")).join("");
+};
 
 const camera = { azimuth: Math.PI / 4, elevation: Math.PI / 5.5, zoom: 1 };
 
@@ -115,9 +125,9 @@ const axisLabelPlugin = {
       const [tx, ty] = px(axis.tip);
       const len = Math.hypot(tx - ox, ty - oy) || 1;
       const [ux, uy] = [(tx - ox) / len, (ty - oy) / len];
-      // Floor axes: away from the floor's center; the altitude axis: to the left
-      const isAltitude = axis.name === Z;
-      const away = isAltitude ? uy : -uy * ((ox + tx) / 2 - cx) + ux * ((oy + ty) / 2 - cy);
+      // Floor axes: away from the floor's center; the vertical axis: to the left
+      const isVertical = axis.name === Z;
+      const away = isVertical ? uy : -uy * ((ox + tx) / 2 - cx) + ux * ((oy + ty) / 2 - cy);
       const outward = away >= 0 ? 1 : -1;
       const [dx, dy] = [-uy * outward, ux * outward];
       ctx.fillStyle = t.inkSoft;
@@ -138,6 +148,35 @@ const axisLabelPlugin = {
       ctx.textBaseline = uy < -0.3 ? "bottom" : uy > 0.3 ? "top" : "middle";
       ctx.fillText(axis.name, tx + ux * 12, ty + uy * 12);
     }
+
+    // Color bar: the marks ramp from the first to the last elapsed time
+    const { left, right, bottom } = chart.chartArea;
+    const barWidth = 520;
+    const barX = (left + right) / 2 - barWidth / 2;
+    const barY = bottom + 52;
+    const gradient = ctx.createLinearGradient(barX, 0, barX + barWidth, 0);
+    t.seqMarks.forEach(([p, hex]) => gradient.addColorStop(p, hex));
+    ctx.fillStyle = gradient;
+    ctx.fillRect(barX, barY, barWidth, 22);
+    ctx.strokeStyle = t.inkSoft;
+    ctx.lineWidth = 1;
+    ctx.strokeRect(barX, barY, barWidth, 22);
+    ctx.fillStyle = t.inkSoft;
+    ctx.font = "18px sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "top";
+    for (let k = 0; k <= 3; k++) {
+      const x = barX + (barWidth * k) / 3;
+      ctx.beginPath();
+      ctx.moveTo(x, barY + 22);
+      ctx.lineTo(x, barY + 28);
+      ctx.stroke();
+      ctx.fillText(String(Math.round(timeLow + ((timeHigh - timeLow) * k) / 3)), x, barY + 31);
+    }
+    ctx.fillStyle = t.ink;
+    ctx.font = "20px sans-serif";
+    ctx.textBaseline = "bottom";
+    ctx.fillText(ELAPSED, (left + right) / 2, barY - 8);
     ctx.restore();
   },
 };
@@ -163,8 +202,7 @@ const chart = new Chart(canvas, {
           borderColor: (ctx) => {
             const time = (data[ctx.p0DataIndex][ELAPSED] + data[ctx.p1DataIndex][ELAPSED]) / 2;
             const ratio = timeHigh > timeLow ? (time - timeLow) / (timeHigh - timeLow) : 0;
-            const [r, g, b] = seqRgb[0].map((c, k) => Math.round(c + (seqRgb[1][k] - c) * ratio));
-            return `rgb(${r}, ${g}, ${b})`;
+            return rampAt(t.seqMarks, ratio);
           },
         },
         order: 2,
@@ -206,7 +244,7 @@ const chart = new Chart(canvas, {
     responsive: true,
     maintainAspectRatio: false,
     animation: false,
-    layout: { padding: 24 },
+    layout: { padding: { top: 24, left: 24, right: 24, bottom: 130 } },
     parsing: { xAxisKey: "x", yAxisKey: "y" },
     onResize: (c) => requestAnimationFrame(() => layoutScene(c)),
     plugins: {
