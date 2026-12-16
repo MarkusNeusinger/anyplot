@@ -1,7 +1,7 @@
 // anyplot.ai
 // precision-recall: Precision-Recall Curve
-// Library: d3 7.9.0 | JavaScript 22.23.2
-// Quality: 86/100 | Created: 2026-09-05
+// Library: d3 7.9.2 | JavaScript 22.23.5
+// Quality: 87/100 | Updated: 2026-12-16
 
 const t = window.ANYPLOT_TOKENS;
 const { width, height } = window.ANYPLOT_SIZE;
@@ -9,7 +9,7 @@ const margin = { top: 140, right: 90, bottom: 110, left: 130 };
 const iw = width - margin.left - margin.right;
 const ih = height - margin.top - margin.bottom;
 
-// --- Data: fraud-detection classifier scores (in-memory, deterministic) ----
+// Seeded generator (fixed-seed LCG) for the in-memory sample
 let seed = 42;
 function rand() {
   seed = (seed * 1103515245 + 12345) & 0x7fffffff;
@@ -24,25 +24,29 @@ function sigmoid(z) {
   return 1 / (1 + Math.exp(-z));
 }
 
-const nTransactions = 2000;
-const fraudRate = 0.08;
-const samples = [];
-for (let i = 0; i < nTransactions; i++) {
-  const isFraud = rand() < fraudRate ? 1 : 0;
-  const logit = isFraud ? gaussian() * 1.05 + 1.9 : gaussian() * 1.05 - 0.4;
-  samples.push({ label: isFraud, score: sigmoid(logit) });
-}
+// Columns: set these to your data's column names
+const Y_TRUE = "Fraud (1 = yes)"; // role: y_true
+const Y_SCORES = ["Fraud score"]; // role: y_scores
+const Y_SCORE = Y_SCORES[0];
 
-const positives = samples.reduce((sum, d) => sum + d.label, 0);
-const baselinePrecision = positives / nTransactions;
+// Data: fraud-detection classifier scores, one row per transaction
+const data = Array.from({ length: 2000 }, () => {
+  const isFraud = rand() < 0.08 ? 1 : 0;
+  const logit = isFraud ? gaussian() * 1.05 + 1.9 : gaussian() * 1.05 - 0.4;
+  return { [Y_TRUE]: isFraud, [Y_SCORE]: sigmoid(logit) };
+});
+
+// Plot: reads only data and the constants above
+const positives = d3.sum(data, (d) => d[Y_TRUE]);
+const baselinePrecision = positives / data.length;
 
 // --- Precision-recall curve (threshold sweep from high score to low) -------
-const sorted = samples.slice().sort((a, b) => b.score - a.score);
+const sorted = data.slice().sort((a, b) => b[Y_SCORE] - a[Y_SCORE]);
 let tp = 0;
 let fp = 0;
 const curve = [{ recall: 0, precision: 1 }];
 for (const d of sorted) {
-  if (d.label === 1) tp++;
+  if (d[Y_TRUE] === 1) tp++;
   else fp++;
   curve.push({ recall: tp / positives, precision: tp / (tp + fp) });
 }
@@ -82,7 +86,7 @@ g.selectAll(".grid-line")
   .attr("y2", (d) => y(d))
   .attr("stroke", t.grid);
 
-// --- Iso-F1 curves (labeled once in the legend, not on the crowded canvas) --
+// --- Iso-F1 curves (each labeled with its F1 value) --
 const isoLine = d3.line().x((d) => x(d.recall)).y((d) => y(d.precision));
 for (const f1 of isoF1Levels) {
   g.append("path")
@@ -93,6 +97,14 @@ for (const f1 of isoF1Levels) {
     .attr("stroke-dasharray", "4,4")
     .attr("opacity", 0.4)
     .attr("d", isoLine);
+  // Label each contour with its F1 value near its right end (recall = 1)
+  g.append("text")
+    .attr("x", iw - 20)
+    .attr("y", y(f1 / (2 - f1)) - 20)
+    .attr("text-anchor", "end")
+    .attr("fill", t.inkSoft)
+    .style("font-size", "15px")
+    .text(`F1 = ${f1}`);
 }
 
 // --- Baseline reference line (random / no-skill classifier) -----------------
