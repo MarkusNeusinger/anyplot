@@ -2,7 +2,7 @@
 // bar-stacked-labeled: Stacked Bar Chart with Total Labels
 // Library: highcharts 12.6.0 | JavaScript 22.23.2
 // License: Highcharts — commercial license, free for non-commercial use (highcharts.com/license)
-// Quality: 88/100 | Created: 2026-08-26
+// Quality: pending | Created: 2026-08-26
 
 const t = window.ANYPLOT_TOKENS;
 
