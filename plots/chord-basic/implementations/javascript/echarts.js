@@ -1,92 +1,49 @@
 // anyplot.ai
 // chord-basic: Basic Chord Diagram
-// Library: echarts 5.5.1 | JavaScript 22.22.3
-// Quality: 78/100 | Created: 2026-06-17
+// Library: echarts 6.1.0 | JavaScript 22.23.5
+// Quality: 85/100 | Updated: 2026-12-16
 //# anyplot-orientation: square
 
 const t = window.ANYPLOT_TOKENS;
 
-// Data — annual migration flows between continents (millions of people).
-// ECharts has no native chord type; a circular `graph` series is the idiomatic
-// equivalent — entities sit on a ring, arcs (chords) carry the flow magnitude.
-const continents = [
-  "Africa",        // brand green — always first
-  "Asia",
-  "Europe",
-  "N. America",
-  "S. America",
-  "Oceania",
+// Columns: set these to your data's column names
+const SOURCE = "origin";  // role: source
+const TARGET = "destination";  // role: target
+const VALUE = "value";  // role: value
+
+// Data: annual migration flows between continents (millions of people)
+const data = [
+  { [SOURCE]: "Asia", [TARGET]: "Europe", [VALUE]: 12 },
+  { [SOURCE]: "Asia", [TARGET]: "N. America", [VALUE]: 15 },
+  { [SOURCE]: "Asia", [TARGET]: "Oceania", [VALUE]: 4 },
+  { [SOURCE]: "Africa", [TARGET]: "Europe", [VALUE]: 9 },
+  { [SOURCE]: "Africa", [TARGET]: "Asia", [VALUE]: 5 },
+  { [SOURCE]: "Africa", [TARGET]: "N. America", [VALUE]: 3 },
+  { [SOURCE]: "Africa", [TARGET]: "Oceania", [VALUE]: 1 },
+  { [SOURCE]: "Europe", [TARGET]: "N. America", [VALUE]: 7 },
+  { [SOURCE]: "Europe", [TARGET]: "Asia", [VALUE]: 4 },
+  { [SOURCE]: "Europe", [TARGET]: "Oceania", [VALUE]: 2 },
+  { [SOURCE]: "S. America", [TARGET]: "N. America", [VALUE]: 8 },
+  { [SOURCE]: "S. America", [TARGET]: "Europe", [VALUE]: 5 },
+  { [SOURCE]: "S. America", [TARGET]: "Asia", [VALUE]: 1 },
+  { [SOURCE]: "N. America", [TARGET]: "Europe", [VALUE]: 3 },
+  { [SOURCE]: "N. America", [TARGET]: "Asia", [VALUE]: 2 },
+  { [SOURCE]: "N. America", [TARGET]: "S. America", [VALUE]: 2 },
+  { [SOURCE]: "Oceania", [TARGET]: "Europe", [VALUE]: 2 },
+  { [SOURCE]: "Oceania", [TARGET]: "Asia", [VALUE]: 3 },
 ];
 
-// Each entity gets a distinct Imprint color (canonical order 1→6).
-const nodeColor = {
-  "Africa": t.palette[0],
-  "Asia": t.palette[1],
-  "Europe": t.palette[2],
-  "N. America": t.palette[3],
-  "S. America": t.palette[4],
-  "Oceania": t.palette[5],
-};
+// Plot: entities in order of appearance, one Imprint color each
+const entities = [...new Set(data.flatMap((d) => [d[SOURCE], d[TARGET]]))];
+const color = Object.fromEntries(entities.map((e, i) => [e, t.palette[i % t.palette.length]]));
+const total = Object.fromEntries(entities.map((e) => [
+  e,
+  data.reduce((s, d) => s + (d[SOURCE] === e || d[TARGET] === e ? d[VALUE] : 0), 0),
+]));
 
-// Directed flows (source → target, value in millions). Bidirectional pairs are
-// listed separately so both directions render as their own chord.
-const flows = [
-  { source: "Asia", target: "Europe", value: 12 },
-  { source: "Asia", target: "N. America", value: 15 },
-  { source: "Asia", target: "Oceania", value: 4 },
-  { source: "Africa", target: "Europe", value: 9 },
-  { source: "Africa", target: "Asia", value: 5 },
-  { source: "Africa", target: "N. America", value: 3 },
-  { source: "Africa", target: "Oceania", value: 1 },
-  { source: "Europe", target: "N. America", value: 7 },
-  { source: "Europe", target: "Asia", value: 4 },
-  { source: "Europe", target: "Oceania", value: 2 },
-  { source: "S. America", target: "N. America", value: 8 },
-  { source: "S. America", target: "Europe", value: 5 },
-  { source: "S. America", target: "Asia", value: 1 },
-  { source: "N. America", target: "Europe", value: 3 },
-  { source: "N. America", target: "Asia", value: 2 },
-  { source: "N. America", target: "S. America", value: 2 },
-  { source: "Oceania", target: "Europe", value: 2 },
-  { source: "Oceania", target: "Asia", value: 3 },
-];
-
-// Node size encodes total throughput (in + out flow).
-const throughput = Object.fromEntries(continents.map((c) => [c, 0]));
-for (const f of flows) {
-  throughput[f.source] += f.value;
-  throughput[f.target] += f.value;
-}
-const maxThroughput = Math.max(...Object.values(throughput));
-const sizeFor = (c) => 34 + (throughput[c] / maxThroughput) * 44;
-
-const nodes = continents.map((c) => ({
-  name: c,
-  symbolSize: sizeFor(c),
-  itemStyle: { color: nodeColor[c], borderColor: t.pageBg, borderWidth: 2 },
-}));
-
-// Chord width is proportional to flow magnitude; color follows the source node.
-const links = flows.map((f) => ({
-  source: f.source,
-  target: f.target,
-  value: f.value,
-  lineStyle: {
-    // Minimum width + opacity floor keep low-volume flows (1–2M) legible.
-    width: 3 + f.value * 0.85,
-    curveness: 0.3,
-    color: nodeColor[f.source],
-    opacity: 0.65,
-  },
-}));
-
-// Init
 const chart = echarts.init(document.getElementById("container"));
-
-// Option
 chart.setOption({
   animation: false,
-  color: t.palette,
   backgroundColor: "transparent",
   title: {
     text: "Migration Between Continents · chord-basic · javascript · echarts · anyplot.ai",
@@ -99,35 +56,25 @@ chart.setOption({
     formatter: (p) =>
       p.dataType === "edge"
         ? `${p.data.source} → ${p.data.target}<br/>${p.data.value}M people`
-        : `${p.name}<br/>${throughput[p.name]}M total flow`,
+        : `${p.name}<br/>${total[p.name]}M total flow`,
   },
   series: [{
-    type: "graph",
-    layout: "circular",
-    circular: { rotateLabel: false },
-    data: nodes,
-    links: links,
-    roam: false,
-    // Reserve a title band at the top and shrink the ring slightly so the
-    // topmost node clears the title text (VQ-02 crowding fix).
-    top: "12%",
-    bottom: "6%",
-    center: ["50%", "54%"],
-    edgeSymbol: ["none", "arrow"],
-    edgeSymbolSize: 10,
-    label: {
-      show: true,
-      position: "right",
-      color: t.ink,
-      fontSize: 19,
-      fontWeight: 500,
-    },
-    lineStyle: { opacity: 0.65 },
-    emphasis: {
-      focus: "adjacency",
-      lineStyle: { opacity: 0.9 },
-      label: { fontSize: 21 },
-    },
+    type: "chord",
+    center: ["50%", "53%"],
+    radius: ["77%", "81%"],
+    padAngle: 3,
+    data: entities.map((e) => ({
+      name: e,
+      itemStyle: { color: color[e] },
+    })),
+    links: data.map((d) => ({
+      source: d[SOURCE],
+      target: d[TARGET],
+      value: d[VALUE],
+      lineStyle: { color: "source", opacity: 0.6 },
+    })),
+    label: { show: true, color: t.ink, fontSize: 20, fontWeight: 500 },
+    emphasis: { focus: "adjacency" },
   }],
 });
 
