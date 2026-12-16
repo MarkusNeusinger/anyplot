@@ -2,82 +2,73 @@ library: highcharts
 language: javascript
 specification_id: scatter-matrix
 created: '2026-09-09T07:07:13Z'
-updated: '2026-09-09T07:22:28Z'
+updated: '2026-12-16T14:44:19Z'
 generated_by: claude-sonnet
-workflow_run: 34320669413
+workflow_run: 49821670077
 issue: 2035
-language_version: 22.23.2
-library_version: 12.6.0
+language_version: 22.23.5
+library_version: 13.1.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/scatter-matrix/javascript/highcharts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-matrix/javascript/highcharts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/scatter-matrix/javascript/highcharts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-matrix/javascript/highcharts/plot-dark.html
-quality_score: 82
+quality_score: 88
 review:
   strengths:
   - Highcharts draws every mark through 16 percentage-positioned axis pairs with scatter
-    and column series
-  - Computed headline pair spotlighted by a per-axis plotBand tint and outlined markers
-  - Correct symmetric matrix with shared ranges per row and column
-  - Seeded mulberry32 data in a plausible rose-cultivar scenario
+    and column series bound by xAxis/yAxis index
+  - Sparse nice-step ticks (two per scatter axis) keep neighbouring cells' labels
+    clear while staying readable
+  - Computed headline pair spotlighted in both mirrored cells via per-axis plotBands
+    and outlined markers
+  - Correct symmetric matrix with shared ranges per row and column, variable names
+    on every left and bottom edge
+  - Seeded mulberry32 data in a plausible rose-cultivar scenario with a bimodal stem-length
+    distribution
   weaknesses:
-  - 'VQ-02 (both): the bottom row''s edge tick labels of neighbouring cells run into
-    each other (''14.3 11.0'', ''46.1 23.3'', ''116.0 1.0'' about 5 px apart) → labels
-    of adjacent cells clear by at least 10 px. Likely cause: tickPositions at min/mid/max
-    with all three labelled on 3%-gap cells.'
-  - 'VQ-02 (both): the legend entry ''Climbing'' sits on the top border of the top-right
-    cell → legend clear of the grid by at least 10 px. Likely cause: legend y: 100
-    against marginTop: 165.'
-  - 'VQ-01 (both): axis titles, tick labels and legend at 13px, below the library
-    prompt''s 16px axis-title and 14px tick/legend references, read small beside the
-    26px title → 16px (+3) and 14px (+1). Likely cause: fontSize ''13px'' in labels,
-    title and itemStyle.'
-  - 'SC-02 (both): ''Bloom Diameter (cm)'' is missing from the left edge, so the first
-    row is unnamed → a y title on the first row''s left cell. Likely cause: title
-    only when !isDiagonal && isLeftCol.'
-  - 'SC-03 (both): ticks sit at non-round padded extremes (46.1, 116.0, 14.3, 23.3)
-    → round tick values. Likely cause: tickPositions at the padded min/mid/max.'
-  - 'Suggestion: tint the diagonal histograms by group so the distributions tie to
-    the legend colors.'
+  - 'Suggestion: tint the diagonal histograms by cultivar (stacked columns) so the
+    distributions tie to the legend colors.'
+  - 'Suggestion: the diagonal histograms'' x axes pick up column pointRange padding,
+    so their ticks sit a few pixels off the scatter columns below; a shared min/max
+    without padding would line them up.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1.
-      Chrome: bold 26px title top-left, gray subtitle, 4x4 grid with gray histograms on the diagonal; y tick labels and titles on the left column for rows 2-4 only (no 'Bloom Diameter' title on row 1), x ticks at min/mid/max and titles on the bottom row, all dark ink at 13px. Adjacent cells' edge tick labels nearly collide ('14.3 11.0', '46.1 23.3'). Legend top-right, its 'Climbing' entry on the top-right cell's top edge.
-      Data: Hybrid Tea #009E73, Floribunda purple, Climbing blue; Bloom Diameter x Stem Length cells tinted green with larger outlined markers.
+      Chrome: bold 26px title top-left with gray subtitle; horizontal legend (Hybrid Tea, Floribunda, Climbing) top-right in the header band above the grid; 4x4 grid with gray histograms on the diagonal; y titles on all four left-column cells incl. 'Bloom Diameter (cm)', y ticks on rows 2-4 (20/40, 50/100, 5/10), x ticks and titles on the bottom row (5/10, 20/40, 50/100, 5/10). Dark ink, all readable, no colliding labels.
+      Data: Hybrid Tea #009E73, Floribunda purple, Climbing blue, translucent small markers; Bloom Diameter x Stem Length cells (row1/col3 and row3/col1) tinted pale green with larger dark-outlined markers.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, subtitle, ticks, axis titles and legend in light ink, readable; grid subtle; no dark-on-dark text.
-      Data: same categorical colors as light; headline tint reads as dark forest green, markers outlined in light ink.
+      Chrome: title, subtitle, ticks, axis titles and legend in light ink, readable; grid subtle; histograms mid-gray; no dark-on-dark text.
+      Data: categorical colors identical to the light render; headline tint reads as dark forest green with light-outlined markers.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 27
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
-        passed: false
-        comment: Axis titles, ticks and legend at 13px, below the 16px/14px references
-          (defect line)
+        passed: true
+        comment: Title 26px, axis titles 16px, ticks/legend 14px per library prompt;
+          all readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 4
+        score: 6
         max: 6
-        passed: false
-        comment: Edge tick labels of neighbouring cells collide along the bottom row
-          ('14.3 11.0', '46.1 23.3'); legend 'Climbing' sits on the top-right cell's
-          top edge (defect lines)
+        passed: true
+        comment: Round, sparse ticks (5/10, 20/40, 50/100) leave clear gaps between
+          neighbouring cells; legend sits in the header band above the grid
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 135 points at radius 3.6 with 0.7 fill opacity show each cloud's
-          shape; legend swatches visible in both themes
+        comment: 135 points at radius 3.6, fill opacity 0.7 show each cloud; legend
+          glyphs visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -89,46 +80,47 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Canvas fine, grid fills the square canvas, nothing cut off
+        comment: Square 2400x2400 canvas, 4x4 grid fills it, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Variable names with units (cm) on the left and bottom edges
+        comment: Variable names with units on left and bottom edges
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Hybrid Tea #009E73 first, Imprint order, theme-correct backgrounds,
-          data colors identical'
+        comment: 'Hybrid Tea #009E73 first, Imprint order, #FAF8F1/#1A1A17 backgrounds,
+          identical data colors'
     design_excellence:
-      score: 11
+      score: 12
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
+        passed: false
         comment: Title/subtitle hierarchy plus a computed headline-pair spotlight
-          (tint + outlined larger markers) beyond the style baseline
+          (green tint, larger outlined markers) beyond the baseline
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 3
         max: 6
-        passed: true
-        comment: Style baseline; crowded bottom tick row shows no extra refinement
+        passed: false
+        comment: Hand-chosen nice-step ticks limited to 2-3 per axis and 4% gutters
+          tuned for the grid; horizontal legend in the header band
       - id: DE-03
         name: Data Storytelling
         score: 4
         max: 6
-        passed: true
-        comment: 'Focal point chosen by the implementation: the best-separated pair
-          (Bloom Diameter x Stem Length) is tinted in both mirrored cells'
+        passed: false
+        comment: Implementation picks the best-separated pair (Bloom Diameter x Stem
+          Length) and spotlights both mirrored cells
     spec_compliance:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -139,24 +131,24 @@ review:
         comment: 'Correct SPLOM: scatter off-diagonal, histograms on diagonal'
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: 'Bloom Diameter (cm) is missing from the left edge: row 1 has no
-          y-axis title (defect line)'
+        passed: true
+        comment: 'C1-C4 met: square grid, shared column/row ranges, names on left
+          and bottom edges incl. row 1, small translucent points, one legend'
       - id: SC-03
         name: Data Mapping
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Ticks sit at non-round padded extremes (46.1, 116.0, 14.3) (defect
-          line)
+        passed: true
+        comment: Marks at their values; round, readable ticks; scatter ranges shared
+          per row/column
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title in mandated format; legend names the cultivars
+        comment: Mandated title; legend names the cultivars
     data_quality:
       score: 15
       max: 15
@@ -166,8 +158,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 4 variables, 3 groups, correlations, clusters and a bimodal stem-length
-          distribution
+        comment: 4 variables, 3 groups, correlations, clusters, a bimodal stem-length
+          histogram
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -179,8 +171,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: bloom 5-14 cm, petals 11-46, stem 23-116 cm, fragrance
-          1-11 score, all sensible'
+        comment: 'Checked off the axes: bloom ~5-14 cm, petals ~13-44, stem ~30-110
+          cm, fragrance ~2-10; no Check values in the spec'
     code_quality:
       score: 10
       max: 10
@@ -190,8 +182,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top-to-bottom; short helpers (mulberry32, randNormal, pairSeparation,
-          histogram) above use
+        comment: Top to bottom; short helpers (mulberry32, randNormal, stdDev, pairSeparation,
+          histogram) above first use
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -203,19 +195,20 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: No imports beyond the Highcharts global
+        comment: Only the Highcharts global and tokens
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Hand-binned histogram allowed by the library prompt; no fake UI
+        comment: Hand-binned histogram permitted by the library prompt's Computation
+          line; no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Mount-node contract, animation off, no explicit size
+        comment: Mount-node contract, animation off
     library_mastery:
       score: 6
       max: 10
@@ -224,37 +217,35 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: 'Highcharts draws every mark: per-cell axes positioned via left/top/width/height
-          percentages, scatter and column series bound by xAxis/yAxis index'
+        passed: false
+        comment: 16 percentage-positioned xAxis/yAxis pairs with scatter and column
+          series bound by index; explicit tickPositions
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
-        passed: true
-        comment: Per-axis plotBands and plotLines confined to their own cell, Highcharts.color
-          opacity helper, native tooltips in the HTML
+        passed: false
+        comment: Per-cell plotBands/plotLines confined to their axis, Highcharts.color
+          opacity helper, native tooltips in HTML
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-61624e3655
-  last_kept:
-    pr: 21689
-    code: regression
-    note: '#21689 was kept because the review found it worse than the live version
-      here: X-axis edge tick values removed: each bottom-row axis now labels only
-      its middle tick, so x values can no longer be read off (SC-03) (bottom-row x
-      axes, both renders). Keep these as the live version has them.'
+  rendered_at: '2026-12-16T14:41:04Z'
 impl_tags:
   dependencies: []
   techniques:
-  - manual-ticks
-  - faceting
+  - small-multiples
+  - histogram
+  - plot-bands
+  - custom-legend-placement
+  - html-export
   patterns:
   - data-generation
-  - matrix-construction
   - iteration-over-groups
+  - matrix-construction
   dataprep:
   - binning
   styling:
   - alpha-blending
   - edge-highlighting
+  - publication-ready
