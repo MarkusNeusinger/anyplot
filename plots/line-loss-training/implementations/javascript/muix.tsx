@@ -1,7 +1,7 @@
 // anyplot.ai
 // line-loss-training: Training Loss Curve
-// Library: muix 9.16.0 | JavaScript 22.23.3
-// Quality: 91/100 | Updated: 2026-10-23
+// Library: muix 9.18.1 | JavaScript 22.24.0
+// Quality: 88/100 | Updated: 2026-12-16
 
 import { LineChart } from "@mui/x-charts/LineChart";
 import { ChartsReferenceLine } from "@mui/x-charts/ChartsReferenceLine";
@@ -47,15 +47,17 @@ const data = (() => {
 const TRAIN_GRADIENT_ID = "lineLossTrainingTrainFill";
 const VAL_GRADIENT_ID = "lineLossTrainingValFill";
 
-const epoch = data.map((d) => d[EPOCH]);
-const trainLoss = data.map((d) => d[TRAIN_LOSS]);
-const valLoss = data.map((d) => d[VAL_LOSS]);
+// Rows with a missing loss are dropped so both curves stay continuous
+const logged = data.filter((d) => d[EPOCH] != null && d[TRAIN_LOSS] != null && d[VAL_LOSS] != null);
+const epoch = logged.map((d) => d[EPOCH]);
+const trainLoss = logged.map((d) => d[TRAIN_LOSS]);
+const valLoss = logged.map((d) => d[VAL_LOSS]);
 const lastEpoch = epoch[epoch.length - 1];
 
 let bestEpoch = epoch[0];
-let bestValLoss = valLoss[0];
+let bestValLoss = Infinity;
 valLoss.forEach((v, i) => {
-  if (v < bestValLoss) {
+  if (v != null && v < bestValLoss) {
     bestValLoss = v;
     bestEpoch = epoch[i];
   }
