@@ -1,7 +1,7 @@
 // anyplot.ai
 // line-3d-trajectory: 3D Line Plot for Trajectory Visualization
-// Library: chartjs 4.6.1 | JavaScript 22.23.4
-// Quality: 84/100 | Updated: 2026-11-08
+// Library: chartjs 4.6.1 | JavaScript 22.23.5
+// Quality: 89/100 | Updated: 2026-12-16
 
 //# anyplot-orientation: landscape
 const t = window.ANYPLOT_TOKENS;
@@ -9,26 +9,27 @@ const t = window.ANYPLOT_TOKENS;
 // Columns: set these to your data's column names
 const X = "X position (1000 km)"; // role: x
 const Y = "Y position (1000 km)"; // role: y
-const Z = "Altitude (1000 km)"; // role: z
+const Z = "Z position (1000 km)"; // role: z
 const ELAPSED = "Elapsed time (h)"; // role: color
 
 // Data: replace this block with your own records, one object per row
-// A decaying satellite orbit spiraling inward and down toward re-entry
+// A decaying low-Earth orbit: a plane inclined 30 degrees through Earth's center (Earth-centered
+// frame, Earth radius 6.371), radius shrinking from 6.9 to 6.45, 3.5 revolutions at a ~1.5 h period
 const POINT_COUNT = 260;
 const REVOLUTIONS = 3.5;
-const DURATION_H = 18;
-const data = [];
-for (let i = 0; i < POINT_COUNT; i++) {
+const DURATION_H = 5.3;
+const INCLINATION = (30 * Math.PI) / 180;
+const data = Array.from({ length: POINT_COUNT }, (_, i) => {
   const progress = i / (POINT_COUNT - 1);
   const angle = progress * REVOLUTIONS * 2 * Math.PI;
-  const radius = 6.4 - 5.2 * progress;
-  data.push({
+  const radius = 6.9 - 0.45 * progress;
+  return {
     [X]: radius * Math.cos(angle),
-    [Y]: radius * Math.sin(angle),
-    [Z]: 5.5 * Math.pow(1 - progress, 1.3),
+    [Y]: radius * Math.sin(angle) * Math.cos(INCLINATION),
+    [Z]: radius * Math.sin(angle) * Math.sin(INCLINATION),
     [ELAPSED]: progress * DURATION_H,
-  });
-}
+  };
+});
 
 // Plot: reads only data and the constants above
 // Chart.js has no 3D chart type, so every (x, y, z) point is projected onto the 2D canvas with an
@@ -44,9 +45,19 @@ const magnitude = 10 ** Math.floor(Math.log10(rawStep));
 const tickStep = [1, 2, 5, 10].map((m) => m * magnitude).find((s) => s >= rawStep);
 const times = data.map((d) => d[ELAPSED]);
 const [timeLow, timeHigh] = [Math.min(...times), Math.max(...times)];
-const seqRgb = t.seq.map((hex) => [16, 8, 0].map((shift) => (parseInt(hex.slice(1), 16) >> shift) & 255));
+const timeRatio = (time) => (timeHigh > timeLow ? (time - timeLow) / (timeHigh - timeLow) : 0);
 
-const camera = { azimuth: Math.PI / 4, elevation: Math.PI / 5.5, zoom: 1 };
+// The color at v (0..1) along [position, hex] stops, blended linearly in sRGB
+const rampAt = (stops, v) => {
+  const x = Math.min(1, Math.max(0, v));
+  const i = Math.max(1, stops.findIndex(([p]) => p >= x));
+  const [[p0, c0], [p1, c1]] = [stops[i - 1], stops[i]];
+  const f = (x - p0) / (p1 - p0);
+  const ch = (c, k) => parseInt(c.slice(1 + 2 * k, 3 + 2 * k), 16);
+  return "#" + [0, 1, 2].map((k) => Math.round(ch(c0, k) + (ch(c1, k) - ch(c0, k)) * f).toString(16).padStart(2, "0")).join("");
+};
+
+const camera = { azimuth: Math.PI / 4, elevation: Math.PI / 3.4, zoom: 1 };
 
 // Screen x, screen y, and depth (larger = nearer the viewer) of a point in data units
 function project([x, y, z]) {
@@ -93,7 +104,7 @@ function layoutScene(chart) {
   const xs = frame.map((p) => p.x);
   const ys = frame.map((p) => p.y);
   const { width, height } = chart.chartArea;
-  const unitsPerPx = (1.18 * Math.max((Math.max(...xs) - Math.min(...xs)) / width, (Math.max(...ys) - Math.min(...ys)) / height)) / camera.zoom;
+  const unitsPerPx = (1.12 * Math.max((Math.max(...xs) - Math.min(...xs)) / width, (Math.max(...ys) - Math.min(...ys)) / height)) / camera.zoom;
   const [midX, midY] = [(Math.max(...xs) + Math.min(...xs)) / 2, (Math.max(...ys) + Math.min(...ys)) / 2];
   Object.assign(chart.options.scales.x, { min: midX - (unitsPerPx * width) / 2, max: midX + (unitsPerPx * width) / 2 });
   Object.assign(chart.options.scales.y, { min: midY - (unitsPerPx * height) / 2, max: midY + (unitsPerPx * height) / 2 });
@@ -138,6 +149,34 @@ const axisLabelPlugin = {
       ctx.textBaseline = uy < -0.3 ? "bottom" : uy > 0.3 ? "top" : "middle";
       ctx.fillText(axis.name, tx + ux * 12, ty + uy * 12);
     }
+    // Color bar: the time ramp of the line, labeled with the elapsed hours it stands for
+    const { top, bottom } = chart.chartArea;
+    const barX = chart.width - 190;
+    const barTop = top + (bottom - top) * 0.2;
+    const barBottom = bottom - (bottom - top) * 0.2;
+    const gradient = ctx.createLinearGradient(0, barBottom, 0, barTop);
+    for (let k = 0; k <= 10; k++) gradient.addColorStop(k / 10, rampAt(t.seqMarks, k / 10));
+    ctx.fillStyle = gradient;
+    ctx.fillRect(barX, barTop, 28, barBottom - barTop);
+    ctx.strokeStyle = t.inkSoft;
+    ctx.lineWidth = 1;
+    ctx.strokeRect(barX, barTop, 28, barBottom - barTop);
+    ctx.fillStyle = t.inkSoft;
+    ctx.font = "18px sans-serif";
+    ctx.textAlign = "left";
+    ctx.textBaseline = "middle";
+    for (let v = Math.ceil(timeLow); v <= timeHigh + 1e-9; v += 1) {
+      const y = barBottom - timeRatio(v) * (barBottom - barTop);
+      ctx.beginPath();
+      ctx.moveTo(barX + 28, y);
+      ctx.lineTo(barX + 36, y);
+      ctx.stroke();
+      ctx.fillText(String(v), barX + 42, y);
+    }
+    ctx.fillStyle = t.ink;
+    ctx.font = "20px sans-serif";
+    ctx.textBaseline = "bottom";
+    ctx.fillText(ELAPSED, barX, barTop - 16);
     ctx.restore();
   },
 };
@@ -150,7 +189,7 @@ const chart = new Chart(canvas, {
   data: {
     datasets: [
       {
-        label: `Orbit (color = ${ELAPSED.toLowerCase()})`,
+        label: "Orbit path",
         data: [],
         borderColor: t.palette[0],
         borderWidth: 3,
@@ -162,9 +201,7 @@ const chart = new Chart(canvas, {
         segment: {
           borderColor: (ctx) => {
             const time = (data[ctx.p0DataIndex][ELAPSED] + data[ctx.p1DataIndex][ELAPSED]) / 2;
-            const ratio = timeHigh > timeLow ? (time - timeLow) / (timeHigh - timeLow) : 0;
-            const [r, g, b] = seqRgb[0].map((c, k) => Math.round(c + (seqRgb[1][k] - c) * ratio));
-            return `rgb(${r}, ${g}, ${b})`;
+            return rampAt(t.seqMarks, timeRatio(time));
           },
         },
         order: 2,
@@ -180,7 +217,7 @@ const chart = new Chart(canvas, {
         order: 1,
       },
       {
-        label: "Re-entry (impact)",
+        label: "Orbit end",
         data: [],
         showLine: false,
         pointRadius: 11,
@@ -206,7 +243,7 @@ const chart = new Chart(canvas, {
     responsive: true,
     maintainAspectRatio: false,
     animation: false,
-    layout: { padding: 24 },
+    layout: { padding: { top: 24, bottom: 24, left: 24, right: 210 } },
     parsing: { xAxisKey: "x", yAxisKey: "y" },
     onResize: (c) => requestAnimationFrame(() => layoutScene(c)),
     plugins: {
