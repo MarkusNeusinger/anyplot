@@ -2,50 +2,46 @@ library: echarts
 language: javascript
 specification_id: line-load-duration
 created: '2026-06-10T05:12:30Z'
-updated: '2026-12-16T13:18:31Z'
+updated: '2026-12-16T13:25:37Z'
 generated_by: claude-sonnet
-workflow_run: 49804554832
+workflow_run: 49806160223
 issue: 4586
-language_version: 22.23.5
+language_version: 22.24.0
 library_version: 6.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-load-duration/javascript/echarts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-load-duration/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/line-load-duration/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/line-load-duration/javascript/echarts/plot-dark.html
-quality_score: 85
+quality_score: 88
 review:
   strengths:
-  - Region fills are drawn by three line series with areaStyle origin 'start', so
-    only the area under the curve is filled, split exactly at the tier crossings
-  - Capacity tiers and region boundaries are derived from the curve, so the peak region
-    is a ~430 h sliver as the Notes describe
-  - Load axis starts at 0 and the duration axis spans 0-8,760 h, so the area reads
-    as the year's energy, and the 6.93 TWh total is computed from the data
-  - Series-level markLine draws dashed tier lines with labels in elevated pills in
-    a dedicated right margin, clear of the curve
-  - Region labels anchored in data coordinates via markArea labels, in theme ink,
-    readable in both themes
-  - Chrome threaded through theme tokens; both renders theme-correct
+  - Region fills drawn by three line series with areaStyle origin 'start', so only
+    the area under the curve is filled, split exactly at the tier crossings
+  - Capacity tiers and region boundaries derived from the curve, so the peak region
+    is a ~430 h sliver and the 6.93 TWh total is computed from the data
+  - Load axis 0-1,500 MW on an even 300 MW ladder and duration axis 0-8,760 h, so
+    the area reads as the year's energy
+  - Series-level markLine draws dashed tier lines with labels in elevated-background
+    pills in a dedicated right margin, clear of the curve and region labels
+  - Region labels anchored in data coordinates via markArea labels in theme ink, readable
+    in both themes
+  - Chrome threaded through theme tokens; both renders theme-correct, categorical
+    fill hues identical across themes
   weaknesses:
-  - 'SC-03 (both): the load axis tops out at 1,400 MW while its interval is 300 MW,
-    so the last step (1,200 -> 1,400) is 200 MW and breaks the even tick ladder →
-    a max on a multiple of the interval (1,500, +100 MW) or an interval that divides
-    it. Likely cause: yMax = Math.ceil(maxLoad * 1.1 / 100) * 100 with the interval
-    left automatic.'
   - 'Suggestion: place the total-energy annotation in data coordinates (a markPoint
     or markArea label) instead of graphic percentages, so it stays inside the intermediate
     fill when the data changes.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: title "line-load-duration · javascript · echarts · anyplot.ai" centred in dark ink; y-axis "Load (MW)" 0-1,400 (ticks 0, 300, 600, 900, 1,200, 1,400), x-axis "Duration (hours per year)" 0-8,760; subtle horizontal grid; all text readable.
-      Data: #009E73 curve falling monotonically from ~1,230 MW to ~380 MW; the area under it filled in three parts: matte red 0-~430 h, ochre ~430-~6,950 h, blue ~6,950-8,760 h; bold ink region labels "Peak Load", "Intermediate", "Base Load" along the top row; dashed tier lines at 1,100 MW ("Intermediate cap") and 600 MW ("Base cap") with pill labels in the right margin; bold "Total annual energy: 6.93 TWh" inside the ochre fill.
+      Chrome: title "line-load-duration · javascript · echarts · anyplot.ai" centred in dark ink; y-axis "Load (MW)" 0-1,500 in even 300 MW steps; x-axis "Duration (hours per year)" 0-8,760; subtle horizontal grid; all text readable.
+      Data: #009E73 curve falling monotonically from ~1,230 MW to ~380 MW; area under it filled matte red 0-~430 h, ochre ~430-~6,950 h, blue ~6,950-8,760 h; bold ink region labels "Peak Load", "Intermediate", "Base Load" along the top row; dashed tier lines at 1,100 MW ("Intermediate cap") and 600 MW ("Base cap") with pill labels in the right margin; bold "Total annual energy: 6.93 TWh" inside the ochre fill.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
       Chrome: title, axis names, ticks and region labels in light ink; tier labels light on dark elevated pills; no dark-on-dark text.
-      Data: same #009E73 curve and the same red/ochre/blue fill hues as light, at a higher alpha; all three regions distinguishable.
+      Data: same #009E73 curve and the same red/ochre/blue fill hues as light at a higher alpha; all three regions distinguishable.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -64,29 +60,29 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Region labels, tier pills and the energy total are all clear of each
+        comment: Region labels, tier pills and the energy total are clear of each
           other and of the curve
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 3 px line without symbols suits 8,760 points; the three fills are
-          distinct in both themes
+        comment: 3 px line without symbols suits 8,760 points; three fills distinct
+          in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Red, ochre and blue fills differ in lightness as well as hue, and
-          every region is labelled directly
+        comment: Red, ochre and blue fills differ in lightness as well as hue; every
+          region labelled directly
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Plot fills the canvas; the right margin holds the tier labels; nothing
-          cut off
+        comment: Plot fills the 3200x1800 canvas; right margin holds the tier labels;
+          nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -98,10 +94,10 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Curve #009E73; fills from Imprint positions 5/4/3 (red peak, ochre,
-          blue base); backgrounds #FAF8F1 / #1A1A17'
+        comment: 'Curve #009E73; fills from Imprint positions 5/4/3; backgrounds #FAF8F1
+          / #1A1A17'
     design_excellence:
-      score: 10
+      score: 11
       max: 20
       items:
       - id: DE-01
@@ -113,7 +109,7 @@ review:
           in elevated-background pills; fill alpha tuned per theme
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
         passed: false
         comment: Axis ticks removed, x grid off, tier labels moved into a dedicated
@@ -126,7 +122,7 @@ review:
         comment: Regions, tiers and total are what the Notes prescribe; no further
           hierarchy chosen
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -140,16 +136,15 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'All Notes bullets and C1-C5 met: fills only under the curve, split
-          at the tier crossings; dashed labelled tiers; direct region labels; energy
-          total'
+        comment: 'All Notes bullets and C1-C5 met: fills under the curve split at
+          tier crossings, dashed labelled tiers, direct region labels, energy total'
       - id: SC-03
         name: Data Mapping
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Load axis from 0, duration 0-8,760; the top tick 1,400 sits 200 MW
-          above 1,200 against the 300 MW interval (defect line)
+        passed: true
+        comment: Load axis 0-1,500 MW on an even 300 MW ladder, duration 0-8,760 h;
+          marks at their values
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -178,9 +173,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: peak ~1,230 MW, minimum ~380 MW (spec: ~1,200 / ~400);
-          6.93 TWh computed from the data matches a ~790 MW mean x 8,760 h; peak region
-          ~430 h'
+        comment: 'Checked: peak ~1,230 MW, minimum ~380 MW (spec ~1,200 / ~400); 6.93
+          TWh computed from the data matches ~790 MW mean x 8,760 h'
     code_quality:
       score: 10
       max: 10
@@ -218,7 +212,7 @@ review:
         passed: true
         comment: '#container mount, animation: false, current API'
     library_mastery:
-      score: 6
+      score: 7
       max: 10
       items:
       - id: LM-01
@@ -227,10 +221,10 @@ review:
         max: 5
         passed: false
         comment: Line series with areaStyle origin 'start' per region; region labels
-          anchored in data coordinates via markArea labels instead of graphic percentages
+          anchored in data coordinates via markArea labels
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 3
         max: 5
         passed: false
         comment: Series-level markLine with styled label pills (backgroundColor, padding,
@@ -238,16 +232,19 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-567e6a01f7
-  rendered_at: '2026-12-16T13:14:46Z'
+  rendered_at: '2026-12-16T13:22:56Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
-  - layer-composition
+  - reference-lines
+  - area-fill
+  - html-export
   patterns:
   - data-generation
   - iteration-over-groups
-  dataprep: []
+  dataprep:
+  - sorting
   styling:
   - alpha-blending
-  - minimal-chrome
+  - publication-ready

@@ -1,7 +1,7 @@
 // anyplot.ai
 // line-load-duration: Load Duration Curve for Energy Systems
-// Library: echarts 6.1.0 | JavaScript 22.23.5
-// Quality: 85/100 | Updated: 2026-12-16
+// Library: echarts 6.1.0 | JavaScript 22.24.0
+// Quality: 88/100 | Updated: 2026-12-16
 
 const t = window.ANYPLOT_TOKENS;
 const isDark = window.ANYPLOT_THEME === "dark";
@@ -46,7 +46,8 @@ const PEAK_CAP = roundTo50(maxLoad * 0.9);
 const BASE_CAP = roundTo50(minLoad * 1.6);
 const peakEnd  = loads.findIndex((v) => v < PEAK_CAP);
 const interEnd = loads.findIndex((v) => v < BASE_CAP);
-const yMax = Math.ceil(maxLoad * 1.1 / 100) * 100;
+const Y_STEP = 300;
+const yMax = Math.ceil(maxLoad * 1.1 / Y_STEP) * Y_STEP;   // a multiple of the tick interval, so the ladder stays even
 
 const fillAlpha = isDark ? 0.55 : 0.4;
 // Regions under the curve: peak = matte red, intermediate = ochre, base = blue
@@ -93,6 +94,7 @@ chart.setOption({
         nameGap: 65,
         min: 0,
         max: yMax,
+        interval: Y_STEP,
         nameTextStyle: { color: t.inkSoft, fontSize: 16 },
         axisLabel:  { color: t.inkSoft, fontSize: 14 },
         axisLine:   { lineStyle: { color: t.inkSoft } },
