@@ -2,51 +2,47 @@ library: chartjs
 language: javascript
 specification_id: diagnostic-regression-panel
 created: '2026-09-04T23:58:51Z'
-updated: '2026-09-05T00:03:54Z'
+updated: '2026-12-16T12:05:24Z'
 generated_by: claude-sonnet
-workflow_run: 33930734653
+workflow_run: 49791153770
 issue: 5242
-language_version: 22.23.2
-library_version: 4.4.7
+language_version: 22.23.5
+library_version: 4.6.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/diagnostic-regression-panel/javascript/chartjs/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/diagnostic-regression-panel/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/diagnostic-regression-panel/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/diagnostic-regression-panel/javascript/chartjs/plot-dark.html
-quality_score: 85
+quality_score: 86
 review:
   strengths:
   - Statistically correct from-scratch leverage, standardized residuals, Cook's distance,
     probit Q-Q quantiles and tricube LOWESS, all computed from an OLS fit
   - 'Idiomatic Chart.js composition: scatter datasets with showLine overlays carry
     the points, smoothers, reference lines and contours, one Chart per grid cell'
-  - 'Edge-aware afterDatasetsDraw label plugin keeps #10, #3 and #119 labeled in every
-    panel'
+  - Both Cook's contours (dashed D=0.5, solid D=1.0) mirrored above and below zero
+    and labeled directly beside their curves
+  - 'afterDatasetsDraw label plugin keeps #10, #3 and #119 labeled beside their points
+    in every panel, clear of the markers'
   - Theme tokens threaded through every element; both renders fully readable with
     identical data colors
   weaknesses:
-  - 'VQ-02 (both): in Normal Q-Q the "#119" label sits on the neighbouring point at
-    about (2.03, 2.4), whose marker covers the label''s trailing digits → label clear
-    of the marks by at least 4 px. Likely cause: labelPlugin''s fixed (+12, -16) px
-    offset and no halo behind the text.'
-  - 'SC-02 (both): in Residuals vs Leverage the D=1.0 Cook''s contour is not visible
-    — the leverage axis ends at 0.08, before that contour leaves the clip line — yet
-    a "D=1.0" label floats in the top-right corner with no curve → the D=1.0 contour
-    drawn and identifiable by its label (spec: contours identifiable by their level).
-    Likely cause: leverageAxisMax = max leverage × 1.35 ignores where the D=1.0 contour
-    starts.'
-  - 'Suggestion: slightly larger gaps between the panels would separate the four charts
-    more clearly.'
+  - 'VQ-02 (both): in Residuals vs Leverage the dashed D=0.5 Cook''s contour runs
+    through the "10" of the #10 label → label clear of the contour by at least 4 px.
+    Likely cause: labelPlugin''s hitsMark test checks only the scatter markers (dataset
+    0), not the contour datasets.'
+  - 'Suggestion: an elevated-background halo behind the point labels would keep them
+    readable wherever a line passes behind them.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1.
-      Chrome: bold dark figure title in the mandated format, four dark panel titles, ink axis titles, soft-ink ticks, subtle grid; all readable.
-      Data: #009E73 points with page-colored outline in all four panels; lavender LOWESS curves in panels 1 and 3; black dashed zero and 45° lines; in Residuals vs Leverage (x 0-0.08) only the dashed amber D=0.5 contour is visible, mirrored above and below zero, with labels D=0.5 and D=1.0 in the top-right corner, the D=1.0 label without any visible curve; #10, #3, #119 labeled in every panel, #3 and #10 close but separate; in Normal Q-Q the #119 label sits on a neighbouring point that covers its trailing digits.
+      Chrome: bold dark figure title 'diagnostic-regression-panel · javascript · chartjs · anyplot.ai', four dark panel titles (Residuals vs Fitted, Normal Q-Q, Scale-Location, Residuals vs Leverage), ink axis titles, soft-ink ticks, subtle grid; all readable.
+      Data: #009E73 points with page-colored outline in all four panels; lavender LOWESS curves in panels 1 and 3 following their points; dashed ink zero line and 45° Q-Q line; in Residuals vs Leverage (x 0-0.09, y ±6) a dashed amber D=0.5 and a solid amber D=1.0 contour, both mirrored above and below zero and labeled 'D=0.5' and 'D=1.0' beside their curves; #10, #3, #119 labeled beside their points in every panel; the D=0.5 contour passes through the '#10' label in the leverage panel.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: light ink titles and axis titles, soft light ticks, subtle grid; no dark-on-dark text.
-      Data: data colors identical to the light render; reference lines flip to light ink; same orphan D=1.0 label and #119 overlap.
+      Chrome: light ink figure, panel and axis titles, soft light ticks, subtle grid; no dark-on-dark text.
+      Data: point, smoother and contour colors identical to the light render; reference lines and point labels flip to light ink; same contour crossing of '#10'.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -65,15 +61,15 @@ review:
         score: 5
         max: 6
         passed: true
-        comment: 'In Normal Q-Q the #119 label sits on a neighbouring point at about
-          (2.03, 2.4), which covers its trailing digits (defect line)'
+        comment: 'In Residuals vs Leverage the dashed D=0.5 contour runs through the
+          "10" of the #10 label (defect line); everything else clear'
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 120 points at radius 7 with page-colored outline stay distinguishable;
-          smoothers 3.5 px, reference and contour lines clearly visible in both themes
+        comment: 120 points at radius 7 with a page-colored outline stay distinguishable;
+          3.5 px smoothers, reference and contour lines clearly visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -111,24 +107,26 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Clear four-level type hierarchy and semantic role colors (ink references,
-          amber influence contours, lavender smoothers) beyond the baseline
+        comment: Clear four-level type hierarchy (30/24/17/15 px) and semantic role
+          colors (ink references, amber influence contours, lavender smoothers) beyond
+          the baseline
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: Haloed, edge-aware point labels and dashed vs solid contour weights;
-          tight panel gaps
+        comment: Collision-aware label placement against markers, chart area and other
+          labels; leverage axis and contour clip fitted so both contours run to the
+          frame
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: Amber contours flag the influence zone as a warning layer; otherwise
-          the labeled points are what the Notes prescribe
+        comment: Amber Cook's contours read as a warning zone the outliers approach;
+          beyond that the labeled points are what the Notes prescribe
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -139,12 +137,12 @@ review:
         comment: Correct 2x2 regression diagnostic panel in the style of R's plot(lm)
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: 'All features present except a visible D=1.0 contour: the x-axis
-          ends at 0.08 before that contour enters the plot, yet its label is drawn
-          (defect line)'
+        comment: 'All Notes and good-version bullets met: zero line, two LOWESS smoothers,
+          45° line, D=0.5 and D=1.0 contours mirrored and labeled, #10/#3/#119 in
+          every panel'
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -168,7 +166,7 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows curvature, heteroscedasticity, heavy upper tail, high-leverage
+        comment: Shows curvature, heteroscedasticity, a heavy upper tail, high-leverage
           points and influential outliers
       - id: DQ-02
         name: Realistic Context
@@ -181,8 +179,9 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Leverage values (~0.01-0.06), std residuals within ±5 and Cook's
-          distance formula D = r²h/((1-h)p) computed, not placed
+        comment: No Check values in the Notes; leverage 0.008-0.06 (h = 1/n + (x-x̄)²/Sxx),
+          std residuals within ±5 and D = r²h/((1-h)p), all computed from the OLS
+          fit, not placed
     code_quality:
       score: 10
       max: 10
@@ -192,8 +191,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top to bottom; probit/LOWESS/contour are math helpers, labelPlugin
-          is a Chart.js plugin object, baseOptions a short shared-chrome helper
+        comment: Top to bottom; probit/LOWESS/cookContour are math helpers, labelPlugin
+          a Chart.js plugin, baseOptions and addCanvas short helpers
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -229,34 +228,32 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Scatter datasets with showLine overlays for smoothers/references/contours;
-          one Chart per grid cell; per-chart inline plugins
+        comment: Scatter datasets with showLine overlays for smoothers, references
+          and contours; one Chart per grid cell; per-chart inline plugins; scale min/max
+          overrides
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: afterDatasetsDraw plugin hook with chartArea-aware label flipping
+        comment: afterDatasetsDraw plugin hook reading chartArea and dataset meta
+          to place point labels
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-5ee43a5243
-  last_kept:
-    pr: 21945
-    code: regression
-    note: '#21945 was kept because the review found it worse than the live version
-      here: "#3" and "#10" point labels now overlap: the #3 halo covers the # of #10
-      (Residuals vs Leverage panel, both renders); "#3" label halo now clips the bottom
-      of the "#10" label (previously separate) (Normal Q-Q panel, upper right, both
-      renders). Keep these as the live version has them.'
+  rendered_at: '2026-12-16T12:01:22Z'
 impl_tags:
   dependencies: []
   techniques:
   - subplots
   - annotations
-  - lowess-smoothing
+  - layer-composition
+  - html-export
   patterns:
   - data-generation
+  - explicit-figure
   dataprep:
   - regression
   styling:
+  - publication-ready
   - edge-highlighting

@@ -1,7 +1,7 @@
 // anyplot.ai
 // dot-matrix-proportional: Dot Matrix Chart for Proportional Counts
-// Library: echarts 6.1.0 | JavaScript 22.23.2
-// Quality: 85/100 | Created: 2026-09-05
+// Library: echarts 6.1.0 | JavaScript 22.23.5
+// Quality: 86/100 | Updated: 2026-12-16
 
 //# anyplot-orientation: landscape
 const t = window.ANYPLOT_TOKENS;
@@ -9,71 +9,96 @@ const t = window.ANYPLOT_TOKENS;
 // from the theme-adaptive hexes in default-style-guide.md "Semantic anchors".
 const muted = t.theme === "dark" ? "#A8A79F" : "#6B6A63";
 
-// --- Data (in-memory, deterministic) ----------------------------------------
-// Customer satisfaction survey: 200 respondents, filled left-to-right, top-to-bottom.
-const total = 200;
-const cols = 20;
-const rows = 10;
-const categories = [
-  { name: "Satisfied", count: 118, color: t.palette[0] }, // positive sentiment -> Imprint brand green
-  { name: "Neutral", count: 52, color: muted }, // neutral sentiment -> Imprint neutral anchor
-  // negative sentiment -> Imprint semantic red; dashed ink border is a non-color
-  // secondary cue so the two sentiment extremes stay distinguishable under
-  // red-green color-vision deficiency, not just by hue.
-  { name: "Dissatisfied", count: 30, color: t.palette[4], accent: true },
+// Columns: set these to your data's column names
+const CATEGORY = "Response"; // role: category
+const COUNT = "Respondents"; // role: count
+const TOTAL = "Survey size"; // role: total
+
+// Data: customer satisfaction survey, one record per response category
+const data = [
+  { [CATEGORY]: "Satisfied", [COUNT]: 118, [TOTAL]: 200 },
+  { [CATEGORY]: "Neutral", [COUNT]: 52, [TOTAL]: 200 },
+  { [CATEGORY]: "Dissatisfied", [COUNT]: 30, [TOTAL]: 200 },
 ];
 
+// Plot: dots fill the grid left-to-right, top-to-bottom, one dot per respondent
+const cols = 20;
+const total = Math.max(data.reduce((sum, d) => sum + d[COUNT], 0), ...data.map((d) => d[TOTAL] ?? 0));
+const rows = Math.ceil(total / cols);
+// Sentiment semantic exception: positive -> Imprint green, neutral -> muted anchor,
+// negative -> Imprint red; further categories continue through the palette.
+const colors = [t.palette[0], muted, t.palette[4], t.palette[1], t.palette[2], t.palette[3], t.palette[5], t.palette[6], t.palette[7]];
+const lastIndex = data.length - 1;
+
 let cursor = 0;
-const series = categories.map((cat) => {
+const runs = [];
+const series = data.map((d, k) => {
   const points = [];
-  for (let i = 0; i < cat.count; i += 1) {
+  for (let i = 0; i < d[COUNT]; i += 1) {
     const idx = cursor + i;
     points.push([idx % cols, Math.floor(idx / cols)]);
   }
-  cursor += cat.count;
-  const pct = Math.round((cat.count / total) * 100);
+  runs.push({ start: cursor, end: cursor + d[COUNT] - 1 });
+  cursor += d[COUNT];
+  const pct = Math.round((d[COUNT] / total) * 100);
+  // A dashed ink border on the last (negative) run is a non-color cue that keeps
+  // the red and green extremes apart under color-vision deficiency.
   return {
-    name: `${cat.name} — ${cat.count} (${pct}%)`,
+    name: `${d[CATEGORY]} — ${d[COUNT]} (${pct}%)`,
     type: "scatter",
     symbol: "circle",
     symbolSize: 44,
     data: points,
-    itemStyle: cat.accent
-      ? { color: cat.color, borderColor: t.ink, borderWidth: 2, borderType: "dashed" }
-      : { color: cat.color, borderColor: t.pageBg, borderWidth: 1.5 },
+    itemStyle:
+      k === lastIndex
+        ? { color: colors[k], opacity: 1, borderColor: t.ink, borderWidth: 2, borderType: "dashed" }
+        : { color: colors[k], opacity: 1, borderColor: t.pageBg, borderWidth: 1.5 },
   };
 });
 
-// Emphasize the majority category (ECharts markArea) to lift plain grid-of-
-// circles into a small "at a glance" callout, and to showcase a native
-// ECharts feature beyond a generic scatter port.
-const majority = categories.reduce((best, cat) => (cat.count > best.count ? cat : best));
-const majorityFullRows = majority === categories[0] ? Math.floor(majority.count / cols) : 0;
-if (majorityFullRows > 0) {
-  series[0].markArea = {
-    silent: true,
-    itemStyle: { color: majority.color, opacity: 0.08 },
-    label: {
-      show: true,
-      position: "insideTopLeft",
-      color: t.inkSoft,
-      fontSize: 13,
-      fontWeight: 500,
-      formatter: `Majority — ${Math.round((majority.count / total) * 100)}%`,
-    },
-    data: [
-      [
-        { xAxis: -0.6, yAxis: -0.6 },
-        { xAxis: cols - 0.4, yAxis: majorityFullRows - 0.4 },
-      ],
-    ],
-  };
+// Highlight the whole majority run: a band for each row it touches, merged where
+// rows are full (markArea only draws rectangles).
+const majorityIdx = data.reduce((best, d, k) => (d[COUNT] > data[best][COUNT] ? k : best), 0);
+const { start, end } = runs[majorityIdx];
+const r0 = Math.floor(start / cols);
+const r1 = Math.floor(end / cols);
+const c0 = start % cols;
+const c1 = end % cols;
+const area = (xa, ya, xb, yb) => [
+  { xAxis: xa - 0.5, yAxis: ya - 0.5 },
+  { xAxis: xb + 0.5, yAxis: yb + 0.5 },
+];
+const bands = [];
+if (r0 === r1) {
+  bands.push(area(c0, r0, c1, r1));
+} else {
+  const fullFrom = c0 === 0 ? r0 : r0 + 1;
+  const fullTo = c1 === cols - 1 ? r1 : r1 - 1;
+  if (c0 !== 0) bands.push(area(c0, r0, cols - 1, r0));
+  if (fullTo >= fullFrom) bands.push(area(0, fullFrom, cols - 1, fullTo));
+  if (c1 !== cols - 1) bands.push(area(0, r1, c1, r1));
 }
+const majorityLabel = {
+  show: true,
+  position: "top",
+  color: t.ink,
+  fontSize: 18,
+  fontWeight: 500,
+  distance: 8,
+  formatter: `Majority — ${Math.round((data[majorityIdx][COUNT] / total) * 100)}%`,
+};
+// only the first band carries the label, so it appears once
+bands.forEach((band, i) => {
+  band[0].label = i === 0 ? majorityLabel : { show: false };
+});
+series[majorityIdx].markArea = {
+  silent: true,
+  itemStyle: { color: colors[majorityIdx], opacity: 0.08 },
+  data: bands,
+};
 
-// --- Init --------------------------------------------------------------------
 const chart = echarts.init(document.getElementById("container"));
 
-// --- Option --------------------------------------------------------------------
 chart.setOption({
   animation: false,
   color: t.palette,
@@ -96,15 +121,15 @@ chart.setOption({
   grid: { left: 90, right: 90, top: 140, bottom: 110 },
   xAxis: {
     type: "value",
-    min: -0.6,
-    max: cols - 0.4,
+    min: -0.5,
+    max: cols - 0.5,
     show: false,
     splitLine: { show: false },
   },
   yAxis: {
     type: "value",
-    min: -0.6,
-    max: rows - 0.4,
+    min: -0.5,
+    max: rows - 0.5,
     inverse: true,
     show: false,
     splitLine: { show: false },
