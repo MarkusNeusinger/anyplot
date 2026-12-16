@@ -1,7 +1,7 @@
 // anyplot.ai
 // violin-box: Violin Plot with Embedded Box Plot
-// Library: muix 9.17.0 | JavaScript 22.23.4
-// Quality: 80/100 | Updated: 2026-11-08
+// Library: muix 9.18.1 | JavaScript 22.23.5
+// Quality: 82/100 | Updated: 2026-12-16
 import { ChartsContainer } from "@mui/x-charts/ChartsContainer";
 import { ChartsGrid } from "@mui/x-charts/ChartsGrid";
 import { ChartsXAxis } from "@mui/x-charts/ChartsXAxis";
@@ -93,12 +93,16 @@ const violins = categories.map((cat) => {
   };
 });
 
-// The doses are ordered, so the violins take steps of the sequential ramp in their order
-const [seqA, seqB] = [t.seq[0], t.seq[1]].map((hex) => [16, 8, 0].map((s) => (parseInt(hex.slice(1), 16) >> s) & 255));
-const groupColor = categories.map((_, i) => {
-  const f = categories.length > 1 ? i / (categories.length - 1) : 0;
-  return `rgb(${seqA.map((v, c) => Math.round(v + (seqB[c] - v) * f)).join(",")})`;
-});
+// The doses are ordered, so the violins take steps of the theme's marks ramp in their order
+const rampAt = (stops, v) => {
+  const x = Math.min(1, Math.max(0, v));
+  const i = Math.max(1, stops.findIndex(([p]) => p >= x));
+  const [[p0, c0], [p1, c1]] = [stops[i - 1], stops[i]];
+  const f = (x - p0) / (p1 - p0);
+  const ch = (c, k) => parseInt(c.slice(1 + 2 * k, 3 + 2 * k), 16);
+  return "#" + [0, 1, 2].map((k) => Math.round(ch(c0, k) + (ch(c1, k) - ch(c0, k)) * f).toString(16).padStart(2, "0")).join("");
+};
+const groupColor = categories.map((_, i) => rampAt(t.seqMarks, categories.length > 1 ? i / (categories.length - 1) : 0));
 
 const gridMin = Math.min(...violins.map((v) => v.grid[0]));
 const gridMax = Math.max(...violins.map((v) => v.grid[GRID_N - 1]));

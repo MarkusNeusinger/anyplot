@@ -2,9 +2,9 @@ library: chartjs
 language: javascript
 specification_id: ternary-density
 created: '2026-09-02T07:27:55Z'
-updated: '2026-12-16T15:20:35Z'
+updated: '2026-12-16T15:34:49Z'
 generated_by: claude-sonnet
-workflow_run: 49829563457
+workflow_run: 49831614566
 issue: 3696
 language_version: 22.23.5
 library_version: 4.6.1
@@ -12,44 +12,41 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/ternary-d
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/ternary-density/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/ternary-density/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/ternary-density/javascript/chartjs/plot-dark.html
-quality_score: 83
+quality_score: 85
 review:
   strengths:
   - The bubble dataset carries the KDE lattice as opaque rect cells sized to the lattice
-    spacing (pointStyle 'rect', r = 0.85 x cell px), so Chart.js itself paints a continuous-looking
-    density surface with no translucent overlap texture
-  - The density layer is clipped to the simplex in beforeDatasetsDraw and the ternary
-    grid is re-stroked over it at 0.55 alpha, so the grid stays visible across all
-    three peaks while no density colour leaves the triangle
-  - 'Density colours and colorbar sample the theme''s imprint_seq field stops (t.seqFields)
-    through rampAt: light-to-dark on the light page, dark-to-bright on the dark page'
+    spacing (pointStyle 'rect', r = 0.85 x cell px), so Chart.js itself paints a continuous
+    density surface
+  - Low densities blend from the page colour into the ramp (FADE_END), so each density
+    field dissolves smoothly at its rim in both themes instead of stopping at a cut
+  - Density clipped to the simplex in beforeDatasetsDraw with the ternary grid re-stroked
+    over it, so the grid stays visible across the peaks and no density colour leaves
+    the triangle
+  - 'Density colours and colour bar sample the theme''s imprint_seq field stops (t.seqFields):
+    light-to-dark on the light page, dark-to-bright on the dark page'
   - Percentage ticks (20-80 %) on every edge plus rotated edge titles 'Sand (%)',
     'Silt (%)', 'Clay (%)' let a reader read compositions off the triangle
-  - Realistic three-facies sediment scenario (sandy shoreface, silty mid-shelf, clay-rich
-    basin) with the facies centres landing where the peaks are drawn
-  - 'Clean adaptable structure: role constants SAND/SILT/CLAY, one Data block ending
-    in const data, seeded LCG'
+  - Realistic three-facies sediment scenario whose facies centres land where the peaks
+    are drawn; role constants SAND/SILT/CLAY and a seeded LCG keep it adaptable and
+    reproducible
   weaknesses:
-  - 'SC-02 (both): the outer boundary of every density blob, where cells fall below
-    DENSITY_FLOOR, is a hard stair-stepped edge of square cells (steps about 8-10
-    px, clearest on the left flank of the clay-basin blob and the right flank of the
-    mid-shelf blob), so the surface reads as tiled at its rim (C2) → a smooth rim,
-    e.g. fade the lowest-density cells toward the page or extend the ramp''s low end
-    down to the floor so the cut is invisible. Likely cause: the `c.density / maxDensity
-    >= DENSITY_FLOOR` filter drops opaque rect cells abruptly at 0.03 of the peak.'
+  - 'Suggestion: the colour bar starts at the ramp''s low stop while the surface fades
+    from the page colour below 20 % of the peak; a page-coloured lead-in at the bar''s
+    left end would match the two.'
   - 'Suggestion: contour lines at one or two density levels, which the Notes offer
     as optional, would mark where each mode peaks.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 across the 2400x2400 square canvas.
-      Chrome: bold dark title 'ternary-density · javascript · chartjs · anyplot.ai' at top; vertex labels Clay (top), Sand (bottom-left), Silt (bottom-right) in bold dark ink; 20/40/60/80 % tick labels in soft grey on all three edges; rotated edge titles 'Sand (%)', 'Silt (%)', 'Clay (%)'; dark grey triangle outline; ternary grid in mid-grey visible across the density; horizontal colorbar under the triangle with 'Low density' / 'High density'. All text readable.
-      Data: three density blobs (sandy shoreface near the Sand corner, silty mid-shelf lower right, clay-rich basin upper right on the Clay edge) on the imprint_seq field ramp, pale mint low -> #009E73 -> blue -> deep aubergine at the peaks; interior smooth, blob rims stair-stepped at the density floor; clipped to the triangle.
+      Chrome: bold dark title 'ternary-density · javascript · chartjs · anyplot.ai' at top; vertex labels Clay (top), Sand (bottom-left), Silt (bottom-right) in bold dark ink; 20/40/60/80 % ticks in soft grey on all three edges; rotated edge titles 'Sand (%)', 'Silt (%)', 'Clay (%)'; dark grey triangle outline; mid-grey ternary grid visible over the density; horizontal colour bar under the triangle labelled 'Low density' / 'High density'. All text readable.
+      Data: three density fields (sandy shoreface near the Sand corner, silty mid-shelf lower right, clay-rich basin upper right on the Clay edge) on the imprint_seq field ramp, mint -> #009E73 -> blue -> deep aubergine at the sand peak; rims fade smoothly into the page with no visible step; density clipped to the triangle.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: same layout with light ink title/vertex labels and soft light-grey ticks, edge titles, outline and grid; no dark-on-dark text.
-      Data: same blobs on the dark imprint_seq field stops, dark olive low -> green -> teal -> pale lavender-blue at the peaks, so peaks are the brightest marks; colorbar uses the same dark stops. Grid lines stay visible over the bright peaks.
+      Chrome: same layout with light ink title and vertex labels, soft light-grey ticks, edge titles, outline and grid; no dark-on-dark text.
+      Data: same fields on the dark imprint_seq field stops, olive -> green -> teal -> pale lavender-blue at the peaks, so peaks are the brightest marks; rims fade into the near-black page smoothly; colour bar uses the same dark stops. Grid lines stay visible over the bright peaks.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -68,15 +65,15 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Tick labels, edge titles and vertex labels clear of each other and
-          of the density
+        comment: Ticks, edge titles, vertex labels and colour bar clear of each other
+          and of the density
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
         comment: Density visible across its range in both themes; grid visible over
-          the peaks; colorbar clear
+          the peaks; colour bar clear
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -88,8 +85,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Square canvas well used: triangle, ticks, edge titles and colorbar
-          fit, nothing cut off'
+        comment: '2400x2400 square well used: triangle, ticks, edge titles and colour
+          bar fit, nothing cut off'
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -102,8 +99,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Density and colorbar sample t.seqFields with the theme's own stops;
-          backgrounds correct in both renders
+        comment: 'Density and colour bar sample t.seqFields with the theme''s own
+          stops; #FAF8F1 / #1A1A17 backgrounds'
     design_excellence:
       score: 10
       max: 20
@@ -113,16 +110,15 @@ review:
         score: 5
         max: 8
         passed: false
-        comment: Deliberate three-level typographic hierarchy (bold vertex names,
-          rotated edge titles parallel to their edges, soft-ink ticks) beyond the
-          baseline
+        comment: 'Three-level typographic hierarchy: bold vertex names, rotated semibold
+          edge titles parallel to their edges, soft-ink ticks'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: false
-        comment: Ticks offset outward along each edge normal, edge titles rotated
-          to their edge, colorbar aligned exactly to the chart-area width
+        comment: Tick labels offset outward along each edge normal, colour bar aligned
+          exactly to the chart-area width
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -131,7 +127,7 @@ review:
         comment: Three facies modes displayed; no focal hierarchy chosen beyond the
           data
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -142,25 +138,26 @@ review:
         comment: Ternary diagram with a KDE density surface, no individual points
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: 'C1, C3, C4 met (grid re-stroked over the peaks); C2 partly missed:
-          stair-stepped tiled rims at the density floor (defect line); optional contours
-          absent, no deduction'
+        passed: true
+        comment: C1 triangle with vertex names and continuous KDE surface, C2 clipped
+          to the triangle with a smooth rim that fades into the page, C3 imprint_seq
+          field ramp with Low/High colour bar, C4 grid re-stroked over the peaks;
+          optional contours absent, no deduction
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Barycentric mapping correct, peaks at the facies centres, 20-80 %
-          ticks on every edge read correctly
+        comment: Barycentric mapping correct (Sand left, Silt right, Clay top); peaks
+          at the facies centres 70/22/8, 25/60/15, 10/30/60; edge ticks read correctly
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title exact; colorbar names the low and high ends
+        comment: Mandated title exact; colour bar names the low and high ends
     data_quality:
       score: 15
       max: 15
@@ -170,8 +167,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Three separate peaks, one cut off at the Sand-Silt edge, large low-density
-          areas: the plot type''s aspects shown'
+        comment: Three separate peaks, one cut by the Sand-Silt edge, large low-density
+          areas
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -183,8 +180,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Facies centres 70/22/8, 25/60/15, 10/30/60 % plausible; no Check
-          values in the Notes; 1200 samples within 100-5000
+        comment: Facies centres plausible; 1200 samples inside the 100-5000 range;
+          no Check values in the Notes
     code_quality:
       score: 10
       max: 10
@@ -213,8 +210,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: KDE and ramp sampling written out, as the library prompt's Computation
-          line and rampAt helper allow
+        comment: Written-out KDE and ramp sampling, as the library prompt's Computation
+          line allows
       - id: CQ-05
         name: Output & API
         score: 1
@@ -222,7 +219,7 @@ review:
         passed: true
         comment: 'Mounts into #container, animation: false; harness saves plot-{theme}.png/html'
     library_mastery:
-      score: 4
+      score: 5
       max: 10
       items:
       - id: LM-01
@@ -231,25 +228,26 @@ review:
         max: 5
         passed: false
         comment: Bubble dataset carries the density lattice with per-point colours
-          and rect pointStyle; default, chrome hand-painted in plugin hooks
+          and rect pointStyle; chrome hand-painted in plugin hooks
       - id: LM-02
         name: Distinctive Features
-        score: 1
+        score: 2
         max: 5
         passed: false
-        comment: Plugin hooks with canvas clip are the mandated route for unsupported
-          chrome; nothing distinctive beyond
+        comment: 'Plugin lifecycle hooks layer the chart: beforeDatasetsDraw strokes
+          the grid and installs a canvas clip that confines the dataset layer to the
+          simplex, afterDatasetsDraw re-strokes the grid over it'
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-5ee43a5243
-  rendered_at: '2026-12-16T15:16:49Z'
+  rendered_at: '2026-12-16T15:31:20Z'
 impl_tags:
   dependencies: []
   techniques:
   - colorbar
   - layer-composition
   - manual-ticks
-  - custom-colormap
+  - html-export
   patterns:
   - data-generation
   - matrix-construction
@@ -257,6 +255,4 @@ impl_tags:
   - kde
   - normalization
   styling:
-  - publication-ready
-  - grid-styling
-  - gradient-fill
+  - custom-colormap
