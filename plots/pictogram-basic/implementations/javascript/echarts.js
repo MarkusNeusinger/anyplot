@@ -1,7 +1,7 @@
 // anyplot.ai
 // pictogram-basic: Pictogram Chart (Isotype Visualization)
 // Library: echarts 6.1.0 | JavaScript 22.23.5
-// Quality: 83/100 | Updated: 2026-12-16
+// Quality: pending | Updated: 2026-12-16
 
 //# anyplot-orientation: landscape
 
