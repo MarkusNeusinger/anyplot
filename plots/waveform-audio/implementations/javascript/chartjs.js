@@ -79,6 +79,7 @@ new Chart(canvas, {
         responsive: true,
         maintainAspectRatio: false,
         animation: false,
+        parsing: false, // decimation only runs when parsing is off at chart level too
         plugins: {
             // min/max envelope: keeps the true peak and trough of every pixel column
             decimation: { enabled: true, algorithm: "min-max" },
