@@ -5,61 +5,83 @@
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data: hydrogen atom energy levels (eV) --------------------------------
-const levels = [
-  { n: 1, label: "n = 1 (1s)", energy: -13.6 },
-  { n: 2, label: "n = 2", energy: -3.4 },
-  { n: 3, label: "n = 3", energy: -1.51 },
-  { n: 4, label: "n = 4", energy: -0.85 },
-  { n: 5, label: "n = 5", energy: -0.54 },
-  { n: 6, label: "n = 6", energy: -0.38 },
-];
-const ionizationEnergy = 0;
-const levelByN = new Map(levels.map((lvl) => [lvl.n, lvl]));
+// Constants
+const IONIZATION_EV = 0; // hydrogen ionization limit, the top of the diagram
+const COMPRESSION = 0.35; // power-law exponent on |E|: spreads the converging upper levels
+const TICKS_EV = [0, -0.5, -1, -2, -5, -10]; // round eV values marked on the nonlinear axis
+// Spectral series by the lower level's rank (1 = ground state); the Greek letter counts up with the level gap
+const SERIES = { 1: { name: "Lyman", symbol: null }, 2: { name: "Balmer", symbol: "H" } };
+const GREEK = ["α", "β", "γ", "δ", "ε"];
 
-// Transitions: "from" -> "to" gives the physical direction. Emission drops
-// from a higher level to a lower one (arrow points down); absorption climbs
-// from a lower level to a higher one (arrow points up).
-const transitions = [
-  { from: 2, to: 1, series: "Lyman-α", wavelengthNm: 121.6 },
-  { from: 3, to: 1, series: "Lyman-β", wavelengthNm: 102.6 },
-  { from: 4, to: 1, series: "Lyman-γ", wavelengthNm: 97.3 },
-  { from: 3, to: 2, series: "Balmer-α (Hα)", wavelengthNm: 656.3 },
-  { from: 4, to: 2, series: "Balmer-β (Hβ)", wavelengthNm: 486.1 },
-  { from: 5, to: 2, series: "Balmer-γ (Hγ)", wavelengthNm: 434.0 },
-  { from: 1, to: 3, series: "Lyman-β absorption", wavelengthNm: 102.6 },
+// Columns: set these to your data's column names
+const LEVEL = "Level"; // role: level
+const ENERGY = "Energy (eV)"; // role: energy
+const TRANSITION_TO = "Transition to"; // role: transition_to
+const WAVELENGTH = "Wavelength (nm)"; // role: wavelength
+
+// Data: hydrogen atom, one row per transition (a level with none has one row of its own);
+// replace this block with your own records. A transition runs from the row's level to
+// TRANSITION_TO: downward is an emission, upward an absorption.
+const data = [
+  { [LEVEL]: "n = 2", [ENERGY]: -3.4, [TRANSITION_TO]: "n = 1 (1s)", [WAVELENGTH]: 121.6 },
+  { [LEVEL]: "n = 3", [ENERGY]: -1.51, [TRANSITION_TO]: "n = 1 (1s)", [WAVELENGTH]: 102.6 },
+  { [LEVEL]: "n = 4", [ENERGY]: -0.85, [TRANSITION_TO]: "n = 1 (1s)", [WAVELENGTH]: 97.3 },
+  { [LEVEL]: "n = 3", [ENERGY]: -1.51, [TRANSITION_TO]: "n = 2", [WAVELENGTH]: 656.3 },
+  { [LEVEL]: "n = 4", [ENERGY]: -0.85, [TRANSITION_TO]: "n = 2", [WAVELENGTH]: 486.1 },
+  { [LEVEL]: "n = 5", [ENERGY]: -0.54, [TRANSITION_TO]: "n = 2", [WAVELENGTH]: 434.0 },
+  { [LEVEL]: "n = 1 (1s)", [ENERGY]: -13.6, [TRANSITION_TO]: "n = 3", [WAVELENGTH]: 102.6 },
+  { [LEVEL]: "n = 6", [ENERGY]: -0.38, [TRANSITION_TO]: null, [WAVELENGTH]: null },
 ];
+
+// Plot: reads only data and the constants above
+// One entry per level, lowest energy first; its rank is the quantum number n
+const levels = [...new Map(data.filter((d) => Number.isFinite(d[ENERGY])).map((d) => [d[LEVEL], d[ENERGY]]))]
+  .map(([label, energy]) => ({ label, energy }))
+  .sort((a, b) => a.energy - b.energy);
+const levelByLabel = new Map(levels.map((lvl, i) => [lvl.label, { ...lvl, n: i + 1 }]));
+
+// Transition rows: "from" -> "to" gives the physical direction.
+const transitions = data
+  .filter((d) => levelByLabel.has(d[LEVEL]) && levelByLabel.has(d[TRANSITION_TO]) && d[WAVELENGTH] != null)
+  .map((d) => {
+    const from = levelByLabel.get(d[LEVEL]);
+    const to = levelByLabel.get(d[TRANSITION_TO]);
+    const lower = from.energy < to.energy ? from : to;
+    const upper = lower === from ? to : from;
+    const series = SERIES[lower.n] ?? { name: lower.label, symbol: null };
+    const greek = GREEK[upper.n - lower.n - 1] ?? `+${upper.n - lower.n}`;
+    const absorption = to.energy > from.energy;
+    const name = `${series.name}-${greek}${series.symbol ? ` (${series.symbol}${greek})` : ""}${absorption ? " absorption" : ""}`;
+    return { from, to, series: name, wavelengthNm: d[WAVELENGTH] };
+  });
 
 // Levels converge toward the ionization limit as n grows, so a linear energy
-// axis crowds n=4..6 into an unreadable sliver. Compress |E| with a power
-// law (exponent < 1 spreads high-n levels apart, preserves ordering) and
-// label each line with its real eV value directly instead of numeric ticks.
-const COMPRESSION = 0.35;
+// axis crowds the upper levels into an unreadable sliver. Compress |E| with a
+// power law (exponent < 1 spreads high-n levels apart, preserves ordering);
+// round eV ticks and a label per line give the real values back.
 const toPlotY = (energyEv) =>
   energyEv === 0 ? 0 : -Math.pow(Math.abs(energyEv), COMPRESSION);
+const fromPlotY = (y) => (y === 0 ? 0 : -Math.pow(Math.abs(y), 1 / COMPRESSION));
 
-const deltaEs = transitions.map((tr) =>
-  Math.abs(levelByN.get(tr.from).energy - levelByN.get(tr.to).energy),
-);
+const deltaEs = transitions.map((tr) => Math.abs(tr.from.energy - tr.to.energy));
 const minDelta = Math.min(...deltaEs);
 const maxDelta = Math.max(...deltaEs);
 
-const lerpColor = (hexA, hexB, frac) => {
-  const a = parseInt(hexA.slice(1), 16);
-  const b = parseInt(hexB.slice(1), 16);
-  const ar = (a >> 16) & 255, ag = (a >> 8) & 255, ab = a & 255;
-  const br = (b >> 16) & 255, bg = (b >> 8) & 255, bb = b & 255;
-  const r = Math.round(ar + (br - ar) * frac);
-  const g = Math.round(ag + (bg - ag) * frac);
-  const bl = Math.round(ab + (bb - ab) * frac);
-  return `rgb(${r}, ${g}, ${bl})`;
+// The color at v (0..1) along [position, hex] stops, blended linearly in sRGB
+const rampAt = (stops, v) => {
+  const x = Math.min(1, Math.max(0, v));
+  const i = Math.max(1, stops.findIndex(([p]) => p >= x));
+  const [[p0, c0], [p1, c1]] = [stops[i - 1], stops[i]];
+  const f = (x - p0) / (p1 - p0);
+  const ch = (c, k) => parseInt(c.slice(1 + 2 * k, 3 + 2 * k), 16);
+  return "#" + [0, 1, 2].map((k) => Math.round(ch(c0, k) + (ch(c1, k) - ch(c0, k)) * f).toString(16).padStart(2, "0")).join("");
 };
 
-// --- Layout (x is a 0-1 layout axis, not a data quantity) -------------------
+// Layout (x is a 0-1 layout axis, not a data quantity)
 const LEVEL_X0 = 0.05;
 const LEVEL_X1 = 0.36;
 const ARROW_X0 = 0.56;
-const ARROW_X1 = 0.95;
+const ARROW_X1 = 0.97;
 
 // --- Mount -------------------------------------------------------------------
 const canvas = document.createElement("canvas");
@@ -135,7 +157,7 @@ const energyDiagramPlugin = {
       ctx,
       xScale.getPixelForValue(LEVEL_X0),
       xScale.getPixelForValue(LEVEL_X1),
-      yScale.getPixelForValue(toPlotY(ionizationEnergy)),
+      yScale.getPixelForValue(toPlotY(IONIZATION_EV)),
       t.ink,
       10,
       6,
@@ -159,9 +181,9 @@ const energyDiagramPlugin = {
     ctx.fillStyle = t.inkSoft;
     ctx.textBaseline = "bottom";
     ctx.fillText(
-      "Ionization limit   0.00 eV",
+      `Ionization limit   ${IONIZATION_EV.toFixed(2)} eV`,
       labelX,
-      yScale.getPixelForValue(toPlotY(ionizationEnergy)) - 6,
+      yScale.getPixelForValue(toPlotY(IONIZATION_EV)) - 6,
     );
 
     // Transition arrows, spaced evenly across the right-hand column. Arrow
@@ -175,14 +197,14 @@ const energyDiagramPlugin = {
     transitions.forEach((tr, i) => {
       const xData = ARROW_X0 + i * step;
       const xPx = xScale.getPixelForValue(xData);
-      const fromEnergy = levelByN.get(tr.from).energy;
-      const toEnergy = levelByN.get(tr.to).energy;
+      const fromEnergy = tr.from.energy;
+      const toEnergy = tr.to.energy;
       const yStartPx = yScale.getPixelForValue(toPlotY(fromEnergy));
       const yEndPx = yScale.getPixelForValue(toPlotY(toEnergy));
       const deltaE = Math.abs(fromEnergy - toEnergy);
       const frac =
         maxDelta > minDelta ? (deltaE - minDelta) / (maxDelta - minDelta) : 0;
-      const color = lerpColor(t.seq[0], t.seq[1], frac);
+      const color = rampAt(t.seqMarks, frac);
       drawArrow(ctx, xPx, yStartPx, yEndPx, color);
 
       ctx.save();
@@ -210,7 +232,7 @@ new Chart(canvas, {
     responsive: true,
     maintainAspectRatio: false,
     animation: false,
-    layout: { padding: { top: 20, right: 210, bottom: 10, left: 10 } },
+    layout: { padding: { top: 20, right: 40, bottom: 10, left: 10 } },
     plugins: {
       title: { display: true, text: title, color: t.ink, font: { size: 22 } },
       legend: { display: false },
@@ -219,17 +241,24 @@ new Chart(canvas, {
       x: { type: "linear", min: 0, max: 1, display: false },
       y: {
         type: "linear",
-        min: toPlotY(-15.5),
-        max: toPlotY(ionizationEnergy) + 0.35,
+        min: toPlotY(levels[0].energy * 1.14),
+        max: toPlotY(IONIZATION_EV) + 0.35,
         title: {
           display: true,
-          text: "Energy (nonlinear scale, real eV labeled per line)",
+          text: `${ENERGY} · nonlinear scale`,
           color: t.ink,
           font: { size: 15 },
         },
-        ticks: { display: false },
-        grid: { display: false },
-        border: { display: false },
+        afterBuildTicks: (scale) => {
+          scale.ticks = TICKS_EV.map((ev) => ({ value: toPlotY(ev) }));
+        },
+        ticks: {
+          color: t.inkSoft,
+          font: { size: 14 },
+          callback: (value) => `${Math.round(fromPlotY(value) * 100) / 100}`,
+        },
+        grid: { color: t.grid, tickColor: t.inkSoft, tickLength: 8 },
+        border: { color: t.inkSoft },
       },
     },
   },
