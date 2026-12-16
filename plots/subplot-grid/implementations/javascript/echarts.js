@@ -5,9 +5,14 @@
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic) ----------------------------------------
-// Mulberry32 PRNG — the browser has no seeded Math.random(), so a tiny
-// fixed-seed generator stands in for np.random.seed(42) / set.seed(42).
+// Columns: set these to your data's column names
+const DAY = "Trading day"; // role: x
+const CLOSE = "Closing price ($)"; // role: y
+const VOLUME = "Volume (shares)"; // role: y
+const RETURN = "Daily return (%)"; // role: y
+
+// Mulberry32 PRNG: the browser has no seeded Math.random(), so a tiny
+// fixed-seed generator keeps the 60 trading days deterministic.
 function mulberry32(seed) {
   return () => {
     seed = (seed + 0x6d2b79f5) | 0;
@@ -17,68 +22,68 @@ function mulberry32(seed) {
   };
 }
 const rand = mulberry32(42);
-
-const DAYS = 60;
-const startDate = new Date(Date.UTC(2024, 0, 2));
-const dates = [];
-const closePrices = [];
-const dailyVolumes = [];
-const dailyReturns = [];
-
 let price = 150;
-for (let i = 0; i < DAYS; i++) {
-  const d = new Date(startDate);
-  d.setUTCDate(d.getUTCDate() + i);
-  dates.push(`${d.getUTCMonth() + 1}/${d.getUTCDate()}`);
 
+// Data: replace this block with your own records, one object per row
+const data = Array.from({ length: 60 }, (_, i) => {
   const changePct = (rand() - 0.5) * 4; // daily move in [-2%, +2%]
   price *= 1 + changePct / 100;
-  closePrices.push(Math.round(price * 100) / 100);
-  dailyReturns.push(Math.round(changePct * 100) / 100);
-
   const baseVolume = 500000 + rand() * 1500000;
-  const spike = Math.abs(changePct) * 400000; // big moves trade heavier volume
-  dailyVolumes.push(Math.round(baseVolume + spike));
-}
+  return {
+    [DAY]: new Date(Date.UTC(2024, 0, 2 + i)).toISOString().slice(0, 10),
+    [CLOSE]: Math.round(price * 100) / 100,
+    [VOLUME]: Math.round(baseVolume + Math.abs(changePct) * 400000), // big moves trade heavier
+    [RETURN]: Math.round(changePct * 100) / 100,
+  };
+});
 
-// Histogram of daily returns — 10 equal-width bins.
+// Plot: reads only data and the constants above
+const days = data.map((d) => d[DAY]);
+const utcLabel = (v) => {
+  const d = new Date(v);
+  return `${d.getUTCMonth() + 1}/${d.getUTCDate()}`;
+};
+
+// Histogram of daily returns: 10 equal-width bins, labelled by bin centre.
+const returns = data.map((d) => d[RETURN]).filter((v) => v != null);
 const BIN_COUNT = 10;
-const minReturn = Math.min(...dailyReturns);
-const maxReturn = Math.max(...dailyReturns);
-const binWidth = (maxReturn - minReturn) / BIN_COUNT;
-const binLabels = [];
+const minReturn = Math.min(...returns);
+const binWidth = (Math.max(...returns) - minReturn) / BIN_COUNT || 1;
+const binCenters = Array.from({ length: BIN_COUNT }, (_, i) => minReturn + (i + 0.5) * binWidth);
 const binCounts = new Array(BIN_COUNT).fill(0);
-for (let i = 0; i < BIN_COUNT; i++) {
-  binLabels.push((minReturn + i * binWidth).toFixed(1));
-}
-dailyReturns.forEach((r) => {
-  let idx = Math.floor((r - minReturn) / binWidth);
-  if (idx >= BIN_COUNT) idx = BIN_COUNT - 1;
-  if (idx < 0) idx = 0;
-  binCounts[idx]++;
+returns.forEach((r) => {
+  binCounts[Math.min(BIN_COUNT - 1, Math.floor((r - minReturn) / binWidth))]++;
 });
 const binData = binCounts.map((count, i) => ({
   value: count,
-  // Semantic exception: up/gain -> green, down/loss -> red (finance convention).
-  itemStyle: { color: Number(binLabels[i]) >= 0 ? t.palette[0] : t.palette[4] },
+  // Semantic exception: gain -> green, loss -> red (finance convention).
+  itemStyle: { color: binCenters[i] >= 0 ? t.palette[0] : t.palette[4] },
 }));
 
-// Volume-vs-return scatter (bottom-right cell) — volume in millions.
-const returnVsVolume = dailyReturns.map((r, i) => [dailyVolumes[i] / 1e6, r]);
+// Volume-vs-return scatter points, volume in millions.
+const scatterPoints = data.filter((d) => d[VOLUME] != null && d[RETURN] != null).map((d) => [d[VOLUME] / 1e6, d[RETURN]]);
 
-// --- Init ---------------------------------------------------------------
 const chart = echarts.init(document.getElementById("container"));
 
-// --- Option ---------------------------------------------------------------
-// Layout: 2x2 grid — each cell a distinct plot type against the same trading
-// window. Top row shares the date axis geometry (price vs. volume, same
-// x-domain and width) for direct visual comparison; bottom row uses
-// independent axes since the histogram (return bins) and scatter (volume)
-// plot unrelated domains.
-const COLUMN = { left: "6%", width: "41%" };
-const COLUMN_RIGHT = { left: "55%", width: "41%" };
-const ROW_TOP = { top: "16%", height: "30%" };
-const ROW_BOTTOM = { top: "63%", height: "30%" };
+// 2x2 grid with fixed (label-free) plot areas, so every plot area lines up
+// along its row and column; axis labels and names sit outside the areas.
+const COL_LEFT = { left: "9%", width: "38%" };
+const COL_RIGHT = { left: "58%", width: "38%" };
+const ROW_TOP = { top: "15%", height: "29%" };
+const ROW_BOTTOM = { top: "61%", height: "29%" };
+const cellTitle = (text, col, top) => ({
+  text,
+  left: col.left,
+  top,
+  textStyle: { color: t.ink, fontSize: 18, fontWeight: "normal" },
+});
+const axisStyle = {
+  axisLabel: { color: t.inkSoft, fontSize: 14 },
+  axisLine: { lineStyle: { color: t.inkSoft } },
+};
+const nameStyle = { color: t.ink, fontSize: 16 };
+const xName = (name, gap = 38) => ({ name, nameLocation: "middle", nameGap: gap, nameTextStyle: nameStyle });
+const yName = (name, gap = 62) => ({ name, nameLocation: "middle", nameGap: gap, nameTextStyle: nameStyle });
 
 chart.setOption({
   animation: false,
@@ -93,91 +98,87 @@ chart.setOption({
       top: "2%",
       textStyle: { color: t.ink, fontSize: 22, fontWeight: 500 },
     },
-    { text: "Closing Price ($)", left: COLUMN.left, top: "10%", textStyle: { color: t.ink, fontSize: 17, fontWeight: "normal" } },
-    { text: "Daily Volume", left: COLUMN_RIGHT.left, top: "10%", textStyle: { color: t.ink, fontSize: 17, fontWeight: "normal" } },
-    { text: "Daily Returns Distribution", left: COLUMN.left, top: "56%", textStyle: { color: t.ink, fontSize: 17, fontWeight: "normal" } },
-    { text: "Volume vs. Return", left: COLUMN_RIGHT.left, top: "56%", textStyle: { color: t.ink, fontSize: 17, fontWeight: "normal" } },
+    cellTitle("Closing Price", COL_LEFT, "9%"),
+    cellTitle("Daily Volume", COL_RIGHT, "9%"),
+    cellTitle("Daily Returns Distribution", COL_LEFT, "55%"),
+    cellTitle("Volume vs. Return", COL_RIGHT, "55%"),
   ],
   grid: [
-    { ...COLUMN, ...ROW_TOP, containLabel: true }, // 0: price line
-    { ...COLUMN_RIGHT, ...ROW_TOP, containLabel: true }, // 1: volume bar
-    { ...COLUMN, ...ROW_BOTTOM, containLabel: true }, // 2: returns histogram
-    { ...COLUMN_RIGHT, ...ROW_BOTTOM, containLabel: true }, // 3: volume-vs-return scatter
+    { ...COL_LEFT, ...ROW_TOP }, // 0: price line
+    { ...COL_RIGHT, ...ROW_TOP }, // 1: volume bars
+    { ...COL_LEFT, ...ROW_BOTTOM }, // 2: returns histogram
+    { ...COL_RIGHT, ...ROW_BOTTOM }, // 3: volume-vs-return scatter
   ],
   xAxis: [
     {
       gridIndex: 0,
       type: "category",
-      data: dates,
+      data: days,
       boundaryGap: false,
-      axisLabel: { color: t.inkSoft, fontSize: 13, interval: 9 },
-      axisLine: { lineStyle: { color: t.inkSoft } },
+      ...axisStyle,
+      axisLabel: { ...axisStyle.axisLabel, interval: 9, formatter: utcLabel },
       splitLine: { show: false },
+      ...xName("Date (2024)"),
     },
     {
       gridIndex: 1,
       type: "category",
-      data: dates,
-      axisLabel: { color: t.inkSoft, fontSize: 13, interval: 9 },
-      axisLine: { lineStyle: { color: t.inkSoft } },
+      data: days,
+      ...axisStyle,
+      axisLabel: { ...axisStyle.axisLabel, interval: 9, formatter: utcLabel },
       splitLine: { show: false },
+      ...xName("Date (2024)"),
     },
     {
       gridIndex: 2,
       type: "category",
-      data: binLabels,
-      name: "Daily return (%)",
-      nameLocation: "middle",
-      nameGap: 32,
-      nameTextStyle: { color: t.inkSoft, fontSize: 14 },
-      axisLabel: { color: t.inkSoft, fontSize: 13, rotate: 45 },
-      axisLine: { lineStyle: { color: t.inkSoft } },
+      data: binCenters.map((c) => c.toFixed(1)),
+      ...axisStyle,
+      axisTick: { alignWithLabel: true },
       splitLine: { show: false },
+      ...xName(RETURN),
     },
     {
       gridIndex: 3,
       type: "value",
-      name: "Volume (M)",
-      nameLocation: "middle",
-      nameGap: 32,
-      nameTextStyle: { color: t.inkSoft, fontSize: 14 },
-      axisLabel: { color: t.inkSoft, fontSize: 13 },
-      axisLine: { lineStyle: { color: t.inkSoft } },
+      scale: true,
+      ...axisStyle,
       splitLine: { lineStyle: { color: t.grid } },
+      ...xName("Volume (M shares)"),
     },
   ],
   yAxis: [
     {
-      // Extra headroom (not plain scale:true) so the "Period high" markPoint
-      // pin has clearance above the line and never collides with the subtitle.
       gridIndex: 0,
       type: "value",
-      min: (value) => Math.floor(value.min - (value.max - value.min) * 0.08),
-      max: (value) => Math.ceil(value.max + (value.max - value.min) * 0.18),
-      axisLabel: { color: t.inkSoft, fontSize: 13, formatter: "${value}" },
-      axisLine: { lineStyle: { color: t.inkSoft } },
+      scale: true,
+      ...axisStyle,
+      axisLabel: { ...axisStyle.axisLabel, formatter: "${value}" },
       splitLine: { lineStyle: { color: t.grid } },
+      ...yName("Close price ($)"),
     },
     {
       gridIndex: 1,
       type: "value",
-      axisLabel: { color: t.inkSoft, fontSize: 13, formatter: (v) => `${(v / 1e6).toFixed(1)}M` },
-      axisLine: { lineStyle: { color: t.inkSoft } },
+      ...axisStyle,
+      axisLabel: { ...axisStyle.axisLabel, formatter: (v) => `${(v / 1e6).toFixed(1)}M` },
       splitLine: { lineStyle: { color: t.grid } },
+      ...yName("Volume (M shares)"),
     },
     {
       gridIndex: 2,
       type: "value",
-      axisLabel: { color: t.inkSoft, fontSize: 13 },
-      axisLine: { lineStyle: { color: t.inkSoft } },
+      ...axisStyle,
       splitLine: { lineStyle: { color: t.grid } },
+      ...yName("Number of days"),
     },
     {
       gridIndex: 3,
       type: "value",
-      axisLabel: { color: t.inkSoft, fontSize: 13, formatter: "{value}%" },
-      axisLine: { lineStyle: { color: t.inkSoft } },
+      ...axisStyle,
+      axisLabel: { ...axisStyle.axisLabel, formatter: "{value}%" },
       splitLine: { lineStyle: { color: t.grid } },
+      ...yName(RETURN),
     },
   ],
   series: [
@@ -186,32 +187,19 @@ chart.setOption({
       type: "line",
       xAxisIndex: 0,
       yAxisIndex: 0,
-      data: closePrices,
+      data: data.map((d) => d[CLOSE]),
       showSymbol: false,
       lineStyle: { width: 3, color: t.palette[0] },
       areaStyle: { color: t.palette[0], opacity: 0.08 },
-      markPoint: {
-        symbolSize: 48,
-        symbolOffset: [22, "-45%"],
-        itemStyle: { color: t.palette[0] },
-        label: { color: "#fff", fontSize: 11, fontWeight: 600, formatter: (p) => `$${p.value.toFixed(2)}` },
-        data: [{ type: "max", name: "Period high" }],
-      },
     },
     {
       name: "Volume",
       type: "bar",
       xAxisIndex: 1,
       yAxisIndex: 1,
-      data: dailyVolumes,
+      data: data.map((d) => d[VOLUME]),
       itemStyle: { color: t.palette[2] },
       barMaxWidth: 10,
-      markPoint: {
-        symbolSize: 52,
-        itemStyle: { color: t.palette[2] },
-        label: { color: "#fff", fontSize: 10, fontWeight: 600, formatter: (p) => `${(p.value / 1e6).toFixed(1)}M` },
-        data: [{ type: "max", name: "Peak volume" }],
-      },
     },
     {
       name: "Return frequency",
@@ -219,14 +207,14 @@ chart.setOption({
       xAxisIndex: 2,
       yAxisIndex: 2,
       data: binData,
-      barMaxWidth: 34,
+      barCategoryGap: "8%",
     },
     {
       name: "Volume vs. return",
       type: "scatter",
       xAxisIndex: 3,
       yAxisIndex: 3,
-      data: returnVsVolume,
+      data: scatterPoints,
       symbolSize: 12,
       itemStyle: { color: t.palette[5], opacity: 0.8 },
     },
