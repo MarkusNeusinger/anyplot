@@ -1,7 +1,7 @@
 // anyplot.ai
 // horizon-basic: Horizon Chart
-// Library: d3 7.9.2 | JavaScript 22.24.0
-// Quality: 84/100 | Updated: 2026-12-16
+// Library: d3 7.9.2 | JavaScript 22.23.5
+// Quality: 85/100 | Updated: 2026-12-16
 
 //# anyplot-orientation: landscape
 const t = window.ANYPLOT_TOKENS;
@@ -132,15 +132,18 @@ legend.append("text")
   .attr("fill", t.inkSoft).style("font-size", "14px")
   .text(`${ANOMALY} · ${bands} bands per side`);
 
+// Band k in a lane shows layers 0..k stacked, so its swatch carries their composite opacity.
+const bandOpacity = (k) => 1 - d3.range(k + 1).reduce((rest, j) => rest * (1 - (j + 1) / bands), 1);
+
 for (let i = 0; i < bands; i++) {
   legend.append("rect")
     .attr("x", i * swatchW).attr("y", 0)
     .attr("width", swatchW - 2).attr("height", swatchH)
-    .attr("fill", negativeColor).attr("fill-opacity", (bands - i) / bands);
+    .attr("fill", negativeColor).attr("fill-opacity", bandOpacity(bands - 1 - i));
   legend.append("rect")
     .attr("x", (bands + 1 + i) * swatchW).attr("y", 0)
     .attr("width", swatchW - 2).attr("height", swatchH)
-    .attr("fill", positiveColor).attr("fill-opacity", (i + 1) / bands);
+    .attr("fill", positiveColor).attr("fill-opacity", bandOpacity(i));
 }
 legend.append("text")
   .attr("x", 0).attr("y", swatchH + 18)
