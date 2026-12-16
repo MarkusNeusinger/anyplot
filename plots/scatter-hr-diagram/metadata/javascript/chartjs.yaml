@@ -2,62 +2,58 @@ library: chartjs
 language: javascript
 specification_id: scatter-hr-diagram
 created: '2026-08-26T11:03:43Z'
-updated: '2026-08-26T11:25:13Z'
+updated: '2026-12-16T14:38:11Z'
 generated_by: claude-sonnet
-workflow_run: 32960535708
+workflow_run: 49820158747
 issue: 4558
-language_version: 22.23.2
-library_version: 4.4.7
+language_version: 22.23.5
+library_version: 4.6.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/scatter-hr-diagram/javascript/chartjs/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-hr-diagram/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/scatter-hr-diagram/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-hr-diagram/javascript/chartjs/plot-dark.html
-quality_score: 78
+quality_score: 84
 review:
   strengths:
-  - 'Native Chart.js scales: reverse:true on a linear x and a logarithmic y with formatted
-    ticks'
-  - Per-point radius arrays size markers by population
-  - Legend follows the spectral sequence O/B, A, F/G, K, M
-  - Real notable stars at correct values over a seeded synthetic population
+  - 'Native Chart.js scales: reverse:true on a linear x, logarithmic y, afterBuildTicks
+    for evenly spaced 5,000 K ticks and whole-decade luminosity ticks'
+  - Sun drawn as its own dataset with order:-1, an ink disc and a 4 px page-colored
+    halo, so it stands out from the F/G cluster in both themes
+  - Region and star labels placed by an afterDatasetsDraw plugin that keeps every
+    label clear of every marker, with leader lines only when a label moves far
+  - Conventional spectral colors in order blue → cyan → yellow → ochre → red, legend
+    in spectral sequence
+  - Real notable stars over a seeded synthetic population; hot main sequence reaches
+    the right O-star luminosities
   weaknesses:
-  - 'VQ-02 (both): the ''red giants'' label is drawn through the red and yellow giant
-    markers (in the dark render the word ''red'' is nearly hidden), ''Rigel'' is printed
-    on a supergiant disc and ''main sequence'' sits on a marker → each label clear
-    of every marker. Likely cause: fixed REGION_LABEL_POS offsets from the centroid
-    and a constant ±12 px name offset that ignores marker radius.'
-  - 'SC-02 (both): C4 — the Sun''s 15 px stroke-only star sits inside the dense F/G
-    cluster and does not stand out from the stars around it → a marker that separates
-    from its neighbors (a contrasting ring or disc). Likely cause: pointStyle ''star''
-    drawn in the same layer as the F/G markers.'
-  - 'VQ-02 (both): x tick labels ''42,000 K'' and ''40,000 K'' crowd each other at
-    the left end, and y tick pairs 100,000/70,000, 10,000/7,000 nearly touch → evenly
-    spaced x ticks (min on a 5,000 K step) and whole-decade y ticks. Likely cause:
-    `min: 2000, max: 42000` and the log scale''s default 1-2-3-5-7 ticks.'
-  - 'SC-02 (both): C2 — F/G is drawn in the darker orange ochre and K in the paler
-    yellow amber, inverting the yellow-F/G, orange-K convention → yellow for F/G,
-    the more orange hue for K. Likely cause: COLOR_GROUPS FG: palette[3], K: t.amber.'
-  - 'DQ-03 (both): the hot end of the main sequence peaks at about 1,000-3,000 L☉
-    at 40,000 K, where real O-type dwarfs reach about 100,000 L☉ (about −1.5 dex)
-    → a steeper luminosity-temperature relation near the hot end. Likely cause: `4.0
-    * (logT - LOG_T_SUN)`.'
-  - 'Suggestion: add the optional O B A F G K M spectral-class labels along the top
+  - 'SC-03 (both): the y range ends exactly at the data''s extreme decades, so the
+    faintest white dwarfs (~1.0e-4 L☉ near 18,500 K and 36,500 K) sit on the bottom
+    frame and the brightest supergiant (~9e5 L☉ near 27,000 K) crosses the top frame
+    → about a third of a decade of headroom at both ends (yMin ≈ 5e-5, yMax ≈ 2e6).
+    Likely cause: yMin/yMax = 10 ** floor/ceil(log10(min/max)) with no padding.'
+  - 'DQ-03 (both): Sirius B is plotted at 0.0025 L☉, where its catalogued luminosity
+    is about 0.056 L☉ (−1.35 dex) → 0.056 L☉ at 25,000 K. Likely cause: star(25000,
+    0.0025, "white dwarfs", "Sirius B") in the notable list.'
+  - 'Suggestion: x ticks run on 2,000 + n·5,000 K (42,000, 37,000 … 7,000 K); round
+    values (40,000, 35,000 … 5,000 K) would make the Sun''s 5,778 K easier to read
+    off.'
+  - 'Suggestion: add the optional O B A F G K M spectral-class letters along the top
     axis.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1.
-      Chrome: bold mandated title with descriptive prefix, italic subtitle, legend O/B, A, F/G, K, M, Sun; x axis 'Surface Temperature — hot → cool' reversed from 42,000 K to 2,000 K with crowded '42,000 K' and '40,000 K' ticks; y axis 'Luminosity (L☉, log scale)' 0.0001-700,000. Dark text, readable.
-      Data: ~205 stars in blue O/B, cyan A, ochre F/G, pale-yellow K, red M with population-sized markers; main sequence diagonal, supergiants top, giants upper right, white dwarfs bottom. 'red giants' label is cut through by giant markers, 'Rigel' printed on a supergiant disc, 'main sequence' over a marker. The Sun's small ink star is lost among the F/G markers.
-      Legibility verdict: PASS (overlaps noted)
+      Chrome: bold title 'Hertzsprung-Russell Diagram · scatter-hr-diagram · javascript · chartjs · anyplot.ai', italic subtitle keying color and size, legend O/B, A, F/G, K, M, Sun; x axis 'Surface Temperature (K) — hot → cool' reversed 42,000 K to 2,000 K every 5,000 K; y axis 'Luminosity (L☉, log scale)' 0.0001-1,000,000 at whole decades. Dark text, all readable.
+      Data: ~206 stars; blue O/B, cyan A, pale-yellow F/G, ochre K, red M, sized by stellar radius with page-colored outlines. Main sequence diagonal from upper left to lower right, supergiants across the top, red giants upper right, small white dwarfs bottom. Region labels in soft italic beside their populations, star names (Rigel, Betelgeuse, Sirius A/B, Proxima Centauri, Sun) clear of markers. The Sun is a black disc with a page halo at 5,778 K / 1 L☉. Lowest white dwarfs sit on the bottom frame, one supergiant crosses the top frame.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: all text flips to light ink and is readable; grid subtle.
-      Data: categorical colors identical to light; the 'red giants' label is nearly hidden by the red marker behind 'red'; the Sun's light star is hard to find among the F/G markers.
-      Legibility verdict: PASS (overlaps noted)
+      Chrome: title, subtitle, legend, ticks and axis titles flip to light ink and are readable; grid subtle; no dark-on-dark text.
+      Data: categorical colors identical to the light render; the Sun disc flips to light ink with a dark halo and stays distinct.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 27
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -65,79 +61,84 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Font sizes set explicitly (title 18, axis titles 18, ticks 14, legend
-          16, region labels 15, star names 12 CSS px); all text readable in both themes
+        comment: Font sizes set explicitly (title 22, axis titles 18, legend 16, subtitle
+          15, ticks 14, region labels 17 italic, star names 13 CSS px); all text readable
+          in both themes
       - id: VQ-02
         name: No Overlap
-        score: 3
+        score: 6
         max: 6
-        passed: false
-        comment: '''red giants'' label cut through by red and yellow giant markers
-          (dark render nearly unreadable there); ''Rigel'' printed on a supergiant
-          marker; ''main sequence'' over a marker; x ticks ''42,000 K'' and ''40,000
-          K'' crowd each other; y tick pairs 100,000/70,000 nearly touch (defect lines)'
+        passed: true
+        comment: No label touches a marker or another label (search-based placement);
+          x ticks evenly spaced every 5,000 K, y ticks only at whole decades, none
+          crowd
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Markers sized per population (small main-sequence and white-dwarf
-          dots, large giants), page-colored outlines separate the dense band; legend
-          glyphs visible in both themes
+        comment: 'Markers adapted to the population: small white dwarfs, large giants,
+          page-colored outlines separate the dense main-sequence band; legend glyphs
+          visible in both themes'
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Blue, cyan, ochre, yellow and red differ in lightness as well as
-          hue; no red-green-only signal
+        comment: Blue, cyan, pale yellow, ochre and red differ in lightness as well
+          as hue; no red-green-only signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Plot area fills the landscape canvas; nothing cut off; title ~44%
-          of width
+        comment: Plot area fills the landscape canvas; nothing cut off; title about
+          54% of the width
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Surface Temperature — hot → cool'' and ''Luminosity (L☉, log scale)''
-          descriptive; K carried on the ticks'
+        comment: '''Surface Temperature (K) — hot → cool'' and ''Luminosity (L☉, log
+          scale)'' descriptive with units'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: Spectral-type colors are a documented semantic exception mapped to
-          Imprint hues and the amber anchor; backgrounds and chrome theme-correct
-          in both renders; data colors identical across themes
+        comment: 'Spectral-type colors are the documented semantic exception (style
+          guide ''Domain conventions'') mapped onto Imprint hues and the amber anchor;
+          backgrounds #FAF8F1 / #1A1A17 and chrome theme-correct; data colors identical
+          across themes'
     design_excellence:
-      score: 8
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 4
+        score: 5
         max: 8
-        passed: false
-        comment: Style-guide baseline, nothing decided beyond it
+        passed: true
+        comment: 'Typographic hierarchy chosen beyond the baseline: italic soft-ink
+          region labels set apart from upright ink star names and a soft italic subtitle
+          that keys the encodings'
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 3
         max: 6
         passed: false
-        comment: Style-guide baseline; region and star labels placed by fixed offsets
-          that land on markers
+        comment: Labels placed in the nearest free spot with thin leader lines only
+          when a label had to move far; whole-decade y ticks and even 5,000 K x ticks
+          keep the grid calm
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Data displayed; the Sun does not read as a focal point
+        comment: Data displayed with the regions and Sun the Notes ask for; the stellar-radius
+          size channel is an unrequested encoding and earns no credit
     spec_compliance:
-      score: 13
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -148,25 +149,29 @@ review:
         comment: Correct HR scatter
       - id: SC-02
         name: Required Features
-        score: 2
+        score: 4
         max: 4
-        passed: false
-        comment: 'C4 missed: the Sun''s star marker is lost in the F/G cluster; C2
-          missed: F/G drawn in the darker orange ochre and K in the paler yellow (defect
-          lines)'
+        passed: true
+        comment: 'All Notes met: reversed x, log y, conventional spectral colors,
+          four regions labeled at their populations, Sun as an ink disc with a page
+          halo that stands out (C1-C4 met; optional class letters C5 not drawn, no
+          deduction)'
       - id: SC-03
         name: Data Mapping
-        score: 3
+        score: 2
         max: 3
-        passed: true
-        comment: Every star at its own value; x axis 42,000-2,000 K reversed, log
-          y
+        passed: false
+        comment: Every star at its own value, reversed linear x and log y; but the
+          faintest white dwarfs and the brightest supergiant sit on the plot frame
+          (defect line)
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format correct; legend O/B, A, F/G, K, M, Sun in spectral order
+        comment: Title 'Hertzsprung-Russell Diagram · scatter-hr-diagram · javascript
+          · chartjs · anyplot.ai' correct; legend O/B, A, F/G, K, M, Sun in spectral
+          order
     data_quality:
       score: 14
       max: 15
@@ -176,23 +181,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Main sequence, red giants, supergiants, white dwarfs and named stars
-          all shown
+        comment: Main sequence, red giants, supergiants, white dwarfs and named reference
+          stars all shown
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Real astrophysics with real notable stars (Sirius A/B, Betelgeuse,
-          Rigel, Proxima Centauri, Sun); neutral
+        comment: Real astrophysics with real notable stars; neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 3
         max: 4
-        passed: false
-        comment: 'Checked: the Sun at 5,778 K / 1 L☉, Betelgeuse 3,500 K / 126,000
-          L☉, Sirius A 9,940 K / 25.4 L☉ are correct; the hot end of the main sequence
-          is too faint (defect line)'
+        passed: true
+        comment: 'Checked: Sun 5,778 K / 1 L☉, Sirius A 9,940 K / 25.4 L☉, Betelgeuse
+          3,500 K / 126,000 L☉, Rigel 12,100 K / 120,000 L☉, Proxima 3,042 K / 0.0017
+          L☉ correct; hot main sequence now reaches ~100,000 L☉ at 40,000 K; Sirius
+          B at 0.0025 L☉ is ~1.35 dex too faint (defect line)'
     code_quality:
       score: 10
       max: 10
@@ -202,8 +207,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Columns → Data (IIFE with seeded generator) → Plot reading data;
-          the label plugin is the library's hook
+        comment: Columns → Data (IIFE with seeded generator, helpers inside the Data
+          block) → Plot; the label plugin is the library's hook
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -215,13 +220,13 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: No imports; uses harness globals
+        comment: No imports; harness globals only
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity, no fake UI
+        comment: Appropriate complexity; label search has no Chart.js equivalent
       - id: CQ-05
         name: Output & API
         score: 1
@@ -236,33 +241,31 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: false
-        comment: Library draws the data via scatter datasets; logarithmic scale, reverse:true,
-          tick callbacks
+        passed: true
+        comment: Library draws the data as scatter datasets; reverse:true linear x,
+          logarithmic y, afterBuildTicks for even ticks, per-point radius arrays and
+          dataset order to lift the Sun
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: pointStyle 'star' for the Sun, per-point radius arrays and an afterDatasetsDraw
-          labeling plugin
+        comment: Inline afterDatasetsDraw plugin reading chart.scales / chartArea
+          for label placement
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-5ee43a5243
-  last_kept:
-    pr: 22221
-    code: regression
-    note: '#22221 was kept because the review found it worse than the live version
-      here: Legend order is now Sun, O/B, K, F/G, A, M instead of the spectral sequence
-      O/B, A, F/G, K, M (legend row under the subtitle, both renders). Keep these
-      as the live version has them.'
+  rendered_at: '2026-12-16T14:33:24Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
+  - manual-ticks
+  - hover-tooltips
+  - html-export
   patterns:
   - data-generation
   - iteration-over-groups
   dataprep: []
   styling:
-  - publication-ready
+  - edge-highlighting
