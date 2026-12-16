@@ -175,7 +175,7 @@ Highcharts.chart("container", {
     tickLength: 0,
     title: { text: DEV_PERIOD, style: { color: t.inkSoft, fontSize: "16px" } },
     labels: {
-      style: { color: t.inkSoft, fontSize: "12px" },
+      style: { color: t.inkSoft, fontSize: "14px" },
       formatter: function () {
         const idx = this.pos;
         if (idx < 0 || idx >= devPeriods.length) return "";
