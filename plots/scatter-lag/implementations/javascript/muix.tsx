@@ -1,7 +1,7 @@
 // anyplot.ai
 // scatter-lag: Lag Plot for Time Series Autocorrelation Diagnosis
 // Library: muix 9.18.1 | JavaScript 22.23.5
-// Quality: 87/100 | Updated: 2026-12-12
+// Quality: 88/100 | Updated: 2026-12-16
 
 import { ChartsDataProvider } from "@mui/x-charts/ChartsDataProvider";
 import { ChartsWrapper } from "@mui/x-charts/ChartsWrapper";
@@ -16,7 +16,7 @@ import { useXScale, useYScale, useDrawingArea } from "@mui/x-charts/hooks";
 const t = window.ANYPLOT_TOKENS;
 
 // Constants
-const LAG = 1; // lag order k (the spec's lag role): each observation is paired with the one k steps later
+const LAG_ORDER = 1; // lag order k: each observation is paired with the one k steps later
 const EXTENT_PAD_SHARE = 0.07; // room beyond the extreme values, as a share of the value span
 const POINT_OPACITY = 0.85;
 const TICK_COUNT = 12; // about this many ticks on each axis, so both share one step
@@ -35,6 +35,7 @@ const rampAt = (stops, v) => {
 // Columns: set these to your data's column names
 const HOUR = "Hour of record"; // role: extra
 const TEMPERATURE = "Temperature (°C)"; // role: value
+const LAG = "Lag order k"; // role: lag
 
 // Data: replace this block with your own records, one object per row
 // Hourly station temperature as an AR(1) process: rho 0.97 around 20 °C, sigma about 5 °C,
@@ -62,7 +63,7 @@ const data = (() => {
 
 // Plot: reads only data and the constants above
 const series = [...data].sort((a, b) => a[HOUR] - b[HOUR]);
-const pairs = series.slice(LAG).map((later, i) => ({
+const pairs = series.slice(LAG_ORDER).map((later, i) => ({
   id: `pair-${i}`,
   x: series[i][TEMPERATURE],
   y: later[TEMPERATURE],
@@ -88,7 +89,7 @@ const hourMin = Math.min(...hours);
 const hourMax = Math.max(...hours);
 
 const TITLE = "scatter-lag · javascript · muix · anyplot.ai";
-const SUBTITLE = `Lag k = ${LAG} · ${n} pairs from ${series.length} observations · dashed line: y = x`;
+const SUBTITLE = `Lag k = ${LAG_ORDER} · ${n} pairs from ${series.length} observations · dashed line: y = x`;
 const HEADER_HEIGHT = 76;
 const LEGEND_WIDTH = 150;
 const LEGEND_HEIGHT = 420;
@@ -122,7 +123,7 @@ function DiagonalAndR() {
         strokeWidth={4}
         paintOrder="stroke"
       >
-        {`r(lag ${LAG}) = ${pearsonR.toFixed(3)}`}
+        {`r(lag ${LAG_ORDER}) = ${pearsonR.toFixed(3)}`}
       </text>
     </g>
   );
@@ -154,7 +155,7 @@ export default function Chart() {
           {
             type: "scatter",
             id: "pairs",
-            label: `${TEMPERATURE} at t + ${LAG}`,
+            label: `${TEMPERATURE} at t + ${LAG_ORDER}`,
             data: pairs,
             markerSize: 6,
             zAxisId: "time",
@@ -179,7 +180,7 @@ export default function Chart() {
             scaleType: "linear",
             min: axisMin,
             max: axisMax,
-            label: `${TEMPERATURE} at t + ${LAG}`,
+            label: `${TEMPERATURE} at t + ${LAG_ORDER}`,
             tickNumber: TICK_COUNT,
             width: 76,
             tickLabelStyle: { fontSize: 15, fill: t.inkSoft },
