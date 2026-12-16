@@ -1,7 +1,7 @@
 // anyplot.ai
 // energy-level-atomic: Atomic Energy Level Diagram
-// Library: chartjs 4.4.7 | JavaScript 22.23.2
-// Quality: pending | Updated: 2026-08-25
+// Library: chartjs 4.6.1 | JavaScript 22.23.5
+// Quality: 82/100 | Updated: 2026-12-16
 
 const t = window.ANYPLOT_TOKENS;
 
