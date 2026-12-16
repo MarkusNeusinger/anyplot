@@ -4,7 +4,6 @@
 // Quality: 81/100 | Updated: 2026-12-16
 
 //# anyplot-orientation: landscape
-const THEME = window.ANYPLOT_THEME || "light";
 const t = window.ANYPLOT_TOKENS;
 
 // Columns: set these to your data's column names
@@ -148,10 +147,14 @@ const colorBar = {
     ctx.font = "14px sans-serif";
     ctx.textAlign = "left";
     ctx.textBaseline = "middle";
-    for (let k = 0; k <= 4; k += 1) {
-      const y = y0 + barH - (k / 4) * barH;
+    const tickStep = 0.02;
+    const firstTick = Math.ceil(lo / tickStep - 1e-9);
+    const lastTick = Math.floor(hi / tickStep + 1e-9);
+    for (let n = firstTick; n <= lastTick; n += 1) {
+      const value = n * tickStep;
+      const y = y0 + barH - ((value - lo) / (hi - lo)) * barH;
       ctx.fillRect(x0 + barW, y - 0.5, 5, 1);
-      ctx.fillText((lo + (k / 4) * (hi - lo)).toFixed(2), x0 + barW + 9, y);
+      ctx.fillText(value.toFixed(2), x0 + barW + 9, y);
     }
     ctx.fillStyle = t.ink;
     ctx.font = "16px sans-serif";
