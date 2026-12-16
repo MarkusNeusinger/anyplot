@@ -6,29 +6,36 @@
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (daily fitness goals with spread completion levels) ---
-const metrics = [
-  { name: "Steps",      value: 4521, goal: 10000, display: "4,521 / 10,000 steps" },
-  { name: "Active Min", value: 57,   goal: 60,    display: "57 / 60 min"           },
-  { name: "Stand",      value: 12,   goal: 12,    display: "12 / 12 hr"            },
+// Columns: set these to your data's column names
+const METRIC = "Metric";  // role: metric
+const VALUE = "Value";  // role: value
+const GOAL = "Goal";  // role: goal
+const UNIT = "Unit";  // role: extra
+
+// Data: replace this block with your own records, one object per metric (outer ring first)
+const data = [
+  { [METRIC]: "Steps",      [VALUE]: 4521, [GOAL]: 10000, [UNIT]: "steps" },
+  { [METRIC]: "Active Min", [VALUE]: 57,   [GOAL]: 60,    [UNIT]: "min" },
+  { [METRIC]: "Stand",      [VALUE]: 12,   [GOAL]: 12,    [UNIT]: "hr" },
 ];
-const colors = [t.palette[0], t.palette[1], t.palette[2]];
+
+// Plot: reads only data and the constants above
+const fmt = (v) => (v == null ? "–" : v.toLocaleString("en-US"));
+const colors = data.map((_, i) => t.palette[i % t.palette.length]);
 
 // Track colors: ring hue at ~15% opacity
-const trackColors = [
-  "rgba(0,158,115,0.15)",
-  "rgba(196,117,253,0.15)",
-  "rgba(68,103,163,0.15)",
-];
+const trackColors = colors.map((c) => {
+  const ch = (k) => parseInt(c.slice(1 + 2 * k, 3 + 2 * k), 16);
+  return `rgba(${ch(0)},${ch(1)},${ch(2)},0.15)`;
+});
 
 // Percentage completion (clamped to 100)
-const pcts = metrics.map(m =>
-  parseFloat(Math.min(m.value / m.goal * 100, 100).toFixed(1))
+const pcts = data.map((d) =>
+  parseFloat(Math.min((d[VALUE] ?? 0) / d[GOAL] * 100, 100).toFixed(1))
 );
 
-// Ring geometry: outer → inner, larger radii to fill canvas vertically
-// Outer ring bottom: 600 + 74%×600 = 1044px; gap to text row ~24px
-const radii = ["74%", "56%", "38%"];
+// Ring geometry: outer → inner, 18% steps from 74% of the half-canvas
+const radii = data.map((_, i) => `${Math.max(74 - 18 * i, 10)}%`);
 const ringW  = 34;  // CSS px (→ 68 physical px at DPR 2)
 
 // --- Init ---
@@ -63,11 +70,11 @@ chart.setOption({
         },
       },
       // Per-ring: "Metric: XX.X%" in the ring's color
-      ...metrics.map((m, i) => ({
+      ...data.map((d, i) => ({
         type: "text",
         style: {
           x: 600, y: 576 + i * 38,
-          text: `${m.name}: ${pcts[i]}%`,
+          text: `${d[METRIC]}: ${pcts[i]}%`,
           fill: colors[i],
           fontSize: 22,
           fontWeight: "bold",
@@ -79,7 +86,7 @@ chart.setOption({
         type: "text",
         style: {
           x: 600, y: 1068,
-          text: metrics.map(m => m.display).join("   ·   "),
+          text: data.map(d => `${fmt(d[VALUE])} / ${fmt(d[GOAL])} ${d[UNIT]}`).join("   ·   "),
           fill: t.inkSoft,
           fontSize: 16,
           textAlign: "center",
@@ -88,7 +95,7 @@ chart.setOption({
     ],
   },
 
-  series: metrics.map((m, i) => ({
+  series: data.map((_, i) => ({
     type: "gauge",
     startAngle: 90,
     endAngle: -270,   // full circle clockwise from top
