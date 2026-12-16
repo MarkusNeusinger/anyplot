@@ -2,56 +2,52 @@ library: highcharts
 language: javascript
 specification_id: contour-decision-boundary
 created: '2026-09-04T23:13:29Z'
-updated: '2026-09-04T23:31:37Z'
+updated: '2026-12-16T19:05:49Z'
 generated_by: claude-sonnet
-workflow_run: 33928223470
+workflow_run: 49878129173
 issue: 2921
-language_version: 22.23.2
-library_version: 12.6.0
+language_version: 22.23.5
+library_version: 13.1.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/contour-decision-boundary/javascript/highcharts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/contour-decision-boundary/javascript/highcharts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/contour-decision-boundary/javascript/highcharts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/contour-decision-boundary/javascript/highcharts/plot-dark.html
-quality_score: 78
+quality_score: 86
 review:
   strengths:
   - A real 5-NN classifier on standardized features with leave-one-out predictions;
-    misclassified points drawn as diamonds in their true class color
-  - Soft region boundaries show no mesh stair-steps
+    misclassified points drawn as ink-outlined diamonds in their true class color,
+    with their own legend entry
+  - Region fill is an opaque tint of each class color mixed into the theme's page
+    color, seamless and confined exactly to the plot area, so the saturated points
+    stay the strongest marks in both themes
+  - Boundaries traced on a 400-column mesh with each class change bisected, so the
+    frontiers follow the classifier without a visible grid
   - 'Budget = #009E73 first, Imprint order, categorical colors identical across themes;
     all text readable in both themes'
-  - Seeded LCG for reproducible data
+  - Column constants and a records Data block make the file adaptable; seeded LCG
+    for reproducible data
   weaknesses:
-  - 'VQ-05 (both): the region fill bleeds about 25 px beyond the plot area as a faded
-    band, under the subtitle at the top, beside the y tick labels and under the x
-    tick labels → fill confined to the plot area. Likely cause: cellRadius = ceil(cellPx
-    * 2.4) lets edge squares extend past the axes.'
-  - 'DE-02 (both): overlapping translucent square markers (radius 2.4× the cell pitch,
-    opacity 0.035) compound into a plaid/checkerboard texture across all three regions
-    → a flat seamless fill. Likely cause: heavily overlapping semi-transparent squares;
-    opaque tints blended into the page color, one per cell, avoid it.'
-  - 'SC-04 (both): the legend lists only the three class circles; the diamond for
-    misclassified points is explained only in the subtitle → a legend entry for the
-    diamond style (C5). Likely cause: the style exists only as per-point marker overrides
-    inside the class series.'
-  - 'CQ-05 (code): the header lacks the ''// License: Highcharts — commercial license,
-    free for non-commercial use (highcharts.com/license)'' line that prompts/library/highcharts.md
-    requires → add it. Likely cause: header block written without it.'
+  - 'Suggestion: the strip edges still show a fine sawtooth of about 9 px (one strip
+    width) on steep boundary segments at full size; more mesh columns or a sloped
+    segment between neighbouring boundary points would smooth it further.'
+  - 'Suggestion: the Premium region tint in the dark render sits close to the page
+    color; a slightly higher REGION_TINT in dark would separate it more from the margins.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1.
-      Chrome: bold dark title, inkSoft subtitle, axis titles Monthly Spend ($) / Visits per Month, ticks and legend (Budget, Regular, Premium) all readable.
-      Data: three translucent decision regions (green bottom-left, lavender middle, blue top-right) built from overlapping translucent square markers that leave a plaid/checkerboard texture and a faded band bleeding about 25 px past the axes into the margins; soft boundaries without stair-steps; 150 training points in true class colors (Budget #009E73 first) with page-colored outlines; two lavender diamonds with dark outline on the green region.
+      Background: warm off-white #FAF8F1 around the plot.
+      Chrome: bold dark title 'contour-decision-boundary · javascript · highcharts · anyplot.ai', muted subtitle '5-NN decision regions · diamonds mark leave-one-out misclassifications', axis titles 'Monthly Spend ($)' and 'Visits per Month', round ticks 10-140 and 0-12, legend Budget / Regular / Premium / Misclassified (true class color) under the axis; all readable.
+      Data: three flat, seamless pale tints fill the plot area exactly (mint bottom-left, lavender diagonal band, grey-blue top-right) with curved 5-NN frontiers and a few genuine k-NN jogs; 150 training points as circles in #009E73, #C475FD, #4467A3 with white outlines; two lavender diamonds with dark outline on the Budget region.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17.
+      Background: warm near-black #1A1A17 around the plot.
       Chrome: title, subtitle, axis titles, ticks and legend in light ink, all readable; no dark-on-dark.
-      Data: same categorical colors as the light render; regions darker and more saturated with the same plaid texture and edge bleed; diamonds outlined in light ink and visible.
+      Data: same categorical point colors as the light render; region tints mixed into the dark page (deep green, plum, slate navy), same boundaries; points outlined in the page color, diamonds outlined in light ink and clearly visible; the legend diamond is light.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -59,34 +55,36 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: 22px title, 14px subtitle, 16px axis titles, 14px ticks and legend;
-          all readable in both themes
+        comment: Title 22px, subtitle 14px, axis titles 16px, ticks and legend 14px,
+          all set explicitly; readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; diamonds and circles stay distinct
+        comment: No text collisions; the two diamonds and the circles stay distinct
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Outlined circles and diamonds visible on every region in both themes
+        comment: 150 points at radius 6 with a page-colored outline, diamonds at radius
+          8 with an ink outline; all visible on every region in both themes; legend
+          glyphs match the marks
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green/lavender/blue are CVD-distinct; misclassification also carried
-          by shape
+        comment: Green / purple / blue regions are CVD-distinct; misclassification
+          is also carried by shape
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: Region fill bleeds about 25 px past the plot area into the margins,
-          under the subtitle and tick labels (defect line)
+        passed: true
+        comment: Fill confined exactly to the plot area, which spans the canvas; legend
+          centred under the axis
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -99,33 +97,36 @@ review:
         max: 2
         passed: true
         comment: 'Imprint order #009E73, #C475FD, #4467A3 identical in both themes;
-          correct backgrounds'
+          region tints are those colors mixed into the theme''s page color; #FAF8F1
+          / #1A1A17 backgrounds'
     design_excellence:
-      score: 7
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 4
+        score: 5
         max: 8
-        passed: false
-        comment: Style-guide baseline; the textured fill earns nothing beyond it
+        passed: true
+        comment: Opaque region tints mixed into the page color (REGION_TINT 0.24)
+          give a calm, seamless field in both themes that keeps the saturated points
+          dominant; a muted explanatory subtitle under the bold title
       - id: DE-02
         name: Visual Refinement
-        score: 1
+        score: 4
         max: 6
-        passed: false
-        comment: Overlapping translucent squares leave a plaid/checkerboard texture
-          over the whole plane (defect line)
+        passed: true
+        comment: Grid switched off over the filled field, fill clipped exactly to
+          the axes, strips overlapped 1.25x so no seams show; clean margins
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Misclassified diamonds are the focal points, but the Notes already
-          propose that styling; no hierarchy beyond it
+        comment: The misclassified diamonds are the focal points the Notes already
+          propose; no hierarchy beyond them
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -139,20 +140,23 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: C1-C4 shown; soft boundaries show no stair-steps
+        comment: 'C1-C5 shown: whole plane filled, true-class points outlined, region
+          and point colors shared, boundaries traced on a 400-column mesh with bisected
+          class changes, legend explains the diamond'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Points at exact feature values; axes span the data plus an 8 % margin
+        comment: Points at their exact feature values; axes span the data plus an
+          8 % margin; round ticks every 10 $ and every visit
       - id: SC-04
         name: Title & Legend
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Mandated title; legend lacks the misclassified diamond style (defect
-          line)
+        passed: true
+        comment: Mandated title; legend lists Budget, Regular, Premium and 'Misclassified
+          (true class color)'
     data_quality:
       score: 15
       max: 15
@@ -162,24 +166,24 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Three classes, curved-ish 5-NN frontiers, two misclassified points
+        comment: Three classes, curved 5-NN frontiers, two misclassified points (leave-one-out)
           on the Budget region
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: 'Customer segments by monthly spend and visit frequency: plausible,
-          neutral'
+        comment: 'Customer segments by monthly spend and visit frequency: real, neutral
+          scenario'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Spend $10-130, visits 0-12 per month: sensible; no Check values
-          in the spec'
+        comment: 'Checked: spend about $10-130 and visits 0-12 per month for budget/regular/premium
+          segments are sensible; no Check values in the spec'
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
@@ -187,8 +191,9 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top-to-bottom; small helpers (makeLcg, gaussian, meanStd, knnPredict,
-          tint) above first use
+        comment: 'Top to bottom: column constants, Data block ending in const data,
+          Plot; short helpers (makeLcg, gaussian, meanStd, tint) and the k-NN predictor
+          (pure computation) above first use'
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -206,51 +211,51 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate; k-NN has no available call in the harness
+        comment: k-NN and the region tracing have no available call in the core bundle;
+          appropriate
       - id: CQ-05
         name: Output & API
-        score: 0
+        score: 1
         max: 1
-        passed: false
-        comment: Header lacks the License line the Highcharts prompt requires (defect
-          line)
+        passed: true
+        comment: Mount-node contract, animation off, License line in the header
     library_mastery:
-      score: 4
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 3
         max: 5
-        passed: true
-        comment: Per-point marker overrides inside each class series, Highcharts.color().setOpacity();
-          baseline usage
+        passed: false
+        comment: Region strips handed over as line series with null gaps, scatter
+          series per class; correct usage at the default
       - id: LM-02
         name: Distinctive Features
-        score: 1
+        score: 2
         max: 5
-        passed: false
-        comment: Nothing beyond the library prompt's baseline
+        passed: true
+        comment: Highcharts.color().tweenTo() for the opaque tints and palette.colorScheme;
+          null-gapped thick line series as strips is a Highcharts-specific use
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-61624e3655
-  last_kept:
-    pr: 22399
-    code: regression
-    note: '#22399 was kept because the review found it worse than the live version
-      here: Decision boundaries now show the mesh as regular stair-steps (C4 lost);
-      the predecessor''s frontiers were soft without visible grid steps (Budget/Regular
-      and Regular/Premium frontiers, both renders). Keep these as the live version
-      has them.'
+  rendered_at: '2026-12-16T19:02:00Z'
 impl_tags:
   dependencies: []
-  techniques: []
+  techniques:
+  - custom-legend
+  - layer-composition
+  - hover-tooltips
+  - html-export
   patterns:
   - data-generation
-  - matrix-construction
   - iteration-over-groups
+  - matrix-construction
   dataprep:
-  - knn-classification
+  - normalization
+  - interpolation
   styling:
-  - alpha-blending
   - edge-highlighting
+  - minimal-chrome
+  - dark-theme
