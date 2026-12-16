@@ -1,7 +1,7 @@
 // anyplot.ai
 // horizon-basic: Horizon Chart
 // Library: d3 7.9.2 | JavaScript 22.24.0
-// Quality: 84/100 | Updated: 2026-12-16
+// Quality: pending | Updated: 2026-12-16
 
 //# anyplot-orientation: landscape
 const t = window.ANYPLOT_TOKENS;
