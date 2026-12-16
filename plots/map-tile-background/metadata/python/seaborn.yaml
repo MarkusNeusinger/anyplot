@@ -2,58 +2,52 @@ library: seaborn
 language: python
 specification_id: map-tile-background
 created: '2026-01-20T22:41:00Z'
-updated: '2026-06-16T19:57:59Z'
-generated_by: claude-opus
-workflow_run: 27643096969
+updated: '2026-12-16T02:37:27Z'
+generated_by: claude-sonnet
+workflow_run: 49702242817
 issue: 3756
-language_version: 3.13.13
+language_version: 3.14.10
 library_version: 0.13.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/map-tile-background/python/seaborn/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/map-tile-background/python/seaborn/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 89
+quality_score: 83
 review:
   strengths:
-  - Genuinely fetches and stitches real OpenStreetMap tiles, projects lon/lat through
-    proper Web Mercator math, and crops to an exact 16:9 window so the basemap fills
-    the full-bleed canvas without distortion
-  - 'Theme-adaptive chrome threaded correctly: title banner, callout label boxes,
-    colorbar panel, and attribution all flip between light/dark while data colors
-    hold; both renders are fully readable'
-  - Continuous temperature encoded with the Imprint diverging cmap (cold-blue -> theme
-    midpoint -> hot-red) plus a dual ring/white-edge outline that guarantees marker
-    contrast against pale tiles
-  - Hand-tuned per-station label offsets keep all 12 callouts clear of their markers
-    and neighbours; required OSM attribution included per license
-  - Exact 3200x1800 canvas, KISS flat structure with no helper functions, clean imports,
-    deterministic
+  - Fetches and stitches real OpenStreetMap tiles, projects lon/lat with Web Mercator
+    and crops to an exact 16:9 window, so the basemap fills the full-bleed canvas
+    without distortion
+  - Theme-adaptive chrome threaded through title banner, callout boxes, colour-bar
+    panel and attribution; both renders fully readable while the tiles keep their
+    own style
+  - sns.scatterplot with hue + size + hue_norm encodes temperature in the Imprint
+    diverging ramp with the marks midpoint, and a white edge plus soft ring keeps
+    every marker clear of the tiles
+  - Required OSM attribution placed bottom-right, clear of markers and the colour
+    bar
   weaknesses:
-  - Only one tile provider (OpenStreetMap) is used; the spec mentions supporting multiple
-    providers (Stamen, CartoDB, satellite) and marker clustering for dense distributions
-    - neither is exercised, though both are reasonable to omit for a static 12-point
-    render
-  - The diverging colormap midpoint is theme-adaptive, so a near-midpoint station
-    (Fremont ~21 C) renders off-white in light mode and near-black in dark mode -
-    sensible for tile contrast but means that single value's fill is not identical
-    across themes
-  - Implementation is ~80% matplotlib composition (imshow, annotate, inset_axes, colorbar);
-    seaborn only draws the scatter layer, limiting distinctive seaborn-specific feature
-    usage
-  - Station labels at fontsize 8.5pt become tight when the render is scaled to ~400px
-    mobile width, and the bottom-left Palo Alto / Half Moon Bay callouts sit close
-    together
+  - 'VQ-02 (both): the ''Half Moon Bay'' callout (offset +9, −13 pt, left-aligned)
+    lands about 30 px right of its own marker and its box covers the right half of
+    the Palo Alto marker, so it reads as Palo Alto''s label → place it on the left/below
+    of the Half Moon Bay marker, clear of Palo Alto. Likely cause: the ''off'' entry
+    (9, -13, ''left'') for Half Moon Bay.'
+  - 'Suggestion: temperature 15–26 °C has no natural neutral; centring the diverging
+    ramp on the regional mean could be stated in the colour-bar title (e.g. ''Temperature
+    (°C), centred on the Bay mean'').'
+  - 'Suggestion: a seaborn-native size legend could complement the colour bar since
+    size double-encodes temperature.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Real OpenStreetMap tiles (warm beige roads, green parks, light-blue Pacific) filling the full-bleed 16:9 frame; the #FAF8F1 page background is only the savefig facecolor behind the opaque tile mosaic.
-      Chrome: Title banner "Bay Area Weather Stations · map-tile-background · seaborn · anyplot.ai" in a light elevated box with dark ink text, top-center, fully visible/not clipped. Station callout labels in pale rounded boxes with dark text. Colorbar panel bottom-left ("Temperature (°C)", 16–26 ticks) and "© OpenStreetMap contributors" bottom-right both readable. All chrome readable against the map.
-      Data: 12 weather-station markers sized + colored by temperature via the Imprint diverging cmap — coastal stations cool blue (#4467A3 end), inland Livermore/Concord hot red (#AE3030 end), Fremont near off-white midpoint. Each marker has a faint dark ring + white edge for separation.
+      Background: full-bleed OpenStreetMap tile mosaic of the SF Bay Area (pale land, blue bay/Pacific, green parks, red/orange roads); the #FAF8F1 page sits only behind the opaque tiles.
+      Chrome: title banner 'Bay Area Weather Stations · map-tile-background · python · seaborn · anyplot.ai' in an off-white box with dark bold text, top centre; 12 station callouts in off-white boxes with dark bold text; colour-bar panel bottom-left titled 'Temperature (°C)' with ticks 16–26 inside the panel; '© OpenStreetMap contributors' bottom-right. All readable.
+      Data: 12 markers sized and coloured by temperature with imprint_div marks stops: coast blue (#4467A3 end: Half Moon Bay, SF, Richmond), grey midpoint (Oakland, Hayward, Fremont, Palo Alto), red (#AE3030 end: Livermore, Concord, Walnut Creek, San Jose). White edge + soft dark ring. Half Moon Bay callout box covers the Palo Alto marker's right half.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Identical OSM tile mosaic (tiles do not theme-flip, by design — they are the geographic context). #1A1A17 page background only behind the opaque tiles.
-      Chrome: Title banner now in a dark elevated box (#242420) with light ink text — readable, no dark-on-dark. Callout label boxes dark with light text; colorbar panel and attribution dark/translucent with light text. All chrome readable; no dark-on-dark failures.
-      Data: Marker hues identical at the blue and red extremes; only the diverging-cmap midpoint adapts (Fremont renders near-black instead of off-white) to stay visible on the light tiles. Sizes and positions identical to the light render.
+      Background: the same OSM tiles (tiles keep their own style, permitted); #1A1A17 page only behind the tiles.
+      Chrome: title banner, callouts, colour-bar panel and attribution flip to #242420 boxes with light text; colour-bar ticks light grey inside the dark panel. No dark-on-dark text.
+      Data: marker colours identical at the poles; the grey midpoint uses the dark stop #686762, visually near-identical; positions and sizes identical.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -62,75 +56,81 @@ review:
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All text readable in both themes, font sizes set; labels at 8.5pt
-          get tight at ~400px mobile scale
+        comment: Title, callouts, colour-bar title and ticks all readable in both
+          themes; colour-bar ticks sit fully inside their panel
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 4
         max: 6
-        passed: true
-        comment: Hand-tuned offsets prevent overlap; bottom-left Palo Alto/Half Moon
-          Bay callouts sit close
+        passed: false
+        comment: The Half Moon Bay callout box sits over the right half of the Palo
+          Alto marker and reads as that marker's label (defect line)
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Sparse 12 points, large markers with ring + white edge, clearly visible
-          on tiles
+        comment: Markers 170–560 size with white edge plus soft dark ring; grey-midpoint
+          markers stand out from the pale tiles
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Blue-red diverging is CVD-safe with strong contrast via outlines
+        comment: Blue/red diverging poles with a grey midpoint plus size redundancy;
+          no red-green-only signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Exact 3200x1800, full-bleed map, nothing clipped
+        comment: Full-bleed 16:9 map uses the whole canvas; title banner, colour-bar
+          panel and attribution all fit with nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: No traditional axes (map); title descriptive, colorbar labeled with
-          units
+        comment: No axes on a full-bleed map; the colour bar is titled 'Temperature
+          (°C)' with units
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: Imprint diverging cmap; theme-adaptive chrome; tile basemap is inherent
-          spec context
+        comment: 'Continuous value on marks uses imprint_div with the marks midpoint
+          (#6B6A63 light / #686762 dark); chrome theme-correct in both renders'
     design_excellence:
-      score: 15
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
-        passed: true
-        comment: Polished callout boxes, translucent colorbar panel, computed title
-          size
+        passed: false
+        comment: 'Beyond baseline: theme-adaptive elevated callout boxes, a framed
+          title banner and a framed colour-bar panel placed over open water form a
+          deliberate map-overlay typography system'
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
-        passed: true
-        comment: Minimal chrome (axis off), subtle translucent panels, generous composition
+        passed: false
+        comment: Hand-placed callouts clear of most markers and the colour-bar panel
+          parked over empty Pacific water; held back by the Half Moon Bay / Palo Alto
+          collision
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
-        passed: true
-        comment: Coast-to-inland temperature gradient with color+size hierarchy; map
-          context dominates
+        passed: false
+        comment: Colour and size jointly encode temperature so the hot inland stations
+          (Livermore, Concord) lead and the cool coast recedes — a coast-to-inland
+          focal gradient the implementation chose
     spec_compliance:
       score: 15
       max: 15
@@ -140,27 +140,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct: real tile-background map with layered data points'
+        comment: 'Correct type: real OSM tile mosaic with data markers layered on
+          top'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Tiles, markers on top, contrast outline, attribution, auto-fit zoom,
-          value encoding all present
+        comment: Tiles covering the whole frame, auto-fit view to padded data bounds,
+          outlined markers, OSM attribution bottom-right, colour bar naming the value
+          — all present
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: lat/lon projected correctly; value -> color + size
+        comment: Markers projected through Web Mercator onto the tile pixel grid,
+          all at their lat/lon; every point inside the frame
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format correct with descriptive prefix; colorbar serves as
-          legend
+        comment: Title 'Bay Area Weather Stations · map-tile-background · python ·
+          seaborn · anyplot.ai' matches the format; colour bar names the variable
     data_quality:
       score: 15
       max: 15
@@ -170,19 +173,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Tiles, points, value encoding, labels — all aspects shown
+        comment: Tiles, positioned points, value encoding and labels all shown
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Bay Area weather stations, neutral and plausible
+        comment: Bay Area weather stations with a plausible coast-to-inland microclimate
+          gradient; neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Temps 15-26 C and accurate coordinates
+        comment: 15–26 °C is a sensible Bay Area summer-afternoon range; coordinates
+          match the real cities on the tiles
     code_quality:
       score: 10
       max: 10
@@ -192,13 +197,13 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat, no functions/classes
+        comment: Flat Imports → Data → Tiles → Plot → Save, no functions or classes
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Seeded; deterministic data
+        comment: Deterministic hard-coded data (seed set)
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -210,43 +215,51 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity, no fake UI
+        comment: Tile stitching and Mercator projection are needed (no tile library
+          installed); no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png correctly
-    library_features:
-      score: 6
+        comment: Saves plot-{THEME}.png with current API
+    library_mastery:
+      score: 4
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 3
         max: 5
-        passed: true
-        comment: sns.scatterplot with hue/size/palette/hue_norm idiomatic; bulk is
-          matplotlib
+        passed: false
+        comment: sns.scatterplot with hue/size/sizes/palette/hue_norm — the library's
+          standard semantic-mapping idiom, nothing beyond it
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 1
         max: 5
-        passed: true
-        comment: Mostly matplotlib composition; seaborn only draws the scatter layer
+        passed: false
+        comment: Seaborn draws only the scatter layer; nothing distinctive beyond
+          the mandated idiom
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-b9b18037ad
+  rendered_at: '2026-12-16T02:33:33Z'
 impl_tags:
   dependencies:
   - pillow
   techniques:
-  - colorbar
   - annotations
+  - colorbar
+  - layer-composition
   - inset-axes
   patterns:
+  - data-generation
   - explicit-figure
-  dataprep: []
+  dataprep:
+  - normalization
   styling:
   - custom-colormap
-  - minimal-chrome
-  - alpha-blending
   - edge-highlighting
+  - alpha-blending
+  - publication-ready
