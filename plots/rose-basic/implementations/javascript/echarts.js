@@ -1,45 +1,53 @@
 // anyplot.ai
 // rose-basic: Basic Rose Chart
-// Library: echarts 6.1.0 | JavaScript 22.23.1
-// Quality: 80/100 | Created: 2026-07-25
+// Library: echarts 6.1.0 | JavaScript 22.23.5
+// Quality: 86/100 | Updated: 2026-12-16
 
 //# anyplot-orientation: square
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic) ----------------------------------------
-// Average monthly rainfall for a humid-subtropical coastal city (mm), Jan at
-// the top, running clockwise — a classic natural-12-month cycle for a rose
-// chart, with a monsoon-influenced Jun-Aug wet season.
-const months = [
-  "Jan", "Feb", "Mar", "Apr", "May", "Jun",
-  "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
+// Columns: set these to your data's column names
+const MONTH = "Month"; // role: category
+const RAINFALL = "Rainfall (mm)"; // role: value
+
+// Data: average monthly rainfall for a humid-subtropical coastal city, Jan at
+// the top running clockwise, with a Jun-Aug wet season.
+const data = [
+  { [MONTH]: "Jan", [RAINFALL]: 62 },
+  { [MONTH]: "Feb", [RAINFALL]: 58 },
+  { [MONTH]: "Mar", [RAINFALL]: 71 },
+  { [MONTH]: "Apr", [RAINFALL]: 85 },
+  { [MONTH]: "May", [RAINFALL]: 98 },
+  { [MONTH]: "Jun", [RAINFALL]: 112 },
+  { [MONTH]: "Jul", [RAINFALL]: 125 },
+  { [MONTH]: "Aug", [RAINFALL]: 118 },
+  { [MONTH]: "Sep", [RAINFALL]: 95 },
+  { [MONTH]: "Oct", [RAINFALL]: 82 },
+  { [MONTH]: "Nov", [RAINFALL]: 70 },
+  { [MONTH]: "Dec", [RAINFALL]: 65 },
 ];
-const rainfall = [62, 58, 71, 85, 98, 112, 125, 118, 95, 82, 70, 65];
-const peakIndex = rainfall.indexOf(Math.max(...rainfall));
 
-// Highlight the wettest month with an ink outline and an explicit callout —
-// the dual radius+color encoding already tells the story, this makes it explicit.
-const seriesData = rainfall.map((value, i) =>
-  i === peakIndex
-    ? {
-        value,
-        itemStyle: { borderColor: t.ink, borderWidth: 3 },
-        label: {
-          show: true,
-          position: "middle",
-          formatter: () => `Peak · ${value} mm`,
-          color: t.ink,
-          fontSize: 12,
-          fontWeight: 600,
-        },
-      }
-    : value,
-);
+// Plot: reads only data and the constants above
+const values = data.map((d) => d[RAINFALL]).filter((v) => v != null);
+const lo = Math.min(...values);
+const hi = Math.max(...values);
+// Radial scale: gridlines every 30 mm, up to the first multiple of 30 at or above the maximum
+const radialMax = Math.ceil(hi / 30) * 30;
 
-// --- Init --------------------------------------------------------------------
+// Imprint sequential ramp (marks stops), sampled at 256 even steps for visualMap
+const rampAt = (stops, v) => {
+  if (!Number.isFinite(v)) return "transparent";
+  const x = Math.min(1, Math.max(0, v));
+  const i = Math.max(1, stops.findIndex(([p]) => p >= x));
+  const [[p0, c0], [p1, c1]] = [stops[i - 1], stops[i]];
+  const f = (x - p0) / (p1 - p0);
+  const ch = (c, k) => parseInt(c.slice(1 + 2 * k, 3 + 2 * k), 16);
+  return "#" + [0, 1, 2].map((k) => Math.round(ch(c0, k) + (ch(c1, k) - ch(c0, k)) * f).toString(16).padStart(2, "0")).join("");
+};
+const ramp = Array.from({ length: 256 }, (_, k) => rampAt(t.seqMarks, k / 255));
+
 const chart = echarts.init(document.getElementById("container"));
 
-// --- Option --------------------------------------------------------------------
 const title = "rose-basic · javascript · echarts · anyplot.ai";
 
 chart.setOption({
@@ -57,12 +65,12 @@ chart.setOption({
     formatter: (p) => `${p.name}: ${p.value} mm`,
   },
   polar: {
-    center: ["50%", "55%"],
-    radius: ["8%", "62%"],
+    center: ["50%", "52%"],
+    radius: ["0%", "72%"],
   },
   angleAxis: {
     type: "category",
-    data: months,
+    data: data.map((d) => d[MONTH]),
     startAngle: 90,
     clockwise: true,
     axisLine: { show: false },
@@ -73,7 +81,7 @@ chart.setOption({
   radiusAxis: {
     type: "value",
     min: 0,
-    max: 150,
+    max: radialMax,
     interval: 30,
     z: 10,
     axisLine: { show: false },
@@ -90,8 +98,8 @@ chart.setOption({
   },
   visualMap: {
     type: "continuous",
-    min: Math.min(...rainfall),
-    max: Math.max(...rainfall),
+    min: lo,
+    max: hi,
     dimension: 0,
     seriesIndex: 0,
     orient: "horizontal",
@@ -99,16 +107,16 @@ chart.setOption({
     bottom: 30,
     itemWidth: 16,
     itemHeight: 220,
-    text: ["More rain", "Less rain"],
+    text: [`${hi} mm`, `${lo} mm`],
     textStyle: { color: t.inkSoft, fontSize: 13 },
-    inRange: { color: t.seq },
+    inRange: { color: ramp },
   },
   series: [
     {
       type: "bar",
       coordinateSystem: "polar",
       z: 2,
-      data: seriesData,
+      data: values,
       barCategoryGap: "8%",
       itemStyle: {
         borderColor: t.pageBg,
