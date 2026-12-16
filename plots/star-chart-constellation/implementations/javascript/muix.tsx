@@ -419,11 +419,7 @@ for (let i = -NAME_REACH_STEPS; i <= NAME_REACH_STEPS; i += 1) {
 }
 nameShifts.sort((a, b) => Math.hypot(a.dx, a.dy) - Math.hypot(b.dx, b.dy));
 
-const DEC_LABEL_STEPS = 144; // candidate angles for the declination label column
-const DEC_LABEL_GAP_PX = 4;
-const decTurns = Array.from({ length: DEC_LABEL_STEPS }, (_, k) => k / DEC_LABEL_STEPS)
-  .filter((turn) => turnGap(turn * RA_SPOKES, 0) > 0.15) // keep the labels off the spokes
-  .sort((a, b) => turnGap(a, decLabelTurn) - turnGap(b, decLabelTurn));
+const decLabels = decLabelsAt(decLabelTurn);
 
 // Every mark in pixels: the stars, and the stick lines as points a few px apart
 function useSkyMarks() {
@@ -446,24 +442,13 @@ function useSkyMarks() {
       }));
     }),
   ];
-  const clashes = (labels: { text: string; x: number; y: number }[]) =>
-    labels.filter((l) => {
-      const halfW = (l.text.length * NAME_CHAR_PX) / 2;
-      return marks.some(
-        (p) =>
-          Math.hypot(Math.max(Math.abs(p.x - xs(l.x)) - halfW, 0), Math.max(Math.abs(p.y - ys(l.y)) - NAME_HALF_H_PX, 0)) <
-          p.reach + DEC_LABEL_GAP_PX,
-      );
-    }).length;
-  const options = decTurns.map((turn) => decLabelsAt(turn));
-  const scores = options.map(clashes);
-  const decLabels = options[scores.indexOf(Math.min(...scores))];
-  return { xs, ys, magAxis, marks, decLabels };
+  return { xs, ys, magAxis, marks };
 }
 
 // Declination circles, hour spokes, the rim and the constellation stick figures
 function SkyGrid() {
-  const { xs, ys, decLabels } = useSkyMarks();
+  const xs = useXScale() as (v: number) => number;
+  const ys = useYScale() as (v: number) => number;
   const unit = xs(1) - xs(0);
   const cx = xs(0);
   const cy = ys(0);
@@ -506,7 +491,7 @@ function SkyGrid() {
 // Constellation names near their star centroids, shifted off the stars, and the
 // magnitude key, read from the size axis
 function SkyLabels() {
-  const { xs, ys, magAxis, marks: skyMarks, decLabels } = useSkyMarks();
+  const { xs, ys, magAxis, marks: skyMarks } = useSkyMarks();
   const { left, top, height } = useDrawingArea();
   const x0 = left + 12;
   const y0 = top + height - legendMags.length * 30 - 6;
