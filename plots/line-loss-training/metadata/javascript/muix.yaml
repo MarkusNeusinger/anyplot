@@ -2,18 +2,17 @@ library: muix
 language: javascript
 specification_id: line-loss-training
 created: '2026-09-05T07:29:33Z'
-updated: '2026-10-23T21:41:00Z'
-generated_by: gemini-4-argon
-adopted_from: gemini/12267-muix-9-batch1 (8cfea568c)
-workflow_run: 40028011498
+updated: '2026-12-16T13:19:43Z'
+generated_by: claude-sonnet
+workflow_run: 49804890969
 issue: 2860
-language_version: 22.23.3
-library_version: 9.16.0
+language_version: 22.24.0
+library_version: 9.18.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-loss-training/javascript/muix/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-loss-training/javascript/muix/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/line-loss-training/javascript/muix/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/line-loss-training/javascript/muix/plot-dark.html
-quality_score: 91
+quality_score: 88
 review:
   strengths:
   - Both loss curves share one epoch axis from 1 to 60, drawn through every logged
@@ -26,7 +25,7 @@ review:
   - 'Idiomatic MUI X v9: children inside LineChart, useXScale/useDrawingArea hooks,
     SVG defs gradients bound via [data-series] sx selectors, explicit axis bands,
     skipAnimation'
-  - Linear loss axis from 0 keeps the late-epoch gap (0.15 vs 1.04) readable
+  - Linear loss axis from 0 keeps the late-epoch gap (~0.15 vs ~1.04) readable
   - 'Realistic deterministic data: exponential decay with light noise, validation
     loss turning upward while training loss keeps falling'
   weaknesses:
@@ -37,8 +36,8 @@ review:
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 across the full 3200x1800 canvas, not pure white.
-      Chrome: bold dark title "line-loss-training · javascript · muix · anyplot.ai" centered at top (~31% of the width); rotated y-axis title "Cross-Entropy Loss" with ticks 0.0-2.6 in 0.2 steps; x-axis title "Epoch" with ticks 5-60; subtle horizontal-only grid; dashed vertical reference line at epoch 35 labelled "Early-stop point · epoch 35" in soft ink near the top; legend centered at the bottom ("Training loss", "Validation loss") with line glyphs. All text dark and readable.
-      Data: training loss in brand green #009E73 falling from ~2.3 to ~0.15; validation loss in Imprint lavender #C475FD falling to its minimum ~0.41 at epoch 35 and rising to ~1.04 at epoch 60. Both carry faint vertical gradient area fills to 0; a very faint amber band shades epochs 35-60.
+      Chrome: bold dark title "line-loss-training · javascript · muix · anyplot.ai" centred at the top (~31% of the width); rotated y-axis title "Cross-Entropy Loss" with ticks 0.0-2.6 in 0.2 steps; x-axis title "Epoch" with ticks 5-60; subtle horizontal-only grid; dashed vertical reference line at epoch 35 labelled "Early-stop point · epoch 35" in soft ink near the top; legend centred at the bottom ("Training loss", "Validation loss") with line glyphs. All text dark and readable.
+      Data: training loss in brand green #009E73 falling from ~2.3 to ~0.15; validation loss in Imprint lavender #C475FD falling to its minimum ~0.41 at epoch 35 and rising to ~1.04 at epoch 60. Both carry faint vertical gradient area fills down to 0 that mix into a grey-blue tint where they overlap; a very faint amber band shades epochs 35-60.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
@@ -56,35 +55,37 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit CSS-px sizes (title 22, ticks 14, axis titles 16, legend
-          15, ref label 13) at the library prompt's reference; readable in both themes
+        comment: Explicit CSS-px sizes (title 22, axis titles 16, ticks 14, legend
+          15, reference label 13) at the library prompt's reference; all readable
+          in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
         comment: No text collisions; the reference-line label sits clear of both curves;
-          overlapping area fills hide no data
+          overlapping area fills hide no line
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 3 px lines without markers for 60 dense points; legend line glyphs
+        comment: 3 px lines without markers suit 60 dense points; legend line glyphs
           visible and matching in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green vs lavender is CVD-safe with strong luminance contrast
+        comment: Green vs lavender is CVD-safe with clear luminance contrast; no red-green
+          signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800, canvas gate passed; plot fills the canvas, balanced axes,
-          nothing cut off
+        comment: 3200x1800, canvas gate passed; drawing fills the canvas, balanced
+          axis titles, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -96,10 +97,10 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Imprint positions 1-2 (#009E73, #C475FD); amber token for the band;
-          correct backgrounds in both themes'
+        comment: 'Imprint positions 1-2 (#009E73, #C475FD) identical in both themes;
+          amber anchor token for the zone; #FAF8F1 / #1A1A17 backgrounds'
     design_excellence:
-      score: 13
+      score: 11
       max: 20
       items:
       - id: DE-01
@@ -108,21 +109,21 @@ review:
         max: 8
         passed: true
         comment: Vertical gradient area fills fading to near-transparent and a weighted
-          title/axis-title hierarchy beyond the baseline
+          title / axis-title / tick hierarchy beyond the baseline
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Horizontal-only grid, reference label aligned at the top start of
-          the line, near-transparent zone shading
+        comment: Reference label aligned at the top start of its line in soft ink,
+          1.5 px dashed line at reduced opacity, near-transparent zone shading
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Computed early-stop epoch plus a faint band over the overfitting
-          window makes the late divergence the focal point
+        comment: The early-stop epoch is computed (argmin) and becomes the focal point
+          that splits the run into convergence and overfitting
     spec_compliance:
       score: 15
       max: 15
@@ -132,21 +133,21 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Two-line training curve chart
+        comment: Two-line training/validation loss chart
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Distinct colors, legend, x from epoch 1 to 60, loss function on y
-          label, optional min-val marker at the lowest validation point; C1-C5 met
+        comment: Distinct colors, legend, x from epoch 1 to 60, loss function on the
+          y label, optional min-val marker; C1-C5 met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Epoch on x, loss on y; monotoneX cannot overshoot; full range shown,
-          loss axis from 0
+        comment: Epoch on x, loss on y; monotoneX cannot overshoot the logged values;
+          full run shown; loss axis from 0 with 0.2 ticks
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -162,7 +163,7 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Steep early drop, near-overlap mid-run, divergence and overfitting
+        comment: Steep early drop, near-overlap mid-run, minimum and an overfitting
           tail all shown
       - id: DQ-02
         name: Realistic Context
@@ -175,8 +176,9 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Cross-entropy ~2.4 to ~0.15 over 60 epochs is sensible; no Check
-          values in the spec; early-stop epoch computed by argmin (35), not placed
+        comment: Cross-entropy ~2.4 down to ~0.15 over 60 epochs is sensible; the
+          spec has no Check values; the early-stop epoch (35) is computed by argmin,
+          not placed
     code_quality:
       score: 10
       max: 10
@@ -187,7 +189,7 @@ review:
         max: 3
         passed: true
         comment: Data block, plot constants, one component; the LCG and the hook-based
-          DivergenceZone component are what the harness/MUI X ask for
+          DivergenceZone component are what the harness and MUI X ask for
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -205,16 +207,17 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity, no fake UI
+        comment: Appropriate complexity, no fake UI; the argmin loop has no library
+          equivalent in the available packages
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
         comment: Default-exported component sized to ANYPLOT_SIZE, skipAnimation,
-          v9 API
+          current v9 API
     library_mastery:
-      score: 8
+      score: 7
       max: 10
       items:
       - id: LM-01
@@ -226,34 +229,25 @@ review:
           sx selectors, explicit axis bands, valueFormatter
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 3
         max: 5
         passed: true
         comment: ChartsReferenceLine, useXScale/useDrawingArea custom SVG layer, SVG
-          defs gradients bound to MUI areas
+          defs gradients bound to MUI area paths
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-56c14fb5c8
-  rendered_at: '2026-10-23T21:38:00Z'
-  last_kept:
-    pr: 20094
-    code: no_visible_improvement
-    note: '#20094 was kept because the review saw no visible improvement over the
-      live version.'
+  rendered_at: '2026-12-16T13:16:52Z'
 impl_tags:
   dependencies: []
   techniques:
-  - reference-lines
   - annotations
-  - gradient-fill
-  - custom-svg-layer
+  - layer-composition
   - html-export
   patterns:
   - data-generation
-  - seeded-lcg
-  dataprep:
-  - argmin
+  dataprep: []
   styling:
-  - alpha-blending
   - gradient-fill
-  - theme-tokens
+  - alpha-blending
+  - grid-styling
