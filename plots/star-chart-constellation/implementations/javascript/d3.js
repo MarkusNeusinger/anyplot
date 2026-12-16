@@ -386,8 +386,8 @@ inner.selectAll("text.con").data(conLabels).join("text")
   .style("letter-spacing", "1.5px").style("text-transform", "uppercase")
   .text((d) => d.name)
   .each(function (d) {
-    const spots = d3.cross(d3.range(-120, 121, 8), d3.range(-80, 81, 6))
-      .map(([dx, dy]) => [d.x + dx, d.y + dy, 0.6 * Math.hypot(dx, dy)]);
+    const spots = d3.cross(d3.range(-96, 97, 6), d3.range(-60, 61, 5))
+      .map(([dx, dy]) => [d.x + dx, d.y + dy, 2 * Math.hypot(dx, dy)]);
     placeLabel(this, spots);
   });
 
