@@ -13,7 +13,7 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/precision
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/precision-recall/javascript/muix/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/precision-recall/javascript/muix/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/precision-recall/javascript/muix/plot-dark.html
-quality_score: 86
+quality_score: 87
 review:
   strengths:
   - Precision-recall points come from every distinct score threshold with ties grouped;
@@ -26,8 +26,7 @@ review:
     'Logistic regression (AP = 0.18)'), so it is unambiguous which curve each value
     belongs to
   - 'Each series binds its own linked x axis (xAxisId), the second hidden with position:
-    ''none'', so two curves with different recall arrays share one LineChart: an idiomatic
-    v9 composition'
+    ''none'', so two curves with different recall arrays share one LineChart'
   - 'Plausible imbalanced data: 600 card transactions with 4 % fraud; one strong and
     one weak classifier make the contrast clear at a glance'
   - Chrome comes entirely from ANYPLOT_TOKENS (ink, inkSoft, grid); data colors are
@@ -36,14 +35,13 @@ review:
   - 'Suggestion: faint iso-F1 contours (for example F1 = 0.2/0.4/0.6/0.8), each labeled
     with its value, would give a reference for the trade-off; the Notes only offer
     them as optional.'
-  - 'Suggestion: the vertical grid at every 0.1 recall plus the horizontal grid is
-    fairly dense behind the stepped lines; horizontal-only gridlines would let the
-    steps stand out more.'
+  - 'Suggestion: horizontal-only gridlines would let the vertical risers of the step
+    curves stand out more than the current grid every 0.1 in both directions.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 across the whole 3200x1800 canvas.
-      Chrome: bold dark title "Fraud Detection · precision-recall · javascript · muix · anyplot.ai" (~42 % width) over a softer-ink subtitle "600 transactions · 24 positives (4.0 %) · step curves through every score threshold". Axis titles "Recall" (x) and "Precision" (y), ticks 0.0-1.0 in steps of 0.1 on both axes, a subtle grey grid in both directions, a horizontal legend centered at the bottom. All text readable.
-      Data: Gradient boosting (#009E73) holds precision 1.0 to recall ~0.46, steps down through 0.92-0.84, drops to 0.69/0.59/0.48 and falls to the baseline at recall 1.0. Logistic regression (purple, Imprint position 2) drops from 1.0 to 0.5 at recall 0.04, shows a sawtooth between 0.36 and 0.10, and flattens at 0.05-0.08 near the baseline. Short vertical stubs at step corners are real tied-recall threshold points. Dashed inkSoft baseline at 0.040 labeled "Random classifier: precision = positive rate 0.040" at its left end. Legend: "Gradient boosting (AP = 0.90)", "Logistic regression (AP = 0.18)".
+      Background: warm off-white #FAF8F1 across the full 3200x1800 canvas.
+      Chrome: bold dark title "Fraud Detection · precision-recall · javascript · muix · anyplot.ai" (~42 % of the width) over a softer-ink subtitle "600 transactions · 24 positives (4.0 %) · step curves through every score threshold". Axis titles "Recall" (x) and "Precision" (y), ticks 0.0-1.0 every 0.1 on both axes, a subtle grey grid in both directions, a horizontal legend centered at the bottom. All text readable.
+      Data: Gradient boosting (#009E73) holds precision 1.0 to recall ~0.46, steps through 0.92-0.84, drops to 0.69/0.59/0.48 and falls to the baseline at recall 1.0. Logistic regression (purple, Imprint position 2) falls from 1.0 to 0.5 at recall 0.04, saw-tooths between 0.36 and 0.10, and flattens at 0.05-0.08 just above the baseline. Short vertical stubs at step corners are real tied-recall threshold points. Dashed inkSoft baseline at 0.040, labeled "Random classifier: precision = positive rate 0.040" at its left end. Legend: "Gradient boosting (AP = 0.90)", "Logistic regression (AP = 0.18)".
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
@@ -61,47 +59,49 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit sizes (22 px title, 15 px subtitle/legend, 16 px axis titles,
-          14 px ticks); all text readable in both themes
+        comment: Explicit sizes (22 px title, 15 px subtitle and legend, 16 px axis
+          titles, 14 px ticks); every text element readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; the baseline label sits above its line, clear
-          of both curves
+        comment: No text collisions; the baseline label sits above its dashed line
+          at the left, clear of both curves
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 3 px step lines clearly visible; legend line samples match series
-          colors in both themes
+        comment: 3 px step lines without markers suit the ~30 threshold points per
+          curve; legend line samples match the series colors in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green vs purple is CVD-safe; baseline is a dashed neutral ink line
+        comment: Green against purple is CVD-safe; the baseline is a dashed neutral
+          ink line, not a hue
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800; plot fills the canvas, balanced axis bands, nothing clipped
+        comment: 3200x1800 (no canvas-gate file); the plot area fills the canvas,
+          axis bands balanced, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Recall / Precision are the correct unitless ratio names
+        comment: Recall / Precision name the unitless ratios
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
         comment: 'First series #009E73, second Imprint position 2; #FAF8F1 / #1A1A17
-          backgrounds, chrome flips correctly'
+          backgrounds; data colors identical across themes, chrome flips'
     design_excellence:
       score: 11
       max: 20
@@ -111,22 +111,24 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Beyond the baseline: a data-derived subtitle (sample size, positive
-          count and rate) forms a clear title/subtitle hierarchy'
+        comment: 'Raised one: a data-derived subtitle (sample size, positive count
+          and rate) under the bold title builds a typographic hierarchy beyond the
+          style-guide baseline'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: 0.02 axis padding keeps the 1.0 and 0.0 steps off the axis lines;
-          the baseline label sits inline at the line's start
+        comment: 'Raised one: 0.02 axis padding keeps the 1.0 and 0.0 steps off the
+          axis lines, and the baseline label sits inline at the line''s start instead
+          of in the legend'
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: The strong-versus-weak classifier pairing against the 4 % baseline
-          makes the imbalance lesson readable at a glance
+        comment: 'Raised one: the strong-versus-weak classifier pairing against a
+          4 % baseline was chosen to make the imbalance lesson readable at a glance'
     spec_compliance:
       score: 15
       max: 15
@@ -144,14 +146,15 @@ review:
         max: 4
         passed: true
         comment: Stepped line (C1), horizontal baseline at the positive ratio (C2),
-          AP in legend labels (C3), distinct colors with legend (C5); iso-F1 is optional
+          AP in each legend label (C3), distinct colors with a legend (C5); iso-F1
+          is optional (C4 only applies if drawn)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Both axes span 0-1 with every threshold point visible; no smoothing,
-          marks at computed values
+        comment: Both axes span 0-1 with every threshold point visible; stepBefore,
+          no smoothing, marks at computed values
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -168,7 +171,7 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Two classifiers, a sawtooth at low recall, a steep high-recall fall,
+        comment: Two classifiers, a sawtooth at low recall, a steep high-recall fall
           and an imbalanced baseline
       - id: DQ-02
         name: Realistic Context
@@ -181,9 +184,10 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: baseline 24/600 = 0.040 matches the drawn line; AP is the
-          step sum sum((R_n-R_(n-1))*P_n), consistent with the stepBefore drawing;
-          0.90 / 0.18 fit the score separations'
+        comment: 'Checked: baseline 24/600 = 0.040 matches the drawn line and label;
+          AP is the step sum of (R_n - R_(n-1)) * P_n, consistent with the stepBefore
+          drawing; 0.90 / 0.18 fit the generated score separations. The Notes carry
+          no Check values'
     code_quality:
       score: 10
       max: 10
@@ -193,8 +197,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Columns -> Data -> Plot flow at module level plus the required default-export
-          component
+        comment: Constants -> Columns -> Data -> Plot at module level plus the required
+          default-export component
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -206,7 +210,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: LineChart and ChartsReferenceLine are both used
+        comment: LineChart and ChartsReferenceLine both used
       - id: CQ-04
         name: Code Elegance
         score: 2
@@ -220,9 +224,9 @@ review:
         max: 1
         passed: true
         comment: Default-export component sized to ANYPLOT_SIZE, skipAnimation set,
-          v9 axis/legend API
+          current v9 axis/legend API
     library_mastery:
-      score: 5
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -230,24 +234,24 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: 'Declarative series/axis config; ChartsReferenceLine composed as
-          a LineChart child; per-series xAxisId binding with a hidden second axis
-          (position: ''none'') lets two curves carry different recall arrays'
+        comment: 'Raised one: declarative series and axis config; per-series xAxisId
+          binding with a hidden second axis (position: ''none'') lets two curves with
+          different recall arrays share one LineChart'
       - id: LM-02
         name: Distinctive Features
-        score: 1
+        score: 2
         max: 5
-        passed: false
-        comment: Native stepBefore interpolation and ChartsReferenceLine draw what
-          the Notes require; nothing beyond that
+        passed: true
+        comment: 'Raised one: ChartsReferenceLine composed as a LineChart child with
+          its own inline label and lineStyle, an MUI X composition idiom'
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-56c14fb5c8
   rendered_at: '2026-11-08T04:06:01Z'
   last_kept:
-    pr: 20159
+    pr: 22513
     code: no_visible_improvement
-    note: '#20159 was kept because the review saw no visible improvement over the
+    note: '#22513 was kept because the review saw no visible improvement over the
       live version.'
 impl_tags:
   dependencies: []
