@@ -12,33 +12,31 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-styl
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-styled/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/line-styled/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/line-styled/javascript/chartjs/plot-dark.html
-quality_score: 85
+quality_score: 83
 review:
   strengths:
   - All four standard styles drawn natively through per-dataset borderDash and borderCapStyle,
-    with a round-capped [1, 9] dotted pattern that reads as dots and a widened dash-dot
-    pattern, at one 3.5 px width across series
+    with a round-capped [1, 9] dotted pattern that reads as dots on the lines and
+    a widened dash-dot pattern, at one 3.5 px width
   - Sparse per-series marker shapes (circle, square, triangle, diamond) every 15 minutes
     via a scriptable pointRadius, so the series stay apart in monochrome
-  - End label for the hottest core reads its position from getDatasetMeta, giving
-    a focal point placed in reserved right padding
   - Theme tokens threaded through every chrome element; Imprint order and identical
     data colors in both renders
   - Library-native hover tooltips in the HTML output
   weaknesses:
-  - 'VQ-03 (both): the legend swatches are boxes filled with the series color, so
-    the dashed, dotted and dash-dot patterns show only on the box border and the Core
-    3 dotted swatch reads as a solid blue block → line samples that show each pattern,
-    e.g. legend labels usePointStyle with pointStyle "line", or a transparent dataset
-    backgroundColor. Likely cause: backgroundColor: t.palette[i] on each dataset fills
-    the legend box.'
+  - 'VQ-03, SC-02 (both): the legend swatches are boxes filled with the series color,
+    so the dashed, dotted and dash-dot patterns show only as notches on the box border
+    and the Core 3 dotted swatch reads as a near-solid blue block → line samples that
+    show each full pattern, e.g. legend labels usePointStyle: true with pointStyle:
+    "line" on each dataset. Likely cause: backgroundColor: t.palette[i] on each dataset
+    fills the default legend box.'
   - 'Suggestion: a slightly lower tension (or none) would keep the noisy plateau segments
     closer to straight joins between the minute readings.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1.
-      Chrome: title 'line-styled · javascript · chartjs · anyplot.ai' in dark ink at top; axis titles 'Stress Test Duration (minutes)' and 'Core Temperature (°C)' and tick labels readable; y-only subtle grid; legend at top with Core 1-4.
-      Data: Core 1 solid #009E73 with circles, Core 2 dashed lavender with squares, Core 3 dotted blue with triangles, Core 4 dash-dot ochre with diamonds, markers every 15 minutes; green end label 'Core 1 hottest · 82.1°C'. Legend swatches are filled boxes, the dash pattern only visible on their borders.
+      Chrome: title 'line-styled · javascript · chartjs · anyplot.ai' in dark ink at top; axis titles 'Stress Test Duration (minutes)' and 'Core Temperature (°C)' and tick labels readable; subtle y-only grid; legend at top with Core 1-4.
+      Data: Core 1 solid #009E73 with circles, Core 2 dashed lavender with squares, Core 3 dotted blue with triangles, Core 4 dash-dot ochre with diamonds, markers every 15 minutes; green end label 'Core 1 hottest · 82.1°C'. Legend swatches are filled boxes; the dash patterns show only as notches on their borders.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
@@ -48,7 +46,7 @@ review:
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 28
       max: 30
       items:
       - id: VQ-01
@@ -56,49 +54,50 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 22, axis titles and legend 16, ticks 14 set explicitly; ink/inkSoft
-          tokens readable on both surfaces
+        comment: Title 22 px, axis titles and legend 16 px, ticks 14 px set explicitly;
+          ink and inkSoft tokens readable on both surfaces
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; the end label sits in the right padding clear
-          of every line
+        comment: No text collisions; the end label sits in the reserved right padding
+          clear of every line; line crossings are permitted (C6)
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 4
         max: 6
         passed: false
         comment: Lines at 3.5 px and sparse markers read well, but the legend swatches
-          are filled boxes whose fill hides the dash pattern (defect line)
+          are filled boxes whose fill hides the dash patterns (defect line)
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
         comment: Imprint colors plus dash patterns and marker shapes as redundant
-          channels
+          channels; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800, plot fills the canvas, right padding holds the end label,
-          nothing cut off
+        comment: 3200x1800 landscape, the plot fills the canvas, right padding holds
+          the end label, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Stress Test Duration (minutes), Core Temperature (°C)
+        comment: Stress Test Duration (minutes) and Core Temperature (°C), descriptive
+          with units
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Imprint order green, lavender, blue, ochre; backgrounds #FAF8F1/#1A1A17;
-          data colors identical across themes'
+        comment: 'Imprint order green #009E73, lavender, blue, ochre; backgrounds
+          #FAF8F1 / #1A1A17; data colors identical across themes'
     design_excellence:
       score: 10
       max: 20
@@ -114,18 +113,17 @@ review:
         score: 3
         max: 6
         passed: true
-        comment: Marker shapes placed sparsely every 15 minutes so they reinforce
-          the pattern without cluttering the lines; right padding sized to the end
-          label
+        comment: Markers placed sparsely every 15 minutes so they reinforce the pattern
+          without cluttering the lines; right padding sized to the end label
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: true
         comment: An end label naming the hottest core and its final reading gives
-          the chart a focal point the spec does not prescribe
+          a focal point the spec does not prescribe
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -136,25 +134,24 @@ review:
         comment: Multi-series line plot distinguished by line style
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: Solid, dashed, dotted, dash-dot (C1); monochrome-distinguishable
-          (C2); patterns stay recognizable along the line (C3); one 3.5 px width (C4);
-          legend maps style to series (C5)
+        passed: false
+        comment: 'C1-C4 met; C5 missed: the filled-box swatches show the patterns
+          only as notches on their borders, not as line samples (defect line)'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: x = minute 0-59, y = temperature, all values shown, marks at their
-          values
+        comment: x = minute 0-59, y = temperature; all values shown, marks at their
+          values; tension 0.25 stays within a fraction of a degree of the readings
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title; legend Core 1-4 matches series
+        comment: Mandated title format; legend entries Core 1-4 match the series
     data_quality:
       score: 15
       max: 15
@@ -165,7 +162,7 @@ review:
         max: 6
         passed: true
         comment: Four series using all four standard styles, with crossings early
-          and separation later
+          and separation on the plateaus
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -178,7 +175,7 @@ review:
         max: 4
         passed: true
         comment: 44-83 °C ramp to plateau over 60 minutes is plausible for CPU cores;
-          no Check values in the spec
+          the spec has no Check values
     code_quality:
       score: 10
       max: 10
@@ -188,9 +185,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Top-down: lcg() generator, a coreTemperature() helper inside the
-          data generation, then one new Chart(); the inline Chart.js plugin is asked
-          for by the library'
+        comment: 'Top-down: lcg() generator and a pure coreTemperature() data helper,
+          then one new Chart(); the inline Chart.js plugin is asked for by the library'
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -208,13 +204,14 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity; no fake UI
+        comment: Appropriate complexity; no fake UI; nothing a named shorter call
+          replaces
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Mount-node contract, animation:false, Chart.js 4 API
+        comment: 'Mount-node contract, animation: false, Chart.js 4 API'
     library_mastery:
       score: 6
       max: 10
@@ -230,17 +227,20 @@ review:
         name: Distinctive Features
         score: 2
         max: 5
-        passed: false
-        comment: Scriptable pointRadius option (marker every 15th index) and per-dataset
-          pointStyle shapes
+        passed: true
+        comment: Scriptable pointRadius option (a marker every 15th index) and per-dataset
+          pointStyle shapes, beyond the mandated config
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-5ee43a5243
   last_kept:
-    pr: 22097
-    code: no_visible_improvement
-    note: '#22097 was kept because the review saw no visible improvement over the
-      live version.'
+    pr: 22482
+    code: regression
+    note: '#22482 was kept because the review found it worse than the live version
+      here: The Core 2 legend key lost its dashed pattern: the predecessor''s lavender
+      box showed dashed notches on its border, the new zero-height swatch reads as
+      a solid line identical in pattern to Core 1 (lege. Keep these as the live version
+      has them.'
 impl_tags:
   dependencies: []
   techniques:
