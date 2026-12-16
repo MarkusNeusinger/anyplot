@@ -6,44 +6,50 @@
 
 const t = window.ANYPLOT_TOKENS;
 
-// Lorentzian lineshape: models sharp NMR resonance peaks
-const lorentz = (x, c, hw, h) => h / (1 + ((x - c) / hw) ** 2);
+// Columns: set these to your data's column names
+const SHIFT = "Chemical Shift (ppm)"; // role: chemical_shift
+const INTENSITY = "Intensity (a.u.)"; // role: intensity
 
-// Chemical shift axis: 4.5 to -0.3 ppm, 4000 points
-const N = 4000;
-const ppmMin = -0.3;
-const ppmMax = 4.5;
-const ppmStep = (ppmMax - ppmMin) / (N - 1);
-
-// 1H NMR of ethanol (400 MHz): J = 7 Hz = 0.0175 ppm coupling constant
-const J = 0.0175;
-const hw = 0.006; // Lorentzian half-width (~2.4 Hz at 400 MHz; J/hw ≈ 2.9 gives resolved multiplets)
-
+// Data: replace this block with your own records, one object per row
+// 1H NMR of ethanol (400 MHz), Lorentzian lines, 4000 points from 4.5 to -0.5 ppm
+const J = 0.0175; // 7 Hz coupling at 400 MHz, in ppm
+const hw = 0.006; // Lorentzian half-width (J/hw ~ 2.9 keeps multiplet lines resolved)
+const lorentz = (x, c, w, h) => h / (1 + ((x - c) / w) ** 2);
 const peakDefs = [
-    // TMS internal standard at 0.00 ppm — singlet, small reference peak
-    { c: 0.00,           hw,          h: 0.10, label: "TMS\n0.00 ppm" },
-    // CH3 triplet at 1.25 ppm (3H, 1:2:1 intensity pattern)
-    { c: 1.25 - J,       hw,          h: 0.42 },
-    { c: 1.25,           hw,          h: 0.85, label: "CH₃\n1.25 ppm" },
-    { c: 1.25 + J,       hw,          h: 0.42 },
-    // OH singlet at 2.61 ppm (1H, broad due to fast proton exchange)
-    { c: 2.61,           hw: hw * 2.5, h: 0.28, label: "OH\n2.61 ppm" },
-    // CH2 quartet at 3.69 ppm (2H, 1:3:3:1 intensity pattern)
-    { c: 3.69 - 1.5 * J, hw,          h: 0.20 },
-    { c: 3.69 - 0.5 * J, hw,          h: 0.60, label: "CH₂\n3.69 ppm" },
-    { c: 3.69 + 0.5 * J, hw,          h: 0.60 },
-    { c: 3.69 + 1.5 * J, hw,          h: 0.20 },
+    { c: 0.0, w: hw, h: 0.1 }, // TMS singlet
+    { c: 1.25 - J, w: hw, h: 0.42 }, // CH3 triplet, 1:2:1
+    { c: 1.25, w: hw, h: 0.85 },
+    { c: 1.25 + J, w: hw, h: 0.42 },
+    { c: 2.61, w: hw * 2.5, h: 0.28 }, // OH singlet, broadened by exchange
+    { c: 3.69 - 1.5 * J, w: hw, h: 0.2 }, // CH2 quartet, 1:3:3:1
+    { c: 3.69 - 0.5 * J, w: hw, h: 0.6 },
+    { c: 3.69 + 0.5 * J, w: hw, h: 0.6 },
+    { c: 3.69 + 1.5 * J, w: hw, h: 0.2 },
 ];
-
-// Compute spectrum intensities across the chemical shift axis
-const chartData = Array.from({ length: N }, (_, i) => {
-    const ppm = ppmMax - ppmStep * i;
-    const y = peakDefs.reduce((sum, p) => sum + lorentz(ppm, p.c, p.hw, p.h), 0);
-    return { x: ppm, y };
+const data = Array.from({ length: 4000 }, (_, i) => {
+    const ppm = 4.5 - (5 * i) / 3999;
+    return { [SHIFT]: ppm, [INTENSITY]: peakDefs.reduce((sum, p) => sum + lorentz(ppm, p.c, p.w, p.h), 0) };
 });
 
-// Peaks that carry labels
-const labeledPeaks = peakDefs.filter(p => p.label);
+// Plot: reads only data and the constants above
+const points = data.map((d) => ({ x: d[SHIFT], y: d[INTENSITY] }));
+// x limits on tick values (steps of 0.5) so the 0.0 ppm TMS reference gets a tick
+const xMin = Math.floor(Math.min(...points.map((p) => p.x)) * 2) / 2;
+const xMax = Math.ceil(Math.max(...points.map((p) => p.x)) * 2) / 2;
+const yTop = Math.max(...points.map((p) => p.y));
+// y limit on a tick value (steps of 0.2) with room for the two-line labels
+const yMax = Math.ceil((yTop + 0.2) * 5) / 5;
+
+// Signals to label; each label sits above the highest drawn point within 0.1 ppm
+const signals = [
+    { c: 0.0, label: "TMS\n0.00 ppm" },
+    { c: 1.25, label: "CH₃\n1.25 ppm" },
+    { c: 2.61, label: "OH\n2.61 ppm" },
+    { c: 3.69, label: "CH₂\n3.69 ppm" },
+].map((s) => ({
+    ...s,
+    top: Math.max(...points.filter((p) => Math.abs(p.x - s.c) <= 0.1).map((p) => p.y)),
+}));
 
 // Title with font size scaled to length (baseline 67 chars → 22px)
 const titleText =
@@ -86,11 +92,11 @@ const labelPlugin = {
         ctx.textAlign = "center";
         ctx.fillStyle = t.ink;
         ctx.font = "600 13px sans-serif";
-        labeledPeaks.forEach(({ c, h, label }) => {
+        signals.forEach(({ c, top, label }) => {
             const px = xs.getPixelForValue(c);
             const lines = label.split("\n");
             lines.forEach((line, i) => {
-                const py = ys.getPixelForValue(h + 0.09) - (lines.length - 1 - i) * 17;
+                const py = ys.getPixelForValue(top + 0.05) - (lines.length - 1 - i) * 17;
                 ctx.fillText(line, px, py);
             });
         });
@@ -106,7 +112,7 @@ new Chart(canvas, {
     type: "scatter",
     data: {
         datasets: [{
-            data: chartData,
+            data: points,
             showLine: true,
             borderColor: t.palette[0],
             backgroundColor: t.palette[0] + "1a",
@@ -135,8 +141,8 @@ new Chart(canvas, {
             x: {
                 type: "linear",
                 reverse: true,
-                min: ppmMin,
-                max: ppmMax,
+                min: xMin,
+                max: xMax,
                 border: { display: false },
                 ticks: {
                     color: t.inkSoft,
@@ -147,24 +153,25 @@ new Chart(canvas, {
                 grid: { color: t.grid },
                 title: {
                     display: true,
-                    text: "Chemical Shift (ppm)",
+                    text: SHIFT,
                     color: t.ink,
                     font: { size: 16 },
                 },
             },
             y: {
                 min: 0,
-                max: 1.05,
+                max: yMax,
                 border: { display: false },
                 ticks: {
                     color: t.inkSoft,
                     font: { size: 14 },
+                    stepSize: 0.2,
                     callback: (v) => v.toFixed(1),
                 },
                 grid: { color: t.grid },
                 title: {
                     display: true,
-                    text: "Intensity (a.u.)",
+                    text: INTENSITY,
                     color: t.ink,
                     font: { size: 16 },
                 },
