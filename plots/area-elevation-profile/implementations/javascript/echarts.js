@@ -1,7 +1,7 @@
 // anyplot.ai
 // area-elevation-profile: Terrain Elevation Profile Along Transect
 // Library: echarts 6.1.0 | JavaScript 22.23.5
-// Quality: 86/100 | Updated: 2026-12-16
+// Quality: 87/100 | Updated: 2026-12-16
 
 //# anyplot-orientation: landscape
 
@@ -59,7 +59,7 @@ const rowHigh = rowLow + 240;
 const yMax = Math.ceil((rowHigh + 150) / 500) * 500;
 
 // Vertical exaggeration from the drawn scale: vertical px per metre over horizontal px per metre
-const grid = { left: 110, right: 55, top: 100, bottom: 90 };
+const grid = { left: 116, right: 60, top: 100, bottom: 96 };
 const plotW = window.ANYPLOT_SIZE.width - grid.left - grid.right;
 const plotH = window.ANYPLOT_SIZE.height - grid.top - grid.bottom;
 const exaggeration = Math.round((plotH / (yMax - yMin)) / (plotW / ((xMax - xMin) * 1000)));
@@ -101,9 +101,9 @@ chart.setOption({
     max: xMax,
     name: DISTANCE,
     nameLocation: "middle",
-    nameGap: 50,
-    nameTextStyle: { color: t.inkSoft, fontSize: 14 },
-    axisLabel: { color: t.inkSoft, fontSize: 13, formatter: "{value} km" },
+    nameGap: 54,
+    nameTextStyle: { color: t.inkSoft, fontSize: 16 },
+    axisLabel: { color: t.inkSoft, fontSize: 14, formatter: "{value} km" },
     axisLine: { lineStyle: { color: t.inkSoft } },
     axisTick: { lineStyle: { color: t.inkSoft } },
     splitLine: { show: false },
@@ -116,9 +116,9 @@ chart.setOption({
     interval: 500,
     name: ELEVATION,
     nameLocation: "middle",
-    nameGap: 72,
-    nameTextStyle: { color: t.inkSoft, fontSize: 14 },
-    axisLabel: { color: t.inkSoft, fontSize: 13, formatter: "{value} m" },
+    nameGap: 78,
+    nameTextStyle: { color: t.inkSoft, fontSize: 16 },
+    axisLabel: { color: t.inkSoft, fontSize: 14, formatter: "{value} m" },
     axisLine: { show: false },
     axisTick: { show: false },
     splitLine: { lineStyle: { color: t.grid } },
@@ -163,27 +163,27 @@ chart.setOption({
       symbol: "circle",
       symbolSize: 1,
       itemStyle: { color: "transparent" },
-      label: { show: true, position: "top", formatter: "{b}", color: t.ink, fontSize: 13 },
+      label: { show: true, position: "top", formatter: "{b}", color: t.ink, fontSize: 14 },
       z: 10,
     },
     // Trailhead start marker, label below the profile on the fill
     {
       type: "scatter",
-      data: [{ name: label(startPt[START] ?? "Start", startPt), value: [startPt[DISTANCE], startPt[ELEVATION]] }],
+      data: [{ name: label(startPt[START] ?? "Start point", startPt), value: [startPt[DISTANCE], startPt[ELEVATION]] }],
       symbol: "circle",
       symbolSize: 12,
       itemStyle: { color: t.palette[0], borderColor: t.ink, borderWidth: 2 },
-      label: { show: true, position: "bottom", align: "left", distance: 12, formatter: "{b}", color: t.ink, fontSize: 12 },
+      label: { show: true, position: "bottom", align: "left", distance: 12, formatter: "{b}", color: t.ink, fontSize: 14 },
       z: 10,
     },
     // Mountain Town end marker, label below the profile on the fill
     {
       type: "scatter",
-      data: [{ name: label(endPt[END] ?? "End", endPt), value: [endPt[DISTANCE], endPt[ELEVATION]] }],
+      data: [{ name: label(endPt[END] ?? "End point", endPt), value: [endPt[DISTANCE], endPt[ELEVATION]] }],
       symbol: "circle",
       symbolSize: 12,
       itemStyle: { color: t.palette[0], borderColor: t.ink, borderWidth: 2 },
-      label: { show: true, position: "bottom", align: "right", distance: 12, formatter: "{b}", color: t.ink, fontSize: 12 },
+      label: { show: true, position: "bottom", align: "right", distance: 12, formatter: "{b}", color: t.ink, fontSize: 14 },
       z: 10,
     },
   ],
