@@ -6,23 +6,13 @@
 const t = window.ANYPLOT_TOKENS;
 const isDark = window.ANYPLOT_THEME === "dark";
 
-// Convert hex palette entry to rgba string
+// Convert a hex palette entry to an rgba string
 function hexAlpha(hex, alpha) {
     const r = parseInt(hex.slice(1, 3), 16);
     const g = parseInt(hex.slice(3, 5), 16);
     const b = parseInt(hex.slice(5, 7), 16);
     return `rgba(${r},${g},${b},${alpha})`;
 }
-
-// Region fill alpha — higher in dark mode to preserve contrast
-const fillAlpha = isDark ? 0.20 : 0.13;
-const peakFill  = hexAlpha(t.palette[4], fillAlpha);   // matte red #AE3030
-const interFill = hexAlpha(t.palette[3], fillAlpha);   // ochre     #BD8233
-const baseFill  = hexAlpha(t.palette[2], fillAlpha);   // blue      #4467A3
-
-const peakLabel  = hexAlpha(t.palette[4], 0.85);
-const interLabel = hexAlpha(t.palette[3], 0.85);
-const baseLabel  = hexAlpha(t.palette[2], 0.85);
 
 // Deterministic LCG random number generator (seed 42)
 let _s = 42;
@@ -31,26 +21,40 @@ function rnd() {
     return _s / 4294967295;
 }
 
-// Synthetic annual hourly load: seasonal + daily patterns + noise
-const raw = Array.from({length: 8760}, function(_, h) {
+// Columns: set these to your data's column names
+const HOUR = "Duration rank (h)";  // role: hour
+const LOAD = "Load (MW)";  // role: load_mw
+
+// Data: replace this block with your own records, one object per row, load sorted high to low
+const hourly = Array.from({length: 8760}, function(_, h) {
     const seasonal = 250 * Math.cos((Math.floor(h / 24) / 365) * 2 * Math.PI);
     const daily    =  90 * Math.sin(((h % 24 - 3) / 24) * 2 * Math.PI);
     return Math.max(380, 790 + seasonal + daily + (rnd() - 0.5) * 190);
 });
+hourly.sort(function(a, b) { return b - a; });
+const data = hourly.map(function(v, i) { return { [HOUR]: i, [LOAD]: Math.round(v) }; });
 
-// Sort descending → load duration curve
-raw.sort(function(a, b) { return b - a; });
-const load = raw.map(function(v) { return Math.round(v); });
+// Plot: reads only data and the constants above
+const loads = data.map((d) => d[LOAD]);
+const maxLoad = Math.max(...loads);
+const minLoad = Math.min(...loads);
+const totalTWh = (loads.reduce((s, v) => s + v, 0) / 1e6).toFixed(2);   // one value per hour, so MW = MWh
 
-// Total annual energy (MWh — one value per hour)
-const totalMWh = load.reduce(function(s, v) { return s + v; }, 0);
-const totalTWh = (totalMWh / 1e6).toFixed(2);
+// Capacity tiers derived from the curve: peak plants cover the top tenth of the load range, base plants the floor
+const roundTo50 = (v) => Math.round(v / 50) * 50;
+const PEAK_CAP = roundTo50(maxLoad * 0.9);
+const BASE_CAP = roundTo50(minLoad * 1.6);
+const peakEnd  = loads.findIndex((v) => v < PEAK_CAP);
+const interEnd = loads.findIndex((v) => v < BASE_CAP);
+const yMax = Math.ceil(maxLoad * 1.1 / 100) * 100;
 
-// Region boundaries where load crosses generation capacity thresholds
-const PEAK_CAP = 900;   // MW — peaking plant threshold
-const BASE_CAP = 600;   // MW — base-load plant threshold
-const peakEnd  = load.findIndex(function(v) { return v < PEAK_CAP; });
-const interEnd = load.findIndex(function(v) { return v < BASE_CAP; });
+const fillAlpha = isDark ? 0.55 : 0.4;
+// Regions under the curve: peak = matte red, intermediate = ochre, base = blue
+const regions = [
+    { name: "Peak Load",    from: 0,       to: peakEnd,       color: t.palette[4] },
+    { name: "Intermediate", from: peakEnd, to: interEnd,      color: t.palette[3] },
+    { name: "Base Load",    from: interEnd, to: loads.length - 1, color: t.palette[2] },
+];
 
 const chart = echarts.init(document.getElementById("container"));
 
@@ -66,7 +70,7 @@ chart.setOption({
         textStyle: { color: t.ink, fontSize: 22, fontWeight: "500" }
     },
 
-    grid: { left: 105, right: 185, top: 88, bottom: 88 },
+    grid: { left: 105, right: 215, top: 88, bottom: 88 },
 
     xAxis: {
         type: "value",
@@ -74,10 +78,9 @@ chart.setOption({
         nameLocation: "middle",
         nameGap: 48,
         min: 0,
-        max: 8760,
-        interval: 1000,
+        max: loads.length,
         nameTextStyle: { color: t.inkSoft, fontSize: 16 },
-        axisLabel:  { color: t.inkSoft, fontSize: 13 },
+        axisLabel:  { color: t.inkSoft, fontSize: 14 },
         axisLine:   { lineStyle: { color: t.inkSoft } },
         axisTick:   { show: false },
         splitLine:  { show: false },
@@ -85,86 +88,69 @@ chart.setOption({
 
     yAxis: {
         type: "value",
-        name: "Load (MW)",
+        name: LOAD,
         nameLocation: "middle",
         nameGap: 65,
-        min: 300,
-        max: 1350,
+        min: 0,
+        max: yMax,
         nameTextStyle: { color: t.inkSoft, fontSize: 16 },
-        axisLabel:  { color: t.inkSoft, fontSize: 13 },
+        axisLabel:  { color: t.inkSoft, fontSize: 14 },
         axisLine:   { lineStyle: { color: t.inkSoft } },
         axisTick:   { show: false },
         splitLine:  { lineStyle: { color: t.grid, width: 1 } },
     },
 
-    series: [{
-        type: "line",
-        data: load.map(function(v, i) { return [i, v]; }),
-        showSymbol: false,
-        lineStyle: { color: t.palette[0], width: 3 },
-
-        markLine: {
+    // One line series per region; each fills only the area under its own stretch of the curve
+    series: regions.map(function(r, i) {
+        const series = {
+            type: "line",
+            name: r.name,
+            data: data.slice(r.from, r.to + 1).map((d) => [d[HOUR], d[LOAD]]),
+            showSymbol: false,
             silent: true,
-            symbol: "none",
-            lineStyle: { type: "dashed", color: t.inkSoft, width: 1.5 },
-            label: {
-                show: true,
-                position: "end",
-                fontSize: 13,
-                color: t.inkSoft,
-                backgroundColor: t.elevatedBg,
-                padding: [3, 7],
-                borderRadius: 2,
+            lineStyle: { color: t.palette[0], width: 3 },
+            areaStyle: { color: hexAlpha(r.color, fillAlpha), origin: "start" },
+            z: 3,
+            // The region name sits at the top of its own band, in the page's ink
+            markArea: {
+                silent: true,
+                itemStyle: { color: "transparent" },
+                label: { show: true, position: "insideTop", color: t.ink, fontSize: 16, fontWeight: "bold", offset: [i === 0 ? 40 : 0, 16] },
+                data: [[
+                    { name: r.name, xAxis: r.from, yAxis: yMax },
+                    { xAxis: r.to, yAxis: maxLoad * 1.02 },
+                ]],
             },
-            data: [
-                { yAxis: PEAK_CAP, label: { formatter: "Intermediate cap: " + PEAK_CAP + " MW" } },
-                { yAxis: BASE_CAP, label: { formatter: "Base cap: "         + BASE_CAP + " MW" } },
-            ]
-        },
-
-        markArea: {
-            silent: true,
-            data: [
-                [
-                    { xAxis: 0,        itemStyle: { color: peakFill  } },
-                    { xAxis: peakEnd }
+        };
+        if (i === 0) {
+            series.markLine = {
+                silent: true,
+                symbol: "none",
+                lineStyle: { type: "dashed", color: t.inkSoft, width: 1.5 },
+                label: {
+                    show: true,
+                    position: "end",
+                    fontSize: 14,
+                    color: t.inkSoft,
+                    backgroundColor: t.elevatedBg,
+                    padding: [3, 7],
+                    borderRadius: 2,
+                },
+                data: [
+                    { yAxis: PEAK_CAP, label: { formatter: "Intermediate cap: " + PEAK_CAP + " MW" } },
+                    { yAxis: BASE_CAP, label: { formatter: "Base cap: " + BASE_CAP + " MW" } },
                 ],
-                [
-                    { xAxis: peakEnd,  itemStyle: { color: interFill } },
-                    { xAxis: interEnd }
-                ],
-                [
-                    { xAxis: interEnd, itemStyle: { color: baseFill  } },
-                    { xAxis: 8760 }
-                ],
-            ]
-        },
-    }],
+            };
+        }
+        return series;
+    }),
 
     graphic: [
         {
             type: "text",
-            left: "9%",
-            top: "48%",
-            style: { text: "Peak Load",    fontSize: 15, fontWeight: "bold", fill: peakLabel  }
-        },
-        {
-            type: "text",
-            left: "38%",
-            top: "58%",
-            style: { text: "Intermediate", fontSize: 15, fontWeight: "bold", fill: interLabel }
-        },
-        {
-            type: "text",
-            left: "73%",
-            top: "73%",
-            style: { text: "Base Load",    fontSize: 15, fontWeight: "bold", fill: baseLabel  }
-        },
-        {
-            type: "text",
-            left: "56%",
-            top: "78%",
-            style: { text: "Total annual energy: " + totalTWh + " TWh", fontSize: 14, fill: t.inkSoft }
+            left: "52%",
+            top: "75%",
+            style: { text: "Total annual energy: " + totalTWh + " TWh", fontSize: 16, fontWeight: "bold", fill: t.ink }
         },
     ],
 });
