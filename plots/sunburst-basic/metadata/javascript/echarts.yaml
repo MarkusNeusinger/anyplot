@@ -2,98 +2,93 @@ library: echarts
 language: javascript
 specification_id: sunburst-basic
 created: '2026-07-26T04:33:34Z'
-updated: '2026-07-26T04:51:13Z'
+updated: '2026-12-16T15:12:19Z'
 generated_by: claude-sonnet
-workflow_run: 30187795370
+workflow_run: 49827998713
 issue: 821
-language_version: 22.23.1
+language_version: 22.23.5
 library_version: 6.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/sunburst-basic/javascript/echarts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/sunburst-basic/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/sunburst-basic/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/sunburst-basic/javascript/echarts/plot-dark.html
-quality_score: 83
+quality_score: 86
 review:
   strengths:
-  - Per-branch tint hierarchy keeps each department's Imprint hue from root to leaf
-    in both themes
-  - Idiomatic ECharts sunburst with per-depth levels[] radii, label rotation per ring,
-    sort:null and emphasis.focus:'ancestor' on hover
-  - Mandated title and theme-correct chrome in both renders
+  - Per-branch tint ramp derived in code from the Imprint palette with echarts.color.lerp
+    keeps each department's hue from root to leaf in both themes
+  - Label ink picked per fill by WCAG luminance, so every label in all three rings
+    reads clearly in both themes
+  - 'Idiomatic ECharts sunburst: nested tree data, per-depth levels[] radii and label
+    rotation (radial inner, tangential outer), sort:null, emphasis.focus:''ancestor''
+    on hover'
+  - 'Clean adaptable structure: role constants, flat data records, tree built from
+    the data'
   weaknesses:
-  - 'SC-01 (both): a subtitle callout (''Engineering leads all departments — $1.86M,
-    49.6%…'') and a glowing, thicker-bordered Engineering wedge are a callout and
-    a highlighted segment the basic variant excludes → remove the subtext and the
-    per-node shadowBlur/borderWidth override. Likely cause: title.subtext and the
-    isLargest itemStyle branch.'
-  - 'VQ-01 (both): white labels on the mid-tone Marketing team tint #859CC3 (Growth,
-    Brand, about 2.8:1) and on the Sales lavender root read faint → dark ink #1A1A17
-    on those fills (about 6:1). Likely cause: hard-coded teamText/text ''#FFFFFF''
-    instead of a luminance-picked ink.'
-  - 'Suggestion: derive the team and project tints from the palette in code rather
-    than as literal hexes, so the ramp stays tied to Imprint.'
+  - 'Suggestion: the outer project labels at 13 px could go to 14 px to match the
+    style guide''s smallest text size, where the segments allow.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, square canvas.
-      Chrome: bold dark mandated title, plus a grey subtitle 'Engineering leads all departments — $1.86M, 49.6% of total R&D spend'. No axes. Text readable.
-      Data: three concentric rings; root Engineering #009E73, Sales lavender, Marketing blue, Operations ochre, with lighter team and project tints and page-colored separators. Engineering wedge has a thicker border and a soft green glow. Root labels white bold; Growth and Brand team labels white on mid-blue tint; other team/project labels dark.
-      Legibility verdict: PASS (white labels on the Marketing team tint and Sales lavender read faint)
+      Background: warm off-white #FAF8F1, square 2400x2400 canvas.
+      Chrome: bold dark mandated title 'sunburst-basic · javascript · echarts · anyplot.ai' centered at top; no axes, no subtitle. All text readable.
+      Data: three concentric rings separated by page-colored borders; root ring Engineering #009E73 (half the circle), Sales lavender, Marketing blue, Operations ochre (Imprint 1-4); team and project rings are lighter tints of each branch hue. Root labels bold (white on green/blue/ochre, dark on lavender Sales); team and project labels dark ink, radial and tangential respectively.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title and subtitle in light ink, readable; no dark-on-dark text.
-      Data: identical segment colors to the light render; separators become dark outlines. Same faint white labels on Growth/Brand.
-      Legibility verdict: PASS (same faint white labels as light)
+      Chrome: title in light ink, readable; no dark-on-dark text.
+      Data: segment colors identical to the light render; separators turn dark. Labels unchanged and readable on their fills.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: White labels on the mid-tone Marketing team tint (Growth, Brand,
-          about 2.8:1) and on the Sales lavender root read faint in both themes (defect
-          line)
+        comment: Root labels 19 bold, team 15, project 13; each label's ink picked
+          by fill luminance, so every label (Sales, Growth, Brand included) reads
+          clearly in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No label collisions
+        comment: No label collisions; long names stay inside their segments
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: All 18 leaves visible and labelled
+        comment: All 18 leaves visible and labelled; separators clear
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Branches differ in hue and lightness
+        comment: Branches differ in hue and lightness; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square canvas well filled; nothing cut off
+        comment: Square canvas well filled, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: N/A axes; mandated title present
+        comment: N/A axes (hierarchy layout); mandated title present
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Root ring Imprint 1-4 in canonical order starting #009E73; tints
-          of each branch color; theme-correct surfaces'
+        comment: 'Root ring Imprint 1-4 in canonical order starting #009E73, children
+          as tints of their branch color; #FAF8F1/#1A1A17 surfaces'
     design_excellence:
       score: 10
       max: 20
@@ -102,51 +97,53 @@ review:
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
-        comment: Per-branch three-step tint ramp with a label ink per tint
+        passed: false
+        comment: Three-step per-branch tint ramp derived from the palette with echarts.color.lerp,
+          label ink chosen per fill by WCAG luminance, bold/size hierarchy root>team>project
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: true
-        comment: Radial/tangential label rotation per ring, page-colored separators
+        passed: false
+        comment: Per-ring label rotation (radial inner rings, tangential outer ring)
+          and page-colored 3 px separators that turn into dark outlines on the dark
+          theme
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: The focal point is the subtitle callout and the glowing Engineering
-          wedge, additions the basic variant excludes; no credit
+        comment: Data displayed; no hierarchy chosen beyond the Notes
     spec_compliance:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: SC-01
         name: Plot Type
-        score: 3
+        score: 5
         max: 5
         passed: true
-        comment: Sunburst, but a subtitle callout and a highlighted, glowing Engineering
-          wedge are additions the basic variant excludes (defect line)
+        comment: Basic sunburst, no excluded additions
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'C1-C4 met: three separated rings, children inside parents, branch
-          hues as tints, major segments labelled'
+        comment: 'C1-C5 met: three separated rings, children inside parents, branch
+          hues as tints, major segments labelled, no extra layers'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Levels map to rings; leaf values drive angles
+        comment: Levels map to rings; leaf values drive angles; sort:null keeps data
+          order
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title format; segments directly labelled
+        comment: Mandated title; segments directly labelled, no legend needed
     data_quality:
       score: 15
       max: 15
@@ -156,19 +153,20 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 18 leaves over 4 departments, varied values
+        comment: 18 leaves over 3 levels and 4 departments, varied angles
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral R&D budget scenario
+        comment: Neutral R&D budget allocation with real-sounding teams and projects
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Plausible $k budgets
+        comment: Budgets 85-420k USD per project, plausible; no Check values in the
+          spec
     code_quality:
       score: 10
       max: 10
@@ -178,31 +176,33 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat data -> option structure
+        comment: Role constants, flat data records, tree built from data, one setOption;
+          lum/inkOn are short helpers above first use
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic
+        comment: Hard-coded data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Only echarts and tokens
+        comment: Only echarts global and tokens
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Literal tint hexes, no hand-rolled algorithm
+        comment: Tints via echarts.color.lerp, no literal hexes; nothing a named call
+          replaces
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: '#container, animation:false'
+        comment: '#container mount, animation:false, ECharts 6 API'
     library_mastery:
       score: 6
       max: 10
@@ -211,32 +211,28 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: Native sunburst with nested tree data and per-depth levels[]
+        passed: false
+        comment: Native sunburst with nested tree data, per-depth levels[] radii and
+          label config, sort:null
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: emphasis.focus:'ancestor'; the per-node glow is an excluded highlight
-          and earns nothing
+        comment: emphasis.focus:'ancestor' path highlight on hover and echarts.color.lerp/parse
+          utilities for the tint ramp
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-567e6a01f7
-  last_kept:
-    pr: 21233
-    code: criterion_below
-    note: '#21233 was kept because it scored below the live version''s re-score on
-      these criteria: CQ-04 1 < 2: Hand-written hex tint interpolation (lines 40-44)
-      that echarts.color.lerp computes (defect line). Do not score lower than the
-      live version on them.'
+  rendered_at: '2026-12-16T15:08:56Z'
 impl_tags:
   dependencies: []
-  techniques: []
+  techniques:
+  - hover-tooltips
+  - html-export
   patterns:
-  - data-generation
   - iteration-over-groups
   dataprep: []
   styling:
-  - publication-ready
   - edge-highlighting
+  - minimal-chrome
