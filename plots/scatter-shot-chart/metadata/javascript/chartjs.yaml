@@ -2,102 +2,114 @@ library: chartjs
 language: javascript
 specification_id: scatter-shot-chart
 created: '2026-06-21T08:36:50Z'
-updated: '2026-06-21T08:58:18Z'
+updated: '2026-12-16T15:46:48Z'
 generated_by: claude-sonnet
-workflow_run: 27898117658
+workflow_run: 49835436416
 issue: 4416
-language_version: 22.22.3
-library_version: 4.4.7
+language_version: 22.23.5
+library_version: 4.6.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/scatter-shot-chart/javascript/chartjs/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-shot-chart/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/scatter-shot-chart/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-shot-chart/javascript/chartjs/plot-dark.html
-quality_score: 87
+quality_score: 84
 review:
   strengths:
-  - Complete NBA court geometry with accurate dimensions (50x47 ft, 23.75 ft arc,
-    22 ft corners, 16 ft paint, restricted area)
-  - 'Excellent semantic palette use: green for made, matte-red for missed — both correct
-    Imprint palette members for their semantic roles'
-  - 'Three-level encoding: color (outcome) + shape (outcome) + size (shot type) creates
-    information density without clutter'
-  - Deterministic LCG with seeded RNG ensures reproducible shot data
-  - Legend filter cleanly hides all 12 court-line datasets while showing only Made/Missed
+  - 'The court is a Chart.js mixed chart: every court line is a `type: "line"` dataset
+    with `showLine`, `pointRadius: 0` and `order: 0` under the two scatter datasets,
+    so the library draws the court and the shots in one coordinate system'
+  - 'Equal feet per pixel on both axes (x −27…27, y −2…49 on the square canvas): the
+    hoop, the restricted-area arc, the free-throw circle and the three-point arc are
+    circles, and the full 47 ft half-court with its half-court line is drawn'
+  - 'Outcome is double-encoded as a filled translucent green circle (Made, #009E73)
+    and a hollow matte-red `crossRot` (Missed, #AE3030), so the two remain distinguishable
+    without colour and the dense rim cluster stays readable'
+  - Shot type is mapped to per-point `pointRadius` arrays and explained by the legend
+    title, and a `labels.filter` callback keeps the twelve court datasets out of the
+    legend
+  - Seeded LCG data in one Data block of records keyed by role constants, with plausible
+    zone percentages (78 % free throws, 63 % at the rim, about 39 % corner threes)
   weaknesses:
-  - Missed shot X marks (transparent fill, border-only) appear slightly less prominent
-    than filled green circles in dense areas — consider a subtle rgba fill at ~0.2
-    opacity to improve visual parity
-  - Shot type size encoding (free-throw=4, 2-pointer=5.5, 3-pointer=7 CSS px) is not
-    represented in the legend — adding a size legend or annotation would complete
-    the third encoding dimension
-  - Paint area has no visual differentiation (e.g., subtle tinted fill) that could
-    help orient the viewer to the key zone
+  - 'SC-02 (both): the backboard is drawn at y = 0.5 ft, 3.5 ft behind the rim centre
+    at y = 4 ft, so the free-throw line sits 18.5 ft from the backboard instead of
+    the 15 ft the Notes give → backboard 4 ft from the baseline and rim centre 1.25
+    ft in front of it at 5.25 ft (backboard +3.5 ft, BY +1.25 ft, FT_Y = backboard
+    + 15). Likely cause: courtLine([{x:-3,y:0.5},{x:3,y:0.5}]) and BY = 4.'
+  - 'DQ-03 (both): about half of the above-the-break shots labelled 3-pointer lie
+    inside the 23.75 ft arc (distance TP_R + randn(0, 0.8)), drawn with the largest
+    3-pointer marker on the two-point side of the line → every 3-pointer at a distance
+    ≥ 23.75 ft (e.g. TP_R + |randn(0, 0.8)|, about +0.8 ft on average). Likely cause:
+    const d = TP_R + randn(0, 0.8) on line 64.'
+  - 'Suggestion: three reference glyphs of the three marker sizes in the legend would
+    let the shot-type key read at a glance rather than as a line of text.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1) — correct theme surface, not pure white
-      Chrome: Title "scatter-shot-chart · javascript · chartjs · anyplot.ai" in dark text at top (22px); legend "Made" / "Missed" with green circle and red X point styles; no axis labels (hidden per spec); court lines in dark gray (t.inkSoft = #4A4A44)
-      Data: Made shots as filled green circles (#009E73) with semi-transparent fill; missed shots as red crossRot X marks (#AE3030, transparent fill); marker sizes vary by shot type (free-throw=4px, 2-pointer=5.5px, 3-pointer=7px radius); 350 shots distributed across half-court
-      Legibility verdict: PASS — all text clearly readable against light background; no light-on-light issues
+      Background: warm off-white #FAF8F1 across the whole 2400x2400 canvas, no white plot area.
+      Chrome: title "scatter-shot-chart · javascript · chartjs · anyplot.ai" in dark ink at the top centre; legend title "Marker size: free throw < 2-pointer < 3-pointer" in soft ink below it; legend "Made" (green circle) and "Missed" (red X) below that; no axes, ticks or grid (allowed by the spec). Court lines in dark grey inkSoft: full 50 x 47 ft half-court rectangle with half-court line, 16 ft paint, free-throw line with solid outer and dashed inner half circle, three-point arc with corner straights, restricted-area arc, round hoop and backboard. All text readable.
+      Data: 350 shots; made as translucent filled #009E73 circles, missed as hollow #AE3030 crossRot marks; marker radius grows with shot type; cluster at the rim and a small stack of free throws at the free-throw line; shots on both corners and around the arc; upper floor toward half court empty. Court is undistorted (hoop and arcs circular).
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17) — correct theme surface, not pure black
-      Chrome: Title and legend text appear in light cream/off-white (t.ink = #F0EFE8); court lines rendered in light gray (t.inkSoft = #B8B7B0 in dark theme) — clearly visible against dark background; no dark-on-dark failures
-      Data: Made shots still green (#009E73), missed shots still red (#AE3030) — identical to light render; data colors unchanged, only chrome flipped
-      Legibility verdict: PASS — all text clearly readable against dark background; no dark-on-dark issues detected
+      Background: warm near-black #1A1A17.
+      Chrome: title and legend labels in light ink, legend title in light-grey soft ink, court lines in light grey; no dark-on-dark text anywhere.
+      Data: identical green #009E73 circles and red #AE3030 crosses as in the light render; only the chrome flipped. Green stays clearly visible on the dark page.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: Title (22px) and legend (16px) explicitly set and readable in both
-          themes; no axis labels per spec
+        comment: Title 22, legend 16, legend title 14 (CSS px at 2x) explicitly set;
+          readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text overlap; data-point overlap expected at 350 shots
+        comment: No text collisions; marker pile-up at the rim and free-throw stack
+          is permitted by the spec
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Made circles prominent; missed X marks slightly less prominent due
-          to transparent fill
+        comment: 350 points at 4-7 px radius with translucent fill; legend glyphs
+          match the marks in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Color + shape redundancy (circle vs crossRot) makes encoding CVD-safe
+        comment: Green/red outcome is redundantly encoded by filled circle vs hollow
+          cross
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square 2400x2400 maintains 1:1 court ratio; court fills canvas well
-          with balanced margins
+        comment: Square canvas, court spans nearly the full width and height under
+          the title and legend; balanced margins
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Title format correct; no axis labels per spec (court geometry provides
-          spatial reference)
+        comment: N/A for axes (court geometry is the reference, spec allows hiding
+          them); title correct
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: Made=#009E73 (palette[0]), Missed=#AE3030 (palette[4], semantic-red
-          for loss); background uses t.pageBg
+        comment: 'Made #009E73, Missed #AE3030 (semantic red for a miss), court lines
+          inkSoft, page backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 13
+      score: 10
       max: 20
       items:
       - id: DE-01
@@ -105,24 +117,24 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Above configured default: accurate court geometry, dashed FT circle,
-          semi-transparent markers, per-point size encoding; not publication-polished'
+        comment: 'Beyond baseline: outcome paired as translucent filled circle vs
+          hollow cross with matching border weights, so makes read as solid and misses
+          as light marks'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Axes hidden, legend filtered, theme-adaptive court lines, background
-          plugin; no paint area fill
+        passed: false
+        comment: 'Baseline: no axes or grid, theme tokens; nothing beyond'
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
-        passed: true
-        comment: Shot chart reveals spatial tendencies; color+shape+size triple encoding;
-          viewer reads made-vs-missed distribution across zones
+        passed: false
+        comment: Filled makes dominate over hollow misses, so hot zones (rim, left
+          wing) stand out; no further hierarchy
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -130,31 +142,31 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct basketball shot chart with scatter overlay on half-court
-          diagram
+        comment: Shot chart over a half-court diagram
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
         passed: true
-        comment: Three-point arc, corner segments, FT line, paint/key (16ft), restricted
-          area, basket ring, backboard all present
+        comment: Arc, corners, paint, FT line, restricted arc, hoop, 1:1, made/missed
+          colours present; backboard 3.5 ft behind the rim so the FT line is 18.5
+          ft from it (defect line, C1)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: x/y in feet from basket center; made=green circle, missed=red X;
-          shot_type encoded via marker radius
+        comment: Shots at their court coordinates, no jitter or displacement; equal
+          scale on both axes
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title 'scatter-shot-chart · javascript · chartjs · anyplot.ai'; legend
-          shows Made/Missed; court datasets filtered
+        comment: Title format correct; Made/Missed legend matches markers; the size
+          encoding of shot type is explained in the legend title
     data_quality:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: DQ-01
@@ -162,60 +174,59 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: All shot types (free-throw, 2-pointer, 3-pointer) across all court
-          zones; made and missed outcomes present
+        comment: All three shot types, both outcomes, rim, mid-range, corner and above-the-break
+          zones
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Realistic NBA player shot chart; 350 attempts; modern shot selection
-          profile
+        comment: Plausible single-player NBA shot profile, 350 attempts
       - id: DQ-03
         name: Appropriate Scale
-        score: 4
+        score: 3
         max: 4
         passed: true
-        comment: Accurate NBA dimensions; plausible shooting percentages (78% FT,
-          63% at-rim, ~39% corner 3)
+        comment: 'Checked: 23.75 ft arc, 22 ft corners, 16 ft paint, 50x47 court,
+          percentages plausible; about half of the above-the-break 3-pointers lie
+          inside the arc (defect line)'
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: Helper functions (arcPts, courtLine, genShots, lcg, randn) justified
-          by court-drawing complexity
+        comment: 'Top-down: tokens, constants, Data block, short helpers arcPts/courtLine
+          above use, one new Chart'
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fixed-seed LCG (seed=42) for deterministic data
+        comment: Fixed-seed LCG
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports; uses only window.ANYPLOT_TOKENS and Chart globals
+        comment: No imports; globals only
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean structure, no fake UI, courtDatasets.concat() pattern is idiomatic
+        comment: Appropriate complexity, no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'Browser harness handles output; animation: false set; no savefig
-          calls'
+        comment: 'Mount-node contract met, animation: false, Chart.js 4 API'
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -223,22 +234,29 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Mixed line+scatter, per-point pointRadius arrays, crossRot pointStyle,
-          legend filter callback, background plugin
+        comment: Mixed chart (line datasets inside a scatter chart) with dataset `order`
+          layering, per-point pointRadius arrays
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
-        passed: true
-        comment: Per-point radius arrays, legend filter function, crossRot built-in
-          style, background plugin API are Chart.js distinctive
+        passed: false
+        comment: Built-in crossRot pointStyle with usePointStyle legend glyphs and
+          a legend labels.filter callback
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-5ee43a5243
+  rendered_at: '2026-12-16T15:42:24Z'
 impl_tags:
   dependencies: []
   techniques:
+  - layer-composition
   - custom-legend
+  - hover-tooltips
+  - html-export
   patterns:
   - data-generation
+  - iteration-over-groups
   dataprep: []
   styling:
   - alpha-blending
