@@ -2,49 +2,48 @@ library: highcharts
 language: javascript
 specification_id: errorbar-asymmetric
 created: '2026-09-05T01:13:36Z'
-updated: '2026-09-05T01:17:05Z'
+updated: '2026-12-16T12:15:57Z'
 generated_by: claude-sonnet
-workflow_run: 33935219038
+workflow_run: 49793284883
 issue: 2781
-language_version: 22.23.2
-library_version: 12.6.0
+language_version: 22.23.5
+library_version: 13.1.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/errorbar-asymmetric/javascript/highcharts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/errorbar-asymmetric/javascript/highcharts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/errorbar-asymmetric/javascript/highcharts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/errorbar-asymmetric/javascript/highcharts/plot-dark.html
-quality_score: 77
+quality_score: 84
 review:
   strengths:
-  - Marker outline in the page color separates each median circle from its whisker
-    in both themes
-  - Subtitle states the 10th-90th percentile bounds, satisfying the annotation requirement
-    for one series
-  - Tooltip formatter reports median and percentile range per station in the HTML
-    view
+  - 'Whiskers and caps are handed to Highcharts as data: one null-separated line series
+    of arm and cap segments (lines 38-42, 89-101) with cropThreshold: Infinity and
+    connectNulls: false, so the library draws every error bar on the real axes'
+  - 'Each arm''s length comes from its own error column (lows/highs, lines 32-33),
+    so unequal arms read directly: Downtown''s lower arm is longer, Westfield''s upper
+    arm is longer'
+  - Median markers carry a page-colored outline, keeping the circle distinct from
+    its whisker in both themes
+  - Subtitle states that the whiskers span the 10th-90th percentile, naming what the
+    bounds represent
+  - The whisker series disables mouse tracking and keeps full opacity in the inactive
+    state, so the HTML tooltip only fires on the medians and reports median plus percentile
+    range per station
   weaknesses:
-  - 'LM-01 (code): the whiskers and caps, the plot''s main content, are drawn with
-    chart.renderer.path() in drawErrorBars (lines 30-51) from chart.events.render,
-    beside a scatter series that holds only the medians → hand the bounds to Highcharts
-    as a series, e.g. one null-separated line series of arm and cap segments with
-    cropThreshold: Infinity. Likely cause: the errorbar series lives in highcharts-more,
-    which is not loaded.'
-  - 'CQ-01 (code): line 30 `const drawErrorBars = (chart) => {…}` hides the whole
-    whisker drawing in a 21-line function called from the render event → build the
-    whisker data at the top level and pass it as a series. Likely cause: the renderer
-    route needs a redraw callback.'
   - 'Suggestion: order the stations by median or by interval width so the asymmetry
     pattern reads at a glance.'
+  - 'Suggestion: the data comment says the detection ceiling clips high excursions,
+    yet most upper arms are the longer ones; align the comment with the data story.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white, consistent with #FAF8F1.
-      Chrome: bold dark title "errorbar-asymmetric · javascript · highcharts · anyplot.ai", soft subtitle "Whiskers span the 10th–90th percentile range at each station", y-axis "Ozone Concentration (ppb)" with ticks 25–80 every 5, x-axis "Monitoring Station" with ten station names; subtle horizontal grid. All text readable.
-      Data: ten #009E73 vertical whiskers with caps at both ends and a green circle marker with a page-colored outline at each median; arms visibly unequal (Westfield 48–74 around 58, Downtown 49–70 around 61). Stations spaced evenly with half a category of padding at each end.
+      Chrome: bold dark title "errorbar-asymmetric · javascript · highcharts · anyplot.ai", soft subtitle "Whiskers span the 10th–90th percentile range at each station", y-axis title "Ozone Concentration (ppb)" with ticks 25–80 every 5, x-axis title "Monitoring Station" with ten station names (Riverside … Parkside); subtle horizontal grid, dark baseline. All text readable.
+      Data: ten #009E73 vertical whiskers with wide caps (about a quarter of a category) at both ends and a #009E73 circle with a page-colored outline at each median; arms clearly unequal (Westfield 48–74 around 58, Downtown 49–70 around 61 with the longer lower arm, Northgate 42–60 around 47). Axis spans every bar.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black, consistent with #1A1A17.
-      Chrome: near-white title, light soft-gray subtitle, axis titles and ticks, faint grid. No dark-on-dark text.
-      Data: same #009E73 whiskers, caps and circles as the light render, identical color; marker outline matches the dark page.
+      Chrome: near-white title, light soft-gray subtitle, axis titles and tick labels, faint grid, light baseline. No dark-on-dark text.
+      Data: identical #009E73 whiskers, caps and circles as the light render; the marker outline follows the dark page color.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -56,44 +55,46 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 22px, ticks 14px, axis titles 16px; readable in both themes
+        comment: Title 22px, ticks 14px, axis titles 16px; all text readable in both
+          themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No collisions
+        comment: No text or mark collisions
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 2.5px whiskers, radius-7 markers with outline suit 10 points
+        comment: 2.5px whiskers and radius-7 outlined markers suit 10 sparse points
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Single green series, strong contrast
+        comment: Single green series with strong contrast on both surfaces
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Bars spread across the width with half-category padding; margins
-          hold only text
+        comment: Whiskers spread across the full width; axis 25-80 holds all bars
+          with modest room; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive with unit
+        comment: Descriptive axis titles with unit (ppb)
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: '#009E73, correct backgrounds, theme tokens'
+        comment: '#009E73 first series, #FAF8F1 / #1A1A17 backgrounds, theme tokens
+          for chrome'
     design_excellence:
       score: 8
       max: 20
@@ -103,19 +104,19 @@ review:
         score: 4
         max: 8
         passed: true
-        comment: Style-guide baseline
+        comment: Style-guide baseline typography and hierarchy, nothing beyond it
       - id: DE-02
         name: Visual Refinement
         score: 2
         max: 6
-        passed: true
-        comment: 'Subtle grid, clean chrome: baseline'
+        passed: false
+        comment: 'Subtle grid, clean chrome: the baseline, nothing beyond'
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
-        passed: true
-        comment: Data displayed, no hierarchy chosen
+        passed: false
+        comment: Data displayed in input order, no hierarchy chosen
     spec_compliance:
       score: 15
       max: 15
@@ -131,21 +132,21 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Caps both ends, distinct marker, subtitle names the bounds (C1-C3);
-          C4 N/A
+        comment: Caps at both ends, marker distinct from bar, subtitle names the 10th-90th
+          percentile bounds (C1-C3); C4 N/A for one series
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Values at their positions; axis 25-80 covers all bars with a little
-          room
+        comment: Medians and bounds at their values; axis spans every bar
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title; single series, subtitle explains
+        comment: Mandated title; single series, legend off and subtitle explains the
+          bounds
     data_quality:
       score: 15
       max: 15
@@ -155,42 +156,44 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Asymmetry in both directions, varying ratios
+        comment: Asymmetry in both directions (Downtown lower-heavy, others upper-heavy)
+          with varying ratios
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral ozone monitoring scenario
+        comment: Neutral ozone monitoring scenario with plausible station names
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Realistic ppb values; no Check values in the spec
+        comment: Ozone medians 35-61 ppb and bounds 32-74 ppb are realistic; the spec
+          has no Check values
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: drawErrorBars (lines 30-51) hides the whole whisker drawing in a
-          function run from the render event (defect line)
+        passed: true
+        comment: 'Reads top to bottom: columns, data, derived bounds, whisker points,
+          chart; the flatMap lambda is an iterator callback'
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic arrays
+        comment: Deterministic hard-coded data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports
+        comment: No imports; Highcharts global only
       - id: CQ-04
         name: Code Elegance
         score: 2
@@ -202,43 +205,39 @@ review:
         score: 1
         max: 1
         passed: true
-        comment: Mount-node contract, animation off
+        comment: Mount-node contract, animation off at chart and series level
     library_mastery:
-      score: 0
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 0
+        score: 4
         max: 5
-        passed: false
-        comment: The file draws the error bars itself with chart.renderer (defect
-          line)
+        passed: true
+        comment: 'Library draws the data: null-separated line series for arms and
+          caps with cropThreshold: Infinity and connectNulls: false, scatter series
+          for medians on a category axis'
       - id: LM-02
         name: Distinctive Features
-        score: 0
+        score: 2
         max: 5
         passed: false
-        comment: 0 by the drawing route
+        comment: Whisker series excluded from mouse tracking with states.inactive
+          opacity 1, so the tooltip formatter fires on medians only and reports the
+          percentile range
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-61624e3655
-  last_kept:
-    pr: 21428
-    code: regression
-    note: '#21428 was kept because the review found it worse than the live version
-      here: The x-axis now leaves a full empty category width at both ends instead
-      of half a category, so the ten error bars are squeezed toward the center (left
-      of Riverside and right of Parkside, both renders). Keep these as the live version
-      has them.'
-  drawn_by_file: file
+  rendered_at: '2026-12-16T12:12:41Z'
 impl_tags:
   dependencies: []
   techniques:
-  - error-bars
-  - custom-rendering
-  patterns:
-  - data-generation
+  - layer-composition
+  - hover-tooltips
+  - html-export
+  patterns: []
   dataprep: []
   styling:
   - edge-highlighting
+  - grid-styling
