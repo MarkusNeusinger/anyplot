@@ -1,7 +1,7 @@
 // anyplot.ai
 // line-yield-curve: Yield Curve (Interest Rate Term Structure)
-// Library: highcharts 12.6.0 | JavaScript 22.23.3
-// Quality: pending | Updated: 2026-10-09
+// Library: highcharts 13.1.1 | JavaScript 22.23.5
+// Quality: 84/100 | Updated: 2026-12-16
 
 //# anyplot-orientation: landscape
 
