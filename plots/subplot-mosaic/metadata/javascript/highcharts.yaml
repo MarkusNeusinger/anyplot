@@ -2,9 +2,9 @@ library: highcharts
 language: javascript
 specification_id: subplot-mosaic
 created: '2026-09-09T19:51:41Z'
-updated: '2026-12-16T15:12:46Z'
+updated: '2026-12-16T15:21:16Z'
 generated_by: claude-sonnet
-workflow_run: 49827628938
+workflow_run: 49829835883
 issue: 3002
 language_version: 22.23.5
 library_version: 13.1.1
@@ -20,31 +20,27 @@ review:
     KPI tiles of unequal width share row four with a ''.'' cell left as a blank gap.'
   - 'Clear tiered hierarchy: the primary card has a soft shadow and the largest title,
     supporting cards are flatter, KPI tiles are the most compact.'
-  - KPI tiles pair the green/amber status bar with a signed delta subtitle in ink,
-    readable in both themes.
+  - KPI tiles name their status in the subtitle ('-0.7pp · off track', '-0.9pp · on
+    track') next to the green/amber Actual bar, so the color is keyed by text in both
+    themes.
   - 'Idiomatic Highcharts: per-type plotOptions, colorByPoint, per-point colors, a
     dataLabels formatter and tickAmount for readable ticks on the short panels.'
   - 'Data colors identical between light and dark; the first series is #009E73 everywhere
     and palette.colorScheme is pinned to the theme.'
   weaknesses:
-  - 'SC-04 (both): the KPI tiles color the Actual bar green or amber for on/off target
-    with no key, and the signed delta does not say which direction is good (Return
-    Rate -0.9pp is green, Conversion Rate -0.7pp is amber) → state the status in the
-    subtitle (e.g. ''-0.7pp below target'', ''-0.9pp better than target'') or add
-    a short key. Likely cause: statusColor applied without any text naming its meaning.'
   - 'Suggestion: short y-axis titles on the two detail panels (''Units'', ''Visitors'')
     would make their scales self-explanatory.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 page with slightly elevated cream cards; not pure white.
-      Chrome: header 'subplot-mosaic · javascript · highcharts · anyplot.ai' top-left in dark ink; six panel titles, ticks, 'Revenue ($k)', the North/South/West legend, KPI delta subtitles ('-0.7pp vs target', '+$3.50 vs target', '-0.9pp vs target') in dark ink, and value labels all readable.
-      Data: overview splines North #009E73 circles, South #C475FD diamonds, West #4467A3 squares; Units Sold columns in Imprint order (green, purple, blue, ochre, red) with 0/1.2k/2.4k/3.6k ticks; Foot Traffic green area with 0/150/300/450 ticks; KPI tiles with amber (Conversion) or green Actual bars and muted grey Target bars; the '.' cell in row four is a blank gap.
+      Chrome: header 'subplot-mosaic · javascript · highcharts · anyplot.ai' top-left in dark ink; six panel titles, ticks, 'Revenue ($k)', the North/South/West legend, KPI subtitles ('-0.7pp · off track', '+$3.50 · on track', '-0.9pp · on track') in dark ink, and value labels all readable.
+      Data: overview splines North #009E73 circles, South #C475FD diamonds, West #4467A3 squares; Units Sold columns in Imprint order (green, purple, blue, ochre, red); Foot Traffic green area with 0/150/300/450 ticks; KPI tiles with amber (Conversion, off track) or green Actual bars and muted grey Target bars; the '.' cell in row four is a blank gap.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17 page with slightly lighter cards; not pure black.
       Chrome: all text flips to light ink and is readable; no dark-on-dark; grid subtle but visible.
-      Data: categorical colors identical to the light render; Target bars take the light-grey muted anchor; area fill darker green tint; gap cell blank.
+      Data: categorical colors identical to the light render; Target bars take the light-grey muted anchor; area fill a darker green tint; gap cell blank.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -56,54 +52,53 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All sizes explicitly set (22px header, 18/16/14px panel titles, 12-13px
-          ticks and labels, 13px KPI subtitles in ink); everything readable in both
-          themes.
+        comment: All sizes set explicitly (22px header, 18/16/14px panel titles, 12-13px
+          ticks, 13px KPI subtitles); every label readable in both themes.
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
         comment: No text collisions; KPI value labels sit clear of their bars and
-          inside the tiles.
+          inside the tiles; overview legend clear of the axis.
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Radius-6 markers and 3px splines on 12-point series, 0.18 area fill,
-          solid bars; overview legend glyphs match the marks in both themes.
+        comment: Radius-6 markers and 3px splines for 12-point series, 0.18 area fill,
+          solid bars; legend glyphs match the marks in both themes.
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Spline series differ by marker shape as well as hue; KPI status backed
-          by a signed delta text; no red-green sole signal.
+        comment: Region series differ by marker shape as well as hue; KPI status carried
+          by text as well as color; no red-green sole signal.
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed; the mosaic fills the 1600x900 mount with even
-          18px gutters and balanced margins.
+        comment: Canvas gate passed (3200x1800); the mosaic fills the canvas with
+          even 18px gutters and balanced margins; nothing cut off.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
         comment: Panel titles say what each panel shows; overview y-axis 'Revenue
-          ($k)' with unit.
+          ($k)' carries its unit.
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
         comment: 'First series #009E73 in every panel, Imprint order for regions and
-          categories, amber and muted anchors used semantically for status/target;
-          #FAF8F1 / #1A1A17 pages, identical data colors across themes.'
+          categories, amber and muted anchors used semantically for off-track status
+          and target; #FAF8F1 / #1A1A17 pages, identical data colors across themes.'
     design_excellence:
-      score: 13
+      score: 12
       max: 20
       items:
       - id: DE-01
@@ -116,12 +111,11 @@ review:
           18/16/14px title ladder.'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: false
-        comment: 'Raised: axis lines and ticks stripped from the supporting panels
-          while the primary keeps its baseline, consistent card padding and 18px gutters,
-          tickAmount chosen for the short panels.'
+        comment: 'Raised: axis lines and ticks stripped from supporting panels while
+          the primary keeps its baseline, consistent card padding and gutters.'
       - id: DE-03
         name: Data Storytelling
         score: 4
@@ -130,7 +124,7 @@ review:
         comment: 'Raised: the KPI row turns each tile into a status read (status-colored
           actual bar plus signed delta) beneath the dominant trend panel.'
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -146,23 +140,24 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'C1-C5 met: spanning panels, primary data in the largest panel, consistent
+        comment: 'C1-C5 met: spanning panel, primary data in the largest panel, consistent
           18px spacing with flush edges, every panel titled, the ''.'' cell a blank
-          gap.'
+          gap; different plot types per cell.'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
         comment: Marks at their values; detail panels carry four readable ticks (0/1.2k/2.4k/3.6k,
-          0/150/300/450); bars from zero.
+          0/150/300/450); bars and areas from zero; spline does not visibly swing
+          past its points.
       - id: SC-04
         name: Title & Legend
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Mandated title exact; overview legend North/South/West. The KPI status
-          colors (green vs amber) have no key (defect line).
+        passed: true
+        comment: Mandated title exact; overview legend North/South/West; KPI status
+          colors are named directly in each subtitle ('on track' / 'off track').
     data_quality:
       score: 15
       max: 15
@@ -188,7 +183,7 @@ review:
         passed: true
         comment: 'Checked: deltas -0.7pp (3.8 vs 4.5), +$3.50 (61.50 vs 58.00), -0.9pp
           (2.1 vs 3.0) fall out of the code; Return Rate''s lower-is-better direction
-          gives green correctly. No Check values in the spec.'
+          yields on track. No Check values in the spec.'
     code_quality:
       score: 10
       max: 10
@@ -198,8 +193,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top to bottom; makeCell is a short layout helper and base() a short
-          options helper; the drawing is written out in the body of the map over panels.
+        comment: Top to bottom; makeCell and base() are short helpers; drawing written
+          out in the map over panels.
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -218,7 +213,7 @@ review:
         max: 2
         passed: true
         comment: Appropriate complexity; no fake UI; the setSize settle block is a
-          needed workaround.
+          needed workaround for grid-mounted charts.
       - id: CQ-05
         name: Output & API
         score: 1
@@ -242,17 +237,16 @@ review:
         score: 2
         max: 5
         passed: false
-        comment: 'Raised: chart subtitle used as the KPI delta readout and chart.setSize
+        comment: 'Raised: chart subtitle used as the KPI status readout and chart.setSize
           to size grid-mounted charts.'
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-61624e3655
-  rendered_at: '2026-12-16T15:08:49Z'
+  rendered_at: '2026-12-16T15:17:48Z'
 impl_tags:
   dependencies: []
   techniques:
   - subplots
-  - annotations
   - hover-tooltips
   - html-export
   patterns:
@@ -260,6 +254,5 @@ impl_tags:
   - iteration-over-groups
   dataprep: []
   styling:
-  - minimal-chrome
-  - publication-ready
   - alpha-blending
+  - minimal-chrome
