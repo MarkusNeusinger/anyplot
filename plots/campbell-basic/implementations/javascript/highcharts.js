@@ -5,71 +5,94 @@
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic) ----------------------------------------
-// Natural frequency modes: base Hz at zero speed, Hz at max speed (linear
-// gyroscopic trend — forward whirl stiffens, backward whirl softens, higher
-// modes drift only slightly).
-const MAX_SPEED = 6000; // RPM
-const POINTS = 61; // 100 RPM steps
+// Columns: set these to your data's column names
+const SPEED = "Rotational Speed (RPM)"; // role: speed
+const FREQUENCY = "Natural Frequency (Hz)"; // role: frequency_mode_
+const MODES = ["1st Bending (Forward)", "1st Bending (Backward)", "2nd Bending", "1st Torsional"]; // role: frequency_mode_
+const ORDERS = [1, 2, 3]; // role: engine_order
 
-const modes = [
-  { name: "1st Bending (Forward)", baseHz: 20, endHz: 27 },
-  { name: "1st Bending (Backward)", baseHz: 20, endHz: 14 },
-  { name: "2nd Bending", baseHz: 52, endHz: 57 },
-  { name: "1st Torsional", baseHz: 88, endHz: 90 },
+// Data: replace this block with your own records, one object per speed step,
+// one column per natural-frequency mode
+// Natural frequencies in Hz at zero speed and at top speed (linear gyroscopic
+// trend: forward whirl stiffens, backward whirl softens, higher modes drift)
+const modeEnds = [
+  [20, 27],
+  [20, 14],
+  [70, 75],
+  [90, 92],
 ];
+const MAX_SPEED = 4000; // RPM
+const STEPS = 60;
+const data = Array.from({ length: STEPS + 1 }, (_, i) => {
+  const share = i / STEPS;
+  const row = { [SPEED]: share * MAX_SPEED };
+  MODES.forEach((name, k) => {
+    const [start, end] = modeEnds[k];
+    row[name] = start + (end - start) * share;
+  });
+  return row;
+});
 
-const modeFreq = (mode, speed) =>
-  mode.baseHz + (mode.endHz - mode.baseHz) * (speed / MAX_SPEED);
+// Plot: reads only data and the constants above
+const modeNames = MODES;
+const maxSpeed = Math.max(...data.map((d) => d[SPEED]));
+const maxFreq = Math.ceil(Math.max(...modeNames.flatMap((m) => data.map((d) => d[m]))) / 10) * 10 + 10;
 
-const modeSeries = modes.map((mode) => ({
-  name: mode.name,
+const modeSeries = modeNames.map((name) => ({
+  name,
   type: "line",
-  data: Array.from({ length: POINTS }, (_, i) => {
-    const speed = (i * MAX_SPEED) / (POINTS - 1);
-    return [speed, modeFreq(mode, speed)];
-  }),
+  data: data.map((d) => [d[SPEED], d[name]]),
   lineWidth: 3,
   marker: { enabled: false },
 }));
 
-// Engine order excitation lines: frequency = order * speed / 60 (RPM -> Hz)
-const orders = [1, 2, 3];
-const orderFreq = (order, speed) => (order * speed) / 60;
+// Engine order lines run from the origin until they leave the plot at the top
+// or reach the top speed, and are labeled with their order at that end.
+const orderDashes = ["Dash", "DashDot", "ShortDot"];
+const orderSeries = ORDERS.map((order, k) => {
+  const endSpeed = Math.min(maxSpeed, (maxFreq * 60) / order);
+  return {
+    name: `${order}x order`,
+    type: "line",
+    data: [
+      [0, 0],
+      {
+        x: endSpeed,
+        y: (order * endSpeed) / 60,
+        dataLabels: {
+          enabled: true,
+          format: `${order}x`,
+          // a line that exits through the top is labeled beside its end,
+          // one that reaches the top speed is labeled above its end
+          align: endSpeed < maxSpeed ? "left" : "right",
+          verticalAlign: "middle",
+          x: endSpeed < maxSpeed ? 10 : -10,
+          y: endSpeed < maxSpeed ? 0 : -8,
+          style: { color: t.ink, fontSize: "14px", fontWeight: "600", textOutline: "none" },
+        },
+      },
+    ],
+    color: t.ink,
+    dashStyle: orderDashes[k % orderDashes.length],
+    lineWidth: 2.5,
+    marker: { enabled: false },
+    enableMouseTracking: false,
+  };
+});
 
-const orderSeries = orders.map((order) => ({
-  name: `${order}x order`,
-  type: "line",
-  data: [
-    [0, 0],
-    [MAX_SPEED, orderFreq(order, MAX_SPEED)],
-  ],
-  color: t.ink,
-  dashStyle: "Dash",
-  lineWidth: 2,
-  marker: { enabled: false },
-  enableMouseTracking: false,
-}));
-
-// Critical speeds: where an engine order line crosses a natural frequency
-// curve. Found numerically via sign change of (orderFreq - modeFreq) across
-// a fine RPM sweep, then refined with linear interpolation.
+// Critical speeds: where an order line crosses a mode curve, found from the
+// sign change of (order line - mode) between neighbouring rows and refined
+// by linear interpolation.
 const criticalSpeeds = [];
-const SCAN_STEP = 5; // RPM
-
-orders.forEach((order) => {
-  modes.forEach((mode) => {
-    let prevSpeed = 0;
-    let prevDiff = orderFreq(order, 0) - modeFreq(mode, 0);
-    for (let speed = SCAN_STEP; speed <= MAX_SPEED; speed += SCAN_STEP) {
-      const diff = orderFreq(order, speed) - modeFreq(mode, speed);
-      if (prevDiff === 0 || prevDiff * diff < 0) {
-        const crossSpeed =
-          prevSpeed + ((speed - prevSpeed) * -prevDiff) / (diff - prevDiff);
-        criticalSpeeds.push([crossSpeed, orderFreq(order, crossSpeed)]);
+ORDERS.forEach((order) => {
+  modeNames.forEach((name) => {
+    for (let i = 1; i < data.length; i++) {
+      const prevDiff = (order * data[i - 1][SPEED]) / 60 - data[i - 1][name];
+      const diff = (order * data[i][SPEED]) / 60 - data[i][name];
+      if (prevDiff * diff < 0 || prevDiff === 0) {
+        const speed = data[i - 1][SPEED] + ((data[i][SPEED] - data[i - 1][SPEED]) * -prevDiff) / (diff - prevDiff);
+        criticalSpeeds.push([speed, (order * speed) / 60]);
       }
-      prevSpeed = speed;
-      prevDiff = diff;
     }
   });
 });
@@ -88,46 +111,39 @@ const criticalSeries = {
   },
 };
 
-// Group crossings that sit close together in both RPM and Hz (visually
-// overlapping diamonds) into a shaded "critical zone" — a distinctive
-// Highcharts plotBands touch that also satisfies the spec's optional
-// zone-highlighting suggestion.
-const sortedCritical = [...criticalSpeeds].sort((a, b) => a[0] - b[0]);
+// Crossings that sit close together in both RPM and Hz (overlapping diamonds)
+// are grouped into a shaded critical-speed zone.
 const ZONE_RPM_TOL = 60;
 const ZONE_HZ_TOL = 3;
+const ZONE_MARGIN = 30; // RPM padding around a cluster
 const clusters = [];
-sortedCritical.forEach(([speed, freq]) => {
-  const last = clusters[clusters.length - 1];
-  const [lastSpeed, lastFreq] = last ? last[last.length - 1] : [];
-  if (last && speed - lastSpeed < ZONE_RPM_TOL && Math.abs(freq - lastFreq) < ZONE_HZ_TOL) {
-    last.push([speed, freq]);
-  } else {
-    clusters.push([[speed, freq]]);
-  }
-});
-
-const ZONE_MARGIN = 30; // RPM padding around a cluster's plot band
+[...criticalSpeeds]
+  .sort((a, b) => a[0] - b[0])
+  .forEach(([speed, freq]) => {
+    const last = clusters[clusters.length - 1];
+    const [lastSpeed, lastFreq] = last ? last[last.length - 1] : [];
+    if (last && speed - lastSpeed < ZONE_RPM_TOL && Math.abs(freq - lastFreq) < ZONE_HZ_TOL) {
+      last.push([speed, freq]);
+    } else {
+      clusters.push([[speed, freq]]);
+    }
+  });
 const criticalZones = clusters
   .filter((cluster) => cluster.length > 1)
-  .map((cluster) => {
-    const speeds = cluster.map(([speed]) => speed);
-    return {
-      from: Math.min(...speeds) - ZONE_MARGIN,
-      to: Math.max(...speeds) + ZONE_MARGIN,
-      color: "rgba(174, 48, 48, 0.08)", // matte red at low alpha
-      zIndex: 0,
-    };
-  });
-
-// --- Chart -------------------------------------------------------------------
-const FONT_FAMILY = '"Helvetica Neue", Arial, sans-serif';
+  .map((cluster) => ({
+    from: Math.min(...cluster.map(([speed]) => speed)) - ZONE_MARGIN,
+    to: Math.max(...cluster.map(([speed]) => speed)) + ZONE_MARGIN,
+    color: "rgba(174, 48, 48, 0.08)", // matte red at low alpha
+    zIndex: 0,
+  }));
 
 Highcharts.chart("container", {
+  palette: { colorScheme: t.theme },
   chart: {
     type: "line",
     backgroundColor: "transparent",
     animation: false,
-    style: { fontFamily: FONT_FAMILY },
+    style: { fontFamily: '"Helvetica Neue", Arial, sans-serif' },
   },
   credits: { enabled: false },
   colors: t.palette,
@@ -136,12 +152,9 @@ Highcharts.chart("container", {
     style: { color: t.ink, fontSize: "22px", fontWeight: "600" },
   },
   xAxis: {
-    title: {
-      text: "Rotational Speed (RPM)",
-      style: { color: t.inkSoft, fontSize: "16px" },
-    },
+    title: { text: SPEED, style: { color: t.inkSoft, fontSize: "16px" } },
     min: 0,
-    max: MAX_SPEED,
+    max: maxSpeed,
     lineColor: t.inkSoft,
     tickColor: t.inkSoft,
     gridLineColor: t.grid,
@@ -149,16 +162,14 @@ Highcharts.chart("container", {
     plotBands: criticalZones,
   },
   yAxis: {
-    title: {
-      text: "Natural Frequency (Hz)",
-      style: { color: t.inkSoft, fontSize: "16px" },
-    },
+    title: { text: FREQUENCY, style: { color: t.inkSoft, fontSize: "16px" } },
     min: 0,
-    max: 100,
+    max: maxFreq,
     gridLineColor: t.grid,
     labels: { style: { color: t.inkSoft, fontSize: "14px" } },
   },
   legend: {
+    symbolWidth: 48, // wide enough that the dash gaps show in the legend sample
     itemStyle: { color: t.inkSoft, fontSize: "14px" },
     itemHoverStyle: { color: t.ink },
   },
