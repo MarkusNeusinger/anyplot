@@ -12,41 +12,37 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/ridgeline
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/ridgeline-basic/javascript/muix/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/ridgeline-basic/javascript/muix/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/ridgeline-basic/javascript/muix/plot-dark.html
-quality_score: 82
+quality_score: 80
 review:
   strengths:
-  - Y axis uses tickInterval at the integer baselines with a valueFormatter that maps
-    each baseline to its month, so every label sits at its ridge's baseline with no
-    density values
-  - Ridge peak at 1.6 row spacings gives about 60 % overlap; lower ridges drawn in
-    front with a 2 px page-colored outline keep every ridge traceable in both themes
+  - Y axis uses tickInterval at the integer baselines with a valueFormatter mapping
+    each to its month, so every label sits at its ridge's baseline with no density
+    values
+  - Ridge peak at 1.6 row spacings gives about 60 % overlap; lower ridges in front
+    with a 2 px page-colored outline keep every ridge traceable in both themes
   - Months run through ordered steps of the imprint_seq marks ramp (t.seqMarks) in
-    chronological order, green → navy → aubergine on light and lime → green → lavender
-    on dark
+    chronological order in both themes
   - Realistic continental-climate daily highs with wider winter spread; Gaussian KDE
     with Silverman bandwidth, normalized per group
-  - 'Clean chrome: no grid, y axis line and ticks disabled, explicit font sizes, all
-    text theme-token colored'
   weaknesses:
   - 'LM-01 (code): the ridges are SVG <path> elements the file''s own Ridges component
-    draws (lines 94–117) beside an empty series={[]} (line 130), so MUI X never receives
+    draws (lines 94–116) beside an empty series={[]} (line 130), so MUI X never receives
     the densities as data → hand each ridge to the library as a line series with area:
-    true and its baseline (y = baseline + density·PEAK_ROWS, baseline: r.baseline)
-    on a linear x axis. Likely cause: the custom layer reading useXScale/useYScale
-    instead of a series.'
-  - 'Suggestion: a tick every 4 °C instead of every 2 °C would lighten the x axis
-    without losing precision.'
+    true and baseline: r.baseline (y = baseline + density·PEAK_ROWS) on a linear x
+    axis, and keep each fill at exactly r.color. Likely cause: the custom layer reading
+    useXScale/useYScale instead of a series.'
+  - 'Suggestion: a tick every 4 °C instead of every 2 °C would lighten the x axis.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, no grid.
-      Chrome: bold centered title "ridgeline-basic · javascript · muix · anyplot.ai"; rotated y title "Month" with Jan..Dec labels (Jan at top) at each ridge baseline; x axis line with ticks −16..36 every 2 and title "Daily high temperature (°C)". All text dark and readable.
-      Data: 12 filled density ridges, ~60 % overlap, thin white (page-colored) outlines; colors step along the imprint_seq marks ramp from brand green #009E73 (Jan) through teal and navy to deep aubergine (Dec). Ridges sweep right to ~28–30 °C in Jul/Aug and back left in winter.
+      Chrome: bold centered title "ridgeline-basic · javascript · muix · anyplot.ai"; rotated y title "Month" with Jan..Dec (Jan at top) at each ridge baseline; x axis line with ticks −16..36 every 2 and title "Daily high temperature (°C)". All text dark and readable.
+      Data: 12 filled density ridges, ~60 % overlap, thin page-colored outlines; colors step along the imprint_seq marks ramp from brand green #009E73 (Jan) through teal and navy to deep aubergine (Dec). Ridges sweep right to ~28–30 °C in Jul/Aug and back left in winter.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, axis titles, month labels and tick labels in light ink, x axis line light; no dark-on-dark text.
-      Data: same ridges; the ordered ramp takes the dark-theme marks stops, olive/lime (Jan) → #009E73 green (Mar) → teal → pale blue → lavender (Dec), so the late months stand out bright; outlines switch to the dark page color and still separate the ridges.
+      Chrome: title, axis titles, month and tick labels in light ink; x axis line light; no dark-on-dark text.
+      Data: same ridges on the dark marks stops, olive (Jan) → green (Mar) → teal → pale blue → lavender (Dec); dark outlines separate the ridges.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -58,8 +54,8 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit 22/16/15/14 px title, axis-title and tick fonts; all text
-          readable in both themes
+        comment: Explicit 22/16/15/14 px title, axis-title, month and tick fonts;
+          all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
@@ -79,8 +75,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Ramp varies in lightness and hue; groups are also identified by position
-          and axis label; no red-green signal
+        comment: The ramp varies in lightness and hue; groups are also identified
+          by position and axis label; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
@@ -101,7 +97,7 @@ review:
         comment: Months are ordered categories in steps of the imprint_seq marks ramp
           (t.seqMarks) with each theme's stops; backgrounds and chrome theme-correct
     design_excellence:
-      score: 12
+      score: 10
       max: 20
       items:
       - id: DE-01
@@ -113,19 +109,18 @@ review:
           layered look beyond the baseline; clear title/axis/tick hierarchy
       - id: DE-02
         name: Visual Refinement
-        score: 4
-        max: 6
-        passed: true
-        comment: Y axis line and ticks removed so month labels read as row headers;
-          row-relative padding (BASE/TOP_PAD_ROWS) and a tail cutoff that ends ridges
-          cleanly
-      - id: DE-03
-        name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: Data chosen so the ridges trace the seasonal arc and the narrowing
-          summer spread; the chronological ramp reinforces it
+        comment: Y axis line and ticks removed so the month labels read as row headers;
+          row-relative padding and a tail cutoff that ends ridges cleanly
+      - id: DE-03
+        name: Data Storytelling
+        score: 2
+        max: 6
+        passed: false
+        comment: Data shown in the order the Notes ask; no focal point chosen beyond
+          that
     spec_compliance:
       score: 15
       max: 15
@@ -150,7 +145,7 @@ review:
         max: 3
         passed: true
         comment: Temperature on x, months at their baselines; x axis covers every
-          ridge's extent; ridges sit at their KDE values
+          ridge; ridges sit at their KDE values
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -191,8 +186,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Reads top to bottom; the Ridges component is what MUI X needs to
-          call the scale hooks
+        comment: Reads top to bottom; the Ridges component is the MUI X way to reach
+          the scale hooks
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -210,7 +205,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Hand-written KDE is allowed (no statistics helpers in MUI X); concise
+        comment: 'Hand-written KDE is allowed (the muix Computation line: no statistics
+          helpers available); concise'
       - id: CQ-05
         name: Output & API
         score: 1
@@ -239,6 +235,16 @@ review:
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-56c14fb5c8
   rendered_at: '2026-12-12T21:23:15Z'
   drawn_by_file: no_data
+  last_kept:
+    pr: 22519
+    code: regression
+    note: '#22519 was kept because the review found it worse than the live version
+      here: Area fills are lightened off the imprint_seq marks steps by MUI X''s default
+      area fill: brighter mint Jan on light, Dec near-white instead of lavender on
+      dark (all 12 ridges, both renders (most visible; Page-colored baseline strokes
+      now trail past several ridge tails as stray slivers (Feb (to 18 °C), Sep (to
+      34 °C) and Jul (to 36 °C) baselines, light render). Keep these as the live version
+      has them.'
 impl_tags:
   dependencies: []
   techniques:
