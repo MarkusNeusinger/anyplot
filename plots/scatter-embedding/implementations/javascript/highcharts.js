@@ -6,7 +6,13 @@
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data: UMAP projection of customer-support ticket embeddings -----------
+// Columns: set these to your data's column names
+const DIM_1 = "UMAP Dimension 1"; // role: x
+const DIM_2 = "UMAP Dimension 2"; // role: y
+const TOPIC = "Topic cluster"; // role: label
+
+// Data: replace this block with your own records, one object per embedded sample
+// Synthetic UMAP projection of customer-support ticket embeddings, 5 clusters x 120 tickets.
 // Deterministic LCG so the layout is reproducible across renders.
 let seed = 42;
 function nextRandom() {
@@ -18,34 +24,34 @@ function gaussian() {
   const u2 = nextRandom();
   return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
 }
-
-const clusters = [
-  { name: "Billing", center: [-6, 4], spread: 1.1, symbol: "circle" },
-  { name: "Shipping", center: [5, 5], spread: 1.3, symbol: "diamond" },
-  { name: "Product Quality", center: [0, -1], spread: 1.6, symbol: "triangle" },
-  { name: "Account Access", center: [-6.5, -4.5], spread: 1.0, symbol: "square" },
-  { name: "Returns", center: [6, -4.5], spread: 1.2, symbol: "triangle-down" },
+const sampleClusters = [
+  { name: "Billing", center: [-6, 4], spread: 1.1 },
+  { name: "Shipping", center: [5, 5], spread: 1.3 },
+  { name: "Product Quality", center: [0, -1], spread: 1.6 },
+  { name: "Account Access", center: [-6.5, -4.5], spread: 1.0 },
+  { name: "Returns", center: [6, -4.5], spread: 1.2 },
 ];
+const pointsPerCluster = 120; // 600 points total, within the spec's 500-5000 range
+const data = sampleClusters.flatMap((cluster) =>
+  Array.from({ length: pointsPerCluster }, () => ({
+    [DIM_1]: cluster.center[0] + gaussian() * cluster.spread,
+    [DIM_2]: cluster.center[1] + gaussian() * cluster.spread,
+    [TOPIC]: cluster.name,
+  })),
+);
 
-const pointsPerCluster = 120; // 600 points total — within the spec's 500-5000 range
+// Plot: reads only data and the constants above
+const SYMBOLS = ["circle", "diamond", "triangle", "square", "triangle-down"];
+const topics = [...new Set(data.map((d) => d[TOPIC]))];
+const clusterSeries = topics.map((topic, i) => ({
+  type: "scatter",
+  name: topic,
+  data: data.filter((d) => d[TOPIC] === topic).map((d) => [d[DIM_1], d[DIM_2]]),
+  opacity: 0.6,
+  marker: { radius: 6, symbol: SYMBOLS[i % SYMBOLS.length] },
+}));
 
-const clusterSeries = clusters.map((cluster) => {
-  const data = [];
-  for (let i = 0; i < pointsPerCluster; i++) {
-    data.push([
-      cluster.center[0] + gaussian() * cluster.spread,
-      cluster.center[1] + gaussian() * cluster.spread,
-    ]);
-  }
-  return {
-    type: "scatter",
-    name: cluster.name,
-    data,
-    opacity: 0.6,
-    marker: { radius: 6, symbol: cluster.symbol },
-  };
-});
-
+const mean = (values) => values.reduce((sum, v) => sum + v, 0) / values.length;
 const centroidSeries = {
   type: "scatter",
   name: "Cluster centroids",
@@ -64,15 +70,15 @@ const centroidSeries = {
       textOutline: `4px ${t.pageBg}`,
     },
   },
-  data: clusters.map((cluster) => ({
-    x: cluster.center[0],
-    y: cluster.center[1],
-    name: cluster.name,
-  })),
+  data: topics.map((topic) => {
+    const rows = data.filter((d) => d[TOPIC] === topic);
+    return { x: mean(rows.map((d) => d[DIM_1])), y: mean(rows.map((d) => d[DIM_2])), name: topic };
+  }),
 };
 
 // --- Chart -------------------------------------------------------------
 Highcharts.chart("container", {
+  palette: { colorScheme: t.theme },
   chart: {
     type: "scatter",
     backgroundColor: "transparent",
@@ -94,7 +100,7 @@ Highcharts.chart("container", {
     style: { color: t.inkSoft, fontSize: "14px" },
   },
   xAxis: {
-    title: { text: "UMAP Dimension 1", style: { color: t.inkSoft, fontSize: "16px" } },
+    title: { text: DIM_1, style: { color: t.inkSoft, fontSize: "16px" } },
     labels: { enabled: false },
     tickLength: 0,
     lineColor: t.inkSoft,
@@ -102,7 +108,7 @@ Highcharts.chart("container", {
     gridLineColor: t.grid,
   },
   yAxis: {
-    title: { text: "UMAP Dimension 2", style: { color: t.inkSoft, fontSize: "16px" } },
+    title: { text: DIM_2, style: { color: t.inkSoft, fontSize: "16px" } },
     labels: { enabled: false },
     tickLength: 0,
     lineColor: t.inkSoft,
@@ -118,7 +124,7 @@ Highcharts.chart("container", {
     borderColor: t.grid,
     style: { color: t.ink, fontSize: "13px" },
     headerFormat: '<span style="font-weight:600">{series.name}</span><br/>',
-    pointFormat: "UMAP Dim 1: {point.x:.2f}  ·  UMAP Dim 2: {point.y:.2f}",
+    pointFormat: `${DIM_1}: {point.x:.2f}  ·  ${DIM_2}: {point.y:.2f}`,
   },
   plotOptions: {
     series: { animation: false },
