@@ -1,11 +1,19 @@
 // anyplot.ai
 // violin-box: Violin Plot with Embedded Box Plot
 // Library: highcharts 12.6.0 | JavaScript 22.23.2
+// License: Highcharts — commercial license, free for non-commercial use (highcharts.com/license)
 // Quality: 82/100 | Created: 2026-09-09
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic) ----------------------------------------
+// Columns: set these to your data's column names
+const METHOD = "Study method"; // role: group
+const SCORE = "Exam Score (0–100)"; // role: value
+
+// Data: replace this block with your own records, one object per row
+// Exam scores under 3 study methods. Self-Study is a mix of students who
+// never got going and students who thrived alone — a bimodal distribution
+// that a violin plot reveals but a bare box plot would hide.
 // Tiny LCG PRNG + Box-Muller — the browser has no seeded RNG.
 function makeLcg(seed) {
   let state = seed >>> 0;
@@ -21,27 +29,21 @@ function randNormal() {
   const u2 = rand();
   return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
 }
-function normalSample(n, mean, std) {
-  const out = [];
-  for (let i = 0; i < n; i++) {
-    out.push(Math.min(100, Math.max(0, mean + std * randNormal())));
-  }
-  return out;
-}
-
-// Exam scores under 3 study methods. Self-Study is a mix of students who
-// never got going and students who thrived alone — a bimodal distribution
-// that a violin plot reveals but a bare box plot would hide.
-const groups = [
-  {
-    name: "Self-Study",
-    samples: [...normalSample(60, 58, 7), ...normalSample(60, 82, 6)],
-  },
-  { name: "Group Study", samples: normalSample(120, 72, 9) },
-  { name: "Tutored", samples: normalSample(120, 84, 5) },
+const mixture = [
+  ["Self-Study", [[60, 58, 7], [60, 82, 6]]],
+  ["Group Study", [[120, 72, 9]]],
+  ["Tutored", [[120, 84, 5]]],
 ];
+const data = mixture.flatMap(([method, parts]) =>
+  parts.flatMap(([n, mean, std]) =>
+    Array.from({ length: n }, () => ({
+      [METHOD]: method,
+      [SCORE]: Math.min(100, Math.max(0, mean + std * randNormal())),
+    })),
+  ),
+);
 
-// --- Shared helpers ----------------------------------------------------------
+// Plot: reads only data and the constants above
 function quantile(sortedArr, q) {
   const pos = (sortedArr.length - 1) * q;
   const base = Math.floor(pos);
@@ -50,32 +52,23 @@ function quantile(sortedArr, q) {
     ? sortedArr[base] + rest * (sortedArr[base + 1] - sortedArr[base])
     : sortedArr[base];
 }
-function boxStats(samples) {
-  const sorted = [...samples].sort((a, b) => a - b);
+function boxStats(sorted) {
   const q1 = quantile(sorted, 0.25);
   const median = quantile(sorted, 0.5);
   const q3 = quantile(sorted, 0.75);
   const iqr = q3 - q1;
-  const lowerFence = q1 - 1.5 * iqr;
-  const upperFence = q3 + 1.5 * iqr;
-  const inFence = sorted.filter((v) => v >= lowerFence && v <= upperFence);
+  const inFence = sorted.filter((v) => v >= q1 - 1.5 * iqr && v <= q3 + 1.5 * iqr);
   return {
     q1,
     median,
     q3,
-    whiskerMin: Math.min(...inFence),
-    whiskerMax: Math.max(...inFence),
-    outliers: sorted.filter((v) => v < lowerFence || v > upperFence),
+    whiskerMin: inFence[0],
+    whiskerMax: inFence[inFence.length - 1],
+    outliers: sorted.filter((v) => !inFence.includes(v)),
   };
 }
-function gaussianKde(samples, grid) {
+function gaussianKde(samples, bandwidth, grid) {
   const n = samples.length;
-  const mean = samples.reduce((a, b) => a + b, 0) / n;
-  const variance = samples.reduce((a, b) => a + (b - mean) ** 2, 0) / (n - 1);
-  const std = Math.sqrt(variance);
-  const sorted = [...samples].sort((a, b) => a - b);
-  const iqr = quantile(sorted, 0.75) - quantile(sorted, 0.25);
-  const bandwidth = 0.9 * Math.min(std, iqr / 1.34) * Math.pow(n, -0.2);
   return grid.map((x) => {
     let sum = 0;
     for (let j = 0; j < n; j++) {
@@ -85,74 +78,83 @@ function gaussianKde(samples, grid) {
     return sum / (n * bandwidth * Math.sqrt(2 * Math.PI));
   });
 }
-function hexToRgba(hex, alpha) {
-  const r = parseInt(hex.slice(1, 3), 16);
-  const g = parseInt(hex.slice(3, 5), 16);
-  const b = parseInt(hex.slice(5, 7), 16);
-  return `rgba(${r}, ${g}, ${b}, ${alpha})`;
-}
 
-// Shared value grid across all groups so every violin sits on the same scale.
-const allScores = groups.flatMap((g) => g.samples);
-const gridMin = Math.max(0, Math.min(...allScores) - 10);
-const gridMax = Math.min(100, Math.max(...allScores) + 10);
-const gridN = 161;
-const grid = Array.from(
-  { length: gridN },
-  (_, i) => gridMin + ((gridMax - gridMin) * i) / (gridN - 1),
-);
-
-// --- Build one violin + embedded box plot per group (core series only:  ----
-// --- highcharts-more's boxplot/arearange/polygon are not vendored here) ----
+const methods = [...new Set(data.map((d) => d[METHOD]))];
 const halfWidthMax = 0.38; // violin half-height, in category-row units
 const halfBoxHeight = 0.14; // box half-height, centered inside the violin
 const capHalf = 0.09; // whisker end-cap half-height
+const chipOffset = 0.5; // stat chip sits midway between two violin rows
+const gridN = 161;
 
-const series = groups.flatMap((g, i) => {
-  const baseline = i;
-  const color = t.palette[i];
-
-  // Violin: two mirrored `area` curves filling toward the row's baseline —
-  // together they trace the closed KDE silhouette without a polygon series.
-  const density = gaussianKde(g.samples, grid);
+const groups = methods.map((method, i) => {
+  const samples = data
+    .filter((d) => d[METHOD] === method && d[SCORE] != null)
+    .map((d) => d[SCORE]);
+  const sorted = [...samples].sort((a, b) => a - b);
+  const n = sorted.length;
+  const mean = sorted.reduce((a, b) => a + b, 0) / n;
+  const std = Math.sqrt(sorted.reduce((a, b) => a + (b - mean) ** 2, 0) / (n - 1));
+  const iqr = quantile(sorted, 0.75) - quantile(sorted, 0.25);
+  const bandwidth = 0.9 * Math.min(std, iqr / 1.34) * Math.pow(n, -0.2);
+  // Each violin ends two bandwidths past its own data range, not on a shared grid.
+  const lo = Math.max(0, sorted[0] - 2 * bandwidth);
+  const hi = Math.min(100, sorted[n - 1] + 2 * bandwidth);
+  const grid = Array.from({ length: gridN }, (_, j) => lo + ((hi - lo) * j) / (gridN - 1));
+  const density = gaussianKde(sorted, bandwidth, grid);
   const maxDensity = Math.max(...density);
-  const halfWidth = density.map((v) => (v / maxDensity) * halfWidthMax);
-  const upperCurve = grid.map((x, j) => [x, baseline + halfWidth[j]]);
-  const lowerCurve = grid.map((x, j) => [x, baseline - halfWidth[j]]);
+  return {
+    method,
+    baseline: i,
+    color: t.palette[i],
+    grid,
+    halfWidth: density.map((v) => (v / maxDensity) * halfWidthMax),
+    stats: boxStats(sorted),
+  };
+});
 
-  // Box plot: a floating rectangle (2-point area with an offset threshold),
-  // whiskers/caps (line series with a null-gap over the box), and a median
-  // notch — the same primitives `highcharts-more`'s boxplot draws with, built
-  // from the core `area`/`line` series instead.
-  const st = boxStats(g.samples);
+const series = groups.flatMap((g) => {
+  const { baseline, color, grid, halfWidth, stats: st } = g;
+  const fill = Highcharts.color(color).setOpacity(0.32).get("rgba");
+  const last = grid.length - 1;
+  // Closed silhouette: start and end on the row's axis, in between the KDE curve.
+  const upperCurve = [
+    [grid[0], baseline],
+    ...grid.map((x, j) => [x, baseline + halfWidth[j]]),
+    [grid[last], baseline],
+  ];
+  const lowerCurve = [
+    [grid[0], baseline],
+    ...grid.map((x, j) => [x, baseline - halfWidth[j]]),
+    [grid[last], baseline],
+  ];
   const gapX = (st.q1 + st.q3) / 2;
+  const base = { marker: { enabled: false }, enableMouseTracking: false, showInLegend: false };
 
   return [
     {
-      id: `violin-${i}`,
-      name: g.name,
+      ...base,
+      id: `violin-${baseline}`,
+      name: g.method,
       type: "area",
       data: upperCurve,
       threshold: baseline,
       color,
-      fillColor: hexToRgba(color, 0.32),
+      fillColor: fill,
       lineWidth: 2,
-      marker: { enabled: false },
-      enableMouseTracking: false,
     },
     {
-      linkedTo: `violin-${i}`,
+      ...base,
+      linkedTo: `violin-${baseline}`,
       type: "area",
       data: lowerCurve,
       threshold: baseline,
       color,
-      fillColor: hexToRgba(color, 0.32),
+      fillColor: fill,
       lineWidth: 2,
-      marker: { enabled: false },
-      enableMouseTracking: false,
-      showInLegend: false,
     },
+    // Box: a floating rectangle (2-point area with an offset threshold).
     {
+      ...base,
       type: "area",
       data: [
         [st.q1, baseline + halfBoxHeight],
@@ -160,13 +162,12 @@ const series = groups.flatMap((g, i) => {
       ],
       threshold: baseline - halfBoxHeight,
       color: t.ink,
-      fillColor: hexToRgba(t.ink, 0.82),
+      fillColor: Highcharts.color(t.ink).setOpacity(0.82).get("rgba"),
       lineWidth: 1.5,
-      marker: { enabled: false },
-      enableMouseTracking: false,
-      showInLegend: false,
     },
+    // Whiskers, with a null gap over the box.
     {
+      ...base,
       type: "line",
       data: [
         [st.whiskerMin, baseline],
@@ -177,11 +178,10 @@ const series = groups.flatMap((g, i) => {
       ],
       color: t.inkSoft,
       lineWidth: 1.5,
-      marker: { enabled: false },
-      enableMouseTracking: false,
-      showInLegend: false,
     },
+    // Whisker caps.
     {
+      ...base,
       type: "line",
       data: [
         [st.whiskerMin, baseline - capHalf],
@@ -192,11 +192,10 @@ const series = groups.flatMap((g, i) => {
       ],
       color: t.inkSoft,
       lineWidth: 1.5,
-      marker: { enabled: false },
-      enableMouseTracking: false,
-      showInLegend: false,
     },
+    // Median notch.
     {
+      ...base,
       type: "line",
       data: [
         [st.median, baseline - halfBoxHeight],
@@ -204,9 +203,6 @@ const series = groups.flatMap((g, i) => {
       ],
       color: t.pageBg,
       lineWidth: 3,
-      marker: { enabled: false },
-      enableMouseTracking: false,
-      showInLegend: false,
     },
     ...(st.outliers.length
       ? [
@@ -222,30 +218,27 @@ const series = groups.flatMap((g, i) => {
               lineWidth: 1,
             },
             showInLegend: false,
-            tooltip: { pointFormat: `${g.name} outlier: <b>{point.x:.1f}</b>` },
+            tooltip: { pointFormat: `${g.method} outlier: <b>{point.x:.1f}</b>` },
           },
         ]
       : []),
-    // Stat chip: a Highcharts dataLabel badge (own background/border, not just
-    // text) surfacing the box's Q1/median/Q3 numerically — the core-bundle
-    // stand-in for highcharts-more's boxplot tooltip, made permanently visible.
+    // Stat chip: a dataLabel badge with the box's Q1/median/Q3, set in the gap
+    // above the violin so it never touches the outline.
     {
+      ...base,
       type: "scatter",
       data: [
         {
           x: st.median,
-          y: baseline,
+          y: baseline - chipOffset,
           custom: { q1: st.q1, median: st.median, q3: st.q3 },
         },
       ],
-      marker: { enabled: false },
-      enableMouseTracking: false,
-      showInLegend: false,
       dataLabels: {
         enabled: true,
         align: "center",
         verticalAlign: "middle",
-        y: -100,
+        y: 0,
         format: "Q1 {point.custom.q1:.0f} · Med {point.custom.median:.0f} · Q3 {point.custom.q3:.0f}",
         backgroundColor: t.elevatedBg,
         borderColor: t.grid,
@@ -254,7 +247,7 @@ const series = groups.flatMap((g, i) => {
         padding: 4,
         style: {
           color: t.inkSoft,
-          fontSize: "11px",
+          fontSize: "13px",
           fontWeight: "500",
           textOutline: "none",
         },
@@ -263,8 +256,8 @@ const series = groups.flatMap((g, i) => {
   ];
 });
 
-// --- Chart -------------------------------------------------------------------
 Highcharts.chart("container", {
+  palette: { colorScheme: t.theme },
   chart: {
     type: "line",
     backgroundColor: "transparent",
@@ -283,29 +276,36 @@ Highcharts.chart("container", {
   },
   xAxis: {
     type: "linear",
-    min: gridMin,
-    max: gridMax,
-    title: {
-      text: "Exam Score (0–100)",
-      style: { color: t.inkSoft, fontSize: "16px" },
-    },
+    min: Math.min(...groups.map((g) => g.grid[0])),
+    max: Math.max(...groups.map((g) => g.grid[g.grid.length - 1])),
+    startOnTick: false,
+    endOnTick: false,
+    title: { text: SCORE, style: { color: t.inkSoft, fontSize: "16px" } },
     lineColor: t.inkSoft,
     tickColor: t.inkSoft,
     gridLineColor: t.grid,
     labels: { style: { color: t.inkSoft, fontSize: "14px" } },
   },
   yAxis: {
-    type: "category",
-    categories: groups.map((g) => g.name),
+    type: "linear",
     min: -0.6,
-    max: groups.length - 1 + 0.6,
-    tickPositions: groups.map((_, i) => i),
+    max: methods.length - 1 + 0.6,
+    minPadding: 0,
+    maxPadding: 0,
+    startOnTick: false,
+    endOnTick: false,
+    tickPositions: methods.map((_, i) => i),
     reversed: true,
     title: { text: null },
     gridLineWidth: 0,
     lineColor: t.inkSoft,
     tickColor: t.inkSoft,
-    labels: { style: { color: t.inkSoft, fontSize: "14px" } },
+    labels: {
+      formatter() {
+        return methods[this.value];
+      },
+      style: { color: t.inkSoft, fontSize: "14px" },
+    },
   },
   legend: { enabled: false },
   tooltip: { enabled: true },
