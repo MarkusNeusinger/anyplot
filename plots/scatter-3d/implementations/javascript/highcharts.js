@@ -128,8 +128,8 @@ const aisleTicks = xTicks.map((x) => tickLabel(project(x, 0, 0), x));
 const depthTicks = zTicks.map((z) => tickLabel(project(0, 0, z), z));
 const heightTicks = yTicks.map((h) => tickLabel(project(0, h, zAx.max), h));
 const axisTitles = [
-  tickLabel(project(xAx.max / 2, 0, 0), `${AISLE} →`),
-  tickLabel(project(0, 0, zAx.max / 2), `← ${DEPTH}`),
+  { ...tickLabel(project(xAx.max / 2, 0, 0), `${AISLE} →`), dataLabels: { align: "left", x: 40, y: 8, verticalAlign: "top" } },
+  { ...tickLabel(project(0, 0, zAx.max / 2), `← ${DEPTH}`), dataLabels: { align: "right", x: -40, y: 8, verticalAlign: "top" } },
   tickLabel(project(0, yAx.max * 1.15, zAx.max), `↑ ${HEIGHT}`),
 ];
 
