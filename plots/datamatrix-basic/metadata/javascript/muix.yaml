@@ -2,57 +2,42 @@ library: muix
 language: javascript
 specification_id: datamatrix-basic
 created: '2026-09-02T00:15:32Z'
-updated: '2026-10-23T21:08:51Z'
-generated_by: gemini-4-argon
-adopted_from: gemini/12267-muix-9-batch1 (8cfea568c)
-workflow_run: 40021959836
+updated: '2026-12-16T12:03:18Z'
+generated_by: claude-sonnet
+workflow_run: 49790868416
 issue: 3811
-language_version: 22.23.3
-library_version: 9.16.0
+language_version: 22.23.5
+library_version: 9.18.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/datamatrix-basic/javascript/muix/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/datamatrix-basic/javascript/muix/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/datamatrix-basic/javascript/muix/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/datamatrix-basic/javascript/muix/plot-dark.html
-quality_score: 78
+quality_score: 86
 review:
   strengths:
-  - L-shaped finder pattern is two unbroken solid edges (left column, bottom row)
-    meeting in the lower-left corner, and the clock pattern alternates module-for-module
-    along the top row and right column (both renders)
-  - Square modules of one size with shapeRendering="crispEdges" and a 0.6 px overlap
-    that removes anti-aliasing seams
-  - Generous quiet zone free of marks; the symbol stays black on a light tile in the
-    dark theme while title and caption flip via theme tokens
-  - Plausible, neutral industrial part-marking scenario (PCB serial number) at a valid
-    ECC 200 square size (24x24)
+  - 'Real ECC 200 symbol: ASCII codewords with digit pairs, randomized pad codewords,
+    Reed-Solomon over GF(256) polynomial 301 and the annex F utah placement fill the
+    22x22 data region'
+  - 'The library draws the data: a ScatterChart series with one point per black module,
+    shaped into square modules through the slots.marker override'
+  - L finder unbroken on the left and bottom, clock alternating along the top and
+    right, 2-module quiet zone, crisp seam-free modules (both renders)
+  - Symbol stays black on a light tile in the dark theme while title and caption flip
+    via theme tokens
   weaknesses:
-  - 'DQ-01 (both): the data region is not an ECC 200 encoding of the content: the
-    raw 8-bit ASCII of "PCB-SN:48291X7A" is placed row-major and the rest filled with
-    LCG noise, so there are no ECC 200 codewords, no Reed-Solomon error correction
-    and no standard module placement, and the symbol would not decode → encode the
-    content as ECC 200: ASCII codewords (digit pairs as 130+value), pad codewords,
-    Reed-Solomon ECC over GF(256) with polynomial 301, and the annex F utah placement
-    into the 22x22 data region. Likely cause: lines 35–44 build dataBits from charCodeAt
-    bits plus an LCG.'
-  - 'LM-01, LM-02 (code): the file draws the data: ChartsContainer gets series={[]}
-    and DataMatrixModules (lines 61–83) emits every module as a raw <rect>, so MUI
-    X draws none of the marks → hand the black modules to the library as data, e.g.
-    a ScatterChart series with one point per black module and a square marker sized
-    to one module (community MUI X has no matrix/heatmap series). Likely cause: the
-    custom SVG child used as the drawing route.'
-  - 'Suggestion: once the data region is a real ECC 200 encoding, the caption''s "illustrative
-    data region" qualifier can be dropped.'
+  - 'Suggestion: a 1-module quiet zone (the spec''s minimum) would enlarge the modules
+    within the same tile.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white page (#FAF8F1), 2400x2400 square canvas; the symbol sits on a rounded off-white tile with a faint grey 1 px border.
-      Chrome: title "datamatrix-basic · javascript · muix · anyplot.ai" top-left in dark ink (~40 % of the width); centred muted caption at the bottom 'Part marking "PCB-SN:48291X7A" · 24×24 modules · illustrative data region'. All text readable.
-      Data: a 24x24 Data Matrix in near-black (#1A1A17) square modules: solid left column and bottom row form the L finder meeting at the lower-left corner; top row and right column alternate black/white; interior is a noise-like data region. Quiet zone of ~2 modules plus tile padding on all sides. Single-colour symbology, no palette series.
+      Background: warm off-white page (#FAF8F1), 2400x2400 square canvas; the symbol sits on a rounded off-white tile with a faint 1 px border.
+      Chrome: title "datamatrix-basic · javascript · muix · anyplot.ai" top-left in dark ink; centred muted caption 'Part marking "PCB-SN:48291X7A" · 24×24 modules · ECC 200' at the bottom. All text readable.
+      Data: a 24x24 Data Matrix in near-black square modules: solid left column and bottom row meet in the lower-left corner (L finder); top row and right column alternate black/white starting black at the top-left and ending black at the bottom-right; interior is a noise-like ECC 200 data region. Two-module quiet zone plus tile padding on every side. Single-colour symbology, no palette series.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black page (#1A1A17); the symbol tile stays off-white (#FAF8F1) as a light card, as the spec permits.
-      Chrome: title in light ink top-left and caption in light-grey muted ink at the bottom, both clearly readable; no dark-on-dark text.
-      Data: the module grid is identical to the light render; only page background and text flipped.
+      Background: warm near-black page (#1A1A17); the symbol tile stays off-white (#FAF8F1), as the spec permits.
+      Chrome: title in light ink and caption in light-grey muted ink, both clearly readable; no dark-on-dark text.
+      Data: the module grid is identical to the light render; only the page background and text flipped.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -64,45 +49,46 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title and caption have explicit sizes and read cleanly in both themes
+        comment: Title at 22 px and caption at 16 px (the library prompt's references),
+          readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No collisions
+        comment: No collisions; caption and title sit outside the symbol tile
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Large crisp square modules, seam-free via crispEdges and a 0.6 px
-          overlap
+        comment: Large square modules of one size, crisp edges, no seams
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Near-black on off-white, maximal contrast
+        comment: Near-black on off-white, maximal contrast, no hue signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square canvas, centred tile, nothing clipped
+        comment: 2400x2400 square, centred tile, nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: N/A for axes; caption describes content and size
+        comment: N/A for axes (permitted by the spec); caption names content, size
+          and ECC 200
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
         comment: Theme backgrounds and token chrome; black-on-white symbology and
-          the white tile in dark are permitted
+          the light tile in dark are permitted
     design_excellence:
       score: 10
       max: 20
@@ -111,16 +97,16 @@ review:
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
-        comment: 'Raised by one: rounded card with a hairline t.grid border and a
+        passed: false
+        comment: 'Raised by one: rounded tile with a hairline t.grid border and a
           title / muted caption hierarchy'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: true
-        comment: 'Raised by one: crispEdges plus a 0.6 px overlap removes seams; balanced
-          whitespace'
+        passed: false
+        comment: 'Raised by one: crispEdges plus a 0.6 px marker overlap removes anti-aliasing
+          seams; balanced whitespace'
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -136,37 +122,38 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: A single square Data Matrix symbol, no additions
+        comment: A single square ECC 200 Data Matrix, no additions
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: C1 finder, C2 clock, C3 uniform modules, C4 quiet zone, C5 single
-          symbol all present
+        comment: C1 finder L, C2 clock on top/right, C3 uniform square modules, C4
+          quiet zone, C5 single symbol all present
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Module positions follow the symbol grid
+        comment: Module positions follow the symbol grid (annex F placement)
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title format; legend N/A
+        comment: Mandated title; legend N/A
     data_quality:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 4
+        score: 6
         max: 6
-        passed: false
-        comment: Data region is raw ASCII bits plus LCG filler, not an ECC 200 encoding
-          (defect line)
+        passed: true
+        comment: 'Real ECC 200 encoding: ASCII codewords with digit pairs, 129 + randomized
+          pads, Reed-Solomon over GF(256)/301, annex F utah placement and corner cases,
+          fixed fill of the unused corner'
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -178,8 +165,9 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: 24x24 is a valid ECC 200 square size; clock parity matches
-          an even-sized symbol'
+        comment: 'Checked in code: 24x24 single-region symbol with 36 data + 24 ECC
+          codewords (ISO table), 13 data codewords for the content fit; clock parity
+          correct (top-right white, bottom-right black). Not checked with a decoder'
     code_quality:
       score: 10
       max: 10
@@ -189,66 +177,63 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Constants, data, grid, one hook-using child component required by
-          MUI X, default export
+        comment: Constants, data, encoding cells top to bottom; short helpers (gfMul,
+          placeBit, placeUtah) and the marker slot component MUI X asks for
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fixed-seed LCG, deterministic
+        comment: Fully deterministic
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Both imports used
+        comment: Single used import
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Single header, no dead code
+        comment: 'Written-out RS/placement is fine: no encoder is available in the
+          harness (library prompt Computation line)'
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: MUI X v9 API, skipAnimation, default export
+        comment: MUI X v9 ScatterChart, slots.marker, hideLegend, skipAnimation, default
+          export
     library_mastery:
-      score: 0
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 0
+        score: 4
         max: 5
         passed: false
-        comment: 'The file draws the data: series={[]} and raw <rect> modules (defect
-          line)'
+        comment: ScatterChart series holds one point per black module; axes with explicit
+          min/max and position none map the module grid
       - id: LM-02
         name: Distinctive Features
-        score: 0
+        score: 2
         max: 5
         passed: false
-        comment: The file draws the data; MUI X serves only as an SVG surface
+        comment: 'Raised by one: the slots.marker override turns MUI X scatter points
+          into square modules sized by the series markerSize'
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-56c14fb5c8
-  rendered_at: '2026-10-23T21:05:50Z'
-  last_kept:
-    pr: 19992
-    code: no_defect_improvement
-    note: '#19992 was kept because none of its visible changes fixed a defect the
-      review named or a property the spec asks for.'
-  drawn_by_file: no_data
+  rendered_at: '2026-12-16T11:59:53Z'
 impl_tags:
   dependencies: []
   techniques:
-  - patches
+  - html-export
   patterns:
-  - data-generation
   - matrix-construction
   dataprep: []
   styling:
   - minimal-chrome
+  - publication-ready

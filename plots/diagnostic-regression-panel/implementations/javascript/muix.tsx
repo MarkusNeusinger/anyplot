@@ -1,7 +1,7 @@
 // anyplot.ai
 // diagnostic-regression-panel: Regression Diagnostic Panel (Four-Plot Display)
-// Library: muix 9.16.0 | JavaScript 22.23.3
-// Quality: 85/100 | Updated: 2026-10-24
+// Library: muix 9.18.1 | JavaScript 22.23.5
+// Quality: 88/100 | Updated: 2026-12-16
 //# anyplot-orientation: square
 
 import * as React from "react";
@@ -224,12 +224,12 @@ const cookGrid = Array.from(
 );
 
 const POINT_COLOR = t.palette[0];
-const SMOOTH_COLOR = t.palette[2];
+const SMOOTH_COLOR = t.palette[1];
 const CONTOUR_COLOR = t.inkSoft;
 const REF_LINE_STYLE = { stroke: t.inkSoft, strokeWidth: 1.5, strokeDasharray: "6 5", opacity: 0.75 };
 const AXIS_LABEL_STYLE = { fill: t.ink, fontSize: 15, fontWeight: 600, fontFamily: FONT };
 const TICK_LABEL_STYLE = { fill: t.inkSoft, fontSize: 14, fontFamily: FONT };
-const CHART_MARGIN = { top: 14, right: 26, bottom: 54, left: 74 };
+const CHART_MARGIN = { top: 14, right: 26, bottom: 4, left: 74 };
 
 const LABEL_FONT_SIZE = 14;
 const LABEL_CHAR_W = 8.6;
@@ -343,7 +343,9 @@ function PanelOverlay({ xs, ys, qqLine, cookContours, clipId }: PanelOverlayProp
             [1, -1].map((sign) => {
               const cookAt = (h: number) => sign * Math.sqrt((level * p * (1 - h)) / h);
               const path = cookGrid
-                .map((h, idx) => `${idx === 0 ? "M" : "L"}${xScale(h).toFixed(1)},${yScale(cookAt(h)).toFixed(1)}`)
+                .map((h) => [xScale(h), yScale(cookAt(h))])
+                .filter(([px, py]) => Number.isFinite(px) && Number.isFinite(py))
+                .map(([px, py], idx) => `${idx === 0 ? "M" : "L"}${px.toFixed(1)},${py.toFixed(1)}`)
                 .join(" ");
               const labelH = levAxisMax - levSpan * 0.04;
               const ly = yScale(cookAt(labelH)) + (sign > 0 ? -6 : 15);
