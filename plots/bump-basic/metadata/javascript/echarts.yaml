@@ -2,48 +2,48 @@ library: echarts
 language: javascript
 specification_id: bump-basic
 created: '2026-08-24T19:28:23Z'
-updated: '2026-08-24T19:41:21Z'
+updated: '2026-12-16T11:32:44Z'
 generated_by: claude-sonnet
-workflow_run: 32767812918
+workflow_run: 49785587488
 issue: 982
-language_version: 22.23.2
+language_version: 22.23.5
 library_version: 6.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bump-basic/javascript/echarts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bump-basic/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/bump-basic/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/bump-basic/javascript/echarts/plot-dark.html
-quality_score: 81
+quality_score: 85
 review:
   strengths:
-  - Bump chart with inverted rank axis, whole-number ticks, dot markers and a line
-    per team through every race.
-  - ECharts endLabel direct labels at Race 8, outside the grid, instead of a legend.
-  - Imprint palette in canonical order, identical hues and theme-correct chrome in
-    both renders.
-  - 'Library-native interactivity: axis tooltip and emphasis.focus ''series''.'
+  - 'Bump chart with an inverted value axis (inverse: true, min 1, max 8, interval
+    1): rank 1 on top, ticks only at whole ranks, and every team''s line runs through
+    its rank at all 8 races.'
+  - ECharts endLabel direct labels name each team at its Race 8 rank, outside the
+    grid; the eight labels never collide, so no legend is needed.
+  - 'Imprint palette in canonical order via color: t.palette, #009E73 first, the same
+    hues in both renders, with theme-token chrome readable on both backgrounds.'
+  - axisLabel margin 28 keeps the Race 1 markers clear of the rank tick labels and
+    the rank-8 marker clear of the 'Race 1' label.
+  - 'Library-native interactivity in the HTML: an axis-trigger tooltip and emphasis.focus
+    ''series'' to isolate one team on hover.'
   weaknesses:
-  - 'VQ-02 (both): the Race 1 markers sit on the y tick labels (digits half covered)
-    and the rank-8 marker covers the ''Race 1'' tick label → markers clear of all
-    tick labels. Likely cause: xAxis boundaryGap: false puts Race 1 on the y axis.'
-  - 'SC-01 (both): Nova Racing is highlighted with diamond markers, a 5 px line and
-    a bold end label, a highlighted line the -basic variant excludes → style every
-    team alike. Likely cause: the isChampion branch in the series map.'
-  - 'Suggestion: a narrower right margin would balance the layout.'
+  - 'Suggestion: the band of empty space under the race labels could be trimmed to
+    give the plot area a little more height.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1.
-      Chrome: centred bold title; y-axis 'Rank (1 = best)' inverted with ticks 1-8; x ticks Race 1 to Race 8; subtle horizontal grid. Text dark and readable, but the Race 1 markers sit directly on the y tick labels (digits half covered) and the rank-8 marker covers the 'Race 1' tick label.
-      Data: 8 lines in Imprint canonical order, #009E73 first. Nova Racing is emphasised with diamond markers, a 5 px line and a bold end label. End labels sit outside the grid at Race 8.
+      Chrome: centred bold title 'bump-basic · javascript · echarts · anyplot.ai'; inverted y axis titled 'Rank (1 = best)' with ticks 1 (top) to 8; x ticks Race 1 to Race 8; subtle horizontal grid; dark text, all readable. The tick labels sit clear of the Race 1 markers.
+      Data: 8 team lines with 16 px circle markers in Imprint canonical order (Nova Racing #009E73 first). All teams are styled alike. Direct end labels at Race 8 with no collisions.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: same layout with light text; no dark-on-dark text; same marker overlap on the y tick labels.
-      Data: categorical colors identical to the light render.
+      Chrome: same layout with light ink text and a subtle grid; no dark-on-dark text.
+      Data: categorical colors identical to the light render; the end labels are light and readable.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -51,46 +51,46 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit sizes, readable in both themes.
+        comment: Explicit sizes at the library-prompt reference (22/16/14), readable
+          in both themes
       - id: VQ-02
         name: No Overlap
-        score: 4
+        score: 6
         max: 6
-        passed: false
-        comment: Race 1 markers sit on the y tick labels and the rank-8 marker covers
-          the 'Race 1' tick label (defect line).
+        passed: true
+        comment: Tick labels clear of the markers (margin 28); end labels do not collide
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Prominent markers and lines.
+        comment: 16 px markers and 3.5 px lines suit 64 sparse points
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Eight hues backed by direct end labels.
+        comment: Eight hues backed by direct end labels
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Fills the canvas; end labels outside the grid.
+        comment: Plot uses the canvas; nothing is cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Rank (1 = best)'' descriptive.'
+        comment: '''Rank (1 = best)''; the race ticks describe themselves'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: Imprint canonical order, theme-correct chrome.
+        comment: 'Imprint canonical order, #009E73 first, theme-correct chrome'
     design_excellence:
-      score: 8
+      score: 9
       max: 20
       items:
       - id: DE-01
@@ -98,50 +98,49 @@ review:
         score: 4
         max: 8
         passed: false
-        comment: Style-guide baseline; the champion styling is an excluded addition
-          and earns nothing.
+        comment: The style-guide baseline
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 3
         max: 6
         passed: false
-        comment: Spine and grid rules met, nothing beyond.
+        comment: Direct end labels in the reserved right margin replace a legend,
+          and the tick-label margins are tuned to clear the markers
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: The champion highlight is excluded on a -basic spec (C5) and earns
-          no credit.
+        comment: Data shown without a chosen focal point, which is correct for -basic
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
         name: Plot Type
-        score: 4
+        score: 5
         max: 5
-        passed: false
-        comment: 'Nova Racing highlighted with diamond markers, thicker line and bold
-          label: the excluded highlighted-line variant (defect line).'
+        passed: true
+        comment: Basic bump chart, all teams styled alike, no additions
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Inverted axis, colors and labels, markers, complete lines.
+        comment: Inverted axis, distinct colors plus labels, dot markers, complete
+          lines (C1-C5)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Marks at their ranks, whole-number ticks.
+        comment: Markers at their ranks, whole-number ticks 1-8
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title correct; direct end labels.
+        comment: Title format correct; direct end labels key every line
     data_quality:
       score: 15
       max: 15
@@ -151,19 +150,20 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Overtakes, lead change, holds, jumps.
+        comment: Overtakes, a lead change, held ranks and a 3-rank jump
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Fictional racing championship.
+        comment: Fictional racing championship with plausible team names
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Each race a permutation of 1-8.
+        comment: Checked that each race is a permutation of 1-8 with no ties; no Check
+          values are given
     code_quality:
       score: 10
       max: 10
@@ -173,31 +173,32 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top to bottom; the series map arrow is an iterator lambda.
+        comment: Constants, then Data, then Plot, all top to bottom; the map arrows
+          are iterator lambdas
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Hard-coded data.
+        comment: Hard-coded data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Only the echarts global.
+        comment: Only the echarts global and tokens
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity.
+        comment: Long-form table pivoted inline; appropriate complexity
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Mount-node contract, animation false.
+        comment: Mount-node contract, animation false
     library_mastery:
       score: 6
       max: 10
@@ -206,32 +207,30 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: false
-        comment: Line series with endLabel formatter and emphasis.focus.
+        passed: true
+        comment: 'Option-object idiom: category x axis with boundaryGap false, inverse
+          value axis, series mapped from the data'
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: endLabel direct labelling; the champion symbol overrides are an excluded
-          addition and earn nothing.
+        comment: endLabel direct labelling with a {a} formatter; emphasis.focus 'series'
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-567e6a01f7
-  last_kept:
-    pr: 20837
-    code: regression
-    note: '#20837 was kept because the review found it worse than the live version
-      here: End labels now sit inside the grid: the rank-8 axis line strikes through
-      ''Skyline Racing'' and grid lines run through ''Vector GP'' and ''Meridian F1''
-      (end labels at Race 8, both renders). Keep these as the live version has them.'
+  rendered_at: '2026-12-16T11:29:24Z'
 impl_tags:
   dependencies: []
   techniques:
-  - direct-labeling
+  - annotations
+  - manual-ticks
+  - hover-tooltips
+  - html-export
   patterns:
-  - data-generation
   - iteration-over-groups
+  - long-to-wide
   dataprep: []
   styling:
   - publication-ready
+  - grid-styling
