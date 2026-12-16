@@ -23,11 +23,12 @@ const SEMANTIC_COLORS: Record<string, string> = {
 };
 const REMAINDER_LABEL = "Remainder";
 const MARKER_CELL_SHARE = 0.38;
-const TITLE_HEIGHT = 76;
+const TITLE_HEIGHT = 112;
 const LEGEND_HEIGHT = 84;
+const STATEMENT = "100 residents asked: “Should our city adopt a four-day work week?”";
 
 // Columns: set these to your data's column names
-const CATEGORY = "Response category"; // role: category
+const CATEGORY = "Answer to the four-day work week question"; // role: category
 const COUNT = "Respondent count"; // role: count
 const TOTAL = "Total population"; // role: total
 
@@ -50,9 +51,13 @@ const usedPalette = new Set(Object.values(SEMANTIC_COLORS));
 const availablePalette = t.palette.filter((c: string) => !usedPalette.has(c));
 let fallbackIdx = 0;
 
-const categories = data.map((r) => {
+const countByLabel = new Map<string, number>();
+data.forEach((r) => {
   const label = String(r[CATEGORY]);
-  const count = Number(r[COUNT]);
+  countByLabel.set(label, (countByLabel.get(label) ?? 0) + Number(r[COUNT]));
+});
+
+const categories = [...countByLabel].map(([label, count]) => {
   let color = SEMANTIC_COLORS[label];
   if (!color) {
     color = availablePalette[fallbackIdx];
@@ -110,14 +115,17 @@ export default function Chart() {
         sx={{
           height: TITLE_HEIGHT,
           display: "flex",
+          flexDirection: "column",
           alignItems: "center",
           justifyContent: "center",
+          gap: "6px",
           flexShrink: 0,
         }}
       >
         <Typography sx={{ color: t.ink, fontSize: 22, fontWeight: 600, fontFamily: FONT }}>
           {TITLE}
         </Typography>
+        <Typography sx={{ color: t.inkSoft, fontSize: 18, fontFamily: FONT }}>{STATEMENT}</Typography>
       </Box>
 
       <Box sx={{ position: "relative", width: gridWidth, height: gridHeight, flexShrink: 0 }}>
