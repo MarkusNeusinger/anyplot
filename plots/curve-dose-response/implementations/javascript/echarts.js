@@ -122,11 +122,11 @@ const yVals = compounds.flatMap((c) => [
   c.fit.bot, c.fit.top,
 ]);
 if (band) yVals.push(...band.upper.map((p) => p[1]), ...band.lower.map((p) => p[1]));
-const yRaw = Math.max(...yVals) - Math.min(...yVals) + 12;
+const yRaw = Math.max(...yVals) - Math.min(...yVals);
 const mag = Math.pow(10, Math.floor(Math.log10(yRaw / 5)));
-const yStep = [1, 2, 5, 10].map((m) => m * mag).find((s) => s >= yRaw / 6);
-const yMin = Math.floor((Math.min(...yVals) - 6) / yStep) * yStep;
-const yMax = Math.ceil((Math.max(...yVals) + 6) / yStep) * yStep;
+const yStep = [1, 2, 5, 10].map((m) => m * mag).find((s) => s >= yRaw / 12);
+const yMin = Math.floor((Math.min(...yVals) - 3) / yStep) * yStep;
+const yMax = Math.ceil((Math.max(...yVals) + 3) / yStep) * yStep;
 
 // Points with +/- SEM error bars, drawn at the data values
 function pointSeries(c) {
