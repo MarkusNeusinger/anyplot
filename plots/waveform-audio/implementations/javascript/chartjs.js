@@ -1,37 +1,41 @@
 // anyplot.ai
 // waveform-audio: Audio Waveform Plot
 // Library: chartjs 4.6.1 | JavaScript 22.23.5
-// Quality: 81/100 | Updated: 2026-12-08
+// Quality: 81/100 | Updated: 2026-12-16
 //# anyplot-orientation: landscape
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (deterministic in-memory) ------------------------------------------
+// Columns: set these to your data's column names
+const TIME = "Time (s)"; // role: time
+const AMPLITUDE = "Normalized amplitude"; // role: amplitude
+
+// Data
 // Plucked-string model: overlapping harmonics with frequency-proportional decay
 const sampleRate = 8820;
 const duration = 2.0;
 const f0 = 220; // A3 note — 220 cycles over 2 s gives a dense DAW-style view
-const totalSamples = sampleRate * duration;
-const waveData = new Array(totalSamples);
-
-for (let i = 0; i < totalSamples; i++) {
+const data = Array.from({ length: sampleRate * duration }, (_, i) => {
     const s = i / sampleRate;
-    const y =
-        0.58 * Math.exp(-s * 1.8) * Math.sin(2 * Math.PI * f0 * s) +
-        0.25 * Math.exp(-s * 4.0) * Math.sin(2 * Math.PI * f0 * 2 * s) +
-        0.12 * Math.exp(-s * 7.5) * Math.sin(2 * Math.PI * f0 * 3 * s) +
-        0.05 * Math.exp(-s * 13.0) * Math.sin(2 * Math.PI * f0 * 4 * s);
-    waveData[i] = { x: s, y };
-}
+    return {
+        [TIME]: s,
+        [AMPLITUDE]:
+            0.58 * Math.exp(-s * 1.8) * Math.sin(2 * Math.PI * f0 * s) +
+            0.25 * Math.exp(-s * 4.0) * Math.sin(2 * Math.PI * f0 * 2 * s) +
+            0.12 * Math.exp(-s * 7.5) * Math.sin(2 * Math.PI * f0 * 3 * s) +
+            0.05 * Math.exp(-s * 13.0) * Math.sin(2 * Math.PI * f0 * 4 * s),
+    };
+});
 
-const zeroLine = [{ x: 0, y: 0 }, { x: duration, y: 0 }];
+// Plot
+const waveData = data.map((d) => ({ x: d[TIME], y: d[AMPLITUDE] }));
+const tEnd = Math.ceil(data.reduce((m, d) => Math.max(m, d[TIME]), 0));
+const zeroLine = [{ x: 0, y: 0 }, { x: tEnd, y: 0 }];
 
-// --- Mount -------------------------------------------------------------------
 document.getElementById("container").style.backgroundColor = t.pageBg;
 const canvas = document.createElement("canvas");
 document.getElementById("container").appendChild(canvas);
 
-// --- Chart -------------------------------------------------------------------
 const chartTitle = "Plucked String · waveform-audio · javascript · chartjs · anyplot.ai";
 
 // Decompose palette[0] (#009E73) into rgba for semi-transparent fill
@@ -76,6 +80,8 @@ new Chart(canvas, {
         maintainAspectRatio: false,
         animation: false,
         plugins: {
+            // min/max envelope: keeps the true peak and trough of every pixel column
+            decimation: { enabled: true, algorithm: "min-max" },
             title: {
                 display: true,
                 text: chartTitle,
@@ -89,16 +95,18 @@ new Chart(canvas, {
             x: {
                 type: "linear",
                 min: 0,
-                max: duration,
+                max: tEnd,
                 title: {
                     display: true,
-                    text: "Time (s)",
+                    text: TIME,
                     color: t.ink,
                     font: { size: 18 },
                 },
                 ticks: {
                     color: t.inkSoft,
                     font: { size: 14 },
+                    stepSize: 0.2,
+                    autoSkip: false,
                     callback: (v) => `${v.toFixed(1)}s`,
                 },
                 grid: { color: t.grid },
@@ -108,7 +116,7 @@ new Chart(canvas, {
                 max: 1.0,
                 title: {
                     display: true,
-                    text: "Normalized amplitude",
+                    text: AMPLITUDE,
                     color: t.ink,
                     font: { size: 18 },
                 },
