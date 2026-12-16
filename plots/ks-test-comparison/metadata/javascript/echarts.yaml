@@ -2,53 +2,51 @@ library: echarts
 language: javascript
 specification_id: ks-test-comparison
 created: '2026-08-26T06:53:36Z'
-updated: '2026-08-26T07:07:46Z'
+updated: '2026-12-16T19:23:37Z'
 generated_by: claude-sonnet
-workflow_run: 32939597447
+workflow_run: 49882355297
 issue: 4130
-language_version: 22.23.2
+language_version: 22.23.5
 library_version: 6.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/ks-test-comparison/javascript/echarts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/ks-test-comparison/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/ks-test-comparison/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/ks-test-comparison/javascript/echarts/plot-dark.html
-quality_score: 85
+quality_score: 87
 review:
   strengths:
   - Native ECharts step:'end' line series draw both ECDFs as true step functions on
-    a 0-1 y axis
-  - Real two-sample K-S computation with the asymptotic Kolmogorov p-value, shown
-    in a bold callout placed clear of both curves
-  - Max divergence located by a dashed connector with endpoint markers and a markArea
-    band in data coordinates
+    a 0-1 cumulative-probability axis
+  - Real two-sample K-S statistic and asymptotic Kolmogorov p-value computed from
+    the data and shown in a bold, bordered callout on the elevated-bg token, clear
+    of both curves
+  - Max divergence located by a dashed connector with endpoint markers over a neutral
+    ink-tinted markArea band in data coordinates
+  - X range fitted to the data (425-875) so the curves use the full plot width
   - Theme tokens threaded through every chrome element; data colors identical across
     themes
   - Credit-scoring scenario from the spec's own application, seeded and deterministic
   weaknesses:
-  - 'VQ-07 (both): the max-divergence band is filled with the amber warning/caution
-    anchor (#DDCC77) as plain emphasis, a role the style guide reserves → a neutral
-    fill such as the ink token at low opacity. Likely cause: markArea itemStyle color
-    t.amber.'
-  - 'SC-03 (both): the x axis starts at 300 while both samples start near 435, leaving
-    about a quarter of the plot width empty → fit the x range to the data (about 425-850).
-    Likely cause: xAxis min: 300.'
-  - 'Suggestion: a dashed style on one ECDF would keep the two curves apart where
-    they merge near 1.0.'
+  - 'Suggestion: the fitted x range puts min/max labels 425 and 875 at uneven distances
+    from the 100-step ticks; rounding the bounds to the tick step or hiding the edge
+    labels would keep the axis evenly spaced.'
+  - 'Suggestion: the D/p callout floats about 0.2 above the connector''s top marker;
+    a short leader or a position nearer the connector would tie it to the gap it describes.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: centered title "ks-test-comparison · javascript · echarts · anyplot.ai" in dark ink; legend "Good customers (n=400)" / "Bad customers (n=400)"; axis titles "Credit score" and "Cumulative probability", x ticks 300-850 and y ticks 0-1 in soft ink; subtle grey grid. Bordered rounded callout "D = 0.525 / p < 0.001" left of the dashed black connector at x≈635, which joins the green curve (≈0.15) and the red curve (≈0.68) with hollow markers over a pale amber band.
-      Data: Good customers ECDF in brand green #009E73, Bad customers in matte red, 3 px step lines; the x range 300-435 is empty.
+      Chrome: centered title "ks-test-comparison · javascript · echarts · anyplot.ai" in dark ink; legend "Good customers (n=400)" / "Bad customers (n=400)" below it; axis titles "Credit score" and "Cumulative probability"; x ticks 425, 500-800, 875 and y ticks 0-1 in soft ink; subtle grey grid. Rounded bordered callout "D = 0.525 / p < 0.001" at about (610, 0.87), above-left of the dashed black connector at x≈635 that joins the green curve (≈0.15) and the red curve (≈0.68) with hollow markers over a pale grey band. The callout touches neither curve.
+      Data: Good customers ECDF in brand green #009E73, Bad customers in matte red, 3 px step lines spanning the full plot width; curves merge near 1.0 on the right.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
-      Chrome: title, legend, axis titles and ticks in light ink and clearly readable; grid subtle; callout on the dark elevated fill with light border and text; connector and markers white; amber band reads as a translucent olive overlay. No dark-on-dark text.
+      Chrome: title, legend, axis titles and ticks in light ink and clearly readable; grid subtle; callout on the dark elevated fill with light border and light bold text; connector and markers white; band a translucent light-grey overlay. No dark-on-dark text.
       Data: green and matte red identical to the light render; only chrome flipped.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -56,13 +54,14 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit sizes; readable in both themes
+        comment: Explicit sizes at the library prompt's references (title 27, axis
+          titles 16, ticks 14); readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Callout sits left of the red curve without covering it
+        comment: Callout sits in open space above the curves; no text collisions
       - id: VQ-03
         name: Element Visibility
         score: 6
@@ -75,7 +74,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Green/matte-red pair, separated and labelled
+        comment: Green/matte-red pair, separated in lightness and labelled in the
+          legend
       - id: VQ-05
         name: Layout & Canvas
         score: 4
@@ -90,11 +90,11 @@ review:
         comment: Credit score / Cumulative probability
       - id: VQ-07
         name: Palette Compliance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Divergence band uses the amber warning anchor as plain emphasis (defect
-          line)
+        passed: true
+        comment: Brand green first, Imprint matte red second; neutral ink-tinted band;
+          theme-correct backgrounds
     design_excellence:
       score: 11
       max: 20
@@ -104,22 +104,24 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Rounded, bordered callout on the elevated-bg token with bold statistic
-          text
+        comment: Rounded, bordered callout on the elevated-bg token with bold two-line
+          statistic text
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: Callout opens away from the curves; translucent band behind the connector
+        comment: Translucent neutral band behind the connector; callout placed in
+          the open upper-left region
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: Band + connector + callout make the max gap the focal point
+        comment: Band + connector + callout make the max gap the focal point; n shown
+          in legend labels
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -133,19 +135,20 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: C1-C4 met
+        comment: 'C1-C4 met: steps, legend, located max gap, D and p clear of both
+          curves'
       - id: SC-03
         name: Data Mapping
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: x axis fixed at 300 while the data starts near 435 (defect line)
+        passed: true
+        comment: Steps at the sample values; x range fitted to the data; y 0-1
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title; legend with n
+        comment: Mandated title; legend entries with n
     data_quality:
       score: 15
       max: 15
@@ -155,7 +158,7 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Separation, located max gap, convergence at 1
+        comment: Clear separation, located max gap, convergence at 1
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -167,7 +170,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: FICO-like scores; D and p computed (no Check values in Notes)
+        comment: FICO-like scores clamped to 300-850; D and p computed from the samples
+          (no Check values in Notes)
     code_quality:
       score: 10
       max: 10
@@ -177,7 +181,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top to bottom; short helpers above first use
+        comment: Top to bottom; short helpers (seeded generator, ECDF points, ECDF
+          lookup) above first use
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -195,13 +200,13 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity
+        comment: Appropriate complexity; no ECharts call computes a K-S statistic
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: '#container, animation:false, current API'
+        comment: '#container, animation:false, current ECharts 6 API'
     library_mastery:
       score: 6
       max: 10
@@ -211,31 +216,30 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Native step:'end' line series, declarative option
+        comment: Native step:'end' line series, declarative option with markArea/markPoint
+          on the divergence series
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: true
-        comment: markArea in data coordinates plus a markPoint callout label
+        comment: markArea band in data coordinates and markPoint rich callout label
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-567e6a01f7
-  last_kept:
-    pr: 22455
-    code: regression
-    note: '#22455 was kept because the review found it worse than the live version
-      here: D/p callout box flipped to the right of the connector and now covers a
-      segment of the rising red Bad customers curve (C4: statistic placed where it
-      covers neither curve) (callout at x≈640-650, y≈0.70-. Keep these as the live
-      version has them.'
+  rendered_at: '2026-12-16T19:20:00Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
+  - step-function
+  - layer-composition
   patterns:
   - data-generation
+  - explicit-figure
   dataprep:
   - cumulative-sum
+  - statistical-test
   styling:
+  - publication-ready
   - alpha-blending
