@@ -2,57 +2,47 @@ library: highcharts
 language: javascript
 specification_id: lightcurve-transit
 created: '2026-06-20T07:48:15Z'
-updated: '2026-06-20T08:07:31Z'
+updated: '2026-12-16T13:04:34Z'
 generated_by: claude-sonnet
-workflow_run: 27864484542
+workflow_run: 49801938409
 issue: 4559
-language_version: 22.22.3
-library_version: 12.6.0
+language_version: 22.23.5
+library_version: 13.1.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/lightcurve-transit/javascript/highcharts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/lightcurve-transit/javascript/highcharts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/lightcurve-transit/javascript/highcharts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/lightcurve-transit/javascript/highcharts/plot-dark.html
-quality_score: 80
+quality_score: 85
 review:
   strengths:
-  - Scatter and spline series hold the data; the limb-darkened transit model gives
-    a realistic 1.1% dip
-  - 'Error bar on every point at 0.45 opacity: points and dip stay readable through
-    them'
-  - Labelled dashed baseline gives the dip a reference
-  - Theme tokens throughout; Imprint positions 1 and 2 identical in both renders
+  - Scatter and spline series hold the data; the limb-darkened model is continuous
+    through all four contacts with a 1.1% depth
+  - Error bar on every point at 0.45 opacity keeps points and dip readable through
+    them
+  - Labelled dashed baseline in a reserved right margin gives the dip a reference
+    without touching the data
+  - Clean 0.005 flux ticks and a pinned palette colorScheme; theme tokens throughout,
+    Imprint positions 1 and 2 identical in both renders
+  - Data block of records with role constants carries model_flux per row, matching
+    the spec's columns
   weaknesses:
-  - 'DQ-03 (both): the model curve is discontinuous at the second and third contacts
-    — 0.98988 just inside |phase| = T23/2 but 0.98900 just outside — so the spline
-    drops into a notch about 0.0009 below the bottom at phase ±0.0315 → a continuous
-    model whose ingress starts at the limb-darkened edge depth (0.92 × DEPTH). Likely
-    cause: line 36 scales the ingress by DEPTH instead of DEPTH × 0.92.'
-  - 'SC-03 (both): the y-axis ticks fall at 0.0025 steps but are rounded to three
-    decimals, so 1.0075 reads ''1.008'', 1.0025 ''1.002'', 0.9975 ''0.998'', 0.9925
-    ''0.993'', 0.9875 ''0.988'', 0.9825 ''0.983'' and 0.9775 ''0.978'' (each off by
-    0.0005, uneven sequence) → round tick values a reader can read off, e.g. tickInterval
-    0.002 or four decimals. Likely cause: yAxis.labels.formatter `toFixed(3)` over
-    Highcharts'' automatic 0.0025 tick interval.'
-  - 'VQ-02 (both): the ''Baseline 1.000'' plotLine label at phase ~0.25-0.28 is crossed
-    by error-bar stems and sits among markers → keep the label clear of the marks,
-    e.g. a label background from t.pageBg or a position above the data band. Likely
-    cause: plotLines.label align right, y -6.'
-  - 'Suggestion: raise the subtitle from 13px to the library prompt''s 14px.'
+  - 'Suggestion: the model column is sampled only at the 300 observation phases; a
+    denser model grid would render the ingress corners more smoothly.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, correct.
-      Chrome: bold dark title 'Exoplanet Transit · lightcurve-transit · javascript · highcharts · anyplot.ai', soft-ink subtitle with depth 1.1% and T14 = 0.085 phase units, axis titles 'Orbital Phase' / 'Relative Flux', ticks -0.25…0.25 and 0.978…1.010, legend 'Observed Flux' / 'Transit Model' top right; 'Baseline 1.000' label at the right end of the dashed baseline, crossed by error-bar stems; all readable.
-      Data: 220 #009E73 points with translucent error bars; #C475FD spline model flat at 1.000 with a dip to ~0.989, showing small downward hooks at the second and third contacts (phase ±0.0315).
+      Background: warm off-white #FAF8F1.
+      Chrome: bold dark title 'Exoplanet Transit · lightcurve-transit · javascript · highcharts · anyplot.ai', 14px soft-ink subtitle with depth 1.1% and T14, axis titles 'Orbital Phase' / 'Relative Flux', y ticks 0.980…1.010 in clean 0.005 steps, x ticks -0.25…0.25, legend 'Observed Flux' / 'Transit Model' in an elevated box top right, 'Baseline 1.000' label in the right margin. All readable.
+      Data: 300 #009E73 points with translucent error bars; #C475FD model spline flat at 1.000, continuous ingress/egress into a limb-darkened bottom at ~0.989; no notches.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17, correct.
-      Chrome: title, subtitle, axis titles, ticks, legend and baseline label in light ink; no dark-on-dark text.
-      Data: identical #009E73 points and #C475FD model with the same contact hooks; error bars darker teal but visible.
+      Background: warm near-black #1A1A17.
+      Chrome: title, subtitle, axis titles, ticks, legend and baseline label in light ink; no dark-on-dark text; grid subtle.
+      Data: identical #009E73 points and #C475FD model; error bars render darker teal at the same opacity but stay visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -60,76 +50,75 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All sizes set explicitly (title 19px, subtitle 13px, axis titles
-          16px, ticks/legend 14px); everything readable in both themes
+        comment: Title 19px, subtitle 14px, axis titles 16px, ticks/legend 14px, baseline
+          label 12px; all readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: The 'Baseline 1.000' plotLine label at phase ~0.25-0.28 is crossed
-          by error-bar stems and sits among markers (defect line)
+        passed: true
+        comment: Baseline label now sits in the right margin, clear of markers and
+          error bars; no text collisions
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 220 points at radius 3.5 with error bars at 0.45 opacity; model spline
-          2.5px stands out; legend glyphs match the marks
+        comment: 300 points at radius 3.5 with error bars at 0.45 opacity; 2.5px model
+          spline stands out; legend glyphs match marks
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: '#009E73 points vs #C475FD model differ in hue and luminance; error
-          bars translucent'
+        comment: '#009E73 points vs #C475FD model differ in hue and luminance'
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Plot fills the landscape canvas, legend in the top-right margin,
-          balanced margins, nothing clipped
+        comment: Plot fills the landscape canvas; right margin holds the baseline
+          label and legend; nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Orbital Phase'' and ''Relative Flux'' are descriptive; both quantities
-          are dimensionless'
+        comment: '''Orbital Phase'' and ''Relative Flux'', both dimensionless quantities'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Imprint positions 1 and 2 (#009E73, #C475FD) identical in both renders;
-          #FAF8F1 / #1A1A17 backgrounds; chrome from tokens'
+        comment: 'Imprint positions 1 and 2 identical in both renders; #FAF8F1 / #1A1A17
+          backgrounds; chrome from tokens; colorScheme pinned'
     design_excellence:
-      score: 9
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 4
+        score: 5
         max: 8
         passed: true
-        comment: 'Style-guide baseline: tokens, Imprint, explicit sizes, elevated
-          legend box; nothing decided beyond it'
+        comment: Title/subtitle hierarchy with the physical parameters (depth 1.1%,
+          T14) in the subtitle; elevated legend box
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 3
         max: 6
-        passed: false
-        comment: 'Baseline: no plot border, subtle grid on both axes; nothing beyond'
+        passed: true
+        comment: Baseline label placed in a reserved right margin clear of the data;
+          y tick interval 0.005 chosen for this flux range
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: 'Implementation-chosen emphasis: labelled dashed baseline the dip
-          reads against, subtitle with depth 1.1% and T14'
+        comment: Labelled dashed baseline the dip reads against, chosen beyond the
+          Notes
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -143,24 +132,24 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Relative flux with dip downward, phase-folded axis, error bar on
-          every point, model curve over the scatter
+        comment: Relative flux with downward dip (C1), phase-folded axis (C2), error
+          bar per point (C3), smooth model over the scatter (C4)
       - id: SC-03
         name: Data Mapping
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: 'Y tick labels at 0.0025 steps rounded to three decimals: 1.0075
-          reads ''1.008'', 1.0025 ''1.002'', 0.9925 ''0.993'' (defect line)'
+        passed: true
+        comment: Marks at their values; y ticks at clean 0.005 steps read exactly;
+          model spline shows no overshoot at the contacts
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
         comment: Title format correct with descriptive prefix; legend 'Observed Flux'
-          / 'Transit Model'; baseline line carries a direct label
+          / 'Transit Model'
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -168,23 +157,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Flat baseline, ingress, limb-darkened bottom, egress, scatter of
-          ~0.24% against a 1.1% dip
+        comment: Flat baseline, ingress, limb-darkened bottom, egress, ~0.24% scatter
+          against a 1.1% dip
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Exoplanet transit photometry, 3.52-day period (hot-Jupiter-like),
-          neutral science
+        comment: Exoplanet transit photometry, 3.52-day hot-Jupiter-like period
       - id: DQ-03
         name: Appropriate Scale
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: 'The model is discontinuous at second/third contact: 0.98988 just
-          inside |p| = T23/2, 0.98900 just outside, so the curve dips into a notch
-          at phase ±0.0315 (defect line); depth 1.1% and baseline otherwise correct'
+        passed: true
+        comment: Model continuous at all contacts (ingress scaled by 0.92 x DEPTH);
+          bottom at ~0.989 = 1.1% depth, checked in render and code
     code_quality:
       score: 10
       max: 10
@@ -194,8 +181,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top to bottom; rand/randn (harness-allowed LCG) and a short transitModel
-          helper above first use
+        comment: Top to bottom; LCG and short transitModel helper above use; data
+          block of records
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -213,15 +200,15 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Error bars as two combined renderer paths; Highcharts core has no
-          errorbar series, so this is justified
+        comment: Error bars as two combined renderer paths; the errorbar series lives
+          in highcharts-more, which is not loaded
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'Renders into #container, animation disabled, harness saves PNG +
-          HTML'
+        comment: 'Renders into #container, animation disabled, palette colorScheme
+          pinned'
     library_mastery:
       score: 4
       max: 10
@@ -231,31 +218,30 @@ review:
         score: 3
         max: 5
         passed: true
-        comment: Correct Highcharts.chart config with scatter and spline series holding
-          the data; renderer error bars are a small extra
+        comment: scatter and spline series hold the data; renderer error bars are
+          a small extra
       - id: LM-02
         name: Distinctive Features
         score: 1
         max: 5
         passed: true
-        comment: Generic usage; yAxis.plotLines with a label is the ordinary reference-line
-          call
+        comment: yAxis.plotLines with label is the ordinary reference-line call; nothing
+          beyond
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-61624e3655
-  last_kept:
-    pr: 21526
-    code: regression
-    note: '#21526 was kept because the review found it worse than the live version
-      here: The dashed baseline reference line lost its ''Baseline 1.000'' direct
-      label and now has no key (dashed line at flux 1.000 across the transit window,
-      both renders). Keep these as the live version has them.'
+  rendered_at: '2026-12-16T13:00:58Z'
 impl_tags:
   dependencies: []
   techniques:
-  - html-export
+  - error-bars
+  - reference-lines
+  - custom-renderer
   patterns:
   - data-generation
-  dataprep: []
+  - seeded-rng
+  dataprep:
+  - phase-folding
   styling:
+  - publication-ready
   - alpha-blending
