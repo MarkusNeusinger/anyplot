@@ -12,33 +12,37 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-mult
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-multi/javascript/highcharts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/line-multi/javascript/highcharts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/line-multi/javascript/highcharts/plot-dark.html
-quality_score: 89
+quality_score: 88
 review:
   strengths:
-  - Every series is separated three ways (Imprint color, dashStyle Solid/ShortDash/Dot/LongDash,
-    distinct marker shape), and the legend glyphs reproduce all three
+  - Every series is told apart three ways (Imprint color, dashStyle Solid/ShortDash/Dot/LongDash,
+    distinct marker symbol), and the legend glyphs carry color and marker
   - 'All chrome threaded through ANYPLOT_TOKENS with explicit font sizes: fully legible
     on #FAF8F1 and #1A1A17, categorical colors identical across renders'
-  - 'Focal point: a ''Summer'' plotBand over Jun-Aug and a bold ''Miami peak: 30°C''
-    data label on the heaviest line'
-  - 'Native Highcharts idioms: plotBands with label, per-point dataLabels, shared
-    tooltip with valueSuffix, hover state deltas'
+  - 'Native Highcharts idioms: per-point dataLabels, per-series dashStyle and marker.symbol,
+    plotBands with a label, shared tooltip with valueSuffix, hover state deltas'
   - Realistic, neutral dataset (four US cities' monthly mean temperatures) that shows
     crossings, convergence and very different amplitudes
   weaknesses:
-  - 'Suggestion: pin palette: { colorScheme: t.theme } so the HTML''s default-colored
-    parts (tooltip, marker outlines) follow the page theme instead of the viewer''s
-    OS setting.'
+  - 'CQ-05 (code): palette.colorScheme is left at its default "light dark", so in
+    Highcharts 13 the HTML''s default-colored parts (tooltip, marker outlines) follow
+    the viewer''s OS setting instead of the page theme → palette: { colorScheme: t.theme
+    }. Likely cause: the chart options lack the palette key the library rules require.'
+  - 'Suggestion: a dash pattern in the legend glyphs is hard to see at their short
+    length; a wider legend symbol (legend.symbolWidth) would show each series'' dash
+    style next to its marker.'
+  - 'Suggestion: the y-axis runs down to -10 °C while the lowest value is -4 °C; letting
+    the axis start at -5 would give the lines a little more height.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1.
-      Chrome: bold dark title 'line-multi · javascript · highcharts · anyplot.ai' centered at top; y-axis title 'Average Temperature (°C)' and x-axis title 'Month' in soft ink; ticks -10..35 and Jan..Dec readable; subtle horizontal gridlines; a light grey plotBand Jun-Aug labelled 'Summer' at its top; bold 'Miami peak: 30°C' label above Miami's July point; bottom-centred legend New York / Los Angeles / Chicago / Miami. All text readable, no light-on-light.
-      Data: four lines - New York solid with circles in #009E73 (first series), Los Angeles short-dash with diamonds in lavender, Chicago dotted with squares in blue, Miami long-dash with triangles in ochre and a heavier stroke. NY and LA markers coincide at Aug (24 °C).
+      Chrome: bold dark title 'line-multi · javascript · highcharts · anyplot.ai' centered at top; y-axis title 'Average Temperature (°C)' and x-axis title 'Month' in soft ink; ticks -10..35 and Jan..Dec readable; subtle horizontal gridlines; a light grey Jun-Aug plot band labelled 'Summer' at its top; bold 'Miami peak: 30°C' label above Miami's July point; bottom-centred legend New York / Los Angeles / Chicago / Miami. All text readable, no light-on-light.
+      Data: four lines - New York solid with circles in #009E73 (first series), Los Angeles short-dash with diamonds in lavender, Chicago dotted with squares in blue, Miami long-dash with triangles in ochre and a heavier stroke. New York and Los Angeles markers coincide at Aug (24 °C).
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: same title, axis titles, ticks, band label and peak label in light ink, all clearly readable; grid subtle; plotBand a slightly lighter grey; legend text light. No dark-on-dark.
+      Chrome: same title, axis titles, ticks, band label and peak label in light ink, all clearly readable; grid subtle; plot band a slightly lighter grey; legend text light. No dark-on-dark.
       Data: categorical colors identical to the light render; brand green clearly visible.
       Legibility verdict: PASS
   criteria_checklist:
@@ -51,29 +55,29 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit sizes (title 22px, axis titles 16px, ticks/legend 14px,
-          data label 13px, band label 12px); all text readable in both themes
+        comment: 'Explicit sizes (title 22px, axis titles 16px, ticks/legend 14px,
+          peak label 13px, band label 12px); all text readable on #FAF8F1 and #1A1A17'
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; New York and Los Angeles markers coincide in
-          August (both 24 °C), which the spec's C6 permission covers
+        comment: No text collisions; New York and Los Angeles coincide at Aug (24
+          °C), which the spec's C6 permission covers
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Line width 3-4 px with radius-5 markers suit 12 points per series;
-          legend glyphs show color, dash style and marker shape in both themes
+        comment: 3-4 px lines with radius-5 markers suit 12 points per series; legend
+          glyphs show color and marker shape in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Color is backed by dash style and marker shape; good contrast on
-          both surfaces
+        comment: Color backed by dash style and marker shape; good contrast on both
+          surfaces
       - id: VQ-05
         name: Layout & Canvas
         score: 4
@@ -91,8 +95,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Imprint in canonical order (#009E73 first, then lavender, blue,
-          ochre), identical in both renders; backgrounds #FAF8F1 / #1A1A17'
+        comment: 'Imprint in canonical order (#009E73 first, lavender, blue, ochre),
+          identical in both renders; backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
       score: 12
       max: 20
@@ -102,21 +106,21 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Beyond baseline: four-way redundant styling (color + dash + marker)
-          and a heavier Miami stroke establish a hierarchy'
+        comment: 'Beyond baseline: a heavier stroke on the warmest series sets a visual
+          hierarchy over the color + dash + marker encoding'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: Theme-token plot band kept subtle behind the data, band label tucked
+        comment: Theme-token season band kept subtle behind the data, band label tucked
           at the top edge, peak label placed clear of the line
       - id: DE-03
         name: Data Storytelling
         score: 4
         max: 6
         passed: true
-        comment: 'Self-chosen focal point: a shaded season band plus a bold ''Miami
+        comment: 'Self-chosen focal point: a shaded summer band plus a bold ''Miami
           peak: 30°C'' callout on the highest series'
     spec_compliance:
       score: 15
@@ -140,15 +144,15 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Month on x, temperature on y, all points visible at their values,
-          automatic limits
+        comment: Month on x, temperature on y, every point at its value, automatic
+          limits
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
         comment: Title in the mandated format; legend names all four cities with matching
-          swatches
+          glyphs
     data_quality:
       score: 15
       max: 15
@@ -158,23 +162,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows crossing, convergence, near-coincidence and very different
-          levels/amplitudes across four series
+        comment: Shows crossings, convergence, near-coincidence and very different
+          levels and amplitudes across four series
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral, real-world average monthly temperatures of four US cities
+        comment: Neutral, real-world monthly mean temperatures of four US cities
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Values plausible for each city's climate (Miami 20-30 °C, Chicago
-          -4 to 24 °C)
+        comment: 'Checked against climate normals: Miami 20-30 °C, Chicago -4 to 24
+          °C, New York -1 to 25 °C, Los Angeles 14-24 °C; all plausible'
     code_quality:
-      score: 10
+      score: 9
       max: 10
       items:
       - id: CQ-01
@@ -182,7 +186,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top-to-bottom, no functions beyond arrow callbacks passed to map/forEach
+        comment: Top to bottom; arrow callbacks passed to map only
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -194,7 +198,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: No imports; uses the harness globals only
+        comment: No imports; harness globals only
       - id: CQ-04
         name: Code Elegance
         score: 2
@@ -203,10 +207,11 @@ review:
         comment: Appropriate complexity, no fake UI
       - id: CQ-05
         name: Output & API
-        score: 1
+        score: 0
         max: 1
-        passed: true
-        comment: 'Renders into #container, animation disabled, current API'
+        passed: false
+        comment: 'palette: { colorScheme: t.theme } is not pinned, which the Highcharts
+          13 library rules require (defect line)'
     library_mastery:
       score: 7
       max: 10
@@ -217,21 +222,21 @@ review:
         max: 5
         passed: true
         comment: 'Idiomatic options API: colors: t.palette, plotOptions.series defaults,
-          per-point data-label objects'
+          per-point data-label objects, per-series dashStyle and marker.symbol'
       - id: LM-02
         name: Distinctive Features
         score: 3
         max: 5
         passed: true
-        comment: plotBands with label, per-point dataLabels, per-series dashStyle,
-          shared tooltip with valueSuffix, hover state deltas
+        comment: plotBands with a label, per-point dataLabels, shared tooltip with
+          valueSuffix, hover state deltas
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-61624e3655
   last_kept:
-    pr: 21551
+    pr: 22474
     code: no_visible_improvement
-    note: '#21551 was kept because the review saw no visible improvement over the
+    note: '#22474 was kept because the review saw no visible improvement over the
       live version.'
 impl_tags:
   dependencies: []
