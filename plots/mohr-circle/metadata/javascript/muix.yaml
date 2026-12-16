@@ -2,49 +2,42 @@ library: muix
 language: javascript
 specification_id: mohr-circle
 created: '2026-08-26T09:11:17Z'
-updated: '2026-10-24T11:09:52Z'
-generated_by: gemini-4-argon
-adopted_from: 5b2bcb3e5e4dc5b3685a669c07cf3ab1b9918f69 (5b2bcb3e5e4dc5b3685a669c07cf3ab1b9918f69)
-workflow_run: 40088088412
+updated: '2026-12-16T13:44:09Z'
+generated_by: claude-sonnet
+workflow_run: 49809546060
 issue: 4432
-language_version: 22.23.3
-library_version: 9.16.0
+language_version: 22.23.5
+library_version: 9.18.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/mohr-circle/javascript/muix/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/mohr-circle/javascript/muix/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/mohr-circle/javascript/muix/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/mohr-circle/javascript/muix/plot-dark.html
-quality_score: 79
+quality_score: 86
 review:
   strengths:
-  - Uses the MUI X v9 composition API (ChartsContainer with ChartsXAxis/ChartsYAxis,
-    ChartsGrid, ChartsReferenceLine) with axis height/width bands sized as the library
-    prompt advises
-  - 'All derived values are computed from the stress state, not placed: C = 37, R
-    = 48.9, σ1 = 85.9 MPa, σ2 = −11.9 MPa, τmax = 48.9 MPa and 2θp = 41° check out
-    against the render'
-  - Equal data ranges on a square drawing area make the circle a true circle; A and
-    B sit at opposite ends of the dashed diameter through C, and the 2θp arc spans
-    exactly from the σ1 axis to the CA line
-  - 'Clear hierarchy: Imprint green circle with a faint fill, stress points A/B in
-    the second Imprint color, principal and shear landmarks in ink with page-colored
-    halos'
-  - Theme tokens threaded through every custom element (ink, inkSoft, grid, pageBg
-    halos), so both renders are fully legible with identical data colors
+  - 'The library draws the data: the circle as two sampled line series, the principal
+    axis and A-B diameter as line series, the landmarks and A/B as scatter series,
+    composed in ChartsContainer with LinePlot and ScatterPlot'
+  - Uses useXScale/useYScale inside the container to place the 2θp arc (a single SVG
+    arc command) and the value labels in data coordinates
+  - 'All derived values are computed from the stress state: C = 37, R = 48.9, σ1 =
+    85.9, σ2 = −11.9, τmax = 48.9 MPa, 2θp = 41°, and they read correctly off the
+    axes'
+  - Equal data ranges on a square drawing area make a true circle; A and B sit at
+    opposite ends of the diameter through C and the arc spans exactly from the σ1
+    axis to CA
+  - Theme tokens threaded through every element (ink, inkSoft, grid), so both renders
+    are fully legible with identical data colors
   - Realistic, neutral engineering scenario (steel drive shaft under bending plus
     torsion) with plausible MPa magnitudes
   weaknesses:
-  - 'CQ-04 (code): the 2θp arc is built by a hand-written 33-point polyline loop (lines
-    92-98) → one SVG elliptical-arc command `M x0 y0 A r r 0 0 0 x1 y1` with r = |xScale(center
-    + arcRadius) − cx|. Likely cause: the ARC_STEPS sampling loop.'
-  - 'VQ-05 (both): the axis range is padded by 0.68·R on each side (σ −40…118, τ −82…82),
-    so the circle spans only about 60% of the plot width and the outer bands are empty
-    grid → pad about 0.5·R, which still leaves room for the σ1 label (−0.18·R per
-    side). Likely cause: PAD_RATIO = 0.68.'
-  - 'LM-01, LM-02 (code): the file draws the data: the circle, the σ1-σ2 diameter,
-    the landmark dots and A/B are raw SVG <circle>/<line> elements in MohrAnnotations
-    (lines 120-176) beside `series={[]}` (line 290) → hand the points to a `type:
-    "scatter"` series and the sampled circle to a `type: "line"` series inside ChartsContainer
-    with ScatterPlot/LinePlot. Likely cause: the custom SVG layer drawing every mark.'
+  - 'CQ-04 (code): `strokeWidth` (3.5 / 4) and `strokeDasharray: "7 6"` passed on
+    the line series objects (lines 87-95) are not line-series options in MUI X v9
+    and have no effect: the A-B diameter renders solid and the circle and principal
+    axis at the default 2 px in both renders → style the lines through the supported
+    path, e.g. `sx` on ChartsContainer with `[`.MuiLineElement-series-state-diameter`]:
+    { strokeDasharray: "7 6" }` and per-series stroke widths, or drop the dead props.
+    Likely cause: SVG attributes written as series fields.'
   - 'Suggestion: write the shear landmark as τmax (or τₘₐₓ) instead of the code-style
     ''τ_max'', matching the Unicode subscripts of σ₁ and σ₂.'
   - 'Suggestion: use the Unicode minus (−) in the value labels (''σ₂ = −11.9'', ''B(0,
@@ -52,18 +45,18 @@ review:
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 across the 2400x2400 canvas.
-      Chrome: bold dark-ink title "Steel Drive Shaft, Bending + Torsion · mohr-circle · javascript · muix · anyplot.ai" centered at ~68% width; axis titles "Normal Stress σ (MPa)" and "Shear Stress τ (MPa)" in dark ink; tick labels −40…110 and −80…80 in soft ink; subtle grid; reference lines at τ = 0 and σ = 37 in grid tone. All readable.
-      Data: #009E73 circle (3.5 px stroke, faint green fill) centered at (37, 0), R = 48.9; thick ink σ2-σ1 diameter; ink landmark dots with halos at σ1 = 85.9, σ2 = −11.9, ±τmax = ±48.9, each labeled; A(74, 32) and B(0, −32) in Imprint purple joined by a dashed ink diameter through the C(37, 0) dot; soft-ink arc from the σ axis to the CA line labeled "2θp = 41°". No overlaps, nothing clipped; wide empty grid bands around the circle.
+      Chrome: bold dark-ink title "Steel Drive Shaft, Bending + Torsion · mohr-circle · javascript · muix · anyplot.ai" centered at about 68% width; axis titles "Normal Stress σ (MPa)" and "Shear Stress τ (MPa)" in dark ink; tick labels −30…110 and −70…70 in soft ink; subtle grid; reference lines at τ = 0 and σ = 37 in grid tone. All readable.
+      Data: #009E73 circle (about 2 px stroke, no fill) centered at (37, 0), R = 48.9, filling about two thirds of the plot; solid ink σ2-σ1 line; ink landmark dots at σ1 = 85.9, σ2 = −11.9, ±τmax = ±48.9, each labeled; A(74, 32) and B(0, −32) in Imprint purple joined by a solid ink diameter through the C(37, 0) dot; soft-ink arc from the σ axis to CA labeled "2θp = 41°". No overlaps, nothing clipped.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, axis titles and tick labels flip to light ink; grid and reference lines subtle but visible. No dark-on-dark text.
-      Data: circle green and A/B purple identical to the light render; landmark dots, diameter and dashed line flip to light ink with dark halos; arc and C/2θp labels in light soft ink.
+      Chrome: title, axis titles and tick labels in light ink; grid and reference lines subtle but visible. No dark-on-dark text.
+      Data: circle green and A/B purple identical to the light render; landmark dots and both diameters flip to light ink; arc and C/2θp labels in light soft ink.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -71,8 +64,8 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit sizes (title 18 px, axis titles 18 px, ticks 16 px, annotations
-          15-17 px CSS); all text readable in both themes
+        comment: Explicit CSS sizes (title 18 px, axis titles 18 px, ticks 16 px,
+          annotations 15-17 px); all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
@@ -85,8 +78,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 10 px landmark dots with page-colored halos and a 3.5 px circle stroke;
-          prominent for a 7-mark chart
+        comment: 10 px landmark and state dots, a clearly visible circle stroke; prominent
+          for a 7-mark chart
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -96,17 +89,18 @@ review:
           CVD-safe
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: Axis range padded by 0.68·R per side leaves wide empty bands around
-          the circle (defect line)
+        passed: true
+        comment: Axis range padded by 0.5·R; circle fills about two thirds of the
+          square plot, σ1/σ2 labels use the side bands; remaining vertical margin
+          is the equal-aspect margin C6 permits
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Axis titles as the Notes ask, with MPa
+        comment: Normal Stress σ (MPa) / Shear Stress τ (MPa) as the Notes ask
       - id: VQ-07
         name: Palette Compliance
         score: 2
@@ -124,22 +118,22 @@ review:
         max: 8
         passed: false
         comment: 'Deliberate typographic hierarchy: bold 17 px landmark values, 16
-          px state labels, softer 15 px C and 2θp labels; page-colored halos on the
-          dots'
+          px state labels, softer 15 px C and 2θp labels in inkSoft'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: false
         comment: Per-landmark label anchoring (σ2 end-anchored left, σ1 right, τ labels
-          beside their dots) and a faint 7% fill that lifts the circle off the grid
+          beside their dots, B below-left); no other refinement beyond the baseline
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: false
-        comment: The thick σ2-σ1 diameter makes the principal axis the focal line;
-          color separates the given state (A/B) from derived landmarks
+        comment: Color separates the given state (A/B) from the derived landmarks
+          (ink); the intended weight/dash hierarchy between principal axis and state
+          diameter does not show in the render
     spec_compliance:
       score: 15
       max: 15
@@ -155,17 +149,17 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Circle at the mean with the Notes radius, equal aspect, σ1/σ2 on
-          the axis, ±τmax top and bottom, A and B on a diameter, 2θp arc at the center
-          spanning exactly the angle, axis labels, light grid and center reference
-          lines: all present (C1-C5)'
+        comment: Circle at the mean with the Notes radius, equal aspect, σ1/σ2 on
+          the axis, ±τmax top and bottom, A and B on a diameter through C, 2θp arc
+          at the center spanning exactly the angle, axis labels, light grid and reference
+          lines through the center (C1-C5)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: All marks placed through the axis scales at their computed values;
-          axes show the whole circle
+        comment: Circle sampled from the formula, all points placed by the axis scales
+          at their computed values; equal data ranges on a square drawing area
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -183,7 +177,7 @@ review:
         max: 6
         passed: true
         comment: Circle, one tensile and one compressive principal stress, shear extremes,
-          reference points and principal angle
+          reference points and the principal angle
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -196,8 +190,9 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Checked in render and code: C = 37, R = √2393 = 48.9, σ1 = 85.9,
-          σ2 = −11.9, τmax = 48.9, 2θp = atan2(32, 37) = 40.9° → 41°; all computed'
+        comment: 'Checked in render and code: C = 37, R = √(37²+32²) = 48.9, σ1 =
+          85.9, σ2 = −11.9, τmax = 48.9, 2θp = atan2(32, 37) = 40.9° → 41°; all computed,
+          none placed'
     code_quality:
       score: 9
       max: 10
@@ -226,8 +221,8 @@ review:
         score: 1
         max: 2
         passed: false
-        comment: 2θp arc written out as a 33-point polyline loop (lines 92-98) where
-          one SVG arc command draws it (defect line)
+        comment: strokeWidth and strokeDasharray on the line series (lines 87-95)
+          have no effect on the render (defect line)
       - id: CQ-05
         name: Output & API
         score: 1
@@ -236,42 +231,36 @@ review:
         comment: Default-exported component sized to ANYPLOT_SIZE, skipAnimation,
           current v9 API
     library_mastery:
-      score: 0
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 0
+        score: 4
         max: 5
         passed: false
-        comment: 'The file draws the data: circle, landmarks and A/B are raw SVG elements
-          beside an empty series list (defect line)'
+        comment: 'The library draws the data: line series for the circle halves and
+          diameters, scatter series for landmarks and A/B, composed in ChartsContainer
+          with LinePlot/ScatterPlot, ChartsGrid and ChartsReferenceLine'
       - id: LM-02
         name: Distinctive Features
-        score: 0
+        score: 2
         max: 5
         passed: false
-        comment: The file draws the data, so no LM credit
+        comment: useXScale/useYScale hooks drive an overlay (arc, labels) in the chart's
+          own coordinate system — the composition API's distinctive mechanism
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-56c14fb5c8
-  rendered_at: '2026-10-24T11:06:55Z'
-  last_kept:
-    pr: 20121
-    code: no_visible_improvement
-    note: '#20121 was kept because the review saw no visible improvement over the
-      live version.'
-  drawn_by_file: no_data
+  rendered_at: '2026-12-16T13:40:08Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
-  - layer-composition
-  - html-export
+  - custom-overlay
+  - reference-lines
   patterns:
-  - explicit-figure
+  - data-generation
   dataprep: []
   styling:
-  - alpha-blending
-  - grid-styling
   - publication-ready
