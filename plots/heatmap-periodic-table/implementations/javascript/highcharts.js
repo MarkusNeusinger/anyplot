@@ -1,7 +1,7 @@
 // anyplot.ai
 // heatmap-periodic-table: Periodic Table Property Heatmap
 // Library: highcharts 13.1.1 | JavaScript 22.23.5
-// Quality: pending | Updated: 2026-12-16
+// Quality: 86/100 | Updated: 2026-12-16
 
 const t = window.ANYPLOT_TOKENS;
 const isDark = window.ANYPLOT_THEME === 'dark';
