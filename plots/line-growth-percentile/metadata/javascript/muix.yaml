@@ -20,9 +20,9 @@ review:
     so every layer shares the MUI X scales
   - v9 per-series sx selectors (data-series) give P50 a thicker, more opaque stroke
     and the patient line its emphasis without extra components
-  - Synthetic reference tracks WHO boys weight-for-age (P50 3.3 kg at birth, 9.6 kg
-    at 12 mo, 14.4 kg at 36 mo), generated deterministically from a median curve and
-    z-scores
+  - Synthetic reference tracks WHO boys weight-for-age (P50 3.3 kg at birth, ~9.6
+    kg at 12 mo, ~14.4 kg at 36 mo), generated deterministically from a median curve
+    and z-scores
   - Every chrome element (title, mono subtitle, HTML legend, axis labels, ticks, grid)
     is threaded through ANYPLOT_TOKENS and flips correctly between themes; skipAnimation
     set
@@ -36,14 +36,14 @@ review:
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, no white panel.
-      Chrome: bold dark title "line-growth-percentile · javascript · muix · anyplot.ai" top-left (~40 % width) over a grey mono subtitle (synthetic WHO-like reference, P3-P97, 0-36 mo, 12 visits 3.35 kg at 0 mo to 15.90 kg at 36 mo); HTML legend top-right (green dot "Patient weight (kg)", blue line "Median (P50)", blue swatch "Reference bands (P3-P97)"). Y axis "Patient weight (kg)" 0-18, x axis "Age (months)" 0-35, mono ticks, subtle horizontal grid, left and bottom axis lines. All text readable.
-      Data: seven blue (Imprint position 3) percentile curves fanning from ~2.5-4.1 kg at birth to ~11.3-17.5 kg at 36 mo, never crossing; five filled bands clearly graduated (outer P3-P10 / P90-P97 darkest, P10-P25 / P75-P90 medium, P25-P75 lightest); P50 thicker and opaque. Right-margin labels P3..P97 beside each curve end, P50 in bold ink. Brand-green #009E73 patient line with 12 ringed circular markers rising from the median at birth past P75 by 36 mo.
+      Chrome: bold dark title "line-growth-percentile · javascript · muix · anyplot.ai" top-left over a grey mono subtitle (WHO-like reference, synthetic, P3–P97, 0–36 mo · 12 visits, 3.35 kg at 0 mo → 15.90 kg at 36 mo); HTML legend top-right (green dot "Patient weight (kg)", blue line "Median (P50)", blue swatch "Reference bands (P3–P97)"). Y axis "Patient weight (kg)" 0–18, x axis "Age (months)" 0–35, mono tick labels, subtle horizontal grid, left and bottom axis lines. All text readable.
+      Data: seven Imprint-blue percentile curves fanning from ~2.5–4.1 kg at birth to ~11.3–17.5 kg at 36 mo, never crossing; five filled bands graduated (outer P3–P10 / P90–P97 darkest, middle P25–P75 lightest); P50 thicker and opaque. Right-margin labels P3..P97 beside each curve end, P50 in bold ink. Brand-green #009E73 patient line with 12 ringed circular markers rising from the median at birth past P75 by 36 mo.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, legend text and axis titles in light ink; subtitle and ticks in light grey; grid subtle but visible. No dark-on-dark text; the P50 label switches to light ink.
-      Data: identical blue curves and green patient line/markers (marker ring now the dark page colour). The band steps now separate on the dark page: the outer bands read as a lighter slate-blue, the P10-P25 / P75-P90 bands a step darker, the P25-P75 band nearly the page tone.
+      Chrome: title, legend text and axis titles in light ink; subtitle and tick labels in light grey; grid subtle but visible. No dark-on-dark text; P50 label switches to light ink.
+      Data: identical blue curves and green patient line/markers (marker ring now in the dark page colour). Band steps remain distinguishable: outer bands a lighter slate-blue, P10–P25 / P75–P90 a step darker, P25–P75 nearly the page tone.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -55,22 +55,21 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit sizes per the library prompt (title 22, axis titles 16,
-          ticks and right-margin labels 14, P50 label 16 CSS px); all text readable
-          in both themes
+        comment: Explicit sizes (title 22, axis titles 16, ticks and right-margin
+          labels 14, P50 label 16 CSS px); all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; right-margin labels clear of each other; patient
-          line touching the median hides nothing
+        comment: No text collisions; right-margin labels P3..P97 clear of each other;
+          patient line running along the median hides nothing
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 12 sparse patient markers prominent (r 6.2, page-coloured ring);
+        comment: 12 sparse patient markers prominent (r 6.2 with a page-coloured ring);
           percentile strokes thin but visible; legend glyphs visible and matching
           in both themes
       - id: VQ-04
@@ -78,14 +77,14 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Brand green against blue, CVD-safe; no red-green signal
+        comment: Brand green against Imprint blue, CVD-safe; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800 canvas, drawing fills it; balanced axis labels; labels
-          fit the right margin; nothing cut off
+        comment: 3200x1800 canvas, drawing fills it; balanced axis titles; right-margin
+          labels fit; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -97,8 +96,9 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Patient series #009E73; blue Imprint position 3 for the boy''s reference
-          per the spec''s gender convention; #FAF8F1 / #1A1A17 backgrounds'
+        comment: 'Patient series #009E73 (position 1); reference in Imprint blue (position
+          3) per the spec''s boys convention; #FAF8F1 / #1A1A17 backgrounds; colors
+          identical across themes'
     design_excellence:
       score: 12
       max: 20
@@ -125,7 +125,7 @@ review:
         max: 6
         passed: false
         comment: Subtitle states the patient's trajectory (3.35 kg at 0 mo to 15.90
-          kg at 36 mo), making the upward percentile drift the focal point
+          kg at 36 mo), making the upward drift across percentiles the focal point
     spec_compliance:
       score: 15
       max: 15
@@ -135,7 +135,8 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Growth chart: percentile curves, filled bands, patient overlay'
+        comment: 'Growth chart: percentile curves, filled bands, connected patient
+          overlay'
       - id: SC-02
         name: Required Features
         score: 4
@@ -143,15 +144,15 @@ review:
         passed: true
         comment: 'All Notes bullets and C1-C5 met: ordered non-crossing curves, bands
           graduated darker at the extremes in both themes (opacity 0.38/0.26/0.13),
-          thicker P50, right-margin labels, contrasting connected patient markers,
-          age in months'
+          thicker opaque P50, right-margin labels at each curve end, contrasting connected
+          patient markers, age in months'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Linear curves through the reference points, no overshoot; markers
-          at their values; full range shown
+        comment: Linear segments through 37 monthly reference points, no overshoot;
+          markers at their values; full range shown
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -181,8 +182,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Checked in code and render: P50 3.3 kg at 0 mo, 9.6 kg at 12 mo,
-          14.4 kg at 36 mo (WHO boys: 3.3 / 9.6 / 14.3); P3 about 2.5 kg at birth;
+        comment: 'Checked in code and render: P50 3.3 kg at 0 mo, ~9.6 kg at 12 mo,
+          ~14.4 kg at 36 mo (WHO boys 3.3 / 9.6 / 14.3); P3 about 2.5 kg at birth;
           plausible'
     code_quality:
       score: 10
@@ -193,8 +194,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat module-level code; the two small components exist to read the
-          MUI X scale hooks, which the library asks for
+        comment: Flat module-level code; BandLayer and PercentileLabels are layer
+          components reading the MUI X scale hooks, which the library asks for
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -242,6 +243,11 @@ review:
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-56c14fb5c8
   rendered_at: '2026-12-12T19:20:50Z'
+  last_kept:
+    pr: 22467
+    code: no_visible_improvement
+    note: '#22467 was kept because the review saw no visible improvement over the
+      live version.'
 impl_tags:
   dependencies: []
   techniques:
