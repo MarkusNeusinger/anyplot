@@ -2,7 +2,7 @@
 // bar-3d-categorical: 3D Bar Chart for Categorical Comparison
 // Library: chartjs 4.6.1 | JavaScript 22.23.5
 // Quality: 79/100 | Updated: 2026-12-15
-//# anyplot-orientation: square
+//# anyplot-orientation: landscape
 
 // Chart.js has no native 3D chart type — this hand-builds an isometric bar
 // chart (custom camera basis, true perspective projection, painter's-algorithm
@@ -194,7 +194,7 @@ const MARGIN = 0.2; // room for tick labels, axis titles, and value labels
 let halfX = ((maxX - minX) / 2) * (1 + MARGIN);
 let halfY = ((maxY - minY) / 2) * (1 + MARGIN);
 const midX = (minX + maxX) / 2, midY = (minY + maxY) / 2;
-const TARGET_ASPECT = 1.0; // square mount — the perspective box is roughly square
+const TARGET_ASPECT = 1.85; // landscape mount (chart area under the title) — the scene is wider than tall
 if (halfX / halfY < TARGET_ASPECT) halfX = halfY * TARGET_ASPECT; else halfY = halfX / TARGET_ASPECT;
 
 // --- Mount --------------------------------------------------------------
