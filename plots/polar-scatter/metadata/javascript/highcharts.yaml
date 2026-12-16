@@ -2,45 +2,41 @@ library: highcharts
 language: javascript
 specification_id: polar-scatter
 created: '2026-09-05T11:46:28Z'
-updated: '2026-09-05T12:01:09Z'
+updated: '2026-12-16T13:57:24Z'
 generated_by: claude-sonnet
-workflow_run: 33963826994
+workflow_run: 49812322948
 issue: 2023
-language_version: 22.23.2
-library_version: 12.6.0
+language_version: 22.23.5
+library_version: 13.1.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/polar-scatter/javascript/highcharts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/polar-scatter/javascript/highcharts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/polar-scatter/javascript/highcharts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/polar-scatter/javascript/highcharts/plot-dark.html
-quality_score: 83
+quality_score: 84
 review:
   strengths:
   - Each observation is a real data-bound core scatter point on fixed-extent hidden
     axes, so hover tooltips show bearing and speed in the HTML
   - Compass orientation (0° = N, clockwise) with bold N…NW labels matches how wind
     direction is read
-  - Ring labels (6/12/18/24 m/s) are anchored in the SE sector that no data occupies,
-    so the scale never collides with markers
+  - Ring labels (6/12/18/24 m/s) sit in the SE sector that holds no data, so the scale
+    never collides with markers
   - Color plus marker shape encode time of day redundantly; 0.85 fill alpha with a
     page-colored outline keeps single markers visible in the clusters
-  - All chrome is threaded through the theme tokens; data colors identical in both
-    renders
+  - All chrome threaded through the theme tokens, with palette.colorScheme pinned;
+    data colors identical in both renders
   weaknesses:
-  - 'CQ-05 (code): the chart options carry no palette.colorScheme, so Highcharts''
-    default ''light dark'' scheme follows the OS setting instead of the render''s
-    theme, against the library prompt''s pin rule → add palette: { colorScheme: t.theme
-    }. Likely cause: the option was never set in the Highcharts.chart config.'
-  - 'VQ-05 (both): the polar disc spans about 1650 of 2400 px with roughly 300 px
-    of empty canvas between the subtitle and the N label and about 250 px between
-    S and the legend → a disc closer to 80-85 % of the canvas (about +200 px diameter).
-    Likely cause: chart.margin [150, 110, 110, 110] plus the −60 px inset on outerR.'
-  - 'Suggestion: give the dominant south-westerly regime a little more presence in
-    the subtitle wording so the reader knows which cluster is primary.'
+  - 'CQ-04 (code): hexToRgba (lines 145-152) parses the hex string by hand to build
+    an rgba() fill, which the core Highcharts.color(color).setOpacity(alpha).get()
+    computes in one call → replace the helper with that call. Likely cause: a hand-written
+    color conversion.'
+  - 'Suggestion: name the dominant south-westerly regime in the subtitle so the reader
+    knows which cluster is primary.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: bold title 'polar-scatter · javascript · highcharts · anyplot.ai' and grey subtitle 'Wind bearing and speed from 130 station observations'; bold compass labels N/NE/E/SE/S/SW/W/NW outside the rim; four light grey rings with labels 6/12/18/24 m/s in the SE sector; eight light spokes; heavier outer rim; legend at the bottom (Morning, Afternoon, Evening, Night). All readable.
-      Data: 130 markers in two clusters, a dense south-westerly one at 10-22 m/s and a lighter north-easterly one at 3-12 m/s. Morning = #009E73 circles, Afternoon = lavender diamonds, Evening = blue squares, Night = ochre triangles; 0.85 fill alpha with a thin page-colored outline.
+      Chrome: bold title 'polar-scatter · javascript · highcharts · anyplot.ai' and grey subtitle 'Wind bearing and speed from 130 station observations'; bold compass labels N/NE/E/SE/S/SW/W/NW just outside the rim; four light grey rings labelled 6/12/18/24 m/s along the SE spoke; eight light spokes; heavier outer rim; legend at the bottom (Morning, Afternoon, Evening, Night). The disc fills about 80 % of the square canvas. All readable.
+      Data: 130 markers in two clusters, a dense south-westerly one at about 8-22 m/s and a lighter north-easterly one at about 3-13 m/s. Morning = #009E73 circles, Afternoon = lavender diamonds, Evening = blue squares, Night = ochre triangles; 0.85 fill alpha with a thin page-colored outline.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
@@ -50,7 +46,7 @@ review:
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -58,43 +54,43 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title, subtitle, bold compass labels, ring labels and legend all
-          set explicitly and readable in both themes
+        comment: Title 22px, subtitle 14px, bold 16px compass labels, 13px ring labels
+          and 14px legend all explicitly set and readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; ring labels sit in the empty SE sector clear
-          of all markers
+        comment: No text collisions; ring labels sit in the data-free SE sector; marker
+          overlap in the clusters is permitted (C6)
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
         comment: 130 markers at radius 6 with 0.85 fill alpha and a page-colored outline;
-          legend glyphs match marks in both themes
+          legend glyphs match the marks in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Color plus shape encode the category (circle/diamond/square/triangle),
+        comment: Category carried by color plus shape (circle, diamond, square, triangle);
           CVD-safe
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: Polar disc spans only about two thirds of the square canvas, with
-          wide empty bands above N and below S (defect line)
+        passed: true
+        comment: Polar disc now spans about 80 % of the square canvas with compact
+          bands above N and below S
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Compass labels N…NW and ring labels with units (6/12/18/24 m/s);
-          subtitle names the measured quantities
+        comment: Compass labels N…NW and ring labels with units (m/s); subtitle names
+          bearing and speed
       - id: VQ-07
         name: Palette Compliance
         score: 2
@@ -117,7 +113,7 @@ review:
         name: Visual Refinement
         score: 3
         max: 6
-        passed: false
+        passed: true
         comment: 'Above baseline: ring labels placed at 145° in the data-free sector,
           a heavier outer rim than the inner rings'
       - id: DE-03
@@ -125,8 +121,8 @@ review:
         score: 2
         max: 6
         passed: false
-        comment: Data displayed; the bimodal regimes show but no hierarchy or focal
-          point is chosen
+        comment: Data displayed; the two regimes show, but no focal point or hierarchy
+          is chosen
     spec_compliance:
       score: 15
       max: 15
@@ -136,22 +132,22 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Genuine polar scatter: angle and radius projected to a compass-oriented
+        comment: 'Genuine polar scatter: angle and radius projected onto a compass-oriented
           disc'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Radial gridlines at regular intervals, angular ticks at 45°, category
-          colors with legend, centered layout; C1-C5 all present
+        comment: Radial rings at regular 6 m/s steps, angular ticks every 45° as compass
+          labels, category colors with legend, centered; C1-C5 present
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
         comment: Bearing clockwise from north, speed as radius from 0 at the center
-          to 24 m/s past the max; no displacement
+          to 24 m/s past the maximum; no displacement
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -174,14 +170,14 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Plausible bimodal wind regime (strong SW, light NE), neutral
+        comment: Plausible bimodal wind regime (strong SW, lighter NE), neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Speeds 0.6-~24 m/s and 130 observations realistic for station wind
-          data; no Check values in Notes
+        comment: Speeds about 1-22 m/s from 130 observations, realistic for station
+          wind; no Check values in the Notes
     code_quality:
       score: 9
       max: 10
@@ -191,7 +187,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Reads top to bottom; lcg(seed) and small projection helpers are allowed
+        comment: 'Reads top to bottom: columns, Data block, Plot; small projection
+          helpers allowed'
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -206,16 +203,18 @@ review:
         comment: No imports; only the Highcharts global and tokens
       - id: CQ-04
         name: Code Elegance
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: Projection math is short and necessary; no fake UI
+        passed: false
+        comment: hexToRgba (lines 145-152 new) hand-writes what Highcharts.color(c).setOpacity(a).get()
+          computes (defect line)
       - id: CQ-05
         name: Output & API
-        score: 0
+        score: 1
         max: 1
-        passed: false
-        comment: 'Color scheme not pinned: palette.colorScheme missing (defect line)'
+        passed: true
+        comment: Harness contract kept, animation off, palette.colorScheme pinned
+          to t.theme
     library_mastery:
       score: 5
       max: 10
@@ -225,36 +224,32 @@ review:
         score: 3
         max: 5
         passed: true
-        comment: Data bound as real core scatter series on fixed-extent hidden axes;
-          renderer used only for polar chrome the core bundle lacks
+        comment: Data bound as real core scatter series on fixed-extent hidden axes
+          (highcharts-more not loaded); renderer only for the polar chrome
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
-        passed: false
-        comment: SVG renderer with a radialGradient fill and a custom tooltip formatter
-          carrying bearing and speed
+        passed: true
+        comment: Custom tooltip formatter reading point.custom bearing/speed and an
+          SVG radialGradient fill through the renderer
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-61624e3655
-  last_kept:
-    pr: 21621
-    code: regression
-    note: '#21621 was kept because the review found it worse than the live version
-      here: Legend order is no longer chronological: Night now precedes Evening (Morning,
-      Afternoon, Night, Evening) because categories follow first appearance in the
-      records (legend, both renders). Keep these as the live version has them.'
+  rendered_at: '2026-12-16T13:54:29Z'
 impl_tags:
   dependencies: []
   techniques:
   - polar-projection
-  - manual-ticks
-  - annotations
+  - patches
   - hover-tooltips
+  - html-export
   patterns:
   - data-generation
   - iteration-over-groups
   dataprep: []
   styling:
+  - minimal-chrome
   - alpha-blending
+  - edge-highlighting
   - gradient-fill
