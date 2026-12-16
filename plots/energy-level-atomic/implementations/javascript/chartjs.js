@@ -78,10 +78,10 @@ const rampAt = (stops, v) => {
 };
 
 // Layout (x is a 0-1 layout axis, not a data quantity)
-const LEVEL_X0 = 0.05;
-const LEVEL_X1 = 0.36;
-const ARROW_X0 = 0.56;
-const ARROW_X1 = 0.97;
+const LEVEL_X0 = 0.2;
+const LEVEL_X1 = 1;
+const ARROW_X0 = 0.3;
+const ARROW_X1 = 0.93;
 
 // --- Mount -------------------------------------------------------------------
 const canvas = document.createElement("canvas");
@@ -99,6 +99,20 @@ const levelDatasets = levels.map((lvl) => ({
   pointRadius: 0,
   showLine: true,
 }));
+
+// Ionization limit: one dashed line dataset across the same span
+const ionizationDataset = {
+  label: "Ionization limit",
+  data: [
+    { x: LEVEL_X0, y: toPlotY(IONIZATION_EV) },
+    { x: LEVEL_X1, y: toPlotY(IONIZATION_EV) },
+  ],
+  borderColor: t.ink,
+  borderWidth: 2,
+  borderDash: [10, 6],
+  pointRadius: 0,
+  showLine: true,
+};
 
 // --- Custom plugin: level labels + transition arrows colored by wavelength -
 // drawArrow points from (x, yStartPx) to (x, yEndPx); the arrowhead lands at
@@ -124,25 +138,6 @@ const drawArrow = (ctx, x, yStartPx, yEndPx, color) => {
   ctx.fill();
 };
 
-// Dashed line whose dash+gap period is rescaled to divide evenly into the
-// segment length, so the pattern always ends on a full dash/gap instead of
-// leaving a stray partial dash near the endpoint.
-const drawEvenDashedLine = (ctx, x0Px, x1Px, yPx, color, dashLen, gapLen, lineWidth) => {
-  const totalPx = x1Px - x0Px;
-  const period = dashLen + gapLen;
-  const periods = Math.max(1, Math.round(totalPx / period));
-  const scale = totalPx / (period * periods);
-  ctx.save();
-  ctx.strokeStyle = color;
-  ctx.lineWidth = lineWidth;
-  ctx.setLineDash([dashLen * scale, gapLen * scale]);
-  ctx.beginPath();
-  ctx.moveTo(x0Px, yPx);
-  ctx.lineTo(x1Px, yPx);
-  ctx.stroke();
-  ctx.restore();
-};
-
 const energyDiagramPlugin = {
   id: "energyDiagram",
   afterDraw(chart) {
@@ -151,24 +146,11 @@ const energyDiagramPlugin = {
     const yScale = scales.y;
     ctx.save();
 
-    // Ionization line, dashed with a period rescaled to end cleanly (no
-    // stray partial dash) right before its label.
-    drawEvenDashedLine(
-      ctx,
-      xScale.getPixelForValue(LEVEL_X0),
-      xScale.getPixelForValue(LEVEL_X1),
-      yScale.getPixelForValue(toPlotY(IONIZATION_EV)),
-      t.ink,
-      10,
-      6,
-      2,
-    );
-
     // Level + ionization labels, placed to the right of each line
     ctx.font = "16px sans-serif";
-    ctx.textAlign = "left";
+    ctx.textAlign = "right";
     ctx.textBaseline = "middle";
-    const labelX = xScale.getPixelForValue(LEVEL_X1) + 16;
+    const labelX = xScale.getPixelForValue(LEVEL_X0) - 16;
     levels.forEach((lvl) => {
       ctx.fillStyle = t.ink;
       ctx.fillText(
@@ -177,13 +159,11 @@ const energyDiagramPlugin = {
         yScale.getPixelForValue(toPlotY(lvl.energy)),
       );
     });
-    ctx.font = "14px sans-serif";
     ctx.fillStyle = t.inkSoft;
-    ctx.textBaseline = "bottom";
     ctx.fillText(
       `Ionization limit   ${IONIZATION_EV.toFixed(2)} eV`,
       labelX,
-      yScale.getPixelForValue(toPlotY(IONIZATION_EV)) - 6,
+      yScale.getPixelForValue(toPlotY(IONIZATION_EV)),
     );
 
     // Transition arrows, spaced evenly across the right-hand column. Arrow
@@ -213,6 +193,10 @@ const energyDiagramPlugin = {
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
       ctx.font = "16px sans-serif";
+      ctx.lineJoin = "round";
+      ctx.lineWidth = 6;
+      ctx.strokeStyle = t.pageBg;
+      ctx.strokeText(`${tr.series} · ${tr.wavelengthNm} nm`, 0, 0);
       ctx.fillStyle = t.inkSoft;
       ctx.fillText(`${tr.series} · ${tr.wavelengthNm} nm`, 0, 0);
       ctx.restore();
@@ -227,7 +211,7 @@ const title = "energy-level-atomic · javascript · chartjs · anyplot.ai";
 
 new Chart(canvas, {
   type: "line",
-  data: { datasets: levelDatasets },
+  data: { datasets: [...levelDatasets, ionizationDataset] },
   options: {
     responsive: true,
     maintainAspectRatio: false,
@@ -242,7 +226,7 @@ new Chart(canvas, {
       y: {
         type: "linear",
         min: toPlotY(levels[0].energy * 1.14),
-        max: toPlotY(IONIZATION_EV) + 0.35,
+        max: toPlotY(IONIZATION_EV) + 0.15,
         title: {
           display: true,
           text: `${ENERGY} · nonlinear scale`,
