@@ -1,33 +1,36 @@
 // anyplot.ai
 // area-stacked: Stacked Area Chart
 // Library: echarts 6.1.0 | JavaScript 22.23.5
-// Quality: 90/100 | Updated: 2026-12-16
+// Quality: 89/100 | Updated: 2026-12-16
 
 const t = window.ANYPLOT_TOKENS;
 
 // Columns: set these to your data's column names
 const YEAR = "Year"; // role: x
-const SECTORS = ["Residential", "Commercial", "Industrial", "Transportation"]; // role: y
+const SECTOR = "Sector"; // role: category
+const CONSUMPTION = ["Electricity Consumption (TWh)"]; // role: y
 
-// Data: replace this block with your own records, one object per year
+// Data: replace this block with your own records, one object per year and sector
 // Electricity consumption by sector for a multi-state utility holding company,
 // 2010-2024 (TWh, illustrative). 2020 pulls commercial and industrial demand
 // down while residential ticks up and EV charging keeps accelerating.
-const sectorValues = [
-  [58, 57, 59, 57, 60, 61, 58, 60, 61, 61, 66, 63, 61, 63, 64],
-  [51, 52, 53, 53, 54, 55, 56, 57, 58, 59, 48, 54, 58, 60, 62],
-  [40, 40, 41, 40, 42, 41, 42, 41, 43, 42, 35, 40, 42, 43, 44],
-  [0.5, 0.6, 0.8, 1.0, 1.3, 1.7, 2.2, 2.9, 3.8, 5.0, 6.2, 8.0, 10.2, 12.5, 15.0],
-];
-const data = sectorValues[0].map((_, i) => ({
-  [YEAR]: String(2010 + i),
-  ...Object.fromEntries(SECTORS.map((s, k) => [s, sectorValues[k][i]])),
-}));
+const sectorValues = {
+  Residential: [58, 57, 59, 57, 60, 61, 58, 60, 61, 61, 66, 63, 61, 63, 64],
+  Commercial: [51, 52, 53, 53, 54, 55, 56, 57, 58, 59, 48, 54, 58, 60, 62],
+  Industrial: [40, 40, 41, 40, 42, 41, 42, 41, 43, 42, 35, 40, 42, 43, 44],
+  Transportation: [0.5, 0.6, 0.8, 1.0, 1.3, 1.7, 2.2, 2.9, 3.8, 5.0, 6.2, 8.0, 10.2, 12.5, 15.0],
+};
+const data = Object.entries(sectorValues).flatMap(([sector, values]) =>
+  values.map((v, i) => ({ [YEAR]: String(2010 + i), [SECTOR]: sector, [CONSUMPTION[0]]: v })),
+);
 
 // Plot: reads only data and the constants above
-const years = data.map((d) => d[YEAR]);
-const lastSector = SECTORS[SECTORS.length - 1];
-const totals = data.map((d) => SECTORS.reduce((a, s) => a + d[s], 0));
+const years = [...new Set(data.map((d) => d[YEAR]))];
+const sectors = [...new Set(data.map((d) => d[SECTOR]))];
+const lastSector = sectors[sectors.length - 1];
+const valueOf = (year, sector) =>
+  data.find((d) => d[YEAR] === year && d[SECTOR] === sector)?.[CONSUMPTION[0]] ?? null;
+const totals = years.map((y) => sectors.reduce((a, s) => a + (valueOf(y, s) ?? 0), 0));
 const chart = echarts.init(document.getElementById("container"));
 
 chart.setOption({
@@ -65,7 +68,7 @@ chart.setOption({
     type: "value",
     min: 0,
     max: Math.ceil((Math.max(...totals) * 1.04) / 50) * 50,
-    name: "Electricity Consumption (TWh)",
+    name: CONSUMPTION[0],
     nameLocation: "middle",
     nameGap: 60,
     nameTextStyle: { color: t.ink, fontSize: 16 },
@@ -73,7 +76,7 @@ chart.setOption({
     axisLine: { show: false },
     splitLine: { lineStyle: { color: t.grid } },
   },
-  series: SECTORS.map((sector, i) => {
+  series: sectors.map((sector, i) => {
     const isLast = sector === lastSector;
     return {
       name: sector,
@@ -87,7 +90,7 @@ chart.setOption({
       itemStyle: { color: t.palette[i] },
       areaStyle: { color: t.palette[i], opacity: isLast ? 1 : 0.82 },
       emphasis: { focus: "series" },
-      data: data.map((d) => d[sector]),
+      data: years.map((y) => valueOf(y, sector)),
       // Both annotations live on the top layer, drawn last, so the dashed line
       // and the shaded band stay visible above the other fills.
       ...(isLast && {
