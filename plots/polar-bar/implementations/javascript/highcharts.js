@@ -17,7 +17,7 @@ const titleFontSize = Math.max(15, Math.round(22 * Math.min(1, 67 / TITLE.length
 
 // Columns: set these to your data's column names
 const DIRECTION = "Direction"; // role: direction
-const SPEED_BIN = "Wind speed"; // role: group
+const SPEED_BIN = "Wind speed"; // role: extra
 const FREQUENCY = "Frequency (% of hours)"; // role: frequency
 
 // Data: wind rose, % of hourly observations by direction x speed bin
