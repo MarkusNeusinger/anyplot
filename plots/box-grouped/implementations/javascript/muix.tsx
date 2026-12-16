@@ -305,6 +305,7 @@ export default function Chart() {
         width={chartWidth}
         height={chartHeight}
         series={series}
+        colors={t.palette}
         skipAnimation
         margin={CHART_MARGIN}
         xAxis={[
