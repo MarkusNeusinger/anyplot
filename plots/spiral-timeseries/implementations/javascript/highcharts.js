@@ -90,9 +90,9 @@ const spiralPoints = rows.map((r) => {
     point.dataLabels = {
       enabled: true,
       format: "{point.name}",
-      align: "right",
-      x: -12,
-      y: 2,
+      // The first cycle starts at the center, where the spiral is tightest: lift its label into the
+      // empty space above the center instead of beside it, so it covers no marker.
+      ...(elapsed === 0 ? { align: "center", x: 0, y: -22 } : { align: "right", x: -12, y: 2 }),
       style: { color: t.ink, fontSize: "14px", fontWeight: "600", textOutline: `3px ${t.pageBg}` },
     };
   }
