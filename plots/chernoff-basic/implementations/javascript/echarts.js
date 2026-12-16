@@ -9,15 +9,17 @@ const size = window.ANYPLOT_SIZE;
 
 // Columns: set these to your data's column names
 const COMPANY = "Company"; // role: observation_id
-const SECTOR = "Sector"; // role: group
-const REVENUE_GROWTH = "Revenue growth"; // role: variable_n
-const PROFIT_MARGIN = "Profit margin"; // role: variable_n
-const LIQUIDITY = "Liquidity ratio"; // role: variable_n
-const DEBT_EQUITY = "Debt-to-equity"; // role: variable_n
-const MARKET_SHARE = "Market share"; // role: variable_n
-const RD_INVESTMENT = "R&D investment"; // role: variable_n
-const SATISFACTION = "Customer satisfaction"; // role: variable_n
-const RETENTION = "Employee retention"; // role: variable_n
+const SECTOR = "Sector"; // role: extra
+const METRICS = [
+  "Revenue growth",
+  "Profit margin",
+  "Liquidity ratio",
+  "Debt-to-equity",
+  "Market share",
+  "R&D investment",
+  "Customer satisfaction",
+  "Employee retention",
+]; // role: variable_
 
 // Data: replace this block with your own records, one object per row
 let seed = 42;
@@ -30,26 +32,28 @@ const names = {
   Retail: ["Meridian Mart", "Cascade Outfitters", "Harborline Goods", "Willow & Oak"],
   Finance: ["Anchor Capital", "Beacon Trust", "Silverline Bank", "Compass Holdings"],
 };
-const ranges = {
-  [REVENUE_GROWTH]: [-5, 25],
-  [PROFIT_MARGIN]: [-10, 30],
-  [LIQUIDITY]: [0.5, 3.0],
-  [DEBT_EQUITY]: [0.2, 2.5],
-  [MARKET_SHARE]: [1, 35],
-  [RD_INVESTMENT]: [1, 15],
-  [SATISFACTION]: [40, 95],
-  [RETENTION]: [60, 98],
-};
+const ranges = [
+  [-5, 25],
+  [-10, 30],
+  [0.5, 3.0],
+  [0.2, 2.5],
+  [1, 35],
+  [1, 15],
+  [40, 95],
+  [60, 98],
+];
 const data = Object.entries(names).flatMap(([sector, companies]) =>
   companies.map((company) => ({
     [COMPANY]: company,
     [SECTOR]: sector,
-    ...Object.fromEntries(Object.entries(ranges).map(([m, [lo, hi]]) => [m, lo + rand() * (hi - lo)])),
+    ...Object.fromEntries(METRICS.map((m, i) => [m, ranges[i][0] + rand() * (ranges[i][1] - ranges[i][0])])),
   })),
 );
 
 // Plot: reads only data and the constants above
-const metrics = [REVENUE_GROWTH, PROFIT_MARGIN, LIQUIDITY, DEBT_EQUITY, MARKET_SHARE, RD_INVESTMENT, SATISFACTION, RETENTION];
+// Each metric, by its position in METRICS, drives one facial feature
+const metrics = METRICS;
+const [REVENUE_GROWTH, PROFIT_MARGIN, LIQUIDITY, DEBT_EQUITY, MARKET_SHARE, RD_INVESTMENT, SATISFACTION, RETENTION] = METRICS;
 const sectors = [...new Set(data.map((d) => d[SECTOR]))];
 const sectorColors = sectors.map((_, i) => t.palette[i % t.palette.length]);
 
