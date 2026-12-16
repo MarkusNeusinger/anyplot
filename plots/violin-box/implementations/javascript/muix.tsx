@@ -1,7 +1,7 @@
 // anyplot.ai
 // violin-box: Violin Plot with Embedded Box Plot
-// Library: muix 9.17.0 | JavaScript 22.23.4
-// Quality: pending | Updated: 2026-11-08
+// Library: muix 9.18.1 | JavaScript 22.23.5
+// Quality: 82/100 | Updated: 2026-12-16
 import { ChartsContainer } from "@mui/x-charts/ChartsContainer";
 import { ChartsGrid } from "@mui/x-charts/ChartsGrid";
 import { ChartsXAxis } from "@mui/x-charts/ChartsXAxis";
