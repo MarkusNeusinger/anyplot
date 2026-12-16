@@ -2,48 +2,40 @@ library: chartjs
 language: javascript
 specification_id: rose-basic
 created: '2026-07-25T10:46:01Z'
-updated: '2026-07-25T10:59:18Z'
+updated: '2026-12-16T14:16:43Z'
 generated_by: claude-sonnet
-workflow_run: 30154498550
+workflow_run: 49816166439
 issue: 1003
-language_version: 22.23.1
-library_version: 4.4.7
+language_version: 22.23.5
+library_version: 4.6.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/rose-basic/javascript/chartjs/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/rose-basic/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/rose-basic/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/rose-basic/javascript/chartjs/plot-dark.html
-quality_score: 78
+quality_score: 83
 review:
   strengths:
+  - Native Chart.js polarArea with scales.r.startAngle -22.5 and pointLabels.centerPointLabels,
+    so every wedge is centered on its compass bearing with N at the top
   - 'Canonical Imprint palette starting at #009E73 with page-colored separators; identical
-    across themes'
-  - Realistic, neutral wind-rose data summing to 100 %
-  - Linear, simple Chart.js polarArea configuration with theme tokens threaded through
+    across themes, chrome threaded through theme tokens'
+  - Realistic, neutral wind-rose data summing to 100 %, radius on a zero-based scale
+    with % tick callback
+  - Short, linear configuration with named column constants
   weaknesses:
-  - 'SC-01 (both): the basic variant carries an unasked callout subtitle ''Prevailing
-    wind: W (24%) → SW (19%) → S (15%)'' and a highlighted W wedge (5 px outline,
-    bold W label) → remove the subtitle and the per-wedge emphasis. Likely cause:
-    plugins.subtitle and the scriptable borderWidth/pointLabels font keyed on dominantDirection.'
-  - 'SC-02 (both): the compass labels sit on each wedge''s start edge, so N stands
-    between the NW and N wedges and every label is ambiguous between two wedges (C2)
-    → place each label at its wedge''s middle. Likely cause: pointLabels without centerPointLabels:
-    true.'
-  - 'SC-03 (both): every wedge spans its bearing to 45 deg clockwise instead of centering
-    on it, so each direction is drawn a half-sector off → center wedges on their bearings
-    (-22.5 deg). Likely cause: startAngle: 0; set startAngle: -22.5.'
   - 'Suggestion: a descriptive title prefix such as ''Wind Direction Frequency · ''
     would name the measure behind the % ticks.'
   image_description: |-
     Light render (plot-light.png):
       Background: Warm off-white, #FAF8F1.
-      Chrome: Bold dark title, italic gray subtitle 'Prevailing wind: W (24%) → SW (19%) → S (15%)', dark compass labels at the 8 compass bearings (W in bold), gray % ticks 10-25 % on the top vertical, subtle circular gridlines. All readable.
-      Data: 8 equal-angle wedges in Imprint order starting with #009E73 (N), each wedge starting at its labeled bearing and running 45 deg clockwise; the W wedge (24 %) has a heavier 5 px separator outline.
+      Chrome: Bold dark title 'rose-basic · javascript · chartjs · anyplot.ai'; dark compass labels N, NE, E, SE, S, SW, W, NW centered on their wedges with N at the top; gray % tick labels 10-25 % along the -22.5 deg radial; subtle circular gridlines and angle lines. All readable.
+      Data: 8 equal 45 deg wedges centered on their bearings, Imprint order starting with #009E73 (N), then purple NE, blue E, ochre SE, red S, cyan SW, plum W (24 %, dominant), olive NW; 2 px page-colored separators.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: Warm near-black, #1A1A17.
-      Chrome: Title, subtitle, compass labels (bold W) and ticks in light ink; gridlines subtle; no dark-on-dark text.
-      Data: Wedge colors identical to the light render; separators in the page color.
+      Chrome: Title, compass labels and % ticks in light ink; gridlines subtle but visible; no dark-on-dark text.
+      Data: Wedge colors identical to the light render; separators switch to the dark page color.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -55,26 +47,28 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 24 px, subtitle 15 px, labels 16 px, ticks 14 px; readable
+        comment: Title 24 px bold, compass labels 16 px, % ticks 14 px; all readable
           in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions
+        comment: No text collisions; tick labels sit along the -22.5 deg axis clear
+          of the wedges
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Wedges clearly visible with separators
+        comment: All 8 wedges clearly visible with 2 px page-colored separators
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Distinct hues plus separators
+        comment: Distinct Imprint hues plus separators; position, not color, carries
+          the value
       - id: VQ-05
         name: Layout & Canvas
         score: 4
@@ -86,13 +80,14 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Compass labels and % ticks
+        comment: Compass labels and % ticks name both channels
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: Canonical Imprint order, N=#009E73, correct backgrounds
+        comment: 'Imprint order from #009E73 (N); #FAF8F1 / #1A1A17 backgrounds; colors
+          identical across themes'
     design_excellence:
       score: 8
       max: 20
@@ -102,52 +97,53 @@ review:
         score: 4
         max: 8
         passed: false
-        comment: Style-guide baseline; the subtitle and bold W label are excluded
-          additions and earn nothing
+        comment: Style-guide baseline, nothing beyond it
       - id: DE-02
         name: Visual Refinement
         score: 2
         max: 6
         passed: false
-        comment: Grid rules met, nothing beyond
+        comment: Grid and separator rules met, nothing beyond
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: The prevailing-wind subtitle and highlighted W wedge are excluded
-          by the basic variant; no credit
+        comment: Data displayed, no hierarchy chosen beyond the Notes (correct for
+          -basic)
     spec_compliance:
-      score: 11
+      score: 15
       max: 15
       items:
       - id: SC-01
         name: Plot Type
-        score: 3
+        score: 5
         max: 5
-        passed: false
-        comment: Unasked callout subtitle and highlighted W wedge (heavier border,
-          bold label) (defect line)
+        passed: true
+        comment: 'Plain rose chart: one value per direction, no highlight, callout
+          or extra layer'
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: Compass labels sit on wedge start edges, not at their wedges (C2,
-          defect line)
+        passed: true
+        comment: Equal wedges filling the circle (C1), N at top with labels centered
+          on wedges (C2), radial gridlines with % labels (C3), one distinct color
+          per category with separators (C4), single series (C5)
       - id: SC-03
         name: Data Mapping
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Each direction's wedge spans 0-45 deg clockwise of its bearing instead
-          of centering on it (defect line)
+        passed: true
+        comment: Radius proportional to value from zero; wedges centered on their
+          bearings via startAngle -22.5
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format exact; no legend needed
+        comment: Title format exact; single series needs no legend (N/A), wedges directly
+          labeled
     data_quality:
       score: 15
       max: 15
@@ -157,19 +153,19 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 8 directions, full magnitude range
+        comment: 8 directions with a dominant W wedge and small SE wedge
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Coastal wind rose, neutral
+        comment: Coastal-station wind rose with prevailing westerlies; neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Values sum to 100 %
+        comment: 'Frequencies sum to 100 % (checked: 8+11+9+6+15+19+24+8)'
     code_quality:
       score: 10
       max: 10
@@ -179,56 +175,52 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear top to bottom
+        comment: 'Linear: tokens, data, mount, chart'
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Hard-coded arrays
+        comment: Hard-coded data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports
+        comment: No imports; Chart global from harness
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriately simple
+        comment: Appropriately short; nothing hand-rolled
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Mount-node contract, animation:false
+        comment: 'Mounts into #container, animation:false, current v4 scales.r.startAngle'
     library_mastery:
-      score: 4
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 3
+        score: 4
         max: 5
         passed: false
-        comment: polarArea dataset; default
+        comment: Native polarArea with scales.r startAngle and pointLabels.centerPointLabels
+          to center wedges on their bearings, tick callback for % units
       - id: LM-02
         name: Distinctive Features
         score: 1
         max: 5
         passed: false
-        comment: Scriptable options serve the excluded highlight; no credit
+        comment: Nothing beyond what the library prompt mandates
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-5ee43a5243
-  last_kept:
-    pr: 22200
-    code: criterion_below
-    note: '#22200 was kept because it scored below the live version''s re-score on
-      these criteria: CQ-04 1 < 2: A custom plugin rewrites what pointLabels.centerPointLabels
-      does (defect line). Do not score lower than the live version on them.'
+  rendered_at: '2026-12-16T14:13:27Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -236,5 +228,4 @@ impl_tags:
   patterns:
   - data-generation
   dataprep: []
-  styling:
-  - edge-highlighting
+  styling: []
