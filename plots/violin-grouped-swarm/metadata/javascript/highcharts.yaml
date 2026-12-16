@@ -2,12 +2,12 @@ library: highcharts
 language: javascript
 specification_id: violin-grouped-swarm
 created: '2026-09-02T09:55:52Z'
-updated: '2026-09-02T10:13:22Z'
+updated: '2026-12-16T15:33:58Z'
 generated_by: claude-sonnet
-workflow_run: 33615913956
+workflow_run: 49833105095
 issue: 3529
-language_version: 22.23.2
-library_version: 12.6.0
+language_version: 22.23.5
+library_version: 13.1.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/violin-grouped-swarm/javascript/highcharts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/violin-grouped-swarm/javascript/highcharts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/violin-grouped-swarm/javascript/highcharts/plot-light.html
@@ -15,29 +15,24 @@ preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/violin-gr
 quality_score: 84
 review:
   strengths:
-  - 'Real violin silhouettes built from Highcharts series: two mirrored `area` series
-    per cell filled from the group''s center via `threshold` out to a Gaussian KDE
-    curve, with `chart.inverted` putting the value axis vertical'
+  - 'Real violin silhouettes from Highcharts series: two mirrored `area` series per
+    cell filled from the group''s center via `threshold` out to a Gaussian KDE curve,
+    with `chart.inverted` putting the value axis vertical'
   - 'Each group keeps one Imprint color in every category (Novice #009E73, Expert
-    purple), identical in both themes; violin fills at fillOpacity 0.45 keep the swarm
+    purple), identical in both themes; violins at 0.45 fill opacity keep the swarm
     points visible'
-  - Swarm points (radius 3, group hue at 0.8 opacity) are dodged with a binned beeswarm
-    offset centered on their own group's violin, with grouped violins clearly spaced
-  - 'Native per-series tooltips (`pointFormat` with category, group and value) and
-    `enableMouseTracking: false` on the violin outlines give clean hover in the HTML
-    view'
-  - Deterministic seeded LCG data in a plausible reaction-time scenario (3 tasks x
-    2 expertise levels, 40 trials each) with a per-task difficulty gradient
-  - Descriptive axis titles with units and a titled legend; the value axis ascends
-    from 200 ms to 1400 ms
+  - Swarm points dodged inside their own violin, at their values, with per-cell tooltips
+    in the HTML view
+  - Data block is a tidy record list with named column constants, so the plot section
+    reads only the data and the constants
   weaknesses:
   - 'Suggestion: a thin median tick inside each violin would anchor the Novice/Expert
     gap per task.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white, #FAF8F1.
-      Chrome: mandated title in dark bold; vertical value axis "Reaction Time (ms)" ascending from 200 at the bottom to 1400 at the top; category axis "Task Type" with Visual Search, Pattern Matching, Sequence Recall; legend "Expertise Level" with Novice (green) and Expert (purple). Subtle grid on the value axis only. All text readable.
-      Data: six translucent mirrored KDE violins, green #009E73 Novice left and purple Expert right per category, clearly spaced; swarm points in matching hue, one size, dodged within each violin; Novice violins sit higher (slower). Nothing clipped.
+      Chrome: mandated title in dark bold; vertical value axis "Reaction Time (ms)" ascending 200-1400; category axis "Task Type" with Visual Search, Pattern Matching, Sequence Recall; centered legend "Expertise Level" with Novice (green) and Expert (purple). Subtle grid on the value axis only. All text readable.
+      Data: six translucent mirrored KDE violins, #009E73 Novice left and purple Expert right per category, clearly spaced; swarm points in matching hue, one size, dodged within each violin; Novice violins sit higher and wider. Nothing clipped.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
@@ -61,7 +56,7 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; swarm points stay distinguishable
+        comment: No text collisions; swarm points stay distinguishable over the violins
       - id: VQ-03
         name: Element Visibility
         score: 6
@@ -74,13 +69,13 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Green/purple, not red-green; good contrast
+        comment: Green/purple pair, no red-green; good contrast on both surfaces
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Plot fills the canvas; nothing cut off
+        comment: Drawing fills the landscape canvas; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -102,15 +97,15 @@ review:
         name: Aesthetic Sophistication
         score: 4
         max: 8
-        passed: true
+        passed: false
         comment: Style-guide baseline typography and palette; nothing beyond it
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: true
-        comment: Grid on the value axis only and category spacing tuned so grouped
-          violins breathe — a grid density chosen for this chart
+        passed: false
+        comment: Grid on the value axis only and category spacing tuned so the grouped
+          violins breathe, with a titled centered legend
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -132,15 +127,15 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Distinct group colors with legend, translucent violins, small dodged
-          swarm points in matching hue, spaced violins — all present
+        comment: Distinct group colors with legend, translucent violins (0.45), small
+          dodged swarm points in matching hue, spaced violins; C1-C5 all met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: 'Ascending value axis (reversed: false); marks at their values; all
-          data shown'
+        comment: Ascending value axis; points at their values, only sideways swarm
+          offsets (exempt)
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -156,19 +151,20 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: All six category x group cells with distinct shapes, tails and overlap
+        comment: All six category x group cells with distinct shapes, tails and overlapping
+          ranges
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible neutral reaction-time study
+        comment: Plausible neutral reaction-time study with named tasks
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Reaction times ~250–1450 ms, sensible; no Check values in the spec
+        comment: Reaction times ~250-1450 ms, sensible; no Check values in the spec
     code_quality:
       score: 10
       max: 10
@@ -179,7 +175,7 @@ review:
         max: 3
         passed: true
         comment: Top to bottom; kde and beeswarmOffsets are pure math helpers above
-          first use
+          first use; lcg is the seeded generator
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -191,13 +187,13 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Only the global Highcharts and tokens
+        comment: Only the Highcharts global and the tokens
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: No KDE call available in core Highcharts; appropriate complexity
+        comment: No KDE call in core Highcharts; appropriate complexity
       - id: CQ-05
         name: Output & API
         score: 1
@@ -212,36 +208,29 @@ review:
         name: Idiomatic Usage
         score: 3
         max: 5
-        passed: true
-        comment: 'Default: area/scatter series with threshold and inverted chart'
+        passed: false
+        comment: 'Default: area/scatter series on an inverted chart'
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: area `threshold` used as the violin center line plus Highcharts.color().setOpacity
+        comment: area `threshold` used as each violin's center line, plus Highcharts.color().setOpacity
           for point fills
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-61624e3655
-  last_kept:
-    pr: 21793
-    code: regression
-    note: '#21793 was kept because the review found it worse than the live version
-      here: Value axis now runs reversed (200 ms at the top, 1400 ms at the bottom);
-      the predecessor''s ascending axis set xAxis.reversed: false, which the new file
-      dropped (value axis and all six violins, both re. Keep these as the live version
-      has them.'
+  rendered_at: '2026-12-16T15:31:26Z'
 impl_tags:
   dependencies: []
   techniques:
   - layer-composition
   - manual-ticks
+  - hover-tooltips
   patterns:
   - data-generation
   - iteration-over-groups
   dataprep:
   - kde
-  - binning
   styling:
   - alpha-blending
