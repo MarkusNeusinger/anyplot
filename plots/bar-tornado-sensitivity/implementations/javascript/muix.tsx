@@ -1,13 +1,13 @@
 // anyplot.ai
 // bar-tornado-sensitivity: Tornado Diagram for Sensitivity Analysis
-// Library: muix 9.17.0 | JavaScript 22.23.4
-// Quality: 81/100 | Updated: 2026-11-08
+// Library: muix 9.18.1 | JavaScript 22.23.5
+// Quality: 87/100 | Updated: 2026-12-16
 import { ChartsContainer } from "@mui/x-charts/ChartsContainer";
 import { ChartsXAxis } from "@mui/x-charts/ChartsXAxis";
 import { ChartsYAxis } from "@mui/x-charts/ChartsYAxis";
 import { ChartsGrid } from "@mui/x-charts/ChartsGrid";
 import { ChartsReferenceLine } from "@mui/x-charts/ChartsReferenceLine";
-import { useXScale, useYScale } from "@mui/x-charts/hooks";
+import { BarPlot } from "@mui/x-charts/BarChart";
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
 
@@ -65,55 +65,17 @@ const lo = Math.min(base, ...ends);
 const hi = Math.max(base, ...ends);
 const pad = (hi - lo || Math.abs(base) || 1) * PAD_SHARE;
 
+// Bars are stacked outward from zero, so the series hold each scenario's offset from the
+// base case; ticks sit at round NPV values and every label adds the base case back
+const span = hi - lo + 2 * pad || 1;
+const mag = 10 ** Math.floor(Math.log10(span / 6));
+const step = [1, 2, 2.5, 5, 10].map((m) => m * mag).find((s) => span / s <= 8) ?? mag;
+const ticks = [];
+for (let v = Math.ceil((lo - pad) / step) * step; v <= hi + pad; v += step) ticks.push(v - base);
+const npv = (v) => fmt(v + base);
+
 const widest = rows[0];
 const SUBTITLE = `${rows.length} parameters varied one at a time around a ${BASE_LABEL.toLowerCase()} of ${fmt(base)} · widest swing: ${widest[PARAMETER]}, ${fmt(widest[LOW_VALUE] ?? base)} to ${fmt(widest[HIGH_VALUE] ?? base)}`;
-
-// Custom layer: each bar runs from the base case to its scenario result; when both
-// results fall on one side, the longer bar is drawn first so the shorter stays visible
-function TornadoBars() {
-  const xScale = useXScale("npv");
-  const yScale = useYScale("parameter");
-  const bw = yScale.bandwidth();
-  const x0 = xScale(base);
-
-  return (
-    <g>
-      {rows.map((d) => {
-        const y = yScale(d[PARAMETER]);
-        const scenarios = [
-          { key: "low", value: d[LOW_VALUE], color: LOW_COLOR },
-          { key: "high", value: d[HIGH_VALUE], color: HIGH_COLOR },
-        ]
-          .filter((s) => s.value != null)
-          .sort((a, b) => Math.abs(b.value - base) - Math.abs(a.value - base));
-        return (
-          <g key={d[PARAMETER]}>
-            {scenarios.map((s) => {
-              const xe = xScale(s.value);
-              const left = s.value < base;
-              return (
-                <g key={s.key}>
-                  <rect x={Math.min(x0, xe)} y={y} width={Math.abs(xe - x0)} height={bw} rx={3} fill={s.color} />
-                  <text
-                    x={xe + (left ? -8 : 8)}
-                    y={y + bw / 2}
-                    textAnchor={left ? "end" : "start"}
-                    dominantBaseline="central"
-                    fontSize={15}
-                    fontWeight={500}
-                    fill={t.ink}
-                  >
-                    {fmt(s.value)}
-                  </text>
-                </g>
-              );
-            })}
-          </g>
-        );
-      })}
-    </g>
-  );
-}
 
 export default function Chart() {
   const { width, height } = window.ANYPLOT_SIZE;
@@ -147,17 +109,21 @@ export default function Chart() {
         width={width}
         height={height - TITLE_H - LEGEND_H}
         skipAnimation
-        series={[]}
+        series={[
+          { id: "low", type: "bar", layout: "horizontal", label: LOW_LABEL, stack: "scenario", color: LOW_COLOR, data: rows.map((d) => (d[LOW_VALUE] ?? base) - base), valueFormatter: npv, barLabel: (item) => npv(item.value), barLabelPlacement: "outside" },
+          { id: "high", type: "bar", layout: "horizontal", label: HIGH_LABEL, stack: "scenario", color: HIGH_COLOR, data: rows.map((d) => (d[HIGH_VALUE] ?? base) - base), valueFormatter: npv, barLabel: (item) => npv(item.value), barLabelPlacement: "outside" },
+        ]}
+        stackOffset="diverging"
         xAxis={[
           {
             id: "npv",
             scaleType: "linear",
-            min: lo - pad,
-            max: hi + pad,
+            min: lo - pad - base,
+            max: hi + pad - base,
             label: BASE_VALUE,
             height: 64,
-            tickNumber: 8,
-            valueFormatter: fmt,
+            tickInterval: ticks,
+            valueFormatter: npv,
             tickLabelStyle: { fontSize: 15, fill: t.inkSoft },
             labelStyle: { fontSize: 16, fill: t.ink },
           },
@@ -170,6 +136,7 @@ export default function Chart() {
             label: PARAMETER,
             width: 250,
             categoryGapRatio: 0.3,
+            reverse: false,
             disableTicks: true,
             tickLabelStyle: { fontSize: 15, fill: t.ink },
             labelStyle: { fontSize: 16, fill: t.ink },
@@ -183,9 +150,9 @@ export default function Chart() {
         }}
       >
         <ChartsGrid vertical />
-        <TornadoBars />
+        <BarPlot borderRadius={3} />
         <ChartsReferenceLine
-          x={base}
+          x={0}
           axisId="npv"
           lineStyle={{ stroke: t.ink, strokeWidth: 2, strokeDasharray: "6 4" }}
         />
