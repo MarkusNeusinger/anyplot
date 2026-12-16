@@ -1,6 +1,6 @@
 // anyplot.ai
 // line-annotated-events: Annotated Line Plot with Event Markers
-// Library: echarts 6.1.0 | JavaScript 22.23.5
+// Library: echarts 6.1.0 | JavaScript 22.24.0
 // Quality: 88/100 | Updated: 2026-12-16
 
 const t = window.ANYPLOT_TOKENS;
@@ -8,6 +8,7 @@ const t = window.ANYPLOT_TOKENS;
 // Columns: set these to your data's column names
 const DAY = "Date"; // role: date
 const DAU = "Daily active users"; // role: value
+const EVENT_DATE = "Event date"; // role: event_date
 const EVENT = "Event"; // role: event_label
 
 // Daily active users over one year, with product-launch events boosting growth.
@@ -28,13 +29,14 @@ const data = Array.from({ length: Math.ceil((BUSINESS_DAYS * 7) / 5) + 2 }, (_, 
   .map((day, n) => {
     const boost = n in EVENT_LABELS ? 900 + nextRandom() * 400 : 0;
     dau = Math.max(8000, dau + 18 + n * 0.15 + (nextRandom() - 0.5) * 220 + boost);
-    return { [DAY]: day.toISOString().slice(0, 10), [DAU]: Math.round(dau), [EVENT]: EVENT_LABELS[n] ?? null };
+    const date = day.toISOString().slice(0, 10);
+    return { [DAY]: date, [DAU]: Math.round(dau), [EVENT_DATE]: n in EVENT_LABELS ? date : null, [EVENT]: EVENT_LABELS[n] ?? null };
   });
 
 // Plot: reads only data and the constants above
 const rows = data.filter((d) => d[DAY] != null);
 const series = rows.map((d) => [new Date(d[DAY]).getTime(), d[DAU]]);
-const events = rows.flatMap((d, i) => (d[EVENT] != null ? [{ idx: i, label: d[EVENT] }] : []));
+const events = rows.flatMap((d, i) => (d[EVENT_DATE] != null ? [{ idx: i, x: new Date(d[EVENT_DATE]).getTime(), label: d[EVENT] }] : []));
 
 // Labels alternate above (left of the marker) and below (shifted forward in
 // time, over the flatter post-event trace) so none sits on the dashed line or
@@ -42,7 +44,7 @@ const events = rows.flatMap((d, i) => (d[EVENT] != null ? [{ idx: i, label: d[EV
 const eventPoints = events.map((e, k) => {
   const below = k % 2 !== 0;
   return {
-    coord: series[e.idx],
+    coord: [e.x, series[e.idx][1]],
     label: e.label,
     offset: [below ? 16 : -16, below ? 40 : -34],
     align: below ? "left" : "right",
@@ -50,7 +52,7 @@ const eventPoints = events.map((e, k) => {
 });
 
 // Shade a 10-day post-event window to show how quickly each event moved the trend.
-const postEventWindows = events.map((e) => [{ xAxis: series[e.idx][0] }, { xAxis: series[Math.min(series.length - 1, e.idx + 10)][0] }]);
+const postEventWindows = events.map((e) => [{ xAxis: e.x }, { xAxis: series[Math.min(series.length - 1, e.idx + 10)][0] }]);
 
 // --- Init --------------------------------------------------------------------
 const chart = echarts.init(document.getElementById("container"));
@@ -101,7 +103,7 @@ chart.setOption({
         symbol: "none",
         label: { show: false },
         lineStyle: { type: "dashed", width: 1.5, color: t.palette[1] },
-        data: events.map((e) => ({ xAxis: series[e.idx][0] })),
+        data: events.map((e) => ({ xAxis: e.x })),
       },
       markArea: {
         silent: true,
