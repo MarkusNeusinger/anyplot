@@ -18,28 +18,28 @@ const CLADE = "Clade"; // role: extra
 // Illustrative primate phylogeny; the root has Parent null, tips carry a Species name.
 const data = [
   { [NODE]: "root", [PARENT]: null, [LENGTH]: 0, [NAME]: null, [CLADE]: null },
-  { [NODE]: "strep", [PARENT]: "root", [LENGTH]: 1.0, [NAME]: null, [CLADE]: "Strepsirrhini" },
-  { [NODE]: "lemur", [PARENT]: "strep", [LENGTH]: 3.0, [NAME]: "Ring-tailed Lemur", [CLADE]: null },
-  { [NODE]: "loris", [PARENT]: "strep", [LENGTH]: 3.0, [NAME]: "Slender Loris", [CLADE]: null },
-  { [NODE]: "haplo", [PARENT]: "root", [LENGTH]: 1.0, [NAME]: null, [CLADE]: null },
-  { [NODE]: "tarsier", [PARENT]: "haplo", [LENGTH]: 5.0, [NAME]: "Philippine Tarsier", [CLADE]: null },
-  { [NODE]: "simii", [PARENT]: "haplo", [LENGTH]: 0.5, [NAME]: null, [CLADE]: null },
-  { [NODE]: "platy", [PARENT]: "simii", [LENGTH]: 0.8, [NAME]: null, [CLADE]: "Platyrrhini" },
-  { [NODE]: "marmoset", [PARENT]: "platy", [LENGTH]: 4.0, [NAME]: "Common Marmoset", [CLADE]: null },
-  { [NODE]: "squirrel", [PARENT]: "platy", [LENGTH]: 4.2, [NAME]: "Squirrel Monkey", [CLADE]: null },
-  { [NODE]: "catar", [PARENT]: "simii", [LENGTH]: 0.7, [NAME]: null, [CLADE]: null },
-  { [NODE]: "cerco", [PARENT]: "catar", [LENGTH]: 0.6, [NAME]: null, [CLADE]: "Cercopithecidae" },
-  { [NODE]: "macaque", [PARENT]: "cerco", [LENGTH]: 3.2, [NAME]: "Rhesus Macaque", [CLADE]: null },
-  { [NODE]: "baboon", [PARENT]: "cerco", [LENGTH]: 3.4, [NAME]: "Olive Baboon", [CLADE]: null },
-  { [NODE]: "hominoid", [PARENT]: "catar", [LENGTH]: 0.6, [NAME]: null, [CLADE]: null },
-  { [NODE]: "gibbon", [PARENT]: "hominoid", [LENGTH]: 3.0, [NAME]: "Lar Gibbon", [CLADE]: null },
-  { [NODE]: "hominid", [PARENT]: "hominoid", [LENGTH]: 0.4, [NAME]: null, [CLADE]: "Hominidae (great apes)" },
-  { [NODE]: "orangutan", [PARENT]: "hominid", [LENGTH]: 2.6, [NAME]: "Bornean Orangutan", [CLADE]: null },
-  { [NODE]: "homininae", [PARENT]: "hominid", [LENGTH]: 0.3, [NAME]: null, [CLADE]: null },
-  { [NODE]: "gorilla", [PARENT]: "homininae", [LENGTH]: 2.0, [NAME]: "Western Gorilla", [CLADE]: null },
-  { [NODE]: "hominini", [PARENT]: "homininae", [LENGTH]: 0.2, [NAME]: null, [CLADE]: null },
-  { [NODE]: "chimp", [PARENT]: "hominini", [LENGTH]: 1.6, [NAME]: "Chimpanzee", [CLADE]: null },
-  { [NODE]: "human", [PARENT]: "hominini", [LENGTH]: 1.7, [NAME]: "Human", [CLADE]: null },
+  { [NODE]: "strep", [PARENT]: "root", [LENGTH]: 0.04, [NAME]: null, [CLADE]: "Strepsirrhini" },
+  { [NODE]: "lemur", [PARENT]: "strep", [LENGTH]: 0.12, [NAME]: "Ring-tailed Lemur", [CLADE]: null },
+  { [NODE]: "loris", [PARENT]: "strep", [LENGTH]: 0.12, [NAME]: "Slender Loris", [CLADE]: null },
+  { [NODE]: "haplo", [PARENT]: "root", [LENGTH]: 0.04, [NAME]: null, [CLADE]: null },
+  { [NODE]: "tarsier", [PARENT]: "haplo", [LENGTH]: 0.2, [NAME]: "Philippine Tarsier", [CLADE]: null },
+  { [NODE]: "simii", [PARENT]: "haplo", [LENGTH]: 0.02, [NAME]: null, [CLADE]: null },
+  { [NODE]: "platy", [PARENT]: "simii", [LENGTH]: 0.03, [NAME]: null, [CLADE]: "Platyrrhini" },
+  { [NODE]: "marmoset", [PARENT]: "platy", [LENGTH]: 0.16, [NAME]: "Common Marmoset", [CLADE]: null },
+  { [NODE]: "squirrel", [PARENT]: "platy", [LENGTH]: 0.17, [NAME]: "Squirrel Monkey", [CLADE]: null },
+  { [NODE]: "catar", [PARENT]: "simii", [LENGTH]: 0.03, [NAME]: null, [CLADE]: null },
+  { [NODE]: "cerco", [PARENT]: "catar", [LENGTH]: 0.02, [NAME]: null, [CLADE]: "Cercopithecidae" },
+  { [NODE]: "macaque", [PARENT]: "cerco", [LENGTH]: 0.13, [NAME]: "Rhesus Macaque", [CLADE]: null },
+  { [NODE]: "baboon", [PARENT]: "cerco", [LENGTH]: 0.14, [NAME]: "Olive Baboon", [CLADE]: null },
+  { [NODE]: "hominoid", [PARENT]: "catar", [LENGTH]: 0.02, [NAME]: null, [CLADE]: null },
+  { [NODE]: "gibbon", [PARENT]: "hominoid", [LENGTH]: 0.12, [NAME]: "Lar Gibbon", [CLADE]: null },
+  { [NODE]: "hominid", [PARENT]: "hominoid", [LENGTH]: 0.02, [NAME]: null, [CLADE]: "Hominidae (great apes)" },
+  { [NODE]: "orangutan", [PARENT]: "hominid", [LENGTH]: 0.1, [NAME]: "Bornean Orangutan", [CLADE]: null },
+  { [NODE]: "homininae", [PARENT]: "hominid", [LENGTH]: 0.01, [NAME]: null, [CLADE]: null },
+  { [NODE]: "gorilla", [PARENT]: "homininae", [LENGTH]: 0.08, [NAME]: "Western Gorilla", [CLADE]: null },
+  { [NODE]: "hominini", [PARENT]: "homininae", [LENGTH]: 0.01, [NAME]: null, [CLADE]: null },
+  { [NODE]: "chimp", [PARENT]: "hominini", [LENGTH]: 0.06, [NAME]: "Chimpanzee", [CLADE]: null },
+  { [NODE]: "human", [PARENT]: "hominini", [LENGTH]: 0.07, [NAME]: "Human", [CLADE]: null },
 ];
 
 // Plot: reads only data and the constants above
@@ -69,7 +69,12 @@ layout(root, 0, t.inkSoft);
 const all = [...nodes.values()];
 const tips = all.filter((n) => !n.children.length).sort((a, b) => a.y - b.y);
 const maxX = Math.max(...all.map((n) => n.x));
-const xTop = Math.ceil(maxX);
+// Tick step: a 1-2-5 value near a sixth of the deepest tip, so any scale of lengths gets a readable axis
+const rawStep = maxX / 6;
+const mag = 10 ** Math.floor(Math.log10(rawStep));
+const tickStep = [1, 2, 5, 10].map((m) => m * mag).find((m) => m >= rawStep);
+const tickCount = Math.ceil(maxX / tickStep);
+const xTop = tickCount * tickStep;
 
 // One dataset per branch: horizontal run, plus a vertical connector at each internal node
 const branches = [];
@@ -165,7 +170,7 @@ new Chart(canvas, {
         grid: { color: t.grid },
         title: { display: true, text: LENGTH, color: t.ink, font: { size: 16 } },
         afterBuildTicks: (axis) => {
-          axis.ticks = Array.from({ length: xTop + 1 }, (_, i) => ({ value: i }));
+          axis.ticks = Array.from({ length: tickCount + 1 }, (_, i) => ({ value: Number((i * tickStep).toFixed(6)) }));
         },
         ticks: { color: t.inkSoft, font: { size: 14 } },
       },
