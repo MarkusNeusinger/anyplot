@@ -8,8 +8,8 @@
 // Columns: set these to your data's column names
 const STAGE = "Semester";  // role: time_point
 const SOURCE = "Track";  // role: category
-const NEXT_STAGE = "Next semester";  // role: time_point
-const TARGET = "Next track";  // role: category
+const NEXT_STAGE = "Next semester";  // role: extra
+const TARGET = "Next track";  // role: extra
 const FLOW = "Students moving";  // role: flow
 const VALUE = "Students";  // role: value
 
@@ -79,7 +79,7 @@ const color = d3.scaleOrdinal().domain(categories).range(t.palette);
 
 // nodes[s][category] = { y0, y1, unit }
 const nodes = counts.map((stageCounts) => {
-  const total = d3.sum(categories, (c) => stageCounts[c]);
+  const total = d3.sum(categories, (c) => stageCounts[c]) || 1;
   const unit = (ih - nodePadding * (categories.length - 1)) / total;
   let y = margin.top;
   const stageNodes = {};
@@ -176,7 +176,7 @@ for (let s = 1; s < stages.length - 1; s++) {
       .style("stroke", "rgba(0,0,0,0.55)")
       .style("stroke-width", "3px")
       .style("stroke-linejoin", "round")
-      .text(counts[s][c]);
+      .text(`${c} ${counts[s][c]}`);
   }
 }
 
