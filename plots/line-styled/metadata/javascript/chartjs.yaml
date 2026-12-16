@@ -2,51 +2,47 @@ library: chartjs
 language: javascript
 specification_id: line-styled
 created: '2026-09-05T08:11:11Z'
-updated: '2026-09-05T08:26:59Z'
+updated: '2026-12-16T19:19:53Z'
 generated_by: claude-sonnet
-workflow_run: 33954377336
+workflow_run: 49881628905
 issue: 2598
-language_version: 22.23.2
-library_version: 4.4.7
+language_version: 22.24.0
+library_version: 4.6.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-styled/javascript/chartjs/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-styled/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/line-styled/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/line-styled/javascript/chartjs/plot-dark.html
-quality_score: 83
+quality_score: 88
 review:
   strengths:
   - All four standard styles drawn natively through per-dataset borderDash and borderCapStyle,
-    with a round-capped [1, 9] dotted pattern that reads as dots on the lines and
-    a widened dash-dot pattern, at one 3.5 px width
+    with a round-capped [1, 9] dotted pattern that reads as dots and a widened dash-dot
+    pattern, at one 3.5 px width
+  - Legend built through generateLabels with lineDash, lineCap and pointStyle 'line'
+    at 90 px width, so each key shows its series' full dash pattern in both themes
   - Sparse per-series marker shapes (circle, square, triangle, diamond) every 15 minutes
     via a scriptable pointRadius, so the series stay apart in monochrome
   - Theme tokens threaded through every chrome element; Imprint order and identical
     data colors in both renders
   - Library-native hover tooltips in the HTML output
   weaknesses:
-  - 'VQ-03, SC-02 (both): the legend swatches are boxes filled with the series color,
-    so the dashed, dotted and dash-dot patterns show only as notches on the box border
-    and the Core 3 dotted swatch reads as a near-solid blue block → line samples that
-    show each full pattern, e.g. legend labels usePointStyle: true with pointStyle:
-    "line" on each dataset. Likely cause: backgroundColor: t.palette[i] on each dataset
-    fills the default legend box.'
   - 'Suggestion: a slightly lower tension (or none) would keep the noisy plateau segments
     closer to straight joins between the minute readings.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1.
-      Chrome: title 'line-styled · javascript · chartjs · anyplot.ai' in dark ink at top; axis titles 'Stress Test Duration (minutes)' and 'Core Temperature (°C)' and tick labels readable; subtle y-only grid; legend at top with Core 1-4.
-      Data: Core 1 solid #009E73 with circles, Core 2 dashed lavender with squares, Core 3 dotted blue with triangles, Core 4 dash-dot ochre with diamonds, markers every 15 minutes; green end label 'Core 1 hottest · 82.1°C'. Legend swatches are filled boxes; the dash patterns show only as notches on their borders.
+      Chrome: title 'line-styled · javascript · chartjs · anyplot.ai' in dark ink at top; axis titles 'Stress Test Duration (minutes)' and 'Core Temperature (°C)' and tick labels readable; subtle y-only grid; legend at top with long line samples for Core 1-4.
+      Data: Core 1 solid #009E73 with circles, Core 2 dashed lavender with squares, Core 3 dotted blue with triangles, Core 4 dash-dot ochre with diamonds, markers every 15 minutes; legend samples show the solid, dashed, dotted and dash-dot patterns in full; green end label 'Core 1 hottest · 82.1°C' in the right margin.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, axis titles, ticks and legend text in light ink, all readable; no dark-on-dark text.
-      Data: series colors, dash patterns and markers identical to the light render; end label in brand green stays legible.
+      Chrome: title, axis titles, ticks and legend text in light ink, all readable; no dark-on-dark text; grid subtle.
+      Data: series colors, dash patterns, markers and legend line samples identical to the light render; end label in brand green stays legible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -55,7 +51,7 @@ review:
         max: 8
         passed: true
         comment: Title 22 px, axis titles and legend 16 px, ticks 14 px set explicitly;
-          ink and inkSoft tokens readable on both surfaces
+          ink/inkSoft tokens readable on both surfaces
       - id: VQ-02
         name: No Overlap
         score: 6
@@ -65,17 +61,17 @@ review:
           clear of every line; line crossings are permitted (C6)
       - id: VQ-03
         name: Element Visibility
-        score: 4
+        score: 6
         max: 6
-        passed: false
-        comment: Lines at 3.5 px and sparse markers read well, but the legend swatches
-          are filled boxes whose fill hides the dash patterns (defect line)
+        passed: true
+        comment: 3.5 px lines and 6 px sparse markers read well; legend line samples
+          ~90 px show each full pattern in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint colors plus dash patterns and marker shapes as redundant
+        comment: Imprint colors with dash patterns and marker shapes as redundant
           channels; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
@@ -96,34 +92,35 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Imprint order green #009E73, lavender, blue, ochre; backgrounds
-          #FAF8F1 / #1A1A17; data colors identical across themes'
+        comment: 'Imprint order #009E73, lavender, blue, ochre; backgrounds #FAF8F1
+          / #1A1A17; data colors identical across themes'
     design_excellence:
-      score: 10
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 4
         max: 8
-        passed: true
+        passed: false
         comment: The style-guide baseline, nothing beyond it
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: true
-        comment: Markers placed sparsely every 15 minutes so they reinforce the pattern
-          without cluttering the lines; right padding sized to the end label
+        passed: false
+        comment: Markers placed sparsely every 15 minutes so they reinforce the patterns
+          without cluttering; right padding sized to the end label; x grid off, subtle
+          y grid
       - id: DE-03
         name: Data Storytelling
-        score: 3
+        score: 4
         max: 6
-        passed: true
+        passed: false
         comment: An end label naming the hottest core and its final reading gives
           a focal point the spec does not prescribe
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -134,18 +131,18 @@ review:
         comment: Multi-series line plot distinguished by line style
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: 'C1-C4 met; C5 missed: the filled-box swatches show the patterns
-          only as notches on their borders, not as line samples (defect line)'
+        passed: true
+        comment: 'C1-C5 met: four standard styles, monochrome-separable, recognizable
+          dots and dashes, one 3.5 px width, legend line samples showing full patterns'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: x = minute 0-59, y = temperature; all values shown, marks at their
-          values; tension 0.25 stays within a fraction of a degree of the readings
+        comment: x = minute 0-59, y = temperature; all values shown at their positions;
+          tension 0.25 stays within a fraction of a degree of the readings
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -185,8 +182,9 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Top-down: lcg() generator and a pure coreTemperature() data helper,
-          then one new Chart(); the inline Chart.js plugin is asked for by the library'
+        comment: 'Top-down: column constants, lcg() generator and data, reshape, then
+          one new Chart(); the inline Chart.js plugin and generateLabels callback
+          are what the library asks for'
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -213,41 +211,36 @@ review:
         passed: true
         comment: 'Mount-node contract, animation: false, Chart.js 4 API'
     library_mastery:
-      score: 6
+      score: 7
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
+        passed: false
         comment: Per-dataset borderDash and borderCapStyle carry the styles natively;
           getDatasetMeta reads the drawn point position for the label
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 3
         max: 5
-        passed: true
-        comment: Scriptable pointRadius option (a marker every 15th index) and per-dataset
-          pointStyle shapes, beyond the mandated config
+        passed: false
+        comment: Legend generateLabels returning lineDash/lineCap with pointStyle
+          'line' and pointStyleWidth to draw true pattern samples, plus scriptable
+          pointRadius (marker every 15th index) and per-dataset pointStyle shapes
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-5ee43a5243
-  last_kept:
-    pr: 22482
-    code: regression
-    note: '#22482 was kept because the review found it worse than the live version
-      here: The Core 2 legend key lost its dashed pattern: the predecessor''s lavender
-      box showed dashed notches on its border, the new zero-height swatch reads as
-      a solid line identical in pattern to Core 1 (lege. Keep these as the live version
-      has them.'
+  rendered_at: '2026-12-16T19:16:42Z'
 impl_tags:
   dependencies: []
   techniques:
+  - custom-legend
   - annotations
   patterns:
   - data-generation
   - iteration-over-groups
   dataprep: []
   styling:
-  - grid-styling
+  - publication-ready
