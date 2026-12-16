@@ -18,40 +18,35 @@ review:
   strengths:
   - The carve is a randomised Prim's spanning tree over a hub plus 7x12 ring cells,
     so there is exactly one route from the entry to the goal and no cell is sealed
-    off; the entry is the outer cell farthest from the hub, giving the longest route
-    (21 cells, stated in the subtitle)
-  - 'Walls are drawn in the ink token with one 3.5 px interior stroke and a heavier
-    5.5 px outer boundary with round caps: near-black on #FAF8F1 for print, near-white
+    off; the entry is the outer cell farthest from the hub (21-cell route, stated
+    in the subtitle)
+  - 'Walls use the ink token with round caps: near-black on #FAF8F1 for print, near-white
     on #1A1A17, strong contrast in both'
-  - 'The entry arrow and GOAL disc use brand green #009E73 in both themes; the arrow
-    sits outside the outer wall and the disc inside the hub cell, so neither blocks
-    a corridor, and GOAL is set in #1A1A17 for contrast on green'
+  - 'Entry arrow and GOAL disc use brand green #009E73 in both themes; the filled
+    arrow sits outside the outer wall and the disc inside the hub, so neither blocks
+    a corridor'
   - Difficulty is a real parameter (the chance of extending the newest passage), and
-    the layout reserves room only on the START side while keeping one px-per-unit
-    on both axes so the circle stays round
+    the layout reserves room only on the START side while keeping the circle round
   weaknesses:
-  - 'LM-01 (code): the file draws the data itself: every wall, the entry arrow and
-    the goal disc are raw SVG <path>/<circle> elements in its own Maze layer (lines
-    148-161) beside series=[] and hidden axes, and no MUI X series holds any maze
-    geometry → hand the walls to MUI X as data (for example a LineChart/ScatterChart
-    series per wall segment over the hidden linear axes), or accept that MUI X has
-    no series that draws a maze. Likely cause: a custom SVG layer chosen over a library
-    series.'
-  - 'Suggestion: inline the once-used layout helpers fitUnit and viewRange (lines
-    116-128) into the Chart body.'
+  - 'LM-01, LM-02 (code): the file draws the data itself: every wall, the entry arrow
+    and the goal disc are raw SVG <path>/<circle> elements in its own Maze layer (lines
+    148-161) beside series=[] and hidden axes → hand the walls to MUI X as data, e.g.
+    null-gapped line series per stroke weight over the hidden linear axes and a scatter
+    series for the goal, composed with LinePlot/ScatterPlot. Likely cause: a custom
+    SVG layer chosen over library series.'
   - 'Suggestion: more sectors in the outer rings (for example 12 → 24 from ring 4)
-    would narrow the very wide outer cells and make the puzzle more even to trace.'
+    would narrow the very wide outer cells.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 across the square 2400x2400 canvas.
-      Chrome: bold near-black title "maze-circular · javascript · muix · anyplot.ai" centred at the top, soft grey subtitle "7 rings × 12 sectors · medium difficulty · seed 42 · one 21-cell route from START to GOAL". No axes, ticks or grid (permitted). All text readable.
-      Data: circular maze of 7 concentric rings around a central hub, 12 sectors per ring; near-black interior walls (arcs and radial segments) of one consistent stroke, heavier outer boundary. The outer wall has one gap at about 2-3 o'clock, marked by a brand-green #009E73 triangle pointing inward and a bold START label outside the circle. The centre holds a #009E73 disc labelled GOAL in dark ink. Corridors are wide enough for a pen. The maze sits slightly left of centre to leave room for START.
+      Chrome: bold near-black title "maze-circular · javascript · muix · anyplot.ai" centred at top, soft grey subtitle "7 rings × 12 sectors · medium difficulty · seed 42 · one 21-cell route from START to GOAL". No axes, ticks or grid (permitted). All text readable.
+      Data: circular maze of 7 concentric rings around a central hub with 12 sectors per ring; near-black interior walls (arcs and radial segments) of one consistent stroke, heavier outer boundary, round caps. One gap in the outer wall at about 2-3 o'clock, marked by a brand-green #009E73 filled triangle pointing inward outside the wall and a bold START label beyond it. The centre holds a #009E73 disc labelled GOAL in dark ink. Corridors are wide enough for a pen.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
       Chrome: near-white title, light-grey subtitle, light START label; no dark-on-dark text. GOAL stays dark ink on the green disc and reads well.
-      Data: walls flip to light ink with identical geometry and stroke widths; the green arrow and goal disc are identical to the light render; only chrome and wall ink flip.
+      Data: walls flip to light ink with identical geometry and strokes; the green entry marker and goal disc are identical to the light render; only chrome and wall ink flip.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -63,36 +58,36 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 26 px, subtitle 18 px, START 20 px, GOAL 18 px; readable in
-          both themes
+        comment: 'Title 26 px, subtitle 18 px, START 20 px, GOAL 18 px; all readable
+          in both themes, GOAL in #1A1A17 on the green disc'
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; START label and arrow sit outside the outer wall,
+        comment: No text collisions; START and its arrow sit outside the outer wall,
           GOAL inside the hub disc
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 3.5 px interior walls and 5.5 px outer wall clearly visible; green
-          markers prominent
+        comment: 3.5 px interior walls and 5.5 px outer wall clearly visible in both
+          themes; green entry marker and goal disc prominent
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Ink-on-page walls at very high contrast; markers told apart by shape
-          and label
+        comment: Ink-on-page walls at very high contrast; entry and goal told apart
+          by shape and label, not by color alone
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 2400x2400 square; the maze fills the body, START label inside the
-          canvas
+        comment: 2400x2400 square; the maze fills the body below the header, START
+          label inside the canvas
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -105,8 +100,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Brand green #009E73 markers, ink-token walls, #FAF8F1 / #1A1A17
-          backgrounds'
+        comment: 'Brand green #009E73 for the markers, ink token for walls, #FAF8F1
+          / #1A1A17 backgrounds; green identical in both themes'
     design_excellence:
       score: 11
       max: 20
@@ -116,7 +111,7 @@ review:
         score: 5
         max: 8
         passed: false
-        comment: 'Beyond baseline: title + informative subtitle hierarchy, round-capped
+        comment: 'Beyond baseline: title plus informative subtitle hierarchy, round-capped
           walls, GOAL ink chosen for contrast on green'
       - id: DE-02
         name: Visual Refinement
@@ -130,7 +125,7 @@ review:
         score: 3
         max: 6
         passed: false
-        comment: Entry chosen as the outer cell farthest from the goal, so the one
+        comment: Entry chosen as the outer cell farthest from the goal so the single
           route is the longest; the subtitle states its 21-cell length
     spec_compliance:
       score: 15
@@ -148,9 +143,9 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'C1-C4 all shown: ring corridors, radial walls, openings, marked
-          entry and goal, one solution (spanning tree), consistent interior walls
-          with heavier outer wall, black on off-white in light'
+        comment: 'C1-C4 shown: ring corridors, radial walls, openings, marked entry
+          and goal, one solution, consistent interior walls with heavier outer wall,
+          black on off-white in light'
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -162,7 +157,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Title format correct; legend N/A
+        comment: Title format correct; legend N/A (permitted)
     data_quality:
       score: 15
       max: 15
@@ -172,20 +167,20 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Dead ends, long curved corridors, passages between all rings
+        comment: Dead ends, long curved corridors and passages between all rings
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: 'Puzzle parameters match the spec example: 7 rings, medium, seed
-          42'
+        comment: 'Puzzle parameters match the spec example: 7 rings, medium difficulty,
+          seed 42'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 7 rings within the recommended 5-10; no Check values in the spec
+        comment: 7 rings within the recommended 5-10; the spec has no Check values
     code_quality:
       score: 10
       max: 10
@@ -195,8 +190,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top to bottom; the Maze layer component reading useXScale/useYScale
-          is asked for by the library; the LCG is the seeded generator
+        comment: Top to bottom; the scale-hook label layer is a muix component; short
+          helpers above first use
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -208,7 +203,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Only ChartsContainer and the scale hooks
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
@@ -230,8 +225,8 @@ review:
         score: 0
         max: 5
         passed: false
-        comment: The file draws every wall, the arrow and the goal as raw SVG paths
-          in its own Maze layer beside series=[]; see the defect line
+        comment: The file draws every wall, the arrow and the goal as raw SVG in its
+          own Maze layer beside series=[]; see the defect line
       - id: LM-02
         name: Distinctive Features
         score: 0
@@ -243,10 +238,13 @@ review:
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-56c14fb5c8
   rendered_at: '2026-11-08T03:55:31Z'
   last_kept:
-    pr: 20119
-    code: no_visible_improvement
-    note: '#20119 was kept because the review saw no visible improvement over the
-      live version.'
+    pr: 22488
+    code: regression
+    note: '#22488 was kept because the review found it worse than the live version
+      here: The entry arrow changed from a filled green triangle to an 8 px stroked
+      outline with rounded joins that reads as a lopsided hollow triangle, so the
+      inward direction into the gap is less clear (entry m. Keep these as the live
+      version has them.'
   drawn_by_file: no_data
 impl_tags:
   dependencies: []
