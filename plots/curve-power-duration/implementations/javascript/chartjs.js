@@ -1,7 +1,7 @@
 // anyplot.ai
 // curve-power-duration: Mean-Maximal Power Duration Curve
 // Library: chartjs 4.6.1 | JavaScript 22.23.5
-// Quality: 84/100 | Updated: 2026-12-16
+// Quality: 87/100 | Updated: 2026-12-16
 
 //# anyplot-orientation: landscape
 
@@ -154,6 +154,7 @@ new Chart(canvas, {
         pointBorderColor: tokens.pageBg,
         pointBorderWidth: 1.5,
         cubicInterpolationMode: 'monotone',
+        order: 2,
       },
       {
         label: `${MODEL_POWER}: CP + W′/t (W′ = ${(WPRIME / 1000).toFixed(1)} kJ)`,
@@ -162,10 +163,11 @@ new Chart(canvas, {
         fill: false,
         borderColor: tokens.palette[1],
         backgroundColor: tokens.palette[1],
-        borderWidth: 2.5,
+        borderWidth: 2,
         borderDash: [10, 6],
         pointRadius: 0,
         cubicInterpolationMode: 'monotone',
+        order: 1,
       },
     ],
   },
@@ -188,7 +190,19 @@ new Chart(canvas, {
         labels: {
           color: tokens.ink,
           font: { size: 14 },
-          boxWidth: 28,
+          // the point outline is the page colour, so the line sample takes the series colour
+          generateLabels(chart) {
+            return Chart.defaults.plugins.legend.labels.generateLabels(chart).map((item) => ({
+              ...item,
+              strokeStyle: chart.data.datasets[item.datasetIndex].borderColor,
+              lineWidth: 3,
+            }));
+          },
+          sort: (a, b) => a.datasetIndex - b.datasetIndex,
+          usePointStyle: true,
+          pointStyle: 'line',
+          boxWidth: 40,
+          boxHeight: 10,
           padding: 16,
         },
       },

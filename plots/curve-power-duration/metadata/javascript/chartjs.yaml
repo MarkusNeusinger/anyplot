@@ -2,9 +2,9 @@ library: chartjs
 language: javascript
 specification_id: curve-power-duration
 created: '2026-06-13T22:17:04Z'
-updated: '2026-12-16T12:01:58Z'
+updated: '2026-12-16T12:09:48Z'
 generated_by: claude-sonnet
-workflow_run: 49790579958
+workflow_run: 49792044838
 issue: 8647
 language_version: 22.23.5
 library_version: 4.6.1
@@ -12,7 +12,7 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/curve-pow
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/curve-power-duration/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/curve-power-duration/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/curve-power-duration/javascript/chartjs/plot-dark.html
-quality_score: 84
+quality_score: 87
 review:
   strengths:
   - Logarithmic duration axis with afterBuildTicks and a tick callback giving human-readable
@@ -20,34 +20,29 @@ review:
   - CP model fitted by least squares on 1/t over the 2-20 min efforts, so it coincides
     with the empirical curve in the middle durations and leaves it at the extremes
     as the hyperbolic model should
-  - Reference labels sit inside the plot area beside their dashed lines, clear of
-    the legend
+  - Dataset order draws the thinner dashed model above the empirical line, so both
+    stay distinguishable where they coincide
   - Theme tokens threaded through every chrome element; both renders read cleanly
   - Tooltips on the scatter datasets in the HTML view
   weaknesses:
-  - 'SC-02 (both): between about 2 and 20 min the dashed CP model is drawn beneath
-    the 3 px green empirical curve and almost disappears, so the fitted model is not
-    distinguishable where the two run close together (C3) → keep the model visible
-    on top of the empirical line there (draw it above, thinner than the empirical
-    line). Likely cause: the model dataset is second in the datasets array, so Chart.js
-    paints the empirical line (borderWidth 3) over it.'
-  - 'VQ-03 (both): the legend shows both series as filled rectangles, so the dashed
-    model line reads as a solid purple block and the empirical line-with-points as
-    a green box → line samples that match the marks (a dashed lavender line, a green
-    line). Likely cause: legend labels without usePointStyle / pointStyle ''line''.'
+  - 'VQ-03 (both): the legend sample for the CP model is a solid lavender line while
+    the model is drawn dashed ([10, 6]) → a dashed line sample matching the mark.
+    Likely cause: generateLabels with usePointStyle and pointStyle ''line'' draws
+    the point-style glyph, which ignores the dataset''s borderDash; drop usePointStyle
+    so the box sample takes lineDash, or set item.lineDash.'
   - 'Suggestion: annotate the power values at the four reference durations, which
     the Notes allow.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, correct.
-      Chrome: title 'curve-power-duration · javascript · chartjs · anyplot.ai' in dark ink; legend centred below the title; y-axis 'Mean-maximal power (W)' with ticks 200 W-1200 W every 100 W; x-axis 'Duration' with log ticks 1 s, 5 s, 10 s, 30 s, 1 min, 5 min, 10 min, 20 min, 1 h, 2 h, 5 h; rotated grey labels '5 s sprint', '1 min', '5 min', '20 min' just left of their dashed vertical lines inside the plot top; 'CP = 286 W' above a dashed horizontal line. All text dark and readable.
-      Data: green #009E73 empirical curve with 45 outlined points falling from 1100 W to ~276 W; lavender dashed CP model entering the top near 11 s, meeting the curve near 1.5 min, hidden beneath it to ~20 min, then levelling slightly above it at CP. Legend swatches are filled boxes.
+      Chrome: title 'curve-power-duration · javascript · chartjs · anyplot.ai' in dark ink; legend centred below it with short line samples (green, lavender); y-axis 'Mean-maximal power (W)' with ticks 200 W-1200 W every 100 W and subtle horizontal grid; x-axis 'Duration' with log ticks 1 s, 5 s, 10 s, 30 s, 1 min, 5 min, 10 min, 20 min, 1 h, 2 h, 5 h; rotated grey labels '5 s sprint', '1 min', '5 min', '20 min' beside dashed vertical lines at the plot top; 'CP = 286 W' above a dashed horizontal line. All text readable.
+      Data: green #009E73 empirical curve with 45 outlined points falling from 1100 W to ~276 W; lavender dashed CP model entering the top near 11 s, meeting the curve near 1.5 min and now drawn on top of it, its dashes visible along the green line through 2-20 min, then levelling slightly above the curve at CP. The legend's model sample is a solid line, not dashed.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, correct.
-      Chrome: title, axis titles, ticks, legend, reference and CP labels in light ink; grid subtle; no dark-on-dark.
-      Data: green and lavender identical to the light render; brand green clearly visible.
+      Chrome: title, axis titles, ticks, legend, reference and CP labels in light ink; grid subtle; no dark-on-dark text.
+      Data: green and lavender identical to the light render; brand green clearly visible; point outlines take the dark page colour.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -59,23 +54,24 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 22px, axis titles 15px, ticks and legend 13-14px, reference
-          labels 13px; all readable in both themes
+        comment: Title 22px, axis titles 15px, ticks 13px, legend 14px, reference
+          and CP labels 13px (CSS, 2x DPR); all readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Reference labels sit inside the plot area beside their lines; no
-          text collisions
+        comment: Rotated reference labels sit inside the plot top beside their lines;
+          CP label clear of the curve; no text collisions
       - id: VQ-03
         name: Element Visibility
         score: 5
         max: 6
         passed: false
-        comment: Points and lines well sized for 45 points; but legend swatches are
-          filled boxes, the dashed model line is shown as a solid purple block (defect
-          line)
+        comment: 45 points at 3.5px with page-coloured outline on a 3px line suit
+          the density; the model is now drawn on top and visible through the middle
+          durations; but its legend sample is a solid line while the model is dashed
+          (defect line)
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -87,48 +83,51 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Landscape canvas well used; nothing cut off
+        comment: Landscape 3200x1800 canvas well used, legend under the title, nothing
+          cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
         comment: '''Mean-maximal power (W)'' and ''Duration'' with unit-bearing tick
-          labels'
+          labels (W, s/min/h)'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Imprint #009E73 first, lavender second; #FAF8F1 / #1A1A17 backgrounds;
-          chrome theme-correct'
+        comment: 'Imprint #009E73 first, lavender second position; #FAF8F1 / #1A1A17
+          backgrounds; chrome theme-correct in both renders'
     design_excellence:
-      score: 10
+      score: 12
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 4
+        score: 5
         max: 8
         passed: false
-        comment: Style-guide baseline typography and palette
+        comment: 'Clear typographic hierarchy: medium-weight title and axis titles
+          in ink, ticks and annotations in inkSoft at reduced alpha so chrome recedes'
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
         passed: false
-        comment: Reference labels right-aligned below the plot top beside each line,
-          low-alpha reference and CP lines receding behind the data, y bounds rounded
+        comment: Vertical grid dropped in favour of the four dashed reference lines,
+          labels right-aligned under the plot top beside each line, y bounds rounded
           to the 100 W grid
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: false
-        comment: Fitted W' value surfaced in the legend and reference/CP chrome muted
-          so the green empirical curve is the focal series
+        comment: Fitted W' surfaced in the legend entry and the CP value labelled
+          on its asymptote; muted reference chrome keeps the green empirical curve
+          the focal series
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -139,27 +138,26 @@ review:
         comment: Power duration curve on a log time axis with CP model overlay
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: Log x with human-readable ticks (C1), monotone empirical curve (C2),
-          fitted dashed model (C3), four reference markers (C4), labelled CP asymptote
-          (C5); but between about 2 and 20 min the dashed model disappears under the
-          thicker green curve, so it is not distinguishable where the two run close
-          together (C3, defect line)
+        passed: true
+        comment: C1 log x with human-readable ticks 1 s-5 h; C2 monotone empirical
+          curve; C3 dashed model, thinner, drawn above and visible where it coincides
+          with the curve, levelling toward CP; C4 5 s sprint, 1 min, 5 min, 20 min
+          markers with labels; C5 labelled CP line the model approaches
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
         comment: Marks at their values; log x fitted 1 s-5 h, y 200-1200 W on 100
-          W ticks; monotone interpolation avoids overshoot
+          W ticks; monotone interpolation, no overshoot
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Correct title; legend entries readable and match series
+        comment: Correct title format; legend entries readable and match series
     data_quality:
       score: 15
       max: 15
@@ -170,7 +168,7 @@ review:
         max: 6
         passed: true
         comment: Steep sprint fall, long flat tail, model departing at short and long
-          durations, coincidence in between
+          durations, near-coincidence in between
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -182,8 +180,10 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: 1100 W at 1 s, ~430 W at 1 min, ~316 W at 5 min, fitted
-          CP 286 W, W'' 9.7 kJ, tail ~276 W at 5 h; plausible for a trained rider'
+        comment: 'Checked in the render: 1100 W at 1 s, ~430 W at 1 min, ~316 W at
+          5 min, ~294 W at 20 min, ~276 W at 5 h; fitted CP 286 W (computed by least
+          squares, spec ~280 W); W'' 9.7 kJ, lower than the spec''s example 20 kJ
+          but plausible for a trained rider'
     code_quality:
       score: 10
       max: 10
@@ -193,8 +193,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat top-to-bottom; only the Chart.js plugin object, which CQ-01
-          exempts
+        comment: Flat top-to-bottom; only the Chart.js plugin object and legend callbacks,
+          which CQ-01 exempts
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -219,7 +219,7 @@ review:
         score: 1
         max: 1
         passed: true
-        comment: 'Mount-node contract, animation: false'
+        comment: 'Mount-node contract, responsive, animation: false, Chart.js 4 API'
     library_mastery:
       score: 6
       max: 10
@@ -230,24 +230,25 @@ review:
         max: 5
         passed: false
         comment: scatter with showLine, logarithmic scale with afterBuildTicks and
-          tick callbacks for human-readable durations, borderDash, cubicInterpolationMode
-          'monotone'
+          tick callbacks for human-readable durations, dataset order for draw stacking,
+          cubicInterpolationMode 'monotone'
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: Inline Chart.js plugin using the afterDraw hook and scale.getPixelForValue
-          for reference lines
+        comment: Inline plugin on the afterDraw hook with scale.getPixelForValue for
+          reference lines, legend generateLabels extending Chart.defaults
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-5ee43a5243
-  rendered_at: '2026-12-16T11:58:13Z'
+  rendered_at: '2026-12-16T12:06:25Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
   - manual-ticks
+  - custom-legend
   - layer-composition
   - hover-tooltips
   - html-export
@@ -257,5 +258,5 @@ impl_tags:
   - interpolation
   - regression
   styling:
-  - alpha-blending
   - edge-highlighting
+  - alpha-blending

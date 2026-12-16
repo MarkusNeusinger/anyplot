@@ -1,7 +1,7 @@
 // anyplot.ai
 // diagnostic-regression-panel: Regression Diagnostic Panel (Four-Plot Display)
-// Library: chartjs 4.4.7 | JavaScript 22.23.2
-// Quality: 85/100 | Updated: 2026-09-05
+// Library: chartjs 4.6.1 | JavaScript 22.23.5
+// Quality: 86/100 | Updated: 2026-12-16
 
 //# anyplot-orientation: square
 
@@ -84,8 +84,15 @@ function lowess(xs, ys, fracSpan, gridSize) {
   });
 }
 
-// --- Data: simulate a fitted regression with mild non-linearity, -----------
-// heteroscedastic noise, and a few high-leverage / high-influence points ----
+// Columns: set these to your data's column names
+const FITTED = "Fitted values"; // role: fitted
+const RESIDUALS = "Residuals"; // role: residuals
+const STD_RESIDUALS = "Standardized residuals"; // role: std_residuals
+const LEVERAGE = "Leverage"; // role: leverage
+const COOKS_D = "Cook's distance"; // role: cooks_d
+
+// Data: simulate a fitted regression with mild non-linearity,
+// heteroscedastic noise, and a few high-leverage / high-influence points
 const n = 120;
 const x = [];
 for (let i = 0; i < n; i++) x.push(rand() * 10);
@@ -116,40 +123,58 @@ const sigma = Math.sqrt(rss / (n - p));
 
 const leverage = x.map((xi) => 1 / n + (xi - xbar) ** 2 / sxx);
 const stdResiduals = residuals.map((r, i) => r / (sigma * Math.sqrt(1 - leverage[i])));
-const sqrtAbsStd = stdResiduals.map((r) => Math.sqrt(Math.abs(r)));
 const cooksD = stdResiduals.map((sr, i) => (sr * sr * leverage[i]) / ((1 - leverage[i]) * p));
 
+const data = x.map((_, i) => ({
+  [FITTED]: fitted[i],
+  [RESIDUALS]: residuals[i],
+  [STD_RESIDUALS]: stdResiduals[i],
+  [LEVERAGE]: leverage[i],
+  [COOKS_D]: cooksD[i],
+}));
+
+// Plot: reads only data and the constants above
+const N = data.length;
+const P = 2; // estimated parameters of the simple linear fit
+const fittedV = data.map((d) => d[FITTED]);
+const residualsV = data.map((d) => d[RESIDUALS]);
+const stdV = data.map((d) => d[STD_RESIDUALS]);
+const leverageV = data.map((d) => d[LEVERAGE]);
+const cooksV = data.map((d) => d[COOKS_D]);
+const sqrtAbsStd = stdV.map((r) => Math.sqrt(Math.abs(r)));
+
 // The 3 most influential observations (highest Cook's distance) — labeled in every panel
-const topInfluential = cooksD
+const topInfluential = cooksV
   .map((d, i) => [d, i])
   .sort((a, b) => b[0] - a[0])
   .slice(0, 3)
   .map(([, i]) => i);
 
 // Q-Q coordinates: sort standardized residuals, pair with theoretical normal quantiles
-const qqOrder = stdResiduals.map((_, i) => i).sort((i, j) => stdResiduals[i] - stdResiduals[j]);
-const qqByIndex = new Array(n);
+const qqOrder = stdV.map((_, i) => i).sort((i, j) => stdV[i] - stdV[j]);
+const qqByIndex = new Array(N);
 qqOrder.forEach((origIdx, rank) => {
-  const pval = (rank + 0.5) / n;
-  qqByIndex[origIdx] = { x: probit(pval), y: stdResiduals[origIdx] };
+  const pval = (rank + 0.5) / N;
+  qqByIndex[origIdx] = { x: probit(pval), y: stdV[origIdx] };
 });
 const qqTheoretical = qqByIndex.map((pt) => pt.x);
 const qqMin = Math.min(...qqTheoretical);
 const qqMax = Math.max(...qqTheoretical);
 
 // Cook's distance contours for the Residuals-vs-Leverage panel
-const axisYMax = 5; // a little headroom above the data so markers never clip the frame
-const contourClip = 4.4;
-const maxLeverage = Math.max(...leverage);
-const leverageAxisMax = maxLeverage * 1.35;
+const axisYMax = Math.ceil(Math.max(...stdV.map(Math.abs)) + 0.5); // headroom so markers never clip the frame
+const contourClip = axisYMax; // contours run to the frame, where they leave the plot
+const contourStart = (D) => (D * P) / (D * P + contourClip * contourClip); // leverage where a contour enters the frame
+// The axis reaches past the D=1.0 contour's entry so both contours are drawn and identifiable
+const leverageAxisMax = Math.max(Math.max(...leverageV) * 1.35, contourStart(1.0) * 1.7);
 function cookContour(D) {
-  const hMin = (D * p) / (D * p + contourClip * contourClip);
+  const hMin = contourStart(D);
   const steps = 40;
   const pos = [];
   for (let i = 0; i <= steps; i++) {
     const h = hMin + ((leverageAxisMax - hMin) * i) / steps;
     if (h <= 0 || h >= 1) continue;
-    pos.push({ x: h, y: Math.min(Math.sqrt((D * p * (1 - h)) / h), contourClip) });
+    pos.push({ x: h, y: Math.min(Math.sqrt((D * P * (1 - h)) / h), contourClip) });
   }
   return { pos, neg: pos.map((pt) => ({ x: pt.x, y: -pt.y })) };
 }
@@ -169,14 +194,16 @@ const REFERENCE_COLOR = t.ink;
 const CONTOUR_COLOR = t.amber;
 
 // --- Point-label plugin: draws "#idx" next to the top-influence points -----
-// Flips the label to the opposite side of the point whenever the default
-// placement (upper-right) would run past the chart area — into the panel
-// title above, or off the right/left edge of the canvas.
+// Tries a few placements around each point and keeps the first whose text box
+// clears the chart area edges, every marker and the labels already placed.
+const LABEL_OFFSETS = [[12, -16], [-12, -16], [12, 18], [-12, 18], [0, -28], [0, 30], [26, 0], [-26, 0]];
 function labelPlugin(getPoints) {
   return {
     id: "anyplotPointLabels",
     afterDatasetsDraw(chart) {
       const { ctx, scales, chartArea } = chart;
+      const marks = chart.getDatasetMeta(0).data.map((el) => ({ x: el.x, y: el.y }));
+      const placed = [];
       ctx.save();
       ctx.font = "600 20px " + FONT;
       ctx.fillStyle = t.ink;
@@ -186,11 +213,16 @@ function labelPlugin(getPoints) {
         const px = scales.x.getPixelForValue(x);
         const py = scales.y.getPixelForValue(y);
         const w = ctx.measureText(label).width;
-        const nearTop = py - 26 < chartArea.top;
-        const nearRight = px + 12 + w > chartArea.right;
-        const lx = nearRight ? px - 12 - w : px + 12;
-        const ly = nearTop ? py + 22 : py - 16;
-        ctx.fillText(label, lx, ly);
+        const boxes = LABEL_OFFSETS.map(([dx, dy]) => {
+          const left = dx < 0 ? px + dx - w : dx === 0 ? px - w / 2 : px + dx;
+          return { left, right: left + w, top: py + dy - 11, bottom: py + dy + 11 };
+        });
+        const inside = (b) => b.left >= chartArea.left && b.right <= chartArea.right && b.top >= chartArea.top && b.bottom <= chartArea.bottom;
+        const hitsMark = (b) => marks.some((m) => m.x > b.left - 8 && m.x < b.right + 8 && m.y > b.top - 8 && m.y < b.bottom + 8);
+        const hitsLabel = (b) => placed.some((q) => b.left < q.right + 4 && b.right > q.left - 4 && b.top < q.bottom + 2 && b.bottom > q.top - 2);
+        const box = boxes.find((b) => inside(b) && !hitsMark(b) && !hitsLabel(b)) || boxes.find((b) => inside(b) && !hitsLabel(b)) || boxes[0];
+        placed.push(box);
+        ctx.fillText(label, box.left, (box.top + box.bottom) / 2);
       });
       ctx.restore();
     },
@@ -267,20 +299,20 @@ function addCanvas() {
 }
 
 // --- Panel 1: Residuals vs Fitted -------------------------------------------
-const fittedMin = Math.min(...fitted);
-const fittedMax = Math.max(...fitted);
-const lowess1 = lowess(fitted, residuals, 0.6, 40);
+const fittedMin = Math.min(...fittedV);
+const fittedMax = Math.max(...fittedV);
+const lowess1 = lowess(fittedV, residualsV, 0.6, 40);
 new Chart(addCanvas(), {
   type: "scatter",
   data: {
     datasets: [
-      { data: fitted.map((f, i) => ({ x: f, y: residuals[i] })), ...POINT_STYLE, showLine: false },
+      { data: fittedV.map((f, i) => ({ x: f, y: residualsV[i] })), ...POINT_STYLE, showLine: false },
       { data: [{ x: fittedMin, y: 0 }, { x: fittedMax, y: 0 }], showLine: true, borderColor: REFERENCE_COLOR, borderWidth: 2, borderDash: [8, 5], pointRadius: 0 },
       { data: lowess1, showLine: true, borderColor: SMOOTH_COLOR, borderWidth: 3.5, pointRadius: 0, tension: 0.25 },
     ],
   },
-  options: baseOptions("Residuals vs Fitted", "Fitted values", "Residuals"),
-  plugins: [labelPlugin(() => topInfluential.map((i) => ({ x: fitted[i], y: residuals[i], label: `#${i}` })))],
+  options: baseOptions("Residuals vs Fitted", FITTED, RESIDUALS),
+  plugins: [labelPlugin(() => topInfluential.map((i) => ({ x: fittedV[i], y: residualsV[i], label: `#${i}` })))],
 });
 
 // --- Panel 2: Normal Q-Q -----------------------------------------------------
@@ -292,22 +324,22 @@ new Chart(addCanvas(), {
       { data: [{ x: qqMin, y: qqMin }, { x: qqMax, y: qqMax }], showLine: true, borderColor: REFERENCE_COLOR, borderWidth: 2, borderDash: [8, 5], pointRadius: 0 },
     ],
   },
-  options: baseOptions("Normal Q-Q", "Theoretical quantiles", "Standardized residuals"),
+  options: baseOptions("Normal Q-Q", "Theoretical quantiles", STD_RESIDUALS),
   plugins: [labelPlugin(() => topInfluential.map((i) => ({ x: qqByIndex[i].x, y: qqByIndex[i].y, label: `#${i}` })))],
 });
 
 // --- Panel 3: Scale-Location --------------------------------------------------
-const lowess3 = lowess(fitted, sqrtAbsStd, 0.6, 40);
+const lowess3 = lowess(fittedV, sqrtAbsStd, 0.6, 40);
 new Chart(addCanvas(), {
   type: "scatter",
   data: {
     datasets: [
-      { data: fitted.map((f, i) => ({ x: f, y: sqrtAbsStd[i] })), ...POINT_STYLE, showLine: false },
+      { data: fittedV.map((f, i) => ({ x: f, y: sqrtAbsStd[i] })), ...POINT_STYLE, showLine: false },
       { data: lowess3, showLine: true, borderColor: SMOOTH_COLOR, borderWidth: 3.5, pointRadius: 0, tension: 0.25 },
     ],
   },
-  options: baseOptions("Scale-Location", "Fitted values", "√|Standardized residuals|", { y: { min: 0 } }),
-  plugins: [labelPlugin(() => topInfluential.map((i) => ({ x: fitted[i], y: sqrtAbsStd[i], label: `#${i}` })))],
+  options: baseOptions("Scale-Location", FITTED, `√|${STD_RESIDUALS}|`, { y: { min: 0 } }),
+  plugins: [labelPlugin(() => topInfluential.map((i) => ({ x: fittedV[i], y: sqrtAbsStd[i], label: `#${i}` })))],
 });
 
 // --- Panel 4: Residuals vs Leverage (with Cook's distance contours) --------
@@ -315,14 +347,14 @@ new Chart(addCanvas(), {
   type: "scatter",
   data: {
     datasets: [
-      { data: leverage.map((h, i) => ({ x: h, y: stdResiduals[i] })), ...POINT_STYLE, showLine: false },
+      { data: leverageV.map((h, i) => ({ x: h, y: stdV[i] })), ...POINT_STYLE, showLine: false },
       { data: cook05.pos, showLine: true, borderColor: CONTOUR_COLOR, borderWidth: 2, borderDash: [6, 4], pointRadius: 0, tension: 0.15 },
       { data: cook05.neg, showLine: true, borderColor: CONTOUR_COLOR, borderWidth: 2, borderDash: [6, 4], pointRadius: 0, tension: 0.15 },
       { data: cook10.pos, showLine: true, borderColor: CONTOUR_COLOR, borderWidth: 2.5, pointRadius: 0, tension: 0.15 },
       { data: cook10.neg, showLine: true, borderColor: CONTOUR_COLOR, borderWidth: 2.5, pointRadius: 0, tension: 0.15 },
     ],
   },
-  options: baseOptions("Residuals vs Leverage", "Leverage", "Standardized residuals", {
+  options: baseOptions("Residuals vs Leverage", LEVERAGE, STD_RESIDUALS, {
     x: { min: 0, max: leverageAxisMax },
     y: { min: -axisYMax, max: axisYMax },
   }),
@@ -331,7 +363,7 @@ new Chart(addCanvas(), {
       const mid05 = cook05.pos[Math.floor(cook05.pos.length * 0.6)];
       const mid10 = cook10.pos[Math.floor(cook10.pos.length * 0.6)];
       return [
-        ...topInfluential.map((i) => ({ x: leverage[i], y: stdResiduals[i], label: `#${i}` })),
+        ...topInfluential.map((i) => ({ x: leverageV[i], y: stdV[i], label: `#${i}` })),
         { x: mid05.x, y: mid05.y, label: "D=0.5" },
         { x: mid10.x, y: mid10.y, label: "D=1.0" },
       ];
