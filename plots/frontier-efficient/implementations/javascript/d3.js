@@ -48,13 +48,11 @@ const data = (() => {
 const random = data.filter((d) => d[RISK] != null && d[RETURN] != null);
 const sharpe = (d) => (d[RETURN] - RISK_FREE) / d[RISK];
 // Efficient frontier of the sample: upper-left convex hull, from the lowest-risk portfolio to the highest-return one
-const byRisk = [...random].sort((a, b) => a[RISK] - b[RISK]);
-const cross = (o, a, b) => (a[RISK] - o[RISK]) * (b[RETURN] - o[RETURN]) - (a[RETURN] - o[RETURN]) * (b[RISK] - o[RISK]);
-const hull = [];
-for (const p of byRisk) {
-  while (hull.length >= 2 && cross(hull[hull.length - 2], hull[hull.length - 1], p) >= 0) hull.pop();
-  hull.push(p);
-}
+const hullPoints = d3.polygonHull(random.map((d) => [d[RISK], d[RETURN], d]));
+const start = hullPoints.findIndex((p) => p[0] === d3.min(hullPoints, (q) => q[0]));
+let hull = [...hullPoints.slice(start), ...hullPoints.slice(0, start)].map((p) => p[2]);
+// the hull winds one way or the other: make the walk leave the lowest-risk vertex upward
+if (hull[1][RETURN] < hull[hull.length - 1][RETURN]) hull = [hull[0], ...hull.slice(1).reverse()];
 const frontier = hull.slice(0, hull.indexOf(d3.greatest(hull, (d) => d[RETURN])) + 1);
 const minVariance = frontier[0];
 const maxSharpe = d3.greatest(frontier, sharpe);
