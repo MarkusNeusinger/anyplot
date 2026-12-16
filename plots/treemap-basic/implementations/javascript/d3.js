@@ -1,69 +1,47 @@
 // anyplot.ai
 // treemap-basic: Basic Treemap
-// Library: d3 7.9.0 | JavaScript 22.23.1
-// Quality: 87/100 | Created: 2026-08-04
+// Library: d3 7.9.2 | JavaScript 22.23.5
+// Quality: 88/100 | Updated: 2026-12-16
 
 const t = window.ANYPLOT_TOKENS;
 const { width, height } = window.ANYPLOT_SIZE;
 
-// --- Data (in-memory, deterministic) ----------------------------------------
-// R&D budget allocation ($ thousands) by division and project
-const data = {
-  name: "root",
-  children: [
-    {
-      name: "Software Engineering",
-      children: [
-        { name: "Platform Core", value: 420 },
-        { name: "Mobile Apps", value: 310 },
-        { name: "DevOps Tooling", value: 180 },
-        { name: "API Gateway", value: 140 },
-      ],
-    },
-    {
-      name: "Hardware Engineering",
-      children: [
-        { name: "Sensor R&D", value: 260 },
-        { name: "PCB Design", value: 190 },
-        { name: "Prototyping Lab", value: 150 },
-      ],
-    },
-    {
-      name: "Data Science",
-      children: [
-        { name: "ML Platform", value: 240 },
-        { name: "Forecasting Models", value: 170 },
-        { name: "Data Pipeline", value: 130 },
-      ],
-    },
-    {
-      name: "Product Design",
-      children: [
-        { name: "UX Research", value: 150 },
-        { name: "Visual Design", value: 110 },
-      ],
-    },
-    {
-      name: "Quality Assurance",
-      children: [
-        { name: "Automated Testing", value: 160 },
-        { name: "Manual QA", value: 90 },
-      ],
-    },
-  ],
-};
+// Columns: set these to your data's column names
+const DIVISION = "Division"; // role: category
+const PROJECT = "Project"; // role: subcategory
+const BUDGET = "Budget ($ thousands)"; // role: value
 
-const divisions = data.children.map((d) => d.name);
+// Data
+// R&D budget allocation by division and project, one row per project
+const data = [
+  { [DIVISION]: "Software Engineering", [PROJECT]: "Platform Core", [BUDGET]: 420 },
+  { [DIVISION]: "Software Engineering", [PROJECT]: "Mobile Apps", [BUDGET]: 310 },
+  { [DIVISION]: "Software Engineering", [PROJECT]: "DevOps Tooling", [BUDGET]: 180 },
+  { [DIVISION]: "Software Engineering", [PROJECT]: "API Gateway", [BUDGET]: 140 },
+  { [DIVISION]: "Hardware Engineering", [PROJECT]: "Sensor R&D", [BUDGET]: 260 },
+  { [DIVISION]: "Hardware Engineering", [PROJECT]: "PCB Design", [BUDGET]: 190 },
+  { [DIVISION]: "Hardware Engineering", [PROJECT]: "Prototyping Lab", [BUDGET]: 150 },
+  { [DIVISION]: "Data Science", [PROJECT]: "ML Platform", [BUDGET]: 240 },
+  { [DIVISION]: "Data Science", [PROJECT]: "Forecasting Models", [BUDGET]: 170 },
+  { [DIVISION]: "Data Science", [PROJECT]: "Data Pipeline", [BUDGET]: 130 },
+  { [DIVISION]: "Product Design", [PROJECT]: "UX Research", [BUDGET]: 150 },
+  { [DIVISION]: "Product Design", [PROJECT]: "Visual Design", [BUDGET]: 110 },
+  { [DIVISION]: "Quality Assurance", [PROJECT]: "Automated Testing", [BUDGET]: 160 },
+  { [DIVISION]: "Quality Assurance", [PROJECT]: "Manual QA", [BUDGET]: 90 },
+];
+
+// Plot
+const divisions = [...new Set(data.map((d) => d[DIVISION]))];
 const color = d3.scaleOrdinal().domain(divisions).range(t.palette);
 
 // --- Layout -------------------------------------------------------------------
-const margin = { top: 130, right: 40, bottom: 40, left: 40 };
+const margin = { top: 130, right: 12, bottom: 40, left: 12 };
 const iw = width - margin.left - margin.right;
 const ih = height - margin.top - margin.bottom;
 
 const root = d3
-  .hierarchy(data)
-  .sum((d) => d.value)
+  .hierarchy(d3.group(data, (d) => d[DIVISION]))
+  .sum((d) => (Array.isArray(d) ? 0 : (d[BUDGET] ?? 0)))
   .sort((a, b) => b.value - a.value);
 
 d3
@@ -78,18 +56,6 @@ d3
 const divisionNodes = root.children;
 const projectNodes = root.leaves();
 
-function relativeLuminance(hex) {
-  const { r, g, b } = d3.rgb(hex);
-  const chan = (v) => {
-    const c = v / 255;
-    return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
-  };
-  return 0.2126 * chan(r) + 0.7152 * chan(g) + 0.0722 * chan(b);
-}
-function labelColorFor(hex) {
-  return relativeLuminance(hex) > 0.45 ? "#1A1A17" : "#FFFFFF";
-}
-
 // --- SVG mount ------------------------------------------------------------
 const svg = d3.select("#container").append("svg").attr("width", width).attr("height", height);
 const g = svg.append("g").attr("transform", `translate(${margin.left},${margin.top})`);
@@ -103,9 +69,9 @@ divisionGroup
   .attr("y", (d) => d.y0)
   .attr("width", (d) => d.x1 - d.x0)
   .attr("height", (d) => d.y1 - d.y0)
-  .attr("fill", (d) => color(d.data.name))
+  .attr("fill", (d) => color(d.data[0]))
   .attr("fill-opacity", 0.12)
-  .attr("stroke", (d) => color(d.data.name))
+  .attr("stroke", (d) => color(d.data[0]))
   .attr("stroke-width", 1.5);
 
 divisionGroup
@@ -116,7 +82,7 @@ divisionGroup
   .style("font-size", "16px")
   .style("font-weight", "600")
   .style("font-family", "system-ui, sans-serif")
-  .text((d) => d.data.name);
+  .text((d) => d.data[0]);
 
 // --- Project tiles (leaves), shaded by rank within their division -------
 const projectGroup = g.selectAll("g.project").data(projectNodes).join("g").attr("class", "project");
@@ -124,10 +90,10 @@ const projectGroup = g.selectAll("g.project").data(projectNodes).join("g").attr(
 projectGroup.each(function (d) {
   const siblings = d.parent.children;
   const rank = siblings.indexOf(d);
-  const baseColor = color(d.parent.data.name);
+  const baseColor = color(d.parent.data[0]);
   const shaded = d3.color(baseColor).darker(rank * 0.32);
   d.fill = shaded.formatHex();
-  d.label = labelColorFor(d.fill);
+  d.label = d3.lab(d.fill).l > 70 ? "#1A1A17" : "#FFFFFF";
 });
 
 projectGroup
@@ -144,24 +110,24 @@ const labelableProjects = projectGroup.filter((d) => d.x1 - d.x0 > 90 && d.y1 - 
 
 labelableProjects
   .append("text")
-  .attr("x", (d) => d.x0 + 8)
-  .attr("y", (d) => d.y0 + 20)
+  .attr("x", (d) => d.x0 + 6)
+  .attr("y", (d) => d.y0 + 22)
   .attr("fill", (d) => d.label)
-  .style("font-size", "13px")
+  .style("font-size", "14px")
   .style("font-weight", "600")
   .style("font-family", "system-ui, sans-serif")
-  .text((d) => d.data.name);
+  .text((d) => d.data[PROJECT]);
 
 labelableProjects
   .filter((d) => d.y1 - d.y0 > 52)
   .append("text")
-  .attr("x", (d) => d.x0 + 8)
-  .attr("y", (d) => d.y0 + 38)
+  .attr("x", (d) => d.x0 + 6)
+  .attr("y", (d) => d.y0 + 42)
   .attr("fill", (d) => d.label)
   .attr("opacity", 0.85)
-  .style("font-size", "12px")
+  .style("font-size", "14px")
   .style("font-family", "system-ui, sans-serif")
-  .text((d) => `$${d.data.value}k`);
+  .text((d) => `$${d.value}k`);
 
 // --- Title --------------------------------------------------------------
 svg
