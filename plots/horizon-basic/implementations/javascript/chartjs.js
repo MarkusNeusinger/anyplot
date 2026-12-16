@@ -1,7 +1,7 @@
 // anyplot.ai
 // horizon-basic: Horizon Chart
-// Library: chartjs 4.4.7 | JavaScript 22.23.2
-// Quality: pending | Created: 2026-08-18
+// Library: chartjs 4.6.1 | JavaScript 22.23.5
+// Quality: 89/100 | Updated: 2026-12-16
 //# anyplot-orientation: landscape
 
 // Chart.js has no native "horizon chart" type, so this snippet builds one out
