@@ -6,7 +6,8 @@
 import { ChartsContainer } from "@mui/x-charts/ChartsContainer";
 import { ChartsXAxis } from "@mui/x-charts/ChartsXAxis";
 import { ChartsYAxis } from "@mui/x-charts/ChartsYAxis";
-import { useDrawingArea, useXScale, useYScale } from "@mui/x-charts/hooks";
+import { ScatterPlot } from "@mui/x-charts/ScatterChart";
+import { useDrawingArea } from "@mui/x-charts/hooks";
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -16,8 +17,8 @@ const H = window.ANYPLOT_SIZE.height;
 const FONT = "system-ui, -apple-system, sans-serif";
 const TITLE = "heatmap-annotated · javascript · muix · anyplot.ai";
 const DOMAIN_MIN = -1;
-const DOMAIN_MID = 0;
 const DOMAIN_MAX = 1;
+const BAR_STEPS = 64;
 const COLORBAR_TICKS = [-1.0, -0.5, 0.0, 0.5, 1.0];
 
 // Columns: set these to your data's column names
@@ -87,102 +88,74 @@ const data: Record<string, string | number>[] = [
 // Plot: reads only data and the constants above
 const xCategories = Array.from(new Set(data.map((r) => String(r[COL_VAR]))));
 const yCategories = Array.from(new Set(data.map((r) => String(r[ROW_VAR]))));
+const N = xCategories.length;
+const M = yCategories.length;
 
-const divStopInts = t.div.map((hex) => parseInt(hex.replace("#", ""), 16));
-const divStopsRgb: [number, number, number][] = divStopInts.map((v) => [
-  (v >> 16) & 255,
-  (v >> 8) & 255,
-  v & 255,
-]);
+// Imprint diverging ramp for fields (page-colored midpoint), position 0..1 -> hex
+const rampAt = (stops: [number, string][], v: number) => {
+  if (!Number.isFinite(v)) return "transparent";
+  const x = Math.min(1, Math.max(0, v));
+  const i = Math.max(1, stops.findIndex(([p]) => p >= x));
+  const [[p0, c0], [p1, c1]] = [stops[i - 1], stops[i]];
+  const f = (x - p0) / (p1 - p0);
+  const ch = (c: string, k: number) => parseInt(c.slice(1 + 2 * k, 3 + 2 * k), 16);
+  return "#" + [0, 1, 2].map((k) => Math.round(ch(c0, k) + (ch(c1, k) - ch(c0, k)) * f).toString(16).padStart(2, "0")).join("");
+};
+const colorOf = (v: number) => rampAt(t.divFields, (v - DOMAIN_MIN) / (DOMAIN_MAX - DOMAIN_MIN));
+const textOn = (hex: string) => {
+  const ch = (k: number) => parseInt(hex.slice(1 + 2 * k, 3 + 2 * k), 16);
+  const luminance = (0.299 * ch(0) + 0.587 * ch(1) + 0.114 * ch(2)) / 255;
+  return luminance > 0.55 ? "#1A1A17" : "#FAF8F1";
+};
 
-const cells = data.map((row) => {
-  const xKey = String(row[COL_VAR]);
-  const yKey = String(row[ROW_VAR]);
-  const value = Number(row[CORRELATION]);
-  const [r0, g0, b0] = divStopsRgb[0];
-  const [r1, g1, b1] = divStopsRgb[1];
-  const [r2, g2, b2] = divStopsRgb[2];
+const points = data.map((row, i) => ({
+  id: i,
+  x: xCategories.indexOf(String(row[COL_VAR])),
+  y: M - 1 - yCategories.indexOf(String(row[ROW_VAR])),
+  z: Number(row[CORRELATION]),
+}));
 
-  const isNeg = value <= DOMAIN_MID;
-  const [ra, ga, ba] = isNeg ? [r0, g0, b0] : [r1, g1, b1];
-  const [rb, gb, bb] = isNeg ? [r1, g1, b1] : [r2, g2, b2];
-  const f = isNeg
-    ? (value - DOMAIN_MIN) / (DOMAIN_MID - DOMAIN_MIN)
-    : (value - DOMAIN_MID) / (DOMAIN_MAX - DOMAIN_MID);
+// Each point is drawn as a rounded tile with its value, sized from the grid's drawing area
+function CellMarker({ dataIndex, x, y, color }: { dataIndex: number; x: number; y: number; color: string }) {
+  const { width, height } = useDrawingArea();
+  const cw = width / N;
+  const ch = height / M;
+  return (
+    <g>
+      <rect x={x - cw / 2 + 2} y={y - ch / 2 + 2} width={cw - 4} height={ch - 4} rx={4} fill={color} />
+      <text
+        x={x}
+        y={y}
+        textAnchor="middle"
+        dominantBaseline="central"
+        fontSize={20}
+        fontWeight="600"
+        fill={textOn(color)}
+        fontFamily={FONT}
+      >
+        {points[dataIndex].z.toFixed(2)}
+      </text>
+    </g>
+  );
+}
 
-  const r = Math.round(ra + (rb - ra) * f);
-  const g = Math.round(ga + (gb - ga) * f);
-  const b = Math.round(ba + (bb - ba) * f);
-  const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
-  const textFill = luminance > 0.55 ? "#1A1A17" : "#FAF8F1";
-
-  return {
-    key: `${yKey}-${xKey}`,
-    xKey,
-    yKey,
-    value,
-    fill: `rgb(${r},${g},${b})`,
-    textFill,
-  };
-});
-
-function HeatmapLayer() {
-  const xScale = useXScale("vars_x") as unknown as ((v: string) => number) & { bandwidth: () => number };
-  const yScale = useYScale("vars_y") as unknown as ((v: string) => number) & { bandwidth: () => number };
+function ColorBar() {
   const { left, top, width, height } = useDrawingArea();
-
-  const bw = xScale.bandwidth();
-  const bh = yScale.bandwidth();
   const barX = left + width + 26;
-
   return (
     <g>
       <defs>
         <linearGradient id="divGrad" x1="0" y1="1" x2="0" y2="0">
-          <stop offset="0%" stopColor={t.div[0]} />
-          <stop offset="50%" stopColor={t.div[1]} />
-          <stop offset="100%" stopColor={t.div[2]} />
+          {Array.from({ length: BAR_STEPS + 1 }, (_, k) => (
+            <stop
+              key={k}
+              offset={`${(100 * k) / BAR_STEPS}%`}
+              stopColor={colorOf(DOMAIN_MIN + ((DOMAIN_MAX - DOMAIN_MIN) * k) / BAR_STEPS)}
+            />
+          ))}
         </linearGradient>
       </defs>
-
-      {cells.map((cell) => {
-        const x0 = xScale(cell.xKey);
-        const y0 = yScale(cell.yKey);
-        return (
-          <g key={cell.key}>
-            <rect
-              x={x0 + 2}
-              y={y0 + 2}
-              width={bw - 4}
-              height={bh - 4}
-              fill={cell.fill}
-              rx={4}
-            />
-            <text
-              x={x0 + bw / 2}
-              y={y0 + bh / 2 + 7}
-              textAnchor="middle"
-              fontSize={20}
-              fontWeight="600"
-              fill={cell.textFill}
-              fontFamily={FONT}
-            >
-              {cell.value.toFixed(2)}
-            </text>
-          </g>
-        );
-      })}
-
-      {/* Diverging colorbar legend */}
-      <text
-        x={barX + 10}
-        y={top - 14}
-        textAnchor="middle"
-        fontSize={14}
-        fontWeight="600"
-        fill={t.inkSoft}
-        fontFamily={FONT}
-      >
+      <text x={barX + 10} y={top - 14} textAnchor="middle" fontSize={14} fontWeight="600" fill={t.inkSoft} fontFamily={FONT}>
         {CORRELATION}
       </text>
       <rect x={barX} y={top} width={20} height={height} fill="url(#divGrad)" rx={3} />
@@ -191,7 +164,7 @@ function HeatmapLayer() {
         return (
           <g key={tick}>
             <line x1={barX + 20} y1={ty} x2={barX + 27} y2={ty} stroke={t.inkSoft} strokeWidth={1} />
-            <text x={barX + 32} y={ty + 5} fontSize={14} fill={t.inkSoft} fontFamily={FONT}>
+            <text x={barX + 32} y={ty} dominantBaseline="central" fontSize={14} fill={t.inkSoft} fontFamily={FONT}>
               {tick.toFixed(1)}
             </text>
           </g>
@@ -203,33 +176,47 @@ function HeatmapLayer() {
 
 export default function Chart() {
   const margin = { left: 20, top: 96, right: 118, bottom: 28 };
-  const subtitle = `${CORRELATION} matrix (${xCategories.length} × ${yCategories.length})`;
+  const subtitle = `${CORRELATION} matrix (${N} × ${M})`;
+  const tickStyle = { fontSize: 15, fill: t.inkSoft, fontFamily: FONT };
 
   return (
     <ChartsContainer
       width={W}
       height={H}
       margin={margin}
-      series={[]}
       skipAnimation
+      series={[{ type: "scatter", id: "cells", data: points, markerSize: 10 }]}
       xAxis={[
         {
           id: "vars_x",
-          scaleType: "band",
-          data: xCategories,
+          scaleType: "linear",
+          min: -0.5,
+          max: N - 0.5,
           height: 54,
-          categoryGapRatio: 0.04,
-          tickLabelStyle: { fontSize: 15, fill: t.inkSoft, fontFamily: FONT },
+          tickInterval: xCategories.map((_, i) => i),
+          valueFormatter: (v: number) => xCategories[v] ?? "",
+          tickLabelStyle: tickStyle,
         },
       ]}
       yAxis={[
         {
           id: "vars_y",
-          scaleType: "band",
-          data: yCategories,
+          scaleType: "linear",
+          min: -0.5,
+          max: M - 0.5,
           width: 128,
-          categoryGapRatio: 0.04,
-          tickLabelStyle: { fontSize: 15, fill: t.inkSoft, fontFamily: FONT },
+          tickInterval: yCategories.map((_, i) => i),
+          valueFormatter: (v: number) => yCategories[M - 1 - v] ?? "",
+          tickLabelStyle: tickStyle,
+        },
+      ]}
+      zAxis={[
+        {
+          id: "corr",
+          data: points.map((p) => p.z),
+          min: DOMAIN_MIN,
+          max: DOMAIN_MAX,
+          colorMap: { type: "continuous", min: DOMAIN_MIN, max: DOMAIN_MAX, color: (v: number) => rampAt(t.divFields, v) },
         },
       ]}
     >
@@ -239,7 +226,8 @@ export default function Chart() {
       <text x={W / 2} y={64} textAnchor="middle" fontSize={15} fill={t.inkSoft} fontFamily={FONT}>
         {subtitle}
       </text>
-      <HeatmapLayer />
+      <ScatterPlot slots={{ marker: CellMarker }} />
+      <ColorBar />
       <ChartsXAxis axisId="vars_x" />
       <ChartsYAxis axisId="vars_y" />
     </ChartsContainer>
