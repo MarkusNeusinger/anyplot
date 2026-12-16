@@ -1,37 +1,44 @@
 // anyplot.ai
 // span-basic: Basic Span Plot (Highlighted Region)
 // Library: highcharts 13.1.1 | JavaScript 22.23.5
-// Quality: 87/100 | Updated: 2026-12-15
+// Quality: 87/100 | Updated: 2026-12-16
 
 const t = window.ANYPLOT_TOKENS;
 
+// Constants
+const VERTICAL = "vertical"; // spans the x axis
+const HORIZONTAL = "horizontal"; // spans the y axis
+
 // Columns: set these to your data's column names
-const DAY = "Day of Quarter"; // role: x
-const LATENCY = "Response Latency (ms)"; // role: value
+const START = "start"; // role: start
+const END = "end"; // role: end
+const DIRECTION = "direction"; // role: direction
+const DAY = "Day of Quarter"; // context series: x axis
+const LATENCY = "Response Latency (ms)"; // context series: y axis
 
-// Spans: vertical ranges on the day axis, horizontal range on the latency axis
-const maintenanceWindows = [
-  { from: 14, to: 18 },
-  { from: 39, to: 43 },
+// Data: one record per span; the latency line they sit over is generated below
+const data = [
+  { [START]: 14, [END]: 18, [DIRECTION]: "vertical" },
+  { [START]: 39, [END]: 43, [DIRECTION]: "vertical" },
+  { [START]: 100, [END]: 150, [DIRECTION]: "horizontal" },
 ];
-const normalRange = { from: 100, to: 150 };
 
-// Data: replace this block with your own records, one object per row
+// Plot: reads only data and the constants above
+const vertical = data.filter((d) => d[DIRECTION] === VERTICAL);
+const horizontal = data.filter((d) => d[DIRECTION] === HORIZONTAL);
 let seed = 42;
 function nextRandom() {
   seed = (seed * 1103515245 + 12345) & 0x7fffffff;
   return seed / 0x7fffffff;
 }
-const inWindow = (day) => maintenanceWindows.some((w) => day >= w.from && day <= w.to);
-const data = Array.from({ length: 60 }, (_, day) => {
+const inWindow = (day) => vertical.some((w) => day >= w[START] && day <= w[END]);
+const latency = Array.from({ length: 60 }, (_, day) => {
   const baseline = 120 + 15 * Math.sin(day / 9);
   const spike = inWindow(day) ? 180 + 60 * nextRandom() : 0;
   const noise = (nextRandom() - 0.5) * 16;
   return { [DAY]: day, [LATENCY]: Math.round(baseline + spike + noise) };
 });
-
-// Plot: reads only data and the constants above
-const days = data.map((d) => d[DAY]);
+const days = latency.map((d) => d[DAY]);
 Highcharts.chart("container", {
   palette: { colorScheme: t.theme },
   chart: {
@@ -59,9 +66,9 @@ Highcharts.chart("container", {
     min: Math.min(...days),
     max: Math.max(...days),
     tickInterval: 10,
-    plotBands: maintenanceWindows.map((w, i) => ({
-      from: w.from,
-      to: w.to,
+    plotBands: vertical.map((w, i) => ({
+      from: w[START],
+      to: w[END],
       color: `${t.amber}40`,
       borderColor: t.amber,
       borderWidth: 1,
@@ -79,10 +86,9 @@ Highcharts.chart("container", {
     lineColor: t.inkSoft,
     tickColor: t.inkSoft,
     labels: { style: { color: t.inkSoft, fontSize: "14px" } },
-    plotBands: [
-      {
-        from: normalRange.from,
-        to: normalRange.to,
+    plotBands: horizontal.map((w) => ({
+        from: w[START],
+        to: w[END],
         color: `${t.amber}40`,
         borderColor: t.amber,
         borderWidth: 1,
@@ -93,8 +99,7 @@ Highcharts.chart("container", {
           style: { color: t.inkSoft, fontSize: "13px" },
           y: 16,
         },
-      },
-    ],
+    })),
   },
   legend: { enabled: false },
   plotOptions: {
@@ -111,7 +116,7 @@ Highcharts.chart("container", {
   series: [
     {
       name: "Latency",
-      data: data.map((d) => [d[DAY], d[LATENCY]]),
+      data: latency.map((d) => [d[DAY], d[LATENCY]]),
       color: t.palette[0],
     },
   ],
