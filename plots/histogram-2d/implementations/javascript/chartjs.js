@@ -5,7 +5,11 @@
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data: correlated daily returns for two assets, deterministic LCG -------
+// Columns: set these to your data's column names
+const INDEX_A = "S&P 500 Daily Return (%)"; // role: x
+const INDEX_B = "Nasdaq-100 Daily Return (%)"; // role: y
+
+// Data: correlated daily returns of two equity indices, seeded LCG
 function makeLcg(seed) {
   let state = seed >>> 0;
   return () => {
@@ -14,152 +18,112 @@ function makeLcg(seed) {
   };
 }
 const rand = makeLcg(42);
+const randNormal = () => Math.sqrt(-2 * Math.log(Math.max(rand(), 1e-12))) * Math.cos(2 * Math.PI * rand());
 
-function randNormal() {
-  const u1 = Math.max(rand(), 1e-12);
-  const u2 = rand();
-  return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
-}
-
-const N_POINTS = 6000;
-const CORRELATION = 0.65;
-const assetAReturns = [];
-const assetBReturns = [];
-for (let i = 0; i < N_POINTS; i++) {
+const data = Array.from({ length: 6000 }, () => {
   const z1 = randNormal();
   const z2 = randNormal();
-  assetAReturns.push(z1 * 1.4);
-  assetBReturns.push(CORRELATION * z1 * 1.1 + Math.sqrt(1 - CORRELATION * CORRELATION) * z2 * 1.1);
+  return { [INDEX_A]: z1 * 1.1, [INDEX_B]: 0.8 * z1 * 1.4 + Math.sqrt(1 - 0.8 * 0.8) * z2 * 1.4 };
+});
+
+// Plot: reads only data and the constants above
+// the color at v (0..1) along [position, hex] stops, blended linearly in sRGB
+const rampAt = (stops, v) => {
+  if (!Number.isFinite(v)) return "transparent";
+  const x = Math.min(1, Math.max(0, v));
+  const i = Math.max(1, stops.findIndex(([p]) => p >= x));
+  const [[p0, c0], [p1, c1]] = [stops[i - 1], stops[i]];
+  const f = (x - p0) / (p1 - p0);
+  const ch = (c, k) => parseInt(c.slice(1 + 2 * k, 3 + 2 * k), 16);
+  return "#" + [0, 1, 2].map((k) => Math.round(ch(c0, k) + (ch(c1, k) - ch(c0, k)) * f).toString(16).padStart(2, "0")).join("");
+};
+
+// a round bin width (1, 2 or 5 times a power of ten) that gives about 22 bins across the range
+const niceWidth = (range) => {
+  const raw = range / 22;
+  const pow = Math.pow(10, Math.floor(Math.log10(raw)));
+  return pow * ([1, 2, 5, 10].find((m) => m * pow >= raw * 0.75) ?? 10);
+};
+
+const xs = data.map((d) => d[INDEX_A]);
+const ys = data.map((d) => d[INDEX_B]);
+const widthX = niceWidth(Math.max(...xs) - Math.min(...xs));
+const widthY = niceWidth(Math.max(...ys) - Math.min(...ys));
+const x0 = Math.floor(Math.min(...xs) / widthX) * widthX;
+const y0 = Math.floor(Math.min(...ys) / widthY) * widthY;
+const binsX = Math.floor((Math.max(...xs) - x0) / widthX) + 1;
+const binsY = Math.floor((Math.max(...ys) - y0) / widthY) + 1;
+
+const counts = new Map();
+for (const d of data) {
+  const key = Math.floor((d[INDEX_A] - x0) / widthX) * binsY + Math.floor((d[INDEX_B] - y0) / widthY);
+  counts.set(key, (counts.get(key) ?? 0) + 1);
 }
+const maxCount = Math.max(...counts.values());
+// log color scale: one point sits at the low end, the densest bin at the high end
+const logRatio = (c) => Math.log(c) / Math.log(maxCount);
 
-// --- Bin the joint distribution into a fixed grid ---------------------------
-const N_BINS = 26;
-const xMin = Math.min(...assetAReturns);
-const xMax = Math.max(...assetAReturns);
-const yMin = Math.min(...assetBReturns);
-const yMax = Math.max(...assetBReturns);
-const binWidthX = (xMax - xMin) / N_BINS;
-const binWidthY = (yMax - yMin) / N_BINS;
+const bins = [...counts].map(([key, count]) => {
+  const bx = Math.floor(key / binsY);
+  const by = key % binsY;
+  return { x: x0 + (bx + 0.5) * widthX, y: [y0 + by * widthY, y0 + (by + 1) * widthY], count };
+});
 
-const counts = new Array(N_BINS * N_BINS).fill(0);
-for (let i = 0; i < N_POINTS; i++) {
-  let bx = Math.floor((assetAReturns[i] - xMin) / binWidthX);
-  let by = Math.floor((assetBReturns[i] - yMin) / binWidthY);
-  if (bx === N_BINS) bx -= 1;
-  if (by === N_BINS) by -= 1;
-  counts[by * N_BINS + bx] += 1;
-}
-const maxCount = Math.max(...counts);
-const logMaxCount = Math.log1p(maxCount);
-
-const bins = [];
-for (let by = 0; by < N_BINS; by++) {
-  for (let bx = 0; bx < N_BINS; bx++) {
-    const count = counts[by * N_BINS + bx];
-    if (count === 0) continue;
-    const left = xMin + bx * binWidthX;
-    const bottom = yMin + by * binWidthY;
-    bins.push({ left, right: left + binWidthX, bottom, top: bottom + binWidthY, count });
-  }
-}
-
-// --- Density color: imprint_seq, log-scaled (density varies widely) --------
-function hexToRgb(hex) {
-  const value = parseInt(hex.slice(1), 16);
-  return [(value >> 16) & 255, (value >> 8) & 255, value & 255];
-}
-const seqLow = hexToRgb(t.seq[0]);
-const seqHigh = hexToRgb(t.seq[1]);
-function densityColor(count) {
-  const ratio = Math.log1p(count) / logMaxCount;
-  const r = Math.round(seqLow[0] + (seqHigh[0] - seqLow[0]) * ratio);
-  const g = Math.round(seqLow[1] + (seqHigh[1] - seqLow[1]) * ratio);
-  const b = Math.round(seqLow[2] + (seqHigh[2] - seqLow[2]) * ratio);
-  return `rgb(${r}, ${g}, ${b})`;
-}
-
-// --- Mount -------------------------------------------------------------------
-const canvas = document.createElement("canvas");
-document.getElementById("container").appendChild(canvas);
-
-// --- Custom plugin: paints binned density rects + a colorbar legend ---------
-// Chart.js has no core heatmap chart type; the plugin hooks below use the
-// scatter chart's own linear scales to convert bin edges to pixel rects,
-// entirely through Chart.js's public plugin API (no chartjs-chart-matrix).
 const COLORBAR_WIDTH = 28;
 const COLORBAR_OFFSET = 30;
-const COLORBAR_RESERVED = 140;
+const COLORBAR_RESERVED = 150;
 
-const heatmapPlugin = {
-  id: "histogram2dHeatmap",
-  afterDatasetsDraw(chart) {
-    const { ctx, scales } = chart;
-    const { x: xScale, y: yScale } = scales;
-    ctx.save();
-    for (const bin of bins) {
-      const xPixelLeft = xScale.getPixelForValue(bin.left);
-      const xPixelRight = xScale.getPixelForValue(bin.right);
-      const yPixelTop = yScale.getPixelForValue(bin.top);
-      const yPixelBottom = yScale.getPixelForValue(bin.bottom);
-      ctx.fillStyle = densityColor(bin.count);
-      ctx.fillRect(
-        Math.min(xPixelLeft, xPixelRight),
-        Math.min(yPixelTop, yPixelBottom),
-        Math.abs(xPixelRight - xPixelLeft),
-        Math.abs(yPixelBottom - yPixelTop)
-      );
-    }
-    ctx.restore();
-  },
+// color bar beside the plot area; the bins themselves are drawn by Chart.js
+const colorBarPlugin = {
+  id: "colorBar",
   afterDraw(chart) {
     const { ctx, chartArea } = chart;
     const barX = chartArea.right + COLORBAR_OFFSET;
-    const barTop = chartArea.top;
     const barHeight = chartArea.bottom - chartArea.top;
-
-    const gradient = ctx.createLinearGradient(0, barTop + barHeight, 0, barTop);
-    gradient.addColorStop(0, t.seq[0]);
-    gradient.addColorStop(1, t.seq[1]);
+    const gradient = ctx.createLinearGradient(0, chartArea.bottom, 0, chartArea.top);
+    for (let s = 0; s <= 20; s++) gradient.addColorStop(s / 20, rampAt(t.seqFields, s / 20));
 
     ctx.save();
     ctx.fillStyle = gradient;
-    ctx.fillRect(barX, barTop, COLORBAR_WIDTH, barHeight);
-    ctx.strokeStyle = t.grid;
+    ctx.fillRect(barX, chartArea.top, COLORBAR_WIDTH, barHeight);
+    ctx.strokeStyle = t.inkSoft;
     ctx.lineWidth = 1;
-    ctx.strokeRect(barX, barTop, COLORBAR_WIDTH, barHeight);
+    ctx.strokeRect(barX, chartArea.top, COLORBAR_WIDTH, barHeight);
 
     ctx.fillStyle = t.inkSoft;
-    ctx.font = "13px sans-serif";
+    ctx.font = "14px sans-serif";
     ctx.textAlign = "left";
     ctx.textBaseline = "middle";
-    ctx.fillText("0", barX + COLORBAR_WIDTH + 8, barTop + barHeight);
-    ctx.fillText(String(maxCount), barX + COLORBAR_WIDTH + 8, barTop);
+    for (const tick of [1, 3, 10, 30, 100].filter((v) => v <= maxCount)) {
+      const y = chartArea.bottom - logRatio(tick) * barHeight;
+      ctx.fillRect(barX + COLORBAR_WIDTH, y - 0.5, 5, 1);
+      ctx.fillText(String(tick), barX + COLORBAR_WIDTH + 9, y);
+    }
 
-    ctx.translate(barX + COLORBAR_WIDTH + 34, barTop + barHeight / 2);
+    ctx.translate(barX + COLORBAR_WIDTH + 62, chartArea.top + barHeight / 2);
     ctx.rotate(-Math.PI / 2);
     ctx.textAlign = "center";
     ctx.fillStyle = t.ink;
-    ctx.font = "14px sans-serif";
-    ctx.fillText("Point count", 0, 0);
+    ctx.font = "16px sans-serif";
+    ctx.fillText("Point count (log scale)", 0, 0);
     ctx.restore();
   },
 };
 
-// --- Chart ---------------------------------------------------------------
-// A near-invisible dataset drives the scatter chart's linear scale ranges;
-// the plugin above does the actual density painting.
+const canvas = document.createElement("canvas");
+document.getElementById("container").appendChild(canvas);
+
 new Chart(canvas, {
-  type: "scatter",
+  type: "bar",
   data: {
     datasets: [
       {
-        label: "Joint density",
-        data: [
-          { x: xMin, y: yMin },
-          { x: xMax, y: yMax },
-        ],
-        pointRadius: 0,
-        showLine: false,
+        label: "Points per bin",
+        data: bins,
+        backgroundColor: bins.map((b) => rampAt(t.seqFields, logRatio(b.count))),
+        borderWidth: 0,
+        barPercentage: 1,
+        categoryPercentage: 1,
       },
     ],
   },
@@ -173,7 +137,7 @@ new Chart(canvas, {
         display: true,
         text: "histogram-2d · javascript · chartjs · anyplot.ai",
         color: t.ink,
-        font: { size: 22 },
+        font: { size: 24 },
       },
       legend: { display: false },
       tooltip: { enabled: false },
@@ -181,21 +145,22 @@ new Chart(canvas, {
     scales: {
       x: {
         type: "linear",
-        min: xMin,
-        max: xMax,
-        ticks: { color: t.inkSoft, font: { size: 14 } },
+        min: x0,
+        max: x0 + binsX * widthX,
+        offset: false,
+        ticks: { color: t.inkSoft, font: { size: 16 }, callback: (v) => (Number.isInteger(v) ? v : "") },
         grid: { display: false },
-        title: { display: true, text: "Asset A Daily Return (%)", color: t.ink, font: { size: 16 } },
+        title: { display: true, text: INDEX_A, color: t.ink, font: { size: 18 } },
       },
       y: {
         type: "linear",
-        min: yMin,
-        max: yMax,
-        ticks: { color: t.inkSoft, font: { size: 14 } },
+        min: y0,
+        max: y0 + binsY * widthY,
+        ticks: { color: t.inkSoft, font: { size: 16 }, callback: (v) => (Number.isInteger(v) ? v : "") },
         grid: { display: false },
-        title: { display: true, text: "Asset B Daily Return (%)", color: t.ink, font: { size: 16 } },
+        title: { display: true, text: INDEX_B, color: t.ink, font: { size: 18 } },
       },
     },
   },
-  plugins: [heatmapPlugin],
+  plugins: [colorBarPlugin],
 });
