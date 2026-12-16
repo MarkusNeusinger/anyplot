@@ -7,177 +7,107 @@
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data: illustrative primate phylogeny (mitochondrial-DNA style) --------
-// Newick-equivalent topology (branch lengths in relative divergence units):
-// (((Lemur:3.0,Loris:3.0)Strepsirrhini:1.0,(Tarsier:5.0,((Marmoset:4.0,
-// SquirrelMonkey:4.2)Platyrrhini:0.8,((Macaque:3.2,Baboon:3.4)
-// Cercopithecidae:0.6,(Gibbon:3.0,(Orangutan:2.6,(Gorilla:2.0,
-// (Chimpanzee:1.6,Human:1.7)Hominini:0.2)Homininae:0.3)Hominidae:0.4)
-// Hominoidea:0.6)Catarrhini:0.7)Simiiformes:0.5)Haplorhini:1.0)Root;
-const tree = {
-  length: 0,
-  children: [
-    {
-      // Strepsirrhini
-      clade: "strepsirrhini",
-      length: 1.0,
-      children: [
-        { name: "Ring-tailed Lemur", length: 3.0 },
-        { name: "Slender Loris", length: 3.0 },
-      ],
-    },
-    {
-      // Haplorhini
-      length: 1.0,
-      children: [
-        { name: "Philippine Tarsier", length: 5.0 },
-        {
-          // Simiiformes
-          length: 0.5,
-          children: [
-            {
-              // Platyrrhini
-              clade: "platyrrhini",
-              length: 0.8,
-              children: [
-                { name: "Common Marmoset", length: 4.0 },
-                { name: "Squirrel Monkey", length: 4.2 },
-              ],
-            },
-            {
-              // Catarrhini
-              length: 0.7,
-              children: [
-                {
-                  // Cercopithecidae
-                  clade: "cercopithecidae",
-                  length: 0.6,
-                  children: [
-                    { name: "Rhesus Macaque", length: 3.2 },
-                    { name: "Olive Baboon", length: 3.4 },
-                  ],
-                },
-                {
-                  // Hominoidea
-                  length: 0.6,
-                  children: [
-                    { name: "Lar Gibbon", length: 3.0 },
-                    {
-                      // Hominidae (great apes)
-                      clade: "hominidae",
-                      length: 0.4,
-                      children: [
-                        { name: "Bornean Orangutan", length: 2.6 },
-                        {
-                          // Homininae
-                          length: 0.3,
-                          children: [
-                            { name: "Western Gorilla", length: 2.0 },
-                            {
-                              // Hominini
-                              length: 0.2,
-                              children: [
-                                { name: "Chimpanzee", length: 1.6 },
-                                { name: "Human", length: 1.7 },
-                              ],
-                            },
-                          ],
-                        },
-                      ],
-                    },
-                  ],
-                },
-              ],
-            },
-          ],
-        },
-      ],
-    },
-  ],
-};
+// Columns: set these to your data's column names
+const NODE = "Node"; // role: newick_string
+const PARENT = "Parent"; // parent node id (structure of the tree)
+const LABEL = "Taxon"; // role: species_names
+const LENGTH = "Branch length (substitutions per site)"; // role: branch_lengths
+const CLADE = "Clade"; // clade highlighted from this node down
 
-// --- Layout: cumulative branch length -> x, leaf order -> y ---------------
-let leafCounter = 0;
+// Data: primate phylogeny (mitochondrial-DNA style), one row per node; children
+// are drawn in row order, branch lengths are substitutions per site
+const data = [
+  { [NODE]: "root", [PARENT]: null, [LABEL]: null, [LENGTH]: 0, [CLADE]: null },
+  { [NODE]: "streps", [PARENT]: "root", [LABEL]: null, [LENGTH]: 0.08, [CLADE]: "Strepsirrhini" },
+  { [NODE]: "lemur", [PARENT]: "streps", [LABEL]: "Ring-tailed Lemur", [LENGTH]: 0.24, [CLADE]: null },
+  { [NODE]: "loris", [PARENT]: "streps", [LABEL]: "Slender Loris", [LENGTH]: 0.24, [CLADE]: null },
+  { [NODE]: "haplo", [PARENT]: "root", [LABEL]: null, [LENGTH]: 0.08, [CLADE]: null },
+  { [NODE]: "tarsier", [PARENT]: "haplo", [LABEL]: "Philippine Tarsier", [LENGTH]: 0.4, [CLADE]: null },
+  { [NODE]: "simii", [PARENT]: "haplo", [LABEL]: null, [LENGTH]: 0.04, [CLADE]: null },
+  { [NODE]: "platy", [PARENT]: "simii", [LABEL]: null, [LENGTH]: 0.06, [CLADE]: "Platyrrhini" },
+  { [NODE]: "marmoset", [PARENT]: "platy", [LABEL]: "Common Marmoset", [LENGTH]: 0.32, [CLADE]: null },
+  { [NODE]: "squirrel", [PARENT]: "platy", [LABEL]: "Squirrel Monkey", [LENGTH]: 0.34, [CLADE]: null },
+  { [NODE]: "catar", [PARENT]: "simii", [LABEL]: null, [LENGTH]: 0.06, [CLADE]: null },
+  { [NODE]: "cerco", [PARENT]: "catar", [LABEL]: null, [LENGTH]: 0.05, [CLADE]: "Cercopithecidae" },
+  { [NODE]: "macaque", [PARENT]: "cerco", [LABEL]: "Rhesus Macaque", [LENGTH]: 0.26, [CLADE]: null },
+  { [NODE]: "baboon", [PARENT]: "cerco", [LABEL]: "Olive Baboon", [LENGTH]: 0.27, [CLADE]: null },
+  { [NODE]: "hominoid", [PARENT]: "catar", [LABEL]: null, [LENGTH]: 0.05, [CLADE]: null },
+  { [NODE]: "gibbon", [PARENT]: "hominoid", [LABEL]: "Lar Gibbon", [LENGTH]: 0.24, [CLADE]: null },
+  { [NODE]: "hominid", [PARENT]: "hominoid", [LABEL]: null, [LENGTH]: 0.03, [CLADE]: "Hominidae (great apes)" },
+  { [NODE]: "orangutan", [PARENT]: "hominid", [LABEL]: "Bornean Orangutan", [LENGTH]: 0.21, [CLADE]: null },
+  { [NODE]: "homininae", [PARENT]: "hominid", [LABEL]: null, [LENGTH]: 0.02, [CLADE]: null },
+  { [NODE]: "gorilla", [PARENT]: "homininae", [LABEL]: "Western Gorilla", [LENGTH]: 0.16, [CLADE]: null },
+  { [NODE]: "hominini", [PARENT]: "homininae", [LABEL]: null, [LENGTH]: 0.02, [CLADE]: null },
+  { [NODE]: "chimp", [PARENT]: "hominini", [LABEL]: "Chimpanzee", [LENGTH]: 0.13, [CLADE]: null },
+  { [NODE]: "human", [PARENT]: "hominini", [LABEL]: "Human", [LENGTH]: 0.14, [CLADE]: null },
+];
+
+// Plot: tree layout, cumulative branch length -> x, leaf order -> y
+const nodes = new Map(data.map((d) => [d[NODE], { ...d, children: [] }]));
+nodes.forEach((n) => n[PARENT] !== null && nodes.get(n[PARENT]).children.push(n));
+const root = nodes.get(data.find((d) => d[PARENT] === null)[NODE]);
+
+let leafCount = 0;
 let maxX = 0;
 function layout(node, parentX) {
-  node.x = parentX + node.length;
+  node.x = parentX + node[LENGTH];
   maxX = Math.max(maxX, node.x);
-  if (node.children) {
+  if (node.children.length) {
     node.children.forEach((c) => layout(c, node.x));
     const ys = node.children.map((c) => c.y);
     node.y = (Math.min(...ys) + Math.max(...ys)) / 2;
   } else {
-    node.y = leafCounter++;
+    node.y = leafCount++;
   }
 }
-layout(tree, 0);
-const n = leafCounter;
-const maxXTick = Math.ceil(maxX);
+layout(root, 0);
 
-// --- Clade colors (Imprint palette, canonical order) -----------------------
-const cladeColors = {
-  strepsirrhini: t.palette[0], // brand green
-  platyrrhini: t.palette[1], // lavender
-  cercopithecidae: t.palette[2], // blue
-  hominidae: t.palette[3], // ochre — great apes, incl. the human lineage
-};
-const cladeNames = {
-  strepsirrhini: "Strepsirrhini",
-  platyrrhini: "Platyrrhini",
-  cercopithecidae: "Cercopithecidae",
-  hominidae: "Hominidae (great apes)",
-};
-const BACKBONE = t.inkSoft;
+// Clades take Imprint positions in order of appearance; the backbone stays neutral
+const cladeNames = [...new Set(data.map((d) => d[CLADE]).filter((c) => c !== null))];
+const cladeColor = Object.fromEntries(cladeNames.map((c, i) => [c, t.palette[i]]));
 
-// --- Collect elbow segments (horizontal branch + vertical connector) ------
+// Elbow segments: a horizontal branch plus the vertical connector of its children
 const segments = [];
-const leaves = [];
-function collect(node, parentX, inheritedColor) {
-  const color = node.clade ? cladeColors[node.clade] : inheritedColor;
-  const isLeaf = !node.children;
-  segments.push({
-    points: [
-      { x: parentX, y: node.y },
-      { x: node.x, y: node.y },
-    ],
-    color,
-    leaf: isLeaf,
-  });
-  if (isLeaf) {
-    leaves.push({ name: node.name, y: node.y, color });
+const tips = [];
+function collect(node, parentX, inherited) {
+  const color = node[CLADE] ? cladeColor[node[CLADE]] : inherited;
+  const isTip = node.children.length === 0;
+  segments.push({ points: [{ x: parentX, y: node.y }, { x: node.x, y: node.y }], color, isTip });
+  if (isTip) {
+    tips.push({ name: node[LABEL], x: node.x, y: node.y, color });
     return;
   }
   const ys = node.children.map((c) => c.y);
-  segments.push({
-    points: [
-      { x: node.x, y: Math.min(...ys) },
-      { x: node.x, y: Math.max(...ys) },
-    ],
-    color,
-    leaf: false,
-  });
+  segments.push({ points: [{ x: node.x, y: Math.min(...ys) }, { x: node.x, y: Math.max(...ys) }], color, isTip: false });
   node.children.forEach((c) => collect(c, node.x, color));
 }
-const rootYs = tree.children.map((c) => c.y);
-segments.push({
-  points: [
-    { x: tree.x, y: Math.min(...rootYs) },
-    { x: tree.x, y: Math.max(...rootYs) },
-  ],
-  color: BACKBONE,
-  leaf: false,
-});
-tree.children.forEach((c) => collect(c, tree.x, BACKBONE));
+const rootYs = root.children.map((c) => c.y);
+segments.push({ points: [{ x: 0, y: Math.min(...rootYs) }, { x: 0, y: Math.max(...rootYs) }], color: t.inkSoft, isTip: false });
+root.children.forEach((c) => collect(c, 0, t.inkSoft));
 
-// --- Mount -------------------------------------------------------------
-document.getElementById("container").style.background = t.pageBg;
+// Tip names sit just right of each tip dot; the x range leaves room for the longest
+const TIP_FONT = `500 15px ${Chart.defaults.font.family}`;
+const tipLabels = {
+  id: "tipLabels",
+  afterDatasetsDraw(chart) {
+    const { ctx, scales } = chart;
+    ctx.save();
+    ctx.font = TIP_FONT;
+    ctx.textBaseline = "middle";
+    tips.forEach((tip) => {
+      ctx.fillStyle = tip.color;
+      ctx.fillText(tip.name, scales.x.getPixelForValue(tip.x) + 12, scales.y.getPixelForValue(tip.y));
+    });
+    ctx.restore();
+  },
+};
+
 const canvas = document.createElement("canvas");
 document.getElementById("container").appendChild(canvas);
+document.getElementById("container").style.background = t.pageBg;
 
-// --- Chart ---------------------------------------------------------------
-const TITLE = "tree-phylogenetic · javascript · chartjs · anyplot.ai";
-const SUBTITLE =
-  "Branch & label color marks family-level clades — see legend below";
+const TICK_STEP = 0.1;
+const tickCount = Math.floor(maxX / TICK_STEP + 1e-9);
 
 new Chart(canvas, {
   type: "scatter",
@@ -186,8 +116,8 @@ new Chart(canvas, {
       data: s.points,
       showLine: true,
       borderColor: s.color,
-      borderWidth: s.leaf ? 3 : 2.5,
-      pointRadius: s.leaf ? [0, 5] : 0,
+      borderWidth: s.isTip ? 3 : 2.5,
+      pointRadius: s.isTip ? [0, 5] : 0,
       pointBackgroundColor: s.color,
       pointBorderColor: t.pageBg,
       pointBorderWidth: 1.5,
@@ -195,21 +125,23 @@ new Chart(canvas, {
       tension: 0,
     })),
   },
+  plugins: [tipLabels],
   options: {
     responsive: true,
     maintainAspectRatio: false,
     animation: false,
+    layout: { padding: { left: 20, right: 40, bottom: 10 } },
     plugins: {
       title: {
         display: true,
-        text: TITLE,
+        text: "tree-phylogenetic · javascript · chartjs · anyplot.ai",
         color: t.ink,
         font: { size: 22, weight: "500" },
         padding: { top: 20, bottom: 8 },
       },
       subtitle: {
         display: true,
-        text: SUBTITLE,
+        text: "Branch & label color marks family-level clades — see legend below",
         color: t.inkSoft,
         font: { size: 14, style: "italic" },
         padding: { bottom: 18 },
@@ -220,15 +152,16 @@ new Chart(canvas, {
         onClick: () => {},
         labels: {
           generateLabels: () =>
-            Object.keys(cladeColors).map((key) => ({
-              text: cladeNames[key],
-              fillStyle: cladeColors[key],
-              strokeStyle: cladeColors[key],
+            cladeNames.map((name) => ({
+              text: name,
+              fillStyle: cladeColor[name],
+              strokeStyle: cladeColor[name],
+              fontColor: t.ink,
               lineWidth: 0,
               pointStyle: "circle",
             })),
           color: t.ink,
-          font: { size: 14 },
+          font: { size: 16 },
           usePointStyle: true,
           boxWidth: 10,
           boxHeight: 10,
@@ -239,46 +172,24 @@ new Chart(canvas, {
     scales: {
       x: {
         type: "linear",
-        min: -0.3,
-        max: maxXTick + 0.3,
+        min: -0.01,
+        max: maxX + 0.12,
         border: { color: t.inkSoft },
         grid: { color: t.grid },
-        title: {
-          display: true,
-          text: "Relative evolutionary distance",
-          color: t.ink,
-          font: { size: 16 },
-        },
+        title: { display: true, text: LENGTH, color: t.ink, font: { size: 16 } },
         afterBuildTicks: (axis) => {
-          axis.ticks = Array.from({ length: maxXTick + 1 }, (_, i) => ({
-            value: i,
-          }));
+          axis.ticks = Array.from({ length: tickCount + 1 }, (_, i) => ({ value: +(i * TICK_STEP).toFixed(2) }));
         },
         ticks: { color: t.inkSoft, font: { size: 14 } },
       },
       y: {
         type: "linear",
-        position: "right",
         reverse: true,
         min: -0.7,
-        max: n - 1 + 0.7,
+        max: leafCount - 1 + 0.7,
         grid: { display: false },
         border: { display: false },
-        afterBuildTicks: (axis) => {
-          axis.ticks = Array.from({ length: n }, (_, i) => ({ value: i }));
-        },
-        ticks: {
-          color: (ctx) => {
-            const idx = Math.round(ctx.tick.value);
-            return leaves[idx] ? leaves[idx].color : t.inkSoft;
-          },
-          font: { size: 14, weight: "500" },
-          padding: 8,
-          callback: (value) => {
-            const idx = Math.round(value);
-            return leaves[idx] ? leaves[idx].name : "";
-          },
-        },
+        ticks: { display: false },
       },
     },
   },
