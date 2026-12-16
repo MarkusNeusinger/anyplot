@@ -67,6 +67,17 @@ const xSpan = rawMax - rawMin || 1;
 const xMin = rawMin - xSpan * X_PAD_SHARE;
 const xMax = rawMax + xSpan * X_PAD_SHARE;
 
+// Imprint marks ramp: the colorMap hands over the value's share (0..1) of min..max
+const rampAt = (stops: [number, string][], v: number) => {
+  if (!Number.isFinite(v)) return "transparent";
+  const x = Math.min(1, Math.max(0, v));
+  const i = Math.max(1, stops.findIndex(([p]) => p >= x));
+  const [[p0, c0], [p1, c1]] = [stops[i - 1], stops[i]];
+  const f = (x - p0) / (p1 - p0);
+  const ch = (c: string, k: number) => parseInt(c.slice(1 + 2 * k, 3 + 2 * k), 16);
+  return "#" + [0, 1, 2].map((k) => Math.round(ch(c0, k) + (ch(c1, k) - ch(c0, k)) * f).toString(16).padStart(2, "0")).join("");
+};
+
 const TITLE = "Churn Prediction Model · bar-permutation-importance · javascript · muix · anyplot.ai";
 const SUBTITLE = `${FEATURE}: ${features.length} · Whiskers: ±1 ${IMPORTANCE_STD} · Top: ${features[0]}, ${means[0].toFixed(3)} ± ${stds[0].toFixed(3)}`;
 
@@ -83,16 +94,18 @@ function ErrorBars() {
         const xLo = xScale(means[i] - stds[i]);
         const xHi = xScale(means[i] + stds[i]);
         return (
-          <g
-            key={feature}
-            stroke={t.ink}
-            strokeWidth={2.5}
-            strokeOpacity={0.85}
-            strokeLinecap="round"
-          >
-            <line x1={xLo} y1={cy} x2={xHi} y2={cy} />
-            <line x1={xLo} y1={cy - cap} x2={xLo} y2={cy + cap} />
-            <line x1={xHi} y1={cy - cap} x2={xHi} y2={cy + cap} />
+          <g key={feature} strokeLinecap="round" fill="none">
+            {/* page-colour halo under the ink keeps the whisker readable on every bar fill */}
+            {[
+              { stroke: t.pageBg, w: 6.5 },
+              { stroke: t.ink, w: 2.5 },
+            ].map(({ stroke, w }) => (
+              <g key={w} stroke={stroke} strokeWidth={w}>
+                <line x1={xLo} y1={cy} x2={xHi} y2={cy} />
+                <line x1={xLo} y1={cy - cap} x2={xLo} y2={cy + cap} />
+                <line x1={xHi} y1={cy - cap} x2={xHi} y2={cy + cap} />
+              </g>
+            ))}
           </g>
         );
       })}
@@ -140,7 +153,7 @@ export default function Chart() {
               min: xMin,
               max: xMax,
               tickNumber: 8,
-              colorMap: { type: "continuous", min: colorMin, max: maxMean, color: [t.seq[0], t.seq[1]] },
+              colorMap: { type: "continuous", min: colorMin, max: maxMean, color: (v: number) => rampAt(t.seqMarks, v) },
               height: 64,
               label: IMPORTANCE_MEAN,
               labelStyle: { fontSize: 16, fill: t.ink, fontWeight: 500 },
