@@ -4,6 +4,8 @@
 // Quality: 81/100 | Updated: 2026-11-08
 //# anyplot-orientation: square
 import { ChartsContainer } from "@mui/x-charts/ChartsContainer";
+import { LinePlot } from "@mui/x-charts/LineChart";
+import { ScatterPlot } from "@mui/x-charts/ScatterChart";
 import { useXScale, useYScale } from "@mui/x-charts/hooks";
 
 const t = window.ANYPLOT_TOKENS;
@@ -22,11 +24,11 @@ const WALL_W = 3.5; // interior wall stroke in px
 const OUTER_WALL_W = 5.5; // the outer boundary is drawn heavier
 const GOAL_INK = "#1A1A17"; // the ink with the stronger contrast on the brand green goal disc
 
-// Data: replace this block with your own parameters
-const RINGS = 7; // role: rings
-const DIFFICULTY = "medium"; // role: difficulty
-const SEED = 42; // role: seed
-const SECTORS = 12; // role: extra
+// Data: replace these parameters with your own
+const RINGS = 7;
+const DIFFICULTY = "medium";
+const SEED = 42;
+const SECTORS = 12;
 
 // Plot: reads only the parameters and the constants above
 // Cell graph: a hub at the centre, then RINGS rings of SECTORS cells; each edge is a wall that can be opened
@@ -131,7 +133,36 @@ const TITLE = "maze-circular · javascript · muix · anyplot.ai";
 const SUBTITLE = `${RINGS} rings × ${SECTORS} sectors · ${DIFFICULTY} difficulty · seed ${SEED} · one ${routeCells}-cell route from START to GOAL`;
 const HEADER_H = 92;
 
-function Maze() {
+// Walls as line series: one per stroke weight, a null value lifts the pen between wall pieces
+const ARC_STEPS = 16;
+const wallSeries = (width: number) => {
+  const x: number[] = [];
+  const y: (number | null)[] = [];
+  walls
+    .filter((w) => w.width === width)
+    .forEach((w) => {
+      const pts = w.arc
+        ? Array.from({ length: ARC_STEPS + 1 }, (_, k) => [w.r, w.a0 + (STEP * k) / ARC_STEPS])
+        : [[w.r0, w.a0], [w.r1, w.a0]];
+      pts.forEach(([r, a]) => {
+        x.push(r * Math.cos(a));
+        y.push(r * Math.sin(a));
+      });
+      x.push(0);
+      y.push(null);
+    });
+  return { x, y };
+};
+const interior = wallSeries(WALL_W);
+const outer = wallSeries(OUTER_WALL_W);
+const wallX = [...interior.x, ...outer.x];
+const wallSeriesList = [
+  { id: "interior", type: "line", data: [...interior.y, ...outer.y.map(() => null)], color: t.ink, showMark: false, disableHighlight: true },
+  { id: "outer", type: "line", data: [...interior.y.map(() => null), ...outer.y], color: t.ink, showMark: false, disableHighlight: true },
+];
+
+// Entry arrow and the two labels are small extras drawn at positions the scales give
+function Markers() {
   const xScale = useXScale();
   const yScale = useYScale();
   const unit = xScale(1) - xScale(0);
@@ -145,17 +176,10 @@ function Maze() {
   const [labelX, labelY] = at(LABEL_R, entryAngle);
   return (
     <g>
-      {walls.map((w, i) => {
-        const [x0, y0] = at(w.arc ? w.r : w.r0, w.a0);
-        const [x1, y1] = w.arc ? at(w.r, w.a0 + STEP) : at(w.r1, w.a0);
-        const d = w.arc ? `M ${x0} ${y0} A ${w.r * unit} ${w.r * unit} 0 0 1 ${x1} ${y1}` : `M ${x0} ${y0} L ${x1} ${y1}`;
-        return <path key={i} d={d} fill="none" stroke={t.ink} strokeWidth={w.width} strokeLinecap="round" />;
-      })}
       <path d={`M ${tipX} ${tipY} L ${leftX} ${leftY} L ${rightX} ${rightY} Z`} fill={t.palette[0]} />
       <text x={labelX} y={labelY} fontSize={20} fontWeight={700} fill={t.ink} textAnchor={labelAnchor} dominantBaseline="middle">
         START
       </text>
-      <circle cx={cx} cy={cy} r={HUB_R * unit * 0.62} fill={t.palette[0]} />
       <text x={cx} y={cy} fontSize={18} fontWeight={700} fill={GOAL_INK} textAnchor="middle" dominantBaseline="central">
         GOAL
       </text>
@@ -186,13 +210,25 @@ export default function Chart() {
       <ChartsContainer
         width={width}
         height={bodyH}
-        series={[]}
+        series={[
+          ...wallSeriesList,
+          { id: "goal", type: "scatter", data: [{ x: 0, y: 0, id: 0 }], color: t.palette[0], markerSize: HUB_R * unit * 0.62 },
+        ]}
         skipAnimation
         margin={{ left: GAP, right: GAP, top: GAP, bottom: GAP }}
-        xAxis={[{ id: "x", scaleType: "linear", ...xRange, position: "none" }]}
+        xAxis={[{ id: "x", scaleType: "linear", data: wallX, ...xRange, position: "none" }]}
         yAxis={[{ id: "y", scaleType: "linear", ...yRange, reverse: true, position: "none" }]}
       >
-        <Maze />
+        <LinePlot
+          skipAnimation
+          sx={{
+            "& .MuiLineChart-line": { strokeLinecap: "round", strokeLinejoin: "round" },
+            '& .MuiLineChart-line[data-series="interior"]': { strokeWidth: WALL_W },
+            '& .MuiLineChart-line[data-series="outer"]': { strokeWidth: OUTER_WALL_W },
+          }}
+        />
+        <ScatterPlot />
+        <Markers />
       </ChartsContainer>
     </div>
   );
