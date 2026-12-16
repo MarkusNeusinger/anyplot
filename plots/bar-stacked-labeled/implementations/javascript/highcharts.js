@@ -1,26 +1,56 @@
 // anyplot.ai
 // bar-stacked-labeled: Stacked Bar Chart with Total Labels
 // Library: highcharts 12.6.0 | JavaScript 22.23.2
+// License: Highcharts — commercial license, free for non-commercial use (highcharts.com/license)
 // Quality: 88/100 | Created: 2026-08-26
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic) ---------------------------------------
-// Quarterly revenue by product line, in $M.
-const quarters = ["Q1", "Q2", "Q3", "Q4"];
-const hardware = [41, 38, 44, 51];
-const software = [27, 32, 35, 39];
-const services = [18, 21, 19, 24];
-const support = [11, 14, 13, 16];
+// Columns: set these to your data's column names
+const QUARTER = "Quarter"; // role: category
+const PRODUCT_LINE = "Product line"; // role: component
+const REVENUE = "Revenue ($M)"; // role: value
+
+// Data: replace this block with your own records, one object per row
+const data = [
+  { [QUARTER]: "Q1", [PRODUCT_LINE]: "Hardware", [REVENUE]: 41 },
+  { [QUARTER]: "Q2", [PRODUCT_LINE]: "Hardware", [REVENUE]: 38 },
+  { [QUARTER]: "Q3", [PRODUCT_LINE]: "Hardware", [REVENUE]: 44 },
+  { [QUARTER]: "Q4", [PRODUCT_LINE]: "Hardware", [REVENUE]: 51 },
+  { [QUARTER]: "Q1", [PRODUCT_LINE]: "Software", [REVENUE]: 27 },
+  { [QUARTER]: "Q2", [PRODUCT_LINE]: "Software", [REVENUE]: 32 },
+  { [QUARTER]: "Q3", [PRODUCT_LINE]: "Software", [REVENUE]: 35 },
+  { [QUARTER]: "Q4", [PRODUCT_LINE]: "Software", [REVENUE]: 39 },
+  { [QUARTER]: "Q1", [PRODUCT_LINE]: "Services", [REVENUE]: 18 },
+  { [QUARTER]: "Q2", [PRODUCT_LINE]: "Services", [REVENUE]: 21 },
+  { [QUARTER]: "Q3", [PRODUCT_LINE]: "Services", [REVENUE]: 19 },
+  { [QUARTER]: "Q4", [PRODUCT_LINE]: "Services", [REVENUE]: 24 },
+  { [QUARTER]: "Q1", [PRODUCT_LINE]: "Support", [REVENUE]: 11 },
+  { [QUARTER]: "Q2", [PRODUCT_LINE]: "Support", [REVENUE]: 14 },
+  { [QUARTER]: "Q3", [PRODUCT_LINE]: "Support", [REVENUE]: 13 },
+  { [QUARTER]: "Q4", [PRODUCT_LINE]: "Support", [REVENUE]: 16 },
+];
+
+// Plot: reads only data and the constants above
+const quarters = [...new Set(data.map((d) => d[QUARTER]))];
+const lines = [...new Set(data.map((d) => d[PRODUCT_LINE]))];
+const valueOf = (q, line) =>
+  data.find((d) => d[QUARTER] === q && d[PRODUCT_LINE] === line)?.[REVENUE] ?? null;
+const totals = quarters.map((q) =>
+  lines.reduce((sum, line) => sum + (valueOf(q, line) ?? 0), 0),
+);
 
 // The strongest quarter (highest stacked total) anchors the storytelling
-// emphasis below — a soft highlight band plus a bolder, brand-green total
-// label draw the eye straight to it.
-const peakIndex = quarters.length - 1;
+// emphasis: a soft highlight band plus a bolder, brand-green total label.
+const peakIndex = totals.indexOf(Math.max(...totals));
+const leader = lines.reduce((best, line) =>
+  (valueOf(quarters[peakIndex], line) ?? 0) > (valueOf(quarters[peakIndex], best) ?? 0) ? line : best,
+);
+const climbs = totals.every((v, i) => i === 0 || v > totals[i - 1]);
 const peakBand = Highcharts.color(t.palette[0]).setOpacity(0.08).get();
 
-// --- Chart -------------------------------------------------------------------
 Highcharts.chart("container", {
+  palette: { colorScheme: t.theme },
   chart: {
     type: "column",
     backgroundColor: "transparent",
@@ -35,11 +65,12 @@ Highcharts.chart("container", {
   },
   subtitle: {
     text:
-      "Q" +
-      quarters.length +
+      quarters[peakIndex] +
       " leads at $" +
-      hardware[peakIndex] +
-      "M in Hardware — total revenue climbs every quarter",
+      valueOf(quarters[peakIndex], leader) +
+      "M in " +
+      leader +
+      (climbs ? " — total revenue climbs every quarter" : ""),
     style: { color: t.inkSoft, fontSize: "14px" },
   },
   xAxis: {
@@ -57,7 +88,7 @@ Highcharts.chart("container", {
   },
   yAxis: {
     title: {
-      text: "Revenue ($M)",
+      text: REVENUE,
       style: { color: t.inkSoft, fontSize: "16px" },
     },
     gridLineColor: t.grid,
@@ -98,10 +129,8 @@ Highcharts.chart("container", {
       groupPadding: 0.14,
     },
   },
-  series: [
-    { name: "Hardware", data: hardware },
-    { name: "Software", data: software },
-    { name: "Services", data: services },
-    { name: "Support", data: support },
-  ],
+  series: lines.map((line) => ({
+    name: line,
+    data: quarters.map((q) => valueOf(q, line)),
+  })),
 });
