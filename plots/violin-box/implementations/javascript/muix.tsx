@@ -1,12 +1,13 @@
 // anyplot.ai
 // violin-box: Violin Plot with Embedded Box Plot
 // Library: muix 9.18.1 | JavaScript 22.23.5
-// Quality: 82/100 | Updated: 2026-12-16
+// Quality: 86/100 | Updated: 2026-12-16
 import { ChartsContainer } from "@mui/x-charts/ChartsContainer";
 import { ChartsGrid } from "@mui/x-charts/ChartsGrid";
+import { LinePlot } from "@mui/x-charts/LineChart";
+import { ScatterPlot } from "@mui/x-charts/ScatterChart";
 import { ChartsXAxis } from "@mui/x-charts/ChartsXAxis";
 import { ChartsYAxis } from "@mui/x-charts/ChartsYAxis";
-import { useXScale, useYScale } from "@mui/x-charts/hooks";
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -17,6 +18,9 @@ const WHISKER_IQR = 1.5; // Tukey whiskers: the last points within 1.5 × IQR of
 const Y_PAD = 0.04; // share of the value range added above and below
 const TITLE = "violin-box · javascript · muix · anyplot.ai";
 const TITLE_H = 80;
+const VIOLIN_HALF = 0.42; // violin half width in axis units (one unit between neighbouring groups)
+const BOX_HALF = 0.04; // median bar and cap half width in axis units
+const BOX_PX = 28; // box width in CSS px, drawn as a thick vertical line
 
 // Columns: set these to your data's column names
 const DOSE = "Caffeine dose"; // role: group
@@ -109,51 +113,44 @@ const gridMax = Math.max(...violins.map((v) => v.grid[GRID_N - 1]));
 const yPad = (gridMax - gridMin) * Y_PAD;
 const SUBTITLE = `${data.length} measurements in ${categories.length} groups · box Q1–Q3 with median, whiskers to ${WHISKER_IQR} × IQR, open circles beyond`;
 
-// The community package has no violin or box component: a custom SVG layer
-// draws both through the chart's own band and linear scales.
-function ViolinBoxes() {
-  const xScale = useXScale();
-  const yScale = useYScale();
-  const band = xScale.bandwidth();
-  const violinHalfWidth = band * 0.42;
-  const boxHalfWidth = Math.min(16, band * 0.09);
+// Every mark is a native series on one linear x axis (group i sits at x = i).
+// A line series only takes y values, so all layers share one x array and each
+// layer fills its own run of it; the other entries stay null and break nothing.
+const layers = [
+  ...violins.map(({ grid, density }, i) => {
+    const left = grid.map((gy, k) => [i - density[k] * VIOLIN_HALF, gy]);
+    const right = grid.map((gy, k) => [i + density[k] * VIOLIN_HALF, gy]).reverse();
+    return { id: `violin-${i}`, color: groupColor[i], pts: [[i, grid[0]], ...left, [i, grid[GRID_N - 1]], ...right, [i, grid[0]]] };
+  }),
+  {
+    id: "whisker",
+    color: t.ink,
+    pts: violins.flatMap((v, i) => [[i - BOX_HALF * 0.6, v.whiskerLow], [i + BOX_HALF * 0.6, v.whiskerLow], [i, v.whiskerLow], [i, v.whiskerHigh], [i - BOX_HALF * 0.6, v.whiskerHigh], [i + BOX_HALF * 0.6, v.whiskerHigh], [i, null]]),
+  },
+  { id: "box", color: t.ink, pts: violins.flatMap((v, i) => [[i, v.q1], [i, v.q3], [i, null]]) },
+  { id: "median", color: t.pageBg, pts: violins.flatMap((v, i) => [[i - BOX_HALF, v.median], [i + BOX_HALF, v.median], [i, null]]) },
+];
+const axisX = layers.flatMap((l) => l.pts.map((p) => p[0]));
+const offsets = layers.map((_, k) => layers.slice(0, k).reduce((sum, l) => sum + l.pts.length, 0));
+const lineSeries = layers.map((l, k) => {
+  const y = Array(axisX.length).fill(null);
+  l.pts.forEach((p, j) => {
+    y[offsets[k] + j] = p[1];
+  });
+  return { type: "line", id: l.id, data: y, color: l.color, showMark: false, curve: "linear" };
+});
+const outlierSeries = {
+  type: "scatter",
+  id: "outliers",
+  color: t.ink,
+  markerSize: 5,
+  data: violins.flatMap((v, i) => v.outliers.map((y, j) => ({ x: i, y, id: `${i}-${j}` }))),
+};
 
-  return (
-    <g>
-      {violins.map(({ cat, grid, density, q1, median, q3, whiskerLow, whiskerHigh, outliers }, i) => {
-        const color = groupColor[i];
-        const center = xScale(cat) + band / 2;
-        const leftSide = grid.map((gy, k) => `${center - density[k] * violinHalfWidth},${yScale(gy)}`);
-        const rightSide = grid.map((gy, k) => `${center + density[k] * violinHalfWidth},${yScale(gy)}`).reverse();
-        const bottomTip = `${center},${yScale(grid[0])}`;
-        const topTip = `${center},${yScale(grid[GRID_N - 1])}`;
-        const violinPath = `M${bottomTip} L${leftSide.join(" L")} L${topTip} L${rightSide.join(" L")} Z`;
-
-        return (
-          <g key={cat}>
-            <path d={violinPath} fill={color} fillOpacity={0.45} stroke={color} strokeWidth={2} strokeLinejoin="round" />
-            <line x1={center} x2={center} y1={yScale(whiskerLow)} y2={yScale(whiskerHigh)} stroke={t.ink} strokeWidth={1.75} />
-            {[whiskerLow, whiskerHigh].map((w, k) => (
-              <line key={`cap-${k}`} x1={center - boxHalfWidth * 0.6} x2={center + boxHalfWidth * 0.6} y1={yScale(w)} y2={yScale(w)} stroke={t.ink} strokeWidth={1.75} />
-            ))}
-            <rect
-              x={center - boxHalfWidth}
-              y={yScale(q3)}
-              width={boxHalfWidth * 2}
-              height={Math.max(1, yScale(q1) - yScale(q3))}
-              fill={t.ink}
-              rx={3}
-            />
-            <line x1={center - boxHalfWidth} x2={center + boxHalfWidth} y1={yScale(median)} y2={yScale(median)} stroke={t.pageBg} strokeWidth={2.5} />
-            {outliers.map((v, j) => (
-              <circle key={`out-${j}`} cx={center} cy={yScale(v)} r={4.5} fill="none" stroke={t.ink} strokeWidth={1.5} />
-            ))}
-          </g>
-        );
-      })}
-    </g>
-  );
-}
+// A violin is a closed line, so CSS can fill it; the box is a thick vertical line.
+const violinStyle = Object.fromEntries(
+  violins.map((_, i) => [`& .MuiLineChart-line[data-series="violin-${i}"]`, { fill: groupColor[i], fillOpacity: 0.45, strokeWidth: 2 }]),
+);
 
 export default function Chart() {
   const { width, height } = window.ANYPLOT_SIZE;
@@ -167,14 +164,18 @@ export default function Chart() {
       <ChartsContainer
         width={width}
         height={height - TITLE_H}
-        series={[]}
+        series={[...lineSeries, outlierSeries]}
         skipAnimation
         margin={{ top: 16, right: 48, bottom: 12, left: 24 }}
         xAxis={[
           {
             id: "groups",
-            data: categories,
-            scaleType: "band",
+            scaleType: "linear",
+            data: axisX,
+            min: -0.5,
+            max: categories.length - 0.5,
+            tickInterval: categories.map((_, i) => i),
+            valueFormatter: (v) => categories[Math.round(v)],
             height: 72,
             label: DOSE,
             labelStyle: { fontSize: 16, fill: t.ink },
@@ -196,10 +197,16 @@ export default function Chart() {
           "& .MuiChartsAxis-line": { stroke: t.inkSoft },
           "& .MuiChartsAxis-tick": { stroke: t.inkSoft },
           "& .MuiChartsGrid-line": { stroke: t.grid, strokeWidth: 1 },
+          ...violinStyle,
+          '& .MuiLineChart-line[data-series="whisker"]': { strokeWidth: 1.75 },
+          '& .MuiLineChart-line[data-series="box"]': { strokeWidth: BOX_PX, strokeLinecap: "butt" },
+          '& .MuiLineChart-line[data-series="median"]': { strokeWidth: 2.5 },
+          "& .MuiScatterChart-marker": { fill: "none", stroke: t.ink, strokeWidth: 1.5 },
         }}
       >
         <ChartsGrid horizontal />
-        <ViolinBoxes />
+        <LinePlot />
+        <ScatterPlot />
         <ChartsXAxis axisId="groups" disableTicks />
         <ChartsYAxis axisId="values" />
       </ChartsContainer>
