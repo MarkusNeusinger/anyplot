@@ -1,12 +1,24 @@
 // anyplot.ai
 // contour-decision-boundary: Decision Boundary Classifier Visualization
 // Library: highcharts 12.6.0 | JavaScript 22.23.2
+// License: Highcharts — commercial license, free for non-commercial use (highcharts.com/license)
 // Quality: 81/100 | Created: 2026-09-04
 
 const t = window.ANYPLOT_TOKENS;
 const size = window.ANYPLOT_SIZE;
 
-// --- Data: synthetic customer segments (monthly spend vs. visit frequency) --
+// Constants
+const K_NEIGHBORS = 5; // neighbors voting in the k-NN classifier
+const MESH_COLS = 200; // mesh columns (spec: 100x100 to 200x200)
+const MESH_MARGIN = 0.08; // share of each feature's range the plane extends past the data
+const REGION_TINT = t.theme === "light" ? 0.22 : 0.3; // share of the class color mixed into the page color
+
+// Columns: set these to your data's column names
+const X1 = "Monthly Spend ($)"; // role: X1
+const X2 = "Visits per Month"; // role: X2
+const Y = "Customer segment"; // role: y
+
+// Data: replace this block with your own records, one object per row
 function makeLcg(seed) {
   let state = seed >>> 0;
   return function lcg() {
@@ -27,129 +39,112 @@ const segments = [
   { name: "Regular", spendMean: 60, spendSd: 11, visitMean: 6.2, visitSd: 1.3 },
   { name: "Premium", spendMean: 102, spendSd: 13, visitMean: 9.6, visitSd: 1.2 },
 ];
-const pointsPerSegment = 50;
+const data = segments.flatMap((segment) =>
+  Array.from({ length: 50 }, () => ({
+    [X1]: segment.spendMean + gaussian(rng) * segment.spendSd,
+    [X2]: segment.visitMean + gaussian(rng) * segment.visitSd,
+    [Y]: segment.name,
+  })),
+);
 
-const trainSpend = [];
-const trainVisits = [];
-const trainClass = [];
-segments.forEach((segment, classIndex) => {
-  for (let i = 0; i < pointsPerSegment; i++) {
-    trainSpend.push(segment.spendMean + gaussian(rng) * segment.spendSd);
-    trainVisits.push(segment.visitMean + gaussian(rng) * segment.visitSd);
-    trainClass.push(classIndex);
-  }
-});
+// Plot: reads only data and the constants above
+const classes = [...new Set(data.map((d) => d[Y]))];
+const classOf = data.map((d) => classes.indexOf(d[Y]));
 
-// --- k-NN classifier (k=5, Euclidean distance on standardized features) ----
+// k-NN classifier on standardized features
 function meanStd(values) {
   const mean = values.reduce((sum, v) => sum + v, 0) / values.length;
   const variance = values.reduce((sum, v) => sum + (v - mean) * (v - mean), 0) / values.length;
   return [mean, Math.sqrt(variance)];
 }
 
-const [spendMean, spendSd] = meanStd(trainSpend);
-const [visitMean, visitSd] = meanStd(trainVisits);
-const trainSpendZ = trainSpend.map((v) => (v - spendMean) / spendSd);
-const trainVisitZ = trainVisits.map((v) => (v - visitMean) / visitSd);
+const x1Values = data.map((d) => d[X1]);
+const x2Values = data.map((d) => d[X2]);
+const [x1Mean, x1Sd] = meanStd(x1Values);
+const [x2Mean, x2Sd] = meanStd(x2Values);
+const x1Z = x1Values.map((v) => (v - x1Mean) / x1Sd);
+const x2Z = x2Values.map((v) => (v - x2Mean) / x2Sd);
 
-const K_NEIGHBORS = 5;
-
-function knnPredict(spendZ, visitZ, excludeIndex) {
+function knnPredict(a, b, excludeIndex) {
   const distances = [];
-  for (let i = 0; i < trainSpendZ.length; i++) {
+  for (let i = 0; i < x1Z.length; i++) {
     if (i === excludeIndex) continue;
-    const dSpend = spendZ - trainSpendZ[i];
-    const dVisit = visitZ - trainVisitZ[i];
-    distances.push([dSpend * dSpend + dVisit * dVisit, trainClass[i]]);
+    distances.push([(a - x1Z[i]) ** 2 + (b - x2Z[i]) ** 2, classOf[i]]);
   }
-  distances.sort((a, b) => a[0] - b[0]);
-  const votes = new Array(segments.length).fill(0);
+  distances.sort((p, q) => p[0] - q[0]);
+  const votes = new Array(classes.length).fill(0);
   for (let i = 0; i < K_NEIGHBORS; i++) votes[distances[i][1]] += 1;
-  let bestClass = 0;
-  for (let c = 1; c < votes.length; c++) if (votes[c] > votes[bestClass]) bestClass = c;
-  return bestClass;
+  return votes.indexOf(Math.max(...votes));
 }
 
-// Leave-one-out prediction flags every training point as correct/misclassified.
-const trainPredicted = trainClass.map((_, i) => knnPredict(trainSpendZ[i], trainVisitZ[i], i));
+// Leave-one-out prediction flags every training point as correct or misclassified
+const predicted = classOf.map((_, i) => knnPredict(x1Z[i], x2Z[i], i));
 
-// --- Mesh grid: classify a dense grid to paint the decision regions --------
-const margin = 0.08;
-const spendRange = Math.max(...trainSpend) - Math.min(...trainSpend);
-const visitRange = Math.max(...trainVisits) - Math.min(...trainVisits);
-const spendMin = Math.min(...trainSpend) - margin * spendRange;
-const spendMax = Math.max(...trainSpend) + margin * spendRange;
-const visitMin = Math.min(...trainVisits) - margin * visitRange;
-const visitMax = Math.max(...trainVisits) + margin * visitRange;
+// Mesh over the plotted plane; chart margins are fixed so the cell size in pixels is known
+const margins = { top: 78, right: 36, bottom: 120, left: 96 };
+const plotW = size.width - margins.left - margins.right;
+const plotH = size.height - margins.top - margins.bottom;
+const x1Span = Math.max(...x1Values) - Math.min(...x1Values);
+const x2Span = Math.max(...x2Values) - Math.min(...x2Values);
+const x1Min = Math.min(...x1Values) - MESH_MARGIN * x1Span;
+const x1Max = Math.max(...x1Values) + MESH_MARGIN * x1Span;
+const x2Min = Math.min(...x2Values) - MESH_MARGIN * x2Span;
+const x2Max = Math.max(...x2Values) + MESH_MARGIN * x2Span;
+const meshRows = Math.round((MESH_COLS * plotH) / plotW);
+const cellHalf = plotW / MESH_COLS / 2 + 0.5;
 
-// Grid resolution follows the mount's pixel aspect so each cell renders ~square.
-// Dense enough (per spec: 100x100-200x200) that the boundary reads as a smooth
-// frontier rather than a staircase-stepped mesh.
-const gridCols = 130;
-const gridRows = Math.max(36, Math.round(gridCols * (size.height / size.width)));
-const cellPx = (size.width - 150) / gridCols;
-// Squares overlap heavily (each cell covered by several neighbors) so the
-// per-square alpha compounds into a flat, seamless wash instead of a visible
-// grid of tile edges; the per-square opacity below is lowered to compensate.
-const cellRadius = Math.ceil(cellPx * 2.4);
-
-const regionPoints = segments.map(() => []);
-for (let i = 0; i < gridCols; i++) {
-  const spend = spendMin + ((i + 0.5) * (spendMax - spendMin)) / gridCols;
-  const spendZ = (spend - spendMean) / spendSd;
-  for (let j = 0; j < gridRows; j++) {
-    const visits = visitMin + ((j + 0.5) * (visitMax - visitMin)) / gridRows;
-    const visitZ = (visits - visitMean) / visitSd;
-    const predicted = knnPredict(spendZ, visitZ, -1);
-    regionPoints[predicted].push([spend, visits]);
+const meshPoints = classes.map(() => []);
+for (let i = 0; i < MESH_COLS; i++) {
+  const a = x1Min + ((i + 0.5) * (x1Max - x1Min)) / MESH_COLS;
+  for (let j = 0; j < meshRows; j++) {
+    const b = x2Min + ((j + 0.5) * (x2Max - x2Min)) / meshRows;
+    meshPoints[knnPredict((a - x1Mean) / x1Sd, (b - x2Mean) / x2Sd, -1)].push([a, b]);
   }
 }
 
-// --- Chart -------------------------------------------------------------------
-const regionSeries = segments.map((segment, classIndex) => ({
+// Opaque tint of a class color over the page color: cells abut without compounding alpha
+function tint(hex, share) {
+  const mix = (from, to) => Math.round(from + (to - from) * share);
+  const page = parseInt(t.pageBg.slice(1), 16);
+  const color = parseInt(hex.slice(1), 16);
+  const channel = (shift) => mix((page >> shift) & 255, (color >> shift) & 255);
+  return `rgb(${channel(16)},${channel(8)},${channel(0)})`;
+}
+
+const regionSeries = classes.map((name, c) => ({
   type: "scatter",
-  name: segment.name + " region",
-  data: regionPoints[classIndex],
-  marker: {
-    symbol: "square",
-    radius: cellRadius,
-    fillColor: Highcharts.color(t.palette[classIndex]).setOpacity(0.035).get(),
-    lineWidth: 0,
-  },
+  name: name + " region",
+  data: meshPoints[c],
+  marker: { symbol: "square", radius: cellHalf, fillColor: tint(t.palette[c % t.palette.length], REGION_TINT), lineWidth: 0 },
   enableMouseTracking: false,
   showInLegend: false,
+  states: { hover: { enabled: false }, inactive: { enabled: false } },
+}));
+
+const trainingSeries = classes.map((name, c) => ({
+  type: "scatter",
+  name,
+  color: t.palette[c],
+  marker: { symbol: "circle", radius: 6, lineWidth: 1, lineColor: t.pageBg },
+  data: data.flatMap((d, i) => (classOf[i] === c && predicted[i] === c ? [[d[X1], d[X2]]] : [])),
   states: { hover: { enabled: false } },
 }));
 
-const trainingSeries = segments.map((segment, classIndex) => {
-  const data = [];
-  for (let i = 0; i < trainClass.length; i++) {
-    if (trainClass[i] !== classIndex) continue;
-    const correct = trainPredicted[i] === trainClass[i];
-    data.push({
-      x: trainSpend[i],
-      y: trainVisits[i],
-      marker: correct
-        ? { symbol: "circle", radius: 6, lineWidth: 1, lineColor: t.pageBg }
-        : { symbol: "diamond", radius: 8, lineWidth: 2, lineColor: t.ink },
-    });
-  }
-  return {
-    type: "scatter",
-    name: segment.name,
-    color: t.palette[classIndex],
-    marker: { symbol: "circle", radius: 6, lineWidth: 1, lineColor: t.pageBg },
-    data,
-    states: { hover: { enabled: false } },
-  };
-});
+const misclassified = data.flatMap((d, i) =>
+  predicted[i] === classOf[i] ? [] : [{ x: d[X1], y: d[X2], color: t.palette[classOf[i]] }],
+);
 
 Highcharts.chart("container", {
+  palette: { colorScheme: t.theme },
   chart: {
     type: "scatter",
     backgroundColor: "transparent",
     animation: false,
     style: { fontFamily: "inherit" },
+    marginTop: margins.top,
+    marginRight: margins.right,
+    marginBottom: margins.bottom,
+    marginLeft: margins.left,
   },
   credits: { enabled: false },
   colors: t.palette,
@@ -162,9 +157,9 @@ Highcharts.chart("container", {
     style: { color: t.inkSoft, fontSize: "14px" },
   },
   xAxis: {
-    title: { text: "Monthly Spend ($)", style: { color: t.inkSoft, fontSize: "16px" } },
-    min: spendMin,
-    max: spendMax,
+    title: { text: X1, style: { color: t.inkSoft, fontSize: "16px" } },
+    min: x1Min,
+    max: x1Max,
     startOnTick: false,
     endOnTick: false,
     lineColor: t.inkSoft,
@@ -173,9 +168,9 @@ Highcharts.chart("container", {
     labels: { style: { color: t.inkSoft, fontSize: "14px" } },
   },
   yAxis: {
-    title: { text: "Visits per Month", style: { color: t.inkSoft, fontSize: "16px" } },
-    min: visitMin,
-    max: visitMax,
+    title: { text: X2, style: { color: t.inkSoft, fontSize: "16px" } },
+    min: x2Min,
+    max: x2Max,
     startOnTick: false,
     endOnTick: false,
     lineColor: t.inkSoft,
@@ -184,14 +179,24 @@ Highcharts.chart("container", {
     labels: { style: { color: t.inkSoft, fontSize: "14px" } },
   },
   legend: {
+    verticalAlign: "bottom",
+    y: 6,
+    symbolRadius: 6,
     itemStyle: { color: t.inkSoft, fontSize: "14px" },
     itemHoverStyle: { color: t.ink },
   },
-  tooltip: {
-    pointFormat: "Spend: {point.x:.0f}<br/>Visits: {point.y:.1f}",
-  },
-  plotOptions: {
-    series: { animation: false },
-  },
-  series: [...regionSeries, ...trainingSeries],
+  tooltip: { pointFormat: "Spend: {point.x:.0f}<br/>Visits: {point.y:.1f}" },
+  plotOptions: { series: { animation: false } },
+  series: [
+    ...regionSeries,
+    ...trainingSeries,
+    {
+      type: "scatter",
+      name: "Misclassified (true class color)",
+      color: t.inkSoft,
+      marker: { symbol: "diamond", radius: 8, lineWidth: 2, lineColor: t.ink },
+      data: misclassified,
+      states: { hover: { enabled: false } },
+    },
+  ],
 });
