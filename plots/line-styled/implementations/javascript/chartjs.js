@@ -6,7 +6,12 @@
 //# anyplot-orientation: landscape
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic) ---------------------------------------
+// Columns: set these to your data's column names
+const MINUTE = "Stress Test Duration (minutes)";  // role: x
+const CORES = ["Core 1", "Core 2", "Core 3", "Core 4"];  // role: y_
+const Y_TITLE = "Core Temperature (°C)";
+
+// Data: replace this block with your own records, one object per row
 function lcg(seed) {
   let state = seed;
   return () => {
@@ -16,54 +21,66 @@ function lcg(seed) {
 }
 const rand = lcg(42);
 
-const minutes = Array.from({ length: 60 }, (_, i) => i);
+const params = [
+  { baseline: 46, rampRate: 0.75, plateau: 82, noiseScale: 1.2 },
+  { baseline: 45, rampRate: 0.58, plateau: 74, noiseScale: 1.0 },
+  { baseline: 47, rampRate: 0.44, plateau: 66, noiseScale: 1.4 },
+  { baseline: 44, rampRate: 0.3, plateau: 58, noiseScale: 0.9 },
+];
+const columns = params.map((c) =>
+  Array.from({ length: 60 }, (_, minute) => {
+    const ramp = Math.min(minute * c.rampRate, c.plateau - c.baseline);
+    const noise = (rand() - 0.5) * c.noiseScale;
+    return Math.round((c.baseline + ramp + noise) * 10) / 10;
+  })
+);
+const data = columns[0].map((_, minute) => ({
+  [MINUTE]: minute,
+  ...Object.fromEntries(CORES.map((name, k) => [name, columns[k][minute]])),
+}));
 
-function coreTemperature(baseline, rampRate, plateau, noiseScale) {
-  return minutes.map((minute) => {
-    const ramp = Math.min(minute * rampRate, plateau - baseline);
-    const noise = (rand() - 0.5) * noiseScale;
-    return Math.round((baseline + ramp + noise) * 10) / 10;
-  });
-}
+// Plot: reads only data and the constants above
+const minutes = data.map((d) => d[MINUTE]);
 
 // Dash patterns tuned so each style stays distinguishable even when the
-// chart is scaled down to a mobile thumbnail: the dotted style uses a round
-// cap with a wide gap (reads as separated dots, not a near-solid line) and
-// the dash-dot gaps are enlarged so the dot doesn't merge into the dashes.
-const series = [
-  { label: "Core 1", data: coreTemperature(46, 0.75, 82, 1.2), borderDash: [], cap: "butt", pointStyle: "circle" },
-  { label: "Core 2", data: coreTemperature(45, 0.58, 74, 1.0), borderDash: [16, 8], cap: "butt", pointStyle: "rect" },
-  { label: "Core 3", data: coreTemperature(47, 0.44, 66, 1.4), borderDash: [1, 9], cap: "round", pointStyle: "triangle" },
-  { label: "Core 4", data: coreTemperature(44, 0.3, 58, 0.9), borderDash: [16, 8, 3, 8], cap: "butt", pointStyle: "rectRot" },
+// chart is scaled down: the dotted style uses a round cap with a wide gap
+// (reads as separated dots, not a near-solid line) and the dash-dot gaps
+// are enlarged so the dot doesn't merge into the dashes.
+const styles = [
+  { borderDash: [], cap: "butt", pointStyle: "circle" },
+  { borderDash: [16, 8], cap: "butt", pointStyle: "rect" },
+  { borderDash: [1, 9], cap: "round", pointStyle: "triangle" },
+  { borderDash: [16, 8, 3, 8], cap: "butt", pointStyle: "rectRot" },
 ];
 
-// --- Mount -----------------------------------------------------------------
+const series = CORES.map((name, i) => ({
+  label: name,
+  data: data.map((d) => d[name]),
+  ...styles[i % styles.length],
+}));
+
 const canvas = document.createElement("canvas");
 document.getElementById("container").appendChild(canvas);
 
-// Custom Chart.js plugin (afterDatasetsDraw) that annotates the hottest
-// core's final reading — a deliberate focal point/data-storytelling touch
-// rather than treating all four series with equal visual weight.
+// Annotates the hottest core's final reading, read from the drawn point.
 const peakAnnotationPlugin = {
   id: "peakAnnotation",
   afterDatasetsDraw(chart) {
-    const hottest = series.reduce((best, s, i) => (s.data[s.data.length - 1] > series[best].data[series[best].data.length - 1] ? i : best), 0);
-    const meta = chart.getDatasetMeta(hottest);
-    const point = meta.data[meta.data.length - 1];
+    const last = (s) => s.data[s.data.length - 1];
+    const hottest = series.reduce((best, s, i) => (last(s) > last(series[best]) ? i : best), 0);
+    const point = chart.getDatasetMeta(hottest).data[series[hottest].data.length - 1];
     if (!point) return;
-    const value = series[hottest].data[series[hottest].data.length - 1];
     const { ctx } = chart;
     ctx.save();
     ctx.font = "600 15px sans-serif";
     ctx.fillStyle = t.palette[hottest];
     ctx.textAlign = "left";
     ctx.textBaseline = "middle";
-    ctx.fillText(`${series[hottest].label} hottest · ${value.toFixed(1)}°C`, point.x + 12, point.y);
+    ctx.fillText(`${series[hottest].label} hottest · ${last(series[hottest]).toFixed(1)}°C`, point.x + 12, point.y);
     ctx.restore();
   },
 };
 
-// --- Chart -----------------------------------------------------------------
 new Chart(canvas, {
   type: "line",
   data: {
@@ -72,13 +89,11 @@ new Chart(canvas, {
       label: s.label,
       data: s.data,
       borderColor: t.palette[i],
-      backgroundColor: t.palette[i],
+      backgroundColor: "transparent",
       borderDash: s.borderDash,
       borderCapStyle: s.cap,
       borderWidth: 3.5,
-      // Sparse markers every 15 minutes reinforce the dash pattern with a
-      // distinct point shape per series, so style stays legible even when
-      // the dash pattern itself compresses at small thumbnail scales.
+      // Sparse markers every 15 minutes: a distinct point shape per series
       pointStyle: s.pointStyle,
       pointRadius: (ctx) => (ctx.dataIndex % 15 === 0 ? 6 : 0),
       pointBackgroundColor: t.palette[i],
@@ -105,17 +120,18 @@ new Chart(canvas, {
       },
       legend: {
         position: "top",
-        labels: { color: t.ink, font: { size: 16 }, boxWidth: 40 },
+        // boxHeight 0 collapses the swatch to a line sample that carries the dash pattern
+        labels: { color: t.ink, font: { size: 16 }, boxWidth: 64, boxHeight: 0 },
       },
     },
     scales: {
       x: {
-        title: { display: true, text: "Stress Test Duration (minutes)", color: t.ink, font: { size: 16 } },
+        title: { display: true, text: MINUTE, color: t.ink, font: { size: 16 } },
         ticks: { color: t.inkSoft, font: { size: 14 }, maxTicksLimit: 10 },
         grid: { display: false },
       },
       y: {
-        title: { display: true, text: "Core Temperature (°C)", color: t.ink, font: { size: 16 } },
+        title: { display: true, text: Y_TITLE, color: t.ink, font: { size: 16 } },
         ticks: { color: t.inkSoft, font: { size: 14 } },
         grid: { color: t.grid },
       },
