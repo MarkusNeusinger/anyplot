@@ -42,6 +42,8 @@ data.forEach((d) => {
     vGrid[j][i] = d[V];
   }
 });
+const bilinear = (g, i, j, a, b) =>
+  (1 - b) * ((1 - a) * g[j][i] + a * g[j][i + 1]) + b * ((1 - a) * g[j + 1][i] + a * g[j + 1][i + 1]);
 const velocity = (x, y) => {
   const nx = xs.length - 1;
   const ny = ys.length - 1;
@@ -51,8 +53,7 @@ const velocity = (x, y) => {
   const j = Math.floor(fy);
   const a = fx - i;
   const b = fy - j;
-  const at = (g) => (1 - b) * ((1 - a) * g[j][i] + a * g[j][i + 1]) + b * ((1 - a) * g[j + 1][i] + a * g[j + 1][i + 1]);
-  return [at(uGrid), at(vGrid)];
+  return [bilinear(uGrid, i, j, a, b), bilinear(vGrid, i, j, a, b)];
 };
 
 const MAX_SPEED = Math.max(1e-9, ...data.map((d) => Math.hypot(d[U], d[V]) || 0));
