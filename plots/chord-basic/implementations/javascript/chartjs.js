@@ -55,132 +55,153 @@ const flow = labels.map((a) =>
 );
 
 // Each entity's arc length is proportional to its total outgoing flow, so the
-// doughnut arcs and the ribbon slots tile the same angular budget.
+// ring arcs and the ribbon slots tile the same angular budget.
 const rowSum = flow.map((row) => row.reduce((a, b) => a + b, 0));
+const total = rowSum.reduce((a, b) => a + b, 0);
 
 // Each entity keeps a distinct Imprint colour (brand green leads at slot 0).
-const entityColors = labels.map((_, i) => t.palette[i] ?? t.palette[i % t.palette.length]);
+const entityColors = labels.map((_, i) => t.palette[i % t.palette.length]);
 
-// Theme-adaptive chrome
 const PAGE_BG = t.pageBg;
 const INK = t.ink;
+const R_IN = 0.86;
+const R_OUT = 1.0;
+const GAP = 0.012; // angular gap between entity arcs (radians)
 
 const hexToRgba = (hex, alpha) => {
   const h = hex.replace("#", "");
-  const r = parseInt(h.slice(0, 2), 16);
-  const g = parseInt(h.slice(2, 4), 16);
-  const b = parseInt(h.slice(4, 6), 16);
-  return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+  return `rgba(${parseInt(h.slice(0, 2), 16)}, ${parseInt(h.slice(2, 4), 16)}, ${parseInt(h.slice(4, 6), 16)}, ${alpha})`;
 };
 
-// Chart.js has no native chord type, but its core plugin API exposes the live
-// canvas + the doughnut's computed arc geometry. We anchor each flow ribbon to
-// the inner edge of the ring and bow it through the centre — ribbon end-width
-// is proportional to the flow value, drawn largest-first so thin flows stay on
-// top. Entity names are written outside the ring at each arc's midpoint.
-const chordRibbons = {
-  id: "chordRibbons",
+// Points along a circle of radius r between two angles.
+const arcPoints = (a0, a1, r) => {
+  const steps = Math.max(2, Math.ceil(Math.abs(a1 - a0) * 40));
+  return Array.from({ length: steps + 1 }, (_, k) => {
+    const a = a0 + ((a1 - a0) * k) / steps;
+    return { x: r * Math.cos(a), y: r * Math.sin(a) };
+  });
+};
+
+// Quadratic Bezier through the centre between two points on the ring.
+const bowPoints = (p, q) =>
+  Array.from({ length: 31 }, (_, k) => {
+    const u = k / 30;
+    return { x: (1 - u) ** 2 * p.x + u * u * q.x, y: (1 - u) ** 2 * p.y + u * u * q.y };
+  });
+
+// Arc angles: entity i spans a share of the full turn proportional to rowSum[i].
+const turn = 2 * Math.PI - GAP * labels.length;
+const arcStart = [];
+labels.reduce((acc, _, i) => {
+  arcStart[i] = acc;
+  return acc + (rowSum[i] / total) * turn + GAP;
+}, -Math.PI / 2);
+const arcSpan = rowSum.map((s) => (s / total) * turn);
+
+// Angular interval [a0, a1] of every ordered slot (i -> j) inside arc i.
+const slot = labels.map((_, i) => {
+  let acc = 0;
+  return flow[i].map((w) => {
+    const a0 = arcStart[i] + (acc / (rowSum[i] || 1)) * arcSpan[i];
+    acc += w;
+    return [a0, arcStart[i] + (acc / (rowSum[i] || 1)) * arcSpan[i]];
+  });
+});
+
+// Ring: one filled annular-sector dataset per entity.
+const ringDatasets = labels.map((name, i) => {
+  const a0 = arcStart[i];
+  const a1 = a0 + arcSpan[i];
+  return {
+    label: name,
+    data: [...arcPoints(a0, a1, R_OUT), ...arcPoints(a1, a0, R_IN)],
+    showLine: true,
+    fill: "shape",
+    pointRadius: 0,
+    pointHoverRadius: 0,
+    borderWidth: 3,
+    borderColor: PAGE_BG,
+    backgroundColor: entityColors[i],
+    tension: 0,
+    outgoing: rowSum[i],
+  };
+});
+
+// Ribbons: one filled polygon per unordered pair, each end as wide as that
+// direction's flow, coloured by the dominant direction. Chart.js draws the
+// first dataset last, so listing the thin ribbons first keeps them on top.
+const pairs = [];
+for (let i = 0; i < labels.length; i++) {
+  for (let j = i + 1; j < labels.length; j++) {
+    if (flow[i][j] + flow[j][i] > 0) pairs.push([i, j]);
+  }
+}
+pairs.sort((a, b) => flow[a[0]][a[1]] + flow[a[1]][a[0]] - (flow[b[0]][b[1]] + flow[b[1]][b[0]]));
+
+const ribbonDatasets = pairs.map(([i, j]) => {
+  const [si0, si1] = slot[i][j];
+  const [sj0, sj1] = slot[j][i];
+  const onI = arcPoints(si0, si1, R_IN);
+  const onJ = arcPoints(sj0, sj1, R_IN);
+  const dominant = flow[i][j] >= flow[j][i] ? i : j;
+  return {
+    label: `${labels[i]} \u2194 ${labels[j]}`,
+    data: [...onI, ...bowPoints(onI[onI.length - 1], onJ[0]), ...onJ, ...bowPoints(onJ[onJ.length - 1], onI[0])],
+    showLine: true,
+    fill: "shape",
+    pointRadius: 0,
+    pointHoverRadius: 0,
+    borderWidth: 1.5,
+    borderColor: hexToRgba(entityColors[dominant], 0.9),
+    backgroundColor: hexToRgba(entityColors[dominant], 0.6),
+    tension: 0,
+  };
+});
+
+// Entity names just outside the ring, anchored away from the circle.
+const entityLabels = {
+  id: "entityLabels",
   afterDatasetsDraw(chart) {
-    const arcs = chart.getDatasetMeta(0).data;
-    if (!arcs.length) return;
-
-    const { x: cx, y: cy } = arcs[0].getProps(["x", "y"], true);
-    const { innerRadius: innerR, outerRadius: outerR } = arcs[0].getProps(["innerRadius", "outerRadius"], true);
-    const n = labels.length;
-
-    // Angular interval [a0, a1] of every ordered slot (i -> j) inside arc i.
-    const slot = arcs.map((arc, i) => {
-      const { startAngle, endAngle } = arc.getProps(["startAngle", "endAngle"], true);
-      const span = endAngle - startAngle;
-      let acc = 0;
-      return flow[i].map((w) => {
-        const a0 = startAngle + (acc / rowSum[i]) * span;
-        acc += w;
-        const a1 = startAngle + (acc / rowSum[i]) * span;
-        return [a0, a1];
-      });
-    });
-
-    const pointAt = (angle, r) => [cx + r * Math.cos(angle), cy + r * Math.sin(angle)];
-
-    // One ribbon per unordered pair, ordered by combined flow (big first).
-    const pairs = [];
-    for (let i = 0; i < n; i++) {
-      for (let j = i + 1; j < n; j++) {
-        if (flow[i][j] + flow[j][i] === 0) continue;
-        pairs.push([i, j, flow[i][j] + flow[j][i]]);
-      }
-    }
-    pairs.sort((a, b) => b[2] - a[2]);
-
-    const ctx = chart.ctx;
+    const { ctx, scales } = chart;
     ctx.save();
-    ctx.lineJoin = "round";
-    for (const [i, j] of pairs) {
-      const [si0, si1] = slot[i][j]; // end resting on entity i
-      const [sj0, sj1] = slot[j][i]; // end resting on entity j
-      const [xi, yi] = pointAt(si0, innerR);
-
-      ctx.beginPath();
-      ctx.moveTo(xi, yi);
-      ctx.arc(cx, cy, innerR, si0, si1);            // ride entity i's ring
-      const [xj, yj] = pointAt(sj0, innerR);
-      ctx.quadraticCurveTo(cx, cy, xj, yj);         // bow through the centre
-      ctx.arc(cx, cy, innerR, sj0, sj1);            // ride entity j's ring
-      ctx.quadraticCurveTo(cx, cy, xi, yi);         // bow back
-      ctx.closePath();
-
-      // Colour by the dominant direction's entity for a readable hierarchy.
-      const dominant = flow[i][j] >= flow[j][i] ? i : j;
-      ctx.fillStyle = hexToRgba(entityColors[dominant], 0.6);
-      ctx.fill();
-      ctx.lineWidth = 1.5;
-      ctx.strokeStyle = hexToRgba(entityColors[dominant], 0.9);
-      ctx.stroke();
-    }
-
-    // Entity names just outside the ring, anchored away from the circle.
     ctx.fillStyle = INK;
     ctx.font = "600 20px sans-serif";
-    arcs.forEach((arc, i) => {
-      const { startAngle, endAngle } = arc.getProps(["startAngle", "endAngle"], true);
-      const mid = (startAngle + endAngle) / 2;
-      const [lx, ly] = pointAt(mid, outerR + 14);
+    labels.forEach((name, i) => {
+      const mid = arcStart[i] + arcSpan[i] / 2;
       const c = Math.cos(mid);
       const s = Math.sin(mid);
+      const lx = scales.x.getPixelForValue((R_OUT + 0.025) * c);
+      const ly = scales.y.getPixelForValue((R_OUT + 0.025) * s);
       ctx.textAlign = c > 0.25 ? "left" : c < -0.25 ? "right" : "center";
-      ctx.textBaseline = s > 0.6 ? "top" : s < -0.6 ? "bottom" : "middle";
-      ctx.fillText(labels[i], lx, ly);
+      ctx.textBaseline = s > 0.6 ? "bottom" : s < -0.6 ? "top" : "middle";
+      ctx.fillText(name, lx, ly);
     });
     ctx.restore();
   },
 };
 
+// Scatter axes only equal the unit circle when the plot area is square, so
+// the horizontal padding takes up whatever the canvas has beyond its height.
+const { width: W, height: H } = window.ANYPLOT_SIZE;
+const PAD_Y_TOP = 90;
+const PAD_Y_BOTTOM = 50;
+const sidePad = Math.max(20, (W - (H - PAD_Y_TOP - PAD_Y_BOTTOM)) / 2);
+
 const canvas = document.createElement("canvas");
 document.getElementById("container").appendChild(canvas);
 
-// Doughnut ring of entities + chord ribbon plugin
 new Chart(canvas, {
-  type: "doughnut",
-  data: {
-    labels,
-    datasets: [
-      {
-        label: "Total outgoing migration",
-        data: rowSum,
-        backgroundColor: entityColors,
-        borderColor: PAGE_BG,
-        borderWidth: 3,
-        hoverOffset: 0,
-      },
-    ],
-  },
+  type: "scatter",
+  data: { datasets: [...ribbonDatasets, ...ringDatasets] },
   options: {
     responsive: true,
     maintainAspectRatio: false,
     animation: false,
-    cutout: "84%",
-    layout: { padding: { left: 120, right: 120, top: 40, bottom: 44 } },
+    layout: { padding: { left: sidePad, right: sidePad, top: PAD_Y_TOP - 40, bottom: PAD_Y_BOTTOM } },
+    scales: {
+      x: { display: false, min: -1.12, max: 1.12 },
+      y: { display: false, min: -1.12, max: 1.12 },
+    },
     plugins: {
       title: {
         display: true,
@@ -191,11 +212,12 @@ new Chart(canvas, {
       },
       legend: { display: false },
       tooltip: {
+        filter: (item) => item.dataset.outgoing !== undefined,
         callbacks: {
-          label: (item) => `${item.label}: ${item.parsed} k outgoing`,
+          label: (item) => `${item.dataset.label}: ${item.dataset.outgoing} k outgoing`,
         },
       },
     },
   },
-  plugins: [chordRibbons],
+  plugins: [entityLabels],
 });
