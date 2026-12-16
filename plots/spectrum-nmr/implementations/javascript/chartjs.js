@@ -1,7 +1,7 @@
 // anyplot.ai
 // spectrum-nmr: NMR Spectrum (Nuclear Magnetic Resonance)
-// Library: chartjs 4.4.7 | JavaScript 22.22.3
-// Quality: pending | Created: 2026-06-03
+// Library: chartjs 4.6.1 | JavaScript 22.23.5
+// Quality: 87/100 | Updated: 2026-12-16
 //# anyplot-orientation: landscape
 
 const t = window.ANYPLOT_TOKENS;
