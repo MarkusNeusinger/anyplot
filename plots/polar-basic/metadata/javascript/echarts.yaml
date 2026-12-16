@@ -2,53 +2,56 @@ library: echarts
 language: javascript
 specification_id: polar-basic
 created: '2026-07-24T23:52:39Z'
-updated: '2026-07-25T00:06:23Z'
+updated: '2026-12-16T13:56:17Z'
 generated_by: claude-sonnet
-workflow_run: 30134726319
+workflow_run: 49812007806
 issue: 800
-language_version: 22.23.1
+language_version: 22.23.5
 library_version: 6.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/polar-basic/javascript/echarts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/polar-basic/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/polar-basic/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/polar-basic/javascript/echarts/plot-dark.html
-quality_score: 79
+quality_score: 84
 review:
   strengths:
-  - Idiomatic ECharts polar bar series (category angleAxis, startAngle 90, clockwise,
-    value radiusAxis from 0) draws a correct compass wind rose with N at top
-  - Theme tokens threaded through title, labels, axis line and split lines; data color
-    identical in both renders
-  - Deterministic percentage data with a realistic prevailing SW wind; animation disabled
+  - Idiomatic ECharts polar bar series (coordinateSystem 'polar', category angleAxis
+    clockwise, value radiusAxis from 0) draws the wind rose through the library's
+    own polar coordinate system
+  - 'Radius tick labels sit on small page-colored boxes (axisLabel backgroundColor
+    + padding) with radiusAxis z: 10, so 0/3/6/9/12 stay readable where they cross
+    the wedges in both themes'
+  - 'One solid #009E73 for every wedge, as the basic variant asks; theme tokens threaded
+    through title, labels, axis line and split lines in both renders'
+  - Polar area at radius 78 % uses the square canvas well; the lopsided SW-prevailing
+    rose fills the circle without squeezing small values to the center
+  - Deterministic percentage data with a realistic prevailing SW wind, named column
+    constants, animation disabled
   weaknesses:
-  - 'SC-01 (both): wedge fill opacity is driven by the frequency value (about 0.55
-    to 1.0), a derived color scale the basic variant excludes → one solid #009E73
-    for every wedge. Likely cause: per-datum itemStyle color withAlpha(t.palette[0],
-    0.55 + 0.45 * value / maxFrequency).'
-  - 'VQ-02 (dark): the ''3'' radial tick label and the ''0'' at the center sit under
-    the translucent NNW wedge and the wedge roots and read faint green-on-green →
-    keep every radius tick label clear of and above the wedges. Likely cause: radiusAxis
-    labels at the default top angle, drawn below the series.'
-  - 'VQ-05 (both): the polar area has radius 68 % and center at 56 %, leaving an empty
-    band of about 350 px between the title and the ''Frequency (%)'' name → a larger
-    circle (radius about 78 %, center about 54 %). Likely cause: polar.radius ''68%''.'
-  - 'Suggestion: the radius axis name could sit beside the scale rather than directly
-    above the ''12'' tick.'
+  - 'SC-02 (both): the angle axis is a category axis starting at 90°, so the N wedge
+    spans 90°→67.5° and is centered 11.25° east of north; every compass direction
+    is drawn half a sector clockwise of its bearing and the top of the circle falls
+    between NNW and N, against the compass convention C3 names → center N on the top
+    (startAngle about 101.25°, +11.25°). Likely cause: angleAxis startAngle: 90 with
+    a category axis, whose sectors start at the start angle instead of centering on
+    it.'
+  - 'Suggestion: the ''Frequency (%)'' radius-axis name sits directly above the ''12''
+    tick next to the N/NNW labels; nameGap or nameLocation could give it more room.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, square 2400x2400 canvas.
-      Chrome: bold dark title centered at top; 16 compass labels with N at top in inkSoft gray; radius ticks 3/6/9/12 with 'Frequency (%)' above the 12 tick; subtle gridlines. The '3' tick shows through the translucent NNW wedge.
-      Data: 16 #009E73 wedges whose fill opacity rises with value (about 0.55 to 1.0) with a full-opacity green outline; longest toward SW/SSW/WSW.
+      Chrome: bold near-black title 'polar-basic · javascript · echarts · anyplot.ai' centered at top; 16 compass labels (N, NNE … NNW) in inkSoft gray around a dark outer ring with tick marks at sector boundaries; radius ticks 0/3/6/9/12 on small page-colored boxes along the vertical, 'Frequency (%)' above the 12; concentric gridlines light gray, subtle but visible. All text readable.
+      Data: 16 solid #009E73 wedges (one color), longest toward SW/WSW (~11.6 %), shortest toward NE (~1.5 %); lopsided rose filling most of the circle. The N wedge sits just east of the top (sector 67.5°–90°), so every direction is rotated half a sector clockwise.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title and labels in light ink tokens, readable; gridlines subtle but visible. The '3' tick under the translucent NNW wedge reads faint green-on-green.
-      Data: same green wedges and opacity ramp as the light render.
+      Chrome: title in light ink, compass labels and radius name in light gray, outer ring light gray, gridlines dark gray but visible; radius tick labels on dark page-colored boxes, light text. No dark-on-dark text.
+      Data: same solid #009E73 wedges as the light render, identical color; brand green reads well on the dark surface.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -56,50 +59,48 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit sizes (title 22, angle labels 15, radius labels 13); all
-          text readable in both themes
+        comment: Title 22, compass labels 15, radius ticks 13 set explicitly; all
+          readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: The '3' radial tick and the '0' at the center sit under the translucent
-          NNW wedge and wedge roots; readable in light, faint green-on-green in dark
-          (defect line)
+        comment: Radius tick labels drawn above the wedges on page-colored boxes;
+          no text collisions
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 16 wedges with thin outlines, visible on both surfaces
+        comment: 16 solid wedges clearly visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Single brand green, no red-green reliance, good contrast
+        comment: Single green on neutral surfaces; no color-only signal
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: Square 2400x2400 canvas; the circle fills only about 68 % of the
-          width and leaves an empty band of about 350 px under the title (defect line)
+        comment: Polar radius 78 % fills the square canvas; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Radius axis named 'Frequency (%)', compass directions as angle labels
+        comment: '''Frequency (%)'' with unit; compass directions label the angle'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Single series in #009E73, identical in both renders; backgrounds
-          #FAF8F1 / #1A1A17'
+        comment: '#009E73 for all wedges, #FAF8F1 / #1A1A17 backgrounds, theme-correct
+          chrome'
     design_excellence:
-      score: 8
+      score: 9
       max: 20
       items:
       - id: DE-01
@@ -107,52 +108,51 @@ review:
         score: 4
         max: 8
         passed: true
-        comment: Style-guide baseline; the value-driven opacity ramp is an excluded
-          addition and earns no credit
+        comment: 'Style-guide baseline: tokens, explicit sizes, nothing beyond'
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 3
         max: 6
-        passed: false
-        comment: Subtle grid, hidden radius axis line; baseline, nothing beyond
+        passed: true
+        comment: Radius tick labels on small rounded page-colored boxes keep the scale
+          readable where it crosses wedges; gap between wedges via barCategoryGap
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
-        passed: false
-        comment: Opacity ramp is an excluded addition and earns no credit; default
+        passed: true
+        comment: Data displayed; the prevailing SW shows through the data alone, no
+          hierarchy chosen beyond that
     spec_compliance:
       score: 14
       max: 15
       items:
       - id: SC-01
         name: Plot Type
-        score: 4
+        score: 5
         max: 5
         passed: true
-        comment: 'Polar bar chart, but the wedge fill opacity is driven by the value:
-          a derived color scale the basic variant excludes (C5) (defect line)'
+        comment: Polar bar (wind rose), one color, no excluded additions
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: C1–C4 met (wedges at values, subtle gridlines, compass labels with
-          N at top, linear radius from 0)
+        passed: false
+        comment: 'C1, C2, C4, C5 met; C3 broken: N wedge centered 11.25° east of the
+          top (defect line)'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: theta = 16 compass points, radius = frequency from 0; marks at their
-          values
+        comment: Radius from 0, linear, ticks 0–12 readable; 16 categories each at
+          its sector
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title 'polar-basic · javascript · echarts · anyplot.ai' correct;
-          single series, legend N/A
+        comment: Title format correct; single series, legend N/A
     data_quality:
       score: 15
       max: 15
@@ -169,14 +169,16 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Wind-direction frequency with prevailing SW wind: plausible, neutral'
+        comment: 'Wind-direction frequency at a station with prevailing SW wind: plausible,
+          neutral'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Frequencies are normalized to percentages summing to ~100 % (computed
-          from weights); peak ~11 % sensible. No Check values in the spec
+        comment: 'Checked: frequencies computed from weights and normalized to ~100
+          % (line 30); peak ~11.6 % at SW, minimum ~1.5 % at NE. No Check values in
+          the spec'
     code_quality:
       score: 10
       max: 10
@@ -186,7 +188,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Reads top to bottom; one short withAlpha helper costs nothing
+        comment: Data → Plot top to bottom; no wrapper functions
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -198,56 +200,49 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: No imports; uses provided globals
+        comment: No imports; harness globals only
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Compact; no algorithm an available call replaces
+        comment: Compact; no hand-rolled algorithm an available call replaces
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'Mounts to #container, animation:false, current setOption API'
+        comment: 'Mounts into #container, animation:false, current setOption API'
     library_mastery:
-      score: 4
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 3
+        score: 4
         max: 5
         passed: true
-        comment: 'Default: polar coordinateSystem bar series with category angleAxis
-          and value radiusAxis, the expected route'
+        comment: Polar coordinateSystem bar series with category angleAxis (clockwise)
+          and value radiusAxis, the library's native polar route
       - id: LM-02
         name: Distinctive Features
-        score: 1
+        score: 2
         max: 5
-        passed: false
-        comment: 'Default: the per-datum itemStyle ramp is an excluded addition and
-          earns no credit'
+        passed: true
+        comment: ECharts rich axisLabel box styling (backgroundColor, padding, borderRadius)
+          with axis z ordering to lift the scale above the series
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-567e6a01f7
-  last_kept:
-    pr: 21107
-    code: regression
-    note: '#21107 was kept because the review found it worse than the live version
-      here: The ''3'' radial tick label, readable through the predecessor''s translucent
-      NNW wedge, is now fully hidden under the opaque wedge (radius scale at the top
-      of the circle, NNW wedge, both renders). Keep these as the live version has
-      them.'
+  rendered_at: '2026-12-16T13:52:40Z'
 impl_tags:
   dependencies: []
   techniques:
   - polar-projection
+  - html-export
   patterns:
   - data-generation
   dataprep:
   - normalization
   styling:
-  - alpha-blending
-  - edge-highlighting
+  - minimal-chrome
