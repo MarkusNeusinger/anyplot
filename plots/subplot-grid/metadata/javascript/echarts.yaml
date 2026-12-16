@@ -2,9 +2,9 @@ library: echarts
 language: javascript
 specification_id: subplot-grid
 created: '2026-09-09T19:04:45Z'
-updated: '2026-12-16T15:07:42Z'
+updated: '2026-12-16T15:14:54Z'
 generated_by: claude-sonnet
-workflow_run: 49826827799
+workflow_run: 49828707300
 issue: 2782
 language_version: 22.23.5
 library_version: 6.1.0
@@ -12,40 +12,36 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/subplot-g
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/subplot-grid/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/subplot-grid/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/subplot-grid/javascript/echarts/plot-dark.html
-quality_score: 86
+quality_score: 89
 review:
   strengths:
   - Four distinct plot types (line, bar, histogram, scatter) in one regular 2x2 grid
     that read as related views of one 60-day trading window
   - 'Fixed plot areas give a common frame: all four plot areas line up along rows
-    and columns with even gutters'
+    and columns with even gutters, and no tick label or axis title runs into a neighbour'
   - All four coordinate systems live in one ECharts instance through the grid array
     and gridIndex/xAxisIndex/yAxisIndex binding, with cell titles as a positioned
     title array
-  - Every axis carries a titled unit, and the histogram's ticks sit at the bin centres
-    they label
-  - Histogram bins colored by sign with the finance gain/loss convention, redundant
+  - Every axis carries a titled unit with $, M and % formatters, and the histogram's
+    ticks sit at the bin centres they label
+  - Histogram bins coloured by sign with the finance gain/loss convention, redundant
     with position
   - 'Theme tokens threaded through every text and axis element: all text readable
-    in both renders, identical data colors across themes'
+    in both renders, identical data colours across themes'
   weaknesses:
-  - 'SC-03 (both): the Closing Price cell fills the area under the line down to the
-    $135 axis floor, so the filled area''s height reads as a quantity although the
-    axis does not start at zero → drop the areaStyle (line only) or start that axis
-    at zero. Likely cause: areaStyle on the close-price series with yAxis scale: true.'
   - 'Suggestion: a shared date axis could be made explicit by hiding the top-right
-    cell''s date labels and title (the spec permits tick labels omitted on inner edges
-    of shared axes).'
+    cell''s date tick labels and axis title (the spec permits tick labels omitted
+    on inner edges of shared axes).'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 across the 3200x1800 canvas.
       Chrome: centred title "subplot-grid · javascript · echarts · anyplot.ai" in dark ink; left-aligned cell titles "Closing Price", "Daily Volume", "Daily Returns Distribution", "Volume vs. Return"; axis titles on all eight axes (Date (2024), Close price ($), Volume (M shares), Number of days, Daily return (%)); gray tick labels ($135-$153, 0.0M-3.0M, 0-10, -2%-2%, dates 1/2..2/21, bin centres -1.8..1.8, 0.5-3). Subtle gray grid. All readable, no overlap; the four plot areas align on rows and columns.
-      Data: #009E73 price line with a faint green fill down to $135; blue (#4467A3) daily volume bars; 10-bin histogram, red (#AE3030) loss bins and green gain bins; cyan (#2ABCCD) scatter of 60 points with a zero line.
+      Data: #009E73 price line with no fill; blue (#4467A3) daily volume bars; 10-bin histogram, red (#AE3030) loss bins and green gain bins; cyan (#2ABCCD) scatter of 60 points with a zero line.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, cell titles, axis titles and ticks in light ink, all readable; no dark-on-dark text. Grid lines subtle.
+      Chrome: title, cell titles, axis titles and ticks in light ink, all readable; no dark-on-dark text. Grid lines subtle but visible.
       Data: same colours as the light render (green line, blue bars, red/green bins, cyan dots); brand green clearly visible.
       Legibility verdict: PASS
   criteria_checklist:
@@ -58,8 +54,8 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: 'Ticks 14 px, axis titles 16 px, cell titles 18 px, title 22 px:
-          at the ECharts references; all text readable in both themes'
+        comment: Ticks 14 px, axis titles 16 px, cell titles 18 px, title 22 px (the
+          ECharts references); all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
@@ -71,22 +67,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 3 px line, thin bars for 60 days, wide histogram bars, 12 px scatter
-          dots at 0.8 opacity suit their densities
+        comment: 3 px price line, thin bars for 60 days, wide histogram bars, 12 px
+          scatter dots at 0.8 opacity suit their densities
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
         comment: Red/green histogram bins are redundant with their position left or
-          right of zero
+          right of zero; other cells single-hued
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Four fixed plot areas line up along rows and columns with even gaps;
-          the grid fills the canvas
+        comment: Four fixed plot areas line up along rows and columns with even gutters;
+          the grid fills the 3200x1800 canvas, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -99,10 +95,11 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73, Imprint blue and cyan for the other cells,
-          finance gain/loss semantic exception (#009E73/#AE3030); theme-correct backgrounds'
+        comment: 'First series #009E73, Imprint blue and cyan in the other cells,
+          finance gain/loss semantic exception (#009E73/#AE3030); #FAF8F1 / #1A1A17
+          surfaces, data colours identical across themes'
     design_excellence:
-      score: 11
+      score: 12
       max: 20
       items:
       - id: DE-01
@@ -110,16 +107,16 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Clear 22/18/16/14 px hierarchy with left-aligned cell titles over
-          each plot area; $, M and % tick formatters
+        comment: Deliberate 22/18/16/14 px hierarchy with left-aligned cell titles
+          over each plot area; $, M and % tick formatters
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
         passed: true
         comment: Grid density chosen per cell (horizontal lines for the time series
-          and histogram, full grid for the scatter); plot areas aligned to a common
-          frame with even gutters
+          and histogram, full grid for the scatter, no x split lines on category axes);
+          plot areas aligned to a common frame
       - id: DE-03
         name: Data Storytelling
         score: 3
@@ -129,7 +126,7 @@ review:
           distribution reads at a glance; four views tell one price-volume-return
           story
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -144,16 +141,15 @@ review:
         max: 4
         passed: true
         comment: Regular grid, mixed plot types, top row on one date range, independent
-          bottom-row axes, a title on each cell, aligned plot areas (C1-C4); no per-cell
-          legend needed (C5 N/A)
+          bottom-row axes, a title on each cell, aligned plot areas (C1-C4); one series
+          per cell, so no per-cell legend (C5 N/A)
       - id: SC-03
         name: Data Mapping
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: The price line's area fill runs down to a $135 axis floor, so the
-          filled area's height reads as a value it is not (defect line); histogram
-          ticks now at bin centres, scatter axes fitted to the data
+        passed: true
+        comment: Price line without fill on a scaled axis, volume bars from zero,
+          histogram ticks at bin centres from zero, scatter axes fitted to the data
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -177,7 +173,7 @@ review:
         max: 5
         passed: true
         comment: 'Neutral financial dashboard: price, volume and daily returns over
-          60 trading days'
+          60 days'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
@@ -194,8 +190,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Columns -> Data -> Plot top to bottom; cellTitle/xName/yName are
-          short helpers, mulberry32 the allowed seeded generator
+        comment: Columns -> Data -> Plot top to bottom; cellTitle/xName/yName/utcLabel
+          are short helpers, mulberry32 the allowed seeded generator
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -213,8 +209,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Shared axisStyle/name helpers remove the repeated styling; no dead
-          config
+        comment: Shared axisStyle/name helpers remove repeated styling; hand binning
+          is fine (no ECharts histogram transform); no dead config
       - id: CQ-05
         name: Output & API
         score: 1
@@ -222,7 +218,7 @@ review:
         passed: true
         comment: Mount-node contract, animation:false, harness saves the renders
     library_mastery:
-      score: 6
+      score: 7
       max: 10
       items:
       - id: LM-01
@@ -234,15 +230,16 @@ review:
           value axes, string and function formatters, per-item itemStyle, axisTick.alignWithLabel
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 3
         max: 5
         passed: true
         comment: Four coordinate systems in one ECharts instance through the grid
-          array, with title as an array of positioned cell titles
+          array, with title as an array of positioned cell titles; axis tooltip in
+          the HTML
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-567e6a01f7
-  rendered_at: '2026-12-16T15:03:56Z'
+  rendered_at: '2026-12-16T15:11:52Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -251,10 +248,7 @@ impl_tags:
   - html-export
   patterns:
   - data-generation
-  - explicit-figure
   dataprep:
   - binning
   - time-series
-  styling:
-  - grid-styling
-  - alpha-blending
+  styling: []
