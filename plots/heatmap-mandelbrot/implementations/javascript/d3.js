@@ -1,35 +1,39 @@
 // anyplot.ai
 // heatmap-mandelbrot: Mandelbrot Set Fractal Visualization
-// Library: d3 7.9.0 | JavaScript 22.23.2
-// Quality: 76/100 | Created: 2026-08-25
+// Library: d3 7.9.2 | JavaScript 22.23.5
+// Quality: 88/100 | Updated: 2026-12-16
 
 const tok = window.ANYPLOT_TOKENS;
 const { width, height } = window.ANYPLOT_SIZE;
 
-// --- Complex-plane bounds (spec defaults) -----------------------------------
-const xMin = -2.5;
-const xMax = 1.0;
-const yMin = -1.25;
-const yMax = 1.25;
-const maxIterations = 100;
-const bailoutSq = 4; // |z|^2 escape radius^2
+// Columns: the parameters of the complex-plane window
+const X_MIN = "x_min"; // role: x_min
+const X_MAX = "x_max"; // role: x_max
+const Y_MIN = "y_min"; // role: y_min
+const Y_MAX = "y_max"; // role: y_max
+const MAX_ITER = "max_iterations"; // role: max_iterations
 
-// Contrast-curve exponent applied to the normalized escape fraction before it
-// hits the LUT. Most background pixels escape within a handful of iterations,
-// so a low exponent (well below 1) pushes that dense low-iteration cluster
-// further along the green->blue ramp, spreading perceptual detail across the
-// escape zone instead of leaving it a flat near-uniform green.
+// Data: spec defaults, one record describing the window and the iteration limit
+const data = [{ [X_MIN]: -2.5, [X_MAX]: 1.0, [Y_MIN]: -1.25, [Y_MAX]: 1.25, [MAX_ITER]: 100 }];
+
+// Plot: derived from data only
+const win = data[0];
+const xMin = win[X_MIN];
+const xMax = win[X_MAX];
+const yMin = win[Y_MIN];
+const yMax = win[Y_MAX];
+const maxIterations = win[MAX_ITER];
+// Large escape radius keeps the renormalized count continuous across |c| = 2
+const bailoutSq = 1e6;
+
+// Contrast curve applied to the normalized escape count before it hits the ramp
 const COLOR_GAMMA = 0.3;
+const LEVELS = 96;
 
-// --- Layout -------------------------------------------------------------------
-// Reserve space for title, axis labels/ticks, and a colorbar on the right.
+// --- Layout: aspect-locked plot area, colorbar on the right -------------------
 const margin = { top: 90, right: 190, bottom: 90, left: 110 };
 const availW = width - margin.left - margin.right;
 const availH = height - margin.top - margin.bottom;
-
-// Fit the largest rectangle matching the complex plane's aspect ratio inside
-// the available area, then center it — this keeps circles circular instead of
-// stretching the fractal to fill the mount.
 const dataAspect = (xMax - xMin) / (yMax - yMin);
 let plotW = availW;
 let plotH = plotW / dataAspect;
@@ -40,41 +44,33 @@ if (plotH > availH) {
 const plotX = margin.left + (availW - plotW) / 2;
 const plotY = margin.top + (availH - plotH) / 2;
 
-// --- Escape-time raster (rendered off-DOM on a <canvas>) --------------------
-const DPR = 2; // matches the harness deviceScaleFactor so the raster lands on exact device pixels
-const canvasW = Math.round(plotW * DPR);
-const canvasH = Math.round(plotH * DPR);
-const rasterCanvas = document.createElement("canvas");
-rasterCanvas.width = canvasW;
-rasterCanvas.height = canvasH;
-const ctx = rasterCanvas.getContext("2d");
-const imageData = ctx.createImageData(canvasW, canvasH);
-const pixels = imageData.data;
+const x = d3.scaleLinear().domain([xMin, xMax]).range([0, plotW]);
+const y = d3.scaleLinear().domain([yMin, yMax]).range([plotH, 0]);
 
-// Precompute a 256-step lookup along the Imprint sequential ramp (brand green
-// -> blue) so the hot per-pixel loop never allocates or parses a color string.
-const seqInterpolator = d3.interpolateRgb(tok.seq[0], tok.seq[1]);
-const LUT_STEPS = 256;
-const lut = new Uint8Array(LUT_STEPS * 3);
-for (let i = 0; i < LUT_STEPS; i++) {
-  const c = d3.rgb(seqInterpolator(i / (LUT_STEPS - 1)));
-  lut[i * 3] = c.r;
-  lut[i * 3 + 1] = c.g;
-  lut[i * 3 + 2] = c.b;
-}
-const insideColor = d3.rgb("#0A0A08"); // points that never escape — distinct solid fill
+// Imprint sequential ramp for filled cells, positions from the theme's stops
+const ramp = d3
+  .scaleLinear()
+  .domain(tok.seqFields.map(([p]) => p))
+  .range(tok.seqFields.map(([, c]) => c))
+  .clamp(true);
+const insideColor = "#0A0A08";
 
-for (let py = 0; py < canvasH; py++) {
-  const ci0 = yMax - (py / canvasH) * (yMax - yMin);
-  for (let px = 0; px < canvasW; px++) {
-    const cr = xMin + (px / canvasW) * (xMax - xMin);
-    const ci = ci0;
-
+// --- Escape-time grid (one value per cell, 1000 columns) ----------------------
+const gridW = 1000;
+const gridH = Math.round((gridW * plotH) / plotW);
+const gx = d3.scaleLinear().domain([0, gridW]).range([xMin, xMax]);
+const gy = d3.scaleLinear().domain([0, gridH]).range([yMax, yMin]);
+const INSIDE = 2; // above every colour level
+const grid = new Float64Array(gridW * gridH);
+for (let j = 0; j < gridH; j++) {
+  const ci = gy(j + 0.5);
+  for (let i = 0; i < gridW; i++) {
+    const cr = gx(i + 0.5);
     let zr = 0;
     let zi = 0;
-    let n = 0;
     let zr2 = 0;
     let zi2 = 0;
+    let n = 0;
     while (zr2 + zi2 <= bailoutSq && n < maxIterations) {
       zi = 2 * zr * zi + ci;
       zr = zr2 - zi2 + cr;
@@ -82,44 +78,34 @@ for (let py = 0; py < canvasH; py++) {
       zi2 = zi * zi;
       n++;
     }
-
-    const idx = (py * canvasW + px) * 4;
-    if (n >= maxIterations) {
-      pixels[idx] = insideColor.r;
-      pixels[idx + 1] = insideColor.g;
-      pixels[idx + 2] = insideColor.b;
-    } else {
-      // Smooth (renormalized) escape count avoids discrete color banding.
-      const logZn = Math.log(zr2 + zi2) / 2;
-      const nu = Math.log(logZn / Math.LN2) / Math.LN2;
-      const smoothed = n + 1 - nu;
-      const t = Math.pow(Math.min(1, Math.max(0, smoothed / maxIterations)), COLOR_GAMMA);
-      const lutIdx = Math.round(t * (LUT_STEPS - 1)) * 3;
-      pixels[idx] = lut[lutIdx];
-      pixels[idx + 1] = lut[lutIdx + 1];
-      pixels[idx + 2] = lut[lutIdx + 2];
-    }
-    pixels[idx + 3] = 255;
+    // Renormalized escape count; points that never escape sit above all levels
+    const smoothed = n + 1 - Math.log2(Math.log(zr2 + zi2) / 2 / Math.LN2);
+    grid[j * gridW + i] = n >= maxIterations ? INSIDE : Math.pow(Math.min(1, Math.max(0, smoothed / maxIterations)), COLOR_GAMMA);
   }
 }
-ctx.putImageData(imageData, 0, 0);
-const rasterDataUrl = rasterCanvas.toDataURL("image/png");
+
+// Nested filled contours: each level paints everything at or above its threshold
+const thresholds = [...d3.range(LEVELS).map((k) => k / LEVELS), 1.5];
+const bands = d3.contours().size([gridW, gridH]).thresholds(thresholds)(grid);
 
 // --- SVG mount ----------------------------------------------------------------
 const svg = d3.select("#container").append("svg").attr("width", width).attr("height", height);
+const plot = svg.append("g").attr("transform", `translate(${plotX},${plotY})`);
 
-svg
-  .append("image")
-  .attr("x", plotX)
-  .attr("y", plotY)
-  .attr("width", plotW)
-  .attr("height", plotH)
-  .attr("href", rasterDataUrl);
+plot.append("rect").attr("width", plotW).attr("height", plotH).attr("fill", ramp(0));
+plot
+  .append("g")
+  .attr("transform", `scale(${plotW / gridW},${plotH / gridH})`)
+  .selectAll("path")
+  .data(bands)
+  .join("path")
+  .attr("d", d3.geoPath().digits(1))
+  .attr("fill", (d, k) => (k === LEVELS ? insideColor : ramp((k + 0.5) / LEVELS)))
+  .attr("stroke", (d, k) => (k === LEVELS ? insideColor : ramp((k + 0.5) / LEVELS)))
+  .attr("stroke-width", 0.6);
 
-svg
+plot
   .append("rect")
-  .attr("x", plotX)
-  .attr("y", plotY)
   .attr("width", plotW)
   .attr("height", plotH)
   .attr("fill", "none")
@@ -127,88 +113,71 @@ svg
   .attr("stroke-width", 1);
 
 // --- Axes (real / imaginary parts of c) ---------------------------------------
-const x = d3.scaleLinear().domain([xMin, xMax]).range([0, plotW]);
-const y = d3.scaleLinear().domain([yMin, yMax]).range([plotH, 0]);
-
-const xAxis = svg
-  .append("g")
-  .attr("transform", `translate(${plotX},${plotY + plotH})`)
-  .call(d3.axisBottom(x).ticks(7));
-const yAxis = svg
-  .append("g")
-  .attr("transform", `translate(${plotX},${plotY})`)
-  .call(d3.axisLeft(y).ticks(7));
-
+const xAxis = plot.append("g").attr("transform", `translate(0,${plotH})`).call(d3.axisBottom(x).ticks(7));
+const yAxis = plot.append("g").call(d3.axisLeft(y).ticks(7));
 for (const axisG of [xAxis, yAxis]) {
   axisG.selectAll("text").attr("fill", tok.inkSoft).style("font-size", "14px");
   axisG.selectAll("line").attr("stroke", tok.grid);
   axisG.select(".domain").attr("stroke", tok.inkSoft);
 }
 
-svg
+plot
   .append("text")
-  .attr("x", plotX + plotW / 2)
-  .attr("y", plotY + plotH + 60)
+  .attr("x", plotW / 2)
+  .attr("y", plotH + 60)
   .attr("text-anchor", "middle")
   .attr("fill", tok.ink)
   .style("font-size", "16px")
   .text("Real Axis — Re(c)");
 
-svg
+plot
   .append("text")
-  .attr("transform", `translate(${plotX - 70},${plotY + plotH / 2}) rotate(-90)`)
+  .attr("transform", `translate(-70,${plotH / 2}) rotate(-90)`)
   .attr("text-anchor", "middle")
   .attr("fill", tok.ink)
   .style("font-size", "16px")
   .text("Imaginary Axis — Im(c)");
 
-// --- Landmark annotations (data storytelling) ----------------------------
-// Callout the two features the spec names explicitly: the main cardioid and
-// the period-2 bulb tangent to it at c = -0.75. Labels sit on a pill so they
-// stay legible over both the black interior and the green/blue escape field.
-function addLandmark(dataX, targetDataY, labelDataY, text) {
-  const px = plotX + x(dataX);
-  const targetPy = plotY + y(targetDataY);
-  const labelPy = plotY + y(labelDataY);
-
-  svg
+// --- Landmark callouts: the main cardioid and the period-2 bulb ---------------
+const landmarks = [
+  { re: -0.3, targetIm: 0.45, labelIm: 0.95, text: "Main cardioid" },
+  { re: -1.0, targetIm: 0.15, labelIm: 0.75, text: "Period-2 bulb" },
+];
+for (const m of landmarks) {
+  const lx = x(m.re);
+  plot
     .append("line")
-    .attr("x1", px)
-    .attr("y1", targetPy)
-    .attr("x2", px)
-    .attr("y2", labelPy)
+    .attr("x1", lx)
+    .attr("y1", y(m.targetIm))
+    .attr("x2", lx)
+    .attr("y2", y(m.labelIm))
     .attr("stroke", tok.inkSoft)
     .attr("stroke-width", 1);
-
-  svg
+  plot
     .append("circle")
-    .attr("cx", px)
-    .attr("cy", targetPy)
+    .attr("cx", lx)
+    .attr("cy", y(m.targetIm))
     .attr("r", 3)
     .attr("fill", tok.elevatedBg)
     .attr("stroke", tok.inkSoft)
     .attr("stroke-width", 1.5);
-
-  const labelText = svg
+  const label = plot
     .append("text")
-    .attr("x", px)
-    .attr("y", labelPy)
+    .attr("x", lx)
+    .attr("y", y(m.labelIm))
     .attr("text-anchor", "middle")
     .attr("dominant-baseline", "middle")
     .attr("fill", tok.ink)
     .style("font-size", "14px")
     .style("font-weight", "500")
-    .text(text);
-
-  const bbox = labelText.node().getBBox();
-  const padX = 8;
-  const padY = 5;
-  svg
-    .insert("rect", () => labelText.node())
-    .attr("x", bbox.x - padX)
-    .attr("y", bbox.y - padY)
-    .attr("width", bbox.width + padX * 2)
-    .attr("height", bbox.height + padY * 2)
+    .text(m.text);
+  const bb = label.node().getBBox();
+  plot
+    .insert("rect", () => label.node())
+    .attr("x", bb.x - 8)
+    .attr("y", bb.y - 5)
+    .attr("width", bb.width + 16)
+    .attr("height", bb.height + 10)
     .attr("rx", 4)
     .attr("fill", tok.elevatedBg)
     .attr("stroke", tok.inkSoft)
@@ -216,57 +185,45 @@ function addLandmark(dataX, targetDataY, labelDataY, text) {
     .attr("opacity", 0.94);
 }
 
-addLandmark(-0.3, 0.45, 0.95, "Main cardioid");
-addLandmark(-1.0, 0.15, 0.75, "Period-2 bulb");
-
-// --- Colorbar legend (escape-iteration scale) ---------------------------------
+// --- Colorbar (escape-iteration scale, same contrast curve as the raster) -----
 const legendW = 22;
-const legendH = plotH;
-const legendX = plotX + plotW + 60;
-const legendY = plotY;
-
-const gradientId = "mandelbrot-escape-gradient";
-const defs = svg.append("defs");
-const gradient = defs
+const legendX = plotW + 60;
+const gradient = svg
+  .append("defs")
   .append("linearGradient")
-  .attr("id", gradientId)
+  .attr("id", "mandelbrot-escape-gradient")
   .attr("x1", "0%")
   .attr("y1", "100%")
   .attr("x2", "0%")
   .attr("y2", "0%");
-
-const GRADIENT_STOPS = 12;
-for (let i = 0; i <= GRADIENT_STOPS; i++) {
-  const frac = i / GRADIENT_STOPS;
-  const t = Math.pow(frac, COLOR_GAMMA); // matches the raster's contrast curve
+for (const frac of d3.range(0, 1.0001, 1 / 40)) {
   gradient
     .append("stop")
     .attr("offset", `${frac * 100}%`)
-    .attr("stop-color", seqInterpolator(t));
+    .attr("stop-color", ramp(Math.pow(frac, COLOR_GAMMA)));
 }
 
-svg
+plot
   .append("rect")
   .attr("x", legendX)
-  .attr("y", legendY)
   .attr("width", legendW)
-  .attr("height", legendH)
-  .attr("fill", `url(#${gradientId})`)
+  .attr("height", plotH)
+  .attr("fill", "url(#mandelbrot-escape-gradient)")
   .attr("stroke", tok.inkSoft)
   .attr("stroke-width", 1);
 
-const legendScale = d3.scaleLinear().domain([0, maxIterations]).range([legendH, 0]);
-const legendAxis = svg
+const legendScale = d3.scaleLinear().domain([0, maxIterations]).range([plotH, 0]);
+const legendAxis = plot
   .append("g")
-  .attr("transform", `translate(${legendX + legendW},${legendY})`)
+  .attr("transform", `translate(${legendX + legendW},0)`)
   .call(d3.axisRight(legendScale).ticks(5));
 legendAxis.selectAll("text").attr("fill", tok.inkSoft).style("font-size", "14px");
 legendAxis.selectAll("line").attr("stroke", tok.grid);
 legendAxis.select(".domain").attr("stroke", tok.inkSoft);
 
-svg
+plot
   .append("text")
-  .attr("transform", `translate(${legendX + legendW + 55},${legendY + legendH / 2}) rotate(-90)`)
+  .attr("transform", `translate(${legendX + legendW + 55},${plotH / 2}) rotate(-90)`)
   .attr("text-anchor", "middle")
   .attr("fill", tok.inkSoft)
   .style("font-size", "15px")

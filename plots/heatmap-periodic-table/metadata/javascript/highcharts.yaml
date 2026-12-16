@@ -2,120 +2,106 @@ library: highcharts
 language: javascript
 specification_id: heatmap-periodic-table
 created: '2026-06-15T05:38:35Z'
-updated: '2026-06-15T06:07:17Z'
+updated: '2026-12-16T12:45:18Z'
 generated_by: claude-sonnet
-workflow_run: 27524818187
+workflow_run: 49798217451
 issue: 8659
-language_version: 22.22.3
-library_version: 12.6.0
+language_version: 22.23.5
+library_version: 13.1.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-periodic-table/javascript/highcharts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-periodic-table/javascript/highcharts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-periodic-table/javascript/highcharts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-periodic-table/javascript/highcharts/plot-dark.html
-quality_score: 72
+quality_score: 85
 review:
   strengths:
-  - Canonical layout with grey 57–71 / 89–103 stand-ins at group 3 and the f-block
-    rows detached below, with Ln/An and period labels
-  - Tile text switches between dark and light ink from the tile's luminance
-  - Accurate first ionization energies with the real anomalies (N > O, Mg > Al) and
-    missing superheavy values as grey tiles
-  - Colorbar labeled with property and units and round-number ticks
+  - Tiles are a native scatter series with square markers on group/period axes, so
+    Highcharts draws the data and the layout comes from the data columns
+  - Tile color sampled from the theme's imprint_seq field stops with Highcharts.color().tweenTo,
+    giving a wide lightness range in both themes
+  - Ink switches between dark and light by tile luminance through per-point dataLabels
+    styles; no-value tiles get a muted grey fill and text, clearly outside the ramp
+  - Canonical layout with 57–71 / 89–103 stand-ins at group 3, detached Ln/An rows
+    and labeled group/period axes
+  - Accurate first ionization energies including the real anomalies (N > O, Mg > Al,
+    Be > B)
   weaknesses:
-  - 'VQ-07 (both): tiles and colorbar use the deprecated two-stop t.seq ramp (#009E73
-    → #4467A3), the same in both themes → the imprint_seq field stops t.seqFields,
-    which carry the theme''s stops. Likely cause: colorAt() built from t.seq[0] and
-    t.seq[1].'
-  - 'VQ-04 (both): the two-stop ramp has little lightness range, so tiles from 400
-    to 900 kJ/mol all read as one teal → a ramp with a wide lightness range (t.seqFields).
-    Likely cause: colorAt() interpolating between two mid-lightness colors.'
-  - 'VQ-02 (both): the dashed connector from the group-3 stand-ins runs through the
-    ''La'' symbol and the ''89–103'' label → it must not cross text. Likely cause:
-    the connector paths at lines 213-220 drawn down the column center.'
-  - 'VQ-01 (both): atomic numbers and group numbers at 9 px CSS and colorbar ticks
-    at 10 px read small beside the 14 px label reference → about 11-14 px (+2 to +5
-    px). Likely cause: numFS = TILE * 0.145, group label fontSize ''9px'', colorbar
-    fontSize ''10px''.'
-  - 'VQ-05 (both): about a fifth of the canvas is empty above the title and below
-    the colorbar while the table is width-bound → fill the canvas, for example with
-    the landscape orientation. Likely cause: square orientation with a fixed 64 px
-    pitch.'
-  - 'CQ-01 (code): drawTile at line 145 holds the drawing of every tile → draw the
-    tiles at the top level. Likely cause: a tile-builder function.'
-  - 'CQ-04 (code): hexToRgb and colorAt (lines 13-24) interpolate colors by hand →
-    Highcharts.color(c0).tweenTo(Highcharts.color(c1), k). Likely cause: written-out
-    color interpolation.'
-  - 'LM-01 (code): series is [] and every tile, label and the colorbar are chart.renderer
-    rect/text calls (lines 145-187) → hand the elements to a scatter series with square
-    markers at x = group, y = period. Likely cause: drawing with the SVG renderer
-    beside an empty chart.'
+  - 'VQ-02 (both): the ''89–103'' stand-in label at the 21px bold symbol size spans
+    the whole 70px tile, from its left edge to about 2px from its right, with no inner
+    padding → about 14–15px so it sits inside the tile like the symbols (−6 to −7px).
+    Likely cause: the stand-ins inherit the Element series dataLabels fontSize ''21px''.'
+  - 'Suggestion: the colorbar title sits about 48px above the bar, closer to the actinide
+    row than to the ticks; placing it right above or below the bar would tie it to
+    the scale.'
   - 'Suggestion: the property value could sit in small text below each symbol, which
     the Notes allow.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, correct.
-      Chrome: title 'First Ionization Energy · heatmap-periodic-table · javascript · highcharts · anyplot.ai' in dark bold text; group numbers 1-18 and period numbers 1-7 in small inkSoft text, Ln/An labels left of the f-block rows; colorbar below with ticks 376 / 1000 / 1500 / 2000 / 2372 at 10 px CSS and the title 'First Ionization Energy (kJ/mol)'. All readable, the small labels read small.
-      Data: 118 rounded square tiles in the canonical layout with detached lanthanide and actinide rows, colored on a two-stop green (#009E73) to blue (#4467A3) ramp; most tiles look almost the same teal, only H, the noble gases and the halogens stand out bluer. Dark text on teal tiles, light text on the blue He, Ne, F, Ar. Elements 105-111 and 113-118 and the 57–71 / 89–103 stand-ins are grey. A dashed connector runs from the stand-ins through the 'La' symbol. About a fifth of the canvas is empty above the title and below the colorbar.
+      Background: warm off-white #FAF8F1, landscape 3200x1800.
+      Chrome: title 'First Ionization Energy · heatmap-periodic-table · javascript · highcharts · anyplot.ai' in dark bold text; group numbers 1–18 across the top and period numbers 1–7 plus Ln/An on the left in inkSoft; colorbar title 'First Ionization Energy (kJ/mol)' and ticks 376 / 1000 / 1500 / 2000 / 2372 below the f-block. All readable.
+      Data: 70px square tiles with page-colored 2px gaps in the canonical 18x7 layout, lanthanides and actinides detached below with a clear gap. Colors follow the light imprint_seq field ramp from pale green (Cs, Fr, K) through brand green to deep blue (F, Ne) and dark purple (He). Ink switches with luminance: dark text on pale tiles, light text on N, F, Ne, Ar, He, Hg, Cn. Elements 105–111 and 113–118 and the 57–71 / 89–103 stand-ins are grey #C0BFB8 with muted grey text. The '89–103' stand-in label fills its tile edge to edge.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17, correct.
-      Chrome: title, group, period, Ln/An and colorbar labels in light text; no dark-on-dark text.
-      Data: the same green-to-blue ramp as the light render, with the same stops in both themes; no-value and stand-in tiles in charcoal #383834 with grey text; the dashed connector again crosses 'La' and '89–103'.
+      Background: warm near-black #1A1A17.
+      Chrome: title, group/period/Ln/An labels, colorbar title and ticks in light text; no dark-on-dark text.
+      Data: same layout; the ramp uses the dark field stops, from dark olive (Cs, Fr) through green and brand green to pale cyan (Ne) and lavender (He); light text on the darker tiles, dark text on F, Ne, He. No-value and stand-in tiles in charcoal #383834 with grey text, distinct from the olive low end by hue.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 24
+      score: 29
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 6
+        score: 8
         max: 8
         passed: true
-        comment: Atomic numbers and group numbers at 9 px CSS and colorbar labels
-          at 10 px read small beside the 14 px reference (defect line)
+        comment: Title 22px, group/period/colorbar ticks 14px, colorbar title 16px,
+          symbols 21px bold, atomic numbers 12px in the corner as the spec asks; all
+          readable in both themes, ink switches with tile luminance
       - id: VQ-02
         name: No Overlap
         score: 5
         max: 6
-        passed: true
-        comment: The dashed connector runs through the 'La' symbol and the '89–103'
-          label (defect line)
+        passed: false
+        comment: The '89–103' stand-in label at 21px bold spans the full tile width
+          with no inner padding (defect line); no other collisions
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: All tiles visible with an even gap in both themes
+        comment: All 118 tiles plus stand-ins clearly visible with an even gap; colorbar
+          visible in both themes
       - id: VQ-04
         name: Color Accessibility
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: 'Two-stop ramp of similar lightness: values from 400 to 900 kJ/mol
-          are indistinguishable (defect line)'
+        passed: true
+        comment: imprint_seq field ramp with a wide lightness range in both themes;
+          no red-green signal
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: About a fifth of the canvas empty above the title and below the colorbar
-          (defect line)
+        comment: 'Landscape canvas well used: table, f-block and colorbar fill the
+          frame with balanced margins'
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Colorbar titled with property and units; group and period numbers
-          label the grid
+        comment: Colorbar titled 'First Ionization Energy (kJ/mol)'; group numbers,
+          period numbers and Ln/An label the grid
       - id: VQ-07
         name: Palette Compliance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Deprecated two-stop t.seq ramp with the same stops in both themes
-          instead of the theme's imprint_seq field stops (defect line)
+        passed: true
+        comment: 'Tiles and colorbar sampled from t.seqFields with the theme''s stops;
+          backgrounds #FAF8F1 / #1A1A17; no-value tiles neutral grey'
     design_excellence:
       score: 10
       max: 20
@@ -124,22 +110,23 @@ review:
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
-        comment: Rounded tile corners and a muted typographic hierarchy for period,
-          group and Ln/An labels beyond the baseline
+        passed: false
+        comment: Clear three-level tile typography (21px bold symbol, 12px corner
+          number, muted grey text on no-value tiles) and inkSoft group/period/Ln/An
+          labels beyond the baseline
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: true
-        comment: Period and Ln/An row labels aligned to the rows, centered colorbar
-          with round-number ticks
+        passed: false
+        comment: Page-colored 2px tile gaps, a 0.6-row break before the f-block, colorbar
+          centered under the f-block with its ticks at round values
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
-        passed: true
-        comment: The data is displayed; no focal point chosen beyond the spec
+        passed: false
+        comment: Data displayed; no hierarchy or focal point chosen beyond the spec
     spec_compliance:
       score: 15
       max: 15
@@ -155,21 +142,24 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'C1-C5 all present: layout with group-3 gap, equal tiles, symbol
-          + corner number with luminance-switched ink, sequential ramp with labeled
-          colorbar, grey no-value tiles'
+        comment: 'C1 layout with group-3 gap and detached Ln/An rows, C2 equal square
+          tiles with small gap, C3 symbol + corner number with luminance-switched
+          ink, C4 sequential ramp with labeled colorbar, C5 greyed no-value tiles:
+          all present'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Elements at group and period; color from IE only
+        comment: Every element at its group and period; color from IE only; colorbar
+          ticks 376/1000/1500/2000/2372 readable
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Correct title format with descriptive prefix; colorbar is the key
+        comment: Title 'First Ionization Energy · heatmap-periodic-table · javascript
+          · highcharts · anyplot.ai'; colorbar is the key
     data_quality:
       score: 15
       max: 15
@@ -179,29 +169,32 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: All 118 elements, greyed missing values, both f-block rows
+        comment: All 118 elements, 13 greyed superheavies, both f-block rows, stand-ins
+          at group 3
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: First ionization energy, neutral and canonical
+        comment: Real first ionization energies, neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Checked Cs 376, He 2372, N > O, Mg > Al
+        comment: Checked Cs 376 min, He 2372 max, N 1402 > O 1314, Mg 738 > Al 578,
+          Be 900 > B 800 in code and colors
     code_quality:
-      score: 8
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: drawTile at line 145 holds the drawing of every tile (defect line)
+        comment: Constants → Data → Plot top to bottom; colorAt/inkOn/paint are short
+          helpers, formatters are callbacks
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -216,55 +209,51 @@ review:
         comment: Only harness globals
       - id: CQ-04
         name: Code Elegance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: hexToRgb/colorAt (lines 13-24) interpolate colors by hand where Highcharts.color().tweenTo()
-          exists (defect line)
+        passed: true
+        comment: Ramp sampled with Highcharts.color().tweenTo; no hand-written interpolation
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Highcharts.chart('container'), animation off
+        comment: Highcharts.chart('container'), animation off on chart and series
     library_mastery:
-      score: 0
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 0
+        score: 4
         max: 5
         passed: false
-        comment: 'The file draws the data: series: [] and every tile is chart.renderer
-          rect/text (defect line)'
+        comment: Tiles as a scatter series with square markers on a grid axis; per-point
+          dataLabels styling for ink; axis tickPositions with a formatter for Ln/An
+          rows
       - id: LM-02
         name: Distinctive Features
-        score: 0
+        score: 2
         max: 5
         passed: false
-        comment: The file draws the data, so no LM credit
+        comment: Highcharts.color().tweenTo and .rgba for ramp sampling and luminance-based
+          ink
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-61624e3655
-  last_kept:
-    pr: 21478
-    code: regression
-    note: '#21478 was kept because the review found it worse than the live version
-      here: The period labels 1-7 and the Ln/An row labels the predecessor showed
-      left of the table are gone (left edge of the table, both renders). Keep these
-      as the live version has them.'
-  drawn_by_file: no_data
+  rendered_at: '2026-12-16T12:41:00Z'
 impl_tags:
   dependencies: []
   techniques:
   - colorbar
   - annotations
   - manual-ticks
+  - html-export
   patterns:
-  - data-generation
-  - iteration-over-groups
+  - explicit-figure
   dataprep:
   - normalization
+  - interpolation
   styling:
+  - publication-ready
   - custom-colormap
