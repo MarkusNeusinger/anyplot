@@ -1,10 +1,9 @@
 // anyplot.ai
 // wordcloud-basic: Basic Word Cloud
-// Library: muix 9.17.0 | JavaScript 22.23.4
-// Quality: 80/100 | Updated: 2026-11-08
+// Library: muix 9.18.1 | JavaScript 22.23.5
+// Quality: 86/100 | Updated: 2026-12-16
 
-import { ChartsContainer } from "@mui/x-charts/ChartsContainer";
-import { useXScale, useYScale } from "@mui/x-charts/hooks";
+import { ScatterChart } from "@mui/x-charts/ScatterChart";
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -117,30 +116,25 @@ const shiftX = cloudW / 2 - (Math.min(...placed.map((p) => p.box.left)) + Math.m
 const shiftY = cloudH / 2 - (Math.min(...placed.map((p) => p.box.top)) + Math.max(...placed.map((p) => p.box.bottom))) / 2;
 const SUBTITLE = `${placed.length === rows.length ? rows.length : `${placed.length} of ${rows.length}`} terms · font size grows with the square root of ${MENTIONS.toLowerCase()}`;
 
-// The community package has no word cloud: a custom layer sets each term at
-// its layout position through the chart's linear scales.
-function WordLayer() {
-  const xScale = useXScale();
-  const yScale = useYScale();
+// The community package has no word-cloud series: a scatter series carries each
+// term's layout position, and the marker slot draws the term itself at that point.
+const cloudPoints = placed.map((p) => ({ x: p.x + shiftX, y: p.y + shiftY, id: p.term }));
 
+function WordMarker({ x, y, color, dataIndex }) {
+  const p = placed[dataIndex];
   return (
-    <g>
-      {placed.map((p) => (
-        <text
-          key={p.term}
-          x={xScale(p.x + shiftX)}
-          y={yScale(p.y + shiftY)}
-          fontSize={p.fontSize}
-          fontFamily={FONT}
-          fontWeight={600}
-          textAnchor="middle"
-          dominantBaseline="central"
-          fill={t.palette[0]}
-        >
-          {p.term}
-        </text>
-      ))}
-    </g>
+    <text
+      x={x}
+      y={y}
+      fontSize={p.fontSize}
+      fontFamily={FONT}
+      fontWeight={600}
+      textAnchor="middle"
+      dominantBaseline="central"
+      fill={color}
+    >
+      {p.term}
+    </text>
   );
 }
 
@@ -153,17 +147,18 @@ export default function Chart() {
         <div style={{ fontSize: 22, fontWeight: 600, color: t.ink, lineHeight: 1.2 }}>{TITLE}</div>
         <div style={{ fontSize: 15, color: t.inkSoft, lineHeight: 1.2, marginTop: 8 }}>{SUBTITLE}</div>
       </div>
-      <ChartsContainer
+      <ScatterChart
         width={width}
         height={height - TITLE_H}
-        series={[]}
+        series={[{ id: "terms", label: TERM, data: cloudPoints, color: t.palette[0] }]}
+        slots={{ marker: WordMarker }}
         skipAnimation
+        hideLegend
         margin={INSET}
         xAxis={[{ id: "layout-x", min: 0, max: cloudW, position: "none" }]}
         yAxis={[{ id: "layout-y", min: 0, max: cloudH, reverse: true, position: "none" }]}
-      >
-        <WordLayer />
-      </ChartsContainer>
+        disableAxisListener
+      />
     </div>
   );
 }
