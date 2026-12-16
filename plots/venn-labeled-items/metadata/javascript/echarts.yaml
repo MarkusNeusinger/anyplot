@@ -2,57 +2,50 @@ library: echarts
 language: javascript
 specification_id: venn-labeled-items
 created: '2026-06-25T11:45:58Z'
-updated: '2026-06-25T12:04:36Z'
+updated: '2026-12-16T15:29:29Z'
 generated_by: claude-sonnet
-workflow_run: 28167251532
+workflow_run: 49831595555
 issue: 5364
-language_version: 22.23.0
-library_version: 5.5.1
+language_version: 22.23.5
+library_version: 6.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/venn-labeled-items/javascript/echarts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/venn-labeled-items/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/venn-labeled-items/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/venn-labeled-items/javascript/echarts/plot-dark.html
-quality_score: 79
+quality_score: 85
 review:
   strengths:
   - 'Editorial look carried by typography: bold serif category names in their circle''s
     Imprint color against sans-serif item labels and an italic serif subtitle'
   - Correct symmetric three-circle Venn with semi-transparent fills; all seven zones
     tell apart in both themes, and every item sits in its assigned zone
+  - Zones derived from the boolean membership columns and placed by a zone-anchor
+    rule, so the chart follows the data rather than hand-placed coordinates
+  - 'ECharts draws the data: a custom series with renderItem for the circles and a
+    scatter series whose labels carry the items'
   - 'Theme tokens threaded through (t.pageBg, t.ink, t.inkSoft, t.palette): chrome
     flips cleanly with identical circle colors in light and dark'
-  - Neutral, witty tech-culture data covering every interior zone, with Markdown alone
-    in the triple overlap
   weaknesses:
-  - 'VQ-05 (both): the diagram spans only about 58% of the canvas width (CSS x≈330-950
-    of 1200) with an empty ~150 px band between the subtitle and ''Overhyped'' and
-    ~200 px of empty space below the bottom category names → scale the diagram so
-    it fills about 75-80% of the width (R≈225 → ≈280, +55 px) and recentre it under
-    the subtitle. Likely cause: R = 225 and the fixed circle centres at y 515/733.'
-  - 'LM-01 (code): every mark — the three circles, the category names and all 16 item
-    labels — is an ECharts graphic element (graphic: [...], line 118) and no series
-    holds data → ECharts has no Venn series; a custom series with renderItem fed the
-    zone records, or a scatter series with label carrying the items, would let ECharts
-    take the data. Likely cause: the whole chart built from the graphic component.'
+  - 'Suggestion: the item labels inherit the scatter series'' default 0.8 opacity
+    and read a shade lighter than t.inkSoft; itemStyle opacity 1 on that series would
+    give them full ink'
   - 'Suggestion: one or two items in the outside zone would show the full Venn model
-    the spec allows.'
-  - 'Suggestion: item labels at 15-16px would give the zone text a bit more presence
-    on the square canvas.'
+    the spec allows'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, no axes, ticks or grid.
-      Chrome: title 'venn-labeled-items · javascript · echarts · anyplot.ai' in dark ink centred at top, italic serif subtitle 'Where hype, utility, and cult status overlap' below; category names 'Overhyped' (top, green), 'Actually Useful' (bottom-left, lavender), 'Secretly Loved' (bottom-right, blue) in bold serif outside their circles — all readable.
-      Data: three equal circles, Imprint #009E73 (first), #C475FD, #4467A3, 0.18-alpha fills with solid strokes; overlaps read as blended tints. 16 item labels in soft ink with bullet-dot prefixes: NFTs/Metaverse/Web3 (A), Google Maps/Spreadsheets/Git (B), Wikipedia/RSS Feeds/Notepad (C), AI Assistants/Cloud Storage (AB), Twitter / X/Crypto Wallets (AC), Linux Terminal/Plain Text (BC), Markdown (ABC). Diagram occupies the centre ~58% of the width with empty bands above and below.
+      Chrome: title 'venn-labeled-items · javascript · echarts · anyplot.ai' in dark ink centred at top, italic serif subtitle 'Where hype, utility, and cult status overlap' below; category names 'Overhyped' (above the top circle, green), 'Actually Useful' (left of the bottom-left circle, lavender), 'Secretly Loved' (right of the bottom-right circle, blue) in bold serif outside their circles - all readable.
+      Data: three equal circles (R=290 CSS px) in Imprint #009E73 (first), #C475FD, #4467A3 with 0.18-alpha fills and solid strokes; overlaps read as blended tints. 16 item labels in soft ink with bullet-dot prefixes: NFTs/Metaverse/Web3 (A), Google Maps/Spreadsheets/Git (B), Wikipedia/RSS Feeds/Notepad (C), AI Assistants/Cloud Storage (AB), Twitter / X/Crypto Wallets (AC), Linux Terminal/Plain Text (BC), Markdown (ABC). The diagram spans about 83% of the canvas width under the title.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title in light ink, subtitle in light soft ink, category names in the same circle colors — all readable, no dark-on-dark.
+      Chrome: title in light ink, subtitle in light soft ink, category names in the same circle colors - all readable, no dark-on-dark.
       Data: circle strokes and fill hues identical to the light render; fills read as deep tints on the dark page and all seven zones remain distinguishable; item labels in the light inkSoft token, clearly legible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -67,14 +60,15 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; every zone's label stack sits clear of the others
+        comment: No text collisions; every zone's label stack sits clear of the circle
+          strokes and of the other stacks
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Circles with 2.5px strokes and 0.18 fills clearly visible; 16 text-only
-          items legible
+        comment: Circles with 2.5px strokes and 0.18-alpha fills clearly visible;
+          16 text-only items legible
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -84,11 +78,11 @@ review:
           signal
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: Square canvas, nothing clipped, but the diagram spans only ~58% of
-          the width with empty bands above and below (defect line)
+        comment: The diagram now spans about 83% of the square canvas width under
+          the title; nothing clipped, margins balanced
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -100,8 +94,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Imprint positions 1-3 for the circles, #FAF8F1 / #1A1A17 backgrounds,
-          chrome flips correctly'
+        comment: 'Circles use t.palette[0..2] (#009E73 first); #FAF8F1 / #1A1A17 backgrounds;
+          chrome flips, circle colors identical across themes'
     design_excellence:
       score: 10
       max: 20
@@ -111,9 +105,9 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Beyond baseline: category names set in bold serif in their circle''s
-          own color, pairing with the sans-serif item labels for a two-voice editorial
-          hierarchy'
+        comment: 'Beyond baseline: category names in bold Georgia serif in their circle''s
+          own color against sans-serif item labels and an italic serif subtitle, a
+          two-voice editorial hierarchy'
       - id: DE-02
         name: Visual Refinement
         score: 3
@@ -125,7 +119,7 @@ review:
         name: Data Storytelling
         score: 2
         max: 6
-        passed: false
+        passed: true
         comment: Items displayed per zone; no hierarchy or focal point chosen beyond
           the spec
     spec_compliance:
@@ -144,13 +138,15 @@ review:
         max: 4
         passed: true
         comment: Semi-transparent fills, labels inside their zones, category names
-          outside on the outer side, gridless background, serif subtitle — all present
+          outside on each circle's outer side, gridless background, serif subtitle;
+          C1-C4 met, C5 not applicable (no outside items)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Every item sits in its assigned zone (checked all 16 against membership)
+        comment: Zones computed from the boolean membership columns; all 16 items
+          checked inside their assigned zone
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -179,7 +175,7 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 16 items, inside the 10-25 range; no Check values in the spec
+        comment: 16 items, inside the 10-25 range; the spec has no Check values
     code_quality:
       score: 10
       max: 10
@@ -189,8 +185,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Reads top to bottom: geometry, data, init, graphics, option; no
-          wrapper functions'
+        comment: 'Reads top to bottom: columns, data, geometry, zone grouping, option;
+          zoneAnchor is a short helper above its first use, renderItem is library-required'
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -202,58 +198,52 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: No imports; uses the echarts global
+        comment: No imports; uses the echarts global and the harness tokens
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Straightforward; no hand-rolled algorithm
+        comment: Appropriate complexity; zone anchors derived from membership instead
+          of hand-placed coordinates
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Mount-node contract kept, animation:false, harness saves outputs
+        comment: Mount-node contract kept, animation:false, harness saves the outputs
     library_mastery:
-      score: 0
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 0
+        score: 3
         max: 5
-        passed: false
-        comment: 'The file draws the data: all marks are ECharts graphic elements,
-          no series holds data (defect line)'
+        passed: true
+        comment: 'ECharts takes the data: a custom series for the circles and a scatter
+          series whose labels carry the items, on hidden value axes; the zero-size
+          scatter as label carrier is a workaround rather than an idiom'
       - id: LM-02
         name: Distinctive Features
-        score: 0
+        score: 2
         max: 5
-        passed: false
-        comment: 0 because the file draws the data
+        passed: true
+        comment: Custom series renderItem with api.coord/api.size mapping data units
+          to pixels, and echarts.color.modifyAlpha for the translucent fills
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-567e6a01f7
-  last_kept:
-    pr: 21264
-    code: criterion_below
-    note: '#21264 was kept because it scored below the live version''s re-score on
-      these criteria: CQ-04 1 < 2: Hand-written rgba() hex parser at lines 55-56 that
-      echarts.color.modifyAlpha replaces (defect line). Do not score lower than the
-      live version on them.'
-  drawn_by_file: no_data
+  rendered_at: '2026-12-16T15:25:54Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
-  - patches
-  - custom-legend
-  - html-export
+  - layer-composition
   patterns:
-  - data-generation
   - iteration-over-groups
   dataprep: []
   styling:
-  - alpha-blending
   - minimal-chrome
+  - alpha-blending
+  - edge-highlighting
