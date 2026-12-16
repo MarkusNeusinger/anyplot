@@ -5,290 +5,220 @@
 //# anyplot-orientation: square
 
 const t = window.ANYPLOT_TOKENS;
-const THEME = window.ANYPLOT_THEME;
 
-// --- Data -------------------------------------------------------------------
-const accidentYears = [2015, 2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024];
-const devPeriods    = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
-const ROWS = 10, COLS = 10;
+// Columns: set these to your data's column names
+const YEAR = "Accident Year";  // role: accident_year
+const PERIOD = "Development Period (Years)";  // role: development_period
+const AMOUNT = "Cumulative Paid Claims ($ thousands)";  // role: cumulative_amount
+const PROJECTED = "Projected";  // role: is_projected
 
-// Base ultimate losses ($thousands) per accident year
+// Data: replace this block with your own records, one object per row
 const ultimates = [18500, 19200, 17800, 20600, 21100, 19800, 22000, 20500, 19700, 21800];
-
-// Cumulative development pattern (fraction of ultimate reported by each period)
 const devPct = [0.30, 0.52, 0.68, 0.79, 0.87, 0.92, 0.96, 0.98, 0.99, 1.00];
+const data = ultimates.flatMap((ult, r) =>
+  devPct.map((pct, c) => ({
+    [YEAR]: 2015 + r,
+    [PERIOD]: c + 1,
+    [AMOUNT]: Math.round(ult * pct),
+    [PROJECTED]: r + c >= devPct.length,
+  }))
+);
 
-// Build loss triangle — upper-left actual, lower-right projected
-const cumulative = [], isProjected = [];
-for (let r = 0; r < ROWS; r++) {
-    cumulative[r] = [];
-    isProjected[r] = [];
-    for (let c = 0; c < COLS; c++) {
-        cumulative[r][c] = Math.round(ultimates[r] * devPct[c]);
-        isProjected[r][c] = (r + c) >= ROWS;
-    }
-}
+// Plot: reads only data and the constants above
+const years = [...new Set(data.map((d) => d[YEAR]))].sort((a, b) => a - b);
+const periods = [...new Set(data.map((d) => d[PERIOD]))].sort((a, b) => a - b);
+const cell = (y, p) => data.find((d) => d[YEAR] === y && d[PERIOD] === p);
+const amounts = data.map((d) => d[AMOUNT]).filter((v) => v != null);
+const lo = Math.min(...amounts);
+const hi = Math.max(...amounts);
 
-// Volume-weighted age-to-age factors (only actual observations)
-const ataFactors = [];
-for (let c = 0; c < COLS - 1; c++) {
-    let num = 0, den = 0;
-    for (let r = 0; r < ROWS; r++) {
-        if (r + c < ROWS - 1) {
-            den += cumulative[r][c];
-            num += cumulative[r][c + 1];
-        }
-    }
-    ataFactors[c] = den > 0 ? num / den : null;
-}
+// Volume-weighted age-to-age factors from the observed cells of both periods
+const ata = periods.slice(0, -1).map((p, c) => {
+  const pairs = years
+    .map((y) => [cell(y, p), cell(y, periods[c + 1])])
+    .filter(([a, b]) => a && b && !a[PROJECTED] && !b[PROJECTED] && a[AMOUNT] != null && b[AMOUNT] != null);
+  const den = pairs.reduce((s, [a]) => s + a[AMOUNT], 0);
+  return den > 0 ? pairs.reduce((s, [, b]) => s + b[AMOUNT], 0) / den : null;
+});
 
-const maxVal = Math.max(...cumulative.flat());
+// Evaluation diagonal: the step line along the last observed cell of every row
+const edge = years.flatMap((y, r) => {
+  const n = data.filter((d) => d[YEAR] === y && !d[PROJECTED]).length;
+  return [{ x: n - 0.5, y: r }, { x: n - 0.5, y: r + 1 }];
+});
 
-// Interpolate between two hex colors
-function lerpColor(hex1, hex2, f) {
-    const parse = h => [parseInt(h.slice(1,3),16), parseInt(h.slice(3,5),16), parseInt(h.slice(5,7),16)];
-    const [r1,g1,b1] = parse(hex1);
-    const [r2,g2,b2] = parse(hex2);
-    return `rgb(${Math.round(r1+(r2-r1)*f)},${Math.round(g1+(g2-g1)*f)},${Math.round(b1+(b2-b1)*f)})`;
-}
-
-// imprint_seq fill — projected cells blended toward page bg for visual distinction
-function cellFill(value, proj) {
-    const ratio = Math.pow(value / maxVal, 0.5);
-    const base  = lerpColor(t.seq[0], t.seq[1], ratio * 0.85 + 0.05);
-    return proj ? lerpColor(t.pageBg, base, 0.68) : base;
-}
-
-function fmtK(v) { return v >= 1000 ? (v / 1000).toFixed(0) + 'K' : String(v); }
-
-// --- Custom drawing plugin --------------------------------------------------
-const trianglePlugin = {
-    id: 'lossTriangle',
-    beforeDraw(chart) {
-        const { ctx, width, height } = chart;
-        ctx.fillStyle = t.pageBg;
-        ctx.fillRect(0, 0, width, height);
-    },
-    afterDraw(chart) {
-        const { ctx, width, height } = chart;
-
-        // Layout proportions
-        const mTop   = height * 0.10;
-        const mBot   = height * 0.13;
-        const mLeft  = width  * 0.085;
-        const mRight = width  * 0.02;
-        const gX = mLeft, gY = mTop;
-        const gW = width  - mLeft - mRight;
-        const gH = height - mTop  - mBot;
-        const cW = gW / COLS, cH = gH / ROWS;
-
-        // Title
-        const title     = 'heatmap-loss-triangle · javascript · chartjs · anyplot.ai';
-        const titleSize = Math.round(Math.min(width, height) * 0.024);
-        ctx.save();
-        ctx.font         = `bold ${titleSize}px sans-serif`;
-        ctx.fillStyle    = t.ink;
-        ctx.textAlign    = 'center';
-        ctx.textBaseline = 'top';
-        ctx.fillText(title, width / 2, height * 0.013);
-        ctx.restore();
-
-        // Column axis label
-        const axisLblSize = Math.round(cW * 0.17);
-        ctx.save();
-        ctx.font         = `${axisLblSize}px sans-serif`;
-        ctx.fillStyle    = t.inkSoft;
-        ctx.textAlign    = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillText('Development Period (Years)', gX + gW / 2, gY - cH * 0.55);
-        ctx.restore();
-
-        // Column headers
-        const hdrSize = Math.round(cW * 0.22);
-        ctx.save();
-        ctx.font         = `bold ${hdrSize}px sans-serif`;
-        ctx.fillStyle    = t.ink;
-        ctx.textAlign    = 'center';
-        ctx.textBaseline = 'middle';
-        for (let c = 0; c < COLS; c++) {
-            ctx.fillText(devPeriods[c], gX + c * cW + cW / 2, gY - cH * 0.22);
-        }
-        ctx.restore();
-
-        // Row axis label (rotated)
-        ctx.save();
-        ctx.translate(gX - mLeft * 0.58, gY + gH / 2);
-        ctx.rotate(-Math.PI / 2);
-        ctx.font         = `${axisLblSize}px sans-serif`;
-        ctx.fillStyle    = t.inkSoft;
-        ctx.textAlign    = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillText('Accident Year', 0, 0);
-        ctx.restore();
-
-        // Row headers
-        const rowHdrSize = Math.round(cH * 0.24);
-        ctx.save();
-        ctx.font         = `bold ${rowHdrSize}px sans-serif`;
-        ctx.fillStyle    = t.ink;
-        ctx.textAlign    = 'right';
-        ctx.textBaseline = 'middle';
-        for (let r = 0; r < ROWS; r++) {
-            ctx.fillText(accidentYears[r], gX - cW * 0.07, gY + r * cH + cH / 2);
-        }
-        ctx.restore();
-
-        // Draw all cells
-        const valSize = Math.round(Math.min(cW, cH) * 0.20);
-        for (let r = 0; r < ROWS; r++) {
-            for (let c = 0; c < COLS; c++) {
-                const cx   = gX + c * cW;
-                const cy   = gY + r * cH;
-                const val  = cumulative[r][c];
-                const proj = isProjected[r][c];
-
-                ctx.fillStyle = cellFill(val, proj);
-                ctx.fillRect(cx + 1, cy + 1, cW - 2, cH - 2);
-
-                // Diagonal hatching on projected cells
-                if (proj) {
-                    ctx.save();
-                    ctx.beginPath();
-                    ctx.rect(cx + 1, cy + 1, cW - 2, cH - 2);
-                    ctx.clip();
-                    ctx.globalAlpha    = 0.13;
-                    ctx.strokeStyle    = THEME === 'light' ? '#1A1A17' : '#F0EFE8';
-                    ctx.lineWidth      = 1;
-                    const sp = cW * 0.22;
-                    for (let d = -cH * 2; d < cW * 2; d += sp) {
-                        ctx.beginPath();
-                        ctx.moveTo(cx + d, cy);
-                        ctx.lineTo(cx + d + cH * 1.5, cy + cH);
-                        ctx.stroke();
-                    }
-                    ctx.restore();
-                }
-
-                // Cell border
-                ctx.strokeStyle = THEME === 'light' ? 'rgba(26,26,23,0.18)' : 'rgba(240,239,232,0.18)';
-                ctx.lineWidth   = 0.5;
-                ctx.strokeRect(cx + 0.5, cy + 0.5, cW - 1, cH - 1);
-
-                // Cell value text
-                const ratio   = Math.pow(val / maxVal, 0.5);
-                const darkBg  = (ratio > 0.55 && !proj) || (ratio > 0.72 && proj);
-                ctx.save();
-                ctx.font         = `${valSize}px sans-serif`;
-                ctx.fillStyle    = darkBg ? t.pageBg : t.ink;
-                ctx.textAlign    = 'center';
-                ctx.textBaseline = 'middle';
-                ctx.fillText(fmtK(val), cx + cW / 2, cy + cH / 2);
-                ctx.restore();
-            }
-        }
-
-        // Step diagonal: boundary between actual (upper-left) and projected (lower-right)
-        ctx.save();
-        ctx.strokeStyle = THEME === 'light' ? 'rgba(26,26,23,0.82)' : 'rgba(240,239,232,0.82)';
-        ctx.lineWidth   = 2.5;
-        ctx.lineJoin    = 'miter';
-        ctx.beginPath();
-        ctx.moveTo(gX + COLS * cW, gY);
-        for (let r = 0; r < ROWS; r++) {
-            const bx = gX + (ROWS - r) * cW;
-            ctx.lineTo(bx, gY + (r + 1) * cH);
-            if (r < ROWS - 1) ctx.lineTo(gX + (ROWS - r - 1) * cW, gY + (r + 1) * cH);
-        }
-        ctx.lineTo(gX, gY + ROWS * cH);
-        ctx.stroke();
-        ctx.restore();
-
-        // ATA factors row
-        const ataSize = Math.round(cH * 0.17);
-        const ataY    = gY + gH + cH * 0.38;
-        ctx.save();
-        ctx.font         = `bold ${ataSize}px sans-serif`;
-        ctx.fillStyle    = t.inkSoft;
-        ctx.textAlign    = 'right';
-        ctx.textBaseline = 'middle';
-        ctx.fillText('ATA:', gX - cW * 0.07, ataY);
-        ctx.font      = `${ataSize}px sans-serif`;
-        ctx.textAlign = 'center';
-        for (let c = 0; c < COLS - 1; c++) {
-            const f = ataFactors[c];
-            if (f != null) ctx.fillText(f.toFixed(3), gX + (c + 1) * cW, ataY);
-        }
-        ctx.restore();
-
-        // Legend
-        const legY   = gY + gH + cH * 0.82;
-        const boxW   = cW * 1.1, boxH = cH * 0.30;
-        const legSize = Math.round(cH * 0.19);
-
-        // Actual swatch
-        const legX1 = width * 0.28;
-        ctx.fillStyle = cellFill(maxVal * 0.65, false);
-        ctx.fillRect(legX1, legY - boxH / 2, boxW, boxH);
-        ctx.strokeStyle = THEME === 'light' ? 'rgba(26,26,23,0.3)' : 'rgba(240,239,232,0.3)';
-        ctx.lineWidth   = 0.5;
-        ctx.strokeRect(legX1, legY - boxH / 2, boxW, boxH);
-        ctx.font         = `${legSize}px sans-serif`;
-        ctx.fillStyle    = t.ink;
-        ctx.textAlign    = 'left';
-        ctx.textBaseline = 'middle';
-        ctx.fillText('Actual (Observed)', legX1 + boxW + cW * 0.14, legY);
-
-        // Projected swatch
-        const legX2 = width * 0.60;
-        ctx.fillStyle = cellFill(maxVal * 0.5, true);
-        ctx.fillRect(legX2, legY - boxH / 2, boxW, boxH);
-        ctx.save();
-        ctx.beginPath();
-        ctx.rect(legX2, legY - boxH / 2, boxW, boxH);
-        ctx.clip();
-        ctx.globalAlpha  = 0.15;
-        ctx.strokeStyle  = THEME === 'light' ? '#1A1A17' : '#F0EFE8';
-        ctx.lineWidth    = 1;
-        const sp2 = boxW * 0.28;
-        for (let d = -boxH * 2; d < boxW * 2; d += sp2) {
-            ctx.beginPath();
-            ctx.moveTo(legX2 + d, legY - boxH / 2);
-            ctx.lineTo(legX2 + d + boxH * 1.5, legY + boxH / 2);
-            ctx.stroke();
-        }
-        ctx.restore();
-        ctx.strokeStyle = THEME === 'light' ? 'rgba(26,26,23,0.3)' : 'rgba(240,239,232,0.3)';
-        ctx.lineWidth   = 0.5;
-        ctx.strokeRect(legX2, legY - boxH / 2, boxW, boxH);
-        ctx.font         = `${legSize}px sans-serif`;
-        ctx.fillStyle    = t.ink;
-        ctx.textAlign    = 'left';
-        ctx.textBaseline = 'middle';
-        ctx.fillText('Projected / IBNR', legX2 + boxW + cW * 0.14, legY);
-    }
+// the color at v (0..1) along [position, hex] stops, blended linearly in sRGB
+const rampAt = (stops, v) => {
+  if (!Number.isFinite(v)) return "transparent";
+  const x = Math.min(1, Math.max(0, v));
+  const i = Math.max(1, stops.findIndex(([p]) => p >= x));
+  const [[p0, c0], [p1, c1]] = [stops[i - 1], stops[i]];
+  const f = (x - p0) / (p1 - p0);
+  const ch = (c, k) => parseInt(c.slice(1 + 2 * k, 3 + 2 * k), 16);
+  return "#" + [0, 1, 2].map((k) => Math.round(ch(c0, k) + (ch(c1, k) - ch(c0, k)) * f).toString(16).padStart(2, "0")).join("");
 };
 
-// --- Mount ------------------------------------------------------------------
-const canvas = document.createElement('canvas');
-document.getElementById('container').appendChild(canvas);
+// text color with the higher contrast against a cell fill
+const luminance = (hex) => {
+  const lin = (k) => {
+    const s = parseInt(hex.slice(1 + 2 * k, 3 + 2 * k), 16) / 255;
+    return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
+  };
+  return 0.2126 * lin(0) + 0.7152 * lin(1) + 0.0722 * lin(2);
+};
+const textOn = (hex) => {
+  const l = luminance(hex);
+  const darkText = window.ANYPLOT_THEME === "dark" ? t.pageBg : t.ink;
+  const lightText = window.ANYPLOT_THEME === "dark" ? t.ink : t.pageBg;
+  return (l + 0.05) / (luminance(darkText) + 0.05) >= (luminance(lightText) + 0.05) / (l + 0.05) ? darkText : lightText;
+};
 
-// --- Chart ------------------------------------------------------------------
+// projected cells: the same ramp color under diagonal hatching
+const hatched = (color) => {
+  const tile = document.createElement("canvas");
+  tile.width = tile.height = 20;
+  const g = tile.getContext("2d");
+  g.fillStyle = color;
+  g.fillRect(0, 0, 20, 20);
+  g.strokeStyle = t.ink;
+  g.globalAlpha = 0.3;
+  g.lineWidth = 2.5;
+  g.beginPath();
+  [[0, 20, 20, 0], [-5, 5, 5, -5], [15, 25, 25, 15]].forEach(([x0, y0, x1, y1]) => { g.moveTo(x0, y0); g.lineTo(x1, y1); });
+  g.stroke();
+  const pattern = g.createPattern(tile, "repeat");
+  pattern.setTransform(new DOMMatrix().scale(0.5));
+  return pattern;
+};
+
+const fmt = (v) => (v == null ? "" : v.toLocaleString("en-US"));
+const rampFill = (d) => rampAt(t.seqFields, d && d[AMOUNT] != null ? (d[AMOUNT] - lo) / (hi - lo) : NaN);
+
+// one stacked bar dataset per accident year: ten unit-height cells, one per period
+const cellSets = years.map((y) => {
+  const rowCells = periods.map((p) => cell(y, p));
+  const fills = rowCells.map((d) => rampFill(d));
+  return {
+    type: "bar",
+    label: String(y),
+    data: rowCells.map(() => 1),
+    backgroundColor: rowCells.map((d, i) => (d && d[PROJECTED] ? hatched(fills[i]) : fills[i])),
+    borderColor: t.pageBg,
+    borderWidth: 3,
+    grouped: false,
+    order: 1,
+    barPercentage: 1,
+    categoryPercentage: 1,
+    cellText: rowCells.map((d) => fmt(d && d[AMOUNT])),
+    textColor: fills.map((f) => textOn(f.startsWith("#") ? f : t.pageBg)),
+    cellFont: "600 17px sans-serif",
+  };
+});
+
+const boundary = {
+  type: "scatter",
+  label: "Latest evaluation diagonal",
+  data: edge,
+  xAxisID: "xb",
+  yAxisID: "yb",
+  showLine: true,
+  borderColor: t.ink,
+  borderWidth: 5,
+  pointRadius: 0,
+  order: 0,
+};
+
+const factorRow = {
+  type: "scatter",
+  label: "Age-to-age factor",
+  data: ata.map((f, c) => ({ x: c + 0.5, y: years.length + 0.5 })),
+  xAxisID: "xb",
+  yAxisID: "yb",
+  pointRadius: 0,
+  cellText: ata.map((f) => (f == null ? "" : f.toFixed(3))),
+  textColor: ata.map(() => t.ink),
+  cellFont: "600 18px sans-serif",
+};
+
+// writes each dataset's cellText at the center of its element
+const cellLabels = {
+  id: "cellLabels",
+  afterDatasetsDraw(chart) {
+    const { ctx } = chart;
+    ctx.save();
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    chart.data.datasets.forEach((ds, k) => {
+      if (!ds.cellText) return;
+      ctx.font = ds.cellFont;
+      chart.getDatasetMeta(k).data.forEach((el, i) => {
+        const { x, y, base } = el.getProps(["x", "y", "base"], true);
+        const cy = base == null ? y : (y + base) / 2;
+        ctx.fillStyle = ds.textColor[i];
+        ctx.fillText(ds.cellText[i], x, cy);
+      });
+    });
+    ctx.restore();
+  },
+};
+
+const hiddenAxis = { display: false, grid: { display: false } };
+const canvas = document.createElement("canvas");
+document.getElementById("container").appendChild(canvas);
+
 new Chart(canvas, {
-    type: 'scatter',
-    data: { datasets: [] },
-    plugins: [trianglePlugin],
-    options: {
-        responsive: true,
-        maintainAspectRatio: false,
-        animation: false,
-        plugins: {
-            legend:  { display: false },
-            title:   { display: false },
-            tooltip: { enabled: false },
+  type: "bar",
+  data: { labels: periods, datasets: [...cellSets, boundary, factorRow] },
+  plugins: [cellLabels],
+  options: {
+    responsive: true,
+    maintainAspectRatio: false,
+    animation: false,
+    layout: { padding: { top: 10, right: 24, bottom: 14, left: 14 } },
+    plugins: {
+      title: { display: true, text: "heatmap-loss-triangle · javascript · chartjs · anyplot.ai", color: t.ink, font: { size: 28, weight: "bold" }, padding: { bottom: 14 } },
+      tooltip: { enabled: false },
+      legend: {
+        position: "bottom",
+        onClick: null,
+        labels: {
+          color: t.ink,
+          font: { size: 20 },
+          usePointStyle: true,
+          pointStyleWidth: 44,
+          padding: 30,
+          generateLabels: () => [
+            { text: "Actual (observed)", fillStyle: rampAt(t.seqFields, 0.55), strokeStyle: t.grid, lineWidth: 1, pointStyle: "rect", fontColor: t.ink },
+            { text: "Projected (IBNR)", fillStyle: hatched(rampAt(t.seqFields, 0.55)), strokeStyle: t.grid, lineWidth: 1, pointStyle: "rect", fontColor: t.ink },
+            { text: "Latest evaluation diagonal", fillStyle: t.ink, strokeStyle: t.ink, lineWidth: 5, pointStyle: "line", fontColor: t.ink },
+          ],
         },
-        scales: {
-            x: { display: false },
-            y: { display: false },
-        },
+      },
     },
+    scales: {
+      x: {
+        position: "top",
+        offset: true,
+        grid: { display: false },
+        border: { display: false },
+        ticks: { color: t.ink, font: { size: 22, weight: "bold" }, padding: 8 },
+        title: { display: true, text: PERIOD, color: t.ink, font: { size: 22 }, padding: { bottom: 6 } },
+      },
+      y: {
+        stacked: true,
+        reverse: true,
+        min: 0,
+        max: years.length + 1,
+        grid: { display: false },
+        border: { display: false },
+        afterBuildTicks: (scale) => {
+          scale.ticks = [...years.map((y, r) => ({ value: r + 0.5, label: String(y) })), { value: years.length + 0.5, label: "ATA" }];
+        },
+        ticks: { color: t.ink, font: { size: 22, weight: "bold" }, padding: 8, callback: (v) => (v > years.length ? "ATA" : years[Math.floor(v)]) },
+        title: { display: true, text: YEAR, color: t.ink, font: { size: 22 } },
+      },
+      xb: { ...hiddenAxis, type: "linear", offset: false, grace: 0, min: -0.5, max: periods.length - 0.5 },
+      yb: { ...hiddenAxis, type: "linear", reverse: true, min: 0, max: years.length + 1 },
+    },
+  },
 });
