@@ -2,9 +2,9 @@ library: echarts
 language: javascript
 specification_id: chernoff-basic
 created: '2026-09-02T15:09:25Z'
-updated: '2026-12-13T17:03:36Z'
+updated: '2026-12-16T11:40:18Z'
 generated_by: claude-sonnet
-workflow_run: 49137248668
+workflow_run: 49787052064
 issue: 3003
 language_version: 22.23.5
 library_version: 6.1.0
@@ -16,33 +16,34 @@ quality_score: 87
 review:
   strengths:
   - Custom series with a renderItem that returns a group of zrender primitives (ellipse
-    via scaleY, lines, triangular polyline nose, bezierCurve mouth) builds a genuine
+    via scaleY, lines, open-triangle polyline nose, bezierCurve mouth) builds a genuine
     Chernoff glyph per observation, placed by api.coord
   - All 8 metrics normalized to 0–1 across companies before mapping, each driving
-    exactly one facial feature, so faces range from smiling to frowning, narrow to
-    wide
+    exactly one facial feature, so faces range from smiling to frowning and narrow
+    to wide
   - Feature key laid out on the face grid's own four columns names every feature ←
-    metric pair and states the normalization, so the faces can be decoded
-  - Sector color uses Imprint positions 1–3 in canonical order, with identical outline
-    colors in both themes and every stroke threaded through the ink tokens
-  - Columns-and-data block with named constants makes the snippet adaptable; deterministic
-    seeded generator; animation disabled
+    metric pair and states the normalization
+  - Sector color uses Imprint positions 1–3 in canonical order, identical in both
+    themes, with every stroke threaded through the ink tokens
+  - Columns block with a METRICS list and a seeded generator keeps the snippet adaptable
+    and deterministic; animation disabled
   weaknesses:
+  - 'Suggestion: build the sector key as a native ECharts legend (one custom series
+    per sector) instead of graphic circles and text, so it toggles sectors in the
+    HTML.'
   - 'Suggestion: a small sample face annotated with its feature names could complement
     the text key for faster decoding.'
-  - 'Suggestion: the bottom-right key cell ''Mouth curve (smile) ← Employee retention''
-    could note the frown end too, e.g. ''smile = high''.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: bold dark title 'chernoff-basic · javascript · echarts · anyplot.ai' and a grey subtitle at top center; sector legend top right (green/lavender/blue dots, dark 16 px text); a bold key heading 'Key: facial feature ← metric (each normalized to 0–1)' and eight key entries in two rows aligned to the four grid columns along the bottom. All readable.
-      Data: 12 Chernoff faces in a 4x3 grid, one row per sector, outlines in #009E73 (Tech), #C475FD (Retail), #4467A3 (Finance); elevated off-white fills, dark-ink eyes, brows, triangular noses and bezier mouths. Faces differ in width/height (oval Pulsewave Robotics, wide Harborline Goods), eye size, brow slant, mouth width and curvature (Meridian Mart smiles, Pulsewave frowns). Company name under each face at 16 px.
+      Chrome: bold dark title 'chernoff-basic · javascript · echarts · anyplot.ai' with a soft grey subtitle at top center; sector legend top right (green, lavender, blue dots with dark 16 px text); bold key heading 'Key: facial feature ← metric (each normalized to 0–1)' and eight key entries in two rows aligned to the four grid columns at the bottom. All readable.
+      Data: 12 Chernoff faces in a 4x3 grid, one row per sector; outlines #009E73 (Tech, first series), #C475FD (Retail), #4467A3 (Finance); elevated off-white fills with dark-ink eyes, eyebrows, open-triangle noses and bezier mouths. Faces differ visibly in width and height (tall Pulsewave Robotics, wide Harborline Goods), eye size, eye spacing, brow slant, nose length, mouth width and curvature (Meridian Mart smiles, Compass Holdings frowns). Company name below each face.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
-      Chrome: title, legend text, company labels and key heading in light ink; subtitle and key entries in soft light grey; no dark-on-dark text anywhere.
-      Data: identical layout and identical outline colors (green/lavender/blue) to the light render; face fills switch to the dark elevated tone and features to light ink, all clearly visible.
+      Chrome: title, legend text, company names and key heading in light ink; subtitle and key entries in soft light grey; no dark-on-dark text.
+      Data: identical layout and identical sector outline colors to the light render; face fills switch to the dark elevated tone and features to light ink, all clearly visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -54,8 +55,8 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 24 px, subtitle, legend, company labels and key all at 16 px
-          or above with explicit sizes; readable in both themes
+        comment: Title 24 px, subtitle, legend, face labels and key at 16 px, explicitly
+          set; readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
@@ -67,35 +68,35 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 12 faces sized for the 4x3 grid; every facial stroke (3 px, nose
-          2.5 px) clearly visible; legend dots match the face outline colors
+        comment: 12 faces sized for the 4x3 grid; 3 px feature strokes clearly visible;
+          legend dots match the outline colors
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Sector carried by color plus row position and the legend; green/lavender/blue,
-          no red-green signal
+        comment: Green, lavender, blue; sector also carried by row and legend; no
+          red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Grid, legend and feature key fill the landscape canvas evenly; nothing
-          cut off
+        comment: Grid, legend and key fill the landscape canvas evenly; nothing cut
+          off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: No data axes for this glyph grid; descriptive subtitle and a key
-          heading that states the 0–1 normalization
+        comment: No data axes (glyph grid); descriptive subtitle and key heading stating
+          the 0–1 normalization
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Imprint positions 1–3 in canonical order (Tech = #009E73); backgrounds
+        comment: 'Imprint positions 1–3 in canonical order, Tech = #009E73; backgrounds
           #FAF8F1 / #1A1A17; outline colors identical across themes'
     design_excellence:
       score: 10
@@ -106,22 +107,22 @@ review:
         score: 5
         max: 8
         passed: false
-        comment: 'Above baseline: a typographic hierarchy of bold title, soft subtitle,
-          bold key heading and soft key entries laid out on the grid''s own four columns'
+        comment: 'Beyond baseline: bold title / soft subtitle / bold key heading /
+          soft key entries hierarchy, key laid out on the face grid''s own columns'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: false
-        comment: Key entries aligned to the face-grid columns and the legend aligned
-          to the right margin; otherwise the baseline minimal chrome
+        comment: Key entries aligned to the four face-grid columns, legend aligned
+          to the right margin; otherwise baseline chrome
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: 'Default: the faces and their key are displayed, no hierarchy chosen
-          beyond the Notes'
+        comment: 'Default: faces and key displayed, no hierarchy chosen beyond the
+          Notes'
     spec_compliance:
       score: 15
       max: 15
@@ -131,29 +132,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct Chernoff-faces glyph grid; color by sector is the grouping
-          the Notes allow, no unasked layers
+        comment: Chernoff-faces glyph grid; color by sector is the grouping the Notes
+          allow; no unasked layers
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'All Notes bullets met: 0–1 normalization, 8 feature mappings, grid
-          layout, group color, and the feature key (C1–C5 all shown)'
+        comment: 0–1 normalization, 8 feature mappings, grid layout, group color,
+          feature key (C1–C5 shown)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Each normalized metric drives exactly one feature; layout positions
-          are not data (layout-positioned type)
+        comment: Each normalized metric drives exactly one feature; grid position
+          is layout
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches the mandated format; sector legend entries read 'Tech/Retail/Finance
-          sector'
+        comment: Title in the mandated format; legend entries Tech/Retail/Finance
+          sector
     data_quality:
       score: 15
       max: 15
@@ -163,15 +164,15 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Faces differ visibly in width, height, eye size/spacing, brow slant,
-          nose length, mouth width and curvature (smile through frown)
+        comment: Faces differ in every feature, smile through frown, narrow through
+          wide
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral, plausible fictional companies across three sectors with
-          financial-health metrics
+        comment: Neutral fictional companies in three sectors with financial-health
+          metrics
       - id: DQ-03
         name: Appropriate Scale
         score: 4
@@ -188,8 +189,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Columns → Data → Plot top to bottom; renderItem is the callback the
-          custom series asks for; seeded rand() generator is exempt
+        comment: Columns → Data → Plot top to bottom; renderItem is the library's
+          callback; seeded rand() exempt
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -201,20 +202,19 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: No imports; only the harness globals
+        comment: No imports; harness globals only
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity; no fake UI, no hand-written algorithm an
-          available call computes
+        comment: Appropriate complexity; no fake UI; nothing an available call computes
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'echarts.init on #container, animation:false, harness captures PNG
+        comment: 'echarts.init on #container, animation:false; harness captures PNG
           + HTML'
     library_mastery:
       score: 7
@@ -225,27 +225,27 @@ review:
         score: 4
         max: 5
         passed: false
-        comment: Custom series whose renderItem positions each glyph with api.coord
-          on hidden value axes — the recommended ECharts route for a chart type it
-          lacks
+        comment: Custom series with renderItem placing each glyph via api.coord on
+          hidden value axes, the recommended ECharts route for a type it lacks; sector
+          legend and key are graphic elements rather than a native legend
       - id: LM-02
         name: Distinctive Features
         score: 3
         max: 5
         passed: false
-        comment: renderItem returning a group of zrender primitives (circle with scaleY,
-          line, polyline, bezierCurve) — ECharts' distinctive custom-glyph mechanism
+        comment: renderItem returning a group of zrender primitives (circle with scaleY
+          ellipse, line, polyline, bezierCurve)
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-567e6a01f7
-  rendered_at: '2026-12-13T17:00:24Z'
+  rendered_at: '2026-12-16T11:37:17Z'
 impl_tags:
   dependencies: []
   techniques:
   - custom-legend
+  - annotations
   - bezier-curves
   - patches
-  - annotations
   - html-export
   patterns:
   - data-generation
