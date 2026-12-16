@@ -69,7 +69,7 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; header, legend, axis labels clear of the data
+        comment: No text collisions; header, legend and axis labels clear of the data
       - id: VQ-03
         name: Element Visibility
         score: 6
@@ -83,7 +83,7 @@ review:
         max: 2
         passed: true
         comment: Blue humid vs pale red arid differ strongly in hue and lightness;
-          CVD-safe, red-green not used
+          no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
@@ -104,7 +104,7 @@ review:
         passed: true
         comment: 'Semantic exception: Imprint blue #4467A3 for precipitation/humid,
           matte red #AE3030 for temperature, 50 % tints derived from them; identical
-          across themes; #FAF8F1 / #1A1A17 backgrounds and theme-correct chrome'
+          across themes; #FAF8F1 / #1A1A17 backgrounds'
     design_excellence:
       score: 10
       max: 20
@@ -115,16 +115,16 @@ review:
         max: 8
         passed: true
         comment: 'Beyond baseline: each y-axis line carries its series color while
-          text stays theme ink; title font size computed from title length; header
-          set as a quiet subtitle'
+          text stays theme ink; title size computed from title length; header set
+          as a quiet subtitle'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: 'Beyond baseline: page-colored column separators that read as month
-          dividers in both themes; the temperature line closed cyclically to the outer
-          bar edges so the fills span the full year'
+        comment: 'Beyond baseline: page-colored column separators read as month dividers
+          in both themes; temperature line closed cyclically to the outer bar edges
+          so the fills span the full year'
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -148,16 +148,16 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 1:2 scaling (10 °C = 20 mm), humid/arid fills switching at the crossings,
-          header with station/elevation/annual mean/annual total, frost logic present
-          (no sub-zero month), compression N/A (no month > 100 mm)
+        comment: 1:2 scaling, humid/arid fills switching at the crossings, header
+          with station/elevation/annual mean/annual total, frost logic present (no
+          sub-zero month), compression N/A (no month > 100 mm)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
         comment: Every monthly value at its scale position; shared zero baseline;
-          ticks readable
+          right ticks exactly 2x the left ticks
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -200,7 +200,7 @@ review:
         max: 3
         passed: true
         comment: Flat script; only the chart.events.render callback the library asks
-          for
+          for (frost blocks)
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -243,16 +243,16 @@ review:
         score: 2
         max: 5
         passed: true
-        comment: Highcharts.color().tweenTo for the tints; the renderer frost blocks
-          are a small extra and earn nothing
+        comment: Highcharts.color().tweenTo derives the tints; the renderer frost
+          blocks are a small extra and earn nothing
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-61624e3655
   rendered_at: '2026-11-08T22:09:31Z'
   last_kept:
-    pr: 21378
+    pr: 22394
     code: no_visible_improvement
-    note: '#21378 was kept because the review saw no visible improvement over the
+    note: '#22394 was kept because the review saw no visible improvement over the
       live version.'
 impl_tags:
   dependencies: []
