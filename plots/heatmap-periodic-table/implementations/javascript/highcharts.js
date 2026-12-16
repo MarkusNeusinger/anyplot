@@ -167,7 +167,11 @@ Highcharts.chart('container', {
     {
       name: 'Element',
       marker: { radius: TILE_PX / 2 },
-      data: tiles.map((p) => ({ ...p, dataLabels: { style: { ...labelStyle, color: p.ink } } })),
+      // Stand-in tiles carry a range, not a symbol: smaller text keeps it inside the tile
+      data: tiles.map((p) => ({
+        ...p,
+        dataLabels: { style: { ...labelStyle, color: p.ink, ...(p.number === '' ? { fontSize: '14px' } : {}) } },
+      })),
       dataLabels: {
         enabled: true,
         allowOverlap: true,
