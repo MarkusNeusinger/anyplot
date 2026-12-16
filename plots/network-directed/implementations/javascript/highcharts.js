@@ -5,107 +5,194 @@
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data: a software module import graph, laid out in dependency tiers ----
-// Arrows point from an importing module to the module it imports. Node radius
-// encodes in-degree (how many other modules import it), so the shared
-// foundation modules read as visual hubs.
-const TIERS = [
-  {
-    name: "Entry points",
-    color: t.palette[0],
-    nodes: [
-      { id: "cli", name: "cli", y: 1, indeg: 0 },
-      { id: "server", name: "server", y: 2, indeg: 0 },
-      { id: "worker", name: "worker", y: 3, indeg: 0 },
-    ],
-  },
-  {
-    name: "Orchestration",
-    color: t.palette[1],
-    nodes: [
-      { id: "router", name: "router", y: 1, indeg: 2 },
-      { id: "scheduler", name: "scheduler", y: 2, indeg: 1 },
-      { id: "api_gateway", name: "api_gateway", y: 3, indeg: 1 },
-    ],
-  },
-  {
-    name: "Services",
-    color: t.palette[2],
-    nodes: [
-      { id: "auth", name: "auth", y: 0.2, indeg: 3 },
-      { id: "database", name: "database", y: 1.4, indeg: 3 },
-      { id: "cache", name: "cache", y: 2.6, indeg: 2 },
-      { id: "queue", name: "queue", y: 3.8, indeg: 2 },
-    ],
-  },
-  {
-    name: "Foundation",
-    color: t.palette[3],
-    nodes: [
-      { id: "logger", name: "logger", y: 1, indeg: 7 },
-      { id: "config", name: "config", y: 2, indeg: 3 },
-      { id: "utils", name: "utils", y: 3, indeg: 3 },
-    ],
-  },
+// Constants
+const NODE_BASE_RADIUS = 14; // marker radius of a node nobody points to
+const NODE_RADIUS_PER_IMPORT = 3; // extra radius per incoming edge
+const ROW_GAP = 1.2; // vertical distance between nodes of one tier, in axis units
+const SIDE_MARGIN = 0.42; // empty axis space left and right of the outer tiers
+const CLEARANCE = 12; // gap an edge keeps from a node it passes, in px
+
+// Columns: set these to your edge list's column names
+const SOURCE = "source"; // role: source
+const TARGET = "target"; // role: target
+const WEIGHT = "weight"; // role: weight
+const SOURCE_GROUP = "source_group"; // role: source_group
+const TARGET_GROUP = "target_group"; // role: target_group
+
+// Data: a software module import graph, one row per edge. Arrows run from the
+// importing module to the module it imports; weight is the call frequency.
+const data = [
+  { [SOURCE]: "cli", [TARGET]: "router", [WEIGHT]: 3, [SOURCE_GROUP]: "Entry points", [TARGET_GROUP]: "Orchestration" },
+  { [SOURCE]: "cli", [TARGET]: "config", [WEIGHT]: 2, [SOURCE_GROUP]: "Entry points", [TARGET_GROUP]: "Foundation" },
+  { [SOURCE]: "server", [TARGET]: "router", [WEIGHT]: 3, [SOURCE_GROUP]: "Entry points", [TARGET_GROUP]: "Orchestration" },
+  { [SOURCE]: "server", [TARGET]: "auth", [WEIGHT]: 4, [SOURCE_GROUP]: "Entry points", [TARGET_GROUP]: "Services" },
+  { [SOURCE]: "server", [TARGET]: "api_gateway", [WEIGHT]: 3, [SOURCE_GROUP]: "Entry points", [TARGET_GROUP]: "Orchestration" },
+  { [SOURCE]: "worker", [TARGET]: "scheduler", [WEIGHT]: 3, [SOURCE_GROUP]: "Entry points", [TARGET_GROUP]: "Orchestration" },
+  { [SOURCE]: "worker", [TARGET]: "queue", [WEIGHT]: 4, [SOURCE_GROUP]: "Entry points", [TARGET_GROUP]: "Services" },
+  { [SOURCE]: "worker", [TARGET]: "config", [WEIGHT]: 2, [SOURCE_GROUP]: "Entry points", [TARGET_GROUP]: "Foundation" },
+  { [SOURCE]: "router", [TARGET]: "auth", [WEIGHT]: 4, [SOURCE_GROUP]: "Orchestration", [TARGET_GROUP]: "Services" },
+  { [SOURCE]: "router", [TARGET]: "database", [WEIGHT]: 3, [SOURCE_GROUP]: "Orchestration", [TARGET_GROUP]: "Services" },
+  { [SOURCE]: "router", [TARGET]: "logger", [WEIGHT]: 5, [SOURCE_GROUP]: "Orchestration", [TARGET_GROUP]: "Foundation" },
+  { [SOURCE]: "scheduler", [TARGET]: "queue", [WEIGHT]: 3, [SOURCE_GROUP]: "Orchestration", [TARGET_GROUP]: "Services" },
+  { [SOURCE]: "scheduler", [TARGET]: "database", [WEIGHT]: 3, [SOURCE_GROUP]: "Orchestration", [TARGET_GROUP]: "Services" },
+  { [SOURCE]: "scheduler", [TARGET]: "logger", [WEIGHT]: 5, [SOURCE_GROUP]: "Orchestration", [TARGET_GROUP]: "Foundation" },
+  { [SOURCE]: "api_gateway", [TARGET]: "auth", [WEIGHT]: 4, [SOURCE_GROUP]: "Orchestration", [TARGET_GROUP]: "Services" },
+  { [SOURCE]: "api_gateway", [TARGET]: "cache", [WEIGHT]: 3, [SOURCE_GROUP]: "Orchestration", [TARGET_GROUP]: "Services" },
+  { [SOURCE]: "api_gateway", [TARGET]: "logger", [WEIGHT]: 5, [SOURCE_GROUP]: "Orchestration", [TARGET_GROUP]: "Foundation" },
+  { [SOURCE]: "auth", [TARGET]: "database", [WEIGHT]: 4, [SOURCE_GROUP]: "Services", [TARGET_GROUP]: "Services" },
+  { [SOURCE]: "auth", [TARGET]: "cache", [WEIGHT]: 3, [SOURCE_GROUP]: "Services", [TARGET_GROUP]: "Services" },
+  { [SOURCE]: "auth", [TARGET]: "logger", [WEIGHT]: 5, [SOURCE_GROUP]: "Services", [TARGET_GROUP]: "Foundation" },
+  { [SOURCE]: "database", [TARGET]: "logger", [WEIGHT]: 5, [SOURCE_GROUP]: "Services", [TARGET_GROUP]: "Foundation" },
+  { [SOURCE]: "database", [TARGET]: "config", [WEIGHT]: 2, [SOURCE_GROUP]: "Services", [TARGET_GROUP]: "Foundation" },
+  { [SOURCE]: "cache", [TARGET]: "logger", [WEIGHT]: 4, [SOURCE_GROUP]: "Services", [TARGET_GROUP]: "Foundation" },
+  { [SOURCE]: "queue", [TARGET]: "logger", [WEIGHT]: 4, [SOURCE_GROUP]: "Services", [TARGET_GROUP]: "Foundation" },
+  { [SOURCE]: "queue", [TARGET]: "utils", [WEIGHT]: 3, [SOURCE_GROUP]: "Services", [TARGET_GROUP]: "Foundation" },
+  { [SOURCE]: "logger", [TARGET]: "utils", [WEIGHT]: 2, [SOURCE_GROUP]: "Foundation", [TARGET_GROUP]: "Foundation" },
+  { [SOURCE]: "config", [TARGET]: "utils", [WEIGHT]: 2, [SOURCE_GROUP]: "Foundation", [TARGET_GROUP]: "Foundation" },
 ];
 
-// Third element is the call-frequency weight (spec's optional `weight`
-// attribute), rendered as edge line thickness.
-const EDGES = [
-  ["cli", "router", 3],
-  ["cli", "config", 2],
-  ["server", "router", 3],
-  ["server", "auth", 4],
-  ["server", "api_gateway", 3],
-  ["worker", "scheduler", 3],
-  ["worker", "queue", 4],
-  ["worker", "config", 2],
-  ["router", "auth", 4],
-  ["router", "database", 3],
-  ["router", "logger", 5],
-  ["scheduler", "queue", 3],
-  ["scheduler", "database", 3],
-  ["scheduler", "logger", 5],
-  ["api_gateway", "auth", 4],
-  ["api_gateway", "cache", 3],
-  ["api_gateway", "logger", 5],
-  ["auth", "database", 4],
-  ["auth", "cache", 3],
-  ["auth", "logger", 5],
-  ["database", "logger", 5],
-  ["database", "config", 2],
-  ["cache", "logger", 4],
-  ["queue", "logger", 4],
-  ["queue", "utils", 3],
-  ["logger", "utils", 2],
-  ["config", "utils", 2],
-];
+// Plot: tiers are the groups in order of appearance (source groups first),
+// nodes keep their order of appearance within a tier.
+const groups = [...new Set([...data.map((d) => d[SOURCE_GROUP]), ...data.map((d) => d[TARGET_GROUP])])].filter((g) => g != null);
+const nodeGroup = new Map();
+data.forEach((d) => {
+  if (!nodeGroup.has(d[SOURCE])) nodeGroup.set(d[SOURCE], d[SOURCE_GROUP]);
+});
+data.forEach((d) => {
+  if (!nodeGroup.has(d[TARGET])) nodeGroup.set(d[TARGET], d[TARGET_GROUP]);
+});
+const inDegree = {};
+data.forEach((d) => {
+  inDegree[d[TARGET]] = (inDegree[d[TARGET]] || 0) + 1;
+});
+const nodeRadius = (id) => NODE_BASE_RADIUS + (inDegree[id] || 0) * NODE_RADIUS_PER_IMPORT;
+const tiers = groups.map((g) => [...nodeGroup].filter(([, grp]) => grp === g).map(([id]) => id));
+const tallest = Math.max(...tiers.map((ids) => ids.length));
+const yMid = ((tallest - 1) * ROW_GAP) / 2;
 
-const nodeRadius = (indeg) => 14 + indeg * 3;
+const rowOf = {};
+tiers.forEach((ids) => ids.forEach((id, row) => (rowOf[id] = row)));
+// A label goes below its node when more of the node's same-tier edges leave
+// upward than downward, so those edges never run through it.
+const labelDir = (id) => {
+  let up = 0;
+  data.forEach((d) => {
+    if (nodeGroup.get(d[SOURCE]) !== nodeGroup.get(d[TARGET])) return;
+    const other = d[SOURCE] === id ? d[TARGET] : d[TARGET] === id ? d[SOURCE] : null;
+    if (other != null) up += rowOf[other] > rowOf[id] ? 1 : -1;
+  });
+  return up > 0 ? 1 : -1;
+};
 
-// --- Chart -------------------------------------------------------------
-const series = TIERS.map((tier, i) => ({
-  name: tier.name,
-  color: tier.color,
-  data: tier.nodes.map((n) => ({
-    id: n.id,
-    x: i * 3.6,
-    y: n.y,
-    name: n.name,
-    marker: { radius: nodeRadius(n.indeg), lineColor: t.pageBg, lineWidth: 2 },
-    dataLabels: { format: n.name, y: -(nodeRadius(n.indeg) + 10) },
+const series = tiers.map((ids, i) => ({
+  name: groups[i],
+  data: ids.map((id, row) => ({
+    id,
+    x: i,
+    y: yMid + (row - (ids.length - 1) / 2) * ROW_GAP,
+    name: id,
+    labelDir: labelDir(id),
+    marker: { radius: nodeRadius(id), lineColor: t.pageBg, lineWidth: 2 },
+    dataLabels: { format: id, y: labelDir(id) > 0 ? nodeRadius(id) + 22 : -(nodeRadius(id) + 10) },
   })),
 }));
 
 Highcharts.chart("container", {
+  palette: { colorScheme: t.theme },
+  colors: t.palette,
   chart: {
     type: "scatter",
     backgroundColor: "transparent",
     animation: false,
     style: { fontFamily: "inherit" },
     events: {
+      // The core bundle has no networkgraph module, so the edges are composed
+      // from point coordinates with the renderer, behind the node markers.
       load() {
-        drawEdges(this);
+        const renderer = this.renderer;
+        const group = renderer.g("edges").attr({ zIndex: 1 }).add();
+        const nodes = this.series.flatMap((s) => s.points);
+        // Obstacles an edge must not cross: every node, and the label of each.
+        const obstacles = nodes.flatMap((n) => [
+          { n, x: n.plotX, y: n.plotY, r: n.marker.radius },
+          { n, x: n.plotX, y: n.plotY + n.options.labelDir * (n.marker.radius + 12), r: 18 },
+        ]);
+        const incomingTotal = {};
+        data.forEach((d) => {
+          incomingTotal[d[TARGET]] = (incomingTotal[d[TARGET]] || 0) + 1;
+        });
+        const incomingSeen = {};
+
+        data.forEach((d, edgeIndex) => {
+          const from = this.get(d[SOURCE]);
+          const to = this.get(d[TARGET]);
+          if (!from || !to) return;
+          const sx = this.plotLeft + from.plotX;
+          const sy = this.plotTop + from.plotY;
+          const tx = this.plotLeft + to.plotX;
+          const ty = this.plotTop + to.plotY;
+          const dist = Math.hypot(tx - sx, ty - sy) || 1;
+
+          // Fan incoming arrows around the target's perimeter so converging
+          // edges at a hub land on different points.
+          const total = incomingTotal[d[TARGET]];
+          const seen = incomingSeen[d[TARGET]] || 0;
+          incomingSeen[d[TARGET]] = seen + 1;
+          const spread = Math.min(0.7, (total - 1) * 0.16);
+          const fan = total > 1 ? -spread / 2 + (spread / (total - 1)) * seen : 0;
+          const landing = Math.atan2(sy - ty, sx - tx) + fan;
+          const x1 = sx + ((tx - sx) / dist) * (from.marker.radius + 2);
+          const y1 = sy + ((ty - sy) / dist) * (from.marker.radius + 2);
+          const x2 = tx + Math.cos(landing) * (to.marker.radius + 4);
+          const y2 = ty + Math.sin(landing) * (to.marker.radius + 4);
+
+          // Bow the edge away from any other node its chord would cross, so an
+          // edge never reads as a link to the node it passes. Otherwise a
+          // slight deterministic bow keeps parallel paths traceable.
+          const cx = x2 - x1;
+          const cy = y2 - y1;
+          const len = Math.hypot(cx, cy) || 1;
+          const nx = -cy / len;
+          const ny = cx / len;
+          let bow = ((edgeIndex * 7) % 11) - 5;
+          obstacles.forEach((o) => {
+            const own = o.n === from || o.n === to;
+            if (own && o.r === o.n.marker.radius) return;
+            const px = this.plotLeft + o.x - x1;
+            const py = this.plotTop + o.y - y1;
+            const along = (px * cx + py * cy) / (len * len);
+            if (along <= 0 || along >= 1) return;
+            const side = px * nx + py * ny;
+            const need = o.r + CLEARANCE;
+            if (Math.abs(side) >= need) return;
+            const push = ((side >= 0 ? side - need : side + need) / (2 * along * (1 - along)));
+            if (Math.abs(push) > Math.abs(bow)) bow = push;
+          });
+          const mx = (x1 + x2) / 2 + nx * bow;
+          const my = (y1 + y2) / 2 + ny * bow;
+
+          // The tangent of the curve at its end orients the arrowhead.
+          const angle = Math.atan2(y2 - my, x2 - mx);
+          const head = 14;
+          const stroke = { stroke: t.inkSoft, fill: "none", "stroke-linecap": "round", opacity: 0.7 };
+          renderer
+            .path(["M", x1, y1, "Q", mx, my, x2 - Math.cos(angle) * head * 0.6, y2 - Math.sin(angle) * head * 0.6])
+            .attr({ ...stroke, "stroke-width": 1 + (d[WEIGHT] ?? 1) * 0.6 })
+            .add(group);
+          const wing = Math.PI / 7;
+          renderer
+            .path([
+              "M", x2, y2,
+              "L", x2 - Math.cos(angle - wing) * head, y2 - Math.sin(angle - wing) * head,
+              "L", x2 - Math.cos(angle + wing) * head, y2 - Math.sin(angle + wing) * head,
+              "Z",
+            ])
+            .attr({ fill: t.inkSoft, stroke: "none", opacity: 0.9 })
+            .add(group);
+        });
+
+        this.series.forEach((s) => s.group.toFront());
+        this.series.forEach((s) => s.dataLabelsGroup && s.dataLabelsGroup.toFront());
       },
     },
   },
@@ -119,8 +206,8 @@ Highcharts.chart("container", {
     style: { color: t.inkSoft, fontSize: "14px" },
   },
   xAxis: {
-    min: -1.5,
-    max: 12.3,
+    min: -SIDE_MARGIN,
+    max: groups.length - 1 + SIDE_MARGIN,
     lineWidth: 0,
     tickLength: 0,
     gridLineWidth: 0,
@@ -128,8 +215,10 @@ Highcharts.chart("container", {
     title: { text: null },
   },
   yAxis: {
-    min: -0.3,
-    max: 4.3,
+    min: -0.7,
+    max: yMid * 2 + 0.7,
+    startOnTick: false,
+    endOnTick: false,
     lineWidth: 0,
     tickLength: 0,
     gridLineWidth: 0,
@@ -146,6 +235,9 @@ Highcharts.chart("container", {
       animation: false,
       dataLabels: {
         enabled: true,
+        backgroundColor: t.pageBg,
+        borderRadius: 3,
+        padding: 2,
         style: {
           color: t.ink,
           fontSize: "14px",
@@ -157,106 +249,3 @@ Highcharts.chart("container", {
   },
   series,
 });
-
-// Edges are drawn once with the core SVGRenderer, behind the node markers —
-// the core `highcharts` bundle has no networkgraph module (add-on only), so
-// node-link edges with arrowheads are composed by hand from point coordinates.
-// Deterministic per-edge signed offset (source/target ids -> stable hash) used
-// both to bow the edge slightly and to fan out where it lands on a crowded
-// target's perimeter, so parallel/converging paths stay distinguishable.
-function edgeHash(fromId, toId) {
-  const key = `${fromId}>${toId}`;
-  let h = 0;
-  for (let i = 0; i < key.length; i++) h = (h * 31 + key.charCodeAt(i)) | 0;
-  return h;
-}
-
-function drawEdges(c) {
-  const group = c.renderer.g("edges").attr({ zIndex: 1 }).add();
-  const strokeColor = t.inkSoft;
-
-  const incomingTotal = {};
-  EDGES.forEach(([, toId]) => {
-    incomingTotal[toId] = (incomingTotal[toId] || 0) + 1;
-  });
-  const incomingSeen = {};
-
-  EDGES.forEach(([fromId, toId, weight]) => {
-    const from = c.get(fromId);
-    const to = c.get(toId);
-    if (!from || !to) return;
-
-    const sx = c.plotLeft + from.plotX;
-    const sy = c.plotTop + from.plotY;
-    const tx = c.plotLeft + to.plotX;
-    const ty = c.plotTop + to.plotY;
-
-    const dx = tx - sx;
-    const dy = ty - sy;
-    const dist = Math.sqrt(dx * dx + dy * dy) || 1;
-    const ux = dx / dist;
-    const uy = dy / dist;
-
-    // Fan incoming arrows around the target node's perimeter instead of all
-    // landing on the same point (VQ-03: converging edges were hard to tell
-    // apart at hub nodes like "logger" / "database").
-    const total = incomingTotal[toId];
-    const seen = incomingSeen[toId] || 0;
-    incomingSeen[toId] = seen + 1;
-    const spread = Math.min(0.7, (total - 1) * 0.16);
-    const fanOffset = total > 1 ? -spread / 2 + (spread / (total - 1)) * seen : 0;
-    const baseAngleAtTarget = Math.atan2(sy - ty, sx - tx) + fanOffset;
-
-    const rFrom = from.marker.radius + 2;
-    const rTo = to.marker.radius + 4;
-    const x1 = sx + ux * rFrom;
-    const y1 = sy + uy * rFrom;
-    const x2 = tx + Math.cos(baseAngleAtTarget) * rTo;
-    const y2 = ty + Math.sin(baseAngleAtTarget) * rTo;
-
-    // Slight deterministic curvature so overlapping straight paths through
-    // the dense middle tiers stay traceable (DE-03), echoing the spec's own
-    // "consider curved edges" guidance.
-    const curve = (Math.abs(edgeHash(fromId, toId)) % 14) - 7;
-    const midX = (x1 + x2) / 2 - uy * curve;
-    const midY = (y1 + y2) / 2 + ux * curve;
-
-    const lineWidth = 1 + (weight || 1) * 0.6;
-    drawArrow(c.renderer, group, x1, y1, midX, midY, x2, y2, strokeColor, lineWidth);
-  });
-
-  c.series.forEach((s) => s.group.toFront());
-  c.series.forEach((s) => s.dataLabelsGroup && s.dataLabelsGroup.toFront());
-}
-
-function drawArrow(renderer, group, x1, y1, cx, cy, x2, y2, color, lineWidth) {
-  // Tangent of the quadratic curve at its endpoint points from the control
-  // point to the endpoint — use it to orient the arrowhead correctly.
-  const angle = Math.atan2(y2 - cy, x2 - cx);
-  const headLen = 14;
-  const headAngle = Math.PI / 7;
-
-  const shaftEndX = x2 - Math.cos(angle) * headLen * 0.6;
-  const shaftEndY = y2 - Math.sin(angle) * headLen * 0.6;
-
-  renderer
-    .path(["M", x1, y1, "Q", cx, cy, shaftEndX, shaftEndY])
-    .attr({
-      stroke: color,
-      "stroke-width": lineWidth,
-      "stroke-linecap": "round",
-      fill: "none",
-      opacity: 0.7,
-    })
-    .add(group);
-
-  const p1x = x2 - Math.cos(angle - headAngle) * headLen;
-  const p1y = y2 - Math.sin(angle - headAngle) * headLen;
-  const p2x = x2 - Math.cos(angle + headAngle) * headLen;
-  const p2y = y2 - Math.sin(angle + headAngle) * headLen;
-
-  renderer
-    .path(["M", x2, y2, "L", p1x, p1y, "L", p2x, p2y, "Z"])
-    .attr({ fill: color, stroke: "none", opacity: 0.9 })
-    .add(group);
-}
