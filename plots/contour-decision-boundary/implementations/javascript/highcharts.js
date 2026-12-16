@@ -1,12 +1,23 @@
 // anyplot.ai
 // contour-decision-boundary: Decision Boundary Classifier Visualization
-// Library: highcharts 12.6.0 | JavaScript 22.23.2
-// Quality: 78/100 | Created: 2026-09-04
+// Library: highcharts 13.1.1 | JavaScript 22.23.5
+// Quality: 86/100 | Updated: 2026-12-16
 
 const t = window.ANYPLOT_TOKENS;
-const size = window.ANYPLOT_SIZE;
 
-// --- Data: synthetic customer segments (monthly spend vs. visit frequency) --
+// Constants
+const K_NEIGHBORS = 5; // nearest neighbors that vote on a class
+const MARGIN = 0.08; // share of each feature's range kept as empty border
+const MESH_COLS = 400; // vertical strips of the region fill
+const MESH_ROWS = 160; // probe rows per strip; class changes are bisected exactly
+const REGION_TINT = 0.24; // share of the class color mixed into the page color
+
+// Columns: set these to your data's column names
+const SPEND = "Monthly Spend ($)"; // role: X1
+const VISITS = "Visits per Month"; // role: X2
+const SEGMENT = "Customer Segment"; // role: y
+
+// Data: synthetic customer segments, replace with your own records, one object per row
 function makeLcg(seed) {
   let state = seed >>> 0;
   return function lcg() {
@@ -22,39 +33,42 @@ function gaussian(rng) {
 }
 
 const rng = makeLcg(42);
-const segments = [
+const segmentSpecs = [
   { name: "Budget", spendMean: 25, spendSd: 9, visitMean: 3.0, visitSd: 1.0 },
   { name: "Regular", spendMean: 60, spendSd: 11, visitMean: 6.2, visitSd: 1.3 },
   { name: "Premium", spendMean: 102, spendSd: 13, visitMean: 9.6, visitSd: 1.2 },
 ];
-const pointsPerSegment = 50;
+const data = segmentSpecs.flatMap((spec) =>
+  Array.from({ length: 50 }, () => ({
+    [SPEND]: spec.spendMean + gaussian(rng) * spec.spendSd,
+    [VISITS]: spec.visitMean + gaussian(rng) * spec.visitSd,
+    [SEGMENT]: spec.name,
+  })),
+);
 
-const trainSpend = [];
-const trainVisits = [];
-const trainClass = [];
-segments.forEach((segment, classIndex) => {
-  for (let i = 0; i < pointsPerSegment; i++) {
-    trainSpend.push(segment.spendMean + gaussian(rng) * segment.spendSd);
-    trainVisits.push(segment.visitMean + gaussian(rng) * segment.visitSd);
-    trainClass.push(classIndex);
-  }
-});
+// Plot: reads only data and the constants above
+const rows = data.filter((d) => d[SPEND] != null && d[VISITS] != null && d[SEGMENT] != null);
+const classNames = [...new Set(rows.map((d) => d[SEGMENT]))];
+const trainClass = rows.map((d) => classNames.indexOf(d[SEGMENT]));
+const trainSpend = rows.map((d) => d[SPEND]);
+const trainVisits = rows.map((d) => d[VISITS]);
 
-// --- k-NN classifier (k=5, Euclidean distance on standardized features) ----
 function meanStd(values) {
   const mean = values.reduce((sum, v) => sum + v, 0) / values.length;
   const variance = values.reduce((sum, v) => sum + (v - mean) * (v - mean), 0) / values.length;
-  return [mean, Math.sqrt(variance)];
+  return [mean, Math.sqrt(variance) || 1];
 }
 
+// k-NN on standardized features, so both axes weigh equally in the distance
 const [spendMean, spendSd] = meanStd(trainSpend);
 const [visitMean, visitSd] = meanStd(trainVisits);
 const trainSpendZ = trainSpend.map((v) => (v - spendMean) / spendSd);
 const trainVisitZ = trainVisits.map((v) => (v - visitMean) / visitSd);
+const kNeighbors = Math.max(1, Math.min(K_NEIGHBORS, rows.length - 1));
 
-const K_NEIGHBORS = 5;
-
-function knnPredict(spendZ, visitZ, excludeIndex) {
+function knnPredict(spend, visits, excludeIndex) {
+  const spendZ = (spend - spendMean) / spendSd;
+  const visitZ = (visits - visitMean) / visitSd;
   const distances = [];
   for (let i = 0; i < trainSpendZ.length; i++) {
     if (i === excludeIndex) continue;
@@ -63,88 +77,94 @@ function knnPredict(spendZ, visitZ, excludeIndex) {
     distances.push([dSpend * dSpend + dVisit * dVisit, trainClass[i]]);
   }
   distances.sort((a, b) => a[0] - b[0]);
-  const votes = new Array(segments.length).fill(0);
-  for (let i = 0; i < K_NEIGHBORS; i++) votes[distances[i][1]] += 1;
-  let bestClass = 0;
-  for (let c = 1; c < votes.length; c++) if (votes[c] > votes[bestClass]) bestClass = c;
-  return bestClass;
+  const votes = new Array(classNames.length).fill(0);
+  for (let i = 0; i < kNeighbors; i++) votes[distances[i][1]] += 1;
+  let best = 0;
+  for (let c = 1; c < votes.length; c++) if (votes[c] > votes[best]) best = c;
+  return best;
 }
 
-// Leave-one-out prediction flags every training point as correct/misclassified.
-const trainPredicted = trainClass.map((_, i) => knnPredict(trainSpendZ[i], trainVisitZ[i], i));
+// Leave-one-out prediction flags every training point as correct or misclassified
+const trainPredicted = trainClass.map((_, i) => knnPredict(trainSpend[i], trainVisits[i], i));
 
-// --- Mesh grid: classify a dense grid to paint the decision regions --------
-const margin = 0.08;
-const spendRange = Math.max(...trainSpend) - Math.min(...trainSpend);
-const visitRange = Math.max(...trainVisits) - Math.min(...trainVisits);
-const spendMin = Math.min(...trainSpend) - margin * spendRange;
-const spendMax = Math.max(...trainSpend) + margin * spendRange;
-const visitMin = Math.min(...trainVisits) - margin * visitRange;
-const visitMax = Math.max(...trainVisits) + margin * visitRange;
+const spendLow = Math.min(...trainSpend);
+const visitLow = Math.min(...trainVisits);
+const spendMin = spendLow - MARGIN * (Math.max(...trainSpend) - spendLow);
+const spendMax = Math.max(...trainSpend) + MARGIN * (Math.max(...trainSpend) - spendLow);
+const visitMin = visitLow - MARGIN * (Math.max(...trainVisits) - visitLow);
+const visitMax = Math.max(...trainVisits) + MARGIN * (Math.max(...trainVisits) - visitLow);
 
-// Grid resolution follows the mount's pixel aspect so each cell renders ~square.
-// Dense enough (per spec: 100x100-200x200) that the boundary reads as a smooth
-// frontier rather than a staircase-stepped mesh.
-const gridCols = 130;
-const gridRows = Math.max(36, Math.round(gridCols * (size.height / size.width)));
-const cellPx = (size.width - 150) / gridCols;
-// Squares overlap heavily (each cell covered by several neighbors) so the
-// per-square alpha compounds into a flat, seamless wash instead of a visible
-// grid of tile edges; the per-square opacity below is lowered to compensate.
-const cellRadius = Math.ceil(cellPx * 2.4);
-
-const regionPoints = segments.map(() => []);
-for (let i = 0; i < gridCols; i++) {
-  const spend = spendMin + ((i + 0.5) * (spendMax - spendMin)) / gridCols;
-  const spendZ = (spend - spendMean) / spendSd;
-  for (let j = 0; j < gridRows; j++) {
-    const visits = visitMin + ((j + 0.5) * (visitMax - visitMin)) / gridRows;
-    const visitZ = (visits - visitMean) / visitSd;
-    const predicted = knnPredict(spendZ, visitZ, -1);
-    regionPoints[predicted].push([spend, visits]);
+// Region fill: one thin vertical strip per mesh column and class run. A run ends at the
+// bisected class change, so the frontier is exact vertically and only steps by a strip
+// width (a few pixels) sideways.
+const regionLines = classNames.map(() => []);
+const rowStep = (visitMax - visitMin) / MESH_ROWS;
+for (let i = 0; i < MESH_COLS; i++) {
+  const spend = spendMin + ((i + 0.5) * (spendMax - spendMin)) / MESH_COLS;
+  let current = knnPredict(spend, visitMin, -1);
+  let runStart = visitMin;
+  for (let j = 1; j <= MESH_ROWS; j++) {
+    const visits = visitMin + j * rowStep;
+    const predicted = knnPredict(spend, visits, -1);
+    if (predicted === current) continue;
+    let lo = visits - rowStep;
+    let hi = visits;
+    for (let step = 0; step < 9; step++) {
+      const mid = (lo + hi) / 2;
+      if (knnPredict(spend, mid, -1) === current) lo = mid;
+      else hi = mid;
+    }
+    const boundary = (lo + hi) / 2;
+    regionLines[current].push([spend, runStart], [spend, boundary], { x: spend, y: null });
+    runStart = boundary;
+    current = predicted;
   }
+  regionLines[current].push([spend, runStart], [spend, visitMax], { x: spend, y: null });
 }
 
-// --- Chart -------------------------------------------------------------------
-const regionSeries = segments.map((segment, classIndex) => ({
-  type: "scatter",
-  name: segment.name + " region",
-  data: regionPoints[classIndex],
-  marker: {
-    symbol: "square",
-    radius: cellRadius,
-    fillColor: Highcharts.color(t.palette[classIndex]).setOpacity(0.035).get(),
-    lineWidth: 0,
-  },
+// Opaque tints (class color mixed into the page color) keep overlapping strips seamless
+const tint = (color) => Highcharts.color(t.pageBg).tweenTo(Highcharts.color(color), REGION_TINT);
+const stripWidth = (1.25 * (window.ANYPLOT_SIZE.width - 150)) / MESH_COLS;
+
+const regionSeries = classNames.map((name, c) => ({
+  type: "line",
+  name: name + " region",
+  data: regionLines[c],
+  color: tint(t.palette[c]),
+  lineWidth: stripWidth,
+  linecap: "butt",
+  cropThreshold: Infinity,
+  marker: { enabled: false },
   enableMouseTracking: false,
   showInLegend: false,
+  states: { hover: { enabled: false }, inactive: { enabled: false } },
+}));
+
+const circleMarker = { symbol: "circle", radius: 6, lineWidth: 1, lineColor: t.pageBg };
+const trainingSeries = classNames.map((name, c) => ({
+  type: "scatter",
+  name,
+  color: t.palette[c],
+  marker: circleMarker,
+  data: rows.flatMap((_, i) => (trainClass[i] === c && trainPredicted[i] === c ? [[trainSpend[i], trainVisits[i]]] : [])),
   states: { hover: { enabled: false } },
 }));
 
-const trainingSeries = segments.map((segment, classIndex) => {
-  const data = [];
-  for (let i = 0; i < trainClass.length; i++) {
-    if (trainClass[i] !== classIndex) continue;
-    const correct = trainPredicted[i] === trainClass[i];
-    data.push({
-      x: trainSpend[i],
-      y: trainVisits[i],
-      marker: correct
-        ? { symbol: "circle", radius: 6, lineWidth: 1, lineColor: t.pageBg }
-        : { symbol: "diamond", radius: 8, lineWidth: 2, lineColor: t.ink },
-    });
-  }
-  return {
-    type: "scatter",
-    name: segment.name,
-    color: t.palette[classIndex],
-    marker: { symbol: "circle", radius: 6, lineWidth: 1, lineColor: t.pageBg },
-    data,
-    states: { hover: { enabled: false } },
-  };
-});
+const missedSeries = {
+  type: "scatter",
+  name: "Misclassified (true class color)",
+  color: t.inkSoft,
+  marker: { symbol: "diamond", radius: 8, lineWidth: 2, lineColor: t.ink, fillColor: t.inkSoft },
+  data: rows.flatMap((_, i) =>
+    trainPredicted[i] === trainClass[i]
+      ? []
+      : [{ x: trainSpend[i], y: trainVisits[i], marker: { fillColor: t.palette[trainClass[i]] } }],
+  ),
+  states: { hover: { enabled: false } },
+};
 
 Highcharts.chart("container", {
+  palette: { colorScheme: t.theme },
   chart: {
     type: "scatter",
     backgroundColor: "transparent",
@@ -158,11 +178,11 @@ Highcharts.chart("container", {
     style: { color: t.ink, fontSize: "22px", fontWeight: "600" },
   },
   subtitle: {
-    text: "5-NN decision regions · diamonds mark leave-one-out misclassifications",
+    text: `${kNeighbors}-NN decision regions · diamonds mark leave-one-out misclassifications`,
     style: { color: t.inkSoft, fontSize: "14px" },
   },
   xAxis: {
-    title: { text: "Monthly Spend ($)", style: { color: t.inkSoft, fontSize: "16px" } },
+    title: { text: SPEND, style: { color: t.inkSoft, fontSize: "16px" } },
     min: spendMin,
     max: spendMax,
     startOnTick: false,
@@ -173,7 +193,7 @@ Highcharts.chart("container", {
     labels: { style: { color: t.inkSoft, fontSize: "14px" } },
   },
   yAxis: {
-    title: { text: "Visits per Month", style: { color: t.inkSoft, fontSize: "16px" } },
+    title: { text: VISITS, style: { color: t.inkSoft, fontSize: "16px" } },
     min: visitMin,
     max: visitMax,
     startOnTick: false,
@@ -193,5 +213,5 @@ Highcharts.chart("container", {
   plotOptions: {
     series: { animation: false },
   },
-  series: [...regionSeries, ...trainingSeries],
+  series: [...regionSeries, ...trainingSeries, missedSeries],
 });
