@@ -140,17 +140,6 @@ const pointAt = (bearing, radiusFrac) => {
 // the data-bound series below use (yAxis increases upward, so flip y).
 const toAxisXY = ([sx, sy]) => [sx - chart.plotLeft, chart.plotTop + chart.plotHeight - sy];
 
-// Convert a palette hex color to rgba so overlapping markers can be given a
-// slight fill translucency without losing the category color.
-const hexToRgba = (hex, alpha) => {
-  const clean = hex.replace("#", "");
-  const value = parseInt(clean, 16);
-  const r = (value >> 16) & 255;
-  const g = (value >> 8) & 255;
-  const b = value & 255;
-  return `rgba(${r}, ${g}, ${b}, ${alpha})`;
-};
-
 // Subtle radial tint behind the grid — lifts the chrome beyond a flat plane
 // without competing with the data. Low alpha throughout so it reads as a
 // faint glow, not a filled disc.
@@ -160,8 +149,8 @@ chart.renderer
     fill: {
       radialGradient: { cx: 0.5, cy: 0.5, r: 0.5 },
       stops: [
-        [0, hexToRgba(t.elevatedBg, 0.4)],
-        [1, hexToRgba(t.elevatedBg, 0)],
+        [0, Highcharts.color(t.elevatedBg).setOpacity(0.4).get()],
+        [1, Highcharts.color(t.elevatedBg).setOpacity(0).get()],
       ],
     },
     zIndex: 0,
@@ -222,7 +211,7 @@ const series = periods.map((name, categoryIndex) => {
       radius: 6,
       lineColor: t.pageBg,
       lineWidth: 1,
-      fillColor: hexToRgba(color, 0.85),
+      fillColor: Highcharts.color(color).setOpacity(0.85).get(),
     },
     data: points,
   };
