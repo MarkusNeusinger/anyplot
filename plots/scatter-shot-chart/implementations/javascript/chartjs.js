@@ -8,10 +8,12 @@
 const t = window.ANYPLOT_TOKENS;
 
 // Constants: NBA half-court geometry (feet), basket at (BX, BY), baseline at y = 0
-const BX = 0, BY = 4;
+const BX = 0;
+const BACKBOARD_Y = 4;  // backboard sits 4 ft from the baseline
+const BY = BACKBOARD_Y + 1.25;  // rim centre 1.25 ft in front of the backboard
 const C3X = 22;
 const TP_R = 23.75;
-const FT_Y = BY + 15;
+const FT_Y = BACKBOARD_Y + 15;  // free-throw line is 15 ft from the backboard
 const C3Y = BY + Math.sqrt(TP_R * TP_R - C3X * C3X);
 // Marker radius encodes shot type
 const TYPE_RADIUS = { "free-throw": 4, "2-pointer": 5.5, "3-pointer": 7 };
@@ -61,7 +63,7 @@ const data = Array.from({ length: 350 }, () => {
   } else if (z < 0.63) {
     // Above-the-break three
     const a = Math.PI * 0.10 + lcg() * Math.PI * 0.80;
-    const d = TP_R + randn(0, 0.8);
+    const d = TP_R + Math.abs(randn(0, 0.8));
     x = Math.max(-24.5, Math.min(24.5, BX + d * Math.cos(a)));
     y = Math.max(0.3, Math.min(32, BY + d * Math.sin(a)));
     made = lcg() < 0.35;
@@ -127,7 +129,7 @@ const courtDatasets = [
   // Restricted area arc, basket ring and backboard
   courtLine(arcPts(BX, BY, 4, 0, Math.PI)),
   courtLine(arcPts(BX, BY, 0.75, 0, 2 * Math.PI, 40)),
-  courtLine([{ x: -3, y: 0.5 }, { x: 3, y: 0.5 }]),
+  courtLine([{ x: -3, y: BACKBOARD_Y }, { x: 3, y: BACKBOARD_Y }]),
 ];
 
 const made = data.filter((d) => d[MADE]);
