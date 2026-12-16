@@ -71,6 +71,21 @@ transitions.forEach((tr, i) => {
   tr.x = FIRST_ARROW_X + i * ARROW_GAP;
 });
 
+// Arrowhead symbols whose tip sits exactly on the point (the built-in triangles
+// are centered on it), so each arrow ends on the level it points to.
+Highcharts.SVGRenderer.prototype.symbols.tipDown = (x, y, w, h) => [
+  ["M", x, y - h / 2],
+  ["L", x + w, y - h / 2],
+  ["L", x + w / 2, y + h / 2],
+  ["Z"],
+];
+Highcharts.SVGRenderer.prototype.symbols.tipUp = (x, y, w, h) => [
+  ["M", x, y + (3 * h) / 2],
+  ["L", x + w, y + (3 * h) / 2],
+  ["L", x + w / 2, y + h / 2],
+  ["Z"],
+];
+
 // One line series per spectral region and direction; a null point between two
 // transitions keeps their segments apart. The marker on the target point is
 // the arrowhead. Color follows the wavelength's region, the dash the direction.
@@ -103,7 +118,7 @@ const transitionSeries = families.map((family) => {
         y: tr.to,
         marker: {
           enabled: true,
-          symbol: tr.emission ? "triangle-down" : "triangle",
+          symbol: tr.emission ? "tipDown" : "tipUp",
           radius: focal ? 12 : 9,
           fillColor: family.region.color,
           lineWidth: 0,
