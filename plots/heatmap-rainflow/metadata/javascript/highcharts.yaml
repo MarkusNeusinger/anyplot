@@ -2,55 +2,54 @@ library: highcharts
 language: javascript
 specification_id: heatmap-rainflow
 created: '2026-08-25T01:05:42Z'
-updated: '2026-08-25T01:24:05Z'
+updated: '2026-12-16T19:15:43Z'
 generated_by: claude-sonnet
-workflow_run: 32795766287
+workflow_run: 49880589260
 issue: 4465
-language_version: 22.23.2
-library_version: 12.6.0
+language_version: 22.23.5
+library_version: 13.1.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-rainflow/javascript/highcharts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-rainflow/javascript/highcharts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-rainflow/javascript/highcharts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-rainflow/javascript/highcharts/plot-dark.html
-quality_score: 77
+quality_score: 87
 review:
   strengths:
   - Genuine four-point rainflow counting over a seeded variable-amplitude strut signal
     produces the matrix
+  - Stacked column series (one per amplitude bin, per-point colors, zero padding)
+    let Highcharts itself draw the 20x20 matrix with the core bundle
+  - Count ramp follows the theme's imprint_seq fields stops on a log scale, with a
+    matching titled colorbar
   - Empty bins transparent with grid outlines plus a '0 cycles' swatch keep rare bins
-    apart from empty ones
-  - 'A thick outline and a ''Peak: 118 cycles'' label make the densest cell the focal
-    point in both themes'
+    apart from empty ones in both themes
+  - The peak bin's count is printed inside its outlined cell, a clear focal point
+  - Tooltip formatter reports each bin's amplitude range, mean range and count in
+    the HTML
   weaknesses:
-  - 'VQ-07 (both): the count ramp uses the two-stop t.seq (#009E73 → #4467A3), the
-    same in both themes, instead of an Imprint sequential ramp with per-theme stops
-    → the theme''s imprint_seq fields stops from t.seqFields. Likely cause: SEQ_LO/SEQ_HI
-    built from t.seq[0]/t.seq[1].'
-  - 'CQ-01 (code): drawAll() (line 166), run from chart.events.load and redraw, holds
-    the whole chart (cells, axes, labels, colorbar) → hand the data to a series and
-    keep the remaining code at the top level. Likely cause: the whole chart drawn
-    inside a load callback.'
-  - 'LM-01 (code): the file draws the data with chart.renderer.rect in drawAll (lines
-    166-336) beside an invisible scatter series → hand the counts to a Highcharts
-    series, e.g. stacked columns with per-point color, one series per amplitude bin.
-    Likely cause: the renderer workaround for the missing heatmap module.'
-  - 'Suggestion: the ''Peak: 118 cycles'' label sits five rows above the peak cell;
-    a leader that reaches the outlined cell would tie them together.'
+  - 'Suggestion: set xAxis minPadding/maxPadding to 0 (or drop the column pointRange
+    padding) so the y-axis line and the x-axis ends meet the matrix edge instead of
+    floating about half a cell beside it.'
+  - 'Suggestion: the short numeric mean ticks fit unrotated; dropping the -40° rotation
+    would read more calmly.'
+  - 'Suggestion: on the light render the ink outline of the peak cell is low-contrast
+    against its near-black fill; the in-cell count carries the highlight, a page-colored
+    inner ring would make the outline itself read too.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1.
-      Chrome: title 'Suspension-Strut Rainflow Matrix · heatmap-rainflow · javascript · highcharts · anyplot.ai' with a subtitle (1290 cycles across 20x20 bins); y-axis 'Cycle amplitude, half-range (kN)' ticks 0.0-23.3; x-axis 'Cycle mean load (kN)' with -40 degree tick labels -9.5 ... 31.7 at bin edges; colorbar 'Cycle count (log scale)' with ticks 1.0, 10, 100, 118 and a '0 cycles' swatch; all readable.
-      Data: 20x20 inset cells on a two-stop green (#009E73) to blue (#4467A3) log ramp; dense bottom row blue, sparse green tail up to ~22 kN around a mean of 10-14 kN; empty bins with grey outlines; peak cell outlined thickly in ink with a 'Peak: 118 cycles' label five rows above.
+      Chrome: title 'Suspension-Strut Rainflow Matrix · heatmap-rainflow · javascript · highcharts · anyplot.ai' in dark ink with a subtitle (1290 cycles across 20x20 bins); y-axis 'Cycle amplitude, half-range (kN)' ticks 0.0-23.3 at every 4th bin edge; x-axis 'Cycle mean load (kN)' with -40° tick labels -9.5 ... 31.7 at bin edges; colorbar 'Cycle count (log scale)' with labels 1.0, 10, 118 set clear of the bar and a '0 cycles' swatch; all readable.
+      Data: 20x20 cells on the light imprint_seq fields ramp (light green → teal → blue → deep purple, log scale); dense bottom row deep blue/purple, a sparse green tail rising to ~22 kN around a mean of 10-14 kN, a few isolated low-count bins; empty bins transparent with grid outlines; peak cell outlined in ink with a bold '118' inside. The axis line sits about half a cell left of the matrix (column axis padding).
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: all text in light ink and readable; no dark-on-dark.
-      Data: the same green-to-blue cell colors as the light render (the ramp does not take the dark theme's stops); the peak outline switches to light ink.
+      Chrome: title, subtitle, axis titles, ticks and colorbar labels in light ink, all readable; no dark-on-dark.
+      Data: same cell layout; the ramp takes the dark theme's fields stops (olive → green → teal → pale lavender), so low-count olive cells stay apart from the empty near-black bins and the dense bottom row is brightest; peak cell outlined in light ink with a dark bold '118'.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -58,26 +57,28 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title ~16 px, axis titles 16 px, ticks 14 px, colorbar labels 13
-          px; readable in both themes
+        comment: Title ~19 px, axis titles 16 px, ticks 14 px, colorbar labels 13-14
+          px, all set explicitly; readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collides with text or cells
+        comment: No text collides with text or cells; the in-cell '118' label fits
+          its cell
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 20x20 cells clearly visible in both themes
+        comment: 20x20 cells clearly visible; the faint low-count cells (light green
+          on light, olive on dark) still stand apart from the page
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Lightness-ordered ramp, no red-green signal
+        comment: Lightness-ordered ramp in both themes, no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
@@ -93,11 +94,11 @@ review:
           units given'
       - id: VQ-07
         name: Palette Compliance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: 'Two-stop t.seq ramp (#009E73 to #4467A3), identical in both themes,
-          instead of the theme''s imprint_seq fields stops (defect line)'
+        passed: true
+        comment: 'Cells and colorbar interpolate t.seqFields (imprint_seq fields stops)
+          per theme; backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
       score: 11
       max: 20
@@ -106,23 +107,24 @@ review:
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: false
-        comment: Informative subtitle, weighted title, titled log colorbar with a
-          separate '0 cycles' swatch
+        passed: true
+        comment: 'Above baseline: informative subtitle with the cycle total, weighted
+          title, titled log colorbar with a separate ''0 cycles'' swatch'
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 2
         max: 6
-        passed: false
-        comment: Inset cell gaps, outlined empty bins, colorbar aligned with the plot
-          top
+        passed: true
+        comment: Page-colored cell borders separate occupied bins, but the column
+          x-axis padding leaves the y-axis line and the axis ends floating about half
+          a cell off the matrix; nothing beyond the baseline overall
       - id: DE-03
         name: Data Storytelling
-        score: 3
+        score: 4
         max: 6
-        passed: false
-        comment: 'The peak cell is outlined thickly in ink and named by a ''Peak:
-          118 cycles'' label'
+        passed: true
+        comment: The peak bin carries its count in bold inside the cell plus a thick
+          ink outline, a focal point the implementation chose itself
     spec_compliance:
       score: 15
       max: 15
@@ -132,20 +134,22 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Binned rainflow matrix as a heatmap
+        comment: Binned rainflow matrix drawn as a heatmap of colored cells
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Amplitude on y, mean on x, units, log colormap, colorbar naming the
-          count, distinct zero bins, ticks at bin edges
+        comment: Amplitude on y, mean on x, kN units, sequential log ramp, colorbar
+          naming the count, transparent zero bins with a '0 cycles' key, ticks at
+          bin edges (C1-C4 met)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Every cell at its bin; ticks at bin edges
+        comment: Every cell at its amplitude/mean bin; tick labels sit at the bin
+          edges they name
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -162,30 +166,32 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Dense low-amplitude band, sparse tail, outliers, empty bins
+        comment: Dense low-amplitude band, sparse high-amplitude tail, isolated outliers,
+          empty bins, half-cycles from the residual
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Suspension-strut load history with real rainflow counting
+        comment: Suspension-strut load history with genuine four-point rainflow counting
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Plausible amplitudes and cycle totals for a strut
+        comment: 12 kN preload, amplitudes up to ~23 kN and 1290 cycles over 4000
+          samples are plausible for a strut; checked against the data code
     code_quality:
-      score: 7
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 0
+        score: 3
         max: 3
-        passed: false
-        comment: drawAll(), the chart.events load/redraw callback, holds the whole
-          chart (defect line)
+        passed: true
+        comment: Top to bottom; rainflow helpers sit in the Data block, short color
+          helpers above first use
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -203,49 +209,46 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Rainflow, binning and interpolation are short; the core bundle has
-          no heatmap
+        comment: Rainflow and binning are short; the renderer colorbar stands in for
+          colorAxis, which lives in a module that is not loaded
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Highcharts.chart('container'), animation off
+        comment: Highcharts.chart('container'), animation off, palette.colorScheme
+          pinned
     library_mastery:
-      score: 0
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 0
+        score: 4
         max: 5
-        passed: false
-        comment: 'The file draws the data: chart.renderer rects in drawAll beside
-          an invisible scatter (defect line)'
+        passed: true
+        comment: Stacked column series, one per amplitude bin, with per-point color/border,
+          pointPadding/groupPadding 0 and reversedStacks false, carry the matrix in
+          the core bundle; native axes with label formatters
       - id: LM-02
         name: Distinctive Features
-        score: 0
+        score: 2
         max: 5
-        passed: false
-        comment: The file draws the data, so no LM credit
+        passed: true
+        comment: Per-point dataLabels on the peak and a tooltip formatter giving each
+          bin's ranges and count in the HTML
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-61624e3655
-  last_kept:
-    pr: 22440
-    code: regression
-    note: '#22440 was kept because the review found it worse than the live version
-      here: The colorbar''s thick tick marks now run into the first character of their
-      labels, which were clear before (colorbar labels 118, 100, 10, 1.0 and ''0 cycles'',
-      both renders). Keep these as the live version has them.'
-  drawn_by_file: file
+  rendered_at: '2026-12-16T19:11:43Z'
 impl_tags:
   dependencies: []
   techniques:
   - colorbar
-  - annotations
   - manual-ticks
+  - annotations
   - hover-tooltips
+  - html-export
   patterns:
   - data-generation
   - matrix-construction
@@ -254,3 +257,4 @@ impl_tags:
   - binning
   styling:
   - custom-colormap
+  - edge-highlighting
