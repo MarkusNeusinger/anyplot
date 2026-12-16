@@ -12,44 +12,44 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/sunburst-
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/sunburst-basic/javascript/highcharts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/sunburst-basic/javascript/highcharts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/sunburst-basic/javascript/highcharts/plot-dark.html
-quality_score: 76
+quality_score: 75
 review:
   strengths:
   - 'Correct three-level sunburst: every service and environment arc nested inside
     its parent''s span, rings separated by gap bands'
-  - 'Branch-consistent color: each category''s Imprint hue, lightened per ring, #009E73
-    first, identical in both themes'
+  - 'Branch-consistent Imprint colors: #009E73 Compute first, tints per ring, identical
+    in both themes'
   - Label ink chosen from fill luminance, readable on every fill in both themes
-  - Grand total in the hole as the root reading
   weaknesses:
   - 'VQ-01 (both): Analytics Warehouse and Load Balancers labels and the ring-3 environment
-    labels shrink to about 8-10px, below the 14px label reference → about 12-14px
-    (+3 to +5 px). Likely cause: minFontSize 9 (ring 2) and 8 (ring 3) in the drawWedge
-    calls.'
-  - 'VQ-05 (both): the sunburst covers only about 57% of the canvas, with roughly
-    300 px empty bands above and below → enlarge it to fill the square canvas. Likely
-    cause: margins 130/70/140/140 and outer radii of 0.67·maxR and 0.82·maxR.'
+    labels shrink to about 9-10px, below the 14px label reference, and read small
+    beside the 22px ring-1 labels → about 12-15px (+3 to +5 px). Likely cause: minFontSize
+    9 (ring 2) and 8 (ring 3) and base size 10 in the drawWedge calls.'
+  - 'VQ-05 (both): the rings sit in the middle of the square canvas with empty bands
+    of roughly 400px above and 500px below → enlarge the outer radius to fill the
+    canvas below the subtitle. Likely cause: margins 130/70/140/140 and ring radii
+    as small shares of maxR.'
   - 'CQ-01 (code): line 163 `function drawWedge` (about 33 lines) holds every wedge,
-    tooltip and label drawing of all three rings → write the drawing out in the ring
-    loops. Likely cause: a shared drawing helper.'
-  - 'LM-01 (code): every data mark is drawn with chart.renderer.arc() (lines 163-194)
-    beside an empty `series: []` (line 127), so Highcharts draws none of the data
-    → three core `type: "pie"` series with `size`/`innerSize` per ring and per-point
-    colors. Likely cause: the sunburst module is not loaded and the renderer was used
-    instead of the core pie series.'
+    tooltip and label drawing of all three rings → write the drawing out where the
+    rings are built. Likely cause: a shared drawing helper.'
+  - 'LM-01 (code): every data mark is drawn with chart.renderer.arc() in drawWedge
+    (lines 163-194) beside an empty `series: []` (line 127), so Highcharts draws none
+    of the data → three core `type: "pie"` series with `size`/`innerSize` per ring
+    and per-point colors. Likely cause: the sunburst module is not loaded and the
+    renderer was used instead of the core pie series.'
   - 'Suggestion: radially oriented labels in ring 2 would let long service names fit
     narrow wedges at a larger size.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: bold dark title "sunburst-basic · javascript · highcharts · anyplot.ai" and a long grey subtitle naming the three rings, the unit and 'arc angle ∝ spend'; centre hole reads "$2,385K / total spend / year". No axes or grid. All readable.
-      Data: three concentric rings with page-colored gap bands. Ring 1: Compute #009E73, Storage lavender, Networking blue, Databases ochre with bold labels. Ring 2: 14 services as tints of their branch hue; Analytics Warehouse and Load Balancers shrink to about 9px, VPN Gateways, Search Index and CI/CD Runners unlabeled. Ring 3: Compute's 8 environments as lighter tints with about 10px labels, Inference and Windows unlabeled. The drawing occupies only about the middle 57% of the canvas, with wide empty bands above and below.
+      Chrome: bold dark title "sunburst-basic · javascript · highcharts · anyplot.ai" and a long grey subtitle naming the three rings, unit and 'arc angle ∝ spend'; centre hole reads "$2,385K / total spend / year". No axes or grid. All readable.
+      Data: three concentric rings with page-colored gap bands. Ring 1: Compute #009E73, Storage lavender, Networking blue, Databases ochre with bold labels. Ring 2: services as tints of the branch hue; Analytics Warehouse and Load Balancers at about 9px; VPN Gateways, Search Index and CI/CD Runners unlabeled. Ring 3: Compute's environments as lighter tints with about 10px labels; Inference and Windows unlabeled. The drawing occupies only the middle of the canvas, with wide empty bands above and below.
       Legibility verdict: PASS (small ring-2/3 labels)
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
       Chrome: title, subtitle and centre total in light ink, readable; separators switch to the dark page color.
-      Data: wedge colors identical to the light render; segment labels keep their fill-derived ink and read on every fill; no dark-on-dark text. Brand green clearly visible.
+      Data: wedge colors identical to the light render; labels keep fill-derived ink and read on every fill; no dark-on-dark text; brand green clearly visible.
       Legibility verdict: PASS (small ring-2/3 labels)
   criteria_checklist:
     visual_quality:
@@ -61,50 +61,49 @@ review:
         score: 6
         max: 8
         passed: true
-        comment: Title, subtitle and root labels clear; Analytics Warehouse, Load
-          Balancers and the ring-3 labels shrink to about 8-10px and read small (defect
-          line)
+        comment: Ring-2 labels such as Analytics Warehouse and Load Balancers and
+          all ring-3 labels shrink to about 9-10px, below the 14px label reference
+          (defect line)
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collides with text or separators
+        comment: No text collisions
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: All wedges visible with page-colored strokes in both themes
+        comment: All wedges visible with page-colored strokes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Distinct Imprint hues plus direct labels; luminance-derived label
-          ink
+        comment: Distinct Imprint hues plus direct labels
       - id: VQ-05
         name: Layout & Canvas
         score: 2
         max: 4
-        passed: false
-        comment: The rings span only about 57% of the canvas, with wide empty bands
+        passed: true
+        comment: The rings occupy only the middle of the canvas, with wide empty bands
           above and below (defect line)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: No axes; subtitle names the levels, unit and angle mapping
+        comment: No axes; subtitle names levels, unit and angle mapping
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
         comment: 'Compute #009E73 first, canonical order, tints per branch, identical
-          in both themes; correct backgrounds'
+          in both themes; correct surfaces'
     design_excellence:
-      score: 11
+      score: 10
       max: 20
       items:
       - id: DE-01
@@ -118,14 +117,13 @@ review:
         score: 3
         max: 6
         passed: true
-        comment: Gap bands between rings and shrink-to-fit labels; the empty canvas
-          bands hold it back
+        comment: Gap bands between rings and shrink-to-fit labels
       - id: DE-03
         name: Data Storytelling
-        score: 3
+        score: 2
         max: 6
-        passed: true
-        comment: Grand total in the hole as the root reading
+        passed: false
+        comment: Data displayed, no chosen emphasis
     spec_compliance:
       score: 15
       max: 15
@@ -141,19 +139,19 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: C1-C5 met; unlabeled thin segments are permitted
+        comment: 'C1-C5 met: all major segments labelled; unlabeled ones are thin'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Angles proportional, children nested in parent spans
+        comment: Angles proportional, children nested
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title exact; direct labels serve as the key
+        comment: Mandated title exact; direct labels
     data_quality:
       score: 15
       max: 15
@@ -163,19 +161,19 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Uneven-depth hierarchy, 23 leaves
+        comment: Uneven-depth hierarchy with very different sizes
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: 'Cloud infrastructure spend: neutral and plausible'
+        comment: 'Cloud infrastructure spend: neutral and real'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked the sums: 950 + 555 + 315 + 565 = $2,385K as shown'
+        comment: 'Checked: 950 + 555 + 315 + 565 = $2,385K as shown'
     code_quality:
       score: 9
       max: 10
@@ -204,7 +202,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity; real SVG title tooltips and hover dimming
+        comment: Appropriate complexity
       - id: CQ-05
         name: Output & API
         score: 1
@@ -220,8 +218,8 @@ review:
         score: 0
         max: 5
         passed: false
-        comment: 'The file draws the data with chart.renderer.arc() beside an empty
-          series: [] (route: file) (defect line)'
+        comment: 'The file draws the data with chart.renderer.arc() beside series:
+          [] (route: file) (defect line)'
       - id: LM-02
         name: Distinctive Features
         score: 0
@@ -232,13 +230,11 @@ review:
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-61624e3655
   last_kept:
-    pr: 22568
+    pr: 22601
     code: regression
-    note: '#22568 was kept because the review found it worse than the live version
-      here: The new ''Search Index'' label crosses its separator into the Cache wedge;
-      the predecessor kept every label inside its own segment (C4) (ring 2 near 12
-      o''clock, both renders); The new ''Windows'' label spills past its thin outer
-      wedge onto the page, partly dark-on-dark (ring 3 near 5 o''clock, dark render).
+    note: '#22601 was kept because the review found it worse than the live version
+      here: The Analytics Warehouse wedge (7.3% of spend) lost its label, which the
+      predecessor showed at about 9px (Databases branch, middle ring, both renders).
       Keep these as the live version has them.'
   drawn_by_file: no_data
 impl_tags:
