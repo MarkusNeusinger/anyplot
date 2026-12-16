@@ -6,58 +6,47 @@
 //# anyplot-orientation: landscape
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic) ----------------------------------------
-// Ozone readings at 10 monitoring stations. Bounds are asymmetric because the
-// instrument's detection ceiling clips high excursions more than low ones.
-const stations = [
-  "Riverside", "Lakeview", "Hillcrest", "Downtown", "Northgate",
-  "Eastport", "Westfield", "Southbay", "Midtown", "Parkside",
+// Columns: set these to your data's column names
+const STATION = "Monitoring Station"; // role: x
+const MEDIAN = "Ozone Concentration (ppb)"; // role: y
+const ERR_LOWER = "Error below median (ppb)"; // role: error_lower
+const ERR_UPPER = "Error above median (ppb)"; // role: error_upper
+
+// Data: ozone readings at 10 stations; the 10th-90th percentile bounds are
+// asymmetric because the instrument's detection ceiling clips high excursions.
+const data = [
+  { [STATION]: "Riverside", [MEDIAN]: 42, [ERR_LOWER]: 6, [ERR_UPPER]: 11 },
+  { [STATION]: "Lakeview", [MEDIAN]: 38, [ERR_LOWER]: 4, [ERR_UPPER]: 7 },
+  { [STATION]: "Hillcrest", [MEDIAN]: 55, [ERR_LOWER]: 9, [ERR_UPPER]: 14 },
+  { [STATION]: "Downtown", [MEDIAN]: 61, [ERR_LOWER]: 12, [ERR_UPPER]: 9 },
+  { [STATION]: "Northgate", [MEDIAN]: 47, [ERR_LOWER]: 5, [ERR_UPPER]: 13 },
+  { [STATION]: "Eastport", [MEDIAN]: 35, [ERR_LOWER]: 3, [ERR_UPPER]: 6 },
+  { [STATION]: "Westfield", [MEDIAN]: 58, [ERR_LOWER]: 10, [ERR_UPPER]: 16 },
+  { [STATION]: "Southbay", [MEDIAN]: 44, [ERR_LOWER]: 7, [ERR_UPPER]: 10 },
+  { [STATION]: "Midtown", [MEDIAN]: 51, [ERR_LOWER]: 8, [ERR_UPPER]: 12 },
+  { [STATION]: "Parkside", [MEDIAN]: 39, [ERR_LOWER]: 4, [ERR_UPPER]: 8 },
 ];
-const ozoneLevels = [42, 38, 55, 61, 47, 35, 58, 44, 51, 39]; // ppb, median reading
-const lowerBounds = [6, 4, 9, 12, 5, 3, 10, 7, 8, 4]; // ppb below median (10th pct)
-const upperBounds = [11, 7, 14, 9, 13, 6, 16, 10, 12, 8]; // ppb above median (90th pct)
 
-const lowerValues = ozoneLevels.map((v, i) => v - lowerBounds[i]);
-const upperValues = ozoneLevels.map((v, i) => v + upperBounds[i]);
-const rangePad = (Math.max(...upperValues) - Math.min(...lowerValues)) * 0.08;
+// Plot: reads only data and the constants above
+const stations = data.map((d) => d[STATION]);
+const lows = data.map((d) => d[MEDIAN] - d[ERR_LOWER]);
+const highs = data.map((d) => d[MEDIAN] + d[ERR_UPPER]);
+const rangePad = (Math.max(...highs) - Math.min(...lows)) * 0.08;
+const capHalf = 0.12; // cap half-width in category units
 
-// --- Custom whiskers ---------------------------------------------------------
-// The core bundle has no errorbar series (that lives in highcharts-more, which
-// is not loaded), so the asymmetric whiskers are drawn with the renderer,
-// positioned through the real axis-to-pixel mapping on every chart render.
-const capHalfWidth = 10;
+// One null-separated line series: per station the arm and both caps
+const whiskerPoints = data.flatMap((_, i) => [
+  [i, lows[i]], [i, highs[i]], null,
+  [i - capHalf, highs[i]], [i + capHalf, highs[i]], null,
+  [i - capHalf, lows[i]], [i + capHalf, lows[i]], null,
+]).map((p) => (p === null ? { x: null, y: null } : { x: p[0], y: p[1] }));
 
-const drawErrorBars = (chart) => {
-  if (chart.errorBarGroup) chart.errorBarGroup.destroy();
-  const group = chart.renderer.g("error-bars").add();
-  const xAxis = chart.xAxis[0];
-  const yAxis = chart.yAxis[0];
-
-  stations.forEach((_, i) => {
-    const xPixel = xAxis.toPixels(i);
-    const yTop = yAxis.toPixels(upperValues[i]);
-    const yBottom = yAxis.toPixels(lowerValues[i]);
-
-    [
-      ["M", xPixel, yTop, "L", xPixel, yBottom],
-      ["M", xPixel - capHalfWidth, yTop, "L", xPixel + capHalfWidth, yTop],
-      ["M", xPixel - capHalfWidth, yBottom, "L", xPixel + capHalfWidth, yBottom],
-    ].forEach((path) => {
-      chart.renderer.path(path).attr({ "stroke-width": 2.5, stroke: t.palette[0] }).add(group);
-    });
-  });
-
-  chart.errorBarGroup = group;
-};
-
-// --- Chart -------------------------------------------------------------------
 Highcharts.chart("container", {
+  palette: { colorScheme: t.theme },
   chart: {
-    type: "scatter",
     backgroundColor: "transparent",
     animation: false,
     style: { fontFamily: "inherit" },
-    events: { render: function () { drawErrorBars(this); } },
   },
   credits: { enabled: false },
   colors: t.palette,
@@ -74,14 +63,14 @@ Highcharts.chart("container", {
     lineColor: t.inkSoft,
     tickColor: t.inkSoft,
     labels: { style: { color: t.inkSoft, fontSize: "14px" } },
-    title: { text: "Monitoring Station", style: { color: t.inkSoft, fontSize: "16px" } },
+    title: { text: STATION, style: { color: t.inkSoft, fontSize: "16px" } },
   },
   yAxis: {
-    min: Math.floor(Math.min(...lowerValues) - rangePad),
-    max: Math.ceil(Math.max(...upperValues) + rangePad),
+    min: Math.floor(Math.min(...lows) - rangePad),
+    max: Math.ceil(Math.max(...highs) + rangePad),
     gridLineColor: t.grid,
     labels: { style: { color: t.inkSoft, fontSize: "14px" } },
-    title: { text: "Ozone Concentration (ppb)", style: { color: t.inkSoft, fontSize: "16px" } },
+    title: { text: MEDIAN, style: { color: t.inkSoft, fontSize: "16px" } },
   },
   legend: { enabled: false },
   tooltip: {
@@ -90,17 +79,32 @@ Highcharts.chart("container", {
     style: { color: t.ink, fontSize: "14px" },
     formatter: function () {
       const i = this.point.index;
-      return `<b>${stations[i]}</b><br/>Median: ${ozoneLevels[i]} ppb<br/>` +
-        `10th–90th pct: ${lowerValues[i]}–${upperValues[i]} ppb`;
+      return `<b>${stations[i]}</b><br/>Median: ${data[i][MEDIAN]} ppb<br/>` +
+        `10th–90th pct: ${lows[i]}–${highs[i]} ppb`;
     },
   },
   plotOptions: {
     series: { animation: false },
-    scatter: { marker: { radius: 7, fillColor: t.palette[0], lineColor: t.pageBg, lineWidth: 1 } },
   },
-  series: [{
-    name: "Median ozone level",
-    data: stations.map((_, i) => ({ x: i, y: ozoneLevels[i] })),
-    color: t.palette[0],
-  }],
+  series: [
+    {
+      type: "line",
+      name: "10th–90th percentile",
+      data: whiskerPoints,
+      color: t.palette[0],
+      lineWidth: 2.5,
+      cropThreshold: Infinity,
+      connectNulls: false,
+      marker: { enabled: false },
+      enableMouseTracking: false,
+      states: { inactive: { opacity: 1 } },
+    },
+    {
+      type: "scatter",
+      name: "Median ozone level",
+      data: data.map((d, i) => ({ x: i, y: d[MEDIAN] })),
+      color: t.palette[0],
+      marker: { symbol: "circle", radius: 7, fillColor: t.palette[0], lineColor: t.pageBg, lineWidth: 1 },
+    },
+  ],
 });
