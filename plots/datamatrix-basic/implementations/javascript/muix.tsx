@@ -3,8 +3,7 @@
 // Library: muix 9.16.0 | JavaScript 22.23.3
 // Quality: 78/100 | Updated: 2026-10-23
 //# anyplot-orientation: square
-import { ChartsContainer } from "@mui/x-charts/ChartsContainer";
-import { useDrawingArea } from "@mui/x-charts/hooks";
+import { ScatterChart } from "@mui/x-charts/ScatterChart";
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -29,19 +28,111 @@ const data = [{ [CONTENT]: "PCB-SN:48291X7A", [SIZE]: "24x24" }];
 const encodedText = String(data[0][CONTENT]);
 const moduleCount = parseInt(String(data[0][SIZE]).split("x")[0], 10) || 24;
 const TITLE = "datamatrix-basic · javascript · muix · anyplot.ai";
-const CAPTION = `Part marking "${encodedText}" · ${moduleCount}×${moduleCount} modules · illustrative data region`;
+const CAPTION = `Part marking "${encodedText}" · ${moduleCount}×${moduleCount} modules · ECC 200`;
 
-// Data region: the content's 8-bit ASCII, then a fixed-seed LCG fills the rest
-const capacity = (moduleCount - 2) * (moduleCount - 2);
-const dataBits = [];
-for (const ch of encodedText) {
-  for (let shift = 7; shift >= 0; shift--) dataBits.push((ch.charCodeAt(0) >> shift) & 1);
+// ECC 200 square symbols with a single data region: side -> [data codewords, ECC codewords]
+const SQUARE_SIZES = { 10: [3, 5], 12: [5, 7], 14: [8, 10], 16: [12, 12], 18: [18, 14], 20: [22, 18], 22: [30, 20], 24: [36, 24], 26: [44, 28] };
+
+// ASCII encodation: digit pairs become 130 + value, any other character becomes code + 1
+const codewords = [];
+for (let i = 0; i < encodedText.length; i++) {
+  const pair = encodedText.slice(i, i + 2);
+  if (/^\d\d$/.test(pair)) {
+    codewords.push(130 + parseInt(pair, 10));
+    i++;
+  } else codewords.push(encodedText.charCodeAt(i) + 1);
 }
-let lcgState = 20260902;
-while (dataBits.length < capacity) {
-  lcgState = (Math.imul(lcgState, 1103515245) + 12345) >>> 0;
-  dataBits.push((lcgState >>> 16) & 1);
+const [dataCount, eccCount] = SQUARE_SIZES[moduleCount];
+const dataWords = codewords.length;
+// Pad codewords: 129, then the 253-state pseudo-random sequence
+while (codewords.length < dataCount) {
+  const position = codewords.length + 1;
+  const padded = 129 + ((149 * position) % 253) + 1;
+  codewords.push(position === dataWords + 1 ? 129 : padded > 254 ? padded - 254 : padded);
 }
+
+// Reed-Solomon over GF(256), primitive polynomial 301 (x^8+x^5+x^3+x^2+1), roots 2^1..2^n
+const EXP = new Array(512);
+const LOG = new Array(256);
+for (let i = 0, x = 1; i < 255; i++) {
+  EXP[i] = EXP[i + 255] = x;
+  LOG[x] = i;
+  x <<= 1;
+  if (x & 256) x ^= 301;
+}
+const gfMul = (a, b) => (a && b ? EXP[LOG[a] + LOG[b]] : 0);
+let generator = [1];
+for (let i = 1; i <= eccCount; i++) {
+  const next = new Array(generator.length + 1).fill(0);
+  generator.forEach((g, j) => {
+    next[j] ^= g;
+    next[j + 1] ^= gfMul(g, EXP[i]);
+  });
+  generator = next;
+}
+const ecc = new Array(eccCount).fill(0);
+for (const word of codewords) {
+  const lead = word ^ ecc[0];
+  ecc.shift();
+  ecc.push(0);
+  generator.slice(1).forEach((g, j) => (ecc[j] ^= gfMul(g, lead)));
+}
+const stream = [...codewords, ...ecc];
+
+// Module placement in the data region (ISO/IEC 16022 annex F, the "utah" walk)
+const nrow = moduleCount - 2;
+const ncol = moduleCount - 2;
+const region = Array.from({ length: nrow }, () => new Array(ncol).fill(-1));
+const placeBit = (row, col, pos, bit) => {
+  if (row < 0) {
+    row += nrow;
+    col += 4 - ((nrow + 4) % 8);
+  }
+  if (col < 0) {
+    col += ncol;
+    row += 4 - ((ncol + 4) % 8);
+  }
+  region[row][col] = (stream[pos] >> (8 - bit)) & 1;
+};
+const placeUtah = (row, col, pos) => {
+  [[-2, -2], [-2, -1], [-1, -2], [-1, -1], [-1, 0], [0, -2], [0, -1], [0, 0]].forEach(([dr, dc], k) =>
+    placeBit(row + dr, col + dc, pos, k + 1),
+  );
+};
+const placeCorner = (cells, pos) => cells.forEach(([r, c], k) => placeBit(r, c, pos, k + 1));
+let walkRow = 4;
+let walkCol = 0;
+let pos = 0;
+do {
+  if (walkRow === nrow && walkCol === 0) {
+    placeCorner([[nrow - 1, 0], [nrow - 1, 1], [nrow - 1, 2], [0, ncol - 2], [0, ncol - 1], [1, ncol - 1], [2, ncol - 1], [3, ncol - 1]], pos++);
+  }
+  if (walkRow === nrow - 2 && walkCol === 0 && ncol % 4 !== 0) {
+    placeCorner([[nrow - 3, 0], [nrow - 2, 0], [nrow - 1, 0], [0, ncol - 4], [0, ncol - 3], [0, ncol - 2], [0, ncol - 1], [1, ncol - 1]], pos++);
+  }
+  if (walkRow === nrow - 2 && walkCol === 0 && ncol % 4 === 0 && ncol % 8 !== 0) {
+    placeCorner([[nrow - 3, 0], [nrow - 2, 0], [nrow - 1, 0], [0, ncol - 2], [0, ncol - 1], [1, ncol - 1], [2, ncol - 1], [3, ncol - 1]], pos++);
+  }
+  if (walkRow === nrow + 4 && walkCol === 2 && ncol % 8 === 0) {
+    placeCorner([[nrow - 1, 0], [nrow - 1, ncol - 1], [0, ncol - 3], [0, ncol - 2], [0, ncol - 1], [1, ncol - 3], [1, ncol - 2], [1, ncol - 1]], pos++);
+  }
+  do {
+    if (walkRow < nrow && walkCol >= 0 && region[walkRow][walkCol] < 0) placeUtah(walkRow, walkCol, pos++);
+    walkRow -= 2;
+    walkCol += 2;
+  } while (walkRow >= 0 && walkCol < ncol);
+  walkRow += 1;
+  walkCol += 3;
+  do {
+    if (walkRow >= 0 && walkCol < ncol && region[walkRow][walkCol] < 0) placeUtah(walkRow, walkCol, pos++);
+    walkRow += 2;
+    walkCol -= 2;
+  } while (walkRow < nrow && walkCol >= 0);
+  walkRow += 3;
+  walkCol += 1;
+} while (walkRow < nrow || walkCol < ncol);
+// Unused lower-right corner modules take the fixed fill pattern
+if (region[nrow - 1][ncol - 1] < 0) region[nrow - 1][ncol - 1] = region[nrow - 2][ncol - 2] = 1;
 
 // Symbol grid: finder L on the left column and bottom row, clock on top and right
 const GRID = Array.from({ length: moduleCount }, () => new Array(moduleCount).fill(0));
@@ -53,33 +144,31 @@ for (let c = 0; c < moduleCount; c++) {
   GRID[moduleCount - 1][c] = 1;
   GRID[0][c] = c % 2 === 0 ? 1 : 0;
 }
-let bitIndex = 0;
-for (let r = 1; r < moduleCount - 1; r++) {
-  for (let c = 1; c < moduleCount - 1; c++) GRID[r][c] = dataBits[bitIndex++];
+for (let r = 0; r < nrow; r++) {
+  for (let c = 0; c < ncol; c++) GRID[r + 1][c + 1] = Math.max(region[r][c], 0);
 }
 
-function DataMatrixModules() {
-  const { left, top, width } = useDrawingArea();
-  const cellSize = width / (moduleCount + QUIET_ZONE * 2);
+// One scatter point per black module, at the module centre (y grows upward)
+const blackModules = [];
+GRID.forEach((row, r) =>
+  row.forEach((on, c) => {
+    if (on) blackModules.push({ x: c + 0.5, y: moduleCount - r - 0.5, id: `${r}-${c}` });
+  }),
+);
+const AXIS_LIMITS = { min: -QUIET_ZONE, max: moduleCount + QUIET_ZONE, position: "none" };
 
-  const modules = [];
-  for (let r = 0; r < moduleCount; r++) {
-    for (let c = 0; c < moduleCount; c++) {
-      if (!GRID[r][c]) continue;
-      modules.push(
-        <rect
-          key={`${r}-${c}`}
-          x={left + (QUIET_ZONE + c) * cellSize}
-          y={top + (QUIET_ZONE + r) * cellSize}
-          width={cellSize + 0.6}
-          height={cellSize + 0.6}
-          fill={MODULE_INK}
-          shapeRendering="crispEdges"
-        />,
-      );
-    }
-  }
-  return <g>{modules}</g>;
+// Square marker: the library hands each point its size (half a module); the slot draws it as a square
+function ModuleMarker({ x, y, size, color }) {
+  return (
+    <rect
+      x={x - size - 0.3}
+      y={y - size - 0.3}
+      width={size * 2 + 0.6}
+      height={size * 2 + 0.6}
+      fill={color}
+      shapeRendering="crispEdges"
+    />
+  );
 }
 
 export default function Chart() {
@@ -133,17 +222,25 @@ export default function Chart() {
             justifyContent: "center",
           }}
         >
-          <ChartsContainer
+          <ScatterChart
             width={matrixSide}
             height={matrixSide}
-            series={[]}
-            xAxis={[{ position: "none" }]}
-            yAxis={[{ position: "none" }]}
+            series={[
+              {
+                id: "modules",
+                label: "Black modules",
+                data: blackModules,
+                color: MODULE_INK,
+                markerSize: matrixSide / (moduleCount + QUIET_ZONE * 2) / 2,
+              },
+            ]}
+            xAxis={[AXIS_LIMITS]}
+            yAxis={[AXIS_LIMITS]}
+            slots={{ marker: ModuleMarker }}
             margin={{ top: 0, right: 0, bottom: 0, left: 0 }}
+            hideLegend
             skipAnimation
-          >
-            <DataMatrixModules />
-          </ChartsContainer>
+          />
         </div>
       </div>
       <div
