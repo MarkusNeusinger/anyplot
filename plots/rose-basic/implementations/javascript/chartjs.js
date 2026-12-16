@@ -7,35 +7,40 @@
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic) ----------------------------------------
-// Annual wind direction frequency at a coastal station — prevailing westerlies.
-// N and NW (the two wedges touching the top radial axis) are kept in the same
-// tick band on purpose: Chart.js draws the r-scale's numeric labels only along
-// that top axis, and an opaque wedge reaching past a ring on just one side of
-// it visually eats half the label — keeping both wedges below the 10% ring
-// avoids that split.
-const directions = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"];
-const frequencyPct = [8, 11, 9, 6, 15, 19, 24, 8];
-const dominantDirection = "W";
+// Columns: set these to your data's column names
+const DIRECTION = "Wind direction"; // role: category
+const FREQUENCY = "Frequency (%)"; // role: value
 
-// --- Mount -------------------------------------------------------------------
+// Data: annual wind direction frequency at a coastal station, clockwise from north
+const data = [
+  { [DIRECTION]: "N", [FREQUENCY]: 8 },
+  { [DIRECTION]: "NE", [FREQUENCY]: 11 },
+  { [DIRECTION]: "E", [FREQUENCY]: 9 },
+  { [DIRECTION]: "SE", [FREQUENCY]: 6 },
+  { [DIRECTION]: "S", [FREQUENCY]: 15 },
+  { [DIRECTION]: "SW", [FREQUENCY]: 19 },
+  { [DIRECTION]: "W", [FREQUENCY]: 24 },
+  { [DIRECTION]: "NW", [FREQUENCY]: 8 },
+];
+
+// Plot: reads only data and the constants above
 const canvas = document.createElement("canvas");
 document.getElementById("container").appendChild(canvas);
 
-// --- Chart ---------------------------------------------------------------
+// Equal wedges, centered on their bearings: N is centered at the top
+const wedgeDeg = 360 / data.length;
+
 new Chart(canvas, {
   type: "polarArea",
   data: {
-    labels: directions,
+    labels: data.map((d) => d[DIRECTION]),
     datasets: [
       {
-        data: frequencyPct,
-        backgroundColor: t.palette,
+        label: FREQUENCY,
+        data: data.map((d) => d[FREQUENCY]),
+        backgroundColor: data.map((_, i) => t.palette[i]),
         borderColor: t.pageBg,
-        // Scriptable width: give the prevailing direction (W, 24%) a heavier
-        // outline so the "prevailing wind" takeaway reads at a glance.
-        borderWidth: (ctx) =>
-          directions[ctx.dataIndex] === dominantDirection ? 5 : 2,
+        borderWidth: 2,
       },
     ],
   },
@@ -43,7 +48,6 @@ new Chart(canvas, {
     responsive: true,
     maintainAspectRatio: false,
     animation: false,
-    startAngle: 0,
     layout: { padding: 24 },
     plugins: {
       title: {
@@ -51,13 +55,6 @@ new Chart(canvas, {
         text: "rose-basic · javascript · chartjs · anyplot.ai",
         color: t.ink,
         font: { size: 24, weight: "bold" },
-        padding: { bottom: 4 },
-      },
-      subtitle: {
-        display: true,
-        text: "Prevailing wind: W (24%) → SW (19%) → S (15%)",
-        color: t.inkSoft,
-        font: { size: 15, style: "italic" },
         padding: { bottom: 16 },
       },
       legend: { display: false },
@@ -65,6 +62,7 @@ new Chart(canvas, {
     scales: {
       r: {
         beginAtZero: true,
+        startAngle: -wedgeDeg / 2,
         ticks: {
           color: t.inkSoft,
           backdropColor: "transparent",
@@ -75,12 +73,9 @@ new Chart(canvas, {
         angleLines: { color: t.grid, lineWidth: 1 },
         pointLabels: {
           display: true,
+          centerPointLabels: true,
           color: t.ink,
-          font: (ctx) => ({
-            size: 16,
-            weight:
-              directions[ctx.index] === dominantDirection ? "bold" : "normal",
-          }),
+          font: { size: 16 },
         },
       },
     },
