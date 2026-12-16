@@ -6,102 +6,86 @@
 //# anyplot-orientation: square
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data: R&D budget allocation, department -> team -> project ($k) -------
-// Each branch carries its own radial tint hierarchy (root / team / project)
-// plus a WCAG-luminance-picked label color per tint, precomputed offline from
-// the Imprint palette so the ring color + text pairing stays a flat literal.
-const branches = [
-  {
-    name: "Engineering",
-    fill: t.palette[0], text: "#FFFFFF",
-    teamFill: "#59C0A4", teamText: "#1A1A17",
-    projectFill: "#99D8C7", projectText: "#1A1A17",
-    teams: [
-      { name: "Platform", projects: [["Core API", 420], ["Infra Migration", 260]] },
-      { name: "Product", projects: [["Mobile App", 380], ["Web App", 310]] },
-      { name: "Data Science", projects: [["ML Models", 300], ["Analytics", 190]] },
-    ],
-  },
-  {
-    name: "Sales",
-    fill: t.palette[1], text: "#FFFFFF",
-    teamFill: "#D9A5FE", teamText: "#1A1A17",
-    projectFill: "#E7C8FE", projectText: "#1A1A17",
-    teams: [
-      { name: "Enterprise", projects: [["Key Accounts", 340], ["New Business", 210]] },
-      { name: "SMB", projects: [["Inbound", 160], ["Outbound", 140]] },
-    ],
-  },
-  {
-    name: "Marketing",
-    fill: t.palette[2], text: "#FFFFFF",
-    teamFill: "#859CC3", teamText: "#FFFFFF",
-    projectFill: "#B4C2DA", projectText: "#1A1A17",
-    teams: [
-      { name: "Brand", projects: [["Content", 150], ["Design", 120]] },
-      { name: "Growth", projects: [["Paid Ads", 220], ["SEO", 130]] },
-    ],
-  },
-  {
-    name: "Operations",
-    fill: t.palette[3], text: "#FFFFFF",
-    teamFill: "#D4AE7A", teamText: "#1A1A17",
-    projectFill: "#E5CDAD", projectText: "#1A1A17",
-    teams: [
-      { name: "Finance", projects: [["Accounting", 130], ["Payroll", 110]] },
-      { name: "HR", projects: [["Recruiting", 95], ["Benefits", 85]] },
-    ],
-  },
+// Columns: set these to your data's column names
+const DEPARTMENT = "Department"; // role: level_1
+const TEAM = "Team"; // role: level_2
+const PROJECT = "Project"; // role: level_3
+const BUDGET = "Budget (k USD)"; // role: value
+
+// Data: R&D budget allocation, department -> team -> project
+const data = [
+  { [DEPARTMENT]: "Engineering", [TEAM]: "Platform", [PROJECT]: "Core API", [BUDGET]: 420 },
+  { [DEPARTMENT]: "Engineering", [TEAM]: "Platform", [PROJECT]: "Infra Migration", [BUDGET]: 260 },
+  { [DEPARTMENT]: "Engineering", [TEAM]: "Product", [PROJECT]: "Mobile App", [BUDGET]: 380 },
+  { [DEPARTMENT]: "Engineering", [TEAM]: "Product", [PROJECT]: "Web App", [BUDGET]: 310 },
+  { [DEPARTMENT]: "Engineering", [TEAM]: "Data Science", [PROJECT]: "ML Models", [BUDGET]: 300 },
+  { [DEPARTMENT]: "Engineering", [TEAM]: "Data Science", [PROJECT]: "Analytics", [BUDGET]: 190 },
+  { [DEPARTMENT]: "Sales", [TEAM]: "Enterprise", [PROJECT]: "Key Accounts", [BUDGET]: 340 },
+  { [DEPARTMENT]: "Sales", [TEAM]: "Enterprise", [PROJECT]: "New Business", [BUDGET]: 210 },
+  { [DEPARTMENT]: "Sales", [TEAM]: "SMB", [PROJECT]: "Inbound", [BUDGET]: 160 },
+  { [DEPARTMENT]: "Sales", [TEAM]: "SMB", [PROJECT]: "Outbound", [BUDGET]: 140 },
+  { [DEPARTMENT]: "Marketing", [TEAM]: "Brand", [PROJECT]: "Content", [BUDGET]: 150 },
+  { [DEPARTMENT]: "Marketing", [TEAM]: "Brand", [PROJECT]: "Design", [BUDGET]: 120 },
+  { [DEPARTMENT]: "Marketing", [TEAM]: "Growth", [PROJECT]: "Paid Ads", [BUDGET]: 220 },
+  { [DEPARTMENT]: "Marketing", [TEAM]: "Growth", [PROJECT]: "SEO", [BUDGET]: 130 },
+  { [DEPARTMENT]: "Operations", [TEAM]: "Finance", [PROJECT]: "Accounting", [BUDGET]: 130 },
+  { [DEPARTMENT]: "Operations", [TEAM]: "Finance", [PROJECT]: "Payroll", [BUDGET]: 110 },
+  { [DEPARTMENT]: "Operations", [TEAM]: "HR", [PROJECT]: "Recruiting", [BUDGET]: 95 },
+  { [DEPARTMENT]: "Operations", [TEAM]: "HR", [PROJECT]: "Benefits", [BUDGET]: 85 },
 ];
 
-// Engineering is the single largest department ($1.86M, 49.6% of the $3.75M
-// total) — call it out with a subtitle and a glowing root wedge so the chart
-// surfaces that insight instead of leaving it implicit in the radial sizing.
-const data = branches.map((branch) => {
-  const isLargest = branch.name === "Engineering";
+// Plot: reads only data and the constants above
+// Label ink with the higher contrast against a fill (WCAG relative luminance)
+const lum = (hex) => {
+  const lin = (c) => ((c /= 255) <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
+  const [r, g, b] = echarts.color.parse(hex);
+  return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
+};
+const inkOn = (fill) => (lum(fill) > 0.3 ? "#1A1A17" : "#FFFFFF");
+
+const departments = [...new Set(data.map((d) => d[DEPARTMENT]))];
+const tree = departments.map((dept, i) => {
+  const color = t.palette[i % t.palette.length];
+  const teamFill = echarts.color.lerp(0.35, [color, "#FFFFFF"]);
+  const projectFill = echarts.color.lerp(0.6, [color, "#FFFFFF"]);
+  const rows = data.filter((d) => d[DEPARTMENT] === dept);
+  const teams = [...new Set(rows.map((d) => d[TEAM]))];
   return {
-    name: branch.name,
-    itemStyle: {
-      color: branch.fill,
-      borderWidth: isLargest ? 5 : 3,
-      shadowBlur: isLargest ? 18 : 0,
-      shadowColor: isLargest ? "rgba(0, 158, 115, 0.45)" : "transparent",
-    },
-    label: { color: branch.text },
-    children: branch.teams.map((team) => ({
-      name: team.name,
-      itemStyle: { color: branch.teamFill },
-      label: { color: branch.teamText },
-      children: team.projects.map(([name, budget]) => ({
-        name,
-        value: budget,
-        itemStyle: { color: branch.projectFill },
-        label: { color: branch.projectText },
-      })),
+    name: dept,
+    itemStyle: { color },
+    label: { color: inkOn(color) },
+    children: teams.map((team) => ({
+      name: team,
+      itemStyle: { color: teamFill },
+      label: { color: inkOn(teamFill) },
+      children: rows
+        .filter((d) => d[TEAM] === team)
+        .map((d) => ({
+          name: d[PROJECT],
+          value: d[BUDGET],
+          itemStyle: { color: projectFill },
+          label: { color: inkOn(projectFill) },
+        })),
     })),
   };
 });
 
-// --- Init ---------------------------------------------------------------
 const chart = echarts.init(document.getElementById("container"));
 
-// --- Option ---------------------------------------------------------------
 chart.setOption({
   animation: false,
   backgroundColor: "transparent",
   title: {
     text: "sunburst-basic · javascript · echarts · anyplot.ai",
-    subtext: "Engineering leads all departments — $1.86M, 49.6% of total R&D spend",
     left: "center",
     top: 24,
     textStyle: { color: t.ink, fontSize: 22 },
-    subtextStyle: { color: t.inkSoft, fontSize: 15 },
   },
-  tooltip: { formatter: (p) => `${p.name}: $${p.value}k` },
+  tooltip: { formatter: (p) => `${p.name}: ${p.value}k USD` },
   series: [
     {
       type: "sunburst",
-      center: ["50%", "56%"],
+      center: ["50%", "54%"],
       sort: null,
       emphasis: { focus: "ancestor" },
       itemStyle: { borderColor: t.pageBg, borderWidth: 3 },
@@ -112,7 +96,7 @@ chart.setOption({
         { r0: "38%", r: "64%", label: { fontSize: 15 } },
         { r0: "64%", r: "80%", label: { fontSize: 13, rotate: "tangential" } },
       ],
-      data,
+      data: tree,
     },
   ],
 });
