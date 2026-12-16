@@ -2,9 +2,9 @@ library: chartjs
 language: javascript
 specification_id: waveform-audio
 created: '2026-06-03T01:26:41Z'
-updated: '2026-12-08T02:46:42Z'
+updated: '2026-12-16T15:40:03Z'
 generated_by: claude-sonnet
-workflow_run: 47972829902
+workflow_run: 49833871446
 issue: 4563
 language_version: 22.23.5
 library_version: 4.6.1
@@ -18,30 +18,32 @@ review:
   - Physically grounded plucked-string model (220 Hz A3 with four harmonics, each
     decaying faster with frequency) gives a realistic attack-and-decay waveform, fully
     deterministic
-  - parsing:false + normalized:true on 17,640 points with pointRadius 0 and tension
-    0 keeps the dense line crisp
   - 'fill:''origin'' with a 0.3-alpha #009E73 fill draws the mirrored waveform natively,
-    with a dashed inkSoft zero line visible in both themes'
+    with a dashed inkSoft zero line visible through the band in both themes'
+  - 'Data block follows the adaptable-code contract: role constants for time and amplitude,
+    records keyed by them, axis titles and the x limit derived from the data'
   - All chrome threaded through ANYPLOT_TOKENS; regular 0.2 s x ticks and a y axis
     fixed to the full -1.0 to +1.0 scale
   weaknesses:
   - 'SC-02 (both): the Notes ask for min/max envelope rendering of the dense waveform,
-    but all 17,640 raw samples are stroked as one line → reduce to a per-pixel min/max
-    envelope. Likely cause: no decimation; Chart.js''s built-in plugins.decimation
-    { enabled: true, algorithm: ''min-max'' } provides it.'
+    but all 17,640 raw samples are still stroked as one line; the renders are pixel-identical
+    to a version without decimation → make the configured min-max decimation actually
+    run (17,640 points exceed its 4 x 1600 px threshold). Likely cause: Chart.js skips
+    decimation while the chart-level options.parsing is truthy (it defaults to true);
+    parsing:false is set only on the dataset, so set parsing:false in options as well.'
   - 'Suggestion: format the y ticks with one decimal throughout so ''0'' matches ''0.5''
     and ''1.0''.'
   image_description: |-
     Light render (plot-light.png):
       Background: Warm off-white, consistent with #FAF8F1.
-      Chrome: Bold title 'Plucked String · waveform-audio · javascript · chartjs · anyplot.ai' centered, about 42% of the width; axis titles 'Time (s)' and 'Normalized amplitude' in dark ink; x ticks 0.0s-2.0s every 0.2 s, y ticks -1.0 to 1.0 every 0.5 in secondary ink; subtle grey grid. All text readable.
-      Data: Dense #009E73 waveform with a semi-transparent green fill to zero, peaking at about +/-0.74 at t=0 and decaying to about +/-0.02 at 2 s; thin dashed zero line through the center.
+      Chrome: Bold title 'Plucked String · waveform-audio · javascript · chartjs · anyplot.ai' centered, about 42% of the width; axis titles 'Time (s)' and 'Normalized amplitude' in dark ink; x ticks 0.0s-2.0s every 0.2 s, y ticks -1.0, -0.5, 0, 0.5, 1.0 in secondary ink; subtle grey grid and frame. All text readable.
+      Data: Dense #009E73 waveform with a semi-transparent green fill to zero, peaking at about +/-0.74 at t=0 and decaying exponentially to about +/-0.02 at 2 s; thin dashed zero line visible through the band center.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: Warm near-black, consistent with #1A1A17.
       Chrome: Title, axis titles and ticks in light ink, all readable; grid subtle grey. No dark-on-dark text.
-      Data: Identical #009E73 line and fill; zero line visible as a light dashed line through the band center.
+      Data: Identical #009E73 line and fill as the light render; zero line visible as a light dashed line through the band center.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -67,7 +69,7 @@ review:
         max: 6
         passed: true
         comment: 1.2 px stroke, pointRadius 0 and 0.3-alpha fill suit 17,640 samples;
-          zero line visible in both themes
+          dashed zero line visible through the band in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -91,7 +93,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'palette[0] #009E73, correct backgrounds, chrome flips per theme'
+        comment: 'palette[0] #009E73 line and fill, #FAF8F1 / #1A1A17 backgrounds,
+          chrome flips per theme'
     design_excellence:
       score: 8
       max: 20
@@ -108,7 +111,8 @@ review:
         score: 2
         max: 6
         passed: false
-        comment: Default Chart.js full grid and frame; nothing beyond the baseline
+        comment: Default Chart.js full grid and frame; the spine and grid rules met,
+          nothing beyond
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -131,7 +135,8 @@ review:
         max: 4
         passed: false
         comment: Fill, semi-transparency, zero line, time axis, -1..+1 axis present;
-          the min/max envelope rendering the Notes ask for is missing (defect line)
+          the min/max envelope the Notes ask for is configured but never runs, so
+          all raw samples are still stroked (defect line)
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -169,7 +174,7 @@ review:
         max: 4
         passed: true
         comment: 220 Hz fundamental, 8,820 Hz rate, 2 s, peak about 0.74 of full scale
-          (read off the axis); no Check values in the Notes
+          read off the axis; no Check values in the Notes
     code_quality:
       score: 10
       max: 10
@@ -179,7 +184,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Linear: tokens, data, mount, chart; no functions'
+        comment: 'Linear: role constants, data block, plot, chart; only an Array.from
+          lambda'
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -213,30 +219,24 @@ review:
         score: 3
         max: 5
         passed: false
-        comment: parsing:false + normalized:true for 17,640 points, fill:'origin'
-          for the mirrored area; the library default idiom
+        comment: parsing:false + normalized:true on the dataset, fill:'origin' for
+          the mirrored area; the library default idiom
       - id: LM-02
         name: Distinctive Features
         score: 1
         max: 5
         passed: false
-        comment: Nothing beyond what the library prompt mandates
+        comment: The decimation plugin is configured but inactive, so it earns no
+          credit; nothing beyond what the library prompt mandates
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-5ee43a5243
-  rendered_at: '2026-12-08T02:43:30Z'
-  last_kept:
-    pr: 22331
-    code: regression
-    note: '#22331 was kept because the review found it worse than the live version
-      here: x axis lost its 1.8 s tick and gridline; the 0.2 s tick sequence now jumps
-      from 1.6s to 2.0s (x axis between 1.6s and 2.0s, both renders). Keep these as
-      the live version has them.'
+  rendered_at: '2026-12-16T15:35:59Z'
 impl_tags:
   dependencies: []
   techniques:
   - layer-composition
-  - hover-tooltips
+  - manual-ticks
   - html-export
   patterns:
   - data-generation
