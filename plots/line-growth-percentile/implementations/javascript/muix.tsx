@@ -30,7 +30,9 @@ const Y_TICK_COUNT = 6;
 // Columns: set these to your data's column names
 const AGE = "Age (months)"; // role: age_months
 const PERCENTILES = ["P3", "P10", "P25", "P50", "P75", "P90", "P97"]; // role: percentile_
-const PATIENT = "Patient weight (kg)"; // role: measurement
+const PATIENT_AGE = "Patient age (months)"; // role: patient_age
+const PATIENT_VALUE = "Patient visit weight (kg)"; // role: patient_value
+const MEASUREMENT = "Patient weight (kg)"; // role: measurement
 
 // Data: replace this block with your own records
 const Z_SCORES = [-1.88, -1.28, -0.67, 0, 0.67, 1.28, 1.88];
@@ -60,7 +62,8 @@ const data = Array.from({ length: 37 }, (_, ageM) => {
         Number((med * (1 + Z_SCORES[i] * cv)).toFixed(2)),
       ]),
     ),
-    [PATIENT]: ageM in PATIENT_VISITS ? PATIENT_VISITS[ageM] : null,
+    [PATIENT_AGE]: ageM in PATIENT_VISITS ? ageM : null,
+    [PATIENT_VALUE]: ageM in PATIENT_VISITS ? PATIENT_VISITS[ageM] : null,
   } as Record<string, number | null>;
 });
 
@@ -70,10 +73,10 @@ const ageUnitMatch = AGE.match(/\(([^)]+)\)/);
 const ageUnitRaw = ageUnitMatch ? ageUnitMatch[1] : "";
 const ageUnit = ageUnitRaw === "months" ? "mo" : ageUnitRaw;
 
-const measUnitMatch = PATIENT.match(/\(([^)]+)\)/);
+const measUnitMatch = MEASUREMENT.match(/\(([^)]+)\)/);
 const measUnit = measUnitMatch ? measUnitMatch[1] : "";
 
-const sortedData = [...data].sort((a, b) => a[AGE] - b[AGE]);
+const sortedData = data.filter((d) => Number.isFinite(d[AGE])).sort((a, b) => a[AGE] - b[AGE]);
 const ages = sortedData.map((d) => d[AGE]);
 const rawXMin = Math.min(...ages);
 const rawXMax = Math.max(...ages);
@@ -85,8 +88,17 @@ const allRefValues = sortedData.flatMap((d) =>
   PERCENTILES.map((col) => d[col]),
 );
 const patientPoints = sortedData
-  .filter((d) => d[PATIENT] != null && Number.isFinite(d[PATIENT]))
-  .map((d) => ({ age: d[AGE] as number, weight: d[PATIENT] as number }));
+  .filter(
+    (d) =>
+      d[PATIENT_AGE] != null &&
+      d[PATIENT_VALUE] != null &&
+      Number.isFinite(d[PATIENT_VALUE]),
+  )
+  .map((d) => ({
+    age: d[PATIENT_AGE] as number,
+    weight: d[PATIENT_VALUE] as number,
+  }));
+const patientAtAge = new Map(patientPoints.map((p) => [p.age, p.weight]));
 
 const maxRefVal = Math.max(
   ...allRefValues.filter((v): v is number => v != null && Number.isFinite(v)),
@@ -115,10 +127,10 @@ const series = [
   {
     type: "line" as const,
     id: PATIENT_ID,
-    label: PATIENT,
+    label: PATIENT_VALUE,
     xAxisId: "age",
     yAxisId: "weight",
-    data: sortedData.map((d) => d[PATIENT]),
+    data: ages.map((a) => patientAtAge.get(a) ?? null),
     color: PATIENT_COLOR,
     curve: "linear" as const,
     connectNulls: true,
@@ -138,20 +150,19 @@ function BandLayer() {
       {BANDS.map((band, idx) => {
         const loCol = PERCENTILES[band.loIdx];
         const hiCol = PERCENTILES[band.hiIdx];
-        let d = `M ${xScale(sortedData[0][AGE]).toFixed(1)} ${yScale(
-          sortedData[0][hiCol],
-        ).toFixed(1)}`;
-        for (let i = 1; i < sortedData.length; i += 1) {
-          d += ` L ${xScale(sortedData[i][AGE]).toFixed(1)} ${yScale(
-            sortedData[i][hiCol],
-          ).toFixed(1)}`;
-        }
-        for (let i = sortedData.length - 1; i >= 0; i -= 1) {
-          d += ` L ${xScale(sortedData[i][AGE]).toFixed(1)} ${yScale(
-            sortedData[i][loCol],
-          ).toFixed(1)}`;
-        }
-        d += " Z";
+        // Scales return undefined for a missing value; Number() turns that into NaN
+        const edge = (col: string, rows: typeof sortedData) =>
+          rows
+            .map((row) => [
+              Number(xScale(row[AGE] as number)),
+              Number(yScale(row[col] as number)),
+            ])
+            .filter(([px, py]) => Number.isFinite(px) && Number.isFinite(py))
+            .map(([px, py]) => `${px.toFixed(1)} ${py.toFixed(1)}`);
+        const d = `M ${[
+          ...edge(hiCol, sortedData),
+          ...edge(loCol, [...sortedData].reverse()),
+        ].join(" L ")} Z`;
 
         return (
           <path
@@ -275,7 +286,7 @@ export default function Chart() {
                 display: "inline-block",
               }}
             />
-            <span>{PATIENT}</span>
+            <span>{MEASUREMENT}</span>
           </div>
           <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
             <span
@@ -341,7 +352,7 @@ export default function Chart() {
             max: Y_MAX,
             width: 84,
             tickNumber: Y_TICK_COUNT,
-            label: PATIENT,
+            label: MEASUREMENT,
             labelStyle: { fontSize: 16, fontWeight: 600, fill: t.ink },
             tickLabelStyle: {
               fontSize: 14,
