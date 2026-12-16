@@ -4,11 +4,16 @@
 // Quality: 85/100 | Created: 2026-09-09
 
 const t = window.ANYPLOT_TOKENS;
-const theme = window.ANYPLOT_THEME === "dark" ? "dark" : "light";
-const muted = theme === "dark" ? "#A8A79F" : "#6B6A63";
 const { width, height } = window.ANYPLOT_SIZE;
 
-// --- Data (in-memory, deterministic LCG — no seeded RNG in the browser) -----
+// Constants
+const PERIOD = 12; // seasonal cycle length in observations (monthly data)
+
+// Columns: set these to your data's column names
+const DATE = "Date"; // role: date
+const SALES = "Sales ($)"; // role: value
+
+// Data: replace this block with your own records, one object per row
 function lcg(seed) {
   let state = seed >>> 0;
   return () => {
@@ -22,72 +27,72 @@ function approxNormal(rand) {
   for (let i = 0; i < 12; i += 1) sum += rand();
   return sum - 6;
 }
-
-const PERIOD = 12; // monthly seasonality
-const N = 10 * PERIOD; // 10 years of monthly retail sales
-
 const rand = lcg(7);
-const dates = [];
-const sales = [];
 // Holiday-shopping seasonal shape: soft summer dip, sharp Nov/Dec spike
 const SEASONAL_SHAPE = [
   -3200, -2600, -800, 400, 1200, 1800, 900, -400, -1600, -600, 4200, 8600,
 ];
-for (let i = 0; i < N; i += 1) {
-  const d = new Date(Date.UTC(2015, i, 1));
-  dates.push(d);
-  const trendComponent = 42000 + 9500 * Math.log1p(i); // decelerating, saturating growth
-  const seasonalComponent = SEASONAL_SHAPE[d.getUTCMonth()];
+const data = Array.from({ length: 120 }, (_, i) => {
+  const month = new Date(Date.UTC(2015, i, 1));
+  const trendComponent = 42000 + 9500 * Math.log1p(i); // decelerating growth
   const noiseComponent = 900 * approxNormal(rand);
-  sales.push(trendComponent + seasonalComponent + noiseComponent);
-}
+  return {
+    [DATE]: month.toISOString().slice(0, 10),
+    [SALES]:
+      trendComponent + SEASONAL_SHAPE[month.getUTCMonth()] + noiseComponent,
+  };
+});
 
-// --- Additive decomposition (centered moving average + seasonal averaging) --
+// Plot: reads only data and the constants above
+const rows = data.filter((d) => d[DATE] != null);
+const dates = rows.map((d) => new Date(d[DATE]));
+const sales = rows.map((d) => d[SALES]);
+
+// Additive decomposition: centered moving average, then seasonal averaging
 function centeredMovingAverage(values, period) {
-  const half = period / 2;
-  const out = new Array(values.length).fill(null);
-  for (let i = half; i < values.length - half; i += 1) {
-    let sum = values[i - half] * 0.5 + values[i + half] * 0.5;
-    for (let j = i - half + 1; j <= i + half - 1; j += 1) sum += values[j];
-    out[i] = sum / period;
-  }
-  return out;
+  const half = Math.floor(period / 2);
+  return values.map((_, i) => {
+    if (i < half || i >= values.length - half) return null;
+    const window = values.slice(i - half, i + half + 1);
+    if (window.some((v) => v == null)) return null;
+    // An even period weights the two end points by one half
+    const weights = window.map((_, k) =>
+      period % 2 === 0 && (k === 0 || k === window.length - 1) ? 0.5 : 1,
+    );
+    return d3.sum(window, (v, k) => v * weights[k]) / period;
+  });
 }
 
 const trend = centeredMovingAverage(sales, PERIOD);
-
-const seasonalSums = new Array(PERIOD).fill(0);
-const seasonalCounts = new Array(PERIOD).fill(0);
-for (let i = 0; i < N; i += 1) {
-  if (trend[i] === null) continue;
-  const idx = i % PERIOD;
-  seasonalSums[idx] += sales[i] - trend[i];
-  seasonalCounts[idx] += 1;
-}
-const seasonalRaw = seasonalSums.map((s, idx) => s / seasonalCounts[idx]);
-const seasonalMean = d3.mean(seasonalRaw);
-const seasonalIndex = seasonalRaw.map((s) => s - seasonalMean);
-const seasonal = dates.map((d) => seasonalIndex[d.getUTCMonth()]);
+const detrended = sales.map((v, i) =>
+  v == null || trend[i] == null ? null : v - trend[i],
+);
+// A position with no estimate (series shorter than the window) counts as 0
+const seasonalByPosition = d3.range(PERIOD).map(
+  (p) => d3.mean(detrended.filter((v, i) => v != null && i % PERIOD === p)) ?? 0,
+);
+const seasonalMean = d3.mean(seasonalByPosition);
+const seasonal = sales.map((_, i) => seasonalByPosition[i % PERIOD] - seasonalMean);
 const residual = sales.map((v, i) =>
-  trend[i] === null ? null : v - trend[i] - seasonal[i],
+  v == null || trend[i] == null ? null : v - trend[i] - seasonal[i],
 );
 
-// --- Layout -------------------------------------------------------------
+// Layout
 const margin = { top: 100, right: 60, bottom: 70, left: 130 };
 const iw = width - margin.left - margin.right;
 const ih = height - margin.top - margin.bottom;
 const panelGap = 28;
 
 const panels = [
-  { key: "original", label: "Original", color: t.palette[0], values: sales },
-  { key: "trend", label: "Trend", color: t.palette[2], values: trend },
-  { key: "seasonal", label: "Seasonal", color: t.palette[1], values: seasonal },
-  { key: "residual", label: "Residual", color: muted, values: residual },
+  { label: "Original", color: t.palette[0], values: sales, signed: false },
+  { label: "Trend", color: t.palette[1], values: trend, signed: false },
+  { label: "Seasonal", color: t.palette[2], values: seasonal, signed: true },
+  { label: "Residual", color: t.inkSoft, values: residual, signed: true },
 ];
 const panelHeight = (ih - panelGap * (panels.length - 1)) / panels.length;
 
 const x = d3.scaleUtc().domain(d3.extent(dates)).range([0, iw]);
-const xTicks = d3.utcYear.every(1).range(dates[0], dates[N - 1]);
+const xTicks = x.ticks(d3.utcYear.every(1));
 
 const svg = d3
   .select("#container")
@@ -95,7 +100,7 @@ const svg = d3
   .attr("width", width)
   .attr("height", height);
 
-// --- Title ----------------------------------------------------------------
+// Title
 svg
   .append("text")
   .attr("x", width / 2)
@@ -116,7 +121,7 @@ svg
     "Monthly retail sales, decomposed into trend, seasonal, and residual components",
   );
 
-// --- Panels -----------------------------------------------------------------
+// Panels
 const panelGroups = svg
   .selectAll(".panel")
   .data(panels)
@@ -133,16 +138,19 @@ panelGroups.each(function (panel, i) {
   const g = d3.select(this);
 
   const points = dates.map((d, j) => ({ date: d, value: panel.values[j] }));
-  const defined = points.filter((p) => p.value !== null);
+  const defined = points.filter((p) => p.value != null);
+  // A component with no estimates (very short series) falls back to 0..1
   let [lo, hi] = d3.extent(defined, (p) => p.value);
-  if (panel.key === "seasonal" || panel.key === "residual") {
+  lo ??= 0;
+  hi ??= 1;
+  if (panel.signed) {
     const span = Math.max(Math.abs(lo), Math.abs(hi));
     lo = -span;
     hi = span;
   }
   const y = d3.scaleLinear().domain([lo, hi]).nice().range([panelHeight, 0]);
 
-  // Vertical gridlines shared across panels — trace one date through all four
+  // Vertical gridlines shared across panels: trace one date through all four
   g.selectAll(".gridline")
     .data(xTicks)
     .join("line")
@@ -154,7 +162,7 @@ panelGroups.each(function (panel, i) {
     .attr("stroke-width", 1);
 
   // Zero reference line for signed components
-  if (lo < 0 && hi > 0) {
+  if (panel.signed) {
     g.append("line")
       .attr("x1", 0)
       .attr("x2", iw)
@@ -166,7 +174,7 @@ panelGroups.each(function (panel, i) {
       .attr("opacity", 0.6);
   }
 
-  if (panel.key === "residual") {
+  if (panel.label === "Residual") {
     g.selectAll(".resid-stem")
       .data(defined)
       .join("line")
@@ -187,7 +195,7 @@ panelGroups.each(function (panel, i) {
   } else {
     const line = d3
       .line()
-      .defined((d) => d.value !== null)
+      .defined((d) => d.value != null)
       .x((d) => x(d.date))
       .y((d) => y(d.value))
       .curve(d3.curveMonotoneX);
@@ -195,30 +203,8 @@ panelGroups.each(function (panel, i) {
       .datum(points)
       .attr("fill", "none")
       .attr("stroke", panel.color)
-      .attr("stroke-width", panel.key === "original" ? 3 : 2.5)
+      .attr("stroke-width", i === 0 ? 3 : 2.5)
       .attr("d", line);
-
-    if (panel.key === "seasonal") {
-      // Callout on a representative holiday peak to sharpen the data story
-      const peakIndex = 4 * PERIOD + 11; // December, mid-series (avoids edge crowding)
-      const peakDate = dates[peakIndex];
-      const peakValue = seasonal[peakIndex];
-      g.append("circle")
-        .attr("cx", x(peakDate))
-        .attr("cy", y(peakValue))
-        .attr("r", 5)
-        .attr("fill", "none")
-        .attr("stroke", t.amber)
-        .attr("stroke-width", 2);
-      g.append("text")
-        .attr("x", x(peakDate))
-        .attr("y", y(peakValue) - 12)
-        .attr("text-anchor", "middle")
-        .attr("fill", t.amber)
-        .style("font-size", "12px")
-        .style("font-weight", "600")
-        .text("Holiday peak");
-    }
   }
 
   // Y axis
@@ -227,7 +213,7 @@ panelGroups.each(function (panel, i) {
   yAxis.selectAll("line").attr("stroke", t.inkSoft);
   yAxis.select(".domain").attr("stroke", t.inkSoft);
 
-  // X axis — tick labels only on the bottom panel, keep the domain line on all
+  // X axis: tick labels only on the bottom panel, keep the domain line on all
   const xAxisG = g
     .append("g")
     .attr("transform", `translate(0,${panelHeight})`)
@@ -252,7 +238,7 @@ panelGroups.each(function (panel, i) {
     .text(panel.label);
 });
 
-// --- Shared x-axis label -----------------------------------------------------
+// Shared x-axis label
 svg
   .append("text")
   .attr("x", margin.left + iw / 2)
@@ -260,9 +246,9 @@ svg
   .attr("text-anchor", "middle")
   .attr("fill", t.inkSoft)
   .style("font-size", "14px")
-  .text("Date");
+  .text(DATE);
 
-// --- Shared y-axis unit label -------------------------------------------------
+// Shared y-axis unit label
 svg
   .append("text")
   .attr("transform", "rotate(-90)")
@@ -271,4 +257,4 @@ svg
   .attr("text-anchor", "middle")
   .attr("fill", t.inkSoft)
   .style("font-size", "14px")
-  .text("Sales ($)");
+  .text(SALES);
