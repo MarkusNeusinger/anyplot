@@ -1,7 +1,7 @@
 // anyplot.ai
 // contour-decision-boundary: Decision Boundary Classifier Visualization
 // Library: highcharts 12.6.0 | JavaScript 22.23.2
-// Quality: 81/100 | Created: 2026-09-04
+// Quality: 78/100 | Created: 2026-09-04
 
 const t = window.ANYPLOT_TOKENS;
 const size = window.ANYPLOT_SIZE;
