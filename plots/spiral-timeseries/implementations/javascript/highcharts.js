@@ -1,7 +1,7 @@
 // anyplot.ai
 // spiral-timeseries: Spiral Time Series Chart
 // Library: highcharts 13.1.1 | JavaScript 22.23.5
-// Quality: 85/100 | Updated: 2026-12-16
+// Quality: 86/100 | Updated: 2026-12-16
 //# anyplot-orientation: square
 
 const t = window.ANYPLOT_TOKENS;
@@ -90,9 +90,9 @@ const spiralPoints = rows.map((r) => {
     point.dataLabels = {
       enabled: true,
       format: "{point.name}",
-      align: "right",
-      x: -12,
-      y: 2,
+      // The first cycle starts at the center, where the spiral is tightest: lift its label into the
+      // empty space above the center instead of beside it, so it covers no marker.
+      ...(elapsed === 0 ? { align: "center", x: 0, y: -22 } : { align: "right", x: -12, y: 2 }),
       style: { color: t.ink, fontSize: "14px", fontWeight: "600", textOutline: `3px ${t.pageBg}` },
     };
   }
