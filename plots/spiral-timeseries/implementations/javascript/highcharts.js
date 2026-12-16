@@ -6,124 +6,142 @@
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic LCG) ------------------------------------
-// Website page views sampled every 2 hours over 8 weekly cycles. One full
-// spiral revolution = one week, so weekday/weekend and time-of-day patterns
-// line up radially across cycles.
+// Constants
+const DAY_MS = 24 * 3600 * 1000;
+const PERIOD_MS = { week: 7 * DAY_MS, month: 30 * DAY_MS, year: 365 * DAY_MS }; // length of one revolution
+const RADIUS_MAX = 10;
+const AXIS_EXTENT = 11.5;
+const RIM_LABEL_RADIUS = 10.8;
+
+// Short helper: color of the Imprint marks ramp (theme stops) at ratio r in 0..1
+function rampColor(stops, r) {
+  const hex = (h) => [1, 3, 5].map((k) => parseInt(h.slice(k, k + 2), 16));
+  const found = stops.findIndex(([p]) => p >= r);
+  const i = found === -1 ? stops.length - 1 : Math.max(1, found);
+  const [p0, c0] = stops[i - 1];
+  const [p1, c1] = stops[i];
+  const f = p1 === p0 ? 0 : Math.min(1, Math.max(0, (r - p0) / (p1 - p0)));
+  const [a, b] = [hex(c0), hex(c1)];
+  return `rgb(${a.map((v, k) => Math.round(v + (b[k] - v) * f)).join(",")})`;
+}
+
+// Columns: set these to your data's column names
+const DATE = "Timestamp"; // role: date
+const VALUE = "Page views"; // role: value
+const CYCLE_PERIOD = "Cycle period"; // role: cycle_period
+
+// Data: replace this block with your own records, one object per row
+// (website page views every 2 hours over 8 weeks, deterministic LCG)
 let seed = 42;
 function random() {
   seed = (seed * 1103515245 + 12345) & 0x7fffffff;
   return seed / 0x7fffffff;
 }
-
-const POINTS_PER_DAY = 12; // every 2 hours
-const DAYS_PER_CYCLE = 7; // one revolution = one week
-const NUM_CYCLES = 8;
-const POINTS_PER_CYCLE = POINTS_PER_DAY * DAYS_PER_CYCLE;
-const TOTAL_POINTS = POINTS_PER_CYCLE * NUM_CYCLES;
-const DAY_NAMES = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
-
-const pageViews = [];
-for (let i = 0; i < TOTAL_POINTS; i++) {
-  const hourOfDay = (i % POINTS_PER_DAY) * (24 / POINTS_PER_DAY);
-  const dayOfWeek = Math.floor(i / POINTS_PER_DAY) % DAYS_PER_CYCLE;
-  const weekIndex = Math.floor(i / POINTS_PER_CYCLE);
-
+const START = Date.UTC(2024, 0, 1); // a Monday
+const data = Array.from({ length: 12 * 7 * 8 }, (_, i) => {
+  const hourOfDay = (i % 12) * 2;
+  const dayOfWeek = Math.floor(i / 12) % 7;
+  const weekIndex = Math.floor(i / 84);
   const dailyPattern = 45 * Math.exp(-((hourOfDay - 14) ** 2) / 40); // midday/afternoon peak
   const weekendDip = dayOfWeek >= 5 ? -22 : 14; // lower traffic on Sat/Sun
   const growthTrend = weekIndex * 3.5; // gradual week-over-week growth
   const noise = (random() - 0.5) * 12;
-
-  pageViews.push(Math.max(5, 60 + dailyPattern + weekendDip + growthTrend + noise));
-}
-
-const minValue = Math.min(...pageViews);
-const maxValue = Math.max(...pageViews);
-
-// --- Spiral geometry (Archimedean: radius grows linearly with angle) -------
-// Earliest data sits at the center; each full revolution advances one week.
-const RADIUS_MAX = 10;
-const AXIS_EXTENT = 11.5;
-
-function hexToRgb(hex) {
-  const n = parseInt(hex.slice(1), 16);
-  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
-}
-function mixColor(hexA, hexB, ratio) {
-  const [r1, g1, b1] = hexToRgb(hexA);
-  const [r2, g2, b2] = hexToRgb(hexB);
-  const r = Math.round(r1 + (r2 - r1) * ratio);
-  const g = Math.round(g1 + (g2 - g1) * ratio);
-  const b = Math.round(b1 + (b2 - b1) * ratio);
-  return `rgb(${r},${g},${b})`;
-}
-
-const spiralPoints = [];
-const structurePath = [];
-for (let i = 0; i < TOTAL_POINTS; i++) {
-  const theta = (2 * Math.PI * i) / POINTS_PER_CYCLE;
-  const radius = (RADIUS_MAX * i) / (TOTAL_POINTS - 1);
-  const screenAngle = Math.PI / 2 - theta; // start at 12 o'clock, sweep clockwise
-  const x = radius * Math.cos(screenAngle);
-  const y = radius * Math.sin(screenAngle);
-  const value = pageViews[i];
-  const dayOfWeek = Math.floor(i / POINTS_PER_DAY) % DAYS_PER_CYCLE;
-  const weekIndex = Math.floor(i / POINTS_PER_CYCLE);
-  const hourOfDay = (i % POINTS_PER_DAY) * (24 / POINTS_PER_DAY);
-
-  const point = {
-    x,
-    y,
-    value,
-    dayOfWeek,
-    weekIndex,
-    hourOfDay,
-    marker: { fillColor: mixColor(t.seq[0], t.seq[1], (value - minValue) / (maxValue - minValue)) },
+  return {
+    [DATE]: new Date(START + i * 2 * 3600 * 1000).toISOString(),
+    [VALUE]: Math.max(5, 60 + dailyPattern + weekendDip + growthTrend + noise),
+    [CYCLE_PERIOD]: "week",
   };
-  // Label the start of each cycle (top spoke, where every week begins).
-  if (i % POINTS_PER_CYCLE === 0) {
-    point.name = `Week ${weekIndex + 1}`;
+});
+
+// Plot: reads only data and the constants above
+const CYCLE_MS = PERIOD_MS[data[0][CYCLE_PERIOD]] ?? PERIOD_MS.week;
+const rows = data
+  .filter((d) => d[DATE] != null && d[VALUE] != null)
+  .map((d) => ({ time: new Date(d[DATE]).getTime(), value: d[VALUE] }))
+  .sort((a, b) => a.time - b.time);
+const t0 = rows[0].time;
+const span = rows[rows.length - 1].time - t0;
+const values = rows.map((r) => r.value);
+const minValue = Math.min(...values);
+const maxValue = Math.max(...values);
+const numCycles = Math.ceil(span / CYCLE_MS);
+const daysPerCycle = Math.round(CYCLE_MS / DAY_MS);
+const dayNames = Array.from({ length: daysPerCycle }, (_, k) =>
+  Highcharts.dateFormat("%a", t0 + k * DAY_MS),
+);
+
+// Archimedean spiral: angle = phase within the cycle, radius grows linearly with elapsed time.
+const screenAngle = (elapsed) => Math.PI / 2 - (2 * Math.PI * elapsed) / CYCLE_MS; // 12 o'clock, clockwise
+const spiralPoints = rows.map((r) => {
+  const elapsed = r.time - t0;
+  const radius = (RADIUS_MAX * elapsed) / span;
+  const a = screenAngle(elapsed);
+  const point = {
+    x: radius * Math.cos(a),
+    y: radius * Math.sin(a),
+    time: r.time,
+    value: r.value,
+    week: Math.floor(elapsed / CYCLE_MS) + 1,
+    marker: { fillColor: rampColor(t.seqMarks, (r.value - minValue) / (maxValue - minValue)) },
+  };
+  // Label the start of each cycle at its own start point, with a page-colored halo.
+  if (elapsed % CYCLE_MS === 0) {
+    point.name = `Week ${point.week}`;
     point.dataLabels = {
       enabled: true,
       format: "{point.name}",
       align: "right",
-      x: -14,
+      x: -12,
       y: 2,
-      style: { color: t.inkSoft, fontSize: "14px", fontWeight: "600", textOutline: "none" },
+      style: { color: t.ink, fontSize: "14px", fontWeight: "600", textOutline: `3px ${t.pageBg}` },
     };
   }
-  spiralPoints.push(point);
-  structurePath.push([x, y]);
-}
-
-// Radial grid lines — one spoke per day-of-week subdivision within a cycle.
-const spokeSeries = DAY_NAMES.map((_, dayIndex) => {
-  const screenAngle = Math.PI / 2 - (2 * Math.PI * dayIndex) / DAYS_PER_CYCLE;
-  return {
-    type: "line",
-    data: [
-      [0, 0],
-      [RADIUS_MAX * Math.cos(screenAngle), RADIUS_MAX * Math.sin(screenAngle)],
-    ],
-    color: t.grid,
-    lineWidth: 1,
-    marker: { enabled: false },
-    enableMouseTracking: false,
-    showInLegend: false,
-  };
+  return point;
 });
 
-// Concentric rings mark each completed cycle (one full revolution = one week).
-const ringSeries = Array.from({ length: NUM_CYCLES }, (_, cycleIndex) => {
-  const radius = (RADIUS_MAX * (cycleIndex + 1)) / NUM_CYCLES;
+// Radial grid lines: one spoke per day of the cycle, labeled at the rim.
+const spokeAngle = (k) => Math.PI / 2 - (2 * Math.PI * k) / daysPerCycle;
+const spokeSeries = dayNames.map((_, k) => ({
+  type: "line",
+  data: [
+    [0, 0],
+    [RADIUS_MAX * Math.cos(spokeAngle(k)), RADIUS_MAX * Math.sin(spokeAngle(k))],
+  ],
+  color: t.grid,
+  lineWidth: 1,
+  marker: { enabled: false },
+  enableMouseTracking: false,
+  showInLegend: false,
+}));
+const rimLabels = {
+  type: "scatter",
+  data: dayNames.map((name, k) => ({
+    x: RIM_LABEL_RADIUS * Math.cos(spokeAngle(k)),
+    y: RIM_LABEL_RADIUS * Math.sin(spokeAngle(k)),
+    name,
+  })),
+  marker: { enabled: false },
+  enableMouseTracking: false,
+  showInLegend: false,
+  dataLabels: {
+    enabled: true,
+    format: "{point.name}",
+    align: "center",
+    verticalAlign: "middle",
+    style: { color: t.inkSoft, fontSize: "14px", fontWeight: "600", textOutline: "none" },
+  },
+};
+
+// Dotted rings mark each completed cycle.
+const ringSeries = Array.from({ length: numCycles }, (_, k) => {
+  const radius = Math.min(RADIUS_MAX, (RADIUS_MAX * (k + 1) * CYCLE_MS) / span);
   const segments = 96;
-  const data = Array.from({ length: segments + 1 }, (_, s) => {
-    const a = (2 * Math.PI * s) / segments;
-    return [radius * Math.cos(a), radius * Math.sin(a)];
-  });
   return {
     type: "line",
-    data,
+    data: Array.from({ length: segments + 1 }, (_, s) => [
+      radius * Math.cos((2 * Math.PI * s) / segments),
+      radius * Math.sin((2 * Math.PI * s) / segments),
+    ]),
     color: t.grid,
     lineWidth: 1,
     dashStyle: "Dot",
@@ -133,8 +151,8 @@ const ringSeries = Array.from({ length: NUM_CYCLES }, (_, cycleIndex) => {
   };
 });
 
-// --- Chart -------------------------------------------------------------------
 const chart = Highcharts.chart("container", {
+  palette: { colorScheme: t.theme },
   chart: {
     type: "scatter",
     backgroundColor: "transparent",
@@ -149,7 +167,7 @@ const chart = Highcharts.chart("container", {
     style: { color: t.ink, fontSize: "22px", fontWeight: "600" },
   },
   subtitle: {
-    text: "Website page views · every 2 hours · 8 weekly cycles",
+    text: `${VALUE} · every 2 hours · ${numCycles} weekly cycles`,
     style: { color: t.inkSoft, fontSize: "14px" },
   },
   xAxis: { min: -AXIS_EXTENT, max: AXIS_EXTENT, visible: false, startOnTick: false, endOnTick: false },
@@ -169,8 +187,8 @@ const chart = Highcharts.chart("container", {
     formatter: function () {
       const p = this.point;
       return (
-        `Week ${p.weekIndex + 1}, ${DAY_NAMES[p.dayOfWeek]} ${String(p.hourOfDay).padStart(2, "0")}:00<br/>` +
-        `<b>${Math.round(p.value)}</b> page views`
+        `Week ${p.week}, ${Highcharts.dateFormat("%a %H:%M", p.time)}<br/>` +
+        `<b>${Math.round(p.value)}</b> ${VALUE.toLowerCase()}`
       );
     },
   },
@@ -184,7 +202,7 @@ const chart = Highcharts.chart("container", {
     {
       name: "Spiral path",
       type: "line",
-      data: structurePath,
+      data: spiralPoints.map((p) => [p.x, p.y]),
       color: t.inkSoft,
       opacity: 0.35,
       lineWidth: 2,
@@ -193,46 +211,49 @@ const chart = Highcharts.chart("container", {
       showInLegend: false,
     },
     {
-      name: "Page views",
+      name: VALUE,
       type: "scatter",
       data: spiralPoints,
       marker: { radius: 4, symbol: "circle", lineWidth: 0 },
       showInLegend: false,
     },
+    rimLabels,
   ],
 });
 
-// Manual color bar — the core Highcharts bundle has no colorAxis/heatmap
-// module, so the Imprint sequential gradient is drawn directly with the SVG
-// renderer instead of relying on a colorAxis legend.
-const barWidth = 220;
+// Color bar: the core bundle has no colorAxis module, so the Imprint marks ramp
+// is drawn with the SVG renderer, with round-step ticks under the gradient.
+const barWidth = 240;
 const barHeight = 16;
 const barX = chart.chartWidth - barWidth - 50;
-const barY = chart.chartHeight - 68;
+const barY = chart.chartHeight - 70;
+const rawStep = (maxValue - minValue) / 5;
+const mag = 10 ** Math.floor(Math.log10(rawStep));
+const step = [1, 2, 2.5, 5, 10].find((m) => m * mag >= rawStep) * mag;
+const ticks = [];
+for (let v = Math.ceil(minValue / step) * step; v <= maxValue; v += step) ticks.push(v);
 
 chart.renderer
-  .text("Page views", barX, barY - 10)
-  .css({ color: t.inkSoft, fontSize: "13px" })
+  .text(VALUE, barX, barY - 10)
+  .css({ color: t.inkSoft, fontSize: "14px" })
   .add();
 chart.renderer
   .rect(barX, barY, barWidth, barHeight, 0)
   .attr({
-    fill: {
-      linearGradient: { x1: 0, y1: 0, x2: 1, y2: 0 },
-      stops: [
-        [0, t.seq[0]],
-        [1, t.seq[1]],
-      ],
-    },
+    fill: { linearGradient: { x1: 0, y1: 0, x2: 1, y2: 0 }, stops: t.seqMarks },
     stroke: t.inkSoft,
     "stroke-width": 1,
   })
   .add();
-chart.renderer
-  .text(`${Math.round(minValue)}`, barX, barY + barHeight + 20)
-  .css({ color: t.inkSoft, fontSize: "12px" })
-  .add();
-chart.renderer
-  .text(`${Math.round(maxValue)}`, barX + barWidth - 16, barY + barHeight + 20)
-  .css({ color: t.inkSoft, fontSize: "12px" })
-  .add();
+ticks.forEach((v) => {
+  const x = barX + (barWidth * (v - minValue)) / (maxValue - minValue);
+  chart.renderer
+    .path(["M", x, barY + barHeight, "L", x, barY + barHeight + 5])
+    .attr({ stroke: t.inkSoft, "stroke-width": 1 })
+    .add();
+  chart.renderer
+    .text(`${Math.round(v)}`, x, barY + barHeight + 22)
+    .attr({ align: "center" })
+    .css({ color: t.inkSoft, fontSize: "14px" })
+    .add();
+});
