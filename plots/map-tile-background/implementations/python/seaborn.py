@@ -1,7 +1,7 @@
 """ anyplot.ai
 map-tile-background: Map with Tile Background
 Library: seaborn 0.13.2 | Python 3.14.10
-Quality: 83/100 | Updated: 2026-12-16
+Quality: 86/100 | Updated: 2026-12-16
 """
 
 import io
@@ -79,7 +79,7 @@ stations_data = {
         (-9, -13, "right"),
         (-9, 7, "right"),
         (9, 7, "left"),
-        (9, -13, "left"),
+        (-9, 7, "right"),
     ],
 }
 
