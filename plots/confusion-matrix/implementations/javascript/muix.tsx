@@ -1,7 +1,7 @@
 // anyplot.ai
 // confusion-matrix: Confusion Matrix Heatmap
-// Library: muix 9.16.0 | JavaScript 22.23.3
-// Quality: 88/100 | Updated: 2026-10-23
+// Library: muix 9.18.1 | JavaScript 22.23.5
+// Quality: 89/100 | Updated: 2026-12-16
 //# anyplot-orientation: square
 
 import Box from "@mui/material/Box";
@@ -85,28 +85,36 @@ classes.forEach((trueClass, row) => {
   });
 });
 
-function mixHex(hexA: string, hexB: string, ratio: number) {
-  const a = parseInt(hexA.slice(1), 16);
-  const b = parseInt(hexB.slice(1), 16);
-  const channel = (shift: number) => {
-    const av = (a >> shift) & 255;
-    const bv = (b >> shift) & 255;
-    return Math.round(av + (bv - av) * ratio);
-  };
-  return `#${[16, 8, 0].map((shift) => channel(shift).toString(16).padStart(2, "0")).join("")}`;
-}
+// Imprint fields ramp: [position, hex] stops of the active theme, low to high
+const rampAt = (stops: [number, string][], v: number) => {
+  if (!Number.isFinite(v)) return "transparent";
+  const x = Math.min(1, Math.max(0, v));
+  const i = Math.max(1, stops.findIndex(([p]) => p >= x));
+  const [[p0, c0], [p1, c1]] = [stops[i - 1], stops[i]];
+  const f = (x - p0) / (p1 - p0);
+  const ch = (c: string, k: number) => parseInt(c.slice(1 + 2 * k, 3 + 2 * k), 16);
+  return "#" + [0, 1, 2].map((k) => Math.round(ch(c0, k) + (ch(c1, k) - ch(c0, k)) * f).toString(16).padStart(2, "0")).join("");
+};
 
+// The power curve keeps the small confusions apart from the near-empty cells
 function sequentialColor(t: number) {
-  const [low, high] = tokens.seq;
-  return mixHex(low, high, Math.pow(t, 0.45));
+  return rampAt(tokens.seqFields, Math.pow(t, 0.45));
 }
 
+// WCAG relative luminance (linearised sRGB)
 function relativeLuminance(hex: string) {
   const n = parseInt(hex.slice(1), 16);
-  const r = ((n >> 16) & 255) / 255;
-  const g = ((n >> 8) & 255) / 255;
-  const b = (n & 255) / 255;
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  const lin = (c: number) => (c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4));
+  return 0.2126 * lin(((n >> 16) & 255) / 255) + 0.7152 * lin(((n >> 8) & 255) / 255) + 0.0722 * lin((n & 255) / 255);
+}
+
+const DARK_TEXT = "#1A1A17";
+const LIGHT_TEXT = "#F0EFE8";
+// Text color with the higher contrast against the cell fill
+function textOn(fill: string) {
+  const contrast = (a: number, b: number) => (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+  const l = relativeLuminance(fill);
+  return contrast(l, relativeLuminance(DARK_TEXT)) >= contrast(l, relativeLuminance(LIGHT_TEXT)) ? DARK_TEXT : LIGHT_TEXT;
 }
 
 function ConfusionCell(props: any) {
@@ -122,7 +130,7 @@ function ConfusionCell(props: any) {
         const x0 = xScale(point.x) ?? 0;
         const y0 = yScale(point.y) ?? 0;
         const fill = colorGetter ? colorGetter(i) : color;
-        const textFill = relativeLuminance(fill) > 0.55 ? "#1A1A17" : "#F0EFE8";
+        const textFill = textOn(fill);
         const isCorrect = point.x === point.y;
         return (
           <g key={point.id}>
