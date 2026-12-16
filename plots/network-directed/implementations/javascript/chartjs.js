@@ -6,81 +6,109 @@
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data: software module import graph -------------------------------------
-// Layered left-to-right by build order; an edge (from, to) means "from is
-// imported by to", so the arrow flows from the dependency toward the
-// dependent module. `weight` is the spec's optional edge-weight field,
-// encoded here as line thickness (heavier coupling -> thicker edge).
-// `curve` bows an edge away from the straight line between its endpoints
-// (as a fraction of the edge length) so long "skip" edges that would
-// otherwise cut straight through an unrelated node (near db/validator)
-// read unambiguously instead of looking like they touch that node.
-const nodes = [
-  { id: "utils", x: 0, y: 1.0 },
-  { id: "config", x: 0, y: 3.6 },
-  { id: "logger", x: 1, y: 0.4 },
-  { id: "validator", x: 1, y: 2.6 },
-  { id: "db", x: 2, y: 1.6 },
-  { id: "cache", x: 2, y: 3.9 },
-  { id: "auth", x: 3, y: 1.0 },
-  { id: "middleware", x: 3, y: 3.2 },
-  { id: "api", x: 4, y: 2.1 },
-  { id: "router", x: 5, y: 0.9 },
-  { id: "ui", x: 5, y: 3.3 },
+// Constants
+const MAX_CURVE = 0.22; // bow of an edge that skips a layer or runs back, as a fraction of its length
+const ARROW_GAP = 10; // distance between the arrow tip and the border of the target node (px)
+
+// Columns: set these to your data's column names
+const SOURCE = "source"; // role: source
+const TARGET = "target"; // role: target
+const WEIGHT = "weight"; // role: weight
+
+// Data: software module import graph. An edge (source, target) means the source
+// module is imported by the target, so the arrow flows from the dependency to
+// the dependent module. Replace this block with your own edge list.
+const data = [
+  { [SOURCE]: "utils", [TARGET]: "logger", [WEIGHT]: 2 },
+  { [SOURCE]: "utils", [TARGET]: "validator", [WEIGHT]: 3 },
+  { [SOURCE]: "config", [TARGET]: "db", [WEIGHT]: 4 },
+  { [SOURCE]: "config", [TARGET]: "cache", [WEIGHT]: 2 },
+  { [SOURCE]: "logger", [TARGET]: "db", [WEIGHT]: 3 },
+  { [SOURCE]: "logger", [TARGET]: "middleware", [WEIGHT]: 2 },
+  { [SOURCE]: "validator", [TARGET]: "auth", [WEIGHT]: 4 },
+  { [SOURCE]: "db", [TARGET]: "auth", [WEIGHT]: 3 },
+  { [SOURCE]: "cache", [TARGET]: "middleware", [WEIGHT]: 2 },
+  { [SOURCE]: "auth", [TARGET]: "api", [WEIGHT]: 5 },
+  { [SOURCE]: "middleware", [TARGET]: "api", [WEIGHT]: 4 },
+  { [SOURCE]: "api", [TARGET]: "router", [WEIGHT]: 3 },
+  { [SOURCE]: "api", [TARGET]: "ui", [WEIGHT]: 3 },
 ];
 
-const edges = [
-  { from: "utils", to: "logger", weight: 2, curve: 0 },
-  { from: "utils", to: "validator", weight: 3, curve: 0 },
-  { from: "config", to: "db", weight: 4, curve: 0.24 },
-  { from: "config", to: "cache", weight: 2, curve: 0 },
-  { from: "logger", to: "db", weight: 3, curve: 0 },
-  { from: "logger", to: "middleware", weight: 2, curve: 0.22 },
-  { from: "validator", to: "auth", weight: 4, curve: -0.24 },
-  { from: "db", to: "auth", weight: 3, curve: 0 },
-  { from: "cache", to: "middleware", weight: 2, curve: 0 },
-  { from: "auth", to: "api", weight: 5, curve: 0 },
-  { from: "middleware", to: "api", weight: 4, curve: 0 },
-  { from: "api", to: "router", weight: 3, curve: 0 },
-  { from: "api", to: "ui", weight: 3, curve: 0 },
-];
+// Plot: reads only data and the constants above
+const edges = data
+  .filter((d) => d[SOURCE] !== d[TARGET])
+  .map((d) => ({ from: d[SOURCE], to: d[TARGET], weight: d[WEIGHT] ?? 1 }));
+const ids = [...new Set(edges.flatMap((e) => [e.from, e.to]))];
+const nodeById = Object.fromEntries(ids.map((id) => [id, { id, layer: 0, degree: 0, dirs: [] }]));
 
-const nodeById = Object.fromEntries(nodes.map((n) => [n.id, n]));
+// Layer = longest path from a source node, so every edge runs left to right
+// (a cycle stops growing after one pass per node).
+for (let pass = 0; pass < ids.length; pass++) {
+  edges.forEach((e) => {
+    nodeById[e.to].layer = Math.max(nodeById[e.to].layer, nodeById[e.from].layer + 1);
+  });
+}
+const layerCount = Math.max(...ids.map((id) => nodeById[id].layer)) + 1;
+const layers = Array.from({ length: layerCount }, (_, k) => ids.filter((id) => nodeById[id].layer === k));
 
-// Node radius scales with total degree (in + out): hub modules that many
-// others depend on (or that depend on many others) read as visually larger,
-// while leaf/sink modules stay compact -- a size-based hierarchy cue instead
-// of a uniform flat marker.
-nodes.forEach((n) => (n.degree = 0));
-edges.forEach(({ from, to }) => {
-  nodeById[from].degree += 1;
-  nodeById[to].degree += 1;
+// Order each layer by the mean position of its neighbours in the adjacent
+// layer (barycentre sweeps), which untangles most crossings.
+const rank = {};
+const refreshRank = () => layers.forEach((ids_) => ids_.forEach((id, i) => (rank[id] = i)));
+refreshRank();
+for (let sweep = 0; sweep < 6; sweep++) {
+  const forward = sweep % 2 === 0;
+  for (let k = 0; k < layerCount; k++) {
+    const li = forward ? k : layerCount - 1 - k;
+    const neighbourLayer = forward ? li - 1 : li + 1;
+    const score = {};
+    layers[li].forEach((id) => {
+      const near = edges
+        .map((e) => (forward ? (e.to === id ? e.from : null) : e.from === id ? e.to : null))
+        .filter((o) => o !== null && nodeById[o].layer === neighbourLayer);
+      score[id] = near.length ? near.reduce((s, o) => s + rank[o], 0) / near.length : rank[id];
+    });
+    layers[li].sort((a, b) => score[a] - score[b]);
+    refreshRank();
+  }
+}
+
+// Node radius scales with total degree (in + out), so hub modules read larger.
+edges.forEach((e) => {
+  nodeById[e.from].degree += 1;
+  nodeById[e.to].degree += 1;
 });
-nodes.forEach((n) => (n.radius = 22 + n.degree * 4));
+const maxLayerSize = Math.max(...layers.map((l) => l.length));
+const nodes = ids.map((id) => {
+  const n = nodeById[id];
+  n.x = n.layer;
+  n.y = (layers[n.layer].length - 1) / 2 - rank[id];
+  n.radius = 22 + n.degree * 4;
+  return n;
+});
+const edgeKeys = new Set(edges.map((e) => `${e.from}\u0000${e.to}`));
+edges.forEach((e) => {
+  const skips = nodeById[e.to].layer - nodeById[e.from].layer > 1;
+  const twoWay = edgeKeys.has(`${e.to}\u0000${e.from}`);
+  e.bowed = skips || twoWay;
+});
 
-// --- Mount -------------------------------------------------------------------
-const canvas = document.createElement("canvas");
-document.getElementById("container").appendChild(canvas);
-
-// --- Arrowhead helper ---------------------------------------------------------
+// Arrowhead: a filled triangle whose tip lies ARROW_GAP past (endX, endY).
 function drawArrowhead(ctx, endX, endY, angle, arrowLength, arrowSpread) {
-  const tipX = endX + Math.cos(angle) * 10;
-  const tipY = endY + Math.sin(angle) * 10;
+  const tipX = endX + Math.cos(angle) * ARROW_GAP;
+  const tipY = endY + Math.sin(angle) * ARROW_GAP;
   ctx.beginPath();
   ctx.moveTo(tipX, tipY);
-  ctx.lineTo(
-    tipX - arrowLength * Math.cos(angle - arrowSpread),
-    tipY - arrowLength * Math.sin(angle - arrowSpread),
-  );
-  ctx.lineTo(
-    tipX - arrowLength * Math.cos(angle + arrowSpread),
-    tipY - arrowLength * Math.sin(angle + arrowSpread),
-  );
+  ctx.lineTo(tipX - arrowLength * Math.cos(angle - arrowSpread), tipY - arrowLength * Math.sin(angle - arrowSpread));
+  ctx.lineTo(tipX - arrowLength * Math.cos(angle + arrowSpread), tipY - arrowLength * Math.sin(angle + arrowSpread));
   ctx.closePath();
   ctx.fill();
 }
 
-// --- Directed-edge plugin: arrows + node labels around the scatter dataset ---
+const canvas = document.createElement("canvas");
+document.getElementById("container").appendChild(canvas);
+
+// Directed-edge plugin: arrows before the nodes, name labels after them.
 const directedEdgesPlugin = {
   id: "directedEdges",
   beforeDatasetsDraw(chart) {
@@ -88,90 +116,80 @@ const directedEdgesPlugin = {
       ctx,
       scales: { x: xScale, y: yScale },
     } = chart;
+    nodes.forEach((n) => {
+      n.px = xScale.getPixelForValue(n.x);
+      n.py = yScale.getPixelForValue(n.y);
+      n.dirs = [];
+    });
     ctx.save();
     ctx.strokeStyle = t.inkSoft;
     ctx.fillStyle = t.inkSoft;
     ctx.globalAlpha = 0.65;
     const arrowSpread = Math.PI / 7;
 
-    edges.forEach(({ from, to, weight, curve }) => {
-      const s = nodeById[from];
-      const d = nodeById[to];
-      const x1 = xScale.getPixelForValue(s.x);
-      const y1 = yScale.getPixelForValue(s.y);
-      const x2 = xScale.getPixelForValue(d.x);
-      const y2 = yScale.getPixelForValue(d.y);
-      const lineWidth = 1.2 + weight * 0.7;
-      const arrowLength = 12 + weight;
+    edges.forEach((e) => {
+      const s = nodeById[e.from];
+      const d = nodeById[e.to];
+      const lineWidth = 1.2 + e.weight * 0.7;
+      const arrowLength = 12 + e.weight;
       ctx.lineWidth = lineWidth;
 
-      if (curve === 0) {
-        const angle = Math.atan2(y2 - y1, x2 - x1);
-        const startX = x1 + Math.cos(angle) * s.radius;
-        const startY = y1 + Math.sin(angle) * s.radius;
-        const endX = x2 - Math.cos(angle) * (d.radius + 10);
-        const endY = y2 - Math.sin(angle) * (d.radius + 10);
-
-        ctx.beginPath();
-        ctx.moveTo(startX, startY);
-        ctx.lineTo(endX, endY);
-        ctx.stroke();
-        drawArrowhead(ctx, endX, endY, angle, arrowLength, arrowSpread);
-        return;
-      }
-
-      // Quadratic bezier: control point offset perpendicular to the
-      // straight source->target line, bowing the edge clear of nodes it
-      // would otherwise pass close to.
-      const dx = x2 - x1;
-      const dy = y2 - y1;
+      // Control point of a quadratic bezier, offset perpendicular to the chord;
+      // a straight edge keeps it on the chord's midpoint.
+      const dx = d.px - s.px;
+      const dy = d.py - s.py;
       const len = Math.hypot(dx, dy);
-      const midX = (x1 + x2) / 2;
-      const midY = (y1 + y2) / 2;
-      const perpX = -dy / len;
-      const perpY = dx / len;
-      const ctrlX = midX + perpX * len * curve;
-      const ctrlY = midY + perpY * len * curve;
+      let bow = 0;
+      if (e.bowed) {
+        // Bow away from the nodes of the layers the edge jumps over.
+        let side = 0;
+        nodes.forEach((n) => {
+          if (n.layer > s.layer && n.layer < d.layer) side += (dx * (n.py - s.py) - dy * (n.px - s.px)) / len;
+        });
+        bow = side > 0 ? -MAX_CURVE : MAX_CURVE;
+      }
+      const ctrlX = (s.px + d.px) / 2 + (-dy / len) * len * bow;
+      const ctrlY = (s.py + d.py) / 2 + (dx / len) * len * bow;
 
-      // Tangent at t=0 points from the node center toward the control
-      // point; tangent at t=1 points from the control point toward the
-      // target center -- exact for a quadratic bezier, so trimming and the
-      // arrowhead angle both stay aligned with the drawn curve.
-      const startAngle = Math.atan2(ctrlY - y1, ctrlX - x1);
-      const endAngle = Math.atan2(y2 - ctrlY, x2 - ctrlX);
-      const startX = x1 + Math.cos(startAngle) * s.radius;
-      const startY = y1 + Math.sin(startAngle) * s.radius;
-      const endX = x2 - Math.cos(endAngle) * (d.radius + 10);
-      const endY = y2 - Math.sin(endAngle) * (d.radius + 10);
+      // Tangents at both ends of the curve keep the trimming and the arrowhead
+      // aligned with what is drawn.
+      const startAngle = Math.atan2(ctrlY - s.py, ctrlX - s.px);
+      const endAngle = Math.atan2(d.py - ctrlY, d.px - ctrlX);
+      const startX = s.px + Math.cos(startAngle) * s.radius;
+      const startY = s.py + Math.sin(startAngle) * s.radius;
+      const endX = d.px - Math.cos(endAngle) * (d.radius + ARROW_GAP);
+      const endY = d.py - Math.sin(endAngle) * (d.radius + ARROW_GAP);
 
       ctx.beginPath();
       ctx.moveTo(startX, startY);
       ctx.quadraticCurveTo(ctrlX, ctrlY, endX, endY);
       ctx.stroke();
       drawArrowhead(ctx, endX, endY, endAngle, arrowLength, arrowSpread);
+
+      s.dirs.push(startAngle);
+      d.dirs.push(endAngle + Math.PI);
     });
     ctx.restore();
   },
   afterDatasetsDraw(chart) {
-    const {
-      ctx,
-      scales: { x: xScale, y: yScale },
-    } = chart;
+    const { ctx } = chart;
     ctx.save();
     ctx.font = "600 16px sans-serif";
     ctx.fillStyle = t.ink;
     ctx.textAlign = "center";
-    ctx.textBaseline = "top";
     nodes.forEach((n) => {
-      const px = xScale.getPixelForValue(n.x);
-      const py = yScale.getPixelForValue(n.y);
-      ctx.fillText(n.id, px, py + n.radius + 8);
+      // The label goes on the side of the node (below or above) where fewer
+      // edges attach, so no edge or arrowhead runs into the text.
+      const below = n.dirs.filter((a) => Math.sin(a) > 0.34).length;
+      const above = n.dirs.filter((a) => Math.sin(a) < -0.34).length;
+      const labelAbove = above < below;
+      ctx.textBaseline = labelAbove ? "bottom" : "top";
+      ctx.fillText(n.id, n.px, n.py + (labelAbove ? -(n.radius + 8) : n.radius + 8));
     });
     ctx.restore();
   },
 };
 
-// --- Chart -------------------------------------------------------------------
 new Chart(canvas, {
   type: "scatter",
   data: {
@@ -203,8 +221,8 @@ new Chart(canvas, {
       tooltip: { enabled: false },
     },
     scales: {
-      x: { display: false, min: -0.6, max: 5.6 },
-      y: { display: false, min: -0.6, max: 4.5 },
+      x: { display: false, min: -0.6, max: layerCount - 1 + 0.6 },
+      y: { display: false, min: -(maxLayerSize - 1) / 2 - 0.85, max: (maxLayerSize - 1) / 2 + 0.85 },
     },
   },
   plugins: [directedEdgesPlugin],
