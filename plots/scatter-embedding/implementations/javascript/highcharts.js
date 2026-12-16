@@ -1,7 +1,7 @@
 // anyplot.ai
 // scatter-embedding: t-SNE and UMAP Embedding Visualization
-// Library: highcharts 12.6.0 | JavaScript 22.23.1
-// Quality: pending | Created: 2026-08-11
+// Library: highcharts 13.1.1 | JavaScript 22.23.5
+// Quality: 87/100 | Updated: 2026-12-16
 //# anyplot-orientation: landscape
 
 const t = window.ANYPLOT_TOKENS;
