@@ -6,118 +6,168 @@
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Geometry (CSS px in 1200×1200 mount → 2400×2400 PNG at dpr=2) ---------
-// Three-circle Venn: equilateral triangle arrangement, R=225, D=145 from centroid
-// Diagram shifted down ~90px vs initial to vertically center on the canvas
-const R   = 225;
-const cAx = 600, cAy = 515;   // Overhyped      (top)
-const cBx = 474, cBy = 733;   // Actually Useful (bottom-left)
-const cCx = 726, cCy = 733;   // Secretly Loved  (bottom-right)
+// Columns: set these to your data's column names
+const ITEM = "item"; // role: item
+const CIRCLE_A = "Overhyped"; // role: circle_a
+const CIRCLE_B = "Actually Useful"; // role: circle_b
+const CIRCLE_C = "Secretly Loved"; // role: circle_c
 
-// --- Data -------------------------------------------------------------------
-// Zone item placement centers — each verified to sit inside the correct region(s)
-//   A-only : dist<R from A, dist>R from B and C
-//   AB-only : dist<R from A and B, dist>R from C
-//   ABC    : dist<R from all three
-const ITEM_FS = 14;   // item font size (CSS px)
-const ITEM_LS = 24;   // vertical line spacing
-
-const zoneData = [
-  { x: 600, y: 398, items: ['NFTs', 'Metaverse', 'Web3'] },           // A only
-  { x: 370, y: 818, items: ['Google Maps', 'Spreadsheets', 'Git'] },  // B only
-  { x: 830, y: 818, items: ['Wikipedia', 'RSS Feeds', 'Notepad'] },   // C only
-  { x: 500, y: 565, items: ['AI Assistants', 'Cloud Storage'] },      // AB only
-  { x: 700, y: 565, items: ['Twitter / X', 'Crypto Wallets'] },       // AC only
-  { x: 600, y: 816, items: ['Linux Terminal', 'Plain Text'] },        // BC only
-  { x: 600, y: 658, items: ['Markdown'] },                            // ABC
+// Data: replace this block with your own records, one object per row
+const data = [
+  { [ITEM]: "NFTs", [CIRCLE_A]: true, [CIRCLE_B]: false, [CIRCLE_C]: false },
+  { [ITEM]: "Metaverse", [CIRCLE_A]: true, [CIRCLE_B]: false, [CIRCLE_C]: false },
+  { [ITEM]: "Web3", [CIRCLE_A]: true, [CIRCLE_B]: false, [CIRCLE_C]: false },
+  { [ITEM]: "Google Maps", [CIRCLE_A]: false, [CIRCLE_B]: true, [CIRCLE_C]: false },
+  { [ITEM]: "Spreadsheets", [CIRCLE_A]: false, [CIRCLE_B]: true, [CIRCLE_C]: false },
+  { [ITEM]: "Git", [CIRCLE_A]: false, [CIRCLE_B]: true, [CIRCLE_C]: false },
+  { [ITEM]: "Wikipedia", [CIRCLE_A]: false, [CIRCLE_B]: false, [CIRCLE_C]: true },
+  { [ITEM]: "RSS Feeds", [CIRCLE_A]: false, [CIRCLE_B]: false, [CIRCLE_C]: true },
+  { [ITEM]: "Notepad", [CIRCLE_A]: false, [CIRCLE_B]: false, [CIRCLE_C]: true },
+  { [ITEM]: "AI Assistants", [CIRCLE_A]: true, [CIRCLE_B]: true, [CIRCLE_C]: false },
+  { [ITEM]: "Cloud Storage", [CIRCLE_A]: true, [CIRCLE_B]: true, [CIRCLE_C]: false },
+  { [ITEM]: "Twitter / X", [CIRCLE_A]: true, [CIRCLE_B]: false, [CIRCLE_C]: true },
+  { [ITEM]: "Crypto Wallets", [CIRCLE_A]: true, [CIRCLE_B]: false, [CIRCLE_C]: true },
+  { [ITEM]: "Linux Terminal", [CIRCLE_A]: false, [CIRCLE_B]: true, [CIRCLE_C]: true },
+  { [ITEM]: "Plain Text", [CIRCLE_A]: false, [CIRCLE_B]: true, [CIRCLE_C]: true },
+  { [ITEM]: "Markdown", [CIRCLE_A]: true, [CIRCLE_B]: true, [CIRCLE_C]: true },
 ];
 
-// --- Init -------------------------------------------------------------------
-const chart = echarts.init(document.getElementById('container'));
+// Plot: reads only data and the constants above
+// Geometry in CSS px of the 1200x1200 mount; the value axes below use the same units
+const R = 290; // circle radius
+const D = 185; // distance of each circle centre from the diagram centroid
+const CX = 600;
+const CY = 690;
+const ITEM_FS = 14;
+const ITEM_LS = 24; // vertical line spacing of a zone's stack
 
-// --- Graphic elements -------------------------------------------------------
-
-// Semi-transparent overlapping circles (Imprint palette, positions 1-3)
-const circleGraphics = [
-  { cx: cAx, cy: cAy, stroke: '#009E73', fill: 'rgba(0,158,115,0.18)' },
-  { cx: cBx, cy: cBy, stroke: '#C475FD', fill: 'rgba(196,117,253,0.18)' },
-  { cx: cCx, cy: cCy, stroke: '#4467A3', fill: 'rgba(68,103,163,0.18)' },
-].map(c => ({
-  type: 'circle',
-  shape: { cx: c.cx, cy: c.cy, r: R },
-  style: { fill: c.fill, stroke: c.stroke, lineWidth: 2.5 },
-  z: 5,
+const circleCols = [CIRCLE_A, CIRCLE_B, CIRCLE_C];
+// Unit directions from the centroid: top, bottom-left, bottom-right
+const dirs = [
+  [0, -1],
+  [-Math.sqrt(3) / 2, 0.5],
+  [Math.sqrt(3) / 2, 0.5],
+];
+const circles = circleCols.map((name, k) => ({
+  name,
+  x: CX + dirs[k][0] * D,
+  y: CY + dirs[k][1] * D,
+  color: t.palette[k],
+  dir: dirs[k],
 }));
 
-// Category labels outside each circle — serif for editorial feel
-const catLabelGraphics = [
-  { text: 'Overhyped',       x: 600, y: 256, color: '#009E73' },
-  { text: 'Actually Useful', x: 330, y: 985, color: '#C475FD' },
-  { text: 'Secretly Loved',  x: 870, y: 985, color: '#4467A3' },
-].map(l => ({
-  type: 'text',
-  z: 20,
-  style: {
-    text: l.text,
-    x: l.x,
-    y: l.y,
-    textAlign: 'center',
-    textVerticalAlign: 'middle',
-    fill: l.color,
-    fontSize: 17,
-    fontWeight: 'bold',
-    fontFamily: 'Georgia, "Times New Roman", serif',
-  },
-}));
+// Group the items by zone (membership pattern); the zone is the data, position is layout
+const zones = new Map();
+data.forEach((d) => {
+  const members = circleCols.map((c, k) => (d[c] ? k : -1)).filter((k) => k >= 0);
+  const key = members.join(",");
+  if (!zones.has(key)) zones.set(key, { members, items: [] });
+  zones.get(key).items.push(d[ITEM]);
+});
 
-// Item labels — stacked vertically within each zone center
-const itemGraphics = [];
-zoneData.forEach(zone => {
+// Anchor of a zone: pushed from the centroid toward its member circles
+const zoneAnchor = (members) => {
+  const n = members.length;
+  if (n === 0) return [190, 250]; // outside the circles, in the surrounding whitespace
+  if (n === circleCols.length) return [CX, CY];
+  const sx = members.reduce((s, k) => s + dirs[k][0], 0);
+  const sy = members.reduce((s, k) => s + dirs[k][1], 0);
+  const len = Math.hypot(sx, sy);
+  const reach = n === 1 ? D + 0.45 * R : 0.76 * R;
+  return [CX + (sx / len) * reach, CY + (sy / len) * reach];
+};
+
+const itemPoints = [];
+zones.forEach((zone) => {
+  const [ax, ay] = zoneAnchor(zone.members);
   const n = zone.items.length;
-  zone.items.forEach((item, i) => {
-    itemGraphics.push({
-      type: 'text',
-      z: 20,
-      style: {
-        text: '· ' + item,
-        x: zone.x,
-        y: zone.y + (i - (n - 1) / 2) * ITEM_LS,
-        textAlign: 'center',
-        textVerticalAlign: 'middle',
-        fill: t.inkSoft,
-        fontSize: ITEM_FS,
-        fontFamily: '"Helvetica Neue", Arial, sans-serif',
-        fontWeight: 'normal',
-      },
-    });
+  zone.items.forEach((name, i) => {
+    itemPoints.push({ name: "· " + name, value: [ax, ay + (i - (n - 1) / 2) * ITEM_LS] });
   });
 });
 
-// --- Option -----------------------------------------------------------------
+// Category names sit outside each circle, on its outer side
+const namePoints = circles.map((c) => ({
+  name: c.name,
+  value: [c.x + c.dir[0] * (R + 24), c.y + c.dir[1] * (R + 24)],
+  color: c.color,
+  position: c.dir[0] < -0.3 ? "left" : c.dir[0] > 0.3 ? "right" : "top",
+}));
+
+const hiddenAxis = { type: "value", min: 0, max: 1200, show: false };
+const chart = echarts.init(document.getElementById("container"));
 chart.setOption({
   animation: false,
   color: t.palette,
   backgroundColor: t.pageBg,
   title: {
-    text: 'venn-labeled-items · javascript · echarts · anyplot.ai',
-    subtext: 'Where hype, utility, and cult status overlap',
-    left: 'center',
+    text: "venn-labeled-items · javascript · echarts · anyplot.ai",
+    subtext: "Where hype, utility, and cult status overlap",
+    left: "center",
     top: 22,
-    textStyle: {
-      color: t.ink,
-      fontSize: 22,
-      fontWeight: 'normal',
-    },
+    textStyle: { color: t.ink, fontSize: 22, fontWeight: "normal" },
     subtextStyle: {
       color: t.inkSoft,
       fontSize: 14,
       fontFamily: 'Georgia, "Times New Roman", serif',
-      fontStyle: 'italic',
+      fontStyle: "italic",
     },
   },
-  graphic: [
-    ...circleGraphics,
-    ...catLabelGraphics,
-    ...itemGraphics,
+  grid: { left: 0, right: 0, top: 0, bottom: 0 },
+  xAxis: hiddenAxis,
+  yAxis: { ...hiddenAxis, inverse: true },
+  series: [
+    {
+      // Three equal circles with translucent fills and solid strokes
+      type: "custom",
+      silent: true,
+      z: 1,
+      data: circles.map((c) => [c.x, c.y, R, c.color]),
+      renderItem: (params, api) => {
+        const [px, py] = api.coord([api.value(0), api.value(1)]);
+        const color = api.value(3);
+        return {
+          type: "circle",
+          shape: { cx: px, cy: py, r: api.size([api.value(2), 0])[0] },
+          style: { fill: echarts.color.modifyAlpha(color, 0.18), stroke: color, lineWidth: 2.5 },
+        };
+      },
+    },
+    {
+      // Item labels, stacked inside their zone
+      type: "scatter",
+      silent: true,
+      z: 3,
+      symbolSize: 0,
+      data: itemPoints,
+      label: {
+        show: true,
+        position: "inside",
+        formatter: "{b}",
+        color: t.inkSoft,
+        fontSize: ITEM_FS,
+        fontFamily: '"Helvetica Neue", Arial, sans-serif',
+      },
+    },
+    {
+      // Category names outside the circles
+      type: "scatter",
+      silent: true,
+      z: 3,
+      symbolSize: 0,
+      itemStyle: { opacity: 1 },
+      data: namePoints.map((p) => ({
+        name: p.name,
+        value: p.value,
+        label: { position: p.position, color: p.color, opacity: 1 },
+      })),
+      label: {
+        show: true,
+        formatter: "{b}",
+        fontSize: 17,
+        fontWeight: "bold",
+        fontFamily: 'Georgia, "Times New Roman", serif',
+      },
+    },
   ],
 });
