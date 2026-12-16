@@ -50,7 +50,8 @@ chart.setOption({
   angleAxis: {
     type: "category",
     data: data.map((d) => d[DIRECTION]),
-    startAngle: 90,
+    // category sectors start at startAngle; shift half a sector so the first one is centered on top
+    startAngle: 90 + 180 / data.length,
     clockwise: true,
     axisLine: { lineStyle: { color: t.inkSoft } },
     axisLabel: { color: t.inkSoft, fontSize: 15 },
