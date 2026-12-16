@@ -1,7 +1,7 @@
 // anyplot.ai
 // dendrogram-basic: Basic Dendrogram
 // Library: chartjs 4.6.1 | JavaScript 22.23.5
-// Quality: 83/100 | Updated: 2026-12-16
+// Quality: 84/100 | Updated: 2026-12-16
 
 //# anyplot-orientation: landscape
 
@@ -9,7 +9,7 @@ const t = window.ANYPLOT_TOKENS;
 
 // Columns: set these to your data's column names
 const LABEL = "Specimen";  // role: labels
-const DISTANCE_TITLE = "Euclidean Distance";
+const DISTANCE_TITLE = "Euclidean Distance (cm)";
 
 // Data: iris measurements, one object per specimen
 const data = [

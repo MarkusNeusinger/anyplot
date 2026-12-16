@@ -2,9 +2,9 @@ library: chartjs
 language: javascript
 specification_id: dendrogram-basic
 created: '2026-06-18T04:32:14Z'
-updated: '2026-12-16T02:50:47Z'
+updated: '2026-12-16T02:56:30Z'
 generated_by: claude-sonnet
-workflow_run: 49704176151
+workflow_run: 49705142834
 issue: 986
 language_version: 22.23.5
 library_version: 4.6.1
@@ -12,29 +12,26 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/dendrogra
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/dendrogram-basic/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/dendrogram-basic/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/dendrogram-basic/javascript/chartjs/plot-dark.html
-quality_score: 83
+quality_score: 84
 review:
   strengths:
   - Average-linkage clustering computed from the iris features; every crossbar sits
     at its true merge distance on the height axis
   - 'Branches colored by pure-species cluster in Imprint order (#009E73, #C475FD,
-    #4467A3), mixed merges in theme-adaptive inkSoft — the cluster coloring the Notes
+    #4467A3), mixed merges in theme-adaptive inkSoft: the cluster coloring the Notes
     allow'
   - afterBuildTicks hook places exactly one 45° label per leaf in tree order, so no
     branch crosses
   - Theme tokens threaded through all chrome; both renders read cleanly
   - Only height gridlines are kept (x grid off), which suits reading merge distances
   weaknesses:
-  - 'VQ-06 (both): y-axis title ''Euclidean Distance'' carries no unit although all
-    four features are in cm → ''Euclidean Distance (cm)''. Likely cause: DISTANCE_TITLE
-    string.'
-  - 'Suggestion: the y-axis tops out at an off-step 4.9 tick (max = 1.12 × the root
+  - 'Suggestion: the y-axis tops out at an off-step 4.9 tick (max = 1.12 x the root
     height); a round max such as 5 would keep the tick spacing even.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1.
-      Chrome: title 'dendrogram-basic · javascript · chartjs · anyplot.ai' centered at top in dark ink; y-axis title 'Euclidean Distance' rotated; y ticks 0–4.9; 12 leaf labels rotated 45° in inkSoft; only horizontal gridlines, subtle. All readable.
-      Data: Setosa subtree #009E73, Versicolor subtree #C475FD, Virginica subtree #4467A3; mixed-species merges (1.39, 1.97, 4.36) and the Versicolor 4 stem in dark inkSoft. Root merge at about 4.36.
+      Chrome: title 'dendrogram-basic · javascript · chartjs · anyplot.ai' centered at top in dark ink; rotated y-axis title 'Euclidean Distance (cm)'; y ticks 0-4.9 in 0.5 steps; 12 leaf labels rotated 45° in inkSoft; only horizontal gridlines, subtle. All readable.
+      Data: Setosa subtree #009E73, Versicolor subtree #C475FD, Virginica subtree #4467A3; mixed-species merges (about 1.39, 1.97, 4.36) and the Versicolor 4 stem in dark inkSoft. Root merge at about 4.36.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
@@ -44,7 +41,7 @@ review:
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -52,20 +49,20 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 22, y title 16, all ticks 14 px — at the Chart.js reference;
-          readable in both themes
+        comment: 'Title 22, y title 16, ticks 14 px: the Chart.js reference sizes;
+          all text readable in both themes'
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; 45° leaf labels clear each other and the baseline
+        comment: No collisions; 45° leaf labels clear each other and the baseline
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 2.5 px links clearly visible in both themes; 12 leaves, sparse
+        comment: 2.5 px links clearly visible in both themes; 12 sparse leaves
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -78,21 +75,21 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Tree fills the landscape canvas; nothing cut off; canvas gate passed
+        comment: Tree fills the 3200x1800 landscape canvas; nothing cut off; canvas
+          gate passed
       - id: VQ-06
         name: Axis Labels & Title
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Y title 'Euclidean Distance' has no unit although every feature is
-          in cm (defect line)
+        passed: true
+        comment: Y title 'Euclidean Distance (cm)' names the measure and its unit
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
         comment: 'First cluster #009E73, then #C475FD, #4467A3 in Imprint order; mixed
-          merges in inkSoft; backgrounds #FAF8F1/#1A1A17; identical data colors across
+          merges in inkSoft; backgrounds #FAF8F1/#1A1A17; data colors identical across
           themes'
     design_excellence:
       score: 9
@@ -102,22 +99,22 @@ review:
         name: Aesthetic Sophistication
         score: 4
         max: 8
-        passed: true
+        passed: false
         comment: Style-guide baseline with theme tokens and Imprint palette; nothing
           beyond it
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: true
+        passed: false
         comment: 'Grid density chosen for the chart: x grid switched off so only height
-          gridlines remain, matching how a dendrogram is read'
+          gridlines remain, matching how merge heights are read'
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
-        passed: true
-        comment: Cluster coloring the Notes allow carries the reading; no hierarchy
+        passed: false
+        comment: The cluster coloring the Notes allow carries the reading; no hierarchy
           chosen beyond it
     spec_compliance:
       score: 15
@@ -128,29 +125,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct single vertical dendrogram with U-shaped links; no cut line
-          or other addition
+        comment: Single vertical dendrogram with U-shaped links; no cut line or other
+          addition
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'Notes and C1–C4 all met: crossbars at merge distances, labeled height
-          axis, one labeled leaf per item on a common baseline, single tree'
+        comment: 'Notes and all four ''A good version shows'' bullets met: crossbars
+          at merge distances, labeled height axis with ticks, one labeled leaf per
+          item on a common baseline, single tree'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
         comment: Average-linkage heights computed from the features and plotted unchanged;
-          leaf order from the DFS, no crossings; y from 0
+          DFS leaf order, no crossings; y from 0
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title in the mandated format; species colors directly labeled by
-          the leaf names, no legend needed
+        comment: Title in the mandated format; single tree, colors keyed by the leaf
+          names, no legend needed
     data_quality:
       score: 15
       max: 15
@@ -160,8 +158,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows tight low merges, mid-level within-species merges and one late
-          merge far above — all aspects of a dendrogram
+        comment: 'Tight low merges, mid-level within-species merges and one late merge
+          far above: all aspects of a dendrogram'
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -173,8 +171,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Distances 0.14–4.36 in 4-D cm space match iris separability (Setosa
-          far from the rest); no Check values in the spec
+        comment: Distances 0.14-4.36 cm in 4-D feature space match iris separability;
+          no Check values in the spec
     code_quality:
       score: 10
       max: 10
@@ -184,8 +182,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top to bottom; buildTree, DFS and collectBridges are computation/layout
-          helpers that hide no drawing
+        comment: Top to bottom; buildTree, DFS and collectBridges are computation
+          and layout helpers that hold no drawing
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -219,25 +217,25 @@ review:
         name: Idiomatic Usage
         score: 3
         max: 5
-        passed: true
+        passed: false
         comment: scatter + showLine datasets with library scales; default level
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
-        passed: true
+        passed: false
         comment: afterBuildTicks lifecycle hook places one tick per leaf with a label
-          callback — a Chart.js-specific axis idiom
+          callback, a Chart.js-specific axis idiom
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-5ee43a5243
-  rendered_at: '2026-12-16T02:47:41Z'
+  rendered_at: '2026-12-16T02:53:46Z'
 impl_tags:
   dependencies: []
   techniques:
-  - manual-ticks
+  - html-export
   patterns:
-  - data-generation
+  - matrix-construction
   - iteration-over-groups
   dataprep:
   - hierarchical-clustering
