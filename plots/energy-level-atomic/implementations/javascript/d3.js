@@ -1,33 +1,60 @@
 // anyplot.ai
 // energy-level-atomic: Atomic Energy Level Diagram
-// Library: d3 7.9.0 | JavaScript 22.23.2
-// Quality: 84/100 | Created: 2026-08-24
+// Library: d3 7.9.2 | JavaScript 22.23.5
+// Quality: 87/100 | Updated: 2026-12-16
 
 const t = window.ANYPLOT_TOKENS;
 const { width, height } = window.ANYPLOT_SIZE;
-const margin = { top: 120, right: 200, bottom: 90, left: 120 };
+const margin = { top: 120, right: 110, bottom: 90, left: 120 };
 const iw = width - margin.left - margin.right;
 const ih = height - margin.top - margin.bottom;
 
-// --- Data: hydrogen atom energy levels (in-memory, deterministic) ----------
-// E(n) = -13.606 / n^2 eV — Rydberg formula for the hydrogen atom
-const RYDBERG_EV = 13.606;
-const levels = d3.range(1, 7).map((n) => ({ n, energy: -RYDBERG_EV / (n * n) }));
-const energyOf = (n) => levels.find((l) => l.n === n).energy;
+// Columns: set these to your data's column names
+const LEVEL = "level"; // role: level
+const ENERGY = "energy"; // role: energy
+const TRANSITION_TO = "transition_to"; // role: transition_to
+const WAVELENGTH = "wavelength"; // role: wavelength
 
-// Transitions: emission (downward, upper -> lower) and one absorption (upward)
-const transitions = [
-  { from: 1, to: 3, kind: "absorption", series: "Absorption" },
-  { from: 2, to: 1, kind: "emission", series: "Lyman series" },
-  { from: 3, to: 1, kind: "emission", series: "Lyman series" },
-  { from: 4, to: 1, kind: "emission", series: "Lyman series" },
-  { from: 3, to: 2, kind: "emission", series: "Balmer series" },
-  { from: 4, to: 2, kind: "emission", series: "Balmer series" },
-].map((tr) => {
-  const deltaE = Math.abs(energyOf(tr.to) - energyOf(tr.from));
-  const wavelengthNm = 1239.84 / deltaE; // E = hc / lambda, hc = 1239.84 eV*nm
-  return { ...tr, deltaE, wavelengthNm };
-});
+// Data: hydrogen atom, E(n) = -13.606 / n^2 eV, wavelength = hc / dE (hc = 1239.84 eV*nm).
+// One row per level, repeated per transition that starts at it.
+const RYDBERG_EV = 13.606;
+const energyOfN = (n) => -RYDBERG_EV / (n * n);
+const data = [
+  [1, 3],
+  [2, 1],
+  [3, 1],
+  [4, 1],
+  [3, 2],
+  [4, 2],
+  [5, null],
+  [6, null],
+].map(([n, to]) => ({
+  [LEVEL]: `n = ${n}`,
+  [ENERGY]: energyOfN(n),
+  [TRANSITION_TO]: to == null ? null : `n = ${to}`,
+  [WAVELENGTH]: to == null ? null : 1239.84 / Math.abs(energyOfN(to) - energyOfN(n)),
+}));
+
+// Plot: reads only data and the constants above
+const levels = [];
+for (const d of data) {
+  if (d[ENERGY] != null && !levels.some((l) => l.name === d[LEVEL])) {
+    levels.push({ name: d[LEVEL], energy: d[ENERGY] });
+  }
+}
+const energyOf = new Map(levels.map((l) => [l.name, l.energy]));
+const transitions = data
+  .filter((d) => d[TRANSITION_TO] != null && energyOf.has(d[LEVEL]) && energyOf.has(d[TRANSITION_TO]))
+  .map((d) => {
+    const up = energyOf.get(d[TRANSITION_TO]) > energyOf.get(d[LEVEL]);
+    return {
+      from: d[LEVEL],
+      to: d[TRANSITION_TO],
+      // Arrows sharing a lower level (emission) or all absorptions form one group
+      series: up ? "Absorption" : `Emission to ${d[TRANSITION_TO]}`,
+      wavelengthNm: d[WAVELENGTH],
+    };
+  });
 
 // --- SVG mount ---------------------------------------------------------------
 const svg = d3
@@ -45,7 +72,7 @@ const g = svg.append("g").attr("transform", `translate(${margin.left},${margin.t
 const minEnergy = d3.min(levels, (d) => d.energy);
 const y = d3.scalePow().exponent(0.5).domain([minEnergy, 0]).range([ih, 0]);
 
-const levelLineWidth = iw * 0.54;
+const levelLineWidth = iw * 0.75;
 const arrowX = d3
   .scalePoint()
   .domain(transitions.map((_, i) => i))
@@ -54,7 +81,12 @@ const arrowX = d3
 
 const wavelengths = transitions.map((tr) => tr.wavelengthNm);
 const [minWl, maxWl] = d3.extent(wavelengths);
-const color = d3.scaleSequential(d3.interpolateRgbBasis(t.seq)).domain([minWl, maxWl]);
+// Imprint marks ramp: one domain value per stop keeps the stop positions
+const color = d3
+  .scaleLinear()
+  .domain(t.seqMarks.map(([p]) => minWl + p * (maxWl - minWl)))
+  .range(t.seqMarks.map(([, c]) => c))
+  .clamp(true);
 
 // --- Y axis (energy) -----------------------------------------------------------
 const tickValues = [...levels.map((d) => d.energy), 0];
@@ -120,16 +152,16 @@ g.selectAll(".level-label")
   .attr("fill", t.ink)
   .style("font-size", "16px")
   .style("font-weight", "500")
-  .text((d) => `n = ${d.n}`);
+  .text((d) => d.name);
 
 // --- Transition arrows, colored by transition wavelength -----------------------
 const headLen = 14;
 transitions.forEach((tr, i) => {
   const x = arrowX(i);
-  const yFrom = y(energyOf(tr.from));
-  const yTo = y(energyOf(tr.to));
+  const yFrom = y(energyOf.get(tr.from));
+  const yTo = y(energyOf.get(tr.to));
   const dir = yTo > yFrom ? 1 : -1; // +1 = pointing down (emission), -1 = up (absorption)
-  const c = color(tr.wavelengthNm);
+  const c = tr.wavelengthNm == null ? t.inkSoft : color(tr.wavelengthNm);
 
   g.append("line")
     .attr("x1", x)
@@ -150,8 +182,8 @@ transitions.forEach((tr, i) => {
     .attr("x", x + 10)
     .attr("y", (yFrom + yTo) / 2)
     .attr("fill", t.inkSoft)
-    .style("font-size", "13px")
-    .text(`${tr.wavelengthNm.toFixed(1)} nm`);
+    .style("font-size", "14px")
+    .text(tr.wavelengthNm == null ? "" : `${tr.wavelengthNm.toFixed(1)} nm`);
 });
 
 // --- Series group labels beneath the plot ---------------------------------------
@@ -176,11 +208,11 @@ g.append("text")
   .attr("x", 0)
   .attr("y", 22)
   .attr("fill", t.inkSoft)
-  .style("font-size", "13px")
+  .style("font-size", "14px")
   .text("↓ emission   ↑ absorption");
 
 // --- Wavelength colorbar legend (vertical, in the right margin) ----------------
-const barX = iw + 44;
+const barX = levelLineWidth + 150;
 const barWidth = 22;
 const barHeight = 300;
 const barY = (ih - barHeight) / 2;
@@ -194,8 +226,9 @@ const gradient = defs
   .attr("x2", "0")
   .attr("y1", "0")
   .attr("y2", "1");
-gradient.append("stop").attr("offset", "0%").attr("stop-color", t.seq[0]);
-gradient.append("stop").attr("offset", "100%").attr("stop-color", t.seq[1]);
+for (const [p, c] of t.seqMarks) {
+  gradient.append("stop").attr("offset", `${p * 100}%`).attr("stop-color", c);
+}
 
 g.append("rect")
   .attr("x", barX)
@@ -212,7 +245,7 @@ const wlScale = d3.scaleLinear().domain([minWl, maxWl]).range([0, barHeight]);
     .attr("x", barX + barWidth + 8)
     .attr("y", barY + wlScale(wl) + 5)
     .attr("fill", t.inkSoft)
-    .style("font-size", "13px")
+    .style("font-size", "14px")
     .text(`${Math.round(wl)} nm`);
 });
 
