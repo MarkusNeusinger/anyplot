@@ -1,7 +1,7 @@
 // anyplot.ai
 // frontier-efficient: Efficient Frontier for Portfolio Optimization
-// Library: echarts 6.1.0 | JavaScript 22.23.5
-// Quality: 85/100 | Updated: 2026-12-13
+// Library: echarts 6.1.0 | JavaScript 22.24.0
+// Quality: 85/100 | Updated: 2026-12-16
 
 //# anyplot-orientation: landscape
 const t = window.ANYPLOT_TOKENS;
@@ -61,13 +61,14 @@ function makeLcg(seed) {
 // Columns: set these to your data's column names
 const RISK = "risk"; // role: risk
 const RETURN = "return"; // role: return
+const WEIGHT_COLS = ["US Equities", "Intl Equities", "Real Estate", "Corp Bonds", "Commodities"]; // role: weight_
 
 // Constants
 const RISK_FREE_RATE = 0.025;
 
 // Data: replace this block with your own records, one object per row
 // 400 random long-only portfolios of a 5-asset universe: risk, return and one weight column per asset
-const assetNames = ["US Equities", "Intl Equities", "Real Estate", "Corp Bonds", "Commodities"];
+const assetNames = WEIGHT_COLS;
 const mu = [0.11, 0.09, 0.08, 0.045, 0.07];
 const vol = [0.18, 0.2, 0.16, 0.06, 0.24];
 const corr = [
@@ -94,7 +95,7 @@ const data = Array.from({ length: 400 }, () => {
 // Recover the asset universe from the portfolios: return = w . mu and risk^2 = w' S w are
 // linear in mu and S, so least squares over the weight columns gives both exactly.
 const rows = data.filter((d) => Number.isFinite(d[RISK]) && Number.isFinite(d[RETURN]));
-const weightCols = Object.keys(data[0]).filter((k) => k !== RISK && k !== RETURN);
+const weightCols = WEIGHT_COLS;
 const nAssets = weightCols.length;
 const weightRows = rows.map((d) => weightCols.map((c) => d[c] ?? 0));
 const solveLeastSquares = (features, target) => {
@@ -158,8 +159,9 @@ const randomPortfolios = rows.map((d) => [
   (d[RETURN] - RISK_FREE_RATE) / d[RISK],
 ]);
 const sharpeValues = randomPortfolios.map((d) => d[2]);
-const sharpeMin = Math.min(...sharpeValues);
-const sharpeMax = Math.max(...sharpeValues);
+// Round outward to 0.05 so the color bar ends carry round, readable Sharpe values
+const sharpeMin = Math.floor(Math.min(...sharpeValues) * 20) / 20;
+const sharpeMax = Math.ceil(Math.max(...sharpeValues) * 20) / 20;
 
 const chart = echarts.init(document.getElementById("container"));
 
@@ -218,7 +220,7 @@ chart.setOption({
     top: "middle",
     itemWidth: 18,
     itemHeight: 220,
-    text: ["High Sharpe", "Low Sharpe"],
+    text: [`High Sharpe ${sharpeMax.toFixed(2)}`, `Low Sharpe ${sharpeMin.toFixed(2)}`],
     textStyle: { color: t.inkSoft, fontSize: 13 },
     inRange: { color: seqColors },
   },
