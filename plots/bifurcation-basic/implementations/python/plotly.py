@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 bifurcation-basic: Bifurcation Diagram for Dynamical Systems
 Library: plotly 6.8.0 | Python 3.13.13
 Quality: 89/100 | Updated: 2026-06-17
@@ -7,6 +7,7 @@ Quality: 89/100 | Updated: 2026-06-17
 import os
 
 import numpy as np
+import pandas as pd
 import plotly.graph_objects as go
 
 
@@ -19,7 +20,12 @@ INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 GRID = "rgba(26,26,23,0.15)" if THEME == "light" else "rgba(240,239,232,0.15)"
 BRAND = "#009E73"  # Imprint palette position 1 — always first series
 
-# Data: Logistic map x(n+1) = r * x(n) * (1 - x(n))
+# Columns: set these to your table's column names
+PARAMETER = "Growth Rate (r)"  # role: parameter
+STATE = "Steady-State Population (x)"  # role: state
+
+# Data: replace this block with your own table, for example df = pd.read_csv("orbits.csv")
+# Logistic map x(n+1) = r * x(n) * (1 - x(n))
 r_values = np.linspace(2.5, 4.0, 2000)
 transient = 200
 iterations = 100
@@ -36,26 +42,20 @@ for r in r_values:
         r_all.append(r)
         x_all.append(x)
 
-r_all = np.array(r_all)
-x_all = np.array(x_all)
+df = pd.DataFrame({PARAMETER: r_all, STATE: x_all})
 
 # Plot
 fig = go.Figure()
 
 fig.add_trace(
-    go.Scattergl(
-        x=r_all,
-        y=x_all,
+    go.Scatter(
+        x=df[PARAMETER],
+        y=df[STATE],
         mode="markers",
         marker={"size": 1, "color": BRAND, "opacity": 0.18},
         showlegend=False,
         hovertemplate="r = %{x:.4f}<br>x = %{y:.4f}<extra></extra>",
     )
-)
-
-# Subtle shading to emphasise the chaotic regime (r > 3.5699)
-fig.add_shape(
-    type="rect", x0=3.5699, x1=4.05, y0=-0.05, y1=1.05, fillcolor=BRAND, opacity=0.04, line={"width": 0}, layer="below"
 )
 
 # Key bifurcation points — vertical reference lines + annotations
@@ -80,7 +80,7 @@ for r_bif, label, xanchor, y_pos in bifurcation_points:
             "yref": "paper",
             "text": f"<b>{label}</b><br>r ≈ {r_bif}",
             "showarrow": False,
-            "font": {"size": 11, "color": INK_SOFT, "family": "Arial, sans-serif"},
+            "font": {"size": 12, "color": INK_SOFT, "family": "Arial, sans-serif"},
             "bgcolor": ELEVATED_BG,
             "bordercolor": INK_SOFT,
             "borderpad": 4,
@@ -105,18 +105,18 @@ fig.update_layout(
         "y": 0.97,
     },
     xaxis={
-        "title": {"text": "Growth Rate (r)", "font": {"size": 12, "color": INK}, "standoff": 12},
+        "title": {"text": PARAMETER, "font": {"size": 12, "color": INK}, "standoff": 12},
         "tickfont": {"size": 10, "color": INK_SOFT},
         "showgrid": False,
         "showline": True,
         "mirror": False,
-        "range": [2.45, 4.05],
+        "range": [df[PARAMETER].min() - 0.05, df[PARAMETER].max() + 0.05],
         "zeroline": False,
         "dtick": 0.25,
         "linecolor": INK_SOFT,
     },
     yaxis={
-        "title": {"text": "Steady-State Population (x)", "font": {"size": 12, "color": INK}, "standoff": 12},
+        "title": {"text": STATE, "font": {"size": 12, "color": INK}, "standoff": 12},
         "tickfont": {"size": 10, "color": INK_SOFT},
         "showgrid": True,
         "showline": True,
