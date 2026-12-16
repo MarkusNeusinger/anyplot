@@ -1,41 +1,48 @@
 // anyplot.ai
 // dendrogram-basic: Basic Dendrogram
-// Library: chartjs 4.4.7 | JavaScript 22.22.3
-// Quality: 89/100 | Created: 2026-06-18
+// Library: chartjs 4.6.1 | JavaScript 22.23.5
+// Quality: 83/100 | Updated: 2026-12-16
 
 //# anyplot-orientation: landscape
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data: iris measurements (sepal_len, sepal_wid, petal_len, petal_wid) ---
-const ITEMS = [
-  { label: "Setosa 1",    f: [5.1, 3.5, 1.4, 0.2] },
-  { label: "Setosa 2",    f: [4.9, 3.0, 1.4, 0.2] },
-  { label: "Setosa 3",    f: [4.7, 3.2, 1.3, 0.2] },
-  { label: "Setosa 4",    f: [5.0, 3.6, 1.4, 0.2] },
-  { label: "Versicolor 1", f: [7.0, 3.2, 4.7, 1.4] },
-  { label: "Versicolor 2", f: [6.4, 3.2, 4.5, 1.5] },
-  { label: "Versicolor 3", f: [6.9, 3.1, 4.9, 1.5] },
-  { label: "Versicolor 4", f: [5.5, 2.3, 4.0, 1.3] },
-  { label: "Virginica 1", f: [6.3, 3.3, 6.0, 2.5] },
-  { label: "Virginica 2", f: [5.8, 2.7, 5.1, 1.9] },
-  { label: "Virginica 3", f: [7.1, 3.0, 5.9, 2.1] },
-  { label: "Virginica 4", f: [6.3, 2.9, 5.6, 1.8] },
+// Columns: set these to your data's column names
+const LABEL = "Specimen";  // role: labels
+const DISTANCE_TITLE = "Euclidean Distance";
+
+// Data: iris measurements, one object per specimen
+const data = [
+  { [LABEL]: "Setosa 1", "Sepal length": 5.1, "Sepal width": 3.5, "Petal length": 1.4, "Petal width": 0.2 },
+  { [LABEL]: "Setosa 2", "Sepal length": 4.9, "Sepal width": 3.0, "Petal length": 1.4, "Petal width": 0.2 },
+  { [LABEL]: "Setosa 3", "Sepal length": 4.7, "Sepal width": 3.2, "Petal length": 1.3, "Petal width": 0.2 },
+  { [LABEL]: "Setosa 4", "Sepal length": 5.0, "Sepal width": 3.6, "Petal length": 1.4, "Petal width": 0.2 },
+  { [LABEL]: "Versicolor 1", "Sepal length": 7.0, "Sepal width": 3.2, "Petal length": 4.7, "Petal width": 1.4 },
+  { [LABEL]: "Versicolor 2", "Sepal length": 6.4, "Sepal width": 3.2, "Petal length": 4.5, "Petal width": 1.5 },
+  { [LABEL]: "Versicolor 3", "Sepal length": 6.9, "Sepal width": 3.1, "Petal length": 4.9, "Petal width": 1.5 },
+  { [LABEL]: "Versicolor 4", "Sepal length": 5.5, "Sepal width": 2.3, "Petal length": 4.0, "Petal width": 1.3 },
+  { [LABEL]: "Virginica 1", "Sepal length": 6.3, "Sepal width": 3.3, "Petal length": 6.0, "Petal width": 2.5 },
+  { [LABEL]: "Virginica 2", "Sepal length": 5.8, "Sepal width": 2.7, "Petal length": 5.1, "Petal width": 1.9 },
+  { [LABEL]: "Virginica 3", "Sepal length": 7.1, "Sepal width": 3.0, "Petal length": 5.9, "Petal width": 2.1 },
+  { [LABEL]: "Virginica 4", "Sepal length": 6.3, "Sepal width": 2.9, "Petal length": 5.6, "Petal width": 1.8 },
 ];
 
-const n = ITEMS.length;
+// Plot: reads only data and the constants above
+const n = data.length;
+const speciesOf = (d) => d[LABEL].split(" ")[0];
+const speciesList = [...new Set(data.map(speciesOf))];
+const FEATURES = Object.keys(data[0]).filter((k) => k !== LABEL);
 
 // --- Pairwise Euclidean distances ---
 const distMat = Array.from({ length: n }, (_, i) =>
   Array.from({ length: n }, (_, j) => {
-    const a = ITEMS[i].f, b = ITEMS[j].f;
-    return Math.sqrt(a.reduce((s, v, k) => s + (v - b[k]) ** 2, 0));
+    return Math.sqrt(FEATURES.reduce((s, f) => s + (data[i][f] - data[j][f]) ** 2, 0));
   })
 );
 
 // --- Average-linkage agglomerative clustering ---
 function buildTree() {
-  const leaves = ITEMS.map((_, i) => ({ type: "leaf", idx: i }));
+  const leaves = data.map((_, i) => ({ type: "leaf", idx: i }));
   let active = leaves.map((node, i) => ({ node, members: [i] }));
 
   while (active.length > 1) {
@@ -78,18 +85,14 @@ const leafOrder = [];
 const leafPos = {};
 leafOrder.forEach((idx, pos) => { leafPos[idx] = pos; });
 
-// --- Species → Imprint palette color ---
-function speciesColor(name) {
-  if (name === "Setosa")   return t.palette[0];  // brand green
-  if (name === "Versicolor") return t.palette[1];  // lavender
-  return t.palette[2];                            // blue
-}
+// --- Species → Imprint palette color, one position per species in order of appearance ---
+const speciesColor = (name) => t.palette[speciesList.indexOf(name)];
 
 // --- Collect bridge segments (U-shaped connectors at each merge height) ---
 const bridges = [];
 (function collectBridges(node) {
   if (node.type === "leaf") {
-    const species = ITEMS[node.idx].label.split(" ")[0];
+    const species = speciesOf(data[node.idx]);
     return { x: leafPos[node.idx], topH: 0, species: new Set([species]) };
   }
   const left  = collectBridges(node.left);
@@ -153,18 +156,18 @@ new Chart(canvas, {
         min: -0.5,
         max: n - 0.5,
         border: { color: t.inkSoft },
-        grid: { color: t.grid },
+        grid: { display: false },
         afterBuildTicks: (axis) => {
           axis.ticks = Array.from({ length: n }, (_, i) => ({ value: i }));
         },
         ticks: {
           callback: (value) => {
             const idx = Math.round(value);
-            if (idx >= 0 && idx < n) return ITEMS[leafOrder[idx]].label;
+            if (idx >= 0 && idx < n) return data[leafOrder[idx]][LABEL];
             return null;
           },
           color: t.inkSoft,
-          font: { size: 13 },
+          font: { size: 14 },
           maxRotation: 45,
           minRotation: 45,
         },
@@ -176,7 +179,7 @@ new Chart(canvas, {
         grid: { color: t.grid },
         title: {
           display: true,
-          text: "Euclidean Distance",
+          text: DISTANCE_TITLE,
           color: t.ink,
           font: { size: 16 },
         },
