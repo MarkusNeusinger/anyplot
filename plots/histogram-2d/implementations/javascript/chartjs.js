@@ -1,7 +1,7 @@
 // anyplot.ai
 // histogram-2d: 2D Histogram Heatmap
-// Library: chartjs 4.4.7 | JavaScript 22.23.2
-// Quality: pending | Created: 2026-09-05
+// Library: chartjs 4.6.1 | JavaScript 22.24.0
+// Quality: 87/100 | Updated: 2026-12-16
 
 const t = window.ANYPLOT_TOKENS;
 
