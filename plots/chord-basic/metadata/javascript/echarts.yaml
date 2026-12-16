@@ -2,50 +2,44 @@ library: echarts
 language: javascript
 specification_id: chord-basic
 created: '2026-06-17T02:04:57Z'
-updated: '2026-06-17T02:16:42Z'
-generated_by: claude-opus
-workflow_run: 27660558286
+updated: '2026-12-16T11:45:07Z'
+generated_by: claude-sonnet
+workflow_run: 49787653619
 issue: 858
-language_version: 22.22.3
-library_version: 5.5.1
+language_version: 22.23.5
+library_version: 6.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/chord-basic/javascript/echarts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/chord-basic/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/chord-basic/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/chord-basic/javascript/echarts/plot-dark.html
-quality_score: 78
+quality_score: 85
 review:
   strengths:
-  - 'Imprint palette in canonical order (Africa #009E73 first), identical in both
-    themes with correct theme chrome'
-  - Bidirectional flows drawn as separate directed edges with arrowheads
-  - Tooltip formatter gives exact flow values and node totals; emphasis focus 'adjacency'
-    isolates an entity's flows on hover
-  - Flat deterministic script that hands nodes and links to one ECharts graph series
+  - 'Uses the ECharts 6 native chord series: arcs on one ring sized by total flow
+    and ribbons anchored on both entities'' arcs, all laid out by the library'
+  - 'Imprint palette in canonical order (first entity #009E73), identical in both
+    themes with theme-correct chrome and ink-token labels'
+  - 'Bidirectional flows drawn as separate source-colored ribbons (`lineStyle.color:
+    ''source''`) at 0.6 opacity, so crossings stay distinguishable'
+  - 'Tooltip formatter gives exact flow values and entity totals; `emphasis.focus:
+    ''adjacency''` isolates an entity''s chords on hover'
+  - Role constants, one data block of records and a flat plot section; entities and
+    colors derived from the data
   weaknesses:
-  - 'SC-01 (both): a circular node-link graph (circles joined by curved lines) is
-    drawn instead of a chord diagram → use ECharts'' native `chord` series (arcs on
-    a ring, ribbons between them). Likely cause: `type: ''graph'', layout: ''circular''`
-    on the assumption ECharts has no chord type.'
-  - 'SC-02 (both): entities are circles, not arcs on the circle''s perimeter, and
-    flows are lines ending at node centers rather than ribbons anchored on the two
-    entities'' arcs (C1, C2 missed) → arcs whose length grows with total flow and
-    ribbons rooted on them. Likely cause: the graph series'' node/edge model.'
-  - 'SC-03 (both): edge width is 3 + 0.85 px per million, so a 1M flow is drawn about
-    4 px against 16 px for 15M (ratio 1:4 instead of 1:15) → width proportional to
-    value. Likely cause: `width: 3 + f.value * 0.85`.'
-  - 'Suggestion: a legend is unnecessary with labeled nodes, but heavier labels could
-    strengthen the entity identity.'
+  - 'Suggestion: in the dark render the source-colored ribbons at 0.6 opacity read
+    darker and muddier than in the light one (N. America''s blue chords especially);
+    a theme-specific opacity could keep their hue closer to the arc color.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white (#FAF8F1).
-      Chrome: dark-ink centered title 'Migration Between Continents · chord-basic · javascript · echarts · anyplot.ai'; six entity labels in dark ink to the right of their nodes — all readable.
-      Data: six filled circles on a ring (Africa #009E73, Asia lavender, Europe blue, N. America ochre, S. America red, Oceania cyan), sized by total flow, joined by curved translucent lines colored by source with small arrowheads; line width grows with flow. No perimeter arcs and no ribbons: it is a circular node-link graph.
+      Background: warm off-white #FAF8F1.
+      Chrome: centered dark-ink title 'Migration Between Continents · chord-basic · javascript · echarts · anyplot.ai'; six arc labels (Asia, Europe, N. America, Oceania, Africa, S. America) in dark ink outside the ring — all readable.
+      Data: a thin ring of six padded arcs (Asia #009E73, Europe lavender, N. America blue, Oceania ochre, Africa red, S. America cyan) whose lengths follow total flow (Asia/Europe/N. America long, Oceania short); translucent source-colored ribbons cross the interior, anchored on both arcs, width proportional to flow, both directions of each pair as separate ribbons.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black (#1A1A17).
-      Chrome: title and labels in light ink, fully readable; no dark-on-dark text.
-      Data: same node and edge colors as the light render; edges read darker over the dark surface but stay visible.
+      Background: warm near-black #1A1A17.
+      Chrome: title and arc labels in light ink, fully readable; no dark-on-dark text.
+      Data: arc colors identical to the light render; ribbons keep the same hues at 0.6 opacity and read darker over the dark surface but stay distinct, crossings visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -57,45 +51,50 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 26 px, labels 19 px, readable in both themes
+        comment: Title 26 px and arc labels 20 px (weight 500) readable in both themes;
+          ink tokens thread through
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Labels clear of nodes; edge bundling near Asia is permitted crossing
+        comment: Labels sit outside the ring clear of arcs and title; chord crossings
+          are permitted (C6)
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Nodes and edges visible in both themes
+        comment: Ribbons at 0.6 opacity visible in both themes; smallest 1M chords
+          hair-thin, as C6 permits
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Distinct Imprint hues, labeled nodes
+        comment: Six distinct Imprint hues, every arc directly labeled, color never
+          the sole identifier
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Ring fills the square canvas
+        comment: Ring fills the square canvas with balanced margins; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: N/A axes; descriptive title
+        comment: N/A axes; descriptive title prefix, unit (M people) in the tooltip
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Imprint order, first entity #009E73, correct backgrounds'
+        comment: 'Imprint in canonical order, first entity (Asia) #009E73, identical
+          in both themes; #FAF8F1 / #1A1A17 surfaces'
     design_excellence:
-      score: 8
+      score: 9
       max: 20
       items:
       - id: DE-01
@@ -103,48 +102,53 @@ review:
         score: 4
         max: 8
         passed: false
-        comment: Style-guide baseline
+        comment: 'Style-guide baseline: Imprint colors, theme tokens, explicit font
+          sizes; nothing beyond'
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 3
         max: 6
         passed: false
-        comment: Spine/grid rules met, nothing beyond
+        comment: Thin 4 % ring (77–81 %) with padAngle 3 gaps keeps the ribbons dominant
+          and the arcs separable; center nudged to 53 % to clear the title
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Data displayed, no chosen focal point
+        comment: Data displayed, no hierarchy chosen beyond the Notes
     spec_compliance:
-      score: 10
+      score: 15
       max: 15
       items:
       - id: SC-01
         name: Plot Type
-        score: 3
+        score: 5
         max: 5
-        passed: false
-        comment: Circular node-link graph, a related but different form (defect line)
+        passed: true
+        comment: True chord diagram via the native chord series; no unasked additions
       - id: SC-02
         name: Required Features
-        score: 2
+        score: 4
         max: 4
-        passed: false
-        comment: C1 (perimeter arcs) and C2 (ribbons anchored on arcs) missed (defect
-          line)
+        passed: true
+        comment: C1 arcs sized by total flow and labeled, C2 ribbons anchored on both
+          arcs, C3 one color per entity with translucent chords, C4 both directions
+          as separate chords, C5 tooltips, no extra layers
       - id: SC-03
         name: Data Mapping
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Edge width is affine 3 + 0.85·value, not proportional (defect line)
+        passed: true
+        comment: Ribbon width proportional to value (library-computed angles); arc
+          lengths match totals 46/44/40/18/16/12
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title; nodes directly labeled
+        comment: Mandated title with descriptive prefix; entities directly labeled
+          at their arcs, so no legend needed
     data_quality:
       score: 15
       max: 15
@@ -154,19 +158,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 6 entities, 18 flows, bidirectional pairs
+        comment: 6 entities, 18 flows, several bidirectional pairs, wide range of
+          flow sizes
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Continental migration, neutral
+        comment: Inter-continental migration, neutral and plausible
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Millions of migrants, plausible magnitudes
+        comment: Flows 1–15 million per year are plausible; no Check values in the
+          Notes
     code_quality:
       score: 10
       max: 10
@@ -176,7 +182,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat script, small sizeFor helper
+        comment: 'Flat: role constants → data → derived lookups → one setOption'
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -188,53 +194,49 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: echarts global only
+        comment: Only the echarts global and tokens
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: No fake UI, appropriate complexity
+        comment: 82 lines, library computes the chord geometry; no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Mount-node contract, animation false
+        comment: Mount-node contract, animation false, ready flag on finished; ECharts
+          6 chord API
     library_mastery:
-      score: 5
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 3
+        score: 4
         max: 5
-        passed: true
-        comment: graph series with circular layout, default
+        passed: false
+        comment: 'ECharts 6 native `type: ''chord''` series fed nodes and links, letting
+          the library lay out arcs and ribbons'
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
-        passed: true
-        comment: emphasis focus 'adjacency' and edgeSymbol arrows
+        passed: false
+        comment: '`lineStyle.color: ''source''` keyword and `emphasis.focus: ''adjacency''`
+          for hover isolation'
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-567e6a01f7
-  last_kept:
-    pr: 20858
-    code: criterion_below
-    note: '#20858 was kept because it scored below the live version''s re-score on
-      these criteria: VQ-05 3 < 4: Ring fills only ~60% of the canvas width (defect
-      line). Do not score lower than the live version on them.'
+  rendered_at: '2026-12-16T11:41:41Z'
 impl_tags:
   dependencies: []
   techniques:
   - hover-tooltips
   - html-export
-  patterns:
-  - data-generation
-  - iteration-over-groups
+  patterns: []
   dataprep: []
   styling:
-  - edge-highlighting
   - alpha-blending
+  - minimal-chrome
