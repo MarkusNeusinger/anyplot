@@ -2,51 +2,46 @@ library: highcharts
 language: javascript
 specification_id: campbell-basic
 created: '2026-08-24T19:50:31Z'
-updated: '2026-08-24T20:06:57Z'
+updated: '2026-12-16T19:32:45Z'
 generated_by: claude-sonnet
-workflow_run: 32769964591
+workflow_run: 49884093615
 issue: 4241
-language_version: 22.23.2
-library_version: 12.6.0
+language_version: 22.23.5
+library_version: 13.1.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/campbell-basic/javascript/highcharts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/campbell-basic/javascript/highcharts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/campbell-basic/javascript/highcharts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/campbell-basic/javascript/highcharts/plot-dark.html
-quality_score: 80
+quality_score: 86
 review:
   strengths:
-  - Critical speeds computed by a sign-change scan with linear interpolation, so each
-    matte-red diamond sits exactly on its crossing
-  - Theme tokens threaded through every chrome element; order lines flip black/white
-    while mode colours stay identical
+  - Critical speeds computed from the sign change of (order line - mode) between data
+    rows with linear interpolation, so each matte-red diamond sits exactly on its
+    crossing (3x/2nd Bending at ~1436 RPM checked)
+  - Each engine order has its own dash (Dash, DashDot, ShortDot) and an end-of-line
+    label (1x/2x/3x) placed beside or above its end depending on where the line leaves
+    the plot
+  - Theme tokens threaded through every chrome element and palette.colorScheme pinned;
+    order lines flip black/white while mode colours stay identical
   - Optional critical-speed zones drawn natively with xAxis.plotBands from clusters
     of crossings
   weaknesses:
-  - 'SC-02 (both): the three engine order lines are drawn identically (same ink colour,
-    same dash) and carry no label, so the legend entries "1x order", "2x order", "3x
-    order" show three identical glyphs and the reader cannot tell which line is which
-    order (the Notes ask for the lines to be labeled) → label each line with its order
-    at its end and give each order its own dash. Likely cause: orderSeries sets dashStyle
-    "Dash" for every order with no dataLabels.'
-  - 'DQ-01 (both): 12 critical speed markers are drawn, above the spec''s 6-10 range
-    → 6-10 markers (-2 or more). Likely cause: the modes array frequencies put every
-    mode under every order line in the 0-6000 RPM range.'
-  - 'CQ-05 (code): the chart does not pin the colour scheme, so under Highcharts 13
-    defaulted colours in plot-light.html follow the viewer''s OS dark mode → add palette:
-    { colorScheme: t.theme }. Likely cause: the option is missing from the chart config.'
-  - 'Suggestion: a sparser y grid (every 20 Hz) would give the frame a more deliberate
-    look.'
+  - 'Suggestion: enable the tooltip on the mode curves and critical-speed markers
+    so the HTML view reports the exact RPM and Hz of each crossing (tooltip is currently
+    disabled).'
+  - 'Suggestion: a slightly larger critical-speed diamond (radius 6-7) would give
+    the focal markers more presence beside the 3px mode curves.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1
-      Chrome: bold title "campbell-basic · javascript · highcharts · anyplot.ai" at top, axis titles "Rotational Speed (RPM)" (0-6000) and "Natural Frequency (Hz)" (0-100), one-row legend below; all dark text, readable
-      Data: four solid mode curves (1st Bending Forward #009E73 rising 20->27 Hz, 1st Bending Backward lavender falling 20->14 Hz, 2nd Bending blue 52->57 Hz, 1st Torsional ochre 88->90 Hz); three identical black dashed order lines from the origin without labels; 12 matte-red diamonds at the crossings; two faint pink plot bands around clustered crossings near 370-430 and 555-650 RPM
+      Chrome: bold title "campbell-basic · javascript · highcharts · anyplot.ai" at top, axis titles "Rotational Speed (RPM)" (0-4000, 250 steps) and "Natural Frequency (Hz)" (0-110), one-row legend below; all dark text, readable
+      Data: four solid mode curves (1st Bending Forward #009E73 rising 20->27 Hz, 1st Bending Backward lavender falling 20->14 Hz, 2nd Bending blue 70->75 Hz, 1st Torsional ochre 90->92 Hz); three black order lines from the origin, 1x dashed, 2x dash-dot, 3x dotted, labelled 1x/2x/3x at their ends (3x and 2x leave through the top); 10 matte-red diamonds at the crossings; two faint pink plot bands around clustered crossings near 360-445 and 545-665 RPM
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17
-      Chrome: title, axis titles, ticks and legend in light ink; no dark-on-dark text
-      Data: mode colours and red diamonds identical to the light render; order lines flip to white dashed; plot bands a dark maroon tint
+      Chrome: title, axis titles, ticks, legend and order labels in light ink; no dark-on-dark text
+      Data: mode colours and red diamonds identical to the light render; order lines and their labels flip to white with the same three dash patterns; plot bands a dark maroon tint
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -58,35 +53,38 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 22px, axis titles 16px, ticks/legend 14px set explicitly; readable
-          in both themes
+        comment: Title 22px, axis titles 16px, ticks/legend/order labels 14px set
+          explicitly; all readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; marker bunching near 380-650 RPM is permitted
-          (C6)
+        comment: No text collisions; the 1x/2x/3x labels sit clear of the lines; marker
+          bunching near 380-640 RPM is permitted (C6)
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 3px mode lines, 2px dashed order lines and radius-5 diamonds visible
-          in both themes
+        comment: 3px mode curves, 2.5px order lines, radius-5 diamonds with page-coloured
+          outline visible in both themes; legend samples (48px) now show the Dash,
+          DashDot and ShortDot gaps
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: 'Solid coloured modes vs dashed ink order lines vs diamond markers:
-          shape and style carry the distinction beyond hue'
+        comment: 'Modes coloured, order lines in ink with three distinct dash patterns,
+          critical speeds as red diamonds: shape and line style carry the distinction
+          beyond hue'
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Plot fills the landscape canvas; one-row legend below
+        comment: Plot fills the landscape canvas; one-row legend below; nothing cut
+          off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -98,35 +96,36 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'First mode #009E73, Imprint order for modes, matte red for critical
-          markers, ink token for order lines, correct backgrounds in both themes'
+        comment: 'First mode #009E73, Imprint order for the modes, matte red for critical
+          markers, ink token for order lines; #FAF8F1 / #1A1A17 backgrounds'
     design_excellence:
-      score: 8
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 4
         max: 8
-        passed: true
+        passed: false
         comment: 'Style-guide baseline: explicit typography and semantic colours,
           nothing beyond it'
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 3
         max: 6
-        passed: true
-        comment: Default Highcharts grid and axis lines; nothing beyond the spine/grid
-          rules
+        passed: false
+        comment: 'Order labels placed by where each line ends: beside the end for
+          lines that leave through the top, above the end for the 1x line that reaches
+          top speed'
       - id: DE-03
         name: Data Storytelling
-        score: 2
+        score: 3
         max: 6
-        passed: true
-        comment: Shaded zones are the optional feature the Notes allow; no further
-          hierarchy chosen
+        passed: false
+        comment: 'Chosen hierarchy: neutral ink excitation lines recede behind the
+          coloured modes, with the red diamonds as the focal points'
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -134,56 +133,58 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct Campbell diagram; only the optional critical zones beyond
-          the required layers
+        comment: Standard Campbell diagram; only the optional shaded critical-speed
+          zones the Notes allow
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: 'Engine order lines carry no label: three identical dashed lines
-          with identical legend glyphs (defect line); other Notes met'
+        passed: true
+        comment: Order lines straight from the origin, labelled 1x/2x/3x and in distinct
+          dash styles; modes named; critical speeds as distinct diamonds; legend separates
+          modes, orders and critical speeds (C1-C5 met)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X = RPM, Y = Hz; markers at interpolated crossings; axes 0-6000 /
-          0-100
+        comment: X = RPM 0-4000, Y = Hz 0-110; diamonds at interpolated crossings
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title in required format; legend separates mode curves, order lines
-          and critical speeds
+        comment: Title in required format; legend entries readable names, each order
+          with its own dash sample
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: Rising and falling modes, three orders; 12 critical speed markers
-          exceeds the spec's 6-10 (defect line)
+        passed: true
+        comment: Rising (forward whirl, 2nd bending, torsional) and falling (backward
+          whirl) modes, three orders, 10 critical speeds within the spec's 6-10, one
+          order line exiting through the top
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: 'Plausible, neutral rotor-dynamics scenario: forward/backward whirl
-          split, bending and torsional modes'
+        comment: Plausible, neutral rotor-dynamics scenario with forward/backward
+          whirl split, bending and torsional modes
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked slope = order/60: 1x reaches 100 Hz at 6000 RPM in the render;
-          frequencies 14-90 Hz plausible'
+        comment: 'Checked slope = order/60: 1x reaches 66.7 Hz at 4000 RPM in the
+          render; 3x crosses 2nd Bending at ~1436 RPM (computed and read off ~1440);
+          frequencies 14-92 Hz plausible'
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
@@ -191,7 +192,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top to bottom; only short modeFreq/orderFreq helpers
+        comment: Columns -> Data -> Plot top to bottom; no functions holding the plot
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -209,46 +210,41 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Crossing scan and zone clustering are short
+        comment: Crossing scan over the data rows and zone clustering are short
       - id: CQ-05
         name: Output & API
-        score: 0
+        score: 1
         max: 1
-        passed: false
-        comment: Mount contract and animation off, but palette.colorScheme is not
-          pinned, which the Highcharts 13 API needs for theme-stable HTML (defect
-          line)
+        passed: true
+        comment: Mount-node contract, animation off, palette.colorScheme pinned to
+          t.theme
     library_mastery:
-      score: 5
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 3
+        score: 4
         max: 5
-        passed: true
-        comment: 'Default: mixed line/scatter series in one config, standard high-level
-          API'
+        passed: false
+        comment: Mixed line/scatter series in one config, with per-point dataLabels
+          on the order lines' end points for the order labels
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
-        passed: true
-        comment: xAxis.plotBands draws the optional critical zones natively
+        passed: false
+        comment: xAxis.plotBands draws the optional critical-speed zones natively
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-61624e3655
-  last_kept:
-    pr: 22387
-    code: criterion_below
-    note: '#22387 was kept because it scored below the live version''s re-score on
-      these criteria: VQ-03 5 < 6: 3px mode lines, 2px order lines and radius-5 diamonds
-      visible in both themes; the 2x LongDash legend sample reads as a solid line
-      (defect line). Do not score lower than the live version on them.'
+  rendered_at: '2026-12-16T19:29:11Z'
 impl_tags:
   dependencies: []
   techniques:
-  - plot-bands
+  - annotations
+  - layer-composition
+  - html-export
   patterns:
   - data-generation
   - iteration-over-groups
@@ -256,3 +252,4 @@ impl_tags:
   - interpolation
   styling:
   - alpha-blending
+  - edge-highlighting
