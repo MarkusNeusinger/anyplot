@@ -13,7 +13,7 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bar-diver
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bar-diverging/javascript/muix/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/bar-diverging/javascript/muix/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/bar-diverging/javascript/muix/plot-dark.html
-quality_score: 87
+quality_score: 89
 review:
   strengths:
   - Two sign-split series (null on the other side) in one shared stack draw exactly
@@ -58,28 +58,28 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Value labels sit outside the bar ends, clear of the zero line, the
-          grid and the category labels
+        comment: Value labels sit outside the bar ends, clear of the zero line, grid
+          and category labels
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Ten thick bars; even the +9 and -8 bars read clearly; 10 value labels
-          fit their bars without crowding
+        comment: Ten thick bars; even +9 and -8 read clearly; the 10 value labels
+          fit without crowding
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Direction is coded by side and signed labels as well as green/red,
-          so color is not the sole signal
+        comment: Direction coded by side and signed labels as well as green/red; color
+          is not the sole signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed (3200x1800); the chart fills the canvas with balanced
+        comment: Canvas gate passed (3200x1800); chart fills the canvas with balanced
           margins, nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
@@ -87,16 +87,16 @@ review:
         max: 2
         passed: true
         comment: '''Net agreement score (percentage points)'' is descriptive with
-          the unit; category labels are self-explanatory statements'
+          unit; category labels are readable statements'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Brand green #009E73 for positive, the Imprint red anchor for negative;
+        comment: 'Brand green #009E73 for positive, Imprint red anchor for negative;
           #FAF8F1 / #1A1A17 backgrounds; data colors identical across themes'
     design_excellence:
-      score: 11
+      score: 12
       max: 20
       items:
       - id: DE-01
@@ -104,22 +104,22 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'A semibold title over a soft-ink subtitle, bold ink value labels
-          against soft-ink ticks: a deliberate type hierarchy beyond the baseline'
+        comment: 'Semibold title over a soft-ink subtitle, bold ink value labels against
+          soft-ink ticks: a type hierarchy beyond the baseline'
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
         passed: true
-        comment: Category ticks disabled, a symmetric axis padded just enough for
-          the outside labels, grid on the value axis only
+        comment: Category ticks disabled, symmetric axis padded just enough for outside
+          labels, grid on the value axis only
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: The subtitle states the split (5 above zero, 5 below) and signed
-          value labels make each magnitude readable at a glance
+        comment: Subtitle states the split (5 above zero, 5 below); signed value labels
+          make each magnitude readable at a glance
     spec_compliance:
       score: 15
       max: 15
@@ -135,8 +135,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Contrasting colors, horizontal bars for long labels, a 2 px ink
-          zero line across the full span, sorted +68 down to -55: C1-C4 all met'
+        comment: 'Contrasting colors, horizontal bars for long labels, 2 px ink zero
+          line across the full span, sorted +68 down to -55: C1-C4 met'
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -149,8 +149,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Mandated title correct; the legend is hidden, appropriate since direction
-          is explained by side, color and signed labels
+        comment: Mandated title correct; legend hidden, direction explained by side,
+          color and signed labels
     data_quality:
       score: 15
       max: 15
@@ -174,8 +174,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Net scores -55..+68 fit the -100..+100 range of a net score; the
-          spec has no 'Check values:' line
+        comment: Net scores -55..+68 fit the -100..+100 range of a net score; spec
+          has no 'Check values:' line
     code_quality:
       score: 10
       max: 10
@@ -185,7 +185,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat constants, data and plot zones, one default-exported component
+        comment: Flat constants, data and plot zones; one default-exported component
           as the harness requires
       - id: CQ-02
         name: Reproducibility
@@ -198,7 +198,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: All four imports are used
+        comment: All four imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
@@ -212,9 +212,9 @@ review:
         max: 1
         passed: true
         comment: Default export, skipAnimation, hideLegend, current v9 API (barLabelPlacement,
-          axis width/height bands)
+          axis width/height)
     library_mastery:
-      score: 6
+      score: 7
       max: 10
       items:
       - id: LM-01
@@ -227,7 +227,7 @@ review:
           to axisId
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 3
         max: 5
         passed: true
         comment: Native barLabel with barLabelPlacement 'outside', and series valueFormatter
@@ -237,9 +237,9 @@ review:
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-56c14fb5c8
   rendered_at: '2026-11-08T00:54:53Z'
   last_kept:
-    pr: 19923
+    pr: 22364
     code: no_visible_improvement
-    note: '#19923 was kept because the review saw no visible improvement over the
+    note: '#22364 was kept because the review saw no visible improvement over the
       live version.'
 impl_tags:
   dependencies: []
