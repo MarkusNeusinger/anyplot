@@ -17,35 +17,68 @@ const GRID = t.grid;
 const MEASURED = t.palette[0]; // #009E73
 const PREDICTED = INK_SOFT; // dashed neutral reference overlay
 
-// --- Data (in-memory, deterministic) ---------------------------------------
-// A forced-expiration/inspiration flow-volume loop. Volume (L) on x, flow (L/s)
+// Columns: one name per spec role, used everywhere below
+const VOLUME = "volume"; // role: volume
+const FLOW_EXP = "flow_expiratory"; // role: flow_expiratory
+const FLOW_INSP = "flow_inspiratory"; // role: flow_inspiratory
+const VOLUME_PRED = "volume_predicted"; // role: volume_predicted
+const FLOW_PRED_EXP = "flow_predicted_expiratory"; // role: flow_predicted_expiratory
+const FLOW_PRED_INSP = "flow_predicted_inspiratory"; // role: flow_predicted_inspiratory
+
+// Data
+// A forced-expiration/inspiration flow-volume test. Volume (L) on x, flow (L/s)
 // on y: the expiratory limb rises sharply to Peak Expiratory Flow then declines
 // roughly linearly; the inspiratory limb is a symmetric half-ellipse below zero.
-const buildLoop = ({ fvc, pef, vPef, pif, n = 170 }) => {
-  const expiratory = [];
-  for (let i = 0; i <= n; i++) {
+const makeLimbs = ({ fvc, pef, vPef, pif }, n = 170) =>
+  Array.from({ length: n + 1 }, (_, i) => {
     const v = (fvc * i) / n;
-    // Sharp rise to PEF (sqrt edge), then near-linear effort-independent decline
-    const flow =
-      v < vPef ? pef * Math.sqrt(v / vPef) : (pef * (fvc - v)) / (fvc - vPef);
-    expiratory.push({ x: v, y: Math.max(0, flow) });
-  }
-  const inspiratory = [];
-  for (let i = 0; i <= n; i++) {
-    const v = fvc * (1 - i / n); // return from FVC back to 0
     const half = fvc / 2;
-    const flow = -pif * Math.sqrt(Math.max(0, 1 - ((v - half) / half) ** 2));
-    inspiratory.push({ x: v, y: flow });
-  }
-  return expiratory.concat(inspiratory); // closed loop in draw order
-};
+    // Sharp rise to PEF (sqrt edge), then near-linear effort-independent decline
+    const exp =
+      v < vPef ? pef * Math.sqrt(v / vPef) : (pef * (fvc - v)) / (fvc - vPef);
+    return {
+      v,
+      exp: Math.max(0, exp),
+      insp: -pif * Math.sqrt(Math.max(0, 1 - ((v - half) / half) ** 2)),
+    };
+  });
 
 // Predicted normal reference and a measured patient with mildly reduced flows.
-const predicted = { fvc: 5.2, pef: 10.2, vPef: 0.5, pif: 6.4, fev1: 4.2 };
-const measured = { fvc: 4.6, pef: 8.6, vPef: 0.6, pif: 5.5, fev1: 3.8 };
+const predictedSpec = { fvc: 5.2, pef: 10.2, vPef: 0.5, pif: 6.4 };
+const measuredSpec = { fvc: 4.6, pef: 8.6, vPef: 0.6, pif: 5.5 };
 
-const measuredLoop = buildLoop(measured);
-const predictedLoop = buildLoop(predicted);
+const measuredLimbs = makeLimbs(measuredSpec);
+const predictedLimbs = makeLimbs(predictedSpec);
+const data = measuredLimbs.map((m, i) => ({
+  [VOLUME]: m.v,
+  [FLOW_EXP]: m.exp,
+  [FLOW_INSP]: m.insp,
+  [VOLUME_PRED]: predictedLimbs[i].v,
+  [FLOW_PRED_EXP]: predictedLimbs[i].exp,
+  [FLOW_PRED_INSP]: predictedLimbs[i].insp,
+}));
+
+// Plot: closed loops in draw order (expiratory out, inspiratory back)
+const loop = (volCol, expCol, inspCol) =>
+  data
+    .map((d) => ({ x: d[volCol], y: d[expCol] }))
+    .concat(data.map((d) => ({ x: d[volCol], y: d[inspCol] })).reverse());
+const measuredLoop = loop(VOLUME, FLOW_EXP, FLOW_INSP);
+const predictedLoop = loop(VOLUME_PRED, FLOW_PRED_EXP, FLOW_PRED_INSP);
+
+// Clinical values read off the columns; FEV1 needs timed flow, which the
+// volume-flow table does not carry, so it is a measured constant.
+const summarize = (volCol, expCol, fev1) => {
+  const peak = data.reduce((a, d) => (d[expCol] > a[expCol] ? d : a));
+  return {
+    fvc: Math.max(...data.map((d) => d[volCol])),
+    pef: peak[expCol],
+    vPef: peak[volCol],
+    fev1,
+  };
+};
+const measured = summarize(VOLUME, FLOW_EXP, 3.8);
+const predicted = summarize(VOLUME_PRED, FLOW_PRED_EXP, 4.2);
 const pefPoint = [{ x: measured.vPef, y: measured.pef }];
 
 // --- Mount -----------------------------------------------------------------
@@ -127,6 +160,7 @@ new Chart(canvas, {
         borderWidth: 3.5,
         pointRadius: 0,
         tension: 0.15,
+        pointStyle: "line",
         order: 1,
       },
       {
@@ -139,6 +173,7 @@ new Chart(canvas, {
         borderDash: [10, 7],
         pointRadius: 0,
         tension: 0.15,
+        pointStyle: "line",
         order: 2,
       },
       {
@@ -211,7 +246,7 @@ new Chart(canvas, {
           font: { size: 16 },
           padding: 18,
           boxWidth: 28,
-          usePointStyle: false,
+          usePointStyle: true,
           filter: (item) => item.text !== "PEF",
         },
       },
