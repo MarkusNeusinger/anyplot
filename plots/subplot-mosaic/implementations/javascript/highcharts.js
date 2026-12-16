@@ -11,12 +11,12 @@ const MUTED = t.theme === "dark" ? "#A8A79F" : "#6B6A63";
 
 // Columns: set these to your data's column names
 const PANEL = "Panel"; // role: x
-const LABEL = "Label"; // role: x
+const LABEL = "Label"; // role: extra
 const SERIES = "Series"; // role: z
 const VALUE = "Value"; // role: y
-const PREFIX = "Prefix"; // role: z
-const SUFFIX = "Suffix"; // role: z
-const DIRECTION = "Better direction"; // role: z
+const PREFIX = "Prefix"; // role: extra
+const SUFFIX = "Suffix"; // role: extra
+const DIRECTION = "Better direction"; // role: extra
 
 // Data: retail-operations scenario, one object per row
 const NO_KPI = { [PREFIX]: null, [SUFFIX]: null, [DIRECTION]: null };
@@ -201,7 +201,7 @@ const panelCharts = panels.map((panel, i) => {
   const deltaText =
     delta == null
       ? ""
-      : `${delta >= 0 ? "+" : "-"}${pre}${Math.abs(delta).toFixed(digits)}${suf ? "pp" : ""} vs target`;
+      : `${delta >= 0 ? "+" : "-"}${pre}${Math.abs(delta).toFixed(digits)}${suf ? "pp" : ""} · ${good ? "on track" : "off track"}`;
   return Highcharts.chart(mounts[i].id, {
     ...base(type),
     title,
