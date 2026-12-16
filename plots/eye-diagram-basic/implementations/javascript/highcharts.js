@@ -1,7 +1,7 @@
 // anyplot.ai
 // eye-diagram-basic: Signal Integrity Eye Diagram
 // Library: highcharts 13.1.1 | JavaScript 22.23.5
-// Quality: 82/100 | Updated: 2026-12-16
+// Quality: 84/100 | Updated: 2026-12-16
 
 //# anyplot-orientation: landscape
 const t = window.ANYPLOT_TOKENS;
@@ -51,14 +51,18 @@ const tMax = times.reduce((a, b) => Math.max(a, b));
 const vMin = volts.reduce((a, b) => Math.min(a, b));
 const vMax = volts.reduce((a, b) => Math.max(a, b));
 
-const NX = 150;
-const plotW = window.ANYPLOT_SIZE.width - 190;
-const plotH = window.ANYPLOT_SIZE.height - 190;
-const cell = plotW / NX;
+// One column per distinct sample time, so every column holds one sample per trace
+const NX = new Set(times).size;
+const MARGIN = { top: 70, right: 190, bottom: 80, left: 90 };
+const plotW = window.ANYPLOT_SIZE.width - MARGIN.left - MARGIN.right;
+const plotH = window.ANYPLOT_SIZE.height - MARGIN.top - MARGIN.bottom;
+const cell = plotW / (NX - 1);
 const NY = Math.round(plotH / cell);
+// Marker size follows the larger pitch so neighbouring cells abut without seams
+const pitch = Math.max(cell, plotH / NY);
 const counts = new Map();
 data.forEach((d) => {
-  const ix = Math.min(NX - 1, Math.floor(((d[TIME] - tMin) / (tMax - tMin)) * NX));
+  const ix = Math.round(((d[TIME] - tMin) / (tMax - tMin)) * (NX - 1));
   const iy = Math.min(NY - 1, Math.floor(((d[VOLTAGE] - vMin) / (vMax - vMin)) * NY));
   counts.set(iy * NX + ix, (counts.get(iy * NX + ix) ?? 0) + 1);
 });
@@ -76,7 +80,7 @@ const densityColor = (count) => {
   return `rgb(${rgb.join(",")})`;
 };
 const cells = [...counts].map(([key, value]) => ({
-  x: tMin + ((key % NX) + 0.5) * ((tMax - tMin) / NX),
+  x: tMin + (key % NX) * ((tMax - tMin) / (NX - 1)),
   y: vMin + (Math.floor(key / NX) + 0.5) * ((vMax - vMin) / NY),
   color: densityColor(value),
 }));
@@ -87,7 +91,7 @@ Highcharts.chart("container", {
     backgroundColor: "transparent",
     animation: false,
     style: { fontFamily: "inherit" },
-    marginRight: 190,
+    marginTop: MARGIN.top, marginRight: MARGIN.right, marginBottom: MARGIN.bottom, marginLeft: MARGIN.left,
     events: {
       load() {
         // Color bar for the density ramp: gradient rectangle + log-spaced tick labels
@@ -151,7 +155,7 @@ Highcharts.chart("container", {
       type: "scatter",
       name: "Trace density",
       data: cells,
-      marker: { symbol: "square", radius: cell / 2 + 0.3, lineWidth: 0, states: { hover: { enabled: false } } },
+      marker: { symbol: "square", radius: pitch / 2 + 0.3, lineWidth: 0, states: { hover: { enabled: false } } },
     },
   ],
 });
