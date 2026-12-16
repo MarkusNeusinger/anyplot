@@ -1,7 +1,7 @@
 // anyplot.ai
 // network-transport-static: Static Transport Network Diagram
 // Library: echarts 6.1.0 | JavaScript 22.23.2
-// Quality: 82/100 | Created: 2026-09-02
+// Quality: pending | Created: 2026-09-02
 
 // Columns: set these to your data's column names
 const SOURCE = "From station";  // role: source
