@@ -84,15 +84,13 @@ const circleColor = t.palette[0];
 const landmarkColor = t.ink;
 
 const lineSeries = [
-  { id: "upper", data: xs.map(halfHeight), color: circleColor, strokeWidth: 3.5 },
-  { id: "lower", data: xs.map((x) => -halfHeight(x)), color: circleColor, strokeWidth: 3.5 },
-  { id: "principal-axis", data: xs.map(() => 0), color: landmarkColor, strokeWidth: 4 },
+  { id: "upper", data: xs.map(halfHeight), color: circleColor },
+  { id: "lower", data: xs.map((x) => -halfHeight(x)), color: circleColor },
+  { id: "principal-axis", data: xs.map(() => 0), color: landmarkColor },
   {
     id: "state-diameter",
     data: xs.map((x) => (inSegment(x) ? slope * (x - center) : null)),
     color: landmarkColor,
-    strokeWidth: 2,
-    strokeDasharray: "7 6",
   },
 ].map((s) => ({ type: "line" as const, curve: "linear" as const, showMark: false, ...s }));
 
@@ -264,6 +262,16 @@ export default function Chart() {
           left: marginLeft,
         }}
         skipAnimation
+        sx={{
+          '& .MuiLineChart-line[data-series="upper"], & .MuiLineChart-line[data-series="lower"]': {
+            strokeWidth: 3.5,
+          },
+          '& .MuiLineChart-line[data-series="principal-axis"]': { strokeWidth: 3 },
+          '& .MuiLineChart-line[data-series="state-diameter"]': {
+            strokeWidth: 2,
+            strokeDasharray: "7 6",
+          },
+        }}
         series={[...lineSeries, ...scatterSeries]}
         xAxis={[
           {
