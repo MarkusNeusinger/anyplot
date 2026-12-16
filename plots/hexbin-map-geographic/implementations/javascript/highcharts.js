@@ -39,8 +39,21 @@ const PX_PER_KM = PLOT_WIDTH / X_RANGE_KM;
 const HEX_RADIUS_KM = 0.28;
 const HEX_RADIUS_PX = HEX_RADIUS_KM * PX_PER_KM;
 const SQRT3 = Math.sqrt(3);
+const CELL_ALPHA = 0.85; // translucent so the shoreline shows through
 
-// --- Deterministic PRNG (browser has no seeded RNG) --------------------------
+// Constants: the shoreline is a property of the map, not of the pickups.
+// Water sits south of this wavy curve.
+function coastlineY(x) {
+  return -0.15 * Y_RANGE_KM + 0.12 * Y_RANGE_KM * Math.sin((x / X_RANGE_KM) * Math.PI * 1.4 + 0.6);
+}
+
+// Columns
+const LAT = "Latitude (°N)"; // role: lat
+const LON = "Longitude (°E)"; // role: lon
+const FARE = "Fare (USD)"; // role: value
+const ZONE = "Demand zone"; // role: extra
+
+// Data: replace this block with your own records, one object per pickup
 let lcgState = 42;
 function nextRandom() {
   lcgState = (lcgState * 1103515245 + 12345) % 2147483648;
@@ -50,45 +63,46 @@ function jitter(spread) {
   // Sum of 3 uniforms centred on 0 — cheap approx-normal, bounded, deterministic.
   return ((nextRandom() + nextRandom() + nextRandom() - 1.5) / 1.5) * spread;
 }
-
-// --- Coastline (base-map context) --------------------------------------------
-// Water sits south of this wavy curve; ride-hailing pickups never originate on
-// water, so the exclusion also shapes which hexagons end up with data.
-function coastlineY(x) {
-  return -0.15 * Y_RANGE_KM + 0.12 * Y_RANGE_KM * Math.sin((x / X_RANGE_KM) * Math.PI * 1.4 + 0.6);
-}
-
-// --- Data: ride-hailing pickups around four demand hotspots -------------------
-// (lat, lon, value=fare $) aggregated per hex cell into count / sum / mean.
 const N_POINTS = 4000;
 const HOTSPOTS = [
   { name: "Downtown", cx: -1.3, cy: 0.9, spread: 0.85, weight: 0.38 },
   { name: "Transit Hub", cx: 0.35, cy: 1.1, spread: 0.55, weight: 0.27 },
   // Waterfront Promenade sits on a pier, so its pickups are allowed to dip
-  // below the coastline — this is what actually lets the hex-cell alpha=0.85
-  // fill show the water polygon underneath instead of only ever sitting on land.
+  // below the coastline and the translucent cells show the water underneath.
   { name: "Waterfront Promenade", cx: 1.6, cy: -0.15, spread: 0.5, weight: 0.2, waterMargin: -0.22 },
   { name: "North Residential", cx: -2.5, cy: 1.3, spread: 1.0, weight: 0.15 },
 ];
-
-const points = [];
-HOTSPOTS.forEach((hotspot) => {
+const data = HOTSPOTS.flatMap((hotspot) => {
+  const rows = [];
   const target = Math.round(N_POINTS * hotspot.weight);
-  let placed = 0;
   let attempts = 0;
   const waterMargin = hotspot.waterMargin ?? 0.05;
-  while (placed < target && attempts < target * 20) {
+  while (rows.length < target && attempts < target * 20) {
     attempts += 1;
     const x = hotspot.cx + jitter(hotspot.spread);
     const y = hotspot.cy + jitter(hotspot.spread);
     if (x < X_MIN || x > X_MAX || y < Y_MIN || y > Y_MAX) continue;
     if (y < coastlineY(x) + waterMargin) continue; // no pickups on open water
     const distFromCenter = Math.hypot(x - hotspot.cx, y - hotspot.cy);
-    const fare = Math.max(4, 7 + distFromCenter * 1.4 + jitter(3));
-    points.push({ x, y, value: fare });
-    placed += 1;
+    rows.push({
+      [LAT]: LAT0 + y / KM_PER_DEG_LAT,
+      [LON]: LON0 + x / KM_PER_DEG_LON,
+      [FARE]: Math.max(4, 7 + distFromCenter * 1.4 + jitter(3)),
+      [ZONE]: hotspot.name,
+    });
   }
+  return rows;
 });
+
+// Plot: reads only data and the constants above
+const points = data
+  .filter((d) => d[LAT] != null && d[LON] != null)
+  .map((d) => ({
+    x: (d[LON] - LON0) * KM_PER_DEG_LON,
+    y: (d[LAT] - LAT0) * KM_PER_DEG_LAT,
+    value: d[FARE],
+    zone: d[ZONE],
+  }));
 
 // --- Hexagonal binning (pointy-top axial grid, cube-rounded) ------------------
 function pixelToAxial(x, y, size) {
@@ -147,18 +161,24 @@ const minCount = Math.min(...hexCells.map((c) => c.count));
 const maxCount = Math.max(...hexCells.map((c) => c.count));
 
 // The core Highcharts bundle has no heatmap/colorAxis module (see
-// prompts/library/highcharts.md), so each cell's fill is computed by hand — a
-// linear interpolation across the two-stop imprint_seq gradient.
+// prompts/library/highcharts.md), so each cell's fill is interpolated by hand
+// along the theme's Imprint sequential ramp for fields (t.seqFields).
 function hexToRgb(hex) {
   const n = parseInt(hex.slice(1), 16);
   return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
 }
-const seqLow = hexToRgb(t.seq[0]);
-const seqHigh = hexToRgb(t.seq[1]);
+function rampRgb(frac) {
+  const stops = t.seqFields;
+  let i = 1;
+  while (i < stops.length - 1 && frac > stops[i][0]) i += 1;
+  const [p0, c0] = [stops[i - 1][0], hexToRgb(stops[i - 1][1])];
+  const [p1, c1] = [stops[i][0], hexToRgb(stops[i][1])];
+  const f = Math.min(1, Math.max(0, (frac - p0) / (p1 - p0)));
+  return c0.map((c, k) => Math.round(c + (c1[k] - c) * f));
+}
 function valueToColor(value, min, max) {
-  const frac = max > min ? (value - min) / (max - min) : 1;
-  const rgb = seqLow.map((c, i) => Math.round(c + (seqHigh[i] - c) * frac));
-  return `rgba(${rgb[0]},${rgb[1]},${rgb[2]},0.85)`;
+  const rgb = rampRgb(max > min ? (value - min) / (max - min) : 1);
+  return `rgba(${rgb[0]},${rgb[1]},${rgb[2]},${CELL_ALPHA})`;
 }
 hexCells.forEach((c) => {
   c.color = valueToColor(c.count, minCount, maxCount);
@@ -228,7 +248,7 @@ function drawColorLegend(chart) {
   const r = chart.renderer;
   const x0 = chart.plotLeft;
   const y0 = chart.plotTop + chart.plotHeight + 68;
-  const barWidth = 260;
+  const barWidth = 360;
   const barHeight = 16;
 
   r.text("Pickups per cell", x0, y0 - 10)
@@ -239,20 +259,26 @@ function drawColorLegend(chart) {
     .attr({
       fill: {
         linearGradient: { x1: 0, y1: 0, x2: 1, y2: 0 },
-        stops: [
-          [0, t.seq[0]],
-          [1, t.seq[1]],
-        ],
+        stops: t.seqFields.map(([pos, hex]) => {
+          const rgb = hexToRgb(hex);
+          return [pos, `rgba(${rgb[0]},${rgb[1]},${rgb[2]},${CELL_ALPHA})`];
+        }),
       },
       "stroke-width": 0,
     })
     .add();
-  r.text(String(minCount), x0, y0 + barHeight + 18)
-    .css({ color: t.inkSoft, fontSize: "12px" })
-    .add();
-  r.text(String(maxCount), x0 + barWidth - 14, y0 + barHeight + 18)
-    .css({ color: t.inkSoft, fontSize: "12px" })
-    .add();
+  // Round ticks across the range, so a cell's count can be read off the bar.
+  const step = 10 ** Math.floor(Math.log10(maxCount));
+  for (let v = Math.ceil(minCount / step) * step; v <= maxCount; v += step) {
+    const tx = x0 + ((v - minCount) / (maxCount - minCount)) * barWidth;
+    r.path(["M", tx, y0 + barHeight, "L", tx, y0 + barHeight + 5])
+      .attr({ stroke: t.inkSoft, "stroke-width": 1 })
+      .add();
+    r.text(String(v), tx, y0 + barHeight + 22)
+      .attr({ align: "center" })
+      .css({ color: t.inkSoft, fontSize: "14px" })
+      .add();
+  }
 }
 
 function drawWaterLabel(chart) {
@@ -264,18 +290,22 @@ function drawWaterLabel(chart) {
     .add();
 }
 
-// Label the two densest hotspots directly on the chart (turns the color
-// contrast into a named story instead of leaving it to the tooltip alone).
-// Placed in the margin band just above the plot area — hex cells can be
-// clipped right up to the axis-max edge, so any label inside the plot area
-// risks sitting on top of a cell; the margin band is guaranteed clear.
+// Label the two zones with the most pickups, at the mean position of their
+// points. Placed in the margin band just above the plot area — hex cells can be
+// clipped right up to the axis-max edge, so a label inside the plot area risks
+// sitting on top of a cell.
 function drawHotspotLabels(chart) {
-  const topHotspots = [HOTSPOTS[0], HOTSPOTS[1]]; // Downtown, Transit Hub
-  const py = chart.plotTop - 10;
-  topHotspots.forEach((h) => {
-    const px = chart.xAxis[0].toPixels(h.cx, false);
+  const zones = new Map();
+  points.forEach((p) => {
+    const z = zones.get(p.zone) ?? { n: 0, sumX: 0 };
+    z.n += 1;
+    z.sumX += p.x;
+    zones.set(p.zone, z);
+  });
+  const top = [...zones.entries()].filter(([name]) => name != null).sort((a, b) => b[1].n - a[1].n).slice(0, 2);
+  top.forEach(([name, z]) => {
     chart.renderer
-      .text(h.name, px, py)
+      .text(name, chart.xAxis[0].toPixels(z.sumX / z.n, false), chart.plotTop - 10)
       .attr({ align: "center" })
       .css({ color: t.ink, fontSize: "13px", fontWeight: "700" })
       .add();
@@ -285,6 +315,7 @@ function drawHotspotLabels(chart) {
 Highcharts.chart(
   "container",
   {
+    palette: { colorScheme: t.theme },
     chart: {
       type: "scatter",
       backgroundColor: "transparent",
