@@ -146,6 +146,22 @@ const annotate = {
   },
 };
 
+// Legend key: a short line sample that repeats the dataset's own dash pattern
+const legendSample = (color, width, dash) => {
+  const key = document.createElement("canvas");
+  key.width = 44; // 32 px line + clear gap before the label
+  key.height = 8;
+  const kctx = key.getContext("2d");
+  kctx.strokeStyle = color;
+  kctx.lineWidth = width;
+  kctx.setLineDash(dash);
+  kctx.beginPath();
+  kctx.moveTo(0, 4);
+  kctx.lineTo(32, 4);
+  kctx.stroke();
+  return key;
+};
+
 // --- Chart -----------------------------------------------------------------
 new Chart(canvas, {
   type: "scatter",
@@ -248,6 +264,22 @@ new Chart(canvas, {
           boxWidth: 28,
           usePointStyle: true,
           filter: (item) => item.text !== "PEF",
+          generateLabels: (chart) =>
+            Chart.defaults.plugins.legend.labels
+              .generateLabels(chart)
+              .map((item) => {
+                const ds = chart.data.datasets[item.datasetIndex];
+                return ds.showLine
+                  ? {
+                      ...item,
+                      pointStyle: legendSample(
+                        ds.borderColor,
+                        ds.borderWidth,
+                        (ds.borderDash || []).map((v) => v / 2),
+                      ),
+                    }
+                  : item;
+              }),
         },
       },
       tooltip: { enabled: false },
