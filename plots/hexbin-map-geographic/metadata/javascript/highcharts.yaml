@@ -2,101 +2,107 @@ library: highcharts
 language: javascript
 specification_id: hexbin-map-geographic
 created: '2026-08-25T02:10:29Z'
-updated: '2026-08-25T02:35:16Z'
+updated: '2026-12-16T12:49:14Z'
 generated_by: claude-sonnet
-workflow_run: 32799688738
+workflow_run: 49799108806
 issue: 3767
-language_version: 22.23.2
-library_version: 12.6.0
+language_version: 22.23.5
+library_version: 13.1.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/hexbin-map-geographic/javascript/highcharts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/hexbin-map-geographic/javascript/highcharts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/hexbin-map-geographic/javascript/highcharts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/hexbin-map-geographic/javascript/highcharts/plot-dark.html
-quality_score: 82
+quality_score: 87
 review:
   strengths:
-  - Regular pointy-top hexagons with shared edges, drawn by registering a custom SVGRenderer
-    symbol on a native scatter series, with the km extent locked to the pixel aspect.
-  - Hexagons at alpha 0.85 let the shoreline show through where the Waterfront cluster
-    crosses it.
-  - Hover tooltips expose count, total fare, average fare and coordinates per cell.
-  - Both renders are theme-correct with every text element readable.
+  - Regular pointy-top hexagons with shared edges, drawn by registering a custom hexagon
+    symbol on Highcharts' SVGRenderer and using it as the marker of a native scatter
+    series, with the km extent locked to the plot area's pixel aspect so the cells
+    stay equal.
+  - 'Cell fills and the color bar follow the theme''s Imprint sequential ramp for
+    fields (t.seqFields): mint to blue-violet on the light page, olive to pale lavender
+    on the dark page, with the color bar carrying the same alpha as the cells.'
+  - The color bar 'Pickups per cell' names the statistic and carries round ticks (100–400)
+    computed from the data range, so a cell's count can be read off it.
+  - Base map of a shaded bay with a shoreline curve and a dashed street grid; the
+    translucent Waterfront cells sit across the shoreline, which shows through them.
+  - Hover tooltips per cell expose count, total fare, average fare and coordinates,
+    covering the count/sum/mean aggregations the Notes ask for.
+  - 'Clean data contract: column constants with roles above a marked Data block of
+    lat/lon/fare records, seeded LCG, animation off.'
   weaknesses:
-  - 'VQ-07 (both): the cells and the color bar use the deprecated two-stop t.seq ramp
-    (#009E73 to #4467A3), the same in both themes, instead of the Imprint sequential
-    ramp for fields with the theme''s stops → interpolate along t.seqFields. Likely
-    cause: valueToColor and the legend gradient read t.seq[0] / t.seq[1].'
-  - 'SC-03 (both): the color bar is labelled only at its ends (1 and 477), so no count
-    can be read off a mid-ramp cell → labelled round ticks across the range, e.g.
-    0, 100, 200, 300, 400. Likely cause: drawColorLegend writes only minCount and
-    maxCount.'
-  - 'VQ-01 (both): the color-bar labels are 12px, below the library prompt''s 14px
-    reference for legend labels → 14px (+2px). Likely cause: fontSize "12px" in drawColorLegend.'
-  - 'Suggestion: the dashed street lines repeat the spacing of the axis grid and read
-    as a second grid; irregular street segments would read more clearly as a base
-    map.'
+  - 'Suggestion: the dashed street lines repeat the spacing of the axis grid (the
+    y = -0.5 street nearly doubles the -0.5 grid line) and read as a second grid;
+    irregular street segments, or dropping the axis grid, would read more clearly
+    as a base map.'
+  - 'Suggestion: if the loaded bundle supports it, a native colorAxis with stops:
+    t.seqFields and a colorValue per point would replace the hand interpolation in
+    rampRgb and the renderer-drawn color bar.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white, consistent with #FAF8F1, not pure white.
-      Chrome: title 'hexbin-map-geographic · javascript · highcharts · anyplot.ai' in bold dark ink, softer subtitle, axis titles 'km east/north of downtown', gray tick labels, subtle solid grid plus dashed street lines, bold 'Downtown' and 'Transit Hub' names in the top margin, italic 'Meridian Bay (water)' inside a pale blue-gray water area under a wavy shoreline; color legend 'Pickups per cell' bottom-left with a gradient bar labelled 1 and 477. All readable.
-      Data: about 40 regular pointy-top hexagons with white edges in a large northern cluster and a smaller Waterfront cluster crossing the shoreline, colored from #009E73 green to #4467A3 blue at alpha 0.85; the shoreline shows faintly through the Waterfront cells.
+      Chrome: bold dark title 'hexbin-map-geographic · javascript · highcharts · anyplot.ai' top left with a softer subtitle; axis titles 'km east of downtown' / 'km north of downtown' and tick labels in soft ink; subtle solid axis grid plus dashed street lines; bold 'Downtown' and 'Transit Hub' names in the band above the plot; italic 'Meridian Bay (water)' inside a pale blue-gray water area under a wavy shoreline; color bar 'Pickups per cell' bottom-left with ticks 100, 200, 300, 400. All readable.
+      Data: about 33 regular pointy-top hexagons with white (page-colored) edges, a large northern cluster and a smaller Waterfront cluster crossing the shoreline, filled along the light Imprint field ramp from pale mint through #009E73-family green and teal-blue to dark blue-violet for the densest cells (Transit Hub ~477); the shoreline shows faintly through the Waterfront cells.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black, consistent with #1A1A17, not pure black.
-      Chrome: all text in light ink and clearly readable; grid and dashed street lines subtle but visible; no dark-on-dark text.
-      Data: identical layout and the identical green-to-blue two-stop ramp as the light render; cell edges in the near-black page color; dark water area faint but visible.
+      Chrome: title, subtitle, axis titles, ticks, hotspot names, water label and color-bar text all in light ink and clearly readable; grid and dashed street lines subtle but visible; no dark-on-dark text.
+      Data: identical cell layout; the continuous ramp uses the dark field stops, dark olive for low counts through green and teal to pale lavender for the densest cells, with near-black cell edges; low-count olive cells are distinct from the page; dark water area faint but visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: Title 22px, axis titles 16px, ticks 14px readable in both themes;
-          color-bar end labels at 12px, below the 14px legend-label reference (defect
-          line)
+        comment: Title 22px, axis titles 16px, ticks and color-bar labels 14px, readable
+          in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; names sit in the top margin band
+        comment: No text collisions; hotspot names sit in the band above the plot,
+          water label clear of cells
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Hexagons large and clearly separated
+        comment: Hexagons large, with page-colored edges, clearly visible in both
+          themes; color bar visible
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green-to-blue ramp, CVD-safe
+        comment: Sequential lightness ramp, CVD-safe, no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800, nothing cut off, plot fills the canvas
+        comment: 3200x1800, nothing cut off; plot area fills the canvas width with
+          the color bar in the bottom margin
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive axis titles with km units
+        comment: Descriptive axis titles with km units; color bar titled 'Pickups
+          per cell'
       - id: VQ-07
         name: Palette Compliance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Continuous fill uses the deprecated two-stop t.seq ramp in both themes
-          instead of the theme's t.seqFields stops (defect line)
+        passed: true
+        comment: Cells and color bar use t.seqFields with the theme's field stops;
+          backgrounds correct in both renders
     design_excellence:
       score: 10
       max: 20
@@ -106,24 +112,26 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Custom pointy-top hexagon symbol tiles cleanly; subtitle states the
-          cell size; clear text hierarchy
+        comment: 'Above baseline: custom pointy-top hexagon symbol tiles cleanly,
+          subtitle states the cell size, italic water label and bold zone names give
+          a clear text hierarchy'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: Page-colored cell outlines give crisp shared edges; km extent locked
-          to the pixel aspect so cells stay regular
+        comment: 'Above baseline: page-colored cell outlines give crisp shared edges;
+          km extent locked to the pixel aspect so cells stay regular; held back by
+          the street grid doubling the axis grid'
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Data displayed; the hotspot names are an annotation layer and earn
-          no credit
+        comment: Data displayed; the hotspot names are an annotation layer the spec
+          does not request and earn no credit
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -131,28 +139,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Geographic hexbin map with regular shared-edge hexagons
+        comment: Geographic hexbin map with regular shared-edge hexagons over a base
+          map
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Configurable size, count aggregation, sum/mean in tooltips, sequential
-          color legend, base map with translucent cells through which the shoreline
-          shows
+        comment: Configurable HEX_RADIUS_KM, count aggregation with sum/mean in tooltips,
+          sequential color legend naming the statistic, base map (shoreline, water,
+          streets) with translucent cells (C1–C4 met)
       - id: SC-03
         name: Data Mapping
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Cells at their bin centres; the color bar is labelled only at 1 and
-          477 (defect line)
+        passed: true
+        comment: Cells at their bin centres; color bar has round ticks 100–400 a count
+          can be read off
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format correct; legend titled 'Pickups per cell'
+        comment: Title format correct; legend title names the statistic
     data_quality:
       score: 15
       max: 15
@@ -162,19 +171,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Four hotspots of different density, gaps, cells crossing the shoreline
+        comment: Four hotspots of different density, gaps, a cluster crossing the
+          shoreline, wide count range
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Ride-hailing pickups in a fictional coastal city, neutral
+        comment: Ride-hailing pickups with fares in a fictional coastal city, neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 4,000 pickups over 8 km, 0.28 km cells, fares $4+
+        comment: 4,000 pickups over 8 km, 0.28 km cells, fares from $4; no Check values
+          in the Notes
     code_quality:
       score: 10
       max: 10
@@ -184,8 +195,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top to bottom; hex math helpers are short pure formulas; callback
-          helpers draw only legend and labels
+        comment: Top to bottom; short hex-math and PRNG helpers; the chart-load callback
+          draws only the legend and labels
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -197,59 +208,59 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Only the Highcharts global and tokens
+        comment: Only the Highcharts global and the tokens
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Hand binning and color interpolation needed without hexbin/colorAxis
-          modules
+        comment: 'Hand binning and color interpolation are allowed: the core bundle
+          has no hexbin or statistics helpers'
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'Renders into #container, animation off'
+        comment: 'Renders into #container, animation off, credits disabled, color
+          scheme pinned'
     library_mastery:
-      score: 5
+      score: 7
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
+        score: 4
+        max: 5
+        passed: true
+        comment: Native scatter series carrying per-point colors and custom point
+          fields, area series with threshold for the water, series-level pointFormatter
+          tooltip, chart-load callback
+      - id: LM-02
+        name: Distinctive Features
         score: 3
         max: 5
         passed: true
-        comment: Scatter series with per-point colors, area series for water, tooltip
-          formatter, chart callback
-      - id: LM-02
-        name: Distinctive Features
-        score: 2
-        max: 5
-        passed: true
-        comment: Custom SVGRenderer hexagon symbol and renderer gradient legend
+        comment: Registers a custom hexagon symbol on SVGRenderer.prototype.symbols
+          and draws a gradient color bar with the renderer
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-61624e3655
-  last_kept:
-    pr: 21487
-    code: regression
-    note: '#21487 was kept because the review found it worse than the live version
-      here: Hexagons lost their translucency at the low end (alpha 1.0 instead of
-      0.85), so the coastline no longer shows through the Waterfront cells that cross
-      it; the spec''s C4 property is weaker (Waterfront c. Keep these as the live
-      version has them.'
+  rendered_at: '2026-12-16T12:45:37Z'
 impl_tags:
   dependencies: []
   techniques:
   - colorbar
   - annotations
   - hover-tooltips
+  - html-export
+  - layer-composition
   patterns:
   - data-generation
+  - groupby-aggregation
   dataprep:
   - binning
+  - interpolation
   styling:
   - custom-colormap
   - alpha-blending
-  - gradient-fill
+  - edge-highlighting
