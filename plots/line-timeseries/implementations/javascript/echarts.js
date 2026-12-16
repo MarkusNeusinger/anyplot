@@ -31,10 +31,6 @@ const data = Array.from({ length: numDays }, (_, i) => {
 // Plot: reads only data and the constants above
 const rows = data.filter((d) => d[DAY] != null && d[TEMP] != null);
 const points = rows.map((d) => [new Date(d[DAY]).getTime(), d[TEMP]]);
-const values = rows.map((d) => d[TEMP]);
-const peakPoint = points[values.indexOf(Math.max(...values))];
-const troughPoint = points[values.indexOf(Math.min(...values))];
-const average = Number((values.reduce((sum, v) => sum + v, 0) / values.length).toFixed(1));
 
 const chart = echarts.init(document.getElementById("container"));
 
@@ -48,7 +44,7 @@ chart.setOption({
     left: "center",
     textStyle: { color: t.ink, fontSize: 20 },
   },
-  grid: { left: 100, right: 70, top: 110, bottom: 90 },
+  grid: { left: 100, right: 110, top: 110, bottom: 90 },
   dataZoom: [{ type: "inside" }],
   xAxis: {
     type: "time",
@@ -93,15 +89,15 @@ chart.setOption({
           formatter: (p) => `${p.value}°C`,
         },
         data: [
-          { name: "Peak", coord: peakPoint, value: peakPoint[1] },
-          { name: "Trough", coord: troughPoint, value: troughPoint[1] },
+          { type: "max", name: "Peak" },
+          { type: "min", name: "Trough" },
         ],
       },
       markLine: {
         symbol: "none",
-        label: { color: t.inkSoft, fontSize: 13, formatter: `Avg ${average}°C` },
+        label: { color: t.inkSoft, fontSize: 13, formatter: (p) => `Avg ${p.value.toFixed(1)}°C` },
         lineStyle: { color: t.inkSoft, type: "dashed" },
-        data: [{ yAxis: average }],
+        data: [{ type: "average", name: "Average" }],
       },
     },
   ],
