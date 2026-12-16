@@ -4,6 +4,8 @@
 // Quality: 81/100 | Updated: 2026-11-08
 //# anyplot-orientation: square
 import { ChartsContainer } from "@mui/x-charts/ChartsContainer";
+import { LinePlot } from "@mui/x-charts/LineChart";
+import { ScatterPlot } from "@mui/x-charts/ScatterChart";
 import { useXScale, useYScale } from "@mui/x-charts/hooks";
 
 const t = window.ANYPLOT_TOKENS;
@@ -131,37 +133,52 @@ const TITLE = "maze-circular · javascript · muix · anyplot.ai";
 const SUBTITLE = `${RINGS} rings × ${SECTORS} sectors · ${DIFFICULTY} difficulty · seed ${SEED} · one ${routeCells}-cell route from START to GOAL`;
 const HEADER_H = 92;
 
-function Maze() {
+// The labels are text, not data: the START and GOAL words sit where the series put the markers
+function Labels({ unit }: { unit: number }) {
   const xScale = useXScale();
   const yScale = useYScale();
-  const unit = xScale(1) - xScale(0);
   const cx = xScale(0);
   const cy = yScale(0);
-  const at = (r: number, a: number) => [cx + r * unit * Math.cos(a), cy + r * unit * Math.sin(a)];
-  const [tipX, tipY] = at(1.025, entryAngle);
-  const [leftX, leftY] = at(1.11, entryAngle - STEP * 0.07);
-  const [rightX, rightY] = at(1.11, entryAngle + STEP * 0.07);
-  // The label continues outward past the arrow, anchored away from the circle on whichever side the entry lies
-  const [labelX, labelY] = at(LABEL_R, entryAngle);
   return (
     <g>
-      {walls.map((w, i) => {
-        const [x0, y0] = at(w.arc ? w.r : w.r0, w.a0);
-        const [x1, y1] = w.arc ? at(w.r, w.a0 + STEP) : at(w.r1, w.a0);
-        const d = w.arc ? `M ${x0} ${y0} A ${w.r * unit} ${w.r * unit} 0 0 1 ${x1} ${y1}` : `M ${x0} ${y0} L ${x1} ${y1}`;
-        return <path key={i} d={d} fill="none" stroke={t.ink} strokeWidth={w.width} strokeLinecap="round" />;
-      })}
-      <path d={`M ${tipX} ${tipY} L ${leftX} ${leftY} L ${rightX} ${rightY} Z`} fill={t.palette[0]} />
-      <text x={labelX} y={labelY} fontSize={20} fontWeight={700} fill={t.ink} textAnchor={labelAnchor} dominantBaseline="middle">
+      <text x={cx + LABEL_R * unit * Math.cos(entryAngle)} y={cy + LABEL_R * unit * Math.sin(entryAngle)} fontSize={20} fontWeight={700} fill={t.ink} textAnchor={labelAnchor} dominantBaseline="middle">
         START
       </text>
-      <circle cx={cx} cy={cy} r={HUB_R * unit * 0.62} fill={t.palette[0]} />
       <text x={cx} y={cy} fontSize={18} fontWeight={700} fill={GOAL_INK} textAnchor="middle" dominantBaseline="central">
         GOAL
       </text>
     </g>
   );
 }
+
+// Every wall is a polyline in one line series per stroke weight; a null y breaks the line between walls
+const ARC_STEPS = 12;
+const pts = [];
+const addPolyline = (kind: string, points: number[][]) => {
+  points.forEach(([x, y]) => pts.push({ kind, x, y }));
+  pts.push({ kind: "gap", x: 0, y: 0 });
+};
+walls.forEach((w) => {
+  const kind = w.width === OUTER_WALL_W ? "outer" : "walls";
+  if (w.arc) {
+    addPolyline(kind, Array.from({ length: ARC_STEPS + 1 }, (_, i) => {
+      const a = w.a0 + (STEP * i) / ARC_STEPS;
+      return [w.r * Math.cos(a), w.r * Math.sin(a)];
+    }));
+  } else {
+    addPolyline(kind, [w.r0, w.r1].map((r) => [r * Math.cos(w.a0), r * Math.sin(w.a0)]));
+  }
+});
+const at = (r: number, a: number) => [r * Math.cos(a), r * Math.sin(a)];
+addPolyline("entry", [at(1.025, entryAngle), at(1.11, entryAngle - STEP * 0.07), at(1.11, entryAngle + STEP * 0.07), at(1.025, entryAngle)]);
+const lineSeries = (id: string, color: string) => ({
+  type: "line" as const,
+  id,
+  color,
+  data: pts.map((p) => (p.kind === id ? p.y : null)),
+  showMark: false,
+  disableHighlight: true,
+});
 
 export default function Chart() {
   const { width, height } = window.ANYPLOT_SIZE;
@@ -186,13 +203,26 @@ export default function Chart() {
       <ChartsContainer
         width={width}
         height={bodyH}
-        series={[]}
+        series={[
+          lineSeries("walls", t.ink),
+          lineSeries("outer", t.ink),
+          lineSeries("entry", t.palette[0]),
+          { type: "scatter" as const, id: "goal", color: t.palette[0], data: [{ id: 0, x: 0, y: 0 }], markerSize: HUB_R * unit * 0.62 },
+        ]}
         skipAnimation
+        sx={{
+          '& .MuiLineChart-line': { strokeLinecap: "round", strokeLinejoin: "round" },
+          '& .MuiLineChart-line[data-series="walls"]': { strokeWidth: WALL_W },
+          '& .MuiLineChart-line[data-series="outer"]': { strokeWidth: OUTER_WALL_W },
+          '& .MuiLineChart-line[data-series="entry"]': { strokeWidth: 8 },
+        }}
         margin={{ left: GAP, right: GAP, top: GAP, bottom: GAP }}
-        xAxis={[{ id: "x", scaleType: "linear", ...xRange, position: "none" }]}
+        xAxis={[{ id: "x", scaleType: "linear", data: pts.map((p) => p.x), ...xRange, position: "none" }]}
         yAxis={[{ id: "y", scaleType: "linear", ...yRange, reverse: true, position: "none" }]}
       >
-        <Maze />
+        <LinePlot />
+        <ScatterPlot />
+        <Labels unit={unit} />
       </ChartsContainer>
     </div>
   );
