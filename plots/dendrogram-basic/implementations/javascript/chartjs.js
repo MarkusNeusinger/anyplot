@@ -9,7 +9,7 @@ const t = window.ANYPLOT_TOKENS;
 
 // Columns: set these to your data's column names
 const LABEL = "Specimen";  // role: labels
-const DISTANCE_TITLE = "Euclidean Distance";
+const DISTANCE_TITLE = "Euclidean Distance (cm)";
 
 // Data: iris measurements, one object per specimen
 const data = [
