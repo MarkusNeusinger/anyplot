@@ -2,50 +2,54 @@ library: highcharts
 language: javascript
 specification_id: energy-level-atomic
 created: '2026-08-24T23:55:27Z'
-updated: '2026-08-25T00:11:45Z'
+updated: '2026-12-16T12:16:46Z'
 generated_by: claude-sonnet
-workflow_run: 32790809034
+workflow_run: 49792978580
 issue: 4434
-language_version: 22.23.2
-library_version: 12.6.0
+language_version: 22.23.5
+library_version: 13.1.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/energy-level-atomic/javascript/highcharts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/energy-level-atomic/javascript/highcharts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/energy-level-atomic/javascript/highcharts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/energy-level-atomic/javascript/highcharts/plot-dark.html
-quality_score: 85
+quality_score: 89
 review:
   strengths:
-  - Hydrogen levels E_n = -13.6/n² eV and all five line wavelengths are physically
-    correct, with energies on every level label
-  - Upper levels close up under the dashed ionization line, so convergence toward
-    the limit reads at a glance
-  - Highcharts line series with null-break segments and per-point triangle markers
-    draw native transition arrows
-  - Ink-toned structural level lines set apart from Imprint-colored transitions; brand
-    green on Lyman, theme chrome correct
-  - Ly-α focal point via bold label and larger arrowhead
+  - 'Hydrogen levels and transitions checked: E_n = -13.6/n² gives -13.60, -3.40,
+    -1.51, -0.85, -0.54, -0.38 eV, and the wavelengths 121.6, 102.6, 656.3, 486.1
+    and 1875 nm are the Lyman-α/β, Balmer-α/β and Paschen-α lines'
+  - The schematic energy scale comes from one power law (COMPRESSION = 0.45), and
+    yAxis.tickPositions at the level positions with a formatter turn it into a readable
+    eV axis whose nonlinearity shows in the tick spacing
+  - Arrows are colored by spectral region from the wavelength, so the 102.6 nm absorption
+    and emission share the Lyman green, and the dash pattern alone carries direction
+  - 'Idiomatic Highcharts: line series with null-break points for separate segments,
+    and per-point marker symbols (triangle / triangle-down) as arrowheads'
+  - Ink-toned structural level lines with bold quantum-number and eV labels, set apart
+    from the Imprint-colored transitions; chrome flips correctly in both themes
+  - Ly-α chosen as the focal transition through a bold label and a larger arrowhead
   weaknesses:
-  - 'SC-03 (both): the y axis shows no tick labels, so the nonlinear scale has no
-    markings a reader can read a value off → enable yAxis labels with tickPositions
-    at the level yPos values formatted with their eV energies. Likely cause: yAxis.labels.enabled
-    = false.'
-  - 'SC-02 (both): the 102.6 nm absorption arrow is ochre while the 102.6 nm Lyman
-    emission is green, so color encodes direction rather than wavelength/spectral
-    region (C3) → color absorption by its spectral region and keep the dash for direction.
-    Likely cause: the Absorption family takes t.palette[3].'
-  - 'Suggestion: derive yPos from one compression function instead of hand-placed
-    values so the scale stays consistent when levels change.'
+  - 'SC-02 (both): the arrowheads are triangle markers centered on the target level,
+    so their tips overshoot it by half the marker height (the Lyman tips poke about
+    20 px below the n = 1 line, the absorption tip about 15 px above n = 3) instead
+    of ending on the level (C2) → tip on the level line (−half the marker height,
+    toward the arrow''s origin). Likely cause: marker on the point at y = tr.to; define
+    an arrow symbol in Highcharts.SVGRenderer.prototype.symbols whose tip is at the
+    point, or end the segment at the level minus the marker''s half-height in axis
+    units.'
+  - 'Suggestion: the ''n = 1 (-13.60 eV)'' label ends only a few pixels left of the
+    Ly-α arrowhead; a slightly larger FIRST_ARROW_X would give it more air.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white, #FAF8F1.
-      Chrome: bold title "energy-level-atomic · javascript · highcharts · anyplot.ai", inkSoft subtitle, rotated y title "Energy (eV, increasing ↑, non-linear scale)", no tick labels; legend at bottom.
-      Data: six ink level lines n=1..n=6 on the left with bold "n = k (E eV)" labels, closing up under the dashed "Ionization limit (0 eV)" line; large gap down to n=1. Arrows: Lyman green #009E73 (121.6 nm bold Ly-α, 102.6 nm), Balmer lavender (656.3, 486.1), Paschen blue (1875), dashed ochre absorption 1→3 (102.6 nm), with rotated 13px wavelength labels.
+      Chrome: bold title "energy-level-atomic · javascript · highcharts · anyplot.ai", inkSoft subtitle, rotated y title "Energy (eV, increasing ↑, non-linear scale)", y axis line with ticks at every level labelled -13.60, -3.40, -1.51, -0.85, -0.54, -0.38 and "0 (ionization)"; no x axis; legend at the bottom with four entries. All text dark and readable.
+      Data: six ink level lines n=1..n=6 over the left half with bold "n = k (E eV)" labels, a dashed "Ionization limit (0 eV)" line at the top; the scale compresses toward n=1 by a power law. Arrows: Lyman #009E73 (121.6 nm bold Ly-α with larger head, 102.6 nm), Balmer lavender (656.3, 486.1), Paschen blue (1875), dashed green Lyman absorption n=1→n=3 (102.6 nm), rotated 13 px wavelength labels. Arrowhead tips overshoot their target levels by half a marker.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black, #1A1A17.
-      Chrome: all text flips to light ink and reads clearly; no dark-on-dark.
-      Data: arrow colors identical to the light render; level lines in light ink; brand green visible.
+      Chrome: title, subtitle, tick labels, axis title and legend flip to light ink and read clearly; no dark-on-dark text.
+      Data: arrow colors identical to the light render; level lines and the ionization line in light ink; brand green visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -57,8 +61,8 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 22px, axis title 16px, level/wavelength/legend labels 14px;
-          all readable in both themes
+        comment: Title 22px, axis title 16px, tick/level/legend labels 14px, wavelength
+          labels 13px; readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
@@ -70,36 +74,36 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Sparse data with 3px lines and 9-12px arrowhead markers; legend line
-          samples visible in both themes
+        comment: 3px lines and 9-12px arrowheads for sparse data; legend line samples
+          visible, dashed absorption sample shown dashed
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint hues plus solid/dashed redundancy for emission vs absorption
+        comment: Imprint hues; direction also carried by solid/dashed and the arrowhead
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Plot fills the canvas; levels spread from the ionization line to
-          the ground state
+        comment: Drawing fills the canvas; levels from ionization line to ground state,
+          arrows across the right
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Y title 'Energy (eV, increasing ↑, non-linear scale)' with units
+        comment: Energy (eV, increasing ↑, non-linear scale)
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: '#009E73 on the first series, canonical Imprint order, #FAF8F1/#1A1A17
-          backgrounds, chrome flips correctly'
+        comment: '#009E73 first, canonical Imprint order, correct backgrounds and
+          chrome per theme'
     design_excellence:
-      score: 11
+      score: 13
       max: 20
       items:
       - id: DE-01
@@ -107,25 +111,25 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Physics-aware typographic hierarchy: bold ink level labels carrying
-          both quantum number and eV, inkSoft rotated wavelength labels, ink-toned
-          structural level lines set apart from colored data'
+        comment: 'Typographic hierarchy decided for this chart: bold ink level labels
+          carrying quantum number and eV, inkSoft rotated wavelength labels, ink structural
+          levels set apart from colored transitions'
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
         passed: true
-        comment: Grid and x-axis removed, levels close up under the ionization line
-          so the convergence reads, generous label spacing
+        comment: x axis removed as schematic, y ticks only at the level energies,
+          arrows grouped emission-then-absorption by region with even spacing
       - id: DE-03
         name: Data Storytelling
-        score: 3
+        score: 4
         max: 6
         passed: true
-        comment: Ly-α chosen as focal point (bold label, larger arrowhead) beyond
-          what the Notes require
+        comment: Ly-α chosen as focal transition (bold label, larger arrowhead), beyond
+          the Notes
     spec_compliance:
-      score: 13
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -133,29 +137,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct energy-level diagram: partial-width level lines, vertical
-          transition arrows'
+        comment: Energy level diagram with partial-width levels and vertical transition
+          arrows
       - id: SC-02
         name: Required Features
         score: 3
         max: 4
         passed: false
-        comment: Levels, emission/absorption direction, series coloring, ionization
-          line present; the absorption arrow is colored by direction, not by its wavelength
-          region (defect line, C3)
+        comment: Levels labelled, emission down/absorption up, color by spectral region,
+          dashed ionization line, nonlinear scale with ticks; arrowhead tips overshoot
+          their target levels (C2, defect line)
       - id: SC-03
         name: Data Mapping
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Y axis has no tick labels; a reader reads energy only from the level
-          labels (defect line)
+        passed: true
+        comment: Levels at their (compressed) energies; eV ticks at every level and
+          the limit
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format exact; legend names match the series
+        comment: Title format exact; legend keys the region colors and the dashed
+          absorption
     data_quality:
       score: 15
       max: 15
@@ -165,7 +170,7 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Six levels, five emission lines across three series plus one absorption
+        comment: Six levels, emission in three series plus an absorption
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -177,8 +182,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Checked E_n = -13.6/n² (-13.60, -3.40, -1.51, -0.85, -0.54, -0.38
-          eV) and wavelengths 121.6, 102.6, 656.3, 486.1, 1875 nm: all correct'
+        comment: 'Checked: -13.6/n² energies (-13.60 … -0.38 eV, read on the ticks)
+          and wavelengths 121.6, 102.6, 656.3, 486.1, 1875 nm for the named transitions'
     code_quality:
       score: 10
       max: 10
@@ -188,8 +193,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Top to bottom: constants → data → series → chart; only short helpers
-          and the library''s formatter callback'
+        comment: Constants → columns → data → plot, top level; only short helpers
+          (posOf, energyOf, regionOf, tickEnergy) and library callbacks
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -213,9 +218,9 @@ review:
         score: 1
         max: 1
         passed: true
-        comment: Mount-node contract, animation disabled, credits off
+        comment: Mount-node contract, animation off, credits off, colorScheme pinned
     library_mastery:
-      score: 6
+      score: 7
       max: 10
       items:
       - id: LM-01
@@ -223,32 +228,27 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Idiomatic line series with null-break segments and per-point marker/dataLabel
-          overrides
+        comment: Line series with null-break segments, per-point marker/dataLabel
+          overrides, tickPositions with a label formatter
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 3
         max: 5
         passed: true
-        comment: Highcharts per-point marker symbols (triangle/triangle-down) as arrowheads
-          and a dataLabels formatter reading custom point options
+        comment: Per-point Highcharts marker symbols as arrowheads and a dataLabels
+          formatter reading custom point options
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-61624e3655
-  last_kept:
-    pr: 21433
-    code: regression
-    note: '#21433 was kept because the review found it worse than the live version
-      here: Log compression puts n=6 far below the ionization limit (~38 % of the
-      axis span for 0.38 eV), so the levels no longer converge toward the limit and
-      an empty band opens under the dashed line (upper plo. Keep these as the live
-      version has them.'
+  rendered_at: '2026-12-16T12:12:53Z'
 impl_tags:
   dependencies: []
   techniques:
+  - manual-ticks
   - annotations
+  - layer-composition
+  - custom-legend
   patterns:
-  - data-generation
   - iteration-over-groups
   dataprep: []
   styling:
