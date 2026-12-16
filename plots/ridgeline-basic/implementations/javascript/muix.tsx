@@ -6,7 +6,7 @@
 import { ChartsContainer } from "@mui/x-charts/ChartsContainer";
 import { ChartsXAxis } from "@mui/x-charts/ChartsXAxis";
 import { ChartsYAxis } from "@mui/x-charts/ChartsYAxis";
-import { useXScale, useYScale } from "@mui/x-charts/hooks";
+import { AreaPlot } from "@mui/x-charts/LineChart";
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -91,30 +91,6 @@ const baselines = ridges.map((r) => r.baseline);
 
 const TITLE = "ridgeline-basic · javascript · muix · anyplot.ai";
 
-function Ridges() {
-  const xScale = useXScale();
-  const yScale = useYScale();
-
-  return (
-    <g strokeLinejoin="round">
-      {ridges.map((r) => {
-        const base = yScale(r.baseline);
-        const top = r.curve.map(([x, d]) => `${xScale(x)},${yScale(r.baseline + d * PEAK_ROWS)}`);
-        return (
-          <path
-            key={r.name}
-            d={`M${xScale(r.curve[0][0])},${base} L${top.join(" L")} L${xScale(r.curve[r.curve.length - 1][0])},${base} Z`}
-            fill={r.color}
-            fillOpacity={0.92}
-            stroke={t.pageBg}
-            strokeWidth={2}
-          />
-        );
-      })}
-    </g>
-  );
-}
-
 export default function Chart() {
   const { width, height } = window.ANYPLOT_SIZE;
 
@@ -127,10 +103,21 @@ export default function Chart() {
         width={width}
         height={height - TITLE_H}
         skipAnimation
-        series={[]}
+        series={ridges.map((r) => ({
+          type: "line",
+          id: r.name,
+          label: r.name,
+          xAxisId: r.name,
+          data: r.curve.map(([, d]) => r.baseline + d * PEAK_ROWS),
+          baseline: r.baseline,
+          area: true,
+          showMark: false,
+          color: r.color,
+        }))}
         margin={{ top: 16, right: 48, bottom: 16, left: 16 }}
         xAxis={[
           {
+            id: "value",
             scaleType: "linear",
             min: xMin,
             max: xMax,
@@ -139,6 +126,14 @@ export default function Chart() {
             labelStyle: { fontSize: 16, fill: t.ink },
             tickLabelStyle: { fontSize: 14, fill: t.inkSoft },
           },
+          ...ridges.map((r) => ({
+            id: r.name,
+            scaleType: "linear",
+            data: r.curve.map(([x]) => x),
+            min: xMin,
+            max: xMax,
+            position: "none",
+          })),
         ]}
         yAxis={[
           {
@@ -156,12 +151,13 @@ export default function Chart() {
           },
         ]}
         sx={{
+          "& .MuiLineChart-area": { fillOpacity: 0.92, stroke: t.pageBg, strokeWidth: 2, strokeLinejoin: "round" },
           "& .MuiChartsAxis-line": { stroke: t.inkSoft },
           "& .MuiChartsAxis-tick": { stroke: t.inkSoft },
         }}
       >
-        <Ridges />
-        <ChartsXAxis />
+        <AreaPlot />
+        <ChartsXAxis axisId="value" />
         <ChartsYAxis />
       </ChartsContainer>
     </div>
