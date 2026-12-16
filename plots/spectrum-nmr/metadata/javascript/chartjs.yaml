@@ -2,53 +2,48 @@ library: chartjs
 language: javascript
 specification_id: spectrum-nmr
 created: '2026-06-03T12:20:32Z'
-updated: '2026-06-03T12:41:16Z'
+updated: '2026-12-16T14:55:43Z'
 generated_by: claude-sonnet
-workflow_run: 26883542626
+workflow_run: 49824230613
 issue: 4676
-language_version: 22.22.3
-library_version: 4.4.7
+language_version: 22.23.5
+library_version: 4.6.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/spectrum-nmr/javascript/chartjs/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/spectrum-nmr/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/spectrum-nmr/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/spectrum-nmr/javascript/chartjs/plot-dark.html
-quality_score: 83
+quality_score: 87
 review:
   strengths:
   - 'Library-native data route: one scatter dataset with showLine, pointRadius 0 and
-    fill ''origin'' carries all 4000 points; reverse: true gives the NMR convention'
-  - 'Realistic Lorentzian multiplets: triplet 1:2:1 and quartet 1:3:3:1 at J = 0.0175
-    ppm, evenly spaced and resolved, plus broadened OH and TMS at 0.00 ppm'
-  - 'Complete theme threading: pageBg, ink, inkSoft, grid tokens on all chrome; palette[0]
-    trace identical in both themes'
-  - Two-line labels pairing each functional group with its shift
+    fill ''origin'' carries all 4000 points on a reversed linear x scale (NMR convention)'
+  - 'Realistic Lorentzian multiplets: 1:2:1 triplet and 1:3:3:1 quartet at J = 7 Hz
+    (0.0175 ppm at 400 MHz), evenly spaced and resolved, plus an exchange-broadened
+    OH and a sharp TMS line at 0.00 ppm'
+  - Labels anchored to the drawn maxima of each signal with a uniform clearance, and
+    both axis limits on tick values (x 4.5 to -0.5, y 0 to 1.2)
+  - 'Complete theme threading: pageBg, ink, inkSoft and grid tokens on all chrome;
+    palette[0] trace identical in both themes'
   weaknesses:
-  - 'VQ-02 (both): the CH₂ ''3.69 ppm'' and CH₃ ''1.25 ppm'' labels sit on their peak
-    tips (tips at ~0.69 and ~0.93 touch the text baseline) → a clear gap of at least
-    ~0.05 above each drawn maximum. Likely cause: labelPlugin places labels at h +
-    0.09 using the component heights from peakDefs (0.60, 0.85), not the summed spectrum
-    maxima (~0.69, ~0.93).'
-  - 'SC-03 (both): the top y tick reads ''1.1'' but marks the 1.05 axis limit, half
-    a step above 1.0, so a value cannot be read off it → a limit on a tick value (e.g.
-    1.2) or no label at the off-step bound. Likely cause: y.max: 1.05 with a toFixed(1)
-    tick callback.'
+  - 'Suggestion: enable the tooltip (it is switched off with tooltip.enabled: false)
+    so the HTML view lets a reader inspect exact shift and intensity values.'
   - 'Suggestion: integration curves or proton-count labels (3H, 1H, 2H) would add
     the relative-area information a chemist reads from a 1H spectrum.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1.
-      Chrome: title "1H NMR Spectrum of Ethanol · spectrum-nmr · javascript · chartjs · anyplot.ai" in dark semibold ink, centered. Axis titles "Chemical Shift (ppm)" and "Intensity (a.u.)" in dark ink, ticks in soft ink, subtle grid, left/bottom spines. x axis reversed 4.5 → −0.3 with a tick at every 0.5 including 0.0. y axis 0.0–1.0 in 0.2 steps plus a top tick labeled '1.1' only half a step above 1.0. Labels CH₂ 3.69 ppm, OH 2.61 ppm, CH₃ 1.25 ppm, TMS 0.00 ppm; the CH₂ and CH₃ labels rest on their peak tips.
-      Data: one continuous #009E73 trace with pale green fill: CH2 quartet at 3.69, broadened OH singlet at 2.61, CH3 triplet at 1.25 (center ~0.93), TMS singlet at 0.00 (~0.10); flat baseline.
+      Background: warm off-white #FAF8F1 across the full canvas.
+      Chrome: title "1H NMR Spectrum of Ethanol · spectrum-nmr · javascript · chartjs · anyplot.ai" in dark semibold ink, centered, ~44 % of the width. Axis titles "Chemical Shift (ppm)" and "Intensity (a.u.)" in dark ink, ticks in soft ink, subtle grid, left/bottom spines. x axis reversed 4.5 -> -0.5 with a tick every 0.5 including 0.0; y axis 0.0-1.2 in 0.2 steps. Two-line labels CH2 3.69 ppm, OH 2.61 ppm, CH3 1.25 ppm, TMS 0.00 ppm, each with a clear gap above its signal.
+      Data: one continuous #009E73 trace with a pale green fill: CH2 quartet at 3.69 (inner lines ~0.69, outer ~0.28), broadened OH singlet at 2.61 (~0.28), CH3 triplet at 1.25 (center ~0.93, outer ~0.52), TMS singlet at 0.00 (~0.10); flat baseline between signals.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, axis titles, labels in light ink, ticks in light soft ink, subtle grid; no dark-on-dark text. Same tick layout and label-on-peak contact as in light.
+      Chrome: title, axis titles and peak labels in light ink, ticks in light soft ink, subtle grid; no dark-on-dark text. Same tick layout and label gaps as in light.
       Data: trace color #009E73 identical to light; fill reads as a dark green wash.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -56,49 +51,50 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: 'Title 22px-scaled, axis titles 16px, ticks 14px, peak labels 13px
-          semibold: all at the chartjs reference sizes and readable in both themes'
+        comment: 'Title 22px (scaled to length), axis titles 16px, ticks 14px, peak
+          labels 13px semibold: at the chartjs reference sizes, readable in both themes'
       - id: VQ-02
         name: No Overlap
-        score: 4
+        score: 6
         max: 6
         passed: true
-        comment: The CH₂ '3.69 ppm' and CH₃ '1.25 ppm' labels sit on their peak tips;
-          the tips touch the text (defect line)
+        comment: Every label sits a clear ~0.05 above the highest drawn point of its
+          signal; no text touches data or other text
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 1.8px line with no point markers suits 4000 points; multiplet lines
-          resolved
+        comment: 1.8px line without point markers suits 4000 points; multiplet lines
+          visible and resolved
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Single brand-green series, high contrast on both surfaces
+        comment: Single brand-green trace, high contrast on both surfaces, no color-only
+          signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Plot fills the canvas; canvas size correct
+        comment: Plot fills the 3200x1800 canvas; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Chemical Shift (ppm), Intensity (a.u.) with units
+        comment: Chemical Shift (ppm), Intensity (a.u.), with units
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: palette[0] trace, theme backgrounds and chrome tokens correct in
-          both renders
+        comment: 'palette[0] #009E73 trace identical in both themes; pageBg, ink,
+          inkSoft, grid tokens on all chrome'
     design_excellence:
-      score: 10
+      score: 11
       max: 20
       items:
       - id: DE-01
@@ -106,24 +102,25 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Raised one: two-line labels pairing the functional group in semibold
-          with the shift, and a 10 % tint fill under the trace'
+        comment: 'Raised one: two-line labels pairing the proton group in semibold
+          with its shift, and a 10 % tint fill under the trace'
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 3
         max: 6
-        passed: false
-        comment: Style-guide baseline; labels placed from component heights rather
-          than the drawn maxima, nothing beyond
+        passed: true
+        comment: 'Raised one: labels placed from the drawn maxima with one uniform
+          clearance, and both axis ranges computed onto tick values'
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: 'Raised one: naming the proton group at each signal lets the reader
-          map peaks to the molecule, beyond the shift values the Notes ask for'
+        comment: 'Raised one: naming the proton group (CH3, CH2, OH, TMS) at each
+          signal maps peaks to the molecule, beyond the shift values the Notes ask
+          for'
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -131,28 +128,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Continuous NMR spectrum trace
+        comment: One continuous NMR spectrum trace
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Reversed x (C1), sharp peaks (C2), symmetric 1:2:1 / 1:3:3:1 multiplets
-          (C3), labels at each group (C4), TMS at 0 ppm at the right end (C5)
+        comment: Reversed x (C1), sharp peaks on a flat baseline (C2), symmetric 1:2:1
+          / 1:3:3:1 multiplets (C3), shift labels at each group (C4), TMS at 0 ppm
+          at the right end (C5)
       - id: SC-03
         name: Data Mapping
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: x/y correct, but the top y tick reads '1.1' at the 1.05 axis limit,
-          half a step above 1.0 (defect line)
+        comment: x/y correct, marks at their values; both axis limits sit on tick
+          values (4.5 to -0.5 in 0.5 steps, 0 to 1.2 in 0.2 steps), zero baseline
+          under the filled area
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Descriptive prefix + mandated title; no legend needed for a single
-          series (N/A)
+        comment: Descriptive prefix + mandated title; single series, legend N/A
     data_quality:
       score: 15
       max: 15
@@ -162,7 +160,7 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Singlet, triplet, quartet, broadened exchange singlet and reference
+        comment: Singlet, triplet, quartet, exchange-broadened singlet and reference
           peak all shown
       - id: DQ-02
         name: Realistic Context
@@ -175,9 +173,9 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: CH3 1.25, OH 2.61, CH2 3.69, TMS 0.00 ppm; J = 7 Hz → 0.0175
-          ppm at 400 MHz; triplet 0.42/0.85/0.42 and quartet 0.20/0.60/0.60/0.20 match
-          Pascal ratios'
+        comment: 'Checked: CH3 1.25, OH 2.61, CH2 3.69, TMS 0.00 ppm read off the
+          axis; J = 0.0175 ppm = 7 Hz at 400 MHz; component heights 0.42/0.85/0.42
+          and 0.20/0.60/0.60/0.20 follow Pascal ratios (spec has no Check values)'
     code_quality:
       score: 10
       max: 10
@@ -187,13 +185,14 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear flow; three Chart.js plugins are what the library asks for
+        comment: Linear Data -> Plot -> mount; the three Chart.js plugin objects are
+          what the library asks for
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic, no randomness
+        comment: Deterministic, no randomness
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -221,31 +220,24 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: 'Raised one: scatter + showLine + fill ''origin'' on a linear reversed
-          scale, labels placed through scale.getPixelForValue in an afterDatasetsDraw
+        comment: 'Raised one: scatter + showLine + fill ''origin'' on a reversed linear
+          scale; labels anchored through scale.getPixelForValue in an afterDatasetsDraw
           hook'
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
-        passed: false
+        passed: true
         comment: 'Raised one: Chart.js plugin lifecycle hooks (beforeDraw, afterDatasetsDraw)
-          used for canvas background, L-spines and data-anchored labels'
+          for canvas background, L-spines and data-anchored labels'
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-5ee43a5243
-  last_kept:
-    pr: 22259
-    code: regression
-    note: '#22259 was kept because the review found it worse than the live version
-      here: The 0.0 ppm x tick and its gridline are gone; the axis jumps from 0.5
-      to the −0.3 end, leaving the TMS reference peak on an unlabeled stretch (x axis
-      under the TMS peak, both renders). Keep these as the live version has them.'
+  rendered_at: '2026-12-16T14:51:55Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
-  - html-export
   patterns:
   - data-generation
   dataprep: []
