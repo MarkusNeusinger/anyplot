@@ -2,56 +2,52 @@ library: d3
 language: javascript
 specification_id: frontier-efficient
 created: '2026-09-02T01:02:06Z'
-updated: '2026-09-02T01:16:54Z'
+updated: '2026-12-16T19:12:19Z'
 generated_by: claude-sonnet
-workflow_run: 33577164760
+workflow_run: 49879511538
 issue: 3342
-language_version: 22.23.2
-library_version: 7.9.0
+language_version: 22.23.5
+library_version: 7.9.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/frontier-efficient/javascript/d3/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/frontier-efficient/javascript/d3/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/frontier-efficient/javascript/d3/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/frontier-efficient/javascript/d3/plot-dark.html
-quality_score: 78
+quality_score: 85
 review:
   strengths:
-  - 'All spec features present: Sharpe-colored cloud, thick green frontier, min-variance
-    and max-Sharpe markers, CML through the 2 % risk-free rate'
-  - 'Idiomatic d3: data join, d3.line with curveMonotoneX, d3.symbol(symbolStar),
-    axis generators reused as gridlines'
+  - 'All spec features present: Sharpe-colored cloud, thick green concave frontier
+    along the cloud''s upper-left edge, min-variance circle and max-Sharpe star told
+    apart, CML from the 2 % risk-free rate touching the frontier at the star'
+  - Sharpe ramp built from the theme's seqMarks stops, with a color bar whose d3.axisRight
+    scale gives round ticks 0.2-0.5
+  - Page-colored casing under the frontier and halo-stroked labels keep the hero line
+    and the key-point labels clean over the cloud
+  - 'Idiomatic d3: data join for the cloud, d3.line, d3.symbol(symbolStar), axis generators
+    reused as gridlines'
   - Deterministic one-factor covariance model over five real asset classes
   weaknesses:
-  - 'VQ-02 (both): the ''Max Sharpe (tangency)'' label, at about 8.2-10.8 % risk and
-    6.6 % return, lies across the frontier''s rise near 9.4 % and over several scatter
-    points → set it in the empty region above and left of the frontier. Likely cause:
-    label offsets +20 / -24 (lines 216-217).'
-  - 'VQ-07 (both): the Sharpe ramp is built on t.seq, a two-stop ramp identical in
-    both themes → t.seqMarks with the theme''s marks stops. Likely cause: d3.interpolateRgbBasis(t.seq)
-    at line 91.'
-  - 'SC-03 (both): the Sharpe color bar is labelled only at its unrounded ends 0.18
-    and 0.53 → round ticks across the range (0.2-0.5). Likely cause: two toFixed(2)
-    end labels instead of d3.axisRight on a scale over the bar (lines 276-289).'
-  - 'DQ-03 (both): the frontier is the Pareto staircase of 350 sampled portfolios,
-    with vertical risers at about 9.4, 11.5, 12.4 and 13.8 % risk, not the concave
-    mean-variance frontier → compute it from the asset means and covariance (long-only).
-    Likely cause: the sort-and-keep-best loop (lines 64-72).'
-  - 'Suggestion: drop the no-op .tickSize(-ih * 0.0) on the x axis (line 108) and
-    the premature g.select(''.grid .domain'').remove() (line 122).'
+  - 'CQ-04 (code): lines 51-57 write out a monotone-chain convex hull (cross product,
+    pop loop) that d3.polygonHull computes → take d3.polygonHull(random.map((d) =>
+    [d[RISK], d[RETURN]])) and keep its arc from the lowest-risk to the highest-return
+    vertex. Likely cause: the hand-written hull loop.'
+  - 'Suggestion: set the ''Min variance'' label closer to its marker (it sits about
+    100 px below it) in the empty region to its left, still clear of the frontier
+    and the cloud.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1.
-      Chrome: bold centered title in the mandated format; axis titles 'Portfolio Risk (annualized standard deviation)' and 'Expected Return (annualized)'; percent ticks; subtle grid; frontier/CML legend at top right; 'Sharpe ratio' color bar labelled only 0.53 and 0.18. All readable.
-      Data: ~350 translucent circles on a two-stop green-to-blue ramp; thick #009E73 stepped frontier along the cloud's upper-left edge with vertical risers near 9.4, 11.5, 12.4 and 13.8 % risk; dark dashed CML from 2 % through the blue star at about 7.9 %, 6.2 %; lavender 'Min variance' circle at about 6.1 %, 5.1 %. The 'Max Sharpe (tangency)' label lies across the frontier's rise near 9.4 % and over points.
+      Chrome: bold centered title 'frontier-efficient · javascript · d3 · anyplot.ai'; axis titles 'Risk (annualized standard deviation)' and 'Expected return (annualized)'; percent ticks 0-24 % and 2-10 %; subtle grid; frontier/CML line legend at top right; 'Sharpe ratio' color bar with ticks 0.2-0.5 in the right margin. All text dark and readable.
+      Data: 500 translucent circles colored on the light marks ramp (green at low Sharpe to dark navy at high Sharpe); a thick #009E73 concave frontier with a page-colored casing along the cloud's upper-left edge from about 5.7 %, 4.4 % to 15.4 %, 9.6 %; dark dashed CML from 2 % at zero risk touching the frontier at the blue star (about 7.2 %, 5.9 %) and above it elsewhere; lavender 'Min variance' circle at the frontier's left end, labelled about 100 px below it; 'Max Sharpe (tangency)' label in the empty region up-left of the star. No text collisions.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: all text in light ink and readable; grid subtle; no dark-on-dark.
-      Data: same green-to-blue ramp as the light render (no dark-theme stops), same frontier, CML in light grey, same markers and the same tangency-label collision.
+      Chrome: title, axis titles, ticks, legend and color-bar text in light ink, all readable; grid subtle; no dark-on-dark.
+      Data: frontier #009E73, lavender circle and blue star identical to the light render; the Sharpe cloud and color bar use the dark marks stops (olive at low Sharpe through green to pale blue at high Sharpe); CML in light grey dashes; same layout and label placement.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 27
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -59,23 +55,23 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All sizes set in px per the d3 prompt (title 22, axis titles 16,
-          ticks 14, labels 15, legend 14, color-bar text 13); every text readable
-          in both themes
+        comment: Sizes set in px per the d3 prompt (title 22, axis titles 16, ticks
+          14, labels 15, legend 14, color-bar text 13); every text readable in both
+          themes
       - id: VQ-02
         name: No Overlap
-        score: 4
+        score: 6
         max: 6
-        passed: false
-        comment: '''Max Sharpe (tangency)'' label lies across the frontier''s rise
-          at about 9.4 % and over scatter points (defect line)'
+        passed: true
+        comment: 'No text collisions: both key-point labels sit in empty space clear
+          of the frontier, the CML and the cloud'
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 350 points at r=6 / 0.55 opacity keep the core readable; 4.5 px frontier;
-          distinct circle and star markers
+        comment: 500 points at r=6 / 0.55 opacity keep the dense core readable; 4.5
+          px frontier; distinct circle and star key markers
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -95,41 +91,41 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Descriptive axis titles; units carried by percent ticks
+        comment: Descriptive axis titles with the annualized unit; percent ticks
       - id: VQ-07
         name: Palette Compliance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Sharpe ramp built on t.seq, a two-stop green-to-blue ramp identical
-          in both themes instead of the theme's marks stops (defect line)
+        passed: true
+        comment: 'Frontier in #009E73; Sharpe ramp built from t.seqMarks, so each
+          theme uses its own marks stops; backgrounds correct'
     design_excellence:
-      score: 9
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
-        comment: 'Beyond baseline: halo-stroked direct labels, distinct circle/star
-          key markers outlined in the page color'
+        passed: false
+        comment: 'Beyond baseline: halo-stroked direct labels (paint-order stroke)
+          and circle/star key markers outlined in the page color'
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 3
         max: 6
-        passed: true
-        comment: Style-guide baseline (L-frame, subtle grid); the tangency label collision
-          keeps it there
+        passed: false
+        comment: Page-colored casing under the frontier lifts it cleanly off the cloud;
+          the 'Min variance' label sits about 100 px below its marker, loosely attached
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
-        passed: true
+        passed: false
         comment: Frontier, key points and Sharpe coloring are what the Notes prescribe;
           no hierarchy chosen beyond them
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -144,14 +140,15 @@ review:
         max: 4
         passed: true
         comment: Thick green frontier, cloud below it, min-variance and max-Sharpe
-          marked and told apart, optional CML through 2 % tangent at the star
+          marked and told apart, optional CML from 2 % tangent at the star; C1-C5
+          all met
       - id: SC-03
         name: Data Mapping
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Risk on x, return on y, marks at their values; the color bar is labelled
-          only at its unrounded ends 0.18 and 0.53 (defect line)
+        passed: true
+        comment: Risk on x, return on y, every portfolio at its own values; x from
+          0 so the CML reaches its intercept; color bar with round ticks 0.2-0.5
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -160,7 +157,7 @@ review:
         comment: Title in the mandated format; legend keys frontier and CML; key points
           directly labelled; color bar titled
     data_quality:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -168,7 +165,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows cloud, frontier, both key portfolios, CML and Sharpe gradient
+        comment: Shows cloud, concave frontier, both key portfolios, CML and Sharpe
+          gradient
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -178,15 +176,15 @@ review:
           with plausible returns and volatilities
       - id: DQ-03
         name: Appropriate Scale
-        score: 2
+        score: 4
         max: 4
-        passed: false
-        comment: 'Checked: CML intercept 2 % = RISK_FREE; star at about 7.9 %, 6.2
-          % gives 0.53, the color bar''s top; min variance is frontier[0]. The frontier
-          is the Pareto staircase of the sampled cloud with vertical risers at about
-          9.4, 11.5, 12.4 and 13.8 % risk (defect line)'
+        passed: true
+        comment: 'Checked: CML intercept at 2 % = RISK_FREE; star at about 7.2 %,
+          5.9 % on the frontier where the CML touches it; min variance is frontier[0],
+          the lowest-risk portfolio at about 5.7 %; returns 4-10 % and risk 6-21 %
+          plausible for this universe'
     code_quality:
-      score: 10
+      score: 9
       max: 10
       items:
       - id: CQ-01
@@ -194,8 +192,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat script; short helpers correlation/covariance/randomWeights above
-          their use
+        comment: Reads top to bottom; data built in one block with the seeded LCG
+          inside; labelStyle is a short helper above its use
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -210,10 +208,11 @@ review:
         comment: No imports; d3 global per the harness contract
       - id: CQ-04
         name: Code Elegance
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: Appropriate complexity; no fake UI
+        passed: false
+        comment: Hand-written monotone-chain hull in lines 51-57 where d3.polygonHull
+          computes the hull (defect line)
       - id: CQ-05
         name: Output & API
         score: 1
@@ -221,44 +220,42 @@ review:
         passed: true
         comment: 'Mounts one SVG in #container, no animations; harness writes plot-{theme}.png/html'
     library_mastery:
-      score: 5
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: Data join, d3.line with curveMonotoneX, d3.symbol(symbolStar), axis
-          generators reused as gridlines
+        passed: false
+        comment: Data join, d3.line, d3.symbol(symbolStar), axis generators reused
+          as gridlines, d3.axisRight on a scale over the color bar, d3.greatest/d3.sum
       - id: LM-02
         name: Distinctive Features
-        score: 1
+        score: 2
         max: 5
-        passed: true
-        comment: scaleSequential with interpolateRgbBasis; nothing beyond the mandated
-          toolkit
+        passed: false
+        comment: Piecewise d3.scaleLinear over the theme's seqMarks stops reused for
+          an SVG linearGradient color bar
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-1833aa32d7
-  last_kept:
-    pr: 22423
-    code: regression
-    note: '#22423 was kept because the review found it worse than the live version
-      here: Optimised frontier portfolios drawn as cloud dots stack along the start
-      of the curve into a dark band, thickening the frontier near the min-variance
-      point (frontier between about 5.6 % and 6.2 % risk,. Keep these as the live
-      version has them.'
+  rendered_at: '2026-12-16T19:08:04Z'
 impl_tags:
   dependencies: []
   techniques:
   - colorbar
   - annotations
   - custom-legend
+  - layer-composition
+  - html-export
   patterns:
   - data-generation
-  dataprep:
-  - correlation-matrix
+  - matrix-construction
+  dataprep: []
   styling:
-  - alpha-blending
   - custom-colormap
+  - alpha-blending
+  - edge-highlighting
+  - gradient-fill
+  - grid-styling
