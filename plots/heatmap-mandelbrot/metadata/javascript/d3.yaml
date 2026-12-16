@@ -2,58 +2,48 @@ library: d3
 language: javascript
 specification_id: heatmap-mandelbrot
 created: '2026-08-25T00:31:23Z'
-updated: '2026-08-25T00:48:52Z'
+updated: '2026-12-16T12:43:53Z'
 generated_by: claude-sonnet
-workflow_run: 32793521893
+workflow_run: 49797911202
 issue: 4431
-language_version: 22.23.2
-library_version: 7.9.0
+language_version: 22.23.5
+library_version: 7.9.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-mandelbrot/javascript/d3/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-mandelbrot/javascript/d3/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-mandelbrot/javascript/d3/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-mandelbrot/javascript/d3/plot-dark.html
-quality_score: 76
+quality_score: 88
 review:
   strengths:
-  - Renormalized escape count with a solid near-black interior separates the set cleanly
-    from the exterior, with no visible banding
-  - Aspect-locked layout keeps the real and imaginary axes on one scale
-  - The colorbar gradient is built with the same gamma curve as the raster
+  - Renormalized escape count with a large bailout gives a continuous exterior and
+    a solid near-black interior, separating the set cleanly
+  - Raster and colorbar use imprint_seq with the theme's field stops, so the boundary
+    fringe stands out in both renders
+  - d3.contours turns the escape grid into nested filled bands drawn through d3.geoPath,
+    so d3 itself draws the field
+  - Aspect-locked layout keeps the real and imaginary axes on one scale; colorbar
+    gradient follows the raster's gamma curve
   - Theme tokens threaded through every text and stroke; both renders readable
   weaknesses:
-  - 'VQ-07 (both): the raster and colorbar use the retired two-stop t.seq ramp (#009E73
-    → #4467A3), identical in both themes → imprint_seq with the theme''s fields stops
-    (tok.seqFields). Likely cause: d3.interpolateRgb(tok.seq[0], tok.seq[1]).'
-  - 'VQ-03 (both): the boundary filaments and fringe around the bulbs are a faint
-    blue speckle on the teal field and nearly vanish → filaments that stand out from
-    the exterior. Likely cause: the two-stop green→blue ramp has little lightness
-    range between its ends.'
-  - 'CQ-01 (code): the addLandmark helper (about 49 lines) builds the leader line,
-    marker, label and pill, far past a short helper → keep it to a few lines or draw
-    the two landmarks at the top level. Likely cause: all callout styling folded into
-    one function.'
-  - 'LM-01 (code): the file draws the data: every pixel''s c is computed with a hand
-    mapping and written into ImageData, then shown as an SVG <image>; no d3 call places
-    the marks → map pixels through the x/y scales (x.invert / y.invert) or draw the
-    escape grid with d3.contours() and d3.geoPath. Likely cause: a raw canvas raster
-    beside d3 axes.'
-  - 'Suggestion: tick the colorbar at values that follow the gamma-compressed ramp
-    so the low-iteration colors can be read off.'
+  - 'Suggestion: shift the "Main cardioid" pill left so its right edge clears the
+    filaments of the top bulb near Re ≈ −0.15, Im ≈ 0.95.'
+  - 'Suggestion: raise LEVELS from 96 toward 256 so the faint 1–3 RGB-unit steps between
+    contour bands in the exterior disappear entirely.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 outside a thin-framed, aspect-locked plot area.
-      Chrome: bold dark title "heatmap-mandelbrot · javascript · d3 · anyplot.ai"; dark axis titles "Real Axis — Re(c)" and "Imaginary Axis — Im(c)"; ticks -2.5..1.0 and -1.0..1.0; right colorbar 0–100 titled "Escape iterations"; pale pill callouts "Main cardioid" and "Period-2 bulb" with leader lines. All readable.
-      Data: near-black interior for cardioid, period-2 bulb, satellite bulbs and antenna; exterior a nearly flat teal (about #148E81) that shifts slightly bluer toward the set; the boundary fringe and filaments are a faint blue speckle with little contrast against the teal field.
+      Background: warm off-white #FAF8F1 around a thin-framed, aspect-locked plot area.
+      Chrome: bold dark title "heatmap-mandelbrot · javascript · d3 · anyplot.ai"; dark axis titles "Real Axis — Re(c)" and "Imaginary Axis — Im(c)"; ticks −2.5..1.0 and −1.0..1.0; right colorbar 0–100 titled "Escape iterations" running mint → green → navy → aubergine; pale pill callouts "Main cardioid" and "Period-2 bulb" with leader lines. All readable.
+      Data: near-black interior (cardioid, period-2 bulb, satellite bulbs, specks on the antenna); exterior brand green #009E73 lightening slightly toward the corners; the boundary fringe and filaments are dark navy/aubergine and clearly visible on the green. No seams between contour bands.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17 outside the plot frame.
       Chrome: title, axis titles, ticks, colorbar labels and dark pill callouts in light ink; no dark-on-dark text.
-      Data: raster identical to the light render, including the ramp: the two-stop green→blue ramp does not switch to dark-theme stops. Same faint, low-contrast filaments.
+      Data: same geometry; the ramp switches to the dark field stops (olive → green → lavender), so the exterior is a slightly deeper green and the boundary fringe and filaments glow pale blue/white against it; interior near-black, clearly distinct from the bright fringe.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 27
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -61,69 +51,77 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit 22/16/15/14 px sizes; all text readable in both themes
+        comment: Explicit 22/16/15/14 px sizes; title, axis titles, ticks, colorbar
+          and callout labels readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions
+        comment: No text collisions; tick labels, axis titles and colorbar label all
+          clear
       - id: VQ-03
         name: Element Visibility
-        score: 4
+        score: 6
         max: 6
-        passed: false
-        comment: Boundary filaments and fringe barely visible against the teal field
-          (defect line)
+        passed: true
+        comment: 'Boundary fringe and filaments stand out: dark navy on green in light,
+          pale blue glow on green in dark'
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: No red-green signal; near-black interior distinct
+        comment: Lightness-driven ramp, no red-green signal; near-black interior distinct
+          from the green exterior
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Aspect-locked, centered, nothing cut off
+        comment: Aspect-locked plot centered with colorbar; canvas 3200x1800, nothing
+          cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Re(c) / Im(c) axis titles, colorbar titled
+        comment: Real Axis — Re(c), Imaginary Axis — Im(c), colorbar titled Escape
+          iterations
       - id: VQ-07
         name: Palette Compliance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Retired two-stop t.seq ramp, the same in both themes (defect line);
+        passed: true
+        comment: imprint_seq with the theme's field stops (tok.seqFields) for raster
+          and colorbar; light runs mint→green→navy→aubergine, dark olive→green→lavender;
           chrome theme-correct
     design_excellence:
-      score: 10
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
-        comment: Clear ink/inkSoft hierarchy with a 600-weight title, aspect-locked
-          centering, colorbar gradient built with the raster's gamma curve
+        passed: false
+        comment: 'Beyond baseline: colorbar gradient built with the raster''s gamma
+          contrast curve, 600-weight title over ink/inkSoft hierarchy'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: true
+        passed: false
         comment: Thin frame instead of a grid over the raster, colorbar aligned to
-          the plot height, balanced margins
+          the plot height
       - id: DE-03
         name: Data Storytelling
-        score: 2
+        score: 3
         max: 6
-        passed: true
-        comment: The low-contrast ramp leaves the boundary without a visual focus
+        passed: false
+        comment: The gamma curve on the theme ramp concentrates contrast in the boundary
+          fringe, which becomes the focal point (glowing in dark); the callouts earn
+          no credit
     spec_compliance:
       score: 15
       max: 15
@@ -133,20 +131,21 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Escape-time Mandelbrot raster
+        comment: Escape-time Mandelbrot heatmap
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Smooth coloring without visible bands, solid interior, labeled axes,
-          equal aspect, full set
+        comment: Smooth renormalized coloring, solid near-black interior, labeled
+          Re/Im axes, equal aspect, full set (C1–C5 met)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Full spec window on both axes
+        comment: Full spec window on both axes; colorbar ticks 0–100 match the gamma-mapped
+          gradient
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -162,7 +161,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Cardioid, period-2 bulb, satellite bulbs and antenna present
+        comment: Cardioid, period-2 bulb, satellite bulbs, filaments and antenna present,
+          mirror-symmetric
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -174,17 +174,18 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Spec default window and 100 iterations; checked on the axes
+        comment: 'Checked: window −2.5..1.0 × −1.25..1.25 on the axes, max_iterations
+          100 on the colorbar, grid 1000×~714 cells (≥800×600)'
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: addLandmark helper has grown well past a few lines (defect line)
+        passed: true
+        comment: Top to bottom; landmarks drawn in a top-level loop, no helpers
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -202,50 +203,46 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: LUT keeps the per-pixel loop lean
+        comment: Grid computed once, contours and path generation left to d3
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Mount-node contract, no animation
+        comment: Mount-node contract, no animation, current d3 7 API
     library_mastery:
-      score: 0
+      score: 7
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 0
+        score: 4
         max: 5
         passed: false
-        comment: 'The file draws the data: hand-placed ImageData pixels shown as an
-          <image> (defect line)'
+        comment: 'Library draws the data: d3.contours on the escape grid, joined as
+          paths with d3.geoPath; scales and axes from d3'
       - id: LM-02
         name: Distinctive Features
-        score: 0
+        score: 3
         max: 5
         passed: false
-        comment: 0 by the drawing route
+        comment: d3.contours (marching squares to GeoJSON MultiPolygons) rendered
+          via d3.geoPath().digits(1) with a scale transform — a d3-specific way to
+          draw a raster field as vector bands
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-1833aa32d7
-  last_kept:
-    pr: 20456
-    code: regression
-    note: '#20456 was kept because the review found it worse than the live version
-      here: Seam arcs in the exterior along the |c|=2 circle (and a second arc further
-      left): the steeper new ramp turns the discontinuity of the renormalized count
-      at escape radius 2 into visible stepped bands,. Keep these as the live version
-      has them.'
-  drawn_by_file: file
+  rendered_at: '2026-12-16T12:39:30Z'
 impl_tags:
   dependencies: []
   techniques:
   - colorbar
   - annotations
+  - html-export
   patterns:
+  - data-generation
   - matrix-construction
-  dataprep: []
+  dataprep:
+  - binning
   styling:
   - custom-colormap
-  - gradient-fill
