@@ -1,7 +1,7 @@
 // anyplot.ai
 // ks-test-comparison: Kolmogorov-Smirnov Plot for Distribution Comparison
-// Library: echarts 6.1.0 | JavaScript 22.23.2
-// Quality: 85/100 | Created: 2026-08-26
+// Library: echarts 6.1.0 | JavaScript 22.23.5
+// Quality: 87/100 | Updated: 2026-12-16
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -26,13 +26,21 @@ function normalSamples(n, mean, std, rng) {
   return out.slice(0, n);
 }
 
+// Columns: set these to your data's column names
+const GOOD = "Good customers"; // role: sample1
+const BAD = "Bad customers"; // role: sample2
+
+// Data: replace this block with your own records, one object per row
 const rng = makeLcg(42);
-const goodScores = normalSamples(400, 680, 55, rng)
-  .map((v) => Math.min(850, Math.max(300, v)))
-  .sort((a, b) => a - b);
-const badScores = normalSamples(400, 605, 68, rng)
-  .map((v) => Math.min(850, Math.max(300, v)))
-  .sort((a, b) => a - b);
+const goodRaw = normalSamples(400, 680, 55, rng).map((v) => Math.min(850, Math.max(300, v)));
+const badRaw = normalSamples(400, 605, 68, rng).map((v) => Math.min(850, Math.max(300, v)));
+const data = goodRaw.map((v, i) => ({ [GOOD]: v, [BAD]: badRaw[i] }));
+
+// Plot: reads only data and the constants above
+const goodScores = data.map((d) => d[GOOD]).filter((v) => v != null).sort((a, b) => a - b);
+const badScores = data.map((d) => d[BAD]).filter((v) => v != null).sort((a, b) => a - b);
+const goodLabel = `${GOOD} (n=${goodScores.length})`;
+const badLabel = `${BAD} (n=${badScores.length})`;
 
 // --- ECDF construction --------------------------------------------------
 function ecdfPoints(sorted) {
@@ -68,7 +76,13 @@ combined.forEach((x) => {
 });
 const f1AtKs = ecdfValue(goodScores, ksX);
 const f2AtKs = ecdfValue(badScores, ksX);
-const bandHalfWidth = (850 - 300) * 0.012;
+const allScores = goodScores.concat(badScores);
+const xLo = Math.min(...allScores);
+const xHi = Math.max(...allScores);
+const xPad = (xHi - xLo) * 0.03;
+const xMin = Math.floor((xLo - xPad) / 25) * 25;
+const xMax = Math.ceil((xHi + xPad) / 25) * 25;
+const bandHalfWidth = (xMax - xMin) * 0.012;
 
 // Asymptotic two-sample K-S p-value (Kolmogorov distribution)
 const n1 = goodScores.length;
@@ -80,7 +94,7 @@ for (let k = 1; k <= 100; k++) {
   pValue += 2 * (k % 2 === 0 ? -1 : 1) * Math.exp(-2 * k * k * lambda * lambda);
 }
 pValue = Math.min(1, Math.max(0, pValue));
-const pLabel = pValue < 0.001 ? "p < 0.001" : `p = ${pValue.toFixed(3)}`;
+const pLabel = pValue < 0.001 ? `p < ${(0.001).toString()}` : `p = ${pValue.toFixed(3)}`;
 
 // --- Init ---------------------------------------------------------------
 const chart = echarts.init(document.getElementById("container"));
@@ -96,7 +110,7 @@ chart.setOption({
     textStyle: { color: t.ink, fontSize: 27, fontWeight: 500 },
   },
   legend: {
-    data: ["Good customers (n=400)", "Bad customers (n=400)"],
+    data: [goodLabel, badLabel],
     top: 56,
     textStyle: { color: t.ink, fontSize: 16 },
   },
@@ -107,8 +121,8 @@ chart.setOption({
     nameLocation: "middle",
     nameGap: 40,
     nameTextStyle: { color: t.ink, fontSize: 16 },
-    min: 300,
-    max: 850,
+    min: xMin,
+    max: xMax,
     axisLabel: { color: t.inkSoft, fontSize: 14 },
     axisLine: { lineStyle: { color: t.inkSoft } },
     splitLine: { lineStyle: { color: t.grid } },
@@ -127,7 +141,7 @@ chart.setOption({
   },
   series: [
     {
-      name: "Good customers (n=400)",
+      name: goodLabel,
       type: "line",
       step: "end",
       showSymbol: false,
@@ -135,7 +149,7 @@ chart.setOption({
       data: ecdfPoints(goodScores),
     },
     {
-      name: "Bad customers (n=400)",
+      name: badLabel,
       type: "line",
       step: "end",
       showSymbol: false,
@@ -157,7 +171,7 @@ chart.setOption({
       ],
       markArea: {
         silent: true,
-        itemStyle: { color: t.amber, opacity: 0.22 },
+        itemStyle: { color: t.ink, opacity: 0.1 },
         data: [
           [
             { xAxis: ksX - bandHalfWidth, yAxis: Math.min(f1AtKs, f2AtKs) },
@@ -170,7 +184,7 @@ chart.setOption({
         symbolSize: 0,
         label: {
           show: true,
-          position: ksX > 575 ? "left" : "right",
+          position: "left",
           distance: 16,
           color: t.ink,
           fontSize: 18,
@@ -183,7 +197,7 @@ chart.setOption({
           borderRadius: 6,
           formatter: `D = ${ksStat.toFixed(3)}\n${pLabel}`,
         },
-        data: [{ coord: [ksX, Math.max(f1AtKs, f2AtKs) + 0.02] }],
+        data: [{ coord: [ksX, Math.min(0.95, Math.max(f1AtKs, f2AtKs) + 0.2)] }],
       },
     },
   ],
