@@ -2,9 +2,9 @@ library: chartjs
 language: javascript
 specification_id: diagnostic-regression-panel
 created: '2026-09-04T23:58:51Z'
-updated: '2026-12-16T12:05:24Z'
+updated: '2026-12-16T12:14:06Z'
 generated_by: claude-sonnet
-workflow_run: 49791153770
+workflow_run: 49792842446
 issue: 5242
 language_version: 22.23.5
 library_version: 4.6.1
@@ -12,41 +12,41 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/diagnosti
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/diagnostic-regression-panel/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/diagnostic-regression-panel/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/diagnostic-regression-panel/javascript/chartjs/plot-dark.html
-quality_score: 86
+quality_score: 88
 review:
   strengths:
-  - Statistically correct from-scratch leverage, standardized residuals, Cook's distance,
-    probit Q-Q quantiles and tricube LOWESS, all computed from an OLS fit
-  - 'Idiomatic Chart.js composition: scatter datasets with showLine overlays carry
-    the points, smoothers, reference lines and contours, one Chart per grid cell'
-  - Both Cook's contours (dashed D=0.5, solid D=1.0) mirrored above and below zero
-    and labeled directly beside their curves
-  - 'afterDatasetsDraw label plugin keeps #10, #3 and #119 labeled beside their points
-    in every panel, clear of the markers'
+  - Statistically correct from-scratch OLS fit, leverage, standardized residuals,
+    Cook's distance, probit Q-Q quantiles and tricube LOWESS, all computed rather
+    than placed
+  - 'Idiomatic Chart.js composition: one scatter Chart per grid cell, with showLine
+    datasets carrying the zero line, 45-degree line, smoothers and mirrored Cook''s
+    contours'
+  - Both Cook's contours mirrored above and below zero, distinguished by dash (D=0.5)
+    and solid stroke (D=1.0) and labeled directly beside their curves
+  - 'afterDatasetsDraw label plugin keeps #10, #3 and #119 beside their points in
+    every panel, now clear of markers, other labels and every overlay line'
   - Theme tokens threaded through every element; both renders fully readable with
     identical data colors
   weaknesses:
-  - 'VQ-02 (both): in Residuals vs Leverage the dashed D=0.5 Cook''s contour runs
-    through the "10" of the #10 label → label clear of the contour by at least 4 px.
-    Likely cause: labelPlugin''s hitsMark test checks only the scatter markers (dataset
-    0), not the contour datasets.'
+  - 'Suggestion: an explicit leverage tick step would close the uneven 0.07 → 0.09
+    gap at the right end of the leverage axis.'
   - 'Suggestion: an elevated-background halo behind the point labels would keep them
     readable wherever a line passes behind them.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1.
-      Chrome: bold dark figure title 'diagnostic-regression-panel · javascript · chartjs · anyplot.ai', four dark panel titles (Residuals vs Fitted, Normal Q-Q, Scale-Location, Residuals vs Leverage), ink axis titles, soft-ink ticks, subtle grid; all readable.
-      Data: #009E73 points with page-colored outline in all four panels; lavender LOWESS curves in panels 1 and 3 following their points; dashed ink zero line and 45° Q-Q line; in Residuals vs Leverage (x 0-0.09, y ±6) a dashed amber D=0.5 and a solid amber D=1.0 contour, both mirrored above and below zero and labeled 'D=0.5' and 'D=1.0' beside their curves; #10, #3, #119 labeled beside their points in every panel; the D=0.5 contour passes through the '#10' label in the leverage panel.
+      Background: warm off-white #FAF8F1 across the whole square canvas.
+      Chrome: bold dark figure title 'diagnostic-regression-panel · javascript · chartjs · anyplot.ai' centered on top; four dark panel titles (Residuals vs Fitted, Normal Q-Q, Scale-Location, Residuals vs Leverage); ink axis titles, soft-ink tick labels, subtle grid; everything readable.
+      Data: #009E73 points (radius 7, page-colored outline) in all four panels; lavender LOWESS smoothers following their points in panels 1 and 3; dashed ink zero line and 45-degree Q-Q line; in Residuals vs Leverage (x 0-0.09, y ±6) a dashed amber D=0.5 and a solid amber D=1.0 contour mirrored above and below zero and labeled 'D=0.5' / 'D=1.0'; #10, #3 and #119 labeled beside their points in every panel; the '#10' label in the leverage panel now sits up-left of its point, clear of the D=0.5 contour.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
       Chrome: light ink figure, panel and axis titles, soft light ticks, subtle grid; no dark-on-dark text.
-      Data: point, smoother and contour colors identical to the light render; reference lines and point labels flip to light ink; same contour crossing of '#10'.
+      Data: point, smoother and contour colors identical to the light render; reference lines and point labels flip to light ink; same label placements, nothing crosses a label.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -55,34 +55,36 @@ review:
         max: 8
         passed: true
         comment: Explicit sizes (30 px figure title, 24 px panel titles, 17 px axis
-          titles, 15 px ticks, 20 px bold point labels); all readable in both themes
+          titles, 15 px ticks, 20 px bold point labels at 2x); all readable in both
+          themes
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: 'In Residuals vs Leverage the dashed D=0.5 contour runs through the
-          "10" of the #10 label (defect line); everything else clear'
+        comment: No text collides with text, lines or markers; the leverage-panel
+          labels now clear the contours
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 120 points at radius 7 with a page-colored outline stay distinguishable;
-          3.5 px smoothers, reference and contour lines clearly visible in both themes
+        comment: 120 points at radius 7 with page-colored outline stay distinguishable;
+          3.5 px smoothers and 2-2.5 px reference/contour lines clearly visible in
+          both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green points, lavender smoothers, amber contours and ink reference
-          lines separate by hue and lightness; no red-green signal
+        comment: Green points, lavender smoothers, amber contours and ink references
+          separate by hue and lightness; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square canvas suits the 2x2 grid; panels fill it evenly, nothing
+        comment: Square canvas suits the 2x2 grid; panels fill it evenly; nothing
           clipped
       - id: VQ-06
         name: Axis Labels & Title
@@ -96,10 +98,11 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Points #009E73, smoothers palette[1], contours amber, references
-          ink; #FAF8F1 / #1A1A17 backgrounds; data colors identical across themes'
+        comment: 'Points #009E73 (palette[0]), smoothers palette[1], contours amber
+          token, references ink; #FAF8F1 / #1A1A17 backgrounds; data colors identical
+          across themes'
     design_excellence:
-      score: 11
+      score: 12
       max: 20
       items:
       - id: DE-01
@@ -107,24 +110,25 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Clear four-level type hierarchy (30/24/17/15 px) and semantic role
-          colors (ink references, amber influence contours, lavender smoothers) beyond
-          the baseline
+        comment: 'A clear four-level type hierarchy (30/24/17/15 px) and role colors
+          chosen beyond the baseline: ink for references, amber for influence contours,
+          lavender for smoothers'
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
         passed: true
-        comment: Collision-aware label placement against markers, chart area and other
-          labels; leverage axis and contour clip fitted so both contours run to the
-          frame
+        comment: Collision-aware label placement against markers, overlay lines, chart
+          area and other labels; leverage axis and contour clip fitted so both contours
+          run to the frame
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: Amber Cook's contours read as a warning zone the outliers approach;
-          beyond that the labeled points are what the Notes prescribe
+        comment: Amber contours set the influence zone apart from the green data so
+          the outliers' approach reads at a glance; the labeled points themselves
+          are what the Notes prescribe
     spec_compliance:
       score: 15
       max: 15
@@ -140,23 +144,23 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'All Notes and good-version bullets met: zero line, two LOWESS smoothers,
-          45° line, D=0.5 and D=1.0 contours mirrored and labeled, #10/#3/#119 in
-          every panel'
+        comment: 'All Notes and good-version bullets met: shared title, zero line,
+          two LOWESS smoothers, 45-degree line, D=0.5 and D=1.0 contours mirrored
+          and labeled, #10/#3/#119 labeled in every panel, consistent point styling'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
         comment: Each panel maps the right variables; Q-Q points at computed probit
-          quantiles; marks at their data values
+          quantiles; marks at their data values; axes show all data
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title in the mandated format; no legend needed, panels titled and
-          contours labeled directly
+        comment: 'Title in the mandated format; no legend needed: panels titled and
+          contours labeled directly'
     data_quality:
       score: 15
       max: 15
@@ -179,9 +183,9 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: No Check values in the Notes; leverage 0.008-0.06 (h = 1/n + (x-x̄)²/Sxx),
-          std residuals within ±5 and D = r²h/((1-h)p), all computed from the OLS
-          fit, not placed
+        comment: 'No Check values in the Notes; leverage 0.008-0.06 from h = 1/n +
+          (x-x̄)²/Sxx, std residuals within ±5, D = r²h/((1-h)p): all computed from
+          the OLS fit, not placed'
     code_quality:
       score: 10
       max: 10
@@ -236,24 +240,22 @@ review:
         score: 2
         max: 5
         passed: false
-        comment: afterDatasetsDraw plugin hook reading chartArea and dataset meta
-          to place point labels
+        comment: afterDatasetsDraw plugin hook reading chartArea and getDatasetMeta
+          to place labels clear of markers and every overlay line
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-5ee43a5243
-  rendered_at: '2026-12-16T12:01:22Z'
+  rendered_at: '2026-12-16T12:10:39Z'
 impl_tags:
   dependencies: []
   techniques:
   - subplots
   - annotations
   - layer-composition
+  - hover-tooltips
   - html-export
   patterns:
   - data-generation
-  - explicit-figure
   dataprep:
   - regression
-  styling:
-  - publication-ready
-  - edge-highlighting
+  styling: []
