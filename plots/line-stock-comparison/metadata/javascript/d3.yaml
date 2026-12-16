@@ -2,48 +2,46 @@ library: d3
 language: javascript
 specification_id: line-stock-comparison
 created: '2026-08-26T07:30:10Z'
-updated: '2026-08-26T07:44:22Z'
+updated: '2026-12-16T13:30:44Z'
 generated_by: claude-sonnet
-workflow_run: 32942606090
+workflow_run: 49807209087
 issue: 3748
-language_version: 22.23.2
-library_version: 7.9.0
+language_version: 22.23.5
+library_version: 7.9.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-stock-comparison/javascript/d3/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-stock-comparison/javascript/d3/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/line-stock-comparison/javascript/d3/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/line-stock-comparison/javascript/d3/plot-dark.html
-quality_score: 88
+quality_score: 89
 review:
   strengths:
-  - Every series rebased from its own first price (price/first*100), so all four lines
-    start together at 100 and separate by relative performance
-  - Direct end-of-line ticker labels in bold series colors with haloed endpoint dots
-    let the reader identify each line without the legend
-  - Dashed 100 reference line in soft ink, drawn behind the series with a small 'start
-    = 100' label, reads gains above and losses below
-  - Computed peak callout via d3.greatest gives a focal point without hard-coding
-    its position
+  - Every series rebased from its own first priced date via d3.group and price/first*BASE,
+    so all four lines start together at 100 and separate by relative performance
+  - Y-axis title 'Rebased index (start = 100)' names the axis as an index, not a price
+  - Direct end-of-line ticker labels in bold series colors with page-haloed endpoint
+    dots identify each line without the legend, while the legend carries the company
+    names
+  - Dashed 100 reference line in soft ink, subordinate to the series with a small
+    'start = 100' label, reads gains above and losses below
+  - Computed peak callout via d3.greatest gives a focal point without a hard-coded
+    position
   - 'Imprint palette in canonical order with FSLR on #009E73; chrome theme-correct
     in both renders'
-  - Legend carries the company names while the end-of-line labels carry the tickers,
-    so the two keys add information rather than repeat it
+  - d3.line with curveMonotoneX smooths without overshooting the daily values; scaleUtc
+    with utcMonth ticks
   weaknesses:
-  - 'SC-02 (both): the y-axis title reads ''Rebased Price (Start = 100)'', naming
-    the axis as a price where the spec asks for an index or change from the start
-    → e.g. ''Rebased index (start = 100)''. Likely cause: the y-axis title text at
-    line 199.'
-  - 'Suggestion: a second callout (e.g. ENPH''s autumn slide) could extend the storytelling
-    beyond the single peak.'
+  - 'Suggestion: a second callout (for example ENPH''s autumn slide below 100) could
+    extend the storytelling beyond the single peak.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: bold title 'line-stock-comparison · javascript · d3 · anyplot.ai' centered at top, soft-ink subtitle 'Clean-energy sector: relative performance vs. sector ETF benchmark'; y title 'Rebased Price (Start = 100)', x title 'Trading Date (2025)', month ticks Feb-Dec and y ticks 80-130 in dark soft ink; subtle y-only grid; dashed 100 reference with 'start = 100' label. All readable.
-      Data: four lines - FSLR #009E73, ENPH lavender, NEE blue, ICLN ochre - all start at 100, FSLR peaks at 128 (circled callout 'FSLR peak: 128'), ends NEE ~116, FSLR ~110, ENPH ~91, ICLN ~88 with bold color-matched end labels; legend at top right with company names (First Solar, Enphase Energy, NextEra Energy, Clean Energy ETF).
+      Chrome: bold title 'line-stock-comparison · javascript · d3 · anyplot.ai' centered at top, soft-ink subtitle 'Clean-energy sector: relative performance vs. sector ETF benchmark'; y title 'Rebased index (start = 100)', x title 'Trading Date (2025)', month ticks Feb-Dec and y ticks 80-130 in dark soft ink; subtle y-only grid; dashed 100 reference line with a 'start = 100' label at the right. All text readable.
+      Data: four lines, FSLR #009E73, ENPH lavender, NEE blue, ICLN ochre, all starting at 100 on 2 Jan; FSLR peaks at 128 (circled callout 'FSLR peak: 128'); end values NEE ~116, FSLR ~110, ENPH ~91, ICLN ~88 with bold color-matched ticker labels; legend at top right with company names.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
-      Chrome: title, subtitle, axis titles, ticks, legend text, callout and 'start = 100' label all light on dark; no dark-on-dark text; grid subtle, reference line light grey dashed.
+      Chrome: title, subtitle, axis titles, ticks, legend text, peak callout and 'start = 100' label all light on dark; no dark-on-dark text; grid subtle; reference line light grey dashed.
       Data: categorical colors identical to the light render; #009E73 FSLR clearly visible; end labels legible.
       Legibility verdict: PASS
   criteria_checklist:
@@ -63,9 +61,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Endpoint labels, legend, peak callout and the 'start = 100' label
-          are all clear of each other; line crossings near the base are permitted
-          (C6)
+        comment: End labels, legend, peak callout and 'start = 100' label clear of
+          each other; line crossings near the base are permitted (C6)
       - id: VQ-03
         name: Element Visibility
         score: 6
@@ -85,14 +82,15 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Plot area fills the canvas; right margin carries endpoint labels
-          and legend; nothing cut off
+        comment: Plot area fills the canvas; right margin carries end labels and legend;
+          nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Both axes titled; y title states the base (Start = 100)
+        comment: Both axes titled; y title 'Rebased index (start = 100)' states the
+          base
       - id: VQ-07
         name: Palette Compliance
         score: 2
@@ -109,7 +107,7 @@ review:
         score: 5
         max: 8
         passed: false
-        comment: 'Beyond baseline: subtitle in soft ink framing the comparison, bold
+        comment: 'Beyond baseline: soft-ink subtitle framing the comparison, bold
           color-matched end-of-line ticker labels with haloed endpoint dots'
       - id: DE-02
         name: Visual Refinement
@@ -117,8 +115,7 @@ review:
         max: 6
         passed: false
         comment: 'Beyond baseline: direct end labels, y-only grid at 6 ticks, the
-          100 reference dashed in soft ink with a small right-aligned label; legend
-          repeats the end labels'
+          100 reference dashed in soft ink with a small right-aligned label'
       - id: DE-03
         name: Data Storytelling
         score: 4
@@ -127,7 +124,7 @@ review:
         comment: Computed peak callout (d3.greatest) and the benchmark framing in
           the subtitle give a focal point the Notes do not prescribe
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -135,29 +132,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Multi-line rebased stock comparison; peak annotation is an allowed
-          Notes option
+        comment: Multi-line rebased stock comparison; the peak annotation is an option
+          the Notes allow
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
+        passed: true
         comment: Rebasing, distinct colors, legend, 100 reference line, grid present;
-          y-axis title 'Rebased Price (Start = 100)' names the axis as a price, against
-          C2 (defect line)
+          y title names the axis as an index (C2)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X=date, Y=rebased value; y range 75-133 covers the data around 100,
-          not forced to zero; monthly ticks
+        comment: X=date, Y=rebased value; y range ~75-133 covers the data around 100,
+          not forced to zero; monotone curve without overshoot; monthly ticks
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title exact; legend keys every series
+        comment: Mandated title exact; legend keys every series, end labels name the
+          tickers
     data_quality:
       score: 15
       max: 15
@@ -182,8 +179,7 @@ review:
         max: 4
         passed: true
         comment: 'Checked: all lines start at 100 on the first date (render, left
-          edge); rebasing computed as price/first*100 in code; daily shocks give plausible
-          15-30% annualized volatility'
+          edge); rebasing computed as price/first*100 in code; plausible daily volatility'
     code_quality:
       score: 10
       max: 10
@@ -193,7 +189,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top-level code; the seeded lcg() is exempt
+        comment: Top-level code; the seeded rand closure and callbacks passed to d3
+          APIs cost nothing
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -227,8 +224,8 @@ review:
         score: 4
         max: 5
         passed: false
-        comment: Data joins for lines, endpoints and legend rows, scaleTime with timeMonth
-          ticks, axis generators and d3.line with curveMonotoneX (no overshoot)
+        comment: Data joins for lines, endpoints and legend rows, time scale with
+          month ticks, axis generators and d3.line with curveMonotoneX
       - id: LM-02
         name: Distinctive Features
         score: 2
@@ -239,27 +236,19 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-1833aa32d7
-  last_kept:
-    pr: 20532
-    code: regression
-    note: '#20532 was kept because the review found it worse than the live version
-      here: The x-axis title lost the year: ''Trading Date (2025)'' became ''Trading
-      Date'', so nothing on the chart says which year the month ticks belong to (x-axis
-      title, both renders); The legend lost the company names (First Solar, Enphase
-      Energy, NextEra Energy, Clean Energy ETF) and now repeats only the tickers the
-      end-of-line labels already show (legend at top right, both render. Keep these
-      as the live version has them.'
+  rendered_at: '2026-12-16T13:27:54Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
   - custom-legend
-  - manual-ticks
+  - html-export
   patterns:
   - data-generation
+  - iteration-over-groups
   dataprep:
   - normalization
   - time-series
   styling:
+  - publication-ready
   - grid-styling
-  - minimal-chrome
