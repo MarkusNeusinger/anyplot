@@ -5,7 +5,6 @@
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic) ----------------------------------------
 // Tiny fixed-seed LCG — the browser has no seeded RNG.
 let lcgState = 42;
 function lcgRandom() {
@@ -13,49 +12,55 @@ function lcgRandom() {
   return lcgState / 0x7fffffff;
 }
 
-const dayMs = 24 * 60 * 60 * 1000;
+// Columns: set these to your data's column names
+const DATE = "Date"; // role: date
+const USERS = "Daily Active Users"; // role: value
+const EVENT_DATE = "Event date"; // role: event_date
+const EVENT = "Event"; // role: event_label
+const EVENT_TYPE = "Event type"; // groups the events in the legend
+
+// Data: replace this block with your own records, one object per day
 const startDate = Date.UTC(2024, 0, 1);
-const numDays = 180;
-
-// Milestones that shift the daily-active-users trajectory.
-const events = [
-  { day: 18, label: "v2.0 Launch", stepGain: 55 },
-  { day: 52, label: "Referral Program", stepGain: 35 },
-  { day: 88, label: "Server Outage", stepGain: -70 },
-  { day: 124, label: "Marketing Campaign", stepGain: 60 },
-  { day: 158, label: "Holiday Surge", stepGain: 40 },
-];
-
-const dailyActiveUsers = [];
+const dayMs = 24 * 60 * 60 * 1000;
+const milestones = {
+  18: { label: "v2.0 Launch", type: "Milestone", stepGain: 55 },
+  52: { label: "Referral Program", type: "Milestone", stepGain: 35 },
+  88: { label: "Server Outage", type: "Incident", stepGain: -70 },
+  124: { label: "Marketing Campaign", type: "Milestone", stepGain: 60 },
+  158: { label: "Holiday Surge", type: "Milestone", stepGain: 40 },
+};
 let growthRate = 20;
 let level = 9800;
-for (let day = 0; day < numDays; day++) {
-  const milestone = events.find((e) => e.day === day);
+const data = Array.from({ length: 180 }, (_, day) => {
+  const milestone = milestones[day];
   if (milestone) growthRate += milestone.stepGain > 0 ? 6 : -4;
-
   const weeklySeasonality = Math.sin((day / 7) * 2 * Math.PI) * 220;
   const noise = (lcgRandom() - 0.5) * 260;
   level += growthRate + (lcgRandom() - 0.5) * 8;
   if (milestone) level += milestone.stepGain;
+  const date = new Date(startDate + day * dayMs).toISOString().slice(0, 10);
+  return {
+    [DATE]: date,
+    [USERS]: Math.round(level + weeklySeasonality + noise),
+    [EVENT_DATE]: milestone ? date : null,
+    [EVENT]: milestone ? milestone.label : null,
+    [EVENT_TYPE]: milestone ? milestone.type : null,
+  };
+});
 
-  const value = Math.round(level + weeklySeasonality + noise);
-  dailyActiveUsers.push([startDate + day * dayMs, value]);
-}
+// Plot: reads only data and the constants above
+const rows = data.filter((d) => d[DATE] != null);
+const eventRows = rows.filter((d) => d[EVENT_DATE] != null && d[EVENT] != null);
+const eventTypes = [...new Set(eventRows.map((d) => d[EVENT_TYPE]))];
+// First type keeps the brand lavender; the next type takes the Imprint red anchor.
+const typeColors = [t.palette[1], t.palette[4], ...t.palette.slice(5)];
+const typeColor = (type) => typeColors[eventTypes.indexOf(type) % typeColors.length];
+const toX = (d) => new Date(d[DATE]).getTime();
 
-// Positive milestones stay brand-lavender; the one negative event (the outage)
-// gets the Imprint semantic-red anchor so color reinforces the up/down story.
-const eventColor = (e) => (e.stepGain < 0 ? t.palette[4] : t.palette[1]);
-
-const eventPoints = events.map((e) => ({
-  x: startDate + e.day * dayMs,
-  y: dailyActiveUsers[e.day][1],
-  color: eventColor(e),
-}));
-
-// --- Chart -------------------------------------------------------------------
 Highcharts.chart("container", {
+  palette: { colorScheme: t.theme },
   chart: {
-    type: "spline",
+    type: "line",
     backgroundColor: "transparent",
     animation: false,
     spacingTop: 4,
@@ -74,15 +79,15 @@ Highcharts.chart("container", {
     tickColor: t.inkSoft,
     gridLineColor: t.grid,
     labels: { style: { color: t.inkSoft, fontSize: "14px" } },
-    title: { text: "Date", style: { color: t.inkSoft, fontSize: "16px" } },
-    plotLines: events.map((e, i) => ({
-      value: startDate + e.day * dayMs,
-      color: eventColor(e),
+    title: { text: DATE, style: { color: t.inkSoft, fontSize: "16px" } },
+    plotLines: eventRows.map((d, i) => ({
+      value: new Date(d[EVENT_DATE]).getTime(),
+      color: typeColor(d[EVENT_TYPE]),
       dashStyle: "Dash",
       width: 1.5,
       zIndex: 1,
       label: {
-        text: e.label,
+        text: d[EVENT],
         rotation: 0,
         align: "left",
         x: 6,
@@ -92,12 +97,9 @@ Highcharts.chart("container", {
     })),
   },
   yAxis: {
-    title: {
-      text: "Daily Active Users",
-      style: { color: t.inkSoft, fontSize: "16px" },
-    },
+    title: { text: USERS, style: { color: t.inkSoft, fontSize: "16px" } },
     gridLineColor: t.grid,
-    labels: { style: { color: t.inkSoft, fontSize: "14px" } },
+    labels: { format: "{value:,.0f}", style: { color: t.inkSoft, fontSize: "14px" } },
     maxPadding: 0.04,
     endOnTick: false,
   },
@@ -108,24 +110,24 @@ Highcharts.chart("container", {
   },
   plotOptions: {
     series: { animation: false },
-    spline: { lineWidth: 3, marker: { enabled: false } },
+    line: { lineWidth: 3, marker: { enabled: false } },
   },
   series: [
     {
-      name: "Daily Active Users",
-      data: dailyActiveUsers,
+      name: USERS,
+      data: rows.map((d) => [toX(d), d[USERS]]),
       color: t.palette[0],
       zIndex: 1,
     },
-    {
+    ...eventTypes.map((type) => ({
       type: "scatter",
-      name: "Milestones",
-      data: eventPoints,
-      color: t.palette[1],
+      name: type,
+      data: eventRows
+        .filter((d) => d[EVENT_TYPE] === type)
+        .map((d) => ({ x: toX(d), y: d[USERS] })),
+      color: typeColor(type),
       marker: { radius: 7, symbol: "circle", lineWidth: 1.5, lineColor: t.pageBg },
       zIndex: 10,
-      // legend swatch stays lavender for the series as a whole; the one
-      // negative event (Server Outage) overrides its own marker color above.
-    },
+    })),
   ],
 });
