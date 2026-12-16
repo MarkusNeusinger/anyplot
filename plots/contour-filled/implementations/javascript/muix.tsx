@@ -91,12 +91,7 @@ for (let j = 0; j < nY - 1; j += 1) {
     const se = { x: xs[i + 1], y: ys[j], z: zGrid[j][i + 1] };
     const ne = { x: xs[i + 1], y: ys[j + 1], z: zGrid[j + 1][i + 1] };
     const nw = { x: xs[i], y: ys[j + 1], z: zGrid[j + 1][i] };
-    const center = {
-      x: (sw.x + se.x) / 2,
-      y: (sw.y + nw.y) / 2,
-      z: (sw.z + se.z + ne.z + nw.z) / 4,
-    };
-    triangles.push([sw, se, center], [se, ne, center], [ne, nw, center], [nw, sw, center]);
+    triangles.push([sw, se, ne], [sw, ne, nw]);
   }
 }
 
@@ -158,15 +153,6 @@ function FilledContourLayer() {
   const yScale = useYScale("y") as any;
   const { left, top, width, height } = useDrawingArea();
 
-  const basePath = validTriangles
-    .map(
-      (tri) =>
-        tri
-          .map((p, k) => `${k === 0 ? "M" : "L"} ${xScale(p.x).toFixed(1)},${yScale(p.y).toFixed(1)}`)
-          .join(" ") + " Z",
-    )
-    .join(" ");
-
   const barX = left + width + 36;
   const barW = 22;
   const barH = height * 0.78;
@@ -175,7 +161,7 @@ function FilledContourLayer() {
 
   return (
     <g fontFamily={FONT}>
-      <path d={basePath} fill={bandColors[0]} stroke={bandColors[0]} strokeWidth={0.75} />
+      <rect x={left} y={top} width={width} height={height} fill={bandColors[0]} />
       {bandGeometry.map((polys, idx) => {
         const dPath = polys
           .map(
