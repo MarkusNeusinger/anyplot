@@ -7,12 +7,26 @@
 
 const tokens = window.ANYPLOT_TOKENS;
 
-// --- Data -------------------------------------------------------------------
-const CP = 280;         // Critical power (W) — aerobic asymptote
-const W_PRIME = 20000;  // Anaerobic work capacity (J)
+// Constants
+const FIT_RANGE = [120, 1200];  // 2-20 min efforts, where the hyperbolic CP model holds
+const REF_MARKS = [
+  { t: 5, label: '5 s sprint' },
+  { t: 60, label: '1 min' },
+  { t: 300, label: '5 min' },
+  { t: 1200, label: '20 min' },
+];
+const TICK_LABELS = {
+  1: '1 s', 5: '5 s', 10: '10 s', 30: '30 s', 60: '1 min', 300: '5 min',
+  600: '10 min', 1200: '20 min', 3600: '1 h', 7200: '2 h', 18000: '5 h',
+};
 
-// Key empirical data for a well-trained cyclist (CP ≈ 280 W, W′ ≈ 20 000 J)
-// Monotonically non-increasing mean-maximal power at each duration
+// Columns: set these to your data's column names
+const DURATION = 'Duration (s)';  // role: duration_s
+const POWER = 'Mean-maximal power (W)';  // role: power_w
+const MODEL_POWER = 'CP model power (W)';  // role: model_power_w
+
+// Data: replace this block with your own records, one object per row
+// Well-trained cyclist, monotonically non-increasing mean-maximal power
 const KEY_PD = [
   [1, 1100], [2, 960], [5, 840], [10, 720],
   [20, 610], [30, 540], [45, 480], [60, 430],
@@ -21,41 +35,41 @@ const KEY_PD = [
   [1200, 294], [1800, 290], [2700, 287], [3600, 284],
   [5400, 282], [7200, 281], [10800, 279], [14400, 278], [18000, 276],
 ];
+const data = Array.from({ length: 45 }, (_, i) => {
+  const t = Math.pow(10, Math.log10(18000) * i / 44);
+  const found = KEY_PD.findIndex(([t1]) => t1 >= t);
+  const k = found < 0 ? KEY_PD.length - 1 : Math.max(1, found);
+  const [t0, p0] = KEY_PD[k - 1];
+  const [t1, p1] = KEY_PD[k];
+  const alpha = (Math.log10(t) - Math.log10(t0)) / (Math.log10(t1) - Math.log10(t0));
+  return { [DURATION]: t, [POWER]: p0 + (p1 - p0) * Math.min(1, alpha) };
+});
 
-// Interpolate empirical power at duration t using log-space linear interpolation
-function empPower(t) {
-  const logT = Math.log10(t);
-  for (let i = 0; i < KEY_PD.length - 1; i++) {
-    const [t0, p0] = KEY_PD[i];
-    const [t1, p1] = KEY_PD[i + 1];
-    if (t >= t0 && t <= t1) {
-      const alpha = (logT - Math.log10(t0)) / (Math.log10(t1) - Math.log10(t0));
-      return p0 + (p1 - p0) * alpha;
-    }
-  }
-  return t < KEY_PD[0][0] ? KEY_PD[0][1] : KEY_PD[KEY_PD.length - 1][1];
-}
+// Plot: reads only data and the constants above
+const durations = data.map((d) => d[DURATION]);
+const powers = data.map((d) => d[POWER]);
+const tMin = Math.min(...durations);
+const tMax = Math.max(...durations);
+const yMin = Math.floor(Math.min(...powers) * 0.9 / 100) * 100;
+const yMax = Math.ceil(Math.max(...powers) * 1.05 / 100) * 100;
 
-// Generate n log-spaced values from lo to hi
-function logspace(n, lo, hi) {
-  return Array.from({ length: n }, (_, i) =>
-    Math.pow(10, Math.log10(lo) + (Math.log10(hi) - Math.log10(lo)) * i / (n - 1))
-  );
-}
+// Critical power model P(t) = CP + W'/t: least-squares line of power on 1/t over the fit range
+const fitRows = data.filter((d) => d[DURATION] >= FIT_RANGE[0] && d[DURATION] <= FIT_RANGE[1]);
+const invT = fitRows.map((d) => 1 / d[DURATION]);
+const fitP = fitRows.map((d) => d[POWER]);
+const meanX = invT.reduce((a, b) => a + b, 0) / invT.length;
+const meanY = fitP.reduce((a, b) => a + b, 0) / fitP.length;
+const WPRIME = invT.reduce((a, x, i) => a + (x - meanX) * (fitP[i] - meanY), 0)
+  / invT.reduce((a, x) => a + (x - meanX) ** 2, 0);
+const CP = meanY - WPRIME * meanX;
 
-// 45 log-spaced durations for the empirical curve
-const empiricalData = logspace(45, 1, 18000).map(d => ({ x: d, y: empPower(d) }));
-
-// CP model P(t) = CP + W′/t — starts at t ≈ 22 s where it enters the visible y range
-const modelData = logspace(150, 22, 18000).map(d => ({ x: d, y: CP + W_PRIME / d }));
-
-// Reference durations for vertical annotation markers
-const REF_MARKS = [
-  { t: 5,    label: '5 s sprint' },
-  { t: 60,   label: '1 min'      },
-  { t: 300,  label: '5 min'      },
-  { t: 1200, label: '20 min'     },
-];
+// The model is drawn from where it enters the visible power range
+const modelStart = Math.max(tMin, WPRIME / (yMax - CP));
+const modelData = Array.from({ length: 150 }, (_, i) => {
+  const t = modelStart * Math.pow(tMax / modelStart, i / 149);
+  return { x: t, y: CP + WPRIME / t };
+});
+const empiricalData = data.map((d) => ({ x: d[DURATION], y: d[POWER] }));
 
 // --- Mount ------------------------------------------------------------------
 const canvas = document.createElement('canvas');
@@ -88,11 +102,11 @@ const annotPlugin = {
 
       // Rotated label drawn inside the chart area near the top
       ctx.save();
-      ctx.translate(px, top + 8);
+      ctx.translate(px - 8, top + 8);
       ctx.rotate(-Math.PI / 2);
       ctx.font = '13px "Inter", "Helvetica Neue", sans-serif';
       ctx.fillStyle = tokens.inkSoft;
-      ctx.textAlign = 'left';
+      ctx.textAlign = 'right';
       ctx.textBaseline = 'middle';
       ctx.globalAlpha = 0.75;
       ctx.fillText(label, 0, 0);
@@ -116,7 +130,7 @@ const annotPlugin = {
     ctx.fillStyle = tokens.inkSoft;
     ctx.textAlign = 'left';
     ctx.textBaseline = 'bottom';
-    ctx.fillText(`CP = ${CP} W`, left + 6, cpPy - 3);
+    ctx.fillText(`CP = ${Math.round(CP)} W`, left + 6, cpPy - 3);
     ctx.restore();
   },
 };
@@ -127,7 +141,7 @@ new Chart(canvas, {
   data: {
     datasets: [
       {
-        label: 'Mean-maximal power (empirical)',
+        label: `${POWER} (empirical)`,
         data: empiricalData,
         showLine: true,
         fill: false,
@@ -142,7 +156,7 @@ new Chart(canvas, {
         cubicInterpolationMode: 'monotone',
       },
       {
-        label: 'CP model: P(t) = CP + W′/t',
+        label: `${MODEL_POWER}: CP + W′/t (W′ = ${(WPRIME / 1000).toFixed(1)} kJ)`,
         data: modelData,
         showLine: true,
         fill: false,
@@ -182,8 +196,8 @@ new Chart(canvas, {
     scales: {
       x: {
         type: 'logarithmic',
-        min: 1,
-        max: 18000,
+        min: tMin,
+        max: tMax,
         title: {
           display: true,
           text: 'Duration',
@@ -192,20 +206,14 @@ new Chart(canvas, {
           padding: { top: 8 },
         },
         afterBuildTicks(axis) {
-          axis.ticks = [1, 5, 10, 30, 60, 300, 600, 1200, 3600, 7200, 18000]
-            .map(v => ({ value: v }));
+          axis.ticks = Object.keys(TICK_LABELS).map(Number)
+            .filter((v) => v >= tMin && v <= tMax).map((v) => ({ value: v }));
         },
         ticks: {
           color: tokens.inkSoft,
           font: { size: 13 },
           callback(value) {
-            const MAP = {
-              1: '1 s', 5: '5 s', 10: '10 s', 30: '30 s',
-              60: '1 min', 300: '5 min', 600: '10 min',
-              1200: '20 min', 3600: '1 h', 7200: '2 h',
-              18000: '5 h',
-            };
-            return MAP[Math.round(value)] || null;
+            return TICK_LABELS[Math.round(value)] || null;
           },
         },
         border: { display: false },
@@ -213,11 +221,11 @@ new Chart(canvas, {
       },
       y: {
         type: 'linear',
-        min: 220,
-        max: 1180,
+        min: yMin,
+        max: yMax,
         title: {
           display: true,
-          text: 'Power (W)',
+          text: POWER,
           color: tokens.ink,
           font: { size: 15, weight: '500' },
           padding: { right: 8 },
