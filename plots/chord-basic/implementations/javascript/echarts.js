@@ -1,7 +1,7 @@
 // anyplot.ai
 // chord-basic: Basic Chord Diagram
 // Library: echarts 6.1.0 | JavaScript 22.22.3
-// Quality: 78/100 | Created: 2026-06-17
+// Quality: pending | Created: 2026-06-17
 //# anyplot-orientation: square
 
 const t = window.ANYPLOT_TOKENS;
