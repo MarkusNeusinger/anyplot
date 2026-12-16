@@ -7,26 +7,210 @@
 const t = window.ANYPLOT_TOKENS;
 const { width, height } = window.ANYPLOT_SIZE;
 
-// The night sky is a constant dark sphere on BOTH themes (the spec requires a
-// dark navy/black field). Chrome drawn ON the sphere therefore uses constant
-// pale tones for legibility; only the page-surface title flips with the theme.
+// The night sky is a constant dark sphere on BOTH themes (the spec allows a dark
+// sky disc in the light theme). Chrome drawn ON the sphere therefore uses constant
+// pale tones for legibility; only the page-surface text flips with the theme.
 const SKY_MID = "#16223A"; // sphere centre (radial gradient)
 const SKY = "#0E1726"; // sphere body
 const SKY_EDGE = "#090F1C"; // sphere rim
 const GRID_LINE = "rgba(238,235,222,0.16)"; // RA/Dec graticule
-const GRID_TXT = "rgba(238,235,222,0.50)"; // dec tick labels (inside the sphere)
+const GRID_TXT = "rgba(238,235,222,0.62)"; // dec tick labels (inside the sphere)
 const PAGE_TXT = t.inkSoft; // RA tick labels (outside, on the page surface)
 const RING = "rgba(238,235,222,0.34)"; // horizon boundary ring
-const CON_LABEL = "rgba(238,235,222,0.62)"; // constellation names
-const STAR_LABEL = "rgba(244,238,222,0.92)"; // bright-star names
+const CON_LABEL = "rgba(238,235,222,0.74)"; // constellation names
+const STAR_LABEL = "rgba(244,238,222,0.94)"; // bright-star names
 const STAR = t.amber; // pale-yellow stars (#DDCC77, Imprint anchor)
-const LINE = t.palette[0]; // constellation stick-figures — brand green #009E73
+const LINE = t.palette[0]; // constellation stick-figures: brand green #009E73
 
-// --- Geometry: north-polar azimuthal-equidistant projection ------------------
+// Layout of the sky disc
 const cx = width / 2;
 const cy = height / 2 + 30;
 const R = Math.min(width, height) / 2 - 100; // sphere radius
-const DEC_EDGE = -10; // declination at the horizon ring
+
+// Constants
+const CON_NAMES = {
+  UMa: "Ursa Major", UMi: "Ursa Minor", Cas: "Cassiopeia", Cep: "Cepheus",
+  Cyg: "Cygnus", Lyr: "Lyra", Boo: "Boötes", CrB: "Corona Borealis",
+  Gem: "Gemini", Aur: "Auriga", Per: "Perseus", And: "Andromeda",
+  Peg: "Pegasus", Leo: "Leo", Tri: "Triangulum", Ori: "Orion", Tau: "Taurus",
+  Aql: "Aquila", Her: "Hercules", Dra: "Draco", CMi: "Canis Minor",
+  Ari: "Aries", Del: "Delphinus", Lac: "Lacerta", Cnc: "Cancer",
+};
+const MAG_LIMIT = 6.5; // faintest magnitude the dot scale covers
+const MAG_BRIGHT = -1.5; // brightest magnitude the dot scale covers
+const NAME_MAG = 1.4; // stars at least this bright carry their own name
+const FONT = 14; // px, every label on the chart
+
+// Columns: set these to your data's column names
+const STAR_ID = "Star"; // role: star_id
+const RA = "Right ascension (h)"; // role: ra
+const DEC = "Declination (°)"; // role: dec
+const MAG = "Magnitude"; // role: magnitude
+const CONSTELLATION = "Constellation"; // role: constellation
+const LINKS = "Links"; // role: links
+
+// Data: replace this block with your own stars, one object per star
+// [star, ra (h), dec (°), magnitude, constellation, links to other stars (;)]
+const catalogue = [
+  ["Dubhe", 11.062, 61.75, 1.79, "UMa", "Merak"],
+  ["Merak", 11.030, 56.38, 2.37, "UMa", "Phecda"],
+  ["Phecda", 11.897, 53.69, 2.44, "UMa", "Megrez"],
+  ["Megrez", 12.257, 57.03, 3.31, "UMa", "Dubhe;Alioth"],
+  ["Alioth", 12.900, 55.96, 1.77, "UMa", "Mizar"],
+  ["Mizar", 13.399, 54.93, 2.04, "UMa", "Alkaid"],
+  ["Alkaid", 13.792, 49.31, 1.86, "UMa", null],
+  ["Polaris", 2.530, 89.26, 1.98, "UMi", "Yildun"],
+  ["Yildun", 17.537, 86.59, 4.36, "UMi", "ε UMi"],
+  ["ε UMi", 16.766, 82.04, 4.23, "UMi", "ζ UMi"],
+  ["ζ UMi", 15.734, 77.79, 4.32, "UMi", "η UMi;Kochab"],
+  ["η UMi", 16.291, 75.76, 4.95, "UMi", "Pherkad"],
+  ["Pherkad", 15.345, 71.83, 3.00, "UMi", "Kochab"],
+  ["Kochab", 14.845, 74.16, 2.07, "UMi", null],
+  ["Segin", 1.906, 63.67, 3.35, "Cas", "Ruchbah"],
+  ["Ruchbah", 1.430, 60.24, 2.68, "Cas", "γ Cas"],
+  ["γ Cas", 0.945, 60.72, 2.47, "Cas", "Schedar"],
+  ["Schedar", 0.675, 56.54, 2.24, "Cas", "Caph"],
+  ["Caph", 0.153, 59.15, 2.28, "Cas", null],
+  ["Alderamin", 21.310, 62.59, 2.45, "Cep", "Alfirk;ζ Cep"],
+  ["Alfirk", 21.477, 70.56, 3.23, "Cep", "γ Cep"],
+  ["γ Cep", 23.656, 77.63, 3.21, "Cep", "ι Cep"],
+  ["ι Cep", 22.828, 66.20, 3.52, "Cep", "Alderamin"],
+  ["ζ Cep", 22.181, 58.20, 3.35, "Cep", null],
+  ["Deneb", 20.690, 45.28, 1.25, "Cyg", "Sadr"],
+  ["Sadr", 20.370, 40.26, 2.23, "Cyg", "Albireo;Gienah;δ Cyg"],
+  ["Gienah", 20.770, 33.97, 2.48, "Cyg", null],
+  ["δ Cyg", 19.749, 45.13, 2.87, "Cyg", null],
+  ["Albireo", 19.512, 27.96, 3.18, "Cyg", null],
+  ["Vega", 18.616, 38.78, 0.03, "Lyr", "ε Lyr;ζ Lyr"],
+  ["ε Lyr", 18.737, 39.67, 3.90, "Lyr", null],
+  ["ζ Lyr", 18.746, 37.60, 4.30, "Lyr", "δ Lyr"],
+  ["Sheliak", 18.835, 33.36, 3.52, "Lyr", "ζ Lyr"],
+  ["Sulafat", 18.982, 32.69, 3.25, "Lyr", "Sheliak"],
+  ["δ Lyr", 18.908, 36.90, 4.30, "Lyr", "Sulafat"],
+  ["Arcturus", 14.261, 19.18, -0.05, "Boo", "η Boo;Izar"],
+  ["Izar", 14.749, 27.07, 2.35, "Boo", "δ Boo"],
+  ["η Boo", 13.911, 18.40, 2.68, "Boo", null],
+  ["γ Boo", 14.534, 38.31, 3.00, "Boo", "Arcturus"],
+  ["δ Boo", 15.258, 33.31, 3.46, "Boo", "Nekkar"],
+  ["Nekkar", 15.032, 40.39, 3.49, "Boo", "γ Boo"],
+  ["Alphecca", 15.578, 26.71, 2.22, "CrB", "γ CrB"],
+  ["β CrB", 15.464, 29.11, 3.66, "CrB", "Alphecca"],
+  ["γ CrB", 15.711, 26.30, 3.81, "CrB", "δ CrB"],
+  ["δ CrB", 15.825, 26.07, 4.59, "CrB", null],
+  ["θ CrB", 15.548, 31.36, 4.14, "CrB", "β CrB"],
+  ["Pollux", 7.755, 28.03, 1.14, "Gem", "δ Gem"],
+  ["Castor", 7.577, 31.89, 1.58, "Gem", "Pollux;ε Gem"],
+  ["Alhena", 6.629, 16.40, 1.93, "Gem", null],
+  ["μ Gem", 6.383, 22.51, 2.87, "Gem", null],
+  ["ε Gem", 6.732, 25.13, 3.00, "Gem", "μ Gem"],
+  ["δ Gem", 7.335, 21.98, 3.53, "Gem", "Alhena"],
+  ["Capella", 5.278, 45.998, 0.08, "Aur", "Menkalinan"],
+  ["Menkalinan", 5.992, 44.95, 1.90, "Aur", "θ Aur"],
+  ["θ Aur", 5.995, 37.21, 2.62, "Aur", "ι Aur"],
+  ["ι Aur", 4.950, 33.17, 2.69, "Aur", "ε Aur"],
+  ["ε Aur", 5.033, 43.82, 3.00, "Aur", "Capella"],
+  ["Mirfak", 3.405, 49.86, 1.79, "Per", "δ Per;Algol"],
+  ["Algol", 3.136, 40.96, 2.12, "Per", null],
+  ["γ Per", 3.080, 53.51, 2.93, "Per", "Mirfak"],
+  ["δ Per", 3.715, 47.79, 3.01, "Per", "ε Per"],
+  ["ε Per", 3.964, 40.01, 2.89, "Per", "ζ Per"],
+  ["ζ Per", 3.902, 31.88, 2.85, "Per", null],
+  ["Alpheratz", 0.140, 29.09, 2.06, "And", "δ And;Algenib"],
+  ["δ And", 0.655, 30.86, 3.27, "And", "Mirach"],
+  ["Mirach", 1.162, 35.62, 2.05, "And", "Almach"],
+  ["Almach", 2.065, 42.33, 2.10, "And", null],
+  ["Markab", 23.079, 15.21, 2.48, "Peg", "Scheat"],
+  ["Scheat", 23.063, 28.08, 2.42, "Peg", "Alpheratz"],
+  ["Algenib", 0.220, 15.18, 2.83, "Peg", "Markab"],
+  ["Regulus", 10.139, 11.97, 1.36, "Leo", "η Leo;θ Leo"],
+  ["Denebola", 11.818, 14.57, 2.11, "Leo", "Zosma"],
+  ["Algieba", 10.333, 19.84, 2.01, "Leo", "ε Leo"],
+  ["Zosma", 11.235, 20.52, 2.56, "Leo", "Algieba"],
+  ["ε Leo", 9.764, 23.77, 2.97, "Leo", null],
+  ["θ Leo", 11.237, 15.43, 3.33, "Leo", "Denebola"],
+  ["η Leo", 10.122, 16.76, 3.48, "Leo", "Algieba"],
+  ["Mothallah", 1.885, 29.58, 3.41, "Tri", "β Tri"],
+  ["β Tri", 2.159, 34.99, 3.00, "Tri", "γ Tri"],
+  ["γ Tri", 2.288, 33.85, 4.01, "Tri", "Mothallah"],
+  ["Betelgeuse", 5.919, 7.41, 0.42, "Ori", "Meissa;Alnitak"],
+  ["Bellatrix", 5.419, 6.35, 1.64, "Ori", "Meissa;Mintaka"],
+  ["Meissa", 5.585, 9.93, 3.39, "Ori", null],
+  ["Mintaka", 5.533, -0.30, 2.23, "Ori", "Alnilam;Rigel"],
+  ["Alnilam", 5.604, -1.20, 1.69, "Ori", "Alnitak"],
+  ["Alnitak", 5.679, -1.94, 1.77, "Ori", "Saiph"],
+  ["Saiph", 5.796, -9.67, 2.09, "Ori", "Rigel"],
+  ["Rigel", 5.242, -8.20, 0.13, "Ori", null],
+  ["Aldebaran", 4.599, 16.51, 0.85, "Tau", "ζ Tau;γ Tau"],
+  ["Elnath", 5.438, 28.61, 1.65, "Tau", "Aldebaran"],
+  ["ζ Tau", 5.627, 21.14, 3.00, "Tau", null],
+  ["γ Tau", 4.330, 15.63, 3.65, "Tau", "ε Tau"],
+  ["ε Tau", 4.477, 19.18, 3.53, "Tau", null],
+  ["Altair", 19.846, 8.87, 0.76, "Aql", "Alshain;δ Aql"],
+  ["Tarazed", 19.771, 10.61, 2.72, "Aql", "Altair;ζ Aql"],
+  ["Alshain", 19.922, 6.41, 3.71, "Aql", null],
+  ["δ Aql", 19.425, 3.11, 3.36, "Aql", "θ Aql"],
+  ["ζ Aql", 19.090, 13.86, 2.99, "Aql", null],
+  ["θ Aql", 20.188, -0.82, 3.23, "Aql", null],
+  ["ζ Her", 16.688, 31.60, 2.81, "Her", "η Her;ε Her;β Her"],
+  ["η Her", 16.715, 38.92, 3.53, "Her", "π Her"],
+  ["π Her", 17.251, 36.81, 3.16, "Her", "ε Her"],
+  ["ε Her", 17.005, 30.93, 3.92, "Her", "δ Her"],
+  ["β Her", 16.504, 21.49, 2.77, "Her", null],
+  ["δ Her", 17.251, 24.84, 3.14, "Her", "α Her;μ Her"],
+  ["α Her", 17.244, 14.39, 3.37, "Her", null],
+  ["μ Her", 17.774, 27.72, 3.42, "Her", null],
+  ["Eltanin", 17.943, 51.49, 2.23, "Dra", "Rastaban"],
+  ["Rastaban", 17.507, 52.30, 2.79, "Dra", "ν Dra"],
+  ["ν Dra", 17.537, 55.17, 4.88, "Dra", "ξ Dra"],
+  ["ξ Dra", 17.892, 56.87, 3.75, "Dra", "Eltanin;Altais"],
+  ["Altais", 19.209, 67.66, 3.07, "Dra", "Aldhibah"],
+  ["Aldhibah", 17.146, 65.71, 3.17, "Dra", "Edasich"],
+  ["Edasich", 15.416, 59.04, 3.29, "Dra", "Thuban"],
+  ["Thuban", 14.073, 64.38, 3.65, "Dra", null],
+  ["Procyon", 7.655, 5.22, 0.34, "CMi", "Gomeisa"],
+  ["Gomeisa", 7.452, 8.29, 2.89, "CMi", null],
+  ["Hamal", 2.120, 23.46, 2.00, "Ari", "Sheratan;41 Ari"],
+  ["Sheratan", 1.911, 20.81, 2.64, "Ari", "Mesarthim"],
+  ["Mesarthim", 1.892, 19.29, 3.88, "Ari", null],
+  ["41 Ari", 2.833, 27.26, 3.63, "Ari", null],
+  ["Sualocin", 20.660, 15.91, 3.77, "Del", "γ Del;Rotanev"],
+  ["γ Del", 20.777, 16.12, 4.27, "Del", "δ Del"],
+  ["δ Del", 20.724, 15.07, 4.43, "Del", "Rotanev"],
+  ["Rotanev", 20.626, 14.60, 3.63, "Del", "ε Del"],
+  ["ε Del", 20.554, 11.30, 4.03, "Del", null],
+  ["β Lac", 22.392, 52.23, 4.43, "Lac", "α Lac"],
+  ["α Lac", 22.522, 50.28, 3.77, "Lac", "4 Lac"],
+  ["4 Lac", 22.508, 49.48, 4.57, "Lac", "5 Lac"],
+  ["5 Lac", 22.800, 47.71, 4.36, "Lac", "6 Lac"],
+  ["6 Lac", 22.926, 43.12, 4.51, "Lac", null],
+  ["Altarf", 8.275, 9.19, 3.52, "Cnc", "Asellus Australis"],
+  ["Asellus Australis", 8.745, 18.15, 3.94, "Cnc", "Asellus Borealis;Acubens"],
+  ["Asellus Borealis", 8.721, 21.47, 4.66, "Cnc", "ι Cnc"],
+  ["Acubens", 8.975, 11.86, 4.25, "Cnc", null],
+  ["ι Cnc", 8.778, 28.76, 4.02, "Cnc", null],
+];
+
+// Faint background stars: fixed-seed LCG, uniform over the sphere's area
+let seed = 20260617;
+const rand = () => (seed = (seed * 1664525 + 1013904223) % 4294967296) / 4294967296;
+const sinFloor = Math.sin((-9.5 * Math.PI) / 180);
+const faint = d3.range(280).map((i) => [
+  `Field ${i + 1}`,
+  rand() * 24,
+  (Math.asin(sinFloor + (1 - sinFloor) * rand()) * 180) / Math.PI,
+  3.9 + rand() * 1.1,
+  null,
+  null,
+]);
+
+const data = [...catalogue, ...faint].map(([star, ra, dec, mag, con, links]) => ({
+  [STAR_ID]: star, [RA]: ra, [DEC]: dec, [MAG]: mag, [CONSTELLATION]: con, [LINKS]: links,
+}));
+
+// Plot: reads only data and the constants above
+// --- Projection: north-polar azimuthal equidistant, edge at the southernmost 10° band
+const stars = data.filter((d) => d[RA] != null && d[DEC] != null && d[MAG] != null);
+const DEC_EDGE = Math.floor((d3.min(stars, (d) => d[DEC]) - 5) / 10) * 10; // horizon ring, a margin below the southernmost star
 const decToR = (dec) => (R * (90 - dec)) / (90 - DEC_EDGE);
 const project = (raHours, dec) => {
   const ang = (raHours / 24) * 2 * Math.PI; // 0h points up, RA winds clockwise
@@ -34,152 +218,30 @@ const project = (raHours, dec) => {
   return [cx + r * Math.sin(ang), cy - r * Math.cos(ang)];
 };
 
-// Apparent magnitude → point radius (brighter = lower mag = larger)
-const MAG_LIMIT = 6.5;
-const MAG_BRIGHT = -1.5;
-const magToRadius = (m) => {
-  const u = Math.max(0, Math.min(1, (MAG_LIMIT - m) / (MAG_LIMIT - MAG_BRIGHT)));
-  return 0.6 + 7.0 * Math.pow(u, 1.5);
-};
+// Apparent magnitude → brightness 0..1 → dot radius (brighter = lower mag = larger)
+const brightness = (m) => Math.max(0, Math.min(1, (MAG_LIMIT - m) / (MAG_LIMIT - MAG_BRIGHT)));
+const magToRadius = (m) => 0.6 + 7.0 * Math.pow(brightness(m), 1.5);
 
-// --- Data: 15 northern constellations [ra(h), dec(deg), mag, label?] ----------
-const cons = [
-  { name: "Ursa Major",
-    stars: { dubhe: [11.062, 61.75, 1.79], merak: [11.030, 56.38, 2.37],
-      phecda: [11.897, 53.69, 2.44], megrez: [12.257, 57.03, 3.31],
-      alioth: [12.900, 55.96, 1.77], mizar: [13.399, 54.93, 2.04],
-      alkaid: [13.792, 49.31, 1.86] },
-    edges: [["dubhe", "merak"], ["merak", "phecda"], ["phecda", "megrez"],
-      ["megrez", "dubhe"], ["megrez", "alioth"], ["alioth", "mizar"],
-      ["mizar", "alkaid"]] },
-  { name: "Ursa Minor",
-    stars: { polaris: [2.530, 89.26, 1.98, "Polaris"], yildun: [17.537, 86.59, 4.36],
-      eps_umi: [16.766, 82.04, 4.23], zeta_umi: [15.734, 77.79, 4.32],
-      eta_umi: [16.291, 75.76, 4.95], pherkad: [15.345, 71.83, 3.00],
-      kochab: [14.845, 74.16, 2.07] },
-    edges: [["polaris", "yildun"], ["yildun", "eps_umi"], ["eps_umi", "zeta_umi"],
-      ["zeta_umi", "eta_umi"], ["eta_umi", "pherkad"], ["pherkad", "kochab"],
-      ["kochab", "zeta_umi"]] },
-  { name: "Cassiopeia",
-    stars: { segin: [1.906, 63.67, 3.35], ruchbah: [1.430, 60.24, 2.68],
-      gamma_cas: [0.945, 60.72, 2.47], schedar: [0.675, 56.54, 2.24],
-      caph: [0.153, 59.15, 2.28] },
-    edges: [["segin", "ruchbah"], ["ruchbah", "gamma_cas"],
-      ["gamma_cas", "schedar"], ["schedar", "caph"]] },
-  { name: "Cepheus",
-    stars: { alderamin: [21.310, 62.59, 2.45], alfirk: [21.477, 70.56, 3.23],
-      gamma_cep: [23.656, 77.63, 3.21], iota_cep: [22.828, 66.20, 3.52],
-      zeta_cep: [22.181, 58.20, 3.35] },
-    edges: [["alderamin", "alfirk"], ["alfirk", "gamma_cep"],
-      ["gamma_cep", "iota_cep"], ["iota_cep", "alderamin"],
-      ["alderamin", "zeta_cep"]] },
-  { name: "Cygnus",
-    stars: { deneb: [20.690, 45.28, 1.25, "Deneb"], sadr: [20.370, 40.26, 2.23],
-      gienah_cyg: [20.770, 33.97, 2.48], delta_cyg: [19.749, 45.13, 2.87],
-      albireo: [19.512, 27.96, 3.18] },
-    edges: [["deneb", "sadr"], ["sadr", "albireo"], ["sadr", "gienah_cyg"],
-      ["sadr", "delta_cyg"]] },
-  { name: "Lyra",
-    stars: { vega: [18.616, 38.78, 0.03, "Vega"], eps_lyr: [18.737, 39.67, 3.90],
-      zeta_lyr: [18.746, 37.60, 4.30], sheliak: [18.835, 33.36, 3.52],
-      sulafat: [18.982, 32.69, 3.25], delta_lyr: [18.908, 36.90, 4.30] },
-    edges: [["vega", "eps_lyr"], ["vega", "zeta_lyr"], ["zeta_lyr", "delta_lyr"],
-      ["delta_lyr", "sulafat"], ["sulafat", "sheliak"], ["sheliak", "zeta_lyr"]] },
-  { name: "Boötes",
-    stars: { arcturus: [14.261, 19.18, -0.05, "Arcturus"], izar: [14.749, 27.07, 2.35],
-      eta_boo: [13.911, 18.40, 2.68], gamma_boo: [14.534, 38.31, 3.00],
-      delta_boo: [15.258, 33.31, 3.46], nekkar: [15.032, 40.39, 3.49] },
-    edges: [["arcturus", "eta_boo"], ["arcturus", "izar"], ["izar", "delta_boo"],
-      ["delta_boo", "nekkar"], ["nekkar", "gamma_boo"], ["gamma_boo", "arcturus"]] },
-  { name: "Corona Borealis",
-    stars: { alphecca: [15.578, 26.71, 2.22], beta_crb: [15.464, 29.11, 3.66],
-      gamma_crb: [15.711, 26.30, 3.81], delta_crb: [15.825, 26.07, 4.59],
-      theta_crb: [15.548, 31.36, 4.14] },
-    edges: [["theta_crb", "beta_crb"], ["beta_crb", "alphecca"],
-      ["alphecca", "gamma_crb"], ["gamma_crb", "delta_crb"]] },
-  { name: "Gemini",
-    stars: { pollux: [7.755, 28.03, 1.14, "Pollux"], castor: [7.577, 31.89, 1.58, "Castor"],
-      alhena: [6.629, 16.40, 1.93], mu_gem: [6.383, 22.51, 2.87],
-      eps_gem: [6.732, 25.13, 3.00], delta_gem: [7.335, 21.98, 3.53] },
-    edges: [["castor", "pollux"], ["castor", "eps_gem"], ["eps_gem", "mu_gem"],
-      ["pollux", "delta_gem"], ["delta_gem", "alhena"]] },
-  { name: "Auriga",
-    stars: { capella: [5.278, 45.998, 0.08, "Capella"], menkalinan: [5.992, 44.95, 1.90],
-      theta_aur: [5.995, 37.21, 2.62], iota_aur: [4.950, 33.17, 2.69],
-      eps_aur: [5.033, 43.82, 3.00] },
-    edges: [["capella", "menkalinan"], ["menkalinan", "theta_aur"],
-      ["theta_aur", "iota_aur"], ["iota_aur", "eps_aur"], ["eps_aur", "capella"]] },
-  { name: "Perseus",
-    stars: { mirfak: [3.405, 49.86, 1.79, "Mirfak"], algol: [3.136, 40.96, 2.12, "Algol"],
-      gamma_per: [3.080, 53.51, 2.93], delta_per: [3.715, 47.79, 3.01],
-      eps_per: [3.964, 40.01, 2.89], zeta_per: [3.902, 31.88, 2.85] },
-    edges: [["gamma_per", "mirfak"], ["mirfak", "delta_per"], ["delta_per", "eps_per"],
-      ["eps_per", "zeta_per"], ["mirfak", "algol"]] },
-  { name: "Andromeda",
-    stars: { alpheratz: [0.140, 29.09, 2.06], delta_and: [0.655, 30.86, 3.27],
-      mirach: [1.162, 35.62, 2.05], almach: [2.065, 42.33, 2.10] },
-    edges: [["alpheratz", "delta_and"], ["delta_and", "mirach"],
-      ["mirach", "almach"]] },
-  { name: "Pegasus",
-    stars: { markab: [23.079, 15.21, 2.48], scheat: [23.063, 28.08, 2.42],
-      algenib: [0.220, 15.18, 2.83] },
-    edges: [["markab", "scheat"], ["scheat", "alpheratz"],
-      ["alpheratz", "algenib"], ["algenib", "markab"]] },
-  { name: "Leo",
-    stars: { regulus: [10.139, 11.97, 1.36, "Regulus"], denebola: [11.818, 14.57, 2.11],
-      algieba: [10.333, 19.84, 2.01], zosma: [11.235, 20.52, 2.56],
-      eps_leo: [9.764, 23.77, 2.97], theta_leo: [11.237, 15.43, 3.33],
-      eta_leo: [10.122, 16.76, 3.48] },
-    edges: [["regulus", "eta_leo"], ["eta_leo", "algieba"], ["algieba", "eps_leo"],
-      ["regulus", "theta_leo"], ["theta_leo", "denebola"], ["denebola", "zosma"],
-      ["zosma", "algieba"]] },
-  { name: "Triangulum",
-    stars: { mothallah: [1.885, 29.58, 3.41], beta_tri: [2.159, 34.99, 3.00],
-      gamma_tri: [2.288, 33.85, 4.01] },
-    edges: [["mothallah", "beta_tri"], ["beta_tri", "gamma_tri"],
-      ["gamma_tri", "mothallah"]] },
-];
-
-// Flatten constellation stars into a lookup + a render list
-const starMap = {};
-const namedStars = [];
-for (const c of cons) {
-  for (const [id, s] of Object.entries(c.stars)) {
-    const [ra, dec, mag, label] = s;
-    const [x, y] = project(ra, dec);
-    starMap[id] = { x, y, mag };
-    namedStars.push({ x, y, mag, label });
-  }
-}
-
-// Constellation stick-figure segments
-const edgeData = [];
-for (const c of cons) {
-  for (const [a, b] of c.edges) {
-    if (starMap[a] && starMap[b]) edgeData.push([starMap[a], starMap[b]]);
-  }
-}
-
-// Constellation labels at the centroid of each star group
-const conLabels = cons.map((c) => {
-  const pts = Object.keys(c.stars).map((id) => starMap[id]);
-  return { name: c.name, x: d3.mean(pts, (p) => p.x), y: d3.mean(pts, (p) => p.y) };
+const dots = stars.map((d) => {
+  const [x, y] = project(d[RA], d[DEC]);
+  return { id: d[STAR_ID], x, y, mag: d[MAG], r: magToRadius(d[MAG]), con: d[CONSTELLATION] };
 });
+const dotById = new Map(dots.map((s) => [s.id, s]));
 
-// --- Faint background field stars (deterministic LCG, area-uniform on disk) ---
-let seed = 20260617;
-const rand = () => (seed = (seed * 1664525 + 1013904223) % 4294967296) / 4294967296;
-const fieldStars = [];
-for (let i = 0; i < 165; i++) {
-  const ang = rand() * 2 * Math.PI;
-  const r = R * Math.sqrt(0.01 + 0.98 * rand());
-  fieldStars.push({
-    x: cx + r * Math.cos(ang),
-    y: cy + r * Math.sin(ang),
-    mag: 3.8 + rand() * 2.6,
-    twinkle: 0.4 + rand() * 0.45,
-  });
+// Stick-figure segments: each link is listed at one of its two stars
+const edges = [];
+for (const d of stars) {
+  for (const to of (d[LINKS] ?? "").split(";").filter(Boolean)) {
+    if (dotById.has(to)) edges.push({ a: dotById.get(d[STAR_ID]), b: dotById.get(to), con: d[CONSTELLATION] });
+  }
 }
+
+// Constellation name anchors: centroid of the stars its figure joins
+const conLabels = d3.groups(edges, (e) => e.con).map(([con, es]) => {
+  const pts = [...new Set(es.flatMap((e) => [e.a, e.b]))];
+  return { name: CON_NAMES[con] ?? con, x: d3.mean(pts, (p) => p.x), y: d3.mean(pts, (p) => p.y) };
+});
+const starLabels = dots.filter((s) => s.con != null && s.mag <= NAME_MAG);
 
 // --- SVG mount ---------------------------------------------------------------
 const svg = d3.select("#container").append("svg").attr("width", width).attr("height", height);
@@ -197,17 +259,16 @@ const merge = glow.append("feMerge");
 merge.append("feMergeNode").attr("in", "b");
 merge.append("feMergeNode").attr("in", "SourceGraphic");
 
-const clip = defs.append("clipPath").attr("id", "disk");
-clip.append("circle").attr("cx", cx).attr("cy", cy).attr("r", R);
+defs.append("clipPath").attr("id", "disk").append("circle").attr("cx", cx).attr("cy", cy).attr("r", R);
 
 // Night-sky sphere
 svg.append("circle").attr("cx", cx).attr("cy", cy).attr("r", R).attr("fill", "url(#sky)");
 
 const inner = svg.append("g").attr("clip-path", "url(#disk)");
 
-// --- Coordinate grid: Dec circles + RA spokes --------------------------------
-const decCircles = [0, 30, 60, 80];
-inner.selectAll("circle.dec").data(decCircles).join("circle")
+// --- Coordinate grid: Dec circles every 30° + RA spokes every 2h --------------
+const decRings = d3.range(Math.ceil(DEC_EDGE / 30) * 30, 90, 30);
+inner.selectAll("circle.dec").data(decRings).join("circle")
   .attr("cx", cx).attr("cy", cy).attr("r", (d) => decToR(d))
   .attr("fill", "none").attr("stroke", GRID_LINE).attr("stroke-width", 1);
 
@@ -219,64 +280,116 @@ inner.selectAll("line.ra").data(raSpokes).join("line")
   .attr("stroke", GRID_LINE).attr("stroke-width", 1);
 
 // --- Constellation stick-figure lines (brand green) --------------------------
-inner.selectAll("line.con").data(edgeData).join("line")
-  .attr("x1", (d) => d[0].x).attr("y1", (d) => d[0].y)
-  .attr("x2", (d) => d[1].x).attr("y2", (d) => d[1].y)
+inner.selectAll("line.con").data(edges).join("line")
+  .attr("x1", (d) => d.a.x).attr("y1", (d) => d.a.y)
+  .attr("x2", (d) => d.b.x).attr("y2", (d) => d.b.y)
   .attr("stroke", LINE).attr("stroke-width", 1.6).attr("stroke-opacity", 0.55)
   .attr("stroke-linecap", "round");
 
-// --- Field stars (faint background) ------------------------------------------
-inner.selectAll("circle.field").data(fieldStars).join("circle")
+// --- Stars: bloom under the brightest, then every dot -------------------------
+inner.selectAll("circle.bloom").data(dots.filter((s) => s.mag < 2.4)).join("circle")
   .attr("cx", (d) => d.x).attr("cy", (d) => d.y)
-  .attr("r", (d) => magToRadius(d.mag))
-  .attr("fill", STAR).attr("fill-opacity", (d) => d.twinkle);
-
-// --- Bright-star bloom + named stars -----------------------------------------
-inner.selectAll("circle.bloom").data(namedStars.filter((s) => s.mag < 2.4)).join("circle")
-  .attr("cx", (d) => d.x).attr("cy", (d) => d.y)
-  .attr("r", (d) => magToRadius(d.mag) * 1.9)
+  .attr("r", (d) => d.r * 1.9)
   .attr("fill", STAR).attr("fill-opacity", 0.35).attr("filter", "url(#glow)");
 
-inner.selectAll("circle.star").data(namedStars).join("circle")
+inner.selectAll("circle.star").data(dots).join("circle")
   .attr("cx", (d) => d.x).attr("cy", (d) => d.y)
-  .attr("r", (d) => magToRadius(d.mag))
-  .attr("fill", STAR);
-
-// --- Constellation name labels (centroids) -----------------------------------
-inner.selectAll("text.con").data(conLabels).join("text")
-  .attr("x", (d) => d.x).attr("y", (d) => d.y - 14)
-  .attr("text-anchor", "middle").attr("fill", CON_LABEL)
-  .style("font-size", "12px").style("font-weight", "500")
-  .style("letter-spacing", "1.5px").style("text-transform", "uppercase")
-  .text((d) => d.name);
-
-// --- Bright-star name labels --------------------------------------------------
-inner.selectAll("text.star").data(namedStars.filter((s) => s.label)).join("text")
-  .attr("x", (d) => d.x + magToRadius(d.mag) + 6).attr("y", (d) => d.y + 4)
-  .attr("fill", STAR_LABEL).style("font-size", "12.5px").style("font-weight", "500")
-  .text((d) => d.label);
+  .attr("r", (d) => d.r)
+  .attr("fill", STAR).attr("fill-opacity", (d) => 0.5 + 0.5 * brightness(d.mag));
 
 // --- Horizon boundary ring ---------------------------------------------------
 svg.append("circle").attr("cx", cx).attr("cy", cy).attr("r", R)
   .attr("fill", "none").attr("stroke", RING).attr("stroke-width", 2);
 
-// --- Graticule tick labels (outside the ring & along the meridian) -----------
-const raLabels = svg.append("g");
+// --- Graticule tick labels ---------------------------------------------------
 raSpokes.forEach((h) => {
   const [x, y] = project(h, DEC_EDGE);
-  const ux = (x - cx) / R;
-  const uy = (y - cy) / R;
-  raLabels.append("text")
-    .attr("x", cx + ux * (R + 22)).attr("y", cy + uy * (R + 22) + 5)
+  svg.append("text")
+    .attr("x", cx + ((x - cx) / R) * (R + 24)).attr("y", cy + ((y - cy) / R) * (R + 24) + 5)
     .attr("text-anchor", "middle").attr("fill", PAGE_TXT)
-    .style("font-size", "13px").text(`${h}h`);
+    .style("font-size", `${FONT}px`).text(`${h}h`);
 });
 
-decCircles.filter((d) => d > 0).forEach((d) => {
-  svg.append("text")
-    .attr("x", cx + 6).attr("y", cy - decToR(d) + 16)
-    .attr("fill", GRID_TXT).style("font-size", "11.5px").text(`+${d}°`);
+// --- Label layout: text moves, stars and lines never do ------------------------
+// Each label takes the free spot nearest its anchor: clear of dots, figure lines
+// and the labels already placed, and inside the sphere.
+const placed = [];
+const linePts = edges.flatMap((e) => {
+  const n = Math.max(2, Math.ceil(Math.hypot(e.b.x - e.a.x, e.b.y - e.a.y) / 4));
+  return d3.range(n + 1).map((i) => [e.a.x + ((e.b.x - e.a.x) * i) / n, e.a.y + ((e.b.y - e.a.y) * i) / n]);
 });
+
+// Cost of a w x h box centred on (x, y), counting only the obstacles in `near`
+const spotCost = (x, y, w, h, near) => {
+  const x0 = x - w / 2, x1 = x + w / 2, y0 = y - h / 2, y1 = y + h / 2;
+  let c = 0;
+  for (const [px, py] of [[x0, y0], [x1, y0], [x0, y1], [x1, y1]]) {
+    if (Math.hypot(px - cx, py - cy) > R - 8) c += 1e5;
+  }
+  for (const s of near.dots) {
+    const dx = s.x - Math.max(x0, Math.min(s.x, x1));
+    const dy = s.y - Math.max(y0, Math.min(s.y, y1));
+    if (Math.hypot(dx, dy) < s.r + 3) c += s.con != null ? 600 : 30;
+  }
+  for (const [px, py] of near.pts) {
+    if (px > x0 - 3 && px < x1 + 3 && py > y0 - 3 && py < y1 + 3) c += 40;
+  }
+  for (const p of placed) {
+    if (x0 < p.x1 && x1 > p.x0 && y0 < p.y1 && y1 > p.y0) c += 2000;
+  }
+  return c;
+};
+
+// Pick the cheapest centre among candidates [x, y, penalty] and reserve its box
+const placeLabel = (node, candidates) => {
+  const w = node.getComputedTextLength() + 6;
+  const h = FONT + 4;
+  const [lx0, lx1] = d3.extent(candidates, (c) => c[0]);
+  const [ly0, ly1] = d3.extent(candidates, (c) => c[1]);
+  const inWindow = (x, y) => x > lx0 - w && x < lx1 + w && y > ly0 - h && y < ly1 + h;
+  const near = {
+    dots: dots.filter((s) => inWindow(s.x, s.y)),
+    pts: linePts.filter(([x, y]) => inWindow(x, y)),
+  };
+  const best = d3.least(candidates, ([x, y, pen]) => spotCost(x, y, w, h, near) + pen);
+  placed.push({ x0: best[0] - w / 2 - 4, x1: best[0] + w / 2 + 4, y0: best[1] - h / 2 - 4, y1: best[1] + h / 2 + 4 });
+  d3.select(node).attr("x", best[0]).attr("y", best[1] + FONT * 0.35);
+};
+
+// --- Dec labels: on their ring, at the free meridian nearest 0h ---------------
+svg.selectAll("text.dec").data(decRings).join("text")
+  .attr("text-anchor", "middle").attr("fill", GRID_TXT).style("font-size", `${FONT}px`)
+  .text((d) => (d > 0 ? `+${d}°` : `${d}°`))
+  .each(function (d) {
+    placeLabel(this, raSpokes.map((h) => [...project(h, d), 3 * Math.min(h, 24 - h)]));
+  });
+
+// --- Bright-star names: beside the star, first free side wins -----------------
+inner.selectAll("text.star").data(starLabels).join("text")
+  .attr("text-anchor", "middle").attr("fill", STAR_LABEL)
+  .style("font-size", `${FONT}px`).style("font-weight", "500")
+  .text((d) => d.id)
+  .each(function (d) {
+    const w = this.getComputedTextLength() + 6;
+    const gx = d.r + 6 + w / 2;
+    const gy = d.r + 14;
+    placeLabel(this, [
+      [d.x + gx, d.y, 0], [d.x - gx, d.y, 4], [d.x, d.y - gy, 8], [d.x, d.y + gy, 12],
+      [d.x + gx, d.y - gy, 16], [d.x - gx, d.y - gy, 20], [d.x + gx, d.y + gy, 24], [d.x - gx, d.y + gy, 28],
+    ]);
+  });
+
+// --- Constellation names: nearest free spot around the centroid ----------------
+inner.selectAll("text.con").data(conLabels).join("text")
+  .attr("text-anchor", "middle").attr("fill", CON_LABEL)
+  .style("font-size", `${FONT}px`).style("font-weight", "500")
+  .style("letter-spacing", "1.5px").style("text-transform", "uppercase")
+  .text((d) => d.name)
+  .each(function (d) {
+    const spots = d3.cross(d3.range(-120, 121, 8), d3.range(-80, 81, 6))
+      .map(([dx, dy]) => [d.x + dx, d.y + dy, 0.6 * Math.hypot(dx, dy)]);
+    placeLabel(this, spots);
+  });
 
 // --- Title -------------------------------------------------------------------
 svg.append("text").attr("x", width / 2).attr("y", 46).attr("text-anchor", "middle")
