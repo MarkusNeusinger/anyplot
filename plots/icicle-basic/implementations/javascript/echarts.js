@@ -111,16 +111,16 @@ const renderItem = (params, api) => {
   return {
     type: "rect",
     shape: { x: corner[0] + GAP / 2, y: corner[1] + GAP / 2, width, height },
-    style: {
-      fill,
-      text: showLabel ? name : undefined,
-      textFill: textColorFor(fill),
-      textPosition: "insideLeft",
-      textDistance: LABEL_PAD,
-      textVerticalAlign: "middle",
-      fontSize: LABEL_SIZE,
-      fontFamily: LABEL_FONT,
-      fontWeight: 500,
+    style: { fill },
+    textConfig: { position: "insideLeft", distance: LABEL_PAD },
+    textContent: {
+      style: {
+        text: showLabel ? name : "",
+        fill: textColorFor(fill),
+        fontSize: LABEL_SIZE,
+        fontFamily: LABEL_FONT,
+        fontWeight: 500,
+      },
     },
   };
 };
