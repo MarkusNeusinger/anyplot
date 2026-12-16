@@ -12,48 +12,45 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/biplot-pc
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/biplot-pca/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/biplot-pca/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/biplot-pca/javascript/echarts/plot-dark.html
-quality_score: 82
+quality_score: 80
 review:
   strengths:
   - 'Correlation biplot done properly: loadings = eigenvector × sqrt(eigenvalue),
     one common scale factor, round dashed correlation circle centered on the origin'
-  - ECharts `lines` series with arrow symbols draws the loading vectors in data coordinates
-  - Equal ±5 PC1/PC2 ranges with round ticks on a square canvas keep vector angles
-    meaningful
-  - PC signs oriented from the data so Line A reads on positive PC1 and Line B on
-    positive PC2
+  - ECharts `lines` series with symbol ['none','arrow'] draws the loading vectors
+    as true arrows in data coordinates
+  - Equal ±5 PC1/PC2 ranges on a square grid keep vector angles meaningful
   - Imprint palette identical across themes with theme-correct chrome; all text legible
     in both renders
   weaknesses:
   - 'VQ-02, SC-02 (both): the label chips of ''Pressure'', ''Humidity'' and ''Vibration''
     are drawn over their own arrowheads, which are almost entirely hidden, so three
-    of five loading vectors read as plain lines → labels placed beyond the arrow tip,
+    of five loading vectors read as plain lines → names placed beyond the arrow tip,
     clear of the head. Likely cause: label distance [cos·34, −sin·34] with default
-    center alignment puts the chip back over the tip for steep angles.'
+    center alignment puts the chip back over the tip.'
   - 'VQ-02 (both): the page-colored label chips of ''Vibration'' and ''Temperature''
     cover two score points (a Line B point near PC1 −3.6, PC2 −0.85, a Line A point
-    near PC1 4.3, PC2 0.8) → no opaque chip over data marks (transparent label background
-    or a thin halo). Likely cause: label backgroundColor: t.pageBg with padding [3,
-    6].'
+    near PC1 4.3, PC2 0.8) → no opaque chip over data marks (a thin text halo instead).
+    Likely cause: label backgroundColor: t.pageBg with padding [3, 6].'
   - 'VQ-05 (both): about 190 px of empty band between the legend and the plot top
-    → bring the plot up to about grid.top 130 (−60 CSS px). Likely cause: grid top:
-    190 with legend top: 84.'
-  - 'SC-04 (both): the dashed correlation circle has no key or label → name it (a
-    legend entry or a direct label such as ''r = 1''). Likely cause: the circle line
-    series has no name and is not in legend.data.'
+    → plot top at about grid.top 130 (−60 CSS px). Likely cause: grid top: 190 with
+    legend top: 84.'
+  - 'SC-04 (both): the dashed correlation circle has no key or label → a legend entry
+    or a direct label such as ''r = 1''. Likely cause: the circle line series has
+    no name and is not in legend.data.'
   - 'Suggestion: hover tooltips for the loading arrows (their PC1/PC2 loadings) would
     add value in the HTML view.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, square 2400x2400.
-      Chrome: title 'biplot-pca · javascript · echarts · anyplot.ai' centered in dark ink; legend Line A / Line B / Line C; axis names 'PC1 (63.1%)' and 'PC2 (34.5%)'; tick labels at -5, -4, -2, 0, 2, 4, 5; subtle grid; dimmed origin cross-hair. All readable. An empty band of about 190 px separates legend and plot top.
-      Data: 90 score points, Line A #009E73, Line B #C475FD, Line C #4467A3 at 0.75 opacity with page-colored outline; five dark-ink loading arrows from the origin with bold labels on page-colored chips and a dashed correlation circle. The chips of 'Pressure', 'Humidity' and 'Vibration' sit on top of their own arrowheads, which are almost entirely hidden; the 'Vibration' chip also hides a Line B point and the 'Temperature' chip a Line A point.
+      Chrome: title 'biplot-pca · javascript · echarts · anyplot.ai' centered in dark ink; legend Line A / Line B / Line C; axis names 'PC1 (63.1%)' and 'PC2 (34.5%)'; ticks -5, -4, -2, 0, 2, 4, 5; subtle grid, dimmed origin cross-hair. All readable. An empty band of about 190 px separates legend and plot top.
+      Data: 90 score points, Line A #009E73, Line B #C475FD, Line C #4467A3 at 0.75 opacity with page-colored outline; five dark-ink loading arrows from the origin with bold names on page-colored chips; dashed correlation circle without a key. The chips of 'Pressure', 'Humidity' and 'Vibration' sit over their own arrowheads; the 'Vibration' chip hides a Line B point and the 'Temperature' chip a Line A point.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, legend, axis names and ticks in light ink, subtle grid; no dark-on-dark text.
-      Data: group colors identical to the light render; arrows and labels in light ink; the same three arrowheads hidden under their dark label chips.
+      Chrome: title, legend, axis names and ticks in light ink; subtle grid; no dark-on-dark text.
+      Data: group colors identical to the light render; arrows and names in light ink on dark chips; the same three arrowheads hidden.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -65,24 +62,23 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All font sizes set explicitly (title 24, axis names 17, ticks 14,
-          legend 15, arrow labels 16 bold, CSS px at 2x); every text readable in both
-          themes
+        comment: All sizes set explicitly (title 24, axis names 17, ticks 14, legend
+          15, arrow labels 16 bold, CSS px at 2x); every text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 3
         max: 6
         passed: false
-        comment: Label chips of 'Pressure', 'Humidity' and 'Vibration' are drawn over
-          their own arrowheads, and the 'Vibration' and 'Temperature' chips cover
-          two score points (defect lines)
+        comment: Label chips of 'Pressure', 'Humidity' and 'Vibration' sit over their
+          own arrowheads, and the 'Vibration' and 'Temperature' chips cover two score
+          points (defect lines)
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 90 points at symbolSize 16 with opacity 0.75 and a page-colored outline;
-          arrows 2.5 px with 14 px heads; legend dots match the marks in both themes
+        comment: 90 points at symbolSize 16, opacity 0.75, page-colored outline; legend
+          dots match the marks in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -94,24 +90,25 @@ review:
         name: Layout & Canvas
         score: 3
         max: 4
-        passed: true
-        comment: Square canvas used well overall, but a ~190 px empty band sits between
-          the legend and the plot top (defect line)
+        passed: false
+        comment: Square canvas used well overall, but an empty band of about 190 px
+          separates the legend from the plot top (defect line)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'PC1 (63.1%) and PC2 (34.5%): component names with variance explained'
+        comment: 'PC1 (63.1%) and PC2 (34.5%): component names with variance explained,
+          the spec''s own format'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Line A #009E73, Line B #C475FD, Line C #4467A3 identical in both
-          renders; #FAF8F1 / #1A1A17 backgrounds; ink-token arrows and text flip correctly'
+        comment: 'Line A #009E73, Line B #C475FD, Line C #4467A3, identical in both
+          renders; #FAF8F1 / #1A1A17 backgrounds; ink tokens flip correctly'
     design_excellence:
-      score: 11
+      score: 10
       max: 20
       items:
       - id: DE-01
@@ -120,25 +117,25 @@ review:
         max: 8
         passed: true
         comment: 'Beyond baseline: bold arrow labels set apart from regular ticks,
-          dimmed (0.35) origin cross-hair, quiet dashed correlation circle in inkSoft'
+          arrows in full ink above translucent score points, quiet dashed circle in
+          inkSoft'
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 2
         max: 6
         passed: true
-        comment: 'Beyond baseline: axis ticks removed, origin axis lines dimmed so
-          the vectors lead, legend curated to the three score groups'
+        comment: 'Ticks removed and origin dimmed, but opaque label chips sit over
+          three arrowheads: the style-guide baseline, nothing beyond it'
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: 'Data built from two latent factors so each production line separates
-          along a named variable direction, and PC signs oriented so Line A reads
-          positive PC1 and Line B positive PC2: the group split and its drivers read
-          together'
+        comment: Data built from two latent factors so each production line separates
+          along named variable directions, and PC signs oriented so Line A reads on
+          +PC1 and Line B on +PC2
     spec_compliance:
-      score: 13
+      score: 12
       max: 15
       items:
       - id: SC-01
@@ -146,20 +143,22 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct PCA biplot: scores as points plus loading vectors'
+        comment: 'Correct PCA biplot: scores as points plus loading arrows from the
+          origin'
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 2
         max: 4
-        passed: true
-        comment: Three of five arrows (Pressure, Humidity, Vibration) lose their arrowheads
-          under the label chips, so they read as plain lines (defect line)
+        passed: false
+        comment: Three of five arrows (Pressure, Humidity, Vibration) lose their heads
+          under the label chips and read as plain lines (defect line)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: PC1/PC2 mapped correctly with equal ±5 ranges and round ticks
+        comment: PC1/PC2 mapped correctly, equal ±5 ranges keep angles true, marks
+          at their computed scores, round ticks
       - id: SC-04
         name: Title & Legend
         score: 2
@@ -176,25 +175,25 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Positively correlated (Temperature/Pressure), negatively correlated
-          (Temperature/Vibration, Humidity/Throughput) and near-orthogonal variables,
-          three separable but overlapping groups, an outlier near (-2.4, -4.1)
+        comment: Positively correlated (Temperature/Pressure), opposed (Temperature/Vibration,
+          Humidity/Throughput) and near-orthogonal variables; three separable but
+          overlapping groups; one outlier near (-2.4, -4.1)
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
         comment: Neutral manufacturing process-quality scenario with real variable
-          names
+          names and production lines
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
         comment: 'Checked: PC1 63.1% + PC2 34.5% = 97.6%, consistent with five variables
-          generated from two latent factors plus small noise; Vibration opposes Temperature
-          and Throughput opposes Humidity as the generator''s signs dictate; standardized
-          scores within about ±4.3'
+          from two latent factors plus small noise; Vibration opposes Temperature
+          and Throughput opposes Humidity as the generator signs dictate; correlation
+          loadings stay inside the r = 1 circle'
     code_quality:
       score: 10
       max: 10
@@ -204,9 +203,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Top to bottom: columns, data block, PCA, layout, chart; short math
-          helpers (matVecMul, dot, powerIteration) above first use; makeLcg is the
-          allowed seeded generator'
+        comment: 'Top to bottom: data, PCA, layout, chart; short math helpers (matVecMul,
+          dot, powerIteration) above first use; makeLcg is the allowed seeded generator'
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -242,27 +240,26 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Scatter series per group plus a `lines` series in cartesian2d holding
-          the loading vectors with per-datum label options; tokens threaded through
-          option chrome
+        comment: Scatter series per group plus a `lines` series in cartesian2d whose
+          data items carry per-datum label options
       - id: LM-02
         name: Distinctive Features
         score: 3
         max: 5
         passed: true
-        comment: ECharts `lines` series with symbol ['none','arrow'] draws true arrow
-          vectors in data coordinates; item tooltip formatter for scores in the HTML
+        comment: ECharts `lines` series with symbol ['none','arrow'] draws true vectors
+          in data coordinates; item tooltip formatter for scores in the HTML
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-567e6a01f7
   last_kept:
-    pr: 20820
-    code: regression
-    note: '#20820 was kept because the review found it worse than the live version
-      here: Axis limits grew from ±5 with round end ticks to ±5.4, giving non-round
-      end tick labels −5.4/5.4 and more empty room past the data (both axes'' end
-      ticks and the top and right of the plot, both renders. Keep these as the live
-      version has them.'
+    pr: 22379
+    code: criterion_below
+    note: '#22379 was kept because it scored below the live version''s re-score on
+      these criteria: VQ-03 5 < 6: 90 points at symbolSize 16, opacity 0.75, page-colored
+      outline suit the density; the correlation-circle legend glyph is a solid line
+      with a hollow circle, not the dashed line it explains. Do not score lower than
+      the live version on them.'
 impl_tags:
   dependencies: []
   techniques:
