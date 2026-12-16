@@ -6,15 +6,16 @@
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data --------------------------------------------------------------------
-// Confusion matrix for a 6-class wildlife-camera species classifier. Each row
-// is 100 held-out test images of the true species; columns are the model's
-// predicted species. Counts are single-polarity (0-100) -> imprint_seq.
+// Columns: set these to your data's column names
+const TRUE_SPECIES = "True Species"; // role: y
+const PRED_SPECIES = "Predicted Species"; // role: x
+const COUNT = "Test images"; // role: value
+
+// Data: confusion matrix of a 6-class wildlife-camera species classifier. Each
+// true species has 100 held-out test images; errors concentrate on similar
+// pairs (Cat/Dog, Bird/Rabbit, Dog/Horse).
 const species = ["Cat", "Dog", "Bird", "Fish", "Rabbit", "Horse"];
-const N = species.length;
-// Off-diagonal noise concentrates on visually/behaviorally similar pairs
-// (Cat<->Dog, Bird<->Rabbit, Dog<->Horse) rather than dissimilar species.
-const matrix = [
+const counts = [
   [86, 9, 1, 0, 3, 1],
   [11, 82, 0, 0, 2, 5],
   [1, 1, 93, 0, 3, 2],
@@ -22,131 +23,104 @@ const matrix = [
   [4, 3, 2, 0, 87, 4],
   [2, 6, 0, 1, 3, 88],
 ];
+const data = species.flatMap((trueName, r) =>
+  species.map((predName, c) => ({
+    [TRUE_SPECIES]: trueName,
+    [PRED_SPECIES]: predName,
+    [COUNT]: counts[r][c],
+  })),
+);
 
-// --- imprint_seq interpolation (brand green -> blue) --------------------------
-function hexToRgb(hex) {
-  const h = hex.replace("#", "");
-  return [
-    parseInt(h.slice(0, 2), 16),
-    parseInt(h.slice(2, 4), 16),
-    parseInt(h.slice(4, 6), 16),
-  ];
-}
-const SEQ_LO = hexToRgb(t.seq[0]);
-const SEQ_HI = hexToRgb(t.seq[1]);
-function seqRgb(ratio) {
-  const u = Math.max(0, Math.min(1, ratio));
-  return [0, 1, 2].map((i) => Math.round(SEQ_LO[i] + (SEQ_HI[i] - SEQ_LO[i]) * u));
-}
+// Plot: reads only data and the constants above
+const rows = [...new Set(data.map((d) => d[TRUE_SPECIES]))];
+const cols = [...new Set(data.map((d) => d[PRED_SPECIES]))];
+const cellValue = (r, c) =>
+  data.find((d) => d[TRUE_SPECIES] === r && d[PRED_SPECIES] === c)?.[COUNT] ?? null;
 
-// WCAG relative luminance -> pick fixed dark/light annotation text so each
-// cell's number stays readable regardless of how saturated its fill is. Data
-// colors are identical in both themes, so the text color choice is too.
-const TEXT_ON_DARK_FILL = "#F0EFE8";
-const TEXT_ON_LIGHT_FILL = "#1A1A17";
-function relativeLuminance([r, g, b]) {
-  const lin = [r, g, b].map((c) => {
-    const s = c / 255;
+// Colour domain 0..SCALE_MAX shared by the cells and the colour bar: SCALE_MAX
+// is the size of one row's test set (the largest row total in the data).
+const SCALE_MAX = Math.max(
+  ...rows.map((r) => cols.reduce((sum, c) => sum + (cellValue(r, c) ?? 0), 0)),
+);
+
+// Colour at v (0..1) along the theme's [position, hex] imprint_seq field stops
+const rampAt = (stops, v) => {
+  if (!Number.isFinite(v)) return "transparent";
+  const x = Math.min(1, Math.max(0, v));
+  const i = Math.max(1, stops.findIndex(([p]) => p >= x));
+  const [[p0, c0], [p1, c1]] = [stops[i - 1], stops[i]];
+  const f = (x - p0) / (p1 - p0);
+  const ch = (c, k) => parseInt(c.slice(1 + 2 * k, 3 + 2 * k), 16);
+  return (
+    "#" +
+    [0, 1, 2]
+      .map((k) =>
+        Math.round(ch(c0, k) + (ch(c1, k) - ch(c0, k)) * f)
+          .toString(16)
+          .padStart(2, "0"),
+      )
+      .join("")
+  );
+};
+const fillAt = (value) => (value == null ? "transparent" : rampAt(t.seqFields, value / SCALE_MAX));
+
+// WCAG relative luminance picks dark or light annotation text per cell fill
+const luminance = (hex) => {
+  const lin = [0, 1, 2].map((k) => {
+    const s = parseInt(hex.slice(1 + 2 * k, 3 + 2 * k), 16) / 255;
     return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
   });
   return 0.2126 * lin[0] + 0.7152 * lin[1] + 0.0722 * lin[2];
-}
-function textColorFor(rgb) {
-  return relativeLuminance(rgb) > 0.42 ? TEXT_ON_LIGHT_FILL : TEXT_ON_DARK_FILL;
-}
+};
+const textOn = (hex) => (luminance(hex) > 0.4 ? "#1A1A17" : "#F0EFE8");
 
 const FONT_STACK =
   '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif';
 
-// --- Custom Chart.js plugin ----------------------------------------------------
-// Paints heatmap cells, writes per-cell counts, outlines the diagonal (correct
-// predictions), and renders a vertical colorbar in the right-side padding
-// reserved via options.layout.padding.
-const CELL_GAP = 3;
-const CELL_RADIUS = 6;
+// One stacked unit-width bar segment per cell: a dataset per predicted species,
+// a bar per true species. The page-coloured border cuts the gutters, and the
+// correct-prediction diagonal gets an ink border.
+const datasets = cols.map((c) => ({
+  label: c,
+  data: rows.map(() => 1),
+  backgroundColor: rows.map((r) => fillAt(cellValue(r, c))),
+  borderColor: rows.map((r) => (r === c ? t.ink : t.pageBg)),
+  borderWidth: 4,
+  borderRadius: 8,
+  borderSkipped: false,
+  categoryPercentage: 1,
+  barPercentage: 1,
+  stack: "cells",
+}));
 
-const heatmapPainter = {
-  id: "heatmap-annotated-painter",
-  beforeDatasetsDraw(chart) {
-    const { ctx, chartArea } = chart;
-    const { left, right, top, bottom } = chartArea;
-    const cellW = (right - left) / N;
-    const cellH = (bottom - top) / N;
-
-    // Inset rounded-rect cells (small gap between cells) rather than an
-    // edge-to-edge flat fill, so the fill itself carries visual refinement.
-    for (let r = 0; r < N; r++) {
-      for (let c = 0; c < N; c++) {
-        const [rr, gg, bb] = seqRgb(matrix[r][c] / 100);
-        ctx.fillStyle = `rgb(${rr},${gg},${bb})`;
-        ctx.beginPath();
-        ctx.roundRect(
-          left + c * cellW + CELL_GAP / 2,
-          top + r * cellH + CELL_GAP / 2,
-          cellW - CELL_GAP,
-          cellH - CELL_GAP,
-          CELL_RADIUS,
-        );
-        ctx.fill();
-      }
-    }
-
-    // Diagonal outline — correctly classified samples, the natural focal
-    // structure of a confusion matrix.
-    ctx.save();
-    ctx.strokeStyle = t.ink;
-    ctx.lineWidth = 3;
-    for (let i = 0; i < N; i++) {
-      ctx.beginPath();
-      ctx.roundRect(
-        left + i * cellW + CELL_GAP / 2 + 1.5,
-        top + i * cellH + CELL_GAP / 2 + 1.5,
-        cellW - CELL_GAP - 3,
-        cellH - CELL_GAP - 3,
-        CELL_RADIUS,
-      );
-      ctx.stroke();
-    }
-    ctx.restore();
-  },
+// Count in every cell, plus a colour bar in the reserved right-hand padding
+const annotations = {
+  id: "cell-counts-and-colorbar",
   afterDatasetsDraw(chart) {
     const { ctx, chartArea, width } = chart;
-    const { left, right, top, bottom } = chartArea;
-    const cellW = (right - left) / N;
-    const cellH = (bottom - top) / N;
+    const { right, top, bottom } = chartArea;
 
-    // Per-cell annotations, contrast picked from the fill's own luminance.
     ctx.save();
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     ctx.font = `600 26px ${FONT_STACK}`;
-    for (let r = 0; r < N; r++) {
-      for (let c = 0; c < N; c++) {
-        ctx.fillStyle = textColorFor(seqRgb(matrix[r][c] / 100));
-        ctx.fillText(
-          String(matrix[r][c]),
-          left + (c + 0.5) * cellW,
-          top + (r + 0.5) * cellH,
-        );
-      }
-    }
+    cols.forEach((c, ci) => {
+      chart.getDatasetMeta(ci).data.forEach((bar, ri) => {
+        const v = cellValue(rows[ri], c);
+        if (v == null) return;
+        ctx.fillStyle = textOn(fillAt(v));
+        ctx.fillText(String(v), (bar.x + bar.base) / 2, bar.y);
+      });
+    });
     ctx.restore();
 
-    // Colorbar — vertical gradient in the right-side padding.
-    const cbGap = 40;
+    const cbLeft = right + 40;
     const cbW = 28;
-    const cbLeft = right + cbGap;
-    const cbTop = top;
-    const cbBottom = bottom;
-    const cbH = cbBottom - cbTop;
-
-    const [hiR, hiG, hiB] = seqRgb(1);
-    const [loR, loG, loB] = seqRgb(0);
-    const grad = ctx.createLinearGradient(0, cbTop, 0, cbBottom);
-    grad.addColorStop(0, `rgb(${hiR},${hiG},${hiB})`);
-    grad.addColorStop(1, `rgb(${loR},${loG},${loB})`);
+    const cbH = bottom - top;
+    const grad = ctx.createLinearGradient(0, top, 0, bottom);
+    t.seqFields.forEach(([p, hex]) => grad.addColorStop(1 - p, hex));
     ctx.fillStyle = grad;
-    ctx.fillRect(cbLeft, cbTop, cbW, cbH);
+    ctx.fillRect(cbLeft, top, cbW, cbH);
 
     ctx.save();
     ctx.font = `400 16px ${FONT_STACK}`;
@@ -155,13 +129,13 @@ const heatmapPainter = {
     ctx.lineWidth = 1;
     ctx.textAlign = "left";
     ctx.textBaseline = "middle";
-    for (const v of [100, 75, 50, 25, 0]) {
-      const y = cbTop + (1 - v / 100) * cbH;
+    for (const f of [1, 0.75, 0.5, 0.25, 0]) {
+      const y = top + (1 - f) * cbH;
       ctx.beginPath();
       ctx.moveTo(cbLeft + cbW, y);
       ctx.lineTo(cbLeft + cbW + 6, y);
       ctx.stroke();
-      ctx.fillText(String(v), cbLeft + cbW + 12, y);
+      ctx.fillText(String(Math.round(f * SCALE_MAX)), cbLeft + cbW + 12, y);
     }
     ctx.restore();
 
@@ -170,29 +144,26 @@ const heatmapPainter = {
     ctx.font = `500 18px ${FONT_STACK}`;
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.translate(width - 16, (cbTop + cbBottom) / 2);
+    ctx.translate(width - 16, (top + bottom) / 2);
     ctx.rotate(Math.PI / 2);
-    ctx.fillText("Test images (of 100)", 0, 0);
+    ctx.fillText(`${COUNT} (of ${SCALE_MAX})`, 0, 0);
     ctx.restore();
   },
 };
 
-// --- Mount ---------------------------------------------------------------------
 const canvas = document.createElement("canvas");
 document.getElementById("container").appendChild(canvas);
 
-// --- Chart -----------------------------------------------------------------
-// scatter base purely for axis layout (no points drawn); cells, annotations,
-// and colorbar are rendered by heatmapPainter against the resolved chartArea.
 const TITLE =
   "Wildlife-camera Species Classifier · heatmap-annotated · javascript · chartjs · anyplot.ai";
 const TITLE_FONT = TITLE.length > 67 ? Math.max(15, Math.round((22 * 67) / TITLE.length)) : 22;
 
 new Chart(canvas, {
-  type: "scatter",
-  data: { datasets: [{ data: [], pointRadius: 0 }] },
-  plugins: [heatmapPainter],
+  type: "bar",
+  data: { labels: rows, datasets },
+  plugins: [annotations],
   options: {
+    indexAxis: "y",
     responsive: true,
     maintainAspectRatio: false,
     animation: false,
@@ -210,40 +181,27 @@ new Chart(canvas, {
     },
     scales: {
       x: {
-        type: "linear",
-        min: -0.5,
-        max: N - 0.5,
+        stacked: true,
+        min: 0,
+        max: cols.length,
         position: "bottom",
-        offset: false,
         afterBuildTicks: (axis) => {
-          axis.ticks = Array.from({ length: N }, (_, i) => ({ value: i }));
+          axis.ticks = cols.map((_, i) => ({ value: i + 0.5 }));
         },
         ticks: {
           color: t.inkSoft,
           font: { size: 18 },
           autoSkip: false,
-          callback: (v) => (Number.isInteger(v) && v >= 0 && v < N ? species[v] : ""),
+          callback: (v) => cols[Math.floor(v)],
         },
-        title: { display: true, text: "Predicted Species", color: t.ink, font: { size: 20 } },
+        title: { display: true, text: PRED_SPECIES, color: t.ink, font: { size: 20 } },
         grid: { display: false },
         border: { display: false },
       },
       y: {
-        type: "linear",
-        min: -0.5,
-        max: N - 0.5,
-        reverse: true,
-        offset: false,
-        afterBuildTicks: (axis) => {
-          axis.ticks = Array.from({ length: N }, (_, i) => ({ value: i }));
-        },
-        ticks: {
-          color: t.inkSoft,
-          font: { size: 18 },
-          autoSkip: false,
-          callback: (v) => (Number.isInteger(v) && v >= 0 && v < N ? species[v] : ""),
-        },
-        title: { display: true, text: "True Species", color: t.ink, font: { size: 20 } },
+        stacked: true,
+        ticks: { color: t.inkSoft, font: { size: 18 }, autoSkip: false },
+        title: { display: true, text: TRUE_SPECIES, color: t.ink, font: { size: 20 } },
         grid: { display: false },
         border: { display: false },
       },
