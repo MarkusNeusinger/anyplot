@@ -1,95 +1,110 @@
 // anyplot.ai
 // line-yield-curve: Yield Curve (Interest Rate Term Structure)
-// Library: highcharts 12.6.0 | JavaScript 22.23.3
-// Quality: 84/100 | Updated: 2026-10-09
+// Library: highcharts 13.1.1 | JavaScript 22.23.5
+// Quality: 84/100 | Updated: 2026-12-16
 
 //# anyplot-orientation: landscape
 
 const theme = window.ANYPLOT_THEME;
 const t = window.ANYPLOT_TOKENS;
 
-// U.S. Treasury yield curve snapshots (maturity years → annualized yield %)
-const matValues = [0.083, 0.25, 0.5, 1, 2, 3, 5, 7, 10, 20, 30];
-const matLabels  = ["1M", "3M", "6M", "1Y", "2Y", "3Y", "5Y", "7Y", "10Y", "20Y", "30Y"];
+// Columns: set these to your data's column names
+const DATE = "Date";  // role: date
+const MATURITY = "Maturity";  // role: maturity
+const MATURITY_YEARS = "Maturity (years)";  // role: maturity_years
+const YIELD_PCT = "Yield (%)";  // role: yield_pct
 
-// Log-transform x-positions for proper time spacing on a linear axis
-// (equivalent to a log axis, but avoids Highcharts' auto label-culling on log axes)
-const logX = matValues.map((v) => Math.log10(v) * 10);
-// logX ≈ [-10.8, -6.0, -3.0, 0.0, 3.0, 4.8, 7.0, 8.5, 10.0, 13.0, 14.8]
+// Constants
+const SHORT_END_YEARS = 2; // the inversion band covers maturities up to here
 
-// Three historical U.S. Treasury snapshots showing different curve shapes
-const jan2021 = [0.05, 0.04, 0.05, 0.07, 0.13, 0.21, 0.46, 0.73, 1.07, 1.63, 1.83]; // Normal
-const nov2022 = [3.42, 4.32, 4.60, 4.75, 4.57, 4.43, 4.13, 4.01, 3.96, 4.13, 3.93]; // Inverted
-const jun2024 = [5.27, 5.37, 5.38, 5.10, 4.73, 4.48, 4.31, 4.30, 4.28, 4.52, 4.41]; // Flat
+// Data: U.S. Treasury yield curve snapshots (one row per date and maturity)
+const data = [
+  { [DATE]: "2021-01-04", [MATURITY]: "1M", [MATURITY_YEARS]: 0.083, [YIELD_PCT]: 0.05 },
+  { [DATE]: "2021-01-04", [MATURITY]: "3M", [MATURITY_YEARS]: 0.25, [YIELD_PCT]: 0.04 },
+  { [DATE]: "2021-01-04", [MATURITY]: "6M", [MATURITY_YEARS]: 0.5, [YIELD_PCT]: 0.05 },
+  { [DATE]: "2021-01-04", [MATURITY]: "1Y", [MATURITY_YEARS]: 1, [YIELD_PCT]: 0.07 },
+  { [DATE]: "2021-01-04", [MATURITY]: "2Y", [MATURITY_YEARS]: 2, [YIELD_PCT]: 0.13 },
+  { [DATE]: "2021-01-04", [MATURITY]: "3Y", [MATURITY_YEARS]: 3, [YIELD_PCT]: 0.21 },
+  { [DATE]: "2021-01-04", [MATURITY]: "5Y", [MATURITY_YEARS]: 5, [YIELD_PCT]: 0.46 },
+  { [DATE]: "2021-01-04", [MATURITY]: "7Y", [MATURITY_YEARS]: 7, [YIELD_PCT]: 0.73 },
+  { [DATE]: "2021-01-04", [MATURITY]: "10Y", [MATURITY_YEARS]: 10, [YIELD_PCT]: 1.07 },
+  { [DATE]: "2021-01-04", [MATURITY]: "20Y", [MATURITY_YEARS]: 20, [YIELD_PCT]: 1.63 },
+  { [DATE]: "2021-01-04", [MATURITY]: "30Y", [MATURITY_YEARS]: 30, [YIELD_PCT]: 1.83 },
+  { [DATE]: "2022-11-07", [MATURITY]: "1M", [MATURITY_YEARS]: 0.083, [YIELD_PCT]: 3.42 },
+  { [DATE]: "2022-11-07", [MATURITY]: "3M", [MATURITY_YEARS]: 0.25, [YIELD_PCT]: 4.32 },
+  { [DATE]: "2022-11-07", [MATURITY]: "6M", [MATURITY_YEARS]: 0.5, [YIELD_PCT]: 4.6 },
+  { [DATE]: "2022-11-07", [MATURITY]: "1Y", [MATURITY_YEARS]: 1, [YIELD_PCT]: 4.75 },
+  { [DATE]: "2022-11-07", [MATURITY]: "2Y", [MATURITY_YEARS]: 2, [YIELD_PCT]: 4.57 },
+  { [DATE]: "2022-11-07", [MATURITY]: "3Y", [MATURITY_YEARS]: 3, [YIELD_PCT]: 4.43 },
+  { [DATE]: "2022-11-07", [MATURITY]: "5Y", [MATURITY_YEARS]: 5, [YIELD_PCT]: 4.13 },
+  { [DATE]: "2022-11-07", [MATURITY]: "7Y", [MATURITY_YEARS]: 7, [YIELD_PCT]: 4.01 },
+  { [DATE]: "2022-11-07", [MATURITY]: "10Y", [MATURITY_YEARS]: 10, [YIELD_PCT]: 3.96 },
+  { [DATE]: "2022-11-07", [MATURITY]: "20Y", [MATURITY_YEARS]: 20, [YIELD_PCT]: 4.13 },
+  { [DATE]: "2022-11-07", [MATURITY]: "30Y", [MATURITY_YEARS]: 30, [YIELD_PCT]: 3.93 },
+  { [DATE]: "2006-12-29", [MATURITY]: "1M", [MATURITY_YEARS]: 0.083, [YIELD_PCT]: 5.01 },
+  { [DATE]: "2006-12-29", [MATURITY]: "3M", [MATURITY_YEARS]: 0.25, [YIELD_PCT]: 5.02 },
+  { [DATE]: "2006-12-29", [MATURITY]: "6M", [MATURITY_YEARS]: 0.5, [YIELD_PCT]: 5.0 },
+  { [DATE]: "2006-12-29", [MATURITY]: "1Y", [MATURITY_YEARS]: 1, [YIELD_PCT]: 4.94 },
+  { [DATE]: "2006-12-29", [MATURITY]: "2Y", [MATURITY_YEARS]: 2, [YIELD_PCT]: 4.82 },
+  { [DATE]: "2006-12-29", [MATURITY]: "3Y", [MATURITY_YEARS]: 3, [YIELD_PCT]: 4.76 },
+  { [DATE]: "2006-12-29", [MATURITY]: "5Y", [MATURITY_YEARS]: 5, [YIELD_PCT]: 4.72 },
+  { [DATE]: "2006-12-29", [MATURITY]: "7Y", [MATURITY_YEARS]: 7, [YIELD_PCT]: 4.72 },
+  { [DATE]: "2006-12-29", [MATURITY]: "10Y", [MATURITY_YEARS]: 10, [YIELD_PCT]: 4.71 },
+  { [DATE]: "2006-12-29", [MATURITY]: "20Y", [MATURITY_YEARS]: 20, [YIELD_PCT]: 4.85 },
+  { [DATE]: "2006-12-29", [MATURITY]: "30Y", [MATURITY_YEARS]: 30, [YIELD_PCT]: 4.82 },
+];
 
-const toPoints = (yields) => logX.map((lx, i) => ({ x: lx, y: yields[i] }));
+// Plot: reads only data and the constants above
+const dates = [...new Set(data.map((d) => d[DATE]))];
+// Log-transformed x positions give true time spacing on a linear axis
+// (avoids Highcharts' label culling on log axes)
+const logX = (d) => Math.log10(d[MATURITY_YEARS]) * 10;
+const labelAt = new Map(data.map((d) => [logX(d), d[MATURITY]]));
+const tickXs = [...labelAt.keys()].sort((a, b) => a - b);
+const bandEnd = Math.max(...data.filter((d) => d[MATURITY_YEARS] <= SHORT_END_YEARS).map(logX));
 
-// Title length = 84 chars → fontSize = round(22 * 67 / 84) = 18px
 Highcharts.chart("container", {
-  chart: {
-    type: "line",
-    backgroundColor: "transparent",
-    animation: false,
-    style: { fontFamily: "inherit" }
-  },
+  palette: { colorScheme: t.theme },
+  chart: { type: "line", backgroundColor: "transparent", animation: false, style: { fontFamily: "inherit" } },
   credits: { enabled: false },
   colors: t.palette,
-
   title: {
     text: "U.S. Treasury Yield Curves · line-yield-curve · javascript · highcharts · anyplot.ai",
     style: { color: t.ink, fontSize: "18px", fontWeight: "600" }
   },
-
   xAxis: {
-    tickPositions: logX,
+    tickPositions: tickXs,
     labels: {
-      formatter: function () {
-        // Map log-transformed tick back to maturity label
-        const idx = logX.reduce(
-          (best, v, i) => Math.abs(v - this.value) < Math.abs(logX[best] - this.value) ? i : best,
-          0
-        );
-        return matLabels[idx];
-      },
+      formatter: function () { return labelAt.get(this.value); },
       style: { color: t.inkSoft, fontSize: "13px" }
     },
-    title: {
-      text: "Maturity",
-      style: { color: t.inkSoft, fontSize: "16px" }
-    },
+    title: { text: MATURITY, style: { color: t.inkSoft, fontSize: "16px" } },
     lineColor: t.inkSoft,
     tickColor: t.inkSoft,
     gridLineColor: "transparent",
-    plotBands: [
-      {
-        // Shade the short-to-medium term zone where Nov 2022 was deeply inverted
-        from: logX[0],
-        to: logX[4],  // 1M to 2Y
-        color: theme === "light" ? "rgba(174,48,48,0.07)" : "rgba(174,48,48,0.15)",
-        label: {
-          text: "Inversion zone",
-          style: { color: t.inkSoft, fontSize: "13px", fontStyle: "italic" },
-          align: "center",
-          verticalAlign: "top",
-          y: 18
-        }
+    plotBands: [{
+      from: tickXs[0],
+      to: bandEnd,
+      color: theme === "light" ? "rgba(174,48,48,0.07)" : "rgba(174,48,48,0.15)",
+      label: {
+        text: "Inversion zone",
+        style: { color: t.inkSoft, fontSize: "13px", fontStyle: "italic" },
+        align: "center",
+        verticalAlign: "top",
+        y: 18
       }
-    ]
+    }]
   },
-
   yAxis: {
-    title: {
-      text: "Yield (%)",
-      style: { color: t.inkSoft, fontSize: "16px" }
-    },
+    title: { text: YIELD_PCT, style: { color: t.inkSoft, fontSize: "16px" } },
     labels: {
       formatter: function () { return this.value.toFixed(1) + "%"; },
       style: { color: t.inkSoft, fontSize: "14px" }
     },
+    lineColor: t.inkSoft,
     gridLineColor: t.grid,
     min: 0
   },
-
   legend: {
     enabled: true,
     layout: "horizontal",
@@ -102,34 +117,21 @@ Highcharts.chart("container", {
     borderRadius: 4,
     borderWidth: 1
   },
-
   plotOptions: {
     series: {
       animation: false,
       lineWidth: 2.5,
-      marker: {
-        enabled: true,
-        radius: 5,
-        symbol: "circle",
-        lineWidth: 1,
-        lineColor: "transparent"
-      }
+      marker: { enabled: true, radius: 5, symbol: "circle", lineWidth: 1, lineColor: "transparent" }
     }
   },
-
-  series: [
-    { name: "Jan 2021 — Normal",   data: toPoints(jan2021) },
-    { name: "Nov 2022 — Inverted", data: toPoints(nov2022) },
-    { name: "Jun 2024 — Flat",     data: toPoints(jun2024) }
-  ],
-
+  series: dates.map((date) => ({
+    name: date,
+    data: data.filter((d) => d[DATE] === date).map((d) => ({ x: logX(d), y: d[YIELD_PCT], name: d[MATURITY] }))
+  })),
   tooltip: {
     formatter: function () {
-      const idx = logX.reduce(
-        (best, v, i) => Math.abs(v - this.x) < Math.abs(logX[best] - this.x) ? i : best, 0
-      );
       return "<b>" + this.series.name + "</b><br/>" +
-             "Maturity: " + matLabels[idx] + "<br/>" +
+             "Maturity: " + this.point.name + "<br/>" +
              "Yield: " + Highcharts.numberFormat(this.y, 2) + "%";
     }
   }

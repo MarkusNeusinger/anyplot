@@ -2,12 +2,12 @@ library: highcharts
 language: javascript
 specification_id: line-yield-curve
 created: '2026-06-10T00:48:32Z'
-updated: '2026-10-09T03:17:54Z'
+updated: '2026-12-16T13:41:00Z'
 generated_by: claude-sonnet
-workflow_run: 37878141655
+workflow_run: 49808853811
 issue: 4664
-language_version: 22.23.3
-library_version: 12.6.0
+language_version: 22.23.5
+library_version: 13.1.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-yield-curve/javascript/highcharts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-yield-curve/javascript/highcharts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/line-yield-curve/javascript/highcharts/plot-light.html
@@ -15,37 +15,31 @@ preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/line-yiel
 quality_score: 84
 review:
   strengths:
-  - Real U.S. Treasury snapshots covering three rate regimes on one axis
-  - Log10-spaced maturity positions with explicit tickPositions and a label formatter,
-    so 1M-30Y read at true relative spacing with their maturity labels
+  - Real U.S. Treasury snapshots (2021-01-04 normal, 2022-11-07 inverted, 2006-12-29
+    flat) on one axis, records keyed by role constants
+  - Log10-spaced maturity positions with explicit tickPositions and an exact Map lookup
+    for the 1M-30Y labels, so maturities read at true relative spacing
   - Native xAxis.plotBands with its built-in label shades the short-end inversion
     region behind the curves, with a theme-adapted alpha
-  - Imprint palette via t.palette and all chrome from ANYPLOT_TOKENS - both themes
-    read cleanly
-  - Tooltip formatter gives maturity label and yield per point in the HTML output
+  - Imprint palette via t.palette, palette.colorScheme pinned and all chrome from
+    ANYPLOT_TOKENS - both themes read cleanly
+  - Tooltip reads each point's maturity name and yield in the HTML output
   weaknesses:
-  - 'DQ-03 (both): the Jun 2024 curve is labelled ''Flat'' but its data is inverted
-    by about 1.1 pp (6M 5.38 % vs 10Y 4.28 %), more than the curve labelled ''Inverted''
-    (0.79 pp) → label it as inverted or use a genuinely flat snapshot (short-long
-    spread within about ±0.3 pp). Likely cause: the series name ''Jun 2024 — Flat''
-    and the jun2024 array.'
-  - 'CQ-04 (code): the nearest-index search logX.reduce(...) is written out twice
-    (lines 46-53 tick formatter, 127-130 tooltip) → look the label up exactly (matLabels[logX.indexOf(this.value)])
-    and give each point a name read as this.point.name in the tooltip. Likely cause:
-    float-tolerant lookup kept where exact tickPositions values come back.'
+  - 'Suggestion: order the records chronologically (2006, 2021, 2022) so the legend
+    reads in time order.'
   - 'Suggestion: Highcharts'' native xAxis.type ''logarithmic'' with explicit tickPositions
     could replace the manual log10 transform.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 (transparent chart over the page), not pure white.
-      Chrome: bold dark title 'U.S. Treasury Yield Curves · line-yield-curve · javascript · highcharts · anyplot.ai' centred at top; 'Maturity' x title and rotated 'Yield (%)' y title in soft dark ink; x ticks 1M-30Y at log spacing; y ticks 0.0%-6.0%; subtle horizontal grid; legend card top-right with 'Jan 2021 — Normal', 'Nov 2022 — Inverted', 'Jun 2024 — Flat'; italic 'Inversion zone' label over a light red-tinted 1M-2Y band. All readable.
-      Data: Jan 2021 in #009E73 (near zero rising to 1.83 %), Nov 2022 in lavender #C475FD (humped at 1Y 4.75 %), Jun 2024 in blue #4467A3 (5.27-5.38 % at the short end falling to ~4.3 % at 10Y, clearly downward-sloping despite the 'Flat' label).
+      Chrome: bold dark title 'U.S. Treasury Yield Curves · line-yield-curve · javascript · highcharts · anyplot.ai' centred at top; 'Maturity' x title and rotated 'Yield (%)' y title in soft dark ink; x ticks 1M-30Y at log spacing; y ticks 0.0%-5.5% in 0.5 steps; subtle horizontal grid; legend card top-right with '2021-01-04', '2022-11-07', '2006-12-29'; italic 'Inversion zone' label over a light red-tinted 1M-2Y band. All readable.
+      Data: 2021-01-04 in #009E73 (near zero rising to 1.83 % at 30Y), 2022-11-07 in lavender #C475FD (humped at 1Y 4.75 %, falling to ~3.9 %), 2006-12-29 in blue #4467A3 (nearly flat around 4.7-5.0 %).
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
       Chrome: light title, axis titles and ticks, faint grid, legend card on the elevated dark surface with light text, light grey italic band label. No dark-on-dark text.
-      Data: identical series colors to the light render; maroon-tinted band behind the curves; brand green clearly visible.
+      Data: series colors identical to the light render; maroon-tinted band behind the curves; brand green clearly visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -57,76 +51,75 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All text explicitly sized (title 18px scaled for its 84 chars, axis
-          titles 16px, ticks 13-14px, legend 14px, band label 13px) and readable in
-          both themes
+        comment: All text explicitly sized (title 18px for its 84 chars, axis titles
+          16px, ticks 13-14px, legend 14px, band label 13px) and readable in both
+          themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions in either render; band label, legend and curves
-          clear of each other
+        comment: No text collisions; the band label sits above the curves and the
+          legend card above the plot area
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 11 points per curve with radius-5 markers and 2.5px lines; legend
-          glyphs match the series in both themes
+        comment: 11 points per curve as 5px markers on 2.5px lines, clearly visible
+          on both backgrounds; legend line+marker glyphs match
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green / lavender / blue Imprint hues separate under CVD; no red-green-only
-          signal
+        comment: Green, lavender and blue separate by hue and lightness; no red-green
+          sole signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Plot fills the 3200x1800 landscape canvas with balanced margins;
-          legend top-right above the plot; nothing clipped
+        comment: Plot fills the 3200x1800 canvas with balanced margins; nothing cut
+          off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Maturity'' and ''Yield (%)'' with unit; maturity tick labels'
+        comment: '''Maturity'' and ''Yield (%)'' with unit'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Series #009E73, #C475FD, #4467A3 in Imprint order via t.palette;
-          transparent chart over #FAF8F1 / #1A1A17; chrome from t.ink/t.inkSoft/t.grid;
-          correct in both renders'
+        comment: '#009E73, #C475FD, #4467A3 in Imprint order via t.palette; transparent
+          chart over #FAF8F1 / #1A1A17; chrome from tokens in both renders'
     design_excellence:
-      score: 11
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 4
         max: 8
-        passed: true
+        passed: false
         comment: Style-guide baseline typography and palette; nothing decided beyond
           it
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: true
-        comment: Vertical gridlines dropped while the yield grid stays, and the legend
-          sits in a bordered elevated-bg card aligned to the plot's right edge
+        passed: false
+        comment: Vertical gridlines dropped while the yield grid stays, legend in
+          a bordered elevated-bg card aligned to the plot's right edge
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Legend names each curve's shape (Normal / Inverted / Flat) next to
-          its date, guiding the reading beyond the Notes' date-only legend
+        passed: false
+        comment: Data displayed with the required band; no hierarchy chosen beyond
+          the Notes
     spec_compliance:
       score: 15
       max: 15
@@ -136,32 +129,31 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Multi-series line chart of yield vs maturity - correct type
+        comment: Multi-series line chart of yield vs maturity
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: C1 log-spaced positions, C2 maturity tick labels at their positions,
-          C3 three dated curves, C4 shaded and labelled inversion band behind the
-          curves, C5 percent yield axis from 0 with minimal grid - all present
+        comment: C1 log-spaced maturities, C2 maturity tick labels at their positions,
+          C3 three dated curves with legend, C4 shaded and labelled inversion band
+          behind the curves, C5 percent yield axis from 0 with minimal grid
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: x = log10(maturity_years), y = yield %; all 33 points at their values,
-          straight segments (no smoothing)
+        comment: x = 10*log10(maturity_years), y = yield %; all 33 points at their
+          values, straight segments
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title 'U.S. Treasury Yield Curves · line-yield-curve · javascript
-          · highcharts · anyplot.ai' follows the format; legend gives each curve's
-          date
+        comment: Title follows '{Descriptive} · line-yield-curve · javascript · highcharts
+          · anyplot.ai'; legend gives each curve's date
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -169,25 +161,24 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Normal, inverted and flat curves on the same axes with the inversion
-          region shaded - all aspects shown
+        comment: Normal, inverted and flat/inverted shapes on one axis with the inversion
+          region shaded
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
         comment: Real U.S. Treasury snapshots from distinct rate regimes; neutral
-          financial topic
       - id: DQ-03
         name: Appropriate Scale
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: Yields plausible for the regimes (Jan 2021 0.04-1.83 %, Nov 2022
-          3.42-4.75 %, Jun 2024 4.28-5.38 %), but the Jun 2024 curve labelled 'Flat'
-          is inverted by about 1.1 pp (6M 5.38 % vs 10Y 4.28 %) (defect line)
+        passed: true
+        comment: 'Checked: 2021-01-04 0.04-1.83 % upward, 2022-11-07 1Y 4.75 % vs
+          10Y 3.96 % inverted, 2006-12-29 5.01-4.71 % nearly flat (spread ~0.3 pp);
+          all plausible for the dates'
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
@@ -195,13 +186,14 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Flat script: data arrays, one short toPoints helper, one chart call'
+        comment: 'Flat script: role constants, data records, one short logX helper,
+          one chart call'
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: All data hard-coded; deterministic
+        comment: Hard-coded data; deterministic
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -210,11 +202,11 @@ review:
         comment: No imports; only the provided globals
       - id: CQ-04
         name: Code Elegance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Nearest-index reduce search written out twice (tick formatter lines
-          46-53, tooltip lines 127-130) where an exact lookup suffices (defect line)
+        passed: true
+        comment: Exact Map lookup for tick labels and point.name in the tooltip; no
+          redundant code
       - id: CQ-05
         name: Output & API
         score: 1
@@ -230,28 +222,21 @@ review:
         name: Idiomatic Usage
         score: 3
         max: 5
-        passed: true
-        comment: Token-driven chrome, axis/tooltip formatters, explicit tickPositions
-          - library-prompt baseline; the log axis is hand-transformed rather than
-          xAxis.type 'logarithmic'
+        passed: false
+        comment: Token-driven chrome, explicit tickPositions with a label formatter,
+          tooltip formatter - library-prompt baseline; log axis hand-transformed rather
+          than type 'logarithmic'
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
         comment: Native xAxis.plotBands with its built-in label for the inversion
-          shading, beyond the prompt's baseline
+          shading
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-61624e3655
-  rendered_at: '2026-10-09T03:14:53Z'
-  last_kept:
-    pr: 21569
-    code: criterion_below
-    note: '#21569 was kept because it scored below the live version''s re-score on
-      these criteria: CQ-01 2 < 3: Legend name builds through stacked helpers curveName
-      -> shapeOf -> spreadOf -> nearest (lines 60-73) (defect line). Do not score
-      lower than the live version on them.'
+  rendered_at: '2026-12-16T13:37:18Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -259,6 +244,9 @@ impl_tags:
   - annotations
   - hover-tooltips
   - html-export
-  patterns: []
-  dataprep: []
-  styling: []
+  patterns:
+  - iteration-over-groups
+  dataprep:
+  - normalization
+  styling:
+  - grid-styling
