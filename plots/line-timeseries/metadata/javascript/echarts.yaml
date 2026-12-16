@@ -2,49 +2,49 @@ library: echarts
 language: javascript
 specification_id: line-timeseries
 created: '2026-09-05T08:21:46Z'
-updated: '2026-09-05T08:38:50Z'
+updated: '2026-12-16T13:38:09Z'
 generated_by: claude-sonnet
-workflow_run: 33954866389
+workflow_run: 49808534940
 issue: 2006
-language_version: 22.23.2
+language_version: 22.23.5
 library_version: 6.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-timeseries/javascript/echarts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-timeseries/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/line-timeseries/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/line-timeseries/javascript/echarts/plot-dark.html
-quality_score: 84
+quality_score: 86
 review:
   strengths:
   - Native ECharts time axis picks month ticks (2025, Mar, May, Jul, Sep, Nov) at
     regular calendar intervals without rotation
+  - 'useUTC: true with millisecond-timestamp points, so dates are placed independent
+    of the browser time zone'
   - 'Theme tokens carry every chrome element: both renders are readable, with #009E73
     identical across themes'
+  - 'scale: true on the value axis keeps the axis fitted to the data rather than forced'
   - 'Library-native interactivity: inside dataZoom gives wheel and drag zoom over
     the year in the HTML view'
   weaknesses:
-  - 'VQ-02 (both): the peak markPoint dot is drawn on top of its ''23.9°C'' label
-    and covers the decimal point → move the label clear of the dot by about 8 px (label
-    position ''right'' with offset [8, 0], as the trough label already has). Likely
-    cause: the peak markPoint data entry has no label position, so the label is centered
-    on the symbol.'
-  - 'Suggestion: set useUTC: true and build the points as millisecond timestamps,
-    as the library prompt describes, so placement does not depend on the browser''s
-    time zone.'
+  - 'CQ-04 (code): lines 35–37 compute the peak, trough and mean by hand (indexOf
+    of Math.max/Math.min, a reduce) and feed them as coords, although ECharts computes
+    them → markPoint data [{type: ''max'', name: ''Peak''}, {type: ''min'', name:
+    ''Trough''}] and markLine data [{type: ''average''}] with a formatter; delete
+    lines 35–37. Likely cause: statistical marks written as fixed coordinates.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white, consistent with #FAF8F1.
-      Chrome: bold centered title 'Outdoor Temperature · line-timeseries · javascript · echarts · anyplot.ai', 'Temperature (°C)' at top left, 'Date' below the x-axis, y ticks 0–25 and month ticks 2025/Mar/May/Jul/Sep/Nov in soft dark gray, subtle grid on both axes. All of it is readable.
-      Data: one #009E73 line, 3 px, no symbols, 365 daily values with a seasonal arc. The trough dot has its '0.1°C' label to its right, inside the plot. The peak dot is drawn on top of its '23.9°C' label and hides the decimal point. A dashed gray 'Avg 12°C' mean line has its label in the right margin.
-      Legibility verdict: PASS (the peak label is partly covered by its dot)
+      Chrome: bold centered title 'Outdoor Temperature · line-timeseries · javascript · echarts · anyplot.ai' (~42 % of width), 'Temperature (°C)' at top left, 'Date' below the x-axis, y ticks 0–25 and month ticks 2025/Mar/May/Jul/Sep/Nov in soft dark gray, subtle grid on both axes. All readable.
+      Data: one #009E73 line, 3 px, no symbols, 365 daily values forming a seasonal arc. Peak dot at 23.9°C (early July) with its label to the right, clear of the dot; trough dot at 0.1°C (January) with its label to the right. Dashed gray 'Avg 12°C' mean line, its label in the right margin.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black, consistent with #1A1A17.
-      Chrome: title, axis names, ticks and the 'Avg 12°C' label in light ink; the grid is subtle and visible. No dark-on-dark text.
-      Data: the line and dots are the same #009E73 as in light, and the peak dot covers the label the same way.
-      Legibility verdict: PASS (same peak-label overlap)
+      Chrome: title, axis names, ticks, mark labels and the 'Avg 12°C' label in light ink; grid subtle and visible. No dark-on-dark text.
+      Data: the line and dots are the same #009E73 as in light; labels placed identically.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -52,35 +52,35 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit sizes (title 22/20, axis names 16, ticks 14, labels 13),
-          readable in both themes
+        comment: Explicit sizes (title 20, axis names 16, ticks 14, mark labels 13);
+          all text readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: Peak markPoint dot sits on the '23.9°C' label and hides its decimal
-          point (defect line)
+        passed: true
+        comment: 'No collisions: peak and trough labels sit to the right of their
+          dots, ''Avg 12°C'' in the right margin'
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 3 px line without symbols suits 365 dense points; peak/trough dots
-          visible
+        comment: 3 px line without symbols suits 365 dense daily points; peak and
+          trough dots visible
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Single green line plus neutral dashed reference; no red-green signal
+        comment: Single green line plus a neutral dashed reference; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Balanced margins, plot fills the canvas, nothing cut off; annotation
-          labels stay inside the plot
+        comment: Plot fills the landscape canvas with balanced margins; nothing cut
+          off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -93,9 +93,9 @@ review:
         max: 2
         passed: true
         comment: 'First series #009E73, identical across themes; #FAF8F1 / #1A1A17
-          surfaces, theme-correct chrome'
+          surfaces with theme-correct chrome'
     design_excellence:
-      score: 9
+      score: 11
       max: 20
       items:
       - id: DE-01
@@ -103,20 +103,22 @@ review:
         score: 4
         max: 8
         passed: false
-        comment: The style-guide baseline, nothing beyond it
+        comment: 'The style-guide baseline: token chrome, explicit sizes; nothing
+          beyond it'
       - id: DE-02
         name: Visual Refinement
-        score: 2
-        max: 6
-        passed: false
-        comment: Spine and grid rules met, ticks removed; nothing beyond
-      - id: DE-03
-        name: Data Storytelling
         score: 3
         max: 6
         passed: false
+        comment: Peak and trough labels placed clear of their dots and of the line,
+          axis ticks removed, mean label in the margin
+      - id: DE-03
+        name: Data Storytelling
+        score: 4
+        max: 6
+        passed: false
         comment: Peak and trough markers with the annual mean line give the seasonal
-          curve a focal structure the Notes do not prescribe
+          arc a focal structure the Notes do not prescribe
     spec_compliance:
       score: 15
       max: 15
@@ -126,21 +128,22 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Time series line on a true time axis
+        comment: Time series line on a true ECharts time axis
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: C1 one line in time order on a time axis; C2 month ticks at regular
-          calendar intervals; C3 grid on both axes; C4 n/a (no missing values); C5
-          y axis spans the data
+        comment: C1 one line in time order on a time axis; C2 month ticks (2025, Mar,
+          May, Jul, Sep, Nov) at regular calendar intervals; C3 grid on both axes;
+          C4 n/a (no missing values); C5 y axis spans the data (0.1–23.9 on 0–25)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Date on x, temperature on y, whole year visible, marks at their values
+        comment: Date on x, temperature on y, whole year visible, marks at their values,
+          no smoothing
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -170,10 +173,10 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 0.1–23.9 °C over a year is plausible for a temperate climate; no
-          Check values in the spec
+        comment: 0.1–23.9 °C over a year is plausible for a temperate climate; the
+          spec has no Check values
     code_quality:
-      score: 10
+      score: 9
       max: 10
       items:
       - id: CQ-01
@@ -181,31 +184,34 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top to bottom, data then option; seeded LCG generator is allowed
+        comment: Columns → Data → Plot top to bottom; the seeded LCG arrow function
+          is allowed
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fixed seed 42
+        comment: Fixed-seed LCG (seed 42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Only the echarts global and tokens
+        comment: Only the echarts global and the theme tokens
       - id: CQ-04
         name: Code Elegance
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: Appropriate complexity, no fake UI
+        passed: false
+        comment: Peak, trough and mean computed by hand although markPoint {type:'max'/'min'}
+          and markLine {type:'average'} compute them (defect line)
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Mount-node contract, animation false, current API
+        comment: Mount-node contract, animation false, no explicit size or devicePixelRatio,
+          current ECharts 6 API
     library_mastery:
       score: 6
       max: 10
@@ -215,33 +221,28 @@ review:
         score: 4
         max: 5
         passed: false
-        comment: Native time axis fed ISO date strings, series-level markPoint/markLine,
-          dataZoom inside, all in one setOption
+        comment: Time axis with useUTC and millisecond-timestamp points, scale:true
+          value axis, series-level marks and inside dataZoom in one setOption
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: Series-level markPoint/markLine statistical marks are an ECharts-native
-          feature
+        comment: Series-level markPoint/markLine are ECharts-native, but fed hand-computed
+          coordinates instead of their statistical types
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-567e6a01f7
-  last_kept:
-    pr: 21046
-    code: regression
-    note: '#21046 was kept because the review found it worse than the live version
-      here: Trough label ''0.1°C'' moved from beside its dot inside the plot to below
-      the x-axis line, in the tick-label row next to ''2025'', where it reads like
-      an axis label (lower-left corner of the plot, both re. Keep these as the live
-      version has them.'
+  rendered_at: '2026-12-16T13:34:53Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
+  - html-export
   patterns:
   - data-generation
   dataprep:
   - time-series
   styling:
+  - minimal-chrome
   - grid-styling
