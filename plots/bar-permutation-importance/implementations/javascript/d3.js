@@ -9,27 +9,37 @@ const margin = { top: 150, right: 110, bottom: 100, left: 270 };
 const iw = width - margin.left - margin.right;
 const ih = height - margin.top - margin.bottom;
 
-// --- Data: permutation importance for a churn-prediction model -------------
-// (feature, mean decrease in ROC-AUC across n_repeats=10 shuffles, std dev)
-const data = [
-  { feature: "monthly_charges", mean: 0.182, std: 0.014 },
-  { feature: "tenure_months", mean: 0.156, std: 0.012 },
-  { feature: "contract_type", mean: 0.124, std: 0.011 },
-  { feature: "tech_support_calls", mean: 0.089, std: 0.009 },
-  { feature: "internet_service_fiber", mean: 0.071, std: 0.008 },
-  { feature: "total_charges", mean: 0.058, std: 0.01 },
-  { feature: "payment_method_echeck", mean: 0.041, std: 0.007 },
-  { feature: "paperless_billing", mean: 0.026, std: 0.006 },
-  { feature: "num_dependents", mean: 0.018, std: 0.005 },
-  { feature: "multiple_lines", mean: 0.012, std: 0.005 },
-  { feature: "streaming_tv", mean: 0.007, std: 0.004 },
-  { feature: "senior_citizen", mean: 0.004, std: 0.004 },
-  { feature: "phone_service", mean: 0.001, std: 0.003 },
-  { feature: "gender", mean: -0.003, std: 0.003 },
-]; // pre-sorted by mean, descending — highest importance at top
+// Columns: set these to your data's column names
+const FEATURE = "feature"; // role: feature
+const MEAN = "mean"; // role: importance_mean
+const STD = "std"; // role: importance_std
 
+// Data
+// permutation importance for a churn-prediction model
+// (mean decrease in ROC-AUC across n_repeats=10 shuffles, with its std dev)
+const rows = [
+  ["monthly_charges", 0.182, 0.014],
+  ["tenure_months", 0.156, 0.012],
+  ["contract_type", 0.124, 0.011],
+  ["tech_support_calls", 0.089, 0.009],
+  ["internet_service_fiber", 0.071, 0.008],
+  ["total_charges", 0.058, 0.01],
+  ["payment_method_echeck", 0.041, 0.007],
+  ["paperless_billing", 0.026, 0.006],
+  ["num_dependents", 0.018, 0.005],
+  ["multiple_lines", 0.012, 0.005],
+  ["streaming_tv", 0.007, 0.004],
+  ["senior_citizen", 0.004, 0.004],
+  ["phone_service", 0.001, 0.003],
+  ["gender", -0.003, 0.003],
+];
+const data = rows
+  .map(([f, m, s]) => ({ [FEATURE]: f, [MEAN]: m, [STD]: s }))
+  .sort((a, b) => b[MEAN] - a[MEAN]); // highest importance at top
+
+// Plot
 const labelize = (s) =>
-  s
+  String(s)
     .split("_")
     .map((w) => w[0].toUpperCase() + w.slice(1))
     .join(" ");
@@ -38,20 +48,28 @@ const labelize = (s) =>
 const svg = d3.select("#container").append("svg").attr("width", width).attr("height", height);
 const g = svg.append("g").attr("transform", `translate(${margin.left},${margin.top})`);
 
+// Rows without a mean or std cannot be drawn as a bar with an error bar
+const shown = data.filter((d) => d[MEAN] != null && d[STD] != null);
+
 // --- Scales --------------------------------------------------------------------
 const y = d3
   .scaleBand()
-  .domain(data.map((d) => d.feature))
+  .domain(shown.map((d) => d[FEATURE]))
   .range([0, ih])
   .padding(0.3);
 
 const x = d3
   .scaleLinear()
-  .domain([d3.min(data, (d) => d.mean - d.std), d3.max(data, (d) => d.mean + d.std)])
+  .domain([d3.min(shown, (d) => d[MEAN] - d[STD]), d3.max(data, (d) => d[MEAN] + d[STD])])
   .nice()
   .range([0, iw]);
 
-const color = d3.scaleSequential(d3.interpolateRgbBasis(t.seq)).domain(d3.extent(data, (d) => d.mean));
+const [mMin, mMax] = d3.extent(shown, (d) => d[MEAN]);
+const color = d3
+  .scaleLinear()
+  .domain(t.seqMarks.map(([p]) => mMin + p * (mMax - mMin)))
+  .range(t.seqMarks.map(([, c]) => c))
+  .clamp(true);
 
 // --- Reference line at x = 0 ----------------------------------------------------
 g.append("line")
@@ -64,40 +82,44 @@ g.append("line")
   .attr("stroke-dasharray", "5,4");
 
 // --- Bars ------------------------------------------------------------------------
-const bars = g.selectAll(".bar").data(data).join("g").attr("class", "bar");
+const bars = g.selectAll(".bar").data(shown).join("g").attr("class", "bar");
 
 bars
   .append("rect")
-  .attr("x", (d) => Math.min(x(0), x(d.mean)))
-  .attr("y", (d) => y(d.feature))
-  .attr("width", (d) => Math.abs(x(d.mean) - x(0)))
+  .attr("x", (d) => Math.min(x(0), x(d[MEAN])))
+  .attr("y", (d) => y(d[FEATURE]))
+  .attr("width", (d) => Math.abs(x(d[MEAN]) - x(0)))
   .attr("height", y.bandwidth())
-  .attr("fill", (d) => color(d.mean))
-  .attr("stroke", (d, i) => (i === 0 ? t.ink : "none"))
-  .attr("stroke-width", (d, i) => (i === 0 ? 2 : 0));
+  .attr("fill", (d) => color(d[MEAN]));
+
+// Focal outline around the top feature, offset outside the bar so it reads against the page
+const top = shown[0];
+g.append("rect")
+  .attr("x", Math.min(x(0), x(top[MEAN])) - 5)
+  .attr("y", y(top[FEATURE]) - 5)
+  .attr("width", Math.abs(x(top[MEAN]) - x(0)) + 10)
+  .attr("height", y.bandwidth() + 10)
+  .attr("fill", "none")
+  .attr("stroke", t.ink)
+  .attr("stroke-width", 2);
 
 // --- Error bars (horizontal, showing shuffle variability) -----------------------
 const capHalf = Math.min(10, y.bandwidth() * 0.35);
 bars.each(function (d) {
-  const cy = y(d.feature) + y.bandwidth() / 2;
+  const cy = y(d[FEATURE]) + y.bandwidth() / 2;
   const errG = d3.select(this);
-  errG
-    .append("line")
-    .attr("x1", x(d.mean - d.std))
-    .attr("x2", x(d.mean + d.std))
-    .attr("y1", cy)
-    .attr("y2", cy)
-    .attr("stroke", t.ink)
-    .attr("stroke-width", 2);
-  for (const xv of [d.mean - d.std, d.mean + d.std]) {
-    errG
-      .append("line")
-      .attr("x1", x(xv))
-      .attr("x2", x(xv))
-      .attr("y1", cy - capHalf)
-      .attr("y2", cy + capHalf)
-      .attr("stroke", t.ink)
-      .attr("stroke-width", 2);
+  const lo = d[MEAN] - d[STD];
+  const hi = d[MEAN] + d[STD];
+  const segs = [
+    [lo, hi, cy, cy],
+    [lo, lo, cy - capHalf, cy + capHalf],
+    [hi, hi, cy - capHalf, cy + capHalf],
+  ];
+  // page-colored halo under the ink stroke keeps the whisker visible on any bar fill
+  for (const [stroke, w] of [[t.pageBg, 6], [t.ink, 2.5]]) {
+    for (const [a, b, ya, yb] of segs) {
+      errG.append("line").attr("x1", x(a)).attr("x2", x(b)).attr("y1", ya).attr("y2", yb).attr("stroke", stroke).attr("stroke-width", w);
+    }
   }
 });
 
@@ -140,38 +162,28 @@ svg
   .style("font-weight", "600")
   .text(title);
 
-// --- Color legend (sequential gradient encoding importance magnitude) ----------
-const legendW = 220;
+// --- Color legend (sequential gradient with value ticks) -----------------------
+const legendW = 340;
 const legendX = width - margin.right - legendW;
-const legendY = 88;
-const gradientId = "importance-gradient";
-const defs = svg.append("defs");
-const gradient = defs.append("linearGradient").attr("id", gradientId).attr("x1", "0%").attr("x2", "100%");
-gradient.append("stop").attr("offset", "0%").attr("stop-color", t.seq[0]);
-gradient.append("stop").attr("offset", "100%").attr("stop-color", t.seq[1]);
-
-svg
-  .append("rect")
-  .attr("x", legendX)
-  .attr("y", legendY)
-  .attr("width", legendW)
-  .attr("height", 12)
-  .attr("fill", `url(#${gradientId})`);
+const legendY = 84;
+const gradient = svg.append("defs").append("linearGradient").attr("id", "importance-gradient").attr("x1", "0%").attr("x2", "100%");
+for (const [p, c] of t.seqMarks) gradient.append("stop").attr("offset", `${p * 100}%`).attr("stop-color", c);
 
 svg
   .append("text")
   .attr("x", legendX)
-  .attr("y", legendY - 8)
-  .attr("text-anchor", "start")
+  .attr("y", legendY - 10)
   .attr("fill", t.inkSoft)
-  .style("font-size", "13px")
-  .text("Lower importance");
+  .style("font-size", "14px")
+  .text("Mean importance");
 
-svg
-  .append("text")
-  .attr("x", legendX + legendW)
-  .attr("y", legendY - 8)
-  .attr("text-anchor", "end")
-  .attr("fill", t.inkSoft)
-  .style("font-size", "13px")
-  .text("Higher importance");
+svg.append("rect").attr("x", legendX).attr("y", legendY).attr("width", legendW).attr("height", 14).attr("fill", "url(#importance-gradient)");
+
+const legendScale = d3.scaleLinear().domain([mMin, mMax]).range([0, legendW]);
+const legendAxis = svg
+  .append("g")
+  .attr("transform", `translate(${legendX},${legendY + 14})`)
+  .call(d3.axisBottom(legendScale).ticks(5).tickFormat(d3.format(".2f")).tickSize(5));
+legendAxis.selectAll("text").attr("fill", t.inkSoft).style("font-size", "13px");
+legendAxis.selectAll("line").attr("stroke", t.inkSoft);
+legendAxis.select(".domain").remove();
