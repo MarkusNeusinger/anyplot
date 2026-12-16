@@ -1,7 +1,7 @@
 // anyplot.ai
 // waveform-audio: Audio Waveform Plot
 // Library: d3 7.9.2 | JavaScript 22.23.5
-// Quality: 86/100 | Updated: 2026-12-12
+// Quality: 87/100 | Updated: 2026-12-16
 
 const t = window.ANYPLOT_TOKENS;
 const { width, height } = window.ANYPLOT_SIZE;
@@ -13,25 +13,30 @@ const SR = 8000;
 const DUR = 1.7;
 const N = Math.ceil(SR * DUR);
 
+// Columns: set these to your data's column names
+const TIME = "Time (s)";  // role: time
+const AMPLITUDE = "Amplitude";  // role: amplitude
+
 const SYLS = [
   { start: 0.10, end: 0.55, f0: 130, atk: 0.04, rel: 0.12, label: 'Syl. 1' },
   { start: 0.65, end: 1.10, f0: 155, atk: 0.04, rel: 0.12, label: 'Syl. 2' },
   { start: 1.20, end: 1.60, f0: 145, atk: 0.04, rel: 0.10, label: 'Syl. 3' },
 ];
 
-// 4-harmonic vocal synthesis with per-syllable trapezoidal amplitude envelope
-const rawAmp = new Float32Array(N);
-for (let i = 0; i < N; i++) {
+// Trapezoidal amplitude envelope of one syllable at time `time` (0 outside it)
+const envAt = (syl, time) => {
+  const tl = time - syl.start;
+  const dur = syl.end - syl.start;
+  return tl < 0 || tl >= dur ? 0 : Math.min(1, tl / syl.atk, (dur - tl) / syl.rel);
+};
+
+// Data
+// 4-harmonic vocal synthesis, one row per sample, each syllable shaped by its trapezoidal envelope
+const data = Array.from({ length: N }, (_, i) => {
   const time = i / SR;
   let s = 0;
   for (const syl of SYLS) {
-    const tl = time - syl.start;
-    const dur = syl.end - syl.start;
-    if (tl < 0 || tl >= dur) continue;
-    let env;
-    if (tl < syl.atk) env = tl / syl.atk;
-    else if (dur - tl < syl.rel) env = (dur - tl) / syl.rel;
-    else env = 1;
+    const env = envAt(syl, time);
     const tau = 2 * Math.PI * time;
     s += env * (
       0.45 * Math.sin(syl.f0 * tau) +
@@ -40,40 +45,24 @@ for (let i = 0; i < N; i++) {
       0.11 * Math.sin(4 * syl.f0 * tau)
     );
   }
-  rawAmp[i] = s;
-}
+  return { [TIME]: time, [AMPLITUDE]: s };
+});
+
+// Plot
 
 // Downsample to display-width bins: min/max envelope per pixel column
 const nBins = Math.round(iw);
-const bSz = N / nBins;
+const bSz = data.length / nBins;
 const waveData = Array.from({ length: nBins }, (_, b) => {
   const s0 = Math.floor(b * bSz);
-  const e0 = Math.min(Math.ceil((b + 1) * bSz), N);
-  let lo = Infinity, hi = -Infinity;
-  for (let j = s0; j < e0; j++) {
-    if (rawAmp[j] < lo) lo = rawAmp[j];
-    if (rawAmp[j] > hi) hi = rawAmp[j];
-  }
-  return { tPos: s0 / SR, lo, hi };
+  const e0 = Math.min(Math.ceil((b + 1) * bSz), data.length);
+  const [lo, hi] = d3.extent(data.slice(s0, e0), (d) => d[AMPLITUDE]);
+  const tPos = data[s0][TIME];
+  return { tPos, lo, hi, env: d3.max(SYLS, (syl) => envAt(syl, tPos)) };
 });
 
-// Smooth amplitude envelope (200 pts) for overlay curves, scaled to the signal's true peak
-const peakAmp = d3.max(rawAmp, Math.abs);
-const envCurve = Array.from({ length: 200 }, (_, i) => {
-  const tv = i / 199 * DUR;
-  let peak = 0;
-  for (const syl of SYLS) {
-    const tl = tv - syl.start;
-    const dur = syl.end - syl.start;
-    if (tl < 0 || tl >= dur) continue;
-    let env;
-    if (tl < syl.atk) env = tl / syl.atk;
-    else if (dur - tl < syl.rel) env = (dur - tl) / syl.rel;
-    else env = 1;
-    peak = Math.max(peak, env);
-  }
-  return { t: tv, env: peak };
-});
+// Outline arms follow the analytic envelope, scaled to the signal's true peak
+const peakAmp = d3.max(data, (d) => Math.abs(d[AMPLITUDE]));
 
 // --- SVG mount ---
 const svg = d3.select("#container").append("svg")
@@ -117,10 +106,10 @@ g.append("path")
 // --- Amplitude envelope overlay — positive and negative arms ---
 for (const sign of [1, -1]) {
   g.append("path")
-    .datum(envCurve)
+    .datum(waveData)
     .attr("d", d3.line()
       .defined(d => d.env > 0.001)
-      .x(d => xScale(d.t))
+      .x(d => xScale(d.tPos))
       .y(d => yScale(sign * d.env * peakAmp))
       .curve(d3.curveCatmullRom.alpha(0.5)))
     .attr("fill", "none")
@@ -172,13 +161,13 @@ svg.append("text")
   .attr("text-anchor", "middle")
   .attr("fill", t.ink)
   .style("font-size", "20px")
-  .text("Time (s)");
+  .text(TIME);
 svg.append("text")
   .attr("transform", `translate(22, ${margin.top + ih / 2}) rotate(-90)`)
   .attr("text-anchor", "middle")
   .attr("fill", t.ink)
   .style("font-size", "20px")
-  .text("Amplitude");
+  .text(AMPLITUDE);
 
 // --- Title ---
 svg.append("text")
