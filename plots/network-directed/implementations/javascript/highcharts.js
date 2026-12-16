@@ -66,6 +66,24 @@ data.forEach((d) => {
   inDegree[d[TARGET]] = (inDegree[d[TARGET]] || 0) + 1;
 });
 const nodeRadius = (id) => NODE_BASE_RADIUS + (inDegree[id] || 0) * NODE_RADIUS_PER_IMPORT;
+// Distance from a node's centre to the outline of its drawn symbol along an
+// angle, so arrows start and end on the symbol and not on a circle around it.
+const outlineReach = (point, angle) => {
+  const r = point.marker.radius;
+  const c = Math.abs(Math.cos(angle));
+  const s = Math.abs(Math.sin(angle));
+  const symbol = point.series.symbol;
+  if (symbol === "diamond") return r / (c + s);
+  if (symbol === "square") return r / Math.max(c, s);
+  if (symbol !== "triangle") return r;
+  // Apex above the centre, base below it: the ray leaves through the base or a side.
+  const dx = Math.cos(angle);
+  const dy = Math.sin(angle);
+  const reach = [];
+  if (dy > 0) reach.push(r / dy);
+  if (2 * Math.abs(dx) - dy > 0) reach.push(r / (2 * Math.abs(dx) - dy));
+  return Math.min(...reach);
+};
 const tiers = groups.map((g) => [...nodeGroup].filter(([, grp]) => grp === g).map(([id]) => id));
 const tallest = Math.max(...tiers.map((ids) => ids.length));
 const yMid = ((tallest - 1) * ROW_GAP) / 2;
@@ -117,57 +135,75 @@ Highcharts.chart("container", {
           { n, x: n.plotX, y: n.plotY, r: n.marker.radius },
           { n, x: n.plotX, y: n.plotY + n.options.labelDir * (n.marker.radius + 12), r: 18 },
         ]);
-        const incomingTotal = {};
-        data.forEach((d) => {
-          incomingTotal[d[TARGET]] = (incomingTotal[d[TARGET]] || 0) + 1;
-        });
         const incomingSeen = {};
 
-        data.forEach((d, edgeIndex) => {
+        // Pass 1: where each edge starts and where its arrowhead lands. Incoming
+        // arrows fan around the target so converging edges land on different
+        // points of its outline.
+        const edges = data.flatMap((d, edgeIndex) => {
           const from = this.get(d[SOURCE]);
           const to = this.get(d[TARGET]);
-          if (!from || !to) return;
+          if (!from || !to) return [];
           const sx = this.plotLeft + from.plotX;
           const sy = this.plotTop + from.plotY;
           const tx = this.plotLeft + to.plotX;
           const ty = this.plotTop + to.plotY;
-          const dist = Math.hypot(tx - sx, ty - sy) || 1;
-
-          // Fan incoming arrows around the target's perimeter so converging
-          // edges at a hub land on different points.
-          const total = incomingTotal[d[TARGET]];
+          const total = inDegree[d[TARGET]];
           const seen = incomingSeen[d[TARGET]] || 0;
           incomingSeen[d[TARGET]] = seen + 1;
           const spread = Math.min(0.7, (total - 1) * 0.16);
           const fan = total > 1 ? -spread / 2 + (spread / (total - 1)) * seen : 0;
           const landing = Math.atan2(sy - ty, sx - tx) + fan;
-          const x1 = sx + ((tx - sx) / dist) * (from.marker.radius + 2);
-          const y1 = sy + ((ty - sy) / dist) * (from.marker.radius + 2);
-          const x2 = tx + Math.cos(landing) * (to.marker.radius + 4);
-          const y2 = ty + Math.sin(landing) * (to.marker.radius + 4);
+          const out = Math.atan2(ty - sy, tx - sx);
+          const x1 = sx + Math.cos(out) * (outlineReach(from, out) + 2);
+          const y1 = sy + Math.sin(out) * (outlineReach(from, out) + 2);
+          const x2 = tx + Math.cos(landing) * (outlineReach(to, landing) + 2);
+          const y2 = ty + Math.sin(landing) * (outlineReach(to, landing) + 2);
+          return [{ d, edgeIndex, from, to, x1, y1, x2, y2 }];
+        });
+        // Arrowhead tips are obstacles for the other edges as well.
+        const tips = edges.map((e) => ({ e, x: e.x2 - this.plotLeft, y: e.y2 - this.plotTop, r: 8 }));
 
-          // Bow the edge away from any other node its chord would cross, so an
-          // edge never reads as a link to the node it passes. Otherwise a
-          // slight deterministic bow keeps parallel paths traceable.
+        edges.forEach(({ d, edgeIndex, from, to, x1, y1, x2, y2 }) => {
+          // Bow the edge away from every node, label and arrowhead it would
+          // touch, so an edge never reads as a link to something it passes.
+          // Otherwise a slight deterministic bow keeps parallel paths traceable.
           const cx = x2 - x1;
           const cy = y2 - y1;
           const len = Math.hypot(cx, cy) || 1;
           const nx = -cy / len;
           const ny = cx / len;
-          let bow = ((edgeIndex * 7) % 11) - 5;
-          obstacles.forEach((o) => {
-            const own = o.n === from || o.n === to;
-            if (own && o.r === o.n.marker.radius) return;
-            const px = this.plotLeft + o.x - x1;
-            const py = this.plotTop + o.y - y1;
-            const along = (px * cx + py * cy) / (len * len);
-            if (along <= 0 || along >= 1) return;
-            const side = px * nx + py * ny;
-            const need = o.r + CLEARANCE;
-            if (Math.abs(side) >= need) return;
-            const push = ((side >= 0 ? side - need : side + need) / (2 * along * (1 - along)));
-            if (Math.abs(push) > Math.abs(bow)) bow = push;
-          });
+          const others = [
+            ...obstacles.filter((o) => !(o.n === from || o.n === to) || o.r !== o.n.marker.radius),
+            ...tips.filter((o) => o.e.to !== to),
+          ];
+          // Smallest gap between the curve for this bow and the obstacles.
+          const gap = (b) => {
+            const px = (x1 + x2) / 2 + nx * b;
+            const py = (y1 + y2) / 2 + ny * b;
+            let worst = Infinity;
+            for (let k = 1; k < 24; k++) {
+              const s = k / 24;
+              const qx = (1 - s) * (1 - s) * x1 + 2 * s * (1 - s) * px + s * s * x2 - this.plotLeft;
+              const qy = (1 - s) * (1 - s) * y1 + 2 * s * (1 - s) * py + s * s * y2 - this.plotTop;
+              others.forEach((o) => {
+                worst = Math.min(worst, Math.hypot(qx - o.x, qy - o.y) - o.r - CLEARANCE);
+              });
+            }
+            return worst;
+          };
+          const base = ((edgeIndex * 7) % 11) - 5;
+          let bow = base;
+          let best = gap(base);
+          for (let step = 5; step <= 160 && best < 0; step += 5) {
+            [base + step, base - step].forEach((b) => {
+              const g = gap(b);
+              if (g > best) {
+                best = g;
+                bow = b;
+              }
+            });
+          }
           const mx = (x1 + x2) / 2 + nx * bow;
           const my = (y1 + y2) / 2 + ny * bow;
 
@@ -202,7 +238,7 @@ Highcharts.chart("container", {
     style: { color: t.ink, fontSize: "22px", fontWeight: "600" },
   },
   subtitle: {
-    text: "Module import graph — arrows point from importer to dependency",
+    text: "Module import graph — arrows point from importer to dependency · line thickness = call frequency · node size = number of importers",
     style: { color: t.inkSoft, fontSize: "14px" },
   },
   xAxis: {
