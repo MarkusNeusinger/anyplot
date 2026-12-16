@@ -1,7 +1,7 @@
 // anyplot.ai
 // contour-filled: Filled Contour Plot
-// Library: muix 9.16.0 | JavaScript 22.23.3
-// Quality: 78/100 | Updated: 2026-10-24
+// Library: muix 9.18.1 | JavaScript 22.23.5
+// Quality: 80/100 | Updated: 2026-12-16
 
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
@@ -66,28 +66,23 @@ const zMax = Math.max(...validZ);
 const vAbs = Math.max(Math.abs(zMin), Math.abs(zMax));
 const SUBTITLE = `${Z} across ${nX}×${nY} grid · ${NUM_BANDS} filled contour bands`;
 
-const divStops = [t.div[2], t.div[1], t.div[0]].map((hex) => {
-  const n = parseInt(hex.slice(1), 16);
-  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
-});
+const rampAt = (stops: [number, string][], v: number) => {
+  const x = Math.min(1, Math.max(0, v));
+  const i = Math.max(1, stops.findIndex(([p]) => p >= x));
+  const [[p0, c0], [p1, c1]] = [stops[i - 1], stops[i]];
+  const f = (x - p0) / (p1 - p0);
+  const ch = (c: string, k: number) => parseInt(c.slice(1 + 2 * k, 3 + 2 * k), 16);
+  return `rgb(${[0, 1, 2].map((k) => Math.round(ch(c0, k) + (ch(c1, k) - ch(c0, k)) * f)).join(", ")})`;
+};
 
-const levels = Array.from({ length: NUM_BANDS }, (_, k) => -vAbs + (k * 2 * vAbs) / NUM_BANDS);
 const levelEdges = Array.from(
   { length: NUM_BANDS + 1 },
   (_, k) => -vAbs + (k * 2 * vAbs) / NUM_BANDS,
 );
+const levels = levelEdges.slice(0, -1);
 
-const bandColors = Array.from({ length: NUM_BANDS }, (_, k) => {
-  const pos = k / (NUM_BANDS - 1);
-  const [start, end, ratio] =
-    pos < 0.5
-      ? [divStops[0], divStops[1], pos / 0.5]
-      : [divStops[1], divStops[2], (pos - 0.5) / 0.5];
-  const r = Math.round(start[0] + (end[0] - start[0]) * ratio);
-  const g = Math.round(start[1] + (end[1] - start[1]) * ratio);
-  const b = Math.round(start[2] + (end[2] - start[2]) * ratio);
-  return `rgb(${r}, ${g}, ${b})`;
-});
+// Low values take the blue pole (ramp end), high values the red pole (ramp start)
+const bandColors = levels.map((_, k) => rampAt(t.divFields, 1 - k / (NUM_BANDS - 1)));
 
 const triangles: { x: number; y: number; z: number }[][] = [];
 for (let j = 0; j < nY - 1; j += 1) {
