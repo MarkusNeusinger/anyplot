@@ -8,30 +8,39 @@ const { width, height } = window.ANYPLOT_SIZE;
 
 // Columns: set these to your data's column names
 const COMPANY = "Company";  // role: observation_id
-const INDUSTRY = "Industry";  // role: group
-const REVENUE_GROWTH = "Revenue growth (%)";  // role: variable_
-const PROFIT_MARGIN = "Profit margin (%)";  // role: variable_
-const LIQUIDITY = "Liquidity ratio";  // role: variable_
-const RD_SPEND = "R&D spend (% of revenue)";  // role: variable_
-const DEBT_RATIO = "Debt ratio";  // role: variable_
-const MARKET_SHARE = "Market share (%)";  // role: variable_
-const CUSTOMER_SAT = "Customer satisfaction";  // role: variable_
-const OP_EFFICIENCY = "Operating efficiency";  // role: variable_
+const INDUSTRY = "Industry";  // role: extra
+const VARIABLES = [
+  "Revenue growth (%)",
+  "Profit margin (%)",
+  "Liquidity ratio",
+  "R&D spend (% of revenue)",
+  "Debt ratio",
+  "Market share (%)",
+  "Customer satisfaction",
+  "Operating efficiency",
+];  // role: variable_
 
 // Data: replace this block with your own records, one object per row
-const data = [
-  { [COMPANY]: "Nova Robotics", [INDUSTRY]: "Tech", [REVENUE_GROWTH]: 24, [PROFIT_MARGIN]: 15, [LIQUIDITY]: 2.1, [RD_SPEND]: 19, [DEBT_RATIO]: 0.28, [MARKET_SHARE]: 9, [CUSTOMER_SAT]: 86, [OP_EFFICIENCY]: 78 },
-  { [COMPANY]: "PixelForge Software", [INDUSTRY]: "Tech", [REVENUE_GROWTH]: 31, [PROFIT_MARGIN]: 8, [LIQUIDITY]: 1.6, [RD_SPEND]: 22, [DEBT_RATIO]: 0.35, [MARKET_SHARE]: 6, [CUSTOMER_SAT]: 79, [OP_EFFICIENCY]: 71 },
-  { [COMPANY]: "CloudSpring Systems", [INDUSTRY]: "Tech", [REVENUE_GROWTH]: 12, [PROFIT_MARGIN]: 22, [LIQUIDITY]: 2.8, [RD_SPEND]: 14, [DEBT_RATIO]: 0.18, [MARKET_SHARE]: 13, [CUSTOMER_SAT]: 91, [OP_EFFICIENCY]: 88 },
-  { [COMPANY]: "ByteHarbor Data", [INDUSTRY]: "Tech", [REVENUE_GROWTH]: 6, [PROFIT_MARGIN]: 5, [LIQUIDITY]: 1.1, [RD_SPEND]: 9, [DEBT_RATIO]: 0.52, [MARKET_SHARE]: 4, [CUSTOMER_SAT]: 63, [OP_EFFICIENCY]: 58 },
-  { [COMPANY]: "Trailhead Retail", [INDUSTRY]: "Retail", [REVENUE_GROWTH]: 9, [PROFIT_MARGIN]: 6, [LIQUIDITY]: 1.4, [RD_SPEND]: 3, [DEBT_RATIO]: 0.41, [MARKET_SHARE]: 11, [CUSTOMER_SAT]: 74, [OP_EFFICIENCY]: 69 },
-  { [COMPANY]: "UrbanCart", [INDUSTRY]: "Retail", [REVENUE_GROWTH]: 15, [PROFIT_MARGIN]: 9, [LIQUIDITY]: 1.7, [RD_SPEND]: 4, [DEBT_RATIO]: 0.33, [MARKET_SHARE]: 15, [CUSTOMER_SAT]: 81, [OP_EFFICIENCY]: 75 },
-  { [COMPANY]: "Meadow Market", [INDUSTRY]: "Retail", [REVENUE_GROWTH]: 3, [PROFIT_MARGIN]: 4, [LIQUIDITY]: 0.9, [RD_SPEND]: 2, [DEBT_RATIO]: 0.61, [MARKET_SHARE]: 7, [CUSTOMER_SAT]: 58, [OP_EFFICIENCY]: 52 },
-  { [COMPANY]: "Northwind Goods", [INDUSTRY]: "Retail", [REVENUE_GROWTH]: 11, [PROFIT_MARGIN]: 12, [LIQUIDITY]: 2.0, [RD_SPEND]: 5, [DEBT_RATIO]: 0.24, [MARKET_SHARE]: 19, [CUSTOMER_SAT]: 84, [OP_EFFICIENCY]: 80 },
-  { [COMPANY]: "Ironclad Manufacturing", [INDUSTRY]: "Manufacturing", [REVENUE_GROWTH]: 7, [PROFIT_MARGIN]: 14, [LIQUIDITY]: 1.9, [RD_SPEND]: 8, [DEBT_RATIO]: 0.3, [MARKET_SHARE]: 22, [CUSTOMER_SAT]: 77, [OP_EFFICIENCY]: 83 },
-  { [COMPANY]: "Summit Steel Works", [INDUSTRY]: "Manufacturing", [REVENUE_GROWTH]: 4, [PROFIT_MARGIN]: 10, [LIQUIDITY]: 1.5, [RD_SPEND]: 6, [DEBT_RATIO]: 0.44, [MARKET_SHARE]: 17, [CUSTOMER_SAT]: 70, [OP_EFFICIENCY]: 76 },
-  { [COMPANY]: "Cascade Motors", [INDUSTRY]: "Manufacturing", [REVENUE_GROWTH]: 13, [PROFIT_MARGIN]: 17, [LIQUIDITY]: 2.3, [RD_SPEND]: 11, [DEBT_RATIO]: 0.2, [MARKET_SHARE]: 24, [CUSTOMER_SAT]: 89, [OP_EFFICIENCY]: 85 },
-  { [COMPANY]: "Anchor Industries", [INDUSTRY]: "Manufacturing", [REVENUE_GROWTH]: 1, [PROFIT_MARGIN]: 2, [LIQUIDITY]: 0.8, [RD_SPEND]: 3, [DEBT_RATIO]: 0.58, [MARKET_SHARE]: 10, [CUSTOMER_SAT]: 55, [OP_EFFICIENCY]: 48 },];
+// Each row: company, industry, then the eight values in the order of VARIABLES
+const table = [
+  ["Nova Robotics", "Tech", 24, 15, 2.1, 19, 0.28, 9, 86, 78],
+  ["PixelForge Software", "Tech", 31, 8, 1.6, 22, 0.35, 6, 79, 71],
+  ["CloudSpring Systems", "Tech", 12, 22, 2.8, 14, 0.18, 13, 91, 88],
+  ["ByteHarbor Data", "Tech", 6, 5, 1.1, 9, 0.52, 4, 63, 58],
+  ["Trailhead Retail", "Retail", 9, 6, 1.4, 3, 0.41, 11, 74, 69],
+  ["UrbanCart", "Retail", 15, 9, 1.7, 4, 0.33, 15, 81, 75],
+  ["Meadow Market", "Retail", 3, 4, 0.9, 2, 0.61, 7, 58, 52],
+  ["Northwind Goods", "Retail", 11, 12, 2.0, 5, 0.24, 19, 84, 80],
+  ["Ironclad Manufacturing", "Manufacturing", 7, 14, 1.9, 8, 0.3, 22, 77, 83],
+  ["Summit Steel Works", "Manufacturing", 4, 10, 1.5, 6, 0.44, 17, 70, 76],
+  ["Cascade Motors", "Manufacturing", 13, 17, 2.3, 11, 0.2, 24, 89, 85],
+  ["Anchor Industries", "Manufacturing", 1, 2, 0.8, 3, 0.58, 10, 55, 48],
+];
+const data = table.map(([company, industry, ...values]) => ({
+  [COMPANY]: company,
+  [INDUSTRY]: industry,
+  ...Object.fromEntries(VARIABLES.map((name, i) => [name, values[i]])),
+}));
 
 // Plot: reads only data and the constants above
 const industries = Array.from(new Set(data.map((d) => d[INDUSTRY])));
@@ -40,15 +49,15 @@ const industryColor = d3.scaleOrdinal().domain(industries).range(t.palette);
 // Each variable drives one facial feature; its values are normalized to 0-1
 // over the data, then mapped onto that feature's pixel range.
 const featureDefs = [
-  { feature: "Face width", column: REVENUE_GROWTH, range: [55, 85] },
-  { feature: "Face height", column: PROFIT_MARGIN, range: [65, 95] },
-  { feature: "Eye size", column: LIQUIDITY, range: [5, 11] },
-  { feature: "Eye spacing", column: RD_SPEND, range: [16, 30] },
-  { feature: "Eyebrow slant", column: DEBT_RATIO, range: [-8, 24] },
-  { feature: "Nose length", column: MARKET_SHARE, range: [10, 24] },
-  { feature: "Mouth curvature", column: CUSTOMER_SAT, range: [-10, 22] },
-  { feature: "Mouth width", column: OP_EFFICIENCY, range: [20, 40] },
-];
+  { feature: "Face width", range: [55, 85] },
+  { feature: "Face height", range: [65, 95] },
+  { feature: "Eye size", range: [5, 11] },
+  { feature: "Eye spacing", range: [16, 30] },
+  { feature: "Eyebrow slant", range: [-8, 24] },
+  { feature: "Nose length", range: [10, 24] },
+  { feature: "Mouth curvature", range: [-10, 22] },
+  { feature: "Mouth width", range: [20, 40] },
+].map((def, i) => ({ ...def, column: VARIABLES[i] }));
 const scales = {};
 for (const { feature, column, range } of featureDefs) {
   const [lo, hi] = d3.extent(data, (d) => d[column]);
