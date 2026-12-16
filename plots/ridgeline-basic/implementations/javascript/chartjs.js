@@ -97,7 +97,7 @@ const datasets = months.map((month, i) => {
     borderWidth: 2,
     pointRadius: 0,
     tension: 0.3,
-    // Lower groups are drawn last so they sit in front of the ridge above
+    // Chart.js draws a higher order first, so each ridge sits in front of the one below it
     order: months.length - i,
   };
 });
