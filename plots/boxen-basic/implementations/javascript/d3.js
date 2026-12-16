@@ -1,7 +1,7 @@
 // anyplot.ai
 // boxen-basic: Basic Boxen Plot (Letter-Value Plot)
-// Library: d3 7.9.0 | JavaScript 22.23.2
-// Quality: 82/100 | Created: 2026-09-01
+// Library: d3 7.9.2 | JavaScript 22.23.5
+// Quality: 86/100 | Updated: 2026-12-16
 
 const t = window.ANYPLOT_TOKENS;
 const { width, height } = window.ANYPLOT_SIZE;
@@ -9,7 +9,10 @@ const margin = { top: 120, right: 260, bottom: 90, left: 110 };
 const iw = width - margin.left - margin.right;
 const ih = height - margin.top - margin.bottom;
 
-// --- Data (in-memory, deterministic log-normal latency per service) --------
+// Columns: set these to your data's column names
+const SERVICE = "Service Endpoint"; // role: category
+const RESPONSE = "Response Time (ms)"; // role: value
+
 function makeLcg(seed) {
   let state = seed;
   return function () {
@@ -17,30 +20,38 @@ function makeLcg(seed) {
     return state / 4294967296;
   };
 }
+
+// Data: replace this block with your own records, one object per row
 const rand = makeLcg(42);
-function randNormal() {
+const randNormal = () => {
   const u1 = Math.max(rand(), 1e-9);
   const u2 = rand();
   return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
-}
-
-const N = 1500;
-const services = [
+};
+const sampleSize = 1500;
+const profiles = [
   { name: "Auth API", meanLog: Math.log(120), sdLog: 0.32 },
   { name: "Search API", meanLog: Math.log(185), sdLog: 0.48 },
   { name: "Payment API", meanLog: Math.log(230), sdLog: 0.42 },
   { name: "Notify API", meanLog: Math.log(95), sdLog: 0.58 },
 ];
-const groups = services.map((s) => {
-  const values = [];
-  for (let i = 0; i < N; i++) {
-    values.push(Math.exp(s.meanLog + s.sdLog * randNormal()));
-  }
-  values.sort((a, b) => a - b);
-  return { name: s.name, values };
-});
+const data = profiles.flatMap((p) =>
+  Array.from({ length: sampleSize }, () => ({
+    [SERVICE]: p.name,
+    [RESPONSE]: Math.exp(p.meanLog + p.sdLog * randNormal()),
+  })),
+);
 
-// --- Letter-value statistics -------------------------------------------------
+// Plot: reads only data and the constants above
+const groups = Array.from(
+  d3.group(
+    data.filter((d) => d[RESPONSE] != null),
+    (d) => d[SERVICE],
+  ),
+  ([name, rows]) => ({ name, values: rows.map((d) => d[RESPONSE]).sort((p, q) => p - q) }),
+);
+
+// --- Letter-value statistics ---
 function letterValueDepth(n) {
   return Math.min(6, Math.max(3, Math.floor(Math.log2(n)) - 3));
 }
@@ -65,8 +76,6 @@ function letterValueStats(sortedValues) {
 }
 const stats = groups.map((g) => letterValueStats(g.values));
 const k = stats[0].k;
-const spreads = groups.map((g) => d3.max(g.values) - d3.min(g.values));
-const standoutIdx = spreads.indexOf(d3.max(spreads));
 
 // --- Scales -------------------------------------------------------------------
 const x = d3
@@ -75,10 +84,9 @@ const x = d3
   .range([0, iw])
   .padding(0.38);
 
-const allValues = groups.flatMap((g) => g.values);
 const y = d3
   .scaleLinear()
-  .domain([0, d3.max(allValues) * 1.05])
+  .domain([0, d3.max(data, (d) => d[RESPONSE]) * 1.05])
   .nice()
   .range([ih, 0]);
 
@@ -112,7 +120,7 @@ g.append("text")
   .attr("text-anchor", "middle")
   .attr("fill", t.ink)
   .style("font-size", "17px")
-  .text("Response Time (ms)");
+  .text(RESPONSE);
 
 g.append("text")
   .attr("x", iw / 2)
@@ -120,7 +128,7 @@ g.append("text")
   .attr("text-anchor", "middle")
   .attr("fill", t.ink)
   .style("font-size", "17px")
-  .text("Service Endpoint");
+  .text(SERVICE);
 
 // --- Boxen (letter-value) boxes ------------------------------------------------
 groups.forEach((grp, idx) => {
@@ -146,8 +154,7 @@ groups.forEach((grp, idx) => {
       .attr("stroke-width", 1.5);
   }
 
-  // Median line spans the widest (innermost) box; the standout group gets a
-  // bolder line as a subtle storytelling cue.
+  // Median line spans the widest (innermost) box.
   const innerWidth = widthScale(1);
   cell
     .append("line")
@@ -156,7 +163,7 @@ groups.forEach((grp, idx) => {
     .attr("y1", y(s.median))
     .attr("y2", y(s.median))
     .attr("stroke", t.ink)
-    .attr("stroke-width", idx === standoutIdx ? 4 : 3);
+    .attr("stroke-width", 3);
 
   // Outliers beyond the deepest letter value, jittered deterministically.
   const jitterWidth = widthScale(k) * 0.9;
@@ -171,20 +178,6 @@ groups.forEach((grp, idx) => {
     .attr("fill-opacity", 0.6)
     .attr("stroke", t.pageBg)
     .attr("stroke-width", 0.8);
-
-  // Callout on the group with the widest overall spread.
-  if (idx === standoutIdx) {
-    const topY = Math.max(12, y(d3.max(grp.values)) - 16);
-    cell
-      .append("text")
-      .attr("x", cx)
-      .attr("y", topY)
-      .attr("text-anchor", "middle")
-      .attr("fill", color)
-      .style("font-size", "13px")
-      .style("font-weight", "600")
-      .text("Widest spread ▲");
-  }
 });
 
 // --- Legend: service colors + quantile depth encoding --------------------------
@@ -196,7 +189,7 @@ legend
   .attr("fill", t.ink)
   .style("font-size", "16px")
   .style("font-weight", "600")
-  .text("Service");
+  .text(SERVICE);
 
 const catRowHeight = 26;
 groups.forEach((grp, i) => {
