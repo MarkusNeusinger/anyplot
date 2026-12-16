@@ -2,46 +2,42 @@ library: chartjs
 language: javascript
 specification_id: precision-recall
 created: '2026-09-05T12:05:17Z'
-updated: '2026-09-05T12:21:38Z'
+updated: '2026-12-16T19:35:04Z'
 generated_by: claude-sonnet
-workflow_run: 33964834826
+workflow_run: 49884777922
 issue: 2274
-language_version: 22.23.2
-library_version: 4.4.7
+language_version: 22.23.5
+library_version: 4.6.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/precision-recall/javascript/chartjs/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/precision-recall/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/precision-recall/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/precision-recall/javascript/chartjs/plot-dark.html
-quality_score: 87
+quality_score: 88
 review:
   strengths:
   - 'Stepped line (stepped: ''after'') through sklearn-style descending-threshold
     points with a translucent #009E73 fill, never smoothed'
   - AP shown in the legend entry of the curve it belongs to; baseline drawn as a dashed
     horizontal line at the 0.12 prevalence and named with its value
+  - Iso-F1 contours drawn as faint dotted ink lines behind the curve, kept out of
+    the legend and each labeled directly with its F1 value
   - Theme tokens threaded through every chrome element; the curve color is identical
     in both renders
   - Inline Chart.js plugin on the afterDatasetsDraw hook uses scale getPixelForValue
-    for exact placement of the callout and contour labels
-  - Iso-F1 contours drawn as faint dotted ink lines behind the curve and kept out
-    of the legend
+    for exact placement of the callout and the contour labels
   weaknesses:
-  - 'SC-02, SC-04 (both): the three dotted iso-F1 contours carry no F1 value anywhere
-    (filtered out of the legend, no direct label), so a reader cannot tell 0.3 from
-    0.7 → label each contour with its F1 value. Likely cause: the legend filter drops
-    the isoF1 datasets and the plugin draws only the callout.'
-  - 'Suggestion: place the contour labels at the line ends near recall 1.0 so they
-    stay clear of the curve.'
+  - 'Suggestion: the best-F1 callout repeats the AP value the legend already gives;
+    the callout could carry the operating point''s threshold or recall/precision instead.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: title 'precision-recall · javascript · chartjs · anyplot.ai' centered at top in dark ink; 'Recall' / 'Precision' axis titles; 0-1.0 ticks in soft dark grey; subtle grid; end-aligned legend 'Diagnostic test (AP = 0.82)' and 'Baseline (prevalence = 0.12)'. All readable.
-      Data: #009E73 stepped PR curve with a light green fill to 0; dashed dark baseline at 0.12; three dotted grey iso-F1 contours running to the right edge of the plot with no F1 labels; green best-F1 dot at (0.75, 0.86) with a leader line to the bold callout 'Best F1 = 0.80 (AP = 0.82)'.
+      Chrome: title 'precision-recall · javascript · chartjs · anyplot.ai' centered at top in dark ink; 'Recall' / 'Precision' axis titles; 0-1.0 ticks in soft dark grey; subtle grid; end-aligned legend 'Test score (AP = 0.82)' and 'Baseline (prevalence = 0.12)'. All readable.
+      Data: #009E73 stepped PR curve with a light green fill to 0; dashed dark baseline at 0.12; three dotted grey iso-F1 contours with direct labels 'F1 = 0.3', 'F1 = 0.5' (at recall 0.62) and 'F1 = 0.7' (at recall 0.88), all clear of the curve; green best-F1 dot at (0.75, 0.86) with a leader line to the bold callout 'Best F1 = 0.80 (AP = 0.82)'.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
-      Chrome: title, axis titles, ticks, legend and callout in light ink; no dark-on-dark text; grid subtle.
+      Chrome: title, axis titles, ticks, legend, contour labels and callout in light ink; no dark-on-dark text; grid subtle.
       Data: same #009E73 curve with a dark-tinted green fill; baseline and contours in light grey dashes/dots. Categorical color identical to the light render.
       Legibility verdict: PASS
   criteria_checklist:
@@ -55,48 +51,49 @@ review:
         max: 8
         passed: true
         comment: Explicit sizes (title 22, axis titles 16, ticks 14, legend 15, labels
-          14-15 px), at or above the JS references; all text readable in both themes
+          14-15 px); ink and inkSoft tokens keep every text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Callout, legend, curve and contours cleanly separated
+        comment: Callout, legend, contour labels, curve and contours stay clear of
+          each other
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
         comment: 3.5 px stepped curve dominates; 2 px dashed baseline and 1 px dotted
-          iso-F1 contours visible but subordinate in both themes; legend line swatches
+          iso-F1 contours visible but subordinate in both themes; legend swatches
           match the marks
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Solid green curve against dashed/dotted neutral references; no red-green
+        comment: Single green curve against dashed/dotted neutral references; no red-green
           signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800, plot area fills the canvas with balanced margins; nothing
+        comment: 3200x1800 canvas; the plot area fills it with balanced margins; nothing
           cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Recall'' / ''Precision'' are the correct names of unitless ratios'
+        comment: '''Recall'' / ''Precision'' name unitless ratios correctly'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
         comment: 'Curve and fill #009E73; references in ink tokens; backgrounds #FAF8F1
-          / #1A1A17; data color identical across themes'
+          / #1A1A17; data color identical in both renders'
     design_excellence:
       score: 12
       max: 20
@@ -107,15 +104,15 @@ review:
         max: 8
         passed: true
         comment: 'Above baseline: translucent green area under the step curve and
-          a bold 600-weight callout against regular-weight chrome give a clear tonal
-          and typographic hierarchy'
+          a 600-weight callout against regular-weight chrome form a clear tonal and
+          typographic hierarchy'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: Thin 3 px line swatches in an end-aligned legend that match the marks;
-          leader-lined callout in free space
+        comment: End-aligned legend with thin 3 px line swatches matching the marks;
+          leader-lined callout placed in free space
       - id: DE-03
         name: Data Storytelling
         score: 4
@@ -124,7 +121,7 @@ review:
         comment: The best-F1 operating point is marked and called out with its value,
           a focal point the Notes do not prescribe
     spec_compliance:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -132,27 +129,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct precision-recall curve, stepped threshold line
+        comment: Correct precision-recall curve as a stepped threshold line
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: The iso-F1 contours carry no F1 value label (C4 missed; defect line)
+        comment: 'All Notes and characteristic bullets met: stepped line (C1), horizontal
+          prevalence baseline (C2), AP in legend (C3), faint iso-F1 contours each
+          labeled F1 = 0.3/0.5/0.7 (C4); C5 N/A for one classifier'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Recall on x, precision on y, both 0-1; step curve passes through
-          computed threshold points, never smoothed
+        comment: Recall on x, precision on y, both 0-1; the step curve passes through
+          the computed threshold points, never smoothed
       - id: SC-04
         name: Title & Legend
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: Mandated title and descriptive legend, but the three dotted iso-F1
-          lines have neither key nor direct label (defect line)
+        comment: Mandated title; legend names the curve with its AP and the baseline
+          with its prevalence; iso-F1 contours carry direct labels
     data_quality:
       score: 15
       max: 15
@@ -162,14 +161,14 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Sawtooth at low recall, drop toward baseline at high recall, AP,
-          baseline and iso-F1 reference
+        comment: Sawtooth at low recall, steep fall toward the baseline at high recall,
+          AP, prevalence baseline and iso-F1 reference all shown
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: 'Diagnostic test for a rare condition (12 % prevalence, 400 patients):
+        comment: 'Diagnostic test for a rare condition (48 of 400 patients positive):
           plausible and neutral'
       - id: DQ-03
         name: Appropriate Scale
@@ -177,7 +176,8 @@ review:
         max: 4
         passed: true
         comment: 'Checked: baseline 48/400 = 0.12 matches the dashed line; AP = sum(dR*P)
-          = 0.82; best F1 0.80 at recall 0.75 / precision 0.86 consistent with 2PR/(P+R)'
+          = 0.82 in legend and callout; best F1 0.80 at recall 0.75 / precision 0.86
+          consistent with 2PR/(P+R)'
     code_quality:
       score: 10
       max: 10
@@ -187,8 +187,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top to bottom; RNG helpers inside the Data block, isoF1Curve and
-          hexToRgba short helpers, plugin object not scored
+        comment: Top to bottom; LCG and gaussian helpers in the Data block, isoF1Curve
+          and hexToRgba short helpers, Chart.js plugin object not scored
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -207,7 +207,7 @@ review:
         max: 2
         passed: true
         comment: Appropriate complexity; PR/AP computation written out is expected
-          (Chart.js has no statistics helpers)
+          (Chart.js has no statistics helpers); no unused declarations
       - id: CQ-05
         name: Output & API
         score: 1
@@ -216,7 +216,7 @@ review:
         comment: 'Canvas appended to #container, responsive, animation:false, Chart.js
           4 API'
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -224,33 +224,29 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Line dataset with stepped:'after', fill:'origin', legend labels.filter
-          with a custom dataset flag read back by the plugin
+        comment: Line dataset with stepped:'after' and fill:'origin', legend labels.filter
+          reading a custom dataset flag
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
-        passed: true
+        passed: false
         comment: Inline plugin on the afterDatasetsDraw hook using scale getPixelForValue
-          for the callout
+          for the callout and contour labels
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-5ee43a5243
-  last_kept:
-    pr: 22503
-    code: criterion_below
-    note: '#22503 was kept because it scored below the live version''s re-score on
-      these criteria: CQ-04 1 < 2: Line 39 declares nNegative, which nothing reads
-      (dead code; defect line). Do not score lower than the live version on them.'
+  rendered_at: '2026-12-16T19:31:39Z'
 impl_tags:
   dependencies: []
   techniques:
-  - stepped-line
   - annotations
+  - layer-composition
+  - html-export
   patterns:
   - data-generation
   dataprep:
   - cumulative-sum
   styling:
   - alpha-blending
-  - edge-highlighting
+  - publication-ready
