@@ -1,44 +1,45 @@
 // anyplot.ai
 // line-markers: Line Plot with Markers
-// Library: highcharts 12.6.0 | JavaScript 22.23.2
-// Quality: 90/100 | Created: 2026-09-05
+// Library: highcharts 13.1.1 | JavaScript 22.23.5
+// Quality: 89/100 | Updated: 2026-12-16
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic) ----------------------------------------
-// Weekly hardness readings (Rockwell HRC) from two heat-treatment furnace runs.
-// Furnace B week 7 dips below the minimum spec after a refractory lining check.
-const weeks = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+// Columns: set these to your data's column names
+const WEEK = "Production Week"; // role: x
+const FURNACES = ["Furnace A", "Furnace B"]; // role: y
+const Y_TITLE = "Hardness (HRC)";
+
 const MIN_SPEC_HRC = 56;
-const furnaceA = [58.2, 59.1, 57.8, 60.3, 59.6, 61.2, 60.8, 62.1, 61.5, 63.0];
-const furnaceB = [
-  55.4,
-  56.0,
-  57.3,
-  56.8,
-  58.1,
-  57.6,
-  {
-    y: 52.5,
-    marker: { radius: 9, fillColor: t.amber, lineColor: t.ink, lineWidth: 2 },
-    dataLabels: {
-      enabled: true,
-      format: "Refractory dip",
-      align: "right",
-      x: -12,
-      y: 18,
-      style: { color: t.ink, fontSize: "12px", fontWeight: "600", textOutline: "none" },
-    },
-  },
-  58.4,
-  59.8,
-  60.2,
+
+// Data: weekly Rockwell hardness readings from two heat-treatment furnace runs.
+// Furnace B week 7 dips below the minimum spec after a refractory lining check.
+const data = [
+  { [WEEK]: 1, "Furnace A": 58.2, "Furnace B": 55.4 },
+  { [WEEK]: 2, "Furnace A": 59.1, "Furnace B": 56.0 },
+  { [WEEK]: 3, "Furnace A": 57.8, "Furnace B": 57.3 },
+  { [WEEK]: 4, "Furnace A": 60.3, "Furnace B": 56.8 },
+  { [WEEK]: 5, "Furnace A": 59.6, "Furnace B": 58.1 },
+  { [WEEK]: 6, "Furnace A": 61.2, "Furnace B": 57.6 },
+  { [WEEK]: 7, "Furnace A": 60.8, "Furnace B": 52.5 },
+  { [WEEK]: 8, "Furnace A": 62.1, "Furnace B": 58.4 },
+  { [WEEK]: 9, "Furnace A": 61.5, "Furnace B": 59.8 },
+  { [WEEK]: 10, "Furnace A": 63.0, "Furnace B": 60.2 },
 ];
+
+// Plot: reads only data and the constants above
+const weeks = data.map((d) => d[WEEK]);
+const furnaces = FURNACES;
+const [valuesA, valuesB] = furnaces.map((f) => data.map((d) => d[f] ?? null));
+const dipIndex = valuesB.indexOf(Math.min(...valuesB.filter((v) => v != null)));
+const lastIndex = weeks.length - 1;
+const endGap = valuesA[lastIndex] - valuesB[lastIndex];
+const labelStyle = { color: t.ink, fontSize: "12px", fontWeight: "600", textOutline: "none" };
 
 const title = "line-markers · javascript · highcharts · anyplot.ai";
 
-// --- Chart -------------------------------------------------------------------
 Highcharts.chart("container", {
+  palette: { colorScheme: t.theme },
   chart: {
     type: "line",
     backgroundColor: "transparent",
@@ -58,13 +59,13 @@ Highcharts.chart("container", {
     gridLineColor: t.grid,
     labels: { style: { color: t.inkSoft, fontSize: "14px" } },
     title: {
-      text: "Production Week",
+      text: WEEK,
       style: { color: t.inkSoft, fontSize: "16px" },
     },
   },
   yAxis: {
     title: {
-      text: "Hardness (HRC)",
+      text: Y_TITLE,
       style: { color: t.inkSoft, fontSize: "16px" },
     },
     gridLineColor: t.grid,
@@ -100,25 +101,41 @@ Highcharts.chart("container", {
   },
   series: [
     {
-      name: "Furnace A",
-      data: [
-        ...furnaceA.slice(0, -1),
-        {
-          y: furnaceA[furnaceA.length - 1],
-          dataLabels: {
-            enabled: true,
-            format: "+2.8 HRC vs B",
-            align: "center",
-            y: -18,
-            style: { color: t.ink, fontSize: "12px", fontWeight: "600", textOutline: "none" },
-          },
-        },
-      ],
+      name: furnaces[0],
+      data: valuesA.map((y, i) =>
+        i === lastIndex
+          ? {
+              y,
+              dataLabels: {
+                enabled: true,
+                format: `+${endGap.toFixed(1)} HRC vs B`,
+                align: "center",
+                y: -18,
+                style: labelStyle,
+              },
+            }
+          : y,
+      ),
       marker: { symbol: "circle" },
     },
     {
-      name: "Furnace B",
-      data: furnaceB,
+      name: furnaces[1],
+      data: valuesB.map((y, i) =>
+        i === dipIndex
+          ? {
+              y,
+              marker: { radius: 9, fillColor: t.amber, lineColor: t.ink, lineWidth: 2 },
+              dataLabels: {
+                enabled: true,
+                format: "Refractory dip",
+                align: "right",
+                x: -12,
+                y: 18,
+                style: labelStyle,
+              },
+            }
+          : y,
+      ),
       marker: { symbol: "diamond" },
       dashStyle: "ShortDash",
     },
