@@ -1,166 +1,140 @@
 // anyplot.ai
 // scatter-hr-diagram: Hertzsprung-Russell Diagram
-// Library: echarts 6.1.0 | JavaScript 22.23.2
-// Quality: 77/100 | Created: 2026-08-26
+// Library: echarts 6.1.0 | JavaScript 22.23.5
+// Quality: 86/100 | Updated: 2026-12-16
 
 //# anyplot-orientation: landscape
 const t = window.ANYPLOT_TOKENS;
 const muted = t.theme === "dark" ? "#A8A79F" : "#6B6A63"; // theme-adaptive neutral (Imprint anchor, not exposed via tokens)
 
-// --- Deterministic PRNG (small LCG — the browser has no seeded Math.random) -
+// Constants
+// Spectral classes from hot to cool, with each class's lower temperature bound (K)
+const SPEC_BOUNDS = [
+  ["O", 30000],
+  ["B", 10000],
+  ["A", 7500],
+  ["F", 6000],
+  ["G", 5200],
+  ["K", 3700],
+  ["M", 0],
+];
+const SPEC_ORDER = SPEC_BOUNDS.map(([type]) => type);
+// Conventional stellar colors from Imprint: blue-hot O/B -> grey A -> yellow-green F -> amber G -> ochre K -> red M
+const SPEC_COLOR = {
+  O: t.palette[2],
+  B: t.palette[5],
+  A: muted,
+  F: t.palette[7],
+  G: t.amber,
+  K: t.palette[3],
+  M: t.palette[4],
+};
+const RIMMED_TYPES = ["F"]; // classes whose pale color needs a thin rim on the light page
+// Where each region's caption sits on the diagram (temperature K, luminosity Lsun)
+const REGION_CAPTION_AT = {
+  "Main sequence": [11000, 60],
+  "Red giants": [4600, 500],
+  Supergiants: [14000, 220000],
+  "White dwarfs": [23000, 0.0012],
+};
+const SUN_NAME = "Sun";
+
+// Columns: set these to your data's column names
+const TEMPERATURE = "Surface Temperature (K)"; // role: temperature
+const LUMINOSITY = "Luminosity (L☉)"; // role: luminosity
+const SPECTRAL_TYPE = "Spectral type"; // role: spectral_type
+const STAR_NAME = "Star name"; // role: star_name
+const REGION = "Region"; // role: region
+
+// Data: replace this block with your own stars, one object per row
+// (the sample is synthetic: four stellar populations plus the Sun)
 let seed = 42;
 function rand() {
-  seed = (seed * 1664525 + 1013904223) % 4294967296;
+  seed = (seed * 1664525 + 1013904223) % 4294967296; // small LCG: the browser has no seeded Math.random
   return seed / 4294967296;
 }
 function uniform(min, max) {
   return min + rand() * (max - min);
 }
-
-// --- Spectral classification from surface temperature (Kelvin) -------------
 function spectralType(temp) {
-  if (temp >= 30000) return "O";
-  if (temp >= 10000) return "B";
-  if (temp >= 7500) return "A";
-  if (temp >= 6000) return "F";
-  if (temp >= 5200) return "G";
-  if (temp >= 3700) return "K";
-  return "M";
+  return SPEC_BOUNDS.find(([, low]) => temp >= low)[0];
 }
-
-// --- Data: four HR-diagram regions, temperature (K) vs. luminosity (Lsun) --
-const stars = [];
-
-// Main sequence: diagonal band from hot/luminous down to cool/dim.
+function star(region, logTemp, logLum, name = null) {
+  const temp = Math.pow(10, logTemp);
+  return {
+    [TEMPERATURE]: temp,
+    [LUMINOSITY]: Math.pow(10, logLum),
+    [SPECTRAL_TYPE]: spectralType(temp),
+    [STAR_NAME]: name,
+    [REGION]: region,
+  };
+}
+const data = [];
+// Main sequence: diagonal band from hot/luminous down to cool/dim
 for (let i = 0; i < 130; i++) {
   const logTemp = uniform(3.3, 4.55);
-  const logLum = 3.6 * (logTemp - Math.log10(5778)) + uniform(-0.35, 0.35);
-  stars.push({ temp: Math.pow(10, logTemp), lum: Math.pow(10, logLum) });
+  data.push(star("Main sequence", logTemp, 3.6 * (logTemp - Math.log10(5778)) + uniform(-0.35, 0.35)));
 }
-
-// Red giants: cool surfaces but far more luminous than the main sequence.
+// Red giants: cool surfaces but far more luminous than the main sequence
 for (let i = 0; i < 30; i++) {
-  const logTemp = uniform(Math.log10(3500), Math.log10(5000));
-  const logLum = uniform(1, 3);
-  stars.push({ temp: Math.pow(10, logTemp), lum: Math.pow(10, logLum) });
+  data.push(star("Red giants", uniform(Math.log10(3500), Math.log10(5000)), uniform(1, 3)));
 }
-
-// Supergiants: wide temperature range, extreme luminosity.
+// Supergiants: wide temperature range, extreme luminosity
 for (let i = 0; i < 16; i++) {
-  const logTemp = uniform(Math.log10(3200), Math.log10(24000));
-  const logLum = uniform(4, 5.85);
-  stars.push({ temp: Math.pow(10, logTemp), lum: Math.pow(10, logLum) });
+  data.push(star("Supergiants", uniform(Math.log10(3200), Math.log10(24000)), uniform(4, 5.85)));
 }
-
-// White dwarfs: hot surfaces but tiny, so very faint.
+// White dwarfs: hot surfaces but tiny, so very faint
 for (let i = 0; i < 26; i++) {
-  const logTemp = uniform(Math.log10(8000), Math.log10(40000));
-  const logLum = uniform(-3.85, -2);
-  stars.push({ temp: Math.pow(10, logTemp), lum: Math.pow(10, logLum) });
+  data.push(star("White dwarfs", uniform(Math.log10(8000), Math.log10(40000)), uniform(-3.85, -2)));
 }
+// The Sun, the reference point
+data.push(star("Main sequence", Math.log10(5778), 0, SUN_NAME));
 
-stars.forEach((star) => {
-  star.type = spectralType(star.temp);
-});
+// Plot: reads only data and the constants above
+const stars = data.filter((d) => Number.isFinite(d[TEMPERATURE]) && Number.isFinite(d[LUMINOSITY]) && d[TEMPERATURE] > 0 && d[LUMINOSITY] > 0);
+const temps = stars.map((d) => d[TEMPERATURE]);
+const lums = stars.map((d) => d[LUMINOSITY]);
 
-// --- Color by spectral type, following the conventional stellar palette ----
-// (blue-hot O/B -> near-white A -> yellow F/G -> orange K -> red-cool M).
-// AMBER_PALE is t.amber lightened toward white: F-type stars are white-yellow,
-// one shade paler than G's amber, so the two stay in the same yellow family
-// (per the domain-color semantic exception) while remaining distinguishable.
-const AMBER_PALE = "#EDE4B8";
-const SPEC_ORDER = ["O", "B", "A", "F", "G", "K", "M"];
-const SPEC_COLOR = {
-  O: t.palette[2], // blue
-  B: t.palette[5], // cyan-blue
-  A: muted, // near-white
-  F: AMBER_PALE, // white-yellow
-  G: t.amber, // yellow, Sun-like
-  K: t.palette[3], // ochre / orange
-  M: t.palette[4], // matte red, coolest
-};
+// Axis limits come from the data: a little outside the stars on x, whole decades on y
+const xMin = Math.min(...temps) * 0.92;
+const xMax = Math.max(...temps) * 1.08;
+const yMin = Math.pow(10, Math.floor(Math.log10(Math.min(...lums))));
+const yMax = Math.pow(10, Math.ceil(Math.log10(Math.max(...lums))));
+const TEMP_TICKS = [1000, 2000, 3000, 5000, 7000, 10000, 20000, 30000, 50000, 100000].filter((v) => v >= xMin && v <= xMax);
 
-const seriesByType = SPEC_ORDER.map((type) => ({
+// One series per spectral type, in the conventional hot-to-cool order
+const presentTypes = [...new Set(stars.map((d) => d[SPECTRAL_TYPE]))];
+const types = [...SPEC_ORDER.filter((s) => presentTypes.includes(s)), ...presentTypes.filter((s) => !SPEC_ORDER.includes(s))];
+const typeColor = (type, i) => SPEC_COLOR[type] ?? t.palette[i % t.palette.length];
+const toPoint = (d) => [d[TEMPERATURE], d[LUMINOSITY]];
+
+const seriesByType = types.map((type, i) => ({
   name: type,
   type: "scatter",
   symbolSize: 12,
-  itemStyle: { color: SPEC_COLOR[type], opacity: 0.7 },
-  data: stars.filter((star) => star.type === type).map((star) => [star.temp, star.lum]),
+  itemStyle: {
+    color: typeColor(type, i),
+    opacity: 0.7,
+    // F's yellow-green is pale on the light page: a thin soft-ink rim keeps it distinct
+    borderColor: RIMMED_TYPES.includes(type) ? t.inkSoft : "transparent",
+    borderWidth: RIMMED_TYPES.includes(type) ? 0.8 : 0,
+  },
+  data: stars.filter((d) => d[SPECTRAL_TYPE] === type && d[STAR_NAME] !== SUN_NAME).map(toPoint),
 }));
 
-// --- The Sun as a distinct reference point ----------------------------------
+// The Sun as a distinct reference point
 const sunSeries = {
-  name: "Sun",
+  name: SUN_NAME,
   type: "scatter",
   symbol: "diamond",
   symbolSize: 24,
   itemStyle: { color: t.palette[0], borderColor: t.ink, borderWidth: 1.5 },
-  label: { show: true, formatter: "Sun", position: "top", color: t.ink, fontSize: 15 },
-  data: [[5778, 1]],
+  label: { show: true, formatter: SUN_NAME, position: "top", color: t.ink, fontSize: 15 },
+  data: stars.filter((d) => d[STAR_NAME] === SUN_NAME).map(toPoint),
 };
 
-// --- Region labels, positioned via the same log/log domain as the axes -----
-// (echarts markPoint text doesn't survive a log-scaled inverse axis reliably,
-// so the four region captions are placed directly with the graphic component).
-const GRID = { left: 110, top: 130, right: 70, bottom: 150 };
-const MOUNT = window.ANYPLOT_SIZE;
-const X_DOMAIN = [Math.log10(2500), Math.log10(45000)]; // must match xAxis min/max below
-const Y_DOMAIN = [Math.log10(1e-4), Math.log10(1e6)]; // must match yAxis min/max below
-
-function regionLabelPos(temp, lum) {
-  const plotW = MOUNT.width - GRID.left - GRID.right;
-  const plotH = MOUNT.height - GRID.top - GRID.bottom;
-  const fracX = (Math.log10(temp) - X_DOMAIN[0]) / (X_DOMAIN[1] - X_DOMAIN[0]);
-  const fracY = (Math.log10(lum) - Y_DOMAIN[0]) / (Y_DOMAIN[1] - Y_DOMAIN[0]);
-  return {
-    left: GRID.left + (1 - fracX) * plotW, // x-axis is inverse: hot (high temp) sits on the left
-    top: GRID.top + (1 - fracY) * plotH, // luminosity increases upward, graphic "top" grows downward
-  };
-}
-
-const regionLabels = [
-  { text: "Main sequence", temp: 11000, lum: 60 },
-  { text: "Red giants", temp: 4600, lum: 500 },
-  { text: "Supergiants", temp: 14000, lum: 220000 },
-  { text: "White dwarfs", temp: 23000, lum: 0.0012 },
-].map((region) => ({
-  type: "text",
-  ...regionLabelPos(region.temp, region.lum),
-  style: { text: region.text, fill: muted, fontSize: 16, fontWeight: 500 },
-}));
-
-// --- Secondary spectral-class labels, placed at each class's true log-domain
-// midpoint (an evenly spaced category axis would misalign against the
-// non-uniform temperature boundaries below) -----------------------------------
-// Boundaries mirror spectralType() above; keep both in sync.
-const SPEC_BOUNDS = {
-  O: [30000, 45000],
-  B: [10000, 30000],
-  A: [7500, 10000],
-  F: [6000, 7500],
-  G: [5200, 6000],
-  K: [3700, 5200],
-  M: [2500, 3700],
-};
-
-function specTickLeft(low, high) {
-  const midTemp = Math.sqrt(low * high); // geometric mean = midpoint in log space
-  const plotW = MOUNT.width - GRID.left - GRID.right;
-  const fracX = (Math.log10(midTemp) - X_DOMAIN[0]) / (X_DOMAIN[1] - X_DOMAIN[0]);
-  return GRID.left + (1 - fracX) * plotW; // x-axis is inverse: hot (high temp) sits on the left
-}
-
-const specLabels = SPEC_ORDER.map((type) => ({
-  type: "text",
-  left: specTickLeft(...SPEC_BOUNDS[type]),
-  top: GRID.top - 26,
-  style: { text: type, fill: t.inkSoft, fontSize: 14, fontWeight: 500, align: "center" },
-}));
-
-// --- Init --------------------------------------------------------------------
 const chart = echarts.init(document.getElementById("container"));
 
-// --- Option --------------------------------------------------------------------
 chart.setOption({
   animation: false,
   color: t.palette,
@@ -176,12 +150,12 @@ chart.setOption({
     borderColor: t.grid,
     textStyle: { color: t.ink },
     formatter: (p) =>
-      p.seriesName === "Sun"
+      p.seriesName === SUN_NAME
         ? p.seriesName
         : `${p.seriesName}-type<br/>T: ${Math.round(p.value[0])} K<br/>L: ${p.value[1].toFixed(4)} L☉`,
   },
   legend: {
-    data: [...SPEC_ORDER, "Sun"],
+    data: [...types, SUN_NAME],
     bottom: 12,
     textStyle: { color: t.inkSoft, fontSize: 14 },
     itemWidth: 16,
@@ -191,25 +165,26 @@ chart.setOption({
   xAxis: {
     type: "log",
     inverse: true,
-    min: 2500,
-    max: 45000,
-    name: "Surface Temperature (K)",
+    min: xMin,
+    max: xMax,
+    name: TEMPERATURE,
     nameLocation: "middle",
     nameGap: 45,
     nameTextStyle: { color: t.ink, fontSize: 16 },
     axisLabel: {
       color: t.inkSoft,
       fontSize: 14,
-      formatter: (v) => (v >= 1000 ? `${Math.round(v / 1000)}k` : `${v}`),
+      customValues: TEMP_TICKS,
+      formatter: (v) => (v >= 1000 ? `${v / 1000}k` : `${v}`),
     },
     axisLine: { lineStyle: { color: t.inkSoft } },
     splitLine: { lineStyle: { color: t.grid } },
   },
   yAxis: {
     type: "log",
-    min: 1e-4,
-    max: 1e6,
-    name: "Luminosity (L☉)",
+    min: yMin,
+    max: yMax,
+    name: LUMINOSITY,
     nameLocation: "middle",
     nameGap: 65,
     nameTextStyle: { color: t.ink, fontSize: 16 },
@@ -218,5 +193,29 @@ chart.setOption({
     splitLine: { lineStyle: { color: t.grid } },
   },
   series: [...seriesByType, sunSeries],
-  graphic: [...regionLabels, ...specLabels],
 });
+
+// Captions: region names at their populations, spectral letters at each class's
+// geometric-middle temperature; the chart maps data coordinates to pixels
+const regions = new Set(stars.map((d) => d[REGION]));
+const regionLabels = Object.entries(REGION_CAPTION_AT)
+  .filter(([name]) => regions.has(name))
+  .map(([name, [temp, lum]]) => {
+    const [x, y] = chart.convertToPixel({ gridIndex: 0 }, [temp, lum]);
+    return { type: "text", left: x, top: y, style: { text: name, fill: muted, fontSize: 16, fontWeight: 500 } };
+  });
+
+const specLabels = SPEC_BOUNDS.map(([type, low], i) => {
+  const high = i === 0 ? xMax : SPEC_BOUNDS[i - 1][1];
+  const [from, to] = [Math.max(low, xMin), Math.min(high, xMax)];
+  return { type, from, to };
+})
+  .filter(({ type, from, to }) => presentTypes.includes(type) && from < to)
+  .map(({ type, from, to }) => ({
+    type: "text",
+    left: chart.convertToPixel({ xAxisIndex: 0 }, Math.sqrt(from * to)), // geometric mean = middle in log space
+    top: 104,
+    style: { text: type, fill: t.inkSoft, fontSize: 14, fontWeight: 500, align: "center" },
+  }));
+
+chart.setOption({ graphic: [...regionLabels, ...specLabels] });
