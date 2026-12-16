@@ -42,7 +42,7 @@ chart.setOption({
 
   title: {
     text: titleText,
-    subtext: `○  Each icon = ${ICON_UNIT} million 60 kg bags`,
+    subtext: `{dot|●}  Each icon = ${ICON_UNIT} million 60 kg bags`,
     left: "center",
     top: 20,
     textStyle: {
@@ -53,6 +53,7 @@ chart.setOption({
     subtextStyle: {
       color: t.inkSoft,
       fontSize: 16,
+      rich: { dot: { color: t.palette[0], fontSize: 22 } },
     },
     itemGap: 8,
   },
@@ -79,7 +80,7 @@ chart.setOption({
     name: PRODUCTION,
     nameLocation: "middle",
     nameGap: 55,
-    nameTextStyle: { color: t.inkSoft, fontSize: 14 },
+    nameTextStyle: { color: t.ink, fontSize: 16 },
   },
 
   yAxis: {
@@ -106,10 +107,8 @@ chart.setOption({
       symbolClip: true,
       symbolBoundingData: maxIcons,
       emphasis: { disabled: true },
-      data: iconCounts.map((val, i) => ({
-        value: val,
-        itemStyle: { color: t.palette[i % 8] },
-      })),
+      itemStyle: { color: t.palette[0] },
+      data: iconCounts,
     },
     {
       // invisible bar ending at each row's value, so its label sits at the row's end
