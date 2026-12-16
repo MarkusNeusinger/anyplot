@@ -1,18 +1,33 @@
 // anyplot.ai
 // pictogram-basic: Pictogram Chart (Isotype Visualization)
-// Library: echarts 5.5.1 | JavaScript 22.22.3
-// Quality: 90/100 | Created: 2026-06-03
+// Library: echarts 6.1.0 | JavaScript 22.23.5
+// Quality: 83/100 | Updated: 2026-12-16
 
 //# anyplot-orientation: landscape
 
 const t = window.ANYPLOT_TOKENS;
 
-// Coffee production by country, 2022 (millions of 60 kg bags)
-const ICON_UNIT  = 5;  // 1 icon = 5 million bags
-const categories = ["Brazil", "Vietnam", "Colombia", "Indonesia", "Ethiopia", "Honduras"];
-const production = [63, 29, 14, 12, 10, 8];
-const iconCounts = production.map(v => v / ICON_UNIT);
-const maxIcons   = 14;  // axis ceiling (above max 12.6)
+// Columns: set these to your data's column names
+const COUNTRY = "Country";  // role: category
+const PRODUCTION = "Production (millions of 60 kg bags)";  // role: value
+
+// Data: coffee production by country, 2022, sorted descending
+const data = [
+  { [COUNTRY]: "Brazil", [PRODUCTION]: 63 },
+  { [COUNTRY]: "Vietnam", [PRODUCTION]: 29 },
+  { [COUNTRY]: "Colombia", [PRODUCTION]: 14 },
+  { [COUNTRY]: "Indonesia", [PRODUCTION]: 12 },
+  { [COUNTRY]: "Ethiopia", [PRODUCTION]: 10 },
+  { [COUNTRY]: "Honduras", [PRODUCTION]: 8 },
+];
+
+// Plot
+// One icon = a round unit (1, 2 or 5 times a power of ten) that puts the longest row near 12 icons
+const rawUnit = Math.max(...data.map((d) => d[PRODUCTION])) / 12;
+const decade = 10 ** Math.floor(Math.log10(rawUnit));
+const ICON_UNIT = decade * [1, 2, 5, 10].reduce((a, b) => (Math.abs(b - rawUnit / decade) < Math.abs(a - rawUnit / decade) ? b : a));
+const iconCounts = data.map((d) => d[PRODUCTION] / ICON_UNIT);
+const maxIcons = Math.ceil(Math.max(...iconCounts) * 1.1);  // axis ceiling above the longest row
 
 // Scale title font for longer string
 const titleText = "Coffee Production · pictogram-basic · javascript · echarts · anyplot.ai";
@@ -27,7 +42,7 @@ chart.setOption({
 
   title: {
     text: titleText,
-    subtext: "○  Each icon = 5 million 60 kg bags",
+    subtext: `○  Each icon = ${ICON_UNIT} million 60 kg bags`,
     left: "center",
     top: 20,
     textStyle: {
@@ -61,7 +76,7 @@ chart.setOption({
     axisLine: { lineStyle: { color: t.inkSoft } },
     axisTick: { show: false },
     splitLine: { show: false },
-    name: "Production (millions of 60 kg bags)",
+    name: PRODUCTION,
     nameLocation: "middle",
     nameGap: 55,
     nameTextStyle: { color: t.inkSoft, fontSize: 14 },
@@ -69,7 +84,7 @@ chart.setOption({
 
   yAxis: {
     type: "category",
-    data: categories,
+    data: data.map((d) => d[COUNTRY]),
     inverse: true,
     axisLabel: {
       color: t.inkSoft,
@@ -87,20 +102,29 @@ chart.setOption({
       symbol: "circle",
       symbolSize: [80, 80],
       symbolMargin: "10%",
-      symbolRepeat: true,
+      symbolRepeat: "fixed",
+      symbolClip: true,
       symbolBoundingData: maxIcons,
       emphasis: { disabled: true },
+      data: iconCounts.map((val, i) => ({
+        value: val,
+        itemStyle: { color: t.palette[i % 8] },
+      })),
+    },
+    {
+      // invisible bar ending at each row's value, so its label sits at the row's end
+      type: "bar",
+      silent: true,
+      barWidth: 1,
+      itemStyle: { color: "transparent" },
       label: {
         show: true,
         position: "right",
         color: t.inkSoft,
         fontSize: 14,
-        formatter: params => production[params.dataIndex] + "M bags",
+        formatter: params => data[params.dataIndex][PRODUCTION] + "M bags",
       },
-      data: iconCounts.map((val, i) => ({
-        value: val,
-        itemStyle: { color: t.palette[i % 8] },
-      })),
+      data: iconCounts,
     },
   ],
 });
