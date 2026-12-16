@@ -1,7 +1,7 @@
 // anyplot.ai
 // root-locus-basic: Root Locus Plot for Control Systems
-// Library: d3 7.9.0 | JavaScript 22.22.3
-// Quality: pending | Created: 2026-06-18
+// Library: d3 7.9.2 | JavaScript 22.23.5
+// Quality: 85/100 | Updated: 2026-12-16
 
 //# anyplot-orientation: square
 
