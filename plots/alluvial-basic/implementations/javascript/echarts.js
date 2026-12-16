@@ -7,9 +7,9 @@ const t = window.ANYPLOT_TOKENS;
 
 // Columns: set these to your data's column names
 const TIME_POINT = "Time point"; // role: time_point
-const NEXT_POINT = "Next time point"; // role: time_point
+const NEXT_POINT = "Next time point"; // role: extra
 const FROM = "From category"; // role: category
-const TO = "To category"; // role: category
+const TO = "To category"; // role: extra
 const FLOW = "Students"; // role: flow
 
 // Data: students per performance track moving between neighboring semesters
