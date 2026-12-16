@@ -5,40 +5,42 @@
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic) ----------------------------------------
-// Daily outdoor temperature readings over a full year — seasonal trend + noise,
+// Columns: set these to your data's column names
+const DAY = "Date"; // role: date
+const TEMP = "Temperature (°C)"; // role: value
+
+// Data: replace this block with your own records, one object per row
+// Daily outdoor temperature readings over a full year: seasonal trend + noise,
 // generated with a fixed-seed LCG since the browser has no seeded RNG.
 let seed = 42;
-function nextRandom() {
+const nextRandom = () => {
   seed = (seed * 1664525 + 1013904223) % 4294967296;
   return seed / 4294967296;
-}
-
+};
 const numDays = 365;
-const startDate = new Date("2025-01-01T00:00:00Z");
-const data = [];
-let peak = { date: null, value: -Infinity };
-let trough = { date: null, value: Infinity };
-for (let i = 0; i < numDays; i++) {
-  const date = new Date(startDate.getTime() + i * 86400000);
-  const isoDate = date.toISOString().slice(0, 10);
-  const seasonal = 12 + 10 * Math.sin((2 * Math.PI * i) / 365 - Math.PI / 2);
+const startMs = Date.UTC(2025, 0, 1);
+const data = Array.from({ length: numDays }, (_, i) => {
+  const seasonal = 12 + 10 * Math.sin((2 * Math.PI * i) / numDays - Math.PI / 2);
   const noise = (nextRandom() - 0.5) * 4;
-  const value = Number((seasonal + noise).toFixed(1));
-  data.push([isoDate, value]);
-  if (value > peak.value) peak = { date: isoDate, value };
-  if (value < trough.value) trough = { date: isoDate, value };
-}
-const average = Number(
-  (data.reduce((sum, [, v]) => sum + v, 0) / data.length).toFixed(1)
-);
+  return {
+    [DAY]: new Date(startMs + i * 86400000).toISOString().slice(0, 10),
+    [TEMP]: Number((seasonal + noise).toFixed(1)),
+  };
+});
 
-// --- Init ---------------------------------------------------------------------
+// Plot: reads only data and the constants above
+const rows = data.filter((d) => d[DAY] != null && d[TEMP] != null);
+const points = rows.map((d) => [new Date(d[DAY]).getTime(), d[TEMP]]);
+const values = rows.map((d) => d[TEMP]);
+const peakPoint = points[values.indexOf(Math.max(...values))];
+const troughPoint = points[values.indexOf(Math.min(...values))];
+const average = Number((values.reduce((sum, v) => sum + v, 0) / values.length).toFixed(1));
+
 const chart = echarts.init(document.getElementById("container"));
 
-// --- Option ---------------------------------------------------------------------
 chart.setOption({
   animation: false,
+  useUTC: true,
   color: t.palette,
   backgroundColor: "transparent",
   title: {
@@ -50,7 +52,7 @@ chart.setOption({
   dataZoom: [{ type: "inside" }],
   xAxis: {
     type: "time",
-    name: "Date",
+    name: DAY,
     nameLocation: "middle",
     nameGap: 40,
     nameTextStyle: { color: t.ink, fontSize: 16 },
@@ -61,7 +63,8 @@ chart.setOption({
   },
   yAxis: {
     type: "value",
-    name: "Temperature (°C)",
+    scale: true,
+    name: TEMP,
     nameTextStyle: { color: t.ink, fontSize: 16 },
     nameGap: 55,
     axisLabel: { color: t.inkSoft, fontSize: 14 },
@@ -72,7 +75,8 @@ chart.setOption({
   series: [
     {
       type: "line",
-      data,
+      name: TEMP,
+      data: points,
       showSymbol: false,
       smooth: false,
       lineStyle: { color: t.palette[0], width: 3 },
@@ -81,15 +85,16 @@ chart.setOption({
         symbol: "circle",
         symbolSize: 10,
         itemStyle: { color: t.palette[0] },
-        label: { color: t.ink, fontSize: 13, formatter: (p) => `${p.value}°C` },
+        label: {
+          color: t.ink,
+          fontSize: 13,
+          position: "right",
+          offset: [8, 0],
+          formatter: (p) => `${p.value}°C`,
+        },
         data: [
-          { name: "Peak", coord: [peak.date, peak.value], value: peak.value },
-          {
-            name: "Trough",
-            coord: [trough.date, trough.value],
-            value: trough.value,
-            label: { position: "right", offset: [8, 0] },
-          },
+          { name: "Peak", coord: peakPoint, value: peakPoint[1] },
+          { name: "Trough", coord: troughPoint, value: troughPoint[1] },
         ],
       },
       markLine: {
