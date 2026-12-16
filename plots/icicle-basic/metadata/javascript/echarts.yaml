@@ -2,79 +2,76 @@ library: echarts
 language: javascript
 specification_id: icicle-basic
 created: '2026-09-05T05:23:48Z'
-updated: '2026-09-05T05:39:24Z'
+updated: '2026-12-16T13:01:00Z'
 generated_by: claude-sonnet
-workflow_run: 33946772710
+workflow_run: 49801313987
 issue: 2497
-language_version: 22.23.2
+language_version: 22.23.5
 library_version: 6.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/icicle-basic/javascript/echarts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/icicle-basic/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/icicle-basic/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/icicle-basic/javascript/echarts/plot-dark.html
-quality_score: 80
+quality_score: 83
 review:
   strengths:
-  - 'Custom series with renderItem and api.coord/api.size: the documented ECharts
-    route for a partition layout it has no native series for.'
-  - 'Imprint colors by depth, root #009E73, identical across both themes, with theme-correct
-    backgrounds and ink-token chrome.'
-  - Per-fill label color from the fill's luminance keeps labels readable on every
-    fill.
+  - 'Custom series with renderItem, api.coord/api.size and encode on a hidden cartesian2d
+    grid: the documented ECharts route for a partition layout it has no native series
+    for.'
+  - Labels shown only when the measured text fits the cell, so every visible label
+    sits inside its own rectangle.
+  - 'Imprint colors by depth, root #009E73, identical across both themes, with luminance-based
+    label ink readable on every fill.'
   - Realistic file-tree data with branches ending at different depths and a dominant
     Fonts subtree.
+  - Native tooltip with name and size per cell in the HTML view.
   weaknesses:
-  - 'SC-01 (both): a 2 px ink outline marks the ancestor path Project → Assets → Fonts
-    → Inter.woff2; the -basic variant excludes highlighted nodes or paths (C5) → remove
-    the outline and the ''outline = largest contributor'' subtitle clause. Likely
-    cause: highlightNames and the stroke/lineWidth in renderItem.'
-  - 'VQ-02, SC-02 (both): the ''Sidebar.js'' label runs past its own cell across the
-    gutter into the Modal.js rectangle (C4: each label inside its own rectangle) →
-    show a label only when its text fits the cell. Likely cause: showLabel = width
-    > 48 ignores the name length, and the truncate width does not clip the text.'
-  - 'VQ-01 (both): cell labels at 13 px are below the library prompt''s 14 px label
-    reference and read small in the large cells → 14-15 px (+1 to +2 px). Likely cause:
-    fontSize: 13 in renderItem.'
-  - 'Suggestion: wider side margins (about 60 px) would balance the 130 px top margin.'
+  - 'CQ-05 (code): the custom rect sets its label with the ECharts 4 style props text,
+    textFill, textPosition, textDistance and textVerticalAlign, which ECharts 5+ deprecated
+    and only maps through a compatibility layer → a textContent: { style: { text,
+    fill, fontSize, fontWeight } } element with textConfig: { position: ''insideLeft'',
+    distance: LABEL_PAD }. Likely cause: the legacy style block in renderItem (lines
+    114-124).'
+  - 'Suggestion: wider side margins (about 60 px) would balance the 110 px top band.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1.
-      Chrome: bold dark title in the mandated format; subtitle 'Rectangle width = file size in KB · color = hierarchy depth · outline = largest contributor'. Readable. No axes.
-      Data: four rows by depth in green, lavender, blue, ochre with 4 px gutters and 30 px side margins. A 2 px dark outline traces Project → Assets → Fonts → Inter.woff2. Labels at 13 px: Project, Src, Docs, Tests, Assets, Components, Api, guide.md, api.md, Fonts, Sidebar.js, client.js, Inter.woff2, Mono.woff2; 'Sidebar.js' runs past its cell into Modal.js.
-      Legibility verdict: PASS (labels small but readable)
+      Chrome: bold dark title 'icicle-basic · javascript · echarts · anyplot.ai' centered at top; grey subtitle 'Rectangle width = File size (KB) · color = hierarchy depth'. No axes or grid. All text readable.
+      Data: four rows by depth with 4 px page-colored gutters: Project (#009E73) spanning the full width, Src/Docs/Tests/Assets in lavender, depth-2 folders and Docs files in blue, depth-3 files in ochre; empty space under Docs and under the Assets svgs. Labels at 15 px: Project, Src, Docs, Tests, Assets (dark ink on lavender), Components, Api, guide.md, Unit, Fonts, client.js, Inter.woff2, Mono.woff2 (cream ink); small cells unlabeled, every label inside its own cell.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title and subtitle in light ink; no dark-on-dark text.
-      Data: identical fills and layout; the highlight outline flips to light ink and stays visible. Same 'Sidebar.js' overflow.
+      Chrome: title in light ink, subtitle in soft light ink; no dark-on-dark text.
+      Data: fills identical to the light render (green, lavender, blue, ochre), gutters now near-black; same labels and label inks, all readable.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
-        passed: false
-        comment: Title 22 px and subtitle 14 px are fine, but cell labels at 13 px
-          sit below the 14 px label reference and read small in the large cells (defect
-          line).
+        passed: true
+        comment: Title 22 px, subtitle 14 px and cell labels 15 px, all explicitly
+          set; dark ink on lavender and cream ink on green, blue and ochre read clearly
+          in both themes.
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: The 'Sidebar.js' label runs past its own cell across the gutter into
-          the 'Modal.js' rectangle in both renders (defect line).
+        passed: true
+        comment: Every label sits inside its own cell; labels are shown only when
+          the measured text fits, so nothing collides.
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Every rectangle visible, 4 px page-colored gutters separate siblings
-          in both themes; thin slivers are permitted (C6).
+        comment: All rectangles visible with 4 px page-colored gutters in both themes;
+          thin unlabeled slivers are permitted (C6).
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -87,24 +84,24 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Partition fills the canvas below the title; 30 px side margins are
-          tight but nothing is cut off.
+        comment: The partition fills the canvas below the title with 40 px side margins;
+          nothing cut off or crowded.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: No axes by design (C5); the subtitle states the encoding with its
-          unit (file size in KB).
+        comment: No axes by design (C5); the subtitle states the width encoding with
+          its unit (File size (KB)) and the depth coloring.
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Imprint positions 1-4 by depth, root in #009E73, identical fills
-          in both themes; backgrounds #FAF8F1 / #1A1A17.'
+        comment: 'Imprint positions 1-4 by depth, root #009E73, identical fills in
+          both themes; backgrounds #FAF8F1 / #1A1A17, ink-token chrome.'
     design_excellence:
-      score: 9
+      score: 8
       max: 20
       items:
       - id: DE-01
@@ -112,55 +109,56 @@ review:
         score: 4
         max: 8
         passed: true
-        comment: 'Style-guide baseline: clean flat blocks, centered title and explanatory
+        comment: 'Style-guide baseline: flat blocks, centered title with an explanatory
           subtitle; nothing beyond it.'
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 2
         max: 6
         passed: true
-        comment: 'Raised by one: luminance-based label color per fill and label placement
-          inset at the left edge of each cell with width-aware truncation; uniform
-          4 px gutters chosen for the partition.'
+        comment: Uniform gutters and left-inset labels; the fit test and luminance-based
+          label color are what C4 and VQ-01 require, so nothing beyond the baseline.
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
-        passed: false
-        comment: The outlined path to the largest file is an addition the -basic variant
-          excludes (C5) and earns no credit; otherwise data displayed by depth only.
+        passed: true
+        comment: Data displayed by depth; no hierarchy or focal point chosen beyond
+          the Notes (correct for a -basic spec).
     spec_compliance:
-      score: 12
+      score: 15
       max: 15
       items:
       - id: SC-01
         name: Plot Type
-        score: 3
+        score: 5
         max: 5
-        passed: false
-        comment: Genuine icicle, but the outlined ancestor path to the largest leaf
-          is a highlighted path the -basic variant excludes (C5) (defect line).
+        passed: true
+        comment: 'Genuine icicle: rows by depth, root on top, no axis, grid, highlight
+          or callout.'
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: 'C1-C3 met; C4 partly missed: the ''Sidebar.js'' label is not inside
-          its own rectangle (defect line).'
+        passed: true
+        comment: C1 rows by level with children below; C2 widths proportional, children
+          within parent extent; C3 color by depth throughout; C4 labels only where
+          they fit, inside their own cells, readable; C5 basic variant. All Notes
+          bullets met.
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Widths proportional to summed values, children within parent extent,
-          root top.
+        comment: Widths proportional to summed values (root = 103.3 KB-equivalent
+          total), children within parents, root at top.
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title in the mandated format; subtitle explains depth color and the
-          outline.
+        comment: Title in the mandated format; single depth encoding explained in
+          the subtitle, so no legend needed.
     data_quality:
       score: 15
       max: 15
@@ -170,23 +168,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Four levels, branches ending at depth 2 and 3, a dominant subtree
-          (Fonts) and many small leaves: the full range of icicle behavior.'
+        comment: 'Four levels, branches ending at depth 2 (Docs files, Assets svgs)
+          and 3, a dominant Fonts subtree, many small leaves: full icicle behavior.'
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Realistic, neutral project file tree with real-looking file names.
+        comment: Realistic, neutral project file tree with plausible file names.
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Source files 1-7 KB, docs 3-8 KB, font files 38-45 KB: plausible
-          sizes. No Check values in the Notes.'
+        comment: 'Source files 1-7 KB, docs 3-8 KB, fonts 38-45 KB: plausible. No
+          Check values in the Notes.'
     code_quality:
-      score: 10
+      score: 9
       max: 10
       items:
       - id: CQ-01
@@ -194,34 +192,36 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Reads top to bottom: data, tree build, highlight set, partition,
-          renderItem, setOption; short helpers are computation.'
+        comment: 'Reads top to bottom: role constants, data block, tree build and
+          partition (computation helpers), renderItem (required by the custom series),
+          setOption.'
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic hardcoded data.
+        comment: Hard-coded deterministic data.
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports beyond the echarts global and the theme tokens.
+        comment: No imports; only the echarts global and the theme tokens.
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity; ECharts has no partition/icicle series, so
+        comment: Appropriate complexity; ECharts has no icicle/partition series, so
           the layout is not a hand-roll of an available call.
       - id: CQ-05
         name: Output & API
-        score: 1
+        score: 0
         max: 1
-        passed: true
-        comment: Mount-node contract kept, animation:false, current custom-series
-          API.
+        passed: false
+        comment: Mount-node contract kept and animation off, but the custom rect uses
+          the ECharts 4 text props (style.text/textFill/textPosition/textDistance/textVerticalAlign)
+          that ECharts 5+ deprecated (defect line).
     library_mastery:
       score: 6
       max: 10
@@ -231,35 +231,29 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: 'Raised by one: custom series with renderItem using api.coord/api.size
-          and encode on a hidden cartesian2d grid, the documented ECharts way to draw
+        comment: 'Raised by one: custom series with renderItem, api.coord/api.size
+          and encode on a hidden cartesian2d grid, the documented ECharts route for
           a layout it has no series for.'
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
-        passed: false
-        comment: 'Raised by one: native tooltip formatter; the highlight stroke is
-          an excluded addition and earns nothing.'
+        passed: true
+        comment: 'Raised by one: native tooltip formatter showing name and KB per
+          cell in the HTML view.'
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-567e6a01f7
-  last_kept:
-    pr: 20989
-    code: regression
-    note: '#20989 was kept because the review found it worse than the live version
-      here: guide.md and api.md lost their labels although their cells still have
-      room for them (C4 property lost) (Docs'' depth-2 cells, both renders). Keep
-      these as the live version has them.'
+  rendered_at: '2026-12-16T12:57:33Z'
 impl_tags:
   dependencies: []
   techniques:
-  - custom-render-item
-  - manual-ticks
+  - patches
+  - hover-tooltips
+  - html-export
   patterns:
   - data-generation
-  - iteration-over-groups
-  dataprep: []
+  dataprep:
+  - groupby-aggregation
   styling:
-  - publication-ready
-  - edge-highlighting
+  - minimal-chrome

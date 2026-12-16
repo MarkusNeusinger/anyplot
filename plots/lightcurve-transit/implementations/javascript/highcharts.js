@@ -1,7 +1,7 @@
 // anyplot.ai
 // lightcurve-transit: Astronomical Light Curve
-// Library: highcharts 12.6.0 | JavaScript 22.22.3
-// Quality: 80/100 | Created: 2026-06-20
+// Library: highcharts 13.1.1 | JavaScript 22.23.5
+// Quality: 85/100 | Updated: 2026-12-16
 
 //# anyplot-orientation: landscape
 
@@ -17,7 +17,7 @@ function randn() {
     return Math.sqrt(-2 * Math.log(rand() + 1e-12)) * Math.cos(2 * Math.PI * rand());
 }
 
-// Transit model: simplified Mandel-Agol with smoothstep ingress and quadratic limb darkening
+// Transit model: smoothstep ingress and quadratic limb darkening, continuous at the contacts
 const DEPTH = 0.011;             // 1.1% fractional transit depth
 const T14   = 0.085;             // total transit duration in phase units
 const T23   = 0.063;             // flat-bottom (full occultation) duration
@@ -27,39 +27,42 @@ function transitModel(ph) {
     const p = Math.abs(ph);
     if (p >= T14 / 2) return 1.0;
     if (p <= T23 / 2) {
-        // Limb-darkening curve: slightly brighter at limb-center crossing
         const x = p / (T23 / 2);
         return 1.0 - DEPTH * (1.0 - 0.08 * x * x);
     }
-    // Smoothstep ingress / egress
     const f = (p - T23 / 2) / T_ING;
-    return 1.0 - DEPTH * (1.0 - f * f * (3.0 - 2.0 * f));
+    return 1.0 - DEPTH * 0.92 * (1.0 - f * f * (3.0 - 2.0 * f));
 }
 
-// 220 phase-folded photometric observations
-const N      = 220;
+// Constants
+const N      = 300;
 const PH_MIN = -0.28;
 const PH_MAX =  0.28;
 const SIGMA  = 0.0024;  // typical photometric precision
 
-const phases = [], fluxes = [], errs = [];
-for (let i = 0; i < N; i++) {
-    const ph  = PH_MIN + (PH_MAX - PH_MIN) * i / (N - 1);
-    const err = SIGMA * (0.82 + 0.36 * rand());
-    phases.push(ph);
-    fluxes.push(transitModel(ph) + randn() * SIGMA);
-    errs.push(err);
-}
+// Columns: set these to your data's column names
+const PHASE = "Orbital Phase";  // role: time
+const FLUX = "Relative Flux";  // role: flux
+const FLUX_ERR = "Flux Error";  // role: flux_err
+const MODEL = "Transit Model";  // role: model_flux
+const PERIOD = "Period (days)";  // role: period
 
-// Dense model curve for smooth spline overlay
-const modelPts = [];
-for (let i = 0; i <= 500; i++) {
-    const ph = PH_MIN + (PH_MAX - PH_MIN) * i / 500;
-    modelPts.push([ph, transitModel(ph)]);
-}
+// Data: replace this block with your own records, one object per row
+const data = Array.from({ length: N }, (_, i) => {
+    const ph = PH_MIN + (PH_MAX - PH_MIN) * i / (N - 1);
+    const err = SIGMA * (0.82 + 0.36 * rand());
+    const model = transitModel(ph);
+    return { [PHASE]: ph, [FLUX]: model + randn() * SIGMA, [FLUX_ERR]: err, [MODEL]: model, [PERIOD]: 3.52 };
+});
+
+// Plot: reads only data and the constants above
+const phases = data.map((d) => d[PHASE]);
+const fluxes = data.map((d) => d[FLUX]);
+const errs = data.map((d) => d[FLUX_ERR]);
+const modelPts = data.map((d) => [d[PHASE], d[MODEL]]);
 
 // Y-axis range with padding
-const allFlux = fluxes.concat(modelPts.map(d => d[1]));
+const allFlux = fluxes.concat(modelPts.map((d) => d[1]));
 const fMin = Math.min(...allFlux);
 const fMax = Math.max(...allFlux);
 const vPad = (fMax - fMin) * 0.20;
@@ -70,6 +73,7 @@ const modColor = t.palette[1];  // #C475FD — fitted transit model
 
 // Title length: 77 chars → fontSize = round(22 × 67/77) = 19px
 const chart = Highcharts.chart("container", {
+    palette: { colorScheme: t.theme },
     chart: {
         backgroundColor: "transparent",
         animation: false,
@@ -77,7 +81,7 @@ const chart = Highcharts.chart("container", {
         marginTop: 92,
         marginBottom: 80,
         marginLeft: 96,
-        marginRight: 52,
+        marginRight: 150,
     },
     credits: { enabled: false },
     colors: t.palette,
@@ -88,13 +92,13 @@ const chart = Highcharts.chart("container", {
     },
     subtitle: {
         text: "Phase-folded photometry with limb-darkened transit model · depth 1.1% · T₁₄ = 0.085 phase units",
-        style: { color: t.inkSoft, fontSize: "13px" },
+        style: { color: t.inkSoft, fontSize: "14px" },
     },
     xAxis: {
-        min: PH_MIN,
-        max: PH_MAX,
+        min: Math.min(...phases),
+        max: Math.max(...phases),
         title: {
-            text: "Orbital Phase",
+            text: PHASE,
             style: { color: t.inkSoft, fontSize: "16px" },
             margin: 12,
         },
@@ -108,7 +112,7 @@ const chart = Highcharts.chart("container", {
         min: fMin - vPad,
         max: fMax + vPad,
         title: {
-            text: "Relative Flux",
+            text: FLUX,
             style: { color: t.inkSoft, fontSize: "16px" },
             margin: 14,
         },
@@ -120,6 +124,7 @@ const chart = Highcharts.chart("container", {
         tickColor: t.inkSoft,
         gridLineColor: t.grid,
         gridLineWidth: 1,
+        tickInterval: 0.005,
         plotLines: [{
             value: 1.0,
             color: t.inkSoft,
@@ -130,8 +135,10 @@ const chart = Highcharts.chart("container", {
                 text: "Baseline 1.000",
                 style: { color: t.inkSoft, fontSize: "12px" },
                 align: "right",
-                x: -8,
-                y: -6,
+                textAlign: "left",
+                verticalAlign: "middle",
+                x: 8,
+                y: 0,
             },
         }],
     },
@@ -174,7 +181,7 @@ const chart = Highcharts.chart("container", {
         },
         {
             type: "spline",
-            name: "Transit Model",
+            name: MODEL,
             color: modColor,
             lineWidth: 2.5,
             data: modelPts,
