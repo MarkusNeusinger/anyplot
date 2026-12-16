@@ -15,11 +15,12 @@ const PROJECTED = "Projected";  // role: is_projected
 // Data: replace this block with your own records, one object per row
 const ultimates = [18500, 19200, 17800, 20600, 21100, 19800, 22000, 20500, 19700, 21800];
 const devPct = [0.30, 0.52, 0.68, 0.79, 0.87, 0.92, 0.96, 0.98, 0.99, 1.00];
+const speeds = [1.12, 0.94, 1.05, 0.88, 1.08, 0.97, 1.15, 0.91, 1.02, 0.96];
 const data = ultimates.flatMap((ult, r) =>
   devPct.map((pct, c) => ({
     [YEAR]: 2015 + r,
     [PERIOD]: c + 1,
-    [AMOUNT]: Math.round(ult * pct),
+    [AMOUNT]: Math.round(ult * (1 - (1 - pct) * speeds[r])),
     [PROJECTED]: r + c >= devPct.length,
   }))
 );
@@ -80,8 +81,8 @@ const hatched = (color) => {
   const g = tile.getContext("2d");
   g.fillStyle = color;
   g.fillRect(0, 0, 20, 20);
-  g.strokeStyle = t.ink;
-  g.globalAlpha = 0.3;
+  g.strokeStyle = textOn(color);
+  g.globalAlpha = 0.45;
   g.lineWidth = 2.5;
   g.beginPath();
   [[0, 20, 20, 0], [-5, 5, 5, -5], [15, 25, 25, 15]].forEach(([x0, y0, x1, y1]) => { g.moveTo(x0, y0); g.lineTo(x1, y1); });
@@ -177,6 +178,7 @@ new Chart(canvas, {
     layout: { padding: { top: 10, right: 24, bottom: 14, left: 14 } },
     plugins: {
       title: { display: true, text: "heatmap-loss-triangle · javascript · chartjs · anyplot.ai", color: t.ink, font: { size: 28, weight: "bold" }, padding: { bottom: 14 } },
+      subtitle: { display: true, text: AMOUNT, color: t.inkSoft, font: { size: 22 }, padding: { bottom: 10 } },
       tooltip: { enabled: false },
       legend: {
         position: "bottom",
