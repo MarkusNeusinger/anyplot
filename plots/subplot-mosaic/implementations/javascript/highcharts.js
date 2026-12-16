@@ -9,24 +9,49 @@ const t = window.ANYPLOT_TOKENS;
 // the same way the harness derives inkSoft/grid (theme-adaptive, off ink).
 const MUTED = t.theme === "dark" ? "#A8A79F" : "#6B6A63";
 
-// --- Data (in-memory, deterministic, retail-operations scenario) -----------
-const weeks = Array.from({ length: 12 }, (_, i) => `Wk ${i + 1}`);
-const revenueNorth = [82, 85, 88, 84, 91, 95, 93, 98, 101, 99, 104, 108];
-const revenueSouth = [55, 58, 57, 60, 62, 59, 64, 66, 63, 68, 67, 70];
-const revenueWest = [40, 44, 42, 47, 45, 50, 48, 52, 55, 51, 56, 58];
+// Columns: set these to your data's column names
+const PANEL = "Panel"; // role: x
+const LABEL = "Label"; // role: x
+const SERIES = "Series"; // role: z
+const VALUE = "Value"; // role: y
+const PREFIX = "Prefix"; // role: z
+const SUFFIX = "Suffix"; // role: z
+const DIRECTION = "Better direction"; // role: z
 
-const categories = ["Electronics", "Apparel", "Home Goods", "Sporting Goods", "Beauty"];
-const unitsSold = [1240, 2860, 1975, 1330, 2100];
-
-const hours = ["9a", "10a", "11a", "12p", "1p", "2p", "3p", "4p", "5p", "6p", "7p", "8p"];
-const footTraffic = [120, 180, 240, 310, 360, 340, 300, 280, 260, 320, 410, 260];
-
-const metrics = [
-  { title: "Conversion Rate", actual: 3.8, target: 4.5, suffix: "%", good: false },
-  { title: "Avg. Basket Size", actual: 61.5, target: 58.0, suffix: "$", good: true },
-  { title: "Return Rate", actual: 2.1, target: 3.0, suffix: "%", good: true },
+// Data: retail-operations scenario, one object per row
+const NO_KPI = { [PREFIX]: null, [SUFFIX]: null, [DIRECTION]: null };
+const data = [
+  ...["North", "South", "West"].flatMap((region, r) =>
+    [
+      [82, 85, 88, 84, 91, 95, 93, 98, 101, 99, 104, 108],
+      [55, 58, 57, 60, 62, 59, 64, 66, 63, 68, 67, 70],
+      [40, 44, 42, 47, 45, 50, 48, 52, 55, 51, 56, 58],
+    ][r].map((v, i) => ({ [PANEL]: "Weekly Revenue by Region", [LABEL]: `Wk ${i + 1}`, [SERIES]: region, [VALUE]: v, ...NO_KPI })),
+  ),
+  ...[
+    ["Electronics", 1240],
+    ["Apparel", 2860],
+    ["Home Goods", 1975],
+    ["Sporting Goods", 1330],
+    ["Beauty", 2100],
+  ].map(([label, v]) => ({ [PANEL]: "Units Sold by Category", [LABEL]: label, [SERIES]: "Units", [VALUE]: v, ...NO_KPI })),
+  ...[
+    ["9a", 120], ["10a", 180], ["11a", 240], ["12p", 310], ["1p", 360], ["2p", 340],
+    ["3p", 300], ["4p", 280], ["5p", 260], ["6p", 320], ["7p", 410], ["8p", 260],
+  ].map(([label, v]) => ({ [PANEL]: "Foot Traffic by Hour", [LABEL]: label, [SERIES]: "Visitors", [VALUE]: v, ...NO_KPI })),
+  ...[
+    ["Conversion Rate", null, "%", 1, 3.8, 4.5],
+    ["Avg. Basket Size", "$", null, 1, 61.5, 58.0],
+    ["Return Rate", null, "%", -1, 2.1, 3.0],
+  ].flatMap(([panel, prefix, suffix, direction, actual, target]) =>
+    [actual, target].map((v, k) => ({
+      [PANEL]: panel, [LABEL]: k === 0 ? "Actual" : "Target", [SERIES]: "KPI", [VALUE]: v,
+      [PREFIX]: prefix, [SUFFIX]: suffix, [DIRECTION]: direction,
+    })),
+  ),
 ];
 
+// Plot: reads only data and the constants above
 // --- Layout (mosaic grid built as DOM; each cell mounts its own Highcharts
 //     instance, exactly like matplotlib's ASCII subplot_mosaic strings but
 //     expressed as CSS grid-template-areas — "." marks a deliberate gap) -----
@@ -75,131 +100,119 @@ function makeCell(area, id, tier) {
   return mount;
 }
 
-const overviewMount = makeCell("overview", "cell-overview", "primary");
-const detail1Mount = makeCell("detail1", "cell-detail1", "secondary");
-const detail2Mount = makeCell("detail2", "cell-detail2", "secondary");
-const metricMounts = metrics.map((m, i) => makeCell(`metric${i}`, `cell-metric${i}`, "tertiary"));
+// Panels in layout order: the grid area and tier of each cell come from the
+// layout, the chart type and the title from the table. The "." cell has no
+// area name, so no element is created for it and it stays a blank gap.
+const cells = [
+  { area: "overview", tier: "primary", type: "spline", titleSize: "18px" },
+  { area: "detail1", tier: "secondary", type: "column", titleSize: "16px" },
+  { area: "detail2", tier: "secondary", type: "area", titleSize: "16px" },
+  { area: "metric0", tier: "tertiary", type: "bar", titleSize: "14px" },
+  { area: "metric1", tier: "tertiary", type: "bar", titleSize: "14px" },
+  { area: "metric2", tier: "tertiary", type: "bar", titleSize: "14px" },
+];
+const panels = [...new Set(data.map((d) => d[PANEL]))].slice(0, cells.length);
+const mounts = panels.map((_, i) => makeCell(cells[i].area, `cell-${cells[i].area}`, cells[i].tier));
 
-// The mosaic string's "." is a genuinely empty grid cell (no grid-area name,
-// so it can only be targeted by explicit line placement) — give it a faint
-// tint + dashed border so it reads as deliberate structure, not a missing
-// panel. Column 3 / row 4 matches the "." position in the template-areas
-// string above.
-const gapCell = document.createElement("div");
-gapCell.style.cssText = `grid-column:3 / 4; grid-row:4 / 5; border-radius:10px; border:1px dashed ${t.inkSoft}; background:${t.grid}; opacity:0.6;`;
-mosaic.appendChild(gapCell);
-
-// Chart instances created below, so their sizes can be reflowed once the grid
-// has actually resolved row heights (see the reflow block at the bottom of
-// this file — a fresh mount's percentage height reads back as 0 the instant
-// Highcharts.chart() runs, so every panel would otherwise fall back to
-// Highcharts' default 400px and clip most of the data out of view).
-const panelCharts = [];
-
-// --- Overview: wide dominant panel, weekly revenue trend by region ---------
-panelCharts.push(Highcharts.chart(overviewMount.id, {
-  chart: { type: "spline", backgroundColor: "transparent", animation: false, style: { fontFamily: "inherit" } },
+// Shared chrome for every panel
+const base = (type) => ({
+  palette: { colorScheme: t.theme },
+  chart: { type, backgroundColor: "transparent", animation: false, style: { fontFamily: "inherit" } },
   credits: { enabled: false },
   colors: t.palette,
-  title: { text: "Weekly Revenue by Region", align: "left", style: { color: t.ink, fontSize: "18px", fontWeight: "600" } },
-  xAxis: {
-    categories: weeks,
-    lineColor: t.inkSoft,
-    tickColor: t.inkSoft,
-    labels: { style: { color: t.inkSoft, fontSize: "13px" } },
-  },
-  yAxis: {
-    title: { text: "Revenue ($k)", style: { color: t.inkSoft, fontSize: "14px" } },
-    gridLineColor: t.grid,
-    labels: { style: { color: t.inkSoft, fontSize: "13px" } },
-  },
-  legend: { itemStyle: { color: t.inkSoft, fontSize: "13px" }, itemHoverStyle: { color: t.ink } },
-  plotOptions: { series: { animation: false, lineWidth: 3, marker: { radius: 6 } } },
-  series: [
-    { name: "North", data: revenueNorth },
-    { name: "South", data: revenueSouth },
-    { name: "West", data: revenueWest },
-  ],
-}));
-
-// --- Detail 1: medium panel, units sold by category -------------------------
-panelCharts.push(Highcharts.chart(detail1Mount.id, {
-  chart: { type: "column", backgroundColor: "transparent", animation: false, style: { fontFamily: "inherit" } },
-  credits: { enabled: false },
-  colors: t.palette,
-  title: { text: "Units Sold by Category", align: "left", style: { color: t.ink, fontSize: "16px", fontWeight: "600" } },
-  xAxis: {
-    categories,
-    lineWidth: 0,
-    tickLength: 0,
-    labels: { style: { color: t.inkSoft, fontSize: "12px" } },
-  },
-  yAxis: {
-    title: { text: null },
-    lineWidth: 0,
-    gridLineColor: t.grid,
-    labels: { style: { color: t.inkSoft, fontSize: "12px" } },
-  },
   legend: { enabled: false },
-  plotOptions: { series: { animation: false }, column: { borderWidth: 0 } },
-  series: [{ name: "Units", data: unitsSold, colorByPoint: true }],
-}));
+});
 
-// --- Detail 2: medium panel, hourly foot traffic ----------------------------
-panelCharts.push(Highcharts.chart(detail2Mount.id, {
-  chart: { type: "area", backgroundColor: "transparent", animation: false, style: { fontFamily: "inherit" } },
-  credits: { enabled: false },
-  colors: t.palette,
-  title: { text: "Foot Traffic by Hour", align: "left", style: { color: t.ink, fontSize: "16px", fontWeight: "600" } },
-  xAxis: {
-    categories: hours,
-    lineWidth: 0,
-    tickLength: 0,
-    labels: { style: { color: t.inkSoft, fontSize: "12px" } },
-  },
-  yAxis: {
-    title: { text: null },
-    lineWidth: 0,
-    gridLineColor: t.grid,
-    labels: { style: { color: t.inkSoft, fontSize: "12px" } },
-  },
-  legend: { enabled: false },
-  plotOptions: {
-    series: { animation: false },
-    area: { fillOpacity: 0.18, lineWidth: 2.5, marker: { enabled: false } },
-  },
-  series: [{ name: "Visitors", data: footTraffic, color: t.palette[0] }],
-}));
+// --- Plot --------------------------------------------------------------------
+const panelCharts = panels.map((panel, i) => {
+  const rows = data.filter((d) => d[PANEL] === panel);
+  const { type, titleSize } = cells[i];
+  const labels = [...new Set(rows.map((d) => d[LABEL]))];
+  const names = [...new Set(rows.map((d) => d[SERIES]))];
+  const title = { text: panel, align: "left", style: { color: t.ink, fontSize: titleSize, fontWeight: "600" } };
 
-// --- Metrics row: three small KPI panels, actual vs. target ----------------
-metrics.forEach((m, i) => {
-  const statusColor = m.good ? t.palette[0] : t.amber;
-  const format = (v) => (m.suffix === "$" ? `$${v.toFixed(2)}` : `${v.toFixed(1)}%`);
-  // Explicit delta annotation so the story reads even without relying on the
-  // amber/green hue alone (percentage-point metrics report "pp", dollar
-  // metrics report the raw currency difference).
-  const delta = m.actual - m.target;
+  // Overview: wide dominant panel, one spline per region
+  if (type === "spline") {
+    return Highcharts.chart(mounts[i].id, {
+      ...base(type),
+      title,
+      legend: { enabled: true, itemStyle: { color: t.inkSoft, fontSize: "13px" }, itemHoverStyle: { color: t.ink } },
+      xAxis: {
+        categories: labels,
+        lineColor: t.inkSoft,
+        tickColor: t.inkSoft,
+        labels: { style: { color: t.inkSoft, fontSize: "13px" } },
+      },
+      yAxis: {
+        title: { text: "Revenue ($k)", style: { color: t.inkSoft, fontSize: "14px" } },
+        gridLineColor: t.grid,
+        labels: { style: { color: t.inkSoft, fontSize: "13px" } },
+      },
+      plotOptions: { series: { animation: false, lineWidth: 3, marker: { radius: 6 } } },
+      series: names.map((name) => ({
+        name,
+        data: labels.map((l) => rows.find((d) => d[SERIES] === name && d[LABEL] === l)?.[VALUE] ?? null),
+      })),
+    });
+  }
+
+  // Detail panels: column and area, with three to five y ticks to read values
+  if (type === "column" || type === "area") {
+    return Highcharts.chart(mounts[i].id, {
+      ...base(type),
+      title,
+      xAxis: {
+        categories: labels,
+        lineWidth: 0,
+        tickLength: 0,
+        labels: { style: { color: t.inkSoft, fontSize: "12px" } },
+      },
+      yAxis: {
+        title: { text: null },
+        lineWidth: 0,
+        tickAmount: 4,
+        gridLineColor: t.grid,
+        labels: { style: { color: t.inkSoft, fontSize: "12px" } },
+      },
+      plotOptions: {
+        series: { animation: false },
+        column: { borderWidth: 0 },
+        area: { fillOpacity: 0.18, lineWidth: 2.5, marker: { enabled: false } },
+      },
+      series: [
+        {
+          name: names[0],
+          data: labels.map((l) => rows.find((d) => d[LABEL] === l)?.[VALUE] ?? null),
+          ...(type === "column" ? { colorByPoint: true } : { color: t.palette[0] }),
+        },
+      ],
+    });
+  }
+
+  // KPI tiles: actual vs. target; the delta text carries the status next to the bar color
+  const { [PREFIX]: prefix, [SUFFIX]: suffix, [DIRECTION]: direction } = rows[0];
+  const [pre, suf] = [prefix ?? "", suffix ?? ""];
+  const digits = pre ? 2 : 1;
+  const format = (v) => (v == null ? "" : `${pre}${v.toFixed(digits)}${suf}`);
+  const [actual, target] = rows.map((d) => d[VALUE]);
+  const delta = actual != null && target != null ? actual - target : null;
+  const good = delta != null && delta * direction >= 0;
+  const statusColor = good ? t.palette[0] : t.amber;
   const deltaText =
-    m.suffix === "$"
-      ? `${delta >= 0 ? "+" : "-"}$${Math.abs(delta).toFixed(2)} vs target`
-      : `${delta >= 0 ? "+" : "-"}${Math.abs(delta).toFixed(1)}pp vs target`;
-  panelCharts.push(Highcharts.chart(metricMounts[i].id, {
-    chart: { type: "bar", backgroundColor: "transparent", animation: false, style: { fontFamily: "inherit" } },
-    credits: { enabled: false },
-    title: { text: m.title, align: "left", style: { color: t.ink, fontSize: "14px", fontWeight: "600" } },
-    subtitle: {
-      text: deltaText,
-      align: "left",
-      style: { color: statusColor, fontSize: "11px", fontWeight: "600" },
-    },
+    delta == null
+      ? ""
+      : `${delta >= 0 ? "+" : "-"}${pre}${Math.abs(delta).toFixed(digits)}${suf ? "pp" : ""} vs target`;
+  return Highcharts.chart(mounts[i].id, {
+    ...base(type),
+    title,
+    subtitle: { text: deltaText, align: "left", style: { color: t.ink, fontSize: "13px", fontWeight: "600" } },
     xAxis: {
-      categories: ["Actual", "Target"],
+      categories: labels,
       lineWidth: 0,
       tickLength: 0,
       labels: { style: { color: t.inkSoft, fontSize: "12px" } },
     },
     yAxis: { title: { text: null }, lineWidth: 0, gridLineColor: t.grid, labels: { enabled: false } },
-    legend: { enabled: false },
     plotOptions: {
       series: {
         animation: false,
@@ -215,13 +228,14 @@ metrics.forEach((m, i) => {
     },
     series: [
       {
-        data: [
-          { y: m.actual, color: statusColor },
-          { y: m.target, color: MUTED },
-        ],
+        name: names[0],
+        data: labels.map((l, k) => ({
+          y: rows.find((d) => d[LABEL] === l)?.[VALUE] ?? null,
+          color: k === 0 ? statusColor : MUTED,
+        })),
       },
     ],
-  }));
+  });
 });
 
 // A brand-new mount's percentage height resolves to 0 the instant
@@ -232,11 +246,10 @@ metrics.forEach((m, i) => {
 // some Chromium timing cases — so set each chart's real pixel size directly
 // from its mount's post-layout bounding box once two animation frames have
 // let the grid settle, then signal the harness explicitly.
-const panelMounts = [overviewMount, detail1Mount, detail2Mount, ...metricMounts];
 requestAnimationFrame(() => {
   requestAnimationFrame(() => {
     panelCharts.forEach((chart, i) => {
-      const rect = panelMounts[i].getBoundingClientRect();
+      const rect = mounts[i].getBoundingClientRect();
       chart.setSize(rect.width, rect.height, false);
     });
     window.__anyplotReady = true;
