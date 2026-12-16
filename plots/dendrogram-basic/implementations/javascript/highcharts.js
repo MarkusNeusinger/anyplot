@@ -1,15 +1,15 @@
 // anyplot.ai
 // dendrogram-basic: Basic Dendrogram
 // Library: highcharts 13.1.1 | JavaScript 22.23.5
-// Quality: 81/100 | Updated: 2026-12-16
+// Quality: 83/100 | Updated: 2026-12-16
 //# anyplot-orientation: landscape
 
 const t = window.ANYPLOT_TOKENS;
 
 // Columns: set these to your data's column names
 const MERGE = "Merge";  // role: labels
-const LEFT = "Left child";  // role: labels
-const RIGHT = "Right child";  // role: labels
+const LEFT = "Left child";  // role: extra
+const RIGHT = "Right child";  // role: extra
 const DIST = "Linkage distance";  // role: linkage_matrix
 
 // Data: agglomerative clustering of programming languages by paradigm features,
@@ -54,15 +54,17 @@ for (let i = data.length - 1; i >= 0; i--) {
   });
 }
 
+// A link end: leaves get a visible dot, merge nodes none
+const dot = (c, p) => ({ x: p.x, y: p.y, marker: isLeaf(c) ? { enabled: true, radius: 7 } : undefined });
+
 // One polyline series per cluster: left drop, crossbar, right drop, then a gap
 const paths = [[], [], []];
 data.forEach((d, i) => {
   const l = node(d[LEFT], pos);
   const r = node(d[RIGHT], pos);
-  const dot = (c, p) => ({ x: p.x, y: p.y, marker: isLeaf(c) ? { enabled: true, radius: 7 } : undefined });
   paths[group[i] + 1].push(dot(d[LEFT], l), { x: l.x, y: pos[i].y }, { x: r.x, y: pos[i].y }, dot(d[RIGHT], r), null);
 });
-const clusterColors = [t.inkSoft, t.palette[0], t.palette[2]];
+const clusterColors = [t.inkSoft, t.palette[0], t.palette[1]];
 
 Highcharts.chart("container", {
   palette: { colorScheme: t.theme },
