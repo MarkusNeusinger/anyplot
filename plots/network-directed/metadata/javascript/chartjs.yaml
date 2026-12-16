@@ -2,47 +2,46 @@ library: chartjs
 language: javascript
 specification_id: network-directed
 created: '2026-09-05T09:44:14Z'
-updated: '2026-09-05T09:58:22Z'
+updated: '2026-12-16T19:38:24Z'
 generated_by: claude-sonnet
-workflow_run: 33958566875
+workflow_run: 49884454670
 issue: 2858
-language_version: 22.23.2
-library_version: 4.4.7
+language_version: 22.23.5
+library_version: 4.6.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/network-directed/javascript/chartjs/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/network-directed/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/network-directed/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/network-directed/javascript/chartjs/plot-dark.html
-quality_score: 82
+quality_score: 86
 review:
   strengths:
+  - Layered layout computed from the edge list (longest-path layers plus barycentre
+    ordering) so every edge runs left to right with few crossings
   - Nodes are a native Chart.js scatter dataset with per-point radius scaled by degree,
     so hub modules read larger
-  - Layered left-to-right placement mirrors the build order of the module graph
-  - Filled, tangent-aligned arrowheads end at the target border; line width scales
-    with coupling weight by one rule
+  - Each label is placed on the side of its node where fewer edges attach, keeping
+    every edge and arrowhead out of the text
+  - Filled, tangent-aligned arrowheads end at the target border; line width and arrow
+    size scale with weight by one rule
   - Theme tokens threaded through all chrome; node green identical in both renders
   weaknesses:
-  - 'VQ-02, SC-02 (both): the logger->middleware arrowhead ends on the ''middleware''
-    label below the node and covers part of the text, breaking C5 (edges and arrowheads
-    kept out of the text) → arrowhead clear of the label. Likely cause: every label
-    is drawn below its node regardless of which side the incoming edges attach.'
-  - 'Suggestion: node positions and edge bends are hard-coded per node and per edge;
-    computing them from the edge list would let the graph follow replaced data.'
+  - 'Suggestion: the graph''s vertical extent leaves a wide empty band below the title;
+    a slightly larger y spread would use the canvas height more fully.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white, consistent with #FAF8F1.
-      Chrome: bold dark title in the required format; 11 semibold dark node labels below their nodes, readable. No axes or grid.
-      Data: 11 #009E73 nodes sized by degree with a page-colored ring in a layered left-to-right layout; 13 gray weight-scaled edges with filled arrowheads, three of them curved (config->db, validator->auth, logger->middleware). The logger->middleware arrowhead ends on the 'middleware' label below the node.
+      Chrome: bold dark title in the required format; 11 semibold dark node labels, placed above or below each node, all readable. No axes or grid.
+      Data: 11 #009E73 nodes sized by degree with a page-colored ring in a computed left-to-right layered layout (utils/config -> logger/validator/cache -> db/middleware -> auth -> api -> router/ui); 13 gray weight-scaled edges with filled arrowheads ending at the node borders; the three layer-skipping edges (config->db, validator->auth, middleware->api) are bowed curves. No edge or arrowhead touches a label.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black, consistent with #1A1A17.
       Chrome: light title and labels, readable; no dark-on-dark.
-      Data: node green identical to the light render; same layout and the same arrowhead over the 'middleware' label.
+      Data: node green identical to the light render; edges lighter gray from inkSoft, same layout and label placement.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -54,18 +53,18 @@ review:
           in both themes
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: The logger->middleware arrowhead ends on the 'middleware' label text
-          (defect line)
+        passed: true
+        comment: Every label sits on the side of its node with fewer attached edges;
+          no arrowhead or edge touches text
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Degree-sized nodes and weight-scaled edges well visible for 11 nodes
-          / 13 edges
+        comment: Degree-sized nodes, weight-scaled edges and filled arrowheads clearly
+          visible for 11 nodes / 13 edges
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -93,7 +92,7 @@ review:
         comment: 'Nodes #009E73 in both renders; backgrounds #FAF8F1 / #1A1A17; edges
           from inkSoft'
     design_excellence:
-      score: 10
+      score: 12
       max: 20
       items:
       - id: DE-01
@@ -105,20 +104,20 @@ review:
           beyond the baseline
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 4
         max: 6
         passed: true
-        comment: Labels always below their nodes; hand-set bends; nothing beyond the
-          baseline
+        comment: Label side chosen per node from the attached edge directions; skip
+          edges bow away from the nodes they jump over
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: true
         comment: Left-to-right build-order layering plus hub sizing draws the eye
-          to api/auth/middleware
+          to auth/api
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -126,14 +125,14 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Directed network graph with arrowheads
+        comment: Directed network graph with arrowheads, hierarchical layout
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: 'C5 broken: an arrowhead sits in the ''middleware'' label (defect
-          line); C1, C2, C4 met; C3 n/a'
+        passed: true
+        comment: C1, C2, C4, C5 met; C3 n/a (no two-way pair in the data, code bows
+          such pairs)
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -156,8 +155,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Varying in/out degree, sources and sinks, weighted edges, 11 nodes
-          in spec range
+        comment: Varying in/out degree, sources and sinks, weighted edges, layer-skipping
+          edges, 11 nodes in spec range
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -180,8 +179,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat data -> plugin -> chart; drawArrowhead helper and plugin object
-          cost nothing
+        comment: Flat columns -> data -> layout -> plugin -> chart; drawArrowhead
+          helper and plugin object cost nothing
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -199,7 +198,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Complexity fits a hand-routed network; no fake UI
+        comment: Layering and barycentre ordering written out; Chart.js has no graph
+          layout call; no dead code
       - id: CQ-05
         name: Output & API
         score: 1
@@ -215,8 +215,8 @@ review:
         score: 3
         max: 5
         passed: true
-        comment: Scatter dataset carries the nodes with per-point radius; edges via
-          plugin hooks; default
+        comment: Scatter dataset carries the nodes with per-point radius arrays; edges
+          via plugin hooks; default
       - id: LM-02
         name: Distinctive Features
         score: 1
@@ -226,22 +226,16 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-5ee43a5243
-  last_kept:
-    pr: 22490
-    code: criterion_below
-    note: '#22490 was kept because it scored below the live version''s re-score on
-      these criteria: CQ-01 2 < 3: Nested helpers clear/hits inside planGeometry and
-      bary inside the sweep loop (defect line); CQ-04 1 < 2: Stale drawArrowhead comment
-      and a dead textBaseline branch (defect line). Do not score lower than the live
-      version on them.'
+  rendered_at: '2026-12-16T19:35:01Z'
 impl_tags:
   dependencies: []
   techniques:
+  - custom-plugin
   - bezier-curves
-  - annotations
+  - layered-layout
   patterns:
-  - data-generation
-  dataprep: []
+  - iteration-over-groups
+  dataprep:
+  - graph-layout
   styling:
-  - alpha-blending
   - minimal-chrome
