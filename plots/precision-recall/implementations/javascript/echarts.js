@@ -5,59 +5,55 @@
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic) ---------------------------------------
-// Fraud-detection scenario: rare positive class (fraud) among transactions.
-// A tiny fixed-seed LCG stands in for a classifier's predict_proba() scores.
-function lcg(seed) {
-  let state = seed;
-  return () => {
+// Columns: set these to your data's column names
+const Y_TRUE = "Fraud label (1 = fraud)"; // role: y_true
+const Y_SCORES = ["Fraud score"]; // role: y_scores
+
+// Data: replace this block with your own records, one object per transaction
+// Fraud-detection scenario: rare positive class among 2000 transactions.
+// A seeded generator stands in for a classifier's predict_proba() scores.
+const data = (() => {
+  let state = 42;
+  const rand = () => {
     state = (state * 1664525 + 1013904223) % 4294967296;
     return state / 4294967296;
   };
-}
-const rand = lcg(42);
+  // Approximately normal draw: sum of four uniforms, centred on 0 with sd ~ 1.
+  const normal = () => (rand() + rand() + rand() + rand() - 2) * Math.sqrt(3);
+  return Array.from({ length: 2000 }, () => {
+    const isFraud = rand() < 0.08;
+    // Overlapping score distributions: fraud skews high, legitimate low.
+    const score = isFraud ? 0.66 + 0.2 * normal() : 0.3 + 0.17 * normal();
+    return { [Y_TRUE]: isFraud ? 1 : 0, [Y_SCORES[0]]: Math.min(1, Math.max(0, score)) };
+  });
+})();
 
-const nSamples = 2000;
-const fraudRate = 0.08;
-const yTrue = [];
-const yScores = [];
-for (let i = 0; i < nSamples; i++) {
-  const isFraud = rand() < fraudRate;
-  yTrue.push(isFraud ? 1 : 0);
-  // Fraud scores skew high, legitimate scores skew low, both noisy.
-  const base = isFraud ? 0.72 : 0.28;
-  const noise = (rand() - 0.5) * 0.7;
-  const score = Math.min(1, Math.max(0, base + noise));
-  yScores.push(score);
-}
-
-const positiveCount = yTrue.reduce((sum, v) => sum + v, 0);
-const baselinePrecision = positiveCount / nSamples;
+// Plot: reads only data and the constants above
+const positiveCount = data.filter((d) => d[Y_TRUE] === 1).length;
+const baselinePrecision = positiveCount / data.length;
 
 // Sort by descending score, then sweep thresholds accumulating precision/recall.
-const order = yScores
-  .map((score, idx) => idx)
-  .sort((a, b) => yScores[b] - yScores[a]);
+const ranked = [...data].sort((a, b) => b[Y_SCORES[0]] - a[Y_SCORES[0]]);
 
 const points = [{ recall: 0, precision: 1 }];
 let truePositives = 0;
 let falsePositives = 0;
-for (const idx of order) {
-  if (yTrue[idx] === 1) {
+for (const d of ranked) {
+  if (d[Y_TRUE] === 1) {
     truePositives += 1;
   } else {
     falsePositives += 1;
   }
-  const precision = truePositives / (truePositives + falsePositives);
-  const recall = truePositives / positiveCount;
-  points.push({ recall, precision });
+  points.push({
+    recall: truePositives / positiveCount,
+    precision: truePositives / (truePositives + falsePositives),
+  });
 }
 
 // Average Precision: sum of precision * change in recall (step function).
 let averagePrecision = 0;
 for (let i = 1; i < points.length; i++) {
-  const deltaRecall = points[i].recall - points[i - 1].recall;
-  averagePrecision += points[i].precision * deltaRecall;
+  averagePrecision += points[i].precision * (points[i].recall - points[i - 1].recall);
 }
 
 const curveData = points.map((p) => [p.recall, p.precision]);
@@ -80,7 +76,7 @@ chart.setOption({
   legend: {
     data: [`Fraud classifier (AP = ${averagePrecision.toFixed(2)})`],
     top: 60,
-    textStyle: { color: t.ink, fontSize: 14 },
+    textStyle: { color: t.ink, fontSize: 16 },
   },
   xAxis: {
     type: "value",
@@ -121,7 +117,7 @@ chart.setOption({
       markArea: {
         silent: true,
         itemStyle: { color: t.ink, opacity: 0.05 },
-        label: { position: "insideTopLeft", color: t.inkSoft, fontSize: 13 },
+        label: { position: "insideTopLeft", color: t.inkSoft, fontSize: 14 },
         data: [
           [
             { xAxis: 0, yAxis: 0, label: { formatter: `AP = ${averagePrecision.toFixed(2)}` } },
@@ -135,7 +131,7 @@ chart.setOption({
         silent: true,
         symbol: "none",
         lineStyle: { color: t.ink, type: "dashed", width: 2 },
-        label: { formatter: "Random baseline", color: t.inkSoft, fontSize: 12, position: "insideEndTop" },
+        label: { formatter: "Random baseline", color: t.inkSoft, fontSize: 14, position: "insideEndTop" },
         data: [{ yAxis: baselinePrecision }],
       },
     },
