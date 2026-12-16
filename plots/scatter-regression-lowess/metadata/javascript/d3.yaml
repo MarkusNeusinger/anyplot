@@ -12,31 +12,33 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/scatter-r
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-regression-lowess/javascript/d3/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/scatter-regression-lowess/javascript/d3/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-regression-lowess/javascript/d3/plot-dark.html
-quality_score: 86
+quality_score: 85
 review:
   strengths:
   - 'Correct scatter + LOWESS composition: 140 translucent #009E73 points under one
     solid palette[1] curve that follows the rise, plateau and slight decline smoothly
     and ends at the outermost points'
-  - 'Clean theme handling: chrome from ANYPLOT_TOKENS, both renders readable with
+  - 'Clean theme handling: all chrome from ANYPLOT_TOKENS, both renders readable with
     identical data colors'
-  - Realistic, neutral agronomic scenario (nitrogen rate vs grain yield) with a non-monotonic
-    response that motivates LOWESS
+  - Realistic, neutral agronomic scenario (nitrogen rate vs grain yield) whose non-monotonic
+    response motivates LOWESS
   - 'Idiomatic d3: data join for the points, d3.line with curveMonotoneX through the
-    fitted values, gridlines via tickSize'
+    fitted values (no overshoot), gridlines via tickSize(-iw)'
   weaknesses:
-  - 'Suggestion: a focal point at the curve''s peak (the optimal nitrogen rate) would
-    give the chart a clear takeaway beyond the subtitle.'
+  - 'Suggestion: name LOWESS in the descriptive title prefix itself rather than only
+    in the subtitle and legend.'
+  - 'Suggestion: an optional semi-transparent confidence band would show where the
+    fit is less certain at the sparse low-N end.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white consistent with #FAF8F1, not pure white.
-      Chrome: bold title 'Nitrogen Fertilization Response · scatter-regression-lowess · javascript · d3 · anyplot.ai' centered at top, lighter subtitle 'Locally weighted regression smooths a noisy, non-monotonic yield response' below; x-axis 'Nitrogen Applied (kg/ha)' 0-250, y-axis 'Grain Yield (t/ha)' 0-8; subtle gridlines on both axes; unboxed legend top-right ('Field observations', 'LOWESS fit (frac = 0.35)'). All text dark and readable.
-      Data: 140 translucent #009E73 points with page-colored outlines showing a rise, plateau near 7 t/ha around 150 kg/ha and slight decline; a solid lavender LOWESS curve follows the center smoothly and ends at the outermost points.
+      Chrome: bold title 'Nitrogen Fertilization Response · scatter-regression-lowess · javascript · d3 · anyplot.ai' centered at top, lighter subtitle 'Locally weighted regression smooths a noisy, non-monotonic yield response'; x-axis 'Nitrogen Applied (kg/ha)' 0-250, y-axis 'Grain Yield (t/ha)' 0-8; subtle gridlines on both axes; unboxed legend top-right ('Field observations', 'LOWESS fit (frac = 0.35)'). All text dark and readable.
+      Data: 140 translucent #009E73 points with page-colored outlines showing a rise, a plateau near 7 t/ha around 150 kg/ha and a slight decline; a solid lavender LOWESS curve follows the center smoothly and ends at the outermost points.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black consistent with #1A1A17, not pure black.
-      Chrome: same layout with light ink text; gridlines subtle light hairlines on both axes; no dark-on-dark text.
+      Chrome: same layout with light ink text; gridlines are subtle light hairlines on both axes; no dark-on-dark text.
       Data: identical #009E73 points and lavender curve as the light render.
       Legibility verdict: PASS
   criteria_checklist:
@@ -49,9 +51,9 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit px sizes (title auto-shrunk to 17 px for the long mandated
-          string, 18 px axis titles, 14 px ticks/legend); all text readable in both
-          themes
+        comment: 'Explicit px sizes: 14 px ticks, legend and annotation, 18 px axis
+          titles, 16 px subtitle, title auto-sized to 17 px for its long string; all
+          text readable in both themes'
       - id: VQ-02
         name: No Overlap
         score: 6
@@ -70,14 +72,14 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Green points vs lavender curve, distinct in lightness and hue; no
-          red-green signal
+        comment: Green points against a lavender curve differ in hue and lightness;
+          no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800 canvas (gate passed), plot fills the canvas with balanced
+        comment: 3200x1800 canvas (gate passed); plot fills the canvas with balanced
           margins; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
@@ -85,7 +87,7 @@ review:
         max: 2
         passed: true
         comment: '''Nitrogen Applied (kg/ha)'' and ''Grain Yield (t/ha)'' are descriptive
-          with units'
+          and carry units'
       - id: VQ-07
         name: Palette Compliance
         score: 2
@@ -94,7 +96,7 @@ review:
         comment: 'Points #009E73 (palette[0]), curve palette[1]; #FAF8F1 / #1A1A17
           backgrounds; data colors identical across themes'
     design_excellence:
-      score: 11
+      score: 10
       max: 20
       items:
       - id: DE-01
@@ -102,22 +104,22 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Bold title with lighter explanatory subtitle as a two-level header;
-          unboxed legend in the empty corner
+        comment: Bold title over a lighter explanatory subtitle forms a two-level
+          header; unboxed legend set in the empty upper-right corner
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: true
-        comment: Generous whitespace and unframed legend placed in empty space; subtle
-          both-axis grid at the guide's baseline
+        passed: false
+        comment: Legend unboxed in empty space; generous whitespace around the cloud;
+          subtle both-axis grid
       - id: DE-03
         name: Data Storytelling
-        score: 3
+        score: 2
         max: 6
-        passed: true
-        comment: Subtitle frames the non-monotonic response; the curve's peak is left
-          for the reader to find
+        passed: false
+        comment: 'Subtitle frames the non-monotonic response; no focal point of its
+          own: the curve''s peak is left for the reader to find'
     spec_compliance:
       score: 15
       max: 15
@@ -127,29 +129,31 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Scatter with LOWESS curve; spec is not -basic
+        comment: Scatter with an overlaid LOWESS curve; the spec is not -basic
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Solid contrasting curve (C1), frac=0.35 in range, alpha 0.55 in range,
-          smooth curve following the bend (C2), curve spans data and ends at outermost
-          points (C3), title mentions LOWESS via subtitle and legend (C4)
+        comment: Solid contrasting curve over translucent points (C1); frac=0.35 inside
+          0.3-0.5; alpha 0.55 inside 0.5-0.7; smooth curve following the bend without
+          wiggles (C2); curve spans the data and ends at the outermost points (C3);
+          LOWESS named in the subtitle ('Locally weighted regression') and legend,
+          spec id in title (C4); optional band not drawn
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: x/y mapped correctly, axes start at 0 and cover all data; curveMonotoneX
-          through fitted values avoids overshoot; marks at their data values
+        comment: x/y mapped correctly; axes start at 0 and cover all data; curveMonotoneX
+          through the fitted values avoids overshoot; marks at their data values
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
         comment: Title 'Nitrogen Fertilization Response · scatter-regression-lowess
-          · javascript · d3 · anyplot.ai'; legend labels both series
+          · javascript · d3 · anyplot.ai'; legend labels both the points and the curve
     data_quality:
       score: 15
       max: 15
@@ -159,21 +163,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Rise, plateau and decline show LOWESS adapting to changing slope;
-          outliers present
+        comment: Rise, plateau and decline show LOWESS adapting to a changing slope;
+          a few low outliers the curve does not chase
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Nitrogen rate vs grain yield, plausible and neutral
+        comment: 'Nitrogen rate vs grain yield: plausible and neutral agronomic scenario'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
         comment: 'Checked: 0-280 kg/ha N and 1.4-7.9 t/ha yields are agronomically
-          plausible; curve peak near 148 kg/ha read off the axis'
+          plausible; the curve peaks near 148 kg/ha, matching the generating function''s
+          maximum of about 145 kg/ha'
     code_quality:
       score: 10
       max: 10
@@ -183,14 +188,14 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top to bottom; makeRng/randNormal/trueYield/lowess are short or pure-math
-          helpers above first use
+        comment: Reads top to bottom; makeRng/randNormal/trueYield/lowess are short
+          or pure-math helpers above first use
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Seeded LCG (state 42)
+        comment: Seeded LCG (seed 42)
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -202,14 +207,15 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Hand-written LOWESS is allowed (no JS regression available); no dead
-          code
+        comment: Hand-written LOWESS is allowed (d3 has no regression, per the library
+          prompt); no dead code
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'Renders into #container; harness saves plot-{theme}.png/html'
+        comment: 'Renders into #container sized from ANYPLOT_SIZE; the harness saves
+          plot-{theme}.png/html'
     library_mastery:
       score: 5
       max: 10
@@ -219,8 +225,8 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Data join for points, d3.line with curveMonotoneX, axis gridlines
-          via tickSize(-iw)
+        comment: Index-based data join for the points, d3.line with curveMonotoneX,
+          gridlines via axisLeft().tickSize(-iw)
       - id: LM-02
         name: Distinctive Features
         score: 1
@@ -231,12 +237,10 @@ review:
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-1833aa32d7
   last_kept:
-    pr: 20662
-    code: regression
-    note: '#20662 was kept because the review found it worse than the live version
-      here: The new ''Optimal ≈ 148 kg/ha'' label and its halo sit on top of a data
-      point near (151, 7.0); the predecessor had no text over data (label above the
-      curve''s peak, both renders). Keep these as the live version has them.'
+    pr: 22543
+    code: no_visible_improvement
+    note: '#22543 was kept because the review saw no visible improvement over the
+      live version.'
 impl_tags:
   dependencies: []
   techniques: []
