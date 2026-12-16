@@ -2,54 +2,50 @@ library: chartjs
 language: javascript
 specification_id: heatmap-annotated
 created: '2026-08-05T09:50:42Z'
-updated: '2026-08-05T10:03:46Z'
+updated: '2026-12-16T19:17:07Z'
 generated_by: claude-sonnet
-workflow_run: 30994338282
+workflow_run: 49880935126
 issue: 1824
-language_version: 22.23.1
-library_version: 4.4.7
+language_version: 22.23.5
+library_version: 4.6.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-annotated/javascript/chartjs/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-annotated/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-annotated/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-annotated/javascript/chartjs/plot-dark.html
-quality_score: 80
+quality_score: 87
 review:
   strengths:
-  - WCAG relative-luminance text colour keeps every count readable on its fill
-  - Diagonal of correct predictions outlined in the ink token as the focal structure,
+  - 'Chart.js draws the cells itself: stacked horizontal bar datasets with per-element
+    backgroundColor and borderColor arrays, the plugin only adds counts and the colour
+    bar'
+  - Cells and colour bar share the theme's imprint_seq fields stops on a fixed 0-100
+    domain with round 0/25/50/75/100 ticks
+  - WCAG relative-luminance text colour keeps every count readable on its fill at
+    both ends of the ramp in both themes
+  - Correct-prediction diagonal outlined in the ink token as the focal structure,
     flipping with the theme
-  - 'Plausible confusion matrix: each row sums to 100 test images, errors on similar
-    species pairs'
-  - Colour bar labelled at round values 0/25/50/75/100 with a unit label
+  - 'Plausible confusion matrix: each row sums to 100 test images, errors concentrated
+    on similar species pairs'
   weaknesses:
-  - 'VQ-07 (both): the cells use the legacy two-stop t.seq ramp (#009E73 → blue),
-    the same in both themes, so the counts 0–11 are nearly one green and the dark
-    render keeps the light ramp → the imprint_seq fields stops of each theme from
-    t.seqFields, in the cells and the colour bar. Likely cause: SEQ_LO/SEQ_HI built
-    from t.seq[0] and t.seq[1].'
-  - 'LM-01, LM-02 (code): the heatmap plugin paints every cell with ctx.roundRect
-    (lines 78–92) beside an empty scatter dataset (line 193), so Chart.js draws none
-    of the data → let datasets carry the cells, e.g. one stacked unit-height bar dataset
-    per row with per-element backgroundColor. Likely cause: a scatter base used only
-    for axis layout.'
-  - 'Suggestion: the title, shrunk to about 17 px for its 87 characters, sits lighter
-    than the 20 px axis titles; a shorter descriptive prefix would let it keep a larger
-    size.'
+  - 'Suggestion: the diagonal''s 4 px ink outline makes those cells read slightly
+    larger than their neighbours; an inset outline would keep the grid geometry even.'
+  - 'Suggestion: borderRadius on stacked segments rounds some cell corners and not
+    others; a uniform radius or none would read cleaner.'
   image_description: |-
     Light render (plot-light.png):
       Background: Warm off-white consistent with #FAF8F1.
-      Chrome: Dark-ink title 'Wildlife-camera Species Classifier · heatmap-annotated · javascript · chartjs · anyplot.ai', axis titles Predicted Species / True Species, species tick labels and a colour bar with ticks 0/25/50/75/100 and the rotated label 'Test images (of 100)'; all readable and inside the canvas.
-      Data: 6x6 rounded cells on a two-stop green (#009E73) to blue ramp; the off-diagonal counts 0–11 are nearly one green, the diagonal counts 82–97 mid blue with a dark ink outline. Light bold counts on every cell.
+      Chrome: Dark-ink title 'Wildlife-camera Species Classifier · heatmap-annotated · javascript · chartjs · anyplot.ai' (about 52% of the width), axis titles Predicted Species / True Species, species tick labels in soft ink, a colour bar right of the matrix with ticks 0/25/50/75/100 and the rotated label 'Test images (of 100)'; all readable and inside the canvas.
+      Data: 6x6 cells drawn as stacked bar segments with page-coloured gutters, on the imprint_seq fields ramp: off-diagonal counts 0-11 in pale to medium mint, the diagonal 82-97 in deep blue to dark violet with a 4 px ink outline. Bold dark counts on the mint cells, bold light counts on the dark diagonal cells.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: Warm near-black consistent with #1A1A17.
-      Chrome: Title, axis titles, ticks and colour-bar labels in light ink, readable; the diagonal outline flips to light ink.
-      Data: Cell colours identical to the light render: the continuous ramp does not take the dark-theme stops. Light counts readable on all cells.
+      Chrome: Title, axis titles, ticks and colour-bar labels in light ink, readable; no dark-on-dark text. The diagonal outline flips to light ink.
+      Data: The continuous ramp takes the dark fields stops: off-diagonal cells dark olive to dark green, diagonal cells pale blue, colour bar olive -> brand green -> pale blue. Light counts on the olive cells, dark counts on the pale blue diagonal; all legible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -57,44 +53,47 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit sizes, all text readable in both themes
+        comment: Explicit sizes (26 px bold counts, 18 px ticks, 20 px axis titles);
+          every text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No collisions
+        comment: No text collides with text or marks
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Rounded inset cells clearly separated; colour bar visible
+        comment: Cells separated by page-coloured gutters; colour bar clearly visible
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green to blue, no red-green signal
+        comment: Sequential lightness ramp, no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square canvas filled by the grid, colour bar in reserved padding
+        comment: Square canvas filled by the 6x6 grid, colour bar in reserved right
+          padding, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive axis titles and colour-bar label with unit
+        comment: Axis titles Predicted Species / True Species and colour-bar label
+          'Test images (of 100)'
       - id: VQ-07
         name: Palette Compliance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Legacy two-stop t.seq ramp, the same in both themes, instead of the
-          imprint_seq fields stops of each theme (defect line)
+        passed: true
+        comment: Cells and colour bar use t.seqFields, the imprint_seq fields stops
+          of each theme (mint to violet light, olive to pale blue dark)
     design_excellence:
       score: 11
       max: 20
@@ -104,20 +103,22 @@ review:
         score: 5
         max: 8
         passed: false
-        comment: Rounded inset cells with gutters and bold 26 px counts
+        comment: 'Bold 26 px counts set clearly above 18 px tick labels and a restrained
+          title: a typographic hierarchy chosen beyond the baseline'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: false
-        comment: Colour bar aligned to the matrix with tick marks; gutters instead
-          of grid
+        comment: Page-coloured gutters replace a grid; colour bar aligned to the matrix
+          height with tick marks
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: false
-        comment: Diagonal outlined in ink as a chosen focal structure
+        comment: Correct-prediction diagonal outlined in the ink token as a chosen
+          focal structure
     spec_compliance:
       score: 15
       max: 15
@@ -133,19 +134,22 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Counts in every cell, contrasting text, colour bar, sequential map
+        comment: Value in every cell, contrasting text, colour bar, sequential map
+          (C1-C4 all met)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Cells mapped on 0–100, matching the colour bar's 0/25/50/75/100 ticks
+        comment: Cells on a fixed 0-100 domain matching the colour bar's 0/25/50/75/100
+          ticks; rows and columns at their labels
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format correct with descriptive prefix
+        comment: Title format correct with descriptive prefix; colour bar labelled
+          with unit
     data_quality:
       score: 15
       max: 15
@@ -155,19 +159,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Full matrix with annotations and colour bar
+        comment: Full matrix with annotations, colour bar and both ends of the ramp
+          in use
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Wildlife-camera classifier, neutral
+        comment: Wildlife-camera species classifier with errors on similar pairs,
+          neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: each row sums to 100 test images'
+        comment: 'Checked: every row sums to 100 test images; counts are integers
+          in 0-97'
     code_quality:
       score: 10
       max: 10
@@ -177,20 +184,20 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Short helpers above first use; the Chart.js plugin object is not
-          scored
+        comment: Reads top to bottom; short helpers above first use; the Chart.js
+          plugin object is not scored
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Hard-coded matrix
+        comment: Hard-coded matrix, deterministic
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports
+        comment: No imports; Chart global only
       - id: CQ-04
         name: Code Elegance
         score: 2
@@ -202,46 +209,40 @@ review:
         score: 1
         max: 1
         passed: true
-        comment: 'Mount-node contract, animation: false'
+        comment: 'Mount-node contract, animation: false, current Chart.js 4 API'
     library_mastery:
-      score: 0
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 0
+        score: 4
         max: 5
         passed: false
-        comment: 'The file draws the data: the plugin paints every cell beside an
-          empty scatter dataset (defect line)'
+        comment: 'Chart.js draws the cells: one stacked horizontal bar dataset per
+          predicted species with per-element backgroundColor/borderColor arrays'
       - id: LM-02
         name: Distinctive Features
-        score: 0
+        score: 2
         max: 5
         passed: false
-        comment: The file draws the data, so no library feature carries it
+        comment: Annotation plugin reads element geometry via getDatasetMeta; afterBuildTicks
+          centres category ticks on the linear x axis
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-5ee43a5243
-  last_kept:
-    pr: 22430
-    code: regression
-    note: '#22430 was kept because the review found it worse than the live version
-      here: Cell colours are normalised to the data range 0–97 while the colour bar
-      is labelled 0–100, so the 97 cell takes the colour of the bar''s 100 end; the
-      predecessor mapped counts on 0–100 (colour bar agai. Keep these as the live
-      version has them.'
-  drawn_by_file: no_data
+  rendered_at: '2026-12-16T19:13:28Z'
 impl_tags:
   dependencies: []
   techniques:
   - colorbar
   - annotations
   - manual-ticks
+  - html-export
   patterns:
+  - data-generation
   - matrix-construction
   dataprep: []
   styling:
   - custom-colormap
-  - gradient-fill
   - edge-highlighting
