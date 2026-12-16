@@ -12,13 +12,14 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bar-stack
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bar-stacked-labeled/javascript/highcharts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/bar-stacked-labeled/javascript/highcharts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/bar-stacked-labeled/javascript/highcharts/plot-dark.html
-quality_score: 89
+quality_score: 87
 review:
   strengths:
   - Native yAxis.stackLabels with a useHTML formatter draws every total ($97M, $105M,
     $111M, $130M) above its stack in one $XM format, readable in both themes
-  - Peak quarter emphasised with an xAxis plotBand and a larger brand-green total
-    label, with a quiet subtitle naming the leader and the climbing totals
+  - Peak quarter derived from the data and emphasised with an xAxis plotBand and a
+    larger brand-green total, with a quiet subtitle naming the leader and the climbing
+    totals
   - 'Headroom tuned with endOnTick: false and maxPadding: 0.14 so the tallest total
     sits inside the plot area'
   - Theme tokens threaded through title, axes, grid, legend and stack labels
@@ -29,10 +30,12 @@ review:
     Likely cause: the option is missing from the chart config.'
   - 'Suggestion: derive the peak quarter and the subtitle''s figures from the data
     instead of hard-coding the last index and ''Hardware''.'
+  - 'Suggestion: segment value labels inside the larger segments (optional per the
+    Notes) would let readers read each product line''s revenue without the axis.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white; the Q4 column sits on a pale green plotBand (~8% opacity).
-      Chrome: bold dark title 'bar-stacked-labeled · javascript · highcharts · anyplot.ai' centred at the top (~45% of the width), a soft subtitle 'Q4 leads at $51M in Hardware — total revenue climbs every quarter', rotated y-axis title 'Revenue ($M)', ticks 0-140, category labels Q1-Q4, subtle horizontal grid, centred legend (Hardware, Software, Services, Support) at the bottom. All text readable.
+      Chrome: bold dark title 'bar-stacked-labeled · javascript · highcharts · anyplot.ai' centred at the top, soft subtitle 'Q4 leads at $51M in Hardware — total revenue climbs every quarter', rotated y-axis title 'Revenue ($M)', ticks 0-140, categories Q1-Q4, subtle horizontal grid, centred legend (Hardware, Software, Services, Support) at the bottom. All text readable.
       Data: four stacked columns from a shared zero baseline: Support (ochre) at the bottom, then Services (blue), Software (lavender), Hardware (#009E73) on top. Bold ink totals $97M, $105M, $111M above Q1-Q3 and a larger brand-green $130M above Q4. First series is #009E73.
       Legibility verdict: PASS
 
@@ -51,15 +54,15 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 27px bold, axis title 16px, ticks/legend 14px, totals 17-19px
-          bold; every text readable in both themes
+        comment: Title 27px bold, axis title 16px, ticks/legend/subtitle 14px, totals
+          17-19px bold; every text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Total labels sit clear above each stack; subtitle, legend and axes
-          do not collide
+        comment: Totals sit clear above each stack; subtitle, legend and axes do not
+          collide
       - id: VQ-03
         name: Element Visibility
         score: 6
@@ -93,7 +96,7 @@ review:
         comment: 'Hardware #009E73 first, Imprint order after it; identical data colors
           in both themes; #FAF8F1 / #1A1A17 surfaces'
     design_excellence:
-      score: 13
+      score: 12
       max: 20
       items:
       - id: DE-01
@@ -101,24 +104,22 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Beyond baseline: bold total labels in ink with a larger brand-green
-          total for the peak quarter and a quiet subtitle form a clear typographic
-          hierarchy'
+        comment: 'Beyond baseline: bold totals in ink with a larger brand-green total
+          for the peak quarter and a quiet subtitle form a typographic hierarchy'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
         comment: 'Beyond baseline: headroom tuned with maxPadding 0.14 and endOnTick
-          false, tight point/group padding, a faint peak band that stays behind the
-          data'
+          false, tight point/group padding, a faint peak band kept behind the data'
       - id: DE-03
         name: Data Storytelling
         score: 4
         max: 6
         passed: true
         comment: 'Focal point chosen by the implementation: the peak quarter''s band
-          and green total, plus a subtitle naming the leader and the climbing totals'
+          and green total plus a subtitle naming the leader and the climbing totals'
     spec_compliance:
       score: 15
       max: 15
@@ -134,15 +135,16 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'C1-C5 met: shared zero baseline, a total above every stack, headroom
-          above the tallest stack, one $XM format, one color per component in a legend
-          in constant order'
+        comment: 'Notes and C1-C5 met: shared zero baseline, a total above every stack,
+          headroom above the tallest, one $XM format, one color per component in a
+          legend in constant order'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Quarters on x, stacked revenue on y from zero; all data visible
+        comment: Quarters on x, stacked revenue on y from zero; all data visible,
+          marks at their values
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -172,8 +174,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Checked totals against the segments: 41+27+18+11=97, 38+32+21+14=105,
-          44+35+19+13=111, 51+39+24+16=130 - all four labels match'
+        comment: 'Checked totals against segments: 41+27+18+11=97, 38+32+21+14=105,
+          44+35+19+13=111, 51+39+24+16=130; all four labels match the axis'
     code_quality:
       score: 10
       max: 10
@@ -210,7 +212,7 @@ review:
         comment: Highcharts.chart('container', ...) mount contract, animation disabled,
           current API
     library_mastery:
-      score: 6
+      score: 5
       max: 10
       items:
       - id: LM-01
@@ -222,19 +224,19 @@ review:
           pinned (defect line)
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
-        passed: true
+        passed: false
         comment: stackLabels.formatter with useHTML, xAxis.plotBands and Highcharts.color().setOpacity()
           beyond the mandated config
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-61624e3655
   last_kept:
-    pr: 22374
-    code: no_visible_improvement
-    note: '#22374 was kept because the review saw no visible improvement over the
-      live version.'
+    pr: 22623
+    code: no_defect_improvement
+    note: '#22623 was kept because none of its visible changes fixed a defect the
+      review named or a property the spec asks for.'
 impl_tags:
   dependencies: []
   techniques:
