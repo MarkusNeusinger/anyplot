@@ -5,39 +5,45 @@
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic LCG + Box-Muller) -----------------------
-function makeLcg(seed) {
-  let state = seed >>> 0;
-  return function () {
-    state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
-    return state / 4294967296;
-  };
-}
+// Constants
+// Semantic color lookup: a "bad" sample takes the matte-red Imprint anchor, others follow the palette
+const SEMANTIC = { "Bad customers": t.palette[4] };
+const BAND_SHARE = 0.012; // half-width of the highlight band as a share of the plotted score range
 
-function normalSamples(n, mean, std, rng) {
-  const out = [];
-  while (out.length < n) {
-    const u1 = Math.max(rng(), 1e-12);
-    const u2 = rng();
-    const mag = Math.sqrt(-2 * Math.log(u1));
-    out.push(mean + std * mag * Math.cos(2 * Math.PI * u2));
-    if (out.length < n) out.push(mean + std * mag * Math.sin(2 * Math.PI * u2));
+// Columns: set these to your data's column names
+const GOOD = "Good customers"; // role: sample1
+const BAD = "Bad customers"; // role: sample2
+
+// Data: replace this block with your own records, one object per observation
+const data = (() => {
+  function makeLcg(seed) {
+    let state = seed >>> 0;
+    return function () {
+      state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
+      return state / 4294967296;
+    };
   }
-  return out.slice(0, n);
-}
+  function normalSamples(n, mean, std, rng) {
+    const out = [];
+    while (out.length < n) {
+      const u1 = Math.max(rng(), 1e-12);
+      const u2 = rng();
+      const mag = Math.sqrt(-2 * Math.log(u1));
+      out.push(mean + std * mag * Math.cos(2 * Math.PI * u2));
+      if (out.length < n) out.push(mean + std * mag * Math.sin(2 * Math.PI * u2));
+    }
+    return out;
+  }
+  const rng = makeLcg(42);
+  const clip = (v) => Math.min(850, Math.max(300, v));
+  const good = normalSamples(400, 680, 55, rng).map(clip);
+  const bad = normalSamples(400, 605, 68, rng).map(clip);
+  return good.map((g, i) => ({ [GOOD]: g, [BAD]: bad[i] }));
+})();
 
-const rng = makeLcg(42);
-const goodScores = normalSamples(400, 680, 55, rng)
-  .map((v) => Math.min(850, Math.max(300, v)))
-  .sort((a, b) => a - b);
-const badScores = normalSamples(400, 605, 68, rng)
-  .map((v) => Math.min(850, Math.max(300, v)))
-  .sort((a, b) => a - b);
-
-// --- ECDF construction --------------------------------------------------
-function ecdfPoints(sorted) {
+// Plot: reads only data and the constants above
+function ecdfPoints(sorted, pad) {
   const n = sorted.length;
-  const pad = (sorted[n - 1] - sorted[0]) * 0.03;
   const points = [[sorted[0] - pad, 0]];
   sorted.forEach((value, i) => points.push([value, (i + 1) / n]));
   points.push([sorted[n - 1] + pad, 1]);
@@ -55,24 +61,36 @@ function ecdfValue(sorted, x) {
   return lo / sorted.length;
 }
 
-// --- K-S statistic: max |F_good(x) - F_bad(x)| over all sample values -------
-const combined = goodScores.concat(badScores).sort((a, b) => a - b);
+const names = [GOOD, BAD];
+const samples = names.map((name) =>
+  data
+    .map((d) => d[name])
+    .filter((v) => v != null && Number.isFinite(v))
+    .sort((a, b) => a - b),
+);
+const labels = names.map((name, i) => `${name} (n=${samples[i].length})`);
+const allValues = samples.flat();
+const dataMin = Math.min(...allValues);
+const dataMax = Math.max(...allValues);
+const pad = (dataMax - dataMin) * 0.03;
+
+// K-S statistic: max |F1(x) - F2(x)| over all sample values
 let ksStat = 0;
-let ksX = combined[0];
-combined.forEach((x) => {
-  const diff = Math.abs(ecdfValue(goodScores, x) - ecdfValue(badScores, x));
+let ksX = dataMin;
+allValues.forEach((x) => {
+  const diff = Math.abs(ecdfValue(samples[0], x) - ecdfValue(samples[1], x));
   if (diff > ksStat) {
     ksStat = diff;
     ksX = x;
   }
 });
-const f1AtKs = ecdfValue(goodScores, ksX);
-const f2AtKs = ecdfValue(badScores, ksX);
-const bandHalfWidth = (850 - 300) * 0.012;
+const f1AtKs = ecdfValue(samples[0], ksX);
+const f2AtKs = ecdfValue(samples[1], ksX);
+const bandHalfWidth = (dataMax - dataMin) * BAND_SHARE;
 
 // Asymptotic two-sample K-S p-value (Kolmogorov distribution)
-const n1 = goodScores.length;
-const n2 = badScores.length;
+const n1 = samples[0].length;
+const n2 = samples[1].length;
 const nEff = (n1 * n2) / (n1 + n2);
 const lambda = (Math.sqrt(nEff) + 0.12 + 0.11 / Math.sqrt(nEff)) * ksStat;
 let pValue = 0;
@@ -82,13 +100,11 @@ for (let k = 1; k <= 100; k++) {
 pValue = Math.min(1, Math.max(0, pValue));
 const pLabel = pValue < 0.001 ? "p < 0.001" : `p = ${pValue.toFixed(3)}`;
 
-// --- Init ---------------------------------------------------------------
 const chart = echarts.init(document.getElementById("container"));
 
-// --- Option ---------------------------------------------------------------
 chart.setOption({
   animation: false,
-  color: [t.palette[0], t.palette[4]],
+  color: t.palette,
   backgroundColor: "transparent",
   title: {
     text: "ks-test-comparison · javascript · echarts · anyplot.ai",
@@ -96,7 +112,7 @@ chart.setOption({
     textStyle: { color: t.ink, fontSize: 27, fontWeight: 500 },
   },
   legend: {
-    data: ["Good customers (n=400)", "Bad customers (n=400)"],
+    data: labels,
     top: 56,
     textStyle: { color: t.ink, fontSize: 16 },
   },
@@ -107,8 +123,9 @@ chart.setOption({
     nameLocation: "middle",
     nameGap: 40,
     nameTextStyle: { color: t.ink, fontSize: 16 },
-    min: 300,
-    max: 850,
+    scale: true,
+    min: (v) => Math.floor(v.min / 25) * 25,
+    max: (v) => Math.ceil(v.max / 25) * 25,
     axisLabel: { color: t.inkSoft, fontSize: 14 },
     axisLine: { lineStyle: { color: t.inkSoft } },
     splitLine: { lineStyle: { color: t.grid } },
@@ -126,22 +143,15 @@ chart.setOption({
     splitLine: { lineStyle: { color: t.grid } },
   },
   series: [
-    {
-      name: "Good customers (n=400)",
+    ...names.map((name, i) => ({
+      name: labels[i],
       type: "line",
       step: "end",
       showSymbol: false,
-      lineStyle: { width: 3, color: t.palette[0] },
-      data: ecdfPoints(goodScores),
-    },
-    {
-      name: "Bad customers (n=400)",
-      type: "line",
-      step: "end",
-      showSymbol: false,
-      lineStyle: { width: 3, color: t.palette[4] },
-      data: ecdfPoints(badScores),
-    },
+      lineStyle: { width: 3, color: SEMANTIC[name] ?? t.palette[i] },
+      itemStyle: { color: SEMANTIC[name] ?? t.palette[i] },
+      data: ecdfPoints(samples[i], pad),
+    })),
     {
       name: "Max divergence",
       type: "line",
@@ -157,7 +167,7 @@ chart.setOption({
       ],
       markArea: {
         silent: true,
-        itemStyle: { color: t.amber, opacity: 0.22 },
+        itemStyle: { color: t.ink, opacity: 0.1 },
         data: [
           [
             { xAxis: ksX - bandHalfWidth, yAxis: Math.min(f1AtKs, f2AtKs) },
@@ -170,7 +180,7 @@ chart.setOption({
         symbolSize: 0,
         label: {
           show: true,
-          position: ksX > 575 ? "left" : "right",
+          position: ksX > (dataMin + dataMax) / 2 ? "left" : "right",
           distance: 16,
           color: t.ink,
           fontSize: 18,
