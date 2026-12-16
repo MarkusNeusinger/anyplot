@@ -60,10 +60,10 @@ const x = d3.scaleUtc().domain(d3.extent(rows, (d) => new Date(d[DAY]))).range([
 // magnitude -> pixel distance folded across `bands` lanes of height laneHeight
 const yBand = d3.scaleLinear().domain([0, maxAbs]).range([0, bands * laneHeight]);
 
-// Signed anomaly: the ends of the Imprint diverging ramp, red = warm (positive),
-// blue = cold (negative), the NOAA/IPCC convention.
-const positiveColor = t.divFields[0][1];
-const negativeColor = t.divFields[2][1];
+// Signed anomaly: the ends of the Imprint diverging ramp (palette red and blue),
+// red = warm (positive), blue = cold (negative), the NOAA/IPCC convention.
+const positiveColor = t.palette[4];
+const negativeColor = t.palette[2];
 
 const root = svg.append("g").attr("transform", `translate(${margin.left},${margin.top})`);
 
