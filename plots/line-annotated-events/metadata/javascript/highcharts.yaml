@@ -2,53 +2,41 @@ library: highcharts
 language: javascript
 specification_id: line-annotated-events
 created: '2026-09-05T06:44:55Z'
-updated: '2026-09-05T07:01:20Z'
+updated: '2026-12-16T13:11:26Z'
 generated_by: claude-sonnet
-workflow_run: 33950232218
+workflow_run: 49803230462
 issue: 2997
-language_version: 22.23.2
-library_version: 12.6.0
+language_version: 22.23.5
+library_version: 13.1.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-annotated-events/javascript/highcharts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-annotated-events/javascript/highcharts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/line-annotated-events/javascript/highcharts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/line-annotated-events/javascript/highcharts/plot-dark.html
-quality_score: 84
+quality_score: 86
 review:
   strengths:
-  - Event lines are native xAxis.plotLines with dashStyle, per-line color and built-in
+  - Event lines are native xAxis.plotLines with dashStyle, per-type color and built-in
     labels, so each label sits right beside its own line
   - Alternating label heights keep all five event labels clear of the data line and
     of each other in both themes
-  - The single negative event (Server Outage) gets the Imprint red anchor against
-    lavender positives, a clear up/down focal distinction
-  - 'Theme chrome is fully token-driven: both renders theme-correct with identical
-    data colors'
+  - One scatter series per event type gives the legend a key for both Milestone and
+    Incident, and the Incident type takes the Imprint red anchor
+  - Straight line segments between daily values and thousands separators on every
+    y tick keep the values readable off the axis
+  - Theme chrome is fully token-driven with palette.colorScheme pinned; both renders
+    theme-correct with identical data colors
   - Deterministic fixed-seed LCG data in a realistic, neutral SaaS growth scenario
   weaknesses:
-  - 'SC-02 (both): two event types are drawn (four lavender positive milestones, one
-    red negative Server Outage) but the legend keys only ''Milestones'' in lavender,
-    so the red type has no key (C5) → a legend entry for each event type, e.g. one
-    scatter series per event kind named after it. Likely cause: a single ''Milestones''
-    scatter series with per-point colors from eventColor().'
-  - 'SC-03 (both): the spline swings past the daily values it connects at the sharp
-    weekly turns (small loops and flattened bumps, e.g. around Feb 19 and Mar 25),
-    showing values the data does not have → straight segments between the daily values.
-    Likely cause: chart.type ''spline'' instead of ''line''.'
-  - 'CQ-05 (code): the Highcharts 13 color-scheme pin is missing, so defaults (tooltip,
-    marker outlines) follow the viewer''s OS dark-mode setting in the HTML → add palette:
-    { colorScheme: t.theme }. Likely cause: chart options written for Highcharts 12.'
-  - 'Suggestion: label the y axis ticks with a consistent thousands separator (9,000
-    / 9,500) to match 10,000+.'
   - 'Suggestion: vary the onset of some events (gradual ramp vs sudden step) to show
     more of the plot type''s range.'
   image_description: |-
-    Light render (plot-light.png (production)):
+    Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: bold dark-ink title 'line-annotated-events · javascript · highcharts · anyplot.ai' centered at top (~46% width); axis titles 'Date' and 'Daily Active Users' and tick labels (Jan 8 … Jun 24, 9000 … 15,500) in ink-soft gray; subtle horizontal grid; legend at bottom 'Daily Active Users' (green line) and 'Milestones' (lavender dot). All readable.
-      Data: #009E73 spline of ~180 daily values rising from ~9.8k to ~15.4k with weekly waves. Five dashed vertical event lines: four lavender (#C475FD: v2.0 Launch, Referral Program, Marketing Campaign, Holiday Surge) and one red (#AE3030: Server Outage), each with a dot on the line and a small label at the top, alternating between two heights. First series is #009E73.
+      Chrome: bold dark-ink title 'line-annotated-events · javascript · highcharts · anyplot.ai' centered at top; axis titles 'Date' and 'Daily Active Users', ticks Jan 8 ... Jun 24 and 9,000 ... 15,500 (separators throughout) in ink-soft gray; subtle horizontal grid; bottom legend 'Daily Active Users' (green line), 'Milestone' (lavender dot), 'Incident' (red dot). All readable.
+      Data: #009E73 straight-segment line of 180 daily values rising from ~9.8k to ~15.4k with weekly waves. Five dashed vertical event lines: four lavender #C475FD (v2.0 Launch, Referral Program, Marketing Campaign, Holiday Surge) and one red #AE3030 (Server Outage), each with a ringed dot on the line and a small label at the top at alternating heights. First series is #009E73.
       Legibility verdict: PASS
 
-    Dark render (plot-dark.png (production)):
+    Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
       Chrome: title near-white; axis titles, ticks, legend and event labels light gray; grid subtle dark gray. No dark-on-dark text.
       Data: green line, lavender and red event lines and dots identical to the light render; only chrome flipped.
@@ -78,37 +66,37 @@ review:
         max: 6
         passed: true
         comment: 3px line suits 180 daily points; radius-7 event dots with a page-colored
-          ring stand out in both themes
+          ring stand out; legend glyphs match the marks in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
         comment: Green line vs lavender/red dashed event lines; dashing carries the
-          event signal besides color, no red-green sole signal
+          event signal besides hue
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Plot fills the landscape canvas; balanced margins, nothing cut off
+        comment: Plot fills the landscape canvas; balanced margins, legend close below,
+          nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Date'' and ''Daily Active Users'' are descriptive; the count is
-          its own unit'
+        comment: '''Date'' and ''Daily Active Users'' are descriptive; the user count
+          is its own unit'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73; events in Imprint lavender and the red anchor
-          for the negative event; #FAF8F1 / #1A1A17 backgrounds; chrome theme-correct
-          in both'
+        comment: 'First series #009E73; Milestone lavender #C475FD, Incident on the
+          Imprint red anchor (semantic); #FAF8F1 / #1A1A17 backgrounds; chrome theme-correct'
     design_excellence:
-      score: 11
+      score: 10
       max: 20
       items:
       - id: DE-01
@@ -124,18 +112,17 @@ review:
         max: 6
         passed: false
         comment: Top spacing tightened (spacingTop 4, title margin 10) and the y axis
-          stopped short of a tick with maxPadding 0.04 / endOnTick false so the labels
-          sit in the band above the data
+          stopped short of a tick (maxPadding 0.04, endOnTick false) so the labels
+          sit in a band above the data
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
         passed: false
-        comment: Chose to color the one negative event (Server Outage) in the red
-          anchor against lavender positives, a focal up/down distinction the spec
-          does not prescribe
+        comment: Puts the one negative event type (Incident) on the red anchor against
+          lavender milestones, a focal up/down contrast the spec does not prescribe
     spec_compliance:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -143,29 +130,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct annotated line chart with vertical event lines
+        comment: Annotated line chart with vertical event lines
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: 'Vertical dashed lines, distinct color, labels at alternating heights
-          present; C5 missed: two event types drawn, the legend keys only one (defect
-          line)'
+        passed: true
+        comment: Dashed vertical lines in a distinct color, a label per event, alternating
+          heights, and a legend key per event type (C1-C5 met)
       - id: SC-03
         name: Data Mapping
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Date on x, DAU on y, full series shown; the spline overshoots the
-          daily values it connects at the sharp weekly turns (defect line)
+        passed: true
+        comment: Date on x, DAU on y, straight segments between daily values, ticks
+          with thousands separators throughout
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format correct; legend labels 'Daily Active Users' and 'Milestones'
-          match the series
+        comment: Title format correct; legend 'Daily Active Users', 'Milestone', 'Incident'
+          keys every encoding
     data_quality:
       score: 15
       max: 15
@@ -175,8 +161,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Trend, weekly seasonality, noise, five uneven events including a
-          negative one
+        comment: Trend, weekly seasonality, noise, five unevenly spaced events of
+          two types including a negative one
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -189,10 +175,10 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: DAU ~9.7k to ~15.4k over 180 days at ~20-40 users/day growth is plausible;
-          spec has no Check values
+        comment: 'Checked: DAU ~9.7k to ~15.4k over 180 days, dips at the Server Outage
+          step; spec has no Check values'
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
@@ -200,8 +186,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Data → Chart top to bottom; a short top-level lcgRandom helper and
-          eventColor helper are allowed
+        comment: Column constants -> Data block -> Plot, top to bottom; lcgRandom,
+          typeColor and toX are short helpers
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -222,12 +208,11 @@ review:
         comment: Appropriate complexity, no fake UI
       - id: CQ-05
         name: Output & API
-        score: 0
+        score: 1
         max: 1
-        passed: false
-        comment: Mount-node contract and animation off are right, but the Highcharts
-          13 palette.colorScheme pin the library prompt requires is missing (defect
-          line)
+        passed: true
+        comment: Mount-node contract, animation off, palette.colorScheme pinned to
+          t.theme
     library_mastery:
       score: 6
       max: 10
@@ -237,29 +222,29 @@ review:
         score: 4
         max: 5
         passed: false
-        comment: 'Idiomatic Highcharts: datetime axis, xAxis.plotLines carrying the
-          event lines with their own label config, a scatter series for event dots'
+        comment: 'Idiomatic Highcharts: datetime axis, xAxis.plotLines carrying event
+          lines with their own label config, one scatter series per event type for
+          legend keys, axis labels.format for separators'
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: Uses Highcharts plotLines with built-in label, dashStyle and per-line
-          color, and per-point colors in the scatter series
+        comment: Highcharts plotLines with built-in label, dashStyle and per-line
+          color
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-61624e3655
-  last_kept:
-    pr: 21529
-    code: no_visible_improvement
-    note: '#21529 was kept because the review saw no visible improvement over the
-      live version.'
+  rendered_at: '2026-12-16T13:07:57Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
+  - layer-composition
+  - html-export
   patterns:
   - data-generation
+  - iteration-over-groups
   dataprep:
   - time-series
   styling:
