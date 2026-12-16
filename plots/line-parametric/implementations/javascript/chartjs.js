@@ -1,7 +1,7 @@
 // anyplot.ai
 // line-parametric: Parametric Curve Plot
 // Library: chartjs 4.4.7 | JavaScript 22.22.3
-// Quality: 77/100 | Created: 2026-06-20
+// Quality: pending | Created: 2026-06-20
 
 const t = window.ANYPLOT_TOKENS;
 
