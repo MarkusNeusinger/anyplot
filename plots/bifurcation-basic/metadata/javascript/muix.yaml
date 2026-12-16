@@ -13,39 +13,39 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bifurcati
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bifurcation-basic/javascript/muix/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/bifurcation-basic/javascript/muix/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/bifurcation-basic/javascript/muix/plot-dark.html
-quality_score: 86
+quality_score: 84
 review:
   strengths:
   - 'Density rendering as the spec asks: 120,000 logistic-map states at markerSize
-    1 in brand green at 0.55 alpha make the stable branches read as thin lines and
-    the chaos as a texture of denser and sparser bands, periodic windows showing as
-    pale stripes, in both themes'
+    1 in brand green at alpha 0.55 make the stable branches thin lines and the chaos
+    a texture of denser and sparser bands, with periodic windows as pale stripes,
+    in both themes'
   - Full period-doubling cascade from the single branch at r=2.5 through period-2,
-    -4 and -8 into chaos on a 2.5–4.0 axis, with 300 discarded transients per r so
-    no transients smear between branches
+    -4 and -8 into chaos on a 2.5-4.0 axis; 300 discarded transients per r leave no
+    smear between branches
   - Bifurcation labels tied to their splits by thin dashed amber lines at r = 3.0,
-    3.449 and 3.544, placed in empty space with Period-8 set low to keep the tight
+    3.449 and 3.544, placed in empty space, with Period-8 set low to keep the tight
     pair uncluttered
   - 'Idiomatic MUI X v9 composition: ChartsContainer with ScatterPlot and ChartsXAxis/ChartsYAxis
-    bound by axis id, axis bands sized explicitly so no tick label truncates'
+    bound by axis id, with axis bands sized explicitly so no tick label truncates'
   - Theme tokens drive all chrome; the data color is identical in both renders
   weaknesses:
   - 'Suggestion: apply the point transparency with an sx rule on the scatter marker
     (fillOpacity) instead of converting the palette hex to an rgba string by hand.'
   - 'Suggestion: the label backing pills are sized from a character-count estimate
-    (labelText.length * 7.6); since no label sits over data, the pills could be dropped,
-    removing the estimate.'
+    (labelText.length * 7.6); since no label sits over data, the pills could be dropped
+    along with the estimate.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, 3200x1800 landscape.
-      Chrome: bold dark title "bifurcation-basic · javascript · muix · anyplot.ai" centered at the top (~37% of the width), soft-ink subtitle "120,000 points · Growth rate (r): 2.5–4"; x axis "Growth rate (r)" with ticks 2.6–4.0, y axis "Steady-state population (x)" with ticks 0.0–1.0; axis lines and ticks in inkSoft; no grid. All text readable, nothing clipped.
-      Data: logistic-map bifurcation diagram in brand green #009E73 at alpha 0.55, 1 px points. A single branch from x=0.60 at r=2.5 rising to about 0.667 at r=3.0 splits into two, then four at r≈3.449, eight at r≈3.544, then runs into chaos up to r=4.0 with pale periodic-window stripes (period-3 window near r≈3.83) and darker curves through the cloud. Three thin dashed amber vertical lines at r=3.0, 3.449 and 3.544 with semibold labels "Period-2 (r ≈ 3)", "Period-4 (r ≈ 3.449)" (top) and "Period-8 (r ≈ 3.544)" (bottom), each set left of its line in empty space.
+      Chrome: bold dark title "bifurcation-basic · javascript · muix · anyplot.ai" centered at the top (about 37% of the width), soft-ink subtitle "120,000 points · Growth rate (r): 2.5–4"; x axis "Growth rate (r)" with ticks 2.6–4.0, y axis "Steady-state population (x)" with ticks 0.0–1.0; axis lines and ticks in inkSoft; no grid. All text readable, nothing clipped.
+      Data: logistic-map bifurcation diagram in brand green #009E73 at alpha 0.55 with 1 px points. A single branch from x=0.60 at r=2.5 rises to about 0.667 at r=3.0, splits into two, then four at r≈3.449 and eight at r≈3.544, then runs into chaos up to r=4.0, with pale periodic-window stripes (the period-3 window near r≈3.83) and darker curves through the cloud. Three thin dashed amber vertical lines at r=3.0, 3.449 and 3.544 carry semibold labels "Period-2 (r ≈ 3)" and "Period-4 (r ≈ 3.449)" (top) and "Period-8 (r ≈ 3.544)" (bottom), each set left of its line in empty space.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, axis titles and marker labels in light ink, ticks and subtitle in light inkSoft, axis lines light; no dark-on-dark text anywhere.
-      Data: the same #009E73 points at the same alpha (they read slightly brighter on the dark page), the same amber dashed marker lines; only chrome flipped.
+      Chrome: title, axis titles and marker labels in light ink, ticks and subtitle in light inkSoft, light axis lines; no dark-on-dark text anywhere.
+      Data: the same #009E73 points at the same alpha (they read slightly brighter on the dark page) and the same amber dashed marker lines; only the chrome flipped.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -57,52 +57,53 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: 'Explicit sizes: title 22 px, subtitle 15, axis titles 16, ticks
-          14, marker labels 14 semibold; at or above the library prompt''s references,
-          readable in both themes'
+        comment: 'Sizes set explicitly: title 22 px, subtitle 15, axis titles 16,
+          ticks 14, marker labels 14 semibold, all at or above the muix prompt''s
+          references; readable in both themes'
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Marker labels sit in empty space (Period-8 placed low, clear of Period-4);
-          no text collisions
+        comment: The marker labels sit in empty space (Period-8 placed low, clear
+          of Period-4); no text collisions
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: '120k points at markerSize 1, alpha 0.55: branches read as thin lines,
-          chaos as a textured cloud, not a solid block'
+        comment: '120,000 points at markerSize 1 and alpha 0.55: the branches read
+          as thin lines and the chaos as a textured cloud, not a solid block'
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Single data hue plus amber marker lines; good contrast on both surfaces
+        comment: One data hue plus faint amber marker lines; good contrast on both
+          surfaces, nothing relies on red against green
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800, the plot fills the canvas, balanced axis bands, nothing
-          clipped
+        comment: 3200x1800; the plot fills the canvas, the axis bands are balanced,
+          nothing is clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'Growth rate (r) and Steady-state population (x): descriptive, symbol
-          given'
+        comment: 'Growth rate (r) and Steady-state population (x): descriptive, with
+          the symbols'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Data in t.palette[0] #009E73, marker lines t.amber, backgrounds
+        comment: 'Data in t.palette[0] #009E73, marker lines in t.amber, backgrounds
           #FAF8F1 / #1A1A17, chrome from tokens'
     design_excellence:
-      score: 11
+      score: 10
       max: 20
       items:
       - id: DE-01
@@ -110,23 +111,22 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Beyond the baseline: a soft subtitle carrying the point count and
-          r range under the title, semibold ink labels over faint dashed amber lines
-          at 0.75 opacity'
+        comment: 'Beyond the baseline: a soft subtitle with the point count and r
+          range, semibold ink labels over faint dashed amber lines at 0.75 opacity'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
         comment: 'Label placement decided for this chart: labels right-aligned against
-          their lines, Period-8 dropped to the bottom so the tight 3.449/3.544 pair
-          does not crowd; no grid over the dense cloud'
+          their lines, Period-8 dropped low so the tight 3.449/3.544 pair does not
+          crowd; no grid over the dense cloud'
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: true
-        comment: Data displayed with the labels the Notes require; no further hierarchy
+        comment: Data shown with the labels the Notes require; no further hierarchy
           chosen
     spec_compliance:
       score: 15
@@ -137,28 +137,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Single logistic-map bifurcation diagram; only the required labels
-          and thin marker lines added
+        comment: A single logistic-map bifurcation diagram; the only additions are
+          the required labels and thin marker lines
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Tiny translucent points, full cascade, logistic map, labels at 3.0/3.449/3.544
-          tied by marker lines, 300 transients discarded then 120 recorded, axis 2.5–4.0;
-          all good-version bullets C1–C5 met
+        comment: Tiny translucent points, the full cascade, the logistic map, labels
+          at 3.0/3.449/3.544 tied to marker lines, 300 transients discarded then 120
+          recorded, axis 2.5-4.0; C1-C5 met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: r on x, state on y, y fixed 0–1, every point at its value
+        comment: r on x, the state on y, y fixed at 0-1, every point at its value
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title in the mandated format; single series, legend N/A
+        comment: Title in the mandated format; single series, so legend N/A
     data_quality:
       score: 15
       max: 15
@@ -168,21 +168,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Fixed point, period-2/4/8, chaos, periodic windows and band merging
-          all visible
+        comment: Fixed point, period-2/4/8, chaos, periodic windows (period-3 near
+          3.83) and band merging all visible
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Canonical logistic population map, neutral
+        comment: The canonical logistic population map; neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: fixed point 1-1/r gives 0.60 at r=2.5 and ≈0.667 at r=3.0
-          as rendered; splits at ≈3.0, ≈3.449, ≈3.544; envelope reaches 0–1 at r=4'
+        comment: 'Checked: the fixed point 1-1/r is 0.60 at r=2.5 and about 0.667
+          at r=3.0 as rendered; splits at about 3.0, 3.449 and 3.544; the envelope
+          reaches 0-1 at r=4'
     code_quality:
       score: 10
       max: 10
@@ -192,8 +193,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Data block, then plot; the Bifurcations component is what MUI X requires
-          to read its scale hooks
+        comment: Data block, then the plot; the Bifurcations component is what MUI
+          X needs to read its scale hooks
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -205,13 +206,13 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: All six imports used
+        comment: All six imports are used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity, no fake UI
+        comment: Complexity fits the task; no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
@@ -220,16 +221,17 @@ review:
         comment: Default-exported component sized from ANYPLOT_SIZE, skipAnimation,
           v9 ChartsContainer API
     library_mastery:
-      score: 5
+      score: 4
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 3
         max: 5
         passed: true
-        comment: Composed ChartsContainer with ScatterPlot and ChartsXAxis/ChartsYAxis
-          bound by axis id, colors prop, sx on axis classes
+        comment: 'Composed ChartsContainer with ScatterPlot and ChartsXAxis/ChartsYAxis
+          bound by axis id, the colors prop, sx on axis classes: the library prompt''s
+          pattern, nothing beyond it'
       - id: LM-02
         name: Distinctive Features
         score: 1
@@ -243,9 +245,9 @@ review:
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-56c14fb5c8
   rendered_at: '2026-10-24T00:15:47Z'
   last_kept:
-    pr: 19940
+    pr: 22376
     code: no_visible_improvement
-    note: '#19940 was kept because the review saw no visible improvement over the
+    note: '#22376 was kept because the review saw no visible improvement over the
       live version.'
 impl_tags:
   dependencies: []
