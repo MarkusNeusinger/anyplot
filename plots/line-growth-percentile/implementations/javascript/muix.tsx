@@ -30,7 +30,9 @@ const Y_TICK_COUNT = 6;
 // Columns: set these to your data's column names
 const AGE = "Age (months)"; // role: age_months
 const PERCENTILES = ["P3", "P10", "P25", "P50", "P75", "P90", "P97"]; // role: percentile_
-const PATIENT = "Patient weight (kg)"; // role: measurement
+const MEASUREMENT = "Weight (kg)"; // role: measurement
+const PATIENT_AGE = "Patient age (months)"; // role: patient_age
+const PATIENT = "Patient weight (kg)"; // role: patient_value
 
 // Data: replace this block with your own records
 const Z_SCORES = [-1.88, -1.28, -0.67, 0, 0.67, 1.28, 1.88];
@@ -60,6 +62,7 @@ const data = Array.from({ length: 37 }, (_, ageM) => {
         Number((med * (1 + Z_SCORES[i] * cv)).toFixed(2)),
       ]),
     ),
+    [PATIENT_AGE]: ageM in PATIENT_VISITS ? ageM : null,
     [PATIENT]: ageM in PATIENT_VISITS ? PATIENT_VISITS[ageM] : null,
   } as Record<string, number | null>;
 });
@@ -86,7 +89,7 @@ const allRefValues = sortedData.flatMap((d) =>
 );
 const patientPoints = sortedData
   .filter((d) => d[PATIENT] != null && Number.isFinite(d[PATIENT]))
-  .map((d) => ({ age: d[AGE] as number, weight: d[PATIENT] as number }));
+  .map((d) => ({ age: d[PATIENT_AGE] as number, weight: d[PATIENT] as number }));
 
 const maxRefVal = Math.max(
   ...allRefValues.filter((v): v is number => v != null && Number.isFinite(v)),
@@ -138,20 +141,21 @@ function BandLayer() {
       {BANDS.map((band, idx) => {
         const loCol = PERCENTILES[band.loIdx];
         const hiCol = PERCENTILES[band.hiIdx];
-        let d = `M ${xScale(sortedData[0][AGE]).toFixed(1)} ${yScale(
-          sortedData[0][hiCol],
-        ).toFixed(1)}`;
-        for (let i = 1; i < sortedData.length; i += 1) {
-          d += ` L ${xScale(sortedData[i][AGE]).toFixed(1)} ${yScale(
-            sortedData[i][hiCol],
-          ).toFixed(1)}`;
-        }
-        for (let i = sortedData.length - 1; i >= 0; i -= 1) {
-          d += ` L ${xScale(sortedData[i][AGE]).toFixed(1)} ${yScale(
-            sortedData[i][loCol],
-          ).toFixed(1)}`;
-        }
-        d += " Z";
+        // rows with a missing percentile value leave a gap in the outline, not a NaN
+        const rows = sortedData.filter(
+          (r) =>
+            Number.isFinite(r[AGE]) &&
+            Number.isFinite(r[loCol]) &&
+            Number.isFinite(r[hiCol]),
+        );
+        const pt = (r: Record<string, number | null>, col: string) =>
+          `${xScale(r[AGE] as number)} ${yScale(r[col] as number)}`;
+        const d = rows.length
+          ? `M ${[
+              ...rows.map((r) => pt(r, hiCol)),
+              ...rows.map((r) => pt(r, loCol)).reverse(),
+            ].join(" L ")} Z`
+          : "";
 
         return (
           <path
@@ -171,12 +175,15 @@ function PercentileLabels() {
   const xScale = useXScale("age") as (v: number) => number;
   const yScale = useYScale("weight") as (v: number) => number;
   const rightEdgeX = xScale(rawXMax) + 12;
-  const lastRow = sortedData[sortedData.length - 1];
 
   return (
     <g>
       {PERCENTILES.map((col) => {
         const isMedian = col === P50;
+        const lastRow = [...sortedData]
+          .reverse()
+          .find((r) => Number.isFinite(r[col]));
+        if (!lastRow) return null;
         return (
           <text
             key={`lbl-${col}`}
@@ -341,7 +348,7 @@ export default function Chart() {
             max: Y_MAX,
             width: 84,
             tickNumber: Y_TICK_COUNT,
-            label: PATIENT,
+            label: MEASUREMENT,
             labelStyle: { fontSize: 16, fontWeight: 600, fill: t.ink },
             tickLabelStyle: {
               fontSize: 14,
