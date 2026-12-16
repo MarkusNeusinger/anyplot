@@ -9,7 +9,11 @@ const margin = { top: 130, right: 50, bottom: 90, left: 100 };
 const iw = width - margin.left - margin.right;
 const ih = height - margin.top - margin.bottom;
 
-// --- Data: nitrogen fertilization rate vs. grain yield ----------------------
+// Columns: set these to your data's column names
+const NITROGEN = "Nitrogen Applied (kg/ha)"; // role: x
+const YIELD = "Grain Yield (t/ha)"; // role: y
+
+// Data: nitrogen fertilization rate vs. grain yield; replace this block with your own records
 // Deterministic LCG so the "random" noise is reproducible across runs.
 function makeRng(seed) {
   let state = seed >>> 0;
@@ -40,7 +44,9 @@ const nitrogenRate = Array.from({ length: pointCount }, () => rng() * 280);
 const grainYield = nitrogenRate.map(
   (rate) => Math.max(0.2, trueYield(rate) + randNormal() * 0.65),
 );
+const data = nitrogenRate.map((rate, i) => ({ [NITROGEN]: rate, [YIELD]: grainYield[i] }));
 
+// Plot: reads only data and the constants above
 // --- LOWESS: tricube-weighted local linear regression ------------------------
 function lowess(xs, ys, frac) {
   const n = xs.length;
@@ -70,17 +76,20 @@ function lowess(xs, ys, frac) {
 }
 
 const smoothingFraction = 0.35;
-const lowessFit = lowess(nitrogenRate, grainYield, smoothingFraction);
-const fitOrder = d3.range(pointCount).sort((a, b) => nitrogenRate[a] - nitrogenRate[b]);
-const fitCurve = fitOrder.map((i) => ({ x: nitrogenRate[i], y: lowessFit[i] }));
+const valid = data.filter((d) => d[NITROGEN] != null && d[YIELD] != null);
+const xs = valid.map((d) => d[NITROGEN]);
+const ys = valid.map((d) => d[YIELD]);
+const lowessFit = lowess(xs, ys, smoothingFraction);
+const fitOrder = d3.range(valid.length).sort((a, b) => xs[a] - xs[b]);
+const fitCurve = fitOrder.map((i) => ({ x: xs[i], y: lowessFit[i] }));
 
 // --- SVG mount ----------------------------------------------------------------
 const svg = d3.select("#container").append("svg").attr("width", width).attr("height", height);
 const g = svg.append("g").attr("transform", `translate(${margin.left},${margin.top})`);
 
 // --- Scales ---------------------------------------------------------------
-const x = d3.scaleLinear().domain([0, 280]).nice().range([0, iw]);
-const y = d3.scaleLinear().domain([0, d3.max(grainYield) * 1.08]).nice().range([ih, 0]);
+const x = d3.scaleLinear().domain([0, d3.max(xs)]).nice().range([0, iw]);
+const y = d3.scaleLinear().domain([0, d3.max(ys) * 1.08]).nice().range([ih, 0]);
 
 // --- Gridlines (y-axis only, for a subtler chrome) ---------------------------
 g.append("g")
@@ -103,20 +112,20 @@ g.append("text")
   .attr("x", iw / 2).attr("y", ih + 60)
   .attr("text-anchor", "middle")
   .attr("fill", t.ink).style("font-size", "18px")
-  .text("Nitrogen Applied (kg/ha)");
+  .text(NITROGEN);
 g.append("text")
   .attr("transform", "rotate(-90)")
   .attr("x", -ih / 2).attr("y", -70)
   .attr("text-anchor", "middle")
   .attr("fill", t.ink).style("font-size", "18px")
-  .text("Grain Yield (t/ha)");
+  .text(YIELD);
 
 // --- Scatter points -----------------------------------------------------------
 g.selectAll("circle")
-  .data(d3.range(pointCount))
+  .data(valid)
   .join("circle")
-  .attr("cx", (i) => x(nitrogenRate[i]))
-  .attr("cy", (i) => y(grainYield[i]))
+  .attr("cx", (d) => x(d[NITROGEN]))
+  .attr("cy", (d) => y(d[YIELD]))
   .attr("r", 6)
   .attr("fill", t.palette[0])
   .attr("fill-opacity", 0.55)
