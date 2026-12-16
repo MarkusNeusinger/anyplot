@@ -2,52 +2,48 @@ library: d3
 language: javascript
 specification_id: contour-decision-boundary
 created: '2026-09-04T23:06:51Z'
-updated: '2026-09-04T23:23:34Z'
+updated: '2026-12-16T11:51:31Z'
 generated_by: claude-sonnet
-workflow_run: 33927717084
+workflow_run: 49788834736
 issue: 2921
-language_version: 22.23.2
-library_version: 7.9.0
+language_version: 22.23.5
+library_version: 7.9.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/contour-decision-boundary/javascript/d3/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/contour-decision-boundary/javascript/d3/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/contour-decision-boundary/javascript/d3/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/contour-decision-boundary/javascript/d3/plot-dark.html
-quality_score: 85
+quality_score: 87
 review:
   strengths:
-  - Decision regions traced with d3.contours() over the continuous k-NN Fail-fraction
-    field and projected with a d3.geoTransform, giving smooth boundaries
-  - Class carried by color and d3.symbol shape (circle Pass, square Fail)
+  - Decision regions traced with d3.contours() over the continuous k-NN vote field
+    and projected with a d3.geoTransform, giving smooth boundaries that end exactly
+    on the axis frame
+  - Class carried by color and d3.symbol shape (circle Pass, square Fail), matching
+    regions to points through shared color
   - Misclassified points (leave-one-out) marked with theme-flipping ink rings, explained
     in the legend
   - Page-colored outlines keep points visible on both regions in both themes
   - Neutral manufacturing-inspection scenario with a genuine k-NN classifier
   weaknesses:
-  - 'VQ-05 (both): the legend row starts at width/2 - 300 and sits ~260 px left of
-    the centered title, off the plot''s axis of symmetry → center the row from its
-    measured width. Likely cause: hard-coded translate(width / 2 - 300, 102).'
-  - 'VQ-05 (both): the region fill extends about one mesh cell (~16 px) past the x-axis
-    line at the bottom and past the end of the x-axis at the right → the fill ends
-    exactly at the axis frame. Likely cause: d3.contours().size([GRID, GRID]) spans
-    0..GRID while the geoTransform scales by iw/(GRID-1); scale by iw/GRID or clip
-    to the inner rect.'
   - 'Suggestion: a light boundary stroke along the 0.5 contour would make the decision
     edge read more crisply.'
+  - 'Suggestion: a legend title naming the class column (Inspection result) would
+    tie the class labels to the data.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, square 2400x2400 canvas.
-      Chrome: bold title "contour-decision-boundary · javascript · d3 · anyplot.ai" centered at top; a legend row below it, offset ~260 px left of the title's center (green circle Pass, red square Fail, black ring Misclassified); axis titles "Vibration Amplitude (mm/s)" and "Temperature Deviation (°C)" in dark ink; tick labels 0-14 and -2-10 in soft ink. All readable.
-      Data: translucent green (#009E73) and red (#AE3030) predicted-class regions from a k-NN contour fill the whole plane; 250 training points, green circles and red squares with page-colored outlines; 8 misclassified points with black rings along the crescent overlap. Boundaries are smooth curves from the interpolated vote field; fill overhangs the axis frame by ~1 cell at the bottom and right.
+      Chrome: bold title "contour-decision-boundary · javascript · d3 · anyplot.ai" centered at top; legend row (green circle Pass, red square Fail, black ring Misclassified) centered under it; axis titles "Vibration Amplitude (mm/s)" and "Temperature Deviation (°C)" in dark ink; tick labels 0-14 and -2-10 in soft ink. All readable.
+      Data: translucent green (#009E73) and red (#AE3030) predicted-class regions from a k-NN contour fill the whole plotted plane and end exactly on the axis frame; 250 training points as green circles and red squares with page-colored outlines; 8 misclassified points ringed in black along the crescent overlap. Boundaries are smooth curves with mild k-NN raggedness.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, axis titles and tick labels in light ink, all readable; no dark-on-dark text. Misclassification rings flip to light ink and read well.
-      Data: identical green and red class colors as the light render; regions render as deep translucent green/red over the dark page; point outlines in the dark page color keep points crisp. Brand green clearly visible.
+      Chrome: title, legend labels, axis titles and tick labels in light ink, all readable; no dark-on-dark text. Misclassification rings and the legend ring flip to light ink.
+      Data: identical green and red class colors as the light render; regions read as deep translucent green/red over the dark page; dark page-colored point outlines keep points crisp. Brand green clearly visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -55,47 +51,50 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit sizes (26/18/16/15 px); all text readable in both themes
+        comment: Explicit px sizes (26 title, 18 axis titles, 16 legend, 15 ticks);
+          all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; point overlap in dense bands stays distinguishable
-          by outlines
+        comment: No text collisions; overlapping points in the dense crescent tips
+          stay distinguishable by their page-colored outlines
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: ~250 points at a prominent size with page-colored outlines; legend
-          glyphs match marks
+        comment: 250 points at r=8 / 190-area squares with page-colored outlines;
+          legend glyphs match the marks in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Shape (circle/square) doubles the green/red class signal
+        comment: Class carried by shape (circle/square) as well as green/red, so the
+          red-green pair is never the sole signal
       - id: VQ-05
         name: Layout & Canvas
-        score: 2
+        score: 4
         max: 4
-        passed: false
-        comment: Legend row sits ~260 px left of the centered title and the region
-          fill overhangs the axis frame by ~1 cell (defect lines)
+        passed: true
+        comment: Fill ends exactly on the axis frame and the legend row is centered
+          under the title; canvas well used
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive axis titles with units
+        comment: 'Descriptive axis titles with units: Vibration Amplitude (mm/s),
+          Temperature Deviation (°C)'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Pass #009E73, Fail semantic red #AE3030; theme-correct backgrounds
-          and chrome'
+        comment: 'Pass #009E73, Fail the semantic red #AE3030 (pass/fail semantic
+          exception); #FAF8F1 / #1A1A17 backgrounds; chrome theme-correct'
     design_excellence:
       score: 10
       max: 20
@@ -105,22 +104,22 @@ review:
         score: 5
         max: 8
         passed: false
-        comment: Semantic color plus shape pairing and theme-flipping ink rings lift
-          it above the baseline
+        comment: Semantic color plus shape pairing and theme-flipping ink rings for
+          misclassified points lift it a step above the baseline
       - id: DE-02
         name: Visual Refinement
-        score: 2
-        max: 6
-        passed: false
-        comment: Page-colored point outlines; the off-center legend keeps it at the
-          default
-      - id: DE-03
-        name: Data Storytelling
         score: 3
         max: 6
         passed: false
-        comment: Misclassification rings follow the Notes' option; no extra hierarchy
-          beyond it
+        comment: Page-colored point outlines and a fill clamped cleanly to the axis
+          frame with a centered legend row
+      - id: DE-03
+        name: Data Storytelling
+        score: 2
+        max: 6
+        passed: false
+        comment: Misclassification rings are the Notes' option; no further hierarchy
+          chosen beyond it
     spec_compliance:
       score: 15
       max: 15
@@ -130,21 +129,22 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct decision-boundary plot with filled class regions and overlaid
-          points
+        comment: 'Correct decision-boundary plot: filled predicted-class regions with
+          training points overlaid'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Regions, points, legend and misclassified markers present; boundaries
-          from the interpolated vote field are smooth
+        comment: Regions with transparency, true-class markers, legend and misclassified
+          markers present; C1-C5 all shown
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Points at their exact feature values; axes fitted with 12% padding
+        comment: Points at their exact feature values; axes fitted with 12% padding;
+          readable ticks
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -161,20 +161,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Nonlinear crescents show curved boundaries, islands and misclassifications
+        comment: Interleaving crescents show curved boundaries, an island-like lobe
+          and misclassified points on both sides
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral manufacturing inspection scenario
+        comment: Neutral manufacturing inspection scenario (vibration vs. temperature
+          deviation, Pass/Fail)
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Plausible vibration (1-15 mm/s) and temperature deviation (-1-9 °C);
-          no Check values in the spec
+        comment: 'Plausible ranges: vibration about 1.5-14.5 mm/s, temperature deviation
+          about -1 to 9 °C; the spec has no Check values'
     code_quality:
       score: 10
       max: 10
@@ -184,8 +186,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top-to-bottom flow; a short knnVotes helper and seeded LCG generator
-          are allowed
+        comment: Reads top to bottom; the seeded LCG and the k-NN vote helper are
+          allowed short helpers
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -203,7 +205,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Uses d3.mean/d3.deviation/d3.contours; k-NN written out is fine (d3
+        comment: d3.mean/d3.deviation/d3.contours used; k-NN written out is fine (d3
           has none)
       - id: CQ-05
         name: Output & API
@@ -220,35 +222,30 @@ review:
         score: 4
         max: 5
         passed: false
-        comment: Scales, axes, selection.join, d3.symbol for class shapes
+        comment: Scales, axes, selection.join data joins and d3.symbol for class shapes
       - id: LM-02
         name: Distinctive Features
         score: 3
         max: 5
         passed: false
-        comment: d3.contours with a custom d3.geoTransform/geoPath to project grid-space
-          contours into plot pixels
+        comment: d3.contours over the k-NN vote field projected through a custom d3.geoTransform/geoPath
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-1833aa32d7
-  last_kept:
-    pr: 20379
-    code: regression
-    note: '#20379 was kept because the review found it worse than the live version
-      here: Decision boundaries now show mesh stair-steps because each class field
-      is a binary winner flag instead of the interpolated vote share; the predecessor''s
-      boundaries were smooth (C4) (inner green lobe a. Keep these as the live version
-      has them.'
+  rendered_at: '2026-12-16T11:48:42Z'
 impl_tags:
   dependencies: []
   techniques:
   - custom-legend
-  - annotations
+  - layer-composition
+  - html-export
   patterns:
   - data-generation
-  - matrix-construction
+  - iteration-over-groups
   dataprep:
   - normalization
+  - interpolation
   styling:
   - alpha-blending
   - edge-highlighting
+  - publication-ready
