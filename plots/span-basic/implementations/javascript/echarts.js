@@ -18,7 +18,7 @@ const HORIZONTAL = "horizontal";
 const START = "Start"; // role: start
 const END = "End"; // role: end
 const DIRECTION = "Direction"; // role: direction
-const LABEL = "Label"; // role: label
+const LABEL = "Label"; // optional text shown inside the span
 
 // Data: replace this block with your own records, one row per span region
 const data = [
