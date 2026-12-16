@@ -28,15 +28,14 @@ review:
   weaknesses:
   - 'DQ-01 (code): the sample correlation is r = 0.84, a strong rather than the moderate
     r~0.7 the spec''s Data example asks for → about r = 0.70 (−0.14). Likely cause:
-    noise SD of 11 against a slope of 58/40 in `randn() * 11`; widen the noise or
-    flatten the slope without clamping more points onto the 12 % floor.'
+    noise SD of 11 against a slope of 58/40 in `randn() * 11`.'
   - 'Suggestion: a slightly heavier title weight or size would give the header more
     presence against the full-width plot area.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1.
-      Chrome: centered bold title "scatter-basic · javascript · muix · anyplot.ai" in dark ink; axis titles "Final exam score (%)" and "Weekly study hours (h)"; ticks 20–100 and 5–35 in soft ink; light gray grid both directions; left and bottom axis lines. All text readable.
-      Data: 120 #009E73 circles at ~0.7 opacity in a tight positive band from ~15–40 % at 3 h to ~70–98 % at 38 h (r ≈ 0.84), a few outliers (~5 h / 56 %, ~37 h / 98 %); no points piled on a bound.
+      Chrome: centered bold title "scatter-basic · javascript · muix · anyplot.ai" in dark ink; axis titles "Final exam score (%)" and "Weekly study hours (h)"; y ticks 20-100, x ticks 5-35 in soft ink; light gray grid in both directions; left and bottom axis lines. All text readable.
+      Data: 120 #009E73 circles at ~0.7 opacity in a tight positive band from ~15-45 % at 3-5 h to ~70-98 % at 35-38 h (r ≈ 0.84), a few outliers (~5 h / 56 %, ~37 h / 98 %).
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
@@ -54,33 +53,35 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Fonts set explicitly (title 22, axis titles 16, ticks 14 CSS px);
-          all text readable in both themes
+        comment: Fonts set explicitly (title 22, axis titles 16, ticks 14 CSS px,
+          the library prompt's sizes); all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
         comment: No text collisions; the few overlapping markers are handled by 0.7
-          alpha
+          alpha (permitted by C2)
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 120 points at markerSize 7 with fillOpacity 0.7 suit the density
+        comment: 120 points at markerSize 7 with fillOpacity 0.7 suit the density;
+          clearly visible on both surfaces
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Single hue with strong contrast on both surfaces
+        comment: Single hue with strong contrast on both surfaces; no color-only signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800, plot fills the canvas, balanced margins, nothing clipped
+        comment: 3200x1800, plot area fills the canvas with balanced margins, nothing
+          clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -92,7 +93,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Series in #009E73 in both renders; backgrounds #FAF8F1 / #1A1A17'
+        comment: 'Series in #009E73 in both renders; backgrounds #FAF8F1 / #1A1A17;
+          chrome theme-correct'
     design_excellence:
       score: 8
       max: 20
@@ -126,21 +128,21 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Basic scatter with x and y only, no extra layers
+        comment: Basic scatter with x and y only, no extra layers (C5 met)
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Alpha ~0.7, axis labels, title, grid, balanced point size; C1, C3,
-          C5 met
+        comment: Alpha ~0.7, axis labels, descriptive title, grid, balanced point
+          size; C1, C3, C4, C5 met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Marks at exact values, no jitter; data-derived axes with 5 % pad
-          cover all points
+        comment: Marks at exact values, no jitter or nudge; data-derived axes with
+          a 5 % pad cover all points
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -156,21 +158,21 @@ review:
         score: 5
         max: 6
         passed: false
-        comment: Direction, spread and outliers read, but sample r = 0.84 is stronger
-          than the spec's moderate r~0.7 (defect line)
+        comment: Direction, spread and outliers read, but sample r = 0.84 is a strong
+          rather than the spec's moderate r~0.7 (defect line)
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Study hours vs exam score for 120 students, neutral and plausible;
-          no clamp artifacts
+        comment: Weekly study hours vs final exam score for 120 students; neutral
+          and plausible
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Hours 2–38 per week, scores within 12–98 %; sensible for the domain
+        comment: Hours 2.8-37.8 per week, scores 15.2-98 %; sensible for the domain
           (no Check values in the spec)
     code_quality:
       score: 10
@@ -182,7 +184,7 @@ review:
         max: 3
         passed: true
         comment: Columns, Data and Plot zones top to bottom; the seeded LCG is the
-          allowed JS generator
+          allowed JS generator; the muix component is what the harness asks for
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -194,13 +196,13 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Only ScatterChart
+        comment: Only ScatterChart imported
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity
+        comment: Appropriate complexity, nothing hand-rolled that a call computes
       - id: CQ-05
         name: Output & API
         score: 1
@@ -217,27 +219,25 @@ review:
         score: 4
         max: 5
         passed: false
-        comment: High-level ScatterChart with the declarative grid prop, hideLegend,
-          tickNumber and sx targeting .MuiScatterChart-marker / .MuiChartsGrid-line
+        comment: High-level ScatterChart with the declarative grid prop, per-point
+          ids, hideLegend, tickNumber and sx targeting .MuiScatterChart-marker / .MuiChartsGrid-line
+          instead of custom drawing
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
         comment: Per-series valueFormatter feeding MUI's native item tooltip with
-          both labelled values
+          both labelled values in the HTML view
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-56c14fb5c8
   rendered_at: '2026-11-08T04:51:36Z'
   last_kept:
-    pr: 20183
-    code: regression
-    note: '#20183 was kept because the review found it worse than the live version
-      here: Five points now sit at exactly 12.0 % in a flat row from the clamp floor,
-      a line-like pile that reads as fabricated data (C4); the predecessor had no
-      point on the floor (bottom-left of the cloud, x ≈. Keep these as the live version
-      has them.'
+    pr: 22527
+    code: no_defect_improvement
+    note: '#22527 was kept because none of its visible changes fixed a defect the
+      review named or a property the spec asks for.'
 impl_tags:
   dependencies: []
   techniques:

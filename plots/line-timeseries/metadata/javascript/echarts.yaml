@@ -2,9 +2,9 @@ library: echarts
 language: javascript
 specification_id: line-timeseries
 created: '2026-09-05T08:21:46Z'
-updated: '2026-12-16T13:38:09Z'
+updated: '2026-12-16T14:32:23Z'
 generated_by: claude-sonnet
-workflow_run: 49808534940
+workflow_run: 49809978119
 issue: 2006
 language_version: 22.23.5
 library_version: 6.1.0
@@ -12,35 +12,35 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-time
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-timeseries/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/line-timeseries/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/line-timeseries/javascript/echarts/plot-dark.html
-quality_score: 86
+quality_score: 88
 review:
   strengths:
-  - Native ECharts time axis picks month ticks (2025, Mar, May, Jul, Sep, Nov) at
-    regular calendar intervals without rotation
-  - 'useUTC: true with millisecond-timestamp points, so dates are placed independent
-    of the browser time zone'
-  - 'Theme tokens carry every chrome element: both renders are readable, with #009E73
-    identical across themes'
-  - 'scale: true on the value axis keeps the axis fitted to the data rather than forced'
+  - 'Native ECharts time axis with useUTC: true and millisecond-timestamp points picks
+    month ticks (2025, Mar, May, Jul, Sep, Nov) at regular calendar intervals without
+    rotation, independent of the browser time zone'
+  - Peak, trough and annual mean come from ECharts' own statistical marks (markPoint
+    type 'max'/'min', markLine type 'average'), so they follow any data handed in
+    without code changes
+  - 'scale: true on the value axis keeps the y axis fitted to the data (0–25 for 0.1–23.9
+    °C) rather than forced'
+  - 'Theme tokens carry every chrome element: both renders readable, #009E73 identical
+    across themes, grid subtle on both axes'
   - 'Library-native interactivity: inside dataZoom gives wheel and drag zoom over
     the year in the HTML view'
   weaknesses:
-  - 'CQ-04 (code): lines 35–37 compute the peak, trough and mean by hand (indexOf
-    of Math.max/Math.min, a reduce) and feed them as coords, although ECharts computes
-    them → markPoint data [{type: ''max'', name: ''Peak''}, {type: ''min'', name:
-    ''Trough''}] and markLine data [{type: ''average''}] with a formatter; delete
-    lines 35–37. Likely cause: statistical marks written as fixed coordinates.'
+  - 'Suggestion: a slightly darker or heavier average line label would let the ''Avg
+    12.1°C'' reference read as part of the chart rather than a margin note.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white, consistent with #FAF8F1.
-      Chrome: bold centered title 'Outdoor Temperature · line-timeseries · javascript · echarts · anyplot.ai' (~42 % of width), 'Temperature (°C)' at top left, 'Date' below the x-axis, y ticks 0–25 and month ticks 2025/Mar/May/Jul/Sep/Nov in soft dark gray, subtle grid on both axes. All readable.
-      Data: one #009E73 line, 3 px, no symbols, 365 daily values forming a seasonal arc. Peak dot at 23.9°C (early July) with its label to the right, clear of the dot; trough dot at 0.1°C (January) with its label to the right. Dashed gray 'Avg 12°C' mean line, its label in the right margin.
+      Chrome: bold centered title 'Outdoor Temperature · line-timeseries · javascript · echarts · anyplot.ai' (~42 % of width), 'Temperature (°C)' at top left, 'Date' centered below the x-axis, y ticks 0–25 and month ticks 2025/Mar/May/Jul/Sep/Nov in soft dark gray, subtle grid on both axes. All text readable, dark on light.
+      Data: one #009E73 line, 3 px, no symbols, 365 daily values forming a seasonal arc from ~1 °C in January to ~24 °C in July and back. Peak dot at 23.9°C (early July) with its label to the right; trough dot at 0.1°C (January) with its label to the right. Dashed gray 'Avg 12.1°C' mean line with its label in the right margin, clear of the canvas edge.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black, consistent with #1A1A17.
-      Chrome: title, axis names, ticks, mark labels and the 'Avg 12°C' label in light ink; grid subtle and visible. No dark-on-dark text.
-      Data: the line and dots are the same #009E73 as in light; labels placed identically.
+      Chrome: title, axis names, ticks, mark labels and the 'Avg 12.1°C' label in light ink; grid subtle and visible on both axes. No dark-on-dark text.
+      Data: the line and the peak/trough dots are the same #009E73 as in the light render; label positions identical.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -59,15 +59,15 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'No collisions: peak and trough labels sit to the right of their
-          dots, ''Avg 12°C'' in the right margin'
+        comment: Peak and trough labels sit right of their dots, 'Avg 12.1°C' in the
+          right margin; no collisions
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 3 px line without symbols suits 365 dense daily points; peak and
-          trough dots visible
+        comment: 3 px line without symbols suits 365 daily points; peak and trough
+          dots visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -79,8 +79,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Plot fills the landscape canvas with balanced margins; nothing cut
-          off
+        comment: Plot fills the landscape canvas; right margin leaves the average
+          label room from the edge; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -110,15 +110,16 @@ review:
         score: 3
         max: 6
         passed: false
-        comment: Peak and trough labels placed clear of their dots and of the line,
-          axis ticks removed, mean label in the margin
+        comment: 'Beyond the baseline: axis ticks removed, mark labels offset clear
+          of their dots and the line, the mean label placed in a right margin sized
+          for it'
       - id: DE-03
         name: Data Storytelling
         score: 4
         max: 6
-        passed: false
+        passed: true
         comment: Peak and trough markers with the annual mean line give the seasonal
-          arc a focal structure the Notes do not prescribe
+          arc focal points the Notes do not prescribe
     spec_compliance:
       score: 15
       max: 15
@@ -128,22 +129,23 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Time series line on a true ECharts time axis
+        comment: Time series line on a true ECharts time axis; not a -basic id, so
+          the marks are no variant creep
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: C1 one line in time order on a time axis; C2 month ticks (2025, Mar,
-          May, Jul, Sep, Nov) at regular calendar intervals; C3 grid on both axes;
-          C4 n/a (no missing values); C5 y axis spans the data (0.1–23.9 on 0–25)
+        comment: C1 one line in time order on a time axis; C2 month ticks at regular
+          calendar intervals, no rotation needed; C3 grid on both axes; C4 n/a (no
+          missing values); C5 y axis spans the data
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Date on x, temperature on y, whole year visible, marks at their values,
-          no smoothing
+        comment: 'Date on x, temperature on y, whole year visible, marks at their
+          values, smooth: false'
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -176,7 +178,7 @@ review:
         comment: 0.1–23.9 °C over a year is plausible for a temperate climate; the
           spec has no Check values
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
@@ -200,11 +202,10 @@ review:
         comment: Only the echarts global and the theme tokens
       - id: CQ-04
         name: Code Elegance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Peak, trough and mean computed by hand although markPoint {type:'max'/'min'}
-          and markLine {type:'average'} compute them (defect line)
+        passed: true
+        comment: Statistics left to markPoint/markLine types; no hand-computed values
       - id: CQ-05
         name: Output & API
         score: 1
@@ -213,27 +214,27 @@ review:
         comment: Mount-node contract, animation false, no explicit size or devicePixelRatio,
           current ECharts 6 API
     library_mastery:
-      score: 6
+      score: 7
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: false
-        comment: Time axis with useUTC and millisecond-timestamp points, scale:true
-          value axis, series-level marks and inside dataZoom in one setOption
+        passed: true
+        comment: 'Beyond the mandated time axis: series-level statistical marks and
+          inside dataZoom in one declarative setOption'
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 3
         max: 5
-        passed: false
-        comment: Series-level markPoint/markLine are ECharts-native, but fed hand-computed
-          coordinates instead of their statistical types
+        passed: true
+        comment: markPoint {type:'max'/'min'} and markLine {type:'average'} are ECharts-native
+          statistical marks computed by the library
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-567e6a01f7
-  rendered_at: '2026-12-16T13:34:53Z'
+  rendered_at: '2026-12-16T13:42:50Z'
 impl_tags:
   dependencies: []
   techniques:
