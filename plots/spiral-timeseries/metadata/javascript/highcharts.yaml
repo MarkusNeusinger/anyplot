@@ -2,9 +2,9 @@ library: highcharts
 language: javascript
 specification_id: spiral-timeseries
 created: '2026-09-09T19:09:06Z'
-updated: '2026-12-16T14:58:06Z'
+updated: '2026-12-16T15:07:52Z'
 generated_by: claude-sonnet
-workflow_run: 49824600291
+workflow_run: 49826576875
 issue: 5243
 language_version: 22.23.5
 library_version: 13.1.1
@@ -12,16 +12,16 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/spiral-ti
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/spiral-timeseries/javascript/highcharts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/spiral-timeseries/javascript/highcharts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/spiral-timeseries/javascript/highcharts/plot-dark.html
-quality_score: 85
+quality_score: 86
 review:
   strengths:
   - 'Genuine Archimedean spiral: radius grows linearly with elapsed time, earliest
     data at the center, exactly one revolution per week, so weekday and hour-of-day
     phases line up along each radius'
-  - Value encoded with the theme's Imprint marks ramp (t.seqMarks) per point, with
+  - Value encoded per point with the theme's Imprint marks ramp (t.seqMarks), with
     a color bar carrying round ticks 50/75/100/125 under the gradient
-  - Seven day spokes labeled Mon–Sun around the rim in inkSoft, lighter than the spiral,
-    and Week 1–8 labeled at each cycle's start point with a page-colored text halo
+  - Seven day spokes labeled Mon-Sun around the rim in inkSoft, lighter than the spiral,
+    and Week 1-8 labeled at each cycle start with a page-colored text halo
   - Dotted per-cycle rings and a faint connecting path keep continuity without competing
     with the markers
   - Data read through column constants and Highcharts.dateFormat for weekday names,
@@ -29,27 +29,23 @@ review:
   - Tooltip formatter shows week, weekday/time and value per point in the HTML output;
     palette.colorScheme pinned to the theme
   weaknesses:
-  - 'VQ-02 (both): the ''Week 1'' label sits on the innermost revolution and its page-colored
-    halo hides a few of the week-1 markers beneath it → keep the label clear of the
-    marks. Likely cause: dataLabels align right, x: -12, y: 2 at the spiral''s center
-    point, where the first revolution passes within a few pixels.'
   - 'Suggestion: placing the color bar closer to the spiral would tie it to the marks
     it explains.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, 2400x2400 square.
-      Chrome: bold dark title 'spiral-timeseries · javascript · highcharts · anyplot.ai', subtitle 'Page views · every 2 hours · 8 weekly cycles' in soft ink, bold rim labels Mon–Sun at the ends of seven subtle grey spokes, bold 'Week 1'–'Week 8' labels left of the 12 o'clock spoke with a page-colored halo, color bar 'Page views' bottom right with ticks 50, 75, 100, 125. All text readable.
-      Data: ~672 round markers along an 8-turn Archimedean spiral (weekly revolutions), colored on the light marks ramp from green #009E73 (low) through blue to deep navy (high), faint grey connecting path and dotted per-week rings. Weekend dips show green along the Sat/Sun radii; growth darkens the outer turns.
+      Chrome: bold dark title 'spiral-timeseries · javascript · highcharts · anyplot.ai', subtitle 'Page views · every 2 hours · 8 weekly cycles' in soft ink, bold rim labels Mon-Sun at the ends of seven subtle grey spokes, 'Week 2'-'Week 8' left of the 12 o'clock spoke and 'Week 1' centered in the empty space just above the spiral's center, all with a page-colored halo; color bar 'Page views' bottom right with ticks 50, 75, 100, 125. All text readable.
+      Data: ~672 round markers along an 8-turn Archimedean spiral (one revolution per week), colored on the light marks ramp from green #009E73 (low) through blue to deep navy (high), faint grey connecting path and dotted per-week rings. Weekend dips show green along the Sat/Sun radii; growth darkens the outer turns.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
       Chrome: title, subtitle, rim day labels, week labels (with dark halo) and color-bar text in light ink, all readable; no dark-on-dark text. Spokes and dotted rings subtle grey.
-      Data: same geometry; markers use the dark marks ramp (olive → green → teal → pale blue), the theme's own stops for a continuous ramp, matching the dark color bar. Markers clearly visible.
+      Data: same geometry; markers use the dark marks ramp (olive -> green -> teal -> pale blue), the theme's own stops for a continuous ramp, matching the dark color bar. Markers clearly visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -57,22 +53,22 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 22px, subtitle, rim, week and color-bar labels 14px, all readable
-          in both themes
+        comment: Title 22px, subtitle, rim day labels, week labels and color-bar text
+          14px; all readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: The 'Week 1' label's halo covers a few innermost markers (defect
-          line); all other text clear
+        passed: true
+        comment: All text clear of data; the 'Week 1' label sits in the empty space
+          above the center, covering no marker
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 672 points at radius 4 individually visible on both surfaces; denser
-          inner turn is permitted by the spec
+        comment: 672 points at radius 4 individually visible on both surfaces; the
+          denser inner turn is permitted by the spec
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -84,8 +80,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Square canvas, spiral fills it with balanced margins, nothing cut
-          off
+        comment: Square canvas, spiral fills it with balanced margins, color bar in
+          the free corner, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -98,8 +94,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Imprint marks ramp t.seqMarks with the theme's stops; backgrounds
-          correct in both renders
+        comment: 'Imprint marks ramp t.seqMarks with the theme''s stops in both renders;
+          backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
       score: 10
       max: 20
@@ -109,7 +105,7 @@ review:
         score: 5
         max: 8
         passed: false
-        comment: 'Beyond baseline: page-colored halo on week labels, ink vs inkSoft
+        comment: 'Beyond baseline: page-colored halo on the week labels, ink vs inkSoft
           weight hierarchy between cycle labels, rim labels and subtitle'
       - id: DE-02
         name: Visual Refinement
@@ -141,14 +137,15 @@ review:
         max: 4
         passed: true
         comment: 'Color encoding with color bar, radial day spokes labeled at the
-          rim, cycle starts labeled, outward expansion: all present'
+          rim and lighter than the spiral, every cycle start labeled, outward expansion:
+          C1-C5 all met'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
         comment: Angle = phase in week, radius = elapsed time, color = value; color
-          bar with round ticks
+          bar with round ticks 50/75/100/125
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -164,8 +161,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows daily peaks, weekend dips aligned on Sat/Sun radii, week-over-week
-          growth, incomplete last turn permitted
+        comment: Daily peaks, weekend dips aligned on the Sat/Sun radii, week-over-week
+          growth; incomplete last turn permitted
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -189,7 +186,7 @@ review:
         max: 3
         passed: true
         comment: Columns -> data -> plot -> color bar top to bottom; short rampColor
-          helper above first use; LCG seeded generator
+          helper above first use; seeded LCG
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -207,8 +204,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Proportionate for a custom projection; the core bundle has no colorAxis
-          module, so per-point color and a renderer color bar are needed
+        comment: Proportionate for a custom projection; colorAxis needs a module that
+          is not loaded, so per-point color and a renderer color bar are needed
       - id: CQ-05
         name: Output & API
         score: 1
@@ -226,8 +223,8 @@ review:
         max: 5
         passed: false
         comment: Scatter series holds the data with per-point marker.fillColor and
-          per-point dataLabels with textOutline; Highcharts.dateFormat derives weekday
-          names
+          per-point dataLabels with textOutline halo; Highcharts.dateFormat derives
+          weekday names
       - id: LM-02
         name: Distinctive Features
         score: 2
@@ -238,7 +235,7 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-61624e3655
-  rendered_at: '2026-12-16T14:53:49Z'
+  rendered_at: '2026-12-16T15:03:03Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -246,13 +243,12 @@ impl_tags:
   - annotations
   - custom-legend
   - polar-projection
-  - manual-ticks
-  - html-export
   patterns:
   - data-generation
+  - iteration-over-groups
   dataprep:
   - time-series
+  - normalization
   styling:
-  - custom-colormap
   - alpha-blending
   - minimal-chrome
