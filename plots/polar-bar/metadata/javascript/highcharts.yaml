@@ -2,62 +2,57 @@ library: highcharts
 language: javascript
 specification_id: polar-bar
 created: '2026-09-05T11:23:22Z'
-updated: '2026-09-05T11:44:19Z'
+updated: '2026-12-16T13:55:47Z'
 generated_by: claude-sonnet
-workflow_run: 33962697998
+workflow_run: 49811670290
 issue: 2693
-language_version: 22.23.2
-library_version: 12.6.0
+language_version: 22.23.5
+library_version: 13.1.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/polar-bar/javascript/highcharts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/polar-bar/javascript/highcharts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/polar-bar/javascript/highcharts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/polar-bar/javascript/highcharts/plot-dark.html
-quality_score: 76
+quality_score: 81
 review:
   strengths:
   - 'Correct stacked wind rose: 16 compass directions with N up and clockwise order,
-    zero-based radial scale, segments in the same order in every bar'
-  - Data-bound hidden scatter points at each segment centroid give real Highcharts
-    tooltips in the HTML output
-  - Page-colored separator strokes between stacked segments keep each bin distinct
-    in both themes
-  - Realistic, deterministic bimodal wind regime whose cells sum to ~100% of hours
+    zero-based radial scale, every bar''s segments in the same 0–5 → 15+ kt order'
+  - Ordered speed bins now use evenly spaced steps of the Imprint marks ramp with
+    the theme's stops (green→teal→blue→deep purple light; olive→green→cyan→lavender
+    dark), so the strong-wind share reads as darker/lighter in order
+  - Ring labels (3/6/9/12%) are placed in the gap between the shortest neighbouring
+    bars, computed from the data, and sit clear of every wedge in both themes
+  - Page-colored 1.5 px separator strokes between stacked segments and a deliberate
+    angular gap between bars keep every bin distinct in both themes
+  - Data-bound scatter points at each segment centroid give real Highcharts tooltips
+    (direction, bin, value) in the interactive HTML
+  - Scale, ring step and labels derive from the records (scaleMax, ringStep, new Set
+    order), and the bimodal SW/NE coastal regime sums to 99.9% of hours
   weaknesses:
-  - 'VQ-02 (both): the ''3%'' ring label sits in the fixed N/NNE gap where both bars
-    extend past 3% (3.4% and 4.6%), so its glyphs run onto the wedge fill → place
-    the ring labels in the gap between the shortest neighbouring bars. Likely cause:
-    `ringLabelAngle = angleFor(0) + sectorAngle / 2`.'
-  - 'VQ-07 (both): the ordered speed bins 0–5, 5–10, 10–15, 15+ kt are drawn in the
-    categorical Imprint palette (green, lavender, blue, ochre) as if unrelated groups
-    → four evenly spaced steps of the imprint_seq marks ramp with the theme''s stops,
-    low to high. Likely cause: `fill: t.palette[j]` for wedges and legend swatches.'
-  - 'LM-01 (code): the wedges are drawn by the file — chart.renderer.path(chart.renderer.symbols.arc(...))
-    beside an empty `series: []` and a hidden tooltip scatter — so Highcharts draws
-    none of the data → core Highcharts has no polar series without highcharts-more,
-    so there is no call of the library that takes this data. Likely cause: the polar
-    composition lives in highcharts-more, which is not loaded.'
-  - 'VQ-05 (both): the rose (outer ring radius = plot half-size − 100) plus rim labels
-    leaves wide empty bands of about 230 px above N and about 200 px between S and
-    the legend → enlarge radiusMax or reduce the top/bottom margins so the rose fills
-    the canvas. Likely cause: `radiusMax = Math.min(plotWidth, plotHeight) / 2 - 100`
-    with margin [130,110,190,110].'
-  - 'Suggestion: a small legend title such as ''Wind speed'' would name the stacked
-    variable explicitly.'
+  - 'LM-01 (code): Highcharts draws none of the data — every wedge is chart.renderer.path(chart.renderer.symbols.arc(...))
+    (lines 170–180) beside an empty `series: []` and a marker-less tooltip scatter,
+    so the file draws the data and Library Mastery is 0 → core Highcharts has no polar
+    or stacked-sector series without highcharts-more, so there is no call of the library
+    that takes this data. Likely cause: the polar composition lives in highcharts-more,
+    which is not loaded.'
+  - 'Suggestion: name what the rings measure ("% of hours", the FREQUENCY constant)
+    next to the ring labels or in the legend title, so the percentage scale has its
+    denominator.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1.
-      Chrome: dark bold title in mandated format; 16 bold compass labels at the rim; four subtle rings labeled 3%/6%/9%/12% placed in the N/NNE gap, where the '3%' label runs onto the N and NNE wedge fill; legend 0–5 … 15+ kt at the bottom. All text readable.
-      Data: 16 stacked wedges, segments in categorical Imprint colors (green #009E73, lavender, blue, ochre) for ordered speed bins, separated by page-colored strokes; dominant SW lobe, secondary NE lobe. Wide empty bands above N and below S.
+      Background: warm off-white #FAF8F1 across the square 2400x2400 canvas.
+      Chrome: dark bold title "polar-bar · javascript · highcharts · anyplot.ai" centered at the top; 16 bold dark compass labels (N, NNE … NNW) around the rim, N at top, clockwise; four subtle grey concentric rings labeled 3%, 6%, 9%, 12% in soft ink, placed in the SE gap clear of all wedges; legend at the bottom: bold "Wind speed" title plus four rounded swatches 0–5 kt, 5–10 kt, 10–15 kt, 15+ kt. All text readable.
+      Data: 16 stacked wedges radiating from the center, segments in ordered steps of the Imprint marks ramp — #009E73 green (0–5 kt, first step is the brand green), teal, deep blue, dark purple (15+ kt) — separated by page-colored strokes. Dominant SW lobe (SW total 13.5% just past the 12% ring), secondary NE lobe, short SE bars. Rose fills most of the canvas.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, compass labels, legend in light ink; rings and ring labels soft grey and readable; same '3%' crowding on the N/NNE wedges; no dark-on-dark text.
-      Data: identical geometry and identical categorical colors to the light render.
+      Chrome: title, compass labels and legend in light ink; rings and ring labels soft grey, visible and readable; no dark-on-dark text anywhere.
+      Data: identical geometry; the ordered speed bins use the ramp's dark-theme stops (olive, green, light cyan, pale lavender, low → high), as an ordered ramp should flip; separator strokes in the dark page color. Legend swatches match the wedges.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 27
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -65,73 +60,72 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title, 16 bold direction labels, ring labels (13px, inkSoft with
-          page-colored outline) and legend (15px) all readable in both themes
+        comment: Title 22px, rim labels 14px bold, ring labels 13px inkSoft, legend
+          15px; all readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: The '3%' ring label sits in the narrow N/NNE gap where both bars
-          pass 3%, and its glyphs run onto the wedge fill in both themes (defect line)
+        passed: true
+        comment: Ring labels in the data-chosen SE gap, clear of all wedges; no text
+          collisions
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: All 16 wedges and their 4 stacked segments visible, separated by
-          1.5px page-colored strokes; legend swatches match the segments in both themes
+        comment: All 64 segments visible with separator strokes; legend swatches match
+          the wedges in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Stacked segments separated by strokes and ordered by lightness, so
-          the bins do not rely on hue alone
+        comment: Ordered lightness ramp plus strokes; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: Square canvas, nothing clipped, but the rose and its rim labels leave
-          wide empty bands above N and between S and the legend (defect line)
+        passed: true
+        comment: Rose enlarged to fill the square canvas; title, rim labels and legend
+          all fit, nothing cut
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Mandated title; rings labeled in % and legend entries carry kt units
+        comment: Rings labeled in %, legend titled 'Wind speed' with kt units
       - id: VQ-07
         name: Palette Compliance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: The ordered speed bins (0–5 … 15+ kt) are drawn in the categorical
-          Imprint palette as if unrelated groups (defect line); backgrounds correct
+        passed: true
+        comment: 'Ordered bins in evenly spaced steps of the Imprint marks ramp with
+          the theme''s stops, low→high; backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 9
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 4
+        score: 5
         max: 8
         passed: true
-        comment: 'Style-guide baseline: clean typography hierarchy (bold rim labels,
-          soft ring labels), nothing decided beyond it'
+        comment: 'Deliberate type hierarchy: bold ink rim labels, soft 13px ring labels,
+          bold legend title over regular entries'
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
         passed: true
-        comment: Page-colored separator strokes between stacked segments and a deliberate
-          angular gap between bars refine the rose beyond the grid rules
+        comment: Page-colored separator strokes, angular gaps between bars, ring labels
+          placed in the emptiest gap computed from the data
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: true
-        comment: Data displayed; the SW lobe dominance comes from the data, no hierarchy
+        comment: Data displayed; the SW dominance comes from the data, no hierarchy
           chosen beyond it
     spec_compliance:
       score: 15
@@ -142,28 +136,27 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct stacked polar bar chart (wind rose) radiating from the center
+        comment: Stacked polar bar chart (wind rose) radiating from the center
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
         comment: 'C1–C5 met: 16 directions in compass order with rim labels, zero-based
-          radial scale, concentric rings with % labels, stacked segments in the same
-          order with a legend'
+          scale, labeled concentric rings, same segment order in every bar, legend'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
         comment: Angle = direction (N up, clockwise), radius = cumulative frequency
-          from zero; SCALE_MAX 14 covers the 13.5% SW total
+          from zero; scale 1.04 x max total covers the 13.5% SW bar
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title in mandated format; legend names each speed bin
+        comment: Mandated title; legend 'Wind speed' names each bin
     data_quality:
       score: 15
       max: 15
@@ -173,8 +166,7 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Full 16 x 4 matrix with a bimodal SW / NE regime shows stacking,
-          dominance and short bars
+        comment: Full 16 x 4 matrix; dominant and secondary lobes, short bars, stacking
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -186,8 +178,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Values 0.4–3.8% per cell, totals 2.5–13.5%, summing to ~100% of hours;
-          checked in the data and against the rings
+        comment: Cells 0.4–3.8%, totals 2.5–13.5%, sum 99.9% of hours (checked in
+          the data); no Check values in the spec
     code_quality:
       score: 10
       max: 10
@@ -197,7 +189,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat script; angleFor/radiusFor/project are short math helpers
+        comment: Flat script; angleFor/radiusFor/project/valueOf are short arrow helpers
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -209,7 +201,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: No imports; only the Highcharts global and tokens
+        comment: No imports; Highcharts global and tokens only
       - id: CQ-04
         name: Code Elegance
         score: 2
@@ -232,8 +224,8 @@ review:
         score: 0
         max: 5
         passed: false
-        comment: 'The file draws the data: wedges are chart.renderer.path(symbols.arc)
-          beside an empty series; LM is 0 by the drawing route (defect line)'
+        comment: 'The file draws the data: wedges via chart.renderer.path(symbols.arc)
+          beside an empty series (defect line)'
       - id: LM-02
         name: Distinctive Features
         score: 0
@@ -243,27 +235,21 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-61624e3655
-  last_kept:
-    pr: 21618
-    code: criterion_below
-    note: '#21618 was kept because it scored below the live version''s re-score on
-      these criteria: CQ-04 1 < 2: Lines 51–59 hand-roll hex color interpolation that
-      Highcharts.color().tweenTo() computes (defect line). Do not score lower than
-      the live version on them.'
+  rendered_at: '2026-12-16T13:52:15Z'
   drawn_by_file: file
 impl_tags:
   dependencies: []
   techniques:
   - polar-projection
+  - custom-legend
   - hover-tooltips
-  - manual-ticks
-  - annotations
+  - html-export
   patterns:
   - data-generation
-  - iteration-over-groups
   - matrix-construction
+  - iteration-over-groups
   dataprep:
   - cumulative-sum
   styling:
-  - publication-ready
+  - sequential-colormap
   - edge-highlighting
