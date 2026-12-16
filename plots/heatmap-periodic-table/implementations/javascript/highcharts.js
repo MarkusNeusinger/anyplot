@@ -1,7 +1,7 @@
 // anyplot.ai
 // heatmap-periodic-table: Periodic Table Property Heatmap
 // Library: highcharts 13.1.1 | JavaScript 22.23.5
-// Quality: 85/100 | Updated: 2026-12-16
+// Quality: 86/100 | Updated: 2026-12-16
 
 const t = window.ANYPLOT_TOKENS;
 const isDark = window.ANYPLOT_THEME === 'dark';
@@ -167,7 +167,11 @@ Highcharts.chart('container', {
     {
       name: 'Element',
       marker: { radius: TILE_PX / 2 },
-      data: tiles.map((p) => ({ ...p, dataLabels: { style: { ...labelStyle, color: p.ink } } })),
+      // Stand-in tiles carry a range, not a symbol: smaller text keeps it inside the tile
+      data: tiles.map((p) => ({
+        ...p,
+        dataLabels: { style: { ...labelStyle, color: p.ink, ...(p.number === '' ? { fontSize: '14px' } : {}) } },
+      })),
       dataLabels: {
         enabled: true,
         allowOverlap: true,

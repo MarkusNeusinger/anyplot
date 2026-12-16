@@ -1,7 +1,7 @@
 // anyplot.ai
 // heatmap-loss-triangle: Actuarial Loss Development Triangle
 // Library: highcharts 13.1.1 | JavaScript 22.23.5
-// Quality: 84/100 | Updated: 2026-12-16
+// Quality: 86/100 | Updated: 2026-12-16
 
 //# anyplot-orientation: square
 
@@ -175,7 +175,7 @@ Highcharts.chart("container", {
     tickLength: 0,
     title: { text: DEV_PERIOD, style: { color: t.inkSoft, fontSize: "16px" } },
     labels: {
-      style: { color: t.inkSoft, fontSize: "12px" },
+      style: { color: t.inkSoft, fontSize: "14px" },
       formatter: function () {
         const idx = this.pos;
         if (idx < 0 || idx >= devPeriods.length) return "";
