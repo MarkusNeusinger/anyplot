@@ -5,250 +5,290 @@
 
 const t = window.ANYPLOT_TOKENS;
 
-// 4-parameter logistic (4PL) model
+// Constants
+// 4-parameter logistic (4PL) model: response = bot + (top - bot) / (1 + (ec50 / c)^hill)
 function pl4(c, bot, top, ec50, hill) {
   return bot + (top - bot) / (1 + Math.pow(ec50 / c, hill));
 }
 
-// Deterministic LCG RNG
-let _s = 0;
-function srand(n) { _s = n >>> 0; }
-function rand() {
-  _s = (_s * 1664525 + 1013904223) & 0xffffffff;
-  return (_s >>> 0) / 4294967295;
-}
+// Columns: set these to your data's column names
+const COMPOUND = "Compound"; // role: compound
+const CONC = "Concentration (M)"; // role: concentration
+const RESPONSE = "Response (%)"; // role: response
+const SEM = "SEM (%)"; // role: response_sem
 
-// Kinase inhibitor study: two compounds with different potencies
-const cmpA = { name: 'Inhibitor A', bot: 3,  top: 96, ec50: 8e-8, hill: 1.2 };
-const cmpB = { name: 'Inhibitor B', bot: 5,  top: 89, ec50: 7e-7, hill: 0.9 };
-
-// Experimental concentration points (log-spaced, 1 nM – 100 µM)
+// Data: replace this block with your own records, one object per row
+// Deterministic LCG so every render draws the same scatter
+let seed = 42;
+const rand = () => {
+  seed = (seed * 1664525 + 1013904223) & 0xffffffff;
+  return (seed >>> 0) / 4294967295;
+};
+// Kinase inhibitor study: two compounds with different potency and slope
+const truth = [
+  { name: "Inhibitor A", bot: 3, top: 96, ec50: 8e-8, hill: 1.2 },
+  { name: "Inhibitor B", bot: 5, top: 89, ec50: 7e-7, hill: 0.9 },
+];
 const concs = [1e-9, 3e-9, 1e-8, 3e-8, 1e-7, 3e-7, 1e-6, 3e-6, 1e-5, 3e-5, 1e-4];
+const data = truth.flatMap((c) =>
+  concs.map((conc) => ({
+    [COMPOUND]: c.name,
+    [CONC]: conc,
+    [RESPONSE]: Math.max(0, Math.min(100, pl4(conc, c.bot, c.top, c.ec50, c.hill) + (rand() - 0.5) * 9)),
+    [SEM]: 1.2 + rand() * 2.4,
+  })),
+);
 
-function makeExpData(cmp, seed) {
-  srand(seed);
-  return concs.map(c => [
-    c,
-    Math.max(0, Math.min(100, pl4(c, cmp.bot, cmp.top, cmp.ec50, cmp.hill) + (rand() - 0.5) * 9)),
-    1.2 + rand() * 2.4,
-  ]);
+// Plot: reads only data and the constants above
+// Least-squares 4PL fit of [conc, response] pairs. For each (log EC50, Hill) the
+// plateaus are a linear solve, so a shrinking grid over those two finds the minimum.
+function fit4pl(pts) {
+  const lc = pts.map((p) => Math.log10(p[0]));
+  const trial = (le, h) => {
+    let s11 = 0, s12 = 0, s22 = 0, b1 = 0, b2 = 0;
+    const gs = lc.map((x) => 1 / (1 + Math.pow(10, h * (le - x))));
+    pts.forEach((p, i) => {
+      const g = gs[i], a = 1 - g;
+      s11 += a * a; s12 += a * g; s22 += g * g; b1 += a * p[1]; b2 += g * p[1];
+    });
+    const det = s11 * s22 - s12 * s12;
+    if (Math.abs(det) < 1e-12) return null;
+    const bot = (b1 * s22 - b2 * s12) / det;
+    const top = (s11 * b2 - s12 * b1) / det;
+    const sse = pts.reduce((s, p, i) => s + (p[1] - bot * (1 - gs[i]) - top * gs[i]) ** 2, 0);
+    return { sse, bot, top, ec50: Math.pow(10, le), hill: h, le };
+  };
+  let leLo = Math.min(...lc) - 1, leHi = Math.max(...lc) + 1, hLo = 0.2, hHi = 5;
+  let best = null;
+  for (let round = 0; round < 5; round++) {
+    const dLe = (leHi - leLo) / 30, dH = (hHi - hLo) / 30;
+    for (let i = 0; i <= 30; i++) {
+      for (let j = 0; j <= 30; j++) {
+        const r = trial(leLo + i * dLe, hLo + j * dH);
+        if (r && (!best || r.sse < best.sse)) best = r;
+      }
+    }
+    if (!best) return null;
+    leLo = best.le - 2 * dLe; leHi = best.le + 2 * dLe;
+    hLo = Math.max(0.1, best.hill - 2 * dH); hHi = best.hill + 2 * dH;
+  }
+  return best;
 }
 
-const expA = makeExpData(cmpA, 42);
-const expB = makeExpData(cmpB, 137);
+const groups = [...new Set(data.map((d) => d[COMPOUND]))];
+const compounds = groups
+  .map((name, i) => {
+    const pts = data
+      .filter((d) => d[COMPOUND] === name && d[CONC] > 0 && d[RESPONSE] != null)
+      .map((d) => [d[CONC], d[RESPONSE], d[SEM] ?? 0]);
+    return { name, pts, color: t.palette[i], fit: pts.length >= 4 ? fit4pl(pts) : null };
+  })
+  .filter((c) => c.fit);
 
-// Smooth fitted curves (150 log-spaced evaluation points)
-const xCurve = Array.from({ length: 151 }, (_, i) => Math.pow(10, -9.5 + i * 6.5 / 150));
-const curveA = xCurve.map(c => [c, pl4(c, cmpA.bot, cmpA.top, cmpA.ec50, cmpA.hill)]);
-const curveB = xCurve.map(c => [c, pl4(c, cmpB.bot, cmpB.top, cmpB.ec50, cmpB.hill)]);
+// Axis limits from the data: half a decade of margin on the log axis
+const allConc = compounds.flatMap((c) => c.pts.map((p) => p[0]));
+const xMin = Math.pow(10, Math.log10(Math.min(...allConc)) - 0.5);
+const xMax = Math.pow(10, Math.log10(Math.max(...allConc)) + 0.5);
+const nCurve = 151;
+const xCurve = Array.from({ length: nCurve }, (_, i) =>
+  xMin * Math.pow(xMax / xMin, i / (nCurve - 1)));
+const curveOf = (f) => xCurve.map((c) => [c, pl4(c, f.bot, f.top, f.ec50, f.hill)]);
 
-// 95% CI band around Inhibitor A (±4.5 response units, stacked area technique)
-const CI = 4.5;
-const ciLow  = xCurve.map(c => [c, pl4(c, cmpA.bot, cmpA.top, cmpA.ec50, cmpA.hill) - CI]);
-const ciDiff = xCurve.map(c => [c, CI * 2]);
+// 95% CI band for the first compound: jackknife standard error of the fitted curve
+const first = compounds[0];
+let band = null;
+if (first && first.pts.length >= 5) {
+  const refits = first.pts.map((_, k) => fit4pl(first.pts.filter((__, i) => i !== k)));
+  if (refits.every(Boolean)) {
+    const curves = refits.map((f) => xCurve.map((c) => pl4(c, f.bot, f.top, f.ec50, f.hill)));
+    const n = curves.length;
+    const half = xCurve.map((_, i) => {
+      const mean = curves.reduce((s, cv) => s + cv[i], 0) / n;
+      const v = curves.reduce((s, cv) => s + (cv[i] - mean) ** 2, 0) * (n - 1) / n;
+      return 1.96 * Math.sqrt(v);
+    });
+    const mid = curveOf(first.fit);
+    band = {
+      upper: mid.map(([c, y], i) => [c, y + half[i]]),
+      lower: mid.map(([c, y], i) => [c, y - half[i]]),
+    };
+  }
+}
+const ciName = first ? `95% CI (${first.name})` : "";
 
-// EC50 half-maximal response (midpoint of 4PL = (bot + top) / 2)
-const midA = (cmpA.bot + cmpA.top) / 2;
-const midB = (cmpB.bot + cmpB.top) / 2;
+// y limits from the bars, plateaus and band, on a round step
+const yVals = compounds.flatMap((c) => [
+  ...c.pts.flatMap((p) => [p[1] - p[2], p[1] + p[2]]),
+  c.fit.bot, c.fit.top,
+]);
+if (band) yVals.push(...band.upper.map((p) => p[1]), ...band.lower.map((p) => p[1]));
+const yRaw = Math.max(...yVals) - Math.min(...yVals) + 12;
+const mag = Math.pow(10, Math.floor(Math.log10(yRaw / 5)));
+const yStep = [1, 2, 5, 10].map((m) => m * mag).find((s) => s >= yRaw / 6);
+const yMin = Math.floor((Math.min(...yVals) - 6) / yStep) * yStep;
+const yMax = Math.ceil((Math.max(...yVals) + 6) / yStep) * yStep;
 
-// Custom renderItem for scatter points with ±1.96 SEM error bars
-function makeEBSeries(data, color, name) {
+// Points with +/- SEM error bars, drawn at the data values
+function pointSeries(c) {
   return {
-    type: 'custom',
-    name,
+    type: "custom",
+    name: `${c.name} points`,
     legendHoverLink: false,
+    silent: true,
+    z: 10,
+    data: c.pts,
     renderItem(_params, api) {
-      const [px, py]  = api.coord([api.value(0), api.value(1)]);
-      const [, ytop]  = api.coord([api.value(0), api.value(1) + api.value(2) * 1.96]);
-      const [, ybot]  = api.coord([api.value(0), api.value(1) - api.value(2) * 1.96]);
+      const [px, py] = api.coord([api.value(0), api.value(1)]);
+      const [, ytop] = api.coord([api.value(0), api.value(1) + api.value(2)]);
+      const [, ybot] = api.coord([api.value(0), api.value(1) - api.value(2)]);
       const cap = 5;
+      const line = { stroke: c.color, lineWidth: 1.5 };
       return {
-        type: 'group',
+        type: "group",
         children: [
-          { type: 'line', shape: { x1: px, y1: ytop, x2: px, y2: ybot },
-            style: { stroke: color, lineWidth: 1.5 } },
-          { type: 'line', shape: { x1: px - cap, y1: ytop, x2: px + cap, y2: ytop },
-            style: { stroke: color, lineWidth: 1.5 } },
-          { type: 'line', shape: { x1: px - cap, y1: ybot, x2: px + cap, y2: ybot },
-            style: { stroke: color, lineWidth: 1.5 } },
-          { type: 'circle', shape: { cx: px, cy: py, r: 7 },
-            style: { fill: color, stroke: t.pageBg, lineWidth: 2 } },
+          { type: "line", shape: { x1: px, y1: ytop, x2: px, y2: ybot }, style: line },
+          { type: "line", shape: { x1: px - cap, y1: ytop, x2: px + cap, y2: ytop }, style: line },
+          { type: "line", shape: { x1: px - cap, y1: ybot, x2: px + cap, y2: ybot }, style: line },
+          { type: "circle", shape: { cx: px, cy: py, r: 7 }, style: { fill: c.color, stroke: t.pageBg, lineWidth: 2 } },
         ],
       };
     },
-    data,
-    z: 10,
   };
 }
 
-const chart = echarts.init(document.getElementById('container'));
+const refLabel = (text, position) => ({
+  show: true, formatter: text, position, color: t.ink, fontSize: 14, distance: [0, 4],
+});
+const plateauLine = (c, y, text, position) => [
+  { coord: [xMin, y], lineStyle: { color: c.color + "80", type: "dashed", width: 1.5 } },
+  { coord: [xMax, y], label: refLabel(text, position) },
+];
+
+const chart = echarts.init(document.getElementById("container"));
 
 chart.setOption({
   animation: false,
-  backgroundColor: 'transparent',
+  backgroundColor: "transparent",
   color: t.palette,
 
   title: {
-    text: 'curve-dose-response · javascript · echarts · anyplot.ai',
-    left: 'center',
+    text: "curve-dose-response · javascript · echarts · anyplot.ai",
+    left: "center",
     top: 18,
-    textStyle: { color: t.ink, fontSize: 22, fontWeight: 'bold' },
+    textStyle: { color: t.ink, fontSize: 22, fontWeight: "bold" },
   },
 
   legend: {
-    data: [cmpA.name, cmpB.name, '95% CI (A)'],
-    orient: 'vertical',
+    data: [
+      ...compounds.map((c) => c.name),
+      ...(band ? [{ name: ciName, icon: "rect", itemStyle: { color: first.color, opacity: 0.3 } }] : []),
+    ],
+    orient: "vertical",
     right: 24,
-    top: 'middle',
-    textStyle: { color: t.inkSoft, fontSize: 14 },
+    top: "middle",
+    textStyle: { color: t.ink, fontSize: 15 },
     itemGap: 18,
-    itemWidth: 20,
-    itemHeight: 12,
+    itemWidth: 24,
+    itemHeight: 14,
   },
 
-  grid: { left: 110, right: 160, top: 85, bottom: 85 },
+  grid: { left: 110, right: 190, top: 85, bottom: 85 },
 
   xAxis: {
-    type: 'log',
-    name: 'Concentration (M)',
-    nameLocation: 'middle',
+    type: "log",
+    name: CONC,
+    nameLocation: "middle",
     nameGap: 44,
     nameTextStyle: { color: t.ink, fontSize: 16 },
-    min: 3e-10,
-    max: 3e-4,
+    min: xMin,
+    max: xMax,
     axisLabel: {
       color: t.inkSoft,
-      fontSize: 13,
+      fontSize: 14,
+      // Decade ticks as 10 with a superscript exponent, e.g. 10⁻⁷
       formatter(v) {
         const logV = Math.log10(v);
         const e = Math.round(logV);
-        return Math.abs(logV - e) < 0.01 ? '10^' + e : '';
+        if (Math.abs(logV - e) > 0.01) return "";
+        const sup = { "-": "⁻", 0: "⁰", 1: "¹", 2: "²", 3: "³", 4: "⁴", 5: "⁵", 6: "⁶", 7: "⁷", 8: "⁸", 9: "⁹" };
+        return "10" + String(e).split("").map((ch) => sup[ch]).join("");
       },
     },
-    axisLine: { lineStyle: { color: t.inkSoft } },
+    axisLine: { onZero: false, lineStyle: { color: t.inkSoft } },
     splitLine: { lineStyle: { color: t.grid } },
     minorSplitLine: { show: true, lineStyle: { color: t.grid, opacity: 0.45 } },
     minorTick: { show: true },
   },
 
   yAxis: {
-    type: 'value',
-    name: 'Response (%)',
-    nameLocation: 'middle',
+    type: "value",
+    name: RESPONSE,
+    nameLocation: "middle",
     nameGap: 60,
     nameTextStyle: { color: t.ink, fontSize: 16 },
-    min: -8,
-    max: 110,
-    interval: 20,
-    axisLabel: { color: t.inkSoft, fontSize: 13 },
+    min: yMin,
+    max: yMax,
+    interval: yStep,
+    axisLabel: { color: t.inkSoft, fontSize: 14 },
     axisLine: { lineStyle: { color: t.inkSoft } },
     splitLine: { lineStyle: { color: t.grid } },
   },
 
   series: [
-    // CI band lower boundary (invisible baseline for stacking)
-    {
-      type: 'line',
-      name: '_ci_base',
-      data: ciLow,
-      lineStyle: { opacity: 0 },
-      areaStyle: { opacity: 0 },
-      stack: 'ci-a',
-      symbol: 'none',
-      silent: true,
-    },
-    // CI band upper (stacked on base — fills the band between lower and upper)
-    {
-      type: 'line',
-      name: '95% CI (A)',
-      data: ciDiff,
-      lineStyle: { opacity: 0 },
-      areaStyle: { color: t.palette[0], opacity: 0.13 },
-      stack: 'ci-a',
-      symbol: 'none',
-      color: t.palette[0],
-      silent: true,
-    },
+    // 95% CI band as a polygon between the lower and upper bounds
+    ...(band
+      ? [{
+          type: "custom",
+          name: ciName,
+          silent: true,
+          z: 1,
+          data: [[xMin, yMin]],
+          itemStyle: { color: first.color, opacity: 0.3 },
+          renderItem(_params, api) {
+            const ring = [...band.upper, ...band.lower.slice().reverse()].map((p) => api.coord(p));
+            return {
+              type: "polygon",
+              shape: { points: ring },
+              style: { fill: first.color, opacity: 0.2 },
+            };
+          },
+        }]
+      : []),
 
-    // Fitted curve — Inhibitor A with EC50 + asymptote reference lines
-    {
-      type: 'line',
-      name: cmpA.name,
-      data: curveA,
-      smooth: false,
-      symbol: 'none',
-      lineStyle: { color: t.palette[0], width: 2.5 },
-      color: t.palette[0],
-      markLine: {
-        silent: true,
-        symbol: 'none',
-        label: { show: false },
-        data: [
-          {
-            yAxis: midA,
-            lineStyle: { color: t.palette[0], type: 'dashed', opacity: 0.8, width: 1.5 },
-            label: { show: true, formatter: 'EC₅₀', position: 'insideEndTop',
-                     color: t.inkSoft, fontSize: 12, distance: [4, 4] },
-          },
-          {
-            xAxis: cmpA.ec50,
-            lineStyle: { color: t.palette[0], type: 'dashed', opacity: 0.8, width: 1.5 },
-          },
-          {
-            yAxis: cmpA.top,
-            lineStyle: { color: t.palette[0], type: 'dashed', opacity: 0.32, width: 1 },
-            label: { show: true, formatter: 'Top', position: 'insideEndTop',
-                     color: t.inkSoft, fontSize: 11, distance: [4, 4] },
-          },
-          {
-            yAxis: cmpA.bot,
-            lineStyle: { color: t.palette[0], type: 'dashed', opacity: 0.32, width: 1 },
-            label: { show: true, formatter: 'Bottom', position: 'insideEndTop',
-                     color: t.inkSoft, fontSize: 11, distance: [4, 4] },
-          },
-        ],
-      },
-    },
+    // Fitted curves with EC50 and plateau reference lines
+    ...compounds.map((c, i) => {
+      const f = c.fit;
+      const mid = (f.bot + f.top) / 2;
+      // The upper plateau label sits above its line and the lower one below it, so a label
+      // never touches the other compound's line; compound pairs alternate sides.
+      const topPos = i % 2 === 0 ? "insideEndTop" : "insideEndBottom";
+      const botPos = i % 2 === 0 ? "insideEndBottom" : "insideEndTop";
+      const upperIsTop = f.top >= f.bot;
+      return {
+        type: "line",
+        name: c.name,
+        data: curveOf(f),
+        symbol: "none",
+        color: c.color,
+        lineStyle: { color: c.color, width: 3 },
+        z: 5,
+        markLine: {
+          silent: true,
+          symbol: "none",
+          label: { show: false },
+          lineStyle: { color: c.color + "D9", type: "dashed", width: 1.5 },
+          data: [
+            // EC50: horizontal and vertical lines meeting on the curve at the half-maximal response
+            [{ coord: [xMin, mid] }, { coord: [f.ec50, mid] }],
+            [{ coord: [f.ec50, yMin] }, { coord: [f.ec50, mid] }],
+            plateauLine(c, f.top, `${c.name} top`, upperIsTop ? topPos : botPos),
+            plateauLine(c, f.bot, `${c.name} bottom`, upperIsTop ? botPos : topPos),
+          ],
+        },
+      };
+    }),
 
-    // Fitted curve — Inhibitor B with EC50 + asymptote reference lines
-    {
-      type: 'line',
-      name: cmpB.name,
-      data: curveB,
-      smooth: false,
-      symbol: 'none',
-      lineStyle: { color: t.palette[1], width: 2.5 },
-      color: t.palette[1],
-      markLine: {
-        silent: true,
-        symbol: 'none',
-        label: { show: false },
-        data: [
-          {
-            yAxis: midB,
-            lineStyle: { color: t.palette[1], type: 'dashed', opacity: 0.8, width: 1.5 },
-            label: { show: true, formatter: 'EC₅₀', position: 'insideStartTop',
-                     color: t.inkSoft, fontSize: 12, distance: [4, 4] },
-          },
-          {
-            xAxis: cmpB.ec50,
-            lineStyle: { color: t.palette[1], type: 'dashed', opacity: 0.8, width: 1.5 },
-          },
-          {
-            yAxis: cmpB.top,
-            lineStyle: { color: t.palette[1], type: 'dashed', opacity: 0.32, width: 1 },
-          },
-          {
-            yAxis: cmpB.bot,
-            lineStyle: { color: t.palette[1], type: 'dashed', opacity: 0.32, width: 1 },
-          },
-        ],
-      },
-    },
-
-    // Scatter + error bars for Inhibitor A
-    makeEBSeries(expA, t.palette[0], '_eb_a'),
-    // Scatter + error bars for Inhibitor B
-    makeEBSeries(expB, t.palette[1], '_eb_b'),
+    // Measured points with SEM error bars
+    ...compounds.map(pointSeries),
   ],
 });
