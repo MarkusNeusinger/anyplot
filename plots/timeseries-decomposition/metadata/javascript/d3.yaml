@@ -2,109 +2,95 @@ library: d3
 language: javascript
 specification_id: timeseries-decomposition
 created: '2026-09-09T20:29:41Z'
-updated: '2026-09-09T20:45:35Z'
+updated: '2026-12-16T15:22:02Z'
 generated_by: claude-sonnet
-workflow_run: 34400814461
+workflow_run: 49829977626
 issue: 2992
-language_version: 22.23.2
-library_version: 7.9.0
+language_version: 22.23.5
+library_version: 7.9.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/timeseries-decomposition/javascript/d3/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/timeseries-decomposition/javascript/d3/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/timeseries-decomposition/javascript/d3/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/timeseries-decomposition/javascript/d3/plot-dark.html
-quality_score: 85
+quality_score: 88
 review:
   strengths:
-  - Correct additive decomposition (centered 2x12 moving average + seasonal-index
-    averaging) shown as four stacked panels in spec order on one shared UTC time axis
-  - Year gridlines shared across all panels and x tick labels only on the bottom panel
-    let one date be traced from Original down to Residual
-  - Per-panel fitted y scales with symmetric domains for the signed Seasonal and Residual
-    components, so neither is flattened
-  - 'Idiomatic d3: data joins for panels, stems and dots, d3.line().defined() leaves
-    the unestimated trend edges as gaps, curveMonotoneX avoids overshoot'
-  - Theme tokens threaded through the chrome; data colors identical in both renders
+  - Correct additive decomposition (centered 2x12 moving average plus seasonal-index
+    averaging) in four stacked panels in spec order on one shared UTC time axis
+  - Year gridlines at the same x in every panel and x tick labels only on the bottom
+    panel let one date be traced from Original down to Residual
+  - Per-panel fitted y scales, symmetric around zero for the signed Seasonal and Residual,
+    so neither is flattened by the original's range
+  - 'Idiomatic d3: data joins for panels, stems and dots; d3.line().defined() leaves
+    the unestimated trend edges as gaps; curveMonotoneX avoids overshoot'
+  - Imprint colors in canonical order with the residual in the ink-soft token; theme
+    tokens threaded through all chrome, data colors identical in both renders
   weaknesses:
-  - 'VQ-07 (both): Trend uses palette[2] and Seasonal palette[1] for abstract categories
-    without a semantic color cue → canonical order palette[1] then palette[2]. Likely
-    cause: the panels array color assignments.'
-  - 'VQ-07 (both): the Residual is drawn in custom hexes #6B6A63 / #A8A79F, not a
-    token → t.inkSoft or a palette position. Likely cause: the `muted` constant on
-    line 8.'
-  - 'VQ-07 (both): the amber anchor (#DDCC77), reserved for warning/caution, marks
-    an ordinary seasonal peak → no semantic anchor for a non-warning highlight. Likely
-    cause: t.amber on the peak circle and label.'
-  - 'VQ-01 (light): the 12 px amber ''Holiday peak'' label (#DDCC77, about 1.5:1 on
-    #FAF8F1) is faint against the light page → a text color with at least 3:1 on the
-    page. Likely cause: .attr("fill", t.amber) on the callout text.'
-  - 'Suggestion: the 27 px title could be a little larger for the 3200 px canvas.'
+  - 'Suggestion: two or three faint horizontal gridlines per panel would make values
+    easier to read off within each component.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1.
-      Chrome: bold title (~43% width) and grey subtitle; bold panel labels Original/Trend/Seasonal/Residual; dark-grey ticks, years 2015-2024 on the bottom axis; 'Date' and rotated 'Sales ($)' titles; light vertical year gridlines in every panel; dashed zero lines in Seasonal and Residual.
-      Data: Original in #009E73, Trend in blue, Seasonal in lavender, Residual as grey (#6B6A63) stems with dots; an amber circle and 'Holiday peak' label on the Dec 2019 peak.
-      Legibility verdict: PASS for all chrome; the small amber callout label is faint on the light page.
+      Chrome: bold title 'timeseries-decomposition · javascript · d3 · anyplot.ai' (~43% width) with a grey subtitle; bold panel labels Original/Trend/Seasonal/Residual; dark-grey y ticks per panel, years 2015-2024 on the bottom axis only; 'Date' and rotated 'Sales ($)' titles; light vertical year gridlines in every panel; dashed zero lines in Seasonal and Residual. All readable.
+      Data: Original in #009E73 (3 px), Trend in lavender (palette[1]) starting mid-2015 and ending mid-2024, Seasonal in blue (palette[2]) repeating a sharp December spike each year, Residual as ink-soft grey stems with dots.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: all text in light ink and readable; no dark-on-dark; subtle grey gridlines.
-      Data: green/blue/lavender identical to the light render; residual in a lighter grey (#A8A79F); amber callout readable.
+      Chrome: all text in light ink and readable; no dark-on-dark; subtle grey gridlines and light axis domains.
+      Data: green/lavender/blue identical to the light render; residual stems and dots in the lighter ink-soft grey.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 27
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
-        passed: false
-        comment: All chrome readable in both themes; the amber 'Holiday peak' label
-          is faint on the light page (defect line)
+        passed: true
+        comment: All text explicitly sized and readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collides with text or data; panel labels sit clear of the
-          top tick labels
+        comment: No text collides with text or data; panel labels clear of the top
+          tick labels
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 'Lines 2.5-3 px for the continuous components, stem+dot (r=3.2) for
-          the 114 residuals: well adapted to density'
+        comment: 2.5-3 px lines for continuous components, stems plus r=3.2 dots for
+          114 residuals
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Distinct hues per panel, no red-green signal; components are separated
-          by position anyway
+        comment: Distinct hues, no red-green signal; components separated by position
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
         comment: Four panels fill the 3200x1800 canvas with balanced margins; nothing
-          cut off, no AR-09
+          cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Shared 'Date' x title and 'Sales ($)' y unit title
+        comment: Shared 'Date' x title and 'Sales ($)' y title from the column constants
       - id: VQ-07
         name: Palette Compliance
-        score: 0
+        score: 2
         max: 2
-        passed: false
-        comment: 'First series #009E73 and backgrounds correct, but trend/seasonal
-          take palette[2]/palette[1] out of canonical order, the residual uses custom
-          hexes #6B6A63/#A8A79F, and the amber warning anchor marks a peak (defect
-          lines)'
+        passed: true
+        comment: 'Original #009E73, Trend palette[1], Seasonal palette[2] in canonical
+          order, residual in the ink-soft token; backgrounds correct in both themes'
     design_excellence:
       score: 12
       max: 20
@@ -114,24 +100,24 @@ review:
         score: 5
         max: 8
         passed: false
-        comment: 'Clear type hierarchy chosen beyond the baseline: bold title, muted
-          subtitle naming the data, bold 17 px panel labels set above each panel'
+        comment: 'Type hierarchy chosen beyond the baseline: bold 27 px title, muted
+          subtitle naming the data, bold 17 px panel labels set above each panel''s
+          top-left corner'
       - id: DE-02
         name: Visual Refinement
         score: 4
         max: 6
         passed: false
-        comment: Year gridlines shared across all four panels so one date traces vertically,
-          x tick labels only on the bottom panel, symmetric y domains around zero
-          for the signed components
+        comment: Year gridlines drawn in every panel at the same x so one date traces
+          vertically, x tick labels only on the bottom panel with bare domain lines
+          above, symmetric y domains around zero for the signed components
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: false
-        comment: Line-weight hierarchy chosen by the implementation (original heaviest,
-          residual in neutral ink as subordinate stems); the amber callout is an unrequested
-          annotation and earns no credit
+        comment: 'Line-weight hierarchy the implementation chose: the original heaviest
+          (3 px), components 2.5 px, the residual subordinate as neutral stems'
     spec_compliance:
       score: 15
       max: 15
@@ -141,22 +127,22 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct four-panel stacked decomposition
+        comment: Correct four-panel stacked additive decomposition
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Original/Trend/Seasonal/Residual in order and labeled (C1), common
-          UTC time axis (C2), per-panel fitted y scales (C3), slow trend + repeating
-          seasonal (C4), light vertical grid in every panel (C5)
+        comment: Original/Trend/Seasonal/Residual in order and labeled (C1), one shared
+          UTC time axis (C2), per-panel fitted y scales (C3), slow trend and repeating
+          12-month seasonal (C4), light vertical grid in every panel (C5)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Dates on a shared scaleUtc, values on per-panel scales; curveMonotoneX
-          does not overshoot; residual stems from zero
+        comment: Dates on one scaleUtc, values on per-panel nice() scales; curveMonotoneX
+          does not overshoot; residual stems start at zero
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -172,21 +158,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Growth trend, strong holiday seasonality, irregular residual with
-          spikes; trend/residual edges left unestimated by the centered MA
+        comment: Decelerating growth trend, strong holiday seasonality, irregular
+          residual with spikes, unestimated trend/residual edges
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: 'Monthly retail sales over 10 years: plausible and neutral'
+        comment: 'Ten years of monthly retail sales: plausible and neutral'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Sales 40k-95k $/month with an 8.6k December peak: sensible; no Check
-          values in the spec'
+        comment: 'Sales of about 40k-95k $ per month with an ~7.6k December seasonal
+          peak: sensible; the spec has no Check values'
     code_quality:
       score: 10
       max: 10
@@ -196,9 +182,9 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top to bottom; lcg, approxNormal, centeredMovingAverage are short
-          helpers above their use; the per-panel drawing is a callback passed to selection.each
-          (iterator idiom)
+        comment: Top to bottom; lcg/approxNormal/centeredMovingAverage are short helpers
+          above their use; per-panel drawing is a selection.each callback (iterator
+          idiom)
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -216,8 +202,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity; d3 has no moving-average call, so the centered
-          MA is fine
+        comment: Appropriate complexity; d3 has no moving-average call, d3.mean/d3.sum
+          used where available
       - id: CQ-05
         name: Output & API
         score: 1
@@ -234,36 +220,33 @@ review:
         score: 4
         max: 5
         passed: false
-        comment: Data joins for panels, stems and dots, d3.line with .defined for
-          the unestimated edges, axis generators, scaleUtc
+        comment: Data joins for panels, stems and dots, d3.line with .defined() for
+          the unestimated edges, axis generators, scaleUtc with utcFormat
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: d3.curveMonotoneX (no overshoot), d3.utcYear.every(1).range for shared
-          ticks, line.defined gaps
+        comment: d3.curveMonotoneX (no overshoot), x.ticks(d3.utcYear.every(1)) shared
+          across panels, line.defined gaps
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-1833aa32d7
-  last_kept:
-    pr: 20728
-    code: criterion_below
-    note: '#20728 was kept because it scored below the live version''s re-score on
-      these criteria: CQ-04 1 < 2: Unused theme constant (line 7) and a dead ?? d3.extent(sales)
-      fallback (line 145) (defect line). Do not score lower than the live version
-      on them.'
+  rendered_at: '2026-12-16T15:18:11Z'
 impl_tags:
   dependencies: []
   techniques:
   - subplots
-  - annotations
+  - layer-composition
   - manual-ticks
+  - html-export
   patterns:
   - data-generation
   - iteration-over-groups
   dataprep:
-  - time-series
   - rolling-window
+  - time-series
   styling:
+  - publication-ready
   - alpha-blending
+  - grid-styling
