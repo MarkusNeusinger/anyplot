@@ -2,49 +2,44 @@ library: highcharts
 language: javascript
 specification_id: calibration-curve
 created: '2026-09-02T14:21:27Z'
-updated: '2026-09-02T14:35:16Z'
+updated: '2026-12-16T11:33:16Z'
 generated_by: claude-sonnet
-workflow_run: 33640933933
+workflow_run: 49785882678
 issue: 2331
-language_version: 22.23.2
-library_version: 12.6.0
+language_version: 22.23.5
+library_version: 13.1.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/calibration-curve/javascript/highcharts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/calibration-curve/javascript/highcharts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/calibration-curve/javascript/highcharts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/calibration-curve/javascript/highcharts/plot-dark.html
-quality_score: 87
+quality_score: 88
 review:
   strengths:
   - 'Correct reliability diagram: 10 equal-width bins, each point at the bin''s mean
-    predicted probability and observed fraction of positives, straight segments with
-    no smoothing, on two 0–1 axes'
-  - 'Two classifiers with clearly different calibration, told apart by Imprint color
-    (#009E73, #C475FD) and marker shape'
-  - Brier score per model in each legend entry, so the metric's owner is unambiguous
-  - 'Theme-adaptive chrome: the dashed perfect-calibration reference uses the ink
-    token and flips black/white; tooltip and marker outlines from tokens'
+    predicted probability and observed fraction positive, straight unsmoothed segments
+    on two shared 0-1 axes'
+  - 'Two classifiers told apart by Imprint color (#009E73, #C475FD) and marker shape,
+    each legend entry carrying its Brier score'
+  - 'Theme-adaptive chrome throughout: the dashed perfect-calibration reference on
+    the ink token flips black/white; tooltip and marker outlines from tokens'
   - Native renderer.label 'callout' anchored with axis.toPixels in the load event
   weaknesses:
-  - 'CQ-05 (code): the chart config has no `palette: { colorScheme: t.theme }`, so
-    Highcharts 13 defaults follow the viewer''s OS dark-mode setting in the HTML output,
-    as the library prompt warns → pin `palette: { colorScheme: t.theme }`. Likely
-    cause: the option is missing from the Highcharts.chart config.'
-  - 'Suggestion: the ''Largest gap: 0.17'' callout box sits over the dashed diagonal
-    and a short stretch of the green curve near (0.76, 0.74); placing it in the empty
-    area below the Random Forest curve would keep the data unobstructed.'
-  - 'Suggestion: the Brier scores appear twice (subtitle and legend); one location
-    would be enough.'
+  - 'Suggestion: the ''Largest gap: 0.17'' callout box rests on the dashed diagonal
+    and a short stretch of the green curve near (0.76, 0.74); the empty area below
+    the Random Forest curve would keep the data unobstructed.'
+  - 'Suggestion: the Brier scores appear in both the subtitle and the legend; one
+    location would be enough.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white, consistent with #FAF8F1, not pure white.
-      Chrome: bold dark title "calibration-curve · javascript · highcharts · anyplot.ai"; mid-grey subtitle "Brier score — Logistic Regression: 0.168 · Random Forest: 0.181"; axis titles "Mean Predicted Probability" (x) and "Observed Frequency (Fraction Positive)" (y) in balanced 16 px grey; tick labels 0–1 every 0.1 on x and every 0.2 on y; subtle grey grid; bottom-centred legend with three entries. All readable.
-      Data: Logistic Regression in brand green #009E73 (circles, 3 px line) hugging the diagonal; Random Forest in lavender #C475FD (diamonds) above the diagonal at low probabilities and below it at high ones; black dashed perfect-calibration diagonal from (0,0) to (1,1); a light callout "Largest gap: 0.17" with a leader to the Random Forest point at (0.85, 0.68), its box resting over the diagonal and the green line near (0.76, 0.74).
+      Background: warm off-white consistent with #FAF8F1, not pure white.
+      Chrome: bold dark title 'calibration-curve · javascript · highcharts · anyplot.ai'; grey subtitle 'Brier score — Logistic Regression: 0.168 · Random Forest: 0.181'; axis titles 'Mean Predicted Probability' and 'Observed Frequency (Fraction Positive)'; ticks 0-1 every 0.1 (x) and 0.2 (y); subtle grid; bottom-centred legend with three entries. All readable.
+      Data: Logistic Regression in #009E73 (circles) hugging the diagonal; Random Forest in #C475FD (diamonds) above the diagonal at low and below it at high probabilities (inverted S); black dashed diagonal (0,0)-(1,1); callout 'Largest gap: 0.17' pointing to the Random Forest point at (0.85, 0.68), its box resting on the diagonal near (0.76, 0.74).
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black, consistent with #1A1A17, not pure black.
-      Chrome: title in near-white, subtitle, axis titles, tick labels and legend in light grey, all clearly readable; grid subtle but visible; callout flips to a dark elevated fill with light text. No dark-on-dark text.
-      Data: identical green #009E73 and lavender #C475FD as the light render; the diagonal reference flips to white dashes and stays visible.
+      Background: warm near-black consistent with #1A1A17, not pure black.
+      Chrome: near-white title, light-grey subtitle, axis titles, ticks and legend, all readable; subtle grid; callout flips to a dark elevated fill with light text. No dark-on-dark text.
+      Data: same #009E73 and #C475FD as the light render; the diagonal flips to white dashes and stays visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -56,49 +51,49 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 22 px, axis titles 16 px, ticks/legend/subtitle 14 px at the
-          library prompt's reference sizes; readable in both themes
+        comment: Title 22 px, axis titles 16 px, ticks/legend/subtitle 14 px; all
+          readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collides with other text; the callout resting over the diagonal
-          is a suggestion (unrequested annotation), not a deduction
+        comment: No text collides with other text; the callout box resting on the
+          diagonal is a placement suggestion for an unrequested annotation, not a
+          deduction
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: About 10 bins per model; radius-6 markers and 3 px lines are prominent;
-          legend glyphs match marks in both themes
+        comment: About 10 bins per model; radius-6 markers and 3 px lines prominent;
+          legend glyphs match the marks in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green vs lavender plus circle vs diamond shapes; CVD-safe, no red-green
-          signal
+        comment: Green vs lavender plus circle vs diamond markers; CVD-safe
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Plot area fills the landscape canvas with balanced margins; nothing
-          cut off; canvas gate passed
+        comment: Plot fills the 3200x1800 canvas with balanced margins; nothing cut
+          off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive axis titles for both probability axes
+        comment: Descriptive probability axis titles
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73, second #C475FD in Imprint order; reference
-          line on the ink token; correct backgrounds in both themes'
+        comment: 'First series #009E73, second #C475FD (Imprint order); reference
+          on the ink token; correct backgrounds in both themes'
     design_excellence:
       score: 11
       max: 20
@@ -122,8 +117,8 @@ review:
         score: 4
         max: 6
         passed: true
-        comment: 'The implementation chose a focal point: a callout marking the bin
-          with the largest predicted-vs-observed gap (0.17) on the overconfident curve'
+        comment: 'Self-chosen focal point: a callout on the bin with the largest predicted-vs-observed
+          gap (0.17)'
     spec_compliance:
       score: 15
       max: 15
@@ -133,29 +128,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct reliability diagram with two model curves
+        comment: Reliability diagram with two model curves
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
         comment: Diagonal reference (C2), 10 equal-width bins, Brier score per model
-          (C3), distinct colors with legend (C5); curve through each bin pair, not
-          smoothed (C1); no histogram, which is optional
+          (C3), distinct colors with legend (C5), unsmoothed curve through each bin
+          pair (C1); histogram optional and not drawn
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: x = mean predicted probability, y = fraction positive, both on a
-          shared 0–1 scale; marks at their computed values
+        comment: x = mean predicted probability, y = fraction positive, shared 0-1
+          scale; marks at computed values
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title in the mandated format; legend entries name each model with
-          its Brier score
+        comment: Mandated title format; legend names each model with its Brier score
+          and the reference line
     data_quality:
       score: 15
       max: 15
@@ -165,24 +160,24 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows a well-calibrated and an overconfident model, the characteristic
-          contrast; empty bins dropped
+        comment: A well-calibrated and an overconfident (inverted-S) model, the characteristic
+          contrast
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Diagnostic screening with logistic regression vs random forest —
+        comment: 2,000 diagnostic screenings, logistic regression vs random forest;
           plausible and neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: No Check values in the Notes; Brier 0.168/0.181 sit at the ~0.167
-          floor of uniform true risk, as computed
+        comment: No Check values in the Notes; Brier 0.168/0.181 near the ~0.167 floor
+          of uniform true risk, computed not placed
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
@@ -190,8 +185,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Reads top to bottom; short helpers (lcg, randNormal, binCalibration,
-          brierScore) above first use
+        comment: Top to bottom; seeded generator in the Data block, short binCalibration/brierScore
+          helpers above first use; the load callback draws only the callout
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -209,15 +204,15 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Hand-written binning and Brier are endorsed by the library prompt's
-          Computation line
+        comment: Hand-written binning and Brier endorsed by the library prompt's Computation
+          line
       - id: CQ-05
         name: Output & API
-        score: 0
+        score: 1
         max: 1
-        passed: false
-        comment: Mount-node contract and animation disabled, but palette colorScheme
-          not pinned to t.theme (defect line)
+        passed: true
+        comment: Mount-node contract, animation disabled, palette colorScheme pinned
+          to t.theme
     library_mastery:
       score: 7
       max: 10
@@ -227,29 +222,27 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: 'Shared plotOptions.line marker config, enableMouseTracking: false
-          on the reference; data handed to line series'
+        comment: '[x, y] pairs handed to line series, shared plotOptions.line marker
+          config, enableMouseTracking: false on the reference, tooltip valueDecimals'
       - id: LM-02
         name: Distinctive Features
         score: 3
         max: 5
         passed: true
         comment: renderer.label with the built-in 'callout' symbol anchored via axis.toPixels
-          inside a load event — Highcharts-specific
+          in the load event
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-61624e3655
-  last_kept:
-    pr: 21360
-    code: no_visible_improvement
-    note: '#21360 was kept because the review saw no visible improvement over the
-      live version.'
+  rendered_at: '2026-12-16T11:30:22Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
+  - hover-tooltips
   patterns:
   - data-generation
+  - iteration-over-groups
   dataprep:
   - binning
   styling:
