@@ -5,110 +5,176 @@
 
 //# anyplot-orientation: square
 
-// Only the core Highcharts bundle is loaded (no `sunburst`/`treemap` module),
-// so the rings are drawn natively with `chart.renderer.arc()` — the same
-// public SVGRenderer method the core pie series itself draws slices with.
-// Angles are accumulated per branch, then per leaf within each branch, so
-// inner segments always encompass the angular span of their children. The
-// Compute branch carries an optional 3rd (environment) level to demonstrate
-// the plot type's multi-level depth — a sunburst need not go equally deep on
-// every path, so the other 3 branches simply terminate at ring 2.
-
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data: cloud infrastructure spend by category and service --------------
-// (USD thousands / year). 4 root categories, 14 leaves; Compute's 4 leaves
-// further split by environment for a 3rd-ring example.
-const DATA = [
-  {
-    level1: "Compute",
-    level2: "Web Servers",
-    value: 420,
-    level3: [
-      { name: "Prod", value: 300 },
-      { name: "Staging", value: 120 },
-    ],
-  },
-  {
-    level1: "Compute",
-    level2: "Batch Jobs",
-    value: 260,
-    level3: [
-      { name: "Scheduled", value: 180 },
-      { name: "Ad-hoc", value: 80 },
-    ],
-  },
-  {
-    level1: "Compute",
-    level2: "ML Training",
-    value: 180,
-    level3: [
-      { name: "Training", value: 130 },
-      { name: "Inference", value: 50 },
-    ],
-  },
-  {
-    level1: "Compute",
-    level2: "CI/CD Runners",
-    value: 90,
-    level3: [
-      { name: "Linux", value: 60 },
-      { name: "Windows", value: 30 },
-    ],
-  },
-  { level1: "Storage", level2: "Object Storage", value: 310 },
-  { level1: "Storage", level2: "Block Volumes", value: 150 },
-  { level1: "Storage", level2: "Backups", value: 95 },
-  { level1: "Networking", level2: "Load Balancers", value: 140 },
-  { level1: "Networking", level2: "CDN", value: 120 },
-  { level1: "Networking", level2: "VPN Gateways", value: 55 },
-  { level1: "Databases", level2: "Relational", value: 260 },
-  { level1: "Databases", level2: "Analytics Warehouse", value: 175 },
-  { level1: "Databases", level2: "Cache", value: 70 },
-  { level1: "Databases", level2: "Search Index", value: 60 },
+// Constants: layout of the square mount (CSS px) and the colour helpers
+const MARGIN_TOP = 110;
+const MARGIN_SIDE = 24;
+const maxR = (1200 - MARGIN_TOP - MARGIN_SIDE) / 2;
+// Ring radii as shares of the plot's half size
+const RINGS = [
+  { inner: 0.17, outer: 0.4, max: 17, weight: "700" },
+  { inner: 0.4, outer: 0.72, max: 15, weight: "600" },
+  { inner: 0.72, outer: 1, max: 15, weight: "500" },
 ];
-
-// First categorical series is always the brand green (Imprint position 1);
-// the remaining root categories follow the canonical order. Every leaf keeps
-// its parent's hue (lightened) so the branch stays identifiable ring-to-ring.
-const CATEGORIES = ["Compute", "Storage", "Networking", "Databases"];
-const branches = CATEGORIES.map((name, i) => {
-  const leaves = DATA.filter((d) => d.level1 === name);
-  return { name, color: t.palette[i], leaves, total: leaves.reduce((s, d) => s + d.value, 0) };
-});
-const grandTotal = branches.reduce((s, b) => s + b.total, 0);
-
-// --- Color + label helpers ---------------------------------------------------
+// Branch hue lightened per ring; label ink chosen from the fill
 const mix = (hex, target, amount) => {
   const a = parseInt(hex.slice(1), 16);
   const b = parseInt(target.slice(1), 16);
-  const chan = (shift) => {
-    const c1 = (a >> shift) & 255;
-    const c2 = (b >> shift) & 255;
-    return Math.round(c1 + (c2 - c1) * amount);
-  };
+  const chan = (s) => Math.round(((a >> s) & 255) + (((b >> s) & 255) - ((a >> s) & 255)) * amount);
   return `#${[16, 8, 0].map((s) => chan(s).toString(16).padStart(2, "0")).join("")}`;
 };
 const luma = (hex) => {
   const c = parseInt(hex.slice(1), 16);
-  const r = (c >> 16) & 255;
-  const g = (c >> 8) & 255;
-  const b = c & 255;
-  return (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+  return (0.299 * ((c >> 16) & 255) + 0.587 * ((c >> 8) & 255) + 0.114 * (c & 255)) / 255;
 };
-const labelColorFor = (bgHex) => (luma(bgHex) > 0.55 ? "#1A1A17" : "#FFFDF6");
 const money = (v) => `$${v.toLocaleString("en-US")}K`;
 
-// --- Chart shell (no series/axes — both rings are drawn by hand) -----------
+// Columns: set these to your data's column names
+const LEVEL_1 = "Category"; // role: level_1
+const LEVEL_2 = "Service"; // role: level_2
+const LEVEL_3 = "Environment"; // role: level_3
+const SPEND = "Spend (USD thousands / year)"; // role: value
+
+// Data: cloud infrastructure spend, one row per leaf
+const data = [
+  { [LEVEL_1]: "Compute", [LEVEL_2]: "Web Servers", [LEVEL_3]: "Prod", [SPEND]: 300 },
+  { [LEVEL_1]: "Compute", [LEVEL_2]: "Web Servers", [LEVEL_3]: "Staging", [SPEND]: 120 },
+  { [LEVEL_1]: "Compute", [LEVEL_2]: "Batch Jobs", [LEVEL_3]: "Scheduled", [SPEND]: 180 },
+  { [LEVEL_1]: "Compute", [LEVEL_2]: "Batch Jobs", [LEVEL_3]: "Ad-hoc", [SPEND]: 80 },
+  { [LEVEL_1]: "Compute", [LEVEL_2]: "ML Training", [LEVEL_3]: "Training", [SPEND]: 130 },
+  { [LEVEL_1]: "Compute", [LEVEL_2]: "ML Training", [LEVEL_3]: "Inference", [SPEND]: 50 },
+  { [LEVEL_1]: "Compute", [LEVEL_2]: "CI/CD Runners", [LEVEL_3]: "Linux", [SPEND]: 60 },
+  { [LEVEL_1]: "Compute", [LEVEL_2]: "CI/CD Runners", [LEVEL_3]: "Windows", [SPEND]: 30 },
+  { [LEVEL_1]: "Storage", [LEVEL_2]: "Object Storage", [LEVEL_3]: null, [SPEND]: 310 },
+  { [LEVEL_1]: "Storage", [LEVEL_2]: "Block Volumes", [LEVEL_3]: null, [SPEND]: 150 },
+  { [LEVEL_1]: "Storage", [LEVEL_2]: "Backups", [LEVEL_3]: null, [SPEND]: 95 },
+  { [LEVEL_1]: "Networking", [LEVEL_2]: "Load Balancers", [LEVEL_3]: null, [SPEND]: 140 },
+  { [LEVEL_1]: "Networking", [LEVEL_2]: "CDN", [LEVEL_3]: null, [SPEND]: 120 },
+  { [LEVEL_1]: "Networking", [LEVEL_2]: "VPN Gateways", [LEVEL_3]: null, [SPEND]: 55 },
+  { [LEVEL_1]: "Databases", [LEVEL_2]: "Relational", [LEVEL_3]: null, [SPEND]: 260 },
+  { [LEVEL_1]: "Databases", [LEVEL_2]: "Analytics Warehouse", [LEVEL_3]: null, [SPEND]: 175 },
+  { [LEVEL_1]: "Databases", [LEVEL_2]: "Cache", [LEVEL_3]: null, [SPEND]: 70 },
+  { [LEVEL_1]: "Databases", [LEVEL_2]: "Search Index", [LEVEL_3]: null, [SPEND]: 60 },
+];
+
+// Plot: reads only data and the constants above
+// Hierarchy derived from the rows: categories, their services and the outer-ring leaves
+const sum = (rows) => rows.reduce((s, d) => s + d[SPEND], 0);
+const categories = [...new Set(data.map((d) => d[LEVEL_1]))].map((name, i) => {
+  const rows = data.filter((d) => d[LEVEL_1] === name);
+  const services = [...new Set(rows.map((d) => d[LEVEL_2]))].map((service) => {
+    const leaves = rows.filter((d) => d[LEVEL_2] === service);
+    return { name: service, value: sum(leaves), leaves: leaves.filter((d) => d[LEVEL_3] != null) };
+  });
+  return { name, color: t.palette[i % t.palette.length], value: sum(rows), services };
+});
+const grandTotal = sum(data);
+
+const pct = (v) => `${((v / grandTotal) * 100).toFixed(1)}%`;
+
+// Largest label size that fits the wedge (accounting for its direction), or 0 to hide it
+const fitSize = (ring, startFrac, frac, label) => {
+  const r0 = ring.inner * maxR;
+  const r1 = ring.outer * maxR;
+  const theta = (startFrac + frac / 2) * Math.PI * 2;
+  const arc = ((r0 + r1) / 2) * frac * Math.PI * 2;
+  // The text box (w × h) projected on the wedge's tangential and radial directions must fit its arc and thickness
+  for (let size = ring.max; size >= 12; size--) {
+    const w = label.length * size * (ring.weight === "500" ? 0.6 : 0.65);
+    const h = size * 1.2;
+    const tangential = w * Math.abs(Math.cos(theta)) + h * Math.abs(Math.sin(theta));
+    const radial = w * Math.abs(Math.sin(theta)) + h * Math.abs(Math.cos(theta));
+    if (tangential <= arc * 0.9 && radial <= (r1 - r0) * 0.9) return size;
+  }
+  return 0;
+};
+
+// One pie point per wedge; the fill colour sets the label ink
+const wedge = (ring, name, value, before, color, parent) => {
+  const size = fitSize(ring, before / grandTotal, value / grandTotal, name);
+  return {
+    name,
+    y: value,
+    color,
+    custom: { parent },
+    dataLabels: {
+      enabled: size > 0,
+      style: { fontSize: `${size}px`, color: luma(color) > 0.55 ? "#1A1A17" : "#FFFDF6" },
+    },
+  };
+};
+
+// Ring 1: categories
+let at = 0;
+const ring1 = categories.map((c) => {
+  const p = wedge(RINGS[0], c.name, c.value, at, c.color, c.name);
+  at += c.value;
+  return p;
+});
+
+// Ring 2: services nested in their category
+at = 0;
+const ring2 = categories.flatMap((c) =>
+  c.services.map((s) => {
+    const p = wedge(RINGS[1], s.name, s.value, at, mix(c.color, "#FFFFFF", 0.32), c.name);
+    at += s.value;
+    return p;
+  }),
+);
+
+// Ring 3: environments of the services that have them; one transparent filler per
+// gap keeps every wedge at its parent's angle
+const ring3 = [];
+at = 0;
+categories.forEach((c) =>
+  c.services.forEach((s) => {
+    if (s.leaves.length === 0) {
+      const last = ring3[ring3.length - 1];
+      if (last && last.color === "transparent") last.y += s.value;
+      else ring3.push({ name: "", y: s.value, color: "transparent", borderWidth: 0, enableMouseTracking: false, dataLabels: { enabled: false } });
+      at += s.value;
+      return;
+    }
+    s.leaves.forEach((d) => {
+      ring3.push(wedge(RINGS[2], d[LEVEL_3], d[SPEND], at, mix(c.color, "#FFFFFF", 0.55), c.name));
+      at += d[SPEND];
+    });
+  }),
+);
+
+// Plot
+const ringSeries = (ring, name, points) => ({
+  type: "pie",
+  name,
+  size: `${ring.outer * 100}%`,
+  innerSize: `${(ring.inner / ring.outer) * 100}%`,
+  center: ["50%", "50%"],
+  data: points,
+  borderWidth: 3,
+  borderColor: t.pageBg,
+  dataLabels: {
+    format: "{point.name}",
+    distance: -((ring.outer - ring.inner) * maxR) / 2 - 8,
+    connectorWidth: 0,
+    crop: false,
+    overflow: "allow",
+    allowOverlap: true,
+    style: { fontWeight: ring.weight, textOutline: "none" },
+  },
+  states: { inactive: { opacity: 0.35 } },
+});
+
 const chart = Highcharts.chart("container", {
+  palette: { colorScheme: t.theme },
   chart: {
     backgroundColor: "transparent",
     animation: false,
     style: { fontFamily: "inherit" },
-    marginTop: 130,
-    marginBottom: 70,
-    marginLeft: 140,
-    marginRight: 140,
+    marginTop: MARGIN_TOP,
+    marginBottom: MARGIN_SIDE,
+    marginLeft: MARGIN_SIDE,
+    marginRight: MARGIN_SIDE,
   },
   credits: { enabled: false },
   colors: t.palette,
@@ -117,174 +183,35 @@ const chart = Highcharts.chart("container", {
     style: { color: t.ink, fontSize: "22px", fontWeight: "600" },
   },
   subtitle: {
-    text: "Cloud infrastructure spend by category (inner ring), service (middle ring), and Compute's environment split (outer ring) — USD thousands/year, arc angle ∝ spend",
+    text: "Cloud spend by category (inner), service (middle) and Compute environment (outer) · USD thousands / year · arc angle ∝ spend",
     style: { color: t.inkSoft, fontSize: "14px" },
   },
-  xAxis: { visible: false },
-  yAxis: { visible: false },
   legend: { enabled: false },
+  tooltip: {
+    backgroundColor: t.elevatedBg,
+    borderColor: t.grid,
+    style: { color: t.ink, fontSize: "14px" },
+    formatter() {
+      return `<b>${this.point.custom.parent} → ${this.point.name}</b><br/>${money(this.y)} (${pct(this.y)})`;
+    },
+  },
   plotOptions: { series: { animation: false } },
-  series: [],
+  series: [
+    ringSeries(RINGS[0], LEVEL_1, ring1),
+    ringSeries(RINGS[1], LEVEL_2, ring2),
+    ringSeries(RINGS[2], LEVEL_3, ring3),
+  ],
 });
 
-// --- Layout: concentric rings sized from the plot's own pixel space --------
-const cx = chart.plotLeft + chart.plotWidth / 2;
-const cy = chart.plotTop + chart.plotHeight / 2;
-const maxR = Math.min(chart.plotWidth, chart.plotHeight) / 2;
-
-// Ring 1 (short branch names) stays thin, ring 2 (longest labels, e.g.
-// "Analytics Warehouse") keeps most of the original 2-ring radius so its
-// labels still have enough arc length to fit, and ring 3 (short env names)
-// takes the remainder.
-const holeR = maxR * 0.16;
-const innerR1 = holeR;
-const outerR1 = innerR1 + maxR * 0.2;
-const innerR2 = outerR1 + maxR * 0.01;
-const outerR2 = innerR2 + maxR * 0.3;
-const innerR3 = outerR2 + maxR * 0.01;
-const outerR3 = innerR3 + maxR * 0.14;
-
-const TAU = Math.PI * 2;
-const TOP = -Math.PI / 2; // renderer.arc: 0 = 3 o'clock, -PI/2 = 12 o'clock, clockwise
-
-const g = chart.renderer.g("sunburst").add();
-const arcs = []; // { el, branchIndex } — driving the hover-highlight below
-
-// Draws one ring wedge, an optional centered label, and a native hover
-// tooltip (<title>) — the same hand-drawn-tooltip technique used for the
-// sankey diagram, since no series/tooltip module is loaded either.
-//
-// Labels shrink-to-fit: rather than an all-or-nothing check at the nominal
-// fontSize (which let a bigger segment with a long name lose its label to a
-// smaller segment with a short one), we step the size down to minFontSize
-// and take the largest size that actually fits the wedge's arc length. A
-// value-ranked segment therefore keeps a (possibly smaller) label instead of
-// being dropped outright.
-function drawWedge(innerR, outerR, start, end, fill, branchIndex, tooltipText, labelText, fontSize, minFontSize, fontWeight) {
-  const el = chart.renderer
-    .arc(cx, cy, outerR, innerR, start, end)
-    .attr({ fill, stroke: t.pageBg, "stroke-width": 2 })
-    .css({ cursor: "pointer" })
-    .add(g);
-  const titleEl = document.createElementNS("http://www.w3.org/2000/svg", "title");
-  titleEl.textContent = tooltipText;
-  el.element.appendChild(titleEl);
-  arcs.push({ el, branchIndex, baseFill: fill });
-
-  const span = end - start;
-  const midR = (innerR + outerR) / 2;
-  const arcLen = midR * span;
-  let size = fontSize;
-  while (size >= minFontSize) {
-    const estWidth = labelText.length * size * 0.58 + 8;
-    if (arcLen >= estWidth && outerR - innerR >= size * 1.6) break;
-    size -= 1;
-  }
-  if (labelText && size >= minFontSize) {
-    const mid = (start + end) / 2;
-    const lx = cx + midR * Math.cos(mid);
-    const ly = cy + midR * Math.sin(mid);
-    chart.renderer
-      .text(labelText, lx, ly + size * 0.35)
-      .attr({ align: "center", zIndex: 5 })
-      .css({ color: labelColorFor(fill), fontSize: `${size}px`, fontWeight, pointerEvents: "none" })
-      .add(g);
-  }
-  return el;
-}
-
-// --- Ring 1: root categories -------------------------------------------------
-let cursor = TOP;
-branches.forEach((branch, i) => {
-  const start = cursor;
-  const end = start + (branch.total / grandTotal) * TAU;
-  cursor = end;
-  const pct = ((branch.total / grandTotal) * 100).toFixed(1);
-  drawWedge(innerR1, outerR1, start, end, branch.color, i, `${branch.name}: ${money(branch.total)} (${pct}%)`, branch.name, 17, 14, "600");
-});
-
-// --- Ring 2: services, angularly nested under their parent category --------
-cursor = TOP;
-branches.forEach((branch, i) => {
-  const leafColor = mix(branch.color, "#FFFFFF", 0.32);
-  branch.leaves.forEach((leaf) => {
-    const start = cursor;
-    const end = start + (leaf.value / grandTotal) * TAU;
-    cursor = end;
-    const pct = ((leaf.value / grandTotal) * 100).toFixed(1);
-    drawWedge(
-      innerR2,
-      outerR2,
-      start,
-      end,
-      leafColor,
-      i,
-      `${branch.name} → ${leaf.level2}: ${money(leaf.value)} (${pct}%)`,
-      leaf.level2,
-      12,
-      9,
-      "500",
-    );
-  });
-});
-
-// --- Ring 3: environment split for Compute's services only -----------------
-// Only branches whose leaves carry a `level3` array go a level deeper; the
-// other branches simply have no arcs drawn in this radial band, which is a
-// valid (and common) uneven-depth sunburst shape.
-cursor = TOP;
-branches.forEach((branch, i) => {
-  const childColor = mix(branch.color, "#FFFFFF", 0.55);
-  branch.leaves.forEach((leaf) => {
-    const leafStart = cursor;
-    const leafEnd = leafStart + (leaf.value / grandTotal) * TAU;
-    cursor = leafEnd;
-    if (!leaf.level3) return;
-    let childCursor = leafStart;
-    leaf.level3.forEach((child) => {
-      const start = childCursor;
-      const end = start + (child.value / leaf.value) * (leafEnd - leafStart);
-      childCursor = end;
-      const pct = ((child.value / grandTotal) * 100).toFixed(1);
-      drawWedge(
-        innerR3,
-        outerR3,
-        start,
-        end,
-        childColor,
-        i,
-        `${branch.name} → ${leaf.level2} → ${child.name}: ${money(child.value)} (${pct}%)`,
-        child.name,
-        10,
-        8,
-        "500",
-      );
-    });
-  });
-});
-
-// Genuine hover-highlight for the HTML view: dim every wedge outside the
-// hovered branch (root + its own services), no series/tooltip module needed.
-arcs.forEach((arc) => {
-  arc.el.on("mouseover", () => {
-    arcs.forEach((other) => other.el.attr({ "fill-opacity": other.branchIndex === arc.branchIndex ? 1 : 0.25 }));
-  });
-  arc.el.on("mouseout", () => {
-    arcs.forEach((other) => other.el.attr({ "fill-opacity": 1 }));
-  });
-});
-
-// --- Center label: grand total ----------------------------------------------
+// Grand total in the hole
+const [cx, cy] = [chart.plotLeft + chart.plotWidth / 2, chart.plotTop + chart.plotHeight / 2];
 chart.renderer
-  .text(money(grandTotal), cx, cy - 4)
+  .text(money(grandTotal), cx, cy + 2)
   .attr({ align: "center" })
-  .css({ color: t.ink, fontSize: "24px", fontWeight: "700" })
-  .add(g);
+  .css({ color: t.ink, fontSize: "26px", fontWeight: "700" })
+  .add();
 chart.renderer
-  .text("total spend / year", cx, cy + 20)
+  .text("total spend / year", cx, cy + 24)
   .attr({ align: "center" })
-  .css({ color: t.inkSoft, fontSize: "13px" })
-  .add(g);
-
-// Static-frame timing signal for the harness.
-window.__anyplotReady = true;
+  .css({ color: t.inkSoft, fontSize: "14px" })
+  .add();
