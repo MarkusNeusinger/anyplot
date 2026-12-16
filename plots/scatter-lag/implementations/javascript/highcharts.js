@@ -7,57 +7,58 @@
 
 const t = window.ANYPLOT_TOKENS;
 
-// Deterministic LCG for reproducible synthetic data (seed = 42)
-let _s = 42;
+// Columns: set these to your data's column names
+const VALUE = "Temperature anomaly (°C)";  // role: value
+const LAG = "Lag order k";  // role: lag
+
+// Data: replace this block with your own records, one observation per row in chronological order
+let seed = 42;
 function rng() {
-  _s = (_s * 1664525 + 1013904223) >>> 0;
-  return _s / 4294967295;
+  seed = (seed * 1664525 + 1013904223) >>> 0;
+  return seed / 4294967295;
 }
-
-// AR(1) time series: y(t) = phi * y(t-1) + epsilon
-const nObs = 200;
-const phi = 0.8;
-const ts = [0.0];
-for (let i = 1; i < nObs; i++) {
-  ts.push(phi * ts[i - 1] + (rng() - 0.5) * 4);
+const series = [0.0];
+for (let i = 1; i < 200; i++) {
+  series.push(0.8 * series[i - 1] + (rng() - 0.5) * 4);
 }
+const data = series.map((v) => ({ [VALUE]: +v.toFixed(3), [LAG]: 1 }));
 
-// Lag-1 scatter: x = y(t), y = y(t + 1)
-const lag = 1;
-const xVals = ts.slice(0, nObs - lag);
-const yVals = ts.slice(lag);
-const nPairs = xVals.length;
+// Plot: reads only data and the constants above
+const lag = data[0][LAG];
+const values = data.map((d) => d[VALUE]);
+const xs = values.slice(0, values.length - lag);
+const ys = values.slice(lag);
+const n = xs.length;
+const mx = xs.reduce((a, b) => a + b, 0) / n;
+const my = ys.reduce((a, b) => a + b, 0) / n;
+const num = xs.reduce((s, x, i) => s + (x - mx) * (ys[i] - my), 0);
+const r = (num / Math.sqrt(xs.reduce((s, x) => s + (x - mx) ** 2, 0) * ys.reduce((s, y) => s + (y - my) ** 2, 0))).toFixed(3);
 
-// Pearson lag-1 autocorrelation coefficient r
-const mx  = xVals.reduce((a, b) => a + b, 0) / nPairs;
-const my  = yVals.reduce((a, b) => a + b, 0) / nPairs;
-const num = xVals.reduce((s, x, i) => s + (x - mx) * (yVals[i] - my), 0);
-const dx  = Math.sqrt(xVals.reduce((s, x) => s + (x - mx) ** 2, 0));
-const dy  = Math.sqrt(yVals.reduce((s, y) => s + (y - my) ** 2, 0));
-const r   = (num / (dx * dy)).toFixed(3);
+// Shared range for both axes so y = x runs along the diagonal
+const vMin = Math.floor(Math.min(...xs, ...ys));
+const vMax = Math.ceil(Math.max(...xs, ...ys));
 
-// Diagonal reference line extent
-const vMin = Math.floor(Math.min(...xVals, ...yVals));
-const vMax = Math.ceil(Math.max(...xVals, ...yVals));
-
-// Interpolate between two #RRGGBB hex colors by fraction 0..1
-function hexToRgb(hex) {
-  return [parseInt(hex.slice(1, 3), 16), parseInt(hex.slice(3, 5), 16), parseInt(hex.slice(5, 7), 16)];
-}
-function lerpColor(c1, c2, frac) {
-  const [r1, g1, b1] = hexToRgb(c1);
-  const [r2, g2, b2] = hexToRgb(c2);
-  return `rgb(${Math.round(r1 + (r2 - r1) * frac)},${Math.round(g1 + (g2 - g1) * frac)},${Math.round(b1 + (b2 - b1) * frac)})`;
-}
-
-// Color each lag pair by temporal position using imprint_seq: early (seq[0]) → late (seq[1])
-const scatterPts = xVals.map((x, i) => ({
-  x: +x.toFixed(3),
-  y: +yVals[i].toFixed(3),
-  color: lerpColor(t.seq[0], t.seq[1], i / (nPairs - 1))
-}));
+// Time order in five equal bins, each colored from the theme's sequential marks stops
+const nBins = 5;
+const binColor = (f) => {
+  const i = Math.max(1, t.seqMarks.findIndex(([pos]) => pos >= f));
+  const [p0, c0] = t.seqMarks[i - 1];
+  const [p1, c1] = t.seqMarks[i];
+  return Highcharts.color(c0).tweenTo(Highcharts.color(c1), (f - p0) / (p1 - p0));
+};
+const size = Math.ceil(n / nBins);
+const pairs = xs.map((x, i) => ({ index: i + 1, x, y: ys[i] }));
+const bins = Array.from({ length: nBins }, (_, k) => {
+  const rows = pairs.slice(k * size, (k + 1) * size);
+  return {
+    rows,
+    color: binColor(k / (nBins - 1)),
+    name: rows[0].index + "–" + rows[rows.length - 1].index
+  };
+});
 
 Highcharts.chart("container", {
+  palette: { colorScheme: t.theme },
   chart: {
     backgroundColor: "transparent",
     animation: false,
@@ -72,15 +73,14 @@ Highcharts.chart("container", {
     style: { color: t.ink, fontSize: "22px", fontWeight: "600" }
   },
   subtitle: {
-    text: "Temperature Anomaly — AR(1), φ = " + phi + " · Lag k = " + lag + " · r = " + r + " · Color: temporal order (early → late)",
+    text: "Temperature anomaly, AR(1) series · Lag k = " + lag + " · r = " + r,
     style: { color: t.inkSoft, fontSize: "14px" }
   },
 
   xAxis: {
-    title: {
-      text: "y(t) — anomaly at time t (°C)",
-      style: { color: t.inkSoft, fontSize: "16px" }
-    },
+    min: vMin,
+    max: vMax,
+    title: { text: VALUE.replace(" (", " at time t ("), style: { color: t.inkSoft, fontSize: "16px" } },
     lineColor: t.inkSoft,
     tickColor: t.inkSoft,
     gridLineColor: t.grid,
@@ -88,10 +88,9 @@ Highcharts.chart("container", {
     labels: { style: { color: t.inkSoft, fontSize: "14px" } }
   },
   yAxis: {
-    title: {
-      text: "y(t + 1) — anomaly at next step (°C)",
-      style: { color: t.inkSoft, fontSize: "16px" }
-    },
+    min: vMin,
+    max: vMax,
+    title: { text: VALUE.replace(" (", " at time t + " + lag + " (") , style: { color: t.inkSoft, fontSize: "16px" } },
     lineColor: t.inkSoft,
     tickColor: t.inkSoft,
     gridLineColor: t.grid,
@@ -101,6 +100,7 @@ Highcharts.chart("container", {
 
   legend: {
     enabled: true,
+    title: { text: "Observation index", style: { color: t.inkSoft, fontSize: "14px", fontWeight: "400" } },
     itemStyle: { color: t.inkSoft, fontSize: "14px" },
     itemHoverStyle: { color: t.ink }
   },
@@ -123,13 +123,13 @@ Highcharts.chart("container", {
   },
 
   series: [
-    {
-      name: "Lag-1 observations",
+    ...bins.map((bin) => ({
+      name: bin.name,
       type: "scatter",
-      data: scatterPts,
-      color: t.palette[0],  // legend marker; individual points use imprint_seq gradient
+      color: bin.color,
+      data: bin.rows.map((d) => [d.x, d.y]),
       zIndex: 2
-    },
+    })),
     {
       name: "y = x (reference)",
       type: "line",
