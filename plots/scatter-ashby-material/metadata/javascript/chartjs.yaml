@@ -2,103 +2,93 @@ library: chartjs
 language: javascript
 specification_id: scatter-ashby-material
 created: '2026-06-03T17:16:07Z'
-updated: '2026-06-03T17:36:30Z'
+updated: '2026-12-16T14:25:35Z'
 generated_by: claude-sonnet
-workflow_run: 26897045599
+workflow_run: 49817584405
 issue: 4677
-language_version: 22.22.3
-library_version: 4.4.7
+language_version: 22.23.5
+library_version: 4.6.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/scatter-ashby-material/javascript/chartjs/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-ashby-material/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/scatter-ashby-material/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-ashby-material/javascript/chartjs/plot-dark.html
-quality_score: 80
+quality_score: 88
 review:
   strengths:
-  - Every material is a Chart.js scatter point on two logarithmic axes with tick callbacks
-    that keep only the 1-3-10 decade labels, so all 81 points sit at their values
-    across seven decades
-  - Family envelopes are convex hulls computed in pixel space through the plugin API
-    (afterDatasetsDraw with getPixelForValue), enclosing every point of their family
-    in both themes
+  - Every material is a Chart.js scatter point on two logarithmic axes; a short tick
+    callback keeps the 1-3-10 labels with thousands separators, so all 81 points sit
+    at their values across seven decades
+  - Family envelopes are convex hulls computed in pixel space in the plugin hook afterDatasetsDraw
+    through the scales' getPixelForValue, padded 18 px so they enclose every point
+    of their family in both themes
+  - Family names sit beside their envelopes at the extreme vertex of a chosen side,
+    in bold family color with a page-colored halo stroke, so no label covers a point
+    and each belongs to one region
+  - Constant E/ρ guide lines are line datasets at 1 and 25 MJ/kg, straight and parallel
+    on the log-log axes, lighter than the regions, with rotated labels that follow
+    the slope and carry the unit
   - 'Imprint palette in canonical order (Metals #009E73 first), data colors identical
-    in both themes, chrome from theme tokens'
-  - Constant E/ρ guide lines are line datasets, straight and parallel on the log-log
-    axes, lighter than the family regions and filtered out of the legend
+    in both themes, chrome from theme tokens; axis limits derived from the data'
   weaknesses:
-  - 'VQ-02 (both): the family name pills are drawn at the log-centroid on top of the
-    points, and their near-opaque page-colored box (pageBg + D0) hides about two points
-    each in Natural, Polymers, Composites, Ceramics and Elastomers; the rising dashed
-    guide line also runs through its ''E/ρ = 0.02'' and ''E/ρ = 0.004'' labels → place
-    each pill beside its envelope and the guide labels clear of their line, so no
-    label covers a point. Likely cause: ctx.roundRect at logCentroid(family.data)
-    and the fixed 4 px offset above the line at labelDataX = 12000.'
-  - 'VQ-01 (both): the guide-index labels are italic 13 px at 80 % of inkSoft, below
-    the 14 px tick reference, and read faint, most in the dark render → 14 px at full
-    inkSoft (+1 px, alpha 1). Likely cause: ctx.font = ''italic 13px sans-serif''
-    and fillStyle = t.inkSoft + ''CC''.'
-  - 'DQ-03 (both): the guide labels ''E/ρ = 0.02'' and ''E/ρ = 0.004'' carry no unit;
-    on these axes they are 0.02 and 0.004 MJ/kg, three decades below steel''s 25 MJ/kg,
-    so both lines run only through the empty band below the structural families →
-    label the unit and pick index values that pass through the families compared (about
-    1 and 25 MJ/kg). Likely cause: guideLineData(0.02, …) and guideLineData(0.004,
-    …) with the /1000.'
-  - 'CQ-01 (code): line 105 `function cross` is defined inside convexHull → move it
-    to the top level above convexHull. Likely cause: a nested helper.'
-  - 'Suggestion: drawing the hulls in beforeDatasetsDraw would put the envelopes under
-    the points instead of tinting them.'
+  - 'CQ-01 (code): line 180 `const pick = (key, sign) => …` is a named function defined
+    inside the plugin''s per-family forEach callback → define it at the top level
+    next to expandHull and call it from the plugin. Likely cause: a nested helper.'
+  - 'Suggestion: drawing the envelopes in beforeDatasetsDraw would put them under
+    the points instead of tinting the points with the hull fill.'
+  - 'Suggestion: the Composites label sits at the hull''s lower-left tip, away from
+    the body of the region; a ''top-left'' anchor would sit nearer its points.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, correct.
-      Chrome: bold dark title "scatter-ashby-material · javascript · chartjs · anyplot.ai" centered; axis titles "Density  (kg/m³)" and "Young's Modulus  (GPa)" in dark ink; log ticks 10…30,000 and 0.001…1000 in inkSoft; subtle grid; legend row of seven families below the title. All readable. Italic gray "E/ρ = 0.02" and "E/ρ = 0.004" labels at the lower right are faint and crossed by their dashed lines.
-      Data: 81 translucent circles (radius 9) in seven Imprint colors, Metals #009E73 first, then Ceramics lavender, Polymers blue, Composites ochre, Elastomers red, Foams cyan, Natural rose. Each family has a padded convex-hull envelope (light fill, stronger stroke); Ceramics, Composites and Metals hulls overlap at the top right. Family names in bold family color on near-opaque page-colored pills at each family's log-centroid; the pills hide a few points (Natural, Polymers, Composites, Ceramics, Elastomers). Two parallel dashed E/ρ guide lines in the empty lower-right area.
+      Chrome: bold dark title "scatter-ashby-material · javascript · chartjs · anyplot.ai" centered; axis titles "Density (kg/m³)" and "Young's Modulus (GPa)" in dark ink; log ticks 10, 30, 100 … 30,000 and 0.001 … 1,000 in inkSoft; subtle grid; legend of the seven families below the title. All readable. Italic "E/ρ = 25 MJ/kg" and "E/ρ = 1 MJ/kg" labels rotated along their dashed lines at the upper right, readable.
+      Data: 81 translucent circles (radius 9) in seven Imprint colors, Metals #009E73 first, then Ceramics lavender, Polymers blue, Composites ochre, Elastomers red, Foams cyan, Natural rose. Each family has a padded convex-hull envelope (light fill, stronger stroke); Ceramics, Composites and Metals envelopes touch/overlap at the top right. Family names in bold family color with a page-colored halo sit beside each envelope (Metals right, Ceramics top, Polymers right, Composites left, Elastomers right, Foams left, Natural left); none covers a point. Two parallel dashed E/ρ guide lines, the 25 MJ/kg line running through metals and composites, the 1 MJ/kg line through polymers.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, correct.
-      Chrome: title and axis titles in light ink, ticks and legend in light inkSoft, grid subtle; no dark-on-dark text. The guide labels are faint gray italic and crossed by their dashed lines.
-      Data: the same seven family colors as the light render; hull fills read darker on the dark page but stay visible; family pills are dark page-colored boxes with the family-colored text, readable (Polymers blue is the weakest, still legible). Brand green Metals clearly visible.
+      Chrome: title and axis titles in light ink, ticks, legend and guide labels in light inkSoft, grid subtle; no dark-on-dark text.
+      Data: the same seven family colors as the light render; hull fills read darker on the dark page but stay visible with their strokes; family names keep their colors with a dark halo, all legible (Polymers blue the weakest, still readable). Brand green Metals clearly visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 27
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
-        passed: false
-        comment: Sizes set explicitly (title 22, axis titles 16, ticks 13, legend
-          14, family labels 18 bold); the guide-index labels at italic 13 px and 80
-          % inkSoft read faint (defect line)
+        passed: true
+        comment: Sizes set explicitly (title 22, axis titles 16, ticks and legend
+          14, family names 18 bold, guide labels 14 italic at full inkSoft); all readable
+          in both themes
       - id: VQ-02
         name: No Overlap
-        score: 4
+        score: 6
         max: 6
-        passed: false
-        comment: Family pills at the log-centroid cover about two points per family;
-          dashed guide lines cross their own labels (defect line)
+        passed: true
+        comment: Family names beside their envelopes with a halo; no label covers
+          a point; guide labels sit above their lines
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 81 points at radius 9 with translucent fill and family-colored outline,
-          legend swatches match; visible in both themes
+        comment: 81 points at radius 9 with translucent fill and family outline; legend
+          swatches match; visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Seven Imprint hues with distinct lightness, every family also named
-          in place; no red-green sole signal
+        comment: Seven Imprint hues, every family also named in place; no red-green
+          sole signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed; plot area fills the canvas, nothing cut off
+        comment: Canvas gate passed; plot fills the canvas, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -110,10 +100,10 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Metals #009E73 first, Imprint canonical order, correct page colors,
+        comment: 'Metals #009E73 first, canonical Imprint order, correct page colors,
           data colors identical in both themes'
     design_excellence:
-      score: 9
+      score: 12
       max: 20
       items:
       - id: DE-01
@@ -121,23 +111,23 @@ review:
         score: 5
         max: 8
         passed: false
-        comment: 'Layered hull styling (16 % fill under a 44 % stroke) padded 18 px
-          off the points and bold family-colored labels on page-colored pills: a decided
-          look beyond the baseline'
+        comment: Two-tone hulls (16 % fill under 44 % stroke) padded off the points,
+          bold family-colored names with page-colored halo strokes
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 4
         max: 6
         passed: false
-        comment: Spine and grid rules met; the pills over the points and the lines
-          through the guide labels keep it from more
+        comment: Labels anchored beside each envelope on a chosen side, guide labels
+          rotated to follow their lines, 1-3-10 tick thinning with separators
       - id: DE-03
         name: Data Storytelling
-        score: 2
+        score: 3
         max: 6
         passed: false
-        comment: Families and guide lines as the Notes describe; no focal point chosen
-          beyond them
+        comment: Guide indices chosen at 1 and 25 MJ/kg so the 25 line runs through
+          steel, aluminium and composites, making the lightweight-stiffness comparison
+          readable
     spec_compliance:
       score: 15
       max: 15
@@ -154,13 +144,14 @@ review:
         max: 4
         passed: true
         comment: Log axes, hull regions, family labels, distinct colors, axis units,
-          optional E/ρ guides; C1-C4 shown
+          optional E/ρ guides; C1-C4 all shown
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Points at their data values; axes span foams to tungsten
+        comment: Points at their data values; axes derived from the data span foams
+          to tungsten
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -169,7 +160,7 @@ review:
         comment: Mandated title; legend lists the seven families, guide datasets filtered
           out
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -187,13 +178,12 @@ review:
         comment: Neutral materials-science scenario with real material classes
       - id: DQ-03
         name: Appropriate Scale
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: 'Checked family ranges against handbook values (steel 7900/200, Al
-          2700/70, polymers 1-4 GPa, foams 0.001-0.15 GPa: plausible). Guide index
-          values are unitless and three decades below the structural families (defect
-          line)'
+        passed: true
+        comment: 'Checked steel 7900/200, Al 2700/70, W 19300/400, polymers 1-4.5
+          GPa, foams 0.001-0.15 GPa: plausible; guides labeled in MJ/kg, 25 MJ/kg
+          matches steel''s E/ρ'
     code_quality:
       score: 9
       max: 10
@@ -203,7 +193,8 @@ review:
         score: 2
         max: 3
         passed: false
-        comment: Nested function cross() inside convexHull (defect line)
+        comment: Top-level hull helpers are fine; `pick` is defined inside the plugin's
+          forEach callback (defect line)
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -230,7 +221,7 @@ review:
         passed: true
         comment: 'Mount-node contract, animation: false, current Chart.js 4 API'
     library_mastery:
-      score: 6
+      score: 7
       max: 10
       items:
       - id: LM-01
@@ -242,30 +233,29 @@ review:
           callbacks, legend labels.filter, tooltip label callback, parsing: false'
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 3
         max: 5
         passed: false
-        comment: Chart.js plugin hook afterDatasetsDraw using the scales' getPixelForValue
-          to draw envelopes in the chart's own coordinate mapping
+        comment: Plugin hook afterDatasetsDraw using the scales' getPixelForValue
+          to draw envelopes and rotated labels in the chart's own coordinate mapping
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-5ee43a5243
-  last_kept:
-    pr: 22207
-    code: regression
-    note: '#22207 was kept because the review found it worse than the live version
-      here: Material names added to the data; ''Tungsten carbide'' is given 3800 kg/m³
-      (real about 15,600), a wrong value the predecessor''s unnamed point did not
-      claim (HTML tooltip of the Ceramics point at (3800,. Keep these as the live
-      version has them.'
+  rendered_at: '2026-12-16T14:21:24Z'
 impl_tags:
   dependencies: []
   techniques:
+  - custom-plugin
+  - convex-hull
+  - log-scale
   - annotations
-  - custom-legend
+  - reference-lines
+  - html-export
   patterns:
-  - data-generation
   - iteration-over-groups
-  dataprep: []
+  - hardcoded-data
+  dataprep:
+  - convex-hull
   styling:
   - alpha-blending
+  - publication-ready
