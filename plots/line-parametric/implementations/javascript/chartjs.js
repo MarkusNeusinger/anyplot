@@ -1,7 +1,7 @@
 // anyplot.ai
 // line-parametric: Parametric Curve Plot
 // Library: chartjs 4.6.1 | JavaScript 22.23.5
-// Quality: 85/100 | Updated: 2026-12-16
+// Quality: 87/100 | Updated: 2026-12-16
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -97,6 +97,7 @@ const lShapePlugin = {
   },
 };
 
+const BANDS = 64;
 const STEP = 0.4;
 const tickLabel = (v) => (Math.abs(v) < 1e-9 ? "0" : v.toFixed(1));
 
@@ -146,8 +147,11 @@ for (const curve of curves) {
           borderWidth: 3,
           borderCapStyle: "round",
           borderJoinStyle: "round",
+          // any tension leaves Chart.js's pixel-rounding fast path, which steps near-vertical strokes
+          tension: 0.01,
           segment: {
-            borderColor: (ctx) => rampAt(t.seqMarks, (rows[ctx.p0DataIndex][PARAM] - tMin) / (tMax - tMin)),
+            // equal colors per band: Chart.js strokes adjacent segments with the same style as one path
+            borderColor: (ctx) => rampAt(t.seqMarks, Math.floor(((rows[ctx.p0DataIndex][PARAM] - tMin) / (tMax - tMin)) * BANDS) / (BANDS - 1)),
           },
         },
         {
