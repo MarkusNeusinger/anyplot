@@ -1,30 +1,34 @@
 // anyplot.ai
 // polar-bar: Polar Bar Chart (Wind Rose)
-// Library: highcharts 12.6.0 | JavaScript 22.23.2
-// Quality: 76/100 | Created: 2026-09-05
+// Library: highcharts 13.1.1 | JavaScript 22.23.5
+// Quality: 86/100 | Updated: 2026-12-16
 //# anyplot-orientation: square
 
-// Only the core `highcharts` bundle is loaded (no highcharts-more), and the
-// PolarComposition that drives `chart.polar` (and thus native polar-column
-// wind roses) lives in highcharts-more.js. As with anyplot's other
-// polar-coordinate Highcharts specs, each stacked wedge is drawn directly as
-// an annular sector with the core SVG renderer — the same `symbols.arc` path
-// primitive Highcharts itself uses internally to draw pie/donut slices — so
-// the chart is real geometry, not a simulation.
+// Only the core `highcharts` bundle is loaded (no highcharts-more), so there is
+// no polar column series. Each stacked wedge is a core `pie` series with a single
+// point: `startAngle`/`endAngle` cut the annular sector, `size` is its outer
+// radius and `innerSize` its inner radius, so Highcharts draws and tracks the data.
+// The ordered speed colors are steps of the Imprint sequential ramp, sampled with
+// Highcharts.color().tweenTo().
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (wind rose: % of hourly observations by direction × speed bin) --
+const TITLE = "polar-bar · javascript · highcharts · anyplot.ai";
+const titleFontSize = Math.max(15, Math.round(22 * Math.min(1, 67 / TITLE.length))) + "px";
+
+// Columns: set these to your data's column names
+const DIRECTION = "Direction"; // role: direction
+const SPEED_BIN = "Wind speed"; // role: group
+const FREQUENCY = "Frequency (% of hours)"; // role: frequency
+
+// Data: wind rose, % of hourly observations by direction x speed bin
 const DIRECTIONS = [
   "N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE",
   "S", "SSW", "SW", "WSW", "W", "WNW", "NW", "NNW",
 ];
 const SPEED_BINS = ["0–5 kt", "5–10 kt", "10–15 kt", "15+ kt"];
-
-// Rows follow DIRECTIONS order; columns follow SPEED_BINS order. A bimodal
-// regime: the dominant onshore southwesterly (rows 9–12) carries both the
-// highest frequency and the highest share of strong gusts, and a lighter
-// secondary northeasterly land breeze (rows 1–3) reverses it part of the day.
-const FREQUENCY = [
+// Rows follow DIRECTIONS, columns follow SPEED_BINS. Bimodal regime: a dominant
+// onshore southwesterly with the strongest gusts, a lighter northeasterly land breeze.
+const MATRIX = [
   [1.3, 1.0, 0.7, 0.4], // N
   [1.5, 1.4, 1.0, 0.7], // NNE
   [1.9, 2.2, 1.8, 1.1], // NE
@@ -42,85 +46,117 @@ const FREQUENCY = [
   [1.6, 1.5, 1.2, 0.9], // NW
   [1.4, 1.1, 0.9, 0.6], // NNW
 ];
+const data = DIRECTIONS.flatMap((direction, i) =>
+  SPEED_BINS.map((bin, j) => ({ [DIRECTION]: direction, [SPEED_BIN]: bin, [FREQUENCY]: MATRIX[i][j] }))
+);
 
-const SCALE_MAX = 14;
-const RINGS = [3, 6, 9, 12];
-const dirCount = DIRECTIONS.length;
+// Plot: reads only data and the constants above
+const directions = [...new Set(data.map((d) => d[DIRECTION]))];
+const bins = [...new Set(data.map((d) => d[SPEED_BIN]))];
+const dirCount = directions.length;
+const valueOf = (direction, bin) =>
+  data.find((d) => d[DIRECTION] === direction && d[SPEED_BIN] === bin)?.[FREQUENCY] ?? 0;
+const totals = directions.map((dir) => bins.reduce((sum, bin) => sum + valueOf(dir, bin), 0));
+const maxTotal = Math.max(...totals);
+const scaleMax = maxTotal * 1.04;
+const ringStep = Math.max(1, Math.round(maxTotal / 4));
+const rings = Array.from({ length: Math.floor(maxTotal / ringStep) }, (_, k) => (k + 1) * ringStep);
 
-const TITLE = "polar-bar · javascript · highcharts · anyplot.ai";
-const titleFontSize = Math.max(15, Math.round(22 * Math.min(1, 67 / TITLE.length))) + "px";
+// Ordered speed colors: evenly spaced steps along the Imprint marks ramp, low to high.
+const binColors = bins.map((_, j) => {
+  const pos = j / (bins.length - 1);
+  const k = Math.min(t.seqMarks.findIndex(([stop]) => stop >= pos), t.seqMarks.length - 1) || 1;
+  const [from, fromHex] = t.seqMarks[k - 1];
+  const [to, toHex] = t.seqMarks[k];
+  return Highcharts.color(fromHex).tweenTo(Highcharts.color(toHex), (pos - from) / (to - from));
+});
 
-// --- Chart shell (core-only; the wind rose overlay is drawn below) --------
+// Polar geometry in the plot area (margins are fixed, so its size is known up front)
+const margin = [100, 80, 150, 80];
+const plotWidth = window.ANYPLOT_SIZE.width - margin[1] - margin[3];
+const plotHeight = window.ANYPLOT_SIZE.height - margin[0] - margin[2];
+const radiusMax = Math.min(plotWidth, plotHeight) / 2 - 62;
+const sectorAngle = 360 / dirCount;
+const halfBarWidth = sectorAngle * 0.42;
+const radiusFor = (value) => (radiusMax * value) / scaleMax;
+
+// One single-point pie per stacked segment; bearing 0 (N) is straight up, clockwise
+const wedgeSeries = directions.flatMap((direction, i) => {
+  let cumulative = 0;
+  return bins.map((bin, j) => {
+    const value = valueOf(direction, bin);
+    const innerR = radiusFor(cumulative);
+    const outerR = radiusFor(cumulative + value);
+    cumulative += value;
+    return {
+      type: "pie",
+      name: direction,
+      center: ["50%", "50%"],
+      size: 2 * outerR,
+      innerSize: 2 * innerR,
+      startAngle: i * sectorAngle - halfBarWidth,
+      endAngle: i * sectorAngle + halfBarWidth,
+      borderWidth: 1.5,
+      borderColor: t.pageBg,
+      dataLabels: { enabled: false },
+      showInLegend: false,
+      animation: false,
+      enableMouseTracking: true,
+      states: { inactive: { opacity: 1 }, hover: { brightness: 0 } },
+      data: [{ name: bin, y: value, color: binColors[j] }],
+    };
+  });
+});
+
 const chart = Highcharts.chart("container", {
+  palette: { colorScheme: t.theme },
   chart: {
     backgroundColor: "transparent",
     animation: false,
     style: { fontFamily: "inherit" },
-    margin: [130, 110, 190, 110],
+    margin,
   },
   credits: { enabled: false },
   title: {
     text: TITLE,
     style: { color: t.ink, fontSize: titleFontSize, fontWeight: "600" },
   },
-  xAxis: { visible: false, gridLineWidth: 0, lineWidth: 0, tickLength: 0 },
-  yAxis: { visible: false, gridLineWidth: 0, lineWidth: 0, tickLength: 0 },
   legend: { enabled: false },
   tooltip: {
-    enabled: true,
     backgroundColor: t.elevatedBg,
     borderColor: t.grid,
     style: { color: t.ink },
     formatter() {
-      const p = this.point.custom;
-      return `<b>${p.direction}</b><br/>${p.bin}: ${p.value.toFixed(1)}%`;
+      return `<b>${this.series.name}</b><br/>${this.point.name}: ${this.y.toFixed(1)}%`;
     },
   },
   plotOptions: { series: { animation: false } },
-  series: [],
+  series: wedgeSeries,
 });
 
-// Pin the hidden axes to a known pixel extent so real scatter points can be
-// data-bound at each wedge's centroid — the PNG stays untouched, but the
-// interactive HTML gets genuine tooltips over the rendered geometry.
-chart.xAxis[0].setExtremes(0, chart.plotWidth, false);
-chart.yAxis[0].setExtremes(0, chart.plotHeight, false);
-
-// --- Polar → Cartesian projection ------------------------------------------
+// Polar to Cartesian projection for the chrome drawn with the renderer
 const centerX = chart.plotLeft + chart.plotWidth / 2;
 const centerY = chart.plotTop + chart.plotHeight / 2;
-const radiusMax = Math.min(chart.plotWidth, chart.plotHeight) / 2 - 100;
-const sectorAngle = (2 * Math.PI) / dirCount;
-const halfBarWidth = sectorAngle * 0.42;
+const angleFor = (dirIndex) => -Math.PI / 2 + (dirIndex * sectorAngle * Math.PI) / 180;
+const project = (angle, radius) => [centerX + radius * Math.cos(angle), centerY + radius * Math.sin(angle)];
 
-// Bearing 0 (N) points straight up; bearings proceed clockwise.
-function angleFor(dirIndex) {
-  return -Math.PI / 2 + dirIndex * sectorAngle;
-}
-function radiusFor(value) {
-  return (radiusMax * value) / SCALE_MAX;
-}
-function project(angle, radius) {
-  return [centerX + radius * Math.cos(angle), centerY + radius * Math.sin(angle)];
-}
-
-// --- Concentric grid rings + scale labels -----------------------------------
-RINGS.forEach((level, i) => {
+// Concentric grid rings
+rings.forEach((level, i) => {
   chart.renderer
     .circle(centerX, centerY, radiusFor(level))
-    .attr({
-      fill: "none",
-      stroke: t.grid,
-      "stroke-width": i === RINGS.length - 1 ? 1.5 : 1,
-      zIndex: 1,
-    })
+    .attr({ fill: "none", stroke: t.grid, "stroke-width": i === rings.length - 1 ? 1.5 : 1, zIndex: 1 })
     .add();
 });
 
-// Ring labels sit in the gap between N and NNE, clear of every wedge.
-const ringLabelAngle = angleFor(0) + sectorAngle / 2;
-RINGS.forEach((level) => {
-  const [lx, ly] = project(ringLabelAngle, radiusFor(level));
+// Ring labels sit in the gap between the two neighbouring bars that stay
+// shortest, and just outside each ring, so no wedge reaches them.
+const gapIndex = totals.reduce(
+  (best, _, i) => (Math.max(totals[i], totals[(i + 1) % dirCount]) < Math.max(totals[best], totals[(best + 1) % dirCount]) ? i : best),
+  0
+);
+const ringLabelAngle = angleFor(gapIndex) + (sectorAngle * Math.PI) / 360;
+rings.forEach((level) => {
+  const [lx, ly] = project(ringLabelAngle, radiusFor(level) + 12);
   chart.renderer
     .text(`${level}%`, lx, ly + 5)
     .attr({ align: "center", zIndex: 4 })
@@ -128,105 +164,46 @@ RINGS.forEach((level) => {
     .add();
 });
 
-// --- Direction labels around the perimeter ----------------------------------
-DIRECTIONS.forEach((label, i) => {
+// Direction labels around the rim
+directions.forEach((label, i) => {
   const angle = angleFor(i);
-  const [lx, ly] = project(angle, radiusMax + 32);
+  const [lx, ly] = project(angle, radiusMax + 30);
   const cos = Math.cos(angle);
-  const sin = Math.sin(angle);
   const align = cos > 0.3 ? "left" : cos < -0.3 ? "right" : "center";
   chart.renderer
-    .text(label, lx, ly + sin * 6 + 5)
+    .text(label, lx, ly + Math.sin(angle) * 6 + 5)
     .attr({ align, zIndex: 4 })
     .css({ fontSize: "14px", fontWeight: "600", color: t.ink, fontFamily: "inherit" })
     .add();
 });
 
-// --- Stacked wedges + real (hidden-marker) scatter points for tooltips -----
-const tooltipData = [];
-
-DIRECTIONS.forEach((direction, i) => {
-  const startAngle = angleFor(i) - halfBarWidth;
-  const endAngle = angleFor(i) + halfBarWidth;
-  let cumulative = 0;
-
-  SPEED_BINS.forEach((bin, j) => {
-    const value = FREQUENCY[i][j];
-    const innerR = radiusFor(cumulative);
-    const outerR = radiusFor(cumulative + value);
-    cumulative += value;
-
-    const wedgePath = chart.renderer.symbols.arc(centerX, centerY, outerR, outerR, {
-      start: startAngle,
-      end: endAngle,
-      innerR,
-      r: outerR,
-      open: false,
-    });
-    chart.renderer
-      .path(wedgePath)
-      .attr({ fill: t.palette[j], stroke: t.pageBg, "stroke-width": 1.5, zIndex: 3 })
-      .add();
-
-    const midAngle = angleFor(i);
-    const midRadius = (innerR + outerR) / 2;
-    const chordWidth = 2 * midRadius * Math.sin(halfBarWidth);
-    const markerRadius = Math.max(8, Math.min(outerR - innerR, chordWidth) / 2);
-    const [px, py] = project(midAngle, midRadius);
-
-    tooltipData.push({
-      x: px - chart.plotLeft,
-      y: chart.plotTop + chart.plotHeight - py,
-      markerRadius,
-      custom: { direction, bin, value },
-    });
-  });
-});
-
-chart.addSeries(
-  {
-    type: "scatter",
-    name: "Frequency",
-    color: t.palette[0],
-    enableMouseTracking: true,
-    stickyTracking: false,
-    animation: false,
-    marker: {
-      enabled: false,
-      states: { hover: { enabled: true, lineWidth: 2, lineColor: t.pageBg, fillColor: t.ink } },
-    },
-    data: tooltipData.map((d) => ({
-      x: d.x,
-      y: d.y,
-      marker: { radius: d.markerRadius, states: { hover: { radius: d.markerRadius } } },
-      custom: d.custom,
-    })),
-  },
-  false
-);
-chart.redraw();
-
-// --- Legend (speed bins) -----------------------------------------------------
+// Legend: speed bins with a small title
 const swatchSize = 14;
 const itemGap = 34;
-const legendFontSize = 15;
-const labelWidths = SPEED_BINS.map((label) => label.length * 8.2);
-const legendTotalWidth = SPEED_BINS.reduce(
-  (sum, _label, i) => sum + swatchSize + 10 + labelWidths[i] + (i < SPEED_BINS.length - 1 ? itemGap : 0),
-  0
-);
+const labelWidths = bins.map((label) => label.length * 8.2);
+const legendTitleWidth = SPEED_BIN.length * 8.4 + 22;
+const legendTotalWidth =
+  legendTitleWidth +
+  bins.reduce((sum, _label, i) => sum + swatchSize + 10 + labelWidths[i] + (i < bins.length - 1 ? itemGap : 0), 0);
 let cursorX = centerX - legendTotalWidth / 2;
-const legendY = chart.plotTop + chart.plotHeight + 90;
+const legendY = chart.plotTop + chart.plotHeight + 62;
 
-SPEED_BINS.forEach((label, i) => {
+chart.renderer
+  .text(SPEED_BIN, cursorX, legendY + swatchSize / 2 - 2)
+  .attr({ align: "left", zIndex: 5 })
+  .css({ fontSize: "15px", fontWeight: "600", color: t.ink, fontFamily: "inherit" })
+  .add();
+cursorX += legendTitleWidth;
+
+bins.forEach((label, i) => {
   chart.renderer
     .rect(cursorX, legendY - swatchSize / 2, swatchSize, swatchSize, swatchSize / 3)
-    .attr({ fill: t.palette[i], stroke: t.pageBg, "stroke-width": 1.5, zIndex: 5 })
+    .attr({ fill: binColors[i], stroke: t.pageBg, "stroke-width": 1.5, zIndex: 5 })
     .add();
   chart.renderer
     .text(label, cursorX + swatchSize + 10, legendY + swatchSize / 2 - 2)
     .attr({ align: "left", zIndex: 5 })
-    .css({ fontSize: `${legendFontSize}px`, fontWeight: "500", color: t.ink, fontFamily: "inherit" })
+    .css({ fontSize: "15px", fontWeight: "500", color: t.ink, fontFamily: "inherit" })
     .add();
   cursorX += swatchSize + 10 + labelWidths[i] + itemGap;
 });
