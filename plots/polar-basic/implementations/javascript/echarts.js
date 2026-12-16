@@ -1,7 +1,7 @@
 // anyplot.ai
 // polar-basic: Basic Polar Chart
 // Library: echarts 6.1.0 | JavaScript 22.23.5
-// Quality: 84/100 | Updated: 2026-12-16
+// Quality: 85/100 | Updated: 2026-12-16
 
 //# anyplot-orientation: square
 const t = window.ANYPLOT_TOKENS;
@@ -50,7 +50,8 @@ chart.setOption({
   angleAxis: {
     type: "category",
     data: data.map((d) => d[DIRECTION]),
-    startAngle: 90,
+    // category sectors start at startAngle; shift half a sector so the first one is centered on top
+    startAngle: 90 + 180 / data.length,
     clockwise: true,
     axisLine: { lineStyle: { color: t.inkSoft } },
     axisLabel: { color: t.inkSoft, fontSize: 15 },

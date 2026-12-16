@@ -2,17 +2,17 @@ library: echarts
 language: javascript
 specification_id: precision-recall
 created: '2026-09-05T12:11:39Z'
-updated: '2026-09-05T12:23:19Z'
+updated: '2026-12-16T14:02:42Z'
 generated_by: claude-sonnet
-workflow_run: 33965073429
+workflow_run: 49813332652
 issue: 2274
-language_version: 22.23.2
+language_version: 22.23.5
 library_version: 6.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/precision-recall/javascript/echarts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/precision-recall/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/precision-recall/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/precision-recall/javascript/echarts/plot-dark.html
-quality_score: 82
+quality_score: 84
 review:
   strengths:
   - 'Stepped line (step: "start") through every computed threshold point, matching
@@ -22,27 +22,15 @@ review:
   - AP carried in the series name so the legend ties the score to the curve
   - Theme-adaptive chrome through ANYPLOT_TOKENS; readable in both themes
   weaknesses:
-  - 'VQ-01 (both): legend text at 14 px, below the echarts prompt''s 16 px, and the
-    ''Random baseline'' and ''AP = 0.74'' labels at 12 and 13 px, below the 14 px
-    tick reference, read small beside the 16 px axis names → legend 16 px (+2), labels
-    14 px (+2, +1). Likely cause: legend.textStyle.fontSize 14, markLine label fontSize
-    12, markArea label fontSize 13.'
-  - 'DQ-03 (both): precision stays exactly 1.00 from recall 0 to 0.625 and then falls
-    in a sheer cliff to 0.83 and 0.61, because the uniform score noise (base ±0.35)
-    gives fraud and legitimate scores disjoint tails above 0.63 → overlapping score
-    distributions (e.g. a Gaussian or beta draw per class) so precision decays gradually
-    as a real fraud model''s does. Likely cause: the bounded uniform noise in the
-    Data block.'
-  - 'Suggestion: the full-width AP band at precision 0.74 overlays the curve''s own
-    area fill into a two-tone region; a lighter treatment or the legend alone would
-    read more cleanly.'
+  - 'Suggestion: the full-width AP band overlays the curve''s own area fill into a
+    two-tone region; a lighter treatment or the legend alone would read more cleanly.'
   - 'Suggestion: faint iso-F1 contours labelled with their F1 values, which the Notes
     allow, would give a reference for reading the curve.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white consistent with #FAF8F1.
-      Chrome: bold dark title centred; legend 'Fraud classifier (AP = 0.74)' in smaller 14 px text; 'Recall' / 'Precision' axis names and 0-1 ticks legible; subtle grid.
-      Data: #009E73 stepped curve at precision 1.0 to recall ~0.625 then stepping down to ~0.19, pale green area fill; a full-width grey markArea band from precision 0 to 0.74 labelled 'AP = 0.74' at its top-left, which overlays the curve's fill into a two-tone region; black dashed baseline at ~0.08 with a small 'Random baseline' label.
+      Chrome: bold dark title centred; legend 'Fraud classifier (AP = 0.64)' at 16 px; 'Recall' / 'Precision' axis names and 0-1 ticks legible; subtle grid.
+      Data: #009E73 stepped curve at precision 1.0 to recall ~0.26, then a sawtooth decline through ~0.88, ~0.8, ~0.5, ~0.4 down to ~0.12 at recall 1; pale green area fill; a full-width grey markArea band from precision 0 to 0.64 labelled 'AP = 0.64' at its top-left; black dashed baseline at ~0.08 labelled 'Random baseline' at the right.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
@@ -52,31 +40,30 @@ review:
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
-        passed: false
-        comment: Sizes set explicitly, but the legend is 14 px (reference 16) and
-          the baseline and AP labels are 12 and 13 px (reference 14); readable in
-          both themes (defect line)
+        passed: true
+        comment: 'Sizes set explicitly: title 22, legend and axis names 16, ticks
+          and both annotation labels 14 px; readable in both themes'
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; the 'AP = 0.74' label sits inside its band clear
-          of the curve
+        comment: No text collisions; the 'AP' label sits inside its band at the left,
+          clear of the curve; baseline label clear of the curve
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
         comment: 'showSymbol: false with a 3 px stepped line suits the 2000-threshold
-          curve; the dashed baseline is visible in both themes'
+          curve; dashed baseline visible in both themes'
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -127,9 +114,9 @@ review:
         score: 2
         max: 6
         passed: false
-        comment: The AP band is a chosen focal element, but at precision 0.74 across
-          all recall it overlaps the curve's own fill and reads ambiguously, so no
-          raise above the default
+        comment: The AP band is a chosen focal element, but spanning all recall it
+          overlays the curve's own fill into a two-tone region and reads ambiguously,
+          so no raise above the default
     spec_compliance:
       score: 15
       max: 15
@@ -153,17 +140,17 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Recall on x, precision on y, both on the full 0-1 probability scale
-          the PR convention uses; curve drawn at its computed threshold points
+        comment: Recall on x, precision on y, both on the full 0-1 scale the PR convention
+          uses; curve drawn at its computed threshold points, no smoothing
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
         comment: Title in the mandated format; legend names the curve with its AP;
-          baseline is directly labelled
+          baseline directly labelled
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -182,13 +169,13 @@ review:
           neutral, imbalanced'
       - id: DQ-03
         name: Appropriate Scale
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: 'Checked: baseline at 0.08 matches the ~8% positive rate (line 25,
-          read at ~0.08); AP 0.74 consistent with 1.0 precision to recall 0.625 plus
-          the tail. Deducted for the perfect-precision plateau (defect line). No Check
-          values in the spec'
+        passed: true
+        comment: 'Checked: baseline at ~0.08 matches the ~8% fraud rate (line 24,
+          read off the axis at ~0.08); AP 0.64 consistent with the plateau to recall
+          ~0.26 and the gradual decay. Overlapping score distributions give a realistic
+          curve. No Check values in the spec'
     code_quality:
       score: 10
       max: 10
@@ -198,8 +185,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat top-to-bottom script; only the seeded lcg() generator (allowed).
-          Adaptability-check lines are no CQ-01 deduction
+        comment: Flat top-to-bottom script; the seeded generator nested in the Data
+          block costs nothing
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -217,8 +204,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Sweep, AP and point mapping in short loops; nothing available computes
-          them in JS
+        comment: Sweep, AP and point mapping in short loops; ECharts computes none
+          of them
       - id: CQ-05
         name: Output & API
         score: 1
@@ -235,7 +222,7 @@ review:
         score: 4
         max: 5
         passed: false
-        comment: 'Raised: baseline as a series-attached markLine and an AP band as
+        comment: 'Raised: baseline as a series-attached markLine and the AP band as
           a series-attached markArea instead of extra series; legend derives from
           the series name'
       - id: LM-02
@@ -249,17 +236,13 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-567e6a01f7
-  last_kept:
-    pr: 21114
-    code: criterion_below
-    note: '#21114 was kept because it scored below the live version''s re-score on
-      these criteria: LM-02 1 < 2: Default: step and markLine are the calls any ECharts
-      version of the required features would use. Do not score lower than the live
-      version on them.'
+  rendered_at: '2026-12-16T13:59:24Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
+  - layer-composition
+  - html-export
   patterns:
   - data-generation
   dataprep:
