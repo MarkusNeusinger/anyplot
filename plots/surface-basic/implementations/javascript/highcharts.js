@@ -15,7 +15,7 @@ const t = window.ANYPLOT_TOKENS;
 // markers, colored per band by manual hex interpolation — a genuine static
 // encoding of z via color + position, not a simulated 3D effect.
 
-// --- Color interpolation (imprint_div — data is signed, meaningful zero) ----
+// --- Color interpolation (Imprint divFields stops — signed data, meaningful zero)
 function hexToRgb(hex) {
   const n = parseInt(hex.slice(1), 16);
   return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
@@ -28,57 +28,60 @@ function rgbToHex(rgb) {
       .join("")
   );
 }
-function lerpColor(hexA, hexB, frac) {
-  const a = hexToRgb(hexA);
-  const b = hexToRgb(hexB);
-  return rgbToHex(a.map((v, i) => v + (b[i] - v) * frac));
-}
 function divergingColor(frac) {
   // frac in [0, 1]; 0 = most negative, 0.5 = zero, 1 = most positive
-  return frac < 0.5
-    ? lerpColor(t.div[0], t.div[1], frac / 0.5)
-    : lerpColor(t.div[1], t.div[2], (frac - 0.5) / 0.5);
+  const stops = t.divFields;
+  const hi = stops.findIndex(([pos]) => pos >= frac);
+  const [p1, c1] = stops[Math.max(hi, 1)];
+  const [p0, c0] = stops[Math.max(hi, 1) - 1];
+  const f = (frac - p0) / (p1 - p0);
+  const a = hexToRgb(c0);
+  const b = hexToRgb(c1);
+  return rgbToHex(a.map((v, i) => v + (b[i] - v) * f));
 }
 
-// --- Data (in-memory, deterministic) ----------------------------------------
-// Response surface z = sin(x) * cos(y), sampled on a 34x34 grid.
-const NX = 34;
-const NY = 34;
+// Columns
+const X = "x"; // role: x
+const Y = "y"; // role: y
+const Z = "z"; // role: z
+
+// Data
+// Response surface z = sin(x) * cos(y), sampled on a 34x34 grid
+const N = 34;
 const HALF_RANGE = 4.5;
-const xs = Array.from({ length: NX }, (_, i) => -HALF_RANGE + (2 * HALF_RANGE * i) / (NX - 1));
-const ys = Array.from({ length: NY }, (_, i) => -HALF_RANGE + (2 * HALF_RANGE * i) / (NY - 1));
+const axisValues = Array.from({ length: N }, (_, i) => -HALF_RANGE + (2 * HALF_RANGE * i) / (N - 1));
+const data = axisValues.flatMap((y) =>
+  axisValues.map((x) => ({ [X]: x, [Y]: y, [Z]: Math.sin(x) * Math.cos(y) })),
+);
 
-let zAbsMax = 0;
-const points = [];
-for (const y of ys) {
-  for (const x of xs) {
-    const z = Math.sin(x) * Math.cos(y);
-    points.push({ x, y, z });
-    zAbsMax = Math.max(zAbsMax, Math.abs(z));
-  }
-}
+// Plot
+const xs = [...new Set(data.map((d) => d[X]))].sort((a, b) => a - b);
+const ys = [...new Set(data.map((d) => d[Y]))].sort((a, b) => a - b);
+const xLimit = Math.max(...xs.map(Math.abs));
+const yLimit = Math.max(...ys.map(Math.abs));
+const zAbsMax = Math.max(...data.map((d) => Math.abs(d[Z])));
 
-// --- Bin into bands for a discrete, legend-backed color scale (pseudo-colorbar)
+// Bin into bands for a discrete, legend-backed color scale (pseudo-colorbar)
 const NUM_BANDS = 7;
 const bandsData = Array.from({ length: NUM_BANDS }, () => []);
-for (const p of points) {
-  const frac = (p.z + zAbsMax) / (2 * zAbsMax);
+for (const d of data) {
+  const frac = (d[Z] + zAbsMax) / (2 * zAbsMax);
   const band = Math.min(NUM_BANDS - 1, Math.max(0, Math.floor(frac * NUM_BANDS)));
-  bandsData[band].push(p);
+  bandsData[band].push({ x: d[X], y: d[Y], z: d[Z] });
 }
 
 const series = bandsData
-  .map((data, k) => {
+  .map((points, k) => {
     const loEdge = -zAbsMax + (2 * zAbsMax * k) / NUM_BANDS;
     const hiEdge = -zAbsMax + (2 * zAbsMax * (k + 1)) / NUM_BANDS;
     const color = divergingColor((k + 0.5) / NUM_BANDS);
     return {
       name: `${loEdge.toFixed(2)} to ${hiEdge.toFixed(2)}`,
       color,
-      data,
+      data: points,
       // A thin ink-toned stroke keeps every band visible even when its fill
       // is near-identical to the page background (the middle diverging band
-      // sits within ~1 RGB unit of both #FAF8F1 and #1A1A17).
+      // is the page color itself).
       marker: { symbol: "square", radius: 6, fillColor: color, lineWidth: 1, lineColor: t.inkSoft },
     };
   })
@@ -86,10 +89,12 @@ const series = bandsData
 
 // --- Chart -------------------------------------------------------------------
 Highcharts.chart("container", {
+  palette: { colorScheme: t.theme },
   chart: {
     type: "scatter",
     backgroundColor: "transparent",
     animation: false,
+    marginTop: 78,
     style: { fontFamily: "inherit" },
     events: {
       // Markers must tile the (x, y) grid with no gaps to read as a
@@ -121,16 +126,16 @@ Highcharts.chart("container", {
     style: { color: t.ink, fontSize: "22px", fontWeight: "600" },
   },
   subtitle: {
-    text: "Response surface z = sin(x)·cos(y), sampled on a 34×34 grid — color encodes height",
+    text: `Response surface z = sin(x)·cos(y), sampled on a ${xs.length}×${ys.length} grid — color encodes height`,
     style: { color: t.inkSoft, fontSize: "14px" },
   },
   // Axis lines off: the tiled grid already delineates the data extent, and a
   // drawn axis line renders on top of the boundary markers, slicing through
   // them at every seam once markers are sized to tile edge-to-edge.
   xAxis: {
-    title: { text: "x", style: { color: t.inkSoft, fontSize: "16px" } },
-    min: -HALF_RANGE,
-    max: HALF_RANGE,
+    title: { text: X, style: { color: t.inkSoft, fontSize: "16px" } },
+    min: -xLimit,
+    max: xLimit,
     startOnTick: false,
     endOnTick: false,
     minPadding: 0.03,
@@ -141,9 +146,9 @@ Highcharts.chart("container", {
     labels: { style: { color: t.inkSoft, fontSize: "14px" } },
   },
   yAxis: {
-    title: { text: "y", style: { color: t.inkSoft, fontSize: "16px" } },
-    min: -HALF_RANGE,
-    max: HALF_RANGE,
+    title: { text: Y, style: { color: t.inkSoft, fontSize: "16px" } },
+    min: -yLimit,
+    max: yLimit,
     startOnTick: false,
     endOnTick: false,
     minPadding: 0.03,
@@ -154,7 +159,7 @@ Highcharts.chart("container", {
     labels: { style: { color: t.inkSoft, fontSize: "14px" } },
   },
   legend: {
-    title: { text: "Height z", style: { color: t.inkSoft, fontSize: "14px" } },
+    title: { text: `Height ${Z}`, style: { color: t.inkSoft, fontSize: "14px" } },
     itemStyle: { color: t.inkSoft, fontSize: "14px" },
     itemHoverStyle: { color: t.ink },
     verticalAlign: "bottom",
