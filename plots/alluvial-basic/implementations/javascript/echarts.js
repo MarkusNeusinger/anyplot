@@ -7,13 +7,14 @@ const t = window.ANYPLOT_TOKENS;
 
 // Columns: set these to your data's column names
 const TIME_POINT = "Time point"; // role: time_point
-const NEXT_POINT = "Next time point"; // role: time_point
+const NEXT_POINT = "Next time point"; // role: extra
 const FROM = "From category"; // role: category
-const TO = "To category"; // role: category
+const TO = "To category"; // role: extra
 const FLOW = "Students"; // role: flow
+const VALUE = "Students in source block"; // role: value
 
 // Data: students per performance track moving between neighboring semesters
-const data = [
+const rows = [
   { [TIME_POINT]: "Semester 1", [NEXT_POINT]: "Semester 2", [FROM]: "Advanced", [TO]: "Advanced", [FLOW]: 45 },
   { [TIME_POINT]: "Semester 1", [NEXT_POINT]: "Semester 2", [FROM]: "Advanced", [TO]: "Proficient", [FLOW]: 15 },
   { [TIME_POINT]: "Semester 1", [NEXT_POINT]: "Semester 2", [FROM]: "Proficient", [TO]: "Advanced", [FLOW]: 20 },
@@ -45,6 +46,11 @@ const data = [
   { [TIME_POINT]: "Semester 3", [NEXT_POINT]: "Semester 4", [FROM]: "Needs Support", [TO]: "Developing", [FLOW]: 15 },
   { [TIME_POINT]: "Semester 3", [NEXT_POINT]: "Semester 4", [FROM]: "Needs Support", [TO]: "Needs Support", [FLOW]: 40 },
 ];
+// each row also carries the size of the block it leaves
+const data = rows.map((r) => ({
+  ...r,
+  [VALUE]: rows.filter((o) => o[TIME_POINT] === r[TIME_POINT] && o[FROM] === r[FROM]).reduce((s, o) => s + o[FLOW], 0),
+}));
 
 // Plot: reads only data and the constants above
 const timePoints = [...new Set(data.flatMap((d) => [d[TIME_POINT], d[NEXT_POINT]]))];
