@@ -46,13 +46,12 @@ const RA = "Right ascension (h)"; // role: ra
 const DEC = "Declination (°)"; // role: dec
 const MAGNITUDE = "Apparent magnitude"; // role: magnitude
 const CONSTELLATION = "Constellation"; // role: constellation
-const FROM_STAR = "From star"; // role: edges
-const TO_STAR = "To star"; // role: edges
+const LINKS = "Linked stars"; // role: links
 
 // Data: replace this block with your own records, one object per row
 // Bright stars of the northern sky (approximate J2000 positions) with their
 // stick figures, plus stars to magnitude 5.0 outside the figures.
-const edges = [
+const figureEdges = [
   ["Dubhe", "Merak"], ["Merak", "Phecda"], ["Phecda", "Megrez"], ["Megrez", "Dubhe"],
   ["Megrez", "Alioth"], ["Alioth", "Mizar"], ["Mizar", "Alkaid"],
   ["Polaris", "Yildun"], ["Yildun", "EpsUMi"], ["EpsUMi", "ZetUMi"], ["ZetUMi", "Kochab"],
@@ -90,7 +89,7 @@ const edges = [
   ["Mintaka", "Alnilam"], ["Alnilam", "Alnitak"], ["Alnitak", "Saiph"], ["Saiph", "Rigel"],
   ["Rigel", "Mintaka"],
   ["Sirius", "Mirzam"], ["Sirius", "Wezen"], ["Wezen", "Adhara"], ["Wezen", "Aludra"],
-].map(([a, b]) => ({ [FROM_STAR]: a, [TO_STAR]: b }));
+];
 
 const catalog: [string, number, number, number, string][] = [
   ["Dubhe", 11.06, 61.75, 1.79, "UMa"], ["Merak", 11.03, 56.38, 2.37, "UMa"],
@@ -312,6 +311,8 @@ const data: Record<string, string | number | null>[] = catalog.map(([star, ra, d
   [DEC]: dec,
   [MAGNITUDE]: mag,
   [CONSTELLATION]: con,
+  // stick-figure lines, each listed at one of its two stars; ";"-separated ids, null outside the figures
+  [LINKS]: figureEdges.filter(([from]) => from === star).map(([, to]) => to).join(";") || null,
 }));
 
 // Plot: reads only data and the constants above
@@ -341,13 +342,12 @@ const stars = shown.map((d) => {
   };
 });
 const starById = new Map(stars.map((s) => [s.id, s]));
-const sticks = edges
-  .map((e) => [starById.get(e[FROM_STAR]), starById.get(e[TO_STAR])])
+const sticks = shown
+  .flatMap((d) => (d[LINKS] ? String(d[LINKS]).split(";").map((to) => [starById.get(d[STAR] as string), starById.get(to)]) : []))
   .filter(([a, b]) => a && b);
 
 // Only constellations with a stick figure get a name
 const constellations = [...new Set(sticks.flatMap(([a, b]) => [a.con, b.con]).filter((c) => c != null) as string[])];
-const figured = new Set(constellations);
 const centroids = constellations.map((con) => {
   const members = stars.filter((s) => s.con === con);
   return {
@@ -402,15 +402,12 @@ const HEADER_H = 76;
 const V_MARGIN = 26;
 const labelHalo = { stroke: t.pageBg, strokeWidth: 4, paintOrder: "stroke" as const, strokeLinejoin: "round" as const };
 // A constellation name takes the shift from its own stars' centroid (px), nearest first, whose box
-// clears every star, every stick line and every name placed before it, and whose nearest figure
-// mark (star or stick line) belongs to its own constellation, so no name sits closer to a
-// neighbouring figure than to its own; names never overlap each other
+// clears every star, every stick line and every name placed before it
 const NAME_STEP_PX = 10;
 const NAME_REACH_STEPS = 8;
 const NAME_CHAR_PX = 7.2; // average glyph width of the 14 px italic names
 const NAME_HALF_H_PX = 9;
 const NAME_STAR_GAP_PX = 3;
-const NAME_OWN_MARGIN_PX = 6; // how much nearer its own figure a name sits than any other figure
 const NAME_GAP_X_PX = 16; // side by side, two labels this close would read as one string
 const NAME_GAP_Y_PX = 4;
 const STICK_SAMPLE_PX = 3; // spacing of the points a stick line is measured by
@@ -421,15 +418,14 @@ for (let i = -NAME_REACH_STEPS; i <= NAME_REACH_STEPS; i += 1) {
   }
 }
 nameShifts.sort((a, b) => Math.hypot(a.dx, a.dy) - Math.hypot(b.dx, b.dy));
+
 const DEC_LABEL_STEPS = 144; // candidate angles for the declination label column
 const DEC_LABEL_GAP_PX = 4;
 const decTurns = Array.from({ length: DEC_LABEL_STEPS }, (_, k) => k / DEC_LABEL_STEPS)
   .filter((turn) => turnGap(turn * RA_SPOKES, 0) > 0.15) // keep the labels off the spokes
   .sort((a, b) => turnGap(a, decLabelTurn) - turnGap(b, decLabelTurn));
 
-// Every mark in pixels, each tagged with its figure (stars outside the figures carry none): the
-// stars, and the stick lines as points a few px apart. The declination labels take the angle
-// nearest the preferred sector at which they clear all of them.
+// Every mark in pixels: the stars, and the stick lines as points a few px apart
 function useSkyMarks() {
   const xs = useXScale() as (v: number) => number;
   const ys = useYScale() as (v: number) => number;
@@ -439,7 +435,6 @@ function useSkyMarks() {
       x: xs(s.x),
       y: ys(s.y),
       reach: magAxis.sizeScale(s.sizeValue) as number,
-      con: s.con != null && figured.has(s.con) ? s.con : null,
     })),
     ...sticks.flatMap(([a, b]) => {
       const [ax, ay, bx, by] = [xs(a.x), ys(a.y), xs(b.x), ys(b.y)];
@@ -448,7 +443,6 @@ function useSkyMarks() {
         x: ax + ((bx - ax) * k) / steps,
         y: ay + ((by - ay) * k) / steps,
         reach: 1,
-        con: a.con,
       }));
     }),
   ];
@@ -518,7 +512,6 @@ function SkyLabels() {
   const y0 = top + height - legendMags.length * 30 - 6;
   // Names keep a small gap to the stars
   const marks = skyMarks.map((m, i) => (i < stars.length ? { ...m, reach: m.reach + NAME_STAR_GAP_PX } : m));
-  const figureMarks = marks.filter((m) => m.con != null);
   // The grid's hour and declination labels are taken space, like every name placed before
   const placedBoxes = [...raLabels, ...decLabels].map((l) => ({
     x0: xs(l.x) - (l.text.length * NAME_CHAR_PX) / 2,
@@ -542,19 +535,11 @@ function SkyLabels() {
           b.y0 - NAME_GAP_Y_PX < box.y1 &&
           b.y1 + NAME_GAP_Y_PX > box.y0,
       );
-      let ownGap = Infinity;
-      let otherGap = Infinity;
-      for (const p of figureMarks) {
-        const gap = Math.hypot(Math.max(Math.abs(p.x - cx) - halfW, 0), Math.max(Math.abs(p.y - cy) - NAME_HALF_H_PX, 0));
-        if (p.con === c.con) ownGap = Math.min(ownGap, gap);
-        else otherGap = Math.min(otherGap, gap);
-      }
-      return { cx, cy, box, hits, nameHit, owned: ownGap + NAME_OWN_MARGIN_PX <= otherGap };
+      return { cx, cy, box, hits, nameHit };
     });
     const free = candidates.filter((cand) => !cand.nameHit);
     const pool = free.length > 0 ? free : candidates;
     const best =
-      pool.find((cand) => cand.hits === 0 && cand.owned) ??
       pool.find((cand) => cand.hits === 0) ??
       pool.reduce((a, b) => (b.hits < a.hits ? b : a));
     placedBoxes.push(best.box);
