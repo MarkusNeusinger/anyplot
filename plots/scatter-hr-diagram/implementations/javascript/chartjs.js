@@ -73,7 +73,7 @@ const data = (() => {
     star(3042, 0.0017, "main sequence", "Proxima Centauri"),
     star(3500, 126000, "supergiants", "Betelgeuse"),
     star(12100, 120000, "supergiants", "Rigel"),
-    star(25000, 0.0025, "white dwarfs", "Sirius B"),
+    star(25000, 0.056,"white dwarfs", "Sirius B"),
     star(5778, 1, "main sequence", "Sun"),
   ];
   return [...mainSequence, ...redGiants, ...whiteDwarfs, ...supergiants, ...notable];
@@ -84,8 +84,9 @@ const temps = data.map((d) => d[TEMP]);
 const lums = data.map((d) => d[LUM]);
 const xMin = Math.floor(Math.min(...temps) / 1000) * 1000 - 1000;
 const xMax = xMin + Math.ceil((Math.max(...temps) - xMin) / T_STEP) * T_STEP;
-const yMin = 10 ** Math.floor(Math.log10(Math.min(...lums)));
-const yMax = 10 ** Math.ceil(Math.log10(Math.max(...lums)));
+const Y_PAD = 0.35; // decades of headroom so no star sits on the frame
+const yMin = 10 ** (Math.floor(Math.log10(Math.min(...lums))) - Y_PAD);
+const yMax = 10 ** (Math.ceil(Math.log10(Math.max(...lums))) + Y_PAD);
 
 // Marker radius (px) follows the star's physical size, R ∝ √L / T² (Stefan–Boltzmann)
 const radiusOf = (d) => {
