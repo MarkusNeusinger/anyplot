@@ -5,6 +5,10 @@
 
 const t = window.ANYPLOT_TOKENS;
 
+// Constants: the annotated downturn band (years on the x axis)
+const BAND_START = "2019";
+const BAND_END = "2021";
+
 // Columns: set these to your data's column names
 const YEAR = "Year"; // role: x
 const SECTOR = "Sector"; // role: category
@@ -31,6 +35,7 @@ const lastSector = sectors[sectors.length - 1];
 const valueOf = (year, sector) =>
   data.find((d) => d[YEAR] === year && d[SECTOR] === sector)?.[CONSUMPTION[0]] ?? null;
 const totals = years.map((y) => sectors.reduce((a, s) => a + (valueOf(y, s) ?? 0), 0));
+const yMax = Math.ceil((Math.max(...totals) * 1.04) / 50) * 50;
 const chart = echarts.init(document.getElementById("container"));
 
 chart.setOption({
@@ -67,7 +72,7 @@ chart.setOption({
   yAxis: {
     type: "value",
     min: 0,
-    max: Math.ceil((Math.max(...totals) * 1.04) / 50) * 50,
+    max: yMax,
     name: CONSUMPTION[0],
     nameLocation: "middle",
     nameGap: 60,
@@ -117,7 +122,13 @@ chart.setOption({
             position: "insideTop",
             formatter: "2020 downturn",
           },
-          data: [[{ xAxis: "2019" }, { xAxis: "2021" }]],
+          // The band sits above the stack, so no layer's color changes inside it.
+          data: [
+            [
+              { xAxis: BAND_START, yAxis: Math.max(...totals.slice(years.indexOf(BAND_START), years.indexOf(BAND_END) + 1)) },
+              { xAxis: BAND_END, yAxis: yMax },
+            ],
+          ],
         },
       }),
     };
