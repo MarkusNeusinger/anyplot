@@ -1,44 +1,45 @@
 // anyplot.ai
 // calibration-curve: Calibration Curve
-// Library: highcharts 12.6.0 | JavaScript 22.23.2
-// Quality: 87/100 | Created: 2026-09-02
+// Library: highcharts 13.1.1 | JavaScript 22.23.5
+// Quality: 88/100 | Updated: 2026-12-16
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic) ----------------------------------------
+// Constants
+const BIN_COUNT = 10; // equal-width probability bins, as the spec's Notes ask
+
+// Columns: set these to your data's column names
+const Y_TRUE = "y_true"; // role: y_true
+const Y_PROB = ["Logistic Regression", "Random Forest"]; // role: y_prob
+
+// Data: replace this block with your own records, one object per row.
 // 2,000 simulated diagnostic screenings: a latent true disease risk drives the
 // binary outcome, and two classifiers predict probabilities from it — one
 // well-calibrated (logistic regression), one overconfident (random forest).
-function lcg(seed) {
-  let state = seed >>> 0;
-  return () => {
+const data = (() => {
+  let state = 20260225 >>> 0;
+  const rand = () => {
     state = (1664525 * state + 1013904223) >>> 0;
     return state / 4294967296;
   };
-}
-const rand = lcg(20260225);
+  const randNormal = () => {
+    const u1 = Math.max(rand(), 1e-9);
+    const u2 = rand();
+    return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
+  };
+  const clip = (v) => Math.min(1, Math.max(0, v));
+  const rows = [];
+  for (let i = 0; i < 2000; i++) {
+    const trueRisk = rand();
+    const outcome = rand() < trueRisk ? 1 : 0;
+    const calibrated = clip(trueRisk + randNormal() * 0.05);
+    const overconfident = clip(0.5 + (trueRisk - 0.5) * 1.7 + randNormal() * 0.04);
+    rows.push({ [Y_TRUE]: outcome, [Y_PROB[0]]: calibrated, [Y_PROB[1]]: overconfident });
+  }
+  return rows;
+})();
 
-function randNormal() {
-  const u1 = Math.max(rand(), 1e-9);
-  const u2 = rand();
-  return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
-}
-
-const patientCount = 2000;
-const actualOutcome = [];
-const probLogReg = [];
-const probRandForest = [];
-
-for (let i = 0; i < patientCount; i++) {
-  const trueRisk = rand();
-  actualOutcome.push(rand() < trueRisk ? 1 : 0);
-  const calibratedNoise = randNormal() * 0.05;
-  probLogReg.push(Math.min(1, Math.max(0, trueRisk + calibratedNoise)));
-  const sharpenedRisk = 0.5 + (trueRisk - 0.5) * 1.7;
-  const overconfidentNoise = randNormal() * 0.04;
-  probRandForest.push(Math.min(1, Math.max(0, sharpenedRisk + overconfidentNoise)));
-}
-
+// Plot: reads only data and the constants above
 function binCalibration(yTrue, yProb, binCount) {
   const bins = Array.from({ length: binCount }, () => ({ sumProb: 0, sumOutcome: 0, count: 0 }));
   for (let i = 0; i < yProb.length; i++) {
@@ -56,26 +57,30 @@ function brierScore(yTrue, yProb) {
   return sum / yProb.length;
 }
 
-const calibrationLogReg = binCalibration(actualOutcome, probLogReg, 10);
-const calibrationRandForest = binCalibration(actualOutcome, probRandForest, 10);
-const brierLogReg = brierScore(actualOutcome, probLogReg);
-const brierRandForest = brierScore(actualOutcome, probRandForest);
-
-// Locate the Random Forest bin with the largest predicted-vs-observed gap so
-// the chart can call out exactly where the overconfidence is worst.
-let maxGapIndex = 0;
-let maxGap = 0;
-calibrationRandForest.forEach(([predicted, observed], i) => {
-  const gap = Math.abs(predicted - observed);
-  if (gap > maxGap) {
-    maxGap = gap;
-    maxGapIndex = i;
-  }
+const yTrue = data.map((d) => d[Y_TRUE]);
+const models = Y_PROB.map((name) => {
+  const prob = data.map((d) => d[name]);
+  return { name, curve: binCalibration(yTrue, prob, BIN_COUNT), brier: brierScore(yTrue, prob) };
 });
-const [maxGapX, maxGapY] = calibrationRandForest[maxGapIndex];
 
-// --- Chart -------------------------------------------------------------------
+// Locate the bin with the largest predicted-vs-observed gap over all models so
+// the chart can call out exactly where the miscalibration is worst.
+let maxGap = 0;
+let maxGapX = 0;
+let maxGapY = 0;
+models.forEach((m) => {
+  m.curve.forEach(([predicted, observed]) => {
+    const gap = Math.abs(predicted - observed);
+    if (gap > maxGap) {
+      maxGap = gap;
+      maxGapX = predicted;
+      maxGapY = observed;
+    }
+  });
+});
+
 Highcharts.chart("container", {
+  palette: { colorScheme: t.theme },
   chart: {
     type: "line",
     backgroundColor: "transparent",
@@ -115,7 +120,7 @@ Highcharts.chart("container", {
     style: { color: t.ink, fontSize: "22px", fontWeight: "600" },
   },
   subtitle: {
-    text: `Brier score — Logistic Regression: ${brierLogReg.toFixed(3)} · Random Forest: ${brierRandForest.toFixed(3)}`,
+    text: `Brier score — ${models.map((m) => `${m.name}: ${m.brier.toFixed(3)}`).join(" · ")}`,
     style: { color: t.inkSoft, fontSize: "14px" },
   },
   xAxis: {
@@ -156,14 +161,10 @@ Highcharts.chart("container", {
     line: { lineWidth: 3, marker: { enabled: true, radius: 6, lineWidth: 1.5, lineColor: t.pageBg } },
   },
   series: [
-    {
-      name: `Logistic Regression (Brier ${brierLogReg.toFixed(3)})`,
-      data: calibrationLogReg,
-    },
-    {
-      name: `Random Forest (Brier ${brierRandForest.toFixed(3)})`,
-      data: calibrationRandForest,
-    },
+    ...models.map((m) => ({
+      name: `${m.name} (Brier ${m.brier.toFixed(3)})`,
+      data: m.curve,
+    })),
     {
       name: "Perfect calibration",
       data: [
