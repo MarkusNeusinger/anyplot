@@ -2,67 +2,60 @@ library: chartjs
 language: javascript
 specification_id: tree-phylogenetic
 created: '2026-09-09T20:37:58Z'
-updated: '2026-09-09T20:50:30Z'
+updated: '2026-12-16T19:24:30Z'
 generated_by: claude-sonnet
-workflow_run: 34401341786
+workflow_run: 49882677585
 issue: 3070
-language_version: 22.23.2
-library_version: 4.4.7
+language_version: 22.23.5
+library_version: 4.6.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/tree-phylogenetic/javascript/chartjs/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/tree-phylogenetic/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/tree-phylogenetic/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/tree-phylogenetic/javascript/chartjs/plot-dark.html
-quality_score: 75
+quality_score: 88
 review:
   strengths:
-  - Branches are scatter datasets with showLine, so Chart.js draws the whole tree
-  - Cumulative layout makes tips end at genuinely different depths
-  - Tip labels tinted in their clade color through a scriptable tick color callback
-  - Real primate taxa with the accepted topology; neutral subject
+  - Chart.js draws every branch, connector and leader as scatter datasets with showLine;
+    no plugin paints the tree
+  - afterBuildTicks with a scriptable tick color and callback make the right-hand
+    y axis carry clade-colored tip names
+  - Colored dotted leaders tie each tip to its name while staying visibly secondary
+    to the solid branches
+  - Cumulative layout keeps tips at genuinely different depths; x axis names the branch-length
+    unit
+  - Legend generateLabels sets fontColor from the ink token, readable in both themes
   weaknesses:
-  - 'VQ-01, VQ-07 (dark): the four legend labels (Strepsirrhini … Hominidae (great
-    apes)) render black on the #1A1A17 background and cannot be read → light text
-    from the ink token. Likely cause: generateLabels returns items without fontColor,
-    so Chart.js falls back to its default color instead of labels.color.'
-  - 'VQ-06 (both): x-axis title ''Relative evolutionary distance'' names no unit →
-    the branch-length unit, e.g. ''Branch length (substitutions per site)''. Likely
-    cause: the scales.x.title text.'
-  - 'SC-02 (both): tip names are y-axis tick labels in a column at the right edge,
-    up to about 1,300 px from the tips they name (Ring-tailed Lemur ends at x=4) →
-    each name just right of its tip dot. Likely cause: names rendered through the
-    y-axis tick callback on position ''right''.'
-  - 'VQ-05 (both): the longest tip labels (Common Marmoset, Bornean Orangutan) end
-    about 16 px from the right canvas edge against about 80 px elsewhere → at least
-    about 60 px (+45 px). Likely cause: the right-hand label column with no right
-    layout padding.'
-  - 'Suggestion: emphasize one lineage, for example the human branch, as a single
-    focal point.'
-  - 'Suggestion: mark the data tree with a column-0 // Data block ending in const
-    data, so the file adapts to a user''s data.'
+  - 'DQ-03 (both): branch lengths of 2-5 substitutions per site (tips at 4-6.5) are
+    implausible for primate mitochondrial DNA, where root-to-tip distances are well
+    under 1 → rescale the lengths to about 0.01-0.3 per branch, or keep the values
+    and label the axis in a unit that fits them. Likely cause: the LENGTH values in
+    the data table paired with the ''substitutions per site'' label.'
+  - 'Suggestion: a slightly lighter weight for the dotted leaders in the dark render
+    would keep them further behind the branches.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1.
-      Chrome: Title in mandated format, italic inkSoft subtitle, x axis 'Relative evolutionary distance' with ticks 0-7, subtle vertical gridlines, bottom legend with four clade dots and dark labels. All readable.
-      Data: Rectangular phylogram of 12 primates; Strepsirrhini #009E73, Platyrrhini lavender, Cercopithecidae blue, Hominidae ochre, backbone/Tarsier/Gibbon in dark inkSoft. Tip names in a right-hand column colored by clade, the longest ending about 16 px from the right edge.
+      Background: warm off-white #FAF8F1.
+      Chrome: title 'tree-phylogenetic · javascript · chartjs · anyplot.ai' in dark ink, italic inkSoft subtitle, x axis 'Branch length (substitutions per site)' with ticks 0-7, subtle vertical grid, bottom legend with four clade dots and dark labels. All readable.
+      Data: rectangular phylogram of 12 primates; Strepsirrhini #009E73, Platyrrhini lavender, Cercopithecidae blue, Hominidae ochre, backbone/Tarsier/Gibbon in dark inkSoft. Tip dots at true depths, colored dotted leaders run to clade-colored names in a right-hand column.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17.
-      Chrome: Title, subtitle, axis title, ticks and tip names in light ink, but the four legend labels are black on the near-black surface and cannot be read.
-      Data: Clade colors identical to the light render; backbone flips to light grey.
-      Legibility verdict: FAIL - legend text dark-on-dark
+      Background: warm near-black #1A1A17.
+      Chrome: title, subtitle, axis title, ticks, tip names and legend labels in light ink; no dark-on-dark text.
+      Data: clade colors identical to the light render; backbone flips to light grey.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 18
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 0
+        score: 8
         max: 8
-        passed: false
-        comment: 'Dark render: the four legend labels are drawn black on #1A1A17 and
-          cannot be read (defect line)'
+        passed: true
+        comment: Title 22, ticks and tip names 14, axis title 16 (CSS px at 2x); all
+          readable in both themes, legend text in ink in dark
       - id: VQ-02
         name: No Overlap
         score: 6
@@ -74,36 +67,37 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 5 px tip dots and 2.5–3 px branches; legend dots visible and matching
-          in both themes
+        comment: 2.5-3 px branches, 5 px outlined tip dots, thin dotted leaders clearly
+          secondary; legend dots match
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Four well-separated Imprint hues, redundantly encoded by label color
+        comment: Four well-separated Imprint hues, clade also given by label color
+          and legend
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: Longest tip labels end about 16 px from the right canvas edge (defect
-          line)
+        passed: true
+        comment: Tree fills the plot area; tip names end with a comfortable right
+          margin
       - id: VQ-06
         name: Axis Labels & Title
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: x axis 'Relative evolutionary distance' names no unit (defect line)
+        passed: true
+        comment: '''Branch length (substitutions per site)'' names the unit'
       - id: VQ-07
         name: Palette Compliance
-        score: 0
+        score: 2
         max: 2
-        passed: false
-        comment: Data colors correct, but dark-render legend text is wrong-theme chrome
-          (defect line)
+        passed: true
+        comment: 'Clades in Imprint order starting with #009E73; neutral inkSoft backbone;
+          backgrounds #FAF8F1/#1A1A17'
     design_excellence:
-      score: 11
+      score: 12
       max: 20
       items:
       - id: DE-01
@@ -111,24 +105,24 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Above baseline: tip labels tinted in their clade color, italic inkSoft
-          subtitle hierarchy'
+        comment: Tip names tinted in their clade color; italic inkSoft subtitle under
+          a medium-weight title
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
         passed: true
-        comment: y grid and border removed, tip dots outlined in the page color, heavier
-          tip branches; label column far from the tips limits refinement
+        comment: Colored dotted leaders tie each tip to its name; tip dots outlined
+          in the page color; y grid and border removed, heavier tip branches
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: Neutral backbone lets the four colored clades stand out as focal
-          groups
+        comment: Neutral backbone lets the four colored families stand out as the
+          focal groups
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -139,17 +133,19 @@ review:
         comment: Rectangular phylogram with right-angled branches
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: 'C1, C2, C5 present; C3 partly met: tip names in a right-hand column,
-          not at each branch end (defect line)'
+        passed: true
+        comment: C1 proportional lengths, C2 rectangular layout, C3 every tip named
+          with a leader from its branch end, C4 labeled branch-length axis with unit,
+          C5 clade colors with legend
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: x = cumulative branch length, y = leaf order; lengths never equalized
+        comment: x = cumulative branch length, y = leaf order; lengths never equalized,
+          leaders dotted and thinner
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -157,7 +153,7 @@ review:
         passed: true
         comment: Mandated title; legend entries are the clade names
     data_quality:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: DQ-01
@@ -165,20 +161,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Nested clades, unequal tip depths, highlighted clades
+        comment: Nested clades, unequal tip depths, a long tarsier branch, short internal
+          branches
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Real primate taxa, accepted topology, neutral subject
+        comment: Real primate taxa with the accepted topology; neutral subject
       - id: DQ-03
         name: Appropriate Scale
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: No check values; checked the topology and that relative distances
-          0–6.5 are internally consistent
+        passed: false
+        comment: Topology checked; branch lengths of 2-5 substitutions per site are
+          implausible for primate mtDNA (defect line)
     code_quality:
       score: 10
       max: 10
@@ -188,25 +185,25 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top to bottom; layout and collect are short recursive layout helpers
+        comment: Top to bottom; one short recursive layout helper
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Hard-coded deterministic tree
+        comment: Hard-coded deterministic table
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports beyond the Chart global
+        comment: Only the Chart global and tokens
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Nested tree literal and one recursive layout pass
+        comment: Flat node table turned into a tree with one Map; 192 lines
       - id: CQ-05
         name: Output & API
         score: 1
@@ -222,36 +219,28 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Library draws every branch as scatter datasets with showLine; scale
-          min/max/reverse/position idiomatic
+        comment: Chart.js draws every branch and leader as scatter datasets with showLine;
+          per-point pointRadius arrays; reversed linear y
       - id: LM-02
         name: Distinctive Features
         score: 3
         max: 5
         passed: true
-        comment: Scriptable tick color callback with afterBuildTicks turns a right-hand
-          y axis into colored tip labels; custom generateLabels legend
+        comment: afterBuildTicks plus scriptable tick color and callback turn a right-hand
+          y axis into clade-colored tip labels; custom generateLabels legend
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-5ee43a5243
-  last_kept:
-    pr: 22574
-    code: criterion_below
-    note: '#22574 was kept because it scored below the live version''s re-score on
-      these criteria: LM-02 2 < 3: Custom generateLabels legend with fontColor and
-      disabled onClick, built-in subtitle plugin; the tip-label plugin is a small
-      file-drawn extra and earns nothing. Do not score lower than the live version
-      on them.'
+  rendered_at: '2026-12-16T19:21:21Z'
 impl_tags:
   dependencies: []
   techniques:
-  - manual-ticks
   - custom-legend
+  - annotations
   patterns:
   - data-generation
   - iteration-over-groups
   dataprep:
-  - cumulative-sum
+  - hierarchical-layout
   styling:
   - publication-ready
-  - edge-highlighting
