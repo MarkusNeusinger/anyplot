@@ -1,47 +1,54 @@
 // anyplot.ai
 // contour-density: Density Contour Plot
-// Library: chartjs 4.4.7 | JavaScript 22.23.2
-// Quality: 84/100 | Created: 2026-09-04
+// Library: chartjs 4.6.1 | JavaScript 22.23.5
+// Quality: 88/100 | Updated: 2026-12-16
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data: reactor temperature vs. pressure readings, two operating modes ---
+// Seeded generator for the sample data (browser has no seeded RNG)
 let seed = 42;
-function lcg() {
+const lcg = () => {
   seed = (seed * 1103515245 + 12345) & 0x7fffffff;
   return seed / 0x7fffffff;
-}
-function gaussian() {
+};
+const gaussian = () => {
   const u1 = Math.max(lcg(), 1e-9);
   const u2 = lcg();
   return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
-}
+};
 
-const stableCount = 650;
-const highLoadCount = 450;
-const temperature = [];
-const pressure = [];
-for (let i = 0; i < stableCount; i++) {
-  temperature.push(72 + gaussian() * 3.2); // stable operation
-  pressure.push(4.2 + gaussian() * 0.55);
-}
-for (let i = 0; i < highLoadCount; i++) {
-  temperature.push(85 + gaussian() * 3.8); // high-load operation
-  pressure.push(6.1 + gaussian() * 0.65);
-}
+// Columns: set these to your data's column names
+const TEMPERATURE = "Reactor Temperature (°C)"; // role: x
+const PRESSURE = "Reactor Pressure (bar)"; // role: y
+const MODE = "Operating mode"; // optional label column: one named cluster per value
 
-// Cluster centroids (sample means), used to place the operating-mode labels.
+// Data: reactor temperature vs. pressure readings, two operating modes
+const stable = Array.from({ length: 650 }, () => ({
+  [TEMPERATURE]: 72 + gaussian() * 3.2,
+  [PRESSURE]: 4.2 + gaussian() * 0.55,
+  [MODE]: "Stable operation",
+}));
+const highLoad = Array.from({ length: 450 }, () => ({
+  [TEMPERATURE]: 85 + gaussian() * 3.8,
+  [PRESSURE]: 6.1 + gaussian() * 0.65,
+  [MODE]: "High-load operation",
+}));
+const data = stable.concat(highLoad);
+
+// Plot: reads only data and the constants above
+const rows = data.filter((d) => d[TEMPERATURE] != null && d[PRESSURE] != null);
+const temperature = rows.map((d) => d[TEMPERATURE]);
+const pressure = rows.map((d) => d[PRESSURE]);
+const modes = [...new Set(rows.map((d) => d[MODE]))];
+
+// Cluster centroids (group means), used to place the operating-mode labels.
 const mean = (arr) => arr.reduce((s, v) => s + v, 0) / arr.length;
-const stableCentroid = {
-  x: mean(temperature.slice(0, stableCount)),
-  y: mean(pressure.slice(0, stableCount)),
-};
-const highLoadCentroid = {
-  x: mean(temperature.slice(stableCount)),
-  y: mean(pressure.slice(stableCount)),
-};
+const centroids = modes.map((mode) => {
+  const members = rows.filter((d) => d[MODE] === mode);
+  return { text: mode, x: mean(members.map((d) => d[TEMPERATURE])), y: mean(members.map((d) => d[PRESSURE])) };
+});
 
-// --- Kernel density estimate on a grid --------------------------------------
+// Kernel density estimate on a grid
 const xMin = Math.min(...temperature) - 3;
 const xMax = Math.max(...temperature) + 3;
 const yMin = Math.min(...pressure) - 0.5;
@@ -68,9 +75,7 @@ for (let j = 0; j < ny; j++) {
 }
 const maxDensity = Math.max(...grid.map((row) => Math.max(...row)));
 
-// =============================================================================
-// Marching-squares geometry helpers (extract iso-density line segments)
-// =============================================================================
+// Marching-squares helpers (extract iso-density line segments)
 function edgeInterp(level, va, pa, vb, pb) {
   const denom = vb - va;
   const frac = denom === 0 ? 0.5 : (level - va) / denom;
@@ -151,32 +156,28 @@ function marchingSquares(level) {
   }
   return segments;
 }
-// =============================================================================
 
-// --- Sequential Imprint gradient (imprint_seq) for the density levels ------
-function hexToRgb(hex) {
-  const n = parseInt(hex.slice(1), 16);
-  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
-}
-function lerpColor(hex1, hex2, frac) {
-  const [r1, g1, b1] = hexToRgb(hex1);
-  const [r2, g2, b2] = hexToRgb(hex2);
-  const r = Math.round(r1 + (r2 - r1) * frac);
-  const g = Math.round(g1 + (g2 - g1) * frac);
-  const b = Math.round(b1 + (b2 - b1) * frac);
-  return `rgb(${r}, ${g}, ${b})`;
-}
+// Color at v (0..1) along the theme's imprint_seq marks stops, blended linearly in sRGB
+const rampAt = (stops, v) => {
+  const x = Math.min(1, Math.max(0, v));
+  const i = Math.max(1, stops.findIndex(([p]) => p >= x));
+  const [[p0, c0], [p1, c1]] = [stops[i - 1], stops[i]];
+  const f = (x - p0) / (p1 - p0);
+  const ch = (c, k) => parseInt(c.slice(1 + 2 * k, 3 + 2 * k), 16);
+  return "#" + [0, 1, 2].map((k) => Math.round(ch(c0, k) + (ch(c1, k) - ch(c0, k)) * f).toString(16).padStart(2, "0")).join("");
+};
 
 const levelFractions = [0.12, 0.3, 0.5, 0.7, 0.88];
-const contourDatasets = levelFractions.map((frac) => {
-  const segments = marchingSquares(frac * maxDensity);
+const outerSegments = marchingSquares(levelFractions[0] * maxDensity);
+const contourDatasets = levelFractions.map((frac, k) => {
+  const segments = k === 0 ? outerSegments : marchingSquares(frac * maxDensity);
   const points = [];
   segments.forEach(([p1, p2]) => points.push(p1, p2, { x: NaN, y: NaN }));
   return {
     type: "line",
     label: `${Math.round(frac * 100)}% density`,
     data: points,
-    borderColor: lerpColor(t.seq[0], t.seq[1], frac),
+    borderColor: rampAt(t.seqMarks, k / (levelFractions.length - 1)),
     borderWidth: 2.5,
     pointRadius: 0,
     fill: false,
@@ -185,44 +186,41 @@ const contourDatasets = levelFractions.map((frac) => {
   };
 });
 
+// Each label sits just above the outermost contour near its cluster, clear of every ring.
+const labelAnchors = centroids.map((c) => {
+  const near = outerSegments.flat().filter((p) => Math.abs(p.x - c.x) <= hx);
+  return { text: c.text, x: c.x, y: near.length ? Math.max(...near.map((p) => p.y)) : c.y };
+});
+
 const rawReadings = {
   type: "scatter",
   label: "Process readings",
-  data: temperature.map((value, i) => ({ x: value, y: pressure[i] })),
+  data: rows.map((d) => ({ x: d[TEMPERATURE], y: d[PRESSURE] })),
   backgroundColor: `${t.inkSoft}59`,
   borderWidth: 0,
   pointRadius: 2.5,
 };
 
-// --- Custom plugin: name the two operating-mode clusters --------------------
-// Uses Chart.js's own public plugin hook (afterDatasetsDraw) — no external
-// annotation package, just the core Canvas 2D API drawn onto the chart ctx.
+// Custom plugin: name the operating-mode clusters (Chart.js afterDatasetsDraw hook)
 const clusterLabelPlugin = {
   id: "clusterLabels",
   afterDatasetsDraw(chart) {
     const { ctx, scales } = chart;
-    const labels = [
-      { text: "Stable operation", point: stableCentroid },
-      { text: "High-load operation", point: highLoadCentroid },
-    ];
     ctx.save();
-    ctx.font = "600 13px sans-serif";
+    ctx.font = "600 14px sans-serif";
     ctx.fillStyle = t.ink;
     ctx.textAlign = "center";
-    labels.forEach(({ text, point }) => {
-      const px = scales.x.getPixelForValue(point.x);
-      const py = scales.y.getPixelForValue(point.y) - 55;
-      ctx.fillText(text, px, py);
+    ctx.textBaseline = "bottom";
+    labelAnchors.forEach(({ text, x, y }) => {
+      ctx.fillText(text, scales.x.getPixelForValue(x), scales.y.getPixelForValue(y) - 12);
     });
     ctx.restore();
   },
 };
 
-// --- Mount -------------------------------------------------------------------
 const canvas = document.createElement("canvas");
 document.getElementById("container").appendChild(canvas);
 
-// --- Chart ---------------------------------------------------------------------
 new Chart(canvas, {
   type: "scatter",
   data: { datasets: [rawReadings, ...contourDatasets] },
@@ -240,7 +238,7 @@ new Chart(canvas, {
       },
       subtitle: {
         display: true,
-        text: "Contours light green → blue as point density rises",
+        text: "Inner rings and the end of the color ramp mark higher point density",
         color: t.inkSoft,
         font: { size: 14 },
         padding: { bottom: 12 },
@@ -250,23 +248,23 @@ new Chart(canvas, {
         position: "right",
         labels: {
           color: t.inkSoft,
-          font: { size: 12 },
+          font: { size: 14 },
           boxWidth: 20,
           boxHeight: 3,
-          filter: (item, data) => data.datasets[item.datasetIndex].type === "line",
+          filter: (item, chartData) => chartData.datasets[item.datasetIndex].type === "line",
         },
       },
     },
     scales: {
       x: {
         type: "linear",
-        title: { display: true, text: "Reactor Temperature (°C)", color: t.ink, font: { size: 16 } },
+        title: { display: true, text: TEMPERATURE, color: t.ink, font: { size: 16 } },
         ticks: { color: t.inkSoft, font: { size: 14 } },
         grid: { color: t.grid },
       },
       y: {
         type: "linear",
-        title: { display: true, text: "Reactor Pressure (bar)", color: t.ink, font: { size: 16 } },
+        title: { display: true, text: PRESSURE, color: t.ink, font: { size: 16 } },
         ticks: { color: t.inkSoft, font: { size: 14 } },
         grid: { color: t.grid },
       },
