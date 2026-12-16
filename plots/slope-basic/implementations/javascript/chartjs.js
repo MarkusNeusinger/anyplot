@@ -1,27 +1,38 @@
 // anyplot.ai
 // slope-basic: Basic Slope Chart (Slopegraph)
-// Library: chartjs 4.4.7 | JavaScript 22.23.1
-// Quality: 75/100 | Created: 2026-07-25
+// Library: chartjs 4.6.1 | JavaScript 22.23.5
+// Quality: 86/100 | Updated: 2026-12-16
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic) ----------------------------------------
-// Reading tutoring program: student scores (out of 100) before and after.
-const students = [
-  "Ava", "Liam", "Sophia", "Mason", "Isabella",
-  "Ethan", "Mia", "Noah", "Amelia", "Lucas",
+// Columns: set these to your data's column names
+const ENTITY = "Student"; // role: entity
+const START = "Pre-Test"; // role: value_start
+const END = "Post-Test"; // role: value_end
+
+// Data: reading tutoring program, student scores (out of 100) before and after
+const data = [
+  { [ENTITY]: "Ava", [START]: 62, [END]: 78 },
+  { [ENTITY]: "Liam", [START]: 58, [END]: 65 },
+  { [ENTITY]: "Sophia", [START]: 71, [END]: 74 },
+  { [ENTITY]: "Mason", [START]: 45, [END]: 52 },
+  { [ENTITY]: "Isabella", [START]: 80, [END]: 88 },
+  { [ENTITY]: "Ethan", [START]: 55, [END]: 70 },
+  { [ENTITY]: "Mia", [START]: 67, [END]: 66 },
+  { [ENTITY]: "Noah", [START]: 73, [END]: 90 },
+  { [ENTITY]: "Amelia", [START]: 49, [END]: 61 },
+  { [ENTITY]: "Lucas", [START]: 61, [END]: 59 },
 ];
-const preTest = [62, 58, 71, 45, 80, 55, 67, 73, 49, 61];
-const postTest = [78, 65, 74, 52, 88, 70, 66, 90, 61, 59];
 
-const INCREASE = t.palette[0]; // #009E73 brand green — up/gain (semantic exception)
-const DECREASE = "#AE3030"; // matte red — down/loss (semantic anchor, slot 5)
+// Plot: reads only data and the constants above
+const INCREASE = t.palette[0]; // Imprint #009E73, gain (semantic exception)
+const DECREASE = "#AE3030"; // Imprint matte red, loss (semantic anchor)
 
-const datasets = students.map((name, i) => {
-  const color = postTest[i] >= preTest[i] ? INCREASE : DECREASE;
+const datasets = data.map((d) => {
+  const color = d[END] >= d[START] ? INCREASE : DECREASE;
   return {
-    label: name,
-    data: [preTest[i], postTest[i]],
+    label: d[ENTITY],
+    data: [d[START], d[END]],
     borderColor: color,
     backgroundColor: color,
     pointBackgroundColor: color,
@@ -33,13 +44,15 @@ const datasets = students.map((name, i) => {
   };
 });
 
-// --- Mount -------------------------------------------------------------------
+// Small headroom so the extreme ends clear the plot border and the tick labels
+const values = data.flatMap((d) => [d[START], d[END]]).filter((v) => v != null);
+const yMin = Math.min(...values) - 2;
+const yMax = Math.max(...values) + 2;
+
 const canvas = document.createElement("canvas");
 document.getElementById("container").appendChild(canvas);
 
-// --- Endpoint label plugin (native Chart.js plugin API, no external deps) ---
-// Draws entity name + value at both ends of each line, matching the spec's
-// "labels at both endpoints" requirement while keeping the legend uncluttered.
+// Endpoint label plugin: entity name + value at both ends of each line
 const endpointLabels = {
   id: "slopeEndpointLabels",
   afterDatasetsDraw(chart) {
@@ -62,11 +75,10 @@ const endpointLabels = {
 };
 Chart.register(endpointLabels);
 
-// --- Chart ---------------------------------------------------------------
 new Chart(canvas, {
   type: "line",
   data: {
-    labels: ["Pre-Test", "Post-Test"],
+    labels: [START, END],
     datasets,
   },
   options: {
@@ -88,8 +100,8 @@ new Chart(canvas, {
           color: t.ink,
           font: { size: 16 },
           generateLabels: () => [
-            { text: "Increase", fillStyle: INCREASE, strokeStyle: INCREASE, lineWidth: 0 },
-            { text: "Decrease", fillStyle: DECREASE, strokeStyle: DECREASE, lineWidth: 0 },
+            { text: "Increase", fontColor: t.ink, fillStyle: INCREASE, strokeStyle: INCREASE, lineWidth: 0 },
+            { text: "Decrease", fontColor: t.ink, fillStyle: DECREASE, strokeStyle: DECREASE, lineWidth: 0 },
           ],
         },
         onClick: () => {},
@@ -106,6 +118,8 @@ new Chart(canvas, {
       },
       y: {
         display: false,
+        min: yMin,
+        max: yMax,
       },
     },
   },
