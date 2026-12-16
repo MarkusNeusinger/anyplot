@@ -1,7 +1,7 @@
 // anyplot.ai
 // line-annotated-events: Annotated Line Plot with Event Markers
 // Library: echarts 6.1.0 | JavaScript 22.23.5
-// Quality: 88/100 | Updated: 2026-12-16
+// Quality: pending | Updated: 2026-12-16
 
 const t = window.ANYPLOT_TOKENS;
 
