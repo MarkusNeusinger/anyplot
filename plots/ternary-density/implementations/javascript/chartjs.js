@@ -1,7 +1,7 @@
 // anyplot.ai
 // ternary-density: Ternary Density Plot
 // Library: chartjs 4.6.1 | JavaScript 22.23.5
-// Quality: 83/100 | Updated: 2026-12-16
+// Quality: 85/100 | Updated: 2026-12-16
 
 //# anyplot-orientation: square
 const t = window.ANYPLOT_TOKENS;
@@ -16,7 +16,8 @@ const PAD = 100; // symmetric layout padding (CSS px) that keeps the chart area 
 const MOUNT = 1200; // square mount side in CSS px (prompts/library/chartjs.md)
 const DIVISIONS = 280; // density grid resolution along each axis
 const BANDWIDTH = 0.05; // Gaussian kernel width in triangle units
-const DENSITY_FLOOR = 0.03; // cells below this share of the peak stay empty
+const DENSITY_FLOOR = 0.004; // cells below this share of the peak stay empty
+const FADE_END = 0.2; // share of the peak below which cells blend into the page, so the rim has no visible cut
 const GRID_LEVELS = [0.2, 0.4, 0.6, 0.8];
 
 // Data: sediment composition (sand / silt / clay), three facies, 1200 samples
@@ -82,7 +83,12 @@ const rampAt = (stops, v) => {
 const cellPx = (MOUNT - 2 * PAD) / DIVISIONS;
 const heatPoints = cells
   .filter((c) => c.density / maxDensity >= DENSITY_FLOOR)
-  .map((c) => ({ x: c.x, y: c.y, r: cellPx * 0.85, color: rampAt(t.seqFields, c.density / maxDensity) }));
+  .map((c) => {
+    const v = c.density / maxDensity;
+    // Low densities fade into the page color, so the rim dissolves instead of stepping
+    const color = rampAt([[0, t.pageBg], [1, rampAt(t.seqFields, v)]], Math.min(1, v / FADE_END));
+    return { x: c.x, y: c.y, r: cellPx * 0.85, color };
+  });
 
 // Ternary grid and edge ticks: each edge carries one component
 const gridSegments = [];
