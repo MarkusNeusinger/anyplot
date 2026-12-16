@@ -1,34 +1,67 @@
 // anyplot.ai
 // chord-basic: Basic Chord Diagram
-// Library: chartjs 4.4.7 | JavaScript 22.22.3
-// Quality: 79/100 | Created: 2026-06-17
+// Library: chartjs 4.6.1 | JavaScript 22.23.5
+// Quality: 80/100 | Updated: 2026-12-16
 //# anyplot-orientation: square
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data: migration flows between 6 continents (thousands/year) -----------
-// flow[i][j] = directed migration from entity i -> entity j. Diagonal is 0
-// (no self-flow). Bidirectional pairs differ, so each ribbon has two unequal
-// ends — exactly what a chord diagram reveals.
-const labels = ["Africa", "Asia", "Europe", "N. America", "S. America", "Oceania"];
-const flow = [
-  //  Af   As   Eu   NA   SA   Oc
-  [   0,  35,  92,  58,  11,   8],  // Africa
-  [  21,   0, 124, 138,  16,  46],  // Asia
-  [  27,  54,   0,  96,  31,  34],  // Europe
-  [  13,  41,  72,   0,  52,  11],  // N. America
-  [   9,  17,  66,  84,   0,   6],  // S. America
-  [   4,  29,  23,  15,   5,   0],  // Oceania
+// Columns: set these to your data's column names
+const SOURCE = "Origin";  // role: source
+const TARGET = "Destination";  // role: target
+const VALUE = "Migration (thousand/year)";  // role: value
+
+// Data: migration flows between 6 continents, one directed flow per row
+const data = [
+  { [SOURCE]: "Africa", [TARGET]: "Asia", [VALUE]: 35 },
+  { [SOURCE]: "Africa", [TARGET]: "Europe", [VALUE]: 92 },
+  { [SOURCE]: "Africa", [TARGET]: "N. America", [VALUE]: 58 },
+  { [SOURCE]: "Africa", [TARGET]: "S. America", [VALUE]: 11 },
+  { [SOURCE]: "Africa", [TARGET]: "Oceania", [VALUE]: 8 },
+  { [SOURCE]: "Asia", [TARGET]: "Africa", [VALUE]: 21 },
+  { [SOURCE]: "Asia", [TARGET]: "Europe", [VALUE]: 124 },
+  { [SOURCE]: "Asia", [TARGET]: "N. America", [VALUE]: 138 },
+  { [SOURCE]: "Asia", [TARGET]: "S. America", [VALUE]: 16 },
+  { [SOURCE]: "Asia", [TARGET]: "Oceania", [VALUE]: 46 },
+  { [SOURCE]: "Europe", [TARGET]: "Africa", [VALUE]: 27 },
+  { [SOURCE]: "Europe", [TARGET]: "Asia", [VALUE]: 54 },
+  { [SOURCE]: "Europe", [TARGET]: "N. America", [VALUE]: 96 },
+  { [SOURCE]: "Europe", [TARGET]: "S. America", [VALUE]: 31 },
+  { [SOURCE]: "Europe", [TARGET]: "Oceania", [VALUE]: 34 },
+  { [SOURCE]: "N. America", [TARGET]: "Africa", [VALUE]: 13 },
+  { [SOURCE]: "N. America", [TARGET]: "Asia", [VALUE]: 41 },
+  { [SOURCE]: "N. America", [TARGET]: "Europe", [VALUE]: 72 },
+  { [SOURCE]: "N. America", [TARGET]: "S. America", [VALUE]: 52 },
+  { [SOURCE]: "N. America", [TARGET]: "Oceania", [VALUE]: 11 },
+  { [SOURCE]: "S. America", [TARGET]: "Africa", [VALUE]: 9 },
+  { [SOURCE]: "S. America", [TARGET]: "Asia", [VALUE]: 17 },
+  { [SOURCE]: "S. America", [TARGET]: "Europe", [VALUE]: 66 },
+  { [SOURCE]: "S. America", [TARGET]: "N. America", [VALUE]: 84 },
+  { [SOURCE]: "S. America", [TARGET]: "Oceania", [VALUE]: 6 },
+  { [SOURCE]: "Oceania", [TARGET]: "Africa", [VALUE]: 4 },
+  { [SOURCE]: "Oceania", [TARGET]: "Asia", [VALUE]: 29 },
+  { [SOURCE]: "Oceania", [TARGET]: "Europe", [VALUE]: 23 },
+  { [SOURCE]: "Oceania", [TARGET]: "N. America", [VALUE]: 15 },
+  { [SOURCE]: "Oceania", [TARGET]: "S. America", [VALUE]: 5 },
 ];
+
+// Plot: reads only data and the constants above
+// Entities in order of appearance; flow[i][j] = directed flow from i to j.
+const labels = [...new Set(data.flatMap((d) => [d[SOURCE], d[TARGET]]))];
+const flow = labels.map((a) =>
+  labels.map((b) =>
+    data.filter((d) => d[SOURCE] === a && d[TARGET] === b).reduce((s, d) => s + (d[VALUE] ?? 0), 0)
+  )
+);
 
 // Each entity's arc length is proportional to its total outgoing flow, so the
 // doughnut arcs and the ribbon slots tile the same angular budget.
 const rowSum = flow.map((row) => row.reduce((a, b) => a + b, 0));
 
 // Each entity keeps a distinct Imprint colour (brand green leads at slot 0).
-const entityColors = labels.map((_, i) => t.palette[i % t.palette.length]);
+const entityColors = labels.map((_, i) => t.palette[i] ?? t.palette[i % t.palette.length]);
 
-// --- Theme-adaptive chrome -------------------------------------------------
+// Theme-adaptive chrome
 const PAGE_BG = t.pageBg;
 const INK = t.ink;
 
@@ -40,12 +73,11 @@ const hexToRgba = (hex, alpha) => {
   return `rgba(${r}, ${g}, ${b}, ${alpha})`;
 };
 
-// --- Chord ribbon plugin ---------------------------------------------------
 // Chart.js has no native chord type, but its core plugin API exposes the live
 // canvas + the doughnut's computed arc geometry. We anchor each flow ribbon to
 // the inner edge of the ring and bow it through the centre — ribbon end-width
 // is proportional to the flow value, drawn largest-first so thin flows stay on
-// top. No external library, no community plugin: pure Chart.js extensibility.
+// top. Entity names are written outside the ring at each arc's midpoint.
 const chordRibbons = {
   id: "chordRibbons",
   afterDatasetsDraw(chart) {
@@ -53,7 +85,7 @@ const chordRibbons = {
     if (!arcs.length) return;
 
     const { x: cx, y: cy } = arcs[0].getProps(["x", "y"], true);
-    const innerR = arcs[0].getProps(["innerRadius"], true).innerRadius;
+    const { innerRadius: innerR, outerRadius: outerR } = arcs[0].getProps(["innerRadius", "outerRadius"], true);
     const n = labels.length;
 
     // Angular interval [a0, a1] of every ordered slot (i -> j) inside arc i.
@@ -106,15 +138,28 @@ const chordRibbons = {
       ctx.strokeStyle = hexToRgba(entityColors[dominant], 0.9);
       ctx.stroke();
     }
+
+    // Entity names just outside the ring, anchored away from the circle.
+    ctx.fillStyle = INK;
+    ctx.font = "600 20px sans-serif";
+    arcs.forEach((arc, i) => {
+      const { startAngle, endAngle } = arc.getProps(["startAngle", "endAngle"], true);
+      const mid = (startAngle + endAngle) / 2;
+      const [lx, ly] = pointAt(mid, outerR + 14);
+      const c = Math.cos(mid);
+      const s = Math.sin(mid);
+      ctx.textAlign = c > 0.25 ? "left" : c < -0.25 ? "right" : "center";
+      ctx.textBaseline = s > 0.6 ? "top" : s < -0.6 ? "bottom" : "middle";
+      ctx.fillText(labels[i], lx, ly);
+    });
     ctx.restore();
   },
 };
 
-// --- Mount -----------------------------------------------------------------
 const canvas = document.createElement("canvas");
 document.getElementById("container").appendChild(canvas);
 
-// --- Chart: doughnut ring of entities + chord ribbon plugin ----------------
+// Doughnut ring of entities + chord ribbon plugin
 new Chart(canvas, {
   type: "doughnut",
   data: {
@@ -135,25 +180,16 @@ new Chart(canvas, {
     maintainAspectRatio: false,
     animation: false,
     cutout: "84%",
-    layout: { padding: 28 },
+    layout: { padding: { left: 120, right: 120, top: 40, bottom: 44 } },
     plugins: {
       title: {
         display: true,
         text: "chord-basic · javascript · chartjs · anyplot.ai",
         color: INK,
         font: { size: 22, weight: "600" },
-        padding: { top: 4, bottom: 18 },
+        padding: { top: 4, bottom: 8 },
       },
-      legend: {
-        position: "bottom",
-        labels: {
-          color: INK,
-          font: { size: 16 },
-          padding: 18,
-          boxWidth: 16,
-          boxHeight: 16,
-        },
-      },
+      legend: { display: false },
       tooltip: {
         callbacks: {
           label: (item) => `${item.label}: ${item.parsed} k outgoing`,
