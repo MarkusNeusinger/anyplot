@@ -1,17 +1,29 @@
 // anyplot.ai
 // gauge-basic: Basic Gauge Chart
-// Library: d3 7.9.0 | JavaScript 22.23.1
-// Quality: 85/100 | Created: 2026-06-30
+// Library: d3 7.9.2 | JavaScript 22.23.5
+// Quality: 87/100 | Updated: 2026-12-16
 //# anyplot-orientation: square
 
 const t = window.ANYPLOT_TOKENS;
 const { width, height } = window.ANYPLOT_SIZE;
 
-// Project completion: 68% — just entered the "Ahead" zone
-const value = 68;
-const minValue = 0;
-const maxValue = 100;
-const thresholds = [33, 67];
+// Columns: set these to your data's column names
+const METRIC = "Metric"; // role: extra
+const VALUE = "Value"; // role: value
+const MIN_VALUE = "Min value"; // role: min_value
+const MAX_VALUE = "Max value"; // role: max_value
+const THRESHOLDS = ["Threshold 1", "Threshold 2"]; // role: threshold_
+
+// Data: replace this block with your own record. Project completion: 68% just entered the "Ahead" zone
+const data = [{ [METRIC]: "Project Completion", [VALUE]: 68, [MIN_VALUE]: 0, [MAX_VALUE]: 100, [THRESHOLDS[0]]: 33, [THRESHOLDS[1]]: 67 }];
+
+// Plot: reads only data and the constants above
+const row = data[0];
+const metric = row[METRIC];
+const value = row[VALUE];
+const minValue = row[MIN_VALUE];
+const maxValue = row[MAX_VALUE];
+const thresholds = THRESHOLDS.map((c) => row[c]).filter((v) => v != null);
 
 // Geometry
 const cx = width / 2;
@@ -29,11 +41,13 @@ const angleScale = d3.scaleLinear()
   .range([startAngle, endAngle]);
 
 // Zones use Imprint semantic tokens: matte red / amber / brand green
-const zones = [
-  { start: minValue, end: thresholds[0], color: t.palette[4] },
-  { start: thresholds[0], end: thresholds[1], color: t.amber },
-  { start: thresholds[1], end: maxValue, color: t.palette[0] },
-];
+const zoneColors = [t.palette[4], t.amber, t.palette[0]];
+const bounds = [minValue, ...thresholds, maxValue];
+const zones = bounds.slice(0, -1).map((start, i) => ({
+  start,
+  end: bounds[i + 1],
+  color: zoneColors[Math.min(i, zoneColors.length - 1)],
+}));
 
 const arcGen = d3.arc().innerRadius(innerR).outerRadius(outerR);
 
@@ -52,8 +66,7 @@ zones.forEach(zone => {
       startAngle: angleScale(zone.start),
       endAngle: angleScale(zone.end),
     }))
-    .attr("fill", zone.color)
-    .attr("opacity", 0.9);
+    .attr("fill", zone.color);
 });
 
 // Outer ring guide
@@ -70,7 +83,7 @@ g.append("path")
   .attr("fill", t.pageBg);
 
 // Tick marks and percentage labels
-[0, 25, 50, 75, 100].forEach(v => {
+d3.range(5).map(i => minValue + (i * (maxValue - minValue)) / 4).forEach(v => {
   const a = angleScale(v);
   const sa = Math.sin(a);
   const ca = Math.cos(a);
@@ -103,9 +116,11 @@ const tipY = -nca * needleLen;
 const bx = nca * halfBase;
 const by = nsa * halfBase;
 
-g.append("path")
-  .attr("d", `M ${bx},${by} L ${tipX},${tipY} L ${-bx},${-by} Z`)
-  .attr("fill", t.ink);
+if (value != null) {
+  g.append("path")
+    .attr("d", `M ${bx},${by} L ${tipX},${tipY} L ${-bx},${-by} Z`)
+    .attr("fill", t.ink);
+}
 
 // Pivot circles
 g.append("circle").attr("r", 22).attr("fill", t.ink);
@@ -119,7 +134,7 @@ svg.append("text")
   .attr("fill", t.ink)
   .style("font-size", "88px")
   .style("font-weight", "700")
-  .text(`${value}%`);
+  .text(value != null ? `${value}%` : "–");
 
 // Metric label
 svg.append("text")
@@ -129,29 +144,39 @@ svg.append("text")
   .attr("fill", t.inkSoft)
   .style("font-size", "30px")
   .style("font-weight", "500")
-  .text("Project Completion");
+  .text(metric);
 
 // Zone legend
-const legendDefs = [
-  { color: t.palette[4], label: "Behind (<33%)" },
-  { color: t.amber, label: "On Track (33–67%)" },
-  { color: t.palette[0], label: "Ahead (>67%)" },
-];
-const lItemW = 230;
-const lStartX = cx - (lItemW * (legendDefs.length - 1)) / 2;
+const fmt = d3.format("~g");
+const zoneNames = ["Behind", "On Track", "Ahead"];
+const legendDefs = zones.map((z, i) => ({
+  color: z.color,
+  label:
+    i === 0 ? `${zoneNames[0]} (<${fmt(z.end)}%)`
+    : i === zones.length - 1 ? `${zoneNames[Math.min(i, 2)]} (>${fmt(z.start)}%)`
+    : `${zoneNames[Math.min(i, 2)]} (${fmt(z.start)}–${fmt(z.end)}%)`,
+}));
 const lY = cy + 312;
+const dotR = 11;
+const dotGap = 9;
+const itemGap = 56;
 
-legendDefs.forEach((item, i) => {
-  const lx = lStartX + i * lItemW;
-  svg.append("circle")
-    .attr("cx", lx).attr("cy", lY)
-    .attr("r", 11).attr("fill", item.color);
-  svg.append("text")
-    .attr("x", lx + 20).attr("y", lY)
+// Draw the labels first to measure them, then center the whole group
+const legendItems = legendDefs.map((item) => {
+  const label = svg.append("text")
+    .attr("y", lY)
     .attr("dominant-baseline", "middle")
     .attr("fill", t.inkSoft)
     .style("font-size", "22px")
     .text(item.label);
+  const dot = svg.append("circle").attr("cy", lY).attr("r", dotR).attr("fill", item.color);
+  return { dot, label, w: 2 * dotR + dotGap + label.node().getComputedTextLength() };
+});
+let lx = cx - (d3.sum(legendItems, (it) => it.w) + itemGap * (legendItems.length - 1)) / 2;
+legendItems.forEach((it) => {
+  it.dot.attr("cx", lx + dotR);
+  it.label.attr("x", lx + 2 * dotR + dotGap);
+  lx += it.w + itemGap;
 });
 
 // Title
