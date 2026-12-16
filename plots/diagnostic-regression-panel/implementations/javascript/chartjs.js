@@ -209,7 +209,17 @@ function labelPlugin(getPoints) {
       ctx.fillStyle = t.ink;
       ctx.textAlign = "left";
       ctx.textBaseline = "middle";
-      getPoints().forEach(({ x, y, label }) => {
+      // Sample every overlay line (zero line, smoothers, contours) so a point label can keep clear of it
+      const linePts = [];
+      chart.data.datasets.forEach((ds, di) => {
+        if (di === 0) return;
+        const els = chart.getDatasetMeta(di).data;
+        for (let k = 0; k < els.length - 1; k++) {
+          const steps = Math.max(1, Math.ceil(Math.hypot(els[k + 1].x - els[k].x, els[k + 1].y - els[k].y) / 4));
+          for (let s = 0; s <= steps; s++) linePts.push({ x: els[k].x + ((els[k + 1].x - els[k].x) * s) / steps, y: els[k].y + ((els[k + 1].y - els[k].y) * s) / steps });
+        }
+      });
+      getPoints().forEach(({ x, y, label, onLine }) => {
         const px = scales.x.getPixelForValue(x);
         const py = scales.y.getPixelForValue(y);
         const w = ctx.measureText(label).width;
@@ -220,7 +230,13 @@ function labelPlugin(getPoints) {
         const inside = (b) => b.left >= chartArea.left && b.right <= chartArea.right && b.top >= chartArea.top && b.bottom <= chartArea.bottom;
         const hitsMark = (b) => marks.some((m) => m.x > b.left - 8 && m.x < b.right + 8 && m.y > b.top - 8 && m.y < b.bottom + 8);
         const hitsLabel = (b) => placed.some((q) => b.left < q.right + 4 && b.right > q.left - 4 && b.top < q.bottom + 2 && b.bottom > q.top - 2);
-        const box = boxes.find((b) => inside(b) && !hitsMark(b) && !hitsLabel(b)) || boxes.find((b) => inside(b) && !hitsLabel(b)) || boxes[0];
+        const hitsLine = (b) => !onLine && linePts.some((m) => m.x > b.left - 5 && m.x < b.right + 5 && m.y > b.top - 5 && m.y < b.bottom + 5);
+        const box =
+          boxes.find((b) => inside(b) && !hitsMark(b) && !hitsLine(b) && !hitsLabel(b)) ||
+          boxes.find((b) => inside(b) && !hitsLine(b) && !hitsLabel(b)) ||
+          boxes.find((b) => inside(b) && !hitsMark(b) && !hitsLabel(b)) ||
+          boxes.find((b) => inside(b) && !hitsLabel(b)) ||
+          boxes[0];
         placed.push(box);
         ctx.fillText(label, box.left, (box.top + box.bottom) / 2);
       });
@@ -364,8 +380,8 @@ new Chart(addCanvas(), {
       const mid10 = cook10.pos[Math.floor(cook10.pos.length * 0.6)];
       return [
         ...topInfluential.map((i) => ({ x: leverageV[i], y: stdV[i], label: `#${i}` })),
-        { x: mid05.x, y: mid05.y, label: "D=0.5" },
-        { x: mid10.x, y: mid10.y, label: "D=1.0" },
+        { x: mid05.x, y: mid05.y, label: "D=0.5", onLine: true },
+        { x: mid10.x, y: mid10.y, label: "D=1.0", onLine: true },
       ];
     }),
   ],
