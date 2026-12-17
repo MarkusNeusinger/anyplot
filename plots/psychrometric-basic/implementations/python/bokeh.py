@@ -1,7 +1,7 @@
 """ anyplot.ai
 psychrometric-basic: Psychrometric Chart for HVAC
-Library: bokeh 3.9.1 | Python 3.13.13
-Quality: 92/100 | Updated: 2026-06-16
+Library: bokeh 3.10.2 | Python 3.14.10
+Quality: 77/100 | Updated: 2026-12-17
 """
 
 import base64
@@ -282,7 +282,7 @@ p.add_layout(
         x_offset=-90,
         y_offset=22,
         background_fill_color=ELEVATED_BG,
-        background_fill_alpha=0.85,
+        background_fill_alpha=1.0,
     )
 )
 
@@ -344,6 +344,14 @@ for arg in (
 driver = webdriver.Chrome(options=opts)
 driver.set_window_size(W, H)
 driver.get(f"file://{Path(f'plot-{THEME}.html').resolve()}")
+# Pin the viewport and paint the page in the theme's page color, so the anti-aliased
+# canvas edge shows no light line along the top and left of the PNG.
+driver.execute_cdp_cmd(
+    "Emulation.setDeviceMetricsOverride", {"width": W, "height": H, "deviceScaleFactor": 1, "mobile": False}
+)
+driver.execute_script(
+    "document.documentElement.style.background = arguments[0]; document.body.style.background = arguments[0];", PAGE_BG
+)
 time.sleep(3)
 # CDP screenshot with an explicit clip: `driver.save_screenshot` only captures the
 # visible viewport, which is ~140px shorter than the window in headless Chrome and
