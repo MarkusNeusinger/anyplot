@@ -65,9 +65,17 @@ Decisions this module takes where the design leaves room:
   `dataclasses`, `operator`, `bisect`, `heapq`, `numbers`, `cmath`) and
   `scipy.{fft, linalg, constants}` were admitted by the owner (2026-10-10) for FFTs and
   similar work; the walk behind them is at `COMMON_IMPORTS`, and the names it found are
-  banned below. Third-party plotting helpers (cartopy, qrcode, wordcloud,
-  matplotlib_venn, squarify, adjustText) stay banned: they are not in the agents image,
-  and admitting one is an owner decision, not a validator default. A `banned-import`
+  banned below. `contourpy` joined the plotnine, altair, pygal and bokeh profiles on
+  2026-12-17 (owner decision, `docs/decisions/2026-12-17-contourpy-joins-the-chat.md`),
+  whose catalogue files compute contour paths with it: a walk of contourpy 1.3.3 found
+  computation on numpy arrays alone (the generators, enums, converters and dechunkers; the
+  generator's threads are threads, not processes, and its private `_write_cache` prints to
+  stdout), except `contourpy.util`, whose test renderers `save` through matplotlib's
+  savefig or bokeh's `export_png` and `show` a window; `import contourpy` binds it, so it
+  is a denied import and banned on its module (`MODULE_ESCAPES`). Third-party plotting
+  helpers (cartopy, qrcode, wordcloud, matplotlib_venn, squarify, adjustText) stay banned:
+  they are not in the agents image, and admitting one is an owner decision, not a
+  validator default. A `banned-import`
   message names the module and what to use instead (`IMPORT_ALTERNATIVES`), and the
   finding carries a label of the path for the attribution log (`Finding.module`): its
   longest prefix in the closed vocabulary `LOGGED_MODULES`, else `?`. An import path
@@ -585,8 +593,16 @@ DENIED_IMPORTS: frozenset[str] = frozenset(
         "lets_plot.settings_utils",
         "lets_plot.frontend_context",
         "lets_plot.plot.geom_livemap_",
+        # contourpy (walk of 2026-12-17, contourpy 1.3.3): `util` holds the test renderers, whose `save` and `show`
+        # write any path through matplotlib's savefig or bokeh's `export_png` (a browser through Selenium) and open a
+        # window; `import contourpy` binds it, so it is banned on its module too (`MODULE_ESCAPES`).
+        "contourpy.util",
     }
 )
+# contourpy computes contour lines and filled regions as numpy arrays (matplotlib's own
+# contour engine); the catalogue's plotnine, altair, pygal and bokeh files import it to draw
+# contours their library has no geom for. Its public modules compute only; `util` is denied.
+_CONTOURPY = "contourpy"
 # The three toolkits ship with matplotlib and do no I/O. Third-party plotting helpers
 # (cartopy, qrcode, wordcloud, matplotlib_venn, squarify, adjustText) stay banned: they
 # are not installed in the agents image, and admitting one is an owner decision.
@@ -605,9 +621,9 @@ _MATPLOTLIB_STACK: frozenset[str] = frozenset(
 LIBRARY_IMPORTS: dict[str, frozenset[str]] = {
     "matplotlib": _MATPLOTLIB_STACK,
     "seaborn": _MATPLOTLIB_STACK | {"seaborn"},
-    "plotnine": _MATPLOTLIB_STACK | {"plotnine", "mizani"},
-    "altair": frozenset({"altair", "PIL.Image"}),
-    "pygal": frozenset({"pygal", "cairosvg"}),
+    "plotnine": _MATPLOTLIB_STACK | {"plotnine", "mizani", _CONTOURPY},
+    "altair": frozenset({"altair", "PIL.Image", _CONTOURPY}),
+    "pygal": frozenset({"pygal", "cairosvg", _CONTOURPY}),
     "letsplot": frozenset({"lets_plot"}),
     "plotly": frozenset(
         {
@@ -629,6 +645,7 @@ LIBRARY_IMPORTS: dict[str, frozenset[str]] = {
             "bokeh.colors",
             "bokeh.util.hex",
             "bokeh.embed.json_item",
+            _CONTOURPY,
         }
     ),
 }
@@ -1214,6 +1231,9 @@ MODULE_ESCAPES: frozenset[str] = frozenset(
         "bokeh.models.map_plots",
         "bokeh.models.tiles",
         "bokeh.plotting.gmap",
+        # contourpy: `util`, its renderers' package (`DENIED_IMPORTS`), which `import contourpy` binds as an attribute;
+        # `util` is a plausible name elsewhere (`bokeh.util.hex`, `pygal.util`).
+        "contourpy.util",
     }
 )
 """Escapes banned only on their own module, because the bare name is plausible data: `calendar.main`
@@ -1253,6 +1273,7 @@ IMPORT_ALTERNATIVES: dict[str, str] = {
     "plotnine.data": _DATA_FROM_DF,
     "altair.datasets": _DATA_FROM_DF,
     "lets_plot.geo_data": _DATA_FROM_DF,
+    "contourpy.util": "compute the paths with contourpy.contour_generator and draw them with the plotting library",
 }
 """What a `banned-import` repair line suggests instead, by module path or its longest known prefix."""
 DEFAULT_IMPORT_ALTERNATIVE = (
