@@ -680,6 +680,20 @@ class TestPalette:
         plot = PLOT.replace("values = IMPRINT_PALETTE", 'values = c("#123456", "#654321", "#abcdef")')
         assert by_class(check_r(r_source(head=head, plot=plot)), "palette")
 
+    @pytest.mark.parametrize(
+        ("aliases", "used"),
+        [
+            # `p` is the fixture's plot, so the aliases take other names
+            ("pal <- IMPRINT_PALETTE\n", False),
+            ("pal <- IMPRINT_PALETTE\nIMPRINT_PALETTE -> q\n", False),
+            ("pal <- IMPRINT_PALETTE\nq <- pal\nfirst <- q[1]\n", True),
+        ],
+    )
+    def test_an_alias_counts_only_when_it_is_read(self, aliases: str, used: bool) -> None:
+        plot = PLOT.replace("values = IMPRINT_PALETTE", 'values = c("#123456", "#654321", "#abcdef")')
+        findings = by_class(check_r(r_source(aliases, plot=plot)), "palette")
+        assert (findings == []) is used
+
     def test_a_count_of_the_palette_is_no_colour_use(self) -> None:
         plot = PLOT.replace("values = IMPRINT_PALETTE", 'values = c("#123456", "#654321", "#abcdef")')
         code = r_source("n_colors <- length(IMPRINT_PALETTE)\n", plot=plot)

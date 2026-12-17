@@ -723,6 +723,20 @@ class TestPalette:
     def test_names_the_catalogue_gives_a_ramp(self, name: str) -> None:
         assert is_ramp_name(name)
 
+    @pytest.mark.parametrize(
+        ("aliases", "used"),
+        [
+            ("p = IMPRINT\n", False),
+            ("p = IMPRINT\nq = p\n", False),
+            ("a, *rest = IMPRINT\n", False),
+            ("p = IMPRINT\nq = p\nfirst = q[0]\n", True),
+            ("a, *rest = IMPRINT\nfirst = rest[0]\n", True),
+        ],
+    )
+    def test_an_alias_counts_only_when_it_is_read(self, aliases: str, used: bool) -> None:
+        code = source(aliases, plot=PLOT.replace("IMPRINT[i]", '"#123456"'))
+        assert (found(check(code), "palette") == []) is used
+
     def test_a_count_of_the_palette_is_no_colour_use(self) -> None:
         code = source(plot=PLOT.replace("IMPRINT[i]", '"#123456"') + "n_colors = len(IMPRINT)\n")
         assert len(found(check(code), "palette")) == 1

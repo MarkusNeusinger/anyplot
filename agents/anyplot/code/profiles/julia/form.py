@@ -91,6 +91,7 @@ from core.adaptability import (
     STYLE_WORDS,
     Finding,
     Record,
+    alias_closure,
     is_ramp_name,
     missing_palette_finding,
     sample_findings,
@@ -3018,13 +3019,29 @@ def _is_end(src: Source, node: Node) -> bool:
 def _read_names(src: Source) -> set[str]:
     """The names the file reads for their colours: every identifier lookup but those on an assignment's left side
     (`const X = ...`, `const X::Vector{String} = ...`) and the lone argument of `length(...)`, which counts entries
-    and colours nothing."""
+    and colours nothing. An alias's right side (`p = IMPRINT_PALETTE`, `a, b = IMPRINT_PALETTE`) counts only when
+    one of its names does (`alias_closure`)."""
     targets = {
         node.id
         for visit in visits(src.root)
         if visit.node.type == "assignment" and jl_named(visit.node)
         for node in walk(jl_named(visit.node)[0])
     }
+    aliases: list[tuple[str, tuple[str, ...]]] = []
+    for visit in visits(src.root):
+        if visit.parent is not None and visit.parent.type in (
+            "argument_list",
+            "tuple_expression",
+            "macro_argument_list",
+        ):
+            continue  # a keyword argument or a named tuple's field passes the value on: a use
+        assignment = jl_assignment(src, visit.node)
+        if assignment is None or assignment.mutation or assignment.function or assignment.operator != "=":
+            continue
+        value = jl_unwrap(assignment.value)
+        if value.type == "identifier" and assignment.names:
+            aliases.append((src.text(value), assignment.names))
+            targets.add(value.id)
     reads: set[str] = set()
     for visit in visits(src.root):
         node, parent = visit.node, visit.parent
@@ -3041,7 +3058,7 @@ def _read_names(src: Source) -> set[str]:
             continue
         if jl_is_lookup(src, visit):
             reads.add(src.text(node))
-    return reads
+    return alias_closure(reads, aliases)
 
 
 def _is_literal_palette_slice_expr(src: Source, expr: Node) -> bool:

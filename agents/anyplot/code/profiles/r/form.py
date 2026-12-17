@@ -80,6 +80,7 @@ from core.adaptability import (
     STYLE_WORDS,
     Finding,
     Record,
+    alias_closure,
     is_ramp_name,
     missing_palette_finding,
     sample_findings,
@@ -1785,6 +1786,29 @@ def _check_literals(rsrc: _RSource, constants: Sequence[_Constant], sample: _Sam
 # rule 5: palette -----------------------------------------------------------------------------
 
 
+def _colour_reads(src: Source) -> set[str]:
+    """The names the file reads for their colours: every lookup but the lone argument of `length(...)` and an
+    alias's right side (`p <- IMPRINT_PALETTE`), which counts only when `p` does (`alias_closure`)."""
+    aliases: list[tuple[str, list[str]]] = []
+    skipped: set[int] = set()
+    for node in walk(src.root):
+        assignment = r_assignment(src, node)
+        if assignment is None:
+            continue
+        target, value = r_unwrap(assignment.target), r_unwrap(assignment.value)
+        name = r_identifier(src, value) if value.type == "identifier" else None
+        bound = r_identifier(src, target) if target.type == "identifier" else None
+        if name is not None and bound is not None:
+            aliases.append((name, [bound]))
+            skipped.add(value.id)
+    direct = {
+        src.text(visit.node)
+        for visit in visits(src.root)
+        if r_is_lookup(visit) and visit.node.id not in skipped and not _counted_only(src, visit.node)
+    }
+    return alias_closure(direct, aliases)
+
+
 def _counted_only(src: Source, node: Node) -> bool:
     """Whether an identifier is the whole argument of `length(...)`, which counts entries and colours nothing."""
     argument = node.parent
@@ -1831,11 +1855,7 @@ def _check_palette(rsrc: _RSource, color: DataRole | None) -> list[Finding]:
     role = color.name if color is not None else None
 
     if color is not None:
-        reads = {
-            src.text(visit.node)
-            for visit in visits(src.root)
-            if r_is_lookup(visit) and not _counted_only(src, visit.node)
-        }
+        reads = _colour_reads(src)
         palette_read = palette is not None and bool(reads & palette_names)
         if color.required and not palette_read and not any(is_ramp_name(name) for name in reads):
             observed, cause = missing_palette_finding(color.name, palette.name if palette is not None else None)

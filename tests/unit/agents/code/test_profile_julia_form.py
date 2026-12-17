@@ -900,10 +900,30 @@ class TestPaletteFailures:
         record = check_jl(jl_source("n_colors = length(IMPRINT_PALETTE)\n", plot=plot))
         assert any("never reads it" in f.observed for f in by_class(record, "palette"))
 
+    @pytest.mark.parametrize(
+        ("code", "reads"),
+        [
+            ("p = IMPRINT_PALETTE\n", set()),
+            ("const P = IMPRINT_PALETTE\nq = P\n", set()),
+            ("a, b = IMPRINT_PALETTE\n", set()),
+            ("p = IMPRINT_PALETTE\nx = p[1]\n", {"IMPRINT_PALETTE", "p"}),
+            ("a, b = IMPRINT_PALETTE\nx = b\ny = x[1]\n", {"IMPRINT_PALETTE", "b", "x"}),
+        ],
+    )
+    def test_an_alias_counts_only_when_it_is_read(self, code: str, reads: set[str]) -> None:
+        assert _read_names(Source(code, "julia")) == reads
+
+    def test_an_unused_alias_fails_the_rule(self) -> None:
+        plot = PLOT.replace("IMPRINT_PALETTE[group]", 'colorant"#123456"').replace(
+            "IMPRINT_PALETTE[i]", 'colorant"#123456"'
+        )
+        record = check_jl(jl_source("p = IMPRINT_PALETTE\n", plot=plot))
+        assert any("never reads it" in f.observed for f in by_class(record, "palette"))
+
     def test_a_typed_declaration_target_is_no_read(self) -> None:
         source = Source('const IMPRINT_PALETTE::Vector{String} = ["#009E73"]\nconst SEQ_MARKS = 1\n', "julia")
         assert _read_names(source) == set()
-        assert _read_names(Source("x = SEQ_MARKS\n", "julia")) == {"SEQ_MARKS"}
+        assert _read_names(Source("lines!(x; color = SEQ_MARKS)\n", "julia")) >= {"SEQ_MARKS"}
 
     def test_plain_hex_strings_and_missing_required_color_palette_and_no_color_role(self) -> None:
         plain_hex = "const IMPRINT_PALETTE = [" + ", ".join(f'"{c}"' for c in IMPRINT) + "]\n"

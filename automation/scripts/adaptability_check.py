@@ -502,6 +502,23 @@ def is_ramp_name(name: str) -> bool:
     return parts[0] in _RAMP_PREFIXES or any(part in _RAMP_SUFFIXES for part in parts)
 
 
+def alias_closure(direct: Iterable[str], aliases: Iterable[tuple[str, Sequence[str]]]) -> set[str]:
+    """The names read for their colours, with aliases followed: `direct` holds the names read anywhere but as the
+    whole right side of a plain assignment to names, and `aliases` the `(read name, target names)` pairs of those
+    assignments (`p = IMPRINT`, `a, b = IMPRINT`). A name read only through an alias counts when one of the
+    alias's targets counts, transitively: `p = IMPRINT` with `p` never read again reads nothing."""
+    used = set(direct)
+    pairs = list(aliases)
+    changed = True
+    while changed:
+        changed = False
+        for name, targets in pairs:
+            if name not in used and used.intersection(targets):
+                used.add(name)
+                changed = True
+    return used
+
+
 def missing_palette_finding(role: str, declared: str | None) -> tuple[str, str]:
     """Rule 5's observation and cause when a required colour role's marks take neither the palette nor a ramp.
 
@@ -2491,19 +2508,47 @@ def _palette(src: _Source) -> tuple[str, list[str], int] | None:
     return None
 
 
+def _plain_target_names(target: ast.expr) -> list[str] | None:
+    """The names a plain assignment target binds (`p`, `a, b`, `[a, *rest]`); None for a store into a value
+    (`x[0]`, `obj.attr`), which is a use of the right side, not an alias."""
+    if isinstance(target, ast.Name):
+        return [target.id]
+    if isinstance(target, ast.Starred):
+        return _plain_target_names(target.value)
+    if isinstance(target, ast.Tuple | ast.List):
+        names: list[str] = []
+        for element in target.elts:
+            inner = _plain_target_names(element)
+            if inner is None:
+                return None
+            names.extend(inner)
+        return names
+    return None
+
+
 def _colour_reads(tree: ast.Module) -> set[str]:
     """The names the module reads for their colours: every load but the lone argument of `len(...)`, which counts
-    the palette's entries and colours nothing."""
-    counted = {
+    the palette's entries and colours nothing, and an alias's right side, which counts only through the alias
+    (`alias_closure`)."""
+    skipped = {
         id(node.args[0])
         for node in ast.walk(tree)
         if isinstance(node, ast.Call) and _call_name(node) == "len" and len(node.args) == 1
     }
-    return {
+    aliases: list[tuple[str, list[str]]] = []
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Assign | ast.AnnAssign) and isinstance(node.value, ast.Name):
+            targets = node.targets if isinstance(node, ast.Assign) else [node.target]
+            per_target = [_plain_target_names(target) for target in targets]
+            if all(names is not None for names in per_target):
+                aliases.append((node.value.id, [name for names in per_target if names for name in names]))
+                skipped.add(id(node.value))
+    direct = {
         node.id
         for node in ast.walk(tree)
-        if isinstance(node, ast.Name) and isinstance(node.ctx, ast.Load) and id(node) not in counted
+        if isinstance(node, ast.Name) and isinstance(node.ctx, ast.Load) and id(node) not in skipped
     }
+    return alias_closure(direct, aliases)
 
 
 def _check_palette(src: _Source, color: DataRole | None) -> list[Finding]:
