@@ -2,170 +2,168 @@ library: makie
 language: julia
 specification_id: dendrogram-basic
 created: '2026-06-18T04:46:00Z'
-updated: '2026-06-18T05:04:29Z'
+updated: '2026-12-17T02:53:52Z'
 generated_by: claude-sonnet
-workflow_run: 27736344826
+workflow_run: 49960861625
 issue: 986
-language_version: 1.11.9
-library_version: 0.22.10
+language_version: 1.13.5
+library_version: 0.24.16
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/dendrogram-basic/julia/makie/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/dendrogram-basic/julia/makie/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 89
+quality_score: 82
 review:
   strengths:
-  - Custom hierarchical clustering implemented from scratch in pure Julia — correct
-    complete-linkage agglomerative algorithm with proper DFS leaf ordering
-  - Branch segments are individually colored by species purity (single-species subtrees
-    share the species color; cross-species merges use INK_SOFT) — sophisticated visualization
-    technique
-  - vspan! background bands per species group add visual depth and reinforce cluster
-    identity at 7% alpha — distinctively Makie
-  - 'Full theme adaptation: all chrome tokens (title, axis labels, tick labels, spines,
-    legend, grid) flip correctly between light (#FAF8F1) and dark (#1A1A17) renders'
-  - Canvas correctly targets 3200×1800 px via Figure(size=(1600,900)) + px_per_unit=2
-  - Clean Legend with LineElement handles shows all four visual categories (3 species
-    + Mixed)
-  - xgridvisible=false keeps only the y-grid, reducing clutter on a chart where x-positions
-    are purely ordinal
+  - Complete-linkage clustering written out in a few clear lines (Clustering.jl is
+    not available), with a DFS leaf order that keeps branches from crossing
+  - Every crossbar sits at its exact merge distance; the y-axis starts at 0 and leaves
+    share one baseline
+  - 'Full theme adaptation: title, labels, ticks, spines, y-grid and the ELEVATED_BG
+    legend box all flip correctly between #FAF8F1 and #1A1A17'
+  - Imprint colours in canonical order, identical in both renders
+  - x-grid switched off for the ordinal leaf axis while a subtle y-grid supports reading
+    merge heights
+  - 'Adaptable data block: column constants and a DataFrame the plot code reads from'
   weaknesses:
-  - 'Palette order deviation: Versicolor assigned IMPRINT_PALETTE[3] (#4467A3 blue)
-    and Virginica assigned IMPRINT_PALETTE[2] (#C475FD lavender), swapping positions
-    2 and 3. Iris species have no strong real-world color associations, so canonical
-    1→2→3 order should be used: Setosa=#009E73, Versicolor=#C475FD, Virginica=#4467A3.'
-  - Leaf node markers (markersize=9) and internal merge node markers (markersize=7)
-    are very small relative to the 3200×1800 canvas — they add subtle polish but are
-    barely distinguishable at thumbnail scale. Consider markersize=12 for leaves and
-    markersize=9 for internals.
-  - Design Excellence is solid but not exceptional — the chart is functional and well-styled
-    but lacks a clear focal point or annotation that draws the viewer to the key story
-    (e.g., the late Setosa merge indicating it is the most distinct species).
+  - 'SC-01 (both): branches and leaf dots are coloured by the known iris species with
+    a grey ''Mixed'' class (the Ve4+Vi2 pair and every cross-species merge), an encoding
+    the basic variant does not offer; the Notes allow only colouring by cluster below
+    a cut height → colour each subtree by the cluster it falls into below a cut height
+    (no cut line drawn), with links above the cut in the neutral ink. Likely cause:
+    node_colors built from species_vec membership (lines 116-125) and the species
+    legend (lines 192-194).'
+  - 'Suggestion: draw all branch segments in one linesegments! call per colour instead
+    of three lines! calls per merge.'
+  - 'Suggestion: a tick at every unit on the height axis (0-5) would make the late
+    merge heights easier to read off.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1) — correct light surface, not pure white.
-      Chrome: Title "Iris Clustering · dendrogram-basic · julia · makie · anyplot.ai" in dark INK (#1A1A17), clearly readable. X-axis label "Sample" and Y-axis label "Distance (complete linkage)" in dark INK. Tick labels (Se1–Se5, Ve1–Ve5, Vi1–Vi5 on x; 0, 2, 4 on y) in INK_SOFT (#4A4A44), readable. Top and right spines removed; left and bottom spines in INK_SOFT. Subtle y-only grid at 15% opacity.
-      Data: Setosa subtree branches in #009E73 (brand green), Versicolor subtree in #4467A3 (blue), Virginica subtree in #C475FD (lavender). Cross-species merge branches rendered in INK_SOFT (dark gray). Three species background bands via vspan! at 7% alpha add soft colored fills behind each group. Small dot markers at leaf (markersize=9) and internal merge nodes (markersize=7). Legend on right shows all four categories with LineElement handles.
-      Legibility verdict: PASS — all title, axis labels, and tick labels are clearly readable against the warm off-white background.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: title "Iris Clustering · dendrogram-basic · julia · makie · anyplot.ai" in bold dark ink, centred; y-axis "Distance (complete linkage)" with ticks 0, 2, 4; x-axis "Sample" with 15 leaf labels Se1, Se5, Se2, Se3, Se4, Ve4, Vi2, Ve1, Ve3, Ve2, Ve5, Vi3, Vi1, Vi4, Vi5. Top/right spines removed, subtle horizontal grid only. Legend at right in a framed light box: Setosa, Versicolor, Virginica, Mixed. All text readable.
+      Data: vertical dendrogram with stepped links. Setosa subtree in #009E73, Versicolor in lavender #C475FD, Virginica in blue #4467A3, cross-species merges in dark grey; Ve4 and Vi2 join at about 1.35 in a grey crossbar. The setosa group joins the rest last at about 5.5. Leaf dots on the baseline and small dots at each merge node.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17) — correct dark surface, not pure black.
-      Chrome: Title in light INK (#F0EFE8), clearly readable against dark background. Axis labels in INK token (light cream). Tick labels in INK_SOFT (#B8B7B0, light gray) — readable, no dark-on-dark failure. Spines and grid lines adapt correctly to dark chrome tokens.
-      Data: Data colors are identical to light render — Setosa branches in #009E73, Versicolor in #4467A3, Virginica in #C475FD. Mixed/cross-species branches in INK_SOFT (#B8B7B0, light gray in dark mode) — clearly visible against dark background. Species background vspan bands appear as subtle dark-tinted overlays. Legend background uses ELEVATED_BG (#242420) with light label text.
-      Legibility verdict: PASS — all text elements are readable against the dark background. No dark-on-dark failures observed.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title, axis labels and legend text in light ink; tick labels in light grey; legend box on #242420 with a muted frame; grid subtle. No dark-on-dark text.
+      Data: green, lavender and blue are identical to the light render; the Mixed branches flip to light grey (#B8B7B0) and stay clearly visible. Blue Virginica branches are darker on the near-black surface but still distinct.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 27
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All text readable in both themes with explicit font sizes; xticklabelsize=11
-          is slightly small at full canvas scale but passes legibility check
+        comment: Explicit sizes (title 20, axis labels 16, ticks 13/14, legend 12)
+          at or above the Makie references; all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Leaf labels well-spaced across 15 leaf positions; no overlapping
-          text or text-data collisions
+        comment: 15 leaf labels well spaced; no text collides with text, branches
+          or legend
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Branches clearly visible; leaf markers (markersize=9) and internal
-          markers (markersize=7) are small but identifiable
+        comment: Branches at linewidth 2.2, leaf markers 12, merge markers 9; all
+          visible on both surfaces; legend line glyphs match the branches
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint palette is CVD-safe; no red-green only distinction
+        comment: Green / lavender / blue / neutral grey are CVD-distinguishable; leaf
+          labels also carry the species prefix
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed (3200x1800); legend placed in fig[1,2] column;
-          no clipping; good proportions
+        comment: Canvas gate passed (3200x1800); tree fills the plot area, legend
+          in its own column, nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'Descriptive labels: ''Sample'' and ''Distance (complete linkage)'';
-          title uses correct format with descriptive prefix'
+        comment: '''Distance (complete linkage)'' names the measure; ''Sample'' for
+          the leaves'
       - id: VQ-07
         name: Palette Compliance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: 'Backgrounds correct (#FAF8F1/#1A1A17). Minor: Versicolor uses IMPRINT_PALETTE[3]
-          and Virginica uses IMPRINT_PALETTE[2] — positions 2 and 3 swapped from canonical
-          order; iris species have no real-world color associations justifying this
-          reordering'
+        passed: true
+        comment: 'Imprint in canonical order (Setosa #009E73, Versicolor #C475FD,
+          Virginica #4467A3), identical in both themes; backgrounds #FAF8F1 / #1A1A17;
+          chrome theme-correct'
     design_excellence:
-      score: 14
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 4
         max: 8
         passed: true
-        comment: Color-coded branches by species purity (pure subtrees get species
-          color, mixed gets INK_SOFT), background vspan bands, custom LineElement
-          legend — above default sophistication
+        comment: The style-guide baseline (Imprint, theme tokens, explicit sizes),
+          nothing decided beyond it
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Top/right spines removed, y-grid only at 15% alpha, clean legend,
-          good whitespace — above default
+        comment: 'Beyond the baseline: x-grid switched off for the ordinal leaf axis
+          while the y-grid stays as a reading aid for merge heights; legend set in
+          its own column clear of the tree'
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
         passed: true
-        comment: Color coding effectively tells the clustering story; background bands
-          reinforce groupings; hierarchy is visually clear
+        comment: Data displayed; the species-purity colouring is an unasked encoding
+          and earns no storytelling credit
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
         name: Plot Type
-        score: 5
+        score: 4
         max: 5
         passed: true
-        comment: Correct dendrogram with complete-linkage agglomerative clustering
+        comment: Correct vertical dendrogram; branches and leaf dots are coloured
+          by the known species (with a 'Mixed' grey) rather than by cluster below
+          a cut height, an encoding the basic variant does not offer (defect line)
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Tree structure, branch heights proportional to merge distances, labeled
-          leaf nodes, hierarchical grouping all present
+        comment: C1 crossbars at merge distances, C2 height axis with ticks and measure
+          label, C3 one labelled leaf per item on a common baseline without crossings,
+          C4 single tree without bands or cut lines
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: 'X-axis: sample positions; Y-axis: Euclidean distance; all 15 leaves
-          shown'
+        comment: Leaves at integer positions in DFS tree order, internal nodes at
+          child midpoints, y from 0 to 1.07x max merge height
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: 'Title: ''Iris Clustering · dendrogram-basic · julia · makie · anyplot.ai''
-          — correct format with descriptive prefix. Legend maps species to colors
-          plus Mixed'
+        comment: '''Iris Clustering · dendrogram-basic · julia · makie · anyplot.ai'';
+          legend keys every branch colour'
     data_quality:
       score: 15
       max: 15
@@ -175,22 +173,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows complete hierarchical merge structure, species grouping, distance
-          proportionality, and mixed-cluster transitions
+        comment: 'Tight within-group merges, a late cross-group merge and a mixed
+          Ve4+Vi2 pair: the full range of dendrogram structure'
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Classic Iris dataset — real, well-known, neutral; 5 samples per species
-          gives readable 15-leaf dendrogram
+        comment: Real Fisher iris measurements, the spec's own example; neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 15 items is ideal for a readable dendrogram; Euclidean distances
-          in plausible range (~0–5)
+        comment: 15 items inside the 10-50 range; Euclidean distances in cm from 0.14
+          to about 5.5, plausible for iris (setosa joining last); no Check values
+          in the spec
     code_quality:
       score: 10
       max: 10
@@ -200,63 +198,63 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Pure top-level script, no functions or classes
+        comment: Top-level script, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Random.seed!(42); clustering is deterministic on fixed dataset
+        comment: 'Deterministic: first five rows per species, no randomness'
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: All four imports (CairoMakie, Colors, Random, RDatasets) are actively
-          used
+        comment: CairoMakie, Colors, DataFrames, RDatasets all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean custom clustering implementation; no fake interactivity
+        comment: Written-out complete linkage is allowed (Clustering is not loadable);
+          no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: save(joinpath(@__DIR__, 'plot-$(THEME).png'), fig; px_per_unit=2)
-          — correct
+        comment: save('plot-$(THEME).png', fig; px_per_unit = 2)
     library_mastery:
-      score: 8
+      score: 4
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 3
         max: 5
         passed: true
-        comment: Idiomatic Figure/Axis setup, primitive-based compositing (lines!,
-          scatter!), Legend with handles — good Makie patterns
+        comment: Correct Figure/Axis/Legend usage with lines! and scatter!; branches
+          drawn as three lines! calls per merge rather than one linesegments! call
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 1
         max: 5
         passed: true
-        comment: vspan! for background bands, per-segment color control, Legend with
-          LineElement, fig[1,1]+fig[1,2] column layout — distinctively Makie
+        comment: Nothing beyond what the library prompt mandates; LineElement legend
+          and fig[1,2] column are standard
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-f40e3d5f80
+  rendered_at: '2026-12-17T02:50:00Z'
 impl_tags:
-  dependencies:
-  - rdatasets
+  dependencies: []
   techniques:
-  - custom-legend
   - manual-ticks
+  - custom-legend
+  - layer-composition
   patterns:
   - dataset-loading
-  - iteration-over-groups
   - matrix-construction
   dataprep:
   - hierarchical-clustering
-  styling:
-  - alpha-blending
+  styling: []

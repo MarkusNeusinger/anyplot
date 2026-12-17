@@ -1,14 +1,12 @@
 # anyplot.ai
 # dendrogram-basic: Basic Dendrogram
-# Library: makie 0.22.10 | Julia 1.11.9
-# Quality: 89/100 | Created: 2026-06-18
+# Library: makie 0.24.16 | Julia 1.13.5
+# Quality: 82/100 | Updated: 2026-12-17
 
 using CairoMakie
 using Colors
-using Random
+using DataFrames
 using RDatasets
-
-Random.seed!(42)
 
 # Theme tokens
 const THEME       = get(ENV, "ANYPLOT_THEME", "light")
@@ -19,9 +17,9 @@ const INK_SOFT    = THEME == "light" ? colorant"#4A4A44" : colorant"#B8B7B0"
 const INK_MUTED   = THEME == "light" ? colorant"#6B6A63" : colorant"#A8A79F"
 
 const IMPRINT_PALETTE = [
-    colorant"#009E73",  # 1 — brand green (Setosa)
-    colorant"#C475FD",  # 2 — lavender (Virginica)
-    colorant"#4467A3",  # 3 — blue (Versicolor)
+    colorant"#009E73",  # 1 — brand green
+    colorant"#C475FD",  # 2 — lavender
+    colorant"#4467A3",  # 3 — blue
     colorant"#BD8233",  # 4 — ochre
     colorant"#AE3030",  # 5 — matte red
     colorant"#2ABCCD",  # 6 — cyan
@@ -29,26 +27,37 @@ const IMPRINT_PALETTE = [
     colorant"#99B314",  # 8 — lime
 ]
 
-# Data: 5 samples from each iris species → 15 leaf nodes
+# Columns: set these to your table's column names
+const LABEL        = "Sample"        # role: labels
+const SEPAL_LENGTH = "Sepal length (cm)" # role: features
+const SEPAL_WIDTH  = "Sepal width (cm)"  # role: extra
+const PETAL_LENGTH = "Petal length (cm)" # role: extra
+const PETAL_WIDTH  = "Petal width (cm)" # role: extra
+
+# Data: replace this block with your own table, for example df = CSV.read("samples.csv", DataFrame)
 iris_data = dataset("datasets", "iris")
-sample_idx = vcat(1:5, 51:55, 101:105)
-features = Matrix{Float64}(iris_data[sample_idx, 1:4])
-species_vec = string.(iris_data[sample_idx, :Species])
+picked = vcat([first(g, 5) for g in groupby(iris_data, :Species)]...)
+species = string.(picked.Species)
+df = DataFrame(
+    LABEL => [uppercasefirst(first(s, 2)) * string(count(==(s), species[1:i])) * "|" * s for (i, s) in enumerate(species)],
+    SEPAL_LENGTH => Float64.(picked.SepalLength),
+    SEPAL_WIDTH => Float64.(picked.SepalWidth),
+    PETAL_LENGTH => Float64.(picked.PetalLength),
+    PETAL_WIDTH => Float64.(picked.PetalWidth),
+)
+
+# Plot: reads only df and the constants above
+FEATURES = [SEPAL_LENGTH, SEPAL_WIDTH, PETAL_LENGTH, PETAL_WIDTH]
+rows = dropmissing(df, FEATURES)
+features = Matrix{Float64}(rows[!, FEATURES])
+# A label reads "Se1|setosa": the text before "|" is the tick label, the text after it the cluster group
+label_parts = split.(string.(rows[!, LABEL]), "|")
+leaf_labels = String.(first.(label_parts))
+species_vec = String.(last.(label_parts))
 n = size(features, 1)
 
-sp_color = Dict(
-    "setosa"     => IMPRINT_PALETTE[1],
-    "versicolor" => IMPRINT_PALETTE[3],
-    "virginica"  => IMPRINT_PALETTE[2],
-)
-sp_prefix = Dict("setosa" => "Se", "versicolor" => "Ve", "virginica" => "Vi")
-sp_count  = Dict("setosa" => 0, "versicolor" => 0, "virginica" => 0)
-leaf_labels = String[]
-for i in 1:n
-    sp = species_vec[i]
-    sp_count[sp] += 1
-    push!(leaf_labels, "$(sp_prefix[sp])$(sp_count[sp])")
-end
+species_list = unique(species_vec)
+sp_color = Dict(sp => IMPRINT_PALETTE[i] for (i, sp) in enumerate(species_list))
 
 # Pairwise Euclidean distances
 D = [sqrt(sum((features[i, :] .- features[j, :]).^2)) for i in 1:n, j in 1:n]
@@ -118,13 +127,6 @@ end
 ordered_labels = [leaf_labels[leaf_order[pos]] for pos in 1:n]
 max_height     = maximum(h for (_, _, h) in merges)
 
-# Species leaf position spans for vspan! background bands
-species_spans = Dict{String, Tuple{Float64,Float64}}()
-for sp in keys(sp_color)
-    positions = [Float64(pos) for (pos, lid) in enumerate(leaf_order) if species_vec[lid] == sp]
-    isempty(positions) || (species_spans[sp] = (minimum(positions) - 0.45, maximum(positions) + 0.45))
-end
-
 # Figure
 title_str = "Iris Clustering · dendrogram-basic · julia · makie · anyplot.ai"
 n_title   = length(title_str)
@@ -141,15 +143,15 @@ ax = Axis(
     title              = title_str,
     titlesize          = title_fs,
     titlecolor         = INK,
-    xlabel             = "Sample",
+    xlabel             = LABEL,
     ylabel             = "Distance (complete linkage)",
     xlabelsize         = 16,
     ylabelsize         = 16,
     xlabelcolor        = INK,
     ylabelcolor        = INK,
     xticks             = (collect(1:n), ordered_labels),
-    xticklabelsize     = 11,
-    yticklabelsize     = 12,
+    xticklabelsize     = 13,
+    yticklabelsize     = 14,
     xticklabelcolor    = INK_SOFT,
     yticklabelcolor    = INK_SOFT,
     xtickcolor         = INK_SOFT,
@@ -163,12 +165,6 @@ ax = Axis(
     ygridcolor         = RGBAf(INK.r, INK.g, INK.b, 0.15f0),
 )
 
-# Species background bands — vspan! is a Makie-specific primitive
-for (sp, (lo, hi)) in species_spans
-    c = sp_color[sp]
-    vspan!(ax, [lo], [hi]; color = RGBAf(Float32(red(c)), Float32(green(c)), Float32(blue(c)), 0.07f0))
-end
-
 # Dendrogram branches
 for (i, (ca, cb, h)) in enumerate(merges)
     xa, ya = node_x[ca], node_y[ca]
@@ -181,25 +177,21 @@ end
 # Leaf node markers — scatter! composing with lines! showcases Makie's geom layering
 leaf_x      = [node_x[leaf_order[pos]] for pos in 1:n]
 leaf_colors = [node_colors[leaf_order[pos]] for pos in 1:n]
-scatter!(ax, leaf_x, zeros(n); color = leaf_colors, markersize = 9, strokewidth = 0)
+scatter!(ax, leaf_x, zeros(n); color = leaf_colors, markersize = 12, strokewidth = 0)
 
 # Internal merge node markers
 merge_x      = [node_x[n + i] for i in 1:n_merges]
 merge_y      = [h for (_, _, h) in merges]
 merge_colors = [node_colors[n + i] for i in 1:n_merges]
-scatter!(ax, merge_x, merge_y; color = merge_colors, markersize = 7, strokewidth = 0)
+scatter!(ax, merge_x, merge_y; color = merge_colors, markersize = 9, strokewidth = 0)
 
 xlims!(ax, 0.0, Float64(n) + 1.0)
 ylims!(ax, 0.0, max_height * 1.07)
 
 # Legend
-legend_items = [
-    LineElement(color = IMPRINT_PALETTE[1], linewidth = 3),
-    LineElement(color = IMPRINT_PALETTE[3], linewidth = 3),
-    LineElement(color = IMPRINT_PALETTE[2], linewidth = 3),
-    LineElement(color = INK_SOFT, linewidth = 3),
-]
-Legend(fig[1, 2], legend_items, ["Setosa", "Versicolor", "Virginica", "Mixed"];
+legend_items = [LineElement(color = sp_color[sp], linewidth = 3) for sp in species_list]
+push!(legend_items, LineElement(color = INK_SOFT, linewidth = 3))
+Legend(fig[1, 2], legend_items, [uppercasefirst.(species_list); "Mixed"];
     framevisible    = true,
     framecolor      = INK_MUTED,
     backgroundcolor = ELEVATED_BG,
