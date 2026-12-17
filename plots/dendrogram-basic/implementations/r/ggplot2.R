@@ -19,17 +19,24 @@ IMPRINT_PALETTE <- c(
   "#AE3030", "#2ABCCD", "#954477", "#99B314"
 )
 
-# Data: first 20 European countries (2007) clustered by development indicators
+# Data: replace this block with your own table, for example df <- read.csv("countries.csv", check.names = FALSE)
 europe_2007 <- gapminder |>
   filter(continent == "Europe", year == 2007) |>
   arrange(country) |>
-  slice(1:20) |>
-  as.data.frame()
+  slice(1:20)
+df <- data.frame(
+  `Life expectancy (years)` = europe_2007$lifeExp,
+  `GDP per capita (USD)`    = europe_2007$gdpPercap,
+  `Population`              = as.numeric(europe_2007$pop),
+  row.names                 = as.character(europe_2007$country),
+  check.names               = FALSE
+)
 
-feat_mat <- scale(as.matrix(europe_2007[, c("lifeExp", "gdpPercap", "pop")]))
-rownames(feat_mat) <- as.character(europe_2007$country)
+# Plot: reads only df and the constants above
+# Hierarchical clustering with Ward's linkage on the standardized feature columns
+feat_mat <- scale(as.matrix(df))
+if (is.null(rownames(feat_mat))) rownames(feat_mat) <- as.character(seq_len(nrow(feat_mat)))
 
-# Hierarchical clustering with Ward's linkage
 hc       <- hclust(dist(feat_mat), method = "ward.D2")
 n_leaves <- nrow(feat_mat)
 n_merges <- n_leaves - 1
@@ -75,7 +82,8 @@ for (k in seq_len(n_merges)) {
 seg_df <- data.frame(x = seg_x, xend = seg_xend, y = seg_y, yend = seg_yend)
 
 # Cut tree into 3 clusters; assign Imprint palette colors to leaves
-clust_assign <- cutree(hc, k = 3)
+n_clusters   <- min(3L, n_leaves)
+clust_assign <- cutree(hc, k = n_clusters)
 leaf_clust   <- clust_assign[hc$order]
 max_h        <- max(node_y)
 label_y      <- -max_h * 0.02
@@ -87,8 +95,6 @@ label_df <- data.frame(
   cluster = factor(leaf_clust)
 )
 
-plot_title    <- "dendrogram-basic · r · ggplot2 · anyplot.ai"
-plot_subtitle <- "European countries clustered by life expectancy, GDP per capita & population · gapminder 2007 · Ward's linkage"
 
 # Plot — horizontal dendrogram via coord_flip; leaves on the right, root on the left
 p <- ggplot() +
@@ -103,7 +109,7 @@ p <- ggplot() +
     hjust = 1, size = 3.2
   ) +
   scale_color_manual(
-    values = setNames(IMPRINT_PALETTE[1:3], c("1", "2", "3")),
+    values = setNames(IMPRINT_PALETTE, as.character(seq_along(IMPRINT_PALETTE))),
     name   = "Cluster"
   ) +
   guides(color = guide_legend(override.aes = list(label = "■", size = 4))) +
@@ -114,8 +120,8 @@ p <- ggplot() +
   ) +
   coord_flip() +
   labs(
-    title    = plot_title,
-    subtitle = plot_subtitle,
+    title    = "dendrogram-basic · r · ggplot2 · anyplot.ai",
+    subtitle = "European countries clustered by life expectancy, GDP per capita & population · gapminder 2007 · Ward's linkage",
     x        = NULL,
     y        = "Ward's Distance"
   ) +
