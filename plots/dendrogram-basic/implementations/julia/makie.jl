@@ -37,9 +37,7 @@ const PETAL_WIDTH  = "Petal width (cm)" # role: extra
 # Data: replace this block with your own table, for example df = CSV.read("samples.csv", DataFrame)
 iris_data = dataset("datasets", "iris")
 picked = vcat([first(g, 5) for g in groupby(iris_data, :Species)]...)
-species = string.(picked.Species)
 df = DataFrame(
-    LABEL => [uppercasefirst(first(s, 2)) * string(count(==(s), species[1:i])) * "|" * s for (i, s) in enumerate(species)],
     SEPAL_LENGTH => Float64.(picked.SepalLength),
     SEPAL_WIDTH => Float64.(picked.SepalWidth),
     PETAL_LENGTH => Float64.(picked.PetalLength),
@@ -50,14 +48,8 @@ df = DataFrame(
 FEATURES = [SEPAL_LENGTH, SEPAL_WIDTH, PETAL_LENGTH, PETAL_WIDTH]
 rows = dropmissing(df, FEATURES)
 features = Matrix{Float64}(rows[!, FEATURES])
-# A label reads "Se1|setosa": the text before "|" is the tick label, the text after it the cluster group
-label_parts = split.(string.(rows[!, LABEL]), "|")
-leaf_labels = String.(first.(label_parts))
-species_vec = String.(last.(label_parts))
 n = size(features, 1)
-
-species_list = unique(species_vec)
-sp_color = Dict(sp => IMPRINT_PALETTE[i] for (i, sp) in enumerate(species_list))
+leaf_labels = ["S$i" for i in 1:n]
 
 # Pairwise Euclidean distances
 D = [sqrt(sum((features[i, :] .- features[j, :]).^2)) for i in 1:n, j in 1:n]
@@ -113,15 +105,34 @@ for (i, (_, _, h)) in enumerate(merges)
     node_y[n + i] = h
 end
 
-# Node colors: pure-species cluster → species color; mixed → INK_SOFT
-node_colors = fill(INK_SOFT, n + n_merges)
-for i in 1:n
-    node_colors[i] = sp_color[species_vec[i]]
+# Cluster colors: cut the tree below its two latest merges (three clusters). Subtrees under the cut take
+# a palette color each; links above the cut stay neutral. The cut is not drawn.
+merge_heights = sort([h for (_, _, h) in merges])
+cut_height    = length(merge_heights) >= 3 ? (merge_heights[end - 2] + merge_heights[end - 1]) / 2 : Inf
+
+cluster_roots = Int[]
+parent_of     = zeros(Int, n + n_merges)
+for i in n_merges:-1:1
+    node = n + i
+    ca, cb = node_children[node]
+    if node_y[node] > cut_height
+        for c in (ca, cb)
+            node_y[c] <= cut_height && push!(cluster_roots, c)
+        end
+    else
+        parent_of[ca] = parent_of[cb] = node
+    end
 end
-for (i, _) in enumerate(merges)
-    new_id = n + i
-    sp_set = Set(species_vec[l] for l in members[new_id])
-    length(sp_set) == 1 && (node_colors[new_id] = sp_color[only(sp_set)])
+sort!(cluster_roots; by = r -> node_x[r])
+node_colors = fill(INK_SOFT, n + n_merges)
+subtree = Dict(r => r for r in cluster_roots)
+for node in n_merges+n:-1:1
+    haskey(subtree, node) && continue
+    parent = get(parent_of, node, 0)
+    parent != 0 && haskey(subtree, parent) && (subtree[node] = subtree[parent])
+end
+for (node, root) in subtree
+    node_colors[node] = IMPRINT_PALETTE[mod1(findfirst(==(root), cluster_roots), length(IMPRINT_PALETTE))]
 end
 
 ordered_labels = [leaf_labels[leaf_order[pos]] for pos in 1:n]
@@ -187,17 +198,5 @@ scatter!(ax, merge_x, merge_y; color = merge_colors, markersize = 9, strokewidth
 
 xlims!(ax, 0.0, Float64(n) + 1.0)
 ylims!(ax, 0.0, max_height * 1.07)
-
-# Legend
-legend_items = [LineElement(color = sp_color[sp], linewidth = 3) for sp in species_list]
-push!(legend_items, LineElement(color = INK_SOFT, linewidth = 3))
-Legend(fig[1, 2], legend_items, [uppercasefirst.(species_list); "Mixed"];
-    framevisible    = true,
-    framecolor      = INK_MUTED,
-    backgroundcolor = ELEVATED_BG,
-    labelcolor      = INK,
-    labelsize       = 12,
-    rowgap          = 4,
-)
 
 save(joinpath(@__DIR__, "plot-$(THEME).png"), fig; px_per_unit = 2)
