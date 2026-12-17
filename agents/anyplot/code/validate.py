@@ -71,8 +71,9 @@ Decisions this module takes where the design leaves room:
   computation on numpy arrays alone (the generators, enums, converters and dechunkers; the
   generator's threads are threads, not processes, and its private `_write_cache` prints to
   stdout), except `contourpy.util`, whose test renderers `save` through matplotlib's
-  savefig or bokeh's `export_png` and `show` a window; `import contourpy` binds it, so it
-  is a denied import and banned on its module (`MODULE_ESCAPES`). Third-party plotting
+  savefig or bokeh's `export_png` and `show` a window. `contourpy.util` is not loaded by
+  `import contourpy`; it is banned as an import and, as defence in depth, as an attribute
+  (on its module, `MODULE_ESCAPES`). Third-party plotting
   helpers (cartopy, qrcode, wordcloud, matplotlib_venn, squarify, adjustText) stay banned:
   they are not in the agents image, and admitting one is an owner decision, not a
   validator default. A `banned-import`
@@ -595,7 +596,8 @@ DENIED_IMPORTS: frozenset[str] = frozenset(
         "lets_plot.plot.geom_livemap_",
         # contourpy (walk of 2026-12-17, contourpy 1.3.3): `util` holds the test renderers, whose `save` and `show`
         # write any path through matplotlib's savefig or bokeh's `export_png` (a browser through Selenium) and open a
-        # window; `import contourpy` binds it, so it is banned on its module too (`MODULE_ESCAPES`).
+        # window. `contourpy.util` is not loaded by `import contourpy`; it is banned as an import and, as defence in
+        # depth, as an attribute (`MODULE_ESCAPES`).
         "contourpy.util",
     }
 )
@@ -1231,7 +1233,8 @@ MODULE_ESCAPES: frozenset[str] = frozenset(
         "bokeh.models.map_plots",
         "bokeh.models.tiles",
         "bokeh.plotting.gmap",
-        # contourpy: `util`, its renderers' package (`DENIED_IMPORTS`), which `import contourpy` binds as an attribute;
+        # contourpy: `util`, its renderers' package. `contourpy.util` is not loaded by `import contourpy`; it is banned
+        # as an import (`DENIED_IMPORTS`) and, as defence in depth, as an attribute here, on its module, because
         # `util` is a plausible name elsewhere (`bokeh.util.hex`, `pygal.util`).
         "contourpy.util",
     }
