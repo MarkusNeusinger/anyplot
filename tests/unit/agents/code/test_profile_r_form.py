@@ -655,7 +655,30 @@ class TestPalette:
 
     def test_missing_palette_for_required_color_role_fails(self) -> None:
         head = HEAD.replace(PALETTE_VECTOR, "")
-        assert any("has no IMPRINT vector" in f.observed for f in by_class(check_r(r_source(head=head)), "palette"))
+        assert any("has no Imprint palette" in f.observed for f in by_class(check_r(r_source(head=head)), "palette"))
+
+    def test_a_declared_but_unread_palette_fails(self) -> None:
+        plot = PLOT.replace("values = IMPRINT_PALETTE", 'values = c("#123456", "#654321", "#abcdef")')
+        findings = by_class(check_r(r_source(plot=plot)), "palette")
+        assert [f.observed for f in findings] == [
+            "declares `IMPRINT_PALETTE` but never reads it and reads no Imprint ramp, while the spec's `group` role "
+            "may color the marks"
+        ]
+
+    @pytest.mark.parametrize("ramp", ["SEQ_MARKS", "DIV_MID_MARKS", "IMPRINT_SEQ"])
+    def test_a_ramp_read_carries_the_colour_role(self, ramp: str) -> None:
+        """Ordered groups on steps of one ramp, as the style guide's "Ordered Categories" asks."""
+        head = HEAD.replace(PALETTE_VECTOR, f'{ramp} <- c("#009E73", "#024582", "#351E45")\n')
+        plot = PLOT.replace(
+            "scale_fill_manual(values = IMPRINT_PALETTE)",
+            f"scale_fill_manual(values = grDevices::colorRampPalette({ramp})(nlevels(df[[PRODUCT_LINE]])))",
+        )
+        assert by_class(check_r(r_source(head=head, plot=plot)), "palette") == []
+
+    def test_a_declared_but_unread_ramp_is_no_use(self) -> None:
+        head = HEAD.replace(PALETTE_VECTOR, 'SEQ_MARKS <- c("#009E73", "#024582", "#351E45")\n')
+        plot = PLOT.replace("values = IMPRINT_PALETTE", 'values = c("#123456", "#654321", "#abcdef")')
+        assert by_class(check_r(r_source(head=head, plot=plot)), "palette")
 
     @pytest.mark.parametrize(
         "extra",

@@ -50,10 +50,12 @@ expects:
      alias bound below `// Plot`;
    - advisory (`sample-literal`, `statistic-text`, `data-coordinate`): sample values, literal
      statistics in strings/templates/JSX text, and literal data coordinates from `coupling.py`.
-5. Palette (`palette`): when the spec has a colour-driving role, colours come from the tokens'
-   palette (`t.palette`, whole or indexed) or a typed 8-entry canonical `IMPRINT` list (with any
-   typed Imprint list shorter than eight or out of canonical order, or a required colour role
-   without palette use, failing); in any spec, no literal fixed slice (`t.palette.slice(0, 3)`)
+5. Palette (`palette`): when the spec has a required colour-driving role, the code reads the
+   tokens' palette (`t.palette`, whole or indexed), a typed `IMPRINT` list, or a token ramp
+   (`t.seqMarks`, `t.seqFields`, `t.divMarks`, `t.divFields`) or a ramp-named constant
+   (`core.adaptability.is_ramp_name`). A ramp carries colour by value and ordered groups; a list
+   that is declared but never read is no use. Any typed Imprint list shorter than eight or out
+   of canonical order fails; in any spec, no literal fixed slice (`t.palette.slice(0, 3)`)
    and no multi-element destructuring (`const [a, b, c] = t.palette`). Single literal positions
    (`t.palette[0]`, `t.palette[4]`), open slices (`t.palette.slice(1)`), and dynamic slices
    (`t.palette.slice(0, groups.length)`) pass.
@@ -88,6 +90,7 @@ from core.adaptability import (
     NEUTRAL_VALUES,
     PADDING,
     PROSE_WORDS,
+    RAMP_TOKENS,
     ROLE_NAME,
     RULE_CLASSES,
     RULE_ORDER,
@@ -95,6 +98,8 @@ from core.adaptability import (
     STYLE_WORDS,
     Finding,
     Record,
+    is_ramp_name,
+    missing_palette_finding,
     sample_findings,
     spec_context,
 )
@@ -167,9 +172,9 @@ from .regions import (
 )
 
 
-JAVASCRIPT_CHECKER_VERSION = 1
+JAVASCRIPT_CHECKER_VERSION = 2
 """Stamped into every JavaScript record instead of the Python, R or Julia checker's version, so each evolves apart;
-bump it when a JavaScript rule changes what a file gets."""
+bump it when a JavaScript rule changes what a file gets. Version 2: rule 5 accepts a token ramp read."""
 
 REPO_ROOT = Path(__file__).resolve().parents[5]
 PLOTS_DIR = REPO_ROOT / "plots"
@@ -488,7 +493,7 @@ JS_TARGETS: dict[str, str] = {
     "count-literal": "count from data (data.length, new Set(...).size) instead of typing the count",
     "palette": (
         "list all eight palette positions in canonical order and look colors up per category "
-        "(t.palette[i], one color per group in order)"
+        "(t.palette[i], one color per group in order), or color by value or ordered groups with a token ramp"
     ),
     "constants": "keep only values that hold for any data in // Constants",
 }
@@ -4017,7 +4022,9 @@ def _typed_imprint_palettes(jsrc: _JsSource) -> list[tuple[str, tuple[str, ...],
             if entries is None or not all(HEX_COLOR.fullmatch(e) for e in entries):
                 continue
             name = src.text(nm)
-            if (name in IMPRINT_NAMES) or (len(entries) >= 2 and entries[0].upper() == canonical_green):
+            if (name in IMPRINT_NAMES) or (
+                len(entries) >= 2 and entries[0].upper() == canonical_green and not is_ramp_name(name)
+            ):
                 found.append((name, entries, line, nm.id))
     return found
 
@@ -4030,12 +4037,9 @@ def _check_palette(jsrc: _JsSource, color: DataRole | None) -> list[Finding]:
 
     typed_palettes = _typed_imprint_palettes(jsrc)
     typed_ids = frozenset(bid for _, _, _, bid in typed_palettes)
-    has_valid_typed = False
     for pal_name, entries_raw, pal_line, _ in typed_palettes:
         entries = [e.upper() for e in entries_raw]
-        if entries == canonical:
-            has_valid_typed = True
-        elif color is not None:
+        if entries != canonical and color is not None:
             what = (
                 f"lists {len(entries)} of 8 positions"
                 if entries == canonical[: len(entries)]
@@ -4048,15 +4052,18 @@ def _check_palette(jsrc: _JsSource, color: DataRole | None) -> list[Finding]:
     token_obj_ids = frozenset(_tokens_object_bindings(jsrc))
     palette_ids = frozenset(_palette_array_bindings(jsrc, token_obj_ids, typed_ids))
 
-    uses_tokens_palette = False
+    reads_palette = reads_ramp = False
     block = jsrc.block
     for visit in _iter_code_visits(src.root, enter_functions=True):
         node = visit.node
         line = first_line(node)
         in_block = block is not None and block[0] < line < block[1]
 
-        if not in_block and _is_palette_expr(jsrc, node, token_obj_ids, palette_ids):
-            uses_tokens_palette = True
+        # A declaration's own name is no read: a declared but unread list leaves the marks uncoloured by it.
+        if not in_block and node.id not in palette_ids and _is_palette_expr(jsrc, node, token_obj_ids, palette_ids):
+            reads_palette = True
+        if not in_block and not reads_ramp:
+            reads_ramp = _reads_ramp(src, visit)
 
         # `t.palette.slice(0, 3)`: a literal end bound fixes the palette size.
         if node.type == "call_expression":
@@ -4109,17 +4116,31 @@ def _check_palette(jsrc: _JsSource, color: DataRole | None) -> list[Finding]:
                             )
                         )
 
-    if color is not None and color.required and not (uses_tokens_palette or has_valid_typed or typed_palettes):
-        found.append(
-            Finding(
-                "palette",
-                None,
-                f"uses neither `ANYPLOT_TOKENS.palette` nor a canonical 8-entry `IMPRINT` list while `{role}` colors the marks",
-                "colors come from elsewhere than the Imprint palette",
-            )
-        )
+    if color is not None and color.required and not (reads_palette or reads_ramp):
+        declared = typed_palettes[0] if typed_palettes else None
+        observed, cause = missing_palette_finding(color.name, declared[0] if declared else None)
+        found.append(Finding("palette", declared[2] if declared else None, observed, cause))
 
     return found
+
+
+def _reads_ramp(src: Source, visit: Visit) -> bool:
+    """Whether a node reads an Imprint ramp: a token ramp (`t.seqMarks`, `t["divFields"]`, `const { seqMarks } = t`)
+    or a name the prompts give a ramp (`SEQ_MARKS`, `ANYPLOT_DIV_FIELDS`), read rather than declared."""
+    node = visit.node
+    if node.type in ("member_expression", "subscript_expression"):
+        return js_property(src, node) in RAMP_TOKENS
+    if node.type == "shorthand_property_identifier_pattern":
+        return src.text(node) in RAMP_TOKENS
+    if node.type == "pair_pattern":
+        key = node.child_by_field_name("key")
+        return key is not None and (js_string(src, key) or src.text(key)) in RAMP_TOKENS
+    if node.type == "identifier" and is_ramp_name(src.text(node)):
+        parent = visit.parent
+        if parent is not None and parent.type == "variable_declarator" and visit.field == "name":
+            return False
+        return js_is_reference(visit)
+    return False
 
 
 # report and CLI ------------------------------------------------------------------------------

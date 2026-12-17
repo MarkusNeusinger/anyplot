@@ -41,9 +41,11 @@ The convention (`prompts/adaptable-code.md`, `prompts/library/makie.md`) expects
      `in(("Q1", "Q2"))`), including through a single-assigned literal alias;
    - advisory (`sample-literal`, `statistic-text`, `data-coordinate`): sample values, literal
      statistics, and literal data coordinates derived cheaply from `coupling.py`.
-5. Palette (`palette`): when the spec has a colour-driving role, all eight `IMPRINT` entries in
-   canonical order (`core.palette.IMPRINT`), as `colorant"..."` or plain hex strings, with a
-   required colour role failing when no Imprint list is present; across any spec, no literal
+5. Palette (`palette`): when the spec has a required colour-driving role, the code reads the
+   `IMPRINT` vector or an Imprint ramp (`core.adaptability.is_ramp_name`: `ANYPLOT_SEQ_MARKS`,
+   `IMPRINT_SEQ_MARKS`); a vector declared and never read is no use. A declared palette lists all
+   eight entries in canonical order (`core.palette.IMPRINT`), as `colorant"..."` or plain hex
+   strings; across any spec, no literal
    slice (`IMPRINT_PALETTE[1:3]`, `IMPRINT_PALETTE[[1, 3]]`, `first(IMPRINT_PALETTE, 3)`) or
    multi-name destructuring (`a, b, c = IMPRINT_PALETTE`). Single literal positions
    (`IMPRINT_PALETTE[1]`, `IMPRINT_PALETTE[5]`), dynamic slices (`IMPRINT_PALETTE[1:n]`) and
@@ -89,6 +91,8 @@ from core.adaptability import (
     STYLE_WORDS,
     Finding,
     Record,
+    is_ramp_name,
+    missing_palette_finding,
     sample_findings,
     spec_context,
 )
@@ -133,9 +137,9 @@ from .regions import (
 
 
 LIBRARY = "makie"
-JULIA_CHECKER_VERSION = 1
+JULIA_CHECKER_VERSION = 2
 """Stamped into every Julia record instead of the Python or R checker's version, so each evolves apart; bump it when
-a Julia rule changes what a file gets."""
+a Julia rule changes what a file gets. Version 2: rule 5 accepts a ramp read and needs the palette read."""
 REPO_ROOT = Path(__file__).resolve().parents[5]
 PLOTS_DIR = REPO_ROOT / "plots"
 
@@ -3011,6 +3015,18 @@ def _is_end(src: Source, node: Node) -> bool:
     return node.type == "identifier" and src.text(node) == "end"
 
 
+def _read_names(src: Source) -> set[str]:
+    """The names the file reads: every identifier lookup but the plain target of an assignment (`const X = ...`)."""
+    reads: set[str] = set()
+    for visit in visits(src.root):
+        parent = visit.parent
+        if parent is not None and parent.type == "assignment" and jl_named(parent)[0].id == visit.node.id:
+            continue
+        if jl_is_lookup(src, visit):
+            reads.add(src.text(visit.node))
+    return reads
+
+
 def _is_literal_palette_slice_expr(src: Source, expr: Node) -> bool:
     """Whether a subscript index expression selects a fixed multi-element slice (`1:3`, `[1, 3]`).
 
@@ -3044,23 +3060,19 @@ def _check_palette(jsrc: _JuliaSource, color: DataRole | None) -> list[Finding]:
     found: list[Finding] = []
     canonical = [entry.upper() for entry in IMPRINT]
     palette = jsrc.regions.imprint or next(
-        (p for p in jsrc.regions.palettes if p.entries[0].upper() == canonical[0]), None
+        (p for p in jsrc.regions.palettes if p.entries[0].upper() == canonical[0] and not is_ramp_name(p.name)), None
     )
     palette_names = set(IMPRINT_NAMES) | ({palette.name} if palette is not None else set())
     role = color.name if color is not None else None
 
     if color is not None:
-        if palette is None:
-            if color.required:
-                found.append(
-                    Finding(
-                        "palette",
-                        None,
-                        f"has no IMPRINT vector while the spec's `{role}` role colors the marks",
-                        "colors come from elsewhere than the Imprint palette",
-                    )
-                )
-        else:
+        reads = _read_names(src)
+        palette_read = palette is not None and bool(reads & palette_names)
+        if color.required and not palette_read and not any(is_ramp_name(name) for name in reads):
+            observed, cause = missing_palette_finding(color.name, palette.name if palette is not None else None)
+            line = palette.span.first_line if palette is not None else None
+            found.append(Finding("palette", line, observed, cause))
+        if palette is not None:
             entries = [entry.upper() for entry in palette.entries]
             if entries != canonical:
                 what = (

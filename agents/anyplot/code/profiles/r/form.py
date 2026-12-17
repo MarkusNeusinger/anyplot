@@ -33,8 +33,10 @@ The convention (`prompts/adaptable-code.md`, `prompts/library/ggplot2.md`) expec
      a single-assigned literal alias;
    - advisory (`sample-literal`, `statistic-text`, `data-coordinate`): sample values,
      literal statistics, and literal data coordinates derived cheaply from `coupling.py`.
-5. Palette (`palette`): when the spec has a colour-driving role, all eight `IMPRINT`
-   colors in canonical order (`core.palette`); across any spec, no literal slice of
+5. Palette (`palette`): when the spec has a required colour-driving role, the code reads the
+   `IMPRINT` vector or an Imprint ramp (`core.adaptability.is_ramp_name`: `SEQ_MARKS`,
+   `DIV_MID_MARKS`); a vector declared and never read is no use. A declared palette lists all
+   eight colors in canonical order (`core.palette`); across any spec, no literal slice of
    the palette (`IMPRINT[1:3]`, `c(1, 2)`, `head(...)`). A single position
    (`IMPRINT[1]`, the semantic red `IMPRINT[5]`) stays allowed, as in Python.
 
@@ -78,6 +80,8 @@ from core.adaptability import (
     STYLE_WORDS,
     Finding,
     Record,
+    is_ramp_name,
+    missing_palette_finding,
     sample_findings,
     spec_context,
 )
@@ -124,9 +128,9 @@ from .regions import HEX_COLOR, IMPRINT_NAMES, LEFT_ASSIGNMENTS, SAVE_NAMES, Reg
 
 
 LIBRARY = "ggplot2"
-R_CHECKER_VERSION = 1
+R_CHECKER_VERSION = 2
 """Stamped into every R record instead of the Python checker's version, so the two evolve apart; bump it when
-an R rule changes what a file gets."""
+an R rule changes what a file gets. Version 2: rule 5 accepts a ramp read and needs the palette read."""
 REPO_ROOT = Path(__file__).resolve().parents[5]
 PLOTS_DIR = REPO_ROOT / "plots"
 
@@ -1808,23 +1812,19 @@ def _check_palette(rsrc: _RSource, color: DataRole | None) -> list[Finding]:
     found: list[Finding] = []
     canonical = [entry.upper() for entry in IMPRINT]
     palette = rsrc.regions.imprint or next(
-        (p for p in rsrc.regions.palettes if p.entries[0].upper() == canonical[0]), None
+        (p for p in rsrc.regions.palettes if p.entries[0].upper() == canonical[0] and not is_ramp_name(p.name)), None
     )
     palette_names = set(IMPRINT_NAMES) | ({palette.name} if palette is not None else set())
     role = color.name if color is not None else None
 
     if color is not None:
-        if palette is None:
-            if color.required:
-                found.append(
-                    Finding(
-                        "palette",
-                        None,
-                        f"has no IMPRINT vector while the spec's `{role}` role colors the marks",
-                        "colors come from elsewhere than the Imprint palette",
-                    )
-                )
-        else:
+        reads = {src.text(visit.node) for visit in visits(src.root) if r_is_lookup(visit)}
+        palette_read = palette is not None and bool(reads & palette_names)
+        if color.required and not palette_read and not any(is_ramp_name(name) for name in reads):
+            observed, cause = missing_palette_finding(color.name, palette.name if palette is not None else None)
+            line = palette.span.first_line if palette is not None else None
+            found.append(Finding("palette", line, observed, cause))
+        if palette is not None:
             entries = [entry.upper() for entry in palette.entries]
             if entries != canonical:
                 what = (

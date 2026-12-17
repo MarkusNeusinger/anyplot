@@ -884,6 +884,35 @@ class TestMustFailIdioms:
         assert record.status == "fail"
         assert any("7 of 8" in f.observed for f in by_class(record, "palette"))
 
+    @pytest.mark.parametrize(
+        "colors",
+        [
+            "lines.map((_, i) => rampAt(t.seqMarks, i / Math.max(lines.length - 1, 1)))",
+            'lines.map((_, i) => rampAt(t["divFields"], i / Math.max(lines.length - 1, 1)))',
+            "lines.map(() => seqMarks[0][1])",
+        ],
+    )
+    def test_a_token_ramp_read_carries_the_colour_role(self, colors: str) -> None:
+        """Ordered groups on steps of one ramp (style guide, "Ordered Categories") or colour by value."""
+        head = MUIX_HEAD.replace(
+            "const t = window.ANYPLOT_TOKENS;", "const t = window.ANYPLOT_TOKENS;\nconst { seqMarks } = t;"
+        )
+        plot = MUIX_PLOT.replace("colors={t.palette}", f"colors={{{colors}}}")
+        record = check_js(muix_source(head=head, plot=plot))
+        assert by_class(record, "palette") == []
+
+    def test_a_declared_but_unread_imprint_list_is_no_use(self) -> None:
+        eight = ", ".join(f'"{c}"' for c in IMPRINT)
+        head = MUIX_HEAD.replace(
+            "const t = window.ANYPLOT_TOKENS;", f"const t = window.ANYPLOT_TOKENS;\nconst IMPRINT = [{eight}];"
+        )
+        plot = MUIX_PLOT.replace("colors={t.palette}", 'colors={["#123456"]}')
+        findings = by_class(check_js(muix_source(head=head, plot=plot)), "palette")
+        assert [f.observed for f in findings] == [
+            "declares `IMPRINT` but never reads it and reads no Imprint ramp, while the spec's `group` role may "
+            "color the marks"
+        ]
+
     def test_short_ramp_or_semantic_colors_without_color_role_pass(self) -> None:
         code = HEADER_JS + textwrap.dedent("""\
             const t = window.ANYPLOT_TOKENS;

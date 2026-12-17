@@ -35,8 +35,13 @@ The rules (`RULE_CLASSES`; the design's numbering):
    literal, also through one alias bound below the block (`df-comparison`); a count
    literal equal to a count the block defines, in `range`, `arange`, `linspace` and
    slice positions only (`count-literal`).
-5. Palette (`palette`): when the spec has a colour-driving role, all eight `IMPRINT`
-   positions in canonical order and no literal slice of the palette; in every spec, no
+5. Palette (`palette`): when the spec has a required colour-driving role, the code reads
+   the `IMPRINT` palette or an Imprint ramp (`is_ramp_name`: `SEQ_MARKS`, `imprint_div`,
+   ...); a list it declares and never reads is no use. A ramp carries colour by value and
+   ordered groups (the style guide's "Ordered Categories"); the spec cannot say whether a
+   group is ordered when the order lives in the data (months, doses), so the review, not
+   this rule, judges a ramp over nominal groups. A declared palette lists all eight
+   positions in canonical order, with no literal slice; in every spec, no
    `zip(..., strict=True)` over the palette.
 6. `# Constants` (`constants`, advisory): no list, dict or string in the zone whose
    values match the block's sample values or data numbers.
@@ -104,9 +109,10 @@ from core.spec_roles import (
 )
 
 
-CHECKER_VERSION = 2
+CHECKER_VERSION = 3
 """Goes up when the same source can get another record: version 2 reads the roles `COMPUTED_ROLES` lists as
-computed (`spec_context`), so their missing column constants are no `columns` finding any more."""
+computed (`spec_context`), so their missing column constants are no `columns` finding any more; version 3 lets an
+Imprint ramp carry a required colour role and no longer counts a declared but unread palette (rule 5)."""
 DEFECT_ID = "CQ-01"
 CODE_RENDER = "code"
 DEFECT_ARROW = "→"
@@ -114,6 +120,34 @@ DEFECT_ARROW = "→"
 CANONICAL_IMPRINT = ("#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314")
 """The Imprint palette in canonical order (core/palette.py `IMPRINT`; a test pins the two)."""
 PALETTE_NAMES = frozenset({"IMPRINT", "IMPRINT_PALETTE"})
+_RAMP_PART = re.compile(r"(?:SEQ|DIV)\d*")
+_RAMP_PREFIXES = frozenset({"imprint", "anyplot"})
+RAMP_TOKENS = frozenset({"seqFields", "seqMarks", "divFields", "divMarks"})
+"""The Imprint ramps in the JavaScript theme tokens (`ANYPLOT_TOKENS.seqMarks`, ...)."""
+
+
+def is_ramp_name(name: str) -> bool:
+    """Whether a name holds an Imprint ramp by the prompts' spellings: an upper-case `SEQ` or `DIV` part
+    (`SEQ_MARKS`, `DIV_MID_MARKS`, `ANYPLOT_SEQ256`) or a lower-case one behind an `imprint_` or `anyplot_`
+    prefix (`imprint_seq`, `imprint_div_r`). `seq_len`, `DIVISION` and `SEQUENCE` hold none."""
+    parts = name.split("_")
+    if any(_RAMP_PART.fullmatch(part) for part in parts):
+        return True
+    return parts[0].lower() in _RAMP_PREFIXES and any(_RAMP_PART.fullmatch(part.upper()) for part in parts[1:])
+
+
+def missing_palette_finding(role: str, declared: str | None) -> tuple[str, str]:
+    """Rule 5's observation and cause when a required colour role's marks take neither the palette nor a ramp.
+
+    The checker cannot see which role the colours map, so the text names the role only as one the spec lets
+    colour the marks: a file may colour them by a value on a ramp instead (`bar-3d-categorical`)."""
+    source = f"declares `{declared}` but never reads it" if declared else "has no Imprint palette"
+    return (
+        f"{source} and reads no Imprint ramp, while the spec's `{role}` role may color the marks",
+        "colors come from elsewhere than the Imprint palette or its ramps",
+    )
+
+
 CRITICAL_VALUES = frozenset({1.645, 1.96, 2.326, 2.576, 3.291})
 """Statistical critical values: data-independent constants in a computation, never sample coordinates."""
 NEUTRAL_VALUES = frozenset({-1.0, 0.0, 1.0})
@@ -599,7 +633,7 @@ RULE_CLASSES: dict[str, RuleClass] = {
             "palette",
             5,
             "list all eight IMPRINT positions in canonical order and look colors up per category "
-            "(IMPRINT[i], dict(zip(groups, IMPRINT)))",
+            "(IMPRINT[i], dict(zip(groups, IMPRINT))), or color by value or ordered groups with an Imprint ramp",
         ),
         RuleClass("constants", 6, "keep only values that hold for any data in # Constants", advisory=True),
     )
@@ -2084,29 +2118,29 @@ def _palette(src: _Source) -> tuple[str, list[str], int] | None:
         if not isinstance(value, ast.List | ast.Tuple):
             continue
         entries = [e.value.upper() for e in value.elts if isinstance(e, ast.Constant) and isinstance(e.value, str)]
-        if name in PALETTE_NAMES or (len(entries) >= 2 and entries[0] == CANONICAL_IMPRINT[0]):
+        if name in PALETTE_NAMES or (
+            len(entries) >= 2 and entries[0] == CANONICAL_IMPRINT[0] and not is_ramp_name(name)
+        ):
             return name, entries, stmt.lineno
     return None
 
 
 def _check_palette(src: _Source, color: DataRole | None) -> list[Finding]:
-    """Rule 5. A missing palette counts only for a required colour role: an optional one may go unused."""
+    """Rule 5. An unread palette counts only for a required colour role, and only without a ramp read: an optional
+    role may go unused, and a ramp carries colour by value or ordered groups."""
     found: list[Finding] = []
     palette = _palette(src)
     names = set(PALETTE_NAMES) | ({palette[0]} if palette else set())
     role = color.name if color is not None else None
     if color is not None:
-        if palette is None:
-            if color.required:
-                found.append(
-                    Finding(
-                        "palette",
-                        None,
-                        f"has no IMPRINT list while the spec's `{role}` role colors the marks",
-                        "colors come from elsewhere than the Imprint palette",
-                    )
-                )
-        else:
+        loaded = {
+            node.id for node in ast.walk(src.tree) if isinstance(node, ast.Name) and isinstance(node.ctx, ast.Load)
+        }
+        palette_read = palette is not None and bool(loaded & names)
+        if color.required and not palette_read and not any(is_ramp_name(name) for name in loaded):
+            observed, cause = missing_palette_finding(color.name, palette[0] if palette else None)
+            found.append(Finding("palette", palette[2] if palette else None, observed, cause))
+        if palette is not None:
             name, entries, line = palette
             canonical = [entry.upper() for entry in CANONICAL_IMPRINT]
             if entries != canonical:

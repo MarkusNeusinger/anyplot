@@ -860,12 +860,43 @@ class TestPaletteFailures:
         assert record.status == "fail"
         assert any("lists 7 of 8 positions" in f.observed for f in by_class(record, "palette"))
 
+    def test_a_declared_but_unread_palette_fails(self) -> None:
+        plot = PLOT.replace("IMPRINT_PALETTE[group]", 'colorant"#123456"').replace(
+            "IMPRINT_PALETTE[i]", 'colorant"#123456"'
+        )
+        findings = by_class(check_jl(jl_source(plot=plot)), "palette")
+        assert [f.observed for f in findings] == [
+            "declares `IMPRINT_PALETTE` but never reads it and reads no Imprint ramp, while the spec's `group` role "
+            "may color the marks"
+        ]
+
+    @pytest.mark.parametrize("ramp", ["ANYPLOT_SEQ_MARKS", "IMPRINT_SEQ_MARKS", "SEQ_MARKS"])
+    def test_a_ramp_read_carries_the_colour_role(self, ramp: str) -> None:
+        """ridgeline-basic (makie): ordered months on steps of one ramp, as the style guide asks; no IMPRINT list."""
+        ramp_def = (
+            f'const {ramp} = cgrad([colorant"#009E73", colorant"#024582", colorant"#351E45"], [0.0, 0.687, 1.0])\n'
+        )
+        step = f"get({ramp}, (group .- 1) ./ max(length(lines) - 1, 1))"
+        plot = PLOT.replace("IMPRINT_PALETTE[group]", step).replace(
+            "IMPRINT_PALETTE[i]", f"get({ramp}, (i - 1) / max(length(lines) - 1, 1))"
+        )
+        record = check_jl(jl_source(head=HEAD.replace(PALETTE_VECTOR, ramp_def), plot=plot))
+        assert by_class(record, "palette") == []
+
+    def test_a_declared_but_unread_ramp_is_no_use(self) -> None:
+        ramp_def = 'const SEQ_MARKS = cgrad([colorant"#009E73", colorant"#351E45"])\n'
+        plot = PLOT.replace("IMPRINT_PALETTE[group]", 'colorant"#123456"').replace(
+            "IMPRINT_PALETTE[i]", 'colorant"#123456"'
+        )
+        record = check_jl(jl_source(head=HEAD.replace(PALETTE_VECTOR, ramp_def), plot=plot))
+        assert by_class(record, "palette")
+
     def test_plain_hex_strings_and_missing_required_color_palette_and_no_color_role(self) -> None:
         plain_hex = "const IMPRINT_PALETTE = [" + ", ".join(f'"{c}"' for c in IMPRINT) + "]\n"
         assert check_jl(jl_source(head=HEAD.replace(PALETTE_VECTOR, plain_hex))).status == "pass"
 
         missing_pal = check_jl(jl_source(head=HEAD.replace(PALETTE_VECTOR, "")))
-        assert any("has no IMPRINT vector" in f.observed for f in by_class(missing_pal, "palette"))
+        assert any("has no Imprint palette" in f.observed for f in by_class(missing_pal, "palette"))
 
         reordered = "const IMPRINT_PALETTE = [" + ", ".join(f'colorant"{c}"' for c in reversed(IMPRINT)) + "]\n"
         assert any(
