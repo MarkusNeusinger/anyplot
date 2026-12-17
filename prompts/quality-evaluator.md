@@ -238,7 +238,7 @@ Automatically give **0 points** if data uses controversial/sensitive topics:
 
 A clearly fictional parliament (invented party names that carry no real-world ideology, invented seat counts, no real country, election, or politician) is not political content: it never scores 0 or triggers the cap. When the spec asks for invented data, being fictional is not a deduction: it scores on comprehensibility like any other scenario, and the fix for flat invented names is better invented names, never real ones.
 
-**Real names with invented numbers.** Real technical and domain terms are part of a realistic scenario and score like one: programming languages, software, gene symbols, materials. Real brands, sports teams and companies are not, because invented numbers beside them read as claims about them: name them in a DQ-02 defect, and the fix gives them realistic invented names. A placeholder such as `GENE-A` where real gene symbols would read naturally is a generic label of the 3 row, and its fix is the real terms.
+**Real names with invented numbers.** Real technical and domain terms are part of a realistic scenario and score like one: programming languages, software, gene symbols, materials. Real brands, sports teams and companies are not, because invented numbers beside them read as claims about them: name them in a DQ-02 defect, and the fix gives them realistic invented names. A placeholder such as `GENE-A` where real gene symbols would read naturally is a generic label, and its fix is the real terms.
 
 Score **1 point** for abstract labels ("Category A", "Group 1").
 Only award full points (5/5) for real, neutral contexts, or a comprehensible fictional one the spec asks for:
