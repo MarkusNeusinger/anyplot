@@ -3578,8 +3578,9 @@ jobs:
           RENDER_STOP_CODE: ${{ steps.render_stop.outputs.code }}
           ADAPT_COUNTED: ${{ steps.gate.outputs.adapt_counted }}
           ADAPT_OVERRULED: ${{ steps.gate.outputs.adapt_overruled }}
-          # A follow-up regeneration's predecessor ("Regen context").
+          # A follow-up regeneration's predecessor and kind ("Regen context").
           FOLLOW_UP_OF: ${{ steps.regen_ctx.outputs.follow_up_of }}
+          FOLLOW_UP_KIND: ${{ steps.regen_ctx.outputs.follow_up_kind }}
         run: |
           # Cascading thresholds:
           # Attempt 0 (Review 1): >= 90
@@ -3651,8 +3652,14 @@ jobs:
               [ "$REVIEW_SKIPPED" = "true" ] && WB_STATUS=no_rescore
               [ "$RENDER_STOPPED" = "true" ] && WB_STATUS=no_rescore
               # A follow-up never writes back its re-score; a kept repair
-              # round's opened note-only write-back is `note`.
-              [ -n "$FOLLOW_UP_OF" ] && [ "$WB_STATUS" != "note" ] && WB_STATUS=follow_up
+              # round's note-only write-back keeps its own status (`note` when
+              # opened), so a lost note shows as failed or stale.
+              if [ -n "$FOLLOW_UP_OF" ]; then
+                case "${FOLLOW_UP_KIND}:${WB_STATUS}" in
+                  repair:note|repair:unchanged|repair:stale|repair:failed) ;;
+                  *) WB_STATUS=follow_up ;;
+                esac
+              fi
               case "$WB_STATUS" in
                 opened|unchanged|no_rescore|invalid|stale|failed|follow_up|note) ;;
                 *) WB_STATUS=failed ;;

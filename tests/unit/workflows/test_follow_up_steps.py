@@ -245,7 +245,9 @@ class TestImplReviewWiring:
         assert step["env"]["FOLLOW_UP_KIND"] == "${{ steps.regen_ctx.outputs.follow_up_kind }}"
         verdict = _step("impl-review.yml", "Add verdict label and take action")
         assert verdict["env"]["FOLLOW_UP_OF"] == "${{ steps.regen_ctx.outputs.follow_up_of }}"
-        assert '[ -n "$FOLLOW_UP_OF" ] && [ "$WB_STATUS" != "note" ] && WB_STATUS=follow_up' in verdict["run"]
+        assert verdict["env"]["FOLLOW_UP_KIND"] == "${{ steps.regen_ctx.outputs.follow_up_kind }}"
+        assert "repair:note|repair:unchanged|repair:stale|repair:failed) ;;" in verdict["run"]
+        assert "*) WB_STATUS=follow_up ;;" in verdict["run"]
         assert "opened|unchanged|no_rescore|invalid|stale|failed|follow_up|note) ;;" in verdict["run"]
         assert {"follow_up", "note"} <= set(gate.WRITEBACK_CODES)
 

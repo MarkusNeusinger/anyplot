@@ -567,6 +567,8 @@ class TestNoteOnlyStep:
             f"chore({LIB}): store keep note for {SPEC} (kept repair round #{KEPT})"
         )
         assert wb.verify_diff(setup.origin, "main", head, SPEC, LIB) == []
+        # impl-merge's check-fresh, run before every merge attempt.
+        assert wb.fresh_problems(setup.origin, "main", head, SPEC, LIB) == []
         old = yaml.safe_load(_git(setup.tmp, setup.origin, "show", f"main:{META}"))
         new = yaml.safe_load(_git(setup.tmp, setup.origin, "show", f"{head}:{META}"))
         assert new["review"].pop("last_kept") == LAST_KEPT
