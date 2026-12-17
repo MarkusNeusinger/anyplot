@@ -124,7 +124,7 @@ Build in matplotlib with `LinearSegmentedColormap.from_list("imprint_seq", SEQ_F
 
 Pick `imprint_seq` vs `imprint_div` from the data's polarity, and fields vs marks from what carries the color. Never substitute a matplotlib/library-native cmap "because it looks nicer" — Imprint identity is part of the brand.
 
-A label on a colored fill (a bar segment, a heatmap cell, a shaded region) takes the light or dark ink by the fill it sits on, as drawn (a translucent fill blended over the page), never the fill's own hue: a label in its region's color vanishes into it. As a guide, the light ink goes on fills darker than about 0.4 relative luminance and the dark ink on lighter ones. Picking whichever ink has the higher WCAG contrast is not enough: that switch sits near 0.18, so it puts the dark ink on mid-dark fills such as brand green, where it reads poorly. Just below the guide the light ink keeps only about 2 to 3:1 (`#F0EFE8` on brand green 2.97:1, on ochre 2.84:1, on lavender 2.49:1, on lime 2.07:1), so a label on such a fill is set bold and not small, or a halo carries it.
+A label on a colored fill (a bar segment, a heatmap cell, a shaded region) takes the light or dark ink by the fill it sits on, as drawn (a translucent fill blended over the page), never the fill's own hue: a label in its region's color vanishes into it. Of the theme's two inks, it takes the one that contrasts more with that fill, so in practice the light ink goes only on dark fills (the switch sits at a relative luminance of about 0.2), and mid-tone fills such as brand green, ochre and lavender take the dark ink. Where neither ink reads well on a fill, a halo carries the label.
 
 ### Ordered Categories
 
@@ -356,7 +356,7 @@ Some elements are drawn once per bar or point: value labels, dots on bar ends, s
 
 A label that tells the reader nothing is clutter at any mark count: a value that is the same by construction on every mark (each bar of a 100 % stacked chart labelled "100 %") or a text that repeats exactly what an axis already states. Leave it out.
 
-A label on a colored fill (a bar segment, a heatmap cell, a shaded region) takes its ink by the fill it sits on, never the fill's own hue, as "Continuous Data" above sets out, or a halo carries it.
+A label on a colored fill (a bar segment, a heatmap cell, a shaded region) takes whichever of the theme's two inks contrasts more with the fill it sits on, never the fill's own hue, as "Continuous Data" above sets out, or a halo carries it.
 
 ### General Rules
 - Marks and lines should be **~2-3× larger** than the library's standard defaults. Text follows "Text Sizes" above, not this rule.

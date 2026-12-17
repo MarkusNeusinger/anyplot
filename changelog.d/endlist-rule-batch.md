@@ -1,11 +1,10 @@
 ### Changed
 
 - **Generator and review rules from the cross-language end list.** One batch
-  of rule changes for the plot pipeline. Label ink on a coloured fill now
-  follows how light the fill is as drawn, never its own hue, with about 0.4
-  relative luminance as the guide instead of the maximum-contrast switch near
-  0.18. Marks coloured by a ramp stay opaque at every density, and the
-  rubric's alpha table no longer asks them for transparency. A coarse default
+  of rule changes for the plot pipeline. A label on a coloured fill now
+  takes whichever of the theme's two inks contrasts more with the fill as
+  drawn, never the fill's own hue. Marks coloured by a ramp stay opaque at
+  every density, and the rubric's alpha table no longer asks them for transparency. A coarse default
   tick step is refined from the data's range instead of typed. The review now
   tests that neighbouring steps of an ordered ramp read as two colours, the
   generator turns a ramp's mapping where the small values carry the message,

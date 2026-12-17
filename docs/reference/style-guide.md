@@ -1168,7 +1168,7 @@ imprint is a **categorical** palette — it's for distinct categories, not order
 
 Whatever a ramp colors is drawn opaque, unless the spec asks for the ground to show through. Where a spec asks for translucent lines, the opacity falls from 1 at the low end to the spec's alpha. Lines and points on a map take the marks ramp, and a dark map's land fill stays close to the page, so the ramp's low end stays visible against the land.
 
-A label on a colored fill (a bar segment, a heatmap cell, a shaded region) takes the light or dark ink by the fill as drawn, never the fill's own hue, or a halo carries it. The light ink goes on fills darker than about 0.4 relative luminance, because the maximum-contrast switch near 0.18 puts dark text on mid-dark fills such as brand green. Just below that guide the light ink keeps only about 2 to 3:1, so a label there is set bold and not small, or a halo carries it. [`prompts/default-style-guide.md`](../../prompts/default-style-guide.md) ("Continuous Data") holds the full rule.
+A label on a colored fill (a bar segment, a heatmap cell, a shaded region) takes whichever of the theme's two inks contrasts more with the fill as drawn, never the fill's own hue, or a halo carries it. In practice the light ink goes only on dark fills, and mid-tone fills such as brand green take the dark ink. [`prompts/default-style-guide.md`](../../prompts/default-style-guide.md) ("Continuous Data") holds the full rule.
 
 Don't reach for the categorical palette on continuous data — a categorical palette on continuous data produces misleading banding artifacts. And don't substitute viridis/cividis/BrBG/jet/hsv/rainbow either; palette identity is part of the brand.
 

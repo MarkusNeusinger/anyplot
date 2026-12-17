@@ -70,6 +70,7 @@ QUALITY_CRITERIA = "quality-criteria.md"
 WEAKNESSES_HEADING = "### Which weaknesses to fix"
 SIZING_MARKER = "**Visual-sizing fixes"
 VQ03_MARKER = "**Guidelines for Scatter:**"
+VQ03_RAMP_MARKER = "The alpha column holds for marks that no ramp colors."
 THEME_CHECK_HEADING = "### 5c. MANDATORY: Theme-Readability Check (both renders)"
 
 FENCE_TAGS = (
@@ -182,6 +183,12 @@ def block(text: str, marker: str) -> str:
         end += 1
         while end < len(lines) and lines[end].strip():
             end += 1
+        # The paragraph after the table exempts ramp-colored marks from its alpha
+        # column; without it, the table alone would ask them for transparency.
+        if end + 1 < len(lines) and lines[end + 1].startswith(VQ03_RAMP_MARKER):
+            end += 1
+            while end < len(lines) and lines[end].strip():
+                end += 1
     return "\n".join(lines[start:end]).strip()
 
 
@@ -194,7 +201,7 @@ def repair_excerpts() -> tuple[str, str]:
 
 @lru_cache(maxsize=1)
 def vq03_table() -> str:
-    """The VQ-03 marker-size and alpha table, verbatim from the quality criteria."""
+    """The VQ-03 marker-size and alpha table and its ramp exception, verbatim from the quality criteria."""
     return block(catalogue_prompt(QUALITY_CRITERIA), VQ03_MARKER)
 
 
