@@ -6,5 +6,5 @@
   no other reason to be refused. The proposal was to walk contourpy's functions for anything that writes files, runs
   code or programs, imports by name or fetches, and to admit what the files use while refusing the rest.
 - Decided: admit contourpy to the chat's plot code after that walk, in line with the decision that no spec stays
-  out of the chat (`docs/decisions/2026-12-03-no-spec-left-out-of-the-chat.md`). He gave no reason beyond the pick.
+  out of the chat (`docs/decisions/2026-12-03-no-spec-left-out-of-the-chat.md`). He overrode the recommendation, which was to regenerate the files without contourpy, and gave no reason beyond the pick.
 - Where: #22650
