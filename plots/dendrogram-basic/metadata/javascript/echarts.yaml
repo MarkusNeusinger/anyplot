@@ -2,12 +2,12 @@ library: echarts
 language: javascript
 specification_id: dendrogram-basic
 created: '2026-06-18T04:44:03Z'
-updated: '2026-06-18T05:11:44Z'
+updated: '2026-12-17T02:50:55Z'
 generated_by: claude-sonnet
-workflow_run: 27736548089
+workflow_run: 49961688879
 issue: 986
-language_version: 22.22.3
-library_version: 5.5.1
+language_version: 22.24.0
+library_version: 6.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/dendrogram-basic/javascript/echarts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/dendrogram-basic/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/dendrogram-basic/javascript/echarts/plot-light.html
@@ -15,125 +15,117 @@ preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/dendrogra
 quality_score: 88
 review:
   strengths:
-  - Semantic Imprint palette assignment — cool climates = brand green (#009E73), warm
-    climates = ochre (#BD8233) — is both visually intuitive and palette-compliant
-  - Subtitle adds meaningful context below the mandated title
-  - Per-node italic cluster labels (Nordic, Temperate, Mediterranean, Tropical) add
-    hierarchical interpretation without cluttering leaf nodes
-  - Both themes fully pass readability checks — all chrome uses t.ink/t.inkSoft tokens
-    correctly
-  - 'Data context is excellent: 12 real-world cities in geographically accurate climate
-    groups'
-  - 'expandAndCollapse: false and roam: false correctly disable interactive features
-    for static PNG output'
+  - Average-linkage clustering computed from standardized climate features, so every
+    crossbar sits at its real merge distance on a readable height axis
+  - Custom series with renderItem and api.coord draws each merge as one elbow polyline,
+    with encode over all link coordinates so ECharts fits the axis to the data
+  - Leaf order from a depth-first walk of the tree, so no branches cross
+  - 'Final merge in neutral ink and the two subtrees in #009E73 / #BD8233 make the
+    tropical vs temperate split the first read'
+  - All chrome from theme tokens; both renders fully readable
   weaknesses:
-  - Branch heights are uniform (ECharts tree uses level-based spacing), not proportional
-    to merge distances as the spec requests — this is an ECharts structural limitation,
-    acknowledged in the code comment, but it is a spec gap
-  - Helper functions city() and clusterLabel() deviate from strict KISS structure
-    (no-functions pattern)
-  - Cluster labels at fontSize 12px CSS are the smallest text element; borderline
-    at mobile scale (~400px viewport)
-  - 'LM-02: color cascading to descendant edges requires verbose per-node lineStyle
-    repetition rather than a native ECharts inheritance mechanism — limits how distinctive
-    the usage feels'
+  - 'Suggestion: the custom and scatter series are silent; a tooltip with the merge
+    distance and the merged members would add inspection in the HTML view.'
+  - 'Suggestion: an axis max of 3.5 instead of Math.ceil(root.height) = 4 would remove
+    the empty band left of the root.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1) — correct anyplot light surface, not pure white.
-      Chrome: Title "dendrogram-basic · javascript · echarts · anyplot.ai" in dark ink (~22px CSS), readable. Subtitle "Hierarchical clustering of 12 world cities by climate profile" in inkSoft below. Custom graphic legend at bottom-left shows green/ochre circles with "Cool Climates" / "Warm Climates" labels — readable.
-      Data: Two color families — brand green (#009E73) for Cool Climates branch (Oslo, Stockholm, Helsinki, London, Paris, Amsterdam) and ochre (#BD8233) for Warm Climates branch (Barcelona, Rome, Athens, Singapore, Bangkok, Mumbai). Italic cluster labels (Nordic, Temperate, Mediterranean, Tropical) annotate mid-level nodes. Leaf city names labeled to the right at fontSize 17.
-      Legibility verdict: PASS — all text readable, no light-on-light issues, no overflow.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: title 'dendrogram-basic · javascript · echarts · anyplot.ai' in dark ink with a grey subtitle; bottom height axis running 4 → 0 (inverted) with grey tick labels and the dark axis title 'Merge distance (average linkage, standardized features)'; subtle vertical grid lines at each integer. All readable.
+      Data: horizontal dendrogram of 12 cities with leaves on the right; elbow links at 3.5 px. The Mumbai/Singapore/Bangkok subtree is #009E73, the European subtree (Oslo, Stockholm, Helsinki, London, Paris, Amsterdam, Athens, Barcelona, Rome) #BD8233; the root link at ~3.36 in dark neutral ink. Leaf dots in branch color, city names at 18 px to their right. Merges at uneven heights (Stockholm-Helsinki ~0.27, tropical join ~1.8, Europe ~2.3).
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17) — correct anyplot dark surface, not pure black.
-      Chrome: Title and subtitle use light ink (t.ink = #F0EFE8 on dark) — clearly readable against dark background. Leaf city labels use t.inkSoft (#B8B7B0 on dark) — readable. Legend circles and text visible. No dark-on-dark failures.
-      Data: Data colors are identical to light render — brand green (#009E73) for cool climates, ochre (#BD8233) for warm climates. Color identity across themes confirmed.
-      Legibility verdict: PASS — all text readable, chrome correctly adapts to dark surface, data colors unchanged.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title, subtitle, axis title, tick labels and city names in light ink; grid lines faint but visible; no dark-on-dark text.
+      Data: identical geometry and identical branch colors (#009E73, #BD8233); only the root link flips to light neutral ink as a chrome token.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set (title 22px, leaf labels 17px, cluster
-          labels 12px, legend 13px). Readable in both themes. Cluster labels at 12px
-          CSS are borderline small at mobile scale.
+        comment: All sizes set explicitly (title 24, subtitle 15, axis title 18, ticks
+          16, leaf labels 18 CSS px); every text element readable in both themes;
+          title ~34% of width, fine.
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text overlaps — leaf labels are well-spaced, cluster labels sit
-          above nodes without collision.
+        comment: 'No collisions: leaf labels sit 14 px right of their dots with even
+          spacing; axis title clear of ticks.'
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Node circles at symbolSize 8, line width 1.8 — clearly visible. Colors
-          distinguish two climate families.
+        comment: Links at 3.5 px with round joins and 11 px leaf dots are prominent
+          for a 12-leaf tree in both themes.
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green (#009E73) vs ochre (#BD8233) — CVD-safe, good luminance contrast
-          against both backgrounds.
+        comment: 'Green #009E73 vs ochre #BD8233 differ in hue and lightness; the
+          root link is neutral ink; no red-green signal.'
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Tree fills canvas well (left 6%, right 18%, top 16%, bottom 12%).
-          No clipping. Legend well-placed.
+        comment: Tree spans the canvas from the 4-tick on the left to the leaf labels
+          on the right; balanced margins, nothing cut off.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Mandated title format correct. Subtitle adds meaningful context.
-          No X/Y axes needed for tree chart.
+        comment: 'Height axis titled ''Merge distance (average linkage, standardized
+          features)'': names the measure and its units.'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series = #009E73 (brand green) for Cool Climates. Warm Climates
-          = #BD8233 (ochre, Imprint slot 4) — semantic match. Backgrounds correct
-          (#FAF8F1 light / #1A1A17 dark). All chrome theme-adaptive.'
+        comment: 'First cluster in #009E73, second in Imprint #BD8233; root link in
+          the inkSoft token; backgrounds #FAF8F1 / #1A1A17; chrome flips correctly.'
     design_excellence:
-      score: 14
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: 'Strong design: semantic palette (cool=green, warm=ochre) is both
-          intuitive and brand-compliant. Subtitle, italic cluster annotations, and
-          clean minimalist layout elevate this above defaults.'
+        comment: 'Beyond baseline: the final merge drawn in neutral ink so the two
+          colored subtrees read as separate families, leaf dots tinted to their branch,
+          a subtitle stating the clustering; typography hierarchy title > leaf labels
+          > ticks.'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: No unnecessary axes or grid — appropriate for tree chart. Explicit
-          line width and margins. Clean but not every detail is polished to maximum.
+        comment: 'Some refinement: only the distance axis carries a grid, the leaf
+          axis is hidden, labels aligned on a common baseline; axis max at 4 leaves
+          a band left of the root.'
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Two-color hierarchy immediately communicates the cool/warm climate
-          split. Cluster labels (Nordic, Temperate, Mediterranean, Tropical) add interpretive
-          depth. Visual hierarchy guides the viewer.
+        comment: The neutral root and the two-color split make the tropical-vs-temperate
+          divide the first read; cluster coloring is the Notes' option, the neutral
+          root the implementation's own choice.
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -141,30 +133,31 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: ECharts tree series with LR orthogonal layout correctly renders a
-          dendrogram structure.
+        comment: A correct horizontal dendrogram with elbow links; single tree, no
+          cut line, callout or extra layer.
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: Hierarchical structure, labels, and multi-level clustering all present.
-          Branch heights are NOT proportional to merge distances (ECharts uniform
-          spacing) — spec-noted limitation, acknowledged in code.
+        comment: 'C1 crossbars at merge distance, C2 height axis with ticks and measure,
+          C3 one labeled leaf per city on a common baseline in tree order, C4 only
+          the allowed cluster colors: all present.'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: 'Tree topology correctly maps climate hierarchy: 2 major groups →
-          4 sub-groups → 12 leaf cities.'
+        comment: Each crossbar sits at its computed UPGMA height (encode x:[0,2,4]);
+          axis 0-4 covers the root at ~3.36 with little spare room; round integer
+          ticks.
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title = 'dendrogram-basic · javascript · echarts · anyplot.ai'. Custom
-          graphic legend with colored circles for Cool/Warm Climates.
+        comment: Title in the mandated format with no prefix; the two branch colors
+          only repeat what the tree shows, so no legend is needed.
     data_quality:
       score: 15
       max: 15
@@ -174,61 +167,62 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Full 4-level hierarchy (root → climate group → sub-cluster → city).
-          Shows 12 nodes across 4 sub-clusters — comprehensive dendrogram.
+        comment: 'Binary merges at very uneven heights: tight Nordic pairs near 0.3,
+          a late tropical join, the root far above; shows what a dendrogram shows.'
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: '12 real world cities in accurate climate groupings: Nordic (Oslo/Stockholm/Helsinki),
-          Temperate (London/Paris/Amsterdam), Mediterranean (Barcelona/Rome/Athens),
-          Tropical (Singapore/Bangkok/Mumbai).'
+        comment: '12 real cities with climate measurements: neutral, comprehensible.'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Climate groupings are climatologically accurate. Two-level Cool/Warm
-          split is geographically correct. Sub-cluster assignments are factually sound.
+        comment: 'Checked: standardization (population sd) and average linkage over
+          all member pairs compute UPGMA correctly (lines 23-39); values plausible
+          (Singapore 230 cm rain, Athens 40 cm, Oslo 6 °C); the root height read off
+          the axis (~3.36) matches the far-apart tropical vs rest split. No check
+          values in the spec.'
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: Uses city() and clusterLabel() helper functions, deviating from pure
-          no-functions KISS pattern. Helpers reduce repetition but technically violate
-          KISS criterion.
+        comment: 'Reads top to bottom: data, standardization, merge loop, short tree
+          helpers (walk, yOf, heightOf, colorOf) above first use, one setOption; renderItem
+          is the library''s callback.'
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: All data is hard-coded. Fully deterministic.
+        comment: Hard-coded data; deterministic.
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports needed (ECharts is a browser global). No unused code.
+        comment: No imports; echarts global only.
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean and well-commented. Comment about ECharts edge-color cascade
-          limitation is informative. No fake UI elements.
+        comment: Clustering is written out because ECharts has none (library prompt
+          Computation line); concise.
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'animation: false set. echarts.init() without explicit size/devicePixelRatio.
-          Correct ECharts API usage.'
+        comment: 'echarts.init on #container without size or devicePixelRatio, animation
+          false, harness writes PNG and HTML.'
     library_mastery:
       score: 7
       max: 10
@@ -238,26 +232,29 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Uses ECharts tree series correctly with layout/orient/expandAndCollapse/initialTreeDepth.
-          Per-node label positioning is idiomatic.
+        comment: 'Custom series with renderItem returning polyline shapes through
+          api.coord, and encode over three x and three y dimensions so ECharts computes
+          the axis extents from the link data: the idiomatic route for a chart type
+          ECharts lacks.'
       - id: LM-02
         name: Distinctive Features
         score: 3
         max: 5
         passed: true
-        comment: Per-node custom styling (lineStyle, itemStyle, label per tree node)
-          is ECharts-distinctive. Custom graphic legend elements are also ECharts-specific.
-          However, color cascading requires verbose per-node repetition.
+        comment: renderItem custom series plus a scatter overlay with per-datum label
+          styling on an inverse value axis are ECharts-specific mechanisms.
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-567e6a01f7
+  rendered_at: '2026-12-17T02:46:52Z'
 impl_tags:
   dependencies: []
   techniques:
-  - custom-legend
-  - annotations
+  - layer-composition
   - html-export
-  patterns:
-  - data-generation
+  patterns: []
   dataprep:
   - hierarchical-clustering
+  - normalization
   styling:
   - minimal-chrome
