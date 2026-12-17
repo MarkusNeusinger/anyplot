@@ -147,12 +147,18 @@ record's `why`:
   `IDENTITY_BOUND` (0.5 %, the value of `core.render_identity.DEFAULT_BOUND`)
   of its pixels. The gate applies its own bound, whatever bound the pair file
   names.
-- The new source keeps `within_line_bound`: max(1.25 × prev, prev + 15) lines.
+- The new source keeps `within_line_bound` with `prev_fails_form`:
+  max(1.25 × prev, prev + 15) + 30 lines (`ADAPT_FORM_ALLOWANCE`, for the
+  form's fixed overhead). The form path gets the same allowance; the
+  change-request path does not.
 - The canvas gate passed.
-- When a review ran, its score is above 0, it names no regression, the
-  scenario is unchanged, no encoding was added, `prev_checklist` scores every
-  VQ, SC, DQ, and CQ item (`no_prev_checklist` otherwise), and none of them
-  scores lower, or is missing or malformed, in the new checklist.
+- When a review ran, its score is above 0, it lists no regression,
+  `prev_checklist` scores every VQ, SC, DQ, and CQ item
+  (`no_prev_checklist` otherwise), and none of them
+  scores lower, or is missing or malformed, in the new checklist. The
+  review's `scenario_changed` and `encodings_added` do not count here, nor
+  the `-basic` regressions read from them (`review_regressions(flags=False)`):
+  the renders are within the identity bound, and the render record wins.
 
 `decide` turns the keeps `no_visible_improvement`, `no_defect_improvement`,
 `below_tolerance` and `criterion_below` into a merge with code `adapt_identity`
