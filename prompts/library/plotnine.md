@@ -96,7 +96,7 @@ plot = plot + theme(
 + geom_line(size=1.0)    # line width (plotnine scale is finer than matplotlib's)
 ```
 
-> `geom_text(size=N)` is in mm (× 2.845 ≈ pt), unlike `element_text(size=N)` which is pt. Annotation `size` should be ~2.5–4, never the same numeric scale as the theme.
+> `geom_text(size=N)` and `geom_label(size=N)` are in points, the same unit as `element_text(size=N)`: plotnine hands `size` to matplotlib as the font size, with none of ggplot2's mm conversion (`size=3.6` prints 3.6 pt text). Annotation text is measured against the 8 pt tick labels, so its `size` starts at about 8–10.
 
 See `prompts/default-style-guide.md` "Proportional Sizing" for review criteria.
 
