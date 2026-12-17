@@ -9,14 +9,15 @@ import shutil
 import subprocess
 import textwrap
 import threading
-from collections.abc import Mapping
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
 import pytest
+from tree_sitter import Tree
 
+from agents.anyplot.code import treesitter
 from agents.anyplot.code.profiles.r import smoke as r_smoke
 from agents.anyplot.code.profiles.r.form import R_CHECKER_VERSION
 from agents.anyplot.code.profiles.r.smoke import (
@@ -874,14 +875,8 @@ class TestPoolThreads:
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         """tree-sitter parses (`smoke_source`) on the calling thread; the pool threads only run Rscript."""
-        caller = threading.get_ident()
+        _guard_parse(monkeypatch)
         real = r_smoke.smoke_source
-
-        def guarded(source: str, perturbation: Perturbation, kinds: Mapping[str, str]) -> str:
-            assert threading.get_ident() == caller, "smoke_source parsed on a pool thread"
-            return real(source, perturbation, kinds)
-
-        monkeypatch.setattr(r_smoke, "smoke_source", guarded)
         monkeypatch.setattr(r_smoke, "execute", lambda *_a, **_k: Execution(returncode=1, stderr="", seconds=0.1))
         df = pd.DataFrame({"Quarter": ["Q1"], "Product line": ["A"], "Sales (thousand USD)": [1.0]})
         item = Perturbation("renamed", "renamed columns", df, {})
@@ -896,3 +891,23 @@ class TestPoolThreads:
         assert [t.code for t in tasks] == [expected, expected]
         assert (tmp_path / "01-renamed-dark" / "ggplot2.R").read_text(encoding="utf-8") == expected
         assert all(t.error for t in tasks)
+
+    @needs_rscript
+    def test_a_whole_run_parses_on_the_calling_thread_only(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        _guard_parse(monkeypatch)
+        smoke = run(_catalogue(tmp_path, BASE_R_PASSING), themes=LIGHT, workers=2)
+        assert (smoke.status, smoke.failed) == ("pass", [])
+
+
+def _guard_parse(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Make every tree-sitter parse off the calling thread fail the test."""
+    caller = threading.get_ident()
+    real = treesitter.parse
+
+    def guarded(code: str, grammar: treesitter.Grammar) -> Tree:
+        assert threading.get_ident() == caller, "tree-sitter parsed on a pool thread"
+        return real(code, grammar)
+
+    monkeypatch.setattr(treesitter, "parse", guarded)
