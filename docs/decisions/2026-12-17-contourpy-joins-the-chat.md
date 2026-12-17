@@ -7,4 +7,4 @@
   code or programs, imports by name or fetches, and to admit what the files use while refusing the rest.
 - Decided: admit contourpy to the chat's plot code after that walk, in line with the decision that no spec stays
   out of the chat (`docs/decisions/2026-12-03-no-spec-left-out-of-the-chat.md`). He gave no reason beyond the pick.
-- Where: `docs/concepts/agent-network.md`
+- Where: #22650
