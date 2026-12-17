@@ -11,112 +11,70 @@ const margin = { top: 80, right: 185, bottom: 130, left: 90 };
 const iw = width - margin.left - margin.right;
 const ih = height - margin.top - margin.bottom;
 
-// Programming language similarity — pre-computed hierarchical clustering
-// h = normalized merge height: 0.0 = leaf (most similar), 1.0 = root (most distant)
-const treeData = {
-  name: "root", h: 1.00,
-  children: [
-    {
-      name: "compiled", h: 0.65,
-      children: [
-        {
-          name: "c_family", h: 0.22,
-          children: [
-            { name: "C", h: 0, family: 0 },
-            { name: "C++", h: 0, family: 0 },
-            { name: "Obj-C", h: 0, family: 0 }
-          ]
-        },
-        {
-          name: "jvm", h: 0.38,
-          children: [
-            {
-              name: "jvm_base", h: 0.18,
-              children: [
-                { name: "Java", h: 0, family: 1 },
-                { name: "Kotlin", h: 0, family: 1 }
-              ]
-            },
-            { name: "Scala", h: 0, family: 1 }
-          ]
-        }
-      ]
-    },
-    {
-      name: "dynamic", h: 0.88,
-      children: [
-        {
-          name: "functional", h: 0.46,
-          children: [
-            {
-              name: "core_func", h: 0.26,
-              children: [
-                { name: "Haskell", h: 0, family: 2 },
-                { name: "Erlang", h: 0, family: 2 }
-              ]
-            },
-            { name: "Elixir", h: 0, family: 2 }
-          ]
-        },
-        {
-          name: "scripting", h: 0.62,
-          children: [
-            {
-              name: "web", h: 0.12,
-              children: [
-                { name: "JavaScript", h: 0, family: 3 },
-                { name: "TypeScript", h: 0, family: 3 }
-              ]
-            },
-            {
-              name: "data_sci", h: 0.44,
-              children: [
-                {
-                  name: "py_r", h: 0.30,
-                  children: [
-                    { name: "Python", h: 0, family: 4 },
-                    { name: "R", h: 0, family: 4 }
-                  ]
-                },
-                { name: "Julia", h: 0, family: 4 }
-              ]
-            }
-          ]
-        }
-      ]
-    }
-  ]
-};
+// Columns: set these to your data's column names
+const NODE = "Node";  // role: labels
+const PARENT = "Parent";  // role: labels
+const DISTANCE = "Merge Distance";  // role: linkage_matrix
+const FAMILY = "Language family";  // role: labels
 
-// 5 language families — Imprint palette, skipping index 4 (semantic red)
-const families = [
-  { name: "C / Systems",   color: t.palette[0] },
-  { name: "JVM Languages", color: t.palette[1] },
-  { name: "Functional",    color: t.palette[2] },
-  { name: "Web",           color: t.palette[3] },
-  { name: "Data Science",  color: t.palette[5] }
+// Data: one row per tree node, depth-first so sibling order is the leaf order.
+// A merge row carries its merge distance (normalized, 0 = leaf, 1 = root);
+// leaves sit at 0 and carry their family.
+const data = [
+  { [NODE]: "root", [PARENT]: null, [DISTANCE]: 1.0, [FAMILY]: null },
+  { [NODE]: "compiled", [PARENT]: "root", [DISTANCE]: 0.65, [FAMILY]: null },
+  { [NODE]: "c_family", [PARENT]: "compiled", [DISTANCE]: 0.22, [FAMILY]: null },
+  { [NODE]: "C", [PARENT]: "c_family", [DISTANCE]: 0, [FAMILY]: "C / Systems" },
+  { [NODE]: "C++", [PARENT]: "c_family", [DISTANCE]: 0, [FAMILY]: "C / Systems" },
+  { [NODE]: "Obj-C", [PARENT]: "c_family", [DISTANCE]: 0, [FAMILY]: "C / Systems" },
+  { [NODE]: "jvm", [PARENT]: "compiled", [DISTANCE]: 0.38, [FAMILY]: null },
+  { [NODE]: "jvm_base", [PARENT]: "jvm", [DISTANCE]: 0.18, [FAMILY]: null },
+  { [NODE]: "Java", [PARENT]: "jvm_base", [DISTANCE]: 0, [FAMILY]: "JVM Languages" },
+  { [NODE]: "Kotlin", [PARENT]: "jvm_base", [DISTANCE]: 0, [FAMILY]: "JVM Languages" },
+  { [NODE]: "Scala", [PARENT]: "jvm", [DISTANCE]: 0, [FAMILY]: "JVM Languages" },
+  { [NODE]: "dynamic", [PARENT]: "root", [DISTANCE]: 0.88, [FAMILY]: null },
+  { [NODE]: "functional", [PARENT]: "dynamic", [DISTANCE]: 0.46, [FAMILY]: null },
+  { [NODE]: "core_func", [PARENT]: "functional", [DISTANCE]: 0.26, [FAMILY]: null },
+  { [NODE]: "Haskell", [PARENT]: "core_func", [DISTANCE]: 0, [FAMILY]: "Functional" },
+  { [NODE]: "Erlang", [PARENT]: "core_func", [DISTANCE]: 0, [FAMILY]: "Functional" },
+  { [NODE]: "Elixir", [PARENT]: "functional", [DISTANCE]: 0, [FAMILY]: "Functional" },
+  { [NODE]: "scripting", [PARENT]: "dynamic", [DISTANCE]: 0.62, [FAMILY]: null },
+  { [NODE]: "web", [PARENT]: "scripting", [DISTANCE]: 0.12, [FAMILY]: null },
+  { [NODE]: "JavaScript", [PARENT]: "web", [DISTANCE]: 0, [FAMILY]: "Web" },
+  { [NODE]: "TypeScript", [PARENT]: "web", [DISTANCE]: 0, [FAMILY]: "Web" },
+  { [NODE]: "data_sci", [PARENT]: "scripting", [DISTANCE]: 0.44, [FAMILY]: null },
+  { [NODE]: "py_r", [PARENT]: "data_sci", [DISTANCE]: 0.3, [FAMILY]: null },
+  { [NODE]: "Python", [PARENT]: "py_r", [DISTANCE]: 0, [FAMILY]: "Data Science" },
+  { [NODE]: "R", [PARENT]: "py_r", [DISTANCE]: 0, [FAMILY]: "Data Science" },
+  { [NODE]: "Julia", [PARENT]: "data_sci", [DISTANCE]: 0, [FAMILY]: "Data Science" }
 ];
 
+// Plot: reads only data and the constants above
+const maxDistance = d3.max(data, d => d[DISTANCE]);
+
+// Families in order of appearance; Imprint palette without the semantic red (position 5)
+const palette = t.palette.filter((_, i) => i !== 4);
+const familyNames = [...new Set(data.map(d => d[FAMILY]).filter(f => f != null))];
+const familyColor = d3.scaleOrdinal()
+  .domain(familyNames)
+  .range(familyNames.map((_, i) => palette[i % palette.length]));
+
 // Build hierarchy and compute x-positions via cluster layout
-const root = d3.hierarchy(treeData);
+const root = d3.stratify().id(d => d[NODE]).parentId(d => d[PARENT])(data);
 const clusterLayout = d3.cluster()
   .size([iw, ih])
   .separation(() => 1);
 clusterLayout(root);
 
-// Override y with merge-height positions (h=0 → bottom, h=1 → top)
+// Override y with merge-distance positions (0 → bottom, max → top)
 root.descendants().forEach(d => {
-  d.y = ih * (1 - d.data.h);
+  d.y = ih * (1 - d.data[DISTANCE] / maxDistance);
 });
 
-// Compute dominant family for each node (-1 = mixed subtree)
+// Family of each node (null = mixed subtree)
 root.descendants().forEach(d => {
-  if (d.data.family !== undefined) {
-    d._family = d.data.family;
-  } else {
-    const familySet = new Set(d.leaves().map(leaf => leaf.data.family));
-    d._family = familySet.size === 1 ? [...familySet][0] : -1;
-  }
+  const familySet = new Set(d.leaves().map(leaf => leaf.data[FAMILY]));
+  d._family = familySet.size === 1 ? [...familySet][0] : null;
 });
 
 // SVG
@@ -130,7 +88,7 @@ const g = svg.append("g")
 
 // Y scale for the distance axis
 const yScale = d3.scaleLinear()
-  .domain([0, 1])
+  .domain([0, maxDistance])
   .range([ih, 0]);
 
 // Horizontal gridlines
@@ -156,7 +114,7 @@ g.selectAll("line.hbar")
   .attr("y1", d => d.y)
   .attr("x2", d => d3.max(d.children, c => c.x))
   .attr("y2", d => d.y)
-  .attr("stroke", d => d._family >= 0 ? families[d._family].color : t.inkSoft)
+  .attr("stroke", d => d._family != null ? familyColor(d._family) : t.inkSoft)
   .attr("stroke-width", 2)
   .attr("stroke-linecap", "round");
 
@@ -171,7 +129,7 @@ g.selectAll("line.vbar")
   .attr("y1", d => d.parent.y)
   .attr("x2", d => d.x)
   .attr("y2", d => d.y)
-  .attr("stroke", d => d._family >= 0 ? families[d._family].color : t.inkSoft)
+  .attr("stroke", d => d._family != null ? familyColor(d._family) : t.inkSoft)
   .attr("stroke-width", 2)
   .attr("stroke-linecap", "round");
 
@@ -185,7 +143,7 @@ g.selectAll("circle.leaf")
   .attr("cx", d => d.x)
   .attr("cy", d => d.y)
   .attr("r", 5)
-  .attr("fill", d => families[d.data.family].color)
+  .attr("fill", d => familyColor(d.data[FAMILY]))
   .attr("stroke", t.pageBg)
   .attr("stroke-width", 2);
 
@@ -196,10 +154,10 @@ g.selectAll("text.leaf-label")
   .attr("class", "leaf-label")
   .attr("transform", d => `translate(${d.x},${d.y + 12}) rotate(-45)`)
   .attr("text-anchor", "end")
-  .attr("fill", d => families[d.data.family].color)
+  .attr("fill", d => familyColor(d.data[FAMILY]))
   .style("font-size", "14px")
   .style("font-weight", "500")
-  .text(d => d.data.name);
+  .text(d => d.data[NODE]);
 
 // Left Y axis (merge distance)
 const yAxisGroup = g.append("g")
@@ -225,27 +183,27 @@ g.append("text")
   .attr("text-anchor", "middle")
   .attr("fill", t.inkSoft)
   .style("font-size", "14px")
-  .text("Merge Distance");
+  .text(DISTANCE);
 
 // Legend (inside right margin)
 const legendG = g.append("g")
   .attr("transform", `translate(${iw + 22}, 10)`);
 
-families.forEach((fam, i) => {
+familyNames.forEach((name, i) => {
   const row = legendG.append("g")
     .attr("transform", `translate(0, ${i * 26})`);
 
   row.append("circle")
     .attr("r", 6)
     .attr("cx", 6)
-    .attr("fill", fam.color);
+    .attr("fill", familyColor(name));
 
   row.append("text")
     .attr("x", 18)
     .attr("y", 5)
     .attr("fill", t.inkSoft)
     .style("font-size", "14px")
-    .text(fam.name);
+    .text(name);
 });
 
 // Title
