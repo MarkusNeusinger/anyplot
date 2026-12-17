@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 psychrometric-basic: Psychrometric Chart for HVAC
 Library: matplotlib 3.11.0 | Python 3.13.13
 Quality: 92/100 | Updated: 2026-06-16
@@ -88,7 +88,7 @@ for t_wb in np.arange(0, 35, 5):
     t_p, w_p = t_r[mask], w[mask]
     if len(t_p) < 3:
         continue
-    ax.plot(t_p, w_p, color=WB_COLOR, linewidth=1.0, alpha=0.7, linestyle="--")
+    ax.plot(t_p, w_p, color=WB_COLOR, linewidth=1.0, alpha=0.7 if THEME == "light" else 0.95, linestyle="--")
     i = len(t_p) - 1
     ang = np.degrees(np.arctan2(w_p[i] - w_p[i - 1], t_p[i] - t_p[i - 1]))
     ax.text(
@@ -141,7 +141,9 @@ for v in np.arange(0.78, 0.96, 0.02):
     if len(t_p) < 3:
         continue
     ax.plot(t_p, w_p, color=VOL_COLOR, linewidth=1.0, alpha=0.65, linestyle=":")
-    i = len(t_p) - 1
+    # anchor above the x axis so the label never lands on the tick labels
+    inside = np.nonzero(w_p >= 2.2)[0]
+    i = min(max(inside[-1] if len(inside) else len(t_p) - 1, 1), len(t_p) - 1)
     ang = np.degrees(np.arctan2(w_p[i] - w_p[i - 1], t_p[i] - t_p[i - 1]))
     ax.text(
         t_p[i] + 0.3,
