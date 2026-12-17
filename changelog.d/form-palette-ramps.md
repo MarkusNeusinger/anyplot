@@ -10,3 +10,11 @@
   never read. The message no longer claims which role colours the marks. Nine
   live files go from fail to pass; one Python file that only declared the
   palette now fails. Checker versions: Python 3, R, Julia and JavaScript 2.
+- **The JavaScript form check refuses timestamps with a UTC offset.** A record
+  date is `YYYY-MM-DD` or a UTC timestamp ending in `Z`, as the convention and
+  the smoke probe read it; an offset such as `+02:00` passed the check before.
+- **The JavaScript and R smoke runs parse on the calling thread.** The run
+  form of every perturbed table is built before the worker pool starts, so
+  tree-sitter never parses on a pool thread; the pool only runs Node or
+  Rscript. A new test also pins the page setup `probe.mjs` copies from
+  `render.mjs` (canvas sizes, theme tokens, bundles, page options).

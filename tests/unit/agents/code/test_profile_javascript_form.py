@@ -1056,7 +1056,10 @@ class TestMustFailIdioms:
         ("field_expr", "needle"),
         [
             ("{ [DAY]: Date.UTC(2024, 0, 31), [VAL]: 10 }", "epoch milliseconds"),
-            ('{ [DAY]: "2024-01-31T07:00", [VAL]: 10 }', "without `Z`"),
+            ('{ [DAY]: "2024-01-31T07:00", [VAL]: 10 }', "without a closing `Z`"),
+            # The convention (D1) and the smoke probe read only `...Z`: an offset is no UTC timestamp to them.
+            ('{ [DAY]: "2024-01-31T07:00:00+02:00", [VAL]: 10 }', "without a closing `Z`"),
+            ('{ [DAY]: "2024-01-31T07:00:00.000-0500", [VAL]: 10 }', "without a closing `Z`"),
             ('{ [DAY]: "2024-01-31", [VAL]: NaN }', "`NaN`"),
             ('{ [DAY]: "2024-01-31", [VAL]: undefined }', "`undefined`"),
             ('{ [DAY]: "2024-01-31", [VAL]: Infinity }', "`Infinity`"),

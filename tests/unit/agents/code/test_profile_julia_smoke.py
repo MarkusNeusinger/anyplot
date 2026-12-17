@@ -119,6 +119,7 @@ FAST_MAKIE_PASSING = (
         @assert eltype(vals) <: Union{Missing, Real}
         @assert length(cats) == nrow(df) && length(grps) == nrow(df)
         canvas = fill(PAGE_BG, 1800, 3200)
+        canvas[1, 1] = IMPRINT_PALETTE[1]
         PNGFiles.save("plot-$(THEME).png", canvas)
         """)
 )

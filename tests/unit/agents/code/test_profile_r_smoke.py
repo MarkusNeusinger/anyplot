@@ -8,6 +8,9 @@ import os
 import shutil
 import subprocess
 import textwrap
+import threading
+from collections.abc import Mapping
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import numpy as np
@@ -37,9 +40,9 @@ from agents.anyplot.code.profiles.r.smoke import (
 from agents.anyplot.code.treesitter import Source, syntax_problems
 from core.adaptability import CHECKER_VERSION
 from core.palette import IMPRINT
-from core.perturbation import perturbations
+from core.perturbation import Perturbation, perturbations
+from core.smoke_run import Execution, code_sha256, pair_exit_code
 from core.smoke_run import SmokeRun as CoreSmokeRun
-from core.smoke_run import code_sha256, pair_exit_code
 from core.spec_roles import parse_roles
 
 
@@ -864,3 +867,32 @@ class TestExecutionWithR:
         )
         smoke = run(_catalogue(tmp_path, ggplot_code), themes=LIGHT)
         assert (smoke.status, smoke.why, smoke.exit_code(), smoke.failed) == ("pass", "-", 0, [])
+
+
+class TestPoolThreads:
+    def test_run_forms_are_built_before_the_pool_and_never_on_its_threads(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """tree-sitter parses (`smoke_source`) on the calling thread; the pool threads only run Rscript."""
+        caller = threading.get_ident()
+        real = r_smoke.smoke_source
+
+        def guarded(source: str, perturbation: Perturbation, kinds: Mapping[str, str]) -> str:
+            assert threading.get_ident() == caller, "smoke_source parsed on a pool thread"
+            return real(source, perturbation, kinds)
+
+        monkeypatch.setattr(r_smoke, "smoke_source", guarded)
+        monkeypatch.setattr(r_smoke, "execute", lambda *_a, **_k: Execution(returncode=1, stderr="", seconds=0.1))
+        df = pd.DataFrame({"Quarter": ["Q1"], "Product line": ["A"], "Sales (thousand USD)": [1.0]})
+        item = Perturbation("renamed", "renamed columns", df, {})
+        tasks = [r_smoke._Task(1, item, theme) for theme in ("light", "dark")]
+        r_smoke._prepare(tasks, BASE_R_PASSING, {})
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            list(
+                pool.map(lambda t: r_smoke._execute_task(t, BASE_R_PASSING, "ggplot2", "Rscript", tmp_path, 5.0), tasks)
+            )
+        _, kinds = table_csv(df, {})
+        expected = real(BASE_R_PASSING, item, kinds)
+        assert [t.code for t in tasks] == [expected, expected]
+        assert (tmp_path / "01-renamed-dark" / "ggplot2.R").read_text(encoding="utf-8") == expected
+        assert all(t.error for t in tasks)

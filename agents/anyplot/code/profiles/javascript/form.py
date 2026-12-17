@@ -21,9 +21,9 @@ expects:
      a qualified call counts as a library's only on that library's global or an alias of it);
    - no theme token (`window.ANYPLOT_TOKENS`, `window.ANYPLOT_THEME`, `window.ANYPLOT_SIZE`, a
      head name derived from them, or a head name holding a colour) read inside the block;
-   - inside the block's records: dates as ISO strings (`"YYYY-MM-DD"` or UTC/offset timestamps),
-     never `Date` objects, never epoch milliseconds in a `datetime`-role field, and never naive
-     timestamps with a time and no `Z` or offset; absent values as `null`, never `""`, `NaN`,
+   - inside the block's records: dates as ISO strings (`"YYYY-MM-DD"` or UTC timestamps ending
+     in `Z`), never `Date` objects, never epoch milliseconds in a `datetime`-role field, and never
+     timestamps with a time and no `Z`, naive or with an offset; absent values as `null`, never `""`, `NaN`,
      `undefined`, `Infinity` or `-Infinity`.
 2. Columns (`columns`): for `table` and `network` specs, every required non-computed
    column-valued role has one string constant (an array of strings for variadic roles) above
@@ -188,7 +188,9 @@ ROLE_COMMENT = re.compile(r"^//\s*role\s*:\s*(?P<rest>.*?)\s*$")
 _SNIPPET_CHARS = 60
 _STATISTIC = re.compile(r"(?<![\w.])(?:r|R|R²|R\^2|ρ|τ|p|n|μ|σ)\s*(?:=|≈|~|<|>|≤|≥)\s*[-−+]?\.?\d")
 _DATE_TEXT = re.compile(r"^\d{4}-\d{2}(?:-\d{2})?(?:[ Tt]\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:[Zz]|[+-]\d{2}:?\d{2})?)?$")
-_NAIVE_TIMESTAMP = re.compile(r"^\d{4}-\d{2}-\d{2}[Tt ]\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?$")
+_NON_UTC_TIMESTAMP = re.compile(r"^\d{4}-\d{2}-\d{2}[Tt ]\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:[+-]\d{2}(?::?\d{2})?)?$")
+"""A timestamp with a time and no `Z`: naive, or with a UTC offset. The convention keeps `Z` alone, because the
+smoke probe (`probe.mjs`, `isIsoUtcTimestamp`) reads only `...Z` strings as dates and a user's table arrives so."""
 _PROPERTY_KEY = re.compile(r"^[a-z_][a-zA-Z0-9_]*$")
 _HOOK_NAME = re.compile(r"^use[A-Z]\w*$")
 _D3_RANDOM_MEMBER = re.compile(r"^random[A-Z]\w*$")
@@ -1686,14 +1688,15 @@ def _check_record_values(
                 for leaf in _leaf_value_branches(jsrc, val_node, flow):
                     if leaf.type in ("string", "template_string"):
                         text = js_string(src, leaf)
-                        if text is not None and _NAIVE_TIMESTAMP.match(text) and "naive-ts" not in seen_kinds:
+                        if text is not None and _NON_UTC_TIMESTAMP.match(text) and "naive-ts" not in seen_kinds:
                             seen_kinds.add("naive-ts")
                             found.append(
                                 Finding(
                                     "layout",
                                     first_line(leaf),
-                                    f"stores the timestamp {text!r} without `Z` or a UTC offset",
-                                    "JavaScript parses a timestamp without `Z` as local time",
+                                    f"stores the timestamp {text!r} without a closing `Z`",
+                                    "dates in records are `YYYY-MM-DD` or UTC `...Z`; JavaScript parses a naive "
+                                    "timestamp as local time, and the smoke probe reads no offset as a date",
                                 )
                             )
                     bad = _bad_absent_token(jsrc, leaf)

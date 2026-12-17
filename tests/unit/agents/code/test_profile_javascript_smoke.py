@@ -5,9 +5,12 @@ from __future__ import annotations
 import functools
 import json
 import os
+import re
 import shutil
 import subprocess
 import textwrap
+import threading
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import numpy as np
@@ -45,7 +48,7 @@ from agents.anyplot.code.profiles.javascript.smoke import (
 )
 from agents.anyplot.code.treesitter import Source, syntax_problems
 from core.adaptability import CHECKER_VERSION
-from core.perturbation import perturbations
+from core.perturbation import Perturbation, perturbations
 from core.smoke_run import Execution, code_sha256, kill_group, pair_exit_code
 from core.smoke_run import SmokeRun as CoreSmokeRun
 from core.spec_roles import parse_roles
@@ -1393,3 +1396,63 @@ class TestExecutionWithNode:
         smoke = run(_catalogue(tmp_path / "bundle", FAST_D3_PASSING, library="d3"), themes=LIGHT)
         assert (smoke.status, smoke.why, smoke.sample, smoke.exit_code()) == ("skipped", "runner_error", None, 2)
         assert "bundle missing" in str(smoke.error)
+
+
+RENDER_SETUP_COPIES = ("DEVICE_SCALE_FACTOR", "ORIENTATIONS", "IMPRINT_PALETTE", "themeTokens", "BUNDLES")
+"""The page setup `probe.mjs` copies from `render.mjs`, so a sample sees the page a render sees."""
+
+
+def _top_level_definition(text: str, name: str) -> str:
+    """A column-0 `const NAME` or `function NAME` up to its closing column-0 line, without comments or blanks."""
+    lines = text.splitlines()
+    start = next(i for i, line in enumerate(lines) if line.startswith((f"const {name} =", f"function {name}(")))
+    end = start
+    if not lines[start].endswith(";"):  # a one-line `const NAME = 2;` ends where it starts
+        end = next(i for i in range(start + 1, len(lines)) if lines[i] in ("}", "};", "];"))
+    body = "\n".join(lines[start : end + 1])
+    return "".join(re.sub(r"//[^\n]*", "", body).split())
+
+
+class TestProbeCopiesRenderSetup:
+    @pytest.mark.parametrize("name", RENDER_SETUP_COPIES)
+    def test_probe_copy_matches_render(self, name: str) -> None:
+        render = (REPO_ROOT / "automation/js-render/render.mjs").read_text(encoding="utf-8")
+        probe = PROBE_SCRIPT.read_text(encoding="utf-8")
+        assert _top_level_definition(probe, name) == _top_level_definition(render, name)
+
+    def test_probe_page_takes_render_page_options(self) -> None:
+        probe = PROBE_SCRIPT.read_text(encoding="utf-8")
+        render = (REPO_ROOT / "automation/js-render/render.mjs").read_text(encoding="utf-8")
+        for line in (
+            'await page.emulateMedia({ reducedMotion: "reduce", colorScheme: theme });',
+            "viewport: { width: css.cssWidth, height: css.cssHeight },",
+            "deviceScaleFactor: DEVICE_SCALE_FACTOR,",
+            '"--no-sandbox", "--force-color-profile=srgb"',
+        ):
+            assert line in probe and line in render, line
+
+
+class TestPoolThreads:
+    def test_run_forms_are_built_before_the_pool_and_never_on_its_threads(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """tree-sitter parses (`smoke_source`) on the calling thread; the pool threads only run Node."""
+        caller = threading.get_ident()
+        real = js_smoke.smoke_source
+
+        def guarded(source: str, perturbation: Perturbation, *, library: str | None = None) -> str:
+            assert threading.get_ident() == caller, "smoke_source parsed on a pool thread"
+            return real(source, perturbation, library=library)
+
+        monkeypatch.setattr(js_smoke, "smoke_source", guarded)
+        monkeypatch.setattr(js_smoke, "execute", lambda *_a, **_k: Execution(returncode=1, stderr="", seconds=0.1))
+        df = pd.DataFrame({"Quarter": ["Q1"], "Product line": ["A"], "Sales (thousand USD)": [1.0]})
+        item = Perturbation("renamed", "renamed columns", df, {})
+        tasks = [js_smoke._Task(1, item, theme) for theme in ("light", "dark")]
+        js_smoke._prepare(tasks, FAST_D3_PASSING, "d3", {})
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            list(pool.map(lambda t: js_smoke._execute_task(t, FAST_D3_PASSING, "d3", "node", tmp_path, 5.0), tasks))
+        expected = real(FAST_D3_PASSING, item, library="d3")
+        assert [t.code for t in tasks] == [expected, expected]
+        assert (tmp_path / "01-renamed-dark" / script_name("d3")).read_text(encoding="utf-8") == expected
+        assert all(t.error for t in tasks)
