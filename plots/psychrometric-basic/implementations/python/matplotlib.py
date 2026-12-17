@@ -1,7 +1,7 @@
 """ anyplot.ai
 psychrometric-basic: Psychrometric Chart for HVAC
 Library: matplotlib 3.11.2 | Python 3.14.10
-Quality: 88/100 | Updated: 2026-12-17
+Quality: 85/100 | Updated: 2026-12-17
 """
 
 import os
@@ -170,7 +170,7 @@ ax.add_patch(
 )
 ax.text(
     23,
-    comfort[:, 1].mean(),
+    comfort[:, 1].min() + 2.2,
     "Comfort\nzone",
     fontsize=8.5,
     color=INK_SOFT,
@@ -186,6 +186,7 @@ proc_t = np.array([35.0, 13.0, 24.0])
 proc_rh = np.array([0.50, 0.95, 0.50])
 proc_ps = 611.21 * np.exp((18.678 - proc_t / 234.5) * (proc_t / (257.14 + proc_t)))
 proc_w = 0.621945 * proc_rh * proc_ps / (P_ATM - proc_rh * proc_ps) * 1000
+proc_w[2] = proc_w[1]  # sensible reheat leaves the humidity ratio unchanged
 
 arrow_kw = {"arrowstyle": "-|>", "color": PROC_COLOR, "linewidth": 2.2, "mutation_scale": 14, "zorder": 5}
 ax.add_patch(FancyArrowPatch((proc_t[0], proc_w[0]), (proc_t[1], proc_w[1]), **arrow_kw))
@@ -223,7 +224,9 @@ legend_elements = [
     Line2D([0], [0], color=VOL_COLOR, linewidth=1.6, linestyle=":", label="Specific volume (m³/kg)"),
     Line2D([0], [0], color=PROC_COLOR, linewidth=2.0, marker="o", markersize=5, label="HVAC process"),
 ]
-leg = ax.legend(handles=legend_elements, fontsize=8, loc="upper left", framealpha=0.92)
+leg = ax.legend(
+    handles=legend_elements, fontsize=8, loc="upper center", bbox_to_anchor=(0.5, -0.17), ncol=5, framealpha=0.92
+)
 leg.get_frame().set_facecolor(ELEVATED_BG)
 leg.get_frame().set_edgecolor(INK_SOFT)
 for txt in leg.get_texts():
