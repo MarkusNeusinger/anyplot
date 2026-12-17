@@ -1273,7 +1273,7 @@ IMPORT_ALTERNATIVES: dict[str, str] = {
     "plotnine.data": _DATA_FROM_DF,
     "altair.datasets": _DATA_FROM_DF,
     "lets_plot.geo_data": _DATA_FROM_DF,
-    "contourpy.util": "compute the paths with contourpy.contour_generator and draw them with the plotting library",
+    "contourpy.util": "draw the contours with the plotting library; contourpy.util's renderers write files and open windows",
 }
 """What a `banned-import` repair line suggests instead, by module path or its longest known prefix."""
 DEFAULT_IMPORT_ALTERNATIVE = (

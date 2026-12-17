@@ -3370,10 +3370,13 @@ class TestContourpy:
         body = "from contourpy import contour_generator\n"
         assert "banned-import" in rules_of(library_plot(library, body), library)
 
-    def test_the_util_repair_line_names_the_generator(self) -> None:
-        code = plotnine_plot("from contourpy.util.mpl_renderer import MplRenderer\n")
-        findings = validate_security(code, library="plotnine")
-        assert any("contour_generator" in finding.message for finding in findings if finding.rule == "banned-import")
+    @pytest.mark.parametrize("library", ["plotnine", "matplotlib"])
+    def test_the_util_repair_line_fits_every_profile(self, library: str) -> None:
+        """The hint names no contourpy function, because matplotlib's profile refuses contourpy itself."""
+        code = library_plot(library, "from contourpy.util.mpl_renderer import MplRenderer\n")
+        messages = [finding.message for finding in validate_security(code, library=library)]
+        assert any("draw the contours with the plotting library" in message for message in messages)
+        assert not any("contour_generator" in message for message in messages)
 
 
 def test_a_save_name_in_a_plotnine_expression_is_refused() -> None:
