@@ -5,113 +5,78 @@
 
 const t = window.ANYPLOT_TOKENS;
 
-const COOL = t.palette[0];  // #009E73 brand green — cool climates
-const WARM = t.palette[3];  // #BD8233 ochre — warm climates
+// Columns: set these to your data's column names
+const CITY = "City";  // role: labels
+const FEATURES = ["Mean temperature (°C)", "Annual rainfall (cm)", "Sunshine (100 h/yr)"];  // role: features
 
-// Leaf city labels — sized for readability at mobile viewports
-const LEAF_LABEL = {
-  show: true,
-  position: "right",
-  verticalAlign: "middle",
-  align: "left",
-  fontSize: 17,
-  color: t.inkSoft,
-  distance: 10,
+// Data: climate measurements of 12 world cities
+const data = [
+  ["Oslo", 6, 76, 17], ["Stockholm", 7, 54, 18], ["Helsinki", 5.5, 65, 18.5],
+  ["London", 11.5, 60, 15], ["Paris", 12, 64, 18], ["Amsterdam", 10.5, 85, 16.5],
+  ["Barcelona", 16, 60, 26], ["Rome", 16, 80, 24], ["Athens", 18, 40, 28],
+  ["Singapore", 27, 230, 20], ["Bangkok", 28.5, 160, 22], ["Mumbai", 27.5, 240, 28],
+].map(([city, ...values]) => ({ [CITY]: city, ...Object.fromEntries(FEATURES.map((f, i) => [f, values[i]])) }));
+
+// Plot: standardize the features, then average-linkage (UPGMA) agglomerative clustering
+const stats = FEATURES.map((f) => {
+  const v = data.map((d) => d[f]);
+  const mean = v.reduce((a, b) => a + b, 0) / v.length;
+  const sd = Math.sqrt(v.reduce((a, b) => a + (b - mean) ** 2, 0) / v.length) || 1;
+  return { mean, sd };
+});
+const points = data.map((d) => FEATURES.map((f, i) => (d[f] - stats[i].mean) / stats[i].sd));
+const euclid = (p, q) => Math.hypot(...p.map((x, i) => x - q[i]));
+
+let clusters = data.map((d, i) => ({ id: d[CITY], members: [i], height: 0 }));
+const merges = [];
+while (clusters.length > 1) {
+  let best = null;
+  clusters.forEach((a, i) => clusters.slice(i + 1).forEach((b) => {
+    const dist = a.members.flatMap((p) => b.members.map((q) => euclid(points[p], points[q])))
+      .reduce((x, y) => x + y, 0) / (a.members.length * b.members.length);
+    if (!best || dist < best.dist) best = { a, b, dist };
+  }));
+  const merged = { id: `m${merges.length}`, members: [...best.a.members, ...best.b.members], height: best.dist };
+  merges.push({ id: merged.id, left: best.a.id, right: best.b.id, height: best.dist });
+  clusters = [...clusters.filter((c) => c !== best.a && c !== best.b), merged];
+}
+
+const byId = new Map(merges.map((m) => [m.id, m]));
+const root = merges[merges.length - 1];
+
+// Leaf order from a depth-first walk of the tree, so branches never cross
+const leaves = [];
+const walk = (id) => {
+  const m = byId.get(id);
+  if (!m) return leaves.push(id);
+  walk(m.left);
+  walk(m.right);
+};
+walk(root.id);
+
+const heightOf = (id) => (byId.has(id) ? byId.get(id).height : 0);
+const yOf = (id) => {
+  const m = byId.get(id);
+  return m ? (yOf(m.left) + yOf(m.right)) / 2 : leaves.indexOf(id);
 };
 
-// Sub-group cluster label (Nordic, Temperate, etc.) — italic annotation above node
-const clusterLabel = (color) => ({
-  show: true,
-  position: "top",
-  verticalAlign: "bottom",
-  align: "center",
-  fontSize: 12,
-  fontStyle: "italic",
-  color,
-  distance: 8,
-});
-
-// Leaf node helper — still needs per-node lineStyle/itemStyle since ECharts tree
-// does not cascade edge color from ancestor nodes to descendant edges
-const city = (name, color) => ({
-  name,
-  label: LEAF_LABEL,
-  lineStyle: { color },
-  itemStyle: { color },
-});
-
-// 12 world cities hierarchically clustered by climate profile (topology only —
-// ECharts tree uses uniform level spacing, not proportional merge distances)
-const treeData = {
-  name: "",
-  label: { show: false },
-  symbolSize: 4,
-  itemStyle: { color: t.inkSoft },
-  children: [
-    {
-      name: "Cool Climates",
-      label: { show: false },
-      lineStyle: { color: COOL },
-      itemStyle: { color: COOL },
-      children: [
-        {
-          name: "Nordic",
-          label: clusterLabel(COOL),
-          lineStyle: { color: COOL },
-          itemStyle: { color: COOL },
-          children: [
-            city("Oslo", COOL),
-            city("Stockholm", COOL),
-            city("Helsinki", COOL),
-          ],
-        },
-        {
-          name: "Temperate",
-          label: clusterLabel(COOL),
-          lineStyle: { color: COOL },
-          itemStyle: { color: COOL },
-          children: [
-            city("London", COOL),
-            city("Paris", COOL),
-            city("Amsterdam", COOL),
-          ],
-        },
-      ],
-    },
-    {
-      name: "Warm Climates",
-      label: { show: false },
-      lineStyle: { color: WARM },
-      itemStyle: { color: WARM },
-      children: [
-        {
-          name: "Mediterranean",
-          label: clusterLabel(WARM),
-          lineStyle: { color: WARM },
-          itemStyle: { color: WARM },
-          children: [
-            city("Barcelona", WARM),
-            city("Rome", WARM),
-            city("Athens", WARM),
-          ],
-        },
-        {
-          name: "Tropical",
-          label: clusterLabel(WARM),
-          lineStyle: { color: WARM },
-          itemStyle: { color: WARM },
-          children: [
-            city("Singapore", WARM),
-            city("Bangkok", WARM),
-            city("Mumbai", WARM),
-          ],
-        },
-      ],
-    },
-  ],
+// The two main branches take two palette colors; the final merge joining them stays neutral
+const branchColor = new Map([[root.left, t.palette[0]], [root.right, t.palette[3]]]);
+const colorOf = (id) => {
+  if (branchColor.has(id)) return branchColor.get(id);
+  if (id === root.id) return t.inkSoft;
+  const parent = merges.find((m) => m.left === id || m.right === id);
+  return colorOf(parent.id);
 };
 
-// Init
+const links = merges.map((m) => [
+  m.height, yOf(m.id),
+  heightOf(m.left), yOf(m.left),
+  heightOf(m.right), yOf(m.right),
+  colorOf(m.id),
+]);
+
+
 const chart = echarts.init(document.getElementById("container"));
 
 chart.setOption({
@@ -122,53 +87,60 @@ chart.setOption({
     subtext: "Hierarchical clustering of 12 world cities by climate profile",
     left: "center",
     top: 20,
-    textStyle: { color: t.ink, fontSize: 22, fontWeight: "500" },
-    subtextStyle: { color: t.inkSoft, fontSize: 14 },
+    textStyle: { color: t.ink, fontSize: 24, fontWeight: "500" },
+    subtextStyle: { color: t.inkSoft, fontSize: 15 },
   },
-  graphic: [
-    {
-      type: "group",
-      left: 80,
-      bottom: 28,
-      children: [
-        { type: "circle", shape: { cx: 8, cy: 8, r: 7 }, style: { fill: COOL } },
-        {
-          type: "text",
-          left: 22,
-          top: 0,
-          style: { text: "Cool Climates", fill: t.inkSoft, fontSize: 13, fontFamily: "sans-serif" },
-        },
-        { type: "circle", shape: { cx: 166, cy: 8, r: 7 }, style: { fill: WARM } },
-        {
-          type: "text",
-          left: 180,
-          top: 0,
-          style: { text: "Warm Climates", fill: t.inkSoft, fontSize: 13, fontFamily: "sans-serif" },
-        },
-      ],
-    },
-  ],
+  grid: { left: 60, right: 190, top: 110, bottom: 100 },
+  xAxis: {
+    type: "value",
+    inverse: true,
+    position: "bottom",
+    min: 0,
+    max: Math.ceil(root.height),
+    name: "Merge distance (average linkage, standardized features)",
+    nameLocation: "middle",
+    nameGap: 44,
+    nameTextStyle: { color: t.ink, fontSize: 18 },
+    axisLabel: { color: t.inkSoft, fontSize: 16 },
+    axisLine: { show: true, onZero: false, lineStyle: { color: t.inkSoft } },
+    axisTick: { show: true, lineStyle: { color: t.inkSoft } },
+    splitLine: { show: true, lineStyle: { color: t.grid } },
+  },
+  yAxis: { type: "value", min: -0.6, max: leaves.length - 0.4, inverse: true, show: false },
   series: [
     {
-      type: "tree",
-      data: [treeData],
-      layout: "orthogonal",
-      orient: "LR",
-      left: "6%",
-      right: "18%",
-      top: "16%",
-      bottom: "12%",
-      symbol: "circle",
-      symbolSize: 8,
-      expandAndCollapse: false,
-      initialTreeDepth: -1,
-      roam: false,
-      lineStyle: {
-        width: 1.8,
-        curveness: 0,
-      },
+      type: "custom",
+      data: links,
+      encode: { x: [0, 2, 4], y: [1, 3, 5] },
+      silent: true,
+      renderItem: (params, api) => ({
+        type: "polyline",
+        shape: {
+          points: [
+            api.coord([api.value(2), api.value(3)]),
+            api.coord([api.value(0), api.value(3)]),
+            api.coord([api.value(0), api.value(5)]),
+            api.coord([api.value(4), api.value(5)]),
+          ],
+        },
+        style: { fill: "none", stroke: api.value(6), lineWidth: 3.5, lineJoin: "round" },
+      }),
+    },
+    {
+      type: "scatter",
+      silent: true,
+      data: leaves.map((name, i) => ({
+        name,
+        value: [0, i],
+        itemStyle: { color: colorOf(name) },
+        label: { show: true, formatter: name },
+      })),
+      symbolSize: 11,
       label: {
-        show: false,
+        position: "right",
+        distance: 14,
+        fontSize: 18,
+        color: t.ink,
       },
     },
   ],
