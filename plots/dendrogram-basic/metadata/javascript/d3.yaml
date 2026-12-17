@@ -12,137 +12,126 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/dendrogra
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/dendrogram-basic/javascript/d3/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/dendrogram-basic/javascript/d3/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/dendrogram-basic/javascript/d3/plot-dark.html
-quality_score: 88
+quality_score: 83
 review:
   strengths:
-  - 'Full Imprint palette compliance: C/Systems uses brand green #009E73 first, semantic
-    red intentionally skipped for non-error data, family colors identical across both
-    themes'
-  - 'Sophisticated subtree color propagation: single-family branches draw in family
-    color, cross-family branches fall back to t.inkSoft — elegant and informative
-    design choice'
-  - All font sizes explicitly set (22px title, 14px labels/ticks/legend) with proper
-    theme-adaptive token usage for all chrome elements
-  - 'Idiomatic D3 hierarchy usage: d3.hierarchy() + d3.cluster() with custom y-position
-    override for merge distances — distinctively D3-native approach'
-  - 'Excellent dataset choice: programming language similarity is neutral, real-world,
-    and the cluster groupings (C-family, JVM, Functional, Web, Data Science) are semantically
-    accurate'
-  - Clean KISS structure with deterministic hard-coded tree data and no superfluous
-    abstractions
+  - Branch heights mapped to merge distance by overriding d3.cluster's y, so crossbars
+    sit at their data values
+  - Single-family subtrees coloured by family with cross-family merges in neutral
+    ink, the cluster colouring the Notes allow, identical across themes
+  - Idiomatic d3.hierarchy + d3.cluster with data joins for links, dots and labels
+  - All chrome threaded through theme tokens; both renders theme-correct
   weaknesses:
-  - 'DE-01 (6/8): Design is above average but not publication-ready — the dendrogram
-    layout is clean but lacks extra polish such as varying branch stroke-width by
-    hierarchy level (thicker at root, thinner at leaves) or faint subtree background
-    shading to reinforce family zones'
-  - 'DE-02 (4/6): Visual refinement is good but not fully polished — the Y-axis domain
-    line is kept (at stroke t.inkSoft), which could be removed for a lighter look;
-    legend circle markers could use the same stroke-with-pageBg treatment as the leaf
-    circles'
-  - 'DE-03 (4/6): Data storytelling is effective (color-coded families tell the story
-    immediately) but could be stronger — a subtle background band or hull behind each
-    family cluster would turn the color cue into a spatial one, making groupings unmistakably
-    clear'
-  - 'LM-02 (4/5): Cluster layout with y-override is distinctively D3, but the approach
-    could go further with d3.linkVertical() path generator instead of manual horizontal/vertical
-    line pairs for more idiomatically D3 link rendering'
+  - 'SC-03 (both): the C / Systems node is drawn as a three-way merge at 0.22 and
+    the middle child''s stem (C++) continues straight through that crossbar up to
+    0.65, so C++ reads as joining the tree at 0.65 and the branch crosses the crossbar
+    → binary merges (C++ with C at one height, Obj-C joining above), each crossbar
+    spanning only its two children. Likely cause: node c_family has three children
+    in treeData.'
+  - 'VQ-07 (both): the fifth family, Data Science, is drawn in #2ABCCD (slot 6) because
+    slot 5 #AE3030 is skipped although no family means bad or loss → the canonical
+    order, fifth family on slot 5. Likely cause: the families list maps Data Science
+    to t.palette[5].'
+  - 'VQ-01 (dark): the Functional leaf labels (Haskell, Erlang, Elixir) in #4467A3
+    at 14 px read faint on the #1A1A17 page → a label colour that reads on the dark
+    page, e.g. inkSoft text with the family dot carrying the colour. Likely cause:
+    leaf-label fill set from the family colour.'
+  - 'DQ-03 (code): the merge distances are typed by hand on a 0-1 normalized scale
+    (root exactly 1.0) instead of computed from a feature matrix as the spec''s Data
+    asks → compute distances from per-language feature values and use them on the
+    height axis. Likely cause: hard-coded h values in treeData.'
+  - 'Suggestion: an axis title naming the measure behind the distance (e.g. ''Feature
+    distance (Euclidean)'') would tell the reader what the heights mean.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 — correct Imprint light surface, not pure white.
-      Chrome: Title "dendrogram-basic · javascript · d3 · anyplot.ai" at 22px bold, clearly readable dark text at top-center (~45% canvas width). Y-axis label "Merge Distance" rotated 90°, 14px, dark text — legible. Tick labels 0.0–1.0 at 14px — legible. Legend top-right in 14px text — legible. Horizontal grid lines are subtle (t.grid token).
-      Data: Five family color groups — C/Systems in brand green #009E73, JVM Languages in lavender #C475FD, Functional in blue #4467A3, Web in ochre #BD8233, Data Science in cyan #2ABCCD. Root cross-family branches draw in t.inkSoft (dark neutral). Leaf circles r=5 with pageBg stroke ring. Leaf labels rotated -45° in family color at 14px.
-      Legibility verdict: PASS — all text readable, no light-on-light failures.
+      Background: warm off-white #FAF8F1, correct.
+      Chrome: title 'dendrogram-basic · javascript · d3 · anyplot.ai' bold dark ink at the top centre; y-axis 'Merge Distance' (rotated) with ticks 0.0-1.0 in inkSoft; subtle horizontal grid; legend of five families top right in inkSoft. All readable.
+      Data: vertical dendrogram of 14 programming languages; branches 2 px, single-family subtrees in family colour (C / Systems #009E73 first, JVM lavender, Functional blue, Web ochre, Data Science cyan), cross-family merges in neutral ink; leaf dots r=5 with page-coloured halo; leaf labels rotated -45 deg in family colour. The C / Systems node is a three-way merge at 0.22 whose middle stem (C++) runs straight through the crossbar up to 0.65.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17 — correct Imprint dark surface, not pure black.
-      Chrome: Title in light t.ink (#F0EFE8) — clearly readable. Y-axis label and ticks in t.inkSoft (#B8B7B0) — readable against dark background. Legend text in t.inkSoft — readable. Grid lines subtle. Cross-family root branches in t.inkSoft (light neutral on dark) — visible and appropriate.
-      Data: All five Imprint family colors identical to light render — green, lavender, blue, ochre, cyan unchanged. Leaf circle pageBg stroke adapts to dark (#1A1A17) giving a crisp halo effect. Leaf labels in family colors — green, lavender, cyan read well on dark; ochre and blue (#4467A3) are slightly lower contrast but still legible at 14px.
-      Legibility verdict: PASS — no dark-on-dark failures. Brand green #009E73 clearly visible. One minor note: blue family labels (#4467A3) are slightly dim on dark but readable.
+      Background: warm near-black #1A1A17, correct.
+      Chrome: title in light ink, ticks, axis title and legend text in light inkSoft; grid subtle; no dark-on-dark chrome.
+      Data: family colours identical to the light render; cross-family merges flip to light neutral. The blue Functional leaf labels (Haskell, Erlang, Elixir, #4467A3 at 14 px) read faint on the dark page.
+      Legibility verdict: PASS (Functional labels faint but legible)
   criteria_checklist:
     visual_quality:
-      score: 30
+      score: 28
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 8
+        score: 7
         max: 8
         passed: true
-        comment: 'All font sizes explicitly set: 22px title, 14px labels/ticks/legend.
-          Both themes fully legible. No overflow or proportion issues.'
+        comment: Font sizes set (22 px title, 14 px ticks, labels, legend); the blue
+          Functional leaf labels read faint on the dark page (defect line)
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Leaf labels rotated -45deg with adequate spacing. No overlaps between
-          labels or with data elements.
+        comment: No text collisions; rotated leaf labels clear each other
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 2px stroke-width branches, r=5 leaf circles with pageBg halo — well-adapted
-          to dendrogram density.
+        comment: 2 px branches and r=5 leaf dots with halo suit 14 leaves; legend
+          glyphs match
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint palette is CVD-optimized. Five colors from distinct hue families
-          (green/purple/blue/ochre/cyan) are distinguishable under CVD.
+        comment: Five distinct Imprint hues, no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Plot fills ~65% of canvas. Bottom margin (130px CSS) comfortably
-          accommodates rotated leaf labels. Legend in right margin. Balanced proportions.
+        comment: Tree fills the canvas, legend in the right margin, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'Y-axis: ''Merge Distance'' (descriptive, normalized 0-1 scale implied).
-          No X-axis label needed — leaf labels serve this role. Title format correct.'
+        comment: '''Merge Distance'' names the height measure; leaf labels carry the
+          x axis'
       - id: VQ-07
         name: Palette Compliance
-        score: 2
+        score: 1
         max: 2
         passed: true
-        comment: 'First series C/Systems = #009E73 (palette[0]). Slots [0,1,2,3,5]
-          used — intentional skip of slot 4 (semantic red) for non-error data. Backgrounds
-          #FAF8F1/#1A1A17 correct. Chrome fully theme-adaptive.'
+        comment: 'Backgrounds and chrome theme-correct, first family #009E73, but
+          the fifth family skips slot 5 (defect line)'
     design_excellence:
-      score: 14
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: 'Strong design: thoughtful family color propagation (single-family=palette
-          color, cross-family=inkSoft) elevates above defaults. Intentional semantic
-          palette skip. Clean and professional but not quite publication-ready.'
+        comment: Family-coloured leaf labels tie text to branches; neutral ink for
+          cross-family merges sets a clear type and colour hierarchy
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: 'Good refinement: subtle grid lines via t.grid token, no decorative
-          spines beyond Y-axis, pageBg stroke on leaf circles. Y-axis domain line
-          still present; legend circles lack matching stroke treatment.'
+        comment: Page-coloured halos on leaf dots, round line caps, legend aligned
+          to the plot top in the margin
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: 'Good storytelling: color-coded families immediately reveal 5 language
-          clusters. Semantic neutral for root connections emphasizes where different
-          ecosystems diverge. Could be stronger with spatial grouping cues.'
+        comment: Neutral upper merges against coloured family subtrees make the five
+          clusters the focal structure
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -150,31 +139,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct dendrogram with hierarchical clustering structure, branch
-          heights proportional to merge distances.
+        comment: Correct basic dendrogram, single tree, no cut line or extra layers
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'All spec features: tree structure, proportional branch heights,
-          item labels, hierarchical groupings.'
+        comment: Height axis with ticks, labelled leaves on a common baseline, cluster-coloured
+          branches
       - id: SC-03
         name: Data Mapping
-        score: 3
+        score: 2
         max: 3
         passed: true
-        comment: Y-axis correctly maps 0-1 normalized merge distance. Leaf positions
-          correctly represent all 14 programming languages.
+        comment: Crossbars at their merge heights, but the three-way C / Systems merge
+          runs C++'s stem through the crossbar (defect line)
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: 'Title: ''dendrogram-basic · javascript · d3 · anyplot.ai'' — correct
-          format. Legend shows all 5 language families with color swatches.'
+        comment: Title format correct; legend names the five families
     data_quality:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: DQ-01
@@ -182,23 +169,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Shows all dendrogram aspects: leaves at merge distance 0, varying
-          intermediate merge heights, multi-level hierarchy, root at 1.0.'
+        comment: Multi-level hierarchy with uneven merge heights, singles joining
+          late (Scala, Elixir, Julia)
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Programming language similarity is a real, neutral, scientifically-grounded
-          scenario. All 14 languages are real and the family groupings are accurate.
+        comment: 'Programming-language similarity: real, neutral, plausible families'
       - id: DQ-03
         name: Appropriate Scale
-        score: 4
+        score: 3
         max: 4
         passed: true
-        comment: 'Normalized 0-1 distances are appropriate. Relative distances are
-          plausible: JS/TS closer (0.12) than Python/Julia (0.44), Haskell/Erlang
-          closer than Elixir (functional family).'
+        comment: Relative heights plausible (JS/TS 0.12, root 1.0), but the merge
+          distances are typed by hand on a normalized scale instead of computed from
+          features (defect line)
     code_quality:
       score: 10
       max: 10
@@ -208,57 +194,58 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Linear structure: data → SVG setup → gridlines → tree links → circles
-          → labels → axis → legend → title. No functions or classes.'
+        comment: 'Reads top to bottom: nested tree object, layout, marks, axis, legend,
+          title; no functions'
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: 'Fully deterministic: all data hard-coded in treeData object. No
-          random generation needed.'
+        comment: Fully deterministic hard-coded data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports — uses d3 global and window.ANYPLOT_TOKENS. All references
-          used.
+        comment: No imports; d3 global and tokens only
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean D3 patterns throughout. Family propagation logic via Set is
-          concise. No over-engineering.
+        comment: No hand-written algorithm d3 computes; layout from d3.cluster
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Landscape orientation directive present. Current D3 7.9.0 API used
-          throughout.
+        comment: Mount-node contract kept, svg sized from ANYPLOT_SIZE, D3 7 API
     library_mastery:
-      score: 9
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: Expert use of d3.hierarchy(), d3.cluster(), d3.scaleLinear(), d3.axisLeft(),
-          and data-join pattern (.data().join()). High-level D3 API throughout.
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
         passed: true
-        comment: Uses d3-hierarchy cluster layout with custom y-position override
-          for merge distances — distinctively D3. Family color propagation via d.leaves()
-          is D3-specific. Could use d3.linkVertical() path generator instead of manual
-          line pairs for even more idiomatic D3 link rendering.
+        comment: d3.hierarchy on a nested object, d3.cluster, scaleLinear, axisLeft
+          and data joins
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: d3.cluster layout with y re-mapped to merge distance and node.leaves()
+          for subtree family detection
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-1833aa32d7
+  last_kept:
+    pr: 22645
+    code: no_visible_improvement
+    note: '#22645 was kept because the review saw no visible improvement over the
+      live version.'
 impl_tags:
   dependencies: []
   techniques:

@@ -2,9 +2,9 @@ library: bokeh
 language: python
 specification_id: psychrometric-basic
 created: '2026-03-15T21:52:32Z'
-updated: '2026-12-17T02:37:42Z'
+updated: '2026-12-17T02:46:47Z'
 generated_by: claude-sonnet
-workflow_run: 49959903260
+workflow_run: 49961037492
 issue: 4583
 language_version: 3.14.10
 library_version: 3.10.2
@@ -12,109 +12,94 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/psychrome
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/psychrometric-basic/python/bokeh/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/psychrometric-basic/python/bokeh/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/psychrometric-basic/python/bokeh/plot-dark.html
-quality_score: 77
+quality_score: 85
 review:
   strengths:
-  - 'Complete spec coverage: prominent saturation curve, 10-100% RH curves, wet-bulb,
-    enthalpy and specific-volume families, a comfort-zone Band over 20-26 °C / 30-60%
-    RH, and a cooling/dehumidification arrow between two state points at their true
-    coordinates.'
-  - Data computed from ASHRAE saturation-pressure coefficients (over ice and water)
-    at 101.325 kPa; state points and Δh = 41.2 kJ/kg are consistent with the enthalpy
-    formula.
+  - 'Complete spec coverage: a prominent 6 px saturation curve, 10-100% RH curves,
+    wet-bulb, enthalpy and specific-volume families, a comfort-zone Band over 20-26
+    °C / 30-60% RH, and a cooling/dehumidification arrow between two state points
+    at their true coordinates.'
+  - 'Every property line carries its value as a direct label inside the frame: wet-bulb
+    labels right-aligned on the empty side of the saturation curve, enthalpy labels
+    at the low end, specific-volume labels at the top.'
   - Line families told apart by hue and dash pattern together (solid / dashed / dotted
-    / dash-dot), so they stay distinguishable without relying on hue.
+    / dash-dot), so they stay distinguishable without relying on hue, in both themes.
+  - Psychrometric values computed from ASHRAE saturation-pressure coefficients at
+    101.325 kPa, computed once and reused through np.interp; Δh = 41.2 kJ/kg is consistent
+    with the enthalpy formula.
   - 'Idiomatic bokeh: ColumnDataSource per glyph, Band with base/lower/upper for the
-    comfort region, Arrow + VeeHead for the process path, Title layout as subtitle,
-    exact 3200x1800 CDP capture.'
+    comfort region, Arrow + VeeHead for the process path, a Title layout as subtitle,
+    exact 3200x1800 CDP capture plus HTML output.'
   weaknesses:
-  - 'VQ-01 (both): the wet-bulb, enthalpy and specific-volume value labels are set
-    at 17-18 pt (about 23 px), half the 34 pt tick-label reference, and read small
-    beside the 42 pt axis titles; the blue #4467A3 wet-bulb labels at alpha 0.9 are
-    the faintest text on the dark surface → about 24-26 pt (+6 to +8 pt) at full opacity.
-    Likely cause: Label text_font_size="18pt"/"17pt" with text_alpha=0.9/0.95.'
-  - 'VQ-02 (both): wet-bulb labels sit on the curves ("30°C wb", "25°C wb", "20°C
-    wb" are crossed by the saturation and RH curves; "5°C wb" and "10°C wb" by their
-    own dashed lines) and the "Supply Air (14°C, 90% RH)" text runs into its state
-    marker and the arrowhead → each label clear of every line, e.g. on the unsaturated
-    side of its line start with a page-colored background_fill, and the supply label
-    ending a few px before the marker. Likely cause: x_offset=-2 / y_offset=12 at
-    the saturation end; x_offset=-380 on the supply label.'
-  - 'VQ-05, SC-02 (both): the "0.92 m³/kg" label is cut in half by the top plot frame,
-    and the 60 and 80 kJ/kg enthalpy labels are anchored at t=45 °C with x_offset=10,
-    outside the frame, so they are not drawn and two of four enthalpy lines carry
-    no value (C3) → anchor every label inside the frame, e.g. at the line''s w=0 intercept
-    or where it leaves the plot area. Likely cause: labels at t_plot[-1] (enthalpy)
-    and argmax(w_plot) near y=30 (specific volume).'
-  - 'VQ-03 (both): the enthalpy (dotted lavender) and specific-volume (dash-dot ochre)
-    lines at 2.2 px and alpha 0.7 nearly vanish on both surfaces, so these two families
-    are hard to follow across the chart → about 3 px at alpha 0.85-0.9 (+0.8 px, +0.15-0.2
-    alpha). Likely cause: line_width=2.2, line_alpha=0.7 on those families.'
-  - 'CQ-04 (code): the Hyland-Wexler saturation-pressure expression is written out
-    five times (lines 55, 113, 190-192, 226, 229) → compute psat once over t_db and
-    look values up with np.interp(t, t_db, psat). Likely cause: the formula copied
-    into each section.'
+  - 'VQ-02 (both): the bold ''100%'' label sits on the saturation curve it names (the
+    6 px line runs through the glyphs), ''0.84 m³/kg'' is crossed by the second enthalpy
+    line and ''80 kJ/kg'' by the 30 °C wet-bulb line, and the opaque Δh callout box
+    hides a short stretch of the process arrow near (24 °C, 13 g/kg) → each label
+    clear of every line by a few px, the callout clear of the arrow. Likely cause:
+    the 100% label anchored at t=21 on its own curve with y_offset=-2; the callout''s
+    x_offset=-90 / y_offset=22 at the arrow midpoint; label anchors at line ends where
+    other families pass.'
+  - 'VQ-01 (both): the state-point labels at 19 pt and the Δh callout at 18 pt (about
+    25 px) are 15-16 pt below the 34 pt tick-label reference and read small beside
+    the 25 pt property labels for the plot''s key process → about 24-26 pt (+6 to
+    +7 pt). Likely cause: text_font_size=''19pt'' / ''18pt'' on the three process
+    Labels.'
   - 'Suggestion: the Data section names a dry-bulb range of -10 to 50 °C; extending
     the x axis to 50 °C would match it.'
-  - 'Suggestion: the wet-bulb lines use a simplified slope (w = ws - 1.006(t - twb)/(2501
-    - 2.326 twb)); the full ASHRAE expression with the (2501 + 1.86t - 4.186twb) denominator
-    would be exact.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 edge to edge (verified pixel 250,248,241 at the canvas border).
-      Chrome: bold dark title "psychrometric-basic · python · bokeh · anyplot.ai", italic INK_SOFT subtitle "Standard atmosphere (101.325 kPa) · ASHRAE psychrometric properties", axis titles "Dry-Bulb Temperature (°C)" and "Humidity Ratio (g water / kg dry air)", tick labels -10..40 and 0..30 in INK_SOFT, subtle grid, full box outline. All chrome readable.
-      Data: thick #009E73 saturation curve with thinner translucent green 10-90% RH curves labelled 10%-100%; blue dashed wet-bulb lines (5-30 °C wb); lavender dotted enthalpy lines (only 20 and 40 kJ/kg labelled); ochre dash-dot specific-volume lines (0.80-0.92 m³/kg, the 0.92 label cut by the top frame); cyan shaded comfort zone; matte-red arrow from Outdoor Air (33 °C, 55% RH) to Supply Air (14 °C, 90% RH) with a Δh = 41.2 kJ/kg callout on an elevated box. First series green confirmed.
-      Legibility verdict: PASS (property value labels small at 17-18 pt and some crossed by curves, but readable at full size)
+      Background: warm off-white #FAF8F1 edge to edge, no pure white.
+      Chrome: bold dark title "psychrometric-basic · python · bokeh · anyplot.ai", italic INK_SOFT subtitle "Standard atmosphere (101.325 kPa) · ASHRAE psychrometric properties", axis titles "Dry-Bulb Temperature (°C)" and "Humidity Ratio (g water / kg dry air)", ticks -10..40 and 0..30 in INK_SOFT, subtle grid, thin box outline. All chrome readable.
+      Data: thick #009E73 saturation curve and translucent green 10-90% RH curves labelled 10%-100%; blue dashed wet-bulb lines labelled 5-30 °C wb on the empty side of saturation; lavender dotted enthalpy lines labelled 20/40/60/80 kJ/kg; ochre dash-dot specific-volume lines labelled 0.80-0.92 m³/kg at the top, all inside the frame; cyan shaded comfort zone with a bold label; matte-red arrow from Outdoor Air (33 °C, 55% RH) to Supply Air (14 °C, 90% RH) with a Δh = 41.2 kJ/kg callout. First series green confirmed. The 100% label is crossed by the saturation curve; 0.84 m³/kg and 80 kJ/kg are crossed by other lines; state/process labels are the smallest text (18-19 pt).
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17 edge to edge (pixel 25-26,25-26,22-23 at the border, no light edge line).
-      Chrome: title, subtitle, axis titles and ticks in light ink, all readable; no dark-on-dark text.
-      Data: identical Imprint colors to the light render (green RH family, blue wet-bulb, lavender enthalpy, ochre volume, cyan comfort, red process); only chrome flips. The blue wet-bulb labels and dotted enthalpy lines are the faintest elements on the dark surface.
-      Legibility verdict: PASS (wet-bulb labels faint but readable)
+      Background: warm near-black #1A1A17 edge to edge, no pure black.
+      Chrome: title, subtitle, axis titles and tick labels in light ink, all readable; no dark-on-dark text.
+      Data: identical Imprint colors to the light render (green RH family, blue wet-bulb, lavender enthalpy, ochre volume, cyan comfort, red process); only chrome flips. Blue wet-bulb labels are the dimmest text but readable at 25 pt; the Δh callout sits on the elevated #242420 box.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 22
+      score: 28
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 5
+        score: 7
         max: 8
-        passed: true
-        comment: All sizes set explicitly (50/42/34 pt chrome), but the wet-bulb,
-          enthalpy and specific-volume value labels at 17-18 pt are about half the
-          34 pt tick reference and read small; the blue wet-bulb labels are faint
-          on dark (defect line)
+        passed: false
+        comment: All sizes set explicitly (50/42/34 pt chrome, 25 pt property labels);
+          the state-point and process labels at 18-19 pt read small beside the 34
+          pt ticks (defect line). Readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 4
+        score: 5
         max: 6
-        passed: true
-        comment: Wet-bulb labels are crossed by the RH and saturation curves, and
-          the Supply Air label runs into its state marker and arrowhead (defect line)
+        passed: false
+        comment: Wet-bulb and Supply Air labels now clear of lines; the 100% label
+          is crossed by the saturation curve, '0.84 m³/kg' and '80 kJ/kg' by property
+          lines, and the Δh callout box hides a short stretch of the process arrow
+          (defect line)
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
         comment: Saturation curve, process arrow and state markers prominent; enthalpy
-          (dotted) and specific-volume (dash-dot) lines at 2.2 px / alpha 0.7 nearly
-          vanish (defect line)
+          and specific-volume lines at 3.2 px / alpha 0.9 are followable in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Families separated by both hue and dash pattern (solid/dashed/dotted/dash-dot);
-          no red-green-only signal
+        comment: Families separated by hue and dash pattern together (solid/dashed/dotted/dash-dot)
       - id: VQ-05
         name: Layout & Canvas
-        score: 2
+        score: 4
         max: 4
         passed: true
-        comment: Plot fills the 3200x1800 canvas well, but the 0.92 m3/kg label is
-          cut in half by the top frame and the 60/80 kJ/kg labels land outside the
-          frame and are not drawn (defect line)
+        comment: Fills the 3200x1800 canvas; every property label now sits inside
+          the frame
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -127,9 +112,9 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'First family #009E73, Imprint hues for the other families, comfort
-          and process; #FAF8F1 / #1A1A17 backgrounds edge to edge; data colors identical
-          across themes'
+        comment: 'RH family #009E73 first, Imprint hues for the other families, comfort
+          zone and process; #FAF8F1 / #1A1A17 surfaces; data colors identical across
+          themes'
     design_excellence:
       score: 11
       max: 20
@@ -139,26 +124,27 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Raised one above default: deliberate type hierarchy (bold title,
-          italic INK_SOFT subtitle, bold 100% label, italic process callout) and a
-          weight/alpha hierarchy of the saturation curve over the secondary families'
+        comment: 'Raised one: a type hierarchy beyond the baseline (bold title, italic
+          INK_SOFT subtitle, bold 100% label, italic process callout) and a weight/alpha
+          hierarchy putting the saturation curve over the secondary families'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: 'Raised one above default: callout on an ELEVATED_BG box, state markers
-          outlined in the page color, a per-family label-placement scheme (wb at saturation
-          end, enthalpy at low end, volume at top); undermined by the clipped labels'
+        comment: 'Raised one: a per-family label-placement scheme (wb right-aligned
+          on the empty side of saturation, enthalpy at the low end, volume at the
+          top), state markers outlined in the page color, page-colored backing behind
+          the supply label'
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: 'Raised one above default: the process path carries a computed Δh
-          = 41.2 kJ/kg, a quantity the Notes do not ask for, giving the arrow a reading'
+        comment: 'Raised one: the process arrow carries a computed Δh = 41.2 kJ/kg,
+          a quantity the Notes do not ask for, which gives the path a reading'
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -166,30 +152,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct psychrometric chart, one pressure, no extra layers beyond
-          the Notes
+        comment: Correct psychrometric chart at one pressure; no layers beyond the
+          Notes
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: All families, saturation prominence, process arrow and comfort zone
-          present; C3 broken for two enthalpy lines (60 and 80 kJ/kg) that carry no
-          label (defect line)
+        comment: Prominent saturation curve, 10-100% RH, wet-bulb, enthalpy and specific-volume
+          families each labelled with values, comfort zone and cooling/dehumidification
+          arrow all present
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
         comment: Dry-bulb on x, humidity ratio on y; marks at their computed values;
-          axes fitted to -10..45 °C and 0..30 g/kg with readable ticks
+          axes -10..45 °C and 0..30 g/kg with readable ticks
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title exact; direct labels instead of a legend, as the spec
-          asks; the families are keyed by their value labels
+        comment: Mandated title exact; families keyed by direct value labels as the
+          spec asks
     data_quality:
       score: 15
       max: 15
@@ -199,24 +185,24 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows saturation, 10-100% RH, wet-bulb, enthalpy, specific-volume
-          lines, a cooling/dehumidification process and the comfort zone
+        comment: All property families, a process path and the comfort zone
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral HVAC engineering context at standard atmosphere
+        comment: 'Neutral HVAC context: outdoor air cooled to supply air at standard
+          atmosphere'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: saturation w at 20 °C reads ~14.7 g/kg; outdoor state 33
-          °C/55% at ~17.5 g/kg; Δh 41.2 kJ/kg consistent with h = 1.006t + w(2501
-          + 1.86t) at both states; 101.325 kPa used'
+        comment: 'Checked: saturation w at 20 °C reads ~14.7 g/kg; state 1 (33 °C,
+          55%) ~17.5 g/kg; state 2 (14 °C, 90%) ~8.9 g/kg; Δh 41.2 kJ/kg matches h
+          = 1.006t + w(2501 + 1.86t) at both states (78.0 - 36.7); 101.325 kPa used'
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
@@ -224,13 +210,13 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear script, Imports → Data → Plot → Save, no functions or classes
+        comment: Linear script Imports → Data → Plot → Save, no functions or classes
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic (formula-based, no randomness)
+        comment: Deterministic, formula-based
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -239,11 +225,11 @@ review:
         comment: All imports used
       - id: CQ-04
         name: Code Elegance
-        score: 1
+        score: 2
         max: 2
         passed: true
-        comment: The saturation-pressure expression is written out five times (defect
-          line)
+        comment: Saturation pressure computed once and looked up with np.interp; no
+          duplicated formula
       - id: CQ-05
         name: Output & API
         score: 1
@@ -259,30 +245,33 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: 'Raised one: ColumnDataSource per glyph, Band with base/lower/upper
-          for the comfort region, Arrow + VeeHead annotation model, Label/Title layouts'
+        comment: 'Raised one: ColumnDataSource per glyph, Band(base/lower/upper) for
+          the comfort region, Arrow + VeeHead annotation model, Label and Title layouts'
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: 'Raised one: bokeh''s Band and Arrow/VeeHead annotation models for
-          comfort zone and process path, Title layout as a subtitle'
+        comment: 'Raised one: bokeh''s Band and Arrow/VeeHead annotation models and
+          a stacked Title layout as subtitle, plus the standalone HTML output'
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-d1e55bc6e3
-  rendered_at: '2026-12-17T02:33:13Z'
+  rendered_at: '2026-12-17T02:42:51Z'
 impl_tags:
   dependencies:
   - selenium
   techniques:
   - annotations
   - layer-composition
+  - html-export
   patterns:
+  - data-generation
   - iteration-over-groups
   - columndatasource
   - explicit-figure
-  dataprep: []
+  dataprep:
+  - interpolation
   styling:
   - alpha-blending
-  - publication-ready
+  - grid-styling
