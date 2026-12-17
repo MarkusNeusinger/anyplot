@@ -10,6 +10,7 @@ import pytest
 
 from agents.anyplot.code.profiles.julia.form import (
     JULIA_CHECKER_VERSION,
+    _read_names,
     check,
     check_source,
     format_report,
@@ -17,6 +18,7 @@ from agents.anyplot.code.profiles.julia.form import (
     run_report,
 )
 from agents.anyplot.code.profiles.julia.regions import find_regions
+from agents.anyplot.code.treesitter import Source
 from core.adaptability import CHECKER_VERSION
 from core.defects import DEFECT_RE
 from core.palette import IMPRINT
@@ -890,6 +892,18 @@ class TestPaletteFailures:
         )
         record = check_jl(jl_source(head=HEAD.replace(PALETTE_VECTOR, ramp_def), plot=plot))
         assert by_class(record, "palette")
+
+    def test_a_count_of_the_palette_is_no_colour_use(self) -> None:
+        plot = PLOT.replace("IMPRINT_PALETTE[group]", 'colorant"#123456"').replace(
+            "IMPRINT_PALETTE[i]", 'colorant"#123456"'
+        )
+        record = check_jl(jl_source("n_colors = length(IMPRINT_PALETTE)\n", plot=plot))
+        assert any("never reads it" in f.observed for f in by_class(record, "palette"))
+
+    def test_a_typed_declaration_target_is_no_read(self) -> None:
+        source = Source('const IMPRINT_PALETTE::Vector{String} = ["#009E73"]\nconst SEQ_MARKS = 1\n', "julia")
+        assert _read_names(source) == set()
+        assert _read_names(Source("x = SEQ_MARKS\n", "julia")) == {"SEQ_MARKS"}
 
     def test_plain_hex_strings_and_missing_required_color_palette_and_no_color_role(self) -> None:
         plain_hex = "const IMPRINT_PALETTE = [" + ", ".join(f'"{c}"' for c in IMPRINT) + "]\n"

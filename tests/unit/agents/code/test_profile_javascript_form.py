@@ -901,6 +901,36 @@ class TestMustFailIdioms:
         record = check_js(muix_source(head=head, plot=plot))
         assert by_class(record, "palette") == []
 
+    @pytest.mark.parametrize(
+        ("head_line", "colors"),
+        [
+            ("const p = t.palette;", '["#123456"]'),
+            ("const { seqMarks } = t;", '["#123456"]'),
+            ("const s = t.seqMarks;", '["#123456"]'),
+            ("const SEQ_MARKS = t.seqMarks;", '["#123456"]'),
+            ("const n = 1;", 'lines.map(() => data.seqMarks ?? "#123456")'),
+            ("const n = 1;", 'Array.from({ length: t.palette.length }, () => "#123456")'),
+            ("const p = t.palette;", 'Array.from({ length: p.length }, () => "#123456")'),
+        ],
+    )
+    def test_an_alias_a_count_or_another_object_is_no_colour_use(self, head_line: str, colors: str) -> None:
+        """Only a read that can colour the marks counts: not an unused alias, `.length`, or `data.seqMarks`."""
+        head = MUIX_HEAD.replace("const t = window.ANYPLOT_TOKENS;", f"const t = window.ANYPLOT_TOKENS;\n{head_line}")
+        plot = MUIX_PLOT.replace("colors={t.palette}", f"colors={{{colors}}}")
+        findings = by_class(check_js(muix_source(head=head, plot=plot)), "palette")
+        assert [f.observed for f in findings] == [
+            "has no Imprint palette and reads no Imprint ramp, while the spec's `group` role may color the marks"
+        ]
+
+    @pytest.mark.parametrize(
+        ("head_line", "alias"),
+        [("const p = t.palette;", "p"), ("const s = t.seqMarks;", "s"), ("const { palette } = t;", "palette")],
+    )
+    def test_an_alias_read_counts(self, head_line: str, alias: str) -> None:
+        head = MUIX_HEAD.replace("const t = window.ANYPLOT_TOKENS;", f"const t = window.ANYPLOT_TOKENS;\n{head_line}")
+        plot = MUIX_PLOT.replace("colors={t.palette}", f"colors={{lines.map((_, i) => {alias}[i])}}")
+        assert by_class(check_js(muix_source(head=head, plot=plot)), "palette") == []
+
     def test_a_declared_but_unread_imprint_list_is_no_use(self) -> None:
         eight = ", ".join(f'"{c}"' for c in IMPRINT)
         head = MUIX_HEAD.replace(

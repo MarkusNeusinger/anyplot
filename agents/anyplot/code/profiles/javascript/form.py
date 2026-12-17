@@ -3944,8 +3944,14 @@ def _tokens_object_bindings(jsrc: _JsSource) -> set[int]:
     return ids
 
 
-def _palette_array_bindings(jsrc: _JsSource, token_obj_ids: frozenset[int], typed_ids: frozenset[int]) -> set[int]:
-    """`JsBinding.node.id` of variables holding the palette array (`const p = t.palette`, `const { palette } = t`, `IMPRINT`)."""
+_PALETTE_KEY = frozenset({"palette"})
+
+
+def _palette_array_bindings(
+    jsrc: _JsSource, token_obj_ids: frozenset[int], typed_ids: frozenset[int], keys: frozenset[str] = _PALETTE_KEY
+) -> set[int]:
+    """`JsBinding.node.id` of variables holding the palette array (`const p = t.palette`, `const { palette } = t`, `IMPRINT`),
+    or with `keys=RAMP_TOKENS` and the ramp-named bindings as `typed_ids`, a token ramp (`const s = t.seqMarks`)."""
     src = jsrc.source
     ids = set(typed_ids)
     changed = True
@@ -3960,7 +3966,7 @@ def _palette_array_bindings(jsrc: _JsSource, token_obj_ids: frozenset[int], type
                 continue
             val_u = js_unwrap(val)
             if nm.type == "identifier":
-                if _is_palette_expr(jsrc, val_u, token_obj_ids, frozenset(ids)):
+                if _is_palette_expr(jsrc, val_u, token_obj_ids, frozenset(ids), keys):
                     ids.add(binding.node.id)
                     changed = True
             elif nm.type == "object_pattern":
@@ -3971,7 +3977,7 @@ def _palette_array_bindings(jsrc: _JsSource, token_obj_ids: frozenset[int], type
                 )
                 if is_tok_source:
                     for key_name, key_node in _object_pattern_keys(src, nm):
-                        if key_name == "palette":
+                        if key_name in keys:
                             if key_node.id == binding.node.id:
                                 ids.add(binding.node.id)
                                 changed = True
@@ -3983,13 +3989,21 @@ def _palette_array_bindings(jsrc: _JsSource, token_obj_ids: frozenset[int], type
     return ids
 
 
-def _is_palette_expr(jsrc: _JsSource, node: Node, token_obj_ids: frozenset[int], palette_ids: frozenset[int]) -> bool:
+def _is_palette_expr(
+    jsrc: _JsSource,
+    node: Node,
+    token_obj_ids: frozenset[int],
+    palette_ids: frozenset[int],
+    keys: frozenset[str] = _PALETTE_KEY,
+) -> bool:
+    """Whether `node` holds the tokens' palette (or, with `keys=RAMP_TOKENS`, a token ramp): a binding of
+    `palette_ids`, or the key read on the tokens object (`t.palette`, `window.ANYPLOT_TOKENS.seqMarks`)."""
     src = jsrc.source
     cur = js_unwrap(node)
     if cur.type in ("identifier", "shorthand_property_identifier"):
         b = jsrc.resolve(cur)
         return b is not None and b.node.id in palette_ids
-    if cur.type in ("member_expression", "subscript_expression") and js_property(src, cur) == "palette":
+    if cur.type in ("member_expression", "subscript_expression") and js_property(src, cur) in keys:
         obj = js_object(cur)
         if obj is None:
             return False
@@ -4054,6 +4068,12 @@ def _check_palette(jsrc: _JsSource, color: DataRole | None) -> list[Finding]:
 
     token_obj_ids = frozenset(_tokens_object_bindings(jsrc))
     palette_ids = frozenset(_palette_array_bindings(jsrc, token_obj_ids, typed_ids))
+    ramp_named = frozenset(
+        binding.node.id
+        for binding in jsrc.bindings
+        if binding.declaration.type == "variable_declarator" and is_ramp_name(src.text(binding.node))
+    )
+    ramp_ids = frozenset(_palette_array_bindings(jsrc, token_obj_ids, ramp_named, RAMP_TOKENS))
 
     reads_palette = reads_ramp = False
     block = jsrc.block
@@ -4062,11 +4082,11 @@ def _check_palette(jsrc: _JsSource, color: DataRole | None) -> list[Finding]:
         line = first_line(node)
         in_block = block is not None and block[0] < line < block[1]
 
-        # A declaration's own name is no read: a declared but unread list leaves the marks uncoloured by it.
-        if not in_block and node.id not in palette_ids and _is_palette_expr(jsrc, node, token_obj_ids, palette_ids):
-            reads_palette = True
-        if not in_block and not reads_ramp:
-            reads_ramp = _reads_ramp(src, visit)
+        if not in_block and _colours_with(src, visit, palette_ids | ramp_ids):
+            if _is_palette_expr(jsrc, node, token_obj_ids, palette_ids):
+                reads_palette = True
+            elif _is_palette_expr(jsrc, node, token_obj_ids, ramp_ids, RAMP_TOKENS):
+                reads_ramp = True
 
         # `t.palette.slice(0, 3)`: a literal end bound fixes the palette size.
         if node.type == "call_expression":
@@ -4127,23 +4147,25 @@ def _check_palette(jsrc: _JsSource, color: DataRole | None) -> list[Finding]:
     return found
 
 
-def _reads_ramp(src: Source, visit: Visit) -> bool:
-    """Whether a node reads an Imprint ramp: a token ramp (`t.seqMarks`, `t["divFields"]`, `const { seqMarks } = t`)
-    or a name the prompts give a ramp (`SEQ_MARKS`, `ANYPLOT_DIV_FIELDS`), read rather than declared."""
-    node = visit.node
-    if node.type in ("member_expression", "subscript_expression"):
-        return js_property(src, node) in RAMP_TOKENS
-    if node.type == "shorthand_property_identifier_pattern":
-        return src.text(node) in RAMP_TOKENS
-    if node.type == "pair_pattern":
-        key = node.child_by_field_name("key")
-        return key is not None and (js_string(src, key) or src.text(key)) in RAMP_TOKENS
-    if node.type == "identifier" and is_ramp_name(src.text(node)):
-        parent = visit.parent
-        if parent is not None and parent.type == "variable_declarator" and visit.field == "name":
+def _colours_with(src: Source, visit: Visit, binding_ids: frozenset[int]) -> bool:
+    """Whether a palette or ramp expression at `visit` is a use that can colour the marks.
+
+    Not one: a binding's own name, an alias (`const p = t.palette`: the alias's own reads count) and a count
+    (`t.palette.length`). The caller checks that the node holds a palette or a ramp at all."""
+    node, parent = visit.node, visit.parent
+    if node.id in binding_ids:
+        return False
+    if node.type == "identifier" and not js_is_reference(visit):
+        return False
+    if parent is None:
+        return True
+    if parent.type == "variable_declarator" and visit.field == "value":
+        name = parent.child_by_field_name("name")
+        if name is not None and name.type in ("identifier", "object_pattern"):
             return False
-        return js_is_reference(visit)
-    return False
+    if parent.type == "member_expression" and visit.field == "object":
+        return js_property(src, parent) != "length"
+    return True
 
 
 # report and CLI ------------------------------------------------------------------------------

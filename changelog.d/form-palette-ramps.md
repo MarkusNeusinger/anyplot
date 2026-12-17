@@ -7,9 +7,10 @@
   one ramp failed, as the style guide asks for exactly that. Rule 5 now passes
   a read of an Imprint ramp (`SEQ_MARKS`, `imprint_div`, `t.seqMarks`, ...) as
   well as of the palette, and no longer counts a palette that is declared but
-  never read. The message no longer claims which role colours the marks. Nine
-  live files go from fail to pass; one Python file that only declared the
-  palette now fails. Checker versions: Python 3, R, Julia and JavaScript 2.
+  never read, aliased but never used, or only counted (`len(IMPRINT)`,
+  `t.palette.length`). The message no longer claims which role colours the
+  marks. Nine live files go from fail to pass; two Python files that only
+  declared the palette now fail. Checker versions: Python 3, R, Julia and JavaScript 2.
 - **The JavaScript form check refuses timestamps with a UTC offset.** A record
   date is `YYYY-MM-DD` or a UTC timestamp ending in `Z`, as the convention and
   the smoke probe read it; an offset such as `+02:00` passed the check before.

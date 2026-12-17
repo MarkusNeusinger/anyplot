@@ -3016,14 +3016,31 @@ def _is_end(src: Source, node: Node) -> bool:
 
 
 def _read_names(src: Source) -> set[str]:
-    """The names the file reads: every identifier lookup but the plain target of an assignment (`const X = ...`)."""
+    """The names the file reads for their colours: every identifier lookup but those on an assignment's left side
+    (`const X = ...`, `const X::Vector{String} = ...`) and the lone argument of `length(...)`, which counts entries
+    and colours nothing."""
+    targets = {
+        node.id
+        for visit in visits(src.root)
+        if visit.node.type == "assignment" and jl_named(visit.node)
+        for node in walk(jl_named(visit.node)[0])
+    }
     reads: set[str] = set()
     for visit in visits(src.root):
-        parent = visit.parent
-        if parent is not None and parent.type == "assignment" and jl_named(parent)[0].id == visit.node.id:
+        node, parent = visit.node, visit.parent
+        if node.id in targets:
+            continue
+        if (
+            parent is not None
+            and parent.type == "argument_list"
+            and len(jl_named(parent)) == 1
+            and parent.parent is not None
+            and parent.parent.type == "call_expression"
+            and jl_callee(src, parent.parent) == "length"
+        ):
             continue
         if jl_is_lookup(src, visit):
-            reads.add(src.text(visit.node))
+            reads.add(src.text(node))
     return reads
 
 

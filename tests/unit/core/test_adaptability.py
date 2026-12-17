@@ -701,9 +701,31 @@ class TestPalette:
         code = source(head=head, plot=PLOT.replace("IMPRINT[i]", '"#123456"'))
         assert len(found(check(code), "palette")) == 1
 
-    @pytest.mark.parametrize("name", ["seq_len", "DIVISION", "SEQUENCE", "seq", "divider", "imprint"])
+    @pytest.mark.parametrize(
+        "name",
+        ["seq_len", "SEQ_LEN", "MAX_DIV", "DIVISION", "SEQUENCE", "seq", "divider", "imprint", "SEQ_LOW", "DIV_STOPS"],
+    )
     def test_names_that_hold_no_ramp(self, name: str) -> None:
         assert not is_ramp_name(name)
+
+    @pytest.mark.parametrize(
+        "name",
+        [
+            "imprint_seq",
+            "imprint_div_r",
+            "IMPRINT_SEQ256",
+            "ANYPLOT_DIV_FIELDS",
+            "SEQ_FIELDS",
+            "DIV_MID_MARKS",
+            "SEQ_RAMP",
+        ],
+    )
+    def test_names_the_catalogue_gives_a_ramp(self, name: str) -> None:
+        assert is_ramp_name(name)
+
+    def test_a_count_of_the_palette_is_no_colour_use(self) -> None:
+        code = source(plot=PLOT.replace("IMPRINT[i]", '"#123456"') + "n_colors = len(IMPRINT)\n")
+        assert len(found(check(code), "palette")) == 1
 
     def test_an_optional_colour_role_may_go_unused(self) -> None:
         roles = parse_roles(

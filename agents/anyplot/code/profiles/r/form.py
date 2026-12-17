@@ -1785,6 +1785,19 @@ def _check_literals(rsrc: _RSource, constants: Sequence[_Constant], sample: _Sam
 # rule 5: palette -----------------------------------------------------------------------------
 
 
+def _counted_only(src: Source, node: Node) -> bool:
+    """Whether an identifier is the whole argument of `length(...)`, which counts entries and colours nothing."""
+    argument = node.parent
+    call = argument.parent.parent if argument is not None and argument.parent is not None else None
+    return (
+        argument is not None
+        and argument.type == "argument"
+        and call is not None
+        and call.type == "call"
+        and (r_callee(src, call) or "").rsplit(":", 1)[-1] == "length"
+    )
+
+
 def _is_literal_palette_slice(src: Source, arguments: list[Argument]) -> bool:
     """Whether a palette subscript is a literal slice (`1:3`, `c(1, 2)`, `seq_len(3)`).
 
@@ -1818,7 +1831,11 @@ def _check_palette(rsrc: _RSource, color: DataRole | None) -> list[Finding]:
     role = color.name if color is not None else None
 
     if color is not None:
-        reads = {src.text(visit.node) for visit in visits(src.root) if r_is_lookup(visit)}
+        reads = {
+            src.text(visit.node)
+            for visit in visits(src.root)
+            if r_is_lookup(visit) and not _counted_only(src, visit.node)
+        }
         palette_read = palette is not None and bool(reads & palette_names)
         if color.required and not palette_read and not any(is_ramp_name(name) for name in reads):
             observed, cause = missing_palette_finding(color.name, palette.name if palette is not None else None)

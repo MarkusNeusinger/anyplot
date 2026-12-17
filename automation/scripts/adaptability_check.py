@@ -485,19 +485,21 @@ CANONICAL_IMPRINT = ("#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2A
 """The Imprint palette in canonical order (core/palette.py `IMPRINT`; a test pins the two)."""
 PALETTE_NAMES = frozenset({"IMPRINT", "IMPRINT_PALETTE"})
 _RAMP_PART = re.compile(r"(?:SEQ|DIV)\d*")
-_RAMP_PREFIXES = frozenset({"imprint", "anyplot"})
+_RAMP_PREFIXES = frozenset({"IMPRINT", "ANYPLOT"})
+_RAMP_SUFFIXES = frozenset({"MARKS", "FIELDS", "RAMP"})
 RAMP_TOKENS = frozenset({"seqFields", "seqMarks", "divFields", "divMarks"})
 """The Imprint ramps in the JavaScript theme tokens (`ANYPLOT_TOKENS.seqMarks`, ...)."""
 
 
 def is_ramp_name(name: str) -> bool:
-    """Whether a name holds an Imprint ramp by the prompts' spellings: an upper-case `SEQ` or `DIV` part
-    (`SEQ_MARKS`, `DIV_MID_MARKS`, `ANYPLOT_SEQ256`) or a lower-case one behind an `imprint_` or `anyplot_`
-    prefix (`imprint_seq`, `imprint_div_r`). `seq_len`, `DIVISION` and `SEQUENCE` hold none."""
-    parts = name.split("_")
-    if any(_RAMP_PART.fullmatch(part) for part in parts):
-        return True
-    return parts[0].lower() in _RAMP_PREFIXES and any(_RAMP_PART.fullmatch(part.upper()) for part in parts[1:])
+    """Whether a name holds an Imprint ramp by the prompts' spellings: a `SEQ` or `DIV` part behind an `IMPRINT_`
+    or `ANYPLOT_` prefix (`imprint_seq`, `ANYPLOT_SEQ256`, `IMPRINT_DIV`) or with a `MARKS`, `FIELDS` or `RAMP` part
+    (`SEQ_MARKS`, `DIV_MID_MARKS`, `SEQ_RAMP`). `seq_len`, `SEQ_LEN`, `MAX_DIV`, `DIVISION` and `SEQUENCE` hold
+    none, and neither do the colour stops a file names by themselves (`SEQ_LOW`, `DIV_STOPS`)."""
+    parts = name.upper().split("_")
+    if not any(_RAMP_PART.fullmatch(part) for part in parts):
+        return False
+    return parts[0] in _RAMP_PREFIXES or any(part in _RAMP_SUFFIXES for part in parts)
 
 
 def missing_palette_finding(role: str, declared: str | None) -> tuple[str, str]:
@@ -2489,6 +2491,21 @@ def _palette(src: _Source) -> tuple[str, list[str], int] | None:
     return None
 
 
+def _colour_reads(tree: ast.Module) -> set[str]:
+    """The names the module reads for their colours: every load but the lone argument of `len(...)`, which counts
+    the palette's entries and colours nothing."""
+    counted = {
+        id(node.args[0])
+        for node in ast.walk(tree)
+        if isinstance(node, ast.Call) and _call_name(node) == "len" and len(node.args) == 1
+    }
+    return {
+        node.id
+        for node in ast.walk(tree)
+        if isinstance(node, ast.Name) and isinstance(node.ctx, ast.Load) and id(node) not in counted
+    }
+
+
 def _check_palette(src: _Source, color: DataRole | None) -> list[Finding]:
     """Rule 5. An unread palette counts only for a required colour role, and only without a ramp read: an optional
     role may go unused, and a ramp carries colour by value or ordered groups."""
@@ -2497,9 +2514,7 @@ def _check_palette(src: _Source, color: DataRole | None) -> list[Finding]:
     names = set(PALETTE_NAMES) | ({palette[0]} if palette else set())
     role = color.name if color is not None else None
     if color is not None:
-        loaded = {
-            node.id for node in ast.walk(src.tree) if isinstance(node, ast.Name) and isinstance(node.ctx, ast.Load)
-        }
+        loaded = _colour_reads(src.tree)
         palette_read = palette is not None and bool(loaded & names)
         if color.required and not palette_read and not any(is_ramp_name(name) for name in loaded):
             observed, cause = missing_palette_finding(color.name, palette[0] if palette else None)

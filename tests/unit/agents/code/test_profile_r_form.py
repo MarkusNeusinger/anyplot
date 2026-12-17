@@ -680,6 +680,11 @@ class TestPalette:
         plot = PLOT.replace("values = IMPRINT_PALETTE", 'values = c("#123456", "#654321", "#abcdef")')
         assert by_class(check_r(r_source(head=head, plot=plot)), "palette")
 
+    def test_a_count_of_the_palette_is_no_colour_use(self) -> None:
+        plot = PLOT.replace("values = IMPRINT_PALETTE", 'values = c("#123456", "#654321", "#abcdef")')
+        code = r_source("n_colors <- length(IMPRINT_PALETTE)\n", plot=plot)
+        assert any("never reads it" in f.observed for f in by_class(check_r(code), "palette"))
+
     @pytest.mark.parametrize(
         "extra",
         [
