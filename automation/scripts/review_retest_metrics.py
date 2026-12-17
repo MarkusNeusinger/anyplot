@@ -1002,7 +1002,8 @@ def gate_monitor(
     From the follow-up regenerations on, a record carries ``defect_lines``
     and ``follow_up_trigger``, and a follow-up's record ``follow_up_of`` and
     ``follow_up_kind``; ``follow_ups`` is ``follow_up_summary``. A follow-up
-    never writes back (``writeback: follow_up``), and follow-up records stay
+    never writes back its re-score (``writeback: follow_up``); a kept repair
+    round stores its keep note alone (``writeback: note``). Follow-up records stay
     out of ``merge_rate``, the drift summaries and ``margin``
     (``follow_up_n`` counts them).
     """

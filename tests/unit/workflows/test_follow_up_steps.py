@@ -235,15 +235,19 @@ class TestImplReviewWiring:
         assert step["env"]["FOLLOW_UP_OF"] == "${{ steps.regen_ctx.outputs.follow_up_of }}"
         assert 'FLAGS+=(--follow-up-of "$FOLLOW_UP_OF" --follow-up-kind "$FOLLOW_UP_KIND")' in step["run"]
 
-    def test_no_follow_up_writes_back(self):
-        """A repair round or a retry: the review it was judged against stays, never a second re-score."""
+    def test_no_follow_up_writes_back_its_rescore(self):
+        """A repair round or a retry: the review it was judged against stays, never a second re-score.
+        Only a repair round reaches the step, and only in note-only mode."""
         step = _step("impl-review.yml", "Write back the re-score (regen keep)")
-        assert step["if"].endswith("&& steps.regen_ctx.outputs.follow_up_of == ''")
+        assert step["if"].endswith(
+            "&& (steps.regen_ctx.outputs.follow_up_of == '' || steps.regen_ctx.outputs.follow_up_kind == 'repair')"
+        )
+        assert step["env"]["FOLLOW_UP_KIND"] == "${{ steps.regen_ctx.outputs.follow_up_kind }}"
         verdict = _step("impl-review.yml", "Add verdict label and take action")
         assert verdict["env"]["FOLLOW_UP_OF"] == "${{ steps.regen_ctx.outputs.follow_up_of }}"
-        assert '[ -n "$FOLLOW_UP_OF" ] && WB_STATUS=follow_up' in verdict["run"]
-        assert "opened|unchanged|no_rescore|invalid|stale|failed|follow_up) ;;" in verdict["run"]
-        assert "follow_up" in gate.WRITEBACK_CODES
+        assert '[ -n "$FOLLOW_UP_OF" ] && [ "$WB_STATUS" != "note" ] && WB_STATUS=follow_up' in verdict["run"]
+        assert "opened|unchanged|no_rescore|invalid|stale|failed|follow_up|note) ;;" in verdict["run"]
+        assert {"follow_up", "note"} <= set(gate.WRITEBACK_CODES)
 
     def test_the_retry_step_is_last_switched_and_never_fails_the_run(self):
         steps = _steps("impl-review.yml")

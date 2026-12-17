@@ -1099,8 +1099,40 @@ class TestGateRecord:
             **build_record(kept, spec_id="count-basic", library="ggplot2", score=80, prev_stored=91),
             "writeback": status,
         }
+        if status == "note":  # a kept repair round's note-only write-back
+            record.update(follow_up_of=11900, follow_up_kind="repair")
         assert validate_record(record) == []
         assert parse_record_markers(render_record_marker(record)) == [record]
+
+    @pytest.mark.parametrize("follow_up", [{}, {"follow_up_of": 11900, "follow_up_kind": "retry"}])
+    def test_a_note_writeback_belongs_to_a_repair_round_only(self, follow_up):
+        kept = decide(_inp(regen=_regen(improvements=[])))
+        record = {
+            **build_record(kept, spec_id="count-basic", library="ggplot2", score=80, prev_stored=91),
+            "writeback": "note",
+            **follow_up,
+        }
+        assert "record.writeback 'note' belongs to a repair round's record only" in validate_record(record)
+        with pytest.raises(ValueError, match="belongs to a repair round"):
+            render_record_marker(record)
+        raw = f"<!-- regen-gate-record:v1 {json.dumps(record, separators=(',', ':'))} -->"
+        assert parse_record_markers(raw) == []
+
+    def test_a_reader_before_the_note_code_drops_such_a_record(self, monkeypatch):
+        """``validate_record`` rejects a code it doesn't know, so an older checkout drops the record silently."""
+        kept = decide(_inp(regen=_regen(improvements=[])))
+        record = {
+            **build_record(kept, spec_id="count-basic", library="ggplot2", score=80, prev_stored=91),
+            "writeback": "note",
+            "follow_up_of": 11900,
+            "follow_up_kind": "repair",
+        }
+        marker = render_record_marker(record)
+        assert parse_record_markers(marker) == [record]
+        old_codes = tuple(code for code in WRITEBACK_CODES if code != "note")
+        monkeypatch.setattr(gate_module, "WRITEBACK_CODES", old_codes)
+        assert "record.writeback is not one of WRITEBACK_CODES" in validate_record(record)
+        assert parse_record_markers(marker) == []
 
     @pytest.mark.parametrize("value", ["merged", "OPENED", "", None, 1])
     def test_writeback_rejects_other_values(self, value):

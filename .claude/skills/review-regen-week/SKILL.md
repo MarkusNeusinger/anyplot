@@ -96,7 +96,7 @@ miss is a prompt to look, not a verdict: open the rows behind it.
 | `regen_json_invalid` | 0 (alarm > 10 %) | The review prompt's step 8b; a pattern across libraries is a prompt fix. |
 | Unverified claims | 0 (alarm > 20 %) | The review claims a criterion moved that its own scores don't confirm. |
 | Silent deductions | 0 since P10 (#12046) | A technical point deducted without a defect line leaves a repair nothing to fix. Reviews before 2026-10-04 still show them. |
-| Write-back not merged | 0 | `writeback_stranded`: the PR opened but never merged — check its `impl-merge.yml` run. `invalid`/`stale`/`failed`: read the keep comment's **Stored review** line. `no_rescore` is not counted here: it follows from a gate failure the reason code already shows. |
+| Write-back not merged | 0 | `writeback_stranded`: the PR opened (`opened`, or `note` for a kept repair round's keep note) but never merged — check its `impl-merge.yml` run. `invalid`/`stale`/`failed`: read the keep comment's **Stored review** line. `no_rescore` is not counted here: it follows from a gate failure the reason code already shows. |
 | Keeps re-scored far below stored | read each | Flagged above 3 points when both reviews came from the same model family, above 13 across families. The Opus offset alone is about −9 on Sonnet-era stored scores; a drop past the limit is a defect the old review missed, or a harsh re-score. |
 | New score mean | ≈ 80–88 | Above: inflation; check DE/LM items for credited compliance. |
 | Scores ≥ 90 | rare | Each one must show design beyond the spec and style guide. Open its render. |

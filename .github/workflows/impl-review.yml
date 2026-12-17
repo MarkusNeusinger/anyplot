@@ -3290,10 +3290,14 @@ jobs:
       # re-score of the unchanged file would only move its stored score by the
       # reviewer's noise. The verdict step records `writeback: follow_up`. A
       # write-back the kept attempt lost heals at the pair's next ordinary
-      # regeneration.
+      # regeneration. A kept repair round still stores its keep note, so the
+      # pair's next regeneration learns from it: note-only mode (`apply
+      # --note-only`) changes review.last_kept alone, skips the re-score checks
+      # and ends on status `note`, which check-pr holds to that one key. A
+      # retry stays as it is.
       - name: Write back the re-score (regen keep)
         id: writeback
-        if: steps.review.conclusion == 'success' && steps.score.outputs.has_output == 'true' && steps.regen.outputs.is_regen == 'true' && steps.gate.outputs.verdict != 'merge' && steps.regen_ctx.outputs.follow_up_of == ''
+        if: steps.review.conclusion == 'success' && steps.score.outputs.has_output == 'true' && steps.regen.outputs.is_regen == 'true' && steps.gate.outputs.verdict != 'merge' && (steps.regen_ctx.outputs.follow_up_of == '' || steps.regen_ctx.outputs.follow_up_kind == 'repair')
         continue-on-error: true
         timeout-minutes: 5
         env:
@@ -3319,6 +3323,8 @@ jobs:
           # main for every production run (repository_dispatch included), the
           # branch for a branch smoke: impl-merge runs from the same ref.
           WORKFLOW_REF: ${{ github.ref_name }}
+          FOLLOW_UP_OF: ${{ steps.regen_ctx.outputs.follow_up_of }}
+          FOLLOW_UP_KIND: ${{ steps.regen_ctx.outputs.follow_up_kind }}
         run: |
           TOOL="$RUNNER_TEMP/regen-tools/regen_writeback.py"
           META_FILE="plots/${SPEC_ID}/metadata/${LANGUAGE}/${LIBRARY}.yaml"
@@ -3360,20 +3366,32 @@ jobs:
             return 1
           }
 
-          # 1. Only a validated review_regen.json gives the gate an integer re-score.
-          if ! [[ "$PREV_RESCORED" =~ ^[0-9]+$ ]]; then
-            set_status no_rescore "gate code ${GATE_CODE:-none}"
-            exit 0
+          # 0. A follow-up writes back no re-score; a repair round stores its note alone.
+          NOTE_ONLY=0
+          if [ -n "$FOLLOW_UP_OF" ]; then
+            if [ "$FOLLOW_UP_KIND" != "repair" ]; then
+              set_status follow_up "a ${FOLLOW_UP_KIND:-unknown} follow-up writes nothing back"
+              exit 0
+            fi
+            NOTE_ONLY=1
           fi
 
-          # 2. The re-score as a full review, its checklist equal to prev_checklist.
-          if ! python3 "$TOOL" check --prev-review review_prev.json --regen-json review_regen.json \
-               > /tmp/anyplot-writeback-check.txt 2>&1; then
-            while IFS= read -r line; do
-              echo "::warning::review_prev.json: ${line}"
-            done < /tmp/anyplot-writeback-check.txt
-            set_status invalid
-            exit 0
+          if [ "$NOTE_ONLY" = "0" ]; then
+            # 1. Only a validated review_regen.json gives the gate an integer re-score.
+            if ! [[ "$PREV_RESCORED" =~ ^[0-9]+$ ]]; then
+              set_status no_rescore "gate code ${GATE_CODE:-none}"
+              exit 0
+            fi
+
+            # 2. The re-score as a full review, its checklist equal to prev_checklist.
+            if ! python3 "$TOOL" check --prev-review review_prev.json --regen-json review_regen.json \
+                 > /tmp/anyplot-writeback-check.txt 2>&1; then
+              while IFS= read -r line; do
+                echo "::warning::review_prev.json: ${line}"
+              done < /tmp/anyplot-writeback-check.txt
+              set_status invalid
+              exit 0
+            fi
           fi
 
           # 3. The re-score belongs to exactly the two files the review read.
@@ -3430,9 +3448,17 @@ jobs:
           git worktree add -q --detach "$WT" origin/main
           # The gate record (written after the review session ended) adds why
           # the gate kept this attempt as review.last_kept, or removes an older note.
-          python3 "$TOOL" apply --metadata "$WT/$META_FILE" --prev-review review_prev.json \
-            --score "$PREV_RESCORED" --model "$REVIEW_MODEL" --criteria-version "$CRITERIA_VERSION" \
-            --impl "$WT/$IMPL_FILE" --gate-record "$RUNNER_TEMP/anyplot-regen-record.json"
+          if [ "$NOTE_ONLY" = "1" ]; then
+            # A record without a note changes nothing (status unchanged).
+            python3 "$TOOL" apply --note-only --metadata "$WT/$META_FILE" \
+              --gate-record "$RUNNER_TEMP/anyplot-regen-record.json"
+            TITLE="chore(${LIBRARY}): store keep note for ${SPEC_ID} (kept repair round #${PR_NUM})"
+          else
+            python3 "$TOOL" apply --metadata "$WT/$META_FILE" --prev-review review_prev.json \
+              --score "$PREV_RESCORED" --model "$REVIEW_MODEL" --criteria-version "$CRITERIA_VERSION" \
+              --impl "$WT/$IMPL_FILE" --gate-record "$RUNNER_TEMP/anyplot-regen-record.json"
+            TITLE="chore(${LIBRARY}): store re-score ${PREV_RESCORED} for ${SPEC_ID} (kept regen #${PR_NUM})"
+          fi
           if git -C "$WT" diff --quiet; then
             set_status unchanged
             exit 0
@@ -3442,7 +3468,7 @@ jobs:
           git -C "$WT" add -- "$META_FILE" "$IMPL_FILE"
           git -C "$WT" -c user.name="github-actions[bot]" \
             -c user.email="github-actions[bot]@users.noreply.github.com" \
-            commit -q -m "chore(${LIBRARY}): store re-score ${PREV_RESCORED} for ${SPEC_ID} (kept regen #${PR_NUM})"
+            commit -q -m "$TITLE"
           if ! gh_retry "push ${WB_BRANCH}" git -C "$WT" push -q origin "HEAD:refs/heads/${WB_BRANCH}"; then
             set_status failed "push"
             exit 0
@@ -3453,23 +3479,35 @@ jobs:
           # ref, and the worktree has no branch checked out.
           gh label create review-writeback --color "c5def5" \
             --description "Stored review replaced by a kept regeneration's re-score (impl-merge merges it)" 2>/dev/null || true
-          TITLE="chore(${LIBRARY}): store re-score ${PREV_RESCORED} for ${SPEC_ID} (kept regen #${PR_NUM})"
-          {
-            echo "## Stored review: re-score of the live implementation"
-            echo ""
-            echo "The regen gate kept the live implementation of \`${SPEC_ID}\` / ${LIBRARY} in #${PR_NUM}. That review session re-scored the live implementation; this PR stores the re-score as its review."
-            echo ""
-            echo "| Kept regeneration | Stored score | Review model | Rules version |"
-            echo "|---|---|---|---|"
-            echo "| #${PR_NUM} | ${PREV_STORED} → ${PREV_RESCORED} | \`${REVIEW_MODEL:-n/a}\` | \`${CRITERIA_VERSION:-n/a}\` |"
-            echo ""
-            echo "Only \`quality_score\` and the review in \`${META_FILE}\` and the number in the \`Quality:\` header of \`${IMPL_FILE}\` change. The code and the production images stay as they are."
-            echo ""
-            echo "\`impl-merge.yml\` merges this PR after checking it against the gate record on #${PR_NUM}. Do not merge it by hand; to retry, run \`gh workflow run impl-merge.yml -f pr_number=<this PR>\`."
-            echo ""
-            echo "---"
-            echo ":robot: *[impl-review](${RUN_URL})*"
-          } > /tmp/anyplot-writeback-body.md
+          if [ "$NOTE_ONLY" = "1" ]; then
+            {
+              echo "## Stored keep note: kept repair round"
+              echo ""
+              echo "The regen gate kept the live implementation of \`${SPEC_ID}\` / ${LIBRARY} in #${PR_NUM}, a repair round of #${FOLLOW_UP_OF}. A follow-up never writes back its re-score, so the stored review and score stay; this PR stores only why the gate kept it, as \`review.last_kept\` in \`${META_FILE}\`, so the pair's next regeneration reads it."
+              echo ""
+              echo "\`impl-merge.yml\` merges this PR after checking it against the gate record on #${PR_NUM}. Do not merge it by hand; to retry, run \`gh workflow run impl-merge.yml -f pr_number=<this PR>\`."
+              echo ""
+              echo "---"
+              echo ":robot: *[impl-review](${RUN_URL})*"
+            } > /tmp/anyplot-writeback-body.md
+          else
+            {
+              echo "## Stored review: re-score of the live implementation"
+              echo ""
+              echo "The regen gate kept the live implementation of \`${SPEC_ID}\` / ${LIBRARY} in #${PR_NUM}. That review session re-scored the live implementation; this PR stores the re-score as its review."
+              echo ""
+              echo "| Kept regeneration | Stored score | Review model | Rules version |"
+              echo "|---|---|---|---|"
+              echo "| #${PR_NUM} | ${PREV_STORED} → ${PREV_RESCORED} | \`${REVIEW_MODEL:-n/a}\` | \`${CRITERIA_VERSION:-n/a}\` |"
+              echo ""
+              echo "Only \`quality_score\` and the review in \`${META_FILE}\` and the number in the \`Quality:\` header of \`${IMPL_FILE}\` change. The code and the production images stay as they are."
+              echo ""
+              echo "\`impl-merge.yml\` merges this PR after checking it against the gate record on #${PR_NUM}. Do not merge it by hand; to retry, run \`gh workflow run impl-merge.yml -f pr_number=<this PR>\`."
+              echo ""
+              echo "---"
+              echo ":robot: *[impl-review](${RUN_URL})*"
+            } > /tmp/anyplot-writeback-body.md
+          fi
           for attempt in 1 2 3; do
             if gh pr create --base main --head "$WB_BRANCH" --label review-writeback --title "$TITLE" \
                  --body-file /tmp/anyplot-writeback-body.md > /tmp/anyplot-writeback-pr.txt 2> /tmp/anyplot-writeback-gh.err; then
@@ -3499,6 +3537,10 @@ jobs:
             exit 0
           fi
           echo "pr=${WB_PR}" >> "$GITHUB_OUTPUT"
+          if [ "$NOTE_ONLY" = "1" ]; then
+            set_status note "#${WB_PR}"
+            exit 0
+          fi
           echo "score=${PREV_RESCORED}" >> "$GITHUB_OUTPUT"
           set_status opened "#${WB_PR}"
 
@@ -3608,10 +3650,11 @@ jobs:
             if [ "$GATE_VERDICT" != "merge" ]; then
               [ "$REVIEW_SKIPPED" = "true" ] && WB_STATUS=no_rescore
               [ "$RENDER_STOPPED" = "true" ] && WB_STATUS=no_rescore
-              # A follow-up never writes back (the write-back step's `if`).
-              [ -n "$FOLLOW_UP_OF" ] && WB_STATUS=follow_up
+              # A follow-up never writes back its re-score; a kept repair
+              # round's opened note-only write-back is `note`.
+              [ -n "$FOLLOW_UP_OF" ] && [ "$WB_STATUS" != "note" ] && WB_STATUS=follow_up
               case "$WB_STATUS" in
-                opened|unchanged|no_rescore|invalid|stale|failed|follow_up) ;;
+                opened|unchanged|no_rescore|invalid|stale|failed|follow_up|note) ;;
                 *) WB_STATUS=failed ;;
               esac
               if [ -s "$RUNNER_TEMP/anyplot-regen-record.json" ]; then
@@ -3685,6 +3728,7 @@ jobs:
               invalid) STORED="**Stored review:** unchanged (\`review_prev.json\` failed its check; see the run log)." ;;
               stale) STORED="**Stored review:** unchanged (main changed the implementation or its metadata during the review)." ;;
               follow_up) STORED="**Stored review:** unchanged (this PR is a follow-up of #${FOLLOW_UP_OF}: a follow-up never writes back, so the review it was judged against stays)." ;;
+              note) STORED="**Stored review:** unchanged (this PR is a repair round of #${FOLLOW_UP_OF}: a follow-up never writes back its re-score). Why the gate kept it is stored for the pair's next regeneration once impl-merge merges #${WB_PR}." ;;
               *) STORED="**Stored review:** unchanged (the write-back failed; see the run log)." ;;
             esac
 

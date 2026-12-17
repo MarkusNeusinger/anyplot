@@ -1578,7 +1578,7 @@ class TestGateReport:
         line = next(line for line in text.splitlines() if line.startswith("- Stored review on a keep"))
         assert line == (
             "- Stored review on a keep (writeback, n=4 keeps): "
-            "opened 2, unchanged 0, no_rescore 1, invalid 1, stale 0, failed 0, follow_up 0"
+            "opened 2, unchanged 0, no_rescore 1, invalid 1, stale 0, failed 0, follow_up 0, note 0"
         )
         assert all(code in line for code in WRITEBACK_CODES)
 

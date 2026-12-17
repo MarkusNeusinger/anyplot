@@ -3732,7 +3732,12 @@ RECORD_KEYS = frozenset(
 # as ``failed``. ``follow_up``: the kept PR was a follow-up regeneration, which
 # never writes back, so a file is never re-stored with a second re-score of the
 # same day; a lost write-back heals at the pair's next ordinary regeneration.
-WRITEBACK_CODES = ("opened", "unchanged", "no_rescore", "invalid", "stale", "failed", "follow_up")
+# ``note``: the kept PR was a repair round, and a note-only write-back PR
+# (``regen_writeback.py apply --note-only``) stores its keep note as
+# ``review.last_kept``, without the re-score, so the lesson reaches the pair's
+# next regeneration; its merge was dispatched. A reader on a checkout before
+# this code drops such a record (``validate_record``).
+WRITEBACK_CODES = ("opened", "unchanged", "no_rescore", "invalid", "stale", "failed", "follow_up", "note")
 
 # Follow-up regenerations. After a gated regeneration, one more regeneration
 # of the same pair may follow, judged by this same gate against the then-live
@@ -4386,6 +4391,8 @@ def validate_record(record: Any) -> list[str]:
             errors.append("record.writeback is not one of WRITEBACK_CODES")
         elif record.get("verdict") != KEEP:
             errors.append("record.writeback belongs to a keep record only")
+        elif record["writeback"] == "note" and record.get("follow_up_kind") != "repair":
+            errors.append("record.writeback 'note' belongs to a repair round's record only")
     if "adapt" in record:
         errors += adapt_record_errors(record["adapt"])
     if "readiness" in record:
