@@ -13,6 +13,7 @@ import {
   legalMovedSectionRedirect,
   specLanguageRedirect,
 } from 'src/routes/redirects';
+import { ReleaseReloadGuard } from 'src/routes/ReleaseReloadGuard';
 
 const LazyFallback = () => (
   <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: '50vh' }}>
@@ -38,6 +39,9 @@ const router = createBrowserRouter([
     hydrateFallbackElement: <LazyFallback />,
     children: [
       {
+        // The element is the reload guard's success path; the errorElement
+        // replaces it, so a page that fails never releases the guard.
+        element: <ReleaseReloadGuard />,
         errorElement: <RouteErrorBoundary />,
         children: [
           {

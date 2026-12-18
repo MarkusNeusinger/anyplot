@@ -89,11 +89,11 @@ describe('RouteErrorBoundary', () => {
       new Error('Failed to fetch dynamically imported module: https://example.com/x.js')
     );
     await waitFor(() => expect(window.location.reload).toHaveBeenCalledTimes(1));
-    expect(sessionStorage.getItem('anyplot:chunk-reload-attempt')).not.toBeNull();
+    expect(sessionStorage.getItem('anyplot:chunk-reload-attempt')).toBe('/');
   });
 
-  it('does not reload loop — shows recovery UI after a prior attempt', async () => {
-    sessionStorage.setItem('anyplot:chunk-reload-attempt', String(Date.now()));
+  it('does not reload loop — shows recovery UI after a prior attempt at this address', async () => {
+    sessionStorage.setItem('anyplot:chunk-reload-attempt', '/');
     renderWithRouter(
       new Error('Failed to fetch dynamically imported module: https://example.com/x.js')
     );
@@ -163,12 +163,34 @@ describe('RouteErrorBoundary', () => {
     await waitFor(() => expect(window.location.reload).toHaveBeenCalledTimes(1));
   });
 
-  it('skips the reload-loop guard when sessionStorage throws', async () => {
-    const getSpy = vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+  it('reloads again when the earlier reload was spent on another address', async () => {
+    sessionStorage.setItem('anyplot:chunk-reload-attempt', '/plots');
+    renderWithRouter(new Error('Failed to fetch dynamically imported module: /x.js'));
+    await waitFor(() => expect(window.location.reload).toHaveBeenCalledTimes(1));
+    expect(sessionStorage.getItem('anyplot:chunk-reload-attempt')).toBe('/');
+  });
+
+  it('treats a timestamp left by older builds as no record', async () => {
+    sessionStorage.setItem('anyplot:chunk-reload-attempt', String(Date.now()));
+    renderWithRouter(new Error('Failed to fetch dynamically imported module: /x.js'));
+    await waitFor(() => expect(window.location.reload).toHaveBeenCalledTimes(1));
+  });
+
+  it('fails closed when sessionStorage throws: no automatic reload', async () => {
+    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
       throw new Error('sessionStorage unavailable');
     });
     renderWithRouter(new Error('Failed to fetch dynamically imported module: /x.js'));
-    await waitFor(() => expect(window.location.reload).toHaveBeenCalledTimes(1));
-    getSpy.mockRestore();
+    expect(await screen.findByText('A new version is available')).toBeInTheDocument();
+    expect(window.location.reload).not.toHaveBeenCalled();
+  });
+
+  it('fails closed when the record does not stick: shows the manual page', async () => {
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new Error('QuotaExceededError');
+    });
+    renderWithRouter(new Error('Failed to fetch dynamically imported module: /x.js'));
+    expect(await screen.findByText('A new version is available')).toBeInTheDocument();
+    expect(window.location.reload).not.toHaveBeenCalled();
   });
 });

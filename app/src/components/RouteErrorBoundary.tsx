@@ -1,5 +1,3 @@
-import { useEffect } from 'react';
-
 import { isRouteErrorResponse, Link as RouterLink, useRouteError } from 'react-router-dom';
 
 import HomeIcon from '@mui/icons-material/Home';
@@ -13,8 +11,7 @@ import Typography from '@mui/material/Typography';
 import { CONFIG } from 'src/global-config';
 import { NotFoundPage } from 'src/pages/NotFoundPage';
 import { paths } from 'src/routes/paths';
-
-const RELOAD_ATTEMPT_KEY = 'anyplot:chunk-reload-attempt';
+import { useStaleChunkReload } from 'src/routes/staleChunk';
 
 function extractMessage(error: unknown): string {
   if (error instanceof Error) return error.message;
@@ -24,17 +21,6 @@ function extractMessage(error: unknown): string {
     if (typeof maybe === 'string') return maybe;
   }
   return '';
-}
-
-function isChunkLoadError(error: unknown): boolean {
-  if (!error) return false;
-  const message = extractMessage(error);
-  return (
-    /Failed to fetch dynamically imported module/i.test(message) ||
-    /Importing a module script failed/i.test(message) ||
-    /error loading dynamically imported module/i.test(message) ||
-    /ChunkLoadError/i.test(message)
-  );
 }
 
 function errorMessage(error: unknown): string {
@@ -57,44 +43,18 @@ function errorMessage(error: unknown): string {
   return String(error);
 }
 
-function hasAttemptedReload(): boolean {
-  try {
-    return Boolean(sessionStorage.getItem(RELOAD_ATTEMPT_KEY));
-  } catch {
-    return false;
-  }
-}
-
-function markReloadAttempted(): void {
-  try {
-    sessionStorage.setItem(RELOAD_ATTEMPT_KEY, String(Date.now()));
-  } catch {
-    // sessionStorage can throw in private mode; skip the loop guard.
-  }
-}
-
 /**
  * Route-level error boundary for the React Router data router. Catches errors
  * thrown from route loaders, actions, lazy imports, and child components.
  *
  * Chunk load failures after a deploy are transient — the user's HTML references
- * old hashed bundles that no longer exist. We reload once automatically to pick
- * up the fresh bundle, and guard against reload loops with sessionStorage.
+ * old hashed bundles that no longer exist. We reload once per address
+ * automatically to pick up the fresh bundle; the loop guard and its release
+ * live in src/routes/staleChunk.ts.
  */
 export function RouteErrorBoundary() {
   const error = useRouteError();
-  const chunkError = isChunkLoadError(error);
-
-  // Decide whether to auto-reload from pure reads only — the render phase
-  // stays side-effect free. The sessionStorage write and the actual reload
-  // happen in an effect.
-  const shouldAttemptReload = chunkError && !hasAttemptedReload();
-
-  useEffect(() => {
-    if (!shouldAttemptReload) return;
-    markReloadAttempted();
-    window.location.reload();
-  }, [shouldAttemptReload]);
+  const { stale: chunkError, reloading: shouldAttemptReload } = useStaleChunkReload(error);
 
   if (isRouteErrorResponse(error) && error.status === 404) {
     return <NotFoundPage />;
