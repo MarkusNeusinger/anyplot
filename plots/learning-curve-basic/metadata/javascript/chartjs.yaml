@@ -2,117 +2,116 @@ library: chartjs
 language: javascript
 specification_id: learning-curve-basic
 created: '2026-09-05T06:13:52Z'
-updated: '2026-09-05T06:17:37Z'
+updated: '2026-12-18T22:46:06Z'
 generated_by: claude-sonnet
-workflow_run: 33949020467
+workflow_run: 50403527507
 issue: 2275
-language_version: 22.23.2
-library_version: 4.4.7
+language_version: 22.24.0
+library_version: 4.6.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/learning-curve-basic/javascript/chartjs/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/learning-curve-basic/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/learning-curve-basic/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/learning-curve-basic/javascript/chartjs/plot-dark.html
-quality_score: 91
+quality_score: 84
 review:
   strengths:
-  - Confidence-band technique via paired hidden-fill datasets is clean and idiomatic
-    for Chart.js, with band entries correctly filtered out of the legend
-  - Data tells a clear, textbook bias-variance story (converging curves, shrinking
-    variance) using a plausible ML scenario
-  - Theme handling is correct in both renders - identical data colors, correctly flipped
-    chrome, no legibility failures
-  - Correct Imprint palette assignment (brand green first, canonical second color
-    for the second series)
+  - Means and ±1 SD bands are computed in the plot from one flat per-fold table, so
+    the curves follow any table of the same shape
+  - Bands built idiomatically as Chart.js dataset pairs with relative fill '-1', with
+    the band entries filtered out of the legend
+  - Linear x axis places the training sizes at their true spacing, so the curve shape
+    is honest
+  - 'Theme handling correct in both renders: identical data colors, flipped chrome,
+    no legibility failures'
   weaknesses:
-  - Design Excellence is closer to a well-executed default than fully publication-ready
-    - a subtle annotation near the convergence region could push DE-01/DE-03 higher
-  - Title occupies less width than the mandated-title norm - not a defect, but there
-    is room to size it slightly larger without risking overflow
+  - 'Suggestion: round the y-axis minimum to the tick step so the bottom tick (0.83)
+    sits on the 0.02 grid like the others.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, matching #FAF8F1 - not pure white, not dark.
-      Chrome: Title "learning-curve-basic · javascript · chartjs · anyplot.ai" in bold dark text, centered top; legend below with "Training score" (green) and "Validation score" (lavender) swatches; axis titles "Training Set Size (samples)" and "Cross-Validation Accuracy"; tick labels along both axes. All clearly readable against the light background.
-      Data: Green (#009E73) training line starting near 1.00 and gently declining; lavender (#C475FD-family) validation line starting near 0.87 and rising to converge with the training line. Each has a shaded ±1 SD confidence band in matching hue at low alpha, narrowing as sample size grows. First series correctly uses brand green.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: bold title 'learning-curve-basic · javascript · chartjs · anyplot.ai' centered top; legend below with 'Training score' (green) and 'Validation score' (lavender) swatches; x title 'Training Set Size (samples)' on a linear 0–1,800 axis; y title 'Cross-Validation Accuracy' from 0.83 to 1.00; subtle grid. All text dark and readable.
+      Data: green #009E73 training line with markers declining 0.996 → 0.984 inside a narrow green band that stays below 1.00; lavender validation line rising 0.87 → 0.965 inside a wider band that narrows with size; straight segments between points; bands translucent, touching near 1,617 samples.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, matching #1A1A17 - not pure black, not light.
-      Chrome: Same title, legend, and axis titles rendered in light gray/white text; tick labels light-colored and clearly legible. Grid lines subtle but visible. No dark-on-dark failures observed anywhere.
-      Data: Colors identical to the light render (green training line/band, lavender validation line/band) - only chrome flipped as expected.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: same title, legend, axis titles and ticks in light text; grid subtle but visible; no dark-on-dark text.
+      Data: identical green and lavender lines and markers; bands translucent and visible on the dark surface.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set, readable in both themes, no overlap
-          or clipping
+        comment: Title 22, axis titles 16, ticks 14, legend 16 set explicitly; all
+          text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No collisions in either render
+        comment: No text collisions in either render; overlapping translucent bands
+          are permitted (C6)
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Prominent markers/lines well-adapted to sparse (10-point) data
+        comment: 10 sizes with 5 px markers and 3.5 px lines, prominent for sparse
+          data; legend swatches match the lines in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green vs lavender is CVD-safe and high-contrast
+        comment: Green vs lavender is CVD-safe with good contrast on both surfaces
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Plot fills canvas well with balanced margins, legend near plot
+        comment: Plot fills the landscape canvas with balanced margins; nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive axis titles with context
+        comment: '''Training Set Size (samples)'' and ''Cross-Validation Accuracy''
+          are descriptive'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: Correct Imprint palette order, theme-correct backgrounds in both
-          renders
+        comment: 'Imprint #009E73 first, palette[1] second; #FAF8F1 / #1A1A17 backgrounds;
+          theme-correct chrome'
     design_excellence:
-      score: 14
+      score: 8
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 4
         max: 8
-        passed: true
-        comment: Confidence bands plus filtered legend go beyond a bare Chart.js default
+        passed: false
+        comment: The style-guide baseline, nothing beyond it
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Subtle grid and alpha-blended bands, still close to a well-configured
-          default
+        passed: false
+        comment: The spine and grid rules met, nothing beyond
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Converging lines with shrinking bands communicate the bias-variance
-          narrative
+        passed: false
+        comment: Data displayed, no hierarchy chosen beyond the Notes
     spec_compliance:
       score: 15
       max: 15
@@ -122,26 +121,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct learning-curve line chart with confidence bands
+        comment: 'Learning curve: two mean lines with ±1 SD bands, no unasked layers
+          (C5)'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Bands, legend, sample-size x-axis, distinct colors, y-axis metric
-          label all present
+        comment: Means and SD bands computed from the per-fold rows; straight segments
+          through every mean (C1); translucent bands (C2); legend (C3); sample-size
+          x axis and metric y label (C4)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X/Y correctly assigned, full data visible
+        comment: Linear x axis places sizes at their true spacing; marks at their
+          computed means; axes fitted to the data
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches exact required format, legend labels correct
+        comment: Title in the mandated format; legend entries 'Training score' / 'Validation
+          score', band entries filtered out
     data_quality:
       score: 15
       max: 15
@@ -151,19 +154,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows the archetypal learning-curve diagnostic shape
+        comment: Shows the gap, falling training score, rising validation score and
+          bands wider at small sizes
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Digit-classifier CV scenario is real, neutral, and comprehensible
+        comment: Digit-classifier cross-validation is a real, neutral ML scenario
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Accuracy values and trends are realistic and internally consistent
+        comment: 'Checked per-fold maxima: highest training fold score 0.999 (size
+          90/360), all ≤ 1.0; y axis capped at 1.00; validation 0.84–0.98 plausible'
     code_quality:
       score: 10
       max: 10
@@ -173,55 +178,63 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear structure, trivial helper only
+        comment: Constants, Data block, Plot block, top to bottom; short helpers above
+          first use
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic hard-coded data
+        comment: Deterministic hard-coded fold offsets
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No unused imports
+        comment: No imports needed; uses the harness globals only
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity, no fake functionality
+        comment: 'Mean/SD written out is fine: Chart.js has no statistics helpers'
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Correct mount-node contract, animation disabled
+        comment: Mount-node contract, responsive, maintainAspectRatio false, animation
+          false
     library_mastery:
-      score: 8
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: Idiomatic relative-fill band pattern plus legend filter callback
-      - id: LM-02
-        name: Distinctive Features
-        score: 3
+        score: 4
         max: 5
         passed: false
-        comment: Uses some Chart.js-specific mechanics but replicable in other line-chart
-          libraries
+        comment: Datasets carry the data; band as a dataset pair with relative fill
+          '-1', a legend labels filter callback, linear scale for numeric sizes
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: Uses the Filler plugin's relative dataset fill target, a Chart.js-specific
+          mechanism for bands
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-5ee43a5243
+  rendered_at: '2026-12-18T22:43:15Z'
 impl_tags:
   dependencies: []
   techniques:
-  - custom-legend
+  - layer-composition
+  - hover-tooltips
   patterns:
   - data-generation
+  - groupby-aggregation
   dataprep: []
   styling:
   - alpha-blending
