@@ -12,131 +12,144 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-c
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-correlation/javascript/highcharts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-correlation/javascript/highcharts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-correlation/javascript/highcharts/plot-dark.html
-quality_score: 88
+quality_score: 75
 review:
   strengths:
-  - 'Fixed the attempt-1 weakness: the invisible scatter overlay now carries `enableMouseTracking`,
-    `stickyTracking: false`, and a real tooltip formatter, recovering genuine native
-    Highcharts hover interactivity in the HTML view on top of the hand-drawn grid
-    — no longer an empty series/disabled tooltip.'
-  - 'Fixed the attempt-1 margin weakness: top chart margin tightened (145px to 100px),
-    removing the large blank gap between the subtitle and the grid on both renders.'
-  - Clever, well-executed manual grid renderer that fully substitutes for the unavailable
-    core-bundle heatmap module — clean cell borders, correct diverging color computation
-    for both positive and negative correlations.
-  - WCAG-conscious per-cell text color chosen via a relative-luminance formula, keeping
-    every cell's numeric value legible against its own fill in both themes.
-  - Freed upper-triangle void (rows 0-1 x cols 3-5) used effectively to host the diverging
-    colorbar instead of being wasted blank space.
-  - Theme-adaptive chrome throughout — diagonal cell fill, ink/inkSoft tokens, and
-    the theme-adaptive imprint_div midpoint all swap correctly; both renders pass
-    the legibility check with no dark-on-dark or light-on-light failures.
-  - Emphasis stroke on the strongest positive and negative off-diagonal correlations
-    gives the matrix a clear focal point beyond a raw grid of numbers.
-  - Masking the upper triangle plus a fixed -1..1 colorbar range directly follows
-    the spec's explicit notes for reducing redundancy and consistent interpretation.
+  - Luminance-driven cell value color plus a light/dark weight hierarchy keeps the
+    18 off-diagonal values and the diagonal distinct in both themes
+  - imprint_div fields ramp with the page color as zero midpoint, fixed -1..1 colorbar
+    tucked into the masked upper triangle
+  - Native Highcharts tooltip on each cell in the HTML via a real scatter series with
+    a formatter (row × column, r)
+  - Realistic air-quality sensor scenario with plausible signs and a mix of positive,
+    negative and near-zero links
   weaknesses:
-  - Several helper functions (hexToRgb, lerp, corrRgb, corrFill, corrTextColor, isStrongest,
-    drawAll, clearDrawn) push code structure past bare KISS — justified by the manual-renderer
-    workaround for the missing core-bundle heatmap module, but still more machinery
-    than a typical implementation.
-  - Design layer (cell borders, diagonal styling, whitespace) is functional but still
-    fairly close to the base grid concept — no additional data-storytelling device
-    (e.g. sorted/clustered variable order, secondary emphasis) beyond the two strongest-correlation
-    borders.
+  - 'VQ-01 (light): the values on the 0.55, -0.50 and -0.60 cells are drawn in light
+    #F0EFE8 on mid-tone fills (#96A8C6, #D49490, #CC807D) at about 2.1-2.6:1 contrast
+    and read faint, while dark ink would give 5.8-7.2:1 → dark text on every light-render
+    off-diagonal cell, light text only below a relative luminance of about 0.18. Likely
+    cause: corrTextColor threshold luminance > 0.4.'
+  - 'SC-04 (both): the heavier ink border on the 0.55 and -0.60 cells is an encoding
+    nothing explains → name it, e.g. in the subtitle (''bold outline: strongest positive
+    and negative pair''). Likely cause: isStrongest emphasis added without a key.'
+  - 'DQ-01 (both): the strongest off-diagonal correlation is |r| = 0.60, so no cell
+    reaches the saturated ends of the ramp and the matrix shows no strong (|r| ≥ 0.8)
+    pair, which the spec''s ''mix of strong, weak and near-zero'' asks for → include
+    one or two strong pairs (e.g. PM2.5 vs a related particulate or CO₂ vs occupancy
+    at about 0.85). Likely cause: the hard-coded matrix values.'
+  - 'CQ-01 (code): lines 105-214 `function drawAll()`, passed as chart.events.load
+    and redraw, holds the whole visible chart (cells, values, row and column labels,
+    colorbar) → hand the cells to a series at the top level so Highcharts draws them
+    on its own. Likely cause: the renderer-drawn grid needs a load callback.'
+  - 'LM-01 (code): lines 114-142 draw every cell and value with chart.renderer.rect/text
+    while the only series (lines 273-279) is an invisible scatter, so the file draws
+    the data → a core `scatter` series with one point per cell, `marker: { symbol:
+    ''square'', radius }`, a per-point `color` from the ramp and `dataLabels` for
+    the value. Likely cause: the missing heatmap module led to a renderer grid.'
+  - 'CQ-05 (code): the chart options lack `palette: { colorScheme: t.theme }` and
+    the ramp reads the legacy `t.div` token (lines 57-59), both of which the library
+    prompt rules out for new code → pin the color scheme and read `t.divFields`. Likely
+    cause: written before the Highcharts 13 colorScheme rule.'
+  - 'Suggestion: label the colorbar at ±0.5 as well so intermediate shades can be
+    read off it.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (~#FAF8F1), not pure white — matches the required light surface.
-      Chrome: Title "Air-Quality Sensor Correlations · heatmap-correlation · javascript · highcharts · anyplot.ai" in bold dark ink, fully readable and comfortably within the canvas (~55-60% width). Subtitle in softer gray beneath it, readable. Row labels (Temperature, Humidity, CO2 Level, PM2.5, Noise Level, Wind Speed) right-aligned to the left of the grid in dark ink; column labels rotated -40 degrees below the grid, also dark ink and fully visible with margin to spare above the canvas bottom edge — no clipping. Colorbar title "Correlation (r)" and tick labels -1/0/1 in dark ink, readable, placed in the freed upper-right void.
-      Data: Lower-triangle + diagonal 6x6 grid. Diagonal cells (1.00) filled with a near-white elevated background and soft dark text. Off-diagonal cells use the diverging red-white-blue scale: strong red for the most negative values (-0.60, -0.50), strong blue for the most positive (0.55), near-white/cream for values close to zero (0.05, -0.05). The two strongest correlations (0.55 and -0.60) carry a heavier dark border, giving the matrix a clear focal point. Every cell's numeric value is set in near-black or near-white text depending on the fill's computed luminance, and remains legible against its own cell.
-      Legibility verdict: PASS — no light-on-light text found; all title, subtitle, axis labels, cell values, and colorbar text are clearly visible against the light background. Top margin between subtitle and grid is now tight and well-proportioned (previously flagged as too generous in attempt 1).
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: title 'Air-Quality Sensor Correlations · heatmap-correlation · javascript · highcharts · anyplot.ai' in bold dark ink (~57% width), soft-ink subtitle, row labels right-aligned left of the grid, column labels rotated -40° below; colorbar 'Correlation (r)' with ticks -1 / 0 / 1 in the empty upper-right triangle. All readable.
+      Data: 6x6 lower-triangle grid of square rounded cells. Diagonal 1.00 on the elevated surface with thin ink outline. Off-diagonal cells in imprint_div fields (red #AE3030 → page → blue #4467A3); 0.55 and -0.60 carry a heavy ink border. Values at 2 decimals; most in dark ink, but 0.55, -0.50 and -0.60 are in light #F0EFE8 on mid-tone fills and read faint (~2.1-2.6:1). No categorical series (continuous ramp only).
+      Legibility verdict: PASS for chrome; three cell values faint (VQ-01 deduction)
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (~#1A1A17), not pure black — matches the required dark surface.
-      Chrome: Title and subtitle render in light ink, fully readable against the dark background. Row/column labels also switch to light ink and stay legible, including the rotated column labels, with the same generous margin from the canvas bottom edge. Colorbar title and -1/0/1 ticks are light-colored and readable.
-      Data: Same 6x6 lower-triangle grid with identical correlation values. Diagonal cells now use a dark elevated background (slightly lighter than the page) with soft light text. Off-diagonal cell colors are visibly the same hue family as the light render (same reds and blues at the -1/+1 endpoints), confirming the diverging scale endpoints are held constant; only the zero-midpoint of the diverging scale itself shifts from cream to near-black per the theme-adaptive imprint_div rule (sanctioned by the style guide), and the surrounding chrome flips as expected. Cell text again switches between near-black and near-white per cell based on computed luminance, and remains legible on every cell — no dark-on-dark failures observed.
-      Legibility verdict: PASS — all chrome and data-cell text is clearly readable against the dark background; no black-on-black or unreadable elements found.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title, subtitle, row/column labels and colorbar text in light ink, all readable; no dark-on-dark text.
+      Data: same grid and values; the ramp uses the dark midpoint (page #1A1A17), so near-zero cells fade into the page and ±0.5-0.6 cells are deep red/blue. All values in light ink, clearly readable. Diagonal on the dark elevated surface; strongest cells outlined in light ink.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 28
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 6
         max: 8
-        passed: true
-        comment: Title, subtitle, axis labels, and per-cell values all readable in
-          both themes via luminance-based text color
+        passed: false
+        comment: 'All sizes set explicitly (title 22px scaled, cell values 18px, labels
+          15px, colorbar 13-14px) and all chrome readable in both themes, but in the
+          light render the light #F0EFE8 values on the 0.55, -0.50 and -0.60 cells
+          sit at about 2.1-2.6:1 and read faint (defect line)'
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No collisions between labels, cells, or the colorbar; column labels
-          clear of the bottom edge
+        comment: No text collisions; rotated column labels and the colorbar in the
+          empty upper triangle are clear of everything
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Cells sized appropriately for a 6x6 grid; all values clearly visible
+        comment: 21 large square cells, values and diagonal clearly visible in both
+          themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Diverging red-blue scale (not red-green), luminance-based text contrast
-          per cell
+        comment: Red-blue diverging ramp with value labels in every cell; sign and
+          strength never rely on hue alone
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed; attempt-1's oversized top margin (145px) was
-          tightened to 100px, removing the blank gap above the grid
+        comment: Square drawing on the square canvas, grid fills it; the masked triangle
+          is permitted and carries the colorbar
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive variable names on both axes, colorbar labeled 'Correlation
-          (r)'
+        comment: Variable names on both axes are the axis content; colorbar titled
+          'Correlation (r)'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Uses imprint_div correctly with theme-adaptive midpoint (per style
-          guide); backgrounds match #FAF8F1/#1A1A17; div[0]/div[2] endpoints identical
-          across themes'
+        comment: 'imprint_div colors from the legacy t.div token, which carries the
+          fields stops (#AE3030 / page / #4467A3) and renders correctly; backgrounds
+          and chrome theme-correct'
     design_excellence:
-      score: 12
+      score: 13
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
-        comment: Custom luminance-aware text contrast and freed-space colorbar placement
-          show real polish
+        passed: false
+        comment: 'Beyond baseline: weight hierarchy in the cell text (diagonal 500,
+          off-diagonal 600), luminance-switched value color, a soft-ink diagonal on
+          the elevated surface, a subtitle that states the method'
       - id: DE-02
         name: Visual Refinement
         score: 4
         max: 6
-        passed: true
-        comment: Clean cell borders, subtle diagonal distinction, generous but now
-          well-proportioned whitespace
+        passed: false
+        comment: 'Beyond baseline: 3px rounded cells with 1px page gutters, outlined
+          diagonal, colorbar placed in the masked triangle aligned with the grid,
+          no axes chrome'
       - id: DE-03
         name: Data Storytelling
-        score: 3
+        score: 4
         max: 6
-        passed: true
-        comment: Emphasis border on the two strongest correlations creates a focal
-          point, but no further hierarchy (e.g. sorted variable order) beyond that
+        passed: false
+        comment: 'Focal points chosen by the file: the strongest positive (CO2xPM2.5)
+          and negative (PM2.5xWind) pairs carry a heavier ink border'
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -144,105 +157,119 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct correlation-matrix heatmap
+        comment: Correlation matrix heatmap, lower triangle masked as the Notes allow
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Diverging colormap centered at zero, 2-decimal annotations, masked
-          upper triangle, fixed -1..1 colorbar range
+        comment: Diverging map centred on zero, values at 2 decimals, same names in
+          same order on both axes (columns rotated), square cells, fixed -1..1 colorbar
+          with visible midpoint (C1, C3, C5 met; C4 switch present, contrast scored
+          in VQ-01)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Symmetric variable labels correctly mapped on both axes
+        comment: Cells at their row/column, colorbar spans -1..1 with ticks at -1,
+          0, 1
       - id: SC-04
         name: Title & Legend
-        score: 3
+        score: 2
         max: 3
-        passed: true
-        comment: Title matches the required format; colorbar serves as a clear legend
+        passed: false
+        comment: Title format correct with descriptive prefix; the heavy cell outline
+          has no key (defect line)
     data_quality:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 6
+        score: 5
         max: 6
-        passed: true
-        comment: Shows diagonal, positive, negative, and near-zero correlations plus
-          colorbar
+        passed: false
+        comment: Positive, negative, weak and near-zero correlations present, but
+          the strongest |r| is 0.60, so the saturated ends of the ramp and a strong
+          redundant pair never appear (defect line)
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible, neutral outdoor air-quality sensor domain
+        comment: 'Outdoor air-quality sensors: real, neutral scenario'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Correlation magnitudes are realistic for the chosen sensor variables
+        comment: 'Checked: matrix symmetric, diagonal 1.00, signs plausible (temp-humidity
+          negative, wind-PM2.5 negative, CO2-PM2.5 positive); no check values in the
+          spec'
     code_quality:
-      score: 9
+      score: 6
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 0
         max: 3
-        passed: true
-        comment: Several helper functions, justified by the manual-renderer workaround,
-          but goes beyond bare KISS
+        passed: false
+        comment: The whole visible chart (cells, values, row/column labels, colorbar)
+          is drawn inside drawAll, the chart.events.load/redraw callback (defect line)
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Hardcoded deterministic data
+        comment: Hard-coded deterministic matrix
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports beyond the provided globals
+        comment: No imports; only globals used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity for the constraint; no fake UI
+        comment: Appropriate for the renderer approach; ramp interpolation written
+          out because core Highcharts has no colorAxis
       - id: CQ-05
         name: Output & API
-        score: 1
+        score: 0
         max: 1
-        passed: true
-        comment: Correct mount-node contract, animation disabled, credits disabled
+        passed: false
+        comment: 'Missing palette: { colorScheme: t.theme } pin the library prompt
+          requires, and uses the legacy t.div token (defect line)'
     library_mastery:
-      score: 8
+      score: 0
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 0
         max: 5
-        passed: true
-        comment: Sanctioned core-renderer fallback for the missing heatmap module
-          now paired with a real scatter series carrying enableMouseTracking + a tooltip
-          formatter, recovering genuine native interactivity
+        passed: false
+        comment: 'The file draws the data: chart.renderer rects/text in drawAll; the
+          only series is an invisible scatter (defect line)'
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 0
         max: 5
-        passed: true
-        comment: Luminance-based per-cell text contrast, freed-space colorbar placement,
-          and the invisible-scatter tooltip-recovery trick are creative, library-aware
-          touches
+        passed: false
+        comment: 'The file draws the data: no Library Mastery points'
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-61624e3655
+  last_kept:
+    pr: 22657
+    code: no_visible_improvement
+    note: '#22657 was kept because the review saw no visible improvement over the
+      live version.'
+  drawn_by_file: file
 impl_tags:
   dependencies: []
   techniques:
