@@ -2,72 +2,47 @@ library: ggplot2
 language: r
 specification_id: heatmap-correlation
 created: '2026-08-20T08:29:47Z'
-updated: '2026-08-20T08:48:28Z'
+updated: '2026-12-18T02:56:00Z'
 generated_by: claude-sonnet
-workflow_run: 32348731188
+workflow_run: 50212419822
 issue: 1948
-language_version: 4.4.1
-library_version: 3.5.1
+language_version: 4.6.1
+library_version: 4.0.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-correlation/r/ggplot2/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-correlation/r/ggplot2/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 91
+quality_score: 85
 review:
   strengths:
-  - Fixed hairline tile borders (color = HAIRLINE, ink at 15% alpha, theme-independent)
-    now correctly resolve attempt 1's weakness — near-zero-correlation cells stay
-    visually anchored to the grid in both themes instead of fading into the page background
-  - 'Correct diverging imprint_div palette using the exact style-guide recipe (#AE3030
-    to theme-adaptive midpoint to #4467A3), with a fixed -1..1 colorbar range for
-    consistent cross-plot interpretation'
-  - Smart per-cell text-contrast logic (scale_color_manual keyed on abs(correlation)
-    > 0.55) keeps every annotation legible against both saturated and pale tile fills,
-    in both themes
-  - Lower-triangle masking cleanly reduces redundancy per the spec's suggestion, coord_fixed
-    keeps cells square, and descriptive display_labels replace terse mtcars variable
-    codes
-  - Clean, idiomatic tidyverse pipeline (cor() -> pivot_longer() -> filter()), reproducible,
-    using a real, neutral dataset (mtcars) appropriate for a multicollinearity-detection
-    use case
-  - 'Backgrounds verified pixel-exact against the style guide: light corner samples
-    to #FAF8F1, dark corner samples to #1A1A17'
+  - 'imprint_div fields ramp built exactly: scale_fill_gradient2 from #AE3030 through
+    the page colour to #4467A3 at midpoint 0, limits fixed to -1..1 with ticks at
+    -1, -0.5, 0, 0.5, 1'
+  - Hairline tile border at 15 % ink keeps near-zero cells anchored to the grid in
+    both themes
+  - Real mtcars correlations computed with cor(), readable display names, a mix of
+    strong, weak and near-zero values of both signs
+  - Lower triangle masked, coord_fixed keeps cells square, rotated x labels show every
+    name untruncated
+  - Label colour mapped from a logical expression in aes() and resolved by scale_color_manual,
+    with a per-theme threshold so every label reads in both themes
   weaknesses:
-  - 'Diagonal-cell desaturation does not render: the code sets a second geom_tile
-    layer with a literal fill = DIAG_FILL ("#5C5B54") for is_diag rows, intended to
-    mute the uninformative self-correlation cells (per the inline comment). Pixel-sampled
-    directly from the saved PNGs, every diagonal cell in BOTH plot-light.png and plot-dark.png
-    comes back RGB(68,103,163) = #4467A3 -- exactly scale_fill_gradient2''s ''high''
-    stop, not the intended gray. All 8 diagonal cells were sampled independently (MPG,
-    Displacement, Horsepower, Weight, Gears, Carburetors) with identical results,
-    so this is not a one-off render glitch. The visual effect is unchanged from attempt
-    1: diagonal 1.00 cells still carry the same full-saturation blue as genuine high
-    off-diagonal correlations, undercutting the storytelling intent the comment claims
-    to achieve. For the next revision: verify with ggplot_build(p)$data[[2]]$fill
-    (or an equivalent build-time inspection) whether the literal fill is actually
-    reaching the draw step before assuming the ggplot2 call is correct -- a fixed-color
-    layer mixed with an active continuous fill scale on the same aesthetic can require
-    an identity mapping (aes(fill = I(DIAG_FILL))) or a separate scale (e.g. via ggnewscale::new_scale_fill())
-    to reliably bypass scale_fill_gradient2, since apparently the plain `fill = DIAG_FILL`
-    parameter is being swallowed here.'
-  - 'Related palette point for whichever fix is applied: DIAG_FILL ("#5C5B54") is
-    a custom hex not in the Imprint categorical palette or the 3 semantic anchors.
-    It happens to not violate VQ-07 today only because it never actually renders.
-    If the diagonal-fill bug gets fixed, swap the hardcoded gray for the theme-adaptive
-    `muted` anchor (#6B6A63 light / #A8A79F dark) -- built exactly for this ''other/rest/disabled,
-    recede behind the data'' role -- instead of a fixed custom hex, to stay palette-compliant.'
+  - 'Suggestion: drop the unused set.seed(42) and the eight-colour IMPRINT_PALETTE
+    vector, of which only two entries are used, for the two ramp hex codes.'
+  - 'Suggestion: a label-colour threshold based on the fill''s lightness rather than
+    |r| would hold for any ramp, not only this one.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, pixel-sampled at the canvas corner as RGB(250,248,241) = #FAF8F1 exactly matching the style guide.
-      Chrome: Title "heatmap-correlation · r · ggplot2 · anyplot.ai" in dark ink, clearly legible. Y-axis category labels (MPG, Displacement, Horsepower, Axle Ratio, Weight, 1/4 Mile Time, Gears, Carburetors) in soft dark gray, horizontal, not overlapping. X-axis labels rotated ~35 degrees, same soft gray, not clipped at the bottom or side edges. Colorbar legend "Correlation" on the right with clear 1.0/0.5/0.0/-0.5/-1.0 ticks.
-      Data: Lower-triangle-only correlation matrix (upper triangle masked, per spec). Off-diagonal cells range from matte red (negative, e.g. Weight/MPG = -0.87) through a near-background midpoint (near-zero, e.g. Axle Ratio/1-4 Mile Time = 0.09) to saturated blue (strong positive, e.g. Displacement/Weight = 0.89), each annotated to 2 decimal places with contrast-aware text color. Every cell now carries a thin, theme-independent hairline border (new since attempt 1), so even near-zero cells stay visually anchored to the grid instead of blending into the page background. Diagonal cells all read "1.00" in the same saturated blue as genuine high off-diagonal correlations (pixel-verified as #4467A3) -- the code's attempt to desaturate them (DIAG_FILL = "#5C5B54") does not actually render; see Weaknesses.
-      Legibility verdict: PASS (all text readable; the one open issue is a color-mapping bug, not a legibility failure)
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: title 'heatmap-correlation · r · ggplot2 · anyplot.ai' in dark ink, about 62 % of the width; y labels (MPG ... Carburetors) horizontal and x labels rotated 35 degrees in soft grey, none truncated; horizontal colour bar 'Correlation' below the matrix with ticks -1.0/-0.5/0.0/0.5/1.0. All readable.
+      Data: lower-triangle 8x8 matrix of square tiles with a faint hairline border; red #AE3030 negative, blue #4467A3 positive, page colour at 0 (continuous imprint_div, no categorical series); diagonal 1.00 in solid blue. Values to 2 decimals; light text on cells with |r| > 0.75, dark ink on the paler cells, every label with strong contrast.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, pixel-sampled at the canvas corner as RGB(26,26,23) = #1A1A17 exactly matching the style guide.
-      Chrome: Title, axis labels, and colorbar text all render in light ink/gray (#F0EFE8 / #B8B7B0 tokens) -- no dark-on-dark failures found anywhere, including the low-correlation cells whose fill is close to the page background (e.g. "-0.09", "-0.17", "0.09" all render in clearly legible light text against their near-black or dark-maroon fills, confirmed via cropped close-ups).
-      Data: Data colors are identical to the light render (e.g. Weight/MPG still -0.87 in matte red, Displacement/Weight still 0.89 in blue) -- only chrome flipped, as required. Hairline borders (theme-adaptive rgba ink at 15% alpha) are now visible around every tile, including near-zero cells, resolving attempt 1's "boundaries nearly disappear" weakness. Diagonal cells again read "1.00" in the same #4467A3 blue as genuine strong positive correlations rather than the intended muted gray -- identical defect to the light render.
-      Legibility verdict: PASS (all text readable in both themes; no theme-adaptation failures)
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title in light ink, axis and colour-bar labels in light grey; no dark-on-dark text.
+      Data: same red/blue poles; the midpoint is the dark page colour, so near-zero cells sink to near-black (dark fields stops). All cell labels light and legible on every fill.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
       score: 30
@@ -78,80 +53,73 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All text readable in both themes at explicit font sizes; attempt
-          1's faint near-zero-cell boundary issue is resolved by the new hairline
-          border
+        comment: Sizes explicitly set (title 12, ticks 9, legend 8/10, cell labels
+          3.3 mm); every cell label has strong contrast in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No collisions between text, ticks, or data elements
+        comment: No collisions; rotated x labels clear of each other and of the colour
+          bar
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 36-cell lower-triangle matrix at generous per-cell size; hairline
-          borders now keep every cell distinct from the background
+        comment: 36 full-size tiles with hairline border; colour bar visible in both
+          themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Diverging red/blue scale plus redundant numeric labels on every cell;
-          not red-green as sole signal
+        comment: Red/blue diverging ramp plus numeric labels; not red-green
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed (2400x2400 square, correct choice for a symmetric
-          grid plot); nothing cut off, generous margins
+        comment: Horizontal colour bar below lets the square matrix fill the canvas
+          width; margins hold title, labels and key
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive display labels replace raw mtcars codes; title matches
-          mandated format exactly
+        comment: Readable variable names on both axes; colour bar titled Correlation
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'imprint_div recipe followed exactly (#AE3030 / theme-adaptive midpoint
-          / #4467A3); backgrounds pixel-verified #FAF8F1 / #1A1A17. The non-compliant
-          custom DIAG_FILL hex never actually reaches the render, so the shipped output
-          stays compliant'
+        comment: 'imprint_div fields: #AE3030 / page-coloured midpoint / #4467A3 per
+          theme; backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 15
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 4
         max: 8
-        passed: true
-        comment: Contrast-aware per-cell text color plus a fixed-tone hairline stroke
-          show deliberate design thought beyond library defaults
+        passed: false
+        comment: The style-guide baseline (Imprint ramp, theme tokens, explicit sizes),
+          nothing decided beyond it
       - id: DE-02
         name: Visual Refinement
-        score: 6
-        max: 6
-        passed: true
-        comment: Spines/grid removed, generous margins, refined legend key height,
-          and the new hairline border keeps near-zero cells anchored -- attempt 1's
-          weakness fully resolved
-      - id: DE-03
-        name: Data Storytelling
         score: 3
         max: 6
         passed: false
-        comment: 'Lower-triangle masking is a genuine hierarchy choice, but the diagonal-desaturation
-          fix does not render (pixel-verified #4467A3, not the intended muted gray)
-          -- the uninformative diagonal still competes visually with real correlations,
-          unchanged from attempt 1'
+        comment: A 15 %-ink hairline tile border keeps near-zero cells anchored to
+          the grid in both themes; beyond the spine/grid baseline
+      - id: DE-03
+        name: Data Storytelling
+        score: 2
+        max: 6
+        passed: false
+        comment: Data displayed; the masked triangle is a spec option, no hierarchy
+          chosen beyond it
     spec_compliance:
       score: 15
       max: 15
@@ -161,26 +129,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct correlation-matrix heatmap
+        comment: Correlation-matrix heatmap, lower triangle masked
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Diverging colormap centered at zero, 2-decimal annotations, fixed
-          -1..1 colorbar, masked upper triangle -- all spec notes satisfied
+        comment: Diverging ramp centred at 0, 2-decimal labels, fixed -1..1 colour
+          bar with visible midpoint, square cells, same order on both axes, rotated
+          untruncated names (C1), label colour switching with fill darkness and legible
+          in both themes (C4), mixed strengths and signs (C5)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Symmetric matrix correctly reshaped; values match real mtcars correlations
+        comment: Same variables in the same order on both axes; colour-bar ticks at
+          -1, -0.5, 0, 0.5, 1
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title exactly matches the mandated format; colorbar clearly labeled
+        comment: Title matches the mandated format; colour bar titled Correlation
     data_quality:
       score: 15
       max: 15
@@ -190,22 +161,24 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Full lower-triangle matrix with values, colorbar, and axis labels
+        comment: Strong (|r| 0.85-0.89), moderate and near-zero (0.09, -0.09) correlations
+          of both signs
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: mtcars is real, neutral, and appropriate for a multicollinearity-detection
-          use case
+        comment: Real mtcars car attributes with readable names; neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Correlation values naturally bounded [-1,1], all realistic
+        comment: 'Checked against cor(mtcars): MPG-Weight -0.87, MPG-Displacement
+          -0.85, Displacement-Weight 0.89, MPG-Horsepower -0.78; matrix computed by
+          cor()'
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
@@ -213,13 +186,13 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No functions/classes; straightforward pipeline
+        comment: Top to bottom, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: set.seed(42) present
+        comment: Deterministic (cor of mtcars)
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -228,50 +201,51 @@ review:
         comment: ggplot2, dplyr, tidyr, ragg all used
       - id: CQ-04
         name: Code Elegance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: The DIAG_FILL layering added in this attempt doesn't achieve its
-          stated purpose (see Weaknesses) -- an unverified fix shipped with a comment
-          that no longer matches the rendered behavior
+        passed: true
+        comment: Lean; correlation via cor(), reshape via pivot_longer
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png via ragg::agg_png
+        comment: plot-{THEME}.png via ragg::agg_png, current API
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: Idiomatic tidyverse pipeline (cor -> pivot_longer -> filter), geom_tile
-          + scale_fill_gradient2, coord_fixed
+        passed: false
+        comment: Tidy long data via pivot_longer into geom_tile + geom_text, .data[[]]
+          pronoun for the column constant, coord_fixed for square cells
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
-        passed: true
-        comment: Conditional per-cell text color via aes-mapped boolean + scale_color_manual
-          is a distinctive grammar-of-graphics technique; the attempted dual-layer
-          literal-fill technique for the diagonal doesn't function correctly
+        passed: false
+        comment: Label colour driven by a logical expression mapped in aes() and resolved
+          by scale_color_manual keyed on TRUE/FALSE, a grammar-of-graphics idiom
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-9011b9f6bb
+  rendered_at: '2026-12-18T02:53:02Z'
 impl_tags:
-  dependencies: []
+  dependencies:
+  - dplyr
+  - tidyr
   techniques:
-  - colorbar
   - annotations
-  - layer-composition
+  - colorbar
+  - custom-legend
   patterns:
-  - dataset-loading
-  - wide-to-long
+  - matrix-construction
   dataprep:
   - correlation-matrix
+  - wide-to-long
   styling:
-  - custom-colormap
-  - alpha-blending
   - publication-ready
+  - edge-highlighting
