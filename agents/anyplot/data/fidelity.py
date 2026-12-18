@@ -125,6 +125,7 @@ KEY_ROLES: dict[str, frozenset[str]] = {
     "waterfall-basic": frozenset({"category"}),
     # One cell per pair.
     "heatmap-annotated": frozenset({"x", "y"}),
+    "heatmap-clustered": frozenset({"x", "y"}),
     "heatmap-basic": frozenset({"x", "y"}),
     "heatmap-calendar": frozenset({"date"}),
     "heatmap-chromagram": frozenset({"time", "pitch_class"}),

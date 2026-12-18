@@ -89,7 +89,7 @@ MIN_MATRIX_COLUMNS = 3
 beside a label column are more often a long table with an integer key."""
 MATRIX_ROLES: frozenset[str] = frozenset(
     {
-        *("x", "y", "x_category", "y_category", "fill_category", "row_labels", "column_labels"),
+        *("x", "y", "x_category", "y_category", "fill_category"),
         *("category", "subcategory", "group", "component", "series", "split_group"),
         *("angular", "radial", "entity", "period", "season", "cycle"),
     }

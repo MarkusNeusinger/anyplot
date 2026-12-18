@@ -14,7 +14,7 @@ A learning curve visualizes model performance (training and validation scores) a
 ## Data
 
 - `train_sizes` (numeric) - the training set size the row was evaluated at; one row per training set size and cross-validation fold
-- `fold` (string or int, optional) - the cross-validation fold the row's scores come from
+- `fold` (string or int, optional) - the cross-validation fold the row's scores come from; without it, one row per training set size draws the two lines without bands
 - `train_scores` (numeric) - the training score at that size in that fold
 - `validation_scores` (numeric) - the validation score at that size in that fold
 - Curves and bands: the mean and the spread across folds at each training set size are computed from the rows, not given as columns

@@ -26,6 +26,7 @@ A radial dendrogram renders hierarchical clustering in a circular layout where t
 - Color branches by cluster assignment using a categorical colormap
 - Optional: add a color-coded ring around the outer edge to encode additional metadata (e.g., species family, department)
 - Consider adding interactive tooltips for leaf labels when the number of leaves exceeds readable text size
+- A leaf with a missing measurement is left out before the linkage is computed, never filled with zero
 
 ## What a good version looks like
 

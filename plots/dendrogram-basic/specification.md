@@ -25,6 +25,7 @@ A dendrogram visualizes hierarchical clustering by showing how data points or cl
 - Branch heights should be proportional to merge distances for accurate interpretation
 - Consider using truncation for very large datasets to improve readability
 - Branches may be colored by cluster below a cut height, as common dendrogram tools do by default; no cut line is drawn
+- An item with a missing measurement is left out before the linkage is computed, never filled with zero
 
 ## What a good version looks like
 

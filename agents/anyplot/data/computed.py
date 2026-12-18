@@ -122,6 +122,8 @@ _TRAINING = ("training", "load", "stress", "belastung", "trainingsbelastung")
 ALIASES: dict[str, tuple[str, ...]] = {
     # Never a bare `rolling`: `rolling_std`, `rolling_sum` and `Rolling Variance` are other statistics.
     "rolling_avg": _MOVING_AVERAGE,
+    # The role is plural, a column usually names one: `Critical Speed (RPM)`.
+    "critical_speeds": ("critical speed",),
     "sma": (*_MOVING_AVERAGE, "middle band", "mittleres band", "bbm", "bollinger mitte", "bande mediane"),
     # A bare `upper` or `lower` is a candle's shadow, a circuit limit or a confidence bound: a band word comes along.
     "upper_band": (

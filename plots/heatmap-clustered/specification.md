@@ -13,8 +13,8 @@ A heatmap with hierarchical clustering dendrograms on both rows and columns, sho
 
 ## Data
 
-- `x` (string) - the column label of the cell (e.g., a sample); one row per cell, so each column label repeats once per row label
-- `y` (string) - the row label of the cell (e.g., a gene)
+- `y` (string) - the row label of the cell (e.g., a gene); one row per cell, and each `y`, `x` pair occurs once
+- `x` (string) - the column label of the cell (e.g., a sample)
 - `value` (numeric) - the cell's value for color mapping; rows and columns are clustered on these values
 - Size: 10-100 row labels, 10-50 column labels (larger grids may have readability issues)
 
@@ -26,6 +26,7 @@ A heatmap with hierarchical clustering dendrograms on both rows and columns, sho
 - Include a colorbar legend showing the value scale
 - Consider adding row/column color bars for group annotations
 - Ward's method with Euclidean distance is a common default for clustering
+- A missing value, or a row and column pair without a cell, stays an uncolored cell in the drawn grid, never a zero; the clustering computes its distances from the values present, for example by leaving out or imputing the missing cells for the ordering only
 
 ## What a good version looks like
 
