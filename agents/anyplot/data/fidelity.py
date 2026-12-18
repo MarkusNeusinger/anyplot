@@ -111,7 +111,7 @@ KEY_ROLES: dict[str, frozenset[str]] = {
     "pictogram-basic": frozenset({"category"}),
     "pie-basic": frozenset({"category"}),
     "point-basic": frozenset({"category"}),
-    "polar-bar": frozenset({"direction", "group"}),
+    "polar-bar": frozenset({"direction"}),
     "pyramid-basic": frozenset({"category"}),
     "radar-basic": frozenset({"category"}),
     "radar-multi": frozenset({"category", "series"}),
