@@ -6,74 +6,46 @@
 const t = window.ANYPLOT_TOKENS;
 const BRAND = t.palette[0]; // "#009E73" — always first series
 
-// --- Deterministic PRNG (mulberry32) ----------------------------------------
-function mulberry32(seed) {
-  return function next() {
-    seed |= 0;
-    seed = (seed + 0x6d2b79f5) | 0;
-    let x = Math.imul(seed ^ (seed >>> 15), 1 | seed);
-    x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x;
-    return ((x ^ (x >>> 14)) >>> 0) / 4294967296;
-  };
-}
-const rand = mulberry32(42);
+// Columns: set these to your data's column names
+const LIVING_AREA = "Living Area (sq ft)"; // role: feature_values
+const PD = "Predicted Sale Price ($)"; // role: partial_dependence
+const CI_LOWER = "CI lower"; // role: ci_lower
+const CI_UPPER = "CI upper"; // role: ci_upper
 
-// --- Data --------------------------------------------------------------------
-// Partial dependence of a gradient-boosting model's predicted sale price on
-// living area, averaged over all other features. The effect saturates once
-// extra square footage stops moving the prediction (diminishing returns).
+// Data: partial dependence of a gradient-boosting model's predicted sale price
+// on living area, one row per grid value, with a bootstrap 90% interval that is
+// widest at the sparse edges of the range.
+const makeRand = (seed) => () => {
+  seed = (seed + 0x6d2b79f5) | 0;
+  let x = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+  x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x;
+  return ((x ^ (x >>> 14)) >>> 0) / 4294967296;
+};
+const rand = makeRand(42);
 const GRID_POINTS = 60;
-const AREA_MIN = 500;
-const AREA_MAX = 4000;
-const livingAreaGrid = Array.from(
-  { length: GRID_POINTS },
-  (_, i) => AREA_MIN + (i * (AREA_MAX - AREA_MIN)) / (GRID_POINTS - 1),
-);
-
-const midArea = (AREA_MIN + AREA_MAX) / 2;
-const halfRange = (AREA_MAX - AREA_MIN) / 2;
-
-const partialDependence = livingAreaGrid.map((area) => {
-  const saturating = 180000 + 95000 * (1 - Math.exp(-area / 1400));
-  const wiggle = 2200 * Math.sin(area / 420) * (rand() * 0.6 + 0.7);
-  return saturating + wiggle;
+const data = Array.from({ length: GRID_POINTS }, (_, i) => {
+  const area = 500 + (i * 3500) / (GRID_POINTS - 1);
+  const pd =
+    180000 +
+    95000 * (1 - Math.exp(-area / 1400)) +
+    2200 * Math.sin(area / 420) * (rand() * 0.6 + 0.7);
+  const half = 6000 + 30000 * Math.pow((area - 2250) / 1750, 2);
+  return { [LIVING_AREA]: area, [PD]: pd, [CI_LOWER]: pd - half, [CI_UPPER]: pd + half };
 });
 
-// Bootstrap-style uncertainty: widest at the sparse edges of the feature range.
-const ciHalfWidth = livingAreaGrid.map((area) => {
-  const edgeFactor = Math.pow((area - midArea) / halfRange, 2);
-  return 6000 + 30000 * edgeFactor;
-});
-const ciUpper = partialDependence.map((y, i) => [livingAreaGrid[i], y + ciHalfWidth[i]]);
-const ciLower = partialDependence.map((y, i) => [livingAreaGrid[i], y - ciHalfWidth[i]]);
-const pdpLine = partialDependence.map((y, i) => [livingAreaGrid[i], y]);
+// Plot: reads only data and the constants above
+const pdpLine = data.map((d) => [d[LIVING_AREA], d[PD]]);
+const ciUpper = data.map((d) => [d[LIVING_AREA], d[CI_UPPER]]);
+const ciLower = data.map((d) => [d[LIVING_AREA], d[CI_LOWER]]);
 
 // Fill anchor safely below every band value so the two area fills only ever
 // meet each other, never the plot's visible floor.
-const bandFloor = Math.min(...ciLower.map((p) => p[1])) - 40000;
+const lowest = Math.min(...data.map((d) => d[CI_LOWER]));
+const highest = Math.max(...data.map((d) => d[CI_UPPER]));
+const bandFloor = lowest - 40000;
 
-// Pin the axis to the real data range — Highcharts otherwise pulls the
-// autorange down toward the (invisible) fill threshold above, leaving a
-// large dead zone between the band and the rug plot.
-const yMin = Math.floor((Math.min(...ciLower.map((p) => p[1])) - 5000) / 10000) * 10000;
-const yMax = Math.ceil((Math.max(...ciUpper.map((p) => p[1])) + 5000) / 10000) * 10000;
-
-// Rug plot: the training data's feature distribution (approx. normal, clipped
-// to the observed range) via Box-Muller on the same seeded PRNG.
-const RUG_SAMPLES = 160;
-const trainingAreaSamples = [];
-while (trainingAreaSamples.length < RUG_SAMPLES) {
-  const u1 = rand();
-  const u2 = rand();
-  const z = Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
-  const sample = 1900 + z * 550;
-  if (sample >= AREA_MIN && sample <= AREA_MAX) {
-    trainingAreaSamples.push([sample, 1]);
-  }
-}
-
-// --- Chart -------------------------------------------------------------------
 Highcharts.chart("container", {
+  palette: { colorScheme: t.theme },
   chart: {
     type: "spline",
     backgroundColor: "transparent",
@@ -91,47 +63,31 @@ Highcharts.chart("container", {
     style: { color: t.inkSoft, fontSize: "14px" },
   },
   xAxis: {
-    title: { text: "Living Area (sq ft)", style: { color: t.inkSoft, fontSize: "16px" } },
+    title: { text: LIVING_AREA, style: { color: t.inkSoft, fontSize: "16px" } },
     lineColor: t.inkSoft,
     tickColor: t.inkSoft,
     gridLineWidth: 0,
     labels: { style: { color: t.inkSoft, fontSize: "14px" } },
-    min: AREA_MIN,
-    max: AREA_MAX,
+    min: data[0][LIVING_AREA],
+    max: data[data.length - 1][LIVING_AREA],
   },
-  yAxis: [
-    {
-      top: "0%",
-      height: "82%",
-      title: {
-        text: "Predicted Sale Price ($)",
-        style: { color: t.inkSoft, fontSize: "16px" },
-      },
-      lineColor: t.inkSoft,
-      tickColor: t.inkSoft,
-      gridLineColor: t.grid,
-      labels: {
-        style: { color: t.inkSoft, fontSize: "14px" },
-        format: "${value:,.0f}",
-      },
-      min: yMin,
-      max: yMax,
-    },
-    {
-      top: "88%",
-      height: "12%",
-      min: 0,
-      max: 1,
-      visible: false,
-    },
-  ],
+  yAxis: {
+    title: { text: PD, style: { color: t.inkSoft, fontSize: "16px" } },
+    lineColor: t.inkSoft,
+    tickColor: t.inkSoft,
+    gridLineColor: t.grid,
+    labels: { style: { color: t.inkSoft, fontSize: "14px" }, format: "${value:,.0f}" },
+    // Pin to the band: the invisible fill threshold would otherwise pull the autorange down.
+    min: lowest,
+    max: highest,
+    startOnTick: false,
+    endOnTick: false,
+  },
   legend: {
     itemStyle: { color: t.inkSoft, fontSize: "14px" },
     itemHoverStyle: { color: t.ink },
   },
-  plotOptions: {
-    series: { animation: false },
-  },
+  plotOptions: { series: { animation: false } },
   tooltip: { enabled: false },
   series: [
     {
@@ -154,19 +110,6 @@ Highcharts.chart("container", {
       marker: { enabled: false },
       enableMouseTracking: false,
       showInLegend: false,
-    },
-    {
-      type: "column",
-      name: "Training data distribution",
-      yAxis: 1,
-      data: trainingAreaSamples,
-      color: t.inkSoft,
-      opacity: 0.55,
-      pointWidth: 2,
-      borderWidth: 0,
-      groupPadding: 0,
-      pointPadding: 0,
-      enableMouseTracking: false,
     },
     {
       type: "spline",
