@@ -2,9 +2,9 @@ library: ggplot2
 language: r
 specification_id: pdp-basic
 created: '2026-09-05T10:30:43Z'
-updated: '2026-12-18T23:31:07Z'
+updated: '2026-12-18T23:48:27Z'
 generated_by: claude-sonnet
-workflow_run: 50410032939
+workflow_run: 50411015281
 issue: 2922
 language_version: 4.6.1
 library_version: 4.0.3
@@ -12,7 +12,7 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/pdp-basic
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/pdp-basic/r/ggplot2/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 83
+quality_score: 84
 review:
   strengths:
   - 'The partial dependence is one prominent #009E73 line through all 80 grid values,
@@ -20,29 +20,25 @@ review:
     strongest mark in both themes'
   - The curve is centered at zero and the y title says so ('Partial Dependence on
     Sale Price (centered)'), with only the zero line the Notes allow as reference
-  - Idiomatic ggplot2 layering (geom_ribbon + geom_line from one df) with scales::dollar_format(scale
-    = 1e-3, suffix = 'k') and scales::comma tick formatters
+  - 'Y axis readable across its whole range: scales::breaks_width(50000) gives labelled
+    ticks from -$150k to $50k, formatted with scales::dollar_format(scale = 1e-3,
+    suffix = ''k'')'
   - 'Theme tokens thread through every chrome element: #FAF8F1 / #1A1A17 backgrounds,
     light text on dark, identical data color in both renders'
   weaknesses:
-  - 'SC-03 (both): the y axis carries only two labelled ticks, -$100k and $0k, across
-    a range of about -$165k to +$85k, so no value in the positive half can be read
-    off → labelled round ticks every $50k (-$150k to +$50k, about +3 labels). Likely
-    cause: scale_y_continuous() left at its default breaks; add breaks = scales::breaks_width(50000)
-    or n.breaks = 6.'
-  - 'Suggestion: lift the dark-theme band alpha slightly (about 0.2) so its extent
-    reads as clearly on #1A1A17 as on the light page.'
+  - 'Suggestion: lift the band alpha slightly (about 0.2) so its extent reads as clearly
+    on #1A1A17 as on the light page.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: title 'pdp-basic · r · ggplot2 · anyplot.ai' top-left in dark ink; x title 'Living Area (sq ft)', rotated y title 'Partial Dependence on Sale Price (centered)'; x ticks 1,000-4,000, y ticks only '$0k' and '-$100k'; thin soft-ink L-shaped axis lines, faint horizontal grid, dashed grey zero line. All readable.
-      Data: one #009E73 line rising concave from about -$125k at 500 sq ft to about +$50k at 4,000 sq ft, crossing zero near 1,850 sq ft; a light green ribbon (alpha 0.15) behind it, narrow near 2,000 sq ft and wide at both tails. No rug, no ICE lines.
+      Chrome: title 'pdp-basic · r · ggplot2 · anyplot.ai' top-left in dark ink; x title 'Living Area (sq ft)', rotated y title 'Partial Dependence on Sale Price (centered)'; x ticks 1,000-4,000; y ticks -$150k, -$100k, -$50k, $0k, $50k with matching faint horizontal grid lines; soft-ink L-shaped axis lines, dashed grey zero line. All readable.
+      Data: one #009E73 line rising concave from about -$125k at 500 sq ft to about +$50k at 4,000 sq ft, crossing zero near 1,850 sq ft; light green ribbon (alpha 0.15) behind it, narrow near 2,000 sq ft and wide at both tails. No rug, no ICE lines.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
-      Chrome: same title, axis titles in light ink, tick labels in light grey; axis lines light grey, faint grid and dashed zero line visible. No dark-on-dark text.
-      Data: identical #009E73 line; the ribbon is the same green at alpha 0.15, darker on the dark page but its extent is still visible. Data colors identical to the light render.
+      Chrome: same title and axis titles in light ink, tick labels light grey, same five y ticks; axis lines, faint grid and dashed zero line visible. No dark-on-dark text.
+      Data: identical #009E73 line and ribbon as in the light render; the band is darker on the dark page but its extent stays visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -111,8 +107,8 @@ review:
         score: 3
         max: 6
         passed: false
-        comment: 'Grid density chosen for this chart: horizontal major grid only,
-          vertical grid and tick marks dropped so the band reads cleanly'
+        comment: 'Grid density chosen for this chart: horizontal major grid only at
+          $50k steps, vertical grid and tick marks dropped so the band reads cleanly'
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -121,7 +117,7 @@ review:
         comment: Zero line on the centered curve is what the Notes allow; no hierarchy
           chosen beyond that
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -140,11 +136,11 @@ review:
           C3 y title says partial dependence, centered; C4 basic variant kept
       - id: SC-03
         name: Data Mapping
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Y axis labelled only at -$100k and $0k across a range of about -$165k
-          to +$85k; the whole positive half carries no labelled tick (defect line)
+        passed: true
+        comment: Axes fitted to the data; y ticks every $50k from -$150k to $50k so
+          values can be read off across the whole range
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -216,9 +212,10 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: false
-        comment: geom_ribbon + geom_line layering on one data frame, scales::dollar_format(scale
-          = 1e-3, suffix = 'k') and scales::comma label formatters
+        passed: true
+        comment: geom_ribbon + geom_line layering on one data frame with .data[[...]]
+          pronouns; scales::breaks_width(50000), scales::dollar_format(scale = 1e-3,
+          suffix = 'k') and scales::comma
       - id: LM-02
         name: Distinctive Features
         score: 1
@@ -228,13 +225,16 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-9011b9f6bb
-  rendered_at: '2026-12-18T23:27:27Z'
+  rendered_at: '2026-12-18T23:45:35Z'
 impl_tags:
   dependencies: []
-  techniques: []
+  techniques:
+  - confidence-band
+  - reference-line
   patterns:
   - data-generation
+  - explicit-theme
   dataprep: []
   styling:
+  - minimal-chrome
   - alpha-blending
-  - grid-styling
