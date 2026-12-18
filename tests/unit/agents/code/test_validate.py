@@ -418,9 +418,7 @@ PURE_MODULE_USES = [
     "from decimal import Decimal\nx = Decimal('1.5')\n",
     "from fractions import Fraction\nx = Fraction(1, 3)\n",
     "import calendar\nnames = list(calendar.month_abbr)[1:]\n",
-    "from enum import Enum\nLevel = Enum('Level', 'LOW HIGH')\n",
     "from dataclasses import dataclass, field\n",
-    "from typing import Any, NamedTuple\nPoint = NamedTuple('Point', [('x', float)])\n",
     "import cmath\nz = cmath.exp(1j)\n",
     "v = df._values\n",  # a private attribute of a value, not of an imported module
     "top = df.main.max()\n",  # a column called main: calendar.main is banned on the calendar module only
@@ -981,6 +979,27 @@ BYPASSES = [
     pytest.param("f = open('/etc/passwd')\n", {"banned-name"}, id="open"),
     pytest.param("m = __import__('os')\n", {"banned-name", "dunder"}, id="__import__"),
     pytest.param("C = type('C', (object,), {})\n", {"banned-call"}, id="three-argument type()"),
+    pytest.param(
+        "import enum\nE = enum.Enum('E', {'_' * 2 + 'array_interface' + '_' * 2: {}, 'A': 1})\n",
+        {"banned-attribute"},
+        id="enum functional API with a runtime-built dunder key",
+    ),
+    pytest.param(
+        "from enum import IntEnum\nE = IntEnum('E', {''.join(['__', 'x', '__']): 1, 'A': 2})\n",
+        {"banned-attribute"},
+        id="enum functional API behind a from import",
+    ),
+    pytest.param(
+        "from collections import namedtuple\nT = namedtuple('T', ['a'])\n",
+        {"banned-attribute"},
+        id="namedtuple builder",
+    ),
+    pytest.param(
+        "from dataclasses import make_dataclass\nD = make_dataclass('D', [('a', int)])\n",
+        {"banned-attribute"},
+        id="make_dataclass builder",
+    ),
+    pytest.param("addr = id(df)\n", {"banned-name"}, id="id as an address source"),
     pytest.param("import importlib\nm = importlib.import_module('os')\n", {"banned-import"}, id="importlib"),
     pytest.param("import subprocess\nsubprocess.run(['ls'])\n", {"banned-import"}, id="subprocess"),
     pytest.param("u = 'data:text/plain;base64,AAAA'\n", {"url-literal"}, id="data: URL"),
@@ -1008,6 +1027,13 @@ class TestBypasses:
     @pytest.mark.parametrize(("body", "expected"), BYPASSES)
     def test_bypass_is_caught(self, body: str, expected: set[str]) -> None:
         assert expected <= security_rules(body)
+
+    @pytest.mark.parametrize("library", CODE_LIBRARIES)
+    def test_runtime_class_builder_carrier_is_caught_in_every_profile(self, library: str) -> None:
+        """A dunder dict key assembled at runtime, carried by the enum functional API, is refused by every profile:
+        it would otherwise become a class attribute inherited by every member and hand numpy a protocol it reads."""
+        body = "import enum\nE = enum.Enum('E', {'_' * 2 + 'array_interface' + '_' * 2: {}, 'A': 1})\nv = np.asarray(E.A)\n"
+        assert "banned-attribute" in rules_of(library_plot(library, body), library)
 
 
 # --- ADAPTATION ----------------------------------------------------------------------------

@@ -108,7 +108,10 @@ Decisions this module takes where the design leaves room:
   banned, so an upgrade that adds one fails until someone looks. Single helpers elsewhere
   (`UNSAFE_HELPERS`: `test()`, which runs pytest, `add_newdoc` and `import_module`, which
   import by name, `switch_backend`, `TexManager`, the seaborn and statsmodels fetchers,
-  `print_*` canvas writers, `x13_*` runners) are banned like `BANNED_ATTRIBUTES`. Modules
+  `print_*` canvas writers, `x13_*` runners, and the runtime class/namespace builders
+  `Enum` and its kin, `namedtuple`, `NamedTuple`, `make_dataclass` and `SimpleNamespace`,
+  which attach a member whose name need not be a literal, past the dunder rule) are banned
+  like `BANNED_ATTRIBUTES`. Modules
   re-exported as attributes (`mpl.tempfile`, `mpl.logging`, pickle, pkgutil, pydoc,
   `sklearn.<module>.scipy`, ...) joined `ESCAPE_ATTRIBUTES`. And an attribute path resolved
   through an import must stay inside the import surface: `import scipy.stats` binds `scipy`,
@@ -723,6 +726,11 @@ BANNED_NAMES: frozenset[str] = frozenset(
         "memoryview",
         "exit",
         "quit",
+        # `id` is the object's address: the one argument a crafted `__array_interface__`/`__array_struct__` needs to
+        # point numpy at a chosen location (no catalogue file calls it). A supporting layer only — `repr` and the
+        # default `str` of an object also print the address — so the carrier that attaches such a protocol attribute
+        # is closed as well (the runtime class builders in `UNSAFE_HELPERS`).
+        "id",
     }
 )
 BANNED_ATTRIBUTES: frozenset[str] = frozenset(
@@ -1172,6 +1180,26 @@ UNSAFE_HELPERS: frozenset[str] = frozenset(
         # `utils.schemapi` binds `importlib.metadata.version` as `importlib_version` (`altair.version` below).
         "Pool",
         "importlib_version",
+        # Runtime class/namespace builders (survey of 2026-12-18). The static model refuses a dunder only where its
+        # name is a literal (`_DUNDER_NAME`/`_DUNDER_IN_TEXT`); these turn a runtime mapping or keyword set into named
+        # members, so a name assembled at runtime never appears as a literal. The enum functional API is the proven
+        # route: a dunder dict key is kept as a class attribute (enum takes only non-dunder keys as members) and is
+        # inherited by every member, so the member hands numpy a `__array_interface__` (or a sibling protocol) built
+        # at runtime. `type()` (three-argument), `new_class` and `prepare_class` are refused above; these close the
+        # same category — none is needed by any catalogue plot. `SimpleNamespace` is unreachable today (`types` is not
+        # an allowed import) and is listed for depth.
+        "Enum",
+        "IntEnum",
+        "StrEnum",
+        "Flag",
+        "IntFlag",
+        "ReprEnum",
+        "EnumMeta",
+        "EnumType",
+        "namedtuple",
+        "NamedTuple",
+        "make_dataclass",
+        "SimpleNamespace",
     }
 )
 """Public functions and classes of the allowed modules that exec, start a process, import by name, fetch or write
