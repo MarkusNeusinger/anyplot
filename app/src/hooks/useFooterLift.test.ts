@@ -61,6 +61,27 @@ describe('useFooterLift', () => {
     expect(result.current).toBe('none');
   });
 
+  it('finds a footer that mounts after the hook', () => {
+    setViewport(390, 844);
+    const { result } = renderHook(() => useFooterLift());
+    expect(result.current).toBe('none');
+
+    // The page footer arrives later, e.g. after a lazy chunk.
+    mountFooter(758);
+    act(() => {
+      window.dispatchEvent(new Event('scroll'));
+    });
+    expect(result.current).toBe('translateY(-54px)');
+  });
+
+  it('measures the last footer, not one inside the page content', () => {
+    setViewport(390, 844);
+    mountFooter(0); // a <footer> inside an article, far up the page
+    mountFooter(758);
+    const { result } = renderHook(() => useFooterLift());
+    expect(result.current).toBe('translateY(-54px)');
+  });
+
   it('follows the footer on scroll and detaches its listeners on unmount', () => {
     setViewport(390, 844);
     const footer = mountFooter(900);
