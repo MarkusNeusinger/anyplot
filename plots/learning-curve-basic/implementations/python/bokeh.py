@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 learning-curve-basic: Model Learning Curve
 Library: bokeh 3.10.2 | Python 3.14.10
 Quality: 83/100 | Updated: 2026-11-20
@@ -48,7 +48,7 @@ sizes = np.array([50, 100, 200, 300, 400, 500, 600, 700, 800, 900])
 fold_offsets = np.array([-1.5, -0.5, 0.0, 0.5, 1.5])  # mean 0, std 1: folds spread around each mean
 
 # Training accuracy stays high and dips slightly; validation accuracy climbs with more data
-train_mean = 0.99 - 0.02 * np.log(sizes / sizes[0]) / np.log(sizes[-1] / sizes[0])
+train_mean = 0.97 - 0.02 * np.log(sizes / sizes[0]) / np.log(sizes[-1] / sizes[0])
 train_std = 0.01 + 0.01 * (1 - sizes / sizes[-1])
 val_mean = 0.65 + 0.25 * (1 - np.exp(-sizes / 300))
 val_std = 0.08 * np.exp(-sizes / 400) + 0.01
@@ -152,6 +152,9 @@ driver.set_window_size(W, H)
 driver.get(f"file://{Path(f'plot-{THEME}.html').resolve()}")
 driver.execute_cdp_cmd(
     "Emulation.setDeviceMetricsOverride", {"width": W, "height": H, "deviceScaleFactor": 1, "mobile": False}
+)
+driver.execute_script(
+    "document.documentElement.style.background = arguments[0]; document.body.style.background = arguments[0];", PAGE_BG
 )
 time.sleep(3)  # let bokeh's JS render the canvas
 driver.save_screenshot(f"plot-{THEME}.png")
