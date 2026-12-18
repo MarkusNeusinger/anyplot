@@ -70,7 +70,7 @@ QUALITY_CRITERIA = "quality-criteria.md"
 WEAKNESSES_HEADING = "### Which weaknesses to fix"
 SIZING_MARKER = "**Visual-sizing fixes"
 VQ03_MARKER = "**Guidelines for Scatter:**"
-VQ03_RAMP_MARKER = "The alpha column holds for marks that no ramp colors."
+VQ03_RAMP_MARKER = "The alpha column holds for marks not colored by a ramp."
 THEME_CHECK_HEADING = "### 5c. MANDATORY: Theme-Readability Check (both renders)"
 
 FENCE_TAGS = (

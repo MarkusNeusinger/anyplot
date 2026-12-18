@@ -203,7 +203,7 @@ Data elements must be visible and adapted to data density.
 | 100-300 | 50-100 | 0.5-0.7 |
 | 300+ | 20-50 | 0.3-0.5 |
 
-The alpha column holds for marks that no ramp colors. Points colored by a ramp (`imprint_seq`, `imprint_div`, the steps of ordered categories) stay opaque at every density, as the style guide's "Opacity" rule asks, because transparency would mix their color with the page and part them from the key; they answer density with the smaller marker sizes of the table, and a thin edge where they pile up. An opaque ramp-colored scatter is no VQ-03 or VQ-04 deduction for its missing alpha.
+The alpha column holds for marks not colored by a ramp. Points colored by a ramp (`imprint_seq`, `imprint_div`, the steps of ordered categories) stay opaque at every density, as the style guide's "Opacity" rule asks, because transparency would mix their color with the page and part them from the key; they answer density with the smaller marker sizes of the table, and a thin edge where they pile up. An opaque ramp-colored scatter is no VQ-03 or VQ-04 deduction for its missing alpha.
 
 **Legend glyphs count as elements.** Size-legend circles, color swatches and line samples must be visible in **both** themes and must match the marks they explain (same fill, outline, alpha and shape). A glyph drawn in the page color, at near-zero alpha, or without the marks' fill is an invisible element: deduct VQ-03 in proportion, and also SC-04 when the encoding it explains becomes unreadable. Look at the legend in each render — do not assume it inherited the marks' styling. The weakness should name the likely fix (e.g. ggplot2 `guides(size = guide_legend(override.aes = list(fill = ..., alpha = ...)))`, or setting the legend marker color explicitly from the palette).
 
