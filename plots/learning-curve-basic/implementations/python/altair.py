@@ -1,23 +1,16 @@
 """ anyplot.ai
 learning-curve-basic: Model Learning Curve
-Library: altair 6.3.0 | Python 3.14.10
-Quality: 85/100 | Updated: 2026-11-20
+Library: altair 6.3.0 | Python 3.14.11
+Quality: 83/100 | Updated: 2026-12-18
 """
 
 import os
-import sys
 
+import altair as alt
+import numpy as np
+import pandas as pd
+from PIL import Image
 
-saved_path = sys.path[:]
-sys.path = [p for p in sys.path if p not in ("", ".", os.getcwd())]
-
-import altair as alt  # noqa: E402
-import numpy as np  # noqa: E402
-import pandas as pd  # noqa: E402
-from PIL import Image  # noqa: E402
-
-
-sys.path = saved_path
 
 # Theme tokens
 THEME = os.getenv("ANYPLOT_THEME", "light")
@@ -31,12 +24,12 @@ IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABC
 
 # Columns: set these to your table's column names
 TRAIN_SIZE = "Training set size (samples)"  # role: train_sizes
-CURVE = "Curve"  # role: extra
-MEAN_SCORE = "Accuracy (mean of 5 folds)"  # role: validation_scores
-STD_SCORE = "Std across folds"  # role: extra
+FOLD = "Fold"  # role: fold
+TRAIN_SCORE = "Training accuracy"  # role: train_scores
+VALIDATION_SCORE = "Validation accuracy"  # role: validation_scores
 
 # Data: replace this block with your own table, for example df = pd.read_csv("learning_curve.csv")
-# One row per curve and training size: mean and standard deviation of the fold scores.
+# One row per training set size and cross-validation fold.
 np.random.seed(42)
 train_sizes = np.linspace(100, 1000, 10).astype(int)
 n_folds = 5
@@ -52,19 +45,29 @@ for i, size in enumerate(train_sizes):
 
 df = pd.DataFrame(
     {
-        TRAIN_SIZE: np.tile(train_sizes, 2),
-        CURVE: ["Training"] * len(train_sizes) + ["Validation"] * len(train_sizes),
-        MEAN_SCORE: np.concatenate([train_scores.mean(axis=0), val_scores.mean(axis=0)]),
-        STD_SCORE: np.concatenate([train_scores.std(axis=0), val_scores.std(axis=0)]),
+        TRAIN_SIZE: np.repeat(train_sizes, n_folds),
+        FOLD: np.tile(np.arange(1, n_folds + 1), len(train_sizes)),
+        TRAIN_SCORE: train_scores.T.ravel(),
+        VALIDATION_SCORE: val_scores.T.ravel(),
     }
 )
 
 # Plot: reads only df and the constants above
 ESCAPE = str.maketrans({".": "\\.", "[": "\\[", "]": "\\]", ":": "\\:"})
+CURVE = "Curve"
+MEAN_SCORE = f"Accuracy (mean of {df[FOLD].nunique()} folds)"
+STD_SCORE = "Std across folds"
 LOWER, UPPER = "lower", "upper"
-plot_df = df.copy()
-plot_df[LOWER] = df[MEAN_SCORE] - df[STD_SCORE]
-plot_df[UPPER] = df[MEAN_SCORE] + df[STD_SCORE]
+
+# Mean and spread across folds per size and curve
+long_df = df.melt(
+    id_vars=[TRAIN_SIZE, FOLD], value_vars=[TRAIN_SCORE, VALIDATION_SCORE], var_name=CURVE, value_name="score"
+)
+long_df[CURVE] = long_df[CURVE].map({TRAIN_SCORE: "Training", VALIDATION_SCORE: "Validation"})
+grouped = long_df.groupby([CURVE, TRAIN_SIZE], sort=False)["score"]
+plot_df = pd.DataFrame({MEAN_SCORE: grouped.mean(), STD_SCORE: grouped.std(ddof=0)}).reset_index()
+plot_df[LOWER] = plot_df[MEAN_SCORE] - plot_df[STD_SCORE]
+plot_df[UPPER] = plot_df[MEAN_SCORE] + plot_df[STD_SCORE]
 
 x_field = TRAIN_SIZE.translate(ESCAPE)
 curves = list(plot_df[CURVE].unique())
@@ -106,12 +109,14 @@ line = (
 chart = (
     alt.layer(band, line)
     .properties(
-        width=620,
-        height=320,
+        width=800,
+        height=450,
+        autosize=alt.AutoSizeParams(type="fit", contains="padding"),
+        padding=10,
         title=alt.Title("learning-curve-basic · python · altair · anyplot.ai", fontSize=16, anchor="middle", color=INK),
         background=PAGE_BG,
     )
-    .configure_view(fill=PAGE_BG, stroke=INK_SOFT, continuousWidth=620, continuousHeight=320)
+    .configure_view(fill=PAGE_BG, stroke=INK_SOFT)
     .configure_axis(
         domainColor=INK_SOFT,
         tickColor=INK_SOFT,
@@ -137,13 +142,14 @@ chart = (
     .interactive()
 )
 
-# Save: pad (never crop) to the 3200 x 1800 target
+# Save: pad only if the size is off, never crop
 TW, TH = 3200, 1800
 chart.save(f"plot-{THEME}.png", scale_factor=4.0)
 img = Image.open(f"plot-{THEME}.png").convert("RGB")
-if img.width > TW or img.height > TH:
-    raise SystemExit(f"altair produced {img.width}x{img.height}, exceeds {TW}x{TH}; shrink width/height")
-canvas = Image.new("RGB", (TW, TH), PAGE_BG)
-canvas.paste(img, ((TW - img.width) // 2, (TH - img.height) // 2))
-canvas.save(f"plot-{THEME}.png")
+if img.size != (TW, TH):
+    scale = min(1.0, TW / img.width, TH / img.height)
+    img = img.resize((round(img.width * scale), round(img.height * scale)), Image.LANCZOS)
+    canvas = Image.new("RGB", (TW, TH), PAGE_BG)
+    canvas.paste(img, ((TW - img.width) // 2, (TH - img.height) // 2))
+    canvas.save(f"plot-{THEME}.png")
 chart.save(f"plot-{THEME}.html")
