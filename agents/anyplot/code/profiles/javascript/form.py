@@ -21,9 +21,9 @@ expects:
      a qualified call counts as a library's only on that library's global or an alias of it);
    - no theme token (`window.ANYPLOT_TOKENS`, `window.ANYPLOT_THEME`, `window.ANYPLOT_SIZE`, a
      head name derived from them, or a head name holding a colour) read inside the block;
-   - inside the block's records: dates as ISO strings (`"YYYY-MM-DD"` or UTC/offset timestamps),
-     never `Date` objects, never epoch milliseconds in a `datetime`-role field, and never naive
-     timestamps with a time and no `Z` or offset; absent values as `null`, never `""`, `NaN`,
+   - inside the block's records: dates as ISO strings (`"YYYY-MM-DD"` or UTC timestamps ending
+     in `Z`), never `Date` objects, never epoch milliseconds in a `datetime`-role field, and never
+     timestamps with a time and no `Z`, naive or with an offset; absent values as `null`, never `""`, `NaN`,
      `undefined`, `Infinity` or `-Infinity`.
 2. Columns (`columns`): for `table` and `network` specs, every required non-computed
    column-valued role has one string constant (an array of strings for variadic roles) above
@@ -50,10 +50,12 @@ expects:
      alias bound below `// Plot`;
    - advisory (`sample-literal`, `statistic-text`, `data-coordinate`): sample values, literal
      statistics in strings/templates/JSX text, and literal data coordinates from `coupling.py`.
-5. Palette (`palette`): when the spec has a colour-driving role, colours come from the tokens'
-   palette (`t.palette`, whole or indexed) or a typed 8-entry canonical `IMPRINT` list (with any
-   typed Imprint list shorter than eight or out of canonical order, or a required colour role
-   without palette use, failing); in any spec, no literal fixed slice (`t.palette.slice(0, 3)`)
+5. Palette (`palette`): when the spec has a required colour-driving role, the code reads the
+   tokens' palette (`t.palette`, whole or indexed), a typed `IMPRINT` list, or a token ramp
+   (`t.seqMarks`, `t.seqFields`, `t.divMarks`, `t.divFields`) or a ramp-named constant
+   (`core.adaptability.is_ramp_name`). A ramp carries colour by value and ordered groups; a list
+   that is declared but never read is no use. Any typed Imprint list shorter than eight or out
+   of canonical order fails; in any spec, no literal fixed slice (`t.palette.slice(0, 3)`)
    and no multi-element destructuring (`const [a, b, c] = t.palette`). Single literal positions
    (`t.palette[0]`, `t.palette[4]`), open slices (`t.palette.slice(1)`), and dynamic slices
    (`t.palette.slice(0, groups.length)`) pass.
@@ -88,6 +90,7 @@ from core.adaptability import (
     NEUTRAL_VALUES,
     PADDING,
     PROSE_WORDS,
+    RAMP_TOKENS,
     ROLE_NAME,
     RULE_CLASSES,
     RULE_ORDER,
@@ -95,6 +98,8 @@ from core.adaptability import (
     STYLE_WORDS,
     Finding,
     Record,
+    is_ramp_name,
+    missing_palette_finding,
     sample_findings,
     spec_context,
 )
@@ -167,9 +172,9 @@ from .regions import (
 )
 
 
-JAVASCRIPT_CHECKER_VERSION = 1
+JAVASCRIPT_CHECKER_VERSION = 2
 """Stamped into every JavaScript record instead of the Python, R or Julia checker's version, so each evolves apart;
-bump it when a JavaScript rule changes what a file gets."""
+bump it when a JavaScript rule changes what a file gets. Version 2: rule 5 accepts a token ramp read."""
 
 REPO_ROOT = Path(__file__).resolve().parents[5]
 PLOTS_DIR = REPO_ROOT / "plots"
@@ -183,7 +188,9 @@ ROLE_COMMENT = re.compile(r"^//\s*role\s*:\s*(?P<rest>.*?)\s*$")
 _SNIPPET_CHARS = 60
 _STATISTIC = re.compile(r"(?<![\w.])(?:r|R|R²|R\^2|ρ|τ|p|n|μ|σ)\s*(?:=|≈|~|<|>|≤|≥)\s*[-−+]?\.?\d")
 _DATE_TEXT = re.compile(r"^\d{4}-\d{2}(?:-\d{2})?(?:[ Tt]\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:[Zz]|[+-]\d{2}:?\d{2})?)?$")
-_NAIVE_TIMESTAMP = re.compile(r"^\d{4}-\d{2}-\d{2}[Tt ]\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?$")
+_NON_UTC_TIMESTAMP = re.compile(r"^\d{4}-\d{2}-\d{2}[Tt ]\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:[+-]\d{2}(?::?\d{2})?)?$")
+"""A timestamp with a time and no `Z`: naive, or with a UTC offset. The convention keeps `Z` alone, because the
+smoke probe (`probe.mjs`, `isIsoUtcTimestamp`) reads only `...Z` strings as dates and a user's table arrives so."""
 _PROPERTY_KEY = re.compile(r"^[a-z_][a-zA-Z0-9_]*$")
 _HOOK_NAME = re.compile(r"^use[A-Z]\w*$")
 _D3_RANDOM_MEMBER = re.compile(r"^random[A-Z]\w*$")
@@ -488,7 +495,7 @@ JS_TARGETS: dict[str, str] = {
     "count-literal": "count from data (data.length, new Set(...).size) instead of typing the count",
     "palette": (
         "list all eight palette positions in canonical order and look colors up per category "
-        "(t.palette[i], one color per group in order)"
+        "(t.palette[i], one color per group in order), or color by value or ordered groups with a token ramp"
     ),
     "constants": "keep only values that hold for any data in // Constants",
 }
@@ -1681,14 +1688,15 @@ def _check_record_values(
                 for leaf in _leaf_value_branches(jsrc, val_node, flow):
                     if leaf.type in ("string", "template_string"):
                         text = js_string(src, leaf)
-                        if text is not None and _NAIVE_TIMESTAMP.match(text) and "naive-ts" not in seen_kinds:
+                        if text is not None and _NON_UTC_TIMESTAMP.match(text) and "naive-ts" not in seen_kinds:
                             seen_kinds.add("naive-ts")
                             found.append(
                                 Finding(
                                     "layout",
                                     first_line(leaf),
-                                    f"stores the timestamp {text!r} without `Z` or a UTC offset",
-                                    "JavaScript parses a timestamp without `Z` as local time",
+                                    f"stores the timestamp {text!r} without a closing `Z`",
+                                    "dates in records are `YYYY-MM-DD` or UTC `...Z`; JavaScript parses a naive "
+                                    "timestamp as local time, and the smoke probe reads no offset as a date",
                                 )
                             )
                     bad = _bad_absent_token(jsrc, leaf)
@@ -3936,8 +3944,14 @@ def _tokens_object_bindings(jsrc: _JsSource) -> set[int]:
     return ids
 
 
-def _palette_array_bindings(jsrc: _JsSource, token_obj_ids: frozenset[int], typed_ids: frozenset[int]) -> set[int]:
-    """`JsBinding.node.id` of variables holding the palette array (`const p = t.palette`, `const { palette } = t`, `IMPRINT`)."""
+_PALETTE_KEY = frozenset({"palette"})
+
+
+def _palette_array_bindings(
+    jsrc: _JsSource, token_obj_ids: frozenset[int], typed_ids: frozenset[int], keys: frozenset[str] = _PALETTE_KEY
+) -> set[int]:
+    """`JsBinding.node.id` of variables holding the palette array (`const p = t.palette`, `const { palette } = t`, `IMPRINT`),
+    or with `keys=RAMP_TOKENS` and the ramp-named bindings as `typed_ids`, a token ramp (`const s = t.seqMarks`)."""
     src = jsrc.source
     ids = set(typed_ids)
     changed = True
@@ -3952,7 +3966,7 @@ def _palette_array_bindings(jsrc: _JsSource, token_obj_ids: frozenset[int], type
                 continue
             val_u = js_unwrap(val)
             if nm.type == "identifier":
-                if _is_palette_expr(jsrc, val_u, token_obj_ids, frozenset(ids)):
+                if _is_palette_expr(jsrc, val_u, token_obj_ids, frozenset(ids), keys):
                     ids.add(binding.node.id)
                     changed = True
             elif nm.type == "object_pattern":
@@ -3963,7 +3977,7 @@ def _palette_array_bindings(jsrc: _JsSource, token_obj_ids: frozenset[int], type
                 )
                 if is_tok_source:
                     for key_name, key_node in _object_pattern_keys(src, nm):
-                        if key_name == "palette":
+                        if key_name in keys:
                             if key_node.id == binding.node.id:
                                 ids.add(binding.node.id)
                                 changed = True
@@ -3975,13 +3989,21 @@ def _palette_array_bindings(jsrc: _JsSource, token_obj_ids: frozenset[int], type
     return ids
 
 
-def _is_palette_expr(jsrc: _JsSource, node: Node, token_obj_ids: frozenset[int], palette_ids: frozenset[int]) -> bool:
+def _is_palette_expr(
+    jsrc: _JsSource,
+    node: Node,
+    token_obj_ids: frozenset[int],
+    palette_ids: frozenset[int],
+    keys: frozenset[str] = _PALETTE_KEY,
+) -> bool:
+    """Whether `node` holds the tokens' palette (or, with `keys=RAMP_TOKENS`, a token ramp): a binding of
+    `palette_ids`, or the key read on the tokens object (`t.palette`, `window.ANYPLOT_TOKENS.seqMarks`)."""
     src = jsrc.source
     cur = js_unwrap(node)
     if cur.type in ("identifier", "shorthand_property_identifier"):
         b = jsrc.resolve(cur)
         return b is not None and b.node.id in palette_ids
-    if cur.type in ("member_expression", "subscript_expression") and js_property(src, cur) == "palette":
+    if cur.type in ("member_expression", "subscript_expression") and js_property(src, cur) in keys:
         obj = js_object(cur)
         if obj is None:
             return False
@@ -4017,7 +4039,9 @@ def _typed_imprint_palettes(jsrc: _JsSource) -> list[tuple[str, tuple[str, ...],
             if entries is None or not all(HEX_COLOR.fullmatch(e) for e in entries):
                 continue
             name = src.text(nm)
-            if (name in IMPRINT_NAMES) or (len(entries) >= 2 and entries[0].upper() == canonical_green):
+            if (name in IMPRINT_NAMES) or (
+                len(entries) >= 2 and entries[0].upper() == canonical_green and not is_ramp_name(name)
+            ):
                 found.append((name, entries, line, nm.id))
     return found
 
@@ -4030,12 +4054,9 @@ def _check_palette(jsrc: _JsSource, color: DataRole | None) -> list[Finding]:
 
     typed_palettes = _typed_imprint_palettes(jsrc)
     typed_ids = frozenset(bid for _, _, _, bid in typed_palettes)
-    has_valid_typed = False
     for pal_name, entries_raw, pal_line, _ in typed_palettes:
         entries = [e.upper() for e in entries_raw]
-        if entries == canonical:
-            has_valid_typed = True
-        elif color is not None:
+        if entries != canonical and color is not None:
             what = (
                 f"lists {len(entries)} of 8 positions"
                 if entries == canonical[: len(entries)]
@@ -4047,16 +4068,25 @@ def _check_palette(jsrc: _JsSource, color: DataRole | None) -> list[Finding]:
 
     token_obj_ids = frozenset(_tokens_object_bindings(jsrc))
     palette_ids = frozenset(_palette_array_bindings(jsrc, token_obj_ids, typed_ids))
+    ramp_named = frozenset(
+        binding.node.id
+        for binding in jsrc.bindings
+        if binding.declaration.type == "variable_declarator" and is_ramp_name(src.text(binding.node))
+    )
+    ramp_ids = frozenset(_palette_array_bindings(jsrc, token_obj_ids, ramp_named, RAMP_TOKENS))
 
-    uses_tokens_palette = False
+    reads_palette = reads_ramp = False
     block = jsrc.block
     for visit in _iter_code_visits(src.root, enter_functions=True):
         node = visit.node
         line = first_line(node)
         in_block = block is not None and block[0] < line < block[1]
 
-        if not in_block and _is_palette_expr(jsrc, node, token_obj_ids, palette_ids):
-            uses_tokens_palette = True
+        if not in_block and _colours_with(src, visit, palette_ids | ramp_ids):
+            if _is_palette_expr(jsrc, node, token_obj_ids, palette_ids):
+                reads_palette = True
+            elif _is_palette_expr(jsrc, node, token_obj_ids, ramp_ids, RAMP_TOKENS):
+                reads_ramp = True
 
         # `t.palette.slice(0, 3)`: a literal end bound fixes the palette size.
         if node.type == "call_expression":
@@ -4109,17 +4139,33 @@ def _check_palette(jsrc: _JsSource, color: DataRole | None) -> list[Finding]:
                             )
                         )
 
-    if color is not None and color.required and not (uses_tokens_palette or has_valid_typed or typed_palettes):
-        found.append(
-            Finding(
-                "palette",
-                None,
-                f"uses neither `ANYPLOT_TOKENS.palette` nor a canonical 8-entry `IMPRINT` list while `{role}` colors the marks",
-                "colors come from elsewhere than the Imprint palette",
-            )
-        )
+    if color is not None and color.required and not (reads_palette or reads_ramp):
+        declared = typed_palettes[0] if typed_palettes else None
+        observed, cause = missing_palette_finding(color.name, declared[0] if declared else None)
+        found.append(Finding("palette", declared[2] if declared else None, observed, cause))
 
     return found
+
+
+def _colours_with(src: Source, visit: Visit, binding_ids: frozenset[int]) -> bool:
+    """Whether a palette or ramp expression at `visit` is a use that can colour the marks.
+
+    Not one: a binding's own name, an alias (`const p = t.palette`: the alias's own reads count) and a count
+    (`t.palette.length`). The caller checks that the node holds a palette or a ramp at all."""
+    node, parent = visit.node, visit.parent
+    if node.id in binding_ids:
+        return False
+    if node.type == "identifier" and not js_is_reference(visit):
+        return False
+    if parent is None:
+        return True
+    if parent.type == "variable_declarator" and visit.field == "value":
+        name = parent.child_by_field_name("name")
+        if name is not None and name.type in ("identifier", "object_pattern"):
+            return False
+    if parent.type == "member_expression" and visit.field == "object":
+        return js_property(src, parent) != "length"
+    return True
 
 
 # report and CLI ------------------------------------------------------------------------------

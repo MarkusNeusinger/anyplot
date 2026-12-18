@@ -540,6 +540,24 @@ class _Task:
     canvas: str | None = None
     seconds: float = 0.0
     peak_mb: int | None = None
+    data: str = ""
+    """The perturbed table as JSON, from `_prepare`."""
+    code: str = ""
+    """The run form of the source, from `_prepare`."""
+
+
+def _prepare(tasks: Sequence[_Task], source: str, library: str, sample_with_time: Mapping[str, bool]) -> None:
+    """Fill each task's table and run form on the calling thread, before the pool starts.
+
+    `smoke_source` parses with tree-sitter, whose parser and grammar are not shared safely across threads, so
+    only the subprocess runs on the pool."""
+    built: dict[int, tuple[str, str]] = {}
+    for task in tasks:
+        item = task.perturbation
+        if id(item) not in built:
+            task_with_time = {item.renames.get(col, col): flag for col, flag in sample_with_time.items()}
+            built[id(item)] = (table_json(item.df, task_with_time), smoke_source(source, item, library=library))
+        task.data, task.code = built[id(item)]
 
 
 @dataclass
@@ -729,10 +747,11 @@ def _run(
         zone_utc = _ZoneTask(UTC_TZ, f"{zone_index:02d}-zone-utc")
         zone_ny = _ZoneTask(SECOND_TZ, f"{zone_index:02d}-zone-america-new-york")
         source_text = smoke.source
+        _prepare(tasks, source_text, library, sample.with_time)
 
         def run_job(job: _Task | _ZoneTask) -> None:
             if isinstance(job, _Task):
-                _execute_task(job, source_text, library, resolved_node, sample.with_time, root, timeout)
+                _execute_task(job, source_text, library, resolved_node, root, timeout)
             else:
                 _execute_zone_task(job, source_text, library, resolved_node, root, timeout)
 
@@ -809,16 +828,13 @@ def _probe(source: str, record: Record, library: str, node: str, directory: Path
     return _Sample(df, columns, with_time)
 
 
-def _execute_task(
-    task: _Task, source: str, library: str, node: str, sample_with_time: Mapping[str, bool], root: Path, timeout: float
-) -> None:
+def _execute_task(task: _Task, source: str, library: str, node: str, root: Path, timeout: float) -> None:
     item, theme = task.perturbation, task.theme
     directory = root / f"{task.index:02d}-{item.name}-{theme}"
     directory.mkdir(parents=True, exist_ok=True)
-    task_with_time = {item.renames.get(col, col): flag for col, flag in sample_with_time.items()}
     data_path = directory / DATA_JSON_FILE
-    data_path.write_text(table_json(item.df, task_with_time), encoding="utf-8")
-    code = smoke_source(source, item, library=library)
+    data_path.write_text(task.data, encoding="utf-8")
+    code = task.code
     script = directory / script_name(library)
     script.write_text(code, encoding="utf-8")
     png = directory / f"plot-{theme}.png"

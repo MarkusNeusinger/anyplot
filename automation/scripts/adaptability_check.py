@@ -473,9 +473,10 @@ def color_role(roles: Sequence[DataRole]) -> DataRole | None:
 
 # --- core/adaptability.py --------------------------------------------------------------------------------
 
-CHECKER_VERSION = 2
+CHECKER_VERSION = 3
 """Goes up when the same source can get another record: version 2 reads the roles `COMPUTED_ROLES` lists as
-computed (`spec_context`), so their missing column constants are no `columns` finding any more."""
+computed (`spec_context`), so their missing column constants are no `columns` finding any more; version 3 lets an
+Imprint ramp carry a required colour role and no longer counts a declared but unread palette (rule 5)."""
 DEFECT_ID = "CQ-01"
 CODE_RENDER = "code"
 DEFECT_ARROW = "→"
@@ -483,6 +484,53 @@ DEFECT_ARROW = "→"
 CANONICAL_IMPRINT = ("#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314")
 """The Imprint palette in canonical order (core/palette.py `IMPRINT`; a test pins the two)."""
 PALETTE_NAMES = frozenset({"IMPRINT", "IMPRINT_PALETTE"})
+_RAMP_PART = re.compile(r"(?:SEQ|DIV)\d*")
+_RAMP_PREFIXES = frozenset({"IMPRINT", "ANYPLOT"})
+_RAMP_SUFFIXES = frozenset({"MARKS", "FIELDS", "RAMP"})
+RAMP_TOKENS = frozenset({"seqFields", "seqMarks", "divFields", "divMarks"})
+"""The Imprint ramps in the JavaScript theme tokens (`ANYPLOT_TOKENS.seqMarks`, ...)."""
+
+
+def is_ramp_name(name: str) -> bool:
+    """Whether a name holds an Imprint ramp by the prompts' spellings: a `SEQ` or `DIV` part behind an `IMPRINT_`
+    or `ANYPLOT_` prefix (`imprint_seq`, `ANYPLOT_SEQ256`, `IMPRINT_DIV`) or with a `MARKS`, `FIELDS` or `RAMP` part
+    (`SEQ_MARKS`, `DIV_MID_MARKS`, `SEQ_RAMP`). `seq_len`, `SEQ_LEN`, `MAX_DIV`, `DIVISION` and `SEQUENCE` hold
+    none, and neither do the colour stops a file names by themselves (`SEQ_LOW`, `DIV_STOPS`)."""
+    parts = name.upper().split("_")
+    if not any(_RAMP_PART.fullmatch(part) for part in parts):
+        return False
+    return parts[0] in _RAMP_PREFIXES or any(part in _RAMP_SUFFIXES for part in parts)
+
+
+def alias_closure(direct: Iterable[str], aliases: Iterable[tuple[str, Sequence[str]]]) -> set[str]:
+    """The names read for their colours, with aliases followed: `direct` holds the names read anywhere but as the
+    whole right side of a plain assignment to names, and `aliases` the `(read name, target names)` pairs of those
+    assignments (`p = IMPRINT`, `a, b = IMPRINT`). A name read only through an alias counts when one of the
+    alias's targets counts, transitively: `p = IMPRINT` with `p` never read again reads nothing."""
+    used = set(direct)
+    pairs = list(aliases)
+    changed = True
+    while changed:
+        changed = False
+        for name, targets in pairs:
+            if name not in used and used.intersection(targets):
+                used.add(name)
+                changed = True
+    return used
+
+
+def missing_palette_finding(role: str, declared: str | None) -> tuple[str, str]:
+    """Rule 5's observation and cause when a required colour role's marks take neither the palette nor a ramp.
+
+    The checker cannot see which role the colours map, so the text names the role only as one the spec lets
+    colour the marks: a file may colour them by a value on a ramp instead (`bar-3d-categorical`)."""
+    source = f"declares `{declared}` but never reads it" if declared else "has no Imprint palette"
+    return (
+        f"{source} and reads no Imprint ramp, while the spec's `{role}` role may color the marks",
+        "colors come from elsewhere than the Imprint palette or its ramps",
+    )
+
+
 CRITICAL_VALUES = frozenset({1.645, 1.96, 2.326, 2.576, 3.291})
 """Statistical critical values: data-independent constants in a computation, never sample coordinates."""
 NEUTRAL_VALUES = frozenset({-1.0, 0.0, 1.0})
@@ -968,7 +1016,7 @@ RULE_CLASSES: dict[str, RuleClass] = {
             "palette",
             5,
             "list all eight IMPRINT positions in canonical order and look colors up per category "
-            "(IMPRINT[i], dict(zip(groups, IMPRINT)))",
+            "(IMPRINT[i], dict(zip(groups, IMPRINT))), or color by value or ordered groups with an Imprint ramp",
         ),
         RuleClass("constants", 6, "keep only values that hold for any data in # Constants", advisory=True),
     )
@@ -2453,29 +2501,70 @@ def _palette(src: _Source) -> tuple[str, list[str], int] | None:
         if not isinstance(value, ast.List | ast.Tuple):
             continue
         entries = [e.value.upper() for e in value.elts if isinstance(e, ast.Constant) and isinstance(e.value, str)]
-        if name in PALETTE_NAMES or (len(entries) >= 2 and entries[0] == CANONICAL_IMPRINT[0]):
+        if name in PALETTE_NAMES or (
+            len(entries) >= 2 and entries[0] == CANONICAL_IMPRINT[0] and not is_ramp_name(name)
+        ):
             return name, entries, stmt.lineno
     return None
 
 
+def _plain_target_names(target: ast.expr) -> list[str] | None:
+    """The names a plain assignment target binds (`p`, `a, b`, `[a, *rest]`); None for a store into a value
+    (`x[0]`, `obj.attr`), which is a use of the right side, not an alias."""
+    if isinstance(target, ast.Name):
+        return [target.id]
+    if isinstance(target, ast.Starred):
+        return _plain_target_names(target.value)
+    if isinstance(target, ast.Tuple | ast.List):
+        names: list[str] = []
+        for element in target.elts:
+            inner = _plain_target_names(element)
+            if inner is None:
+                return None
+            names.extend(inner)
+        return names
+    return None
+
+
+def _colour_reads(tree: ast.Module) -> set[str]:
+    """The names the module reads for their colours: every load but the lone argument of `len(...)`, which counts
+    the palette's entries and colours nothing, and an alias's right side, which counts only through the alias
+    (`alias_closure`)."""
+    skipped = {
+        id(node.args[0])
+        for node in ast.walk(tree)
+        if isinstance(node, ast.Call) and _call_name(node) == "len" and len(node.args) == 1
+    }
+    aliases: list[tuple[str, list[str]]] = []
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Assign | ast.AnnAssign) and isinstance(node.value, ast.Name):
+            targets = node.targets if isinstance(node, ast.Assign) else [node.target]
+            per_target = [_plain_target_names(target) for target in targets]
+            if all(names is not None for names in per_target):
+                aliases.append((node.value.id, [name for names in per_target if names for name in names]))
+                skipped.add(id(node.value))
+    direct = {
+        node.id
+        for node in ast.walk(tree)
+        if isinstance(node, ast.Name) and isinstance(node.ctx, ast.Load) and id(node) not in skipped
+    }
+    return alias_closure(direct, aliases)
+
+
 def _check_palette(src: _Source, color: DataRole | None) -> list[Finding]:
-    """Rule 5. A missing palette counts only for a required colour role: an optional one may go unused."""
+    """Rule 5. An unread palette counts only for a required colour role, and only without a ramp read: an optional
+    role may go unused, and a ramp carries colour by value or ordered groups."""
     found: list[Finding] = []
     palette = _palette(src)
     names = set(PALETTE_NAMES) | ({palette[0]} if palette else set())
     role = color.name if color is not None else None
     if color is not None:
-        if palette is None:
-            if color.required:
-                found.append(
-                    Finding(
-                        "palette",
-                        None,
-                        f"has no IMPRINT list while the spec's `{role}` role colors the marks",
-                        "colors come from elsewhere than the Imprint palette",
-                    )
-                )
-        else:
+        loaded = _colour_reads(src.tree)
+        palette_read = palette is not None and bool(loaded & names)
+        if color.required and not palette_read and not any(is_ramp_name(name) for name in loaded):
+            observed, cause = missing_palette_finding(color.name, palette[0] if palette else None)
+            found.append(Finding("palette", palette[2] if palette else None, observed, cause))
+        if palette is not None:
             name, entries, line = palette
             canonical = [entry.upper() for entry in CANONICAL_IMPRINT]
             if entries != canonical:

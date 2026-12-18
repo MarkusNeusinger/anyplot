@@ -475,6 +475,25 @@ class _Task:
     line: int | None = None
     canvas: str | None = None
     seconds: float = 0.0
+    data: str = ""
+    """The perturbed table as CSV, from `_prepare`."""
+    code: str = ""
+    """The run form of the source, from `_prepare`."""
+
+
+def _prepare(tasks: Sequence[_Task], source: str, sample_with_time: Mapping[str, bool]) -> None:
+    """Fill each task's table and run form on the calling thread, before the pool starts.
+
+    `smoke_source` parses with tree-sitter, whose parser and grammar are not shared safely across threads, so
+    only the subprocess runs on the pool."""
+    built: dict[int, tuple[str, str]] = {}
+    for task in tasks:
+        item = task.perturbation
+        if id(item) not in built:
+            task_with_time = {item.renames.get(col, col): flag for col, flag in sample_with_time.items()}
+            csv_text, kinds = table_csv(item.df, task_with_time)
+            built[id(item)] = (csv_text, smoke_source(source, item, kinds))
+        task.data, task.code = built[id(item)]
 
 
 @dataclass
@@ -624,12 +643,11 @@ def _run(
             return
         count = workers or DEFAULT_WORKERS
         tasks = [_Task(index, item, theme) for index, item in enumerate(items, start=1) for theme in smoke.themes]
+        _prepare(tasks, smoke.source or "", sample.with_time)
         with ThreadPoolExecutor(max_workers=max(1, count)) as pool:
             list(
                 pool.map(
-                    lambda task: _execute_task(
-                        task, smoke.source or "", library, resolved_rscript, sample.with_time, root, timeout
-                    ),
+                    lambda task: _execute_task(task, smoke.source or "", library, resolved_rscript, root, timeout),
                     tasks,
                 )
             )
@@ -676,22 +694,12 @@ def _probe(source: str, record: Record, library: str, rscript: str, directory: P
     return _Sample(df, columns, with_time)
 
 
-def _execute_task(
-    task: _Task,
-    source: str,
-    library: str,
-    rscript: str,
-    sample_with_time: Mapping[str, bool],
-    root: Path,
-    timeout: float,
-) -> None:
+def _execute_task(task: _Task, source: str, library: str, rscript: str, root: Path, timeout: float) -> None:
     item, theme = task.perturbation, task.theme
     directory = root / f"{task.index:02d}-{item.name}-{theme}"
     directory.mkdir(parents=True, exist_ok=True)
-    task_with_time = {item.renames.get(col, col): flag for col, flag in sample_with_time.items()}
-    csv_text, kinds = table_csv(item.df, task_with_time)
-    (directory / DATA_FILE).write_text(csv_text, encoding="utf-8")
-    code = smoke_source(source, item, kinds)
+    (directory / DATA_FILE).write_text(task.data, encoding="utf-8")
+    code = task.code
     script = directory / f"{library}.R"
     script.write_text(code, encoding="utf-8")
     # A kept directory may hold the PNG of an earlier run, which must not pass for this one.

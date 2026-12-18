@@ -25,6 +25,7 @@ from core.adaptability import (
     check_file,
     check_source,
     format_report,
+    is_ramp_name,
     main,
     replace_block,
     rewrite_columns,
@@ -677,8 +678,68 @@ class TestPalette:
         head = HEAD.replace("IMPRINT = [", "BRANDS = [").replace('"#009E73", ', '"#123456", ', 1)
         code = source(head=head, plot=PLOT.replace("IMPRINT[i]", "BRANDS[i]"))
         assert [f.observed for f in found(check(code), "palette")] == [
-            "has no IMPRINT list while the spec's `group` role colors the marks"
+            "has no Imprint palette and reads no Imprint ramp, while the spec's `group` role may color the marks"
         ]
+
+    def test_a_declared_but_unread_palette_is_no_use(self) -> None:
+        code = source(plot=PLOT.replace("IMPRINT[i]", '"#123456"'))
+        findings = found(check(code), "palette")
+        assert [f.observed for f in findings] == [
+            "declares `IMPRINT` but never reads it and reads no Imprint ramp, while the spec's `group` role may "
+            "color the marks"
+        ]
+        assert findings[0].line == next(i for i, line in enumerate(HEAD.splitlines(), 1) if line.startswith("IMPRINT"))
+
+    @pytest.mark.parametrize("ramp", ["SEQ_MARKS", "DIV_MID_MARKS", "ANYPLOT_SEQ256", "imprint_seq", "IMPRINT_DIV"])
+    def test_a_ramp_read_carries_the_colour_role(self, ramp: str) -> None:
+        head = HEAD.replace("IMPRINT = [", f"{ramp} = [")
+        code = source(head=head, plot=PLOT.replace("IMPRINT[i]", f"{ramp}[i]"))
+        assert found(check(code), "palette") == []
+
+    def test_a_declared_but_unread_ramp_is_no_use(self) -> None:
+        head = HEAD.replace("IMPRINT = [", "SEQ_MARKS = [")
+        code = source(head=head, plot=PLOT.replace("IMPRINT[i]", '"#123456"'))
+        assert len(found(check(code), "palette")) == 1
+
+    @pytest.mark.parametrize(
+        "name",
+        ["seq_len", "SEQ_LEN", "MAX_DIV", "DIVISION", "SEQUENCE", "seq", "divider", "imprint", "SEQ_LOW", "DIV_STOPS"],
+    )
+    def test_names_that_hold_no_ramp(self, name: str) -> None:
+        assert not is_ramp_name(name)
+
+    @pytest.mark.parametrize(
+        "name",
+        [
+            "imprint_seq",
+            "imprint_div_r",
+            "IMPRINT_SEQ256",
+            "ANYPLOT_DIV_FIELDS",
+            "SEQ_FIELDS",
+            "DIV_MID_MARKS",
+            "SEQ_RAMP",
+        ],
+    )
+    def test_names_the_catalogue_gives_a_ramp(self, name: str) -> None:
+        assert is_ramp_name(name)
+
+    @pytest.mark.parametrize(
+        ("aliases", "used"),
+        [
+            ("p = IMPRINT\n", False),
+            ("p = IMPRINT\nq = p\n", False),
+            ("a, *rest = IMPRINT\n", False),
+            ("p = IMPRINT\nq = p\nfirst = q[0]\n", True),
+            ("a, *rest = IMPRINT\nfirst = rest[0]\n", True),
+        ],
+    )
+    def test_an_alias_counts_only_when_it_is_read(self, aliases: str, used: bool) -> None:
+        code = source(aliases, plot=PLOT.replace("IMPRINT[i]", '"#123456"'))
+        assert (found(check(code), "palette") == []) is used
+
+    def test_a_count_of_the_palette_is_no_colour_use(self) -> None:
+        code = source(plot=PLOT.replace("IMPRINT[i]", '"#123456"') + "n_colors = len(IMPRINT)\n")
+        assert len(found(check(code), "palette")) == 1
 
     def test_an_optional_colour_role_may_go_unused(self) -> None:
         roles = parse_roles(

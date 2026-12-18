@@ -884,6 +884,65 @@ class TestMustFailIdioms:
         assert record.status == "fail"
         assert any("7 of 8" in f.observed for f in by_class(record, "palette"))
 
+    @pytest.mark.parametrize(
+        "colors",
+        [
+            "lines.map((_, i) => rampAt(t.seqMarks, i / Math.max(lines.length - 1, 1)))",
+            'lines.map((_, i) => rampAt(t["divFields"], i / Math.max(lines.length - 1, 1)))',
+            "lines.map(() => seqMarks[0][1])",
+        ],
+    )
+    def test_a_token_ramp_read_carries_the_colour_role(self, colors: str) -> None:
+        """Ordered groups on steps of one ramp (style guide, "Ordered Categories") or colour by value."""
+        head = MUIX_HEAD.replace(
+            "const t = window.ANYPLOT_TOKENS;", "const t = window.ANYPLOT_TOKENS;\nconst { seqMarks } = t;"
+        )
+        plot = MUIX_PLOT.replace("colors={t.palette}", f"colors={{{colors}}}")
+        record = check_js(muix_source(head=head, plot=plot))
+        assert by_class(record, "palette") == []
+
+    @pytest.mark.parametrize(
+        ("head_line", "colors"),
+        [
+            ("const p = t.palette;", '["#123456"]'),
+            ("const { seqMarks } = t;", '["#123456"]'),
+            ("const s = t.seqMarks;", '["#123456"]'),
+            ("const SEQ_MARKS = t.seqMarks;", '["#123456"]'),
+            ("const n = 1;", 'lines.map(() => data.seqMarks ?? "#123456")'),
+            ("const n = 1;", 'Array.from({ length: t.palette.length }, () => "#123456")'),
+            ("const p = t.palette;", 'Array.from({ length: p.length }, () => "#123456")'),
+        ],
+    )
+    def test_an_alias_a_count_or_another_object_is_no_colour_use(self, head_line: str, colors: str) -> None:
+        """Only a read that can colour the marks counts: not an unused alias, `.length`, or `data.seqMarks`."""
+        head = MUIX_HEAD.replace("const t = window.ANYPLOT_TOKENS;", f"const t = window.ANYPLOT_TOKENS;\n{head_line}")
+        plot = MUIX_PLOT.replace("colors={t.palette}", f"colors={{{colors}}}")
+        findings = by_class(check_js(muix_source(head=head, plot=plot)), "palette")
+        assert [f.observed for f in findings] == [
+            "has no Imprint palette and reads no Imprint ramp, while the spec's `group` role may color the marks"
+        ]
+
+    @pytest.mark.parametrize(
+        ("head_line", "alias"),
+        [("const p = t.palette;", "p"), ("const s = t.seqMarks;", "s"), ("const { palette } = t;", "palette")],
+    )
+    def test_an_alias_read_counts(self, head_line: str, alias: str) -> None:
+        head = MUIX_HEAD.replace("const t = window.ANYPLOT_TOKENS;", f"const t = window.ANYPLOT_TOKENS;\n{head_line}")
+        plot = MUIX_PLOT.replace("colors={t.palette}", f"colors={{lines.map((_, i) => {alias}[i])}}")
+        assert by_class(check_js(muix_source(head=head, plot=plot)), "palette") == []
+
+    def test_a_declared_but_unread_imprint_list_is_no_use(self) -> None:
+        eight = ", ".join(f'"{c}"' for c in IMPRINT)
+        head = MUIX_HEAD.replace(
+            "const t = window.ANYPLOT_TOKENS;", f"const t = window.ANYPLOT_TOKENS;\nconst IMPRINT = [{eight}];"
+        )
+        plot = MUIX_PLOT.replace("colors={t.palette}", 'colors={["#123456"]}')
+        findings = by_class(check_js(muix_source(head=head, plot=plot)), "palette")
+        assert [f.observed for f in findings] == [
+            "declares `IMPRINT` but never reads it and reads no Imprint ramp, while the spec's `group` role may "
+            "color the marks"
+        ]
+
     def test_short_ramp_or_semantic_colors_without_color_role_pass(self) -> None:
         code = HEADER_JS + textwrap.dedent("""\
             const t = window.ANYPLOT_TOKENS;
@@ -1027,7 +1086,10 @@ class TestMustFailIdioms:
         ("field_expr", "needle"),
         [
             ("{ [DAY]: Date.UTC(2024, 0, 31), [VAL]: 10 }", "epoch milliseconds"),
-            ('{ [DAY]: "2024-01-31T07:00", [VAL]: 10 }', "without `Z`"),
+            ('{ [DAY]: "2024-01-31T07:00", [VAL]: 10 }', "without a closing `Z`"),
+            # The convention (D1) and the smoke probe read only `...Z`: an offset is no UTC timestamp to them.
+            ('{ [DAY]: "2024-01-31T07:00:00+02:00", [VAL]: 10 }', "without a closing `Z`"),
+            ('{ [DAY]: "2024-01-31T07:00:00.000-0500", [VAL]: 10 }', "without a closing `Z`"),
             ('{ [DAY]: "2024-01-31", [VAL]: NaN }', "`NaN`"),
             ('{ [DAY]: "2024-01-31", [VAL]: undefined }', "`undefined`"),
             ('{ [DAY]: "2024-01-31", [VAL]: Infinity }', "`Infinity`"),

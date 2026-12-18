@@ -10,6 +10,7 @@ import pytest
 
 from agents.anyplot.code.profiles.julia.form import (
     JULIA_CHECKER_VERSION,
+    _read_names,
     check,
     check_source,
     format_report,
@@ -17,6 +18,7 @@ from agents.anyplot.code.profiles.julia.form import (
     run_report,
 )
 from agents.anyplot.code.profiles.julia.regions import find_regions
+from agents.anyplot.code.treesitter import Source
 from core.adaptability import CHECKER_VERSION
 from core.defects import DEFECT_RE
 from core.palette import IMPRINT
@@ -860,12 +862,75 @@ class TestPaletteFailures:
         assert record.status == "fail"
         assert any("lists 7 of 8 positions" in f.observed for f in by_class(record, "palette"))
 
+    def test_a_declared_but_unread_palette_fails(self) -> None:
+        plot = PLOT.replace("IMPRINT_PALETTE[group]", 'colorant"#123456"').replace(
+            "IMPRINT_PALETTE[i]", 'colorant"#123456"'
+        )
+        findings = by_class(check_jl(jl_source(plot=plot)), "palette")
+        assert [f.observed for f in findings] == [
+            "declares `IMPRINT_PALETTE` but never reads it and reads no Imprint ramp, while the spec's `group` role "
+            "may color the marks"
+        ]
+
+    @pytest.mark.parametrize("ramp", ["ANYPLOT_SEQ_MARKS", "IMPRINT_SEQ_MARKS", "SEQ_MARKS"])
+    def test_a_ramp_read_carries_the_colour_role(self, ramp: str) -> None:
+        """ridgeline-basic (makie): ordered months on steps of one ramp, as the style guide asks; no IMPRINT list."""
+        ramp_def = (
+            f'const {ramp} = cgrad([colorant"#009E73", colorant"#024582", colorant"#351E45"], [0.0, 0.687, 1.0])\n'
+        )
+        step = f"get({ramp}, (group .- 1) ./ max(length(lines) - 1, 1))"
+        plot = PLOT.replace("IMPRINT_PALETTE[group]", step).replace(
+            "IMPRINT_PALETTE[i]", f"get({ramp}, (i - 1) / max(length(lines) - 1, 1))"
+        )
+        record = check_jl(jl_source(head=HEAD.replace(PALETTE_VECTOR, ramp_def), plot=plot))
+        assert by_class(record, "palette") == []
+
+    def test_a_declared_but_unread_ramp_is_no_use(self) -> None:
+        ramp_def = 'const SEQ_MARKS = cgrad([colorant"#009E73", colorant"#351E45"])\n'
+        plot = PLOT.replace("IMPRINT_PALETTE[group]", 'colorant"#123456"').replace(
+            "IMPRINT_PALETTE[i]", 'colorant"#123456"'
+        )
+        record = check_jl(jl_source(head=HEAD.replace(PALETTE_VECTOR, ramp_def), plot=plot))
+        assert by_class(record, "palette")
+
+    def test_a_count_of_the_palette_is_no_colour_use(self) -> None:
+        plot = PLOT.replace("IMPRINT_PALETTE[group]", 'colorant"#123456"').replace(
+            "IMPRINT_PALETTE[i]", 'colorant"#123456"'
+        )
+        record = check_jl(jl_source("n_colors = length(IMPRINT_PALETTE)\n", plot=plot))
+        assert any("never reads it" in f.observed for f in by_class(record, "palette"))
+
+    @pytest.mark.parametrize(
+        ("code", "reads"),
+        [
+            ("p = IMPRINT_PALETTE\n", set()),
+            ("const P = IMPRINT_PALETTE\nq = P\n", set()),
+            ("a, b = IMPRINT_PALETTE\n", set()),
+            ("p = IMPRINT_PALETTE\nx = p[1]\n", {"IMPRINT_PALETTE", "p"}),
+            ("a, b = IMPRINT_PALETTE\nx = b\ny = x[1]\n", {"IMPRINT_PALETTE", "b", "x"}),
+        ],
+    )
+    def test_an_alias_counts_only_when_it_is_read(self, code: str, reads: set[str]) -> None:
+        assert _read_names(Source(code, "julia")) == reads
+
+    def test_an_unused_alias_fails_the_rule(self) -> None:
+        plot = PLOT.replace("IMPRINT_PALETTE[group]", 'colorant"#123456"').replace(
+            "IMPRINT_PALETTE[i]", 'colorant"#123456"'
+        )
+        record = check_jl(jl_source("p = IMPRINT_PALETTE\n", plot=plot))
+        assert any("never reads it" in f.observed for f in by_class(record, "palette"))
+
+    def test_a_typed_declaration_target_is_no_read(self) -> None:
+        source = Source('const IMPRINT_PALETTE::Vector{String} = ["#009E73"]\nconst SEQ_MARKS = 1\n', "julia")
+        assert _read_names(source) == set()
+        assert _read_names(Source("lines!(x; color = SEQ_MARKS)\n", "julia")) >= {"SEQ_MARKS"}
+
     def test_plain_hex_strings_and_missing_required_color_palette_and_no_color_role(self) -> None:
         plain_hex = "const IMPRINT_PALETTE = [" + ", ".join(f'"{c}"' for c in IMPRINT) + "]\n"
         assert check_jl(jl_source(head=HEAD.replace(PALETTE_VECTOR, plain_hex))).status == "pass"
 
         missing_pal = check_jl(jl_source(head=HEAD.replace(PALETTE_VECTOR, "")))
-        assert any("has no IMPRINT vector" in f.observed for f in by_class(missing_pal, "palette"))
+        assert any("has no Imprint palette" in f.observed for f in by_class(missing_pal, "palette"))
 
         reordered = "const IMPRINT_PALETTE = [" + ", ".join(f'colorant"{c}"' for c in reversed(IMPRINT)) + "]\n"
         assert any(
