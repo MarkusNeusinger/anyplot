@@ -202,6 +202,11 @@ SEPARATE_ROLES: dict[str, frozenset[str]] = {
 by the spec's own words ("3-10 event markers" beside 50-500 points, "a single constant value", 30-150 historical
 points beside 10-50 forecast ones): their empty cells are the layout, never rows left out (`left_out_line`)."""
 
+FOLLOWING_ROLES: dict[str, dict[str, str]] = {"heatmap-clustered": {"row_group": "y"}}
+"""Per spec, the optional roles that hold one value per value of another role (role: the role it follows): the
+clustered heatmap's `row_group` is the group of each row label `y`, so a pair `y`, `x` names one cell whatever the
+group, and the group neither keys nor splits the marks (`repeated_key`)."""
+
 SPLIT_KINDS: frozenset[str] = frozenset({"categorical", "text", "boolean", "datetime"})
 """The kinds of a bound role that may split the marks into series, groups or colours: part of a key (`repeated_key`)."""
 MARK_KINDS: frozenset[str] = frozenset({"numeric", "datetime"})
@@ -293,9 +298,11 @@ Held = tuple[str, DataRole, ColumnProfile]
 
 
 def mark_keys(roles: Iterable[DataRole], spec_id: str) -> list[DataRole]:
-    """The roles with `key` set for the ones `KEY_ROLES` lists for `spec_id`."""
+    """The roles with `key` set for the ones `KEY_ROLES` lists for `spec_id`, and `follows` for the ones
+    `FOLLOWING_ROLES` lists."""
     listed = KEY_ROLES.get(spec_id, frozenset())
-    return [replace(role, key=role.name in listed) for role in roles]
+    following = FOLLOWING_ROLES.get(spec_id, {})
+    return [replace(role, key=role.name in listed, follows=following.get(role.name, "")) for role in roles]
 
 
 @dataclass(frozen=True)
@@ -351,7 +358,7 @@ def repeated_key(held: Sequence[Held], rows: int) -> RepeatedKey | None:
     members: dict[str, ColumnProfile] = {}  # the members of required families, each a series of its own
     seen: set[str] = set()
     for name, role, column in held:
-        if role.computed:
+        if role.computed or role.follows:  # a group of the row label names no mark of its own
             continue
         if role.key and not role.variadic:
             target = keys

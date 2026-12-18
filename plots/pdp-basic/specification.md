@@ -15,7 +15,6 @@ A partial dependence plot (PDP) showing the marginal effect of one feature on th
 - `feature_values` (numeric) - the grid value of the feature being analyzed, on the x-axis; one row per grid value
 - `partial_dependence` (numeric) - the average predicted outcome at that grid value, on the y-axis
 - `ci_lower`, `ci_upper` (numeric, optional) - the lower and upper bound of the band showing prediction variability across samples at that grid value
-- ICE curves: the individual conditional expectation curves of single observations are ice-basic's data, not this plot's
 - Size: 50-100 grid points along feature range recommended for smooth curves
 - Example: PDP from sklearn's `PartialDependenceDisplay` for a feature in a GradientBoostingRegressor
 

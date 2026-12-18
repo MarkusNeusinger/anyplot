@@ -14,11 +14,11 @@ A heatmap specifically designed to display correlation coefficients between vari
 ## Data
 
 - `variable_1` through `variable_n` (numeric) - the variables to correlate, one column per variable and one row per observation; each column's name labels its row and column of the matrix
-- Correlations: the pairwise correlation of the variable columns (Pearson unless the Notes say otherwise), ranging from -1 to 1, is computed from the observations, not given as a column
 - Size: 5-15 variables (larger matrices may have readability issues), 50-500 observations
 
 ## Notes
 
+- Compute the pairwise Pearson correlations of the variable columns from the observations, each between -1 and 1; the data holds the observations, never a finished matrix
 - Use a diverging colormap (e.g., blue-white-red or coolwarm) centered at zero
 - Annotate cells with correlation values (2 decimal places)
 - Display as symmetric matrix with variable names on both axes

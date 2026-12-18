@@ -64,7 +64,7 @@ binding, so it changes no default and no carry (`BindingCheck.fit_warnings`).
 import itertools
 import re
 from collections.abc import Collection, Mapping, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from difflib import SequenceMatcher
 
 from core.spec_roles import DataRole, RoleKind
@@ -84,6 +84,14 @@ from .temporal import date_part, event_year, year_score
 # A variadic family binds at most this many columns by default (charts with more series stop
 # being readable); the user can bind more in the UI, and `check_bindings` does not cap them.
 MAX_VARIADIC_DEFAULT = 12
+WHOLE_FAMILIES: dict[str, frozenset[str]] = {
+    "dendrogram-basic": frozenset({"feature_"}),
+    "dendrogram-radial": frozenset({"feature_"}),
+    "heatmap-correlation": frozenset({"variable_"}),
+}
+"""Per spec, the variadic families whose default bindings take every fitting column, not at most
+`MAX_VARIADIC_DEFAULT` (`DataRole.whole`): every member enters one computation, a correlation or a clustering, so a
+column left out would change every cell or every merge distance, not just drop one series from a readable chart."""
 # Name similarity below this is noise and does not reorder candidates.
 MIN_NAME_SIMILARITY = 0.6
 CARRY_SIMILARITY = 0.8
@@ -268,8 +276,9 @@ def sibling_line(role: str, column: str, siblings: list[str]) -> str:
 def default_bindings(roles: list[DataRole], profile: DatasetProfile) -> list[Binding]:
     """Bind roles to columns: exact names first, then by kind tier and name similarity.
 
-    1. A column whose normalised name equals a role's (or, for a variadic family
-       `y`, matches `y<n>`) is bound to it when the dtypes are compatible.
+    1. A column whose normalised name equals a role's, in the singular or the plural (`cluster` for
+       `clusters`), or, for a variadic family `y`, matches `y<n>`, is bound to it when the dtypes are
+       compatible.
     2. The remaining roles pick, in the order required single roles, required
        variadic families, optional single roles, optional variadic families (spec
        order within each group), the unused compatible column with the best
@@ -293,7 +302,7 @@ def default_bindings(roles: list[DataRole], profile: DatasetProfile) -> list[Bin
        (`AXIS_WORDS`: `zeit_s`, `Frequency (Hz)`; all since live test round 4 of 2026-10-15
        and the review of #12197; an ordinary table binds as before). A variadic
        family takes every unused tier-0 or tier-1 column that is no weak measure in column
-       order, up to `MAX_VARIADIC_DEFAULT`; a required family that would stay empty takes the
+       order, up to `MAX_VARIADIC_DEFAULT` (every one for a `whole` family, `WHOLE_FAMILIES`); a required family that would stay empty takes the
        first weak one. A role the plot can compute (`DataRole.computed`, `data/computed.py`) is
        bound only to a column whose name clearly holds it (`computed.match_score`, the most specific first, before any other
        role picks); otherwise it stays open and the plot computes it (owner decision of
@@ -434,14 +443,14 @@ def _default_bindings(
         if role.variadic:
             for column in named:
                 if column.name not in used and _member_of(role, column.name) and _tier(role, column) is not None:
-                    if len(family[role.name]) < MAX_VARIADIC_DEFAULT:
+                    if role.whole or len(family[role.name]) < MAX_VARIADIC_DEFAULT:
                         family[role.name].append(column)
                         used.add(column.name)
         else:
             for column in named:
                 if (
                     column.name not in used
-                    and _norm(column.name) == _norm(role.name)
+                    and _same_name(column.name, role.name)
                     and _tier(role, column) is not None
                     and not (column.name in siblings and takes_labels(role))
                     and _dates_may_label(role, column)
@@ -512,7 +521,8 @@ def _default_bindings(
             if not members and not ranked_members and role.required:
                 # One weak member rather than none for a required family; a record's parameter before its number.
                 ranked_members = sorted(fitting, key=lambda item: columns[item[1]].name in keys)[:1]
-            for _, position in ranked_members[: max(0, MAX_VARIADIC_DEFAULT - len(members))]:
+            room = len(ranked_members) if role.whole else max(0, MAX_VARIADIC_DEFAULT - len(members))
+            for _, position in ranked_members[:room]:
                 members.append(columns[position])
                 used.add(columns[position].name)
         elif role.name not in single:
@@ -1349,6 +1359,19 @@ def _rounded_similarity(role_name: str, column_name: str) -> float:
 
 def _norm(name: str) -> str:
     return _NOT_ALNUM.sub("", name.casefold())
+
+
+def _same_name(column_name: str, role_name: str) -> bool:
+    """Whether a column is named as the role, in the singular or the plural: `cluster` for `clusters`, `label` for
+    `labels`. A plural role name still names one value per row, so a column named in the singular is meant for it."""
+    column, role = _norm(column_name), _norm(role_name)
+    return bool(column) and column in (role, f"{role}s", role.removesuffix("s"))
+
+
+def mark_whole(roles: list[DataRole], spec_id: str) -> list[DataRole]:
+    """The roles with `whole` set for the families `WHOLE_FAMILIES` lists for `spec_id`."""
+    listed = WHOLE_FAMILIES.get(spec_id, frozenset())
+    return [replace(role, whole=role.name in listed) for role in roles]
 
 
 def _tokens(name: str) -> set[str]:

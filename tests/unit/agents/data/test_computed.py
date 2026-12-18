@@ -55,6 +55,9 @@ DATA_ROLES: dict[tuple[str, str], str] = {
 PENDING_ROLES: dict[tuple[str, str], str] = {
     ("indicator-macd", "close"): "`close` (numeric, optional) - Closing price for each period",
     ("indicator-rsi", "close"): "`close` (numeric, optional) - Closing price for each period",
+    # In this checkout's spec already; the pinned catalogue the snapshots read still has `confidence_interval`.
+    ("pdp-basic", "ci_lower"): "`ci_lower` (numeric, optional) - the lower bound of the band",
+    ("pdp-basic", "ci_upper"): "`ci_upper` (numeric, optional) - the upper bound of the band",
     ("spc-xbar-r", "subgroup_size"): (
         "`subgroup_size` (integer, optional) - Number of measurements in each sample (n), which selects the "
         "control chart constants A2, D3 and D4"

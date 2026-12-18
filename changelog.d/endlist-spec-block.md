@@ -22,3 +22,14 @@
   as computed from the other columns, and the family bullets of the Campbell
   diagram and the styled line plot say that each column's name labels its
   curve. (#22665)
+
+### Fixed
+
+- **The chat binds a visitor's table to the retyped specs as they mean it.**
+  The correlation heatmap and both dendrograms take every measurement column,
+  not the first 12, since each one enters the computation. A column named
+  `cluster` colors the radial dendrogram instead of joining its features. The
+  partial dependence band binds only to columns named as bounds, so two extra
+  curves are no longer drawn as a band. A pasted clustered matrix with a group
+  column beside its row labels gets the long-form offer and keeps the group,
+  and a row group no longer hides a repeated cell. (#22665)

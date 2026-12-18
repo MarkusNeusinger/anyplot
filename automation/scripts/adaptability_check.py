@@ -146,6 +146,14 @@ class DataRole:
     """Whether the role keys the spec's marks: the plot draws one value per key, one bar per category or one point
     per x of each series (`agents/anyplot/data/fidelity.py`, `KEY_ROLES`), so a column that repeats needs an
     aggregate first. Set per spec by the agent, never parsed."""
+    follows: str = ""
+    """The role whose value fixes this one, or "": one value per value of that role (heatmap-clustered's `row_group`
+    per `y`), so it neither keys nor splits the marks (`agents/anyplot/data/fidelity.py`, `FOLLOWING_ROLES`). Set per
+    spec by the agent, never parsed."""
+    whole: bool = False
+    """Whether a variadic family's default bindings take every fitting column instead of at most the agent's cap,
+    because every member enters one computation, a correlation or a clustering (`agents/anyplot/data/bindings.py`,
+    `WHOLE_FAMILIES`). Set per spec by the agent, never parsed."""
 
     def member(self, index: int) -> str:
         """The binding role name of the `index`-th (1-based) column of a variadic family."""
