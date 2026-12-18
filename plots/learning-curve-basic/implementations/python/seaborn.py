@@ -1,7 +1,7 @@
 """ anyplot.ai
 learning-curve-basic: Model Learning Curve
-Library: seaborn 0.13.2 | Python 3.14.10
-Quality: 85/100 | Updated: 2026-12-03
+Library: seaborn 0.13.2 | Python 3.14.11
+Quality: 85/100 | Updated: 2026-12-18
 """
 
 import os
@@ -24,7 +24,7 @@ IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABC
 
 # Columns: set these to your table's column names
 TRAIN_SIZE = "Training set size (samples)"  # role: train_sizes
-FOLD = "Fold"  # role: extra
+FOLD = "Fold"  # role: fold
 TRAIN_SCORE = "Training"  # role: train_scores
 VALIDATION_SCORE = "Validation"  # role: validation_scores
 
