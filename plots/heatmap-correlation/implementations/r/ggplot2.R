@@ -26,7 +26,10 @@ IMPRINT_PALETTE <- c("#009E73", "#C475FD", "#4467A3", "#BD8233",
                      "#AE3030", "#2ABCCD", "#954477", "#99B314")
 
 # Constants
-LABEL_CONTRAST <- 0.55  # |r| above this sits on a saturated fill and takes light text
+# |r| above this sits on a fill dark enough for light text. On the light page the
+# mid-tone fills up to about 0.75 are still pale, so they keep the dark INK label;
+# on the dark page every fill is dark, so every label is light.
+LABEL_CONTRAST <- if (THEME == "light") 0.75 else -1
 
 # Columns: set these to your table's column names
 CORRELATION <- "Correlation"  # role: correlation_matrix
@@ -83,7 +86,10 @@ p <- ggplot(df_long, aes(x = col_var, y = row_var)) +
     legend.background  = element_rect(fill = PAGE_BG, color = NA),
     legend.text        = element_text(color = INK_SOFT, size = 8),
     legend.title       = element_text(color = INK, size = 10),
-    legend.key.height  = unit(1.6, "cm"),
+    legend.position    = "bottom",
+    legend.key.width   = unit(1.5, "cm"),
+    legend.key.height  = unit(0.4, "cm"),
+    legend.title.position = "top",
     plot.margin        = margin(t = 20, r = 20, b = 20, l = 20)
   )
 
