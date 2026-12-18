@@ -2,60 +2,49 @@ library: letsplot
 language: python
 specification_id: pdp-basic
 created: '2025-12-31T05:36:21Z'
-updated: '2026-11-21T00:00:58Z'
+updated: '2026-12-18T23:29:20Z'
 generated_by: claude-sonnet
-workflow_run: 44839938304
+workflow_run: 50409615822
 issue: 2922
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 4.11.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/pdp-basic/python/letsplot/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/pdp-basic/python/letsplot/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/pdp-basic/python/letsplot/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/pdp-basic/python/letsplot/plot-dark.html
-quality_score: 78
+quality_score: 82
 review:
   strengths:
-  - The partial dependence line is computed from the ICE curves at all 80 grid values
-    and drawn unsmoothed, showing the gradient-boosting steps honestly
-  - 'The 10-90th percentile ICE band in Imprint #C475FD at alpha 0.3 stays lighter
-    than and behind the #009E73 line in both themes'
-  - The rug sits as short ticks along the bottom at the observed feature values, clear
-    of the band and the curve
-  - 'Theme tokens thread through every chrome element; both renders read cleanly on
-    #FAF8F1 and #1A1A17'
-  - Tidy data block with column constants, so the plot reads only df; lets-plot HTML
-    export adds hover inspection
+  - The partial dependence line runs through all 80 grid values of sklearn's partial_dependence,
+    unsmoothed, so the gradient-boosting steps and the kink near 0.4 show honestly
+  - 'The 10-90th percentile band in Imprint #C475FD at alpha 0.3 sits behind the #009E73
+    line, and its legend swatch matches it via guide_legend(override_aes=...) in both
+    themes'
+  - The y axis names the quantity and unit, 'Partial dependence (predicted demand,
+    kWh)', reading as an average prediction, not a probability
+  - 'Theme tokens thread through every chrome element and the panel stroke is removed;
+    both renders read cleanly on #FAF8F1 and #1A1A17'
+  - Flat table with one row per grid value and role-tagged column constants, so the
+    plot reads only df; the lets-plot HTML export adds hover inspection
   weaknesses:
-  - 'VQ-03 (both): the band''s legend swatch is an opaque #C475FD square with an ink
-    outline, while the band is #C475FD at alpha 0.3 without outline, so the swatch
-    does not match its mark → swatch at the band''s alpha 0.3 without outline. Likely
-    cause: geom_ribbon legend key; set guides(fill=guide_legend(override_aes={''alpha'':
-    0.3})) and drop the key outline.'
-  - 'DE-02 (both): all four panel spines are drawn (a grey frame on top and right
-    too), where the style guide keeps only left and bottom → remove the top and right
-    spines (or all). Likely cause: the default panel_border is not set to element_blank().'
-  - 'DQ-02 (both): the y quantity is an unnamed ''predicted outcome'' in raw make_regression
-    units (about -170 to 165) → name the predicted quantity (for example ''Predicted
-    energy demand (kWh)'') with values in its range. Likely cause: the ICE column
-    label and make_regression''s raw target.'
-  - 'Suggestion: the legend keys behind the line glyphs sit on a slightly different
-    fill than the legend box (visible in the light render); setting legend_key to
-    the legend fill would unify the box.'
+  - 'Suggestion: the legend key behind the line glyph sits on a slightly different
+    fill than the legend box (most visible in the dark render); setting legend_key
+    to the legend fill would unify the box.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, panel the same
-      Chrome: bold title 'pdp-basic · python · letsplot · anyplot.ai' top left in dark ink; axis titles 'Temperature (standardized)' and 'Partial dependence (predicted outcome)' in dark ink; grey tick labels; subtle grid; horizontal legend on top in a light elevated box; a grey frame on all four sides of the panel
-      Data: #009E73 partial dependence line rising stepwise from about -15 to 45 over -1.6 to 1.3; lavender (#C475FD, alpha 0.3) 10-90th percentile band from about -170 to 165 behind it; 100 grey rug ticks along the bottom at -230; legend swatch of the band is opaque purple with an ink outline
+      Background: warm off-white #FAF8F1, panel the same, no panel frame; only a thin bottom axis line
+      Chrome: bold title 'pdp-basic · python · letsplot · anyplot.ai' top left in dark ink; axis titles 'Temperature (standardized)' and 'Partial dependence (predicted demand, kWh)' in dark ink; grey tick labels (x -1.6 to 1.4, y 140 to 340); subtle 15 % ink grid; horizontal legend above the panel in a light elevated box
+      Data: #009E73 line rising stepwise from about 240 to 278 kWh across -1.6 to 1.28, with a kink near 0.4; lavender #C475FD band at alpha 0.3 from about 150 to 350 behind it; band swatch matches the band (light lavender, no outline)
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17
-      Chrome: title and axis titles in light ink, tick labels light grey, legend box on #242420 with light text; no dark-on-dark text
-      Data: identical green line and #C475FD band (reads as muted purple on dark), rug in light grey; data colors unchanged from light
+      Chrome: title and axis titles in light ink, tick labels light grey, legend box on #242420 with light text; no dark-on-dark text; grid subtle but visible
+      Data: identical #009E73 line and #C475FD band (reads as muted purple at alpha 0.3 on the dark page); data colors unchanged from light; swatch matches the band
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -63,52 +52,50 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 16 pt, axis titles 12 pt, ticks and legend 10 pt (style-guide
+        comment: Title 16 pt bold, axis titles 12 pt, ticks and legend 10 pt (style-guide
           values); all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; legend sits above the panel, rug ticks clear
-          of the band
+        comment: No collisions; legend sits above the panel, clear of the band
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Line, band and rug all visible; the band's legend swatch is opaque
-          and outlined while the band is alpha 0.3 (defect line)
+        comment: 1.6-wide line prominent over the alpha-0.3 band; the band's legend
+          swatch now matches the band (alpha 0.3, no outline) in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: 'Green line on a lavender/purple band, ink rug: CVD-safe, good contrast
-          in both themes'
+        comment: 'Green line on a lavender band: CVD-safe, good contrast in both themes'
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800 canvas, balanced margins, nothing overflows; title about
-          50 % of the width
+        comment: 3200x1800 canvas; band and line fill the panel, nothing overflows;
+          title about 45 % of the width
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
         comment: '''Temperature (standardized)'' and ''Partial dependence (predicted
-          outcome)'': descriptive, reader text'
+          demand, kWh)'': descriptive, with unit'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'PD line #009E73, band #C475FD (Imprint 2), rug in INK_SOFT; backgrounds
-          #FAF8F1 / #1A1A17; data colors identical across themes'
+        comment: 'PD line #009E73, band #C475FD (Imprint 2); backgrounds #FAF8F1 /
+          #1A1A17; data colors identical across themes'
     design_excellence:
-      score: 6
+      score: 8
       max: 20
       items:
       - id: DE-01
@@ -120,18 +107,18 @@ review:
           colors; nothing beyond it'
       - id: DE-02
         name: Visual Refinement
-        score: 0
+        score: 2
         max: 6
         passed: false
-        comment: All four panel spines drawn where nothing requires them, short of
-          the spine baseline (defect line)
+        comment: 'Panel stroke removed (size=0), subtle 15 % ink grid: the spine and
+          grid rules met, nothing beyond'
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Data displayed; the line-over-band hierarchy is what C2 prescribes,
-          no hierarchy chosen beyond it
+        comment: Line over band is the hierarchy C2 prescribes; no hierarchy chosen
+          beyond it
     spec_compliance:
       score: 15
       max: 15
@@ -141,33 +128,32 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Partial dependence line with a percentile band and a rug; no unasked
-          layers
+        comment: Partial dependence line with its percentile band; no rug, ICE lines
+          or other unasked layers
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: C1 line at every one of the 80 grid values, unsmoothed; C2 band lighter
-          and behind the line in both themes; C3 y axis reads 'Partial dependence
-          (predicted outcome)'; C4 rug as short ticks along the x axis, clear of the
-          curve; C5 one feature, one model
+        comment: C1 line through all 80 grid values, unsmoothed; C2 band lighter and
+          behind the line in both themes; C3 y axis reads 'Partial dependence (predicted
+          demand, kWh)'; C4 one feature, one model, nothing else
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Feature on x, mean of the ICE curves on y; band = 10th-90th percentile
-          of the ICE curves; rug at the observed values
+        comment: Feature grid on x, mean prediction on y, band = 10th-90th percentile
+          of the per-sample predictions; axes fitted to the data
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
         comment: Title 'pdp-basic · python · letsplot · anyplot.ai'; legend entries
-          are reader text, no raw identifiers
+          are reader text
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -175,23 +161,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows the PD curve with tree-model steps, the ICE spread as a band
-          and the training distribution as a rug
+        comment: Shows the PD curve with tree-model steps and a band of varying width
       - id: DQ-02
         name: Realistic Context
-        score: 4
+        score: 5
         max: 5
         passed: true
-        comment: Real GradientBoostingRegressor PDP, neutral; the predicted quantity
-          is an unnamed 'predicted outcome' (defect line)
+        comment: 'GradientBoostingRegressor PDP of energy demand (kWh) over standardized
+          temperature: plausible and neutral'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Standardized feature from -1.9 to 1.6, PD rising from about -15 to
-          45 within a band of about -170 to 165; consistent with make_regression;
-          spec has no Check values
+        comment: Demand from about 240 to 278 kWh within a band of about 150 to 350
+          kWh; spec has no Check values
     code_quality:
       score: 10
       max: 10
@@ -201,7 +185,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear script, no functions or classes
+        comment: 'Linear script: imports, tokens, column constants, data block, plot,
+          save; no functions'
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -213,14 +198,14 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: All imports used; star import is the library prompt's mandated form
+        comment: All imports used; star import is the library prompt's form
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: groupby mean/quantile from the tidy df as the data-block contract
-          asks; no hand-rolled algorithm
+        comment: sklearn partial_dependence and numpy mean/quantile compute the curve;
+          no hand-rolled algorithm
       - id: CQ-05
         name: Output & API
         score: 1
@@ -236,19 +221,19 @@ review:
         score: 3
         max: 5
         passed: true
-        comment: Idiomatic ggplot layer composition with named-dict manual scales
-          and theme(); what the library prompt mandates
+        comment: Idiomatic ggplot layer composition, named-dict manual scales, guide_legend
+          override_aes; what the library prompt mandates
       - id: LM-02
         name: Distinctive Features
         score: 1
         max: 5
         passed: false
-        comment: geom_ribbon/geom_segment and the HTML export are standard; nothing
-          distinctive beyond the mandate
+        comment: geom_ribbon/geom_line and the HTML export are standard; nothing distinctive
+          beyond the mandate
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-7035e69ce9.aqr-b7df133281.sg-90127758e8.lib-c82e6bcb31
-  rendered_at: '2026-11-20T23:56:41Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-e104a1cb1d
+  rendered_at: '2026-12-18T23:25:36Z'
 impl_tags:
   dependencies:
   - sklearn
@@ -257,8 +242,8 @@ impl_tags:
   - html-export
   patterns:
   - data-generation
-  - groupby-aggregation
-  dataprep: []
+  dataprep:
+  - regression
   styling:
   - alpha-blending
   - grid-styling
