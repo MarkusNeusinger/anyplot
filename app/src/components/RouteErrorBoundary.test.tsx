@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createMemoryRouter, RouterProvider } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -166,6 +166,38 @@ describe('RouteErrorBoundary', () => {
   it('reloads again when the earlier reload was spent on another address', async () => {
     sessionStorage.setItem('anyplot:chunk-reload-attempt', '/plots');
     renderWithRouter(new Error('Failed to fetch dynamically imported module: /x.js'));
+    await waitFor(() => expect(window.location.reload).toHaveBeenCalledTimes(1));
+    expect(sessionStorage.getItem('anyplot:chunk-reload-attempt')).toBe('/');
+  });
+
+  it('decides afresh when one failing address leads to another under the same boundary', async () => {
+    // The reload decision is frozen at mount; it holds per address only because
+    // the router remounts the error element on a location change.
+    sessionStorage.setItem('anyplot:chunk-reload-attempt', '/plots');
+    const stale = () => {
+      throw new Error('Failed to fetch dynamically imported module: /x.js');
+    };
+    const router = createMemoryRouter(
+      [
+        {
+          errorElement: <RouteErrorBoundary />,
+          children: [
+            { path: '/plots', loader: stale, element: <div>never</div> },
+            { path: '/', loader: stale, element: <div>never</div> },
+          ],
+        },
+      ],
+      { initialEntries: ['/plots'] }
+    );
+    render(
+      <ThemeProvider theme={theme}>
+        <RouterProvider router={router} />
+      </ThemeProvider>
+    );
+    expect(await screen.findByText('A new version is available')).toBeInTheDocument();
+    expect(window.location.reload).not.toHaveBeenCalled();
+
+    await act(() => router.navigate('/'));
     await waitFor(() => expect(window.location.reload).toHaveBeenCalledTimes(1));
     expect(sessionStorage.getItem('anyplot:chunk-reload-attempt')).toBe('/');
   });

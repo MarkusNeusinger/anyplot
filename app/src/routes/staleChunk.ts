@@ -101,8 +101,10 @@ export function releaseAutoReload(pathname: string): void {
  * side-effect free; the write and the reload happen in the effect, and the
  * reload only follows a write that stuck. Frozen at mount because the write
  * itself flips `canAutoReload`: a live read would swap the notice for the
- * manual page in the very render before the reload. React Router remounts the
- * error element on a location change, so this is once per failing navigation.
+ * manual page in the very render before the reload. React Router does NOT
+ * remount the error element when one failed navigation leads to another, so
+ * the caller keys its component by the location (RouteErrorBoundary); that
+ * makes this once per failing navigation.
  */
 export function useStaleChunkReload(error: unknown): { stale: boolean; reloading: boolean } {
   const { pathname } = useLocation();

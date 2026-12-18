@@ -1,4 +1,9 @@
-import { isRouteErrorResponse, Link as RouterLink, useRouteError } from 'react-router-dom';
+import {
+  isRouteErrorResponse,
+  Link as RouterLink,
+  useLocation,
+  useRouteError,
+} from 'react-router-dom';
 
 import HomeIcon from '@mui/icons-material/Home';
 import RefreshIcon from '@mui/icons-material/Refresh';
@@ -53,6 +58,16 @@ function errorMessage(error: unknown): string {
  * live in src/routes/staleChunk.ts.
  */
 export function RouteErrorBoundary() {
+  // Keyed by the navigation: the router keeps the same error element mounted
+  // when one failed navigation leads to another (a loader or lazy import that
+  // throws again), and the reload decision in useStaleChunkReload is frozen at
+  // mount. Without the key, a fresh address would inherit the earlier one's
+  // "no reload" and never heal itself.
+  const { key } = useLocation();
+  return <RouteErrorContent key={key} />;
+}
+
+function RouteErrorContent() {
   const error = useRouteError();
   const { stale: chunkError, reloading: shouldAttemptReload } = useStaleChunkReload(error);
 
