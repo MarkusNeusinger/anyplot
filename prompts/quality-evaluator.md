@@ -184,10 +184,10 @@ Not AR-09 (handle via VQ-05 instead): text overflowing its axis but staying on t
 
 | ID | Criterion | Max | Key Question |
 |----|-----------|-----|--------------|
-| VQ-01 | Text Legibility | 8 | All text readable in the full-size render, none below its style-guide reference that reads small (a reduced view is never the test)? Font sizes explicitly set (regardless of whether at style-guide defaults or AI-adjusted)? Readable in BOTH themes? A label on a colored fill readable on that fill (`quality-criteria.md` → VQ-01)? |
+| VQ-01 | Text Legibility | 8 | All text readable in the full-size render, none below its style-guide reference that reads small (a reduced view is never the test)? Font sizes explicitly set (regardless of whether at style-guide defaults or AI-adjusted)? Readable in BOTH themes? A label on a colored fill readable on that fill, and not inked in the fill's own hue (`quality-criteria.md` → VQ-01)? |
 | VQ-02 | No Overlap | 6 | Any overlapping text? Tick labels? Legend on data? Data marks overlapping each other count only when the overlap hides information — for overlap-native types (bubble, dense scatter, strip, network), overlap handled with translucency or a thin outline (page- or ink-colored) is expected and not a deduction. |
 | VQ-03 | Element Visibility | 6 | Markers/lines adapted to data density? Legend glyphs (size circles, color swatches, line samples) visible in BOTH themes and matching the marks they explain? An invisible glyph deducts VQ-03 (+ SC-04 when the encoding becomes unreadable); name the likely fix (e.g. ggplot2 `guide_legend(override.aes = list(fill = ...))`). |
-| VQ-04 | Color Accessibility | 2 | Adequate contrast + CVD-safe (beyond palette choice)? No red-green as sole distinguishing signal? |
+| VQ-04 | Color Accessibility | 2 | Adequate contrast + CVD-safe (beyond palette choice)? No red-green as sole distinguishing signal? Every pair of neighbouring steps of an ordered ramp reads as two colors on the plot, in both themes (`quality-criteria.md` → VQ-07, "Ordered categories")? |
 | VQ-05 | Layout & Canvas | 4 | Does the drawing use the canvas, judged by eye without a percentage? Nothing cut off? Title proportion, balanced axis labels and no overflow are separate checks (the proportional sizing notes below)? |
 | VQ-06 | Axis Labels & Title | 2 | Descriptive with units? |
 | VQ-07 | Palette Compliance | 2 | First categorical series = `#009E73`? Multi-series uses Imprint palette (canonical order, or semantic-exception order when category labels imply real-world colors)? Continuous data uses `imprint_seq` (single-polarity) or `imprint_div` (diverging), with the render's theme's stops for fields or for marks — no other colormaps allowed? Plot background is `#FAF8F1` (light) / `#1A1A17` (dark) — never pure white/black? Both renders theme-correct? |
@@ -197,7 +197,7 @@ Not AR-09 (handle via VQ-05 instead): text overflowing its axis but staying on t
 - Short axis labels ("Date", "Year") at oversized fontsizes that dominate the axis → deduct VQ-05.
 - Long descriptive labels at sensible fontsizes are fine as long as they don't overflow.
 - X/Y axis labels and tick labels should be visually similar in size (rotated long categorical labels excepted).
-- Marker / line size should match data density (sparse → prominent; dense → smaller + alpha).
+- Marker / line size should match data density (sparse → prominent; dense → smaller + alpha, or smaller and opaque for marks colored by a ramp).
 - Source-of-values is irrelevant: defaults, AI-tuned, or repair-loop-tuned all score equally — what matters is the visual result.
 
 ### Step 2: Design Excellence (20 pts)
@@ -237,6 +237,8 @@ Automatically give **0 points** if data uses controversial/sensitive topics:
 - ❌ Violence, war, weapons, sensitive health topics
 
 A clearly fictional parliament (invented party names that carry no real-world ideology, invented seat counts, no real country, election, or politician) is not political content: it never scores 0 or triggers the cap. When the spec asks for invented data, being fictional is not a deduction: it scores on comprehensibility like any other scenario, and the fix for flat invented names is better invented names, never real ones.
+
+**Real names with invented numbers.** Real technical and domain terms are part of a realistic scenario and score like one: programming languages, software, gene symbols, materials. Real brands, sports teams and companies are not, because invented numbers beside them read as claims about them: name them in a DQ-02 defect, and the fix gives them realistic invented names. A placeholder such as `GENE-A` where real gene symbols would read naturally is a generic label, and its fix is the real terms.
 
 Score **1 point** for abstract labels ("Category A", "Group 1").
 Only award full points (5/5) for real, neutral contexts, or a comprehensible fictional one the spec asks for:

@@ -44,6 +44,8 @@ class TestAdapterInstruction:
         assert sizing.startswith("**Visual-sizing fixes") and sizing in repair
         assert "## Step 2" not in weaknesses
         assert policy.vq03_table() in source("prompts/quality-criteria.md")
+        # The table's alpha column comes with the paragraph that exempts ramp-colored marks.
+        assert policy.vq03_table().endswith("no VQ-03 or VQ-04 deduction for its missing alpha.")
         assert source("prompts/default-style-guide.md").strip() in policy.adapter_instruction("matplotlib")
         assert source("prompts/library/seaborn.md").strip() in policy.adapter_instruction("seaborn")
 

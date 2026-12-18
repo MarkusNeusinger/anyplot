@@ -1,0 +1,6 @@
+# The review tests that every step of an ordered ramp stays distinguishable
+
+- Date: 2026-12-17
+- Proposed: the ordered-categories rule moved ordered groups onto steps of one Imprint ramp, and the blind checks of the regenerations found levels that read as one colour (degrees 2, 3 and 4 of an UpSet matrix in teal, petrol and navy) and a windrose spec that names cool-to-warm colours. The options on the end-list decision page: a concrete review test for the style guide's sentence that every step stays distinguishable from its neighbours, with no fixed number of steps; a stepped cool-to-warm built from Imprint hues where a spec names a colour convention; or polishing such specs to the ramp. The proposal recommended the review test, because the sentence was already a rule that no review applied, and a test by eye needs no step count.
+- Decided: the review takes each pair of neighbouring levels of an ordered ramp and asks whether they read as two colours on the plot in both themes, and deducts VQ-04 in proportion to the levels that merge; the fix stays inside the ramp. This was an owner pick on the end-list decision page. He picked the recommended option and gave no reason of his own.
+- Where: #22653

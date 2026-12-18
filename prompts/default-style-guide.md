@@ -92,7 +92,7 @@ Each ramp is a list of `(position, hex)` stops from the lowest value (position 0
 - **Fields:** colored areas whose cells touch and fill the plot — heatmaps, spectrograms, filled contours, maps, tiles, hexbins.
 - **Marks:** colored marks that sit on the page themselves — points, lines, outlines, and bars colored by a value.
 
-**`imprint_seq` (sequential):** for single-polarity continuous data (intensity, magnitude, density, single-polarity heatmaps). The ramp passes through brand green `#009E73`. In both themes the high values stand out from the page and the low values recede into it, so the ramp runs light → dark on the light page and dark → bright on the dark page. Its other stops take the hue of a palette color at the lightness their position needs, in one order from low to high, lime → green → blue → lavender, so its long stretches change in hue as well as in lightness: a stretch that changes in lightness only reads as one color. A spec that asks for "light to dark" means low to high: in the dark render the ramp runs dark to bright, and that fulfils the spec.
+**`imprint_seq` (sequential):** for single-polarity continuous data (intensity, magnitude, density, single-polarity heatmaps). The ramp passes through brand green `#009E73`. In both themes the high values stand out from the page and the low values recede into it, so the ramp runs light → dark on the light page and dark → bright on the dark page. Its other stops take the hue of a palette color at the lightness their position needs, in one order from low to high, lime → green → blue → lavender, so its long stretches change in hue as well as in lightness: a stretch that changes in lightness only reads as one color. A spec that asks for "light to dark" means low to high: in the dark render the ramp runs dark to bright, and that fulfils the spec. Where the small values carry the chart's message (a distance of zero on a recurrence plot's diagonal, the closest neighbours, the shortest waits), reverse which end of the data maps to the strong end: the smallest values take the ramp's high end and stand out, which matters most on the dark page, where the low end recedes by design. The stops and their order stay as listed; only the mapping turns, the key follows it, and its title or ticks say which end is which.
 
 | Use | Light theme, low → high | Dark theme, low → high |
 |-----|-------------------------|------------------------|
@@ -103,7 +103,7 @@ The fields ramps span the wider lightness range, and their low end sits close to
 
 A thin line or small marker colored by a ramp (a route, a flow arc, a point on a map) is read against whatever lies under it, which on a map is the land fill or a tile, not the page. Lines and points on a map take the marks ramp, also over a filled map. Two things keep their low end visible:
 
-- **Opacity:** draw everything colored by a ramp opaque, cells too, unless the spec asks for the ground to show through. Transparency mixes the color with the ground, so the plot no longer shows the key's colors and a mark's low end fades: at alpha 0.65 the dark marks ramp's low end falls from 3.9:1 on the page to 2.4:1. When a spec asks for translucent lines so that overlaps show, let the opacity fall from 1 at the low end to the spec's alpha at the high end: the thin low-value lines keep their contrast and the overlaps still build up. This holds for single-color lines on a basemap too, when their width carries the value. Otherwise separate overlapping lines by width or a thin page-colored edge; transparency stays for the dense scatters of the Data-density Heuristic.
+- **Opacity:** draw everything colored by a ramp opaque, cells too, unless the spec asks for the ground to show through. Transparency mixes the color with the ground, so the plot no longer shows the key's colors and a mark's low end fades: at alpha 0.65 the dark marks ramp's low end falls from 3.9:1 on the page to 2.4:1. When a spec asks for translucent lines so that overlaps show, let the opacity fall from 1 at the low end to the spec's alpha at the high end: the thin low-value lines keep their contrast and the overlaps still build up. This holds for single-color lines on a basemap too, when their width carries the value. Otherwise separate overlapping lines by width or a thin page-colored edge; transparency stays for the dense scatters of the Data-density Heuristic whose marks are not colored by a ramp. A dense scatter colored by a ramp stays opaque and takes smaller markers instead.
 - **Ground:** on the dark page, keep the land fill within about 1.25:1 of the page, and let a coastline mark where land meets water. The dark marks ramp's low end keeps 3:1 against the page, the elevated shade `#242420` (1.12:1 from the page) and land up to that ceiling; on lighter land it falls below (2.6:1 on a fill 1.5:1 from the page), so darken the land, not the line.
 
 **`imprint_div` (diverging):** matte red ↔ midpoint ↔ blue, `(0, "#AE3030")`, `(0.5, midpoint)`, `(1, "#4467A3")`, for data with a meaningful midpoint (correlations, residuals, signed deviations, diverging heatmaps); the midpoint sits at the data's meaningful value, often 0.
@@ -124,7 +124,7 @@ Build in matplotlib with `LinearSegmentedColormap.from_list("imprint_seq", SEQ_F
 
 Pick `imprint_seq` vs `imprint_div` from the data's polarity, and fields vs marks from what carries the color. Never substitute a matplotlib/library-native cmap "because it looks nicer" — Imprint identity is part of the brand.
 
-A label on a colored fill (a bar segment, a heatmap cell) takes the light or dark ink that reads on that fill, or a halo carries it.
+A label on a colored fill (a bar segment, a heatmap cell, a shaded region) takes the light or dark ink by the fill it sits on, as drawn (a translucent fill blended over the page), never the fill's own hue: a label in its region's color vanishes into it. Of the theme's two inks, it takes the one that contrasts more with that fill, so in practice the light ink goes only on dark fills (the switch sits at a relative luminance of about 0.2), and mid-tone fills such as brand green, ochre and lavender take the dark ink. Where neither ink reads well on a fill, a halo carries the label.
 
 ### Ordered Categories
 
@@ -294,7 +294,7 @@ Before finalizing any plot, consider removing:
 - **Scatter markers**: White edge (`edgecolors='white'`) for definition, especially with overlapping points
 - **Line thickness**: Moderate (2.5-3.5 for primary lines, thinner for secondary)
 - **Bar edges**: Subtle white or slightly darker edge for definition
-- **Alpha/opacity**: Use density-appropriate alpha — more points need more transparency
+- **Alpha/opacity**: Use density-appropriate alpha — more points need more transparency; marks colored by a ramp stay opaque (see "Opacity")
 
 ---
 
@@ -346,7 +346,7 @@ Marker and line sizes should adapt to how dense the data is — no fixed values:
 
 - **Few datapoints (< 50)** → larger, prominent markers; thicker lines.
 - **Medium density (50–500)** → defaults from the table above.
-- **High density (> 500)** → smaller markers + `alpha < 1` to combat overplotting; consider hex-bin / 2D-histogram alternatives.
+- **High density (> 500)** → smaller markers + `alpha < 1` to combat overplotting (marks colored by a ramp stay opaque and only shrink, see "Opacity"); consider hex-bin / 2D-histogram alternatives.
 - **Few series (1–3)** → thicker lines for prominence.
 - **Many series (> 5)** → thinner lines so all stay visible.
 
@@ -356,7 +356,7 @@ Some elements are drawn once per bar or point: value labels, dots on bar ends, s
 
 A label that tells the reader nothing is clutter at any mark count: a value that is the same by construction on every mark (each bar of a 100 % stacked chart labelled "100 %") or a text that repeats exactly what an axis already states. Leave it out.
 
-A label on a colored fill (a bar segment, a heatmap cell) takes the light or dark ink that reads on that fill, or a halo carries it.
+A label on a colored fill (a bar segment, a heatmap cell, a shaded region) takes whichever of the theme's two inks contrasts more with the fill it sits on, never the fill's own hue, as "Continuous Data" above sets out, or a halo carries it.
 
 ### General Rules
 - Marks and lines should be **~2-3× larger** than the library's standard defaults. Text follows "Text Sizes" above, not this rule.
@@ -375,7 +375,7 @@ The review step checks these proportions visually from the source PNG. There are
 - **Tick label balance:** X-axis and Y-axis tick labels are visually similar in size (exception: rotated long categorical labels).
 - **No overlap:** Text never overlaps with other text or with data elements.
 - **No overflow:** No text extends beyond axis bounds, plot bounds, or frame.
-- **Marker / line density appropriateness:** Element sizes match the data-density heuristic above (sparse → prominent; dense → smaller + alpha).
+- **Marker / line density appropriateness:** Element sizes match the data-density heuristic above (sparse → prominent; dense → smaller + alpha, or smaller and opaque for marks colored by a ramp).
 - **Per-mark label density:** Value labels, dots on bar ends and shadows follow "Per-mark Labels and Decorations" above; labels that crowd their marks cost VQ-03, labels that overlap cost VQ-02.
 
 ---

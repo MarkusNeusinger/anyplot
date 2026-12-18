@@ -93,7 +93,7 @@ plot = plot + theme(
 + geom_line(size=1.0)    # line width
 ```
 
-> `geom_text(size=N)` is in mm (× 2.845 ≈ pt), unlike `element_text(size=N)` which is pt. Annotation `size` should be ~3–5, never the same numeric scale as the theme.
+> `geom_text(size=N)` and `geom_label(size=N)` draw their text at about 2·N px, while `element_text(size=N)` is N px: in lets-plot 4.11, `geom_text(size=4.2)` prints 8.4 px beside 12 px for `element_text(size=12)`. Annotation text is measured against the 10 px tick labels, so its `size` starts at about 5–6 (10–12 px), never the theme's numeric scale.
 
 See `prompts/default-style-guide.md` "Proportional Sizing" for review criteria.
 

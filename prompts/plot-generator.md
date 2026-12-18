@@ -324,7 +324,9 @@ df = pd.DataFrame(values, index=metrics, columns=metrics)
 
 **IMPORTANT:** Avoid controversial, divisive, or sensitive topics. See DQ-02 in `prompts/quality-criteria.md` for the full content policy (forbidden vs. safe topics). Violations cap the score at 49.
 
-**When in doubt**: Use science, business, nature, or technology contexts. Generic labels ("Group A", "Category 1") are always safe.
+**When in doubt**: Use science, business, nature, or technology contexts, with names a reader of that field would expect. Generic labels ("Group A", "Category 1") avoid every policy problem but score low on DQ-02, so use them only where the spec asks for abstract data.
+
+**Real names:** real technical and domain terms are welcome with invented numbers: programming languages, software, gene symbols, materials. Real brands, sports teams and companies are not, because invented numbers beside them read as claims about them; give such entities realistic invented names.
 
 ### Docstring Format (filled by workflow after review)
 
