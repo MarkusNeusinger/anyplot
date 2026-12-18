@@ -474,6 +474,10 @@ def key_aggregate(
     separate = SEPARATE_ROLES.get(spec_id, frozenset())
     if any(role.name in separate for _, role, _ in held):
         return None
+    if any(role.follows for _, role, _ in held):
+        # A row's group would be averaged or summed like a value, also when it is coded in numbers, and the
+        # aggregate takes no third key to keep it: the rows wait for the user's choice.
+        return None
     keys = set(repeated.columns)
     values: list[str] = []
     for _, _, column in held:

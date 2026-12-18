@@ -85,6 +85,25 @@ class TestRowGroup:
 
         assert check_bindings(default_bindings(roles, profile), roles, profile).repeated_key is None
 
+    def test_a_group_coded_in_numbers_is_never_combined_as_a_value(self) -> None:
+        """Summing a duplicated cell would turn group 1 into group 2 there: the server leaves the rows alone."""
+        text = "Gene,Sample,Expression,row_group\n" + "".join(
+            f"G{g},S{s},{g - s},{1 if g < 2 else 2}\n" for g in range(3) for s in range(4)
+        )
+        roles, profile = roles_of("heatmap-clustered"), parse_dataset(text + "G0,S0,7,1\n").profile
+        bindings = [
+            Binding(role="y", column="Gene"),
+            Binding(role="x", column="Sample"),
+            Binding(role="value", column="Expression"),
+            Binding(role="row_group", column="row_group"),
+        ]
+        repeated = check_bindings(bindings, roles, profile).repeated_key
+        assert repeated is not None
+
+        held = valid_bindings(bindings, roles, profile)
+        assert key_aggregate(held, repeated, "heatmap-clustered") is None
+        assert key_aggregate(held, repeated, "heatmap-clustered", "sum") is None
+
 
 class TestWholeFamilies:
     def test_every_whole_family_is_a_family_of_its_spec(self) -> None:
@@ -252,6 +271,23 @@ class TestPastedClusteredMatrix:
         assert suggestion is not None
         assert suggestion.names_role == "x"
         assert suggestion.kept == (("y", "Gene"), ("row_group", "Pathway"))
+
+    def test_a_group_coded_in_numbers_is_kept_not_melted(self) -> None:
+        """`row_group` holds integers, so the row labels are found on their own, and the group still stays a key."""
+        text = "Gene,row_group,Ctrl,TreatA,TreatB\n" + "".join(
+            f"G{i},{1 if i < 4 else 2},{i * 0.3:.1f},{-i * 0.2:.1f},{i * 0.5 - 1:.1f}\n" for i in range(8)
+        )
+        roles = roles_of("heatmap-clustered")
+        suggestion = long_suggestion(roles, parse_dataset(text).profile)
+        assert suggestion is not None
+        assert (suggestion.keys, suggestion.columns) == (["Gene", "row_group"], ["Ctrl", "TreatA", "TreatB"])
+
+        operations = TypeAdapter(list[Operation]).validate_python([suggestion.operation()])
+        prepared = apply_operations(parse_dataset(text), operations)
+        parsed = parse_dataset(prepared.csv, text_columns=prepared.text_columns)
+        bindings = {b.role: b.column for b in filled_bindings(suggestion.bindings(), roles, parsed.profile)}
+
+        assert (bindings["y"], bindings["row_group"]) == ("Gene", "row_group")
 
     def test_a_heatmap_without_a_group_role_gets_no_offer_for_two_text_columns(self) -> None:
         assert long_suggestion(roles_of("heatmap-basic"), parse_dataset(self.wide("Gene", "Pathway")).profile) is None

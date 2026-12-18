@@ -339,6 +339,10 @@ def long_suggestion(
         if key is None or "boolean" in dtypes.values() or time - {key}:
             return None
         keys = [key]
+        if group is None and followers:
+            # A group coded in numbers (`row_group` of 1 and 2) is no sample to melt: a column named as the
+            # following role is kept beside the row labels, whatever its dtype.
+            group = next((name for name in dtypes if name != key and _plain(name) == _plain(followers[0].name)), None)
         if group is not None:
             keys.append(group)
             kept = ((rows_role.name, key), (followers[0].name, group))
@@ -394,6 +398,14 @@ def _numbering_key(profile: DatasetProfile) -> str | None:
         return None
     named = bool(set(WORDS.findall(first.name.casefold())) & ID_WORDS)
     return first.name if named or _run(first) else None
+
+
+_NOT_ALNUM = re.compile(r"[^0-9a-z]+")
+
+
+def _plain(name: str) -> str:
+    """A name without case, spaces or punctuation: `Row group` and `row_group` are one name."""
+    return _NOT_ALNUM.sub("", name.casefold())
 
 
 def _run(column: ColumnProfile) -> bool:
