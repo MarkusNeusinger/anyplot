@@ -1,7 +1,7 @@
 // anyplot.ai
 // learning-curve-basic: Model Learning Curve
 // Library: echarts 6.1.0 | JavaScript 22.24.0
-// Quality: 81/100 | Updated: 2026-12-18
+// Quality: 82/100 | Updated: 2026-12-18
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -63,7 +63,7 @@ function meanAndStd(column) {
 const train = meanAndStd(TRAIN_SCORES);
 const validation = meanAndStd(VALIDATION_SCORES);
 const lowest = Math.min(...train.mean.map((m, i) => m - train.std[i]), ...validation.mean.map((m, i) => m - validation.std[i]));
-const axisMin = Math.floor(lowest * 20) / 20;
+const axisMin = Math.floor(lowest * 20 + 0.1) / 20;
 const axisMax = Math.min(1, Math.ceil(Math.max(...train.mean.map((m, i) => m + train.std[i])) * 20) / 20);
 
 // --- Init -------------------------------------------------------------------
@@ -77,8 +77,8 @@ const validationColor = t.palette[1]; // lavender — second categorical series
 // trick: an invisible line at (mean - std), then a filled band of height
 // (2 * std) stacked on top of it, so the visible area spans mean ± std.
 function confidenceBand(name, mean, std, color) {
-  const lowerBound = mean.map((m, i) => m - std[i]);
-  const bandHeight = mean.map((_, i) => 2 * std[i]);
+  const lowerBound = mean.map((m, i) => [sizes[i], m - std[i]]);
+  const bandHeight = mean.map((_, i) => [sizes[i], 2 * std[i]]);
   return [
     {
       name: `${name} lower bound`,
@@ -122,8 +122,10 @@ chart.setOption({
   tooltip: { trigger: "axis" },
   grid: { left: 100, right: 60, top: 130, bottom: 90 },
   xAxis: {
-    type: "category",
-    data: sizes,
+    type: "value",
+    min: 0,
+    max: Math.ceil(Math.max(...sizes) / 400) * 400,
+    interval: 400,
     name: TRAIN_SIZES,
     nameLocation: "middle",
     nameGap: 40,
@@ -149,7 +151,7 @@ chart.setOption({
     {
       name: TRAIN_SCORES,
       type: "line",
-      data: train.mean,
+      data: train.mean.map((m, i) => [sizes[i], m]),
       symbol: "circle",
       symbolSize: 10,
       lineStyle: { width: 3.5, color: trainColor },
@@ -159,7 +161,7 @@ chart.setOption({
     {
       name: VALIDATION_SCORES,
       type: "line",
-      data: validation.mean,
+      data: validation.mean.map((m, i) => [sizes[i], m]),
       symbol: "circle",
       symbolSize: 10,
       lineStyle: { width: 3.5, color: validationColor },

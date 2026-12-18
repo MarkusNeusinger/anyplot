@@ -2,9 +2,9 @@ library: echarts
 language: javascript
 specification_id: learning-curve-basic
 created: '2026-09-05T06:18:54Z'
-updated: '2026-12-18T22:45:08Z'
+updated: '2026-12-18T22:52:19Z'
 generated_by: claude-sonnet
-workflow_run: 50403284739
+workflow_run: 50404447484
 issue: 2275
 language_version: 22.24.0
 library_version: 6.1.0
@@ -12,48 +12,36 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/learning-
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/learning-curve-basic/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/learning-curve-basic/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/learning-curve-basic/javascript/echarts/plot-dark.html
-quality_score: 81
+quality_score: 82
 review:
   strengths:
   - Both curves pass straight through the per-size fold means (no smoothing), computed
-    in the plot code from one flat row-per-size-and-fold table, so the Data block
-    can be swapped for real cross-validation output
-  - '±1 std bands built with ECharts'' stacked-area idiom (an invisible lower-bound
-    series plus a stacked band of height 2·std), at 0.15 opacity: the overlapping
-    green and lavender bands near 2000–3200 both stay readable in both themes'
-  - 'Imprint brand green #009E73 for training and lavender #C475FD for validation,
-    identical across themes, with chrome threaded through ink, inkSoft and grid tokens'
-  - Y-axis limits are derived from the data (lowest mean−std floored to 0.05, upper
-    bound capped at 1) instead of being typed in
-  - The legend lists only the two score series; the helper band series are left out
-    of the legend and are silent
+    from one flat row-per-size-and-fold table, so the Data block can be swapped for
+    real cross-validation output
+  - Numeric value x axis with [size, mean] points places the uneven training sizes
+    (200, 400, 800, 1200…) at their true spacing, so the early slope of each curve
+    reads correctly
+  - ±1 std bands built with ECharts' stacked-area idiom (invisible lower bound plus
+    stacked band of height 2·std) at 0.15 opacity; overlapping green and lavender
+    bands stay readable in both themes
+  - 'Imprint #009E73 for training and #C475FD for validation, identical across themes,
+    chrome threaded through ink, inkSoft and grid tokens'
   - Axis-triggered tooltip gives a hover read-out of both curves in the HTML output
   weaknesses:
-  - 'SC-03 (both): the y axis starts at 0.65, but the lowest band edge is 0.70 (validation
-    at 200 samples), which leaves an empty strip of one tick interval (about 1/7 of
-    the plot height) under the data → the axis floor at or just below 0.70 (+0.05).
-    Likely cause: line 66 `Math.floor(lowest * 20) / 20`, where a lowest value of
-    0.6999… drops a whole 0.05 step; add a small epsilon or pad by a fraction of the
-    range.'
-  - 'SC-03 (both): the numeric training sizes are placed on a category axis, so 200→400
-    is drawn as wide as 400→800 and 800→1200, which flattens the slope of the first
-    segment and misstates the spacing of the sizes → a value axis (`xAxis.type: "value"`
-    with `[size, mean]` points and the bands built on the same x values). Likely cause:
-    line 125 `type: "category"` with `data: sizes`.'
-  - 'Suggestion: a brief explanation of the band (for example ''±1 std across 10 folds'')
-    in the legend or the axis name would tell readers what the shading means without
-    reading the code.'
+  - 'Suggestion: the y floor''s +0.1 epsilon (line 66) lets the validation band''s
+    lower edge at 200 samples (0.6994) sit a hair below the 0.70 axis floor; a smaller
+    epsilon would keep the full band inside the axis.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white, around #FAF8F1, the correct light surface; 3200×1800 landscape.
-      Chrome: The bold title "learning-curve-basic · javascript · echarts · anyplot.ai" is dark ink, centered, and spans about 35 % of the width. The legend ("Training score" and "Validation score", line and circle glyphs in the series colors) sits centered below it. The y-axis name "Accuracy" is top-left, with ticks from 0.65 to 1 in 0.05 steps. The x-axis name "Training Set Size (samples)" is centered below the category ticks 200…3200. There is a subtle gray horizontal grid, the bottom axis line is drawn in inkSoft, and there is no vertical axis line. All text is dark and legible.
-      Data: The training curve is brand green #009E73 (3.5 px line, 10 px circles), easing from 0.969 to 0.926. The validation curve is lavender #C475FD, rising from 0.765 to 0.911. Each has a translucent ±1 std band: the green band is narrow, while the lavender band is wide at 200 samples (0.70–0.83) and narrows with size. Where the bands overlap at 2000–3200 the mix reads as blue-gray, and both lines stay visible. There is no annotation, reference line or callout. The strip from 0.65 to 0.70 is empty.
+      Background: warm off-white #FAF8F1; 3200x1800 landscape.
+      Chrome: bold dark title "learning-curve-basic · javascript · echarts · anyplot.ai" centered; legend "Training score" / "Validation score" centered below it; y-axis name "Accuracy" top-left with ticks 0.7-1 in 0.05 steps; x-axis "Training Set Size (samples)" on a numeric axis 0-3,200 in steps of 400; subtle gray horizontal grid; inkSoft left and bottom axis lines. All text dark and legible.
+      Data: training curve brand green #009E73 (3.5 px line, 10 px markers) easing 0.969 -> 0.926; validation lavender #C475FD rising 0.765 -> 0.911; translucent ±1 std bands, the lavender one wide at 200 samples (about 0.70-0.83) and narrowing; bands overlap at 2000-3200 as blue-gray with both lines visible. Points sit at true x spacing (200 and 400 close together, then 400-step intervals). No annotations or reference lines.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black, around #1A1A17, the correct dark surface.
-      Chrome: The title and legend text flip to light ink. The axis names and tick labels are light gray (inkSoft), the grid lines are subtle dark gray, and the bottom axis line is light. Nothing is dark-on-dark, and all text is readable.
-      Data: Green #009E73 and lavender #C475FD are identical to the light render. The bands read as dark green and dark purple tints over the near-black page, and the overlap region near 2000–3200 is still distinguishable, with both lines on top. The layout is identical to the light render.
+      Background: warm near-black #1A1A17.
+      Chrome: title and legend text light ink, axis names and ticks light gray, grid subtle dark gray, axis lines light. No dark-on-dark text.
+      Data: green and lavender identical to the light render; bands read as dark green and dark purple tints, overlap still distinguishable, lines on top. Layout identical.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -65,50 +53,47 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All sizes are set explicitly at the library-prompt references (title
-          22, legend and axis names 16, ticks 14) and are readable in both themes
+        comment: Explicit sizes (title 22, legend and axis names 16, ticks 14); all
+          text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; the overlapping bands are translucent and expected
-          (C6)
+        comment: No text collisions; the translucent band overlap at 2000-3200 is
+          expected (C6)
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 3.5 px lines and 10 px markers suit 9 sizes; the legend glyphs match
+        comment: 3.5 px lines and 10 px markers suit 9 sizes; legend glyphs match
           the marks in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green and lavender differ in hue and lightness, so they are CVD-safe;
-          the band overlap stays readable
+        comment: Green and lavender differ in hue and lightness; CVD-safe
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: The canvas gate passed; the plot area fills the canvas with balanced
-          margins
+        comment: Canvas gate passed; plot area fills the canvas with balanced margins
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Training Set Size (samples)'' and ''Accuracy'' (a dimensionless
-          metric) are descriptive'
+        comment: '''Training Set Size (samples)'' and ''Accuracy'' are descriptive'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73 and second #C475FD (Imprint), identical across
-          themes, with theme-correct chrome'
+        comment: 'Imprint #009E73 first, #C475FD second, identical across themes;
+          theme-correct chrome'
     design_excellence:
       score: 8
       max: 20
@@ -118,21 +103,21 @@ review:
         score: 4
         max: 8
         passed: true
-        comment: The style-guide baseline, nothing decided beyond it
+        comment: The style-guide baseline, nothing beyond it
       - id: DE-02
         name: Visual Refinement
         score: 2
         max: 6
         passed: true
-        comment: The spine and grid rules are met, nothing beyond them
+        comment: The spine and grid rules met, nothing beyond
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: true
-        comment: Data is displayed, with no hierarchy chosen beyond the Notes
+        comment: Data displayed, no hierarchy chosen beyond the Notes
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -140,28 +125,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Learning curve with only the two curves, their bands and the legend;
-          no additions (C5)
+        comment: Two curves, their bands and the legend only; no additions (C5)
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'C1 means per size and unsmoothed, C2 translucent ±1 std bands, C3
-          legend, C4 sample-size x axis and Accuracy y axis: all present'
+        comment: 'C1 unsmoothed fold means, C2 translucent ±1 std bands, C3 legend,
+          C4 sample-size x axis and Accuracy y axis: all present'
       - id: SC-03
         name: Data Mapping
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: The y floor at 0.65 leaves an empty 0.65–0.70 strip, and the category
-          x axis spaces 200/400/800 evenly (defect lines)
+        passed: true
+        comment: Numeric value x axis spaces 200/400/800… proportionally; y axis 0.70-1.00
+          fitted to the data
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title format; the legend entries match the series
+        comment: Mandated title; legend entries match the two score series, band helpers
+          excluded
     data_quality:
       score: 15
       max: 15
@@ -171,23 +156,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Training falls while validation rises, the gap narrows, and the bands
-          are wider at small sizes
+        comment: Training falls, validation rises, gap narrows, bands wider at small
+          sizes
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: '10-fold CV of a random-forest churn classifier: a real, neutral
-          ML scenario'
+        comment: '10-fold CV of a random-forest churn classifier: real, neutral'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: train mean at 3200 is 0.926, matching 0.975−0.05(1−e^−3.56)
-          at line 38; validation at 3200 reads 0.911 against a model value of 0.913;
-          all scores stay within [0, 1] with train > validation'
+        comment: 'Checked by running the data block: train mean at 3200 = 0.926, validation
+          0.912, validation at 200 = 0.765 ± 0.066; all scores in [0, 1], train >
+          validation'
     code_quality:
       score: 10
       max: 10
@@ -197,28 +181,26 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top to bottom; the LCG lives in the Data-block IIFE, and meanAndStd
-          (math) and confidenceBand (one band step reused for two series) are short
-          helpers above their use
+        comment: Top to bottom; LCG in the Data block, meanAndStd and confidenceBand
+          are short helpers above their use
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fixed-seed LCG (seed 42)
+        comment: Seeded LCG (42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports; uses the echarts global
+        comment: No imports; echarts global
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: ECharts has no mean/std transform for this, so the short hand computation
-          is fine; no dead code
+        comment: Short mean/std computation; no dead code
       - id: CQ-05
         name: Output & API
         score: 1
@@ -234,8 +216,7 @@ review:
         score: 3
         max: 5
         passed: true
-        comment: Correct series/option usage; the stacked-band trick is the way any
-          ECharts version draws the required bands
+        comment: Correct series/option usage with stacked-area bands; default
       - id: LM-02
         name: Distinctive Features
         score: 1
@@ -245,7 +226,7 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-567e6a01f7
-  rendered_at: '2026-12-18T22:41:01Z'
+  rendered_at: '2026-12-18T22:49:16Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -258,3 +239,4 @@ impl_tags:
   dataprep: []
   styling:
   - alpha-blending
+  - grid-styling
