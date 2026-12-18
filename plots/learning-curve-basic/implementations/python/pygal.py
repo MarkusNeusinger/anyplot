@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 learning-curve-basic: Model Learning Curve
 Library: pygal 3.1.3 | Python 3.14.10
 Quality: 80/100 | Updated: 2026-11-20
@@ -45,36 +45,28 @@ df = pd.DataFrame(
 # Plot: mean and ±1 std across folds at every training size
 stats = df.groupby(TRAIN_SIZE, sort=True)[[TRAIN_SCORE, VALIDATION_SCORE]].agg(["mean", "std"])
 x_values = stats.index.tolist()
-
-
-def series(column, offset=0.0):
-    """(x, y) points of a column's mean, shifted by `offset` standard deviations."""
-    y = stats[(column, "mean")] + offset * stats[(column, "std")]
-    return list(zip(x_values, y.round(4).tolist(), strict=True))
-
+means = {col: stats[(col, "mean")] for col in (TRAIN_SCORE, VALIDATION_SCORE)}
+spreads = {col: stats[(col, "std")] for col in (TRAIN_SCORE, VALIDATION_SCORE)}
 
 low = min(df[TRAIN_SCORE].min(), df[VALIDATION_SCORE].min())
 high = max(df[TRAIN_SCORE].max(), df[VALIDATION_SCORE].max())
 pad = (high - low) * 0.08
 x_pad = (max(x_values) - min(x_values)) * 0.06
 
-# Series order: two mean curves, then four dashed ±1 std bounds in their curve's color
+# Series order: two ±1 std bands (translucent fill), then the two mean curves on top
 custom_style = Style(
     background=PAGE_BG,
     plot_background=PAGE_BG,
     foreground=INK,
     foreground_strong=INK,
     foreground_subtle=INK_MUTED,
-    colors=(
-        IMPRINT_PALETTE[0],
-        IMPRINT_PALETTE[1],
-        IMPRINT_PALETTE[0],
-        IMPRINT_PALETTE[0],
-        IMPRINT_PALETTE[1],
-        IMPRINT_PALETTE[1],
-    ),
+    guide_stroke_color=INK_MUTED,
+    major_guide_stroke_color=INK_MUTED,
+    colors=(IMPRINT_PALETTE[0], IMPRINT_PALETTE[1], IMPRINT_PALETTE[0], IMPRINT_PALETTE[1]),
+    opacity=0.28,
+    opacity_hover=0.4,
     title_font_size=60,
-    label_font_size=52,
+    label_font_size=44,
     major_label_font_size=44,
     legend_font_size=44,
     value_font_size=36,
@@ -93,20 +85,32 @@ chart = pygal.XY(
     show_x_guides=False,
     show_y_guides=True,
     legend_at_bottom=True,
-    range=(low - pad, min(high + pad, 1.02)),
+    legend_box_size=36,
+    truncate_legend=-1,
+    legend_at_bottom_columns=2,
+    range=(low - pad, high + pad),
     xrange=(min(x_values) - x_pad, max(x_values) + x_pad),
     x_labels=x_values,
     margin=50,
+    margin_bottom=30,
+    value_formatter=lambda v: f"{v:.2f}",
 )
 
-chart.add(TRAIN_SCORE, series(TRAIN_SCORE), stroke_style={"width": 7})
-chart.add(VALIDATION_SCORE, series(VALIDATION_SCORE), stroke_style={"width": 7})
-
-# Variability across folds: ±1 std bounds, dashed, no legend entry
-bound_style = {"width": 3, "dasharray": "14, 8"}
+# Variability across folds: each band is one closed polygon (upper edge, then lower edge reversed), no legend entry
 for column in (TRAIN_SCORE, VALIDATION_SCORE):
-    for sign in (1, -1):
-        chart.add(None, series(column, sign), show_dots=False, stroke_style=bound_style)
+    upper = (means[column] + spreads[column]).round(4).tolist()
+    lower = (means[column] - spreads[column]).round(4).tolist()
+    polygon = list(zip(x_values, upper, strict=True)) + list(zip(x_values[::-1], lower[::-1], strict=True))
+    chart.add(
+        None,
+        polygon,
+        fill=True,
+        show_dots=False,
+        stroke_style={"width": 1, "dasharray": "0, 100000", "linecap": "butt"},
+    )
+
+for column in (TRAIN_SCORE, VALIDATION_SCORE):
+    chart.add(column, list(zip(x_values, means[column].round(4).tolist(), strict=True)), stroke_style={"width": 7})
 
 chart.render_to_file(f"plot-{THEME}.html")
 chart.render_to_png(f"plot-{THEME}.png")
