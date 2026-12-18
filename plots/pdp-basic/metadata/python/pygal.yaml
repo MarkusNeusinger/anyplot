@@ -2,57 +2,43 @@ library: pygal
 language: python
 specification_id: pdp-basic
 created: '2025-12-31T21:35:47Z'
-updated: '2026-11-22T00:36:45Z'
+updated: '2026-12-18T23:22:33Z'
 generated_by: claude-sonnet
-workflow_run: 44966928033
+workflow_run: 50408749046
 issue: 2922
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 3.1.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/pdp-basic/python/pygal/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/pdp-basic/python/pygal/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/pdp-basic/python/pygal/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/pdp-basic/python/pygal/plot-dark.html
-quality_score: 79
+quality_score: 82
 review:
   strengths:
-  - Partial dependence and ICE spread both come from sklearn.inspection.partial_dependence
-    on a fitted GradientBoostingRegressor, so the stepped tree-model curve is the
-    real model output on a 100-point grid
-  - Text sized at the pygal 3200x1800 references (title 66, ticks 44) and readable
-    in both themes; theme tokens threaded through one Style object
-  - 'Clear weight hierarchy: 8 px solid green PD line over 3 px dashed interval bounds'
-  - Per-series show_dots/stroke_style overrides keep the rug as dots-only and the
-    lines dot-free in one pygal.XY chart; interactive HTML tooltips in the detail
-    view
+  - House-price GradientBoostingRegressor with partial_dependence(kind='both') gives
+    the real stepped PD curve and the ICE spread for the band in one call
+  - 'One prominent 8 px #009E73 line over 80 grid values, with the band in one lighter
+    colour and one legend entry, so the average stays the strongest mark in both themes'
+  - Theme tokens threaded through one pygal Style, grid from INK_MUTED, tick labels
+    in one size; readable in both themes
+  - Interactive HTML output with pygal's native tooltips for inspecting grid values
   weaknesses:
-  - 'SC-02 (both): the 95% interval is drawn as two separate dashed lines in two hues
-    (purple upper, blue lower) with two legend entries, so it reads as two series
-    rather than one uncertainty band lighter than the PD line → draw both bounds in
-    one lighter colour as one interval element (or a filled band) with a single legend
-    entry. Likely cause: separate chart.add calls for CI upper and CI lower taking
-    palette positions 2 and 3.'
-  - 'SC-02 (both): the rug is drawn as round dots at a fixed y below the curves, not
-    as short ticks along the x axis → short vertical tick marks at the observed values.
-    Likely cause: the rug series uses dots (dots_size=7) instead of a tick-shaped
-    marker.'
-  - 'DQ-02 (both): the scenario is an abstract make_regression model with the x axis
-    ''Feature value (standardized)'' and an unitless ''Partial dependence'', which
-    reads as generic → a named model and feature with real units (e.g. predicted house
-    price vs. living area in m²). Likely cause: make_regression data and generic column
-    labels.'
-  - 'Suggestion: a lighter, finer grid on the x axis would let the stepped curve stand
-    out more.'
+  - 'Suggestion: a filled band (for example the muted token at low opacity) would
+    read more directly as uncertainty than a dashed outline with closing vertical
+    edges.'
+  - 'Suggestion: the dark band''s olive #6F7E20 reads as a different hue from the
+    green line; a tint of the line or the muted token would tie them together.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, 3200x1800, dotted grid on both axes, pygal zero axis lines.
-      Chrome: title 'pdp-basic · python · pygal · anyplot.ai' at top centre, y title 'Partial dependence', x title 'Feature value (standardized)', ticks -2.4..2.4 and -40..30, two-column legend at the bottom; all dark ink, all readable.
-      Data: solid green #009E73 stepped PD line (thickest), purple #C475FD dashed upper CI, blue #4467A3 dashed lower CI, ochre #BD8233 rug dots in a row below the curves spanning about -2.7..2.6.
+      Background: warm off-white #FAF8F1, dotted grid on both axes in a muted tone.
+      Chrome: title 'pdp-basic · python · pygal · anyplot.ai' top centre; y title 'Average predicted price (k$)', x title 'Living area (m²)'; x ticks 60..240, y ticks 200..1000, one size; legend at the bottom with 'Average predicted price (k$)' and 'Band: mean ± 1 SD across houses'. All dark ink, readable.
+      Data: solid #009E73 stepped PD line from about 52 to 246 m², rising from ~190 to ~1000 k$ with a jump at ~120 m²; the band as a lighter green (#66E2B2) dashed outline around it, closed by short vertical edges at both ends.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17, same layout.
-      Chrome: title, axis titles, ticks and legend in light ink, all readable; no dark-on-dark; grid faint but visible.
-      Data: identical colours to the light render; green line and ochre rug clearly visible, blue lower bound darker but visible.
+      Background: warm near-black #1A1A17; grid muted and visible.
+      Chrome: title, axis titles, ticks and legend in light ink, all readable; no dark-on-dark.
+      Data: same #009E73 PD line; the band outline switches to the softer olive #6F7E20 on the dark page, still behind the line in visual weight.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -64,49 +50,48 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 66, axis titles 56, ticks and legend 44 on 3200x1800, at the
-          pygal reference sizes; readable in both themes
+        comment: Title 66, axis titles and ticks/legend 44 on 3200x1800 (pygal references);
+          tick labels one size on both axes; readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; legend below the axis title, rug clear of the
-          curves
+        comment: No text collisions; legend sits clear below the x-axis title
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: PD line 8 px is the strongest mark, CI bounds 3 px dashed, rug dots
-          7 px visible in both themes; legend squares visible
+        comment: 8 px PD line is the strongest mark; 4 px dashed band outline lighter
+          in both themes; legend swatches visible
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green/purple/blue/ochre distinct under CVD; dashed vs solid adds
-          a second channel
+        comment: Single hue family plus solid vs dashed as a second channel; good
+          contrast on both pages
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canonical 3200x1800 canvas, balanced margins, title ~50% width
+        comment: Curve fills the plot width (x fitted to the 5-95 % grid); balanced
+          margins on the canonical canvas
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Feature value (standardized)'' and ''Partial dependence'' read
-          for a person'
+        comment: '''Living area (m²)'' and ''Average predicted price (k$)'' with units'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73, Imprint order, #FAF8F1/#1A1A17 backgrounds,
-          theme-adaptive chrome'
+        comment: 'PD line #009E73; #FAF8F1 / #1A1A17 pages; grid from INK_MUTED in
+          both themes; theme-adaptive chrome'
     design_excellence:
       score: 8
       max: 20
@@ -116,8 +101,8 @@ review:
         score: 4
         max: 8
         passed: false
-        comment: 'Style-guide baseline: Style tokens, Imprint palette, explicit sizes;
-          nothing beyond'
+        comment: 'Style-guide baseline: theme tokens, explicit sizes; nothing beyond
+          it'
       - id: DE-02
         name: Visual Refinement
         score: 2
@@ -130,9 +115,9 @@ review:
         score: 2
         max: 6
         passed: false
-        comment: Hierarchy is line weight only, which C2 already asks for
+        comment: Line weight hierarchy only, which C2 already asks for
     spec_compliance:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -140,31 +125,32 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Partial dependence line over the grid with uncertainty and rug; no
-          extra layers
+        comment: One PD line over the grid with its band; no rug, ICE, reference lines
+          or callouts
       - id: SC-02
         name: Required Features
-        score: 2
+        score: 4
         max: 4
-        passed: false
-        comment: 'C2 partly missed: the interval is two differently coloured dashed
-          lines, not one lighter band element; C4 partly missed: rug drawn as dots,
-          not short ticks (defect lines)'
+        passed: true
+        comment: C1 one prominent unsmoothed line over 80 grid values; C2 band in
+          one lighter colour, one legend entry, average stays strongest; C3 y axis
+          reads as average predicted price
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Grid values on x, average prediction on y, unsmoothed; rug at the
-          observed values
+        comment: Grid values on x, average prediction on y at their values; axes fitted
+          to the data
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title 'pdp-basic · python · pygal · anyplot.ai'; legend entries readable
+        comment: Title 'pdp-basic · python · pygal · anyplot.ai'; legend names the
+          line and the band (mean ± 1 SD across houses)
     data_quality:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -172,21 +158,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows the PD curve, a CI and the training-value distribution
+        comment: Shows the PD curve with tree steps, a jump near 120 m² and a band
+          changing width
       - id: DQ-02
         name: Realistic Context
-        score: 3
+        score: 5
         max: 5
-        passed: false
-        comment: make_regression with 'Feature value (standardized)' is a generic,
-          abstract scenario (defect line)
+        passed: true
+        comment: Gradient boosting house-price model, living area in m²; plausible
+          and neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 100 grid points from sklearn partial_dependence; values fall out
-          of the model, no Check values in the spec
+        comment: Predictions ~190-1000 k$ for 52-246 m² plausible; values fall out
+          of sklearn partial_dependence; the spec has no Check values
     code_quality:
       score: 10
       max: 10
@@ -196,13 +183,13 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear script with Data and Plot blocks; no functions
+        comment: 'Linear script: imports, tokens, data, plot, save; no functions'
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42) and random_state=42
+        comment: default_rng(42) and random_state=42
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -214,44 +201,44 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Uses sklearn partial_dependence for both average and ICE; no hand-roll
+        comment: partial_dependence(kind='both') gives average and ICE spread in one
+          call; band as one closed outline series
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and .html; current pygal 3 API
+        comment: Saves plot-{THEME}.png and .html with the pygal 3 API
     library_mastery:
-      score: 5
+      score: 4
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 3
         max: 5
         passed: false
-        comment: pygal.XY with per-series show_dots/stroke_style overrides and a theme
-          Style object
+        comment: pygal.XY with a theme Style and per-series stroke_style/show_dots;
+          the default
       - id: LM-02
         name: Distinctive Features
         score: 1
         max: 5
         passed: false
-        comment: Nothing beyond what the library prompt mandates (interactive HTML
-          is mandated)
+        comment: Nothing beyond what the library prompt mandates
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-7035e69ce9.aqr-b7df133281.sg-90127758e8.lib-9afec7eaef
-  rendered_at: '2026-11-22T00:32:57Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-1cb5b1110b
+  rendered_at: '2026-12-18T23:18:37Z'
 impl_tags:
   dependencies:
-  - sklearn
+  - scikit-learn
   techniques:
-  - layer-composition
+  - confidence-band
   - html-export
-  - hover-tooltips
   patterns:
   - data-generation
   dataprep:
-  - regression
-  styling: []
+  - partial-dependence
+  styling:
+  - theme-adaptive

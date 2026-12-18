@@ -1,7 +1,7 @@
 """ anyplot.ai
 pdp-basic: Partial Dependence Plot
 Library: bokeh 3.10.2 | Python 3.14.11
-Quality: 81/100 | Updated: 2026-12-18
+Quality: 83/100 | Updated: 2026-12-18
 """
 
 import os
@@ -35,16 +35,20 @@ CI_LOW, CI_HIGH = 10, 90  # percentiles of the ICE curves that bound the band
 GRID_POINTS = 100
 
 # Columns: set these to your table's column names
-FEATURE = "Feature X₀ value"  # role: feature_values
-PD = "Partial dependence (centered, predicted units)"  # role: partial_dependence
+FEATURE = "Living area (m²)"  # role: feature_values
+PD = "Partial dependence on price (k€, centered)"  # role: partial_dependence
 LOWER = "Lower bound (10th percentile)"  # role: ci_lower
 UPPER = "Upper bound (90th percentile)"  # role: ci_upper
+OTHERS = ["Plot size (m²)", "Building age (years)", "Distance to center (km)", "Energy rating"]
 
 # Data: replace this block with your own table, for example df = pd.read_csv("pdp.csv")
+# A house-price model: Friedman #1 inputs are rescaled to living area (40-200 m²) and price (k€)
 X, y = make_friedman1(n_samples=500, n_features=5, noise=0.5, random_state=42)
-train = pd.DataFrame(X, columns=["X₀", "X₁", "X₂", "X₃", "X₄"])
-model = GradientBoostingRegressor(n_estimators=100, max_depth=4, random_state=42).fit(train, y)
-results = partial_dependence(model, train, features=["X₀"], kind="both", grid_resolution=GRID_POINTS)
+train = pd.DataFrame(X, columns=[FEATURE, *OTHERS])
+train[FEATURE] = 40 + 160 * train[FEATURE]
+price = 120 + 12 * y
+model = GradientBoostingRegressor(n_estimators=100, max_depth=4, random_state=42).fit(train, price)
+results = partial_dependence(model, train, features=[FEATURE], kind="both", grid_resolution=GRID_POINTS)
 ice = results["individual"][0]
 average = results["average"][0]
 center = average.mean()
@@ -113,7 +117,7 @@ p.xgrid.grid_line_dash = "dashed"
 p.ygrid.grid_line_dash = "dashed"
 
 p.legend.location = "bottom_right"
-p.legend.label_text_font_size = "30pt"
+p.legend.label_text_font_size = "34pt"
 p.legend.label_text_color = INK_SOFT
 p.legend.background_fill_color = ELEVATED_BG
 p.legend.background_fill_alpha = 0.9
