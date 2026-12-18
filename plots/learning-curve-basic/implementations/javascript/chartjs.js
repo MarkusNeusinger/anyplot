@@ -1,7 +1,7 @@
 // anyplot.ai
 // learning-curve-basic: Model Learning Curve
 // Library: chartjs 4.6.1 | JavaScript 22.24.0
-// Quality: 83/100 | Updated: 2026-12-18
+// Quality: pending | Updated: 2026-12-18
 
 //# anyplot-orientation: landscape
 const t = window.ANYPLOT_TOKENS;
