@@ -1,59 +1,70 @@
 # anyplot.ai
 # learning-curve-basic: Model Learning Curve
-# Library: makie 0.21.9 | Julia 1.11.9
-# Quality: 84/100 | Created: 2026-09-05
+# Library: makie 0.24.16 | Julia 1.13.5
+# Quality: 83/100 | Updated: 2026-12-18
 
 using CairoMakie
 using Colors
+using DataFrames
 using Random
 using Statistics
 
-Random.seed!(42)
-
-# --- Theme tokens -----------------------------------------------------------
+# Theme tokens
 const THEME    = get(ENV, "ANYPLOT_THEME", "light")
 const PAGE_BG  = THEME == "light" ? colorant"#FAF8F1" : colorant"#1A1A17"
 const INK      = THEME == "light" ? colorant"#1A1A17" : colorant"#F0EFE8"
 const INK_SOFT = THEME == "light" ? colorant"#4A4A44" : colorant"#B8B7B0"
+# Imprint palette
 const IMPRINT_PALETTE = [
     colorant"#009E73", colorant"#C475FD", colorant"#4467A3", colorant"#BD8233",
     colorant"#AE3030", colorant"#2ABCCD", colorant"#954477", colorant"#99B314",
 ]
-const TRAIN_COLOR = IMPRINT_PALETTE[1]  # brand green — always first series
-const VAL_COLOR   = IMPRINT_PALETTE[2]  # lavender — second series
 
-# --- Data ---------------------------------------------------------------
-# Digit classifier learning curve: accuracy vs training set size, across
-# 8 cross-validation folds. Training accuracy starts near-perfect and eases
-# down as the model sees more (harder) examples; validation accuracy starts
-# low (underfit on tiny samples) and climbs toward the training curve as
-# more data narrows the generalization gap — the classic bias/variance
-# diagnostic shape.
+# Columns: set these to your table's column names
+const TRAIN_SIZE = "Training Set Size"      # role: train_sizes
+const FOLD = "Fold"                         # role: fold
+const TRAIN_SCORE = "Training score"        # role: train_scores
+const VALIDATION_SCORE = "Validation score" # role: validation_scores
+
+# Data: replace this block with your own table, for example df = CSV.read("learning_curve.csv", DataFrame)
+# Digit classifier learning curve: one row per training size and cross-validation
+# fold. Training accuracy starts near-perfect and eases down as the model sees
+# more examples; validation accuracy starts low and climbs toward it.
+Random.seed!(42)
 n_folds = 8
 train_sizes = [80, 160, 240, 360, 480, 640, 800, 1000, 1250, 1500]
-n_sizes = length(train_sizes)
-
 train_mean_target = 0.995 .- 0.055 .* (1 .- exp.(-train_sizes ./ 900))
 val_mean_target = 0.965 .- 0.28 .* exp.(-train_sizes ./ 500)
-
 train_std_target = 0.05 .* exp.(-train_sizes ./ 500) .+ 0.004
 val_std_target = 0.09 .* exp.(-train_sizes ./ 600) .+ 0.008
 
-train_scores = Matrix{Float64}(undef, n_folds, n_sizes)
-validation_scores = Matrix{Float64}(undef, n_folds, n_sizes)
-for j in 1:n_sizes
-    train_scores[:, j] = clamp.(train_mean_target[j] .+ train_std_target[j] .* randn(n_folds), 0.0, 1.0)
-    validation_scores[:, j] = clamp.(val_mean_target[j] .+ val_std_target[j] .* randn(n_folds), 0.0, 1.0)
+train_scores = Float64[]
+validation_scores = Float64[]
+for j in eachindex(train_sizes)
+    append!(train_scores, clamp.(train_mean_target[j] .+ train_std_target[j] .* randn(n_folds), 0.0, 1.0))
+    append!(validation_scores, clamp.(val_mean_target[j] .+ val_std_target[j] .* randn(n_folds), 0.0, 1.0))
 end
+df = DataFrame(
+    TRAIN_SIZE => repeat(train_sizes; inner = n_folds),
+    FOLD => repeat(1:n_folds, length(train_sizes)),
+    TRAIN_SCORE => train_scores,
+    VALIDATION_SCORE => validation_scores,
+)
 
-train_mean = vec(mean(train_scores; dims = 1))
-train_std = vec(std(train_scores; dims = 1))
-val_mean = vec(mean(validation_scores; dims = 1))
-val_std = vec(std(validation_scores; dims = 1))
+# Plot: reads only df and the constants above
+curves = combine(
+    groupby(df, TRAIN_SIZE; sort = true),
+    TRAIN_SCORE => (v -> mean(skipmissing(v))) => "train_mean",
+    TRAIN_SCORE => (v -> std(skipmissing(v))) => "train_std",
+    VALIDATION_SCORE => (v -> mean(skipmissing(v))) => "val_mean",
+    VALIDATION_SCORE => (v -> std(skipmissing(v))) => "val_std",
+)
+sizes = curves[!, TRAIN_SIZE]
+train_mean, train_std = Float64.(coalesce.(curves.train_mean, NaN)), Float64.(coalesce.(curves.train_std, 0.0))
+val_mean, val_std = Float64.(coalesce.(curves.val_mean, NaN)), Float64.(coalesce.(curves.val_std, 0.0))
 
-# --- Plot -----------------------------------------------------------------
 fig = Figure(
-    resolution      = (1600, 900),
+    size            = (1600, 900),
     fontsize        = 14,
     backgroundcolor = PAGE_BG,
 )
@@ -63,7 +74,7 @@ ax = Axis(
     title              = "learning-curve-basic · julia · makie · anyplot.ai",
     titlesize          = 20,
     titlecolor         = INK,
-    xlabel             = "Training Set Size",
+    xlabel             = TRAIN_SIZE,
     ylabel             = "Accuracy",
     xlabelsize         = 14,
     ylabelsize         = 14,
@@ -78,38 +89,31 @@ ax = Axis(
     backgroundcolor    = PAGE_BG,
     leftspinecolor     = INK_SOFT,
     bottomspinecolor   = INK_SOFT,
-    topspinevisible     = false,
-    rightspinevisible   = false,
+    topspinevisible    = false,
+    rightspinevisible  = false,
     ygridcolor         = RGBAf(INK.r, INK.g, INK.b, 0.15),
     xgridvisible       = false,
     yminorgridvisible  = false,
 )
 
-band!(ax, train_sizes, train_mean .- train_std, train_mean .+ train_std;
-      color = (TRAIN_COLOR, 0.18))
-band!(ax, train_sizes, val_mean .- val_std, val_mean .+ val_std;
-      color = (VAL_COLOR, 0.18))
+train_color = IMPRINT_PALETTE[1]
+val_color = IMPRINT_PALETTE[2]
 
-lines!(ax, train_sizes, train_mean; color = TRAIN_COLOR, linewidth = 3, label = "Training score")
-scatter!(ax, train_sizes, train_mean; color = TRAIN_COLOR, markersize = 11, strokewidth = 1.5, strokecolor = PAGE_BG)
+band!(ax, sizes, train_mean .- train_std, train_mean .+ train_std; color = (train_color, 0.18))
+band!(ax, sizes, val_mean .- val_std, val_mean .+ val_std; color = (val_color, 0.18))
 
-lines!(ax, train_sizes, val_mean; color = VAL_COLOR, linewidth = 3, label = "Validation score")
-scatter!(ax, train_sizes, val_mean; color = VAL_COLOR, markersize = 11, strokewidth = 1.5, strokecolor = PAGE_BG)
+lines!(ax, sizes, train_mean; color = train_color, linewidth = 3, label = TRAIN_SCORE)
+scatter!(ax, sizes, train_mean; color = train_color, markersize = 13, strokewidth = 1.5, strokecolor = PAGE_BG)
 
-ylims!(ax, 0.6, 1.02)
+lines!(ax, sizes, val_mean; color = val_color, linewidth = 3, label = VALIDATION_SCORE)
+scatter!(ax, sizes, val_mean; color = val_color, markersize = 13, strokewidth = 1.5, strokecolor = PAGE_BG)
 
-# --- Insight annotation: highlight where the bias/variance gap narrows ----
-gap = train_mean .- val_mean
-converge_idx = findfirst(<=(0.05), gap)
-x_converge = converge_idx === nothing ? train_sizes[end] : train_sizes[converge_idx]
-x_max = train_sizes[end]
-
-vspan!(ax, x_converge, x_max; color = RGBAf(INK.r, INK.g, INK.b, 0.05))
-vlines!(ax, [x_converge]; color = INK_SOFT, linestyle = :dash, linewidth = 1, ymax = 0.85)
-text!(ax, (x_converge + x_max) / 2, 1.0; text = "Diminishing returns",
-      color = INK_SOFT, fontsize = 12, align = (:center, :top))
+lo = min(minimum(val_mean .- val_std), minimum(train_mean .- train_std))
+hi = max(maximum(val_mean .+ val_std), maximum(train_mean .+ train_std))
+pad = (hi - lo) * 0.05
+ylims!(ax, lo - pad, hi + pad)
 
 axislegend(ax; position = :rb, labelcolor = INK_SOFT, framevisible = false, labelsize = 12)
 
-# --- Save -------------------------------------------------------------------
+# Save
 save("plot-$(THEME).png", fig; px_per_unit = 2)
