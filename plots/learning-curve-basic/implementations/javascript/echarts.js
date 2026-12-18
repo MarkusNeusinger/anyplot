@@ -1,7 +1,7 @@
 // anyplot.ai
 // learning-curve-basic: Model Learning Curve
 // Library: echarts 6.1.0 | JavaScript 22.24.0
-// Quality: 81/100 | Updated: 2026-12-18
+// Quality: pending | Updated: 2026-12-18
 
 const t = window.ANYPLOT_TOKENS;
 
