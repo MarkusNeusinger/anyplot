@@ -12,40 +12,36 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/qrcode-ba
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/qrcode-basic/julia/makie/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 94
+quality_score: 84
 review:
   strengths:
-  - 'Technically flawless QR code implementation with all ISO-mandated features: quiet
-    zone (4 modules per ISO/IEC 18004), finder patterns in three corners, medium error
-    correction (15%), and a proper QR encoding library (QRCoders.jl)'
-  - 'Smart dual-surface design: maintains scanner-reliable QR contrast (dark modules
-    on warm-white inner background) while correctly adapting all page chrome to both
-    light and dark themes'
-  - Informative xlabel repurposed as a caption line providing URL and error correction
-    context without cluttering the visualization
-  - Clean, minimal code with zero unnecessary complexity — linear structure, deterministic,
-    all imports used
+  - 'A correct QR symbol from a proper encoder: read back from the render, the format
+    information is level M, mask 6, the data decodes to https://anyplot.ai and all
+    Reed-Solomon syndromes are zero'
+  - 'Scanner-safe dual surface: the code stays near-black on a warm-white card in
+    both themes while title and caption take the theme''s ink'
+  - heatmap! with DataAspect(), yreversed and a pinned two-stop colormap shows the
+    module matrix at its true orientation with square modules
+  - 'Lean, linear code: one qrcode() call, an ISO 4-module quiet zone and the plot'
   weaknesses:
-  - 'DE-03 limited by format: QR code visualisations have a low ceiling for data storytelling;
-    the current title/caption approach is good but leaves little room for additional
-    visual hierarchy'
-  - 'LM-02: xlabel is repurposed as a caption — technically functional but not idiomatic
-    Makie layout; a Label(fig[2,1], ...; tellwidth=false) below the axis would be
-    more canonical'
+  - 'CQ-05 (code): line 8 `using QRCoders` cannot be loaded next to Makie 0.24 (QRCoders
+    caps ImageCore at 0.9), so the file stops at its imports and cannot be re-run
+    -> encode with the standard library and the installed packages (-1 unloadable
+    dependency). Likely cause: the dependency chosen before the Makie 0.24 pin.'
+  - 'Suggestion: set the caption with Label(fig[2, 1], ...) instead of repurposing
+    the x-axis label.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1) outer page surface — correct, not pure white
-      QR area: Elevated warm-white inner card (#FFFDF6) occupying ~70% of canvas centre
-      Chrome: Title "Encode URL as QR Code · qrcode-basic · julia · makie · anyplot.ai" in dark ink (#1A1A17) above the QR card; xlabel "Encodes: https://anyplot.ai · Error correction: M (15%)" in muted ink (#4A4A44) below
-      Data: QR modules rendered in near-black (#1A1A17) on warm-white inner background; high contrast; finder patterns clearly visible in three corners; quiet zone (4 modules) correctly applied
-      Legibility verdict: PASS — all text dark on light background, fully readable
+      Background: warm off-white #FAF8F1 page; the code sits on a slightly lighter warm-white card (#FFFDF6) that fills most of the 2400x2400 canvas
+      Chrome: bold title "qrcode-basic · julia · makie · anyplot.ai" in dark ink at the top (about 30 % of the width); soft-ink caption "Encodes: https://anyplot.ai · Error correction: M (15%)" below the card; no axes, ticks or grid
+      Data: a version 2 (25x25) QR symbol in near-black #1A1A17 modules with a 4-module quiet zone; three intact finder patterns (upper left, upper right, lower left), timing rows, alignment pattern near the lower right; single-color code, no categorical series
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17) outer page surface — correct, not pure black
-      QR area: Inner card retains warm-white (#FFFDF6) — intentional for scanner reliability
-      Chrome: Title in light ink (#F0EFE8) above QR card; xlabel in muted light (#B8B7B0) below — both readable against dark outer background
-      Data: QR module colors (dark #1A1A17 on warm-white #FFFDF6) identical to light render — only page chrome flipped
-      Legibility verdict: PASS — no dark-on-dark failures; title and xlabel both clearly visible on dark page background
+      Background: warm near-black #1A1A17 page; the same warm-white card holds the code (permitted by the spec)
+      Chrome: title in light ink #F0EFE8 and caption in #B8B7B0, both clearly readable; no dark-on-dark text
+      Data: module pattern and colors identical to the light render; only the page and text flipped
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
       score: 30
@@ -56,74 +52,71 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title, xlabel, and base fontsize all explicitly set; proportional
-          at 2400x2400 px; no tick labels needed
+        comment: Title 20, caption 15 and base 14 set explicitly; all text readable
+          in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Title above, xlabel below, QR matrix in centre — zero collisions
+        comment: 'Title above the tile, caption below, code in the middle: no collisions'
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: QR modules high-contrast, large, and crisp; quiet zone gives excellent
-          visual separation
+        comment: Modules about 68 px each at 2400 px, sharp and high-contrast
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Binary black-on-white QR code is maximum contrast and inherently
-          CVD-safe
+        comment: 'Binary near-black on warm white: maximum contrast, CVD-safe'
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square 2400x2400 optimal for symmetric QR code; QR fills ~70% of
-          canvas with balanced margins
+        comment: Square canvas for a square symbol; the tile fills most of the canvas,
+          margins hold only title and caption
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'xlabel repurposed as informative caption: URL and error correction
-          level clearly stated'
+        comment: 'N/A: no data axes (permitted by the spec); the caption names the
+          content and the error-correction level'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: Theme chrome correctly adapts (PAGE_BG, INK, INK_SOFT tokens); QR
-          binary colors are functionally mandated, not palette violations
+        comment: 'Page #FAF8F1 / #1A1A17 with theme-correct ink; the white code tile
+          in the dark theme is permitted by the spec'
     design_excellence:
-      score: 16
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: 'Strong design: elevated warm-white QR card within theme-adaptive
-          page surface creates visual hierarchy; thoughtful scanner-safe design choice'
+        comment: 'Beyond baseline: a bold title over a soft-ink caption that states
+          the encoded text and level, the code set on its own warm-white card'
       - id: DE-02
         name: Visual Refinement
-        score: 6
+        score: 3
         max: 6
         passed: true
-        comment: 'Perfect: all spines removed, no grid, no ticks, ISO-standard quiet
-          zone, generous whitespace'
+        comment: 'Beyond baseline: the card nearly spans the canvas with title and
+          caption bracketing it tightly, every axis decoration switched off'
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
         passed: true
-        comment: 'Good: descriptive title prefix, informative caption xlabel; format
-          has limited ceiling for additional storytelling'
+        comment: 'Default: the code is displayed; no hierarchy chosen beyond the spec'
     spec_compliance:
       score: 15
       max: 15
@@ -133,28 +126,26 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct: proper QR code with all mandatory structural components'
+        comment: A single QR code, no additions
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Quiet zone (4 modules ISO/IEC 18004), finder patterns, high contrast,
-          QRCoders.jl, error correction M
+        comment: Finders, quiet zone, black on white, level M, a proper encoder (QRCoders)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: URL correctly encoded; matrix transposed and y-reversed for correct
-          reading orientation
+        comment: Matrix transposed and y-reversed so the symbol reads in its true
+          orientation
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title uses optional descriptive prefix form; no legend required for
-          single-element visualisation
+        comment: Title 'qrcode-basic · julia · makie · anyplot.ai'; no legend needed
     data_quality:
       score: 15
       max: 15
@@ -164,23 +155,24 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Complete QR code with all required structural elements; quiet zone;
-          error correction demonstrated
+        comment: 'Complete symbol: finders, timing, alignment pattern, format information,
+          data and quiet zone'
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Encodes the real anyplot.ai URL — meaningful, neutral, directly relevant
+        comment: Encodes the real https://anyplot.ai URL
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: URL fits within QR version capacity at M error correction; physically
-          scannable result
+        comment: 'Checked by reading the module grid back from the render: format
+          bits = level M, mask 6 (valid BCH); byte mode, length 18, data ''https://anyplot.ai'';
+          all RS syndromes zero'
     code_quality:
-      score: 10
+      score: 9
       max: 10
       items:
       - id: CQ-01
@@ -188,52 +180,60 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Linear: imports -> tokens -> data -> plot -> save; no functions
-          or classes'
+        comment: 'Linear: imports, tokens, data, plot, save'
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: QR code generation is deterministic; no random seed required
+        comment: Deterministic
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: CairoMakie, Colors, QRCoders — all three are used
+        comment: CairoMakie, Colors, QRCoders all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean, well-structured with ISO-standard constants and clear intent
+        comment: 'Lean: one qrcode() call and a padded matrix'
       - id: CQ-05
         name: Output & API
-        score: 1
+        score: 0
         max: 1
-        passed: true
-        comment: Saves as plot-$(THEME).png; current CairoMakie API used
+        passed: false
+        comment: using QRCoders cannot be loaded with Makie 0.24, so the file stops
+          at its imports (defect line)
     library_mastery:
-      score: 8
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
+        score: 4
         max: 5
         passed: true
-        comment: heatmap! correct Makie primitive for matrix; DataAspect() enforces
-          1:1 pixel ratio; yreversed corrects orientation; two-stop colormap array
-          is idiomatic
+        comment: 'heatmap! on the module matrix with DataAspect(), yreversed and a
+          pinned two-stop colormap/colorrange: the idiomatic Makie matrix display'
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 1
         max: 5
         passed: true
-        comment: DataAspect(), yreversed, two-stop colormap array are Makie-specific;
-          could use Label API for caption instead of xlabel repurposing
+        comment: Nothing distinctive beyond the matrix display
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-f40e3d5f80
+  last_kept:
+    pr: 22655
+    code: regression
+    note: '#22655 was kept because the review found it worse than the live version
+      here: The code is no longer a correct encoding (C4): 5 of 16 error-correction
+      codewords are wrong and symbol column 0 holds no data bits; it still decodes
+      only by spending 5 of the 8 correctable codewords,. Keep these as the live version
+      has them.'
 impl_tags:
   dependencies:
   - qrcoders
