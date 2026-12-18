@@ -35,8 +35,8 @@ Random.seed!(42)
 sqft = collect(range(500.0, 4000.0, length = 80))
 raw_effect = 95.0 .* log.(sqft ./ 500.0)
 effect = raw_effect .- mean(raw_effect)
-# Prediction variability is tightest near 1,800 sqft and widens at the extremes
-band_width = 8.0 .+ 42.0 .* exp.(-((sqft .- 1800.0) .^ 2) ./ (2 * 900.0^2))
+# Prediction variability is tightest near 1,800 sqft, where most training homes sit, and widens at the extremes
+band_width = 8.0 .+ 42.0 .* (1.0 .- exp.(-((sqft .- 1800.0) .^ 2) ./ (2 * 900.0^2)))
 df = DataFrame(
     FEATURE => sqft,
     PDP     => effect,
@@ -81,8 +81,20 @@ ax = Axis(
 hlines!(ax, [0.0]; color = INK_SOFT, linewidth = 1.5, linestyle = :dash)
 
 x = coalesce.(df[!, FEATURE], NaN)
-band!(ax, x, coalesce.(df[!, LOWER], NaN), coalesce.(df[!, UPPER], NaN); color = (IMPRINT_PALETTE[1], 0.18))
-lines!(ax, x, coalesce.(df[!, PDP], NaN); color = IMPRINT_PALETTE[1], linewidth = 3.5)
+band!(ax, x, coalesce.(df[!, LOWER], NaN), coalesce.(df[!, UPPER], NaN); color = (IMPRINT_PALETTE[1], 0.18), label = "Variability band")
+lines!(ax, x, coalesce.(df[!, PDP], NaN); color = IMPRINT_PALETTE[1], linewidth = 3.5, label = "Partial dependence")
+
+axislegend(
+    ax;
+    position        = :lt,
+    labelsize       = 16,
+    labelcolor      = INK,
+    backgroundcolor = PAGE_BG,
+    framecolor      = INK_SOFT,
+    framewidth      = 1,
+    patchsize       = (32, 16),
+    padding         = (12, 12, 8, 8),
+)
 
 # --- Save -------------------------------------------------------------------
 save("plot-$(THEME).png", fig; px_per_unit = 2)
