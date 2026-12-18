@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 pdp-basic: Partial Dependence Plot
 Library: altair 6.3.0 | Python 3.14.11
 Quality: 81/100 | Updated: 2026-12-18
@@ -31,17 +31,18 @@ CI_UPPER = "95% CI upper"  # role: ci_upper
 # Data: replace this block with your own table, one row per grid value
 np.random.seed(42)
 X, y = make_regression(n_samples=500, n_features=5, noise=10, random_state=42)
+y = y + 120  # base load in kWh, so every predicted demand is positive
 model = GradientBoostingRegressor(n_estimators=100, max_depth=4, random_state=42)
 model.fit(X, y)
 
 # Partial dependence of the first feature (Temperature) on an 80-point grid
-pd_result = partial_dependence(model, X, features=[0], grid_resolution=80, kind="average")
+pd_result = partial_dependence(model, X, features=[0], grid_resolution=80, kind="average", method="brute")
 
 # Bootstrap the training rows for a 95% band
 bootstrap_pds = []
 for _ in range(50):
     indices = np.random.choice(len(X), size=len(X), replace=True)
-    pd_boot = partial_dependence(model, X[indices], features=[0], grid_resolution=80, kind="average")
+    pd_boot = partial_dependence(model, X[indices], features=[0], grid_resolution=80, kind="average", method="brute")
     bootstrap_pds.append(pd_boot["average"][0])
 bootstrap_pds = np.array(bootstrap_pds)
 
@@ -58,12 +59,16 @@ df = pd.DataFrame(
 ESCAPE = str.maketrans({".": "\\.", "[": "\\[", "]": "\\]", ":": "\\:"})
 F, P, LO, HI = (c.translate(ESCAPE) for c in (FEATURE, PARTIAL_DEP, CI_LOWER, CI_UPPER))
 
-x_enc = alt.X(F, type="quantitative", title=FEATURE)
+x_enc = alt.X(
+    F, type="quantitative", title=FEATURE, scale=alt.Scale(domain=[df[FEATURE].min(), df[FEATURE].max()], nice=False)
+)
+
+y_scale = alt.Scale(zero=False)
 
 band = (
     alt.Chart(df)
     .mark_area(opacity=0.2, color=BRAND)
-    .encode(x=x_enc, y=alt.Y(LO, type="quantitative", title=PARTIAL_DEP), y2=alt.Y2(HI))
+    .encode(x=x_enc, y=alt.Y(LO, type="quantitative", title=PARTIAL_DEP, scale=y_scale), y2=alt.Y2(HI))
 )
 
 line = (
@@ -71,7 +76,7 @@ line = (
     .mark_line(strokeWidth=3, color=BRAND)
     .encode(
         x=x_enc,
-        y=alt.Y(P, type="quantitative", title=PARTIAL_DEP),
+        y=alt.Y(P, type="quantitative", title=PARTIAL_DEP, scale=y_scale),
         tooltip=[
             alt.Tooltip(F, type="quantitative", title=FEATURE, format=".2f"),
             alt.Tooltip(P, type="quantitative", title=PARTIAL_DEP, format=".2f"),
