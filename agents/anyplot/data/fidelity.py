@@ -111,7 +111,7 @@ KEY_ROLES: dict[str, frozenset[str]] = {
     "pictogram-basic": frozenset({"category"}),
     "pie-basic": frozenset({"category"}),
     "point-basic": frozenset({"category"}),
-    "polar-bar": frozenset({"direction"}),
+    "polar-bar": frozenset({"direction", "group"}),
     "pyramid-basic": frozenset({"category"}),
     "radar-basic": frozenset({"category"}),
     "radar-multi": frozenset({"category", "series"}),
@@ -181,7 +181,7 @@ its spec that the plot does not compute, and that no spec whose repeats are the 
 
 SEPARATE_ROLES: dict[str, frozenset[str]] = {
     "bar-tornado-sensitivity": frozenset({"base_value"}),
-    "campbell-basic": frozenset({"engine_order", "critical_speeds"}),
+    "campbell-basic": frozenset({"engine_order"}),
     "histogram-capability": frozenset({"lsl", "usl", "target"}),
     "lightcurve-transit": frozenset({"period"}),
     "line-annotated-events": frozenset({"event_date"}),

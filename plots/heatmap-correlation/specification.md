@@ -13,9 +13,9 @@ A heatmap specifically designed to display correlation coefficients between vari
 
 ## Data
 
-- `variables` (string) - variable names for both axes
-- `correlation_matrix` (numeric) - square matrix of correlation values ranging from -1 to 1
-- Size: 5-15 variables (larger matrices may have readability issues)
+- `variable_1` through `variable_n` (numeric) - the variables to correlate, one column per variable and one row per observation; each column's name labels its row and column of the matrix
+- Correlations: the pairwise correlation of the variable columns (Pearson unless the Notes say otherwise), ranging from -1 to 1, is computed from the observations, not given as a column
+- Size: 5-15 variables (larger matrices may have readability issues), 50-500 observations
 
 ## Notes
 

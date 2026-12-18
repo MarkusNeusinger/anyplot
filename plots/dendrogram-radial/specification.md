@@ -13,9 +13,10 @@ A radial dendrogram renders hierarchical clustering in a circular layout where t
 
 ## Data
 
-- `linkage_matrix` (numeric matrix) - hierarchical clustering linkage matrix (n-1 × 4: merged pair, merge distance, cluster size)
-- `labels` (string[]) - names for each leaf node, displayed around the circumference
-- `clusters` (string[] or int[], optional) - cluster assignment per leaf, used to color branches or an outer metadata ring; when omitted, cut the tree into a few clusters
+- `labels` (string) - the name of the leaf, displayed around the circumference; one row per leaf
+- `feature_1` through `feature_n` (numeric) - the measurements of each leaf, one column per feature; the distances between leaves are computed from them
+- `clusters` (string or int, optional) - cluster assignment of the leaf, used to color branches or an outer metadata ring; when omitted, cut the tree into a few clusters
+- Linkage: the hierarchical-clustering merge sequence (merged pair, merge distance, cluster size per step) is computed from the feature columns, not given as a column
 - Size: 20-500 leaf nodes recommended; radial layout excels where linear dendrograms become unwieldy
 
 ## Notes

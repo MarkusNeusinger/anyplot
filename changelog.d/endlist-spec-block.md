@@ -1,0 +1,19 @@
+### Changed
+
+- **The last six matrix specs name one column per data role.** The two
+  dendrograms, the clustered and correlation heatmaps, the learning curve and
+  the partial dependence plot described part of their data as a matrix, so the
+  form checks for R, Julia and JavaScript could not pass and the chat could not
+  bind a visitor's table to them. Their data sections now describe one flat
+  table: measurements per item for the dendrograms (the linkage is computed),
+  observations per variable for the correlation heatmap, long row, column and
+  value cells for the clustered heatmap, one row per training set size and fold
+  for the learning curve, and one row per grid value for the partial dependence
+  plot. No catalogue spec has the matrix shape any more.
+- **Four spec bullets that read two ways now read one way.** The pictogram
+  draws every row in one color, the wind rose stacks by a new optional
+  `group` column, the innovation radar spans exactly 180 or 270 degrees, and
+  the gauge's values increase clockwise from the left. The Campbell diagram's
+  critical speeds are marked as computed from the other columns, and the
+  family bullets of the Campbell diagram and the styled line plot say that each
+  column's name labels its curve.

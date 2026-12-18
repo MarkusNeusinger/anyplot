@@ -13,10 +13,10 @@ A heatmap with hierarchical clustering dendrograms on both rows and columns, sho
 
 ## Data
 
-- `matrix` (numeric) - 2D matrix of values for heatmap cells
-- `row_labels` (string) - labels for matrix rows
-- `column_labels` (string) - labels for matrix columns
-- Size: 10-100 rows, 10-50 columns (larger matrices may have readability issues)
+- `x` (string) - the column label of the cell (e.g., a sample); one row per cell, so each column label repeats once per row label
+- `y` (string) - the row label of the cell (e.g., a gene)
+- `value` (numeric) - the cell's value for color mapping; rows and columns are clustered on these values
+- Size: 10-100 row labels, 10-50 column labels (larger grids may have readability issues)
 
 ## Notes
 

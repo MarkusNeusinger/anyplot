@@ -13,11 +13,13 @@ A learning curve visualizes model performance (training and validation scores) a
 
 ## Data
 
-- `train_sizes` (numeric) - Array of training set sizes used for evaluation
-- `train_scores` (numeric) - Training scores at each sample size (2D: folds × sizes)
-- `validation_scores` (numeric) - Validation scores at each sample size (2D: folds × sizes)
-- Size: 5-20 different training set sizes, typically with 5-10 cross-validation folds
-- Example: Scikit-learn's `learning_curve` function output
+- `train_sizes` (numeric) - the training set size the row was evaluated at; one row per training set size and cross-validation fold
+- `fold` (string or int, optional) - the cross-validation fold the row's scores come from
+- `train_scores` (numeric) - the training score at that size in that fold
+- `validation_scores` (numeric) - the validation score at that size in that fold
+- Curves and bands: the mean and the spread across folds at each training set size are computed from the rows, not given as columns
+- Size: 5-20 different training set sizes, typically with 5-10 cross-validation folds each
+- Example: Scikit-learn's `learning_curve` function output, with its two score arrays (sizes × folds) stacked into one row per size and fold
 
 ## Notes
 

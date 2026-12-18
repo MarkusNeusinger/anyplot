@@ -379,8 +379,12 @@ class TestSpecShape:
             ("line-basic", "table"),
             ("sankey-basic", "table"),
             ("candlestick-volume", "table"),
-            ("heatmap-correlation", "matrix"),
-            ("heatmap-clustered", "matrix"),
+            ("heatmap-correlation", "table"),
+            ("heatmap-clustered", "table"),
+            ("dendrogram-basic", "table"),
+            ("dendrogram-radial", "table"),
+            ("learning-curve-basic", "table"),
+            ("pdp-basic", "table"),
             ("network-basic", "table"),
             ("network-weighted", "table"),
             ("network-transport-static", "table"),
@@ -393,6 +397,16 @@ class TestSpecShape:
     )
     def test_catalogue_specs(self, spec_id: str, shape: str) -> None:
         assert spec_shape(spec_id, _spec_roles(spec_id)) == shape
+
+    @pytest.mark.skipif(not PLOTS.is_dir(), reason="plots/ is not checked out")
+    def test_no_catalogue_spec_is_a_matrix(self) -> None:
+        """Data roles are columns of one flat table, so a spec that names a matrix role needs a retype first."""
+        matrices = [
+            path.parent.name
+            for path in sorted(PLOTS.glob("*/specification.md"))
+            if spec_shape(path.parent.name, _spec_roles(path.parent.name)) == "matrix"
+        ]
+        assert matrices == []
 
 
 class TestColorRole:

@@ -428,8 +428,6 @@ pull basemaps, tiles or Natural Earth geometry over the network. `scatter-pitch-
 tagged `map`) and `hexbin-map-geographic` (drawn from inline coordinates) are not on the list."""
 
 SHAPE_OVERRIDES: dict[str, tuple[Shape, str]] = {
-    "learning-curve-basic": ("matrix", "train_scores and validation_scores are per-fold score matrices"),
-    "pdp-basic": ("matrix", "the roles name a computed dependence and ICE curve matrix, not observations"),
     "bifurcation-basic": ("generated", "a simulation of the logistic map over a parameter range"),
     "chessboard-basic": ("generated", "rows and columns are the board size, not data columns"),
     "curve-bias-variance-tradeoff": ("generated", "every curve follows from formulas over model complexity"),
@@ -443,9 +441,10 @@ SHAPE_OVERRIDES: dict[str, tuple[Shape, str]] = {
     "tree-phylogenetic": ("generated", "the tree is encoded as a Newick string"),
 }
 """Specs whose role bullets misfile them (docs/concepts/adaptable-code.md "Data shapes"), with the reason.
-heatmap-correlation and heatmap-clustered need no entry: their `matrix` roles already make them matrices, the
-lenient shape until a spec change retypes them as observations. An entry goes away when the spec pipeline
-retypes the roles so that the rule below files the spec correctly."""
+No catalogue spec is a matrix: its six former matrix specs (the two dendrograms, the clustered and correlation
+heatmaps, the learning curve and the partial dependence plot) name one column per role, as data roles are
+columns of one flat table. The rule below still files a future spec with a `matrix` role as one. An entry goes
+away when a spec change retypes the roles so that the rule below files the spec correctly."""
 
 STRUCTURE_ROLES = frozenset({"nodes", "edges"})
 """Roles that name a network's node or edge table rather than a column."""
