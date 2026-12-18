@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 learning-curve-basic: Model Learning Curve
 Library: letsplot 4.11.0 | Python 3.14.10
 Quality: 80/100 | Updated: 2026-11-20
@@ -37,12 +37,14 @@ PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
+GRID = "rgba(26,26,23,0.15)" if THEME == "light" else "rgba(240,239,232,0.15)"  # INK at 15 %
 
 # Imprint palette: all eight positions, first series is always #009E73
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
 # Columns: set these to your table's column names
 TRAIN_SIZE = "Training set size (samples)"  # role: train_sizes
+FOLD = "Fold"  # role: fold
 TRAIN_SCORE = "Training score"  # role: train_scores
 VALIDATION_SCORE = "Validation score"  # role: validation_scores
 METRIC = "Accuracy (0-1)"  # label of the metric the scores measure
@@ -62,6 +64,7 @@ validation_scores = np.array([validation_mean + np.random.randn(len(train_sizes)
 df = pd.DataFrame(
     {
         TRAIN_SIZE: np.tile(train_sizes, n_folds),
+        FOLD: np.repeat(np.arange(1, n_folds + 1), len(train_sizes)),
         TRAIN_SCORE: train_scores.ravel(),
         VALIDATION_SCORE: validation_scores.ravel(),
     }
@@ -88,8 +91,9 @@ plot = (
     + theme_minimal()
     + theme(
         plot_background=element_rect(fill=PAGE_BG, color=PAGE_BG),
-        panel_background=element_rect(fill=PAGE_BG),
-        panel_grid_major=element_line(color=INK_SOFT, size=0.3),
+        panel_background=element_rect(fill=PAGE_BG, size=0),
+        panel_grid_major_x=element_blank(),
+        panel_grid_major_y=element_line(color=GRID, size=0.3),
         panel_grid_minor=element_blank(),
         axis_title=element_text(color=INK, size=12),
         axis_text=element_text(color=INK_SOFT, size=10),
