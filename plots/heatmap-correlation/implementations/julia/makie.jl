@@ -1,16 +1,14 @@
 # anyplot.ai
 # heatmap-correlation: Correlation Matrix Heatmap
-# Library: makie 0.21.9 | Julia 1.11.9
-# Quality: 90/100 | Created: 2026-08-20
+# Library: makie 0.24.16 | Julia 1.13.5
+# Quality: 84/100 | Updated: 2026-12-18
 
 using CairoMakie
 using Colors
-using ColorSchemes
+using DataFrames
 using Printf
 using Random
 using Statistics
-
-Random.seed!(42)
 
 # --- Theme tokens -------------------------------------------------------
 THEME    = get(ENV, "ANYPLOT_THEME", "light")
@@ -20,32 +18,33 @@ INK_SOFT = THEME == "light" ? colorant"#4A4A44" : colorant"#B8B7B0"
 DIV_MID  = THEME == "light" ? colorant"#FAF8F1" : colorant"#1A1A17"
 IMPRINT_DIV = cgrad([colorant"#AE3030", DIV_MID, colorant"#4467A3"])
 
-# --- Data -----------------------------------------------------------------
+# Columns: set these to your table's column names
+const CORRELATION = "Pearson correlation"    # role: correlation_matrix
+
+# Data: replace this block with your own labeled square table, for example df = CSV.read("corr.csv", DataFrame)
 # Monthly returns for 8 asset classes driven by two latent macro factors
-# (equity beta, rate sensitivity) plus idiosyncratic noise, then reduced
-# to a Pearson correlation matrix — a portfolio-diversification scenario.
+# (equity beta, rate sensitivity) plus idiosyncratic noise, reduced to a
+# Pearson correlation matrix: one row and one column per asset class.
+Random.seed!(42)
 asset_names = ["US Equities", "Int'l Equities", "Corp Bonds", "Treasuries",
                "Real Estate", "Commodities", "Gold", "Cash"]
-n_assets = length(asset_names)
 n_periods = 300
-
 market_factor = randn(n_periods)
 rate_factor = randn(n_periods)
 market_loadings = [0.95, 0.85, 0.10, -0.15, 0.55, 0.35, -0.05, 0.0]
 rate_loadings = [-0.10, -0.05, 0.80, 0.90, 0.05, -0.10, 0.15, 0.0]
+returns = hcat([market_loadings[i] .* market_factor .+
+                rate_loadings[i] .* rate_factor .+
+                0.4 .* randn(n_periods) for i in eachindex(asset_names)]...)
+df = DataFrame(cor(returns), asset_names)
 
-returns = zeros(n_periods, n_assets)
-for i in 1:n_assets
-    returns[:, i] = market_loadings[i] .* market_factor .+
-                    rate_loadings[i] .* rate_factor .+
-                    0.4 .* randn(n_periods)
-end
+# Plot: reads only df and the constants above
+labels = names(df)
+n_assets = length(labels)
+corr_matrix = Matrix{Float64}(df)
 
-corr_matrix = cor(returns)
-
-# --- Plot -------------------------------------------------------------------
 fig = Figure(
-    resolution      = (1200, 1200),
+    size            = (1200, 1200),
     fontsize        = 16,
     backgroundcolor = PAGE_BG,
 )
@@ -55,8 +54,8 @@ ax = Axis(
     title              = "heatmap-correlation · julia · makie · anyplot.ai",
     titlesize          = 26,
     titlecolor         = INK,
-    xticks             = (1:n_assets, asset_names),
-    yticks             = (1:n_assets, asset_names),
+    xticks             = (1:n_assets, labels),
+    yticks             = (1:n_assets, labels),
     xticklabelrotation = π / 4,
     xticklabelsize     = 15,
     yticklabelsize     = 15,
@@ -104,7 +103,7 @@ Colorbar(
     fig[1, 2];
     colormap       = IMPRINT_DIV,
     limits         = (-1, 1),
-    label          = "Pearson correlation",
+    label          = CORRELATION,
     labelcolor     = INK,
     labelsize      = 16,
     ticklabelcolor = INK_SOFT,
