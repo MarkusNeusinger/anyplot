@@ -6,11 +6,28 @@
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data: correlation matrix across outdoor air-quality sensor readings ---
-// The core Highcharts bundle has no heatmap/colorAxis-mapping module loaded,
-// so the grid is drawn cell-by-cell with the SVG renderer instead.
-const LABELS = ['Temperature', 'Humidity', 'CO₂ Level', 'PM2.5', 'Noise Level', 'Wind Speed'];
+// Columns: set these to your data's column names
+const VARIABLE = 'Variable'; // role: variables
+const R_VALUE = 'Correlation (r)'; // role: correlation_matrix
+
+// Data: pairwise Pearson correlations across outdoor air-quality sensor readings
+const names = ['Temperature', 'Humidity', 'CO₂ Level', 'PM2.5', 'Noise Level', 'Wind Speed'];
+const matrix = [
+  [1.0, -0.45, 0.15, 0.3, 0.05, -0.25],
+  [-0.45, 1.0, 0.2, -0.35, -0.05, 0.1],
+  [0.15, 0.2, 1.0, 0.55, 0.4, -0.5],
+  [0.3, -0.35, 0.55, 1.0, 0.35, -0.6],
+  [0.05, -0.05, 0.4, 0.35, 1.0, -0.15],
+  [-0.25, 0.1, -0.5, -0.6, -0.15, 1.0],
+];
+const data = names.map((r, i) => ({ [VARIABLE]: r, ...Object.fromEntries(names.map((c, j) => [c, matrix[i][j]])) }));
+
+// Plot: reads only data and the constants above
+// The core Highcharts bundle has no heatmap module, so the grid is drawn
+// cell-by-cell with the SVG renderer; only the lower triangle is drawn.
+const LABELS = data.map((d) => d[VARIABLE]);
 const N = LABELS.length;
+const CORR = data.map((d) => LABELS.map((c) => d[c]));
 
 // Fixed chart geometry (square canvas, harness-guaranteed 1200x1200 CSS px) —
 // a single source of truth for both the chart margin and the scatter-marker
@@ -20,18 +37,6 @@ const CHART_MARGIN = [100, 60, 145, 185]; // [top, right, bottom, left]
 const CELL_W = (window.ANYPLOT_SIZE.width - CHART_MARGIN[1] - CHART_MARGIN[3]) / N;
 const CELL_H = (window.ANYPLOT_SIZE.height - CHART_MARGIN[0] - CHART_MARGIN[2]) / N;
 const MARKER_RADIUS = Math.max(Math.min(CELL_W, CELL_H) / 2 - 3, 4);
-
-// Symmetric Pearson correlation matrix, diagonal = 1.00. Only the lower
-// triangle (col <= row) is drawn — masking the upper mirror image reduces
-// redundancy, per the spec's "consider masking upper or lower triangle" note.
-const CORR = [
-  [1.00, -0.45, 0.15, 0.30, 0.05, -0.25],
-  [-0.45, 1.00, 0.20, -0.35, -0.05, 0.10],
-  [0.15, 0.20, 1.00, 0.55, 0.40, -0.50],
-  [0.30, -0.35, 0.55, 1.00, 0.35, -0.60],
-  [0.05, -0.05, 0.40, 0.35, 1.00, -0.15],
-  [-0.25, 0.10, -0.50, -0.60, -0.15, 1.00],
-];
 
 // Strongest links (off-diagonal, lower triangle) — the most positive and most
 // negative correlations get a heavier border so the matrix has a point of
@@ -54,9 +59,9 @@ function hexToRgb(hex) {
   return [parseInt(hex.slice(1, 3), 16), parseInt(hex.slice(3, 5), 16), parseInt(hex.slice(5, 7), 16)];
 }
 
-const DIV_NEG = hexToRgb(t.div[0]); // #AE3030
-const DIV_MID = hexToRgb(t.div[1]); // page bg, theme-adaptive
-const DIV_POS = hexToRgb(t.div[2]); // #4467A3
+const DIV_NEG = hexToRgb(t.divFields[0][1]); // #AE3030
+const DIV_MID = hexToRgb(t.divFields[1][1]); // page bg, theme-adaptive
+const DIV_POS = hexToRgb(t.divFields[2][1]); // #4467A3
 
 function lerp(a, b, f) {
   return a + (b - a) * f;
@@ -206,7 +211,7 @@ function drawAll() {
   });
   drawn.push(
     r
-      .text('Correlation (r)', barLeft + barWidth / 2, barTop - 12)
+      .text(R_VALUE, barLeft + barWidth / 2, barTop - 12)
       .attr({ align: 'center', zIndex: 2 })
       .css({ color: t.inkSoft, fontSize: '14px', fontWeight: '500' })
       .add()
@@ -225,6 +230,7 @@ for (let row = 0; row < N; row++) {
 }
 
 Highcharts.chart('container', {
+  palette: { colorScheme: t.theme },
   chart: {
     backgroundColor: 'transparent',
     animation: false,
