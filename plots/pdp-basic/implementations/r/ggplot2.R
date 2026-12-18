@@ -54,7 +54,7 @@ p <- ggplot(df, aes(x = .data[[LIVING_AREA]], y = .data[[PD]])) +
   geom_ribbon(aes(ymin = .data[[CI_LOWER]], ymax = .data[[CI_UPPER]]), fill = IMPRINT_PALETTE[1], alpha = 0.15) +
   geom_line(color = IMPRINT_PALETTE[1], linewidth = 1.1) +
   scale_x_continuous(labels = scales::comma) +
-  scale_y_continuous(labels = scales::dollar_format(scale = 1e-3, suffix = "k")) +
+  scale_y_continuous(breaks = scales::breaks_width(50000), labels =scales::dollar_format(scale = 1e-3, suffix = "k")) +
   labs(
     title = "pdp-basic · r · ggplot2 · anyplot.ai",
     x     = LIVING_AREA,
