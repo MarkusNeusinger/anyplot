@@ -1,7 +1,7 @@
 """ anyplot.ai
 pdp-basic: Partial Dependence Plot
-Library: plotnine 0.15.9 | Python 3.14.10
-Quality: 78/100 | Updated: 2026-11-22
+Library: plotnine 0.15.9 | Python 3.14.11
+Quality: 82/100 | Updated: 2026-12-18
 """
 
 import os
@@ -15,7 +15,6 @@ from plotnine import (
     element_text,
     geom_line,
     geom_ribbon,
-    geom_segment,
     ggplot,
     labs,
     theme,
@@ -39,11 +38,10 @@ IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABC
 CI_Z = 1.96  # band covers mean ± 1.96 standard deviations across the ICE curves
 
 # Columns: set these to your table's column names
-FEATURE = "Room Size (standardized)"  # role: feature_values
-PD = "Partial Dependence (avg. prediction)"  # role: partial_dependence
-CI_LOW = "Lower bound"  # role: confidence_interval
-CI_HIGH = "Upper bound"  # role: extra
-OBSERVED = "Observed room size"  # role: extra
+FEATURE = "Room size (standardized)"  # role: feature_values
+PD = "Partial dependence (change in predicted price, k USD)"  # role: partial_dependence
+CI_LOW = "Lower bound"  # role: ci_lower
+CI_HIGH = "Upper bound"  # role: ci_upper
 
 # Data: replace this block with your own table, for example df = pd.read_csv("pdp.csv")
 X, y = make_regression(n_samples=500, n_features=5, noise=10, random_state=42)
@@ -53,35 +51,24 @@ ice = partial_dependence(model, X, features=[room_size], kind="individual", grid
 ice_curves = ice["individual"][0]
 grid = ice["grid_values"][0]
 mean_curve = ice_curves.mean(axis=0)
+centre = mean_curve.mean()  # centre at zero so the axis reads as a change in prediction
 spread = ice_curves.std(axis=0)
 df = pd.DataFrame(
     {
         FEATURE: grid,
-        PD: mean_curve,
-        CI_LOW: mean_curve - CI_Z * spread,
-        CI_HIGH: mean_curve + CI_Z * spread,
-        OBSERVED: X[: len(grid), room_size],
+        PD: mean_curve - centre,
+        CI_LOW: mean_curve - centre - CI_Z * spread,
+        CI_HIGH: mean_curve - centre + CI_Z * spread,
     }
 )
 
 # Plot: reads only df and the constants above
-rug_height = (df[CI_HIGH].max() - df[CI_LOW].min()) * 0.03
-rug_floor = df[CI_LOW].min() - rug_height
-rug = pd.DataFrame({OBSERVED: df[OBSERVED], "start": rug_floor, "end": df[CI_LOW].min()})
-
 plot = (
     ggplot(df, aes(x=FEATURE, y=PD))
     + geom_ribbon(
         aes(ymin=CI_LOW, ymax=CI_HIGH), alpha=0.15, fill=IMPRINT_PALETTE[0], color=IMPRINT_PALETTE[0], size=0.25
     )
     + geom_line(color=IMPRINT_PALETTE[0], size=1.0)
-    + geom_segment(
-        data=rug,
-        mapping=aes(x=OBSERVED, xend=OBSERVED, y="start", yend="end"),
-        color=IMPRINT_PALETTE[1],
-        alpha=0.6,
-        size=0.4,
-    )
     + labs(title="pdp-basic · python · plotnine · anyplot.ai")
     + theme_minimal()
     + theme(
@@ -90,7 +77,6 @@ plot = (
         panel_background=element_rect(fill=PAGE_BG, color=PAGE_BG),
         panel_grid_major=element_line(color=INK_SOFT, size=0.15, alpha=0.10),
         panel_grid_minor=element_blank(),
-        panel_border=element_rect(color=INK_SOFT, fill=None, size=0.25),
         plot_title=element_text(size=12, weight="bold", color=INK),
         axis_title=element_text(size=10, color=INK),
         axis_text=element_text(size=8, color=INK_SOFT),

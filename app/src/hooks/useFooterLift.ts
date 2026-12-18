@@ -18,8 +18,6 @@ export function useFooterLift(): string {
   const [lift, setLift] = useState(0);
   useEffect(() => {
     if (typeof window === 'undefined') return;
-    const footer = document.querySelector('footer');
-    if (!footer) return;
     let rafId = 0;
     const update = () => {
       // Only narrow mobile viewports actually collide — at MUI's sm breakpoint
@@ -27,6 +25,18 @@ export function useFooterLift(): string {
       // width where its single row clears the buttons, the footer puts the
       // links and the name on two short centred lines (Footer.tsx).
       if (window.innerWidth >= 600) {
+        setLift(0);
+        return;
+      }
+      // Looked up on every measurement, not once on mount: a footer that mounts
+      // after the hook (or is replaced) would otherwise never be seen, and a
+      // detached one reports a rect at 0,0, a "lift" of the whole viewport that
+      // would fling the buttons to the top of the screen. The LAST <footer>:
+      // RootLayout renders the page footer after the page content, so a
+      // <footer> inside a page can never shadow it.
+      const footers = document.querySelectorAll('footer');
+      const footer = footers[footers.length - 1];
+      if (!footer) {
         setLift(0);
         return;
       }
