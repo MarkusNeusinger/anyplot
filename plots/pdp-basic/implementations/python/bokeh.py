@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 pdp-basic: Partial Dependence Plot
 Library: bokeh 3.10.2 | Python 3.14.10
 Quality: 79/100 | Updated: 2026-11-22
@@ -37,43 +37,28 @@ GRID_POINTS = 100
 # Columns: set these to your table's column names
 FEATURE = "Feature X₀ value"  # role: feature_values
 PD = "Partial dependence (centered, predicted units)"  # role: partial_dependence
-LOWER = "Lower bound (10th percentile)"  # role: confidence_interval
-UPPER = "Upper bound (90th percentile)"  # role: extra
-FEATURE_1 = "Feature X₁"  # role: extra
-FEATURE_2 = "Feature X₂"  # role: extra
-FEATURE_3 = "Feature X₃"  # role: extra
-FEATURE_4 = "Feature X₄"  # role: extra
-TARGET = "Target"  # role: extra
+LOWER = "Lower bound (10th percentile)"  # role: ci_lower
+UPPER = "Upper bound (90th percentile)"  # role: ci_upper
 
-# Data: replace this block with your own table, for example df = pd.read_csv("training_data.csv")
+# Data: replace this block with your own table, for example df = pd.read_csv("pdp.csv")
 X, y = make_friedman1(n_samples=500, n_features=5, noise=0.5, random_state=42)
-df = pd.DataFrame(X, columns=[FEATURE, FEATURE_1, FEATURE_2, FEATURE_3, FEATURE_4])
-df[TARGET] = y
-
-# Plot: reads only df and the constants above
-features = [c for c in df.columns if c != TARGET]
-model = GradientBoostingRegressor(n_estimators=100, max_depth=4, random_state=42)
-model.fit(df[features], df[TARGET])
-
-pdp_results = partial_dependence(model, df[features], features=[FEATURE], kind="both", grid_resolution=GRID_POINTS)
-ice = pdp_results["individual"][0]
-average = pdp_results["average"][0]
+train = pd.DataFrame(X, columns=["X₀", "X₁", "X₂", "X₃", "X₄"])
+model = GradientBoostingRegressor(n_estimators=100, max_depth=4, random_state=42).fit(train, y)
+results = partial_dependence(model, train, features=["X₀"], kind="both", grid_resolution=GRID_POINTS)
+ice = results["individual"][0]
+average = results["average"][0]
 center = average.mean()
-
-pdp = pd.DataFrame(
+df = pd.DataFrame(
     {
-        FEATURE: pdp_results["grid_values"][0],
+        FEATURE: results["grid_values"][0],
         PD: average - center,
         LOWER: np.percentile(ice, CI_LOW, axis=0) - center,
         UPPER: np.percentile(ice, CI_HIGH, axis=0) - center,
     }
 )
-source = ColumnDataSource(pdp)
 
-# Rug: observed feature values as short ticks just below the band
-span = pdp[UPPER].max() - pdp[LOWER].min()
-rug_y = pdp[LOWER].min() - 0.12 * span
-rug_source = ColumnDataSource({FEATURE: df[FEATURE], "rug_y": np.full(len(df), rug_y)})
+# Plot: reads only df and the constants above
+source = ColumnDataSource(df)
 
 p = figure(
     width=3200,
@@ -102,18 +87,6 @@ p.add_layout(Span(location=0, dimension="width", line_color=INK_SOFT, line_width
 p.line(
     FEATURE, PD, source=source, line_width=8, line_color=IMPRINT_PALETTE[0], legend_label="Average partial dependence"
 )
-p.scatter(
-    FEATURE,
-    "rug_y",
-    source=rug_source,
-    size=40,
-    color=IMPRINT_PALETTE[1],
-    alpha=0.5,
-    line_width=3,
-    angle=np.pi / 2,
-    marker="dash",
-    legend_label="Training data (rug)",
-)
 
 # Style
 p.title.text_font_size = "50pt"
@@ -139,7 +112,7 @@ p.ygrid.grid_line_alpha = 0.10
 p.xgrid.grid_line_dash = "dashed"
 p.ygrid.grid_line_dash = "dashed"
 
-p.legend.location = "top_left"
+p.legend.location = "bottom_right"
 p.legend.label_text_font_size = "30pt"
 p.legend.label_text_color = INK_SOFT
 p.legend.background_fill_color = ELEVATED_BG
@@ -176,6 +149,9 @@ for arg in (
 driver = webdriver.Chrome(options=opts)
 driver.set_window_size(W, H)
 driver.get(f"file://{Path(f'plot-{THEME}.html').resolve()}")
+driver.execute_script(
+    "document.documentElement.style.background = arguments[0]; document.body.style.background = arguments[0];", PAGE_BG
+)
 driver.execute_cdp_cmd(
     "Emulation.setDeviceMetricsOverride", {"width": W, "height": H, "deviceScaleFactor": 1, "mobile": False}
 )
