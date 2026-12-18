@@ -9,11 +9,11 @@
   observations per variable for the correlation heatmap, long row, column and
   value cells for the clustered heatmap, one row per training set size and fold
   for the learning curve, and one row per grid value for the partial dependence
-  plot. No catalogue spec has the matrix shape any more.
+  plot. No catalogue spec has the matrix shape any more. (#22665)
 - **Four spec bullets that read two ways now read one way.** The pictogram
   draws every row in one color, the wind rose stacks by a new optional
   `group` column, the innovation radar spans exactly 180 or 270 degrees, and
   the gauge's values increase clockwise from the left. The Campbell diagram's
   critical speeds are marked as computed from the other columns, and the
   family bullets of the Campbell diagram and the styled line plot say that each
-  column's name labels its curve.
+  column's name labels its curve. (#22665)
