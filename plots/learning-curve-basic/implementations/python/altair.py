@@ -1,7 +1,7 @@
 """anyplot.ai
 learning-curve-basic: Model Learning Curve
 Library: altair 6.3.0 | Python 3.14.11
-Quality: 83/100 | Updated: 2026-12-18
+Quality: pending | Updated: 2026-12-18
 """
 
 import os
