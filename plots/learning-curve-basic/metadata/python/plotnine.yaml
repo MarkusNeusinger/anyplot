@@ -12,39 +12,46 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/learning-
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/learning-curve-basic/python/plotnine/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 82
+quality_score: 79
 review:
   strengths:
-  - Bands are derived from fold-level data with a pandas groupby (mean and population
-    std per training size), so the lines pass through the fold means as C1 asks
-  - Canonical 3200x1800 canvas with text at the library prompt's reference sizes (12/10/8
-    pt), legible in both themes
+  - The fold-level table is aggregated with a pandas groupby (mean and population
+    std per training size), so each line passes through its fold mean at every size
+    with straight segments, no smoothing (C1)
+  - geom_ribbon at alpha 0.25 under geom_line keeps both curves and the overlapping
+    bands visible in light and dark (C2)
   - 'scale_color_manual/scale_fill_manual with limits taken from the data keep Training
     on #009E73 and Validation on #C475FD, identical across themes'
-  - Translucent ribbons (alpha 0.25) keep both curves and the overlapping band visible
-    in light and dark
+  - Canonical 3200x1800 canvas with text at the library prompt's reference sizes (12/10/8
+    pt), legible in both themes
   weaknesses:
-  - 'Suggestion: drop the empty legend title (legend_title=element_blank()) so the
-    legend frame loses its blank top band and ''Validation Score'' no longer sits
-    flush against the right edge of the frame.'
+  - 'DE-02 (both): all four spines are drawn as a panel border and the legend sits
+    in an outlined box, where nothing in this plot type requires either → L-shaped
+    frame from axis_line only and a legend fill without outline. Likely cause: panel_border=element_rect(color=INK_SOFT)
+    and legend_background=element_rect(..., color=INK_SOFT).'
+  - 'VQ-05 (both): the legend box is taller than its content: the empty legend title
+    leaves a blank band about one entry high above ''Training Score'', and ''Validation
+    Score'' runs flush to the box''s right edge → box fitted to the two entries with
+    even padding. Likely cause: labs(color="", fill="") draws an empty title row instead
+    of legend_title=element_blank().'
   - 'Suggestion: plotnine''s stat_summary(fun_data=''mean_sdl'', fun_args={''mult'':
     1}) on the fold-level df could draw the mean line and ±1 std ribbon directly,
     replacing the groupby loop.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, 3200x1800 landscape.
-      Chrome: title 'learning-curve-basic · python · plotnine · anyplot.ai' centered in dark ink; axis titles 'Training Set Size' and 'Accuracy Score'; ticks 0-500 and 0.6-0.8 in INK_SOFT; full panel border, subtle grid. All readable.
-      Data: Training Score line #009E73 with a translucent green band, Validation Score line #C475FD with a translucent lilac band; the overlap reads blue-grey. Legend at lower right in an elevated #FFFDF6 frame with line-plus-band keys; it has a blank band above its first entry.
+      Chrome: title 'learning-curve-basic · python · plotnine · anyplot.ai' centered in dark ink; axis titles 'Training Set Size' and 'Accuracy Score'; ticks 0-500 and 0.6-0.8 in INK_SOFT; a full four-sided panel border in INK_SOFT; subtle grid. All readable.
+      Data: Training Score line #009E73 with a translucent green band, Validation Score line #C475FD with a translucent lilac band; the overlap reads blue-grey. Legend at lower right in an outlined #FFFDF6 box with line-plus-band keys; a blank band sits above its first entry and 'Validation Score' runs flush to the box's right edge.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, axis titles and ticks in light ink; border and grid light and subtle; legend frame #242420 with light text. No dark-on-dark.
-      Data: same #009E73 and #C475FD lines and bands as the light render; bands render darker over the dark surface but both curves stay distinct.
+      Chrome: title, axis titles and ticks in light ink; four-sided light-grey panel border; grid subtle; legend box #242420 with a light outline and light text. No dark-on-dark.
+      Data: same #009E73 and #C475FD lines and bands as the light render; bands read darker over the dark surface but both curves stay distinct.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 30
+      score: 29
       max: 30
       items:
       - id: VQ-01
@@ -76,11 +83,12 @@ review:
         comment: Green vs purple differ in hue and lightness; CVD-safe
       - id: VQ-05
         name: Layout & Canvas
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: 3200x1800 landscape canvas; balanced margins; title about 53% of
-          width; nothing overflows
+        passed: false
+        comment: 3200x1800 canvas well used, balanced margins; the legend fill is
+          taller than its content (blank band from the empty legend title) (defect
+          line)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -96,7 +104,7 @@ review:
         comment: 'Training #009E73, validation #C475FD (Imprint 1-2), identical across
           themes; backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 8
+      score: 6
       max: 20
       items:
       - id: DE-01
@@ -107,10 +115,11 @@ review:
         comment: The style-guide baseline, nothing beyond it
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 0
         max: 6
         passed: false
-        comment: The spine and grid rules met, nothing beyond
+        comment: 'Short of the baseline: all four spines via panel_border plus a box
+          frame around the legend, where nothing requires them (defect line)'
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -170,8 +179,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Accuracy 0.55-0.87 and sizes 20-500 sensible; no Check values in
-          the spec; bands are the per-size fold std computed by groupby
+        comment: Accuracy about 0.54-0.87 and sizes 20-500 sensible; no Check values
+          in the spec; bands are the per-size fold std computed by groupby
     code_quality:
       score: 10
       max: 10
@@ -181,7 +190,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat script, no functions or classes
+        comment: Flat script, no functions or classes; the agg lambda is passed to
+          an API
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -226,8 +236,13 @@ review:
         comment: Nothing beyond what the library prompt mandates
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-7035e69ce9.aqr-b7df133281.sg-90127758e8.lib-63bb674708
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-39becee008
   rendered_at: '2026-11-20T16:07:18Z'
+  last_kept:
+    pr: 22671
+    code: no_defect_improvement
+    note: '#22671 was kept because none of its visible changes fixed a defect the
+      review named or a property the spec asks for.'
 impl_tags:
   dependencies: []
   techniques:

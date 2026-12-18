@@ -1,7 +1,7 @@
 """ anyplot.ai
 learning-curve-basic: Model Learning Curve
 Library: plotnine 0.15.9 | Python 3.14.10
-Quality: 82/100 | Updated: 2026-11-20
+Quality: 79/100 | Updated: 2026-11-20
 """
 
 import os
