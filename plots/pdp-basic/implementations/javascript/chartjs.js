@@ -1,7 +1,7 @@
 // anyplot.ai
 // pdp-basic: Partial Dependence Plot
-// Library: chartjs 4.4.7 | JavaScript 22.23.2
-// Quality: pending | Created: 2026-09-05
+// Library: chartjs 4.6.1 | JavaScript 22.24.0
+// Quality: 85/100 | Updated: 2026-12-18
 
 const t = window.ANYPLOT_TOKENS;
 
