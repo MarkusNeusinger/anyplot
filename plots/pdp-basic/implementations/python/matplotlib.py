@@ -1,7 +1,7 @@
 """ anyplot.ai
 pdp-basic: Partial Dependence Plot
-Library: matplotlib 3.11.2 | Python 3.14.10
-Quality: 83/100 | Updated: 2026-12-05
+Library: matplotlib 3.11.2 | Python 3.14.11
+Quality: 82/100 | Updated: 2026-12-18
 """
 
 import os
@@ -9,7 +9,6 @@ import os
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
-from matplotlib.collections import LineCollection
 from sklearn.datasets import make_regression
 from sklearn.ensemble import GradientBoostingRegressor
 from sklearn.inspection import partial_dependence
@@ -26,80 +25,45 @@ INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
 # Columns: set these to your table's column names
-FEATURE = "Feature 0 (standardized value)"  # role: feature_values
-ICE = "Predicted target (model units)"  # role: ice_curves
-SAMPLE = "Observation"  # role: extra
-OBSERVED = "Observed feature value"  # role: extra
+FEATURE = "House size (m²)"  # role: feature_values
+PD = "Partial dependence (avg. price, thousand USD)"  # role: partial_dependence
+LOWER = "Lower bound (mean - 1.96 SD)"  # role: ci_lower
+UPPER = "Upper bound (mean + 1.96 SD)"  # role: ci_upper
 
-# Data: replace this block with your own table, one row per observation and grid value
+# Data: replace this block with your own table, one row per grid value, for example df = pd.read_csv("pdp.csv")
 np.random.seed(42)
 X, y = make_regression(n_samples=500, n_features=5, noise=15, random_state=42)
+X[:, 0] = 120 + 35 * X[:, 0]  # standardized feature -> house size in m²
+y = 450 + 0.8 * y  # target -> price in thousand USD
 model = GradientBoostingRegressor(n_estimators=100, max_depth=4, random_state=42).fit(X, y)
-sample = X[::5]
-pd_result = partial_dependence(model, sample, features=[0], kind="individual", grid_resolution=80, percentiles=(0, 1))
-grid_values = pd_result["grid_values"][0]
+pd_result = partial_dependence(model, X[::5], features=[0], kind="individual", grid_resolution=80, percentiles=(0, 1))
 ice_curves = pd_result["individual"][0]
+mean_curve = ice_curves.mean(axis=0)
+spread = 1.96 * ice_curves.std(axis=0)
 df = pd.DataFrame(
-    {
-        SAMPLE: np.repeat(np.arange(len(sample)), len(grid_values)),
-        FEATURE: np.tile(grid_values, len(sample)),
-        ICE: ice_curves.ravel(),
-        OBSERVED: np.repeat(sample[:, 0], len(grid_values)),
-    }
+    {FEATURE: pd_result["grid_values"][0], PD: mean_curve, LOWER: mean_curve - spread, UPPER: mean_curve + spread}
 )
 
 # Plot: reads only df and the constants above
-ice = df.pivot_table(index=SAMPLE, columns=FEATURE, values=ICE, sort=False)
-grid = ice.columns.to_numpy()
-pdp = ice.mean(axis=0).to_numpy()
-spread = ice.std(axis=0).to_numpy()
-observed = df.groupby(SAMPLE, sort=False)[OBSERVED].first().to_numpy()
-
 fig, ax = plt.subplots(figsize=(8, 4.5), dpi=400, facecolor=PAGE_BG)
 ax.set_facecolor(PAGE_BG)
 
-# Individual conditional expectation curves, behind everything else
-ax.add_collection(
-    LineCollection(
-        [np.column_stack([grid, curve]) for curve in ice.to_numpy()],
-        colors=IMPRINT_PALETTE[0],
-        alpha=0.18,
-        linewidths=0.6,
-        label="Individual conditional expectation (ICE)",
-    )
-)
+# Confidence band behind the partial dependence line
 ax.fill_between(
-    grid,
-    pdp - 1.96 * spread,
-    pdp + 1.96 * spread,
+    df[FEATURE],
+    df[LOWER],
+    df[UPPER],
     alpha=0.18,
     color=IMPRINT_PALETTE[0],
     linewidth=0,
-    label="Mean ± 1.96 SD of ICE curves",
+    label="Mean ± 1.96 SD across the sample",
 )
-ax.plot(grid, pdp, color=IMPRINT_PALETTE[0], linewidth=3, label="Partial dependence (average)")
-
-# Rug of observed feature values along the x axis, in axes fractions for y
-ax.plot(
-    observed,
-    np.full(len(observed), 0.015),
-    linestyle="none",
-    marker="|",
-    markersize=9,
-    markeredgewidth=0.8,
-    color=INK_SOFT,
-    alpha=0.7,
-    transform=ax.get_xaxis_transform(),
-    label="Observed values (rug)",
-)
+ax.plot(df[FEATURE], df[PD], color=IMPRINT_PALETTE[0], linewidth=3, label="Partial dependence (average)")
 
 # Style
-ax.autoscale_view()
 ax.margins(x=0.02)
-ymin, ymax = ax.get_ylim()
-ax.set_ylim(ymin, ymax + 0.3 * (ymax - ymin))  # headroom so the legend clears the curves
 ax.set_xlabel(FEATURE, fontsize=10, color=INK)
-ax.set_ylabel("Partial dependence (average predicted target)", fontsize=10, color=INK)
+ax.set_ylabel(PD, fontsize=10, color=INK)
 ax.set_title("pdp-basic · python · matplotlib · anyplot.ai", fontsize=12, fontweight="medium", color=INK)
 ax.tick_params(axis="both", labelsize=8, colors=INK_SOFT, labelcolor=INK_SOFT)
 
