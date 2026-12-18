@@ -21,7 +21,7 @@ A radial chart that maps innovations, technologies, or trends onto concentric ri
 
 ## Notes
 
-- Use a half-circle (exactly 180 degrees) or a three-quarter (exactly 270 degrees) layout, either one, to leave room for a legend or title area; the sectors divide that arc
+- Use a partial arc between a half circle (180 degrees) and three quarters of a circle (270 degrees), so the open part leaves room for the legend or title; the sectors divide that arc equally
 - Draw concentric rings with clear boundary lines and label each ring with its time-horizon name
 - Divide the angular space into equal sectors with labeled sector headers along the outer edge
 - Use distinct marker shapes or colors per sector/category for visual grouping
@@ -31,7 +31,7 @@ A radial chart that maps innovations, technologies, or trends onto concentric ri
 
 ## What a good version looks like
 
-- A good version shows: a layout spanning exactly a half circle (180 degrees) or exactly three quarters of a circle (270 degrees), as the Notes ask, either one equally good, with the open part of the circle left for the legend or title.
+- A good version shows: a partial arc between a half circle and three quarters of a circle, as the Notes ask, with the open part of the circle holding the legend or title.
 - A good version shows: concentric rings with clear boundary lines, each labeled with its time-horizon name, as the Notes ask, the nearest horizon innermost and later ones further out; a background fill per ring, if drawn as the Notes suggest, stays subtle.
 - A good version shows: the angular space divided into equal sectors, each with a header along the outer edge, and the items color-coded by sector, with marker shapes if used, and a legend mapping them to the categories, as the Notes ask.
 - A good version shows: every item as a marker inside the cell of its own ring and sector; where it sits inside that cell is layout, not data, unless an angle is given, so items may be spread apart but never across a ring or sector boundary.

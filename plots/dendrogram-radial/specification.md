@@ -6,10 +6,10 @@ A radial dendrogram renders hierarchical clustering in a circular layout where t
 
 ## Applications
 
-- Displaying phylogenetic trees with hundreds of species in a compact circular form
-- Visualizing organizational hierarchies or reporting structures without excessive horizontal/vertical scrolling
-- Showing file system or taxonomy structures where many leaf nodes need to be visible simultaneously
 - Presenting clustering dendrograms for gene expression data with color-coded cluster assignments
+- Grouping hundreds of samples, specimens or products by their measured traits in a compact circular form
+- Showing customer or document clusters where many leaf labels need to be visible at once
+- For a tree that already exists rather than one clustered from measurements, use tree-phylogenetic (a Newick tree) or network-hierarchical (a node and parent table)
 
 ## Data
 
@@ -27,6 +27,7 @@ A radial dendrogram renders hierarchical clustering in a circular layout where t
 - Optional: add a color-coded ring around the outer edge to encode additional metadata (e.g., species family, department)
 - Consider adding interactive tooltips for leaf labels when the number of leaves exceeds readable text size
 - A leaf with a missing measurement is left out before the linkage is computed, never filled with zero
+- Features in different units are standardized (for example to z-scores) before the linkage, so no single unit dominates the distances
 
 ## What a good version looks like
 

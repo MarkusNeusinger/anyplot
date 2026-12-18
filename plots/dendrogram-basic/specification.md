@@ -26,6 +26,7 @@ A dendrogram visualizes hierarchical clustering by showing how data points or cl
 - Consider using truncation for very large datasets to improve readability
 - Branches may be colored by cluster below a cut height, as common dendrogram tools do by default; no cut line is drawn
 - An item with a missing measurement is left out before the linkage is computed, never filled with zero
+- Features in different units are standardized (for example to z-scores) before the linkage, so no single unit dominates the distances
 
 ## What a good version looks like
 
