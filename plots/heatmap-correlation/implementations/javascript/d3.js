@@ -1,50 +1,59 @@
 // anyplot.ai
 // heatmap-correlation: Correlation Matrix Heatmap
-// Library: d3 7.9.0 | JavaScript 22.23.2
-// Quality: 93/100 | Created: 2026-08-18
+// Library: d3 7.9.2 | JavaScript 22.24.0
+// Quality: 85/100 | Updated: 2026-12-18
 //# anyplot-orientation: square
 
 const t = window.ANYPLOT_TOKENS;
 const { width, height } = window.ANYPLOT_SIZE;
 
-// --- Data: synthetic athletic-performance testing battery -------------------
-// A deterministic LCG stands in for a seeded RNG (the browser has none).
-const lcg = (seed) => {
-  let state = seed >>> 0;
-  return () => {
+// Columns: one record per athlete and test metric
+const ATHLETE = "Athlete";  // role: extra
+const METRIC = "Test metric";  // role: variables
+const SCORE = "Score";  // role: extra
+
+// Data: 200 synthetic athletes, eight test metrics each. Two latent factors
+// (explosive power, aerobic fitness) drive realistic cross-correlations.
+const data = (() => {
+  const metrics = [
+    "Sprint Speed", "Vertical Jump", "VO2 Max", "Body Fat %",
+    "Resting HR", "Reaction Time", "Agility Score", "Strength Index",
+  ];
+  // A deterministic LCG stands in for a seeded RNG (the browser has none).
+  let state = 42;
+  const rand = () => {
     state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
     return state / 4294967296;
   };
-};
-const rand = lcg(42);
-const randNormal = () => {
-  const u1 = Math.max(rand(), 1e-9);
-  const u2 = rand();
-  return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
-};
+  const randNormal = () => {
+    const u1 = Math.max(rand(), 1e-9);
+    const u2 = rand();
+    return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
+  };
+  // Loadings [power, fitness, noise] in the order of metrics
+  const loadings = [
+    [0.7, 0, 0.5], [0.65, 0, 0.55], [0, 0.7, 0.5], [-0.3, -0.5, 0.55],
+    [0, -0.6, 0.55], [-0.2, 0, 0.9], [0.6, 0.2, 0.5], [0.55, 0, 0.55],
+  ];
+  const rows = [];
+  for (let athlete = 1; athlete <= 200; athlete += 1) {
+    const power = randNormal();
+    const fitness = randNormal();
+    metrics.forEach((name, i) => {
+      rows.push({
+        [ATHLETE]: athlete,
+        [METRIC]: name,
+        [SCORE]: loadings[i][0] * power + loadings[i][1] * fitness + loadings[i][2] * randNormal(),
+      });
+    });
+  }
+  return rows;
+})();
 
-const labels = [
-  "Sprint Speed", "Vertical Jump", "VO2 Max", "Body Fat %",
-  "Resting HR", "Reaction Time", "Agility Score", "Strength Index",
-];
-
-// Two latent factors (explosive power, aerobic fitness) drive realistic
-// cross-correlations between the eight test metrics, plus per-metric noise.
-const athletes = 200;
-const series = labels.map(() => []);
-for (let i = 0; i < athletes; i += 1) {
-  const power = randNormal();
-  const fitness = randNormal();
-  series[0].push(0.7 * power + 0.5 * randNormal()); // Sprint Speed
-  series[1].push(0.65 * power + 0.55 * randNormal()); // Vertical Jump
-  series[2].push(0.7 * fitness + 0.5 * randNormal()); // VO2 Max
-  series[3].push(-0.5 * fitness - 0.3 * power + 0.55 * randNormal()); // Body Fat %
-  series[4].push(-0.6 * fitness + 0.55 * randNormal()); // Resting HR
-  series[5].push(-0.2 * power + 0.9 * randNormal()); // Reaction Time
-  series[6].push(0.6 * power + 0.2 * fitness + 0.5 * randNormal()); // Agility Score
-  series[7].push(0.55 * power + 0.55 * randNormal()); // Strength Index
-}
-
+// Plot: reads only data and the constants above
+const labels = Array.from(new Set(data.map((d) => d[METRIC])));
+const series = labels.map((name) => data.filter((d) => d[METRIC] === name).map((d) => d[SCORE]));
+const n = labels.length;
 const mean = (a) => a.reduce((s, v) => s + v, 0) / a.length;
 const pearson = (a, b) => {
   const ma = mean(a);
@@ -59,8 +68,6 @@ const pearson = (a, b) => {
   }
   return num / Math.sqrt(da * db);
 };
-
-const n = labels.length;
 const corr = series.map((a) => series.map((b) => pearson(a, b)));
 
 // --- Layout -------------------------------------------------------------
@@ -71,16 +78,16 @@ const cell = side / n;
 const svg = d3.select("#container").append("svg").attr("width", width).attr("height", height);
 
 // --- Color scale: Imprint diverging, fixed -1..1 domain per spec -----------
-const colorScale = d3.scaleSequential(d3.interpolateRgbBasis(t.div)).domain([-1, 1]);
-const relLuminance = (hex) => {
-  const c = hex.replace("#", "");
-  const r = parseInt(c.slice(0, 2), 16) / 255;
-  const g = parseInt(c.slice(2, 4), 16) / 255;
-  const b = parseInt(c.slice(4, 6), 16) / 255;
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+const colorScale = d3.scaleLinear()
+  .domain([-1, 0, 1])
+  .range(t.divFields.map(([, c]) => c))
+  .clamp(true);
+const relLuminance = (css) => {
+  const { r, g, b } = d3.rgb(css);
+  return (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
 };
-const lightText = t.pageBg;
-const textColorFor = (value) => (relLuminance(colorScale(value)) < 0.5 ? lightText : t.ink);
+// Cell text flips with the fill's darkness, independent of the page theme
+const textColorFor = (value) => (relLuminance(colorScale(value)) < 0.5 ? "#FAF8F1" : "#1A1A17");
 
 // --- Matrix (lower triangle only — upper half is redundant) ----------------
 const g = svg.append("g").attr("transform", `translate(${margin.left},${margin.top})`);
