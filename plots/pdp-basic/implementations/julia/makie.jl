@@ -1,7 +1,7 @@
 # anyplot.ai
 # pdp-basic: Partial Dependence Plot
-# Library: makie 0.21.9 | Julia 1.11.9
-# Quality: pending | Created: 2026-09-05
+# Library: makie 0.24.16 | Julia 1.13.5
+# Quality: 80/100 | Updated: 2026-12-18
 
 using CairoMakie
 using Colors
