@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 learning-curve-basic: Model Learning Curve
 Library: altair 6.3.0 | Python 3.14.11
 Quality: 83/100 | Updated: 2026-12-18
@@ -116,7 +116,7 @@ chart = (
         title=alt.Title("learning-curve-basic · python · altair · anyplot.ai", fontSize=16, anchor="middle", color=INK),
         background=PAGE_BG,
     )
-    .configure_view(fill=PAGE_BG, stroke=INK_SOFT)
+    .configure_view(fill=PAGE_BG, stroke=None)
     .configure_axis(
         domainColor=INK_SOFT,
         tickColor=INK_SOFT,
