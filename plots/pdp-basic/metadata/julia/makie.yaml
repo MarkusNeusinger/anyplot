@@ -2,9 +2,9 @@ library: makie
 language: julia
 specification_id: pdp-basic
 created: '2026-09-05T10:41:45Z'
-updated: '2026-12-18T23:41:45Z'
+updated: '2026-12-18T23:58:02Z'
 generated_by: claude-sonnet
-workflow_run: 50410444446
+workflow_run: 50412439499
 issue: 2922
 language_version: 1.13.5
 library_version: 0.24.16
@@ -12,47 +12,43 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/pdp-basic
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/pdp-basic/julia/makie/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 80
+quality_score: 82
 review:
   strengths:
-  - The partial dependence is one prominent 3.5 px brand-green (#009E73) line through
-    all 80 grid values, with the band! confidence band at 0.18 alpha drawn behind
-    it, so the average stays the strongest mark in both themes
-  - The y axis reads 'Partial Dependence on Price ($K), centered at zero', which states
-    both the average-prediction meaning and the zero-centering the curve uses, and
-    the dashed zero line is the one reference line the spec allows on a centered plot
-  - The Data block builds one flat DataFrame with one row per grid value and the column-role
-    constants FEATURE, PDP, LOWER and UPPER, and the plot reads only df through coalesce.(…,
-    NaN), so a user's table drops straight in
-  - Theme tokens (PAGE_BG, INK, INK_SOFT) reach the title, axis labels, ticks, spines
-    and the y grid; both renders are fully readable with identical green data marks
-  - Realistic, neutral housing-price scenario with a diminishing-returns log curve
-    over 500–4000 sqft and an effect range of about −130 to +67 $K
+  - The partial dependence is one prominent 3.5 px brand-green (#009E73) lines! curve
+    through all 80 grid values, with the band! variability band at 0.18 alpha drawn
+    behind it, so the average stays the strongest mark in both themes
+  - A two-entry axislegend built from label= on band! and lines! keys both the 'Variability
+    band' and the 'Partial dependence' line, with theme-token label and frame colors,
+    placed top-left clear of the data
+  - 'The band data now matches its comment: narrowest (about ±8 $K) near 1,800 sqft
+    and widening toward 500 and 4,000 sqft (about ±47 $K), which reads naturally as
+    variability growing where training data is sparse'
+  - The y axis reads 'Partial Dependence on Price ($K), centered at zero', stating
+    both the average-prediction meaning and the centering; the dashed zero line is
+    the one reference the spec allows on a centered plot
+  - Flat Data block with one row per grid value and the column-role constants FEATURE,
+    PDP, LOWER and UPPER; the plot reads only df through coalesce.(…, NaN), so a user's
+    table drops straight in
+  - Theme tokens (PAGE_BG, INK, INK_SOFT) reach the title, axis labels, ticks, spines,
+    y grid and legend; both renders are fully readable with identical green data marks
   weaknesses:
-  - 'SC-04 (both): the shaded green band has no legend entry or label, so a reader
-    cannot tell that it is the prediction variability across samples → name it, for
-    example a two-entry axislegend ("Partial dependence", "Variability band") or a
-    band description in the y-axis or title text. Likely cause: band! and lines! drawn
-    without label= and no axislegend call.'
-  - 'DQ-03 (code): the comment on line 38 says the variability is ''tightest near
-    1,800 sqft and widens at the extremes'', but band_width = 8 + 42·exp(−(x−1800)²/…)
-    is widest at 1,800 sqft (±50 $K) and narrowest at the ends (±8 $K), which the
-    render shows → make the comment and the data agree, ideally with the band narrowest
-    where training homes cluster (about ±8 $K at 1,800 sqft, widening toward 500 and
-    4,000 sqft). Likely cause: the Gaussian term added instead of subtracted in band_width.'
-  - 'Suggestion: a thousands separator or a ''sq ft'' unit on the x axis (''Square
-    Footage (sq ft)'') would make the feature''s unit explicit.'
+  - 'Suggestion: the y axis carries only three labelled ticks (−100, 0, 100) over
+    a range of about −165 to +115; a 50 $K step would make the endpoints easier to
+    read off.'
+  - 'Suggestion: a unit on the x axis (''Square Footage (sq ft)'') would make the
+    feature''s unit explicit.'
   image_description: |-
     Light render (plot-light.png):
       Background: Warm off-white, matches #FAF8F1 — not pure white.
-      Chrome: Bold dark title "pdp-basic · julia · makie · anyplot.ai" centered at top (~27% of the width). Y-axis label "Partial Dependence on Price ($K), centered at zero" and x-axis label "Square Footage" in dark ink; tick labels (−150…50; 1000…4000) in soft gray, all legible. Subtle horizontal grid only; top and right spines removed, left/bottom spines soft gray.
-      Data: One brand-green (#009E73) 3.5 px line rising log-shaped from about −130 at 500 sqft to about +67 at 4000 sqft, crossing zero near 1,970 sqft. A light-green band (0.18 alpha) sits behind it, widest (about ±50) around 1,800–2,000 sqft and narrow (about ±10) at both ends. A dashed gray zero line spans the plot. No rug, no legend.
+      Chrome: Bold dark title "pdp-basic · julia · makie · anyplot.ai" centered at top (~27% of the width). Y-axis label "Partial Dependence on Price ($K), centered at zero" and x-axis label "Square Footage" in dark ink; tick labels (−100, 0, 100; 1000…4000) in soft gray, all legible. Subtle horizontal grid only; top and right spines removed. A framed legend at top-left with a light-green swatch "Variability band" and a green line sample "Partial dependence".
+      Data: One brand-green (#009E73) 3.5 px line rising log-shaped from about −130 at 500 sqft to about +67 at 4000 sqft, crossing zero near 1,970 sqft. A light-green band (0.18 alpha) behind it, narrowest (about ±8) near 1,800 sqft and widening to about ±35–47 at both ends. A dashed gray zero line spans the plot.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: Warm near-black, matches #1A1A17 — not pure black.
-      Chrome: Title and axis labels in light ink, tick labels in light warm gray, all clearly readable; no dark-on-dark text. Grid and spines flip to low-contrast light tones.
-      Data: Same #009E73 line, identical to the light render; the band reads as a dark green tint on the near-black page and stays behind the line; the dashed zero line is light gray. Layout identical to the light render.
+      Chrome: Title, axis labels and legend labels in light ink, tick labels in light warm gray, all clearly readable; legend frame light gray; no dark-on-dark text. Grid and spines flip to low-contrast light tones.
+      Data: Same #009E73 line, identical to the light render; the band reads as a dark green tint on the near-black page, still visible and behind the line; the legend swatch matches it. Dashed zero line light gray. Layout identical to the light render.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -64,21 +60,21 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All sizes set explicitly (title 26, labels 16, ticks 13 — at or above
-          the Makie reference 20/14/12); readable in both themes
+        comment: All sizes set explicitly (title 26, labels 16, ticks 13, legend 16
+          — at or above the Makie reference); readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions in either render
+        comment: No text collisions; legend sits top-left clear of the band and line
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
         comment: 3.5 px line prominent for 80 grid points; band visible but lighter
-          in both themes
+          in both themes; legend swatch and line sample match the marks
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -98,7 +94,7 @@ review:
         max: 2
         passed: true
         comment: Y axis descriptive with unit ($K) and centering note; x 'Square Footage'
-          names its unit
+          names its quantity
       - id: VQ-07
         name: Palette Compliance
         score: 2
@@ -114,7 +110,7 @@ review:
         name: Aesthetic Sophistication
         score: 4
         max: 8
-        passed: true
+        passed: false
         comment: The style-guide baseline (Imprint, theme tokens, explicit font sizes),
           nothing decided beyond it
       - id: DE-02
@@ -132,7 +128,7 @@ review:
         comment: Data displayed; the centered curve and zero line are what the Notes
           allow, no hierarchy chosen beyond
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -155,16 +151,15 @@ review:
         max: 3
         passed: true
         comment: x = feature grid, y = partial dependence; axes fitted to the data
-          with round readable ticks
+          with round ticks
       - id: SC-04
         name: Title & Legend
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Title format correct; the shaded variability band has no key (defect
-          line)
+        passed: true
+        comment: Title format correct; legend keys both the band and the line
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -172,8 +167,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Curve over the full range, a variability band that changes width,
-          zero-centering — all aspects shown
+        comment: Curve over the full range, a band that changes width, zero-centering
+          — all aspects shown
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -182,12 +177,12 @@ review:
         comment: Neutral, real-world home-price model scenario
       - id: DQ-03
         name: Appropriate Scale
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: 'Checked: sqft range 500–4000 and effect −130…+67 $K plausible; the
-          band comment contradicts band_width, which is widest at 1,800 sqft (defect
-          line)'
+        passed: true
+        comment: 'Checked: sqft 500–4000 and effect −130…+67 $K plausible; band_width
+          comment and formula agree (narrowest at 1,800 sqft); no Check values in
+          the Notes'
     code_quality:
       score: 10
       max: 10
@@ -232,9 +227,9 @@ review:
         name: Idiomatic Usage
         score: 3
         max: 5
-        passed: true
-        comment: Correct Axis + band! + lines! + hlines! usage; nothing beyond the
-          library prompt's patterns
+        passed: false
+        comment: Correct Axis + band! + lines! + hlines! + axislegend from label=
+          usage; nothing beyond the library prompt's patterns
       - id: LM-02
         name: Distinctive Features
         score: 1
@@ -245,14 +240,18 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-f40e3d5f80
-  rendered_at: '2026-12-18T23:38:12Z'
+  rendered_at: '2026-12-18T23:54:36Z'
 impl_tags:
   dependencies: []
   techniques:
-  - layer-composition
+  - confidence-band
+  - reference-line
+  - legend
   patterns:
   - data-generation
-  dataprep: []
+  - column-role-constants
+  dataprep:
+  - centering
   styling:
   - alpha-blending
-  - grid-styling
+  - minimal-chrome
