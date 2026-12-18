@@ -2,9 +2,9 @@ library: bokeh
 language: python
 specification_id: pdp-basic
 created: '2025-12-31T05:37:00Z'
-updated: '2026-12-18T23:13:15Z'
+updated: '2026-12-18T23:21:39Z'
 generated_by: claude-sonnet
-workflow_run: 50407431111
+workflow_run: 50408556745
 issue: 2922
 language_version: 3.14.11
 library_version: 3.10.2
@@ -12,38 +12,33 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/pdp-basic
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/pdp-basic/python/bokeh/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/pdp-basic/python/bokeh/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/pdp-basic/python/bokeh/plot-dark.html
-quality_score: 81
+quality_score: 83
 review:
   strengths:
   - Computes the partial dependence and the ICE percentile bounds with sklearn's partial_dependence(kind='both')
-    on a fitted GradientBoostingRegressor, then hands bokeh one flat table with one
+    on a fitted GradientBoostingRegressor and hands bokeh one flat table with one
     row per grid value
   - 'The 10th–90th percentile band is drawn with varea at alpha 0.25 behind an 8 px
     #009E73 line, so the average stays the strongest mark in both themes'
-  - Zero-centered curve with a dashed zero Span and a y-axis title that says 'centered,
-    predicted units'
-  - Legend in the empty lower-right corner, clear of the band and the line
+  - Zero-centered curve with a dashed zero Span and a y-axis title 'Partial dependence
+    on price (k€, centered)' that names the quantity, the unit and the centering
+  - 'Plausible house-price scenario: living area 40-200 m² against price in k€'
   - Correct 3200×1800 canvas with theme tokens threaded through title, axes, grid
     and legend; readable in both renders
   weaknesses:
-  - 'DQ-02 (both): the feature is labelled ''Feature X₀ value'' and the prediction
-    has no named quantity, the abstract column names of Friedman #1 → name the feature
-    and the predicted outcome after a real domain quantity with units (for example
-    a house-price model''s ''Living area (m²)'' and ''Predicted price (k€)''). Likely
-    cause: the FEATURE / PD constants and the make_friedman1 data block.'
-  - 'Suggestion: a HoverTool on the partial dependence line showing the feature value,
-    the average and the band bounds would add value in the HTML view.'
+  - 'Suggestion: a HoverTool on the partial dependence line showing living area, the
+    average and the band bounds would add value in the HTML view.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 on a 3200x1800 canvas with a thin INK_SOFT plot outline.
-      Chrome: bold dark title 'pdp-basic · python · bokeh · anyplot.ai' top-left (~44 % of width); italic axis titles 'Feature X₀ value' and 'Partial dependence (centered, predicted units)'; grey ticks 0–0.8 and −5–5; faint dashed grid; framed legend bottom-right with two entries. All text readable.
-      Data: light-green (#009E73, alpha 0.25) 10th–90th percentile band widening to the right, a thick #009E73 stepped PD line rising from about −4.4 to +1.7 across x 0.04–0.95, a dashed grey zero line. No rug, no ICE lines. The legend sits below the band's lower edge and covers no data.
+      Chrome: bold dark title 'pdp-basic · python · bokeh · anyplot.ai' top-left; italic axis titles 'Living area (m²)' and 'Partial dependence on price (k€, centered)'; grey ticks 40–180 and −100–50; faint dashed grid; framed legend bottom-right with two entries. All text readable; the y-axis title sits close to the left edge but is fully visible.
+      Data: light-green (#009E73, alpha 0.25) 10th–90th percentile band widening upward, a thick #009E73 stepped PD line rising from about −53 to +20 k€ across 47–192 m², a dashed grey zero line. No rug, no ICE lines. The legend covers no data.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
       Chrome: title and axis titles in light ink #F0EFE8, ticks in #B8B7B0, legend on #242420 with light text; no dark-on-dark text.
-      Data: same #009E73 line and band (band reads as dark green at alpha 0.25) and dashed zero line — data colors identical to the light render; only chrome flips.
+      Data: same #009E73 line and band (band reads as dark green at alpha 0.25) and dashed zero line; data colors identical to the light render, only chrome flips.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -55,7 +50,7 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 50pt, axis titles 42pt, ticks 34pt, legend 30pt; INK/INK_SOFT
+        comment: Title 50pt, axis titles 42pt, ticks and legend 34pt; INK/INK_SOFT
           tokens; all text readable in both renders
       - id: VQ-02
         name: No Overlap
@@ -82,15 +77,15 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800, balanced margins, the band fills the plot area, nothing
-          cut off
+        comment: 3200x1800, the band fills the plot area, nothing cut off; the y-axis
+          title sits close to the left edge with every pixel visible
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Y axis 'Partial dependence (centered, predicted units)'; x axis names
-          the feature
+        comment: '''Living area (m²)'' and ''Partial dependence on price (k€, centered)'':
+          descriptive with units'
       - id: VQ-07
         name: Palette Compliance
         score: 2
@@ -107,8 +102,8 @@ review:
         score: 4
         max: 8
         passed: false
-        comment: 'Style-guide baseline: tokens, explicit sizes, line-over-band hierarchy
-          the spec asks for; nothing beyond it'
+        comment: 'Style-guide baseline: tokens, explicit sizes, the line-over-band
+          hierarchy the spec asks for; nothing beyond it'
       - id: DE-02
         name: Visual Refinement
         score: 2
@@ -138,15 +133,16 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: C1 line at all 100 grid values, C2 band lighter and behind, C3 centered
-          y axis says so, C4 no rug/ICE/extras — all met
+        comment: 'C1 line at all 100 grid values, C2 band lighter and behind, C3 y
+          axis says ''Partial dependence ... centered'', C4 no rug/ICE/extras: all
+          met'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Grid values on x, centered PD on y; automatic ranges show the full
-          band
+        comment: Grid values on x, centered PD on y, unsmoothed line; automatic ranges
+          show the full band
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -155,7 +151,7 @@ review:
         comment: Title 'pdp-basic · python · bokeh · anyplot.ai'; legend entries are
           reader text
     data_quality:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -163,22 +159,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Real GradientBoostingRegressor PDP with an ICE-percentile band and
-          zero-centering
+        comment: Real GradientBoostingRegressor PDP with an ICE-percentile band, zero-centering,
+          tree-model steps
       - id: DQ-02
         name: Realistic Context
-        score: 3
+        score: 5
         max: 5
-        passed: false
-        comment: 'Plausible sklearn workflow, but the feature is the abstract ''Feature
-          X₀'' of Friedman #1 and the prediction has no named quantity (defect line)'
+        passed: true
+        comment: 'House-price model: living area 40-200 m² against price in k€; neutral
+          and plausible'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Centered PD from about -4.4 to +1.7 over x 0.04-0.95 is what this
-          model gives; no Check values in the spec
+        comment: Centered effect from about -53 to +20 k€ over 47-192 m² is a plausible
+          living-area effect on a 120-480 k€ price; no Check values in the spec
     code_quality:
       score: 10
       max: 10
@@ -214,8 +210,8 @@ review:
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.html and plot-{THEME}.png via Selenium with CDP
-          metrics override and page-color fill
+        comment: Saves plot-{THEME}.html and plot-{THEME}.png via the Selenium route
+          the library prompt prescribes
     library_mastery:
       score: 5
       max: 10
@@ -224,7 +220,7 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: false
+        passed: true
         comment: varea glyph for the band, one ColumnDataSource read by string column
           constants, Span annotation for the zero line, legend_label grouping
       - id: LM-02
@@ -236,16 +232,22 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-d1e55bc6e3
-  rendered_at: '2026-12-18T23:10:01Z'
+  rendered_at: '2026-12-18T23:18:23Z'
 impl_tags:
   dependencies:
-  - sklearn
+  - scikit-learn
   - selenium
   techniques:
-  - layer-composition
+  - confidence-band
+  - reference-line
   - html-export
   patterns:
   - data-generation
-  dataprep: []
+  - columndatasource
+  dataprep:
+  - model-fitting
+  - partial-dependence
+  - percentile-band
   styling:
   - alpha-blending
+  - grid-styling
