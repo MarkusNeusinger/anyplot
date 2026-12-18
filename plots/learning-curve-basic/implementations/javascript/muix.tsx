@@ -1,7 +1,7 @@
 // anyplot.ai
 // learning-curve-basic: Model Learning Curve
-// Library: muix 9.16.0 | JavaScript 22.23.3
-// Quality: 85/100 | Updated: 2026-10-23
+// Library: muix 9.18.1 | JavaScript 22.24.0
+// Quality: 87/100 | Updated: 2026-12-18
 import { LineChart } from "@mui/x-charts/LineChart";
 import { Box, Typography } from "@mui/material";
 
@@ -12,46 +12,70 @@ const METRIC = "Classification Accuracy (%)"; // the score both curves report, a
 
 // Columns: set these to your data's column names
 const TRAIN_SIZE = "Training Set Size (labeled emails)"; // role: train_sizes
-const TRAIN_MEAN = "Training score"; // role: train_scores (mean across folds)
-const TRAIN_STD = "Training score std"; // role: train_scores (std across folds)
-const VAL_MEAN = "Validation score"; // role: validation_scores (mean across folds)
-const VAL_STD = "Validation score std"; // role: validation_scores (std across folds)
+const FOLD = "Fold"; // role: fold
+const TRAIN_SCORE = "Training score"; // role: train_scores
+const VAL_SCORE = "Validation score"; // role: validation_scores
 
-// Data: replace this block with your own records, one object per training size
+// Data: replace this block with your own records, one object per training size and fold
 // A spam-filter classifier evaluated at 10 training-set sizes via 8-fold
 // cross-validation. Training accuracy drifts slightly downward as the fixed
 // model has to fit more varied examples, while validation accuracy climbs and
 // the two converge — but don't fully close — as more labeled email tightens
-// the ±1 std-dev spread across folds.
-const data = [
-  { [TRAIN_SIZE]: 200, [TRAIN_MEAN]: 0.985, [TRAIN_STD]: 0.012, [VAL_MEAN]: 0.76, [VAL_STD]: 0.055 },
-  { [TRAIN_SIZE]: 400, [TRAIN_MEAN]: 0.978, [TRAIN_STD]: 0.01, [VAL_MEAN]: 0.82, [VAL_STD]: 0.045 },
-  { [TRAIN_SIZE]: 800, [TRAIN_MEAN]: 0.968, [TRAIN_STD]: 0.009, [VAL_MEAN]: 0.868, [VAL_STD]: 0.035 },
-  { [TRAIN_SIZE]: 1200, [TRAIN_MEAN]: 0.96, [TRAIN_STD]: 0.008, [VAL_MEAN]: 0.892, [VAL_STD]: 0.028 },
-  { [TRAIN_SIZE]: 1600, [TRAIN_MEAN]: 0.955, [TRAIN_STD]: 0.007, [VAL_MEAN]: 0.905, [VAL_STD]: 0.023 },
-  { [TRAIN_SIZE]: 2000, [TRAIN_MEAN]: 0.951, [TRAIN_STD]: 0.006, [VAL_MEAN]: 0.913, [VAL_STD]: 0.02 },
-  { [TRAIN_SIZE]: 2400, [TRAIN_MEAN]: 0.948, [TRAIN_STD]: 0.006, [VAL_MEAN]: 0.919, [VAL_STD]: 0.017 },
-  { [TRAIN_SIZE]: 2800, [TRAIN_MEAN]: 0.946, [TRAIN_STD]: 0.005, [VAL_MEAN]: 0.923, [VAL_STD]: 0.015 },
-  { [TRAIN_SIZE]: 3200, [TRAIN_MEAN]: 0.944, [TRAIN_STD]: 0.005, [VAL_MEAN]: 0.926, [VAL_STD]: 0.014 },
-  { [TRAIN_SIZE]: 3600, [TRAIN_MEAN]: 0.943, [TRAIN_STD]: 0.004, [VAL_MEAN]: 0.928, [VAL_STD]: 0.013 },
-];
+// the spread across folds.
+const data = (() => {
+  // size, training mean, training spread, validation mean, validation spread
+  const levels = [
+    [200, 0.985, 0.012, 0.76, 0.055],
+    [400, 0.978, 0.01, 0.82, 0.045],
+    [800, 0.968, 0.009, 0.868, 0.035],
+    [1200, 0.96, 0.008, 0.892, 0.028],
+    [1600, 0.955, 0.007, 0.905, 0.023],
+    [2000, 0.951, 0.006, 0.913, 0.02],
+    [2400, 0.948, 0.006, 0.919, 0.017],
+    [2800, 0.946, 0.005, 0.923, 0.015],
+    [3200, 0.944, 0.005, 0.926, 0.014],
+    [3600, 0.943, 0.004, 0.928, 0.013],
+  ];
+  // fixed fold deviations: mean 0, sample std 1 (8 folds)
+  const dev = [-1.4, -0.9, -0.5, -0.15, 0.2, 0.55, 0.9, 1.3];
+  const dm = dev.reduce((a, v) => a + v, 0) / dev.length;
+  const ds = Math.sqrt(dev.reduce((a, v) => a + (v - dm) ** 2, 0) / (dev.length - 1));
+  const z = dev.map((v) => (v - dm) / ds);
+  const valOrder = [3, 6, 0, 5, 2, 7, 1, 4]; // validation folds deviate in a different order
+  return levels.flatMap(([size, tm, ts, vm, vs]) =>
+    z.map((zi, f) => ({
+      [TRAIN_SIZE]: size,
+      [FOLD]: f + 1,
+      [TRAIN_SCORE]: Math.round((tm + ts * zi) * 1e5) / 1e5,
+      [VAL_SCORE]: Math.round((vm + vs * z[valOrder[f]]) * 1e5) / 1e5,
+    })),
+  );
+})();
 
 // Plot: reads only data and the constants above
-const sizes = data.map((d) => d[TRAIN_SIZE]);
-const trainMean = data.map((d) => d[TRAIN_MEAN]);
-const valMean = data.map((d) => d[VAL_MEAN]);
+const sizes = [...new Set(data.map((d) => d[TRAIN_SIZE]).filter((x) => x != null))].sort((a, b) => a - b);
+const meanStd = (col) =>
+  sizes.map((s) => {
+    const v = data.filter((d) => d[TRAIN_SIZE] === s).map((d) => d[col]).filter((x) => x != null);
+    const m = v.reduce((a, x) => a + x, 0) / v.length;
+    return { mean: m, std: Math.sqrt(v.reduce((a, x) => a + (x - m) ** 2, 0) / (v.length - 1)) };
+  });
+const train = meanStd(TRAIN_SCORE);
+const val = meanStd(VAL_SCORE);
+const trainMean = train.map((r) => r.mean);
+const valMean = val.map((r) => r.mean);
 
 // ±1 std-dev confidence band via the stacked-area trick: a fully transparent
 // "lower" series carries the band's floor, and a "width" series (2×std)
 // stacked on top of it fills exactly the [mean-std, mean+std] interval.
-const trainLower = data.map((d) => d[TRAIN_MEAN] - d[TRAIN_STD]);
-const trainWidth = data.map((d) => 2 * d[TRAIN_STD]);
-const valLower = data.map((d) => d[VAL_MEAN] - d[VAL_STD]);
-const valWidth = data.map((d) => 2 * d[VAL_STD]);
+const trainLower = train.map((r) => r.mean - r.std);
+const trainWidth = train.map((r) => 2 * r.std);
+const valLower = val.map((r) => r.mean - r.std);
+const valWidth = val.map((r) => 2 * r.std);
 
 // y limits: the bands' extent, padded, capped at a perfect score
 const bandLow = Math.min(...trainLower, ...valLower);
-const bandHigh = Math.max(...data.map((d) => Math.max(d[TRAIN_MEAN] + d[TRAIN_STD], d[VAL_MEAN] + d[VAL_STD])));
+const bandHigh = Math.max(...train.map((r) => r.mean + r.std), ...val.map((r) => r.mean + r.std));
 const pad = (bandHigh - bandLow) * 0.08;
 const yMin = Math.max(0, bandLow - pad);
 const yMax = Math.min(1, bandHigh + pad);
@@ -85,24 +109,24 @@ export default function Chart() {
         skipAnimation
         margin={{ top: 20, right: 40, bottom: 8, left: 24 }}
         series={[
-          { id: "trainLower", data: trainLower, stack: "trainBand", area: true, curve: "linear", color: t.palette[0] },
-          { id: "trainBand", data: trainWidth, stack: "trainBand", area: true, curve: "linear", color: t.palette[0] },
+          { id: "trainLower", valueFormatter: () => null, data: trainLower, stack: "trainBand", area: true, curve: "linear", color: t.palette[0] },
+          { id: "trainBand", valueFormatter: () => null, data: trainWidth, stack: "trainBand", area: true, curve: "linear", color: t.palette[0] },
           {
             id: "trainMean",
             data: trainMean,
-            label: TRAIN_MEAN,
+            label: TRAIN_SCORE,
             color: t.palette[0],
             showMark: true,
             shape: "circle",
             curve: "linear",
             valueFormatter: pct,
           },
-          { id: "valLower", data: valLower, stack: "valBand", area: true, curve: "linear", color: t.palette[1] },
-          { id: "valBand", data: valWidth, stack: "valBand", area: true, curve: "linear", color: t.palette[1] },
+          { id: "valLower", valueFormatter: () => null, data: valLower, stack: "valBand", area: true, curve: "linear", color: t.palette[1] },
+          { id: "valBand", valueFormatter: () => null, data: valWidth, stack: "valBand", area: true, curve: "linear", color: t.palette[1] },
           {
             id: "valMean",
             data: valMean,
-            label: VAL_MEAN,
+            label: VAL_SCORE,
             color: t.palette[1],
             showMark: true,
             shape: "circle",
@@ -137,7 +161,11 @@ export default function Chart() {
           legend: {
             position: { vertical: "bottom", horizontal: "center" },
             direction: "horizontal",
-            sx: { fontSize: 16 },
+            sx: {
+              fontSize: 16,
+              "& li:nth-of-type(1) .MuiChartsLegend-mark path:not(.MuiChartsLabelMark-fill)": { fill: t.palette[0] },
+              "& li:nth-of-type(2) .MuiChartsLegend-mark path:not(.MuiChartsLabelMark-fill)": { fill: t.palette[1] },
+            },
           },
         }}
         sx={{
