@@ -417,8 +417,9 @@ def test_over_the_catalogue_the_entries_differ_only_on_built_in_dataset_lines() 
             dropped,
         )
         exempt_files += bool(lines)
-    # 68 of the 69 files of 2026-11-23 that load an example dataset (the 69th marks its loader but stays refused for
-    # `contourpy`); a catalogue change moves the number, so only its order of magnitude is pinned.
+    # The 69 files of 2026-11-23 that load an example dataset, all eligible since contourpy joined the plotnine profile
+    # on 2026-12-17 (contour-decision-boundary in plotnine had stayed refused for it); a catalogue change moves the
+    # number, so only its order of magnitude is pinned.
     assert exempt_files >= 20
 
 

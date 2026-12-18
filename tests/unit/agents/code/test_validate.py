@@ -1620,6 +1620,11 @@ REVIEWED_SUBMODULES: dict[str, frozenset[str]] = {
         "text textures tickers tools transforms ui util widgets".split()
     ),
     "bokeh.colors": frozenset("color groups named util".split()),
+    # The walk of 2026-12-17 (contourpy 1.3.3): the generator, its enums, the converters and their checks compute on
+    # numpy arrays; `util` holds the test renderers that save through matplotlib or bokeh and show a window.
+    # `contourpy.util` is not loaded by `import contourpy`; it is banned as an import and, as defence in depth, as an
+    # attribute (on its module, `MODULE_ESCAPES`).
+    "contourpy": frozenset("array chunk convert dechunk enum_util typecheck types".split()),
 }
 
 
@@ -3302,6 +3307,84 @@ def test_a_save_reached_under_another_name_is_refused(
 )
 def test_a_save_name_under_its_own_name_passes(library: str, body: str) -> None:
     assert rules_of(library_plot(library, body), library) == set()
+
+
+CONTOURPY_LIBRARIES = ("plotnine", "altair", "pygal", "bokeh")
+"""The profiles that admit contourpy: the libraries whose catalogue files compute contours with it."""
+
+
+class TestContourpy:
+    """contourpy computes contour paths as arrays; its `util` package, the renderers that save and show, stays out."""
+
+    @pytest.mark.parametrize("library", CONTOURPY_LIBRARIES)
+    @pytest.mark.parametrize(
+        "body",
+        [
+            pytest.param(
+                "from contourpy import contour_generator\n"
+                "g = contour_generator(z=[[1.0, 2.0], [3.0, 4.0]])\npaths = g.lines(2.5)\n",
+                id="from contourpy import contour_generator",
+            ),
+            pytest.param(
+                "import contourpy\n"
+                'g = contourpy.contour_generator(z=[[1.0, 2.0], [3.0, 4.0]], fill_type="OuterOffset")\n'
+                "regions = g.filled(0.0, 2.5)\n",
+                id="import contourpy",
+            ),
+            pytest.param(
+                "from contourpy import FillType, LineType, ZInterp, convert_filled, convert_lines, dechunk_lines\n",
+                id="enums and converters",
+            ),
+            pytest.param("from contourpy.convert import convert_lines\n", id="the reviewed convert submodule"),
+        ],
+    )
+    def test_the_contour_generator_passes(self, library: str, body: str) -> None:
+        assert rules_of(library_plot(library, body), library) == set()
+
+    @pytest.mark.parametrize("library", CONTOURPY_LIBRARIES)
+    @pytest.mark.parametrize(
+        ("body", "rule"),
+        [
+            pytest.param("import contourpy.util.mpl_renderer as r\n", "banned-import", id="import the renderer"),
+            pytest.param(
+                "from contourpy.util.mpl_renderer import MplRenderer\n", "banned-import", id="the mpl renderer"
+            ),
+            pytest.param(
+                "from contourpy.util.bokeh_renderer import BokehRenderer\n", "banned-import", id="the bokeh renderer"
+            ),
+            pytest.param("from contourpy import util\n", "banned-import", id="from contourpy import util"),
+            pytest.param(
+                'import contourpy\nr = contourpy.util.mpl_renderer.MplRenderer()\nr.save("x.png")\n',
+                "banned-attribute",
+                id="the renderer's save through the attribute",
+            ),
+            pytest.param("import contourpy\nb = contourpy.util.build_config()\n", "banned-attribute", id="util"),
+            pytest.param("import contourpy\nu = [contourpy][0].util\n", "module-value", id="the module as a value"),
+            pytest.param("import contourpy\nc = contourpy._contourpy\n", "banned-attribute", id="the extension"),
+            pytest.param("import contourpy.util\n", "banned-import", id="import contourpy.util"),
+            pytest.param("import contourpy.util as u\n", "banned-import", id="import contourpy.util as u"),
+            pytest.param("import contourpy as cp\nu = cp.util\n", "banned-attribute", id="util through an alias"),
+            pytest.param("from contourpy import _contourpy\n", "banned-attribute", id="from-import the extension"),
+            pytest.param("import contourpy._contourpy\n", "banned-import", id="import the extension"),
+        ],
+    )
+    def test_util_is_refused(self, library: str, body: str, rule: str) -> None:
+        """`contourpy.util` is not loaded by `import contourpy`; the attribute ban is defence in depth."""
+        assert rule in rules_of(library_plot(library, body), library)
+
+    @pytest.mark.parametrize("library", ["matplotlib", "seaborn", "letsplot", "plotly"])
+    def test_other_profiles_refuse_it(self, library: str) -> None:
+        """Their libraries draw contours themselves, and no catalogue file of theirs imports contourpy."""
+        body = "from contourpy import contour_generator\n"
+        assert "banned-import" in rules_of(library_plot(library, body), library)
+
+    @pytest.mark.parametrize("library", ["plotnine", "matplotlib"])
+    def test_the_util_repair_line_fits_every_profile(self, library: str) -> None:
+        """The hint names no contourpy function, because matplotlib's profile refuses contourpy itself."""
+        code = library_plot(library, "from contourpy.util.mpl_renderer import MplRenderer\n")
+        messages = [finding.message for finding in validate_security(code, library=library)]
+        assert any("draw the contours with the plotting library" in message for message in messages)
+        assert not any("contour_generator" in message for message in messages)
 
 
 def test_a_save_name_in_a_plotnine_expression_is_refused() -> None:
