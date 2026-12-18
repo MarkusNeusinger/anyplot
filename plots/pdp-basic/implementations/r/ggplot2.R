@@ -8,62 +8,57 @@ library(tibble)
 library(scales)
 library(ragg)
 
-set.seed(42)
-
-# --- Theme tokens -------------------------------------------------------
+# Theme tokens
 THEME     <- Sys.getenv("ANYPLOT_THEME", "light")
 PAGE_BG   <- if (THEME == "light") "#FAF8F1" else "#1A1A17"
 INK       <- if (THEME == "light") "#1A1A17" else "#F0EFE8"
 INK_SOFT  <- if (THEME == "light") "#4A4A44" else "#B8B7B0"
 INK_MUTED <- if (THEME == "light") "#6B6A63" else "#A8A79F"
-GRID      <- adjustcolor(INK, alpha.f = 0.15)
+GRID      <- alpha(INK, 0.15)
+
+# Imprint palette: all eight positions in canonical order
 IMPRINT_PALETTE <- c(
   "#009E73", "#C475FD", "#4467A3", "#BD8233",
   "#AE3030", "#2ABCCD", "#954477", "#99B314"
 )
-BRAND <- IMPRINT_PALETTE[1]
 
-# --- Data -----------------------------------------------------------------
-# Partial dependence of a gradient boosting regressor predicting house sale
-# price from living area (sq ft), averaging over every other feature.
-living_area <- seq(500, 4000, length.out = 80)
+# Columns: set these to your table's column names
+LIVING_AREA <- "Living Area (sq ft)"                       # role: feature_values
+PD          <- "Partial Dependence on Sale Price (centered)" # role: partial_dependence
+CI_LOWER    <- "CI lower"                                  # role: ci_lower
+CI_UPPER    <- "CI upper"                                  # role: ci_upper
+
+# Data: replace this block with your own table, for example df <- read.csv("pdp.csv", check.names = FALSE)
+set.seed(42)
+grid_area <- seq(500, 4000, length.out = 80)
 
 # Diminishing marginal effect of extra square footage, centered at zero so
 # the curve reads as a relative price effect rather than an absolute level.
-raw_effect <- 285000 * (1 - exp(-living_area / 1150))
-partial_dependence <- raw_effect - mean(raw_effect)
+raw_effect <- 285000 * (1 - exp(-grid_area / 1150))
+effect <- raw_effect - mean(raw_effect)
 
 # Model uncertainty widens where training data thins out at the tails.
-density_weight <- dnorm(living_area, mean = 2100, sd = 700)
+density_weight <- dnorm(grid_area, mean = 2100, sd = 700)
 band_halfwidth <- 9000 + 26000 * (1 - density_weight / max(density_weight))
 
-pdp_df <- tibble(
-  living_area        = living_area,
-  partial_dependence = partial_dependence,
-  lower              = partial_dependence - band_halfwidth,
-  upper              = partial_dependence + band_halfwidth
+df <- tibble::tibble(
+  !!LIVING_AREA := grid_area,
+  !!PD          := effect,
+  !!CI_LOWER    := effect - band_halfwidth,
+  !!CI_UPPER    := effect + band_halfwidth
 )
 
-# Observed training values for the rug, drawn from the same density that
-# shaped the uncertainty band above.
-rug_values <- rnorm(220, mean = 2100, sd = 700)
-rug_df <- tibble(living_area = rug_values[rug_values >= 500 & rug_values <= 4000])
-
-# --- Plot -------------------------------------------------------------------
-p <- ggplot(pdp_df, aes(x = living_area, y = partial_dependence)) +
+# Plot: reads only df and the constants above
+p <- ggplot(df, aes(x = .data[[LIVING_AREA]], y = .data[[PD]])) +
   geom_hline(yintercept = 0, color = INK_MUTED, linewidth = 0.4, linetype = "dashed") +
-  geom_ribbon(aes(ymin = lower, ymax = upper), fill = BRAND, alpha = 0.15) +
-  geom_line(color = BRAND, linewidth = 1.1) +
-  geom_rug(
-    data = rug_df, aes(x = living_area), inherit.aes = FALSE,
-    sides = "b", color = INK_SOFT, alpha = 0.5, linewidth = 0.3
-  ) +
+  geom_ribbon(aes(ymin = .data[[CI_LOWER]], ymax = .data[[CI_UPPER]]), fill = IMPRINT_PALETTE[1], alpha = 0.15) +
+  geom_line(color = IMPRINT_PALETTE[1], linewidth = 1.1) +
   scale_x_continuous(labels = scales::comma) +
   scale_y_continuous(labels = scales::dollar_format(scale = 1e-3, suffix = "k")) +
   labs(
     title = "pdp-basic · r · ggplot2 · anyplot.ai",
-    x     = "Living Area (sq ft)",
-    y     = "Partial Dependence on Sale Price"
+    x     = LIVING_AREA,
+    y     = PD
   ) +
   theme_minimal(base_size = 8) +
   theme(
@@ -80,7 +75,7 @@ p <- ggplot(pdp_df, aes(x = living_area, y = partial_dependence)) +
     plot.margin         = margin(12, 16, 8, 8)
   )
 
-# --- Save -------------------------------------------------------------------
+# Save
 ggsave(
   filename = sprintf("plot-%s.png", THEME),
   plot     = p,
