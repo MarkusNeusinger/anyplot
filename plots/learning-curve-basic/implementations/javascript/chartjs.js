@@ -17,7 +17,7 @@ const METRIC = "Cross-Validation Accuracy"; // role: extra
 // (for example the stacked output of scikit-learn's learning_curve).
 // Digit-classifier learning curve: 8 cross-validation folds at 10 training sizes.
 const sizes = [90, 180, 360, 540, 720, 900, 1080, 1260, 1440, 1617];
-const trainCenter = [0.999, 0.998, 0.995, 0.992, 0.99, 0.988, 0.987, 0.986, 0.985, 0.984];
+const trainCenter = [0.996, 0.994, 0.993, 0.992, 0.99, 0.988, 0.987, 0.986, 0.985, 0.984];
 const trainSpread = [0.002, 0.003, 0.004, 0.004, 0.005, 0.005, 0.005, 0.005, 0.005, 0.005];
 const valCenter = [0.87, 0.905, 0.928, 0.941, 0.949, 0.954, 0.958, 0.961, 0.963, 0.965];
 const valSpread = [0.035, 0.03, 0.025, 0.022, 0.02, 0.018, 0.017, 0.016, 0.015, 0.015];
@@ -119,7 +119,7 @@ new Chart(canvas, {
       },
       y: {
         min: lo - pad,
-        max: hi + pad,
+        max: Math.min(1, hi + pad), // accuracy cannot exceed 1
         ticks: { color: t.inkSoft, font: { size: 14 } },
         grid: { color: t.grid },
         title: { display: true, text: METRIC, color: t.ink, font: { size: 16 } },
