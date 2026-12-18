@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 pdp-basic: Partial Dependence Plot
 Library: seaborn 0.13.2 | Python 3.14.10
 Quality: 82/100 | Updated: 2026-11-22
@@ -26,11 +26,11 @@ IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABC
 
 # Columns: set these to your table's column names
 TEMPERATURE = "Temperature (°C)"  # role: feature_values
-HUMIDITY = "Humidity (%)"  # role: extra
-WIND = "Wind speed (m/s)"  # role: extra
-DEMAND = "Energy demand (GWh/day)"  # role: partial_dependence
+PARTIAL_DEPENDENCE = "Partial dependence of demand (GWh/day, centered)"  # role: partial_dependence
+CI_LOWER = "Lower band (10th pct.)"  # role: ci_lower
+CI_UPPER = "Upper band (90th pct.)"  # role: ci_upper
 
-# Data: replace this block with your own table, for example df = pd.read_csv("demand.csv")
+# Data: replace this block with your own table, for example df = pd.read_csv("pdp.csv")
 rng = np.random.default_rng(42)
 n_days = 600
 temperature = rng.uniform(-8, 38, n_days)
@@ -38,21 +38,23 @@ humidity = rng.uniform(30, 95, n_days)
 wind = rng.gamma(2.5, 2.0, n_days)
 # U-shaped demand: heating below ~16 °C, air conditioning above it (more so when humid)
 demand = 90 + 0.135 * (temperature - 16) ** 2 + 0.12 * humidity * (temperature > 24) + 0.8 * wind
-df = pd.DataFrame({TEMPERATURE: temperature, HUMIDITY: humidity, WIND: wind, DEMAND: demand + rng.normal(0, 6, n_days)})
+inputs = pd.DataFrame({"temperature": temperature, "humidity": humidity, "wind": wind})
+model = GradientBoostingRegressor(n_estimators=150, max_depth=3, random_state=42)
+model.fit(inputs, demand + rng.normal(0, 6, n_days))
+
+pdp = partial_dependence(model, inputs, features=["temperature"], kind="both", grid_resolution=80)
+shift = pdp["average"][0].mean()
+band_lower, band_upper = np.percentile(pdp["individual"][0] - shift, [10, 90], axis=0)
+df = pd.DataFrame(
+    {
+        TEMPERATURE: pdp["grid_values"][0],
+        PARTIAL_DEPENDENCE: pdp["average"][0] - shift,
+        CI_LOWER: band_lower,
+        CI_UPPER: band_upper,
+    }
+)
 
 # Plot: reads only df and the constants above
-features = [TEMPERATURE, HUMIDITY, WIND]
-model = GradientBoostingRegressor(n_estimators=150, max_depth=3, random_state=42)
-model.fit(df[features], df[DEMAND])
-
-pdp = partial_dependence(model, df[features], features=[TEMPERATURE], kind="both", grid_resolution=80)
-grid = pdp["grid_values"][0]
-average = pdp["average"][0]
-shift = average.mean()
-average_centered = average - shift
-ice_centered = pdp["individual"][0] - shift
-band_lower, band_upper = np.percentile(ice_centered, [10, 90], axis=0)
-
 sns.set_theme(
     style="ticks",
     rc={
@@ -72,23 +74,35 @@ sns.set_theme(
 
 fig, ax = plt.subplots(figsize=(8, 4.5), dpi=400, facecolor=PAGE_BG)
 
-# Band: spread of the individual curves (10th to 90th percentile), behind the average
+# Band: spread of the predictions across samples (10th to 90th percentile), behind the average
 ax.fill_between(
-    grid, band_lower, band_upper, color=IMPRINT_PALETTE[0], alpha=0.22, linewidth=0, label="ICE spread (10th–90th pct.)"
+    df[TEMPERATURE],
+    df[CI_LOWER],
+    df[CI_UPPER],
+    color=IMPRINT_PALETTE[0],
+    alpha=0.22,
+    linewidth=0,
+    label="ICE spread (10th–90th pct.)",
 )
-sns.lineplot(x=grid, y=average_centered, ax=ax, color=IMPRINT_PALETTE[0], linewidth=2.5, label="Partial dependence")
+sns.lineplot(
+    data=df,
+    x=TEMPERATURE,
+    y=PARTIAL_DEPENDENCE,
+    ax=ax,
+    color=IMPRINT_PALETTE[0],
+    linewidth=2.5,
+    label="Partial dependence",
+)
 ax.axhline(0, color=INK_SOFT, linestyle="--", linewidth=1.0, alpha=0.6)
-
-# Rug of the observed temperatures
-sns.rugplot(data=df, x=TEMPERATURE, ax=ax, color=INK_SOFT, height=0.04, alpha=0.5, linewidth=0.8)
 
 # Style
 ax.set_title("pdp-basic · python · seaborn · anyplot.ai", fontsize=12, fontweight="medium")
 ax.set_xlabel(TEMPERATURE, fontsize=10)
-ax.set_ylabel("Partial dependence of demand (GWh/day, centered)", fontsize=10)
+ax.set_ylabel(PARTIAL_DEPENDENCE, fontsize=10)
 ax.tick_params(axis="both", labelsize=8)
 ax.yaxis.grid(True, alpha=0.2, linewidth=0.6)
 sns.despine(ax=ax)
 ax.legend(fontsize=8, loc="upper center", frameon=True, fancybox=False)
 
+plt.tight_layout()
 plt.savefig(f"plot-{THEME}.png", dpi=400, facecolor=PAGE_BG)
