@@ -1,72 +1,70 @@
 // anyplot.ai
 // learning-curve-basic: Model Learning Curve
-// Library: echarts 6.1.0 | JavaScript 22.23.2
-// Quality: 91/100 | Created: 2026-09-05
+// Library: echarts 6.1.0 | JavaScript 22.24.0
+// Quality: 81/100 | Updated: 2026-12-18
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic) ---------------------------------------
-// Simulated 10-fold cross-validation learning curve for a random-forest
-// churn classifier: accuracy vs. training set size.
-let lcgState = 42;
-function lcgRandom() {
-  lcgState = (lcgState * 1664525 + 1013904223) % 4294967296;
-  return lcgState / 4294967296;
-}
-function gaussianNoise(std) {
-  const u1 = lcgRandom() || 1e-9;
-  const u2 = lcgRandom();
-  return std * Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
-}
+// Columns: set these to your data's column names
+const TRAIN_SIZES = "Training Set Size (samples)"; // role: train_sizes
+const FOLD = "Fold"; // role: fold
+const TRAIN_SCORES = "Training score"; // role: train_scores
+const VALIDATION_SCORES = "Validation score"; // role: validation_scores
+const METRIC = "Accuracy";
 
-const trainSizes = [200, 400, 800, 1200, 1600, 2000, 2400, 2800, 3200];
-const foldCount = 10;
-
-// Training accuracy starts near-perfect and eases down as the model sees
-// more (harder) examples; validation accuracy starts low and climbs toward
-// the training curve — the classic converging-gap shape of a well-fit model.
-const trainMean = trainSizes.map((n) => 0.975 - 0.05 * (1 - Math.exp(-n / 900)));
-const validationMean = trainSizes.map((n) => 0.72 + 0.205 * (1 - Math.exp(-n / 1100)));
-
-function simulateFolds(meanCurve, baseStd, decayScale) {
-  const folds = [];
-  for (let f = 0; f < foldCount; f += 1) {
-    folds.push(
-      meanCurve.map((mean, i) => {
-        const std = baseStd * Math.exp(-trainSizes[i] / decayScale) + baseStd * 0.25;
-        return Math.min(1, Math.max(0, mean + gaussianNoise(std)));
+// Data: replace this block with your own records, one row per size and fold.
+// Simulated 10-fold cross-validation of a random-forest churn classifier.
+const data = (() => {
+  let lcgState = 42;
+  const lcgRandom = () => {
+    lcgState = (lcgState * 1664525 + 1013904223) % 4294967296;
+    return lcgState / 4294967296;
+  };
+  const gaussianNoise = (std) => {
+    const u1 = lcgRandom() || 1e-9;
+    const u2 = lcgRandom();
+    return std * Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
+  };
+  const sizes = [200, 400, 800, 1200, 1600, 2000, 2400, 2800, 3200];
+  const folds = 10;
+  // Training accuracy eases down from near-perfect; validation climbs toward it.
+  const simulate = (meanOf, baseStd, decayScale) =>
+    Array.from({ length: folds }, () =>
+      sizes.map((n) => {
+        const std = baseStd * Math.exp(-n / decayScale) + baseStd * 0.25;
+        return Math.min(1, Math.max(0, meanOf(n) + gaussianNoise(std)));
       })
     );
-  }
-  return folds;
-}
+  const train = simulate((n) => 0.975 - 0.05 * (1 - Math.exp(-n / 900)), 0.02, 1800);
+  const validation = simulate((n) => 0.72 + 0.205 * (1 - Math.exp(-n / 1100)), 0.06, 1400);
+  return train.flatMap((row, f) =>
+    sizes.map((n, i) => ({
+      [TRAIN_SIZES]: n,
+      [FOLD]: f + 1,
+      [TRAIN_SCORES]: row[i],
+      [VALIDATION_SCORES]: validation[f][i],
+    }))
+  );
+})();
 
-// Validation folds carry more spread than training folds, especially at
-// small sample sizes — the usual high-variance signature of held-out data.
-const trainFolds = simulateFolds(trainMean, 0.02, 1800);
-const validationFolds = simulateFolds(validationMean, 0.06, 1400);
-
-function meanAndStd(folds) {
-  const sizeCount = folds[0].length;
+// Plot: mean and ±1 std across folds at each training size
+const sizes = [...new Set(data.map((d) => d[TRAIN_SIZES]))].sort((a, b) => a - b);
+function meanAndStd(column) {
   const mean = [];
   const std = [];
-  for (let i = 0; i < sizeCount; i += 1) {
-    const column = folds.map((row) => row[i]);
-    const m = column.reduce((a, b) => a + b, 0) / column.length;
-    const variance = column.reduce((a, b) => a + (b - m) ** 2, 0) / column.length;
+  for (const size of sizes) {
+    const values = data.filter((d) => d[TRAIN_SIZES] === size && d[column] != null).map((d) => d[column]);
+    const m = values.reduce((a, b) => a + b, 0) / values.length;
     mean.push(m);
-    std.push(Math.sqrt(variance));
+    std.push(Math.sqrt(values.reduce((a, b) => a + (b - m) ** 2, 0) / values.length));
   }
   return { mean, std };
 }
-
-const train = meanAndStd(trainFolds);
-const validation = meanAndStd(validationFolds);
-
-// Remaining generalization gap at the largest training set size — annotated
-// below with a markLine connecting the two final points.
-const lastIndex = trainSizes.length - 1;
-const finalGap = train.mean[lastIndex] - validation.mean[lastIndex];
+const train = meanAndStd(TRAIN_SCORES);
+const validation = meanAndStd(VALIDATION_SCORES);
+const lowest = Math.min(...train.mean.map((m, i) => m - train.std[i]), ...validation.mean.map((m, i) => m - validation.std[i]));
+const axisMin = Math.floor(lowest * 20) / 20;
+const axisMax = Math.min(1, Math.ceil(Math.max(...train.mean.map((m, i) => m + train.std[i])) * 20) / 20);
 
 // --- Init -------------------------------------------------------------------
 const chart = echarts.init(document.getElementById("container"));
@@ -117,7 +115,7 @@ chart.setOption({
     textStyle: { color: t.ink, fontSize: 22 },
   },
   legend: {
-    data: ["Training score", "Validation score"],
+    data: [TRAIN_SCORES, VALIDATION_SCORES],
     top: 56,
     textStyle: { color: t.ink, fontSize: 16 },
   },
@@ -125,8 +123,8 @@ chart.setOption({
   grid: { left: 100, right: 60, top: 130, bottom: 90 },
   xAxis: {
     type: "category",
-    data: trainSizes,
-    name: "Training Set Size (samples)",
+    data: sizes,
+    name: TRAIN_SIZES,
     nameLocation: "middle",
     nameGap: 40,
     nameTextStyle: { color: t.inkSoft, fontSize: 16 },
@@ -137,9 +135,9 @@ chart.setOption({
   },
   yAxis: {
     type: "value",
-    name: "Accuracy",
-    min: 0.6,
-    max: 1.0,
+    name: METRIC,
+    min: axisMin,
+    max: axisMax,
     nameTextStyle: { color: t.inkSoft, fontSize: 16 },
     axisLabel: { color: t.inkSoft, fontSize: 14 },
     axisLine: { lineStyle: { color: t.inkSoft } },
@@ -147,9 +145,9 @@ chart.setOption({
     splitLine: { lineStyle: { color: t.grid } },
   },
   series: [
-    ...confidenceBand("Training score", train.mean, train.std, trainColor),
+    ...confidenceBand(TRAIN_SCORES, train.mean, train.std, trainColor),
     {
-      name: "Training score",
+      name: TRAIN_SCORES,
       type: "line",
       data: train.mean,
       symbol: "circle",
@@ -157,35 +155,15 @@ chart.setOption({
       lineStyle: { width: 3.5, color: trainColor },
       itemStyle: { color: trainColor },
     },
-    ...confidenceBand("Validation score", validation.mean, validation.std, validationColor),
+    ...confidenceBand(VALIDATION_SCORES, validation.mean, validation.std, validationColor),
     {
-      name: "Validation score",
+      name: VALIDATION_SCORES,
       type: "line",
       data: validation.mean,
       symbol: "circle",
       symbolSize: 10,
       lineStyle: { width: 3.5, color: validationColor },
       itemStyle: { color: validationColor },
-      // Connects the final training/validation points with a labeled
-      // markLine calling out the residual generalization gap — a distinctive
-      // use of ECharts' arbitrary-coordinate markLine feature.
-      markLine: {
-        symbol: ["none", "none"],
-        silent: true,
-        lineStyle: { color: t.inkSoft, type: "dashed", width: 1.5 },
-        label: {
-          formatter: `Gap: ${finalGap.toFixed(3)}`,
-          color: t.inkSoft,
-          fontSize: 13,
-          position: "middle",
-        },
-        data: [
-          [
-            { coord: [lastIndex, train.mean[lastIndex]] },
-            { coord: [lastIndex, validation.mean[lastIndex]] },
-          ],
-        ],
-      },
     },
   ],
 });
