@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 learning-curve-basic: Model Learning Curve
 Library: matplotlib 3.11.2 | Python 3.14.10
 Quality: 82/100 | Updated: 2026-11-20
@@ -25,6 +25,7 @@ IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABC
 TRAIN_SIZE = "Training set size (samples)"  # role: train_sizes
 TRAIN_ERROR = "Training error (MSE)"  # role: train_scores
 VALIDATION_ERROR = "Validation error (MSE)"  # role: validation_scores
+FOLD = "Fold"  # role: fold
 
 # Data: replace this block with your own table, for example df = pd.read_csv("learning_curve.csv")
 # Scenario: a high-variance (overfitting) regressor, 5-fold cross-validated mean squared error
@@ -36,6 +37,7 @@ validation_mean = 0.30 + 0.55 * np.exp(-sizes / 1100)
 df = pd.DataFrame(
     {
         TRAIN_SIZE: np.repeat(sizes, n_folds),
+        FOLD: np.tile(np.arange(1, n_folds + 1), sizes.size),
         TRAIN_ERROR: np.repeat(train_mean, n_folds) * (1 + rng.normal(0, 0.12, sizes.size * n_folds)),
         VALIDATION_ERROR: np.repeat(validation_mean, n_folds) * (1 + rng.normal(0, 0.09, sizes.size * n_folds)),
     }
