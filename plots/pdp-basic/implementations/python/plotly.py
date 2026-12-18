@@ -1,12 +1,11 @@
 """ anyplot.ai
 pdp-basic: Partial Dependence Plot
-Library: plotly 7.1.0 | Python 3.14.10
-Quality: 80/100 | Updated: 2026-11-22
+Library: plotly 7.1.0 | Python 3.14.11
+Quality: 82/100 | Updated: 2026-12-18
 """
 
 import os
 
-import numpy as np
 import pandas as pd
 import plotly.graph_objects as go
 from sklearn.datasets import load_diabetes
@@ -28,8 +27,8 @@ BRAND = "#009E73"
 # Columns: set these to your table's column names
 FEATURE = "BMI (standardized)"  # role: feature_values
 PARTIAL_DEPENDENCE = "Partial dependence (centered)"  # role: partial_dependence
-BAND_HALF_WIDTH = "Std deviation of ICE curves"  # role: confidence_interval
-OBSERVED = "Observed BMI (standardized)"  # role: extra
+CI_LOWER = "Lower bound"  # role: ci_lower
+CI_UPPER = "Upper bound"  # role: ci_upper
 
 # Data: replace this block with your own table, for example df = pd.read_csv("pdp.csv")
 diabetes = load_diabetes()
@@ -39,21 +38,18 @@ bmi = diabetes.feature_names.index("bmi")
 average = partial_dependence(model, diabetes.data, features=[bmi], kind="average", grid_resolution=100)
 individual = partial_dependence(model, diabetes.data, features=[bmi], kind="individual", grid_resolution=100)
 ice_std = individual["individual"][0].std(axis=0)
-shift = average["average"][0].mean()
-grid = pd.DataFrame(
-    {FEATURE: average["grid_values"][0], PARTIAL_DEPENDENCE: average["average"][0] - shift, BAND_HALF_WIDTH: ice_std}
+centered = average["average"][0] - average["average"][0].mean()
+df = pd.DataFrame(
+    {
+        FEATURE: average["grid_values"][0],
+        PARTIAL_DEPENDENCE: centered,
+        CI_LOWER: centered - ice_std,
+        CI_UPPER: centered + ice_std,
+    }
 )
-# One row per observation; the grid columns are empty past the last grid point
-df = pd.concat([grid, pd.Series(diabetes.data[:, bmi], name=OBSERVED)], axis=1)
 
 # Plot: reads only df and the constants above
-curve = df.dropna(subset=[FEATURE])
-lower = curve[PARTIAL_DEPENDENCE] - curve[BAND_HALF_WIDTH]
-upper = curve[PARTIAL_DEPENDENCE] + curve[BAND_HALF_WIDTH]
-observed = df[OBSERVED].dropna()
-x = curve[FEATURE]
-span = upper.max() - lower.min()
-rug_y = lower.min() - 0.08 * span
+x = df[FEATURE]
 
 fig = go.Figure()
 
@@ -61,7 +57,7 @@ fig = go.Figure()
 fig.add_trace(
     go.Scatter(
         x=pd.concat([x, x[::-1]]),
-        y=pd.concat([upper, lower[::-1]]),
+        y=pd.concat([df[CI_UPPER], df[CI_LOWER][::-1]]),
         fill="toself",
         fillcolor="rgba(0, 158, 115, 0.15)",
         line=dict(color="rgba(255,255,255,0)"),
@@ -72,25 +68,8 @@ fig.add_trace(
 
 # Partial dependence line
 fig.add_trace(
-    go.Scatter(
-        x=x, y=curve[PARTIAL_DEPENDENCE], mode="lines", line=dict(color=BRAND, width=3), name="Partial Dependence"
-    )
+    go.Scatter(x=x, y=df[PARTIAL_DEPENDENCE], mode="lines", line=dict(color=BRAND, width=3), name="Partial Dependence")
 )
-
-# Rug of observed values
-fig.add_trace(
-    go.Scatter(
-        x=observed,
-        y=np.full(len(observed), rug_y),
-        mode="markers",
-        marker=dict(symbol="line-ns", size=9, color=INK_SOFT, opacity=0.5, line=dict(width=1)),
-        name="Data Distribution",
-        hoverinfo="skip",
-    )
-)
-
-# Zero reference line for the centered curve
-fig.add_hline(y=0, line_dash="dash", line_color=INK_SOFT, line_width=1.5)
 
 # Style
 fig.update_layout(
@@ -105,7 +84,7 @@ fig.update_layout(
         gridcolor=GRID,
         gridwidth=1,
         linecolor=INK_SOFT,
-        zerolinecolor=INK_SOFT,
+        zeroline=False,
     ),
     yaxis=dict(
         title=dict(text=PARTIAL_DEPENDENCE, font=dict(size=13, color=INK)),
