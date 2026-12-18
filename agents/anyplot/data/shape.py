@@ -327,7 +327,10 @@ def long_suggestion(
             return None
         key = _row_key(profile, time)
         group = None
-        followers = [role for role in single if role.follows == pair[0].name]
+        # The label role a group follows holds the kept row labels, whichever place the spec gives it.
+        rows_role = next((role for role in pair if any(other.follows == role.name for other in single)), pair[0])
+        names_role_of_pair = pair[1] if rows_role is pair[0] else pair[0]
+        followers = [role for role in single if role.follows == rows_role.name]
         if key is None and followers:
             # A role that follows the row labels (the clustered heatmap's `row_group`) lets a second text column
             # stand beside them: it repeats over the rows and is kept, not melted.
@@ -338,8 +341,8 @@ def long_suggestion(
         keys = [key]
         if group is not None:
             keys.append(group)
-            kept = ((pair[0].name, key), (followers[0].name, group))
-        names_to, least = pair[1].name, MIN_MATRIX_COLUMNS
+            kept = ((rows_role.name, key), (followers[0].name, group))
+        names_to, least = names_role_of_pair.name, MIN_MATRIX_COLUMNS
     measures = [name for name, dtype in dtypes.items() if dtype in _NUMERIC_COLUMNS and name not in keys]
     if not least <= len(measures) <= MAX_LONGER_COLUMNS or len(measures) + len(keys) != len(dtypes):
         return None

@@ -7,6 +7,7 @@ agents tests build come from the pinned catalogue (`tests/catalogue_pin.py`), wh
 """
 
 import random
+from dataclasses import replace
 from pathlib import Path
 
 from pydantic import TypeAdapter
@@ -14,18 +15,19 @@ from pydantic import TypeAdapter
 from agents.anyplot.data.bindings import (
     MAX_VARIADIC_DEFAULT,
     WHOLE_FAMILIES,
+    _singular,
     check_bindings,
     default_bindings,
     filled_bindings,
     valid_bindings,
 )
-from agents.anyplot.data.fidelity import FOLLOWING_ROLES, key_aggregate
+from agents.anyplot.data.fidelity import FOLLOWING_ROLES, key_aggregate, left_out_line
 from agents.anyplot.data.parse import parse_dataset
 from agents.anyplot.data.prepare import Operation, apply_operations
 from agents.anyplot.data.shape import long_suggestion
 from agents.anyplot.schemas import Binding
 from agents.anyplot.session_state import CatalogueSnapshot
-from core.spec_roles import DataRole, data_bullets
+from core.spec_roles import DataRole, data_bullets, parse_roles
 
 
 PLOTS = Path(__file__).parents[4] / "plots"
@@ -129,6 +131,62 @@ class TestClusters:
     def test_a_text_group_column_binds_by_its_kind(self) -> None:
         assert bound("dendrogram-radial", self.table("Species", lambda i: f"C{i % 3}"))["clusters"] == "Species"
 
+    def test_the_named_column_wins_over_a_competing_text_column(self) -> None:
+        """A text column fits `clusters` at a better tier than an integer one, so only the name puts `cluster` there."""
+        text = "Sample,Region,cluster,a,b\n" + "".join(
+            f"S{i},R{i % 4},{i % 3},{i * 1.1:.1f},{i * 0.5:.1f}\n" for i in range(12)
+        )
+        bindings = bound("dendrogram-radial", text)
+
+        assert bindings["clusters"] == "cluster"
+        assert "Region" not in bindings.values()
+
+
+class TestSingularNames:
+    """A column named as a plural role's singular binds it, after every exact name: never the other way round, and
+    never for a name whose `s` is no plural."""
+
+    @staticmethod
+    def bind(bullets: list[str], header: str) -> dict[str, str]:
+        roles = parse_roles(bullets)
+        text = (
+            header
+            + "\n"
+            + "".join(
+                ",".join(f"{row + col * 0.5}" for col in range(len(header.split(",")))) + "\n" for row in range(6)
+            )
+        )
+        return {b.role: b.column for b in default_bindings(roles, parse_dataset(text).profile)}
+
+    def test_the_singular_of_a_plain_plural_only(self) -> None:
+        assert (_singular("clusters"), _singular("labels")) == ("cluster", "label")
+        assert [_singular(name) for name in ("class", "axis", "radius", "xs", "ys", "x", "value")] == [None] * 7
+
+    def test_a_plural_column_never_takes_a_singular_role_before_the_exact_one(self) -> None:
+        bullets = ["`x` (numeric) - position", "`value` (numeric) - measure"]
+
+        assert self.bind(bullets, "values,value,x") == {"x": "x", "value": "value"}
+        assert self.bind(bullets, "xs,x,value") == {"x": "x", "value": "value"}
+
+    def test_an_exact_name_outranks_a_singular_one(self) -> None:
+        bullets = ["`cluster` (numeric) - one id", "`clusters` (numeric) - another id"]
+
+        assert self.bind(bullets, "cluster,clusters") == {"cluster": "cluster", "clusters": "clusters"}
+
+
+class TestCriticalSpeeds:
+    def test_critical_speeds_on_their_own_rows_leave_no_row_out(self) -> None:
+        """A computed role's empty cells are no rows left out, so the speeds may stand on a few rows of their own."""
+        text = "Speed,Mode 1,Mode 2,Engine order,Critical speed\n" + "".join(
+            f"{i * 100},{20 + i * 0.1:.1f},{50 - i * 0.1:.1f},{i + 1 if i < 3 else ''},{1000 + i * 500 if i < 6 else ''}\n"
+            for i in range(40)
+        )
+        roles, profile = roles_of("campbell-basic"), parse_dataset(text).profile
+        bindings = default_bindings(roles, profile)
+        assert {b.role: b.column for b in bindings}["critical_speeds"] == "Critical speed"
+
+        assert left_out_line(valid_bindings(bindings, roles, profile), "campbell-basic", roles, profile.rows) is None
+
 
 class TestPartialDependenceBand:
     def test_ice_columns_stay_unbound(self) -> None:
@@ -178,6 +236,22 @@ class TestPastedClusteredMatrix:
                 "value": suggestion.values_to,
                 "row_group": "Pathway",
             }
+
+    def test_the_followed_role_holds_the_row_labels_in_either_spec_order(self) -> None:
+        """With `x` listed first, the group still follows `y`: the row labels go to `y`, the melted headers to `x`."""
+        bullets = [
+            "`x` (string) - the column label",
+            "`y` (string) - the row label",
+            "`value` (numeric) - the cell value",
+            "`row_group` (categorical, optional) - the group of the row label",
+        ]
+        roles = [replace(role, follows="y") if role.name == "row_group" else role for role in parse_roles(bullets)]
+
+        suggestion = long_suggestion(roles, parse_dataset(self.wide("Gene", "Pathway")).profile)
+
+        assert suggestion is not None
+        assert suggestion.names_role == "x"
+        assert suggestion.kept == (("y", "Gene"), ("row_group", "Pathway"))
 
     def test_a_heatmap_without_a_group_role_gets_no_offer_for_two_text_columns(self) -> None:
         assert long_suggestion(roles_of("heatmap-basic"), parse_dataset(self.wide("Gene", "Pathway")).profile) is None

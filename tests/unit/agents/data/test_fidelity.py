@@ -193,11 +193,15 @@ class TestRepeatedKey:
         assert repeated.per() == "x and y"
 
     def test_a_clustered_heatmap_keys_each_cell_by_its_pair(self) -> None:
-        """Each `y`, `x` pair is one cell, so a pair given twice repeats the key and is combined before the pivot."""
-        text = "Gene,Sample,Expression\n" + "".join(f"G{g},S{s},{g - s}\n" for g in range(3) for s in range(4))
-        roles, profile = roles_of("heatmap-clustered"), profile_of(text + "G0,S0,7\n")
+        """Each `y`, `x` pair is one cell, so a pair given twice repeats the key; the bound row group follows `y` and
+        adds no combinations of its own."""
+        text = "Gene,Sample,Expression,Pathway\n" + "".join(
+            f"G{g},S{s},{g - s},{'P1' if g < 2 else 'P2'}\n" for g in range(3) for s in range(4)
+        )
+        roles, profile = roles_of("heatmap-clustered"), profile_of(text + "G0,S0,7,P1\n")
+        bindings = bind(y="Gene", x="Sample", value="Expression", row_group="Pathway")
 
-        repeated = check_bindings(bind(y="Gene", x="Sample", value="Expression"), roles, profile).repeated_key
+        repeated = check_bindings(bindings, roles, profile).repeated_key
 
         assert repeated is not None
         assert (set(repeated.roles), repeated.combinations, repeated.rows) == ({"x", "y"}, 12, 13)

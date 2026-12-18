@@ -276,9 +276,10 @@ def sibling_line(role: str, column: str, siblings: list[str]) -> str:
 def default_bindings(roles: list[DataRole], profile: DatasetProfile) -> list[Binding]:
     """Bind roles to columns: exact names first, then by kind tier and name similarity.
 
-    1. A column whose normalised name equals a role's, in the singular or the plural (`cluster` for
-       `clusters`), or, for a variadic family `y`, matches `y<n>`, is bound to it when the dtypes are
-       compatible.
+    1. A column whose normalised name equals a role's (or, for a variadic family
+       `y`, matches `y<n>`) is bound to it when the dtypes are compatible. Once every exact name
+       is placed, a column named as a plural role's singular follows (`cluster` for `clusters`,
+       `_singular`).
     2. The remaining roles pick, in the order required single roles, required
        variadic families, optional single roles, optional variadic families (spec
        order within each group), the unused compatible column with the best
@@ -431,15 +432,28 @@ def _default_bindings(
     # A constant is no measure even when named like the role (`y2`, `size`); a year or a month named so is meant,
     # and so is a control limit, which is the same on every row.
     constants = {column.name for column in columns if profile.rows >= MIN_CONSTANT_ROWS and column.unique <= 1}
-    for role in roles:
-        if not role.kinds:
-            continue
-        named = [
+
+    def named_for(role: DataRole) -> list[ColumnProfile]:
+        return [
             column
             for column in columns
             if not (is_measure(role) and column.name in constants and not role.name_only)
             and column.name not in row_numbers
         ]
+
+    def takes_by_name(role: DataRole, column: ColumnProfile, name: str) -> bool:
+        return (
+            column.name not in used
+            and _norm(column.name) == name
+            and _tier(role, column) is not None
+            and not (column.name in siblings and takes_labels(role))
+            and _dates_may_label(role, column)
+        )
+
+    for role in roles:
+        if not role.kinds:
+            continue
+        named = named_for(role)
         if role.variadic:
             for column in named:
                 if column.name not in used and _member_of(role, column.name) and _tier(role, column) is not None:
@@ -448,16 +462,21 @@ def _default_bindings(
                         used.add(column.name)
         else:
             for column in named:
-                if (
-                    column.name not in used
-                    and _same_name(column.name, role.name)
-                    and _tier(role, column) is not None
-                    and not (column.name in siblings and takes_labels(role))
-                    and _dates_may_label(role, column)
-                ):
+                if takes_by_name(role, column, _norm(role.name)):
                     single[role.name] = column.name
                     used.add(column.name)
                     break
+    # Then a column named as a plural role's singular (`cluster` for `clusters`), once every exact name is placed:
+    # a plural role name still names one value per row.
+    for role in roles:
+        singular = _singular(role.name)
+        if not role.kinds or role.variadic or role.name in single or singular is None:
+            continue
+        for column in named_for(role):
+            if takes_by_name(role, column, singular):
+                single[role.name] = column.name
+                used.add(column.name)
+                break
 
     # A role the plot can compute takes a column only on a clear name match (`SMA 20` for `sma`, `data/computed.py`);
     # otherwise it stays open and the plot computes it. So does a name-only role (`MACD` for `macd`), which then
@@ -1361,11 +1380,14 @@ def _norm(name: str) -> str:
     return _NOT_ALNUM.sub("", name.casefold())
 
 
-def _same_name(column_name: str, role_name: str) -> bool:
-    """Whether a column is named as the role, in the singular or the plural: `cluster` for `clusters`, `label` for
-    `labels`. A plural role name still names one value per row, so a column named in the singular is meant for it."""
-    column, role = _norm(column_name), _norm(role_name)
-    return bool(column) and column in (role, f"{role}s", role.removesuffix("s"))
+def _singular(role_name: str) -> str | None:
+    """The normalised singular of a role named in a plain plural (`clusters` gives `cluster`, `labels` gives
+    `label`), or None: never for a short name or one ending in `ss`, `us` or `is` (`class`, `radius`, `axis`), and
+    never the other way, so a plural column (`values`, `xs`) never takes a singular role by its name."""
+    name = _norm(role_name)
+    if len(name) <= 3 or not name.endswith("s") or name.endswith(("ss", "us", "is")):
+        return None
+    return name[:-1]
 
 
 def mark_whole(roles: list[DataRole], spec_id: str) -> list[DataRole]:
