@@ -2,53 +2,42 @@ library: plotnine
 language: python
 specification_id: pdp-basic
 created: '2025-12-31T05:34:04Z'
-updated: '2026-11-22T00:33:11Z'
+updated: '2026-12-18T23:18:22Z'
 generated_by: claude-sonnet
-workflow_run: 44966688376
+workflow_run: 50408321182
 issue: 2922
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 0.15.9
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/pdp-basic/python/plotnine/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/pdp-basic/python/plotnine/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 78
+quality_score: 82
 review:
   strengths:
-  - Correct 3200x1800 canvas with style-guide text sizes; every element readable on
-    both surfaces
-  - 'The PDP line is the strongest mark: a 1.0 green line over a 0.15-alpha ribbon
-    from the ICE spread, rug clear of the curve below the band'
-  - Axis titles come straight from descriptive column names, as plotnine's aes() column
-    mapping allows
-  - 'Fully deterministic: random_state on data and GradientBoostingRegressor, one
-    partial_dependence call feeding both line and band'
+  - 'Line and band come from one partial_dependence call: the mean of the ICE curves
+    is the line and their ± 1.96 sd spread the band, both at the 80 grid values'
+  - 'Clear hierarchy that the spec asks for: a 1.0 #009E73 line over a 0.15-alpha
+    ribbon, strongest mark in both themes'
+  - Centered at zero, with a y-axis title that names the centering, the predicted
+    quantity and its unit (change in predicted price, k USD)
+  - Axis titles come straight from descriptive column names through plotnine's aes()
+    mapping; a flat four-column table the Data block can be swapped for a CSV
+  - 'Deterministic: random_state on make_regression and GradientBoostingRegressor'
   weaknesses:
-  - 'DE-02 (both): all four spines are drawn as a full panel box where the plot type
-    needs none → keep only the left and bottom spines (L-shaped frame) or none. Likely
-    cause: panel_border=element_rect(color=INK_SOFT, ...) on top of axis_line.'
-  - 'DQ-02 (both): the model''s predicted quantity is never named, so ''Partial Dependence
-    (avg. prediction)'' of a make_regression target over ''Room Size'' reads as generic
-    → name the predicted quantity with its unit in the column name (for example a
-    predicted energy use in kWh). Likely cause: the PD column name and make_regression
-    data with no target label.'
-  - 'CQ-04 (code): the rug is hand-built from geom_segment with a computed rug_height
-    / rug_floor frame (lines 63–65, 75–81) although plotnine computes it with geom_rug
-    → geom_rug(data=..., mapping=aes(x=OBSERVED), sides=''b''). Likely cause: the
-    segment-based rug block.'
-  - 'Suggestion: a rug over all 500 training rows instead of the first 80 would show
-    the full data distribution.'
+  - 'Suggestion: more x ticks (every 0.5) would make the grid value of each step easier
+    to read off the axis.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 on the plot and the panel
-      Chrome: bold title 'pdp-basic · python · plotnine · anyplot.ai', x axis 'Room Size (standardized)', y axis 'Partial Dependence (avg. prediction)', ticks -2..2 and -300..300 in INK_SOFT; full thin panel box; all readable
-      Data: stepwise rising #009E73 PDP line from about -120 to 130 over x -1.6..1.6, light green ribbon (mean ± 1.96 sd of the ICE curves) widening to the right, purple #C475FD rug ticks below the band at about -270
+      Background: warm off-white #FAF8F1 on plot and panel
+      Chrome: bold title 'pdp-basic · python · plotnine · anyplot.ai' (about 48 % of the width), x axis 'Room size (standardized)' with ticks -1, 0, 1, y axis 'Partial dependence (change in predicted price, k USD)' with ticks -200..300; L-shaped axis lines in INK_SOFT, faint grid; all text dark and readable
+      Data: stepwise rising #009E73 PDP line from about -125 to 125, centered at zero, over x -1.6..1.6; light green ribbon (alpha 0.15, thin green edge) widening from about 255 to 330 units; no rug, no ICE lines
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17
-      Chrome: title and axis titles in light ink, ticks in soft light grey; no dark-on-dark text
-      Data: same #009E73 line, ribbon and #C475FD rug as the light render; only chrome flipped
+      Chrome: title and axis titles in light ink, ticks in soft light grey; no dark-on-dark text; axis lines and grid subtle but visible
+      Data: identical #009E73 line and ribbon as the light render; only chrome flipped; the green line stands out on the dark band
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -60,51 +49,50 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 12 pt, axis titles 10 pt, ticks 8 pt (style-guide reference
-          sizes), INK / INK_SOFT tokens; readable in both themes
+        comment: Title 12 pt bold, axis titles 10 pt, ticks 8 pt (style-guide reference
+          sizes) in INK / INK_SOFT; every text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; rug sits below the band, clear of the curve
+        comment: No text collisions; the long y-axis title fits its axis
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Prominent 1.0 line, light ribbon behind it, rug ticks at alpha 0.6
-          visible on both surfaces
+        comment: 80 grid values drawn as a 1.0 line, the band at alpha 0.15 behind
+          it with a thin 0.25 edge; both clearly visible on both surfaces
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green line and purple rug differ in hue and lightness; no red-green
-          signal
+        comment: Single hue; line and band separated by lightness, no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800 landscape, balanced margins, title about 48 % of the width,
-          nothing overflows
+        comment: 3200x1800 landscape, plot fills the canvas with balanced margins;
+          title about 48 % of the width, nothing overflows
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Room Size (standardized) and Partial Dependence (avg. prediction)
-          read as text for a reader
+        comment: '''Room size (standardized)'' and ''Partial dependence (change in
+          predicted price, k USD)'': descriptive, with the unit'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: '#009E73 first, #C475FD second; #FAF8F1 / #1A1A17 surfaces; chrome
-          flips, data colors identical'
+        comment: 'Line and band in #009E73; #FAF8F1 / #1A1A17 surfaces; chrome flips,
+          data color identical'
     design_excellence:
-      score: 6
+      score: 8
       max: 20
       items:
       - id: DE-01
@@ -112,20 +100,20 @@ review:
         score: 4
         max: 8
         passed: false
-        comment: Style-guide typography and palette, nothing decided beyond the baseline
+        comment: Style-guide typography and palette; nothing decided beyond the baseline
       - id: DE-02
         name: Visual Refinement
-        score: 0
+        score: 2
         max: 6
         passed: false
-        comment: All four spines drawn through panel_border where the plot type needs
-          none (defect line)
+        comment: 'L-shaped axis lines and a faint grid: the style-guide baseline,
+          nothing beyond'
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: The data is displayed; no hierarchy chosen beyond the Notes
+        comment: Data displayed; no hierarchy chosen beyond the Notes
     spec_compliance:
       score: 15
       max: 15
@@ -135,31 +123,32 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Line PDP with band and rug; no unasked layer
+        comment: Continuous PDP line with a confidence band, one feature and one model;
+          no unasked layer
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: C1 line at every grid value, C2 band lighter and behind, C3 y axis
-          reads as average prediction, C4 rug clear of the curve, C5 one feature and
-          one model
+        comment: C1 line through every grid value, C2 band lighter and behind the
+          line, C3 y axis reads as a change in average prediction on the centered
+          curve, C4 no rug, ICE or reference lines
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Grid on x, mean of the ICE curves on y, band from their spread, rug
-          at observed values
+        comment: Grid on x, centered mean prediction on y, band at mean ± 1.96 sd;
+          axes fitted to the data, readable ticks
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title pdp-basic · python · plotnine · anyplot.ai; single series,
+        comment: Title 'pdp-basic · python · plotnine · anyplot.ai'; single series,
           no legend needed (N/A)
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -167,23 +156,24 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows the stepwise GBM response, a varying-width band and the data
-          distribution
+        comment: Shows the stepwise GBM response rising across the range and a band
+          that changes width
       - id: DQ-02
         name: Realistic Context
-        score: 4
+        score: 5
         max: 5
-        passed: false
-        comment: The predicted quantity behind Room Size is never named (defect line)
+        passed: true
+        comment: 'Room size against the change in predicted house price in k USD:
+          plausible and neutral'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Standardized feature from -1.6 to 1.6 on the 5–95 % grid; no Check
-          values in the spec
+        comment: Standardized feature from about -1.6 to 1.6 (5–95 % grid), effects
+          within ±300 k USD; the spec has no Check values
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
@@ -191,13 +181,13 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear script, no functions or classes
+        comment: Linear script Imports → Data → Plot → Save, no functions or classes
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: random_state=42 on data and model
+        comment: random_state=42 on make_regression and the model
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -206,11 +196,10 @@ review:
         comment: All imports used
       - id: CQ-04
         name: Code Elegance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Rug hand-built with geom_segment and a computed floor instead of
-          geom_rug (defect line)
+        passed: true
+        comment: One partial_dependence call feeds line and band; appropriate complexity
       - id: CQ-05
         name: Output & API
         score: 1
@@ -226,8 +215,8 @@ review:
         score: 3
         max: 5
         passed: false
-        comment: ggplot + geom_ribbon + geom_line, axis titles from the column names
-          as the library prompt describes; default
+        comment: ggplot + geom_ribbon + geom_line with axis titles from the column
+          names, as the library prompt describes; default
       - id: LM-02
         name: Distinctive Features
         score: 1
@@ -236,8 +225,8 @@ review:
         comment: Nothing beyond what the library prompt mandates
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-7035e69ce9.aqr-b7df133281.sg-90127758e8.lib-63bb674708
-  rendered_at: '2026-11-22T00:29:36Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-39becee008
+  rendered_at: '2026-12-18T23:15:01Z'
 impl_tags:
   dependencies:
   - sklearn
@@ -245,8 +234,6 @@ impl_tags:
   - layer-composition
   patterns:
   - data-generation
-  dataprep:
-  - regression
+  dataprep: []
   styling:
   - alpha-blending
-  - minimal-chrome
