@@ -1,7 +1,7 @@
 """anyplot.ai
 learning-curve-basic: Model Learning Curve
 Library: plotly 7.1.0 | Python 3.14.10
-Quality: 83/100 | Updated: 2026-11-20
+Quality: pending | Updated: 2026-11-20
 """
 
 import os
