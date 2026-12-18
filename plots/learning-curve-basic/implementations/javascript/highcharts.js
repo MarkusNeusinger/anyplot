@@ -1,27 +1,59 @@
 // anyplot.ai
 // learning-curve-basic: Model Learning Curve
-// Library: highcharts 12.6.0 | JavaScript 22.23.2
-// Quality: 87/100 | Created: 2026-09-05
+// Library: highcharts 13.1.1 | JavaScript 22.24.0
+// Quality: 87/100 | Updated: 2026-12-18
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic) ----------------------------------------
-// Random-forest churn classifier: accuracy vs. training set size, 8-fold CV.
+// Columns: set these to your data's column names
+const TRAIN_SIZES = "Training Set Size";  // role: train_sizes
+const FOLD = "Fold";  // role: fold
+const TRAIN_SCORES = "Training score";  // role: train_scores
+const VALIDATION_SCORES = "Validation score";  // role: validation_scores
+
+// Data: replace this block with your own records, one row per size and fold
+// Random-forest churn classifier: accuracy (%) vs. training set size, 8-fold CV.
 // Training score drifts down as the model can no longer memorize every fold;
-// validation score climbs and the fold-to-fold spread narrows — the classic
-// high-variance-shrinking-with-data signature.
-const trainSizes = [50, 100, 200, 300, 400, 500, 700, 900, 1200, 1500];
+// validation score climbs and the fold-to-fold spread narrows.
+const data = (() => {
+  const sizes = [50, 100, 200, 300, 400, 500, 700, 900, 1200, 1500];
+  const trainMean = [99, 98.5, 97.5, 96.8, 96.2, 95.8, 95.1, 94.6, 94.1, 93.8];
+  const trainSd = [0.8, 1.0, 0.9, 0.8, 0.7, 0.6, 0.6, 0.5, 0.5, 0.4];
+  const valMean = [71, 76, 81, 84.5, 86.5, 87.8, 89.5, 90.5, 91.2, 91.7];
+  const valSd = [5.5, 4.8, 3.8, 3.2, 2.8, 2.4, 2.0, 1.7, 1.5, 1.3];
+  // Fixed fold offsets with zero mean and unit sample SD, rotated per size
+  const raw = [-1.5, -1, -0.5, -0.2, 0.2, 0.5, 1, 1.5];
+  const norm = Math.sqrt(raw.reduce((a, v) => a + v * v, 0) / (raw.length - 1));
+  const z = raw.map((v) => v / norm);
+  return sizes.flatMap((size, i) =>
+    z.map((_, f) => ({
+      [TRAIN_SIZES]: size,
+      [FOLD]: f + 1,
+      [TRAIN_SCORES]: trainMean[i] + trainSd[i] * z[(f + i) % z.length],
+      [VALIDATION_SCORES]: valMean[i] + valSd[i] * z[(f * 3 + i) % z.length],
+    })),
+  );
+})();
 
-const trainMean = [99, 98.5, 97.5, 96.8, 96.2, 95.8, 95.1, 94.6, 94.1, 93.8];
-const trainStd = [0.8, 1.0, 0.9, 0.8, 0.7, 0.6, 0.6, 0.5, 0.5, 0.4];
-
-const validationMean = [71, 76, 81, 84.5, 86.5, 87.8, 89.5, 90.5, 91.2, 91.7];
-const validationStd = [5.5, 4.8, 3.8, 3.2, 2.8, 2.4, 2.0, 1.7, 1.5, 1.3];
-
-const toPairs = (mean) => mean.map((m, i) => [trainSizes[i], m]);
-const bandLower = (mean, std) =>
-  mean.map((m, i) => [trainSizes[i], m - std[i]]);
-const bandRange = (std) => std.map((s, i) => [trainSizes[i], 2 * s]);
+// Plot: mean and sample SD across folds at each training set size
+const sizes = [...new Set(data.map((d) => d[TRAIN_SIZES]))].sort((a, b) => a - b);
+const stats = (col) =>
+  sizes.map((size) => {
+    const v = data
+      .filter((d) => d[TRAIN_SIZES] === size && d[col] != null)
+      .map((d) => d[col]);
+    const mean = v.reduce((a, x) => a + x, 0) / v.length;
+    const sd =
+      v.length > 1
+        ? Math.sqrt(v.reduce((a, x) => a + (x - mean) ** 2, 0) / (v.length - 1))
+        : 0;
+    return { mean, sd };
+  });
+const trainStats = stats(TRAIN_SCORES);
+const validationStats = stats(VALIDATION_SCORES);
+const toPairs = (st) => st.map((s, i) => [sizes[i], s.mean]);
+const bandLower = (st) => st.map((s, i) => [sizes[i], s.mean - s.sd]);
+const bandRange = (st) => st.map((s, i) => [sizes[i], 2 * s.sd]);
 
 const trainColor = t.palette[0];
 const validationColor = t.palette[1];
@@ -46,12 +78,12 @@ Highcharts.chart("container", {
   },
   xAxis: {
     type: "linear",
-    tickPositions: trainSizes,
+    tickPositions: sizes,
     lineColor: t.inkSoft,
     tickColor: t.inkSoft,
     labels: { style: { color: t.inkSoft, fontSize: "14px" } },
     title: {
-      text: "Training Set Size",
+      text: TRAIN_SIZES,
       style: { color: t.inkSoft, fontSize: "16px" },
     },
   },
@@ -67,6 +99,7 @@ Highcharts.chart("container", {
     gridLineColor: t.grid,
     min: 60,
     max: 100,
+    // first series stacks first: the transparent base sits under its band
     reversedStacks: false,
   },
   legend: {
@@ -84,7 +117,7 @@ Highcharts.chart("container", {
     {
       name: "Training band base",
       type: "area",
-      data: bandLower(trainMean, trainStd),
+      data: bandLower(trainStats),
       stacking: "normal",
       stack: "train-band",
       color: "transparent",
@@ -96,10 +129,10 @@ Highcharts.chart("container", {
     {
       name: "Training ± 1 SD",
       type: "area",
-      data: bandRange(trainStd),
+      data: bandRange(trainStats),
       stacking: "normal",
       stack: "train-band",
-      color: Highcharts.color(trainColor).setOpacity(0.18).get(),
+      color: Highcharts.color(trainColor).setOpacity(0.3).get(),
       lineWidth: 0,
       enableMouseTracking: false,
       showInLegend: false,
@@ -107,7 +140,7 @@ Highcharts.chart("container", {
     {
       name: "Validation band base",
       type: "area",
-      data: bandLower(validationMean, validationStd),
+      data: bandLower(validationStats),
       stacking: "normal",
       stack: "validation-band",
       color: "transparent",
@@ -119,26 +152,26 @@ Highcharts.chart("container", {
     {
       name: "Validation ± 1 SD",
       type: "area",
-      data: bandRange(validationStd),
+      data: bandRange(validationStats),
       stacking: "normal",
       stack: "validation-band",
-      color: Highcharts.color(validationColor).setOpacity(0.18).get(),
+      color: Highcharts.color(validationColor).setOpacity(0.3).get(),
       lineWidth: 0,
       enableMouseTracking: false,
       showInLegend: false,
     },
     {
-      name: "Training score",
+      name: TRAIN_SCORES,
       type: "line",
-      data: toPairs(trainMean),
+      data: toPairs(trainStats),
       color: trainColor,
       lineWidth: 3,
       marker: { enabled: true, radius: 5 },
     },
     {
-      name: "Validation score",
+      name: VALIDATION_SCORES,
       type: "line",
-      data: toPairs(validationMean),
+      data: toPairs(validationStats),
       color: validationColor,
       lineWidth: 3,
       marker: { enabled: true, radius: 5 },
