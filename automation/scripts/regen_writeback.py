@@ -17,10 +17,14 @@ With the new review, the write-back stores why the gate kept the live
 implementation, ``review.last_kept`` (``{pr, code, note}``, from the gate
 record's ``keep_note``), so the pair's next regeneration learns why this one
 failed; a write-back whose record has no note removes an older one. A keep
-that writes nothing back (no re-score, or a follow-up) leaves the stored note
-as it leaves the stored review. ``review.drawn_by_file`` (the reason, from the
-record's ``draw_route``) says in the same way why a live file that draws its
-data itself has no Library Mastery points; its stored checklist has them at 0.
+that writes nothing back (no re-score, or a retry) leaves the stored note
+as it leaves the stored review. A kept repair round never writes back its
+re-score either, but its note is stored: ``apply --note-only`` sets
+``review.last_kept`` alone, the record says ``writeback: note``, and
+``check-pr`` then holds the PR to that one key against ``main``.
+``review.drawn_by_file`` (the reason, from the record's ``draw_route``) says
+in the same way why a live file that draws its data itself has no Library
+Mastery points; its stored checklist has them at 0.
 
 ``main`` takes changes only through a merged pull request, so the write-back
 travels as one:
@@ -99,6 +103,12 @@ PROVENANCE_FIELDS = ("model", "criteria_version")
 # Why the gate kept the live implementation (regen_gate.last_kept_entry): set,
 # replaced or removed from the gate record by every write-back given one.
 LAST_KEPT_KEY = "last_kept"
+# The gate record's ``writeback`` of a kept repair round's note-only write-back
+# (``apply --note-only``): it stores the note and no re-score.
+NOTE_WRITEBACK = "note"
+# Where check-pr reads the pair's files on main for a note-only write-back;
+# cmd_check_pr fetches main before it reads.
+MAIN_REF = "origin/main"
 # Why the review has no Library Mastery points (regen_gate.drawn_by_file): set,
 # replaced or removed from the gate record's draw_route block, in the same way.
 DRAWN_BY_FILE_KEY = "drawn_by_file"
@@ -254,6 +264,28 @@ def apply_review(
     return out
 
 
+def apply_note(data: Mapping[str, Any], gate_record: Mapping[str, Any]) -> dict[str, Any]:
+    """The metadata with the kept repair round's note as ``review.last_kept``, and nothing else changed.
+
+    A follow-up never writes back its re-score: the stored review is the one
+    the repair round was judged against. Its keep note still has to reach the
+    pair's next regeneration, the same way a kept first round's does, so this
+    sets ``review.last_kept`` to ``regen_gate.last_kept_entry`` of the record
+    and leaves every other key, the score and the review included, as it is.
+    A record with no note to store is a ``WritebackError``: a note-only
+    write-back never removes a note.
+    """
+    entry = regen_gate.last_kept_entry(gate_record)
+    if entry is None:
+        raise WritebackError("the gate record has no keep note to store")
+    out = dict(data)
+    raw = out.get("review")
+    review: dict[str, Any] = dict(raw) if isinstance(raw, Mapping) else {}
+    review[LAST_KEPT_KEY] = entry
+    out["review"] = review
+    return out
+
+
 def load_gate_record(path: Path) -> dict[str, Any]:
     """The gate record ``decide --record-out`` wrote; a ``WritebackError`` when it is missing or no valid record.
 
@@ -272,6 +304,10 @@ def load_gate_record(path: Path) -> dict[str, Any]:
 
 
 def cmd_apply(args: argparse.Namespace) -> int:
+    if args.note_only:
+        return _apply_note_only(args)
+    if not args.prev_review or args.score is None:
+        raise WritebackError("apply needs --prev-review and --score (or --note-only)")
     score = regen_gate.parse_score(args.score)
     if score is None:
         raise WritebackError(f"--score must be an integer 0-100 (got {args.score!r})")
@@ -297,6 +333,25 @@ def cmd_apply(args: argparse.Namespace) -> int:
             impl.write_text(rewritten, encoding="utf-8")
             changed.append(str(impl))
     print(f"apply: {', '.join(changed) if changed else 'nothing changed'}")
+    return 0
+
+
+def _apply_note_only(args: argparse.Namespace) -> int:
+    if not args.gate_record:
+        raise WritebackError("--note-only needs --gate-record")
+    record = load_gate_record(Path(args.gate_record))
+    if regen_gate.last_kept_entry(record) is None:
+        print("apply --note-only: the gate record has no keep note, nothing changed")
+        return 0
+    meta = Path(args.metadata)
+    original = meta.read_text(encoding="utf-8")
+    data = yaml.safe_load(original) or {}
+    if not isinstance(data, Mapping):
+        raise WritebackError(f"{meta} is not a YAML mapping")
+    text = dump_metadata(apply_note(data, record))
+    if text != original:
+        meta.write_text(text, encoding="utf-8")
+    print(f"apply --note-only: {meta if text != original else 'nothing changed'}")
     return 0
 
 
@@ -335,7 +390,8 @@ def metadata_diff_problems(old_text: str, new_text: str) -> list[str]:
     score = new.get("quality_score")
     if not isinstance(score, int) or isinstance(score, bool) or not 0 <= score <= 100:
         problems.append(f"quality_score at the head must be an integer 0-100 (got {score!r})")
-    old_review = old.get("review") if isinstance(old.get("review"), dict) else {}
+    raw_old_review = old.get("review")
+    old_review = raw_old_review if isinstance(raw_old_review, dict) else {}
     new_review = new.get("review")
     if not isinstance(new_review, dict):
         problems.append("review at the head is not a mapping")
@@ -537,6 +593,54 @@ def _json_lines(text: str) -> list[Any]:
     return [json.loads(line) for line in text.splitlines() if line.strip()]
 
 
+@dataclass(frozen=True)
+class NoteFiles:
+    """The pair's two files at the write-back's head and on ``main``, for a note-only write-back."""
+
+    head_meta: str | None
+    head_impl: str | None
+    base_meta: str | None
+    base_impl: str | None
+
+
+def _without_last_kept(data: Mapping[str, Any]) -> dict[str, Any]:
+    out = dict(data)
+    review = out.get("review")
+    if isinstance(review, Mapping):
+        out["review"] = {k: v for k, v in review.items() if k != LAST_KEPT_KEY}
+    return out
+
+
+def note_only_problems(record: Mapping[str, Any], files: NoteFiles) -> list[str]:
+    """Why a note-only write-back (``writeback: note``) does not hold, or none.
+
+    It belongs to a kept repair round (``follow_up_kind: repair``), whose
+    record has a note to store; the head's ``review.last_kept`` is exactly the
+    entry ``apply --note-only`` builds from it; and compared with ``main``,
+    nothing else in the metadata changed and the implementation file did not
+    change at all, so no re-score rides along.
+    """
+    problems: list[str] = []
+    if record.get("follow_up_kind") != "repair" or not regen_gate._is_int(record.get("follow_up_of")):
+        problems.append("a note-only write-back belongs to a repair round's record only")
+    entry = regen_gate.last_kept_entry(record)
+    if entry is None:
+        problems.append("its keep_note gives no note to store")
+    head, more = _load_yaml(files.head_meta or "", "the metadata at the head")
+    problems += more
+    base, more = _load_yaml(files.base_meta or "", "the metadata on main")
+    problems += more
+    if head is not None and base is not None:
+        review = head.get("review")
+        if entry is not None and not (isinstance(review, Mapping) and review.get(LAST_KEPT_KEY) == entry):
+            problems.append(f"the metadata's review.{LAST_KEPT_KEY} is not the one its keep_note gives")
+        if _without_last_kept(head) != _without_last_kept(base):
+            problems.append(f"the metadata changes more than review.{LAST_KEPT_KEY}")
+    if files.head_impl != files.base_impl:
+        problems.append("the implementation file changed; a note-only write-back leaves it as it is")
+    return problems
+
+
 def anchor_to_gate_record(
     kept: Mapping[str, Any],
     comments: list[Mapping[str, Any]],
@@ -548,6 +652,7 @@ def anchor_to_gate_record(
     score: int | None,
     header: int | None,
     provenance: Mapping[str, Any] | None = None,
+    note_files: Callable[[], NoteFiles] | None = None,
 ) -> tuple[str, str]:
     """``("ok"|"pending"|"fail", reason)`` for the kept PR and its gate record.
 
@@ -561,7 +666,10 @@ def anchor_to_gate_record(
     (``provenance``; an absent key is the record's ``n/a``). A record with a
     ``keep_note`` also fixes the new ``review.last_kept``: exactly the entry
     ``apply`` builds from it, or none for an empty note. A record written
-    before the key existed fixes nothing there.
+    before the key existed fixes nothing there. A record with ``writeback:
+    note`` is a kept repair round's note-only write-back instead: the same
+    keep, pair and PR, and ``note_only_problems`` on ``note_files()`` (the
+    pair's files at the head and on ``main``) in place of the score checks.
     """
     provenance = provenance or {}
     if kept.get("headRefName") != f"implementation/{spec}/{library}":
@@ -583,6 +691,18 @@ def anchor_to_gate_record(
             break
     if record is None:
         return "pending", f"no gate record by {BOT_LOGIN} on #{kept_pr} since {since}"
+    if record.get("writeback") == NOTE_WRITEBACK:
+        identity = (
+            (record.get("verdict") == regen_gate.KEEP, f"verdict {record.get('verdict')!r} is not keep"),
+            (record.get("spec") == spec and record.get("lib") == library, "it names another pair"),
+            (record.get("pr") == kept_pr, f"it names PR {record.get('pr')!r}"),
+        )
+        problems = [why for ok, why in identity if not ok]
+        if not problems:
+            problems = note_only_problems(record, note_files()) if note_files else ["the pair's files were not read"]
+        if problems:
+            return "fail", f"the gate record on #{kept_pr} (note only): {problems[0]}"
+        return "ok", f"gate record on #{kept_pr}: keep, note only (repair round of #{record.get('follow_up_of')})"
     rescored = record.get("prev_rescored")
     checks = (
         (record.get("verdict") == regen_gate.KEEP, f"verdict {record.get('verdict')!r} is not keep"),
@@ -732,6 +852,7 @@ def _anchor_pr(
             score=score,
             header=header,
             provenance=provenance,
+            note_files=lambda: NoteFiles(meta_text, impl_text, read_head(MAIN_REF, meta), read_head(MAIN_REF, impl)),
         )
         if status != "pending":
             return status, reason
@@ -763,7 +884,9 @@ def cmd_check_pr(args: argparse.Namespace) -> int:
             int(args.pr),
             gh=run_gh,
             read_head=lambda sha, path: _git_show(repo, sha, path),
-            fetch=lambda branch: _git_fetch(repo, "main", f"+refs/heads/{branch}:refs/remotes/origin/{branch}"),
+            fetch=lambda branch: _git_fetch(
+                repo, f"+refs/heads/main:refs/remotes/{MAIN_REF}", f"+refs/heads/{branch}:refs/remotes/origin/{branch}"
+            ),
             wait=float(args.wait),
         )
     except WritebackError as exc:
@@ -885,8 +1008,13 @@ def build_parser() -> argparse.ArgumentParser:
 
     app = sub.add_parser("apply", help="Write review_prev.json into the metadata and the score into the header")
     app.add_argument("--metadata", required=True)
-    app.add_argument("--prev-review", required=True)
-    app.add_argument("--score", required=True, help="the gate's prev_rescored")
+    app.add_argument("--prev-review", default="", help="review_prev.json (required unless --note-only)")
+    app.add_argument("--score", default=None, help="the gate's prev_rescored (required unless --note-only)")
+    app.add_argument(
+        "--note-only",
+        action="store_true",
+        help="a kept repair round: store only the gate record's keep note as review.last_kept",
+    )
     app.add_argument("--model", default="", help="resolved model id of the review session (empty removes the key)")
     app.add_argument("--criteria-version", default="", help="rules version of the session (empty removes the key)")
     app.add_argument("--impl", default="", help="the implementation file whose Quality header gets the score")

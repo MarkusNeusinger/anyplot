@@ -27,6 +27,7 @@ from automation.scripts.regen_gate import (
     checklist_scores,
     decide,
     render_record_marker,
+    validate_record,
 )
 from core import constants
 
@@ -1206,3 +1207,130 @@ class TestLibraries:
     def test_an_unknown_library(self):
         with pytest.raises(wb.WritebackError, match="unknown library"):
             wb.pair_paths(SPEC, "excel")
+
+
+# ---------------------------------------------------------------------------
+# A kept repair round's note-only write-back
+# ---------------------------------------------------------------------------
+
+REPAIR_NOTE = (
+    "#11955 was kept because the review found it worse than the live version here: "
+    "legend lost. Keep it as the live version has it."
+)
+
+
+def _note_record(**overrides: Any) -> dict[str, Any]:
+    fields: dict[str, Any] = {
+        "writeback": "note",
+        "follow_up_of": 11900,
+        "follow_up_kind": "repair",
+        "keep_note": REPAIR_NOTE,
+    }
+    return _record(**{**fields, **overrides})
+
+
+def _note_files(*, meta_change: dict | None = None, review_change: dict | None = None, impl: str | None = None):
+    """``read_head`` for main (``origin/main``) and a head that adds the note's last_kept, plus any change."""
+    base = yaml.safe_load(METADATA_TEXT)
+    head = wb.apply_note(base, _note_record())
+    head.update(meta_change or {})
+    head["review"].update(review_change or {})
+    files = {
+        "a" * 40: {META: wb.dump_metadata(head), IMPL: impl if impl is not None else HEADER_R},
+        wb.MAIN_REF: {META: METADATA_TEXT, IMPL: HEADER_R},
+    }
+
+    def read(sha: str, path: str) -> str | None:
+        return files[sha].get(path)
+
+    return read
+
+
+class TestNoteOnly:
+    def test_the_fixture_record_validates_and_has_a_note(self):
+        record = _note_record()
+        assert validate_record(record) == []
+        assert wb.regen_gate.last_kept_entry(record) == {"pr": KEPT_PR, "code": "regression", "note": REPAIR_NOTE}
+
+    def test_apply_note_sets_last_kept_alone(self):
+        old = yaml.safe_load(METADATA_TEXT)
+        new = wb.apply_note(old, _note_record())
+        assert new["review"]["last_kept"] == {"pr": KEPT_PR, "code": "regression", "note": REPAIR_NOTE}
+        assert wb._without_last_kept(new) == wb._without_last_kept(old)
+        assert list(new) == list(old)
+
+    def test_apply_note_never_removes_a_note(self):
+        with pytest.raises(wb.WritebackError, match="no keep note"):
+            wb.apply_note(yaml.safe_load(METADATA_TEXT), _note_record(keep_note=""))
+
+    def test_the_cli_writes_only_the_metadata(self, tmp_path, capsys):
+        meta, impl, record = tmp_path / "m.yaml", tmp_path / "i.R", tmp_path / "record.json"
+        meta.write_text(METADATA_TEXT, encoding="utf-8")
+        impl.write_text(HEADER_R, encoding="utf-8")
+        record.write_text(json.dumps(_note_record()), encoding="utf-8")
+        args = ["apply", "--note-only", "--metadata", str(meta), "--gate-record", str(record)]
+        assert wb.main([*args, "--impl", str(impl), "--score", "12"]) == 0
+        stored = yaml.safe_load(meta.read_text(encoding="utf-8"))
+        assert stored["review"]["last_kept"]["note"] == REPAIR_NOTE
+        assert stored["quality_score"] == yaml.safe_load(METADATA_TEXT)["quality_score"]
+        assert impl.read_text(encoding="utf-8") == HEADER_R  # no score reaches the header
+
+    def test_the_cli_with_no_note_changes_nothing(self, tmp_path, capsys):
+        meta, record = tmp_path / "m.yaml", tmp_path / "record.json"
+        meta.write_text(METADATA_TEXT, encoding="utf-8")
+        record.write_text(json.dumps(_note_record(keep_note="")), encoding="utf-8")
+        assert wb.main(["apply", "--note-only", "--metadata", str(meta), "--gate-record", str(record)]) == 0
+        assert meta.read_text(encoding="utf-8") == METADATA_TEXT
+        assert "nothing changed" in capsys.readouterr().out
+
+    def test_the_cli_needs_a_gate_record_or_the_rescore(self, tmp_path):
+        meta = tmp_path / "m.yaml"
+        meta.write_text(METADATA_TEXT, encoding="utf-8")
+        assert wb.main(["apply", "--note-only", "--metadata", str(meta)]) == 2
+        assert wb.main(["apply", "--metadata", str(meta)]) == 2
+
+    def test_check_pr_accepts_the_note_alone(self):
+        result = _check_pr(FakeGh(comments=[FakeGh.comment(_note_record())]), read=_note_files())
+        assert result.status == "ok", result.reason
+        assert "note only (repair round of #11900)" in result.reason
+
+    @pytest.mark.parametrize(
+        ("files", "why"),
+        [
+            ({"meta_change": {"quality_score": 80}}, "the metadata changes more than review.last_kept"),
+            ({"review_change": {"strengths": ["new"]}}, "the metadata changes more than review.last_kept"),
+            ({"review_change": {"last_kept": {"pr": 1, "code": "regression", "note": "x."}}}, "is not the one"),
+            ({"impl": HEADER_R.replace("87/100", "80/100")}, "the implementation file changed"),
+        ],
+    )
+    def test_check_pr_refuses_anything_beyond_the_note(self, files, why):
+        result = _check_pr(FakeGh(comments=[FakeGh.comment(_note_record())]), read=_note_files(**files))
+        assert result.status == "fail"
+        assert why in result.reason
+
+    @pytest.mark.parametrize(
+        ("record", "why"),
+        [
+            # validate_record refuses a note without a repair round, so the marker is dropped.
+            ({"follow_up_kind": "retry"}, "no gate record"),
+            ({"keep_note": ""}, "no note to store"),
+            ({"lib": "plotly"}, "another pair"),
+        ],
+    )
+    def test_check_pr_refuses_a_record_that_is_no_repair_rounds_note(self, record, why):
+        result = _check_pr(FakeGh(comments=[FakeGh.comment(_note_record(**record))]), read=_note_files())
+        assert result.status == "fail"
+        assert why in result.reason
+
+    def test_the_note_branch_without_a_repair_round_record(self):
+        """``note_only_problems`` itself, for a record that reached it anyway."""
+        problems = wb.note_only_problems(
+            _note_record(follow_up_kind="retry"), wb.NoteFiles(METADATA_TEXT, HEADER_R, METADATA_TEXT, HEADER_R)
+        )
+        assert "a note-only write-back belongs to a repair round's record only" in problems
+
+    def test_an_opened_record_still_needs_the_rescore(self):
+        """The note branch is only for `writeback: note`; a re-score write-back is checked as before."""
+        result = _check_pr(FakeGh(comments=[FakeGh.comment(_note_record(writeback="opened"))]), read=_note_files())
+        assert result.status == "fail"
+        assert "prev_rescored" in result.reason or "last_kept" in result.reason

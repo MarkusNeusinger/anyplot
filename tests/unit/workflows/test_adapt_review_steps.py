@@ -32,6 +32,7 @@ import yaml
 
 from agents.anyplot.code import treesitter
 from automation.scripts import adapt_record as ar
+from automation.scripts.regen_gate import parse_record_markers
 from tests.catalogue_pin import PINNED_PLOTS
 from tests.unit.workflows.test_pipeline_retry_gaps import _calls, _code_only, _run, _step, _steps
 
@@ -1368,6 +1369,52 @@ class TestVerdictStepReviewFree:
         assert "compared this render (no review: the adapt route skipped it)" in body
         assert "**Stored review:** unchanged (the gate has no re-score of the live implementation: no_score)." in body
         assert ["pr", "close", "7", "--delete-branch"] in calls
+
+    def _follow_up_keep(self, tmp_path: Path, kind: str, status: str):
+        """A kept follow-up with its gate record staged, as the gate step leaves it."""
+        record = {
+            "v": 1,
+            "pr": 7,
+            "spec": "scatter-basic",
+            "lib": "altair",
+            "verdict": "keep",
+            "code": "regression",
+            "follow_up_of": 11900,
+            "follow_up_kind": kind,
+        }
+        (tmp_path / "runner").mkdir(exist_ok=True)
+        (tmp_path / "runner" / "anyplot-regen-record.json").write_text(json.dumps(record), encoding="utf-8")
+        result, calls = self._verdict(
+            tmp_path,
+            GATE_VERDICT="keep",
+            GATE_CODE="regression",
+            REVIEW_SKIPPED="",
+            SCORE="80",
+            WB_STATUS=status,
+            WB_PR="12001",
+            FOLLOW_UP_OF="11900",
+            FOLLOW_UP_KIND=kind,
+        )
+        assert result.returncode == 0, result.stdout + result.stderr
+        body = self._comment(calls)
+        (marker,) = parse_record_markers(body)
+        return body, marker
+
+    def test_a_kept_repair_rounds_note_is_recorded(self, tmp_path):
+        body, marker = self._follow_up_keep(tmp_path, "repair", "note")
+        assert marker["writeback"] == "note"
+        assert "Why the gate kept it is stored for the pair's next regeneration once impl-merge merges #12001." in body
+
+    @pytest.mark.parametrize("status", ["failed", "stale"])
+    def test_a_lost_note_shows_as_lost(self, tmp_path, status):
+        _, marker = self._follow_up_keep(tmp_path, "repair", status)
+        assert marker["writeback"] == status
+
+    @pytest.mark.parametrize("status", ["note", "failed", ""])
+    def test_a_kept_retry_stays_follow_up(self, tmp_path, status):
+        body, marker = self._follow_up_keep(tmp_path, "retry", status)
+        assert marker["writeback"] == "follow_up"
+        assert "a follow-up never writes back, so the review it was judged against stays" in body
 
 
 def test_every_regen_tool_the_workflow_runs_is_copied():

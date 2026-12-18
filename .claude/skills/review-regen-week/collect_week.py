@@ -337,10 +337,11 @@ def row_flags(row: dict[str, Any], now: datetime) -> list[str]:
     if row["verdict"] == "keep":
         wb = row["writeback_pr"]
         # no_rescore follows from a gate failure the reason code already shows;
-        # a follow-up never writes back.
-        if row["writeback"] not in (None, "opened", "unchanged", "no_rescore", "follow_up"):
+        # a follow-up never writes back its re-score, and a kept repair round's
+        # note-only write-back (`note`) is opened like a re-score's.
+        if row["writeback"] not in (None, "opened", "unchanged", "no_rescore", "follow_up", "note"):
             flags.append(f"writeback_{row['writeback']}")
-        elif row["writeback"] == "opened" and not (wb and wb.get("merged")):
+        elif row["writeback"] in ("opened", "note") and not (wb and wb.get("merged")):
             flags.append("writeback_stranded")
         stored, rescored = row["prev_stored"], row["prev_rescored"]
         if isinstance(stored, int) and isinstance(rescored, int) and stored - rescored > big_drop_limit(row):

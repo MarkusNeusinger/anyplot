@@ -1099,8 +1099,40 @@ class TestGateRecord:
             **build_record(kept, spec_id="count-basic", library="ggplot2", score=80, prev_stored=91),
             "writeback": status,
         }
+        if status == "note":  # a kept repair round's note-only write-back
+            record.update(follow_up_of=11900, follow_up_kind="repair")
         assert validate_record(record) == []
         assert parse_record_markers(render_record_marker(record)) == [record]
+
+    @pytest.mark.parametrize("follow_up", [{}, {"follow_up_of": 11900, "follow_up_kind": "retry"}])
+    def test_a_note_writeback_belongs_to_a_repair_round_only(self, follow_up):
+        kept = decide(_inp(regen=_regen(improvements=[])))
+        record = {
+            **build_record(kept, spec_id="count-basic", library="ggplot2", score=80, prev_stored=91),
+            "writeback": "note",
+            **follow_up,
+        }
+        assert "record.writeback 'note' belongs to a repair round's record only" in validate_record(record)
+        with pytest.raises(ValueError, match="belongs to a repair round"):
+            render_record_marker(record)
+        raw = f"<!-- regen-gate-record:v1 {json.dumps(record, separators=(',', ':'))} -->"
+        assert parse_record_markers(raw) == []
+
+    def test_a_reader_before_the_note_code_drops_such_a_record(self, monkeypatch):
+        """``validate_record`` rejects a code it doesn't know, so an older checkout drops the record silently."""
+        kept = decide(_inp(regen=_regen(improvements=[])))
+        record = {
+            **build_record(kept, spec_id="count-basic", library="ggplot2", score=80, prev_stored=91),
+            "writeback": "note",
+            "follow_up_of": 11900,
+            "follow_up_kind": "repair",
+        }
+        marker = render_record_marker(record)
+        assert parse_record_markers(marker) == [record]
+        old_codes = tuple(code for code in WRITEBACK_CODES if code != "note")
+        monkeypatch.setattr(gate_module, "WRITEBACK_CODES", old_codes)
+        assert "record.writeback is not one of WRITEBACK_CODES" in validate_record(record)
+        assert parse_record_markers(marker) == []
 
     @pytest.mark.parametrize("value", ["merged", "OPENED", "", None, 1])
     def test_writeback_rejects_other_values(self, value):
@@ -3492,7 +3524,8 @@ class TestAdaptRoute:
         [
             ({"prev_source": None}, "no_sources"),
             ({"new_source": None}, "no_sources"),
-            ({"new_source": ADAPT_NEW_SOURCE + "x = 1\n" * 16}, "lines_over"),
+            # 100 → 156 lines: over max(125, 115) + 30.
+            ({"new_source": ADAPT_NEW_SOURCE + "x = 1\n" * 46}, "lines_over"),
             ({"canvas_failed": True}, "canvas_failed"),
         ],
     )
@@ -3515,6 +3548,36 @@ class TestAdaptRoute:
     )
     def test_line_bound_is_the_larger_of_a_quarter_and_15_lines(self, prev, new, within):
         assert within_line_bound(prev, new) is within
+        assert within_line_bound(prev, new, prev_fails_form=False) is within
+
+    @pytest.mark.parametrize(
+        ("prev", "new", "within"),
+        [
+            (100, 155, True),
+            (100, 156, False),
+            (40, 85, True),
+            (40, 86, False),
+            (0, 45, True),
+            (0, 46, False),
+            # The recorded conversions: bar-stacked-labeled/highcharts and line-multi/highcharts.
+            (107, 138, True),
+            (59, 83, True),
+        ],
+    )
+    def test_a_predecessor_failing_the_form_adds_30_lines(self, prev, new, within):
+        assert within_line_bound(prev, new, prev_fails_form=True) is within
+
+    @pytest.mark.parametrize(("prev", "new"), [(107, 138), (59, 83)])
+    def test_the_recorded_conversions_were_over_the_old_bound(self, prev, new):
+        assert within_line_bound(prev, new) is False
+
+    @pytest.mark.parametrize(("prev", "new"), [(107, 138), (59, 83)])
+    def test_the_recorded_conversions_hold_the_route(self, prev, new):
+        """Both recorded cases count on the adapt route, where the predecessor fails the form."""
+        prev_source = "".join(f"value_{i} = {i}\n" for i in range(prev))
+        new_source = "".join(f"value_{i} = {i}\n" for i in range(new))
+        adapt = adapt_assess(_adapt_inp(prev_source=prev_source, new_source=new_source), _review())
+        assert (adapt.why, adapt.prev_lines, adapt.new_lines) == ("route", prev, new)
 
     def test_the_first_failing_condition_wins(self):
         assert _why(_adapt_inp(adapt=_adapt(prev="pass", pair=None))) == "prev_passes"
@@ -3531,8 +3594,9 @@ class TestAdaptRoute:
             (0, None, {}, "score_zero"),
             (None, None, {}, "score_zero"),
             (85, {"regressions": [{"what": "legend lost", "where_visible": "both"}]}, {}, "review_regression"),
-            (85, {"scenario_changed": True}, {}, "scenario_changed"),
-            (85, {"encodings_added": ["size by revenue"]}, {}, "encodings_added"),
+            # Within the identity bound the render record wins over the review's two flags.
+            (85, {"scenario_changed": True}, {}, "route"),
+            (85, {"encodings_added": ["size by revenue"]}, {}, "route"),
             (85, {"encodings_added": [" "]}, {}, "route"),
             (85, {"prev_checklist": {}}, {}, "no_prev_checklist"),
             (85, None, {"new_checklist": {**NEW_CHECKLIST, "SC-02": 3}}, "technical_below"),
@@ -3549,12 +3613,15 @@ class TestAdaptRoute:
         assert _why(inp, _review(_regen(improvements=[], **(review or {})))) == why
         assert _why(inp, None) == "route"  # without a review the floor does not apply
 
-    def test_scenario_and_encodings_on_a_basic_spec_are_review_regressions(self):
+    def test_scenario_and_encodings_on_a_basic_spec_do_not_block_the_route(self):
         spec = "bar-basic"
         adapt = _adapt(new=_adapt_record("new", "pass", spec=spec), prev=_adapt_record("prev", "fail", spec=spec))
         inp = _adapt_inp(spec_id=spec, adapt=adapt)
-        assert _why(inp, _review(_regen(improvements=[], scenario_changed=True))) == "review_regression"
-        assert _why(inp, _review(_regen(improvements=[], encodings_added=["size"]))) == "review_regression"
+        assert _why(inp, _review(_regen(improvements=[], scenario_changed=True))) == "route"
+        assert _why(inp, _review(_regen(improvements=[], encodings_added=["size"]))) == "route"
+        # A regression the review lists still turns the route off.
+        listed = [{"what": "legend lost", "where_visible": "both"}]
+        assert _why(inp, _review(_regen(improvements=[], regressions=listed))) == "review_regression"
 
     def test_an_empty_review_fails_the_floor(self):
         """A review that ran but left no valid review_regen.json: nothing to hold the floor against."""
@@ -3818,6 +3885,56 @@ def _form_inp(score: int | None = 85, regen: Any = _FILE, **overrides: Any) -> G
     return _adapt_inp(score, regen, adapt=adapt, **overrides)
 
 
+class TestIdenticalRendersOutweighTheFlags:
+    """On the adapt route the render record wins over the review's ``scenario_changed`` and ``encodings_added``."""
+
+    @staticmethod
+    def _inp(spec: str, fraction: float, **flags: Any) -> GateInput:
+        pair = _pair(light=_identity(fraction), dark=_identity(fraction))
+        adapt = _adapt(
+            new=_adapt_record("new", "pass", spec=spec), prev=_adapt_record("prev", "fail", spec=spec), pair=pair
+        )
+        return _adapt_inp(spec_id=spec, adapt=adapt, regen=_regen(improvements=[], **flags))
+
+    @pytest.mark.parametrize("spec", [ADAPT_SPEC, "bar-basic"])
+    @pytest.mark.parametrize(
+        "flags", [{"encodings_added": ["size by revenue"]}, {"scenario_changed": True}], ids=["encodings", "scenario"]
+    )
+    # 0.25 % is gate-review row E277.
+    @pytest.mark.parametrize("fraction", [0.0, 0.0025, 0.005])
+    def test_within_the_bound_the_adapt_route_merges(self, spec, flags, fraction):
+        result = decide(self._inp(spec, fraction, **flags))
+        assert (result.verdict, result.code) == (MERGE, "adapt_identity")
+        assert result.adapt is not None and result.adapt.counted
+        assert result.regressions == []
+
+    @pytest.mark.parametrize("spec", [ADAPT_SPEC, "bar-basic"])
+    @pytest.mark.parametrize(
+        "flags", [{"encodings_added": ["size by revenue"]}, {"scenario_changed": True}], ids=["encodings", "scenario"]
+    )
+    def test_above_the_bound_the_flags_still_block(self, spec, flags):
+        result = decide(self._inp(spec, 0.006, **flags))
+        assert result.verdict == KEEP
+        assert result.adapt is not None and (result.adapt.counted, result.adapt.why) == (False, "identity_both")
+        if spec.endswith("-basic"):
+            assert result.code == "regression"
+        else:
+            assert result.code == "no_visible_improvement"
+            assert "(form path: not counted — the data scenario changed or encodings were added)" in result.reason
+
+    def test_a_listed_regression_still_keeps(self):
+        listed = [{"what": "legend lost", "where_visible": "both renders"}]
+        result = decide(self._inp(ADAPT_SPEC, 0.0, regressions=listed, encodings_added=["size"]))
+        assert (result.verdict, result.code) == (KEEP, "regression")
+        assert result.adapt is not None and result.adapt.why == "review_regression"
+
+    def test_the_record_validates(self):
+        result = decide(self._inp("bar-basic", 0.0025, encodings_added=["size"], scenario_changed=True))
+        record = build_record(result, spec_id="bar-basic", library=ADAPT_LIB, score=85, prev_stored=83)
+        assert (record["code"], record["scenario_changed"], record["encodings_added"]) == ("adapt_identity", True, 1)
+        assert validate_record(record) == []
+
+
 class TestFormPath:
     """Better code counts as an improvement: the form path carries a conversion the renders don't prove."""
 
@@ -3854,10 +3971,25 @@ class TestFormPath:
         assert "(form path: not counted — the data scenario changed or encodings were added)" in result.reason
 
     def test_a_file_grown_over_the_line_bound_keeps(self):
-        grown = "".join(f"value_{i} = {i}\n" for i in range(126))
+        grown = "".join(f"value_{i} = {i}\n" for i in range(156))
         result = decide(_form_inp(new_source=grown))
         assert (result.verdict, result.code) == (KEEP, "no_visible_improvement")
-        assert "(form path: not counted — 100 → 126 lines, over the bound" in result.reason
+        assert (
+            "(form path: not counted — 100 → 156 lines, over the bound of max(1.25 × prev, prev + 15) + 30)"
+            in result.reason
+        )
+
+    def test_the_form_allowance_carries_a_file_at_the_bound(self):
+        """The predecessor fails the form, so the bound has 30 lines on top for the form's fixed block."""
+        at_bound = "".join(f"value_{i} = {i}\n" for i in range(155))
+        assert decide(_form_inp(new_source=at_bound)).code == "adapt_form"
+
+    @pytest.mark.parametrize(("prev", "new"), [(107, 138), (59, 83)])
+    def test_the_recorded_conversions_carry(self, prev, new):
+        """bar-stacked-labeled/highcharts and line-multi/highcharts, both over the bound without the allowance."""
+        prev_source = "".join(f"value_{i} = {i}\n" for i in range(prev))
+        new_source = "".join(f"value_{i} = {i}\n" for i in range(new))
+        assert decide(_form_inp(prev_source=prev_source, new_source=new_source)).code == "adapt_form"
 
     @pytest.mark.parametrize(
         ("new", "prev"), [("pass", "pass"), ("fail", "fail"), ("unknown", "fail"), ("pass", "unknown")]
@@ -4106,8 +4238,6 @@ class TestAdaptOverruled:
         [
             (0, None, {}, "score_zero"),
             (85, {"regressions": [{"what": "legend lost", "where_visible": "both"}]}, {}, "review_regression"),
-            (85, {"scenario_changed": True}, {}, "scenario_changed"),
-            (85, {"encodings_added": ["size by revenue"]}, {}, "encodings_added"),
             (85, {"prev_checklist": {}}, {}, "no_prev_checklist"),
             (85, None, {"new_checklist": {**NEW_CHECKLIST, "VQ-01": 7}}, "technical_below"),
         ],
@@ -4128,13 +4258,11 @@ class TestAdaptOverruled:
         line = next(line for line in render_summary(result, "94", 85).splitlines() if "Adapt route" in line)
         assert line.endswith("; the route held before the review, so the review overruled it")
 
-    def test_a_carrier_merge_can_overrule_the_route_too(self):
-        """The review counted a carrier but the route's floor failed (a replaced data
-        scenario, which only a ``-basic`` spec counts as a regression): merged, not
-        counted, overruled."""
+    def test_a_replaced_scenario_no_longer_overrules_the_route(self):
+        """Within the identity bound the render record wins over ``scenario_changed``: counted, not overruled."""
         result = decide(_adapt_inp(regen=_regen(scenario_changed=True), adapt=_adapt(route_held=True)))
         assert (result.verdict, result.code) == (MERGE, "merge")
-        assert result.adapt is not None and (result.adapt.counted, result.adapt.overruled) == (False, True)
+        assert result.adapt is not None and (result.adapt.counted, result.adapt.overruled) == (True, False)
 
     def test_a_technical_drop_now_keeps_on_both_paths(self):
         """A technical item below its re-score fails the route's floor and the criterion floor alike."""

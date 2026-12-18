@@ -155,6 +155,15 @@ class TestRows:
         assert "regen_json_invalid" in row["flags"]
         assert not [f for f in row["flags"] if f.startswith("writeback_")]
 
+    def test_a_note_writeback_is_no_failure_but_can_strand(self, cw):
+        """A kept repair round's note-only write-back is opened like a re-score's: unmerged, it is stranded."""
+        record = _record(
+            verdict="keep", code="regression", writeback="note", follow_up_of=11900, follow_up_kind="repair"
+        )
+        row = cw.build_row(_pull(labels=("regen", "regen:kept")), _comments(record, None), None, PAIR)
+        assert "writeback_note" not in row["flags"]
+        assert "writeback_stranded" in row["flags"]
+
     def test_open_pr_without_record_is_stuck_and_forced_is_not(self, cw):
         stuck = cw.build_row(_pull(labels=("regen",), state="OPEN"), [], None, [])
         forced = cw.build_row(_pull(labels=("regen:forced",), state="OPEN"), [], None, [])

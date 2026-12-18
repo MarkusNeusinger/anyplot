@@ -542,3 +542,81 @@ class TestWritebackStep:
         assert setup.status() == "failed"
         assert setup.remote_branch() == ""
         setup.assert_workspace_untouched()
+
+
+# A kept repair round's gate record: the follow-up's keys and its note.
+REPAIR_RECORD = {**RECORD, "follow_up_of": 11900, "follow_up_kind": "repair"}
+REPAIR = {"FOLLOW_UP_OF": "11900", "FOLLOW_UP_KIND": "repair"}
+
+
+class TestNoteOnlyStep:
+    """A kept repair round stores its keep note alone: no re-score, no header number."""
+
+    def test_note(self, setup):
+        setup.record.write_text(json.dumps(REPAIR_RECORD), encoding="utf-8")
+        # No re-score is needed, and review_prev.json is never read.
+        (setup.ws / "review_prev.json").unlink()
+        result = setup.run(PREV_RESCORED="n/a", **REPAIR)
+        assert result.returncode == 0, result.stdout + result.stderr
+        assert setup.status() == "note"
+        assert dict(setup.outputs())["pr"] == "12001"
+        assert "score" not in dict(setup.outputs())
+        head = setup.remote_branch()
+        assert _git(setup.tmp, setup.origin, "diff", "--name-only", "main", head).splitlines() == [META]
+        assert _git(setup.tmp, setup.origin, "log", "-1", "--format=%s", head) == (
+            f"chore({LIB}): store keep note for {SPEC} (kept repair round #{KEPT})"
+        )
+        assert wb.verify_diff(setup.origin, "main", head, SPEC, LIB) == []
+        # impl-merge's check-fresh, run before every merge attempt.
+        assert wb.fresh_problems(setup.origin, "main", head, SPEC, LIB) == []
+        old = yaml.safe_load(_git(setup.tmp, setup.origin, "show", f"main:{META}"))
+        new = yaml.safe_load(_git(setup.tmp, setup.origin, "show", f"{head}:{META}"))
+        assert new["review"].pop("last_kept") == LAST_KEPT
+        assert new == old
+        # check-pr's note branch holds the same files.
+        files = wb.NoteFiles(
+            _git(setup.tmp, setup.origin, "show", f"{head}:{META}") + "\n",
+            _git(setup.tmp, setup.origin, "show", f"{head}:{IMPL}") + "\n",
+            _git(setup.tmp, setup.origin, "show", f"main:{META}") + "\n",
+            _git(setup.tmp, setup.origin, "show", f"main:{IMPL}") + "\n",
+        )
+        assert wb.note_only_problems({**REPAIR_RECORD, "writeback": "note"}, files) == []
+        calls = setup.gh_calls()
+        assert "workflow run impl-merge.yml --ref main -f pr_number=12001" in calls
+        setup.assert_workspace_untouched()
+
+    def test_a_repair_round_without_a_note_is_unchanged(self, setup):
+        setup.record.write_text(json.dumps({**REPAIR_RECORD, "code": "canvas_failed", "keep_note": ""}), "utf-8")
+        result = setup.run(PREV_RESCORED="n/a", **REPAIR)
+        assert result.returncode == 0, result.stdout + result.stderr
+        assert setup.status() == "unchanged"
+        assert setup.remote_branch() == ""
+
+    def test_a_note_main_already_stores_is_unchanged(self, setup):
+        meta = setup.ws / "applied.yaml"
+        meta.write_text(yaml.safe_dump(METADATA, sort_keys=False), encoding="utf-8")
+        stored = setup.tmp / "stored-record.json"
+        stored.write_text(json.dumps(REPAIR_RECORD), encoding="utf-8")
+        assert wb.main(["apply", "--note-only", "--metadata", str(meta), "--gate-record", str(stored)]) == 0
+        setup.commit_on_main(META, meta.read_text(encoding="utf-8"))
+        meta.unlink()
+        setup.record.write_text(json.dumps(REPAIR_RECORD), encoding="utf-8")
+        result = setup.run(PREV_META_BLOB=setup.blob(META), **REPAIR)
+        assert result.returncode == 0, result.stdout + result.stderr
+        assert setup.status() == "unchanged"
+
+    def test_a_retry_writes_nothing_back(self, setup):
+        """The step's `if` keeps a retry out; inside, it ends before any git or gh call all the same."""
+        result = setup.run(FOLLOW_UP_OF="11900", FOLLOW_UP_KIND="retry")
+        assert result.returncode == 0, result.stdout + result.stderr
+        assert setup.status() == "follow_up"
+        assert setup.gh_calls() == []
+        assert setup.remote_branch() == ""
+
+    def test_stale_still_applies(self, setup):
+        setup.record.write_text(json.dumps(REPAIR_RECORD), encoding="utf-8")
+        reviewed = setup.blob(IMPL)
+        setup.commit_on_main(IMPL, HEADER + "# moved\n")
+        assert setup.run(PREV_IMPL_BLOB=reviewed, **REPAIR).returncode == 0
+        assert setup.status() == "stale"
+        assert setup.remote_branch() == ""

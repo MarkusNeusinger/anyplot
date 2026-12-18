@@ -49,7 +49,8 @@ Merge requires ALL of:
    source defines none, CQ-01 scores higher than in the re-score, and the
    data scenario and encodings are unchanged;
 7. no regressions -- on a ``*-basic`` spec a changed data scenario or added
-   encodings count as regressions unless a change request asked for them;
+   encodings count as regressions unless a change request asked for them or
+   the adapt route counts (its renders are within ``IDENTITY_BOUND``);
 8. no criterion below its re-score (``criterion_floor``): each of the 24
    items of ``review_checklist.json`` scores at least its ``prev_checklist``
    value, DE and LM included, because the tolerance of rule 4 nets the criteria
@@ -78,9 +79,13 @@ render identity instead of a carrier: the predecessor fails the adaptability
 check (static or smoke) and the new source passes both, the two sources'
 renders from one impl-generate runner differ in at most ``IDENTITY_BOUND`` of
 their pixels per theme at equal size, the new source has at most
-``max(1.25 × prev, prev + 15)`` lines and the canvas gate passed; when a
-review ran, it also needs a score above 0, no regression, an unchanged data
-scenario, no added encoding and no technical item below its re-score. It
+``max(1.25 × prev, prev + 15) + 30`` lines (``ADAPT_FORM_ALLOWANCE``: the
+form's overhead is fixed) and the canvas gate passed; when a review ran, it
+also needs a score above 0, no regression the review lists and no technical
+item below its re-score. The review's ``scenario_changed`` and
+``encodings_added`` do not count against the route, on any spec: its renders
+are within ``IDENTITY_BOUND``, and for an identical picture the render record
+is the ground truth (``_adapt_review_why``). It
 replaces the keeps ``no_visible_improvement``, ``no_defect_improvement``,
 ``below_tolerance`` (the tolerance never applies to it) and
 ``criterion_below`` (its own floor is the technical items), and with
@@ -996,6 +1001,13 @@ ADAPT_THEMES = ("light", "dark")
 IDENTITY_BOUND = 0.005
 # The new source may grow to max(1.25 × prev, prev + 15) lines.
 ADAPT_LINE_SLACK = 15
+# On the adapt route and the form path the predecessor fails the form, and
+# converting it adds a block of fixed size (the Data block, the role
+# constants, the markers) whatever the file's length, so those two allow this
+# many lines on top of the bound.
+ADAPT_FORM_ALLOWANCE = 30
+ADAPT_LINE_BOUND_TEXT = f"max(1.25 × prev, prev + {ADAPT_LINE_SLACK})"
+ADAPT_FORM_BOUND_TEXT = f"{ADAPT_LINE_BOUND_TEXT} + {ADAPT_FORM_ALLOWANCE}"
 # A staged file larger than this is not read (``unreadable``).
 ADAPT_FILE_LIMIT = 1_000_000
 # Why a flag's file is not there: no flag, or a flag naming no file; a file that
@@ -1007,6 +1019,8 @@ ADAPT_ROUTE = "route"
 # The reasons only a review can give (``_adapt_review_why``, in its order): a
 # route that held before the review and ends on one of these was overruled by
 # the review (``AdaptAssessment.overruled``, the ``regen:adapt-overruled`` label).
+# ``scenario_changed`` and ``encodings_added`` are no longer given (the render
+# record wins on the route) and stay for the records that carry them.
 ADAPT_REVIEW_WHY = (
     "score_zero",
     "review_regression",
@@ -1163,9 +1177,15 @@ def load_adapt_file(path_text: str | None) -> tuple[Any, str | None]:
         return None, UNREADABLE
 
 
-def within_line_bound(prev_lines: int, new_lines: int) -> bool:
-    """The new source has at most max(1.25 × prev, prev + ``ADAPT_LINE_SLACK``) lines (integers only)."""
-    return new_lines * 4 <= prev_lines * 5 or new_lines <= prev_lines + ADAPT_LINE_SLACK
+def within_line_bound(prev_lines: int, new_lines: int, *, prev_fails_form: bool = False) -> bool:
+    """The new source has at most max(1.25 × prev, prev + ``ADAPT_LINE_SLACK``) lines (integers only).
+
+    ``prev_fails_form`` adds ``ADAPT_FORM_ALLOWANCE`` lines on top: the form's
+    overhead is fixed, so a conversion of a short file would otherwise
+    exceed the proportional bound on that block alone.
+    """
+    budget = new_lines - (ADAPT_FORM_ALLOWANCE if prev_fails_form else 0)
+    return budget * 4 <= prev_lines * 5 or budget <= prev_lines + ADAPT_LINE_SLACK
 
 
 def _real(value: Any) -> TypeGuard[int | float]:
@@ -1334,12 +1354,16 @@ def _encodings(payload: Mapping[str, Any]) -> list[str]:
     return [e.strip() for e in raw if isinstance(e, str) and e.strip()] if isinstance(raw, list) else []
 
 
-def review_regressions(inp: GateInput, payload: Mapping[str, Any]) -> list[dict[str, str]]:
+def review_regressions(inp: GateInput, payload: Mapping[str, Any], *, flags: bool = True) -> list[dict[str, str]]:
     """The review's regressions, plus a replaced scenario or added encodings on a ``-basic`` spec.
 
     On a ``-basic`` spec only a change request that exists and that the review
     says it applied may swap the scenario or add encodings. ``_judge`` keeps on
-    any of these; ``adapt_assess`` turns the route off on them.
+    any of these; ``adapt_assess`` turns the route off on the listed ones.
+    ``flags=False`` leaves out the two read from ``scenario_changed`` and
+    ``encodings_added``: on the adapt route the renders are within
+    ``IDENTITY_BOUND``, and for an identical picture the render record wins
+    over the review's flags.
     """
     raw = payload.get("regressions")
     regressions = [
@@ -1347,7 +1371,7 @@ def review_regressions(inp: GateInput, payload: Mapping[str, Any]) -> list[dict[
         for item in (raw if isinstance(raw, list) else [])
         if isinstance(item, Mapping) and isinstance(item.get("what"), str) and item["what"].strip()
     ]
-    if inp.spec_id.endswith("-basic") and not change_request_claim(inp, payload):
+    if flags and inp.spec_id.endswith("-basic") and not change_request_claim(inp, payload):
         if payload.get("scenario_changed") is True:
             regressions.append(
                 {"what": "data scenario replaced on a -basic spec", "where_visible": "data and labels of both renders"}
@@ -1361,22 +1385,26 @@ def review_regressions(inp: GateInput, payload: Mapping[str, Any]) -> list[dict[
 
 
 def _adapt_review_why(inp: GateInput, review: Mapping[str, Any]) -> str | None:
-    """The first review-dependent condition that fails (the review's sanity floor), or None."""
+    """The first review-dependent condition that fails (the review's sanity floor), or None.
+
+    ``adapt_assess`` asks only once both themes' renders are within
+    ``IDENTITY_BOUND``, so the review's ``scenario_changed`` and
+    ``encodings_added`` do not count here: for an identical picture the
+    render record is the ground truth. ``scenario_changed`` and
+    ``encodings_added`` stay in ``ADAPT_REVIEW_WHY`` for the records written
+    before.
+    """
     if inp.score is None or inp.score <= 0:
         return "score_zero"
-    if review_regressions(inp, review):
+    if review_regressions(inp, review, flags=False):
         return "review_regression"
-    if review.get("scenario_changed") is True:
-        return "scenario_changed"
-    if _encodings(review):
-        return "encodings_added"
     prev_checklist = flat_scores(review.get("prev_checklist"))
     technical = [cid for cid in CRITERIA if cid[:2] in TECHNICAL_PREFIXES]
     # A technical item the re-score left out is a floor nobody checked, not a pass.
     if not prev_checklist or any(cid not in prev_checklist for cid in technical):
         return "no_prev_checklist"
     for cid in technical:
-        new = inp.new_checklist.get(cid)
+        new = inp.new_checklist.get(cid, -1)  # a missing item is out of range
         if not _score_in_range(cid, new) or new < prev_checklist[cid]:
             return "technical_below"
     return None
@@ -1388,9 +1416,10 @@ def adapt_assess(inp: GateInput, review: Mapping[str, Any] | None) -> AdaptAsses
     ``review`` is None when no review ran (``adapt-route`` before the review,
     or ``decide --review-skipped``); otherwise it is the validated, normalized
     ``review_regen.json`` (an empty mapping when there is none), and the
-    review's floor applies: a score above 0, no regression (``_judge``'s list,
-    the ``-basic`` scenario and encoding rules included), an unchanged data
-    scenario and no added encoding on any spec, a ``prev_checklist``, and no
+    review's floor applies: a score above 0, no regression the review lists
+    (its ``scenario_changed`` and ``encodings_added`` do not count, the
+    ``-basic`` rules on them included: the renders are already within
+    ``IDENTITY_BOUND`` when it is asked), a ``prev_checklist``, and no
     VQ, SC, DQ or CQ item of it missing from the new checklist or below its
     value there. A missing or malformed record or pair, or a source the gate
     did not read, turns the route off with its reason; nothing counts as a pass.
@@ -1446,7 +1475,7 @@ def adapt_assess(inp: GateInput, review: Mapping[str, Any] | None) -> AdaptAsses
             return "identity_both" if len(failing) == len(ADAPT_THEMES) else f"identity_{failing[0]}"
         if prev_lines is None or new_lines is None:
             return "no_sources"
-        if not within_line_bound(prev_lines, new_lines):
+        if not within_line_bound(prev_lines, new_lines, prev_fails_form=prev["status"] == "fail"):
             return "lines_over"
         if inp.canvas_failed:
             return "canvas_failed"
@@ -1539,16 +1568,18 @@ def adapt_form_problem(adapt: AdaptAssessment, result: GateResult) -> str | None
     by render identity, this path leaves the picture to the review, which
     found no regression before the path is asked. So the picture must stay
     the same story: the data scenario unchanged and no encoding added, on
-    any spec, as on the readiness path. The route's line bound holds too, so
-    a conversion cannot double the file. The tolerance and the criterion
-    floor apply to the path as to any merge.
+    any spec, as on the readiness path. The route's line bound holds too,
+    with the form's allowance, so a conversion cannot double the file. The
+    tolerance and the criterion floor apply to the path as to any merge.
     """
     if result.scenario_changed or result.encodings_added:
         return "the data scenario changed or encodings were added"
     if adapt.prev_lines is None or adapt.new_lines is None:
         return "the gate did not read both sources"
-    if not within_line_bound(adapt.prev_lines, adapt.new_lines):
-        return f"{adapt.prev_lines} → {adapt.new_lines} lines, over the bound of max(1.25 × prev, prev + {ADAPT_LINE_SLACK})"
+    prev_fails = adapt.prev is not None and adapt.prev.get("status") == "fail"
+    if not within_line_bound(adapt.prev_lines, adapt.new_lines, prev_fails_form=prev_fails):
+        bound = ADAPT_FORM_BOUND_TEXT if prev_fails else ADAPT_LINE_BOUND_TEXT
+        return f"{adapt.prev_lines} → {adapt.new_lines} lines, over the bound of {bound}"
     return None
 
 
@@ -1618,7 +1649,8 @@ def change_request_problem(inp: GateInput, result: GateResult) -> str | None:
     close to unchanged: the render pair within ``IDENTITY_BOUND`` in both themes
     (``render_identity_why``). Renders beyond the bound need a carrier as
     before. As on the form path, the data scenario and the encodings stay
-    unchanged and the adapt route's line bound holds.
+    unchanged and the adapt route's line bound holds, without the form's
+    allowance: this path converts nothing, so no form block was added.
     """
     if result.scenario_changed or result.encodings_added:
         return "the data scenario changed or encodings were added"
@@ -1628,10 +1660,7 @@ def change_request_problem(inp: GateInput, result: GateResult) -> str | None:
     if result.prev_lines is None or result.new_lines is None:
         return "the gate did not read both sources"
     if not within_line_bound(result.prev_lines, result.new_lines):
-        return (
-            f"{result.prev_lines} → {result.new_lines} lines, "
-            f"over the bound of max(1.25 × prev, prev + {ADAPT_LINE_SLACK})"
-        )
+        return f"{result.prev_lines} → {result.new_lines} lines, over the bound of {ADAPT_LINE_BOUND_TEXT}"
     return None
 
 
@@ -1665,7 +1694,7 @@ ADAPT_WHY_TEXT = {
     "identity_dark": f"the dark renders differ in more than {_percent(IDENTITY_BOUND)} of their pixels",
     "identity_both": f"both themes' renders differ in more than {_percent(IDENTITY_BOUND)} of their pixels",
     "no_sources": "a source was not read",
-    "lines_over": f"the new source is longer than max(1.25 × prev, prev + {ADAPT_LINE_SLACK}) lines",
+    "lines_over": f"the new source is longer than {ADAPT_FORM_BOUND_TEXT} lines",
     "canvas_failed": "the canvas gate failed",
     "score_zero": "the review gave no score above 0",
     "review_regression": "the review names a regression",
@@ -2900,7 +2929,9 @@ def _judge(inp: GateInput, regen: Any, adapt: AdaptAssessment | None = None) -> 
     improvements = classify_improvements(payload, inp)
     # A change request is the only thing that may legitimately swap the
     # scenario or add encodings on a -basic spec — and only one that exists.
-    regressions = review_regressions(inp, payload)
+    # A counted adapt route has its renders within the identity bound, and
+    # there the render record wins over the review's two flags.
+    regressions = review_regressions(inp, payload, flags=not (adapt is not None and adapt.counted))
 
     result = GateResult(
         KEEP,
@@ -3701,7 +3732,12 @@ RECORD_KEYS = frozenset(
 # as ``failed``. ``follow_up``: the kept PR was a follow-up regeneration, which
 # never writes back, so a file is never re-stored with a second re-score of the
 # same day; a lost write-back heals at the pair's next ordinary regeneration.
-WRITEBACK_CODES = ("opened", "unchanged", "no_rescore", "invalid", "stale", "failed", "follow_up")
+# ``note``: the kept PR was a repair round, and a note-only write-back PR
+# (``regen_writeback.py apply --note-only``) stores its keep note as
+# ``review.last_kept``, without the re-score, so the lesson reaches the pair's
+# next regeneration; its merge was dispatched. A reader on a checkout before
+# this code drops such a record (``validate_record``).
+WRITEBACK_CODES = ("opened", "unchanged", "no_rescore", "invalid", "stale", "failed", "follow_up", "note")
 
 # Follow-up regenerations. After a gated regeneration, one more regeneration
 # of the same pair may follow, judged by this same gate against the then-live
@@ -4355,6 +4391,8 @@ def validate_record(record: Any) -> list[str]:
             errors.append("record.writeback is not one of WRITEBACK_CODES")
         elif record.get("verdict") != KEEP:
             errors.append("record.writeback belongs to a keep record only")
+        elif record["writeback"] == "note" and record.get("follow_up_kind") != "repair":
+            errors.append("record.writeback 'note' belongs to a repair round's record only")
     if "adapt" in record:
         errors += adapt_record_errors(record["adapt"])
     if "readiness" in record:
