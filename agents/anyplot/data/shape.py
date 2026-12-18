@@ -89,7 +89,7 @@ MIN_MATRIX_COLUMNS = 3
 beside a label column are more often a long table with an integer key."""
 MATRIX_ROLES: frozenset[str] = frozenset(
     {
-        *("x", "y", "x_category", "y_category", "fill_category", "row_labels", "column_labels"),
+        *("x", "y", "x_category", "y_category", "fill_category"),
         *("category", "subcategory", "group", "component", "series", "split_group"),
         *("angular", "radial", "entity", "period", "season", "cycle"),
     }
@@ -259,12 +259,16 @@ class LongSuggestion:
     names_role: str
     """The role the names column is made for: the category role, or the second label role of a matrix."""
     values_role: str
+    kept: tuple[tuple[str, str], ...] = ()
+    """(role, column) of kept columns the offer binds too: a matrix's row labels and their group column, which two
+    text columns would otherwise leave to the column order (`_row_key_with_group`); empty for every other offer."""
 
     def bindings(self) -> list[Binding]:
         """The new columns bound to the roles they are made for, which `.to_long()` keeps whatever their names."""
         return [
             Binding(role=self.names_role, column=self.names_to),
             Binding(role=self.values_role, column=self.values_to),
+            *(Binding(role=role, column=column) for role, column in self.kept),
         ]
 
     def operation(self) -> dict[str, Any]:
@@ -308,6 +312,7 @@ def long_suggestion(
     dtypes = {column.name: column.dtype for column in profile.columns}
     time = time_keys(profile)  # years and parts of a date say where a value sits: keys, never melted
     labels = [role for role in single if role.required and role.kinds and set(role.kinds) <= _LABEL_KINDS]
+    kept: tuple[tuple[str, str], ...] = ()
     if len(labels) == 1 and not any(dtype in _LABEL_COLUMNS for dtype in dtypes.values()):
         # A first column that numbers the rows (`id`, `Nr`, `Stunde` 0 to 3) is a key too, never a measure
         # (review of #12204: melted, it kept `category` off every column of `id,a,b,c`).
@@ -321,11 +326,27 @@ def long_suggestion(
         if len(pair) != 2 or len(required) != 3 or any(role.name not in MATRIX_ROLES for role in pair):
             return None
         key = _row_key(profile, time)
+        group = None
+        # The label role a group follows holds the kept row labels, whichever place the spec gives it.
+        rows_role = next((role for role in pair if any(other.follows == role.name for other in single)), pair[0])
+        names_role_of_pair = pair[1] if rows_role is pair[0] else pair[0]
+        followers = [role for role in single if role.follows == rows_role.name]
+        if key is None and followers:
+            # A role that follows the row labels (the clustered heatmap's `row_group`) lets a second text column
+            # stand beside them: it repeats over the rows and is kept, not melted.
+            key, group = _row_key_with_group(profile)
         # Another year or date-part column besides the row labels is a second key, no measurement to melt.
         if key is None or "boolean" in dtypes.values() or time - {key}:
             return None
         keys = [key]
-        names_to, least = pair[1].name, MIN_MATRIX_COLUMNS
+        if group is None and followers:
+            # A group coded in numbers (`row_group` of 1 and 2) is no sample to melt: a column named as the
+            # following role is kept beside the row labels, whatever its dtype.
+            group = next((name for name in dtypes if name != key and _plain(name) == _plain(followers[0].name)), None)
+        if group is not None:
+            keys.append(group)
+            kept = ((rows_role.name, key), (followers[0].name, group))
+        names_to, least = names_role_of_pair.name, MIN_MATRIX_COLUMNS
     measures = [name for name, dtype in dtypes.items() if dtype in _NUMERIC_COLUMNS and name not in keys]
     if not least <= len(measures) <= MAX_LONGER_COLUMNS or len(measures) + len(keys) != len(dtypes):
         return None
@@ -334,7 +355,7 @@ def long_suggestion(
     rows = profile.rows * len(measures)
     if rows > MAX_ROWS:
         return None
-    return LongSuggestion(measures, names_to, values_to, keys, rows, names_role, values_role)
+    return LongSuggestion(measures, names_to, values_to, keys, rows, names_role, values_role, kept)
 
 
 def _row_key(profile: DatasetProfile, time: set[str]) -> str | None:
@@ -356,6 +377,19 @@ def _row_key(profile: DatasetProfile, time: set[str]) -> str | None:
     return key.name
 
 
+def _row_key_with_group(profile: DatasetProfile) -> tuple[str | None, str | None]:
+    """The row labels and their group column of a wide matrix with exactly two text columns and no date column:
+    the one with a distinct value in every row and none missing, and the other, which repeats. (None, None) else."""
+    texts = [column for column in profile.columns if column.dtype == "text"]
+    if len(texts) != 2 or any(column.dtype == "datetime" for column in profile.columns):
+        return None, None
+    labels = [column for column in texts if not column.missing and column.unique == profile.rows]
+    groups = [column for column in texts if column.unique < profile.rows]
+    if len(labels) != 1 or len(groups) != 1:
+        return None, None
+    return labels[0].name, groups[0].name
+
+
 def _numbering_key(profile: DatasetProfile) -> str | None:
     """The first column when it numbers the rows: whole numbers, one per row, none missing, and every number of
     its range (`1` to `n`, `100` to `109`, an hour `0` to `3`) or a name that says ids (`id`, `Nr`, `Code`)."""
@@ -364,6 +398,14 @@ def _numbering_key(profile: DatasetProfile) -> str | None:
         return None
     named = bool(set(WORDS.findall(first.name.casefold())) & ID_WORDS)
     return first.name if named or _run(first) else None
+
+
+_NOT_ALNUM = re.compile(r"[^0-9a-z]+")
+
+
+def _plain(name: str) -> str:
+    """A name without case, spaces or punctuation: `Row group` and `row_group` are one name."""
+    return _NOT_ALNUM.sub("", name.casefold())
 
 
 def _run(column: ColumnProfile) -> bool:

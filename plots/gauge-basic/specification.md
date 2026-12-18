@@ -23,13 +23,14 @@ A gauge chart (also known as a speedometer chart) displays a single value within
 ## Notes
 
 - Use a semi-circular gauge for dashboard widgets where vertical space is limited
+- Values increase clockwise, as on a speedometer: the minimum at the left end of the arc, the maximum at the right end
 - Color zones (red/yellow/green) should follow intuitive conventions (red = bad, green = good)
 - Display the current value prominently as a label, typically centered below the gauge
 - The needle or arc indicator should clearly point to the current value position
 
 ## What a good version looks like
 
-- A good version shows: one semi-circular or circular dial whose arc runs from the minimum at one end to the maximum at the other, the values spread evenly along it and the two ends labeled.
+- A good version shows: one semi-circular or circular dial whose arc runs clockwise from the minimum at its left end to the maximum at its right end, as the Notes ask, the values spread evenly along it and the two ends labeled.
 - A good version shows: a needle that points to, or a value arc that ends at, the position of the current value on that scale, as the Notes ask, visible against the dial in both themes.
 - A good version shows: color zones, where thresholds are given, that change exactly at the threshold values and follow the convention the Notes ask for: red for the bad range and green for the good one.
 - A good version shows: the current value as a prominent number, typically centered below the gauge, as the Notes ask, agreeing with where the needle or arc points.

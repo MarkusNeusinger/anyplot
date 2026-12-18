@@ -193,6 +193,14 @@ class DataRole:
     """Whether the role keys the spec's marks: the plot draws one value per key, one bar per category or one point
     per x of each series (`agents/anyplot/data/fidelity.py`, `KEY_ROLES`), so a column that repeats needs an
     aggregate first. Set per spec by the agent, never parsed."""
+    follows: str = ""
+    """The role whose value fixes this one, or "": one value per value of that role (heatmap-clustered's `row_group`
+    per `y`), so it neither keys nor splits the marks (`agents/anyplot/data/fidelity.py`, `FOLLOWING_ROLES`). Set per
+    spec by the agent, never parsed."""
+    whole: bool = False
+    """Whether a variadic family's default bindings take every fitting column instead of at most the agent's cap,
+    because every member enters one computation, a correlation or a clustering (`agents/anyplot/data/bindings.py`,
+    `WHOLE_FAMILIES`). Set per spec by the agent, never parsed."""
 
     def member(self, index: int) -> str:
         """The binding role name of the `index`-th (1-based) column of a variadic family."""
@@ -428,8 +436,6 @@ pull basemaps, tiles or Natural Earth geometry over the network. `scatter-pitch-
 tagged `map`) and `hexbin-map-geographic` (drawn from inline coordinates) are not on the list."""
 
 SHAPE_OVERRIDES: dict[str, tuple[Shape, str]] = {
-    "learning-curve-basic": ("matrix", "train_scores and validation_scores are per-fold score matrices"),
-    "pdp-basic": ("matrix", "the roles name a computed dependence and ICE curve matrix, not observations"),
     "bifurcation-basic": ("generated", "a simulation of the logistic map over a parameter range"),
     "chessboard-basic": ("generated", "rows and columns are the board size, not data columns"),
     "curve-bias-variance-tradeoff": ("generated", "every curve follows from formulas over model complexity"),
@@ -443,9 +449,10 @@ SHAPE_OVERRIDES: dict[str, tuple[Shape, str]] = {
     "tree-phylogenetic": ("generated", "the tree is encoded as a Newick string"),
 }
 """Specs whose role bullets misfile them (docs/concepts/adaptable-code.md "Data shapes"), with the reason.
-heatmap-correlation and heatmap-clustered need no entry: their `matrix` roles already make them matrices, the
-lenient shape until a spec change retypes them as observations. An entry goes away when the spec pipeline
-retypes the roles so that the rule below files the spec correctly."""
+No catalogue spec is a matrix: its six former matrix specs (the two dendrograms, the clustered and correlation
+heatmaps, the learning curve and the partial dependence plot) name one column per role, as data roles are
+columns of one flat table. The rule below still files a future spec with a `matrix` role as one. An entry goes
+away when a spec change retypes the roles so that the rule below files the spec correctly."""
 
 STRUCTURE_ROLES = frozenset({"nodes", "edges"})
 """Roles that name a network's node or edge table rather than a column."""

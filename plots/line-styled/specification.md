@@ -14,7 +14,7 @@ A line plot using different line styles (solid, dashed, dotted, dash-dot) to dis
 ## Data
 
 - `x` (continuous) - Time or sequence variable for the horizontal axis
-- `y_1`, `y_2`, ... (numeric) - Multiple series to distinguish with different line styles
+- `y_1`, `y_2`, ... (numeric) - Multiple series to distinguish with different line styles, one column per series and one row per `x` value; each column's name labels its line in the legend
 - Size: 50-500 points recommended (sufficient to show trends and line style clarity)
 - Example: Time series data with 3-5 series for optimal line style distinction
 

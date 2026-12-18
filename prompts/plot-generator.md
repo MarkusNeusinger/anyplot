@@ -251,7 +251,7 @@ The file reads top to bottom, cell by cell, like a notebook (CQ-01). A short hel
 Choose the appropriate data generation method based on the plot type. Whatever the method, it lives in the one `# Data` block (`prompts/adaptable-code.md`) and obeys these rules:
 
 - **Everything that invents the example sits in the block, and nothing else does:** the seed, random draws, literal lists, category names, the formulas behind synthetic data, a dataset loader call.
-- **The block ends in one tidy DataFrame `df`, keyed by the column constants:** one row per mark or observation, one column per spec role. Three product lines are one `PRODUCT_LINE` column, not three lists. A matrix role makes `df` a labeled square DataFrame; a generated spec (a surface from a formula, a maze) holds named parameters instead.
+- **The block ends in one tidy DataFrame `df`, keyed by the column constants:** one row per mark or observation, one column per spec role. Three product lines are one `PRODUCT_LINE` column, not three lists. A matrix the plot shows (a correlation or a clustered heatmap) is computed or pivoted from such a table below the block; a generated spec (a surface from a formula, a maze) holds named parameters instead.
 - **The plot code reads only `df`:** a helper name bound in the block (`hours`, `base`) is never read below it. What the plot needs (pivots, sorted orders, positions, limits) it derives from `df`.
 - **No plotting, styling or theme token inside the block.**
 
@@ -303,13 +303,15 @@ df = sns.load_dataset("tips").rename(columns={"total_bill": TOTAL_BILL, "tip": T
 dates = pd.date_range("2024-01-01", periods=100, freq="D")
 df = pd.DataFrame({DATE: dates, PRICE: np.cumsum(np.random.randn(100)) + 100})
 
-# Correlation matrix (a matrix role): df is a labeled square DataFrame
+# Correlation heatmap: df holds the observations, one column per variable;
+# the plot code computes the matrix with df[VARIABLES].corr()
 np.random.seed(42)
-metrics = ["Revenue", "Costs", "Margin", "Headcount", "Churn"]
-values = np.random.rand(5, 5)
-values = (values + values.T) / 2  # Symmetric
-np.fill_diagonal(values, 1.0)  # Diagonal = 1
-df = pd.DataFrame(values, index=metrics, columns=metrics)
+revenue = np.random.normal(100, 15, size=200)
+df = pd.DataFrame({
+    VARIABLES[0]: revenue,
+    VARIABLES[1]: 0.6 * revenue + np.random.normal(0, 10, size=200),
+    VARIABLES[2]: -0.4 * revenue + np.random.normal(0, 12, size=200),
+})
 ```
 
 **Guidelines:**

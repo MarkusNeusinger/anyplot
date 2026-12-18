@@ -13,9 +13,8 @@ A dendrogram visualizes hierarchical clustering by showing how data points or cl
 
 ## Data
 
-- `features` (numeric matrix) - measurement values for each item (e.g., petal length, sepal width), used to compute distances
-- `labels` (string) - names or identifiers for each item being clustered
-- `linkage_matrix` (numeric) - hierarchical-clustering merge sequence (merged pair, merge distance, cluster size per step), computed from features
+- `labels` (string) - the name or identifier of the item being clustered; one row per item, and each item becomes one leaf
+- `feature_1` through `feature_n` (numeric) - the measurements of each item (e.g., petal length, sepal width), one column per feature; the distances between items are computed from them
 - Size: 10-50 items recommended for readable dendrograms
 - Example: hierarchical clustering of iris flower species by measurements
 
@@ -25,6 +24,9 @@ A dendrogram visualizes hierarchical clustering by showing how data points or cl
 - Branch heights should be proportional to merge distances for accurate interpretation
 - Consider using truncation for very large datasets to improve readability
 - Branches may be colored by cluster below a cut height, as common dendrogram tools do by default; no cut line is drawn
+- Compute the hierarchical-clustering linkage (merged pair, merge distance, cluster size per step) from the feature columns; the data holds the measurements, never a finished linkage
+- An item with a missing measurement is left out before the linkage is computed, never filled with zero
+- Features in different units are standardized (for example to z-scores) before the linkage, so no single unit dominates the distances
 
 ## What a good version looks like
 

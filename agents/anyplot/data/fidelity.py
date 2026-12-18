@@ -125,6 +125,7 @@ KEY_ROLES: dict[str, frozenset[str]] = {
     "waterfall-basic": frozenset({"category"}),
     # One cell per pair.
     "heatmap-annotated": frozenset({"x", "y"}),
+    "heatmap-clustered": frozenset({"x", "y"}),
     "heatmap-basic": frozenset({"x", "y"}),
     "heatmap-calendar": frozenset({"date"}),
     "heatmap-chromagram": frozenset({"time", "pitch_class"}),
@@ -181,7 +182,7 @@ its spec that the plot does not compute, and that no spec whose repeats are the 
 
 SEPARATE_ROLES: dict[str, frozenset[str]] = {
     "bar-tornado-sensitivity": frozenset({"base_value"}),
-    "campbell-basic": frozenset({"engine_order", "critical_speeds"}),
+    "campbell-basic": frozenset({"engine_order"}),
     "histogram-capability": frozenset({"lsl", "usl", "target"}),
     "lightcurve-transit": frozenset({"period"}),
     "line-annotated-events": frozenset({"event_date"}),
@@ -200,6 +201,11 @@ SEPARATE_ROLES: dict[str, frozenset[str]] = {
 """Per spec, the required number or date roles whose column holds a shorter list or a single value beside the rows,
 by the spec's own words ("3-10 event markers" beside 50-500 points, "a single constant value", 30-150 historical
 points beside 10-50 forecast ones): their empty cells are the layout, never rows left out (`left_out_line`)."""
+
+FOLLOWING_ROLES: dict[str, dict[str, str]] = {"heatmap-clustered": {"row_group": "y"}}
+"""Per spec, the optional roles that hold one value per value of another role (role: the role it follows): the
+clustered heatmap's `row_group` is the group of each row label `y`, so a pair `y`, `x` names one cell whatever the
+group, and the group neither keys nor splits the marks (`repeated_key`)."""
 
 SPLIT_KINDS: frozenset[str] = frozenset({"categorical", "text", "boolean", "datetime"})
 """The kinds of a bound role that may split the marks into series, groups or colours: part of a key (`repeated_key`)."""
@@ -292,9 +298,11 @@ Held = tuple[str, DataRole, ColumnProfile]
 
 
 def mark_keys(roles: Iterable[DataRole], spec_id: str) -> list[DataRole]:
-    """The roles with `key` set for the ones `KEY_ROLES` lists for `spec_id`."""
+    """The roles with `key` set for the ones `KEY_ROLES` lists for `spec_id`, and `follows` for the ones
+    `FOLLOWING_ROLES` lists."""
     listed = KEY_ROLES.get(spec_id, frozenset())
-    return [replace(role, key=role.name in listed) for role in roles]
+    following = FOLLOWING_ROLES.get(spec_id, {})
+    return [replace(role, key=role.name in listed, follows=following.get(role.name, "")) for role in roles]
 
 
 @dataclass(frozen=True)
@@ -350,7 +358,7 @@ def repeated_key(held: Sequence[Held], rows: int) -> RepeatedKey | None:
     members: dict[str, ColumnProfile] = {}  # the members of required families, each a series of its own
     seen: set[str] = set()
     for name, role, column in held:
-        if role.computed:
+        if role.computed or role.follows:  # a group of the row label names no mark of its own
             continue
         if role.key and not role.variadic:
             target = keys
@@ -465,6 +473,10 @@ def key_aggregate(
         return None
     separate = SEPARATE_ROLES.get(spec_id, frozenset())
     if any(role.name in separate for _, role, _ in held):
+        return None
+    if any(role.follows for _, role, _ in held):
+        # A row's group would be averaged or summed like a value, also when it is coded in numbers, and the
+        # aggregate takes no third key to keep it: the rows wait for the user's choice.
         return None
     keys = set(repeated.columns)
     values: list[str] = []

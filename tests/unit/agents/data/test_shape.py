@@ -1,5 +1,7 @@
 """Tests for agents/anyplot/data/shape.py: the wide-table suggestion against real spec roles."""
 
+from pathlib import Path
+
 from pydantic import TypeAdapter
 
 from agents.anyplot.data.bindings import default_bindings, filled_bindings, label_siblings
@@ -7,6 +9,7 @@ from agents.anyplot.data.parse import parse_dataset
 from agents.anyplot.data.prepare import Operation, apply_operations
 from agents.anyplot.data.shape import long_names, long_suggestion
 from agents.anyplot.dev_fixture import snapshot_from_repo
+from core.spec_roles import data_bullets, parse_roles
 
 
 # The owner's paste of 2026-10-12 on box-basic: three sensors side by side.
@@ -88,6 +91,27 @@ class TestMatrix:
         bound = {binding.role: binding.column for binding in default_bindings(roles("heatmap-basic"), parsed.profile)}
         assert bound == {"x": "Stunde", "y": "Weekday", "value": "Value"}
         assert long_suggestion(roles("heatmap-basic"), parsed.profile) is None
+
+    def test_a_pasted_clustered_matrix_keeps_its_rows_on_y(self) -> None:
+        """A genes x samples matrix: the kept row labels bind `y` (the spec's first label role), the melted headers
+        `x`, so the clustered heatmap is drawn the way the table was pasted, not transposed."""
+        text = "Gene,Ctrl1,Ctrl2,Ctrl3,Treat1\n" + "".join(
+            f"G{i},{i * 0.3:.1f},{i * 0.2:.1f},{1 - i * 0.1:.1f},{-i * 0.4:.1f}\n" for i in range(1, 7)
+        )
+        # The spec file of this checkout: the session snapshots come from the pinned catalogue.
+        spec = Path(__file__).parents[4] / "plots" / "heatmap-clustered" / "specification.md"
+        clustered = parse_roles(data_bullets(spec.read_text(encoding="utf-8")))
+        suggestion = long_suggestion(clustered, parse_dataset(text).profile)
+        assert suggestion is not None
+        assert (suggestion.keys, suggestion.names_role) == (["Gene"], "x")
+        operations = TypeAdapter(list[Operation]).validate_python([suggestion.operation()])
+
+        prepared = apply_operations(parse_dataset(text), operations)
+        parsed = parse_dataset(prepared.csv, text_columns=prepared.text_columns)
+
+        bound = {binding.role: binding.column for binding in default_bindings(clustered, parsed.profile)}
+        assert bound["y"] == "Gene"
+        assert bound["x"] == suggestion.operation()["names_to"]
 
     def test_long_heatmap_data_with_an_integer_key_stays(self) -> None:
         text = "day,hour,count\n" + "".join(f"{day},{hour},{hour * 2}\n" for day in ("Mon", "Tue") for hour in (9, 10))

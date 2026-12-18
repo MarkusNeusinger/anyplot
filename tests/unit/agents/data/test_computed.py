@@ -55,6 +55,9 @@ DATA_ROLES: dict[tuple[str, str], str] = {
 PENDING_ROLES: dict[tuple[str, str], str] = {
     ("indicator-macd", "close"): "`close` (numeric, optional) - Closing price for each period",
     ("indicator-rsi", "close"): "`close` (numeric, optional) - Closing price for each period",
+    # In this checkout's spec already; the pinned catalogue the snapshots read still has `confidence_interval`.
+    ("pdp-basic", "ci_lower"): "`ci_lower` (numeric, optional) - the lower bound of the band",
+    ("pdp-basic", "ci_upper"): "`ci_upper` (numeric, optional) - the upper bound of the band",
     ("spc-xbar-r", "subgroup_size"): (
         "`subgroup_size` (integer, optional) - Number of measurements in each sample (n), which selects the "
         "control chart constants A2, D3 and D4"
@@ -165,10 +168,22 @@ def test_the_bullet_prefix_still_marks_the_rolling_average() -> None:
 
 
 def test_every_alias_names_a_computed_or_name_only_role() -> None:
-    computed = {name for names in COMPUTED_ROLES.values() for name in names} | {"rolling_avg"}
+    # rolling_avg and critical_speeds are computed by their bullet's own prefix, not by COMPUTED_ROLES.
+    computed = {name for names in COMPUTED_ROLES.values() for name in names} | {"rolling_avg", "critical_speeds"}
     named = {name for names in NAME_ONLY_ROLES.values() for name in names}
 
     assert set(ALIASES) <= computed | named
+
+
+def test_the_campbell_critical_speeds_take_a_singular_column_name() -> None:
+    # The spec file of this checkout: the session snapshots come from the pinned catalogue.
+    bullets = data_bullets((PLOTS / "campbell-basic" / "specification.md").read_text(encoding="utf-8"))
+    role = next(role for role in parse_roles(bullets) if role.name == "critical_speeds")
+
+    assert role.computed
+    assert name_match(role, "Critical Speed (RPM)")
+    assert name_match(role, "critical_speeds")
+    assert not name_match(role, "Rotational Speed (RPM)")
 
 
 @pytest.mark.parametrize("spec_id", sorted(NAME_ONLY_ROLES))

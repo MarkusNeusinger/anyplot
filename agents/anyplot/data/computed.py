@@ -51,6 +51,7 @@ from core.spec_roles import DataRole
 NAME_ONLY_ROLES: dict[str, frozenset[str]] = {
     "indicator-macd": frozenset({"macd", "close"}),
     "indicator-rsi": frozenset({"rsi", "close"}),
+    "pdp-basic": frozenset({"ci_lower", "ci_upper"}),
     "spc-xbar-r": frozenset(
         {"sample_mean", "sample_range", "ucl", "lcl", "center_line", "upper_warning", "lower_warning", "subgroup_size"}
     ),
@@ -61,8 +62,10 @@ A role belongs here when every number column fits its kind but only a column nam
 role of its spec can compute it: the MACD line and the RSI need closing prices, which neither spec carries, and
 the X-bar/R chart's sample statistics and limits need the subgroups' measurements and size, which it carries
 neither. The optional warning limits are here too, because an optional number role otherwise takes any free
-number column. `close` and `subgroup_size` are not in the specs yet: they are the optional roles the spec changes
-for these specs add, listed here so that they bind by name from the day they arrive.
+number column, and so are the partial dependence plot's band bounds, which would otherwise take two other curves
+of a table (ICE columns, which are ice-basic's) and draw them as a band. `close` and `subgroup_size` are not in
+the specs yet: they are the optional roles the spec changes for these specs add, listed here so that they bind by
+name from the day they arrive.
 """
 
 _BOLLINGER = frozenset({"sma", "upper_band", "lower_band"})
@@ -122,6 +125,8 @@ _TRAINING = ("training", "load", "stress", "belastung", "trainingsbelastung")
 ALIASES: dict[str, tuple[str, ...]] = {
     # Never a bare `rolling`: `rolling_std`, `rolling_sum` and `Rolling Variance` are other statistics.
     "rolling_avg": _MOVING_AVERAGE,
+    # The role is plural, a column usually names one: `Critical Speed (RPM)`.
+    "critical_speeds": ("critical speed",),
     "sma": (*_MOVING_AVERAGE, "middle band", "mittleres band", "bbm", "bollinger mitte", "bande mediane"),
     # A bare `upper` or `lower` is a candle's shadow, a circuit limit or a confidence bound: a band word comes along.
     "upper_band": (
@@ -148,6 +153,9 @@ ALIASES: dict[str, tuple[str, ...]] = {
         "banda inferior",
         "banda inferiore",
     ),
+    # A confidence band's bounds: a bound word comes along, never a bare `lower` or `upper` (see above).
+    "ci_lower": ("lower bound", "lower ci", "lower confidence", "confidence lower", "lower limit", "untere grenze"),
+    "ci_upper": ("upper bound", "upper ci", "upper confidence", "confidence upper", "upper limit", "obere grenze"),
     "ctl": (
         "ctl",
         "chronic training load",

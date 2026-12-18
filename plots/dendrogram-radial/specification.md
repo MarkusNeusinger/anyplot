@@ -6,16 +6,16 @@ A radial dendrogram renders hierarchical clustering in a circular layout where t
 
 ## Applications
 
-- Displaying phylogenetic trees with hundreds of species in a compact circular form
-- Visualizing organizational hierarchies or reporting structures without excessive horizontal/vertical scrolling
-- Showing file system or taxonomy structures where many leaf nodes need to be visible simultaneously
 - Presenting clustering dendrograms for gene expression data with color-coded cluster assignments
+- Grouping hundreds of samples, specimens or products by their measured traits in a compact circular form
+- Showing customer or document clusters where many leaf labels need to be visible at once
+- For a tree that already exists rather than one clustered from measurements, use tree-phylogenetic (a Newick tree) or network-hierarchical (a node and parent table)
 
 ## Data
 
-- `linkage_matrix` (numeric matrix) - hierarchical clustering linkage matrix (n-1 × 4: merged pair, merge distance, cluster size)
-- `labels` (string[]) - names for each leaf node, displayed around the circumference
-- `clusters` (string[] or int[], optional) - cluster assignment per leaf, used to color branches or an outer metadata ring; when omitted, cut the tree into a few clusters
+- `labels` (string) - the name of the leaf, displayed around the circumference; one row per leaf
+- `feature_1` through `feature_n` (numeric) - the measurements of each leaf, one column per feature; the distances between leaves are computed from them
+- `clusters` (string or int, optional) - cluster assignment of the leaf, used to color branches or an outer metadata ring; when omitted, cut the tree into a few clusters
 - Size: 20-500 leaf nodes recommended; radial layout excels where linear dendrograms become unwieldy
 
 ## Notes
@@ -25,6 +25,9 @@ A radial dendrogram renders hierarchical clustering in a circular layout where t
 - Color branches by cluster assignment using a categorical colormap
 - Optional: add a color-coded ring around the outer edge to encode additional metadata (e.g., species family, department)
 - Consider adding interactive tooltips for leaf labels when the number of leaves exceeds readable text size
+- Compute the hierarchical-clustering linkage (merged pair, merge distance, cluster size per step) from the feature columns; the data holds the measurements, never a finished linkage
+- A leaf with a missing measurement is left out before the linkage is computed, never filled with zero
+- Features in different units are standardized (for example to z-scores) before the linkage, so no single unit dominates the distances
 
 ## What a good version looks like
 
