@@ -1,25 +1,29 @@
 # anyplot.ai
 # heatmap-clustered: Clustered Heatmap
-# Library: makie 0.21.9 | Julia 1.11.9
-# Quality: 79/100 | Created: 2026-09-05
+# Library: makie 0.24.16 | Julia 1.13.5
+# Quality: 83/100 | Updated: 2026-12-19
 
 using CairoMakie
 using Colors
 using ColorSchemes
+using DataFrames
 using Random
 
-Random.seed!(42)
-
 # --- Theme tokens -----------------------------------------------------------
-const THEME    = get(ENV, "ANYPLOT_THEME", "light")
-const PAGE_BG  = THEME == "light" ? colorant"#FAF8F1" : colorant"#1A1A17"
-const INK      = THEME == "light" ? colorant"#1A1A17" : colorant"#F0EFE8"
+const THEME = get(ENV, "ANYPLOT_THEME", "light")
+const PAGE_BG = THEME == "light" ? colorant"#FAF8F1" : colorant"#1A1A17"
+const INK = THEME == "light" ? colorant"#1A1A17" : colorant"#F0EFE8"
 const INK_SOFT = THEME == "light" ? colorant"#4A4A44" : colorant"#B8B7B0"
-const _MIDPOINT = THEME == "light" ? colorant"#FAF8F1" : colorant"#1A1A17"
-const IMPRINT_DIV = cgrad([colorant"#AE3030", _MIDPOINT, colorant"#4467A3"])
-const IMPRINT_PALETTE = [colorant"#009E73", colorant"#C475FD", colorant"#4467A3"]
+# Imprint palette
+const IMPRINT_PALETTE = [
+    colorant"#009E73", colorant"#C475FD", colorant"#4467A3", colorant"#BD8233",
+    colorant"#AE3030", colorant"#2ABCCD", colorant"#954477", colorant"#99B314",
+]
+# Imprint diverging ramp for fields: the midpoint is the page color
+const IMPRINT_DIV = cgrad([colorant"#AE3030", PAGE_BG, colorant"#4467A3"])
 
-# --- Hierarchical clustering (Ward's method, Lance-Williams update) --------
+# --- Hierarchical clustering helpers (no clustering package in the runtime) --
+# Ward's method with the Lance-Williams update, on squared Euclidean distances.
 
 function pairwise_sqdist(X::AbstractMatrix{<:Real})
     n = size(X, 1)
@@ -105,165 +109,177 @@ function dendrogram_segments(merge_a, merge_b, merge_h, xpos, n)
     return pos_pts, height_pts
 end
 
-# --- Data --------------------------------------------------------------------
+# Clustering order and dendrogram segments of the rows of a matrix; a missing
+# cell is imputed with its row's mean for the distances only.
+function cluster_rows(M::Matrix{Float64})
+    n = size(M, 1)
+    filled = copy(M)
+    for i in 1:n
+        present = filter(!isnan, M[i, :])
+        filled[i, isnan.(M[i, :])] .= isempty(present) ? 0.0 : sum(present) / length(present)
+    end
+    ma, mb, mh = ward_linkage(pairwise_sqdist(filled))
+    order = Int[]
+    xpos = Dict{Int,Float64}()
+    collect_leaves!(order, xpos, ma, mb, n, 2n - 1)
+    pos, height = dendrogram_segments(ma, mb, mh, xpos, n)
+    return order, pos, height, maximum(mh)
+end
+
+# --- Columns -----------------------------------------------------------------
+const GENE = "Gene"                          # role: y
+const SAMPLE = "Sample"                      # role: x
+const EXPRESSION = "Expression (row z-score)" # role: value
+const PATHWAY = "Pathway"                    # role: row_group
+
+# Data
 # Gene expression across control + two treatment conditions, four replicates
-# each. Genes fall into four latent co-expression modules so clustering
-# recovers a block structure once rows and columns are reordered.
+# each. Genes fall into four latent co-expression modules (pathways) so
+# clustering recovers a block structure once rows and columns are reordered.
+Random.seed!(42)
 n_genes = 16
 n_samples = 12
-
 conditions = repeat(["Ctrl", "TreatA", "TreatB"], inner = 4)
-replicate = repeat(1:4, outer = 3)
-column_labels = [conditions[i] * "-" * string(replicate[i]) for i in 1:n_samples]
-row_labels = ["Gene " * lpad(string(g), 2, "0") for g in 1:n_genes]
-
+sample_names = [conditions[i] * "-" * string(repeat(1:4, outer = 3)[i]) for i in 1:n_samples]
+gene_names = ["Gene " * lpad(string(g), 2, "0") for g in 1:n_genes]
 gene_module = repeat(1:4, inner = 4)
-module_pattern = Dict(
-    1 => Dict("Ctrl" => 2.0, "TreatA" => -1.5, "TreatB" => -1.0),
-    2 => Dict("Ctrl" => -1.5, "TreatA" => 2.0, "TreatB" => 0.5),
-    3 => Dict("Ctrl" => -0.5, "TreatA" => -0.5, "TreatB" => 2.2),
-    4 => Dict("Ctrl" => 0.2, "TreatA" => -0.2, "TreatB" => 0.1),
-)
-
+pathway_names = ["Glycolysis", "Stress response", "Cell cycle", "Housekeeping"]
+module_pattern = [
+    Dict("Ctrl" => 2.0, "TreatA" => -1.5, "TreatB" => -1.0),
+    Dict("Ctrl" => -1.5, "TreatA" => 2.0, "TreatB" => 0.5),
+    Dict("Ctrl" => -0.5, "TreatA" => -0.5, "TreatB" => 2.2),
+    Dict("Ctrl" => 0.2, "TreatA" => -0.2, "TreatB" => 0.1),
+]
 expression = zeros(Float64, n_genes, n_samples)
 for g in 1:n_genes, s in 1:n_samples
     expression[g, s] = module_pattern[gene_module[g]][conditions[s]] + randn() * 0.6
 end
-
-row_mean = [sum(expression[g, :]) / n_samples for g in 1:n_genes]
-row_std = [sqrt(sum((expression[g, :] .- row_mean[g]) .^ 2) / n_samples) for g in 1:n_genes]
-zscore = (expression .- row_mean) ./ row_std
-zmax = maximum(abs.(zscore))
-
-# --- Clustering ---------------------------------------------------------------
-row_merge_a, row_merge_b, row_merge_h = ward_linkage(pairwise_sqdist(zscore))
-col_merge_a, col_merge_b, col_merge_h = ward_linkage(pairwise_sqdist(Matrix(zscore')))
-
-row_order = Int[]
-row_xpos = Dict{Int,Float64}()
-collect_leaves!(row_order, row_xpos, row_merge_a, row_merge_b, n_genes, 2 * n_genes - 1)
-
-col_order = Int[]
-col_xpos = Dict{Int,Float64}()
-collect_leaves!(col_order, col_xpos, col_merge_a, col_merge_b, n_samples, 2 * n_samples - 1)
-
-zscore_reordered = zscore[row_order, col_order]
-row_labels_reordered = row_labels[row_order]
-col_labels_reordered = column_labels[col_order]
-
-# Ctrl/TreatA/TreatB group-color annotation strip, reordered alongside columns.
-condition_colors = Dict(
-    "Ctrl" => IMPRINT_PALETTE[1], "TreatA" => IMPRINT_PALETTE[2], "TreatB" => IMPRINT_PALETTE[3],
+for g in 1:n_genes
+    row = expression[g, :]
+    expression[g, :] = (row .- sum(row) / n_samples) ./ sqrt(sum((row .- sum(row) / n_samples) .^ 2) / n_samples)
+end
+df = DataFrame(
+    GENE => repeat(gene_names, inner = n_samples),
+    SAMPLE => repeat(sample_names, outer = n_genes),
+    EXPRESSION => vec(permutedims(expression)),
+    PATHWAY => repeat(pathway_names[gene_module], inner = n_samples),
 )
-col_group_img = reshape([condition_colors[conditions[i]] for i in col_order], n_samples, 1)
 
-row_pos, row_height = dendrogram_segments(row_merge_a, row_merge_b, row_merge_h, row_xpos, n_genes)
-col_pos, col_height = dendrogram_segments(col_merge_a, col_merge_b, col_merge_h, col_xpos, n_samples)
-row_max_height = maximum(row_merge_h)
-col_max_height = maximum(col_merge_h)
+# Plot
+# Pivot the long table to a matrix (a missing pair stays NaN, drawn uncolored)
+rows = unique(df[!, GENE])
+cols = unique(df[!, SAMPLE])
+row_idx = Dict(r => i for (i, r) in enumerate(rows))
+col_idx = Dict(c => j for (j, c) in enumerate(cols))
+M = fill(NaN, length(rows), length(cols))
+for r in eachrow(df)
+    M[row_idx[r[GENE]], col_idx[r[SAMPLE]]] = coalesce(r[EXPRESSION], NaN)
+end
 
-# --- Plot ----------------------------------------------------------------------
-fig = Figure(
-    size            = (1200, 1200),
-    fontsize        = 14,
-    backgroundcolor = PAGE_BG,
-)
+row_order, row_pos, row_height, row_max = cluster_rows(M)
+col_order, col_pos, col_height, col_max = cluster_rows(Matrix(M'))
+n_rows, n_cols = length(rows), length(cols)
+zmax = maximum(abs.(filter(!isnan, M)))
+
+# Optional row group (pathway): one color per group, strip beside the rows
+row_group_of = Dict(r[GENE] => r[PATHWAY] for r in eachrow(df))
+groups = unique(row_group_of[r] for r in rows)
+strip_values = reshape([findfirst(==(row_group_of[rows[i]]), groups) for i in row_order], 1, n_rows)
+
+fig = Figure(size = (1200, 1200), fontsize = 14, backgroundcolor = PAGE_BG)
 
 Label(
-    fig[1, 1:3], "heatmap-clustered · julia · makie · anyplot.ai";
-    fontsize = 20, color = INK, font = :bold,
+    fig[1, 1:5], "heatmap-clustered · julia · makie · anyplot.ai";
+    fontsize = 22, color = INK, font = :bold,
 )
 
 col_dendro_ax = Axis(
-    fig[2, 2];
-    backgroundcolor = PAGE_BG,
-    limits          = (0.5, n_samples + 0.5, 0.0, col_max_height * 1.05),
+    fig[2, 3]; backgroundcolor = PAGE_BG,
+    limits = (0.5, n_cols + 0.5, 0.0, col_max * 1.05),
 )
-lines!(col_dendro_ax, col_pos, col_height; color = INK_SOFT, linewidth = 1.6)
+lines!(col_dendro_ax, col_pos, col_height; color = INK_SOFT, linewidth = 1.8)
 hidedecorations!(col_dendro_ax)
 hidespines!(col_dendro_ax)
 
-Legend(
-    fig[2, 3],
-    [PolyElement(color = c) for c in IMPRINT_PALETTE],
-    ["Ctrl", "TreatA", "TreatB"],
-    "Group";
-    labelcolor = INK_SOFT, titlecolor = INK, framevisible = false,
-    labelsize = 12, titlesize = 12, patchsize = (12, 12),
-)
-
-col_group_ax = Axis(
-    fig[3, 2];
-    backgroundcolor = PAGE_BG,
-    limits          = (0.5, n_samples + 0.5, 0.0, 1.0),
-)
-image!(col_group_ax, 0.5 .. (n_samples + 0.5), 0.0 .. 1.0, col_group_img; interpolate = false)
-hidedecorations!(col_group_ax)
-hidespines!(col_group_ax)
-
 row_dendro_ax = Axis(
-    fig[4, 1];
-    backgroundcolor = PAGE_BG,
-    limits          = (0.0, row_max_height * 1.05, 0.5, n_genes + 0.5),
-    xreversed       = true,
-    yreversed       = true,
+    fig[3, 1]; backgroundcolor = PAGE_BG,
+    limits = (0.0, row_max * 1.05, 0.5, n_rows + 0.5), xreversed = true, yreversed = true,
 )
-lines!(row_dendro_ax, row_height, row_pos; color = INK_SOFT, linewidth = 1.6)
+lines!(row_dendro_ax, row_height, row_pos; color = INK_SOFT, linewidth = 1.8)
 hidedecorations!(row_dendro_ax)
 hidespines!(row_dendro_ax)
 
+strip_ax = Axis(
+    fig[3, 2]; backgroundcolor = PAGE_BG,
+    limits = (0.5, 1.5, 0.5, n_rows + 0.5), yreversed = true,
+)
+heatmap!(
+    strip_ax, [1], 1:n_rows, strip_values;
+    colormap = cgrad(IMPRINT_PALETTE[1:length(groups)], length(groups); categorical = true), colorrange = (1, length(groups)),
+)
+hidedecorations!(strip_ax)
+hidespines!(strip_ax)
+
 heat_ax = Axis(
-    fig[4, 2];
-    backgroundcolor      = PAGE_BG,
-    limits               = (0.5, n_samples + 0.5, 0.5, n_genes + 0.5),
-    yreversed            = true,
-    xticks               = (1:n_samples, col_labels_reordered),
-    yticks               = (1:n_genes, row_labels_reordered),
-    xticklabelrotation   = pi / 4,
-    xticklabelcolor      = INK_SOFT,
-    yticklabelcolor      = INK_SOFT,
-    xticklabelsize       = 12,
-    yticklabelsize       = 12,
-    yaxisposition        = :right,
-    xgridvisible         = false,
-    ygridvisible         = false,
-    topspinevisible      = false,
-    rightspinevisible    = false,
-    leftspinevisible     = false,
-    bottomspinevisible   = false,
+    fig[3, 3];
+    backgroundcolor = PAGE_BG,
+    limits = (0.5, n_cols + 0.5, 0.5, n_rows + 0.5),
+    yreversed = true,
+    xticks = (1:n_cols, cols[col_order]),
+    yticks = (1:n_rows, rows[row_order]),
+    xticklabelrotation = pi / 4,
+    xticklabelcolor = INK_SOFT,
+    yticklabelcolor = INK_SOFT,
+    xticklabelsize = 15,
+    yticklabelsize = 15,
+    xtickcolor = INK_SOFT,
+    ytickcolor = INK_SOFT,
+    yaxisposition = :right,
+    xgridvisible = false,
+    ygridvisible = false,
+    topspinevisible = false,
+    rightspinevisible = false,
+    leftspinevisible = false,
+    bottomspinevisible = false,
 )
 hm = heatmap!(
-    heat_ax, 1:n_samples, 1:n_genes, permutedims(zscore_reordered);
+    heat_ax, 1:n_cols, 1:n_rows, permutedims(M[row_order, col_order]);
     colormap = IMPRINT_DIV, colorrange = (-zmax, zmax),
 )
 
-# Thin theme-adaptive cell grid + outer frame so near-zero cells (which sit at
-# the midpoint color, equal to the page background) stay visually separated
-# from each other and from the canvas in both themes.
+# Thin cell grid keeps near-zero cells (the page color) apart in both themes
 grid_color = RGBAf(INK.r, INK.g, INK.b, 0.15)
 v_segs = Point2f[]
-for gx in 0.5:1.0:(n_samples + 0.5)
-    push!(v_segs, Point2f(gx, 0.5), Point2f(gx, n_genes + 0.5))
+for gx in 0.5:1.0:(n_cols + 0.5)
+    push!(v_segs, Point2f(gx, 0.5), Point2f(gx, n_rows + 0.5))
 end
 h_segs = Point2f[]
-for gy in 0.5:1.0:(n_genes + 0.5)
-    push!(h_segs, Point2f(0.5, gy), Point2f(n_samples + 0.5, gy))
+for gy in 0.5:1.0:(n_rows + 0.5)
+    push!(h_segs, Point2f(0.5, gy), Point2f(n_cols + 0.5, gy))
 end
 linesegments!(heat_ax, v_segs; color = grid_color, linewidth = 0.75)
 linesegments!(heat_ax, h_segs; color = grid_color, linewidth = 0.75)
 
 Colorbar(
-    fig[4, 3], hm;
-    label = "Expression (row z-score)", labelcolor = INK,
-    ticklabelcolor = INK_SOFT, width = 18,
+    fig[3, 5], hm;
+    label = EXPRESSION, labelcolor = INK, labelsize = 16,
+    ticklabelcolor = INK_SOFT, ticklabelsize = 14, tickcolor = INK_SOFT, width = 20,
+)
+Legend(
+    fig[2, 5],
+    [PolyElement(color = IMPRINT_PALETTE[i]) for i in eachindex(groups)], groups, PATHWAY;
+    labelcolor = INK_SOFT, titlecolor = INK, framevisible = false, backgroundcolor = PAGE_BG,
+    labelsize = 14, titlesize = 15, patchsize = (16, 16), valign = :bottom,
 )
 
-colsize!(fig.layout, 1, Relative(0.14))
-colsize!(fig.layout, 2, Relative(0.62))
-colsize!(fig.layout, 3, Relative(0.24))
-rowsize!(fig.layout, 2, Relative(0.13))
-rowsize!(fig.layout, 3, Relative(0.05))
-rowsize!(fig.layout, 4, Relative(0.70))
+colsize!(fig.layout, 1, Relative(0.13))
+colsize!(fig.layout, 2, Relative(0.03))
+colsize!(fig.layout, 3, Relative(0.58))
+colsize!(fig.layout, 4, Relative(0.02))
+colsize!(fig.layout, 5, Relative(0.18))
+rowsize!(fig.layout, 1, Relative(0.04))
+rowsize!(fig.layout, 2, Relative(0.14))
+rowsize!(fig.layout, 3, Relative(0.74))
 
 # --- Save -----------------------------------------------------------------------
 save("plot-$(THEME).png", fig; px_per_unit = 2)
