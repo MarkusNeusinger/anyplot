@@ -2,38 +2,37 @@ library: plotly
 language: python
 specification_id: dendrogram-basic
 created: '2025-12-23T10:01:00Z'
-updated: '2026-12-03T11:08:07Z'
+updated: '2026-12-19T08:30:12Z'
 generated_by: claude-sonnet
-workflow_run: 47091964100
+workflow_run: 50464889074
 issue: 986
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 7.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/dendrogram-basic/python/plotly/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/dendrogram-basic/python/plotly/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/dendrogram-basic/python/plotly/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/dendrogram-basic/python/plotly/plot-dark.html
-quality_score: 87
+quality_score: 86
 review:
   strengths:
   - Uses plotly's figure factory ff.create_dendrogram with a Ward linkagefun, so plotly
-    draws every link from the clustering and crossbars sit exactly at the merge distances
-  - 'The color cut is computed from the merge heights rather than typed, giving three
-    Imprint-colored clusters (#009E73, #C475FD, #4467A3) below a neutral INK_SOFT
-    trunk'
+    draws every link from the clustering and each crossbar sits at its merge distance
+  - 'The color cut is computed from the merge heights, giving three Imprint-colored
+    clusters (#009E73, #C475FD, #4467A3) below a neutral INK_SOFT trunk'
+  - Data block is one flat table (label column plus a FEATURES list), rows with a
+    missing measurement are dropped before the linkage, and the cut guard copes with
+    few items
   - Theme tokens threaded through title, axis titles, ticks and above-cut links; both
     renders read cleanly and cluster colors are identical across themes
   - Per-trace hovertemplate exposes each link's merge distance in the HTML output
-  - Tidy DataFrame with column constants; the x-axis title comes from the label column
   weaknesses:
   - 'Suggestion: compute the Ward linkage once and hand it to the figure factory (linkagefun=lambda
     _: Z) instead of running it twice.'
-  - 'Suggestion: faint horizontal gridlines at the y ticks would make the merge distances
-    easier to read off the axis.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: title 'dendrogram-basic · python · plotly · anyplot.ai' centered near the top in dark ink; y-axis title 'Distance (Ward linkage)' and x-axis title 'Iris flower sample' in dark ink; y ticks 0-10 and 15 leaf labels rotated -35 degrees in INK_SOFT; no grid lines; all readable.
-      Data: vertical dendrogram of 15 iris samples, width-3 links. Setosa cluster in #009E73 (first cluster), Virginica in #C475FD, Versicolor in #4467A3; the two merges above the computed cut (about 4.1 and 10.2) in dark grey #4A4A44. No cut line drawn. The tree reaches up close below the title.
+      Chrome: title 'dendrogram-basic · python · plotly · anyplot.ai' centered at the top in dark ink; y-axis title 'Distance (Ward linkage)' and x-axis title 'Iris flower sample' in dark ink; y ticks 0-10 every 2 and 15 leaf labels rotated -35 degrees in INK_SOFT; no grid lines; all readable.
+      Data: vertical dendrogram of 15 iris samples with width-3 links. Setosa cluster in #009E73 (first cluster), Virginica in #C475FD, Versicolor in #4467A3; the two merges above the computed cut (about 4.1 and 10.2) in dark grey #4A4A44. No cut line drawn.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
@@ -51,37 +50,36 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 16 px, axis titles 14 px, tick and leaf labels 12 px, all at
-          or above the plotly reference; every label readable in both themes.
+        comment: Title 16 px, axis titles 14 px, tick and leaf labels 12 px; every
+          label readable in both themes.
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: The 15 rotated leaf labels sit clear of each other and of the branches;
-          no text collisions.
+        comment: The 15 leaf labels rotated -35 degrees sit clear of each other and
+          of the branches.
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Branches at width 3 are prominent in both themes; every link and
-          leaf stem visible.
+        comment: Width-3 links are prominent in both themes; every crossbar and leaf
+          stem visible.
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green, lavender and blue clusters plus a neutral ink trunk; cluster
-          identity is also carried by position and leaf labels.
+        comment: Green, lavender and blue clusters under a neutral ink trunk; cluster
+          identity also carried by position and leaf labels.
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800; the top margin t=60 holds only the one-line title, the
-          tree fills the plot area, rotated labels and axis title fit with margin,
-          no overflow.
+        comment: 3200x1800; tree fills the plot area, rotated labels and axis titles
+          fit, no overflow.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -94,28 +92,26 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'First cluster #009E73, then #C475FD and #4467A3; above-cut links
-          INK_SOFT; backgrounds #FAF8F1 / #1A1A17; cluster colors identical across
-          themes.'
+        comment: 'First cluster #009E73, then #C475FD and #4467A3; trunk INK_SOFT;
+          backgrounds #FAF8F1 / #1A1A17; cluster colors identical across themes.'
     design_excellence:
-      score: 11
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
         passed: false
-        comment: 'Beyond the baseline: the above-cut trunk is mapped to neutral INK_SOFT
-          instead of a cluster hue, so the colored clusters carry the weight; tick
-          and axis-title sizes raised for 15 rotated leaf names.'
+        comment: The style-guide baseline with a neutral INK_SOFT trunk from the figure
+          factory's above-threshold color; nothing decided beyond it.
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: false
         comment: 'Beyond the spine/grid rules: the figure factory''s secondary axes
-          are explicitly suppressed, the -35 degree leaf labels and bottom margin
+          are explicitly suppressed and the -35 degree leaf labels and bottom margin
           are tuned to the leaf names.'
       - id: DE-03
         name: Data Storytelling
@@ -123,8 +119,8 @@ review:
         max: 6
         passed: false
         comment: The color cut is derived from the merge heights (between the third-last
-          and second-last merge), so the three groups fall out of the data and the
-          late root merge stands out as the focal split.
+          and second-last merge), so three groups fall out of the data and the late
+          root merge reads as the focal split.
     spec_compliance:
       score: 15
       max: 15
@@ -143,22 +139,23 @@ review:
         passed: true
         comment: C1 crossbars at merge distances; C2 labeled height axis with ticks;
           C3 15 labeled leaves on one baseline in tree order, no crossings; C4 single
-          tree with no reference lines.
+          tree without reference lines; linkage computed from the feature columns,
+          rows with a missing measurement dropped, one unit (cm) so no standardizing
+          needed.
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
         comment: Leaves on x in tree order, Ward merge distances on y from 0 to about
-          10.2; every merge at its height, ticks every 2 units.
+          10.2, ticks every 2 units.
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
         comment: Title 'dendrogram-basic · python · plotly · anyplot.ai' correct;
-          no legend needed, the cluster colors are directly labeled by their leaves
-          (N/A).
+          legend N/A (clusters labeled by their leaves).
     data_quality:
       score: 15
       max: 15
@@ -169,7 +166,7 @@ review:
         max: 6
         passed: true
         comment: Tight low merges, mid-level within-species merges and a late root
-          merge; three clear clusters with uneven internal structure.
+          merge; three clusters with uneven internal structure.
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -182,9 +179,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Measurement means near real iris values (petal length 1.5/4.3/5.5
-          cm); Ward distances 0 to about 10.2 fit 4 features in cm. The spec has no
-          Check values.
+        comment: Means near real iris values (petal length 1.5/4.3/5.5 cm); Ward distances
+          0 to about 10.2 fit four features in cm. The spec has no Check values.
     code_quality:
       score: 10
       max: 10
@@ -207,13 +203,13 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: os, numpy, pandas, plotly.figure_factory, scipy linkage, all used.
+        comment: os, numpy, pandas, plotly.figure_factory, scipy linkage — all used.
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity; the cut is computed, not typed; no fake UI.
+        comment: Appropriate complexity; cut computed, not typed; no fake UI.
       - id: CQ-05
         name: Output & API
         score: 1
@@ -236,12 +232,12 @@ review:
         score: 2
         max: 5
         passed: false
-        comment: Per-trace hovertemplate shows each link's merge distance in the HTML
-          output.
+        comment: Per-trace hovertemplate exposes each link's merge distance in the
+          HTML output.
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-a25892e7d1
-  rendered_at: '2026-12-03T11:04:51Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-a25892e7d1
+  rendered_at: '2026-12-19T08:27:07Z'
 impl_tags:
   dependencies:
   - scipy
@@ -252,4 +248,5 @@ impl_tags:
   - data-generation
   dataprep:
   - hierarchical-clustering
-  styling: []
+  styling:
+  - minimal-chrome
