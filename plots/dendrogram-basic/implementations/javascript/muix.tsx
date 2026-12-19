@@ -5,10 +5,10 @@
 
 import { ChartsContainer } from "@mui/x-charts/ChartsContainer";
 import { ScatterPlot } from "@mui/x-charts/ScatterChart";
+import { LinePlot } from "@mui/x-charts/LineChart";
 import { ChartsXAxis } from "@mui/x-charts/ChartsXAxis";
 import { ChartsYAxis } from "@mui/x-charts/ChartsYAxis";
 import { ChartsGrid } from "@mui/x-charts/ChartsGrid";
-import { useXScale, useYScale } from "@mui/x-charts/hooks";
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -134,16 +134,16 @@ for (let id = n; id < allNodes.length; id++) {
   }
 }
 
-const segs: { x1: number; y1: number; x2: number; y2: number }[] = [];
+// One elbow per merge (child top -> crossbar -> child top), joined into a single
+// line series; a null y value between links breaks the line.
+const linkX: number[] = [];
+const linkY: (number | null)[] = [];
 for (let id = n; id < allNodes.length; id++) {
   const node = allNodes[id];
   if (!node.children) continue;
   const [l, r] = node.children;
-  segs.push(
-    { x1: l.x, y1: node.height, x2: r.x, y2: node.height },
-    { x1: l.x, y1: l.height, x2: l.x, y2: node.height },
-    { x1: r.x, y1: r.height, x2: r.x, y2: node.height },
-  );
+  linkX.push(l.x, l.x, r.x, r.x, r.x);
+  linkY.push(l.height, node.height, node.height, r.height, null);
 }
 
 const maxH = root.height;
@@ -153,7 +153,18 @@ const Y_MAX = maxH * (1 + Y_PAD_SHARE);
 const orderedLabels = order.map((li) => String(data[li][LABEL]));
 const SUBTITLE = `${n} items clustered over ${FEATURES.length} features · root merge height ${maxH.toFixed(2)}`;
 
-const scatterSeries = [
+const treeSeries = [
+  {
+    type: "line" as const,
+    id: "links",
+    data: linkY,
+    color: BRANCH_COLOR,
+    showMark: false,
+    curve: "linear" as const,
+    connectNulls: false,
+    xAxisId: "x",
+    yAxisId: "y",
+  },
   {
     type: "scatter" as const,
     id: "leaves",
@@ -164,27 +175,6 @@ const scatterSeries = [
     yAxisId: "y",
   },
 ];
-
-function DendrogramBranches() {
-  const xs = useXScale("x") as any;
-  const ys = useYScale("y") as any;
-  return (
-    <g>
-      {segs.map((s, i) => (
-        <line
-          key={i}
-          x1={xs(s.x1)}
-          y1={ys(s.y1)}
-          x2={xs(s.x2)}
-          y2={ys(s.y2)}
-          stroke={BRANCH_COLOR}
-          strokeWidth={2.4}
-          strokeLinecap="round"
-        />
-      ))}
-    </g>
-  );
-}
 
 export default function Chart() {
   const W = window.ANYPLOT_SIZE.width;
@@ -222,11 +212,13 @@ export default function Chart() {
         width={W - 48}
         height={H - HEADER_H - 12}
         skipAnimation
-        series={scatterSeries}
+        series={treeSeries}
         margin={{ top: 18, right: 36, bottom: 20, left: 24 }}
         xAxis={[
           {
             id: "x",
+            scaleType: "linear",
+            data: linkX,
             min: X_MIN,
             max: X_MAX,
             height: 60,
@@ -255,11 +247,12 @@ export default function Chart() {
         sx={{
           "& .MuiChartsAxis-line": { stroke: t.inkSoft },
           "& .MuiChartsAxis-tick": { stroke: t.inkSoft },
+          "& .MuiLineChart-line": { strokeWidth: 2.4, strokeLinecap: "round", strokeLinejoin: "round" },
           "& .MuiChartsGrid-line": { stroke: t.grid, strokeDasharray: "4 4" },
         }}
       >
         <ChartsGrid horizontal />
-        <DendrogramBranches />
+        <LinePlot />
         <ScatterPlot />
         <ChartsXAxis axisId="x" />
         <ChartsYAxis axisId="y" />
