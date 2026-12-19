@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 heatmap-clustered: Clustered Heatmap
 Library: matplotlib 3.11.2 | Python 3.14.10
 Quality: 88/100 | Updated: 2026-11-09
@@ -22,10 +22,12 @@ INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 # Imprint diverging colormap: matte red ↔ theme surface ↔ blue
 imprint_div = LinearSegmentedColormap.from_list("imprint_div", ["#AE3030", PAGE_BG, "#4467A3"])
 
-# Columns: set this to the label of your matrix values
-EXPRESSION = "Expression (z-score)"  # role: matrix
+# Columns: set these to the columns of your long table, one row per gene and sample cell
+GENE = "gene"  # role: y
+SAMPLE = "sample"  # role: x
+EXPRESSION = "Expression (z-score)"  # role: value
 
-# Data: replace this block with your own matrix, for example df = pd.read_csv("expression.csv", index_col=0)
+# Data: replace this block with your own long table, for example df = pd.read_csv("expression.csv")
 np.random.seed(42)
 genes = [
     "CDK1",
@@ -54,16 +56,19 @@ values[10:15, 0:3] += 1.5  # Immune genes show a mixed pattern
 values[10:15, 3:6] -= 0.5
 values[10:15, 6:9] += 0.8
 values[10:15, 9:12] -= 1.0
-df = pd.DataFrame(values, index=genes, columns=samples)
+df = pd.DataFrame(
+    {GENE: np.repeat(genes, len(samples)), SAMPLE: np.tile(samples, len(genes)), EXPRESSION: values.ravel()}
+)
 
 # Plot: Ward linkage on Euclidean distances, rows and columns reordered by the dendrograms
-matrix = df.to_numpy(dtype=float)
+table = df.pivot_table(index=GENE, columns=SAMPLE, values=EXPRESSION, sort=False, dropna=False)
+matrix = table.to_numpy(dtype=float)
 filled = np.where(np.isnan(matrix), np.nanmean(matrix), matrix)
 row_linkage = linkage(filled, method="ward", metric="euclidean")
 col_linkage = linkage(filled.T, method="ward", metric="euclidean")
 row_order = dendrogram(row_linkage, no_plot=True)["leaves"]
 col_order = dendrogram(col_linkage, no_plot=True)["leaves"]
-clustered = df.iloc[row_order, col_order]
+clustered = table.iloc[row_order, col_order]
 vmax = np.nanmax(np.abs(clustered.to_numpy(dtype=float)))
 
 fig = plt.figure(figsize=(6, 6), dpi=400, facecolor=PAGE_BG)
