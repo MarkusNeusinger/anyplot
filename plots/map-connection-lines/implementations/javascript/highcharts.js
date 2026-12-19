@@ -260,6 +260,7 @@ function drawOceanLabel(chart) {
 Highcharts.chart(
   "container",
   {
+    palette: { colorScheme: t.theme },
     chart: {
       type: "line",
       backgroundColor: "transparent",
