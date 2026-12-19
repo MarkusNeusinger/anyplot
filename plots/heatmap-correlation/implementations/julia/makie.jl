@@ -1,7 +1,7 @@
 # anyplot.ai
 # heatmap-correlation: Correlation Matrix Heatmap
 # Library: makie 0.24.16 | Julia 1.13.5
-# Quality: 84/100 | Updated: 2026-12-18
+# Quality: 84/100 | Updated: 2026-12-19
 
 using CairoMakie
 using Colors
@@ -18,16 +18,14 @@ INK_SOFT = THEME == "light" ? colorant"#4A4A44" : colorant"#B8B7B0"
 DIV_MID  = THEME == "light" ? colorant"#FAF8F1" : colorant"#1A1A17"
 IMPRINT_DIV = cgrad([colorant"#AE3030", DIV_MID, colorant"#4467A3"])
 
-# Columns: set these to your table's column names
-const CORRELATION = "Pearson correlation"    # role: correlation_matrix
+# Columns: set these to your table's column names, one per variable
+const VARIABLES = ["US Equities", "Int'l Equities", "Corp Bonds", "Treasuries",
+                   "Real Estate", "Commodities", "Gold", "Cash"]    # role: variable_
 
-# Data: replace this block with your own labeled square table, for example df = CSV.read("corr.csv", DataFrame)
+# Data: replace this block with your own table of observations, for example df = CSV.read("returns.csv", DataFrame)
 # Monthly returns for 8 asset classes driven by two latent macro factors
-# (equity beta, rate sensitivity) plus idiosyncratic noise, reduced to a
-# Pearson correlation matrix: one row and one column per asset class.
+# (equity beta, rate sensitivity) plus idiosyncratic noise: one row per month.
 Random.seed!(42)
-asset_names = ["US Equities", "Int'l Equities", "Corp Bonds", "Treasuries",
-               "Real Estate", "Commodities", "Gold", "Cash"]
 n_periods = 300
 market_factor = randn(n_periods)
 rate_factor = randn(n_periods)
@@ -35,13 +33,14 @@ market_loadings = [0.95, 0.85, 0.10, -0.15, 0.55, 0.35, -0.05, 0.0]
 rate_loadings = [-0.10, -0.05, 0.80, 0.90, 0.05, -0.10, 0.15, 0.0]
 returns = hcat([market_loadings[i] .* market_factor .+
                 rate_loadings[i] .* rate_factor .+
-                0.4 .* randn(n_periods) for i in eachindex(asset_names)]...)
-df = DataFrame(cor(returns), asset_names)
+                0.4 .* randn(n_periods) for i in eachindex(VARIABLES)]...)
+df = DataFrame(returns, VARIABLES)
 
 # Plot: reads only df and the constants above
 labels = names(df)
 n_assets = length(labels)
-corr_matrix = Matrix{Float64}(df)
+corr_matrix = cor(Matrix{Float64}(dropmissing(df)))
+CORRELATION_LABEL = "Pearson correlation"
 
 fig = Figure(
     size            = (1200, 1200),
@@ -103,7 +102,7 @@ Colorbar(
     fig[1, 2];
     colormap       = IMPRINT_DIV,
     limits         = (-1, 1),
-    label          = CORRELATION,
+    label          = CORRELATION_LABEL,
     labelcolor     = INK,
     labelsize      = 16,
     ticklabelcolor = INK_SOFT,
