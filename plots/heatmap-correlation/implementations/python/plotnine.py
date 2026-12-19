@@ -1,7 +1,7 @@
-""" anyplot.ai
+"""anyplot.ai
 heatmap-correlation: Correlation Matrix Heatmap
 Library: plotnine 0.15.9 | Python 3.14.10
-Quality: 87/100 | Updated: 2026-12-03
+Quality: 87/100 | Updated: 2026-12-19
 """
 
 import os
@@ -52,41 +52,51 @@ def text_color_for(background):
     return DARK_TEXT if 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.18 else LIGHT_TEXT
 
 
-# Columns: set these to your table's labels
-ASSET = "Portfolio Asset"  # role: variables
+# Columns: set these to your table's column names
+VARIABLES = [
+    "US Large Cap",
+    "Intl Equity",
+    "Small Cap",
+    "Bonds",
+    "Gold",
+    "Real Estate",
+    "Oil",
+    "Tech Index",
+]  # role: variable_
+ASSET = "Portfolio Asset"  # role: extra
 
-# Data: replace this block with your own labeled square correlation matrix, for example
-# df = pd.read_csv("correlations.csv", index_col=0)
-variables = ["US Large Cap", "Intl Equity", "Small Cap", "Bonds", "Gold", "Real Estate", "Oil", "Tech Index"]
-
-# Realistic correlation matrix: positive correlations among stocks, negative
-# correlations for bonds vs. stocks, and near-zero correlations for gold.
-df = pd.DataFrame(
+# Data: replace this block with your own table of observations (one column per variable), for example
+# df = pd.read_csv("returns.csv")
+# 250 daily returns per asset class, drawn so that equities move together, bonds move against them
+# and gold stays close to independent.
+rng = np.random.default_rng(42)
+target = np.array(
     [
-        [1.00, 0.85, 0.72, -0.35, -0.15, 0.42, 0.28, 0.91],  # US Large Cap
-        [0.85, 1.00, 0.68, -0.28, -0.22, 0.38, 0.31, 0.82],  # Intl Equity
-        [0.72, 0.68, 1.00, -0.18, -0.08, 0.52, 0.45, 0.75],  # Small Cap
-        [-0.35, -0.28, -0.18, 1.00, 0.45, 0.12, -0.25, -0.32],  # Bonds
-        [-0.15, -0.22, -0.08, 0.45, 1.00, 0.08, 0.35, -0.18],  # Gold
-        [0.42, 0.38, 0.52, 0.12, 0.08, 1.00, 0.22, 0.48],  # Real Estate
-        [0.28, 0.31, 0.45, -0.25, 0.35, 0.22, 1.00, 0.32],  # Oil
-        [0.91, 0.82, 0.75, -0.32, -0.18, 0.48, 0.32, 1.00],  # Tech Index
-    ],
-    index=pd.Index(variables, name=ASSET),
-    columns=variables,
+        [1.00, 0.85, 0.72, -0.35, -0.15, 0.42, 0.28, 0.91],
+        [0.85, 1.00, 0.68, -0.28, -0.22, 0.38, 0.31, 0.82],
+        [0.72, 0.68, 1.00, -0.18, -0.08, 0.52, 0.45, 0.75],
+        [-0.35, -0.28, -0.18, 1.00, 0.45, 0.12, -0.25, -0.32],
+        [-0.15, -0.22, -0.08, 0.45, 1.00, 0.08, 0.35, -0.18],
+        [0.42, 0.38, 0.52, 0.12, 0.08, 1.00, 0.22, 0.48],
+        [0.28, 0.31, 0.45, -0.25, 0.35, 0.22, 1.00, 0.32],
+        [0.91, 0.82, 0.75, -0.32, -0.18, 0.48, 0.32, 1.00],
+    ]
 )
+returns = rng.standard_normal((250, len(VARIABLES))) @ np.linalg.cholesky(target).T
+df = pd.DataFrame(returns * 0.01, columns=VARIABLES)
 
 # Plot: reads only df and the constants above
-# Long format, lower triangle only (incl. diagonal) to avoid redundancy.
-# The diagonal is trivially 1.00 for every asset, so its fill is masked to a
-# neutral tone (still annotated with the real value) — this keeps the two
-# strong-color endpoints reserved for genuinely informative relationships.
-labels = df.index.tolist()
+# Pearson correlation matrix of the observations, then long format, lower triangle only (incl. diagonal)
+# to avoid redundancy. The diagonal is trivially 1.00 for every asset, so its fill is masked to a
+# neutral tone (still annotated with the real value) — this keeps the two strong-color endpoints
+# reserved for genuinely informative relationships.
+corr = df.corr()
+labels = corr.index.tolist()
 rows = []
 for i, var1 in enumerate(labels):
-    for j, var2 in enumerate(df.columns):
+    for j, var2 in enumerate(corr.columns):
         if i >= j:
-            value = df.iloc[i, j]
+            value = corr.iloc[i, j]
             is_diagonal = i == j
             fill_hex = INK_MUTED if is_diagonal else fill_cmap((value + 1) / 2)
             rows.append(
@@ -102,7 +112,7 @@ for i, var1 in enumerate(labels):
 
 long_df = pd.DataFrame(rows)
 long_df["Var1"] = pd.Categorical(long_df["Var1"], categories=labels, ordered=True)
-long_df["Var2"] = pd.Categorical(long_df["Var2"], categories=df.columns.tolist(), ordered=True)
+long_df["Var2"] = pd.Categorical(long_df["Var2"], categories=corr.columns.tolist(), ordered=True)
 
 # Strong relationships (|r| >= 0.7) get a bolder outline — a lightweight,
 # distinctive cue that draws the eye to the correlations worth acting on.
@@ -111,7 +121,7 @@ strong_df = long_df[long_df["is_strong"]]
 plot = (
     ggplot(long_df, aes(x="Var2", y="Var1"))
     + geom_tile(aes(fill="Correlation_fill"), color=INK_SOFT, size=0.5)
-    + geom_tile(data=strong_df, mapping=aes(x="Var2", y="Var1"), fill=None, color=INK, size=1.6)
+    + geom_tile(data=strong_df, mapping=aes(x="Var2", y="Var1"), fill=None, color=INK, size=1.6, width=1, height=1)
     + geom_text(aes(label="Correlation", color="text_color"), format_string="{:.2f}", size=8)
     + scale_fill_gradient2(
         low=DIV_LOW,
