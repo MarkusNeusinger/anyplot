@@ -6,72 +6,84 @@
 //# anyplot-orientation: square
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data: gene expression matrix (deterministic, fixed-seed LCG) ----------
-const N_ROWS = 12; // genes
-const N_COLS = 10; // samples
-const GENE_GROUPS = ["A", "A", "A", "A", "B", "B", "B", "B", "C", "C", "C", "C"];
-const SAMPLE_GROUPS = ["Control", "Control", "Control", "Control", "Control",
-  "Treatment", "Treatment", "Treatment", "Treatment", "Treatment"];
-const PATTERN = {
-  A: { Control: -1.1, Treatment: 1.1 },
-  B: { Control: 1.1, Treatment: -1.1 },
-  C: { Control: 0, Treatment: 0 },
-};
 
-let lcgState = 42;
-function rand() {
-  lcgState = (lcgState * 1664525 + 1013904223) >>> 0;
-  return lcgState / 4294967296;
-}
-function gauss() {
-  const u1 = Math.max(rand(), 1e-9);
-  const u2 = rand();
-  return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
-}
+// Columns: set these to your table's column names
+const GENE = "Gene"; // role: y
+const SAMPLE = "Sample"; // role: x
+const EXPRESSION = "z-score"; // role: value
+const GENE_CLUSTER = "Gene cluster"; // role: row_group
+const SAMPLE_GROUP = "Sample group"; // role: extra
 
-const rawMatrix = [];
-const rawRowLabels = [];
-const groupCounters = { A: 0, B: 0, C: 0 };
-for (let i = 0; i < N_ROWS; i++) {
-  const group = GENE_GROUPS[i];
-  groupCounters[group] += 1;
-  rawRowLabels.push(`Gene ${group}${groupCounters[group]}`);
-  const row = [];
-  for (let j = 0; j < N_COLS; j++) {
-    const sample = SAMPLE_GROUPS[j];
-    const noiseScale = group === "C" ? 0.9 : 0.45;
-    row.push(PATTERN[group][sample] + gauss() * noiseScale);
-  }
-  rawMatrix.push(row);
-}
-const sampleCounters = { Control: 0, Treatment: 0 };
-const rawColLabels = SAMPLE_GROUPS.map((s) => {
-  sampleCounters[s] += 1;
-  return `${s} ${sampleCounters[s]}`;
-});
-
-// Per-row z-score standardization (subtract row mean, divide by row std) —
-// the colorbar and tooltips report "z-score", so the values actually shown
-// must be standardized, not the raw synthetic pattern.
-function standardizeRows(m) {
-  return m.map((row) => {
-    const mean = row.reduce((s, v) => s + v, 0) / row.length;
-    const variance = row.reduce((s, v) => s + (v - mean) ** 2, 0) / row.length;
-    const std = Math.sqrt(variance) || 1;
-    return row.map((v) => (v - mean) / std);
+// Data: replace this block with your own records, one object per gene x sample cell
+// (gene expression, deterministic fixed-seed LCG, standardized per gene)
+const data = (() => {
+  let state = 42;
+  const rand = () => {
+    state = (state * 1664525 + 1013904223) >>> 0;
+    return state / 4294967296;
+  };
+  const gauss = () => Math.sqrt(-2 * Math.log(Math.max(rand(), 1e-9))) * Math.cos(2 * Math.PI * rand());
+  const geneClusters = ["A", "A", "A", "A", "B", "B", "B", "B", "C", "C", "C", "C"];
+  const sampleGroups = ["Control", "Control", "Control", "Control", "Control",
+    "Treatment", "Treatment", "Treatment", "Treatment", "Treatment"];
+  const pattern = {
+    A: { Control: -1.1, Treatment: 1.1 },
+    B: { Control: 1.1, Treatment: -1.1 },
+    C: { Control: 0, Treatment: 0 },
+  };
+  const geneCount = { A: 0, B: 0, C: 0 };
+  const sampleCount = { Control: 0, Treatment: 0 };
+  const sampleNames = sampleGroups.map((g) => `${g} ${++sampleCount[g]}`);
+  const rows = [];
+  geneClusters.forEach((cluster) => {
+    const gene = `Gene ${cluster}${++geneCount[cluster]}`;
+    const noise = cluster === "C" ? 0.9 : 0.45;
+    const raw = sampleGroups.map((g) => pattern[cluster][g] + gauss() * noise);
+    const mean = raw.reduce((s, v) => s + v, 0) / raw.length;
+    const std = Math.sqrt(raw.reduce((s, v) => s + (v - mean) ** 2, 0) / raw.length) || 1;
+    raw.forEach((v, j) => rows.push({
+      [GENE]: gene,
+      [SAMPLE]: sampleNames[j],
+      [EXPRESSION]: (v - mean) / std,
+      [GENE_CLUSTER]: cluster,
+      [SAMPLE_GROUP]: sampleGroups[j],
+    }));
   });
-}
-const zMatrix = standardizeRows(rawMatrix);
+  return rows;
+})();
+
+// Plot: reads only data and the constants above
+// Wide matrix from the long table, in the order of appearance
+const rawRowLabels = [...new Set(data.map((d) => d[GENE]))];
+const rawColLabels = [...new Set(data.map((d) => d[SAMPLE]))];
+const N_ROWS = rawRowLabels.length;
+const N_COLS = rawColLabels.length;
+const zMatrix = rawRowLabels.map(() => rawColLabels.map(() => null));
+const rawRowGroup = rawRowLabels.map(() => null);
+const rawColGroup = rawColLabels.map(() => null);
+data.forEach((d) => {
+  const i = rawRowLabels.indexOf(d[GENE]);
+  const j = rawColLabels.indexOf(d[SAMPLE]);
+  zMatrix[i][j] = Number.isFinite(d[EXPRESSION]) ? d[EXPRESSION] : null;
+  rawRowGroup[i] = d[GENE_CLUSTER];
+  rawColGroup[j] = d[SAMPLE_GROUP];
+});
 
 // --- Hierarchical clustering (average-linkage / UPGMA, Euclidean) ---------
 // UPGMA is used instead of Ward's method (the spec's suggested default): its
 // merge-height update is a simple weighted average, which keeps the from-scratch
 // clustering implementation compact and easy to verify, while still producing
 // well-separated, valid dendrograms for this matrix.
+// Missing cells are left out of a pair's distance (rescaled to the full length).
 function euclidean(a, b) {
   let sum = 0;
-  for (let i = 0; i < a.length; i++) sum += (a[i] - b[i]) ** 2;
-  return Math.sqrt(sum);
+  let used = 0;
+  for (let i = 0; i < a.length; i++) {
+    if (a[i] == null || b[i] == null) continue;
+    sum += (a[i] - b[i]) ** 2;
+    used++;
+  }
+  return used ? Math.sqrt((sum * a.length) / used) : 0;
 }
 
 function hierarchicalClustering(vectors) {
@@ -152,24 +164,22 @@ const colOrder = colClusters.order;
 const matrix = rowOrder.map((ri) => colOrder.map((ci) => zMatrix[ri][ci]));
 const rowLabels = rowOrder.map((ri) => rawRowLabels[ri]);
 const colLabels = colOrder.map((ci) => rawColLabels[ci]);
-const rowGeneGroup = rowOrder.map((ri) => GENE_GROUPS[ri]);
-const colSampleGroup = colOrder.map((ci) => SAMPLE_GROUPS[ci]);
+const rowGeneGroup = rowOrder.map((ri) => rawRowGroup[ri]);
+const colSampleGroup = colOrder.map((ci) => rawColGroup[ci]);
 
-let maxAbs = 0;
-matrix.forEach((row) => row.forEach((v) => { maxAbs = Math.max(maxAbs, Math.abs(v)); }));
-maxAbs = Math.ceil(maxAbs * 10) / 10;
+const maxAbs = Math.ceil(Math.max(...matrix.flat().filter((v) => v != null).map(Math.abs)) * 10) / 10;
 
 // --- Layout (data-unit coordinates: columns 0..N_COLS-1, rows top-to-bottom) --
 const ANNO_W = 0.4;
 const ANNO_GAP = 0.15;
 const DENDRO_GAP = 0.2;
 const DENDRO_BAND = 3.5;
-const ROW_LABEL_GAP = 0.3;
+const ROW_LABEL_GAP = 0.7;
 const ROW_LABEL_W = 2.6;
 const CBAR_GAP = 0.6;
 const CBAR_W = 0.6;
 const CBAR_LABEL_W = 1.4;
-const COL_LABEL_GAP = 0.3;
+const COL_LABEL_GAP = 0.7;
 const COL_LABEL_H = 2.8;
 const PAD = 0.3;
 
@@ -196,24 +206,24 @@ for (let i = 0; i < N_ROWS; i++) {
   }
 }
 
-const geneGroupColor = { A: t.palette[0], B: t.palette[1], C: t.palette[2] };
-const sampleGroupColor = { Control: t.palette[3], Treatment: t.palette[5] };
+const geneGroups = [...new Set(rawRowGroup)];
+const sampleGroups = [...new Set(rawColGroup)];
+const geneGroupColor = Object.fromEntries(geneGroups.map((g, i) => [g, t.palette[i]]));
+const sampleGroupColor = Object.fromEntries(sampleGroups.map((g, i) => [g, t.palette[geneGroups.length + i]]));
 
 // --- Diverging color scale (Imprint imprint_div, theme-adaptive midpoint) --
-function hexToRgb(hex) {
-  const n = parseInt(hex.slice(1), 16);
-  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
-}
-function mixColor(c1, c2, ratio) {
-  const [r1, g1, b1] = hexToRgb(c1);
-  const [r2, g2, b2] = hexToRgb(c2);
-  const mix = (a, b) => Math.round(a + (b - a) * ratio);
-  return `rgb(${mix(r1, r2)}, ${mix(g1, g2)}, ${mix(b1, b2)})`;
-}
-function divergingColor(value) {
-  const v = Math.max(-1, Math.min(1, value / maxAbs));
-  return v < 0 ? mixColor(t.div[0], t.div[1], v + 1) : mixColor(t.div[1], t.div[2], v);
-}
+// the color at v (0..1) along [position, hex] stops, blended linearly in sRGB
+const rampAt = (stops, v) => {
+  if (!Number.isFinite(v)) return "transparent";
+  const x = Math.min(1, Math.max(0, v));
+  const i = Math.max(1, stops.findIndex(([p]) => p >= x));
+  const [[p0, c0], [p1, c1]] = [stops[i - 1], stops[i]];
+  const f = (x - p0) / (p1 - p0);
+  const ch = (c, k) => parseInt(c.slice(1 + 2 * k, 3 + 2 * k), 16);
+  return "#" + [0, 1, 2].map((k) => Math.round(ch(c0, k) + (ch(c1, k) - ch(c0, k)) * f).toString(16).padStart(2, "0")).join("");
+};
+// red (low) <-> blue (high), page color at zero
+const divergingColor = (value) => (value == null ? "transparent" : rampAt(t.divFields, (value / maxAbs + 1) / 2));
 
 // --- Custom draw: heatmap cells, annotation bars, labels, colorbar, legend --
 const clusteredHeatmapPlugin = {
@@ -301,9 +311,7 @@ const clusteredHeatmapPlugin = {
     const cbarYTop = py(topRowY + 0.5);
     const cbarYBottom = py(-0.5);
     const gradient = ctx.createLinearGradient(0, cbarYTop, 0, cbarYBottom);
-    gradient.addColorStop(0, t.div[2]);
-    gradient.addColorStop(0.5, t.div[1]);
-    gradient.addColorStop(1, t.div[0]);
+    t.divFields.forEach(([p, hex]) => gradient.addColorStop(1 - p, hex));
     ctx.fillStyle = gradient;
     ctx.fillRect(Math.min(cbarX1, cbarX2), cbarYTop, Math.abs(cbarX2 - cbarX1), cbarYBottom - cbarYTop);
     ctx.strokeStyle = t.ink;
@@ -319,7 +327,7 @@ const clusteredHeatmapPlugin = {
     ctx.fillText("0", cbarLabelX, (cbarYTop + cbarYBottom) / 2);
     ctx.fillText(`-${maxAbs.toFixed(1)}`, cbarLabelX, cbarYBottom);
     ctx.textBaseline = "bottom";
-    ctx.fillText("z-score", Math.min(cbarX1, cbarX2), cbarYTop - 6);
+    ctx.fillText(EXPRESSION, Math.min(cbarX1, cbarX2), cbarYTop - 6);
 
     // Group legend (top-left corner, outside both dendrograms) — an elevated
     // panel with aligned swatch/label columns so it reads as one polished block.
@@ -330,11 +338,8 @@ const clusteredHeatmapPlugin = {
     const panelPad = 12;
     ctx.font = "13px sans-serif";
     const legendSections = [
-      { header: "Gene cluster", rows: ["A", "B", "C"].map((g) => [g, geneGroupColor[g]]) },
-      {
-        header: "Sample group",
-        rows: [["Control", sampleGroupColor.Control], ["Treatment", sampleGroupColor.Treatment]],
-      },
+      { header: GENE_CLUSTER, rows: geneGroups.map((g) => [g, geneGroupColor[g]]) },
+      { header: SAMPLE_GROUP, rows: sampleGroups.map((g) => [g, sampleGroupColor[g]]) },
     ];
     let maxTextWidth = 0;
     legendSections.forEach((section) => {
@@ -437,7 +442,7 @@ new Chart(canvas, {
         filter: (item) => item.datasetIndex === 0,
         callbacks: {
           title: (items) => `${items[0].raw.row} × ${items[0].raw.col}`,
-          label: (item) => `z-score: ${item.raw.v.toFixed(2)}`,
+          label: (item) => `${EXPRESSION}: ${item.raw.v == null ? "n/a" : item.raw.v.toFixed(2)}`,
         },
       },
     },
