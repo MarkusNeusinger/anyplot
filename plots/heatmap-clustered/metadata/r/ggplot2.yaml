@@ -12,51 +12,44 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-c
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-clustered/r/ggplot2/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 96
+quality_score: 84
 review:
   strengths:
-  - Row-side group annotation strip for the gene module (Up/Down/Stable) is now implemented
-    alongside the existing column strip (Control/Treatment), completing the spec's
-    clustermap-style requirement for row AND column color bars
-  - DIV_MID is now set to ELEVATED_BG (distinct from PAGE_BG) in both themes, so near-zero
-    z-score tiles stay visually part of the grid instead of fading into the canvas
-    — directly fixes the previous review's main VQ-03 weakness
-  - Manual dendrogram construction via geom_segment (row + column), with merge-height/leaf-position
-    math correctly derived from hclust() output, remains a genuinely distinctive ggplot2
-    technique the library has no native geom for
-  - Rows and columns are correctly reordered by Ward's-linkage clustering, visibly
-    recovering the latent Up/Down/Stable gene programs and Control/Treatment sample
-    groups as clean blocks in both renders
-  - Row and column annotation colors are drawn from non-overlapping Imprint palette
-    slots that also avoid the red/blue used by the diverging heatmap scale, preventing
-    cross-encoding color confusion in a plot with three simultaneous color channels
-  - 'Correct diverging color scale (#AE3030 -> theme-adaptive mid -> #4467A3) with
-    the midpoint tied to the actual zero of the z-scored data'
-  - Clean theme-token handling — title, subtitle, both annotation strips' labels,
-    dendrogram lines, axis text, and legend all flip correctly between light and dark
-    with no legibility failures
-  - Exact square 2400x2400 canvas via ggsave(width=6, height=6, dpi=400); no edge
-    clipping on title, tick labels, row/column labels, or legend in either theme
-  - 'Minimal, reproducible code: single seed, only ggplot2 + ragg imported, no functions/classes
-    despite the nontrivial dendrogram and dual-annotation geometry'
+  - Both dendrograms built from hclust() merge heights with geom_segment, leaves aligned
+    with tiles
+  - Ward's-linkage reordering recovers the gene programs and the Control/Treatment
+    split as clean blocks
+  - 'Control/Treatment column strip in #009E73/#C475FD lines up with the top-level
+    column split'
+  - 'Diverging #AE3030 -> theme mid -> #4467A3 scale centered on zero with a color
+    bar'
+  - Theme tokens thread through every text element; both renders legible on the 2400x2400
+    canvas
   weaknesses:
-  - Rotated x-axis sample labels (size 8) and y-axis gene labels (size 7) remain slightly
-    imbalanced in scale — minor, both stay legible in both renders
-  - Row-group annotation palette skips Imprint positions 2/3/5 (uses 4, 6, 7) to avoid
-    reusing colors already spent on the column strip and the diverging heatmap scale
-    — a reasonable design call, but worth a code comment documenting the reasoning
-    for future maintainers
+  - 'SC-04 (both): the rotated ''Stable'' strip label sits beside the Up rows Gene
+    06-08 instead of the Stable rows, so the key points at the wrong group → label
+    each contiguous run, or use a legend. Likely cause: tapply(row_ann_df$y, row_ann_df$group,
+    mean) averages Gene 19 with Genes 16-20.'
+  - 'SC-02 (both): the row-group strip is explained only by rotated direct labels,
+    with no legend (C5) → a legend for the gene-module colors. Likely cause: fill
+    = I(color) with no guide for the strip.'
+  - 'VQ-03 (both): inside the Down and Up clusters the row dendrogram''s merges are
+    squeezed into about 15 px beside the leaves, with vertical segments overlapping,
+    so their merge heights cannot be told apart (C4) → give the low merges visible
+    spread, e.g. a wider row_dend_width or a sqrt height transform for the drawing.
+    Likely cause: row_h_scale = row_dend_width / max(row_hc$height).'
+  - 'Suggestion: the y gene labels (7 pt) could match the x sample labels (8 pt).'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1, applied to both plot.background and panel.background.
-      Chrome: Bold dark title "heatmap-clustered · r · ggplot2 · anyplot.ai" top-left, grey subtitle below it. A column dendrogram sits above a green/lavender Control/Treatment annotation strip with text labels, which sits above the 20-gene x 14-sample tile grid. A row dendrogram runs down the left edge, followed by a cyan/ochre/rose Up/Down/Stable annotation strip with rotated text labels ("Down", "Up", "Stable"). Gene labels run down the right edge; rotated sample labels run along the bottom; a horizontal "Z-score" diverging legend (red -1 to blue +1) sits below the plot. All text is dark-on-light or grey-on-light and clearly readable; no light-on-light failures.
-      Data: Tiles are colored on a red (negative z-score) to near-white (zero) to blue (positive z-score) diverging scale, and near-zero tiles remain visually distinct from the page background (no fading, unlike the prior attempt). First categorical annotation color is Imprint green (#009E73) for Control, lavender (#C475FD) for Treatment; row-group strip uses ochre (#BD8233) for Up, cyan (#2ABCCD) for Down, rose (#954477) for Stable. Clear red/blue block structure recovers the synthetic Up/Down gene programs against Control/Treatment groups, and the new row strip visibly aligns with the row dendrogram's three leaf clusters.
+      Background: warm off-white #FAF8F1.
+      Chrome: bold title and grey subtitle; column dendrogram over a Control (#009E73) / Treatment (#C475FD) column strip with group labels; row dendrogram left, then a row strip with rotated labels 'Down', 'Up', 'Stable'; gene labels right, rotated sample labels below; 'Z-score' color bar at the bottom. All text readable.
+      Data: 20 x 14 red-to-blue diverging tiles with clear Down/Up blocks across the Control/Treatment split; row strip cyan/ochre/rose. The 'Stable' label sits beside the Up rows Gene 06-08 rather than the Stable rows; no legend for the row strip. Within-cluster row-dendrogram merges are crowded near the leaves.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17, applied consistently to plot and panel background.
-      Chrome: Same title/subtitle rendered in light ink and soft light grey, clearly legible against the dark surface. Both dendrograms render in light grey, clearly visible against black. Both annotation strips' text labels ("Control"/"Treatment" and "Down"/"Up"/"Stable") are light grey and legible against the dark background. Legend text and title are light and readable against the dark legend background.
-      Data: Colors are identical to the light render — same green/lavender column-strip colors, same ochre/cyan/rose row-strip colors, same red-to-blue diverging tile scale with the same block pattern preserved. The diverging midpoint is now a distinct near-black tone (ELEVATED_BG) rather than pure PAGE_BG, so near-zero z-score tiles (e.g. Gene 19/20 rows) remain visible as part of the grid instead of vanishing into the canvas. No dark-on-dark text failures were found anywhere (title, axis labels, ticks, legend all pass).
+      Background: warm near-black #1A1A17.
+      Chrome: light title, soft grey labels, strip labels and legend text, light grey dendrograms; no dark-on-dark text.
+      Data: categorical strip colors identical to the light render; diverging ramp with a dark midpoint; same block pattern.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -65,85 +58,81 @@ review:
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set and readable in both themes; rotated
-          x-axis (size 8) vs y-axis (size 7) tick labels remain slightly imbalanced
+        comment: All text has explicit sizes (title 12, axis text 8/7, legend 8/9)
+          and reads clearly in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No collisions between dendrograms, either annotation strip, tiles,
-          labels, or legend
+        comment: No text collisions; legends, strip, dendrograms and labels all clear
+          of each other
       - id: VQ-03
         name: Element Visibility
-        score: 6
+        score: 5
         max: 6
         passed: true
-        comment: 'Fixed from the prior review: DIV_MID is now ELEVATED_BG (distinct
-          from PAGE_BG), so near-zero z-score tiles stay visible as part of the grid
-          in both themes'
+        comment: 'VQ-03 defect line: within the Down and Up clusters the row dendrogram''s
+          merges are crushed into ~15 px, vertical segments overlap and their merge
+          heights cannot be told apart (C4); everything else visible in both themes'
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Uses the mandated red/blue diverging stops; no red-green as sole
-          signal; three simultaneous color channels (heatmap, column strip, row strip)
-          kept mutually distinguishable
+        comment: Red/blue diverging scale, no red-green sole signal; strip hues distinct
+          from each other and from the scale
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Exact 2400x2400 canvas, good proportions, nothing clipped in either
-          render
+        comment: 2400x2400 square canvas well used; matrix dominates, dendrograms
+          smaller, nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Gene/sample tick labels are self-descriptive; title matches mandated
-          spec format
+        comment: Gene and sample tick labels self-descriptive; legend titles 'Gene
+          module' and 'Expression (z-score)' carry the unit
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First categorical color is #009E73 (Control); diverging scale uses
-          #AE3030/#4467A3; row-group strip uses valid Imprint members chosen to avoid
-          collision with already-used colors; both backgrounds theme-correct'
+        comment: 'First categorical color #009E73 (Control strip); diverging #AE3030
+          -> theme mid -> #4467A3; both backgrounds correct'
     design_excellence:
-      score: 19
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 7
+        score: 5
         max: 8
         passed: true
-        comment: Dual annotation strips, integrated dendrograms, and a deliberate
-          cross-channel color scheme show strong, near-publication-level design intent
-          beyond defaults
+        comment: Clear title/subtitle hierarchy, column strip with group labels above
+          the matrix
       - id: DE-02
         name: Visual Refinement
-        score: 6
+        score: 3
         max: 6
         passed: true
-        comment: Grid fully removed, spines removed via theme_minimal, generous whitespace
-          via plot.margin, tile borders subtly match background
+        comment: Page-colored tile gutters form a clean grid, labels moved to the
+          side opposite the row dendrogram
       - id: DE-03
         name: Data Storytelling
-        score: 6
+        score: 3
         max: 6
         passed: true
-        comment: Dendrograms plus both color strips clearly narrate how clustering
-          recovers the true experimental groups and gene programs; viewer immediately
-          sees the block structure
+        comment: Column Control/Treatment strip lines up with the top-level column
+          split, making the clustering's recovery of the design visible
     spec_compliance:
-      score: 15
+      score: 13
       max: 15
       items:
       - id: SC-01
@@ -154,23 +143,25 @@ review:
         comment: Correct clustered heatmap with dendrograms on both axes
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
         passed: true
-        comment: Dendrograms, reordering, diverging colormap, colorbar, and now BOTH
-          row and column group annotations are present
+        comment: 'SC-02 defect line: the row-group strip has no legend (C5), only
+          rotated direct labels'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: 20 genes x 14 samples, all data shown, within spec size range
+        comment: 20x14 grid, every cell at its clustered position; colorbar symmetric
+          around zero
       - id: SC-04
         name: Title & Legend
-        score: 3
+        score: 2
         max: 3
         passed: true
-        comment: Title matches mandated format exactly; legend correctly labeled Z-score
+        comment: 'SC-04 defect line: the rotated ''Stable'' strip label sits beside
+          Up rows Gene 06-08, not beside the Stable rows'
     data_quality:
       score: 15
       max: 15
@@ -180,21 +171,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Now covers all clustered-heatmap aspects, including the previously-missing
-          row group annotation
+        comment: Block structure, unequal clusters and an outlier row (Gene 19) show
+          all aspects of the type
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible, neutral gene-expression control/treatment scenario
+        comment: Plausible neutral control/treatment gene-expression scenario
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Z-scored values with a clear, sensible effect size (~2.3 SD shift)
-          driving visible clustering
+        comment: Per-gene z-scores within about +-2.3; no Check values in the Notes,
+          so none checked
     code_quality:
       score: 10
       max: 10
@@ -204,34 +195,35 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No functions/classes; procedural loops are the minimum needed for
-          manual dendrogram geometry
+        comment: Reads top to bottom; no functions (adaptability lines are no CQ-01
+          deduction)
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: set.seed(42) present
+        comment: set.seed(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Only ggplot2 + ragg, both used
+        comment: ggplot2 and ragg only, both used (tibble via ::)
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity for the technique; no fake UI/interactivity
+        comment: Dendrogram geometry from hclust merge matrix is the needed minimum;
+          no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{theme}.png via ragg::agg_png at the correct dimensions
+        comment: Saves plot-{THEME}.png via ragg at 6x6 in, 400 dpi
     library_mastery:
-      score: 9
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -239,17 +231,25 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Idiomatic grammar-of-graphics composition (geom_tile + geom_segment
-          + geom_text + scale_fill_gradient2)
+        comment: Grammar-of-graphics layering of geom_tile + geom_segment from hclust
+          output, I() identity fills for the strip
       - id: LM-02
         name: Distinctive Features
-        score: 5
+        score: 2
         max: 5
-        passed: true
-        comment: Manual hclust-driven dendrogram construction on both axes, combined
-          with dual color-strip annotations, is a genuinely distinctive workaround
-          for ggplot2's lack of a native clustermap geom
+        passed: false
+        comment: I() identity fill strips and scale_fill_gradient2 with a theme-adaptive
+          midpoint
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-9011b9f6bb
+  last_kept:
+    pr: 22731
+    code: regression
+    note: '#22731 was kept because the review found it worse than the live version
+      here: #009E73 no longer appears: the strip, now the only categorical channel,
+      starts on #BD8233 (VQ-07 2 -> 1) (row strip and Gene module legend, both renders).
+      Keep these as the live version has them.'
 impl_tags:
   dependencies: []
   techniques:
