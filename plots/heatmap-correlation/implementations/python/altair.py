@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 heatmap-correlation: Correlation Matrix Heatmap
 Library: altair 6.3.0 | Python 3.14.11
 Quality: 84/100 | Updated: 2026-12-19
@@ -41,7 +41,7 @@ loadings = np.array(
         [0.84, -0.15, 0.05],  # Expenses
         [0.65, 0.05, 0.00],  # Employees
         [0.35, 0.82, -0.10],  # Market Cap
-        [0.30, -0.30, 0.78],  # Debt
+        [0.10, -0.80, 0.70],  # Debt
         [0.72, 0.10, 0.42],  # Assets
         [0.42, 0.15, 0.00],  # R&D Spend
     ]
@@ -113,6 +113,7 @@ heatmap = base.mark_rect().encode(
             titleColor=INK,
             labelFontSize=12,
             labelColor=INK_SOFT,
+            orient="top-right",  # inside the view, over the masked upper triangle
             gradientLength=180,
             gradientThickness=14,
             padding=8,
