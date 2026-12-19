@@ -57,7 +57,7 @@ countries = [
     {"code": "LT", "row": 3, "col": 8, "value": 29},
     {"code": "PT", "row": 4, "col": 0, "value": 34},
     {"code": "ES", "row": 4, "col": 1, "value": 24},
-    {"code": "AT", "row": 4, "col": 4, "value": 78},
+    {"code": "AT", "row": 4, "col": 4, "value": 34},
     {"code": "HU", "row": 4, "col": 6, "value": 15},
     {"code": "RO", "row": 4, "col": 7, "value": 30},
     {"code": "IT", "row": 5, "col": 2, "value": 20},
@@ -139,11 +139,12 @@ p = figure(
     toolbar_location=None,  # bokeh's default toolbar shrinks the PNG below `height=`
     x_range=Range1d(-0.75, max_col + 0.75),
     y_range=Range1d(-0.75, num_rows - 1 + 0.75),
-    match_aspect=True,
-    min_border_top=190,
+    frame_width=round(215 * (max_col + 1.5)),  # 215 px per grid unit on both axes keeps tiles square
+    frame_height=round(215 * (num_rows + 0.5)),
+    min_border_top=330,
     min_border_bottom=60,
     min_border_left=60,
-    min_border_right=340,
+    min_border_right=60,
 )
 tile_renderer = p.rect(
     x="x",
