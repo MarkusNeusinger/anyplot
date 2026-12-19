@@ -12,47 +12,54 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-c
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-correlation/python/pygal/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-correlation/python/pygal/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-correlation/python/pygal/plot-dark.html
-quality_score: 80
+quality_score: 73
 review:
   strengths:
-  - 'Imprint diverging field ramp (#AE3030 -> page color -> #4467A3) with the midpoint
-    flipping to the page color per theme, as the style guide asks for fields'
-  - Fixed -1..+1 color bar with +1.00 / 0.00 / -1.00 ticks and a 'Correlation' title,
-    so sign and strength read from color alone
-  - 'Cell text switches between #FAF8F1 and #1A1A17 by fill luminance, keeping every
-    2-decimal value legible at both ends of the ramp in both themes'
-  - Label margins scale with the longest variable name, so the 45-degree column labels
-    and row labels never collide with the axis titles
-  - Realistic, neutral QSAR descriptor matrix with a full spread of strong, weak and
-    near-zero correlations of both signs
+  - imprint_div field ramp with the midpoint flipping to the page color per theme,
+    and a fixed -1..+1 color bar with +1.00 / 0.00 / -1.00 ticks
+  - Cell text switches between light and dark by fill luminance, keeping every value
+    legible in both themes
+  - Near-square rounded cells with page-colored gaps on both axes and a bold label
+    hierarchy
+  - Neutral QSAR descriptor scenario with strong, weak and near-zero correlations
+    of both signs
   weaknesses:
-  - 'VQ-05 (both): the 8x8 grid fills only about half the canvas height, leaving a
-    blank band of about 15% of the height between the title and the grid and another
-    below the x-axis title → grow the grid until the vertical bands are a few percent.
-    Likely cause: cell = min(available_width, available_height) is bound by the width
-    after margin_left plus margin_right=340, so the free height stays empty.'
-  - 'CQ-01 (code): line 92 `class CorrelationHeatmap(Graph)` holds the whole drawing
-    in `_plot()` → draw at the top level without a class (the agent chat''s validator
-    refuses class definitions). Likely cause: subclassing pygal''s Graph to get an
-    SVG canvas.'
-  - 'Suggestion: the ''Correlation'' color bar title starts only a few pixels right
-    of the grid''s last column; centering it over the bar with a little more room
-    would read cleaner.'
+  - 'VQ-02 (both): bold cell values fill their cells edge to edge, so neighbours such
+    as ''-0.50'' and ''-0.35'' in the LogP row run together across the 2 px gaps →
+    about 10% inner padding per side (smaller or regular-weight value text). Likely
+    cause: value font size derived from the cell size at bold weight.'
+  - 'VQ-05 (both): the 8x8 grid fills only about 47% of the canvas height, with blank
+    bands of about 15% above and below → grow the grid until the vertical bands are
+    a few percent. Likely cause: cell = min(available_width, available_height) is
+    bound by the width after margin_left plus margin_right=340.'
+  - 'SC-02 (code): the correlation matrix is typed in as a finished table, but the
+    spec''s Notes ask for Pearson correlations computed from observations → sample
+    observations in the Data block and compute df.corr(). Likely cause: a hand-authored
+    matrix literal.'
+  - 'CQ-01 (code): line 90 `class CorrelationHeatmap(Graph)` holds the whole drawing
+    → draw at the top level without a class. Likely cause: subclassing pygal''s Graph
+    to get an SVG canvas.'
+  - 'LM-01 (code): the class''s _plot draws every cell with svg.node beside a placeholder
+    series (line 233), so pygal draws none of the data → pygal.StackedBar with one
+    series per row, every value a dict {''value'': 1, ''color'': ..., ''formatter'':
+    ...}. Likely cause: drawing the grid by hand.'
+  - 'Suggestion: center the ''Correlation'' title over the color bar with a little
+    more room from the grid.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: title 'heatmap-correlation · python · pygal · anyplot.ai' in dark ink at the top; bold row labels and 45-degree column labels in INK_SOFT; 'Molecular Descriptors' axis titles on both axes in bold dark ink; color bar on the right titled 'Correlation' with +1.00 / 0.00 / -1.00 ticks. All readable; no clipping or overlap.
-      Data: 8x8 symmetric matrix of molecular descriptors, rounded cells with page-colored gaps; red (#AE3030) for negative, near-cream at zero, blue (#4467A3) for positive; diagonal 1.00 in full blue. Values to 2 decimals, light text on dark fills (1.00, -0.80, 0.85) and dark text on pale fills. Grid occupies about half the canvas height with blank bands above and below.
+      Chrome: title 'heatmap-correlation · python · pygal · anyplot.ai' in dark ink at the top; bold row names and bold 45-degree column names in INK_SOFT; bold 'Molecular Descriptors' axis titles; color bar on the right titled 'Correlation' with +1.00 / 0.00 / -1.00 ticks. All readable, nothing clipped. The grid fills only about 47% of the canvas height, with blank bands of about 15% above and below.
+      Data: 8x8 symmetric matrix of molecular descriptors in near-square rounded cells with page-colored gaps; red #AE3030 negative, near-page color at zero, blue #4467A3 positive; diagonal 1.00 in full blue. Bold 2-decimal values, light text on dark fills and dark text on pale fills; values such as '-0.75' fill their cells edge to edge.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
-      Chrome: title, axis titles, row and column labels, color bar title and ticks all in light tones; no dark-on-dark text.
-      Data: same red and blue endpoint hues as light; the ramp's midpoint is the dark page color, so near-zero cells read near-black; all cell values in light text and readable, including 0.05 and 0.10.
+      Chrome: title, axis titles, row and column names, color bar title and ticks in light tones; no dark-on-dark text.
+      Data: same red and blue end hues as light; near-zero cells read near-black (dark page midpoint); all cell values in light text and readable.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 27
       max: 30
       items:
       - id: VQ-01
@@ -60,47 +67,45 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All text sizes set explicitly (title 72, row/column labels 54 bold,
-          cell values 46, color bar ticks 42); readable in both themes at full size
+        comment: All sizes set explicitly; readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 6
+        score: 5
         max: 6
-        passed: true
-        comment: 'No collisions: the ''Correlation'' title sits just right of the
-          grid, the column labels stay clear of the x-axis title'
+        passed: false
+        comment: Bold cell values fill their cells edge to edge and run together across
+          the narrow gaps (defect line)
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 8x8 cells large and clearly filled; color bar visible in both themes
+        comment: Cells and color bar clearly visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Red-blue diverging scale (no red-green), with per-cell contrast text
+        comment: Red-blue diverging ramp with per-cell contrast text
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 2
         max: 4
-        passed: true
-        comment: 'Grid fills only about half the canvas height: about 15% blank band
-          between title and grid and about 15% below the x-axis title (defect line)'
+        passed: false
+        comment: Grid fills only about 47% of the height, with blank bands of about
+          15% above and below (defect line)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Both axes titled 'Molecular Descriptors', color bar titled 'Correlation'
+        comment: Both axes titled, color bar titled 'Correlation'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Imprint diverging field ramp (#AE3030 -> page color -> #4467A3),
-          midpoint flips with the theme; backgrounds #FAF8F1 / #1A1A17'
+        comment: imprint_div field stops, midpoint flips per theme; correct backgrounds
     design_excellence:
       score: 10
       max: 20
@@ -109,25 +114,24 @@ review:
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
-        comment: 'Above baseline: bold label hierarchy, rounded cells with page-colored
-          gaps, sizes derived from the cell size'
+        passed: false
+        comment: Bold label hierarchy over the cell values, sizes derived from the
+          cell size
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: true
-        comment: Cell gaps stroked in the page color and rounded corners give a refined
-          grid; whitespace balance is not refined (VQ-05)
+        passed: false
+        comment: Rounded cells with page-colored gaps on both axes give a refined
+          grid; whitespace balance is not refined
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Data displayed; no hierarchy or focal point chosen beyond the color
-          intensity itself
+        comment: Data displayed; no focal point beyond the color intensity itself
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -138,25 +142,24 @@ review:
         comment: Correct correlation-matrix heatmap
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: 2-decimal annotations, symmetric matrix with names on both axes,
-          fixed -1..1 color bar with visible 0.00 midpoint, contrast-switching text
-          (C1, C3, C4); masking is optional
+        passed: false
+        comment: 'Annotations, symmetric matrix, fixed color bar, contrast text (C1,
+          C3, C4) present; the Notes bullet to compute the correlations from observations
+          is missed: the matrix is typed in (defect line)'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Rows and columns in the same order; each cell at its matrix position
+        comment: Same order on both axes; each cell at its position
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title 'heatmap-correlation · python · pygal · anyplot.ai' correct;
-          color bar acts as the legend
+        comment: Title correct; color bar is the key
     data_quality:
       score: 15
       max: 15
@@ -166,22 +169,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Strong positive (0.85), strong negative (-0.80), near-zero (0.05),
-          and the diagonal all shown
+        comment: Strong positive, strong negative, near-zero and the diagonal all
+          shown
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral, realistic QSAR molecular-descriptor scenario with chemically
-          plausible signs (LogP vs TPSA negative, LogP vs LogS negative)
+        comment: Neutral QSAR descriptor scenario
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: all values in [-1, 1], matrix symmetric (e.g. [1][7] =
-          [7][1] = -0.80), diagonal 1.00'
+        comment: 'Checked: values within [-1, 1], symmetric, diagonal 1.00; spec has
+          no Check values'
     code_quality:
       score: 7
       max: 10
@@ -191,53 +193,62 @@ review:
         score: 0
         max: 3
         passed: false
-        comment: The whole drawing sits in the CorrelationHeatmap(Graph) class's _plot()
-          (defect line)
+        comment: The whole drawing sits in class CorrelationHeatmap(Graph) (defect
+          line)
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Hand-authored deterministic matrix
+        comment: Deterministic
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: math, os, pairwise, pandas, Graph and Style are all used
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: ramp_color follows the library prompt; no dead code
+        comment: No dead code
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png, .svg and .html with current pygal 3 API
+        comment: Saves plot-{THEME}.png, .svg, .html
     library_mastery:
-      score: 4
+      score: 0
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 3
-        max: 5
-        passed: true
-        comment: Style object carries the theme tokens; the drawing goes through a
-          Graph subclass, which earns no credit
-      - id: LM-02
-        name: Distinctive Features
-        score: 1
+        score: 0
         max: 5
         passed: false
-        comment: No distinctive pygal feature outside the class (class earns no credit)
+        comment: 'The file draws the data: a Graph subclass draws every cell with
+          svg.node beside a placeholder series (defect line)'
+      - id: LM-02
+        name: Distinctive Features
+        score: 0
+        max: 5
+        passed: false
+        comment: The file draws the data, so no pygal feature carries it
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-1af27e5100.aqr-24218df306.sg-461c4c05fa.lib-1bbe539cd1
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-1cb5b1110b
   rendered_at: '2026-11-28T12:01:35Z'
+  last_kept:
+    pr: 22754
+    code: regression
+    note: '#22754 was kept because the review found it worse than the live version
+      here: Square cells (C1) lost: the predecessor''s near-square cells with gaps
+      on both axes became 160x179 px fills with gaps between columns only, reading
+      as vertical stripes (whole matrix, both renders). Keep these as the live version
+      has them.'
+  drawn_by_file: no_data
 impl_tags:
   dependencies: []
   techniques:
