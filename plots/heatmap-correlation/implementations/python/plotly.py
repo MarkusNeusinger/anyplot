@@ -1,7 +1,7 @@
-""" anyplot.ai
+"""anyplot.ai
 heatmap-correlation: Correlation Matrix Heatmap
 Library: plotly 7.1.0 | Python 3.14.10
-Quality: 87/100 | Updated: 2026-12-03
+Quality: pending | Updated: 2026-12-19
 """
 
 import os
@@ -38,12 +38,7 @@ def cell_text_color(r):
 
 
 # Columns: set these to your table's labels
-VARIABLES = "Health Metrics"  # role: variables
-CORRELATION = "Pearson r"  # role: correlation_matrix
-
-# Data: replace this block with your own square correlation DataFrame, for example df = data.corr()
-np.random.seed(42)
-names = [
+VARIABLES = [
     "Heart Rate",
     "Blood Pressure",
     "Cholesterol",
@@ -52,12 +47,13 @@ names = [
     "Exercise (hrs)",
     "Stress Level",
     "Resting O2",
-]
+]  # role: variable_
 
-# Create realistic correlation matrix with meaningful health relationships
-base = np.random.randn(200, len(names))  # BMI (3) and Stress (6) stay independent columns
+# Data: replace this block with your own table, one row per observation and one numeric column per variable
+np.random.seed(42)
 
-# Add realistic correlations based on health domain knowledge
+# Simulate observations with realistic health relationships
+base = np.random.randn(200, len(VARIABLES))  # BMI (3) and Stress (6) stay independent columns
 base[:, 1] = base[:, 0] * 0.65 + np.random.randn(200) * 0.4  # BP ~ Heart Rate
 base[:, 2] = base[:, 0] * 0.5 + base[:, 3] * 0.6 + np.random.randn(200) * 0.4  # Cholesterol
 base[:, 4] = -base[:, 6] * 0.7 + np.random.randn(200) * 0.4  # Sleep ~ -Stress
@@ -66,12 +62,15 @@ base[:, 5] = (
 )  # Exercise inversely related to HR and Stress
 base[:, 7] = base[:, 4] * 0.6 + np.random.randn(200) * 0.5  # O2 ~ Sleep
 
-df = pd.DataFrame(np.corrcoef(base.T), index=names, columns=names)
+df = pd.DataFrame(base, columns=VARIABLES)
 
 # Plot: reads only df and the constants above
-variables = list(df.index)
+corr = df.corr(numeric_only=True)  # pairwise Pearson correlations of the variable columns
+variables = list(corr.index)
 n_vars = len(variables)
-correlation_matrix = df.to_numpy()
+correlation_matrix = corr.to_numpy()
+CORRELATION = "Pearson r"
+AXIS_TITLE = "Health Metrics"
 
 # Mask the strict upper triangle so each unique pair is shown once
 mask = np.triu(np.ones_like(correlation_matrix, dtype=bool), k=1)
@@ -171,7 +170,8 @@ fig.update_layout(
         "xanchor": "center",
     },
     xaxis={
-        "title": {"text": VARIABLES, "font": {"size": 13, "color": INK}},
+        "constrain": "domain",
+        "title": {"text": AXIS_TITLE, "font": {"size": 13, "color": INK}},
         "tickfont": {"size": 10, "color": INK_SOFT},
         "tickmode": "array",
         "tickvals": positions,
@@ -183,7 +183,10 @@ fig.update_layout(
         "showline": False,
     },
     yaxis={
-        "title": {"text": VARIABLES, "font": {"size": 13, "color": INK}},
+        "scaleanchor": "x",
+        "scaleratio": 1,
+        "constrain": "domain",
+        "title": {"text": AXIS_TITLE, "font": {"size": 13, "color": INK}},
         "tickfont": {"size": 10, "color": INK_SOFT},
         "tickmode": "array",
         "tickvals": positions,
@@ -193,7 +196,20 @@ fig.update_layout(
         "zeroline": False,
         "showline": False,
     },
-    annotations=annotations,
+    annotations=annotations
+    + [
+        {
+            "text": f"Outlined cell: |r| ≥ {STRONG:.1f}",
+            "xref": "paper",
+            "yref": "paper",
+            "x": 0.98,
+            "y": 0.96,
+            "xanchor": "right",
+            "yanchor": "top",
+            "showarrow": False,
+            "font": {"size": 11, "color": INK_SOFT},
+        }
+    ],
     paper_bgcolor=PAGE_BG,
     plot_bgcolor=PAGE_BG,
     font={"color": INK},
