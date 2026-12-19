@@ -2,11 +2,11 @@ library: plotnine
 language: python
 specification_id: heatmap-clustered
 created: '2025-12-26T15:21:20Z'
-updated: '2026-11-20T01:43:39Z'
+updated: '2026-12-19T06:35:39Z'
 generated_by: claude-sonnet
-workflow_run: 44654943547
+workflow_run: 50454580759
 issue: 2021
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 0.15.9
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-clustered/python/plotnine/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-clustered/python/plotnine/plot-dark.png
@@ -15,56 +15,51 @@ preview_html_dark: null
 quality_score: 85
 review:
   strengths:
-  - Uses the imprint_div ramp through scale_fill_gradient2 with a theme-adaptive midpoint
+  - Imprint diverging ramp through scale_fill_gradient2 with the theme's field midpoint
     and symmetric ±max limits, so zero sits at the colorbar centre in both themes
-  - Dendrogram leaves line up exactly with their rows and columns, and Ward clustering
+  - Dendrogram leaves line up exactly with their rows and columns; Ward clustering
     on scipy's linkage produces clear blocks for the three customer segments
   - Colorbar uses plotnine 0.15's per-guide theme (legend_title_position='top') in
-    an elevated frame spanning the matrix width
-  - Customer-segmentation scenario with named behaviour metrics reads as a real analysis
-    and fits the spec's Applications
+    an elevated frame
+  - Customer-segmentation scenario with named behavior metrics reads as a real analysis
   weaknesses:
-  - 'CQ-01 (code): lines 104–131 wrap the dendrogram-to-segment conversion in a `branches()`
-    function, and line 156 places the lower y-limit by the literal -6.2 → inline the
-    conversion as one loop over the two trees, and name the column-label margin in
-    # Constants. Likely cause: the segment conversion written as a helper, and the
-    label margin tuned by hand.'
-  - 'Suggestion: row color strips for the three segments, aligned with the rows and
-    explained by a legend, would show how well the clustering recovers them (the Notes
-    allow them).'
+  - 'VQ-01 (both): the row labels C01–C24 and the rotated metric labels are drawn
+    at 6.5 pt, below the style guide''s 8 pt tick reference, and read small beside
+    the 8 pt colorbar ticks → 8 pt (+1.5 pt). Likely cause: geom_text(size=6.5) on
+    row_labels and col_labels.'
   - 'Suggestion: the band between the rotated column labels and the colorbar could
     be tightened so the matrix takes more of the canvas.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, square 2400x2400 canvas
-      Chrome: title 'heatmap-clustered · python · plotnine · anyplot.ai' in dark ink centred at top; customer IDs C01-C24 on the right and 12 behaviour metric names rotated 45 degrees below in soft dark ink; colorbar 'Z-score vs. all customers' (-2..2) in an elevated frame below the matrix; all readable
-      Data: 24x12 heatmap in imprint_div (matte red #AE3030 negative, off-white midpoint, blue #4467A3 positive) with hairline gaps; dark-grey column dendrogram on top and row dendrogram on the left, leaves aligned with cells; three row blocks (blue on basket/premium/order/loyalty, blue on coupon/return/discount/cart, blue on app/weekend/support) emerge clearly
+      Chrome: title 'heatmap-clustered · python · plotnine · anyplot.ai' in dark ink centred at the top; customer IDs C01-C24 to the right of the matrix and 12 behavior-metric names rotated 45 degrees below it, in soft dark ink at 6.5 pt; colorbar 'Z-score vs. all customers' (-2..2) in an elevated #FFFDF6 frame below; all text readable
+      Data: 24x12 tiles with hairline gaps on the Imprint diverging ramp (#AE3030 negative, page-colored midpoint, #4467A3 positive), symmetric limits so zero sits at the colorbar centre; dark-grey column dendrogram above and row dendrogram left, every leaf aligned with its column/row; three row blocks (big spenders, bargain hunters, casual browsers) and three column groups emerge clearly
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17
-      Chrome: title in light ink, row and column labels in light grey, dendrogram lines in light grey, colorbar frame on #242420 with light text; no dark-on-dark text
-      Data: identical red/blue ends; the midpoint follows the page colour as imprint_div prescribes, so near-zero cells read dark while the blocks stay distinct
+      Chrome: title in light ink, row and column labels in light grey #B8B7B0, dendrogram lines light grey, colorbar frame on #242420 with light text; no dark-on-dark text
+      Data: same red and blue ends as the light render; the midpoint is the dark page color as the dark field stops prescribe, so near-zero cells read dark while the blocks stay distinct
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 30
+      score: 29
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 8
+        score: 7
         max: 8
-        passed: true
-        comment: Title 13 pt, legend 8-9 pt, row/column labels explicitly sized; all
-          readable in both themes
+        passed: false
+        comment: Title 13 pt, colorbar 8-9 pt readable in both themes; row and column
+          labels at 6.5 pt read small beside the 8 pt colorbar ticks (defect line)
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
         comment: No text collisions; rotated column labels clear of each other and
-          of the cells
+          the cells
       - id: VQ-03
         name: Element Visibility
         score: 6
@@ -84,21 +79,21 @@ review:
         max: 4
         passed: true
         comment: Square 2400x2400 canvas; matrix dominates, dendrograms take a smaller
-          share, colorbar centred below
+          share, colorbar centred below; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: No data axes; colorbar titled 'Z-score vs. all customers', metric
-          labels readable
+        comment: No data axes; colorbar titled 'Z-score vs. all customers'; metric
+          labels are reader text
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'imprint_div via scale_fill_gradient2 (#AE3030 / theme midpoint /
-          #4467A3); backgrounds #FAF8F1 / #1A1A17'
+        comment: 'Imprint diverging ramp via scale_fill_gradient2 (#AE3030 / page-colored
+          field midpoint / #4467A3); backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
       score: 10
       max: 20
@@ -107,21 +102,21 @@ review:
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: false
-        comment: 'Above baseline: symmetric ±max limits put zero at the colorbar centre,
-          title-over-bar colorbar in an elevated frame spanning the matrix width'
+        passed: true
+        comment: 'Above baseline: symmetric ±max limits put zero at the colorbar centre;
+          title-over-bar colorbar in an elevated frame'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: false
-        comment: 'Above baseline: hairline cell gaps (0.96 tiles), dendrograms offset
-          from the matrix by a fixed gap and scaled to a smaller share than the matrix'
+        passed: true
+        comment: 'Above baseline: hairline cell gaps (0.96 tiles), dendrograms set
+          off from the matrix by a fixed gap and scaled to a smaller share'
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
-        passed: false
+        passed: true
         comment: Blocks emerge from the clustering itself; no hierarchy chosen beyond
           the Notes
     spec_compliance:
@@ -139,15 +134,17 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Both dendrograms (C1), reordering by Ward clustering (C2), diverging
-          map centred on zero with colorbar (C3), distinct merge heights in visible
-          lines (C4); color strips optional and not drawn
+        comment: C1 both dendrograms, C2 Ward reordering, C3 diverging map centred
+          on zero with colorbar, C4 distinct merge heights in visible lines; C5 row_group
+          optional and not given; missing cells handled (no tile, column-mean imputation
+          for ordering only)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Leaves align with their rows/columns; every label at its own row/column
+        comment: Leaves align with their rows and columns; every label at its own
+          row or column; tiles at their cell positions
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -164,32 +161,30 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Three clear segments plus noise, unequal blocks, both trees show
-          structure
+        comment: Three segments plus noise, unequal blocks, both trees show structure
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Customer segmentation with named behaviour metrics; neutral and plausible
+        comment: Customer segmentation with named behavior metrics; neutral and plausible
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 24 x 12 matrix within the spec's 10-100 x 10-50 range; z-scores within
-          about ±2.6
+        comment: 24 x 12 within the spec's 10-100 x 10-50 range; z-scores within about
+          ±2.6; no Check values in the spec
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: A branches() helper function (lines 104-131) and a literal y-limit
-          -6.2 (defect line)
+        passed: true
+        comment: Reads top to bottom; no functions or classes
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -222,7 +217,7 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: false
+        passed: true
         comment: 'Above default: layered grammar of geom_tile/geom_segment/geom_text
           on one coordinate frame, scale_fill_gradient2 with midpoint and symmetric
           limits'
@@ -230,13 +225,13 @@ review:
         name: Distinctive Features
         score: 2
         max: 5
-        passed: false
+        passed: true
         comment: 'Above default: per-guide theme in guide_colorbar(theme=theme(legend_title_position=''top'')),
           a plotnine 0.15 feature'
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-7035e69ce9.aqr-beb4cae6a8.sg-90127758e8.lib-63bb674708
-  rendered_at: '2026-11-20T01:39:59Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-39becee008
+  rendered_at: '2026-12-19T06:32:24Z'
 impl_tags:
   dependencies:
   - scipy
@@ -245,9 +240,9 @@ impl_tags:
   - layer-composition
   patterns:
   - data-generation
-  - matrix-construction
+  - long-to-wide
   dataprep:
   - hierarchical-clustering
   styling:
+  - custom-colormap
   - minimal-chrome
-  - publication-ready
