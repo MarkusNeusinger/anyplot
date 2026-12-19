@@ -5,56 +5,48 @@
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic) ----------------------------------------
-// Global flight routes between major airports; passenger volume drives arc
-// thickness/opacity. Longitude/latitude double as the chart's x/y coordinates
-// (a simple equirectangular projection), so Chart.js's own linear scales and
-// gridlines become the map's graticule.
-const airports = [
-  { code: "JFK", lat: 40.64, lon: -73.78 },
-  { code: "LAX", lat: 33.94, lon: -118.41 },
-  { code: "ORD", lat: 41.98, lon: -87.9 },
-  { code: "LHR", lat: 51.47, lon: -0.45 },
-  { code: "CDG", lat: 49.01, lon: 2.55 },
-  { code: "FRA", lat: 50.03, lon: 8.57 },
-  { code: "DXB", lat: 25.25, lon: 55.36 },
-  { code: "DEL", lat: 28.56, lon: 77.1 },
-  { code: "PEK", lat: 40.08, lon: 116.58 },
-  { code: "HKG", lat: 22.31, lon: 113.91 },
-  { code: "SIN", lat: 1.36, lon: 103.99 },
-  { code: "HND", lat: 35.55, lon: 139.78 },
-  { code: "SYD", lat: -33.95, lon: 151.18 },
-  { code: "GRU", lat: -23.43, lon: -46.47 },
-  { code: "JNB", lat: -26.13, lon: 28.24 },
-];
-const airportByCode = Object.fromEntries(airports.map((a) => [a.code, a]));
+// Columns: set these to your data's column names
+const ORIGIN = "origin"; // role: label
+const ORIGIN_LAT = "origin_lat"; // role: latitude
+const ORIGIN_LON = "origin_lon"; // role: longitude
+const DEST = "dest"; // role: label
+const DEST_LAT = "dest_lat"; // role: latitude
+const DEST_LON = "dest_lon"; // role: longitude
+const PASSENGERS = "Passengers / route"; // role: value
 
-const routes = [
-  { from: "JFK", to: "LHR", passengers: 780 },
-  { from: "LAX", to: "HND", passengers: 480 },
-  { from: "LHR", to: "DXB", passengers: 550 },
-  { from: "CDG", to: "JFK", passengers: 410 },
-  { from: "DXB", to: "SIN", passengers: 500 },
-  { from: "HND", to: "SYD", passengers: 300 },
-  { from: "GRU", to: "CDG", passengers: 150 },
-  { from: "JNB", to: "LHR", passengers: 350 },
-  { from: "SIN", to: "SYD", passengers: 320 },
-  { from: "PEK", to: "LAX", passengers: 390 },
-  { from: "FRA", to: "JFK", passengers: 460 },
-  { from: "ORD", to: "LHR", passengers: 400 },
-  { from: "DEL", to: "DXB", passengers: 430 },
-  { from: "HKG", to: "SIN", passengers: 370 },
-  { from: "LAX", to: "SYD", passengers: 340 },
-];
-const passengerValues = routes.map((r) => r.passengers);
+// Data: global flight routes between major airports, one object per route
+const AIRPORTS = {
+  JFK: [40.64, -73.78], LAX: [33.94, -118.41], ORD: [41.98, -87.9], LHR: [51.47, -0.45],
+  CDG: [49.01, 2.55], FRA: [50.03, 8.57], DXB: [25.25, 55.36], DEL: [28.56, 77.1],
+  PEK: [40.08, 116.58], HKG: [22.31, 113.91], SIN: [1.36, 103.99], HND: [35.55, 139.78],
+  SYD: [-33.95, 151.18], GRU: [-23.43, -46.47], JNB: [-26.13, 28.24],
+};
+const data = [
+  ["JFK", "LHR", 780], ["LAX", "HND", 480], ["LHR", "DXB", 550], ["CDG", "JFK", 410],
+  ["DXB", "SIN", 500], ["HND", "SYD", 300], ["GRU", "CDG", 150], ["JNB", "LHR", 350],
+  ["SIN", "SYD", 320], ["PEK", "LAX", 390], ["FRA", "JFK", 460], ["ORD", "LHR", 400],
+  ["DEL", "DXB", 430], ["HKG", "SIN", 370], ["LAX", "SYD", 340],
+].map(([o, d, v]) => ({
+  [ORIGIN]: o, [ORIGIN_LAT]: AIRPORTS[o][0], [ORIGIN_LON]: AIRPORTS[o][1],
+  [DEST]: d, [DEST_LAT]: AIRPORTS[d][0], [DEST_LON]: AIRPORTS[d][1], [PASSENGERS]: v,
+}));
+
+// Plot: everything below derives from data
+// Longitude/latitude double as the chart's x/y (equirectangular), so Chart.js's
+// own linear scales and gridlines become the map's graticule.
+const airportMap = new Map();
+data.forEach((d) => {
+  airportMap.set(d[ORIGIN], { code: d[ORIGIN], lat: d[ORIGIN_LAT], lon: d[ORIGIN_LON], degree: 0 });
+  airportMap.set(d[DEST], { code: d[DEST], lat: d[DEST_LAT], lon: d[DEST_LON], degree: 0 });
+});
+const airports = [...airportMap.values()];
+data.forEach((d) => {
+  airportMap.get(d[ORIGIN]).degree += 1;
+  airportMap.get(d[DEST]).degree += 1;
+});
+const passengerValues = data.map((d) => d[PASSENGERS]);
 const minPassengers = Math.min(...passengerValues);
 const maxPassengers = Math.max(...passengerValues);
-
-const degreeByCode = Object.fromEntries(airports.map((a) => [a.code, 0]));
-routes.forEach((r) => {
-  degreeByCode[r.from] += 1;
-  degreeByCode[r.to] += 1;
-});
 
 // Simplified continent silhouettes (lon/lat polygons) — stylized geographic
 // context only, not survey-accurate coastlines.
@@ -136,66 +128,51 @@ const worldMapPlugin = {
   },
 };
 
+// Great-circle path between two points (spherical interpolation), as x = lon,
+// y = lat points. A path that crosses the antimeridian is cut at +/-180 with a
+// null gap, so each half ends on the map frame instead of sweeping across it.
+const rad = Math.PI / 180;
+const greatCircle = (lat0, lon0, lat1, lon1, steps = 80) => {
+  const vec = (lat, lon) => [Math.cos(lat * rad) * Math.cos(lon * rad), Math.cos(lat * rad) * Math.sin(lon * rad), Math.sin(lat * rad)];
+  const [a, b] = [vec(lat0, lon0), vec(lat1, lon1)];
+  const omega = Math.acos(Math.min(1, a[0] * b[0] + a[1] * b[1] + a[2] * b[2]));
+  const pts = [];
+  for (let i = 0; i <= steps; i++) {
+    const f = i / steps;
+    const [ka, kb] = [Math.sin((1 - f) * omega) / Math.sin(omega), Math.sin(f * omega) / Math.sin(omega)];
+    const v = [0, 1, 2].map((k) => ka * a[k] + kb * b[k]);
+    const x = Math.atan2(v[1], v[0]) / rad;
+    const y = Math.asin(v[2]) / rad;
+    const prev = pts[pts.length - 1];
+    if (prev && Math.abs(x - prev.x) > 180) {
+      const edge = prev.x > 0 ? 180 : -180;
+      const frac = (edge - prev.x) / (x + 360 * Math.sign(edge) - prev.x);
+      const yEdge = prev.y + frac * (y - prev.y);
+      pts.push({ x: edge, y: yEdge }, { x: null, y: null }, { x: -edge, y: yEdge });
+    }
+    pts.push({ x, y });
+  }
+  return pts;
+};
+
 // Translucent arcs (0.3-0.6 on the light page); the dark page needs a higher
 // floor so the thin arcs still stand out from it.
 const arcAlpha = (ratio) => (window.ANYPLOT_THEME === "dark" ? 0.55 : 0.3) + ratio * 0.3;
+const arcWidth = (ratio) => 1.5 + ratio * 4.5;
+const ratioOf = (v) => (v - minPassengers) / (maxPassengers - minPassengers);
 
-const arcStyle = (route) => {
-  const ratio = (route.passengers - minPassengers) / (maxPassengers - minPassengers);
-  return { lineWidth: 1.5 + ratio * 4.5, strokeStyle: hexToRgba(t.palette[0], arcAlpha(ratio)) };
-};
-
-const drawArc = (ctx, p0, p1, style) => {
-  const dx = p1.x - p0.x;
-  const dy = p1.y - p0.y;
-  const dist = Math.hypot(dx, dy) || 1;
-  const bulge = dist * 0.15;
-  const cx = (p0.x + p1.x) / 2 - (dy / dist) * bulge;
-  const cy = (p0.y + p1.y) / 2 + (dx / dist) * bulge;
-  ctx.lineWidth = style.lineWidth;
-  ctx.strokeStyle = style.strokeStyle;
-  ctx.beginPath();
-  ctx.moveTo(p0.x, p0.y);
-  ctx.quadraticCurveTo(cx, cy, p1.x, p1.y);
-  ctx.stroke();
-};
-
-const connectionArcsPlugin = {
-  id: "connectionArcs",
-  beforeDatasetsDraw(chart) {
-    const { ctx } = chart;
-    ctx.save();
-    ctx.lineCap = "round";
-    routes.forEach((route) => {
-      const origin = airportByCode[route.from];
-      const dest = airportByCode[route.to];
-      const style = arcStyle(route);
-      const lonDelta = dest.lon - origin.lon;
-      if (Math.abs(lonDelta) > 180) {
-        // Antimeridian wraparound (e.g. LAX-HND, PEK-LAX, LAX-SYD): a direct
-        // pixel chord would sweep the "long way" through Europe/Africa. Split
-        // the arc in two at the +/-180 boundary so each half bulges toward the
-        // true geodesic (Pacific) side instead.
-        const originEdgeLon = lonDelta > 0 ? -180 : 180;
-        const destEdgeLon = -originEdgeLon;
-        const unwrappedDestLon = lonDelta > 0 ? dest.lon - 360 : dest.lon + 360;
-        const frac = (originEdgeLon - origin.lon) / (unwrappedDestLon - origin.lon);
-        const crossingLat = origin.lat + frac * (dest.lat - origin.lat);
-        const p0 = project(chart, origin.lon, origin.lat);
-        const pOriginEdge = project(chart, originEdgeLon, crossingLat);
-        const pDestEdge = project(chart, destEdgeLon, crossingLat);
-        const p1 = project(chart, dest.lon, dest.lat);
-        drawArc(ctx, p0, pOriginEdge, style);
-        drawArc(ctx, pDestEdge, p1, style);
-      } else {
-        const p0 = project(chart, origin.lon, origin.lat);
-        const p1 = project(chart, dest.lon, dest.lat);
-        drawArc(ctx, p0, p1, style);
-      }
-    });
-    ctx.restore();
-  },
-};
+const routeDatasets = data.map((d) => ({
+  label: `${d[ORIGIN]}–${d[DEST]}`,
+  data: greatCircle(d[ORIGIN_LAT], d[ORIGIN_LON], d[DEST_LAT], d[DEST_LON]),
+  showLine: true,
+  spanGaps: false,
+  pointRadius: 0,
+  pointHoverRadius: 0,
+  borderWidth: arcWidth(ratioOf(d[PASSENGERS])),
+  borderColor: hexToRgba(t.palette[0], arcAlpha(ratioOf(d[PASSENGERS]))),
+  borderCapStyle: "round",
+  order: 1,
+}));
 
 // Small legend translating arc thickness/opacity back into passenger counts;
 // placed in the empty south-Pacific corner of the map so it doesn't collide
@@ -215,10 +192,10 @@ const arcLegendPlugin = {
     const x0 = chartArea.left + 20;
     let y = chartArea.bottom - 82;
     ctx.fillStyle = t.inkSoft;
-    ctx.fillText("Passengers / route", x0, y - 16);
+    ctx.fillText(PASSENGERS, x0, y - 16);
     legendStops.forEach((stop) => {
       ctx.lineCap = "round";
-      ctx.lineWidth = 1.5 + stop.ratio * 4.5;
+      ctx.lineWidth = arcWidth(stop.ratio);
       ctx.strokeStyle = hexToRgba(t.palette[0], arcAlpha(stop.ratio));
       ctx.beginPath();
       ctx.moveTo(x0, y);
@@ -248,15 +225,17 @@ new Chart(canvas, {
       {
         label: "Airports",
         data: airports.map((a) => ({ x: a.lon, y: a.lat })),
-        pointRadius: airports.map((a) => 6 + degreeByCode[a.code] * 2),
-        pointHoverRadius: airports.map((a) => 8 + degreeByCode[a.code] * 2),
+        pointRadius: airports.map((a) => 6 + a.degree * 2),
+        pointHoverRadius: airports.map((a) => 8 + a.degree * 2),
         pointBackgroundColor: t.palette[0],
         pointBorderColor: t.pageBg,
         pointBorderWidth: 1.5,
+        order: 0,
       },
+      ...routeDatasets,
     ],
   },
-  plugins: [worldMapPlugin, connectionArcsPlugin, arcLegendPlugin],
+  plugins: [worldMapPlugin, arcLegendPlugin],
   options: {
     responsive: true,
     maintainAspectRatio: false,
@@ -272,15 +251,18 @@ new Chart(canvas, {
       legend: { display: false },
       tooltip: {
         callbacks: {
-          label: (ctx) => airports[ctx.dataIndex].code,
+          label: (ctx) =>
+            ctx.datasetIndex === 0
+              ? airports[ctx.dataIndex].code
+              : `${ctx.dataset.label}: ${data[ctx.datasetIndex - 1][PASSENGERS]} passengers`,
         },
       },
     },
     scales: {
       x: {
         type: "linear",
-        min: -170,
-        max: 170,
+        min: -180,
+        max: 180,
         title: { display: true, text: "Longitude", color: t.ink, font: { size: 16 } },
         ticks: {
           color: t.inkSoft,
