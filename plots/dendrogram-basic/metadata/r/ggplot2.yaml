@@ -17,29 +17,29 @@ review:
   strengths:
   - Branch crossbars sit exactly at hclust merge heights on a ticked 'Ward's Distance'
     axis, so merge distances can be read off directly
+  - 'Linkage computed in the plot: scale() z-scores and hclust(ward.D2) on the feature
+    columns'
   - Cluster colors from cutree(k = 3) on the leaf labels use Imprint positions 1-3
     in canonical order, identical in both themes
-  - 'Theme tokens thread through every chrome element: both renders are legible, with
-    an elevated-background legend frame'
   - Real gapminder 2007 data with a subtitle naming the features and the linkage method
   weaknesses:
   - 'Suggestion: color the branches below the cut by cluster (the form the Notes name)
     so the grouping reads in the tree as well as in the labels.'
-  - 'Suggestion: map Ward''s distance to x and leaf position to y directly instead
-    of building vertically and applying coord_flip().'
   - 'Suggestion: the child x/height lookup is written twice (lines 54-60 and 69-80);
     one loop could fill node_x and the segments together.'
+  - 'Suggestion: map Ward''s distance to x and leaf position to y directly instead
+    of building vertically and applying coord_flip().'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: bold title 'dendrogram-basic · r · ggplot2 · anyplot.ai' in near-black, subtitle in INK_SOFT, 'Ward's Distance' axis title and ticks 0/2/4/6/8 in dark ink; framed 'Cluster' legend (1, 2, 3) top centre on an elevated fill - all readable.
-      Data: horizontal dendrogram of 20 European countries, branches in dark grey; leaf labels colored by cluster - Norway..Denmark lavender #C475FD (2), Italy/France/Germany blue #4467A3 (3), Croatia..Czech Republic green #009E73 (1). Root merge near 8.0; Western cluster joins the Italy/France/Germany group at ~5.6.
+      Chrome: bold title 'dendrogram-basic · r · ggplot2 · anyplot.ai' in near-black; subtitle 'European countries clustered by life expectancy, GDP per capita & population · gapminder 2007 · Ward's linkage' in INK_SOFT; 'Ward's Distance' axis title with ticks 0/2/4/6/8; framed 'Cluster' legend (1, 2, 3) top centre on an elevated fill - all readable.
+      Data: horizontal dendrogram of 20 European countries, branches in dark grey; leaf labels colored by cluster - Norway..Denmark #C475FD (2), Italy/France/Germany #4467A3 (3), Croatia..Czech Republic #009E73 (1). Root merge near 8.05; Western group joins Italy/France/Germany at ~5.6. First cluster color is #009E73.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
       Chrome: title in off-white, subtitle, ticks and axis title in light grey, legend frame on #242420 with a light border - all readable, no dark-on-dark.
-      Data: branches in light grey #B8B7B0; leaf label colors identical to the light render (#009E73, #C475FD, #4467A3); blue labels are the dimmest but still readable.
+      Data: branches in light grey #B8B7B0; leaf label colors identical to the light render (#009E73, #C475FD, #4467A3); the blue labels are the dimmest but still readable.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -51,15 +51,15 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 12 pt, axis title 10 pt, ticks and legend text 8 pt, leaf labels
-          ~9 pt; all readable in both themes, no dark-on-dark.
+        comment: Title 12 pt bold, axis title and legend title 10 pt, ticks/legend
+          text/subtitle 8 pt, leaf labels ~9 pt; all readable in both themes, no dark-on-dark.
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: 20 leaf labels sit one per row without collision; legend clear of
-          the tree.
+        comment: 20 leaf labels one per row without collision; legend and subtitle
+          clear of the tree.
       - id: VQ-03
         name: Element Visibility
         score: 6
@@ -72,29 +72,29 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Three Imprint hues (#009E73, #C475FD, #4467A3) distinct and spatially
-          grouped, so color is not the only cue.'
+        comment: 'Three Imprint hues (#009E73, #C475FD, #4467A3), spatially grouped
+          by tree position, so color is not the only cue.'
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800 canvas; tree, labels and legend fill it with balanced margins;
-          nothing cut off.
+        comment: 3200x1800 canvas; tree, labels, legend and subtitle fill it with
+          balanced margins; nothing cut off.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Ward''s Distance'' names the height measure (standardized features,
+        comment: '''Ward''s Distance'' names the height measure (z-scored features,
           so unitless).'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Cluster 1 is #009E73, then Imprint positions 2-3; backgrounds #FAF8F1
-          / #1A1A17; data colors identical across themes.'
+        comment: 'Cluster 1 is #009E73, then Imprint positions 2-3 in canonical order;
+          backgrounds #FAF8F1 / #1A1A17; data colors identical across themes.'
     design_excellence:
       score: 10
       max: 20
@@ -104,14 +104,13 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'One above default: the leaf labels themselves carry the cluster
-          color, so the tree stays neutral ink and the grouping reads at the labels;
-          subtitle states data source and linkage.'
+        comment: 'One above default: the leaf labels carry the cluster color so the
+          tree stays in neutral ink; subtitle states features, source and linkage.'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: true
+        passed: false
         comment: 'One above default: labels flush right against the leaf baseline
           (hjust=1 with a reserved negative range), legend centred over the tree in
           an elevated frame.'
@@ -120,7 +119,7 @@ review:
         score: 2
         max: 6
         passed: false
-        comment: 'Default: the cluster coloring is the form the Notes allow; no further
+        comment: 'Default: cluster coloring is the form the Notes allow; no further
           hierarchy chosen.'
     spec_compliance:
       score: 15
@@ -138,16 +137,18 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: C1 crossbars at merge heights, C2 height axis with ticks and label,
+        comment: C1 crossbars at merge heights, C2 ticked height axis with label,
           C3 one labeled leaf per country on a common baseline in tree order, C4 single
-          tree with no extra layers - all met.
+          tree with no extra layers; linkage computed from z-scored features. The
+          data has no missing measurement, so the drop-missing Note has no case to
+          show.
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Merge heights come straight from hc$height; axis 0-8 covers the root
-          at ~8.0.
+        comment: Merge heights straight from hc$height; axis 0-8 covers the root at
+          ~8.05; leaf order from hc$order, no crossings.
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -164,8 +165,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows tight low merges, mid-level groups and a far later root merge
-          - the full range of a hierarchy.
+        comment: 'Tight low merges, mid-level groups and a far later root merge: the
+          full range of a hierarchy.'
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -177,8 +178,9 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 20 items in the 10-50 range; Ward distances 0-8 plausible for 3 standardized
-          features; spec has no Check values.
+        comment: 'Checked: 20 items in the 10-50 range; Ward distances 0-8 plausible
+          for 3 z-scored features; Western/Eastern split and Italy/France/Germany
+          grouping consistent with GDP and population. Spec has no Check values.'
     code_quality:
       score: 10
       max: 10
@@ -206,14 +208,14 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Segment geometry is written out because no installed package turns
-          an hclust into ggplot segments; linkage uses hclust/dist/cutree.
+        comment: Segment geometry written out because no installed package turns an
+          hclust into segments; linkage via hclust/dist/cutree.
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png via ggsave with ragg.
+        comment: Saves plot-{THEME}.png via ggsave with ragg; current API.
     library_mastery:
       score: 4
       max: 10
@@ -230,12 +232,17 @@ review:
         score: 1
         max: 5
         passed: false
-        comment: 'Default: guide_legend(override.aes) square glyph is the only touch
-          beyond baseline and is a small one.'
+        comment: 'Default: guide_legend(override.aes) square glyph is a small touch
+          beyond baseline.'
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-9011b9f6bb
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-9011b9f6bb
   rendered_at: '2026-12-17T02:38:30Z'
+  last_kept:
+    pr: 22776
+    code: no_visible_improvement
+    note: '#22776 was kept because the review saw no visible improvement over the
+      live version.'
 impl_tags:
   dependencies: []
   techniques:
