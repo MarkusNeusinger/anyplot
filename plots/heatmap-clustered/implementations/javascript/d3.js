@@ -7,65 +7,77 @@
 const t = window.ANYPLOT_TOKENS;
 const { width, height } = window.ANYPLOT_SIZE;
 
-// --- Deterministic PRNG (browser has no seeded RNG) -------------------------
-function lcg(seed) {
-  let state = seed % 2147483647;
-  if (state <= 0) state += 2147483646;
-  return function () {
+// Columns: set these to your table's column names
+const GENE = "Gene"; // role: y
+const SAMPLE = "Sample"; // role: x
+const EXPRESSION = "Expression (z-score)"; // role: value
+
+// Data: replace this block with your own long table, one record per gene and sample
+// (gene-expression z-scores; genes fall into 4 co-expression modules)
+const data = (() => {
+  // Fixed-seed LCG: the browser has no seeded RNG
+  let state = 42;
+  const rng = () => {
     state = (state * 16807) % 2147483647;
     return (state - 1) / 2147483646;
   };
-}
-const rng = lcg(42);
-function randomNormal() {
-  const u1 = rng();
-  const u2 = rng();
-  return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
-}
+  const randomNormal = () => Math.sqrt(-2 * Math.log(rng())) * Math.cos(2 * Math.PI * rng());
+  const groups = ["Control", "Low-Dose", "High-Dose"];
+  const replicatesPerGroup = 4;
+  const modules = [
+    { size: 5, effect: [1.8, -1.5, 0.2] },
+    { size: 5, effect: [-1.6, 1.7, 0.3] },
+    { size: 4, effect: [0.1, -1.8, 1.6] },
+    { size: 4, effect: [-1.9, -0.2, 1.8] },
+  ];
+  const records = [];
+  let geneIndex = 1;
+  modules.forEach((mod) => {
+    for (let i = 0; i < mod.size; i++) {
+      const gene = `Gene-${String(geneIndex++).padStart(2, "0")}`;
+      groups.forEach((group, gi) => {
+        for (let r = 1; r <= replicatesPerGroup; r++) {
+          records.push({
+            [GENE]: gene,
+            [SAMPLE]: `${group}-${r}`,
+            [EXPRESSION]: mod.effect[gi] + randomNormal() * 0.4,
+          });
+        }
+      });
+    }
+  });
+  return records;
+})();
 
-// --- Data: gene-expression z-scores across dosage groups --------------------
-// Rows = genes grouped into 4 co-expression modules, columns = dosage-group
-// replicates. Values are already centered on zero, matching the diverging cmap.
-const groups = ["Control", "Low-Dose", "High-Dose"];
-const replicatesPerGroup = 4;
-const columnLabels = [];
-groups.forEach((g) => {
-  for (let r = 1; r <= replicatesPerGroup; r++) columnLabels.push(`${g}-${r}`);
-});
-
-const modules = [
-  { size: 5, effect: [1.8, -1.5, 0.2] },
-  { size: 5, effect: [-1.6, 1.7, 0.3] },
-  { size: 4, effect: [0.1, -1.8, 1.6] },
-  { size: 4, effect: [-1.9, -0.2, 1.8] },
-];
-
-const rowLabels = [];
-const matrix = [];
-let geneIndex = 1;
-modules.forEach((mod) => {
-  for (let i = 0; i < mod.size; i++) {
-    rowLabels.push(`Gene-${String(geneIndex).padStart(2, "0")}`);
-    geneIndex++;
-    const row = [];
-    groups.forEach((_, gi) => {
-      for (let r = 0; r < replicatesPerGroup; r++) {
-        row.push(mod.effect[gi] + randomNormal() * 0.4);
-      }
-    });
-    matrix.push(row);
-  }
-});
+// Plot: reads only data and the constants above
+// --- Pivot the long table into a grid (a missing cell stays null) ---------
+const rowLabels = Array.from(new Set(data.map((d) => d[GENE])));
+const columnLabels = Array.from(new Set(data.map((d) => d[SAMPLE])));
+const cellIndex = d3.index(
+  data,
+  (d) => d[GENE],
+  (d) => d[SAMPLE]
+);
+const matrix = rowLabels.map((g) =>
+  columnLabels.map((s) => cellIndex.get(g)?.get(s)?.[EXPRESSION] ?? null)
+);
 
 function transpose(m) {
   return m[0].map((_, j) => m.map((row) => row[j]));
 }
 
 // --- Hierarchical clustering (UPGMA / average linkage, Euclidean distance) --
+// d3 has no clustering; distances use the values both vectors have, rescaled
+// to the full length, so a missing cell never counts as zero.
 function euclideanDistance(a, b) {
   let sum = 0;
-  for (let i = 0; i < a.length; i++) sum += (a[i] - b[i]) ** 2;
-  return Math.sqrt(sum);
+  let count = 0;
+  for (let i = 0; i < a.length; i++) {
+    if (a[i] == null || b[i] == null) continue;
+    sum += (a[i] - b[i]) ** 2;
+    count++;
+  }
+  return count === 0 ? 0 : Math.sqrt((sum * a.length) / count);
 }
 
 function averageLinkageCluster(vectors) {
@@ -181,8 +193,13 @@ const colLeafScale = d3
 const rowHeightScale = d3.scaleLinear().domain([0, rowMaxHeight]).range([rowDendroWidth, 0]);
 const colHeightScale = d3.scaleLinear().domain([0, colMaxHeight]).range([colDendroHeight, 0]);
 
-const maxAbs = d3.max(matrix.flat().map(Math.abs));
-const colorScale = d3.scaleSequential(d3.interpolateRgbBasis(t.div)).domain([-maxAbs, maxAbs]);
+// Diverging Imprint ramp for fields, its midpoint on zero
+const maxAbs = d3.max(data, (d) => (d[EXPRESSION] == null ? null : Math.abs(d[EXPRESSION])));
+const colorScale = d3
+  .scaleLinear()
+  .domain([-maxAbs, 0, maxAbs])
+  .range(t.divFields.map(([, c]) => c))
+  .clamp(true);
 
 // --- SVG mount ----------------------------------------------------------
 const svg = d3.select("#container").append("svg").attr("width", width).attr("height", height);
@@ -210,7 +227,7 @@ rowDendro
   .attr("x2", (d) => rowHeightScale(d.v2))
   .attr("y2", (d) => rowLeafScale(d.u2))
   .attr("stroke", t.inkSoft)
-  .attr("stroke-width", 1.5)
+  .attr("stroke-width", 2)
   .attr("fill", "none");
 
 // --- Column dendrogram (above the heatmap) -------------------------------
@@ -226,7 +243,7 @@ colDendro
   .attr("x2", (d) => colLeafScale(d.u2))
   .attr("y2", (d) => colHeightScale(d.v2))
   .attr("stroke", t.inkSoft)
-  .attr("stroke-width", 1.5)
+  .attr("stroke-width", 2)
   .attr("fill", "none");
 
 // --- Row labels -----------------------------------------------------------
@@ -263,11 +280,13 @@ colLabelG
   .style("font-size", "13px")
   .text((d) => d);
 
-// --- Heatmap cells ----------------------------------------------------------
+// --- Heatmap cells (a missing value stays an uncolored cell) ----------------
 const heatmapG = svg.append("g").attr("transform", `translate(${heatmapX},${heatmapY})`);
 const cells = [];
 orderedMatrix.forEach((row, i) => {
-  row.forEach((value, j) => cells.push({ i, j, value }));
+  row.forEach((value, j) => {
+    if (value != null) cells.push({ i, j, value });
+  });
 });
 heatmapG
   .selectAll("rect")
@@ -333,4 +352,4 @@ svg
   .attr("text-anchor", "middle")
   .attr("fill", t.inkSoft)
   .style("font-size", "14px")
-  .text("Expression (z-score)");
+  .text(EXPRESSION);
