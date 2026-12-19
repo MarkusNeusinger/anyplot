@@ -78,7 +78,12 @@ const graticule = d3.geoGraticule10();
 
 // --- Scales --------------------------------------------------------------
 const valueExtent = d3.extent(routes, (d) => d.value);
-const arcColor = d3.scaleSequential(d3.interpolateRgbBasis(t.seq)).domain(valueExtent);
+// Imprint marks ramp (lines on the page), positions kept via one domain value per stop
+const arcColor = d3
+  .scaleLinear()
+  .domain(t.seqMarks.map(([p]) => valueExtent[0] + p * (valueExtent[1] - valueExtent[0])))
+  .range(t.seqMarks.map(([, c]) => c))
+  .clamp(true);
 const arcWidth = d3.scaleLinear().domain(valueExtent).range([1.5, 5]);
 const arcOpacity = d3.scaleLinear().domain(valueExtent).range([0.3, 0.6]);
 const nodeRadius = d3
