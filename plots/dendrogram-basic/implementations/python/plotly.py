@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 dendrogram-basic: Basic Dendrogram
 Library: plotly 7.1.0 | Python 3.14.10
 Quality: 87/100 | Updated: 2026-12-03
@@ -37,28 +37,27 @@ colorscale = [
 
 # Column constants
 SAMPLE = "Iris flower sample"  # role: labels
-SEPAL_LENGTH = "Sepal length (cm)"  # role: features
-SEPAL_WIDTH = "Sepal width (cm)"  # role: extra
-PETAL_LENGTH = "Petal length (cm)"  # role: extra
-PETAL_WIDTH = "Petal width (cm)"  # role: extra
+FEATURES = ["Sepal length (cm)", "Sepal width (cm)", "Petal length (cm)", "Petal width (cm)"]  # role: feature_
 
 # Data: replace this block with your own table, for example df = pd.read_csv("samples.csv")
 np.random.seed(42)
 setosa = np.random.randn(5, 4) * np.array([0.25, 0.40, 0.15, 0.12]) + np.array([5.0, 3.4, 1.5, 0.2])
 versicolor = np.random.randn(5, 4) * np.array([0.55, 0.35, 0.50, 0.28]) + np.array([5.9, 2.8, 4.3, 1.3])
 virginica = np.random.randn(5, 4) * np.array([0.50, 0.30, 0.55, 0.32]) + np.array([6.6, 3.0, 5.5, 2.0])
-df = pd.DataFrame(
-    np.vstack([setosa, versicolor, virginica]), columns=[SEPAL_LENGTH, SEPAL_WIDTH, PETAL_LENGTH, PETAL_WIDTH]
-)
+df = pd.DataFrame(np.vstack([setosa, versicolor, virginica]), columns=FEATURES)
 df.insert(0, SAMPLE, [f"{name}-{i}" for name in ("Setosa", "Versicolor", "Virginica") for i in range(1, 6)])
 
 # Plot - Ward linkage dendrogram with Imprint cluster colouring
+# Items with a missing measurement are left out; all features share one unit (cm), so no standardising is needed
+complete = df.dropna(subset=FEATURES)
+features = complete[FEATURES].to_numpy()
 # Colour cut halfway between the third-last and second-last merge, which yields three clusters
-merge_heights = linkage(df.drop(columns=SAMPLE).to_numpy(), method="ward")[:, 2]
-cluster_cut = (merge_heights[-3] + merge_heights[-2]) / 2
+merge_heights = linkage(features, method="ward")[:, 2]
+n_merges = len(merge_heights)
+cluster_cut = (merge_heights[-min(3, n_merges)] + merge_heights[-min(2, n_merges)]) / 2
 fig = ff.create_dendrogram(
-    df.drop(columns=SAMPLE).to_numpy(),
-    labels=df[SAMPLE].tolist(),
+    features,
+    labels=complete[SAMPLE].tolist(),
     colorscale=colorscale,
     linkagefun=lambda x: linkage(x, method="ward"),
     color_threshold=cluster_cut,
