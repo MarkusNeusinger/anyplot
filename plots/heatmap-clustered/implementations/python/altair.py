@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 heatmap-clustered: Clustered Heatmap
-Library: altair 6.3.0 | Python 3.14.10
-Quality: pending | Updated: 2026-11-20
+Library: altair 6.3.0 | Python 3.14.11
+Quality: 83/100 | Updated: 2026-12-19
 """
 
 import os
