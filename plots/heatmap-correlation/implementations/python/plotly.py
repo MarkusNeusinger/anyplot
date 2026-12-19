@@ -1,7 +1,7 @@
 """ anyplot.ai
 heatmap-correlation: Correlation Matrix Heatmap
 Library: plotly 7.1.0 | Python 3.14.11
-Quality: 88/100 | Updated: 2026-12-19
+Quality: 90/100 | Updated: 2026-12-19
 """
 
 import os
@@ -128,7 +128,7 @@ fig = go.Figure(
         ygap=2,
         colorbar={
             "title": {"text": CORRELATION, "font": {"size": 11, "color": INK}},
-            "tickfont": {"size": 9, "color": INK_SOFT},
+            "tickfont": {"size": 10, "color": INK_SOFT},
             "thickness": 15,
             "len": 0.8,
             "tickvals": [-1, -0.5, 0, 0.5, 1],
