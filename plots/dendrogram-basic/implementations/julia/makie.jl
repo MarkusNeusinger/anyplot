@@ -7,6 +7,7 @@ using CairoMakie
 using Colors
 using DataFrames
 using RDatasets
+using Statistics
 
 # Theme tokens
 const THEME       = get(ENV, "ANYPLOT_THEME", "light")
@@ -28,36 +29,26 @@ const IMPRINT_PALETTE = [
 ]
 
 # Columns: set these to your table's column names
-const LABEL        = "Sample"        # role: labels
-const SEPAL_LENGTH = "Sepal length (cm)" # role: features
-const SEPAL_WIDTH  = "Sepal width (cm)"  # role: extra
-const PETAL_LENGTH = "Petal length (cm)" # role: extra
-const PETAL_WIDTH  = "Petal width (cm)" # role: extra
+const LABEL    = "Sample"            # role: labels
+const FEATURES = ["Sepal length (cm)", "Sepal width (cm)", "Petal length (cm)", "Petal width (cm)"] # role: feature_
 
 # Data: replace this block with your own table, for example df = CSV.read("samples.csv", DataFrame)
 iris_data = dataset("datasets", "iris")
 picked = vcat([first(g, 5) for g in groupby(iris_data, :Species)]...)
 species = string.(picked.Species)
 df = DataFrame(
-    LABEL => [uppercasefirst(first(s, 2)) * string(count(==(s), species[1:i])) * "|" * s for (i, s) in enumerate(species)],
-    SEPAL_LENGTH => Float64.(picked.SepalLength),
-    SEPAL_WIDTH => Float64.(picked.SepalWidth),
-    PETAL_LENGTH => Float64.(picked.PetalLength),
-    PETAL_WIDTH => Float64.(picked.PetalWidth),
+    LABEL => [uppercasefirst(first(s, 2)) * string(count(==(s), species[1:i])) for (i, s) in enumerate(species)],
+    [f => Float64.(picked[!, col]) for (f, col) in zip(FEATURES, [:SepalLength, :SepalWidth, :PetalLength, :PetalWidth])]...,
 )
 
 # Plot: reads only df and the constants above
-FEATURES = [SEPAL_LENGTH, SEPAL_WIDTH, PETAL_LENGTH, PETAL_WIDTH]
 rows = dropmissing(df, FEATURES)
-features = Matrix{Float64}(rows[!, FEATURES])
-# A label reads "Se1|setosa": the text before "|" is the tick label, the text after it the cluster group
-label_parts = split.(string.(rows[!, LABEL]), "|")
-leaf_labels = String.(first.(label_parts))
-species_vec = String.(last.(label_parts))
+raw = Matrix{Float64}(rows[!, FEATURES])
+# z-scores, so no single unit dominates the distances
+col_sd = [std(raw[:, j]) for j in axes(raw, 2)]
+features = (raw .- mean(raw; dims = 1)) ./ replace(col_sd, 0.0 => 1.0)'
+leaf_labels = string.(rows[!, LABEL])
 n = size(features, 1)
-
-species_list = unique(species_vec)
-sp_color = Dict(sp => IMPRINT_PALETTE[i] for (i, sp) in enumerate(species_list))
 
 # Pairwise Euclidean distances
 D = [sqrt(sum((features[i, :] .- features[j, :]).^2)) for i in 1:n, j in 1:n]
@@ -113,16 +104,25 @@ for (i, (_, _, h)) in enumerate(merges)
     node_y[n + i] = h
 end
 
-# Node colors: pure-species cluster → species color; mixed → INK_SOFT
-node_colors = fill(INK_SOFT, n + n_merges)
-for i in 1:n
-    node_colors[i] = sp_color[species_vec[i]]
+# Branch colours: clusters below a cut height (no cut line drawn); links above stay neutral
+n_clusters = min(3, n)
+heights = sort([h for (_, _, h) in merges])
+cut = n_clusters < n ? (heights[end - n_clusters + 1] + heights[end - n_clusters + 2]) / 2 : 0.0
+parent = Dict{Int,Int}(c => p for (p, (ca, cb)) in node_children for c in (ca, cb))
+node_group = zeros(Int, n + n_merges)
+for node in (n + n_merges):-1:1
+    if haskey(parent, node) && node_group[parent[node]] > 0
+        node_group[node] = node_group[parent[node]]
+    elseif node_y[node] <= cut
+        node_group[node] = node
+    end
 end
-for (i, _) in enumerate(merges)
-    new_id = n + i
-    sp_set = Set(species_vec[l] for l in members[new_id])
-    length(sp_set) == 1 && (node_colors[new_id] = sp_color[only(sp_set)])
-end
+group_ids = unique(filter(>(0), node_group))
+n_groups = length(group_ids)
+# Number clusters from left to right
+first_pos = Dict(g => minimum(node_x[l] for l in 1:n if node_group[l] == g) for g in group_ids)
+group_rank = Dict(g => r for (r, g) in enumerate(sort(group_ids; by = g -> first_pos[g])))
+node_colors = [g == 0 ? INK_SOFT : IMPRINT_PALETTE[group_rank[g]] for g in node_group]
 
 ordered_labels = [leaf_labels[leaf_order[pos]] for pos in 1:n]
 max_height     = maximum(h for (_, _, h) in merges)
@@ -144,7 +144,7 @@ ax = Axis(
     titlesize          = title_fs,
     titlecolor         = INK,
     xlabel             = LABEL,
-    ylabel             = "Distance (complete linkage)",
+    ylabel             = "Distance (complete linkage, z-scored features)",
     xlabelsize         = 16,
     ylabelsize         = 16,
     xlabelcolor        = INK,
@@ -189,9 +189,9 @@ xlims!(ax, 0.0, Float64(n) + 1.0)
 ylims!(ax, 0.0, max_height * 1.07)
 
 # Legend
-legend_items = [LineElement(color = sp_color[sp], linewidth = 3) for sp in species_list]
+legend_items = [LineElement(color = IMPRINT_PALETTE[r], linewidth = 3) for r in 1:n_groups]
 push!(legend_items, LineElement(color = INK_SOFT, linewidth = 3))
-Legend(fig[1, 2], legend_items, [uppercasefirst.(species_list); "Mixed"];
+Legend(fig[1, 2], legend_items, [["Cluster $r" for r in 1:n_groups]; "Joined above cut"];
     framevisible    = true,
     framecolor      = INK_MUTED,
     backgroundcolor = ELEVATED_BG,
