@@ -2,9 +2,9 @@ library: seaborn
 language: python
 specification_id: heatmap-correlation
 created: '2025-12-26T10:03:13Z'
-updated: '2026-12-19T07:25:36Z'
+updated: '2026-12-19T07:32:55Z'
 generated_by: claude-sonnet
-workflow_run: 50459123135
+workflow_run: 50459791874
 issue: 1948
 language_version: 3.14.11
 library_version: 0.13.2
@@ -12,42 +12,37 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-c
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-correlation/python/seaborn/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 83
+quality_score: 84
 review:
   strengths:
-  - imprint_div fields ramp with the theme's midpoint, centered at 0 and fixed to
-    -1..1, so sign and strength read from color in both themes
+  - imprint_div fields ramp with the theme's page-colored midpoint, centered at 0
+    and fixed to -1..1, so sign and strength read from color in both themes
   - Cell values switch between theme-token light and dark ink by cell luminance, keeping
     every number legible at both ends of the colormap in both renders
   - One sns.heatmap call carries mask, square cells, annotations, fixed colorbar ticks
     and page-colored gutters
-  - Plausible real-estate data with strong, weak, near-zero and negative correlations
-  - Data block holds the 200 observations under a VARIABLES constant and the plot
-    computes df[VARIABLES].corr(), as the Notes ask
+  - plt.tight_layout() fits the square matrix, colorbar and rotated labels to the
+    canvas as the library prompt asks
+  - Plausible real-estate data with strong, weak, near-zero and negative correlations,
+    computed by df[VARIABLES].corr() from 200 observations
   weaknesses:
-  - 'VQ-05 (both): the 9x9 matrix is limited by the width between left=0.2 and right=0.92
-    with the colorbar, so empty bands of about 8 % above the title and 15 % below
-    the rotated x labels remain and the drawing is visibly smaller than the square
-    canvas allows → enlarge the matrix until those bands hold only the title and labels
-    (about +10 % cell size). Likely cause: fig.subplots_adjust(left=0.2, right=0.92,
-    top=0.93, bottom=0.17) with square=True.'
   - 'Suggestion: a bolder weight or outline on the strongest off-diagonal cells (Bedrooms–Bathrooms
     0.84, Distance–Crime 0.81) could give the matrix a focal point.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, 2400x2400 square canvas.
-      Chrome: title 'heatmap-correlation · python · seaborn · anyplot.ai' in dark ink at about 70 % width; y tick labels horizontal, x tick labels rotated 45 deg, both INK_SOFT; colorbar right with ticks -1.0..1.0 and label 'Correlation coefficient'. All readable. Empty bands above the title and below the x labels.
-      Data: lower-triangle 9x9 Pearson matrix with page-colored gutters; red #AE3030 for negatives, blue #4467A3 for positives, page color near zero. Diagonal 1.00 cells in solid blue with light ink, other values in dark ink. Strongest off-diagonal 0.84 (Bedrooms–Bathrooms), most negative -0.33 (Age–Price). No categorical series, so #009E73 does not apply.
+      Chrome: title 'heatmap-correlation · python · seaborn · anyplot.ai' in dark ink at about 70 % of the width; y tick labels horizontal, x tick labels rotated 45 deg, both INK_SOFT; colorbar on the right with ticks -1.0..1.0 and the label 'Correlation coefficient'. All readable, nothing clipped. The matrix spans about two thirds of the width; margins hold the title and the rotated labels.
+      Data: lower-triangle 9x9 Pearson matrix with page-colored gutters; red #AE3030 for negatives, blue #4467A3 for positives, page color near zero. Diagonal 1.00 cells solid blue with light ink, other values dark ink. Strongest off-diagonal 0.84 (Bedrooms–Bathrooms), most negative -0.33 (Age–Price). No categorical series, so #009E73 does not apply.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
       Chrome: title and colorbar label in light ink, ticks in light INK_SOFT; no dark-on-dark text.
-      Data: same matrix and pole colors; the midpoint uses the dark page stop so near-zero cells read dark and all values switch to light ink.
+      Data: same matrix and pole colors; the midpoint uses the dark page stop, so near-zero cells read dark and all values switch to light ink.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -80,12 +75,12 @@ review:
           printed value
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: Square cells keep the matrix width-bound; empty bands of roughly
-          8 % above the title and 15 % below the rotated labels leave the drawing
-          visibly smaller than the square allows (defect line)
+        passed: true
+        comment: plt.tight_layout() fits the square-cell matrix, colorbar, title and
+          rotated labels to the 2400x2400 canvas; the matrix spans about two thirds
+          of the width, remaining margins hold only the title and labels
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -108,16 +103,16 @@ review:
         name: Aesthetic Sophistication
         score: 4
         max: 8
-        passed: false
+        passed: true
         comment: The style-guide baseline (theme tokens, ink hierarchy, explicit sizes),
           nothing beyond it
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: false
-        comment: Page-colored cell gutters (linewidths/linecolor) and tick marks removed
-          (length=0) give the matrix a clean tiled look
+        passed: true
+        comment: Page-colored cell gutters (linewidths/linecolor=PAGE_BG) and removed
+          tick marks (length=0) give the matrix a tiled look chosen for this chart
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -140,16 +135,17 @@ review:
         max: 4
         passed: true
         comment: Diverging map centered at 0, 2-decimal values, same names in the
-          same order on both axes (C1), upper triangle masked, fixed -1..1 colorbar
-          (C3), ink switches with cell darkness (C4), mixed values (C5), Pearson computed
-          from the observation columns as the Notes ask
+          same order on both axes with rotated x names (C1), upper triangle masked,
+          fixed -1..1 colorbar with visible midpoint (C3), ink switches with cell
+          darkness (C4), mixed values (C5), Pearson computed from the observation
+          columns
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
         comment: Pearson matrix mapped cell for cell, colorbar fixed to -1..1 with
-          readable ticks
+          readable ticks at 0.5 steps
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -191,7 +187,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat script, no functions
+        comment: Flat script Imports -> Data -> Plot -> Save, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -209,7 +205,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity; .corr() and sns.heatmap do the computation;
+        comment: Appropriate complexity; df.corr() and sns.heatmap do the computation;
           the ink loop exists to use theme tokens instead of seaborn's black/white
       - id: CQ-05
         name: Output & API
@@ -225,9 +221,9 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: false
+        passed: true
         comment: One sns.heatmap call carries mask, center, vmin/vmax, square, annot/fmt,
-          cbar_kws and annot_kws
+          linewidths/linecolor, cbar_kws and annot_kws; colorbar styled through ax.collections[0].colorbar
       - id: LM-02
         name: Distinctive Features
         score: 1
@@ -237,7 +233,7 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-b9b18037ad
-  rendered_at: '2026-12-19T07:22:23Z'
+  rendered_at: '2026-12-19T07:29:43Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -246,7 +242,9 @@ impl_tags:
   - custom-colormap
   patterns:
   - data-generation
+  - explicit-figure
   dataprep:
   - correlation-matrix
   styling:
+  - publication-ready
   - minimal-chrome
