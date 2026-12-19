@@ -1,7 +1,7 @@
 // anyplot.ai
 // dendrogram-basic: Basic Dendrogram
 // Library: chartjs 4.6.1 | JavaScript 22.23.5
-// Quality: 84/100 | Updated: 2026-12-16
+// Quality: pending | Updated: 2026-12-16
 
 //# anyplot-orientation: landscape
 
