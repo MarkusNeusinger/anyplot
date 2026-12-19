@@ -2,9 +2,9 @@ library: d3
 language: javascript
 specification_id: heatmap-correlation
 created: '2026-08-18T17:09:14Z'
-updated: '2026-12-18T02:38:58Z'
+updated: '2026-12-19T07:59:13Z'
 generated_by: claude-sonnet
-workflow_run: 50210163583
+workflow_run: 50462117026
 issue: 1948
 language_version: 22.24.0
 library_version: 7.9.2
@@ -17,34 +17,34 @@ review:
   strengths:
   - Uses the theme's imprint_div fields stops (t.divFields) in a d3.scaleLinear with
     domain [-1, 0, 1] and clamp, so near-zero cells fade to the page color in both
-    themes and the colorbar's midpoint sits at r = 0
+    themes and the colorbar midpoint sits at r = 0
   - Cell annotations switch between near-white and near-black from the fill's relative
-    luminance (d3.rgb), so the 1.00 diagonal, the strong cells and the near-zero cells
+    luminance (d3.rgb), so the 1.00 diagonal, the mid-strength and the near-zero cells
     all read in both renders
-  - Lower triangle masked with the variable names on both axes; long column names
-    rotated -40° and fully visible
-  - Colorbar fixed to -1..1 with ticks at -1/-0.5/0/0.5/1, built as an SVG linearGradient
-    sampled from the same scale and labelled with d3.axisRight
-  - Two latent factors (power, aerobic fitness) drive a plausible mix of strong positive,
-    negative and near-zero correlations; seeded LCG keeps it deterministic
-  - 'Idiomatic D3: records with role constants, selection.data().join() for cells
-    and labels, scales feeding both the matrix and the legend'
+  - Lower triangle masked with the same variable names in the same order on both axes;
+    long column names rotated -40° and fully visible
+  - Colorbar fixed to -1..1 with ticks at -1/-0.5/0/0.5/1, an SVG linearGradient sampled
+    from the same scale and labelled with d3.axisRight
+  - Two latent factors (power, aerobic fitness) produce a plausible mix of strong
+    positive, negative and near-zero correlations; seeded LCG keeps it deterministic
+  - Data block holds one record per athlete with one column per metric, and the plot
+    computes the Pearson matrix pairwise from those observations
   weaknesses:
-  - 'Suggestion: the mean helper in the Pearson block could be d3.mean(a) instead
-    of the reduce.'
+  - 'Suggestion: the empty band below the rotated column names could go to a slightly
+    larger matrix by trimming the bottom margin.'
   - 'Suggestion: the colorbar''s axis domain line and tick marks could be dropped
     to leave only the tick text beside the gradient.'
   image_description: |-
     Light render (plot-light.png):
       Background: Warm off-white consistent with #FAF8F1, not pure white.
-      Chrome: Title "heatmap-correlation · javascript · d3 · anyplot.ai" in bold dark ink, centred at the top. Row labels in soft dark grey left of the matrix; column labels rotated -40° below it, fully visible. Colorbar on the right labelled "r", ticks 1.0 / 0.5 / 0.0 / -0.5 / -1.0 in dark grey.
-      Data: 8×8 lower-triangle correlation matrix (Sprint Speed … Strength Index), square cells separated by page-colored gaps. Diagonal 1.00 cells in Imprint blue #4467A3 with near-white text; positive cells (0.60–0.64) light blue, negative cells (-0.53 … -0.31) muted red, near-zero cells (-0.02, 0.02, 0.04) fade almost to the page color. Values shown to 2 decimals; text near-black on light fills, near-white on the saturated blue diagonal.
+      Chrome: Title "heatmap-correlation · javascript · d3 · anyplot.ai" in bold dark ink centred at the top; row names in soft dark grey left of the matrix; column names rotated -40° below it, fully visible; colorbar on the right titled "r" with ticks 1.0/0.5/0.0/−0.5/−1.0 in dark grey. All readable.
+      Data: 8×8 lower-triangle matrix (Sprint Speed … Strength Index), square cells with page-colored gaps. Diagonal 1.00 cells in Imprint blue with near-white text; positive cells (0.55–0.64) light blue, negative cells (−0.53 … −0.31) muted red, near-zero cells (−0.02, 0.02, 0.04) almost page color with near-black text. Categorical palette not used (continuous imprint_div fields ramp).
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: Warm near-black consistent with #1A1A17, not pure black.
-      Chrome: Same title in light ink, row/column labels and colorbar ticks in light grey, all clearly readable; no dark-on-dark text.
-      Data: Same matrix with the dark theme's imprint_div fields stops: diagonal blue identical, mid-strength cells in deep blue/deep red, near-zero cells close to the dark page color. All cell values in near-white text, readable on every fill. Colorbar runs red → dark midpoint → blue.
+      Chrome: Same title in light ink, row/column names and colorbar ticks in light grey; no dark-on-dark text.
+      Data: Same matrix with the dark theme's imprint_div fields stops: diagonal blue identical, mid-strength cells deep blue / deep red, near-zero cells close to the dark page color; all cell values in near-white text, readable on every fill. Colorbar runs red → dark midpoint → blue.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -56,47 +56,48 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit sizes (22/18/16 px); cell text switches with fill darkness
-          and reads on every cell in both themes
+        comment: Explicit px sizes (22 title, 22 cell values, 18 axis names, 16 colorbar);
+          every label readable in both themes, cell text switches with fill darkness
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Rotated column labels, row labels, annotations and colorbar all clear
+        comment: Rotated column names, row names, cell values and colorbar all clear
+          of each other
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Large square cells for 8 variables; colorbar gradient clear in both
-          themes
+        comment: Large square cells for 8 variables separated by page-colored gaps;
+          colorbar gradient visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Red-blue diverging scale, no red-green reliance
+        comment: Blue-red diverging ramp, no red-green signal; values printed in every
+          cell
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Matrix and colorbar fill the square canvas with balanced margins;
-          nothing cut off
+        comment: Matrix and colorbar fill the square canvas; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Variable names self-descriptive; colorbar labelled r
+        comment: Variable names readable as text; colorbar titled r
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: imprint_div with the theme's fields stops (t.divFields), page-colored
-          midpoint at 0; theme-correct chrome
+        comment: 'imprint_div with the theme''s fields stops (t.divFields), page-colored
+          midpoint at 0; #FAF8F1 / #1A1A17 backgrounds'
     design_excellence:
       score: 9
       max: 20
@@ -105,22 +106,22 @@ review:
         name: Aesthetic Sophistication
         score: 4
         max: 8
-        passed: true
-        comment: Clean style-guide baseline; nothing distinctive beyond it
+        passed: false
+        comment: The style-guide baseline, nothing beyond it
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: true
-        comment: Page-colored gaps between cells give the matrix a tiled rhythm; luminance-switched
-          annotation color
+        passed: false
+        comment: Page-colored 2 px gaps tile the matrix into distinct cells and the
+          colorbar shares the matrix height and top edge
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Data displayed; the triangle mask is permitted by the spec, no hierarchy
-          chosen beyond it
+        comment: Data displayed; the masked triangle is permitted by the spec, no
+          hierarchy chosen beyond it
     spec_compliance:
       score: 15
       max: 15
@@ -136,15 +137,15 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Diverging map centred at 0, 2-decimal annotations, names on both
-          axes, fixed -1..1 colorbar, text switching with cell darkness (C1, C3, C4,
-          C5 met)
+        comment: Pearson computed from observations, diverging map centred at 0, 2-decimal
+          annotations, names on both axes, fixed -1..1 colorbar, text switching with
+          cell darkness (C1, C3, C4, C5)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Cells at their row/column pairs; colorbar ticks readable
+        comment: Each cell at its row/column pair; colorbar ticks at -1/-0.5/0/0.5/1
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -160,20 +161,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Strong positive (0.64), negative (-0.53) and near-zero pairs
+        comment: Strong positive (0.64), moderate negative (-0.53), weak and near-zero
+          pairs (-0.02, 0.02)
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral athletic testing battery
+        comment: Neutral athletic testing battery for 200 athletes
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Values in [-1, 1], diagonal 1.00, signs plausible (Body Fat % vs
-          VO2 Max negative); no Check values in the spec
+        comment: Values in [-1, 1], diagonal 1.00, signs plausible (VO2 Max vs Resting
+          HR -0.53); the spec has no Check values
     code_quality:
       score: 10
       max: 10
@@ -183,8 +185,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Role constants, one Data block IIFE ending in records, linear plot
-          code; short helpers only
+        comment: Role constants, one Data block IIFE ending in records, top-level
+          plot code; short helpers only
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -202,13 +204,14 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate; d3 has no correlation call
+        comment: d3 has no correlation call; the written-out Pearson uses d3.mean
+          for the means
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'Renders into #container per the mount-node contract'
+        comment: 'Renders into #container per the mount-node contract, D3 7 API'
     library_mastery:
       score: 6
       max: 10
@@ -217,28 +220,32 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: Records read by role constants, selection.join(), scaleLinear piecewise
-          domain with clamp, d3.rgb for luminance, axisRight for the legend
+        passed: false
+        comment: selection.data().join() for cells and labels, a piecewise scaleLinear
+          with clamp feeding both matrix and legend, d3.rgb for luminance, d3.axisRight
+          for the colorbar
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: SVG linearGradient colorbar sampled from the D3 scale
+        comment: SVG linearGradient in defs whose stops are sampled from the same
+          D3 scale, so the colorbar is the matrix's own color function
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-1833aa32d7
-  rendered_at: '2026-12-18T02:35:51Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-1833aa32d7
+  rendered_at: '2026-12-19T07:56:03Z'
 impl_tags:
   dependencies: []
   techniques:
   - colorbar
   - annotations
   - custom-legend
+  - html-export
   patterns:
   - data-generation
+  - iteration-over-groups
   dataprep:
   - correlation-matrix
   styling:
-  - custom-colormap
+  - publication-ready
