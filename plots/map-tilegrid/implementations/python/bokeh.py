@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 map-tilegrid: Tile Grid Map for Equal-Area Geographic Comparison
-Library: bokeh 3.10.0 | Python 3.13.15
-Quality: pending | Created: 2026-08-24
+Library: bokeh 3.10.2 | Python 3.14.11
+Quality: 87/100 | Updated: 2026-12-19
 """
 
 import os
