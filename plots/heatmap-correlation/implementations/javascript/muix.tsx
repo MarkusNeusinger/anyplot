@@ -5,10 +5,7 @@
 //# anyplot-orientation: square
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
-import { ChartsContainer } from "@mui/x-charts/ChartsContainer";
-import { ChartsXAxis } from "@mui/x-charts/ChartsXAxis";
-import { ChartsYAxis } from "@mui/x-charts/ChartsYAxis";
-import { useDrawingArea, useXScale, useYScale, useZColorScale } from "@mui/x-charts/hooks";
+import { BarChart, BarLabel } from "@mui/x-charts/BarChart";
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -21,7 +18,20 @@ const TITLE_H = 92;
 const Y_AXIS_W = 130;
 const X_AXIS_H = 48;
 const COLORBAR_AREA_W = 150;
-const DIV_RGB = t.div.map((hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)));
+const CELL_FONT = 24;
+const BAR_W = 22;
+const BAR_PAD = 12;
+// Imprint diverging stops of the theme (red at -1, the page colour at 0, blue at +1) as [position, hex]
+const channel = (hex: string, k: number) => parseInt(hex.slice(1 + 2 * k, 3 + 2 * k), 16);
+const rampAt = (stops: [number, string][], x: number) => {
+  const i = Math.max(1, stops.findIndex(([p]) => p >= x));
+  const [[p0, c0], [p1, c1]] = [stops[i - 1], stops[i]];
+  const f = (x - p0) / (p1 - p0);
+  return "#" + [0, 1, 2].map((k) => Math.round(channel(c0, k) + (channel(c1, k) - channel(c0, k)) * f).toString(16).padStart(2, "0")).join("");
+};
+const fillOf = (r: number) => rampAt(t.divFields, (r - R_MIN) / (R_MAX - R_MIN));
+const inkOn = (fill: string) =>
+  (0.2126 * channel(fill, 0) + 0.7152 * channel(fill, 1) + 0.0722 * channel(fill, 2)) / 255 > 0.5 ? "#1A1A17" : "#FAF8F1";
 
 const CORRELATION = "Correlation (Pearson r)";
 
@@ -71,146 +81,118 @@ const pearson = (a: string, b: string) => {
   return sxy / Math.sqrt(sxx * syy);
 };
 
-// The matrix is symmetric: show the diagonal and the lower triangle, mask the mirrored upper triangle
-const cells = variables.flatMap((row, i) =>
-  variables.slice(0, i + 1).map((col) => ({ key: `${row}|${col}`, row, col, r: pearson(row, col) })),
-);
-const offDiagonal = cells.filter((c) => c.row !== c.col && Number.isFinite(c.r));
+const matrix = variables.map((row) => variables.map((col) => pearson(row, col)));
+
+// Each matrix column is one stacked series of unit-width bars; the lower-triangle cell (row i, column j <= i) sits at
+// stack position j, and the masked upper cells are null, so they add nothing to the stack.
+const series = variables.map((col, j) => ({
+  id: col,
+  label: col,
+  stack: "matrix",
+  data: variables.map((_, i) => (j <= i && Number.isFinite(matrix[i][j]) ? 1 : null)),
+  colorGetter: ({ dataIndex }: { dataIndex: number }) => fillOf(matrix[dataIndex][j]),
+  barLabel: ({ dataIndex }: { dataIndex: number }) => matrix[dataIndex][j].toFixed(2),
+  barLabelPlacement: "center" as const,
+}));
+const offDiagonal = variables.flatMap((row, i) => variables.slice(0, i).map((col, j) => ({ row, col, r: matrix[i][j] })));
 const strongest = offDiagonal.reduce((best, c) => (Math.abs(c.r) > Math.abs(best.r) ? c : best), offDiagonal[0]);
 const subtitle = `${variables.length} variables, ${data.length} observations · lower triangle shown (the upper one mirrors it) · strongest pair: ${strongest.row} – ${strongest.col}, r = ${strongest.r.toFixed(2)}`;
 
-function CorrelationLayer() {
-  const xScale = useXScale() as unknown as ((v: string) => number) & { bandwidth: () => number };
-  const yScale = useYScale() as unknown as ((v: string) => number) & { bandwidth: () => number };
-  const colorScale = useZColorScale() as unknown as (v: number) => string;
-  const { left, top, width, height } = useDrawingArea();
-  const cellW = xScale.bandwidth();
-  const cellH = yScale.bandwidth();
-  const barX = left + width + 36;
-  const barW = 22;
-  return (
-    <g>
-      <defs>
-        <linearGradient id="correlation-colorbar" x1="0" y1="1" x2="0" y2="0">
-          <stop offset="0%" stopColor={t.div[0]} />
-          <stop offset="50%" stopColor={t.div[1]} />
-          <stop offset="100%" stopColor={t.div[2]} />
-        </linearGradient>
-      </defs>
-      {cells
-        .filter((c) => Number.isFinite(c.r))
-        .map((c) => {
-          const fill = colorScale(c.r);
-          const [r, g, b] = (fill.match(/\d+/g) ?? []).map(Number);
-          const luminance = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
-          return (
-            <g key={c.key}>
-              <rect x={xScale(c.col)} y={yScale(c.row)} width={cellW} height={cellH} fill={fill} stroke={t.grid} strokeWidth={1} />
-              <text
-                x={xScale(c.col) + cellW / 2}
-                y={yScale(c.row) + cellH / 2}
-                textAnchor="middle"
-                dominantBaseline="central"
-                fontSize={24}
-                fontWeight={600}
-                fill={luminance > 0.5 ? "#1A1A17" : "#FAF8F1"}
-              >
-                {c.r.toFixed(2)}
-              </text>
-            </g>
-          );
-        })}
-      <rect x={barX} y={top} width={barW} height={height} fill="url(#correlation-colorbar)" stroke={t.inkSoft} strokeWidth={1} />
-      {COLORBAR_TICKS.map((tick) => {
-        const ty = top + height * (1 - (tick - R_MIN) / (R_MAX - R_MIN));
-        return (
-          <g key={tick}>
-            <line x1={barX + barW} x2={barX + barW + 6} y1={ty} y2={ty} stroke={t.inkSoft} strokeWidth={1} />
-            <text x={barX + barW + 10} y={ty} fontSize={14} fill={t.inkSoft} dominantBaseline="central">
-              {tick.toFixed(1)}
-            </text>
-          </g>
-        );
-      })}
-      <text
-        x={barX + barW + 66}
-        y={top + height / 2}
-        fontSize={16}
-        fill={t.ink}
-        textAnchor="middle"
-        transform={`rotate(-90, ${barX + barW + 66}, ${top + height / 2})`}
-      >
-        {CORRELATION}
-      </text>
-    </g>
-  );
+// Cell values in dark or light ink, whichever reads on the cell's own fill
+function CellLabel(props: React.ComponentProps<typeof BarLabel>) {
+  return <BarLabel {...props} style={{ fontSize: CELL_FONT, fontWeight: 600, fill: inkOn(props.color) }} />;
 }
 
 export default function Chart() {
   const { width, height } = window.ANYPLOT_SIZE;
-  const chartH = height - TITLE_H;
-  // Square cells: the matrix is a square of the smaller available side, centred vertically
-  const availW = width - 16 - Y_AXIS_W - COLORBAR_AREA_W;
-  const availH = chartH - 32 - X_AXIS_H;
-  const side = Math.min(availW, availH);
+  // Square cells: the matrix is a square of the smaller available side
+  const side = Math.min(width - 16 - Y_AXIS_W - COLORBAR_AREA_W, height - TITLE_H - 32 - X_AXIS_H);
+  const n = variables.length;
+  const stops = t.divFields.map(([p, c]: [number, string]) => `${c} ${(p * 100).toFixed(1)}%`).join(", ");
   return (
     <Box sx={{ width, height, display: "flex", flexDirection: "column" }}>
       <Box sx={{ height: TITLE_H, pt: "20px", px: "24px", textAlign: "center", boxSizing: "border-box" }}>
         <Typography sx={{ fontSize: 22, fontWeight: 600, color: t.ink, lineHeight: 1.2 }}>{TITLE}</Typography>
         <Typography sx={{ fontSize: 15, color: t.inkSoft, mt: "6px" }}>{subtitle}</Typography>
       </Box>
-      <ChartsContainer
-        width={width}
-        height={chartH}
-        series={[]}
-        skipAnimation
-        margin={{
-          top: 16 + (availH - side) / 2,
-          bottom: 16 + (availH - side) / 2,
-          left: 16,
-          right: COLORBAR_AREA_W + availW - side,
-        }}
-        xAxis={[
-          {
-            scaleType: "band",
-            data: variables,
-            height: X_AXIS_H,
-            categoryGapRatio: 0.04,
-            disableLine: true,
-            disableTicks: true,
-            tickLabelStyle: { fontSize: 16, fill: t.inkSoft },
-          },
-        ]}
-        yAxis={[
-          {
-            scaleType: "band",
-            data: variables,
-            width: Y_AXIS_W,
-            categoryGapRatio: 0.04,
-            disableLine: true,
-            disableTicks: true,
-            tickLabelStyle: { fontSize: 16, fill: t.inkSoft },
-          },
-        ]}
-        zAxis={[
-          {
-            colorMap: {
-              type: "continuous",
-              min: R_MIN,
-              max: R_MAX,
-              // Three-stop Imprint diverging ramp: red at −1, the page colour at 0, blue at +1
-              color: (f: number) => {
-                const [from, to, share] = f < 0.5 ? [DIV_RGB[0], DIV_RGB[1], f * 2] : [DIV_RGB[1], DIV_RGB[2], f * 2 - 1];
-                return `rgb(${from.map((c: number, i: number) => Math.round(c + (to[i] - c) * share)).join(", ")})`;
-              },
+      <Box sx={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center" }}>
+        <BarChart
+          layout="horizontal"
+          width={Y_AXIS_W + side}
+          height={side + X_AXIS_H}
+          margin={0}
+          series={series}
+          hideLegend
+          skipAnimation
+          slots={{ barLabel: CellLabel }}
+          sx={{ "& .MuiBarChart-element": { stroke: t.grid, strokeWidth: 1 } }}
+          yAxis={[
+            {
+              scaleType: "band",
+              data: variables,
+              width: Y_AXIS_W,
+              categoryGapRatio: 0.04,
+              disableLine: true,
+              disableTicks: true,
+              tickLabelStyle: { fontSize: 16, fill: t.inkSoft },
             },
-          },
-        ]}
-      >
-        <CorrelationLayer />
-        <ChartsXAxis />
-        <ChartsYAxis />
-      </ChartsContainer>
+          ]}
+          xAxis={[
+            {
+              min: 0,
+              max: n,
+              height: X_AXIS_H,
+              tickInterval: variables.map((_, k) => k + 0.5),
+              valueFormatter: (v: number) => variables[Math.floor(v)],
+              disableLine: true,
+              disableTicks: true,
+              tickLabelStyle: { fontSize: 16, fill: t.inkSoft },
+            },
+          ]}
+        />
+        <Box sx={{ position: "relative", width: COLORBAR_AREA_W, height: side + X_AXIS_H, pl: `${BAR_PAD}px`, boxSizing: "border-box" }}>
+          <Box
+            sx={{
+              position: "absolute",
+              left: BAR_PAD + 24,
+              top: 0,
+              width: BAR_W,
+              height: side,
+              background: `linear-gradient(to top, ${stops})`,
+              border: `1px solid ${t.inkSoft}`,
+              boxSizing: "border-box",
+            }}
+          />
+          {COLORBAR_TICKS.map((tick) => (
+            <Typography
+              key={tick}
+              sx={{
+                position: "absolute",
+                left: BAR_PAD + 24 + BAR_W + 8,
+                top: side * (1 - (tick - R_MIN) / (R_MAX - R_MIN)),
+                transform: "translateY(-50%)",
+                fontSize: 14,
+                color: t.inkSoft,
+              }}
+            >
+              {tick.toFixed(1)}
+            </Typography>
+          ))}
+          <Typography
+            sx={{
+              position: "absolute",
+              left: BAR_PAD + 24 + BAR_W + 62,
+              top: side / 2,
+              transform: "translate(-50%, -50%) rotate(-90deg)",
+              whiteSpace: "nowrap",
+              fontSize: 16,
+              color: t.ink,
+            }}
+          >
+            {CORRELATION}
+          </Typography>
+        </Box>
+      </Box>
     </Box>
   );
 }
