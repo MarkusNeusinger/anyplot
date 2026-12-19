@@ -2,9 +2,9 @@ library: plotly
 language: python
 specification_id: heatmap-correlation
 created: '2025-12-26T10:03:27Z'
-updated: '2026-12-19T07:29:26Z'
+updated: '2026-12-19T07:36:45Z'
 generated_by: claude-sonnet
-workflow_run: 50459411449
+workflow_run: 50460138101
 issue: 1948
 language_version: 3.14.11
 library_version: 7.1.0
@@ -12,7 +12,7 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-c
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-correlation/python/plotly/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-correlation/python/plotly/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-correlation/python/plotly/plot-dark.html
-quality_score: 88
+quality_score: 90
 review:
   strengths:
   - Imprint diverging fields ramp with the theme's page-colored midpoint, centered
@@ -27,19 +27,16 @@ review:
     pair, r to 3 decimals and strength/direction, with hoverongaps=False on masked
     cells'
   weaknesses:
-  - 'VQ-01 (both): the colorbar tick labels (1, 0.5, 0, -0.5, -1) are set at 9 px,
-    below the style guide''s 10 px tick reference, and read small beside the 10 px
-    axis tick labels → 10 px (+1 px). Likely cause: colorbar tickfont size=9.'
   - 'Suggestion: Cholesterol/BMI prints 0.70 but is not outlined (its r sits just
     under the 0.7 cut), so the rounded label and the emphasis disagree; compare the
     rounded value or pick a cut away from a shown value.'
-  - 'Suggestion: the band between the title and the first matrix row (about 180 px
+  - 'Suggestion: the band between the title and the first matrix row (about 160 px
     in the 1932 px view) is empty; a slightly smaller top margin would let the matrix
     grow.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: title 'heatmap-correlation · python · plotly · anyplot.ai' centered in dark ink; axis titles 'Health Metrics' on both axes; tick labels Heart Rate ... Resting O2 in INK_SOFT, x rotated 45 degrees and not truncated; colorbar 'Pearson r' with ticks -1, -0.5, 0, 0.5, 1 on the right (slightly small); note 'Outlined cell: |r| ≥ 0.7' top right in INK_SOFT. All readable.
+      Chrome: title 'heatmap-correlation · python · plotly · anyplot.ai' centered in dark ink; axis titles 'Health Metrics' on both axes; tick labels Heart Rate ... Resting O2 in INK_SOFT, x rotated 45 degrees and not truncated; colorbar 'Pearson r' with ticks -1, -0.5, 0, 0.5, 1 on the right, tick labels at the same size as the axis ticks; note 'Outlined cell: |r| ≥ 0.7' top right in INK_SOFT. All readable.
       Data: lower-triangular 8x8 matrix of square cells, upper triangle masked; diagonal 1.00 in blue #4467A3; positives in blue (0.83, 0.70, 0.65, 0.55, 0.48, 0.47), negatives in matte red (-0.87, -0.56, -0.53, -0.47, -0.46, -0.34), near-zero cells close to the page color; 2 px page-colored gaps; dark ink outlines on 0.83 (BP/HR) and -0.87 (Stress/Sleep). Values dark on light cells, off-white on saturated cells. No categorical series (continuous imprint_div fields ramp).
       Legibility verdict: PASS
 
@@ -50,17 +47,17 @@ review:
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
-        passed: false
-        comment: Sizes set explicitly and readable in both themes, cell ink switches
-          with fill; colorbar tick labels at 9 px sit below the 10 px tick reference
-          and read small (defect line)
+        passed: true
+        comment: Every size set explicitly (title 18, axis titles 13, ticks and colorbar
+          ticks 10, cell values 11, note 11); all text readable in both themes; cell
+          ink switches with the fill
       - id: VQ-02
         name: No Overlap
         score: 6
@@ -73,8 +70,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 8x8 cells large with visible 2 px page-colored gaps; strong-pair
-          outlines and colorbar visible in both themes
+        comment: 8x8 cells large with 2 px page-colored gaps; strong-pair outlines
+          and colorbar visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -95,14 +92,14 @@ review:
         max: 2
         passed: true
         comment: Axis titles 'Health Metrics' and colorbar title 'Pearson r' are reader
-          text
+          text; r is unitless
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'imprint_div with the fields midpoint per theme (#FAF8F1 / #1A1A17),
-          poles #AE3030 / #4467A3; backgrounds theme-correct'
+        comment: 'imprint_div fields ramp: poles #AE3030 / #4467A3 with the page-colored
+          midpoint per theme (#FAF8F1 / #1A1A17); backgrounds and chrome theme-correct'
     design_excellence:
       score: 13
       max: 20
@@ -112,8 +109,9 @@ review:
         score: 5
         max: 8
         passed: false
-        comment: 'Beyond baseline: two-level ink hierarchy (INK titles, INK_SOFT ticks/notes)
-          and a page-colored cell tiling that gives the matrix a quiet, typeset look'
+        comment: 'Beyond baseline: two-level ink hierarchy (INK titles, INK_SOFT ticks
+          and note) and a page-colored cell tiling that gives the matrix a quiet,
+          typeset look'
       - id: DE-02
         name: Visual Refinement
         score: 4
@@ -126,8 +124,8 @@ review:
         score: 4
         max: 6
         passed: false
-        comment: Ink outlines on |r| >= 0.7 pairs give the matrix a focal point the
-          Notes do not prescribe
+        comment: Ink outlines on |r| >= 0.7 pairs, explained by a note, give the matrix
+          a focal point the Notes do not prescribe
     spec_compliance:
       score: 15
       max: 15
@@ -160,7 +158,7 @@ review:
         max: 3
         passed: true
         comment: 'Title in the mandated format, colorbar titled ''Pearson r'', strong-pair
-          outline explained by the note ''Outlined cell: |r| ≥ 0.7'''
+          outline explained by the note ''Outlined cell: |r| >= 0.7'''
     data_quality:
       score: 15
       max: 15
@@ -171,7 +169,7 @@ review:
         max: 6
         passed: true
         comment: Strong positive (0.83, 0.70), strong negative (-0.87), moderate values
-          of both signs and near-zero pairs plus the identity diagonal
+          of both signs, near-zero pairs and the identity diagonal
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -183,9 +181,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Values in -1..1; the simulated relationships (BP~HR, Sleep~-Stress,
-          Exercise~-HR/-Stress, O2~Sleep) appear with plausible strengths; spec has
-          no Check values
+        comment: Values in -1..1; simulated relationships (BP~HR, Sleep~-Stress, Exercise~-HR/-Stress,
+          O2~Sleep) appear with plausible strengths; spec has no Check values
     code_quality:
       score: 10
       max: 10
@@ -223,7 +220,7 @@ review:
         passed: true
         comment: write_image plot-{THEME}.png at 600x600 scale 4 and write_html plot-{THEME}.html
     library_mastery:
-      score: 6
+      score: 7
       max: 10
       items:
       - id: LM-01
@@ -232,19 +229,19 @@ review:
         max: 5
         passed: false
         comment: Idiomatic go.Heatmap with zmin/zmax, xgap/ygap, configured colorbar,
-          tickvals/ticktext, reversed y autorange, plotly.colors.sample_colorscale
+          tickvals/ticktext, scaleanchor square cells, reversed y autorange, plotly.colors.sample_colorscale
           for the cell ink
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 3
         max: 5
         passed: false
-        comment: Plotly-specific hovertemplate with customdata (pair, r to 3 decimals,
-          strength/direction) and hoverongaps=False on the masked triangle
+        comment: Plotly hovertemplate with customdata (pair, r to 3 decimals, strength/direction)
+          and hoverongaps=False on the masked triangle in the HTML output
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-a25892e7d1
-  rendered_at: '2026-12-19T07:25:37Z'
+  rendered_at: '2026-12-19T07:33:37Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -255,8 +252,11 @@ impl_tags:
   - html-export
   patterns:
   - data-generation
+  - matrix-construction
   dataprep:
   - correlation-matrix
   styling:
+  - publication-ready
   - custom-colormap
+  - minimal-chrome
   - edge-highlighting
