@@ -5,7 +5,6 @@
 
 using CairoMakie
 using Colors
-using ColorSchemes
 using DataFrames
 using Random
 
@@ -119,6 +118,9 @@ function cluster_rows(M::Matrix{Float64})
         filled[i, isnan.(M[i, :])] .= isempty(present) ? 0.0 : sum(present) / length(present)
     end
     ma, mb, mh = ward_linkage(pairwise_sqdist(filled))
+    # Lance-Williams heights are squared distances; drawing their square root
+    # spreads the low merges so their heights can be told apart.
+    mh = sqrt.(mh)
     order = Int[]
     xpos = Dict{Int,Float64}()
     collect_leaves!(order, xpos, ma, mb, n, 2n - 1)
@@ -141,7 +143,12 @@ n_genes = 16
 n_samples = 12
 conditions = repeat(["Ctrl", "TreatA", "TreatB"], inner = 4)
 sample_names = [conditions[i] * "-" * string(repeat(1:4, outer = 3)[i]) for i in 1:n_samples]
-gene_names = ["Gene " * lpad(string(g), 2, "0") for g in 1:n_genes]
+gene_names = [
+    "HK2", "PFKP", "PKM", "LDHA",          # Glycolysis
+    "HSPA1A", "ATF4", "DDIT3", "HMOX1",    # Stress response
+    "CCNB1", "CDK1", "PLK1", "MKI67",      # Cell cycle
+    "ACTB", "GAPDH", "B2M", "RPLP0",       # Housekeeping
+]
 gene_module = repeat(1:4, inner = 4)
 pathway_names = ["Glycolysis", "Stress response", "Cell cycle", "Housekeeping"]
 module_pattern = [
