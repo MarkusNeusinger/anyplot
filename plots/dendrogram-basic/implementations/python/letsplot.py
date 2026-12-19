@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 dendrogram-basic: Basic Dendrogram
-Library: letsplot 4.11.0 | Python 3.14.10
-Quality: pending | Updated: 2026-12-04
+Library: letsplot 4.11.0 | Python 3.14.11
+Quality: 84/100 | Updated: 2026-12-19
 """
 
 import os
