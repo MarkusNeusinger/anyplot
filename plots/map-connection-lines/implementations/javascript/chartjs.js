@@ -1,7 +1,7 @@
 // anyplot.ai
 // map-connection-lines: Connection Lines Map (Origin-Destination)
-// Library: chartjs 4.4.7 | JavaScript 22.23.2
-// Quality: pending | Created: 2026-08-26
+// Library: chartjs 4.6.1 | JavaScript 22.24.0
+// Quality: 79/100 | Updated: 2026-12-19
 
 const t = window.ANYPLOT_TOKENS;
 
