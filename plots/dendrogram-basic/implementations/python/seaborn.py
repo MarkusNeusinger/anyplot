@@ -1,7 +1,7 @@
 """ anyplot.ai
 dendrogram-basic: Basic Dendrogram
-Library: seaborn 0.13.2 | Python 3.14.10
-Quality: 86/100 | Updated: 2026-12-04
+Library: seaborn 0.13.2 | Python 3.14.11
+Quality: 86/100 | Updated: 2026-12-19
 """
 
 import os
@@ -40,11 +40,8 @@ ABOVE = "above"  # branch group of the links that join the clusters
 
 # Columns: set these to your table's column names
 LABEL = "Sample"  # role: labels
-SEPAL_LENGTH = "Sepal length (cm)"  # role: features
-SEPAL_WIDTH = "Sepal width (cm)"  # role: extra
-PETAL_LENGTH = "Petal length (cm)"  # role: extra
-PETAL_WIDTH = "Petal width (cm)"  # role: extra
-HEIGHT = "Ward linkage distance"  # role: linkage_matrix
+FEATURES = ["Sepal length (cm)", "Sepal width (cm)", "Petal length (cm)", "Petal width (cm)"]  # role: feature_
+HEIGHT = "Ward linkage distance"  # role: extra
 POSITION = "Leaf position"  # role: extra
 LINK = "Merge"  # role: extra
 BRANCH = "Branch group"  # role: extra
@@ -52,11 +49,12 @@ BRANCH = "Branch group"  # role: extra
 # Data: replace this block with your own table, for example df = pd.read_csv("measurements.csv")
 iris = sns.load_dataset("iris")
 sampled = pd.concat([g.sample(10, random_state=42) for _, g in iris.groupby("species", sort=False)])
-df = pd.DataFrame(sampled.iloc[:, :4].to_numpy(), columns=[SEPAL_LENGTH, SEPAL_WIDTH, PETAL_LENGTH, PETAL_WIDTH])
+df = pd.DataFrame(sampled.iloc[:, :4].to_numpy(), columns=FEATURES)
 df.insert(0, LABEL, [f"{s.title()}-{i % 10 + 1}" for i, s in enumerate(sampled["species"])])
 
 # Plot: reads only df and the constants above
-merges = linkage(df.select_dtypes("number").to_numpy(), method="ward")
+features = df[FEATURES].dropna()  # an item with a missing measurement is left out
+merges = linkage(features.to_numpy(), method="ward")
 tree = dendrogram(merges, no_plot=True, color_threshold=CUT_SHARE * merges[:, 2].max(), above_threshold_color=ABOVE)
 
 # One row per link vertex: seaborn draws each merge as its own polyline
@@ -87,7 +85,7 @@ sns.lineplot(
 )
 
 # Leaves sit at 5, 15, 25, ... in scipy's layout; their order comes from the tree
-leaf_names = df[LABEL].iloc[tree["leaves"]]
+leaf_names = df.loc[features.index, LABEL].iloc[tree["leaves"]]
 ax.set_xticks([5 + 10 * i for i in range(len(leaf_names))], leaf_names, rotation=90, fontsize=8)
 ax.set_xlim(0, 10 * len(leaf_names))
 ax.set_ylim(0, None)
