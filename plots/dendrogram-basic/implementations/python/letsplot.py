@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 dendrogram-basic: Basic Dendrogram
 Library: letsplot 4.11.0 | Python 3.14.10
 Quality: 85/100 | Updated: 2026-12-04
@@ -49,20 +49,27 @@ IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABC
 CROSS = "Cross-cluster"
 X, Y, X_END, Y_END = "x", "y", "xend", "yend"  # tree geometry derived from df
 CLUSTER = "Cluster"
-LABEL = "Sample"
+LABEL = "Sample"  # role: labels
+FEATURES = ["sepal length (cm)", "sepal width (cm)", "petal length (cm)", "petal width (cm)"]  # role: feature_
 
-# Data — Iris flower measurements (15 samples, 3 species): one row per item, indexed by its label
+# Data — Iris flower measurements (15 samples, 3 species): one flat table, one row per item
 iris = load_iris()
 np.random.seed(42)
-indices = np.sort(np.concatenate([np.random.choice(np.where(iris.target == k)[0], 5, replace=False) for k in range(3)]))
+indices = np.sort(
+    np.concatenate(
+        [np.random.choice(np.where(iris.target == k)[0], 5, replace=False) for k in range(len(iris.target_names))]
+    )
+)
 names = [f"{iris.target_names[iris.target[i]].capitalize()}-{j + 1}" for j, i in enumerate(indices)]
-df = pd.DataFrame(iris.data[indices], index=pd.Index(names, name=LABEL), columns=iris.feature_names)
+df = pd.DataFrame(iris.data[indices], columns=FEATURES)
+df.insert(0, LABEL, names)
 
 # Plot
 # Ward clustering of df; scipy gives the non-crossing leaf order and every link's coordinates
-tree = dendrogram(linkage(df.to_numpy(), method="ward"), no_plot=True)
-leaf_labels = df.index.to_numpy()[tree["leaves"]]
-leaf_groups = np.array([name.rsplit("-", 1)[0] for name in leaf_labels])
+features = df[FEATURES].dropna()  # an item with a missing measurement is left out
+tree = dendrogram(linkage(features.to_numpy(), method="ward"), no_plot=True)
+leaf_labels = df.loc[features.index, LABEL].to_numpy()[tree["leaves"]]
+leaf_groups = np.array([str(name).rsplit("-", 1)[0] for name in leaf_labels])
 
 rows = []
 for xs, ys in zip(tree["icoord"], tree["dcoord"], strict=True):
