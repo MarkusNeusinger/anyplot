@@ -1,7 +1,7 @@
 // anyplot.ai
 // dendrogram-basic: Basic Dendrogram
-// Library: chartjs 4.6.1 | JavaScript 22.23.5
-// Quality: 84/100 | Updated: 2026-12-16
+// Library: chartjs 4.6.1 | JavaScript 22.24.0
+// Quality: 83/100 | Updated: 2026-12-19
 
 //# anyplot-orientation: landscape
 
@@ -9,6 +9,7 @@ const t = window.ANYPLOT_TOKENS;
 
 // Columns: set these to your data's column names
 const LABEL = "Specimen";  // role: labels
+const FEATURES = ["Sepal length", "Sepal width", "Petal length", "Petal width"];  // role: feature_
 const DISTANCE_TITLE = "Euclidean Distance (cm)";
 
 // Data: iris measurements, one object per specimen
@@ -31,7 +32,6 @@ const data = [
 const n = data.length;
 const speciesOf = (d) => d[LABEL].split(" ")[0];
 const speciesList = [...new Set(data.map(speciesOf))];
-const FEATURES = Object.keys(data[0]).filter((k) => k !== LABEL);
 
 // --- Pairwise Euclidean distances ---
 const distMat = Array.from({ length: n }, (_, i) =>
