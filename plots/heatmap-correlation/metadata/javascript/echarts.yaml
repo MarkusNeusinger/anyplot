@@ -2,137 +2,123 @@ library: echarts
 language: javascript
 specification_id: heatmap-correlation
 created: '2026-08-20T09:35:35Z'
-updated: '2026-08-20T09:48:43Z'
+updated: '2026-12-19T02:34:44Z'
 generated_by: claude-sonnet
-workflow_run: 32353849174
+workflow_run: 50431694234
 issue: 1948
-language_version: 22.23.2
+language_version: 22.24.0
 library_version: 6.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-correlation/javascript/echarts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-correlation/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-correlation/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-correlation/javascript/echarts/plot-dark.html
-quality_score: 91
+quality_score: 86
 review:
   strengths:
-  - Diagonal self-correlation cells are now muted (opacity 0.4) and unlabeled, sharpening
-    visual hierarchy toward the meaningful off-diagonal correlations exactly as the
-    prior review requested
-  - Grid margins were tightened (right margin 190→ 60) and the visualMap colorbar
-    repositioned/enlarged (itemHeight 480→ 650) into the blank upper-right triangle
-    the mask leaves behind, meaningfully improving canvas utilization
-  - Label-contrast helper code was flattened from five small functions to two, closer
-    to a KISS imports→data→plot structure while still preserving the genuinely useful
-    WCAG-contrast-based per-cell text coloring
-  - Per-cell text color is computed dynamically via a WCAG contrast check against
-    the interpolated imprint_div fill, so every correlation value stays legible across
-    the whole diverging range
-  - Upper-triangle masking removes the redundant mirrored half of the matrix as the
-    spec suggests, and the fixed [-1, 1] colorbar with theme-adaptive midpoint is
-    correctly implemented
-  - Realistic, neutral wellness-metrics dataset (sleep, resting HR, VO2 max, body
-    fat, stress, hydration) with a good, physiologically sensible mix of correlation
-    strengths and signs
+  - Correlations are computed with Pearson from 300 seeded observations of seven wellness
+    metrics, so the matrix follows from the data as the Notes require
+  - Diverging Imprint fields ramp (t.divFields) sampled at 256 even steps into a continuous
+    visualMap fixed to -1..1, with the 0 midpoint labelled
+  - Per-cell value ink picked by WCAG contrast against the cell's own fill keeps every
+    2-decimal label legible in both themes
+  - Equal grid width and height give square cells; lower-triangle mask plus a muted,
+    unlabeled diagonal focus the eye on the off-diagonal values
+  - Color bar sits in the blank upper-right wedge the mask leaves, so the matrix keeps
+    most of the square canvas
   weaknesses:
-  - Even after tightening margins, the masked upper-triangle wedge still leaves a
-    sizeable blank area beyond the colorbar strip in the top-right of the square canvas
-    — could shrink further or grow cell size to use that space
-  - 'Library Mastery is only generic-to-moderate: the continuous visualMap piecewise
-    coloring is standard ECharts heatmap usage rather than a feature unique to the
-    library'
-  - Diagonal muting helps focus but the plot still doesn't call out or emphasize the
-    single strongest correlation (VO2 Max vs Resting HR, -0.71) — a subtle highlight
-    (border, bolder text) would push data storytelling further
+  - 'Suggestion: the color bar''s end labels sit above and below the bar while the
+    0 sits beside it; putting all three on the same side would read as one scale'
+  - 'Suggestion: the visible axisLine fragments (beside the top diagonal cell and
+    under the Hydration cell) could be hidden, since the cells already frame the matrix'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 — not pure white, not dark.
-      Chrome: Title "heatmap-correlation · javascript · echarts · anyplot.ai" centered at top in dark ink at explicit fontsize, clearly readable. Y-axis variable names (Sleep Hours, Resting HR, Daily Steps, VO2 Max, Body Fat %, Stress Score, Hydration) render in soft dark gray, fully legible with no overlap. X-axis labels are the same variable names rotated ~40°, legible with no collisions. Colorbar sits inside the masked upper-right wedge, labeled "1.0" / "-1.0" in soft dark gray.
-      Data: Lower-triangle matrix shaded via the red-white-blue imprint_div diverging scale. Diagonal (self-correlation, 1.00) cells are now visibly muted/faded (opacity 0.4) and carry no text label, clearly de-emphasized relative to the off-diagonal cells. Strong negative correlations (e.g. -0.71 VO2 Max vs Resting HR) render deep red; weak correlations render near-white. Each off-diagonal cell is annotated with its correlation value to 2 decimals; text color flips between near-black and near-white per cell to preserve contrast against that cell's fill.
-      Legibility verdict: PASS — all title, axis, tick, colorbar, and cell-label text is clearly readable against the light background; no light-on-light instances found.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: title "heatmap-correlation · javascript · echarts · anyplot.ai" centered in dark ink; y-axis names (Sleep Hours ... Hydration) and 40-degree rotated x-axis names in soft dark grey; vertical color bar in the upper-right wedge labelled 1.0 (top), 0 (beside its middle) and -1.0 (bottom). All readable.
+      Data: 7x7 lower-triangle heatmap with square cells and page-colored gaps; red for negative (-0.70 Resting HR vs VO2 Max deepest), blue for positive (0.56 Steps vs VO2 Max), near-page for near-zero (0.12, 0.13). Diagonal cells muted pale blue and unlabeled. Bold 2-decimal values in near-black ink on every off-diagonal cell. No categorical series (continuous diverging ramp only).
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 — not pure black, not light.
-      Chrome: Same title, now rendered in light ink, clearly readable. Axis variable names render in light gray, fully legible on the dark surface. Colorbar labels "1.0"/"-1.0" also render in light gray, readable.
-      Data: The diverging cell colors are visually identical to the light render (same red/white/blue endpoints and identical value-to-color mapping) — only chrome (background, axis text, colorbar text) flipped to the dark theme. Diagonal cells remain muted/unlabeled, matching the light render's hierarchy. Cell value labels again alternate between dark and light text per cell to preserve contrast; no dark-on-dark instances found.
-      Legibility verdict: PASS — all chrome and data-label text reads clearly on the dark background; brand-adjacent diverging colors are consistent across both themes.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title in light ink, axis names and color-bar labels in light grey; no dark-on-dark text.
+      Data: same matrix with the dark stops of the diverging fields ramp — the midpoint is the dark page color, poles the same red and blue; values in near-white ink on every cell, legible at both ends. Diagonal muted dark blue, unlabeled.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set, readable in both themes; title scales
-          with length to avoid overflow
+        comment: Title, axis labels (15 px), color-bar text and bold 15 px cell values
+          set explicitly and readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Rotated x-axis labels, cell annotations, and colorbar text do not
-          overlap
+        comment: Rotated x labels, cell values and color-bar labels never collide
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Cell sizes appropriate for a 7x7 matrix, all values readable
+        comment: 7x7 square cells large and separated by page-colored gaps; values
+          clearly visible
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Per-cell label color computed via WCAG contrast against the cell
-          fill
+        comment: Red-blue diverging ramp is CVD-safe; per-cell label ink chosen by
+          WCAG contrast
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Grid right margin tightened (190->60) and the colorbar repositioned/enlarged
-          into the masked wedge, giving a balanced, well-utilized square canvas
+        comment: Square canvas, matrix fills most of it with the color bar in the
+          masked wedge; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive variable names on both axes, correct title format
+        comment: Variable names with units/descriptors on both axes; no raw identifiers
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: imprint_div used correctly with theme-adaptive midpoint; chrome theme-correct
-          in both renders
+        comment: imprint_div fields ramp (t.divFields) sampled at 256 steps, page-colored
+          midpoint; backgrounds correct in both themes
     design_excellence:
-      score: 16
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 4
         max: 8
         passed: true
-        comment: Dynamic contrast-aware label coloring is a genuinely sophisticated,
-          above-default technique
+        comment: The style-guide baseline; label ink switching is required by the
+          spec (C4), so nothing raises it
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: Masked triangle, thin cell separators, generous margins, no unnecessary
-          grid
+        comment: 'Above baseline: 4 px page-colored cell gaps, color bar tucked into
+          the empty upper wedge, bold cell values over regular axis text'
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: Muted, unlabeled diagonal cells now sharpen focus toward the informative
-          off-diagonal correlations; a highlight on the single strongest correlation
-          would push this further
+        comment: Muted, unlabeled diagonal (opacity 0.4) pushes attention onto the
+          off-diagonal correlations, a hierarchy chosen beyond the Notes
     spec_compliance:
       score: 15
       max: 15
@@ -142,50 +128,54 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct correlation heatmap
+        comment: Correct correlation-matrix heatmap with masked upper triangle
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Diverging colormap centered at zero, 2-decimal cell annotations,
-          masked triangle, fixed [-1,1] colorbar range - all present
+        comment: Pearson correlations computed from 300 observations; diverging ramp
+          centered at 0; 2-decimal values; same names both axes; lower-triangle mask;
+          fixed -1..1 bar with 0 labelled; square cells (C1); label color switches
+          with cell darkness (C4)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Variables correctly mapped to both axes, diagonal = 1.00
+        comment: Row/column mapping correct, y inverted so the diagonal runs top-left
+          to bottom-right; color bar labelled -1.0, 0, 1.0
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format correct; colorbar end labels correctly describe the
-          value range
+        comment: Title in the mandated format; color bar labels describe the range
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Good mix of strong/weak, positive/negative correlations
+        comment: Strong (-0.70, 0.56), moderate and near-zero (0.12, 0.13) correlations
+          of both signs (C5)
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral, plausible wellness-tracking metrics
+        comment: Neutral, plausible wellness-tracker metrics
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Correlation magnitudes and signs are physiologically sensible (e.g.
-          Resting HR vs VO2 Max strongly negative)
+        comment: 'Checked: Resting HR vs VO2 Max strongly negative (-0.70), Sleep
+          vs Stress negative (-0.60), Daily Steps vs VO2 Max positive (0.56) — physiologically
+          sensible; values fall out of the Pearson computation'
     code_quality:
       score: 10
       max: 10
@@ -195,37 +185,36 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Contrast-calculation helpers flattened from five functions to two;
-          close to a flat imports->data->plot script while keeping a real accessibility
-          computation
+        comment: Columns → Data → Plot zones top to bottom; short helpers (makeLcg,
+          pearson, rampAt, labelColorFor) above first use
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic hard-coded data
+        comment: Seeded LCG (seed 42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No unused imports; only the echarts global is used
+        comment: No imports; only the echarts global and tokens
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Helper functions serve a real accessibility purpose, not over-engineering
-          or fake UI
+        comment: Pearson written out because ECharts has no correlation computation;
+          nothing redundant
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Correct mount-node contract, animation disabled, no devicePixelRatio
-          override
+        comment: Mount-node contract, animation off, no devicePixelRatio, current
+          tokens (divFields)
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -233,15 +222,19 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Idiomatic setOption with heatmap series and continuous visualMap
+        comment: 'Above default: per-datum label and itemStyle overrides inside one
+          heatmap series plus a continuous visualMap driving the fill'
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
-        passed: true
-        comment: Continuous visualMap piecewise coloring plus computed per-cell contrast
-          text color is a distinctive combination, though not unique to ECharts
+        passed: false
+        comment: 'Above default: ECharts graphic component places the color bar''s
+          midpoint label beside the visualMap'
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-567e6a01f7
+  rendered_at: '2026-12-19T02:30:54Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -253,4 +246,5 @@ impl_tags:
   dataprep:
   - correlation-matrix
   styling:
-  - custom-colormap
+  - alpha-blending
+  - publication-ready
