@@ -30,22 +30,19 @@ IMPRINT_PALETTE <- c("#009E73", "#C475FD", "#4467A3", "#BD8233",
 # mid-tone fills up to about 0.75 are still pale, so they keep the dark INK label;
 # on the dark page every fill is dark, so every label is light.
 LABEL_CONTRAST <- if (THEME == "light") 0.75 else -1
+CORRELATION    <- "Correlation"  # name of the computed column and color-bar title
 
 # Columns: set these to your table's column names
-CORRELATION <- "Correlation"  # role: correlation_matrix
+VARIABLES <- c("MPG", "Displacement", "Horsepower", "Axle Ratio",
+               "Weight", "1/4 Mile Time", "Gears", "Carburetors")  # role: variable_
 
-# Data: replace this block with your own labeled square matrix, for example df <- read.csv("correlations.csv", row.names = 1, check.names = FALSE)
-set.seed(42)
-vars <- c("mpg", "disp", "hp", "drat", "wt", "qsec", "gear", "carb")
-display_labels <- c("MPG", "Displacement", "Horsepower", "Axle Ratio",
-                    "Weight", "1/4 Mile Time", "Gears", "Carburetors")
-df <- cor(mtcars[, vars])
-dimnames(df) <- list(display_labels, display_labels)
-df <- as.data.frame(df, check.names = FALSE)
+# Data: replace this block with your own observations, one numeric column per variable, for example df <- read.csv("observations.csv", check.names = FALSE)
+df <- mtcars[, c("mpg", "disp", "hp", "drat", "wt", "qsec", "gear", "carb")]
+names(df) <- VARIABLES
 
 # Plot: reads only df and the constants above
-labels <- rownames(df)
-cor_matrix <- as.matrix(df)
+labels <- names(df)
+cor_matrix <- cor(df, use = "pairwise.complete.obs")  # pairwise Pearson correlations
 cor_matrix[upper.tri(cor_matrix)] <- NA  # mask redundant upper triangle
 
 df_long <- as.data.frame(cor_matrix, check.names = FALSE) %>%
