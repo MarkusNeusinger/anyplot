@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 heatmap-correlation: Correlation Matrix Heatmap
 Library: letsplot 4.11.0 | Python 3.14.10
 Quality: 83/100 | Updated: 2026-12-03
@@ -40,10 +40,20 @@ MIDPOINT = PAGE_BG  # imprint_div midpoint is theme-adaptive
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
 # Column constants
-AXIS_LABEL = "Financial Metric"  # role: variables
-CORRELATION = "Correlation"  # role: correlation_matrix
+VARIABLES = [
+    "Revenue",
+    "Marketing",
+    "Employees",
+    "Satisfaction",
+    "Profit",
+    "Market Share",
+    "Innovation",
+    "Debt Ratio",
+]  # role: variable_
+AXIS_LABEL = "Financial Metric"  # role: extra
+CORRELATION = "Correlation"  # role: extra
 
-# Data: replace this block with your own labeled square matrix, for example df = pd.read_csv("corr.csv", index_col=0)
+# Data: replace this block with your own observations, one column per variable, for example df = pd.read_csv("metrics.csv")
 np.random.seed(42)
 n = 200
 
@@ -57,23 +67,30 @@ innovation_index = np.random.normal(60, 20, n)  # Independent variable
 debt_ratio = -0.4 * profit + np.random.normal(30, 10, n)
 
 df = pd.DataFrame(
-    {
-        "Revenue": revenue,
-        "Marketing": marketing_spend,
-        "Employees": employees,
-        "Satisfaction": customer_satisfaction,
-        "Profit": profit,
-        "Market Share": market_share,
-        "Innovation": innovation_index,
-        "Debt Ratio": debt_ratio,
-    }
-).corr()
+    dict(
+        zip(
+            VARIABLES,
+            [
+                revenue,
+                marketing_spend,
+                employees,
+                customer_satisfaction,
+                profit,
+                market_share,
+                innovation_index,
+                debt_ratio,
+            ],
+            strict=True,
+        )
+    )
+)
 
 # Plot
-variables = df.columns.tolist()
+variables = list(df.columns)
+corr = df.corr()
 
 # Long format for geom_tile, lower triangle + diagonal only (the matrix is symmetric)
-long_df = df.stack().rename(CORRELATION).reset_index()
+long_df = corr.stack().rename(CORRELATION).reset_index()
 long_df.columns = [AXIS_LABEL + " (y)", AXIS_LABEL + " (x)", CORRELATION]
 Y_COL, X_COL = long_df.columns[0], long_df.columns[1]
 pos = {v: i for i, v in enumerate(variables)}
@@ -102,7 +119,7 @@ plot = (
         high="#4467A3",  # Imprint diverging — positive correlation
         midpoint=0,
         limits=[-1, 1],
-        name=CORRELATION,
+        name=CORRELATION + "    ",  # trailing spaces keep the title clear of the bar
     )
     + coord_fixed()
     + labs(x=AXIS_LABEL, y=AXIS_LABEL, title=title)
@@ -112,9 +129,12 @@ plot = (
         panel_grid=element_blank(),
         axis_ticks=element_blank(),
         axis_line=element_blank(),
-        plot_title=element_text(size=title_fontsize, face="bold", color=INK),
+        plot_title=element_text(size=title_fontsize, face="bold", color=INK, hjust=0.5),
+        plot_title_position="plot",
         axis_title=element_text(size=12, color=INK),
         axis_title_x=element_text(size=12, color=INK, margin=[14, 0, 0, 0]),
+        legend_box_spacing=30,
+        legend_margin=[8, 14, 8, 14],
         legend_position="bottom",
         axis_text_x=element_text(size=10, color=INK_SOFT, angle=45, hjust=1),
         axis_text_y=element_text(size=10, color=INK_SOFT),
