@@ -1,7 +1,7 @@
 """ anyplot.ai
 heatmap-clustered: Clustered Heatmap
-Library: altair 6.3.0 | Python 3.14.10
-Quality: 79/100 | Updated: 2026-11-20
+Library: altair 6.3.0 | Python 3.14.11
+Quality: 83/100 | Updated: 2026-12-19
 """
 
 import os
@@ -25,11 +25,11 @@ INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 IMPRINT_DIV = ["#AE3030", PAGE_BG, "#4467A3"]
 
 # Columns: set these to your table's names
-GENE = "Genes"  # role: row_labels
-SAMPLE = "Samples"  # role: column_labels
-EXPRESSION = "Expression (log2 ratio)"  # role: matrix
+GENE = "Genes"  # role: y
+SAMPLE = "Samples"  # role: x
+EXPRESSION = "Expression (log2 ratio)"  # role: value
 
-# Data: replace this block with your own labeled matrix, for example df = pd.read_csv("expression.csv", index_col=0)
+# Data: replace this block with your own long table, one row per cell, for example df = pd.read_csv("expression.csv")
 # Gene expression of 20 genes in 15 samples with four co-expressed gene groups
 np.random.seed(42)
 matrix = np.random.randn(20, 15)
@@ -42,46 +42,50 @@ matrix[10:15, 5:8] -= 1.5
 matrix[15:20, 0:5] += 1.5
 matrix[15:20, 5:10] -= 2.0
 matrix[15:20, 10:15] += 1.0
-df = pd.DataFrame(
-    matrix,
-    index=[f"Gene_{i + 1:02d}" for i in range(matrix.shape[0])],
-    columns=[f"Sample_{j + 1:02d}" for j in range(matrix.shape[1])],
+df = (
+    pd.DataFrame(
+        matrix,
+        index=[f"Gene_{i + 1:02d}" for i in range(matrix.shape[0])],
+        columns=[f"Sample_{j + 1:02d}" for j in range(matrix.shape[1])],
+    )
+    .rename_axis(index=GENE, columns=SAMPLE)
+    .stack()
+    .rename(EXPRESSION)
+    .reset_index()
 )
 
 # Plot: reads only df and the constants above
-n_genes, n_samples = df.shape
+# One row per cell becomes the matrix again, in the data's row and column order
+table = df.pivot_table(index=GENE, columns=SAMPLE, values=EXPRESSION, sort=False, dropna=False)
+n_genes, n_samples = table.shape
 
-# Hierarchical clustering (Ward linkage, Euclidean distance) on rows and columns
-row_dendro = dendrogram(linkage(pdist(df.to_numpy()), method="ward"), no_plot=True)
-col_dendro = dendrogram(linkage(pdist(df.to_numpy().T), method="ward"), no_plot=True)
-clustered = df.iloc[row_dendro["leaves"], col_dendro["leaves"]]
-gene_order = list(clustered.index)
-sample_order = list(clustered.columns)
+# Hierarchical clustering (Ward linkage, Euclidean distance) on rows and columns; a missing cell is
+# imputed with its row mean for the ordering only and stays uncolored in the heatmap
+filled = table.apply(lambda row: row.fillna(row.mean()), axis=1).fillna(0.0).to_numpy()
+row_dendro = dendrogram(linkage(pdist(filled), method="ward"), no_plot=True)
+col_dendro = dendrogram(linkage(pdist(filled.T), method="ward"), no_plot=True)
+gene_order = list(table.index[row_dendro["leaves"]])
+sample_order = list(table.columns[col_dendro["leaves"]])
 
-# Long table of cells for the heatmap
-cells = clustered.rename_axis(index=GENE, columns=SAMPLE).stack().rename(EXPRESSION).reset_index()
+# Dendrogram links as segments: leaf k sits at position k, the merge height on the other axis
+row_seg, col_seg = (
+    pd.DataFrame(
+        [
+            {"p1": (c[k] - 5) / 10, "h1": d[k], "p2": (c[k + 1] - 5) / 10, "h2": d[k + 1]}
+            for c, d in zip(tree["icoord"], tree["dcoord"], strict=True)
+            for k in range(3)
+        ]
+    )
+    for tree in (row_dendro, col_dendro)
+)
 
 ESCAPE = str.maketrans({".": "\\.", "[": "\\[", "]": "\\]", ":": "\\:"})
 gene_f, sample_f, expr_f = (name.translate(ESCAPE) for name in (GENE, SAMPLE, EXPRESSION))
 
-
-def branches(dendro, leaf_axis):
-    """Dendrogram links as segments; leaf k sits at position k, merge height on the other axis."""
-    rows = []
-    for leaf_c, height in zip(dendro["icoord"], dendro["dcoord"], strict=True):
-        pos = [(c - 5) / 10 for c in leaf_c]
-        for k in range(3):
-            rows.append({"p1": pos[k], "h1": height[k], "p2": pos[k + 1], "h2": height[k + 1]})
-    seg = pd.DataFrame(rows)
-    return seg if leaf_axis == "x" else seg.assign(p1=n_genes - 1 - seg["p1"], p2=n_genes - 1 - seg["p2"])
-
-
 # Layout in view pixels (square canvas, scale_factor 4)
 DENDRO = 70
-HEAT_W, HEAT_H = 295, 400
+HEAT_W, HEAT_H = 268, 425
 
-row_seg = branches(row_dendro, "y")
-col_seg = branches(col_dendro, "x")
 row_top = row_seg[["h1", "h2"]].to_numpy().max()
 col_top = col_seg[["h1", "h2"]].to_numpy().max()
 
@@ -91,7 +95,7 @@ row_dendro_chart = (
     .encode(
         x=alt.X("h1:Q", axis=None, scale=alt.Scale(domain=[row_top, 0])),
         x2="h2:Q",
-        y=alt.Y("p1:Q", axis=None, scale=alt.Scale(domain=[-0.5, n_genes - 0.5])),
+        y=alt.Y("p1:Q", axis=None, scale=alt.Scale(domain=[n_genes - 0.5, -0.5])),
         y2="p2:Q",
     )
     .properties(width=DENDRO, height=HEAT_H)
@@ -110,7 +114,7 @@ col_dendro_chart = (
 )
 
 heatmap = (
-    alt.Chart(cells)
+    alt.Chart(df)
     .mark_rect()
     .encode(
         x=alt.X(
@@ -118,14 +122,14 @@ heatmap = (
             type="ordinal",
             sort=sample_order,
             title=SAMPLE,
-            axis=alt.Axis(labelFontSize=9, titleFontSize=12, labelAngle=-45, labelColor=INK_SOFT, titleColor=INK),
+            axis=alt.Axis(labelFontSize=10, titleFontSize=12, labelAngle=45, labelColor=INK_SOFT, titleColor=INK),
         ),
         y=alt.Y(
             gene_f,
             type="ordinal",
             sort=gene_order,
             title=GENE,
-            axis=alt.Axis(labelFontSize=9, titleFontSize=12, labelColor=INK_SOFT, titleColor=INK),
+            axis=alt.Axis(labelFontSize=10, titleFontSize=12, labelColor=INK_SOFT, titleColor=INK, orient="right"),
         ),
         color=alt.Color(
             expr_f,
@@ -154,7 +158,8 @@ heatmap = (
     .interactive()
 )
 
-# The empty corner keeps both dendrograms flush with the heatmap
+# The empty corner keeps the column dendrogram over the cells; the gene labels sit on the right,
+# so no axis widens the heatmap view on its left
 corner = (
     alt.Chart(pd.DataFrame({"x": [0]}))
     .mark_point(opacity=0)
@@ -180,9 +185,10 @@ chart.save(f"plot-{THEME}.html")
 # Pad (never crop) to the square target canvas
 TW, TH = 2400, 2400
 img = Image.open(f"plot-{THEME}.png").convert("RGB")
-w, h = img.size
-if w > TW or h > TH:
-    raise SystemExit(f"altair produced {w}x{h}, exceeds target {TW}x{TH}; shrink the view sizes")
-canvas = Image.new("RGB", (TW, TH), PAGE_BG)
-canvas.paste(img, ((TW - w) // 2, (TH - h) // 2))
-canvas.save(f"plot-{THEME}.png")
+if img.size != (TW, TH):
+    # A compound chart lands here: scale an overshoot down as a whole, then centre it on the page color
+    scale = min(1.0, TW / img.width, TH / img.height)
+    img = img.resize((round(img.width * scale), round(img.height * scale)), Image.LANCZOS)
+    canvas = Image.new("RGB", (TW, TH), PAGE_BG)
+    canvas.paste(img, ((TW - img.width) // 2, (TH - img.height) // 2))
+    canvas.save(f"plot-{THEME}.png")
