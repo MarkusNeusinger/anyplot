@@ -1,7 +1,7 @@
 // anyplot.ai
 // dendrogram-basic: Basic Dendrogram
-// Library: muix 9.16.0 | JavaScript 22.23.3
-// Quality: 86/100 | Updated: 2026-10-24
+// Library: muix 9.18.1 | JavaScript 22.24.0
+// Quality: 80/100 | Updated: 2026-12-19
 
 import { ChartsContainer } from "@mui/x-charts/ChartsContainer";
 import { ScatterPlot } from "@mui/x-charts/ScatterChart";
@@ -21,39 +21,35 @@ const BRANCH_COLOR = t.palette[0];
 
 // Columns: set these to your data's column names
 const LABEL = "Sample ID"; // role: labels
-const SEPAL_L = "Sepal length (cm)"; // role: features
-const SEPAL_W = "Sepal width (cm)"; // role: features
-const PETAL_L = "Petal length (cm)"; // role: features
-const PETAL_W = "Petal width (cm)"; // role: features
+const FEATURES = ["Sepal length (cm)", "Sepal width (cm)", "Petal length (cm)", "Petal width (cm)"]; // role: feature_
 
 // Data: replace this block with your own records
 const data = [
-  { [LABEL]: "S-01", [SEPAL_L]: 5.1, [SEPAL_W]: 3.5, [PETAL_L]: 1.4, [PETAL_W]: 0.2 },
-  { [LABEL]: "S-02", [SEPAL_L]: 4.9, [SEPAL_W]: 3.0, [PETAL_L]: 1.4, [PETAL_W]: 0.2 },
-  { [LABEL]: "S-03", [SEPAL_L]: 4.7, [SEPAL_W]: 3.2, [PETAL_L]: 1.3, [PETAL_W]: 0.2 },
-  { [LABEL]: "S-04", [SEPAL_L]: 5.0, [SEPAL_W]: 3.6, [PETAL_L]: 1.4, [PETAL_W]: 0.2 },
-  { [LABEL]: "S-05", [SEPAL_L]: 5.4, [SEPAL_W]: 3.9, [PETAL_L]: 1.7, [PETAL_W]: 0.4 },
-  { [LABEL]: "Ve-01", [SEPAL_L]: 7.0, [SEPAL_W]: 3.2, [PETAL_L]: 4.7, [PETAL_W]: 1.4 },
-  { [LABEL]: "Ve-02", [SEPAL_L]: 6.4, [SEPAL_W]: 3.2, [PETAL_L]: 4.5, [PETAL_W]: 1.5 },
-  { [LABEL]: "Ve-03", [SEPAL_L]: 6.9, [SEPAL_W]: 3.1, [PETAL_L]: 4.9, [PETAL_W]: 1.5 },
-  { [LABEL]: "Ve-04", [SEPAL_L]: 5.5, [SEPAL_W]: 2.3, [PETAL_L]: 4.0, [PETAL_W]: 1.3 },
-  { [LABEL]: "Ve-05", [SEPAL_L]: 6.5, [SEPAL_W]: 2.8, [PETAL_L]: 4.6, [PETAL_W]: 1.5 },
-  { [LABEL]: "Vi-01", [SEPAL_L]: 6.3, [SEPAL_W]: 3.3, [PETAL_L]: 6.0, [PETAL_W]: 2.5 },
-  { [LABEL]: "Vi-02", [SEPAL_L]: 5.8, [SEPAL_W]: 2.7, [PETAL_L]: 5.1, [PETAL_W]: 1.9 },
-  { [LABEL]: "Vi-03", [SEPAL_L]: 7.1, [SEPAL_W]: 3.0, [PETAL_L]: 5.9, [PETAL_W]: 2.1 },
-  { [LABEL]: "Vi-04", [SEPAL_L]: 6.3, [SEPAL_W]: 2.9, [PETAL_L]: 5.6, [PETAL_W]: 1.8 },
-  { [LABEL]: "Vi-05", [SEPAL_L]: 6.5, [SEPAL_W]: 3.0, [PETAL_L]: 5.8, [PETAL_W]: 2.2 },
+  { [LABEL]: "S-01", [FEATURES[0]]: 5.1, [FEATURES[1]]: 3.5, [FEATURES[2]]: 1.4, [FEATURES[3]]: 0.2 },
+  { [LABEL]: "S-02", [FEATURES[0]]: 4.9, [FEATURES[1]]: 3.0, [FEATURES[2]]: 1.4, [FEATURES[3]]: 0.2 },
+  { [LABEL]: "S-03", [FEATURES[0]]: 4.7, [FEATURES[1]]: 3.2, [FEATURES[2]]: 1.3, [FEATURES[3]]: 0.2 },
+  { [LABEL]: "S-04", [FEATURES[0]]: 5.0, [FEATURES[1]]: 3.6, [FEATURES[2]]: 1.4, [FEATURES[3]]: 0.2 },
+  { [LABEL]: "S-05", [FEATURES[0]]: 5.4, [FEATURES[1]]: 3.9, [FEATURES[2]]: 1.7, [FEATURES[3]]: 0.4 },
+  { [LABEL]: "Ve-01", [FEATURES[0]]: 7.0, [FEATURES[1]]: 3.2, [FEATURES[2]]: 4.7, [FEATURES[3]]: 1.4 },
+  { [LABEL]: "Ve-02", [FEATURES[0]]: 6.4, [FEATURES[1]]: 3.2, [FEATURES[2]]: 4.5, [FEATURES[3]]: 1.5 },
+  { [LABEL]: "Ve-03", [FEATURES[0]]: 6.9, [FEATURES[1]]: 3.1, [FEATURES[2]]: 4.9, [FEATURES[3]]: 1.5 },
+  { [LABEL]: "Ve-04", [FEATURES[0]]: 5.5, [FEATURES[1]]: 2.3, [FEATURES[2]]: 4.0, [FEATURES[3]]: 1.3 },
+  { [LABEL]: "Ve-05", [FEATURES[0]]: 6.5, [FEATURES[1]]: 2.8, [FEATURES[2]]: 4.6, [FEATURES[3]]: 1.5 },
+  { [LABEL]: "Vi-01", [FEATURES[0]]: 6.3, [FEATURES[1]]: 3.3, [FEATURES[2]]: 6.0, [FEATURES[3]]: 2.5 },
+  { [LABEL]: "Vi-02", [FEATURES[0]]: 5.8, [FEATURES[1]]: 2.7, [FEATURES[2]]: 5.1, [FEATURES[3]]: 1.9 },
+  { [LABEL]: "Vi-03", [FEATURES[0]]: 7.1, [FEATURES[1]]: 3.0, [FEATURES[2]]: 5.9, [FEATURES[3]]: 2.1 },
+  { [LABEL]: "Vi-04", [FEATURES[0]]: 6.3, [FEATURES[1]]: 2.9, [FEATURES[2]]: 5.6, [FEATURES[3]]: 1.8 },
+  { [LABEL]: "Vi-05", [FEATURES[0]]: 6.5, [FEATURES[1]]: 3.0, [FEATURES[2]]: 5.8, [FEATURES[3]]: 2.2 },
 ];
 
 // Plot: reads only data and the constants above
-const FEATURE_COLS = [SEPAL_L, SEPAL_W, PETAL_L, PETAL_W];
 const n = data.length;
 
 const distMatrix = Array.from({ length: n }, () => new Array(n).fill(0));
 for (let i = 0; i < n; i++) {
   for (let j = i + 1; j < n; j++) {
     let sumSq = 0;
-    for (const col of FEATURE_COLS) {
+    for (const col of FEATURES) {
       const diff = Number(data[i][col]) - Number(data[j][col]);
       sumSq += diff * diff;
     }
@@ -155,7 +151,7 @@ const X_MIN = -0.5;
 const X_MAX = n - 0.5;
 const Y_MAX = maxH * (1 + Y_PAD_SHARE);
 const orderedLabels = order.map((li) => String(data[li][LABEL]));
-const SUBTITLE = `${n} items clustered over ${FEATURE_COLS.length} features · root merge height ${maxH.toFixed(2)}`;
+const SUBTITLE = `${n} items clustered over ${FEATURES.length} features · root merge height ${maxH.toFixed(2)}`;
 
 const scatterSeries = [
   {
