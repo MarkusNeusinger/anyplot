@@ -2,11 +2,11 @@ library: plotnine
 language: python
 specification_id: heatmap-correlation
 created: '2025-12-26T10:03:58Z'
-updated: '2026-12-03T06:14:26Z'
+updated: '2026-12-19T07:37:10Z'
 generated_by: claude-sonnet
-workflow_run: 47047794306
+workflow_run: 50460229211
 issue: 1948
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 0.15.9
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-correlation/python/plotnine/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-correlation/python/plotnine/plot-dark.png
@@ -18,29 +18,32 @@ review:
   - scale_fill_gradient2 with the imprint_div fields stops, midpoint=0, limits=(-1,
     1) and na_value for the masked diagonal gives a fixed color bar with a visible
     zero
-  - The annotation ink is judged against the actual cell fill (LinearSegmentedColormap
-    mirror plus WCAG luminance at the 0.18 crossover), so every value is legible in
-    both themes
+  - The data block now holds 250 seeded daily returns and the plot computes the Pearson
+    matrix with df.corr(), as the spec asks
+  - Annotation ink is judged against the actual cell fill (LinearSegmentedColormap
+    mirror plus luminance switch), so every value is legible in both themes
   - A second geom_tile layer on the |r| >= 0.7 subset with fill=None outlines the
     strongest correlations in theme ink, a clear focal point
   - Square cells via coord_fixed, same order on both axes, rotated x labels so no
-    name is truncated; realistic asset-class names
+    name is truncated
   weaknesses:
   - 'Suggestion: the frame drawn around the full panel encloses the empty upper triangle;
-    dropping the panel border would let the triangle stand on its own.'
-  - 'Suggestion: the long-format rows could be built with df.where(np.tril(np.ones(df.shape,
+    dropping panel_border would let the triangle stand on its own.'
+  - 'Suggestion: the long-format rows could be built with corr.where(np.tril(np.ones(corr.shape,
     bool))).stack() instead of the nested loop.'
+  - 'Suggestion: the color bar''s box frame could go (legend_background color=''none'')
+    per the style guide''s decoration checklist.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1.
-      Chrome: bold dark title 'heatmap-correlation · python · plotnine · anyplot.ai', 'Portfolio Asset' axis titles, soft-ink tick labels (x rotated 45°, none truncated), framed color bar 'Correlation Coefficient' fixed -1.0..1.0 with visible 0.0 midpoint — all readable.
-      Data: lower-triangle 8x8 matrix of named asset classes on the imprint_div fields ramp (red #AE3030 -> page -> blue #4467A3), neutral grey diagonal, heavy dark outlines on the five |r| >= 0.7 cells; 2-decimal values in dark ink on pale/mid cells and light ink on strong blues and the grey diagonal.
+      Chrome: bold dark title 'heatmap-correlation · python · plotnine · anyplot.ai', 'Portfolio Asset' axis titles, soft-ink tick labels (x rotated 45°, none truncated), framed color bar 'Correlation Coefficient' fixed -1.0..1.0 with visible 0.0 midpoint; all readable.
+      Data: lower-triangle 8x8 matrix of asset classes on the imprint_div fields ramp (red #AE3030 -> page -> blue #4467A3), grey diagonal with 1.00, heavy dark outlines on the four |r| >= 0.7 cells (0.90, 0.81, 0.72, 0.84); computed values range -0.31..0.90 incl. near-zero -0.01; dark ink on pale cells, light ink on the strong blue and grey cells.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, axis titles, ticks and legend in light ink; no dark-on-dark.
-      Data: same ramp poles with the dark fields midpoint (page colour), so near-zero cells sink toward the page; light-grey #A8A79F diagonal with dark '1.00' text; other values in light ink; strong-cell outlines in light ink.
+      Chrome: title, axis titles, ticks and color bar in light ink; no dark-on-dark.
+      Data: same ramp poles with the dark fields midpoint (page colour), near-zero cells sink toward the page; light-grey diagonal with dark '1.00'; other values in light ink; strong-cell outlines in light ink. Same values as light.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -52,21 +55,22 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All text explicitly sized and readable in both themes; cell values
-          at the tick size with ink switched by the cell's luminance
+        comment: Every text explicitly sized (title 13, axis titles 11, ticks 9, cell
+          values 8 pt); all readable in both themes, cell ink switches with fill luminance
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; legend clear of the matrix
+        comment: No text collisions; rotated x labels clear; color bar beside the
+          matrix
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Tiles, hairline borders and strong-correlation outlines visible in
-          both themes; color bar swatch clear
+        comment: Tiles, hairline borders, strong-cell outlines and color bar visible
+          in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -78,21 +82,21 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Square canvas, square cells, legend beside the matrix, nothing cut
-          off
+        comment: 2400x2400 square canvas, square cells, matrix fills the panel, nothing
+          cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Portfolio Asset'' on both axes; categorical axes need no units'
+        comment: '''Portfolio Asset'' on both axes, legend ''Correlation Coefficient'''
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'imprint_div fields ramp (#AE3030 / page colour / #4467A3) with the
-          theme''s midpoint, limits -1..1; backgrounds #FAF8F1 / #1A1A17'
+        comment: 'imprint_div fields stops #AE3030 / page colour / #4467A3 with the
+          theme''s midpoint; backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
       score: 11
       max: 20
@@ -101,21 +105,22 @@ review:
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
-        comment: 'Above baseline: diagonal neutralised to grey so the ramp''s poles
-          are reserved for informative pairs; fill-aware annotation ink; bold title
+        passed: false
+        comment: 'Above baseline: diagonal neutralised to a grey tone so the ramp
+          poles stay for informative pairs; fill-aware annotation ink; bold title
           over soft-ink ticks'
       - id: DE-02
         name: Visual Refinement
         score: 2
         max: 6
         passed: false
-        comment: Spine and grid rules met; hairline tile borders, nothing beyond
+        comment: 'Style-guide baseline: grid removed, hairline tile borders; nothing
+          beyond'
       - id: DE-03
         name: Data Storytelling
         score: 4
         max: 6
-        passed: true
+        passed: false
         comment: 'Own focal point: heavy theme-ink outlines on |r| >= 0.7 cells draw
           the eye to the equity cluster'
     spec_compliance:
@@ -127,27 +132,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correlation heatmap with diverging scale
+        comment: Correlation matrix heatmap with diverging scale
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Diverging map centred at zero, 2-decimal annotations, same names
-          in same order on both axes, lower triangle masked, color bar fixed -1..1
-          with visible 0.0, rotated x labels (C1, C3, C4, C5 shown)
+        comment: Pearson correlations computed from 250 observations with df.corr();
+          diverging map centred at zero, 2-decimal annotations, same names on both
+          axes, lower triangle masked, color bar fixed -1..1 (C1, C3, C4, C5 shown)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: All 8 variables on both axes; color bar ticks at 0.5 steps
+        comment: All 8 variables on both axes in the same order; color bar ticks at
+          0.5 steps
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title exact; legend titled 'Correlation Coefficient'
+        comment: Mandated title exact; color bar titled 'Correlation Coefficient'
     data_quality:
       score: 15
       max: 15
@@ -157,22 +163,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Strong positive (0.91), moderate, near-zero (0.08) and negative (-0.35)
-          correlations
+        comment: Strong positive, moderate, near-zero and negative correlations; masked
+          upper triangle
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible portfolio of named asset classes (US Large Cap, Intl Equity,
-          Bonds, Gold, ...)
+        comment: Plausible portfolio of generic asset classes (US Large Cap, Bonds,
+          Gold, Oil, ...)
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: All values in [-1,1], diagonal 1.00, matrix symmetric (checked in
-          the data block); no Check values in the spec
+        comment: 'df.corr() of the observations: every value in [-1,1], diagonal 1.00,
+          matrix symmetric; no Check values in the spec'
     code_quality:
       score: 10
       max: 10
@@ -182,14 +188,14 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Imports -> data -> plot -> save; one short colour helper above first
-          use
+        comment: Imports -> tokens -> data -> plot -> save; one short colour helper
+          above its first use
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic hard-coded matrix
+        comment: Seeded default_rng(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -217,8 +223,8 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: 'Grammar layering: geom_tile + geom_text + scale_fill_gradient2(midpoint,
+        passed: false
+        comment: 'Grammar layering: geom_tile + geom_text(format_string) + scale_fill_gradient2(midpoint,
           limits, na_value) + scale_color_identity + coord_fixed'
       - id: LM-02
         name: Distinctive Features
@@ -229,20 +235,19 @@ review:
           na_value masking of the diagonal through the scale
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-46a4077b7e
-  rendered_at: '2026-12-03T06:11:05Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-39becee008
+  rendered_at: '2026-12-19T07:34:14Z'
 impl_tags:
   dependencies: []
   techniques:
-  - annotations
   - colorbar
+  - annotations
   - layer-composition
   patterns:
-  - wide-to-long
-  - iteration-over-groups
+  - data-generation
+  - matrix-construction
   dataprep:
   - correlation-matrix
   styling:
-  - publication-ready
   - custom-colormap
   - edge-highlighting
