@@ -1,7 +1,7 @@
 // anyplot.ai
 // dendrogram-basic: Basic Dendrogram
 // Library: echarts 6.1.0 | JavaScript 22.24.0
-// Quality: pending | Updated: 2026-12-17
+// Quality: 87/100 | Updated: 2026-12-19
 
 const t = window.ANYPLOT_TOKENS;
 
