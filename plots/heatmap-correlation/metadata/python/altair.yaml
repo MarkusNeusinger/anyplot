@@ -2,9 +2,9 @@ library: altair
 language: python
 specification_id: heatmap-correlation
 created: '2025-12-26T10:03:02Z'
-updated: '2026-12-19T07:34:21Z'
+updated: '2026-12-19T07:41:24Z'
 generated_by: claude-sonnet
-workflow_run: 50459946020
+workflow_run: 50460596312
 issue: 1948
 language_version: 3.14.11
 library_version: 6.3.0
@@ -12,49 +12,46 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-c
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-correlation/python/altair/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-correlation/python/altair/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-correlation/python/altair/plot-dark.html
-quality_score: 84
+quality_score: 88
 review:
   strengths:
   - Pearson correlations computed with df.corr() from 400 latent-factor observations,
-    as the spec's Notes ask.
+    never a finished matrix, as the spec's Notes ask.
   - 'Imprint imprint_div built as the library prompt asks: range [''#AE3030'', PAGE_BG,
-    ''#4467A3''] with domainMid=0, fixed domain [-1, 1] and interpolate=''rgb'', so
-    the color bar is fixed to the full range with its midpoint at 0 in both themes.'
-  - Same variable order on both axes via sort=labels, upper triangle masked, rotated
-    x labels never truncated.
-  - 'Cell value text follows cell darkness: dark ink on light and mid-blue cells and
-    page-colored text on the dark 1.00 cells in light, light ink throughout the dark
-    render, so every value reads in both themes.'
-  - Shared base encode() reused by the mark_rect and mark_text layers, with alt.condition()
-    predicates driving stroke, strokeWidth and text color declaratively; HTML tooltip
-    with both variable names and the correlation to 3 decimals.
+    ''#4467A3''] with domainMid=0, a fixed [-1, 1] domain and interpolate=''rgb'',
+    so the horizontal color bar shows -1, 0 and 1 with its midpoint visible in both
+    themes.'
+  - Square cells (about 244x242 px at full size) on a symmetric 8x8 matrix with the
+    same sort=labels order on both axes and rotated, untruncated x labels; the color
+    bar sits inside the view over the masked upper triangle, so the matrix keeps the
+    full width.
+  - 'Data now spans the whole diverging range: strong positives (0.63-0.66), moderate
+    negatives (Profit-Debt -0.53, Market Cap-Debt -0.52), near-zero pairs (-0.05,
+    0.08) and weak ones.'
+  - 'Cell value text follows cell darkness: page-colored text on the dark diagonal
+    cells and dark ink elsewhere in light, light ink throughout dark, so every value
+    reads in both themes.'
+  - A shared base encode() layered as mark_rect + mark_text, with alt.condition()
+    Vega expression predicates driving stroke, strokeWidth and text color per cell;
+    HTML tooltip with both variable names and r to 3 decimals.
   weaknesses:
-  - 'SC-02 (both): the cells render about 194x241 px (width x height) at full size,
-    roughly 1.25x taller than wide, not the square cells the spec''s ''A good version
-    shows'' bullet asks for → equal cell width and height (about -47 px of height
-    or +47 px of width per cell). Likely cause: autosize type=''fit'' with width=height=600
-    for the whole chart while the right-hand legend takes about 140 px of width; put
-    the legend below or above the matrix (alt.Legend(orient=''bottom'', direction=''horizontal''))
-    or size the view so its width equals its height.'
-  - 'DQ-01 (both): the strongest negative correlation is -0.18 (Profit-Debt, Market
-    Cap-Debt) while positives reach 0.66, so the red half of the fixed -1..1 color
-    bar stays almost unused and negative strength never shows → at least one moderate-to-strong
-    negative pair (about -0.5 or lower). Likely cause: the loadings matrix holds only
-    small negative entries (Debt -0.30 on profitability, Expenses -0.15).'
   - 'Suggestion: the |r| > 0.6 outline also frames all eight diagonal 1.00 cells,
-    so the staircase of heavy frames outweighs the few strong off-diagonal pairs;
+    so the staircase of heavy frames outweighs the three strong off-diagonal pairs;
     excluding the diagonal from the predicate would let them lead.'
+  - 'Suggestion: the 2.5 px outline of the bottom-right R&D Spend diagonal cell runs
+    a few pixels past the view frame; a slightly smaller stroke or a view stroke of
+    the same weight would close the corner neatly.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 across canvas and view; not pure white.
-      Chrome: bold dark title 'heatmap-correlation · python · altair · anyplot.ai' centered on top; bold 'Financial Metrics' axis titles on both axes; soft-ink tick labels, x labels rotated -40 degrees, none truncated; thin INK_SOFT view frame; 'Correlation' legend on an elevated cream card at top right with a vertical red-page-blue gradient labelled 1, 0, -1. All text readable.
-      Data: lower-triangle 8x8 matrix (Revenue ... R&D Spend), upper triangle masked; cells somewhat taller than wide. Diagonal 1.00 cells solid #4467A3 with page-colored text; positives pale to mid blue (0.07-0.66); two negatives (-0.18) pale pink. |r| > 0.6 cells (diagonal, 0.65, 0.63, 0.66) carry a thick dark outline. Values bold, 2 decimals, dark ink on all light/mid cells. Continuous diverging ramp, no categorical series.
+      Chrome: bold dark title 'heatmap-correlation · python · altair · anyplot.ai' centered, about 60 % of the width; bold 'Financial Metrics' axis titles on both axes; soft-ink tick labels, x labels rotated -40 degrees, none truncated; thin INK_SOFT view frame. 'Correlation' color bar on an elevated cream card inside the view at top right, over the masked upper triangle, horizontal red-page-blue gradient labelled -1, 0, 1. All text readable.
+      Data: lower-triangle 8x8 matrix (Revenue ... R&D Spend), upper triangle masked, square cells. Diagonal 1.00 cells solid #4467A3 with page-colored text; positives pale to mid blue (0.08-0.66); negatives from pale pink (-0.05, -0.06, -0.15) to mid red (-0.52, -0.53). |r| > 0.6 cells (diagonal, 0.65, 0.63, 0.66) carry a thick dark outline. Values bold, 2 decimals, dark ink on all light and mid cells. Continuous diverging ramp, no categorical series.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17; not pure black.
-      Chrome: title, axis titles and tick labels in light ink (#F0EFE8 / #B8B7B0); legend on #242420 card with light text. No dark-on-dark text.
-      Data: same layout; the ramp uses the dark page as midpoint (fields stops), so near-zero cells read near-black and the diagonal #4467A3 matches the light render; negatives dark maroon; outlines flip to light ink. All 36 values in light ink and readable.
+      Chrome: title, axis titles and tick labels in light ink (#F0EFE8 / #B8B7B0); color bar on a #242420 card with light text. No dark-on-dark text.
+      Data: same layout; the ramp uses the dark page as its midpoint (fields stops), so near-zero cells read near-black, the diagonal #4467A3 matches the light render, the -0.53/-0.52 cells read deep red; outlines flip to light ink. All 36 values in light ink and readable.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -67,7 +64,7 @@ review:
         max: 8
         passed: true
         comment: Font sizes set explicitly (title 16, axis titles 13, ticks, legend
-          and cell values 12, all at scale 4); every label and value readable in both
+          and cell values 12, at scale 4); every label and value readable in both
           themes
       - id: VQ-02
         name: No Overlap
@@ -75,14 +72,14 @@ review:
         max: 6
         passed: true
         comment: 'No text collisions: rotated x labels, cell values, axis titles and
-          legend all clear'
+          the color bar all clear'
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Cells and bold values sized for the 8x8 matrix; legend gradient visible
-          in both themes
+        comment: Cells and bold values sized for the 8x8 matrix; color-bar gradient
+          visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -94,14 +91,14 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: The matrix and legend fill the 2400x2400 canvas; nothing cut off;
+        comment: Matrix and color bar fill the 2400x2400 canvas; nothing cut off;
           canvas gate passed
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Financial Metrics'' on both axes and a ''Correlation'' legend
+        comment: '''Financial Metrics'' on both axes and a ''Correlation'' color-bar
           title; correlation is unitless'
       - id: VQ-07
         name: Palette Compliance
@@ -111,16 +108,17 @@ review:
         comment: 'imprint_div fields ramp #AE3030 / page / #4467A3 with domainMid=0
           and interpolate=''rgb''; backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 10
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 4
+        score: 5
         max: 8
         passed: true
-        comment: 'Style-guide baseline: theme tokens, elevated legend card, bold title;
-          nothing decided beyond it'
+        comment: 'Raised: the color bar is placed horizontally inside the view over
+          the masked upper triangle on an elevated card, a layout decision that gives
+          the matrix the full width'
       - id: DE-02
         name: Visual Refinement
         score: 3
@@ -136,7 +134,7 @@ review:
         comment: 'Raised: the |r| > 0.6 ink-outline tier is a focal layer the implementation
           chose itself, diluted because it also frames all eight diagonal cells'
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -147,38 +145,37 @@ review:
         comment: Correlation matrix heatmap, masked upper triangle
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: 'Pearson correlations computed from 400 observations, diverging ramp
-          at 0, 2-decimal values, masked triangle, fixed -1..1 bar; C3, C4 shown.
-          Missed: C1 square cells (cells are about 1.25x taller than wide; defect
-          line)'
+        passed: true
+        comment: Pearson correlations computed from 400 observations, diverging ramp
+          centered at 0, 2-decimal values, masked triangle, fixed -1..1 bar; C1 square
+          cells, C3, C4 and C5 all shown
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
         comment: Same variable order on both axes via sort=labels; color domain fixed
-          to [-1, 1] with 0 at the midpoint; legend ticks -1/0/1
+          to [-1, 1] with 0 at the midpoint; color-bar ticks -1/0/1
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
         comment: Title exactly 'heatmap-correlation · python · altair · anyplot.ai';
-          legend 'Correlation'
+          color bar titled 'Correlation'
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: Strong, moderate, near-zero and negative values, but the strongest
-          negative is only -0.18, so negative strength never shows (defect line)
+        passed: true
+        comment: Strong (0.63-0.66), moderate negative (-0.53, -0.52), weak and near-zero
+          values all present
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -190,8 +187,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: df.corr() of the 400 observations; all values in [-1, 1]; no Check
-          values in the Notes
+        comment: df.corr() of the 400 observations; all values in [-1, 1]; the Notes
+          carry no Check values
     code_quality:
       score: 10
       max: 10
@@ -228,7 +225,7 @@ review:
         comment: Saves plot-{THEME}.png and plot-{THEME}.html with the current Altair
           6 API
     library_mastery:
-      score: 6
+      score: 7
       max: 10
       items:
       - id: LM-01
@@ -241,7 +238,7 @@ review:
           config'
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 3
         max: 5
         passed: true
         comment: 'Raised: Vega expression predicates in alt.condition() drive stroke,
@@ -249,9 +246,10 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-27200aa4e8
-  rendered_at: '2026-12-19T07:30:45Z'
+  rendered_at: '2026-12-19T07:38:29Z'
 impl_tags:
-  dependencies: []
+  dependencies:
+  - pillow
   techniques:
   - annotations
   - colorbar
@@ -260,7 +258,7 @@ impl_tags:
   - html-export
   patterns:
   - data-generation
-  - matrix-construction
+  - wide-to-long
   dataprep:
   - correlation-matrix
   styling:
