@@ -1,7 +1,7 @@
 // anyplot.ai
 // heatmap-clustered: Clustered Heatmap
 // Library: echarts 6.1.0 | JavaScript 22.24.0
-// Quality: 86/100 | Updated: 2026-12-19
+// Quality: 83/100 | Updated: 2026-12-19
 
 //# anyplot-orientation: square
 // Columns: set these to your table's column names
@@ -246,6 +246,12 @@ const ROW_DENDRO_LEFT = 68;
 const ROW_DENDRO_WIDTH = 108;
 const COL_DENDRO_TOP = 98;
 const COL_DENDRO_HEIGHT = 102;
+const BAR_RIGHT = 100;
+const BAR_WIDTH = 22;
+const BAR_HEIGHT = 420;
+// Symmetric color domain rounded up to a whole sigma, so integer ticks land on round values
+const barMax = Math.ceil(maxAbsValue * 2) / 2;
+const barStops = even(t.divFields).map((c, k, a) => ({ offset: k / (a.length - 1), color: c }));
 
 // --- Option -------------------------------------------------------------------
 chart.setOption({
@@ -263,6 +269,7 @@ chart.setOption({
     { left: GRID_LEFT, right: GRID_RIGHT, top: GRID_TOP, bottom: GRID_BOTTOM },
     { left: GRID_LEFT, right: GRID_RIGHT, top: COL_DENDRO_TOP, height: COL_DENDRO_HEIGHT },
     { left: ROW_DENDRO_LEFT, width: ROW_DENDRO_WIDTH, top: GRID_TOP, bottom: GRID_BOTTOM },
+    { right: BAR_RIGHT, width: BAR_WIDTH, top: GRID_TOP, height: BAR_HEIGHT },
   ],
   xAxis: [
     {
@@ -287,6 +294,7 @@ chart.setOption({
       inverse: true,
       show: false,
     },
+    { type: "value", gridIndex: 3, min: 0, max: 1, show: false },
   ],
   yAxis: [
     {
@@ -313,20 +321,34 @@ chart.setOption({
       inverse: true,
       show: false,
     },
+    {
+      type: "value",
+      gridIndex: 3,
+      min: -barMax,
+      max: barMax,
+      position: "right",
+      interval: 0.5,
+      axisLine: { show: false },
+      axisTick: { show: true, length: 5, lineStyle: { color: t.inkSoft } },
+      splitLine: { show: false },
+      axisLabel: { color: t.inkSoft, fontSize: 14, margin: 10, formatter: (v) => (Number.isInteger(v) ? (v > 0 ? "+" : v < 0 ? "−" : "") + Math.abs(v) + "σ" : "") },
+    },
+  ],
+  graphic: [
+    {
+      type: "rect",
+      right: BAR_RIGHT,
+      top: GRID_TOP,
+      shape: { width: BAR_WIDTH, height: BAR_HEIGHT },
+      style: { fill: { type: "linear", x: 0, y: 0, x2: 0, y2: 1, colorStops: barStops.slice().reverse().map((s) => ({ offset: 1 - s.offset, color: s.color })) } },
+    },
   ],
   visualMap: {
     type: "continuous",
-    min: -maxAbsValue,
-    max: maxAbsValue,
-    calculable: false,
-    orient: "vertical",
-    right: 40,
-    top: GRID_TOP,
-    itemHeight: 420,
-    itemWidth: 22,
+    min: -barMax,
+    max: barMax,
+    show: false,
     inRange: { color: even(t.divFields) },
-    text: [`+${maxAbsValue.toFixed(1)}σ`, `-${maxAbsValue.toFixed(1)}σ`],
-    textStyle: { color: t.inkSoft, fontSize: 13 },
   },
   series: [
     {
