@@ -16,7 +16,6 @@ const TITLE = "heatmap-clustered · javascript · muix · anyplot.ai";
 
 const HEADER_H = 80;
 const COL_DENDRO_H = 92;
-const ANNOT_H = 16;
 const ROW_DENDRO_LEFT = 22;
 const ROW_DENDRO_W = 112;
 const ROW_ANNOT_W = 16;
@@ -24,20 +23,20 @@ const Y_AXIS_WIDTH = 92;
 const X_AXIS_HEIGHT = 96;
 
 const MARGIN = {
-  top: HEADER_H + COL_DENDRO_H + ANNOT_H + 16,
+  top: HEADER_H + COL_DENDRO_H + 16,
   right: 176,
   bottom: 24,
   left: ROW_DENDRO_LEFT + ROW_DENDRO_W + 8 + ROW_ANNOT_W + 8,
 };
 
 // Columns: set these to your data's column names
-const GENE = "Gene"; // role: row_labels
-const PATHWAY = "Pathway";
-const SAMPLE = "Sample"; // role: column_labels
-const CONDITION = "Condition";
-const LOG2_FC = "Log2 fold change"; // role: matrix
+const GENE = "Gene"; // role: y
+const SAMPLE = "Sample"; // role: x
+const LOG2_FC = "Log2 fold change"; // role: value
+const PATHWAY = "Pathway"; // role: row_group
 
-// Data: replace this block with your own records
+// Data: replace this block with your own records, one row per gene × sample cell
+const data = (() => {
 // gene|pathway|control base|treated base — each pathway holds two sub-modules
 const GENE_SPECS = [
   "IL6|Inflammatory|-0.6|2.8",
@@ -58,7 +57,7 @@ const GENE_SPECS = [
   "CDK4|Proliferation|0.9|0.2",
 ];
 
-// sample|condition|response scale — two replicate sub-groups per condition
+// sample|response scale — two replicate sub-groups per condition
 const SAMPLE_SPECS = [
   "Control-01|Control|0.6",
   "Control-02|Control|0.6",
@@ -84,7 +83,7 @@ const sampleBatches = SAMPLE_SPECS.map(() => {
   return ((lcgState / 4294967296) * 2 - 1) * 0.12;
 });
 
-const data: Record<string, string | number>[] = [];
+const rows: Record<string, string | number | null>[] = [];
 for (let i = 0; i < GENE_SPECS.length; i++) {
   const [gene, pathway, ctrlStr, trtStr] = GENE_SPECS[i].split("|");
   const ctrlBase = Number(ctrlStr);
@@ -95,50 +94,45 @@ for (let i = 0; i < GENE_SPECS.length; i++) {
     const cellNoise = ((lcgState / 4294967296) * 2 - 1) * 0.2;
     const base = (condition === "Control" ? ctrlBase : trtBase) * Number(scaleStr);
     const val = Number((base + geneOffsets[i] + sampleBatches[j] + cellNoise).toFixed(4));
-    data.push({
-      [GENE]: gene,
-      [PATHWAY]: pathway,
-      [SAMPLE]: sample,
-      [CONDITION]: condition,
-      [LOG2_FC]: val,
-    });
+    rows.push({ [GENE]: gene, [SAMPLE]: sample, [LOG2_FC]: val, [PATHWAY]: pathway });
   }
 }
+return rows;
+})();
 
 // Plot: reads only data and the constants above
 const genes = Array.from(new Set(data.map((r) => String(r[GENE]))));
 const samples = Array.from(new Set(data.map((r) => String(r[SAMPLE]))));
-const conditions = Array.from(new Set(data.map((r) => String(r[CONDITION]))));
-const pathways = Array.from(new Set(data.map((r) => String(r[PATHWAY]))));
+const hasGroup = data.some((r) => r[PATHWAY] != null);
+const pathways = Array.from(new Set(data.filter((r) => r[PATHWAY] != null).map((r) => String(r[PATHWAY]))));
 
-const usedPaletteColors = new Set<string>([t.div[0].toUpperCase(), t.div[2].toUpperCase()]);
-const conditionColorMap = new Map<string, string>();
-conditions.forEach((c, idx) => {
-  const col = t.palette[idx];
-  conditionColorMap.set(c, col);
-  usedPaletteColors.add(col.toUpperCase());
-});
-const availablePathwayColors = t.palette.filter((col) => !usedPaletteColors.has(col.toUpperCase()));
+// Group hues skip the two diverging poles so a strip never reads as a data value
+const poles = new Set<string>([t.div[0].toUpperCase(), t.div[2].toUpperCase()]);
+const groupColors = t.palette.filter((col) => !poles.has(col.toUpperCase()));
 const pathwayColorMap = new Map<string, string>();
 pathways.forEach((p, idx) => {
-  pathwayColorMap.set(p, availablePathwayColors[idx]);
+  pathwayColorMap.set(p, groupColors[idx % groupColors.length]);
 });
 
 const geneToPathway = new Map<string, string>();
-const sampleToCondition = new Map<string, string>();
 const valLookup = new Map<string, number>();
 for (const r of data) {
   const g = String(r[GENE]);
   const s = String(r[SAMPLE]);
-  geneToPathway.set(g, String(r[PATHWAY]));
-  sampleToCondition.set(s, String(r[CONDITION]));
-  valLookup.set(`${g}|${s}`, Number(r[LOG2_FC]));
+  if (r[PATHWAY] != null) geneToPathway.set(g, String(r[PATHWAY]));
+  if (r[LOG2_FC] != null && Number.isFinite(Number(r[LOG2_FC]))) valLookup.set(`${g}|${s}`, Number(r[LOG2_FC]));
 }
 
-const rowVectors = genes.map((g) => samples.map((s) => valLookup.get(`${g}|${s}`)!));
-const colVectors = samples.map((s) => genes.map((g) => valLookup.get(`${g}|${s}`)!));
+// Clustering distances use the values present; a missing cell takes its row's mean for the ordering only
+const rowMean = genes.map((g) => {
+  const present = samples.map((s) => valLookup.get(`${g}|${s}`)).filter((v): v is number => v !== undefined);
+  return present.length ? present.reduce((a, b) => a + b, 0) / present.length : 0;
+});
+const filled = (gi: number, s: string) => valLookup.get(`${genes[gi]}|${s}`) ?? rowMean[gi];
+const rowVectors = genes.map((_, gi) => samples.map((s) => filled(gi, s)));
+const colVectors = samples.map((s) => genes.map((_, gi) => filled(gi, s)));
 
-const allAbsVals = data.map((r) => Math.abs(Number(r[LOG2_FC])));
+const allAbsVals = Array.from(valLookup.values()).map(Math.abs);
 const colorDomain = Math.ceil(Math.max(...allAbsVals) * 10) / 10;
 
 type ClusterNode = {
@@ -316,14 +310,12 @@ function ClusteredOverlay() {
   const colStep = drawingArea.width / nCols;
   const rowStep = drawingArea.height / nRows;
 
-  const colDendroYBottom = drawingArea.top - ANNOT_H - 10;
+  const colDendroYBottom = drawingArea.top - 10;
   const colDendroYTop = HEADER_H + 8;
 
   const rowDendroXLeft = ROW_DENDRO_LEFT;
   const rowDendroXRight = ROW_DENDRO_LEFT + ROW_DENDRO_W;
   const rowStripLeft = rowDendroXRight + 8;
-
-  const stripTop = drawingArea.top - ANNOT_H - 4;
 
   const cbX = drawingArea.left + drawingArea.width + 28;
   const cbW = 18;
@@ -332,7 +324,6 @@ function ClusteredOverlay() {
 
   const legX = drawingArea.left + drawingArea.width + 18;
   const legY = HEADER_H + 6;
-  const pwStartY = legY + 22 + conditions.length * 22 + 14;
 
   return (
     <g>
@@ -356,25 +347,10 @@ function ClusteredOverlay() {
         />
       ))}
 
-      {/* Sample condition annotation strip */}
-      {orderedSampleLabels.map((sLabel, pos) => {
-        const cond = sampleToCondition.get(sLabel)!;
-        const cx = drawingArea.left + colStep * (pos + 0.5);
-        return (
-          <rect
-            key={`col-strip-${sLabel}`}
-            x={cx - colStep / 2}
-            y={stripTop}
-            width={colStep}
-            height={ANNOT_H}
-            fill={conditionColorMap.get(cond)}
-          />
-        );
-      })}
-
-      {/* Gene pathway annotation strip */}
-      {orderedGeneLabels.map((gLabel, pos) => {
-        const pathway = geneToPathway.get(gLabel)!;
+      {/* Gene pathway annotation strip (only when the row_group column is given) */}
+      {hasGroup && orderedGeneLabels.map((gLabel, pos) => {
+        const pathway = geneToPathway.get(gLabel);
+        if (pathway === undefined) return null;
         const cy = drawingArea.top + rowStep * (pos + 0.5);
         return (
           <rect
@@ -428,32 +404,14 @@ function ClusteredOverlay() {
         );
       })}
 
-      {/* Condition & Pathway legend with square swatches and section titles */}
-      <text x={legX} y={legY} fontSize={14} fontWeight={600} fill={t.ink} dominantBaseline="central">
-        {CONDITION}
-      </text>
-      {conditions.map((cond, idx) => {
-        const cy = legY + 22 + idx * 22;
-        return (
-          <g key={`cond-leg-${cond}`}>
-            <rect x={legX} y={cy - 6} width={12} height={12} rx={2} fill={conditionColorMap.get(cond)} />
-            <text
-              x={legX + 18}
-              y={cy}
-              fontSize={14}
-              fill={t.inkSoft}
-              dominantBaseline="central"
-            >
-              {cond}
-            </text>
-          </g>
-        );
-      })}
-      <text x={legX} y={pwStartY} fontSize={14} fontWeight={600} fill={t.ink} dominantBaseline="central">
-        {PATHWAY}
-      </text>
+      {/* Pathway legend with square swatches and a section title */}
+      {hasGroup && (
+        <text x={legX} y={legY} fontSize={14} fontWeight={600} fill={t.ink} dominantBaseline="central">
+          {PATHWAY}
+        </text>
+      )}
       {pathways.map((pw, idx) => {
-        const py = pwStartY + 22 + idx * 22;
+        const py = legY + 22 + idx * 22;
         return (
           <g key={`pw-leg-${pw}`}>
             <rect x={legX} y={py - 6} width={12} height={12} rx={2} fill={pathwayColorMap.get(pw)} />
