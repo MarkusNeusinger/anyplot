@@ -2,28 +2,33 @@ library: plotnine
 language: python
 specification_id: dendrogram-basic
 created: '2025-12-23T10:00:38Z'
-updated: '2026-12-01T18:49:30Z'
+updated: '2026-12-19T08:38:32Z'
 generated_by: claude-sonnet
-workflow_run: 46718165370
+workflow_run: 50465722082
 issue: 986
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 0.15.9
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/dendrogram-basic/python/plotnine/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/dendrogram-basic/python/plotnine/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 82
+quality_score: 81
 review:
   strengths:
-  - Branch heights come straight from scipy's Ward linkage via dendrogram(no_plot=True)
-    coordinates, drawn as tidy geom_segment data so every crossbar sits at its merge
-    distance
-  - Branches colored by fcluster clusters below a cut at 0.7 of the root height, exactly
-    the coloring the Notes allow, with no cut line drawn
-  - Leaf labels at 45° in ink, readable in both themes and never colliding
-  - 'Clean, fully theme-adaptive chrome: no spines, subtle y-only grid, all text on
-    INK/INK_SOFT tokens, correct #FAF8F1 / #1A1A17 surfaces'
+  - Branch heights come straight from scipy's Ward linkage on z-scored features via
+    dendrogram(no_plot=True) coordinates, drawn as tidy geom_segment data so every
+    crossbar sits at its merge distance
+  - Data block is one flat table (label column plus feature columns) with column constants;
+    missing items are dropped and features standardized before the linkage, as the
+    Notes ask
+  - Branches colored by fcluster clusters below a cut at 0.7 of the root height, the
+    coloring the Notes allow, with no cut line drawn
+  - 'Fully theme-adaptive chrome: no spines, subtle y-only grid, all text on INK/INK_SOFT
+    tokens, correct #FAF8F1 / #1A1A17 surfaces'
   weaknesses:
+  - 'VQ-01 (both): the 45° leaf labels are set at 6.5 pt, below the 8 pt tick-label
+    reference, and read visibly smaller than the y tick labels → 8 pt (+1.5 pt). Likely
+    cause: geom_text(size=6.5) on label_df.'
   - 'Suggestion: drop the legend''s box frame (legend_background color=''none''),
     as the plotnine prompt''s chrome template does.'
   - 'Suggestion: scipy''s dendrogram(color_threshold=..., link_color_func=...) with
@@ -32,8 +37,8 @@ review:
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: bold title 'Iris Species Clustering · dendrogram-basic · python · plotnine · anyplot.ai' (~80% width) and subtitle 'Hierarchical clustering of 15 iris samples (Ward's method)' in dark ink; y-axis title 'Ward linkage distance' with ticks 0-10; x-axis blank; subtle horizontal grid; framed legend 'Branches' on the right. All readable.
-      Data: vertical step dendrogram: Setosa subtree (Cluster 1) in #009E73 merging below 0.7, Versicolor+Virginica subtree (Cluster 2) in #C475FD up to the 4.5 merge, root link at ~10.6 in grey INK_MUTED ('Between clusters'). 15 leaf labels at 45° in dark ink, readable and not overlapping.
+      Chrome: bold title 'Iris Species Clustering · dendrogram-basic · python · plotnine · anyplot.ai' (~80% width), subtitle 'Hierarchical clustering of 15 iris samples (Ward's method, standardized features)' in INK_SOFT; y-axis title 'Ward linkage distance (z-scored features)' with ticks 0.0, 2.5, 5.0, 7.5; x-axis blank; subtle horizontal grid; framed legend 'Branches' on the right. All readable; the 45° leaf labels are a little smaller than the y ticks.
+      Data: vertical step dendrogram: Setosa subtree (Cluster 1) in #009E73 merging at ~1.25, Versicolor+Virginica subtree (Cluster 2) in #C475FD up to the ~4.3 merge, root link at ~8.9 in grey INK_MUTED ('Between clusters'). 15 leaf labels at 45° in dark ink, no overlaps, nothing clipped.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
@@ -43,16 +48,17 @@ review:
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 30
+      score: 29
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 8
+        score: 7
         max: 8
-        passed: true
-        comment: Title, subtitle, axis title, ticks, legend and 45° leaf labels explicitly
-          sized and readable in both themes
+        passed: false
+        comment: Title, subtitle, axis title, ticks and legend explicitly sized and
+          readable in both themes; the 45° leaf labels at 6.5 pt sit below the 8 pt
+          tick reference (defect line)
       - id: VQ-02
         name: No Overlap
         score: 6
@@ -72,7 +78,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Imprint hues plus a neutral grey; no red-green reliance
+        comment: Green and purple Imprint hues plus a neutral grey; no red-green reliance
       - id: VQ-05
         name: Layout & Canvas
         score: 4
@@ -85,8 +91,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: '''Ward linkage distance'' names the measure; x-axis intentionally
-          blank with leaf labels'
+        comment: '''Ward linkage distance (z-scored features)'' names the measure
+          and the scaling; x-axis intentionally blank with leaf labels'
       - id: VQ-07
         name: Palette Compliance
         score: 2
@@ -116,7 +122,8 @@ review:
         score: 2
         max: 6
         passed: false
-        comment: No hierarchy chosen beyond the data and what the Notes allow
+        comment: No hierarchy chosen beyond the data and the cluster coloring the
+          Notes allow
     spec_compliance:
       score: 15
       max: 15
@@ -134,15 +141,15 @@ review:
         max: 4
         passed: true
         comment: C1 crossbars at merge heights, C2 tick-labeled height axis, C3 one
-          labeled leaf per item in tree order without crossings, C4 single tree with
-          no cut line or callouts - all met
+          labeled leaf per item in tree order without crossings, C4 single tree without
+          cut line or callouts - all met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Merges sit at their Ward distances from scipy, y from 0 to just above
-          the 10.6 root merge, readable 0-10 ticks
+        comment: Merges sit at their Ward distances on z-scored features from scipy,
+          y from 0 to just above the ~8.9 root merge, readable 0-7.5 ticks
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -159,7 +166,7 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows tight low merges, an intermediate merge and a late root merge
+        comment: Shows tight low merges, intermediate merges and a late root merge
           far above the rest
       - id: DQ-02
         name: Realistic Context
@@ -172,8 +179,9 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Ward distances 0.1-10.6 for 15 iris samples on cm features are plausible;
-          no Check values in the spec
+        comment: Ward distances ~0.3-8.9 on z-scored features for 15 iris samples
+          are plausible; checked in code that features are standardized and missing
+          items dropped; no Check values in the spec
     code_quality:
       score: 10
       max: 10
@@ -229,19 +237,20 @@ review:
         comment: Nothing distinctive beyond what the library prompt mandates
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-46a4077b7e
-  rendered_at: '2026-12-01T18:46:20Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-39becee008
+  rendered_at: '2026-12-19T08:35:32Z'
 impl_tags:
   dependencies:
   - scipy
   - sklearn
   techniques:
-  - custom-legend
+  - layer-composition
   patterns:
-  - data-generation
   - dataset-loading
+  - iteration-over-groups
   dataprep:
   - hierarchical-clustering
+  - normalization
   styling:
   - minimal-chrome
   - grid-styling
