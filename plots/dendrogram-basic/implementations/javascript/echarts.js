@@ -1,13 +1,13 @@
 // anyplot.ai
 // dendrogram-basic: Basic Dendrogram
 // Library: echarts 6.1.0 | JavaScript 22.24.0
-// Quality: 88/100 | Updated: 2026-12-17
+// Quality: 87/100 | Updated: 2026-12-19
 
 const t = window.ANYPLOT_TOKENS;
 
 // Columns: set these to your data's column names
 const CITY = "City";  // role: labels
-const FEATURES = ["Mean temperature (°C)", "Annual rainfall (cm)", "Sunshine (100 h/yr)"];  // role: features
+const FEATURES = ["Mean temperature (°C)", "Annual rainfall (cm)", "Sunshine (100 h/yr)"];  // role: feature_
 
 // Data: climate measurements of 12 world cities
 const data = [
