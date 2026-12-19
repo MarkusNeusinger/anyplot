@@ -2,9 +2,9 @@ library: ggplot2
 language: r
 specification_id: heatmap-correlation
 created: '2026-08-20T08:29:47Z'
-updated: '2026-12-18T02:56:00Z'
+updated: '2026-12-19T07:51:21Z'
 generated_by: claude-sonnet
-workflow_run: 50212419822
+workflow_run: 50461311223
 issue: 1948
 language_version: 4.6.1
 library_version: 4.0.3
@@ -18,30 +18,30 @@ review:
   - 'imprint_div fields ramp built exactly: scale_fill_gradient2 from #AE3030 through
     the page colour to #4467A3 at midpoint 0, limits fixed to -1..1 with ticks at
     -1, -0.5, 0, 0.5, 1'
+  - Pearson matrix computed in the plot by cor() from a flat table of real mtcars
+    observations with readable column names
   - Hairline tile border at 15 % ink keeps near-zero cells anchored to the grid in
     both themes
-  - Real mtcars correlations computed with cor(), readable display names, a mix of
-    strong, weak and near-zero values of both signs
   - Lower triangle masked, coord_fixed keeps cells square, rotated x labels show every
     name untruncated
   - Label colour mapped from a logical expression in aes() and resolved by scale_color_manual,
     with a per-theme threshold so every label reads in both themes
   weaknesses:
-  - 'Suggestion: drop the unused set.seed(42) and the eight-colour IMPRINT_PALETTE
-    vector, of which only two entries are used, for the two ramp hex codes.'
+  - 'Suggestion: replace the eight-colour IMPRINT_PALETTE vector, of which only two
+    entries are used, with the two ramp hex codes.'
   - 'Suggestion: a label-colour threshold based on the fill''s lightness rather than
     |r| would hold for any ramp, not only this one.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
       Chrome: title 'heatmap-correlation · r · ggplot2 · anyplot.ai' in dark ink, about 62 % of the width; y labels (MPG ... Carburetors) horizontal and x labels rotated 35 degrees in soft grey, none truncated; horizontal colour bar 'Correlation' below the matrix with ticks -1.0/-0.5/0.0/0.5/1.0. All readable.
-      Data: lower-triangle 8x8 matrix of square tiles with a faint hairline border; red #AE3030 negative, blue #4467A3 positive, page colour at 0 (continuous imprint_div, no categorical series); diagonal 1.00 in solid blue. Values to 2 decimals; light text on cells with |r| > 0.75, dark ink on the paler cells, every label with strong contrast.
+      Data: lower-triangle 8x8 matrix of square tiles with a faint hairline border; red #AE3030 negative, blue #4467A3 positive, page colour at 0 (continuous imprint_div fields ramp, no categorical series); diagonal 1.00 in solid blue. Values to 2 decimals; light text on cells with |r| > 0.75, dark ink on the paler cells, every label with strong contrast.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
       Chrome: title in light ink, axis and colour-bar labels in light grey; no dark-on-dark text.
-      Data: same red/blue poles; the midpoint is the dark page colour, so near-zero cells sink to near-black (dark fields stops). All cell labels light and legible on every fill.
+      Data: same red/blue poles; the midpoint is the dark page colour (dark fields stops), so near-zero cells sink to near-black while the hairline border keeps them on the grid. All cell labels light and legible on every fill.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -53,48 +53,50 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Sizes explicitly set (title 12, ticks 9, legend 8/10, cell labels
-          3.3 mm); every cell label has strong contrast in both themes
+        comment: Sizes set explicitly (title 12 pt, ticks 9 pt, colour-bar 8/10 pt,
+          cell labels 3.3 mm); every cell label reads in both themes, light ink on
+          the dark fills, dark ink on the pale light-theme fills
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No collisions; rotated x labels clear of each other and of the colour
-          bar
+        comment: No collisions; the 35-degree x labels stay clear of each other and
+          of the colour bar
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 36 full-size tiles with hairline border; colour bar visible in both
-          themes
+        comment: 36 full-size square tiles with a hairline border; colour bar fully
+          visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Red/blue diverging ramp plus numeric labels; not red-green
+        comment: Red/blue diverging ramp plus numeric labels; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Horizontal colour bar below lets the square matrix fill the canvas
-          width; margins hold title, labels and key
+        comment: The square matrix fills the square 2400x2400 canvas; the horizontal
+          colour bar below keeps the width for the cells; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Readable variable names on both axes; colour bar titled Correlation
+        comment: Readable variable names on both axes (no raw column ids); colour
+          bar titled Correlation
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'imprint_div fields: #AE3030 / page-coloured midpoint / #4467A3 per
-          theme; backgrounds #FAF8F1 / #1A1A17'
+        comment: 'imprint_div fields stops: #AE3030 / page-coloured midpoint / #4467A3
+          per theme; backgrounds #FAF8F1 and #1A1A17'
     design_excellence:
       score: 9
       max: 20
@@ -111,8 +113,9 @@ review:
         score: 3
         max: 6
         passed: false
-        comment: A 15 %-ink hairline tile border keeps near-zero cells anchored to
-          the grid in both themes; beyond the spine/grid baseline
+        comment: A 15 %-ink hairline tile border keeps near-zero cells, whose fill
+          equals the page, anchored to the grid in both themes; beyond the spine/grid
+          baseline
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -129,29 +132,32 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correlation-matrix heatmap, lower triangle masked
+        comment: Correlation-matrix heatmap with the upper triangle masked
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Diverging ramp centred at 0, 2-decimal labels, fixed -1..1 colour
-          bar with visible midpoint, square cells, same order on both axes, rotated
+        comment: 'All Notes and characteristic bullets met: Pearson matrix computed
+          by cor() from the 32 observations in df (the data holds observations, not
+          a matrix), diverging ramp centred at 0, 2-decimal labels, fixed -1..1 bar
+          with visible midpoint, square cells and same order on both axes with rotated
           untruncated names (C1), label colour switching with fill darkness and legible
-          in both themes (C4), mixed strengths and signs (C5)
+          in both themes (C4), mixed strengths and signs (C5)'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Same variables in the same order on both axes; colour-bar ticks at
-          -1, -0.5, 0, 0.5, 1
+        comment: Same variables in the same order on both axes; colour bar fixed to
+          -1..1 with readable ticks at -1, -0.5, 0, 0.5, 1
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches the mandated format; colour bar titled Correlation
+        comment: Title 'heatmap-correlation · r · ggplot2 · anyplot.ai' matches the
+          format; colour bar titled Correlation
     data_quality:
       score: 15
       max: 15
@@ -175,8 +181,8 @@ review:
         max: 4
         passed: true
         comment: 'Checked against cor(mtcars): MPG-Weight -0.87, MPG-Displacement
-          -0.85, Displacement-Weight 0.89, MPG-Horsepower -0.78; matrix computed by
-          cor()'
+          -0.85, Displacement-Weight 0.89, MPG-Horsepower -0.78, Axle Ratio-1/4 Mile
+          Time 0.09; all computed by cor() from the observations, none placed'
     code_quality:
       score: 10
       max: 10
@@ -186,13 +192,13 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top to bottom, no functions
+        comment: 'Reads top to bottom: tokens, constants, data, plot, save; no functions'
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic (cor of mtcars)
+        comment: Deterministic (mtcars)
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -204,13 +210,13 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Lean; correlation via cor(), reshape via pivot_longer
+        comment: 'Lean: cor() for the matrix, upper.tri mask, pivot_longer reshape'
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: plot-{THEME}.png via ragg::agg_png, current API
+        comment: plot-{THEME}.png via ragg::agg_png, current ggplot2 4 API
     library_mastery:
       score: 6
       max: 10
@@ -220,32 +226,32 @@ review:
         score: 4
         max: 5
         passed: false
-        comment: Tidy long data via pivot_longer into geom_tile + geom_text, .data[[]]
-          pronoun for the column constant, coord_fixed for square cells
+        comment: 'Raised from 3: tidy long data via pivot_longer into geom_tile +
+          geom_text, .data[[]] pronoun for the column constant, coord_fixed for square
+          cells, a scale_fill_gradient2 with limits and breaks for the fixed bar'
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: Label colour driven by a logical expression mapped in aes() and resolved
-          by scale_color_manual keyed on TRUE/FALSE, a grammar-of-graphics idiom
+        comment: 'Raised from 1: label colour driven by a logical expression mapped
+          in aes() and resolved by scale_color_manual keyed on TRUE/FALSE, a grammar-of-graphics
+          idiom'
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-9011b9f6bb
-  rendered_at: '2026-12-18T02:53:02Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-9011b9f6bb
+  rendered_at: '2026-12-19T07:48:07Z'
 impl_tags:
-  dependencies:
-  - dplyr
-  - tidyr
+  dependencies: []
   techniques:
-  - annotations
   - colorbar
-  - custom-legend
+  - annotations
+  - layer-composition
   patterns:
-  - matrix-construction
+  - dataset-loading
+  - wide-to-long
   dataprep:
   - correlation-matrix
-  - wide-to-long
   styling:
-  - publication-ready
+  - custom-colormap
   - edge-highlighting
