@@ -12,188 +12,178 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/map-marke
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/map-marker-clustered/python/pygal/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/map-marker-clustered/python/pygal/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/map-marker-clustered/python/pygal/plot-dark.html
-quality_score: 84
+quality_score: 78
 review:
   strengths:
-  - The repair added a minimal geographic reference layer (theme-derived water-tint
-    coastline band via chart.add(None, water_band, fill=True)) that gives the plot
-    a genuine map identity without introducing off-palette colors, directly addressing
-    the attempt-1 basemap weakness.
-  - DBSCAN-based clustering (eps=0.012, min_samples=8) faithfully reproduces fixed-zoom
-    cluster aggregation, with isolated points correctly kept as individual markers
-    (label -1).
-  - Cluster markers display the aggregated count directly on the bubble (value_label_font_size
-    raised to 44 for legibility), and bubble radius scales with sqrt(count), giving
-    intuitive visual weight to larger clusters.
-  - Dominant-category color assignment for mixed clusters (Counter(...).most_common(1))
-    matches the spec's 'reflecting the dominant or mixed category' requirement.
-  - 'Full Imprint palette compliance: brand green first series, correct theme-adaptive
-    chrome tokens, identical data colors between light and dark renders, warm off-white/near-black
-    backgrounds correctly applied.'
-  - Realistic, neutral synthetic dataset (245 points across NYC-area coffee-shop hubs
-    plus outliers) within the spec's 100-5000 point range.
-  - 'Clean, reproducible, single-pass script: seeded RNG, no dead imports, no fake
-    UI controls, correct plot-{THEME}.png/.html outputs.'
+  - DBSCAN clustering keeps isolated stores as individual markers and places each
+    cluster at its members' centroid
+  - Cluster radius grows with sqrt(count) and each cluster takes its dominant category's
+    color
+  - Brand green first, correct theme backgrounds, data colors identical across themes
+  - Per-node tooltips add inspection in the HTML output
   weaknesses:
-  - The coastline/water band is a thin, low-contrast sliver crowded against the bottom
-    axis edge — it registers as geographic context on close inspection but doesn't
-    strongly read as a map at a glance; a slightly taller/higher-contrast water band
-    would sell the 'map' identity more convincingly.
-  - Cluster bubbles still partially occlude a few nearby individual markers at cluster
-    boundaries (visible around the '50' cluster near -73.89,40.80 and the '72' cluster
-    near -74.00,40.71) even with dot_opacity=0.88 — the underlying markers are barely
-    distinguishable through the bubble edge.
-  - Spec Notes call for click-to-zoom on clusters and a convex-hull/spider-line hover
-    reveal of member locations; only a plain tooltip string is present. This remains
-    a reasonable scope cut given pygal's lack of native geo/zoom APIs, but is still
-    an unaddressed gap from the spec's Notes section.
-  - Plot type is still fundamentally an XY scatter with lat/lon axes rather than a
-    recognizable map with boundaries/streets/terrain — the coastline band is a good-faith
-    minimal gesture but not a full basemap.
+  - 'VQ-01 (both): every cluster count is near-black ink; ''50'' on the dark-blue
+    #4467A3 marker has poor contrast in both renders, and in the dark render the digits
+    that spill past the marker edge are dark-on-dark on #1A1A17 → pick the label ink
+    per marker color and center each count on its marker. Likely cause: value_label
+    default foreground with print_labels anchored at the dot''s lower-right.'
+  - 'VQ-06 (both): axis titles ''Longitude'' and ''Latitude'' carry no units → ''Longitude
+    (°E)'' and ''Latitude (°N)''. Likely cause: x_title/y_title strings.'
+  - 'VQ-07 (dark): the grid guides render near-black and are almost invisible on the
+    #1A1A17 background → a muted light guide color from INK_MUTED. Likely cause: Style
+    without guide_stroke_color / major_guide_stroke_color.'
+  - 'SC-02 (both): the basemap (spec bullet C5) is a synthetic sine-wave ''coastline''
+    band along the bottom edge with no boundaries, streets or terrain → a geographic
+    reference layer drawn from real outlines, quieter than the markers. Likely cause:
+    coastline_y built from np.sin instead of geographic data.'
+  - 'Suggestion: the legend squares are pygal''s small default swatches crammed into
+    the top-left corner; larger legend boxes would match the marker sizes better.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1), no pure-white or dark patches.
-      Chrome: Title "map-marker-clustered · python · pygal · anyplot.ai", axis titles "Longitude"/"Latitude", tick labels, and the top-left legend (Flagship/Standard/Kiosk) all render in dark ink and are clearly readable. Gridlines are subtle dashed gray. A faint gray wavy coastline band with a light-tinted water fill sits along the bottom edge of the plot area.
-      Data: Brand green (#009E73, Flagship), lavender/purple (#C475FD, Standard), and blue (#4467A3, Kiosk) markers scattered across an NYC-area lat/lon grid. Four DBSCAN-cluster bubbles print dark count labels ("72", "41", "50", "40") in a legible larger font than the prior attempt. Cluster color reflects the dominant category within that cluster. All text is readable against the light background.
-      Legibility verdict: PASS
+      Background: warm off-white #FAF8F1.
+      Chrome: title 'map-marker-clustered · python · pygal · anyplot.ai', axis titles 'Longitude'/'Latitude' (no units), ticks -74.12..-73.8 and 40.5..40.8 and the top-left legend (Flagship/Standard/Kiosk) in dark ink, all readable; dotted gray grid.
+      Data: green #009E73 Flagship, purple #C475FD Standard, blue #4467A3 Kiosk singles; four cluster bubbles '72', '41', '40' (purple) and '50' (blue) with near-black counts at the lower-right edge; '50' on dark blue reads poorly. A faint gray sine-wave water band along the bottom.
+      Legibility verdict: PASS (count '50' low contrast)
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17), no pure-black or light patches.
-      Chrome: Title, axis titles, tick labels, and legend all flip to light ink and remain clearly readable — no dark-on-dark failures observed. Gridlines are subtle dashed light-gray. The coastline/water band flips to a darker tinted gray consistent with the theme.
-      Data: Data colors (green/purple/blue) are pixel-identical to the light render — only chrome flipped, as expected. Cluster bubbles, count labels, and marker positions match the light render exactly. All text is readable against the dark background.
-      Legibility verdict: PASS
+      Background: warm near-black #1A1A17.
+      Chrome: title, axis titles, ticks and legend in light ink, readable; the grid guides are near-black and almost invisible.
+      Data: data colors identical to the light render. Counts stay near-black, so '50' on blue and the digits that spill off the markers ('72', '41', '40') are partly dark-on-dark.
+      Legibility verdict: FAIL for parts of the cluster counts
   criteria_checklist:
     visual_quality:
-      score: 27
+      score: 25
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 5
         max: 8
-        passed: true
-        comment: All title/axis/tick/legend text readable in both themes; cluster
-          count labels now larger (value_label_font_size=44) and clearly legible
+        passed: false
+        comment: 'Chrome readable; every count label is near-black ink: ''50'' sits
+          on the dark-blue #4467A3 marker with poor contrast in both renders, and
+          in the dark render the part of each count that spills off its marker is
+          dark-on-dark (defect line)'
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Cluster bubbles still partially occlude a few nearby individual markers
-          at boundaries despite dot_opacity=0.88; no text overlap
+        comment: No text-on-text collisions; markers stay distinguishable
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Bubble size scales with sqrt(cluster count); a few singles near cluster
-          edges remain partly hidden
+        comment: Singles at r=14 and sqrt-scaled clusters clearly visible; legend
+          swatches match the marks in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green/purple/blue trio has adequate contrast, not a red-green pairing
+        comment: Green/purple/blue trio, no red-green signal, adequate contrast
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed (3200x1800); title, axes, legend all within bounds,
-          no clipping
+        comment: Canvas gate passed (3200x1800); plot fills the canvas, nothing cut
+          off
       - id: VQ-06
         name: Axis Labels & Title
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: Longitude/Latitude descriptive; mandated title format followed
+        passed: false
+        comment: Axis titles 'Longitude' / 'Latitude' have no units (defect line)
       - id: VQ-07
         name: Palette Compliance
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: First series brand green, Imprint colors, correct theme-adaptive
-          backgrounds, identical data colors across themes
+        passed: false
+        comment: 'Imprint colors and backgrounds correct, but the dark render''s guides
+          are drawn near-black and are almost invisible on #1A1A17 (defect line)'
     design_excellence:
-      score: 13
+      score: 8
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
         passed: false
-        comment: Custom palette, size-encoded bubbles, and new coastline band show
-          intent, but plot area is still fairly plain
+        comment: Style-guide baseline; nothing decided beyond it
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 2
         max: 6
         passed: false
-        comment: Subtle grid and clean chrome; the added water-fill band is a refinement
-          step up from a plain scatter
+        comment: Grid density is the pygal default dotted grid; nothing beyond the
+          baseline
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Bubble size + dominant-category color creates a clear visual hierarchy
-          drawing the eye to major clusters
+        passed: false
+        comment: Size hierarchy follows from the spec's count requirement; no extra
+          focal point chosen
     spec_compliance:
-      score: 13
+      score: 14
       max: 15
       items:
       - id: SC-01
         name: Plot Type
-        score: 4
+        score: 5
         max: 5
         passed: true
-        comment: Correct clustering behavior; now has a minimal coastline/water reference
-          layer giving it a map identity, though not a full basemap
+        comment: Clustered marker map on lat/lon axes, DBSCAN clusters plus individual
+          markers
       - id: SC-02
         name: Required Features
         score: 3
         max: 4
-        passed: true
-        comment: Cluster count, dominant-category color, and a minimal basemap are
-          now implemented; click-to-zoom and hover convex-hull/spider-lines from the
-          Notes remain unaddressed (reasonable pygal scope cut)
+        passed: false
+        comment: Counts, sqrt sizing, dominant-category color and legend present;
+          the basemap (C5) is only a synthetic sine-wave water band, no boundaries,
+          streets or terrain (defect line)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Longitude/Latitude correctly mapped to X/Y, axes cover full data
-          range
+        comment: Clusters at member centroids, singles at their own coordinates; axes
+          fitted to the data
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches mandated format; legend labels match the three categories
+        comment: Mandated title; legend names Flagship/Standard/Kiosk
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Shows clustering, individual markers, count labels, dominant-category
-          coloring, and a geographic reference layer
+        comment: Shows clusters, singles, counts, category colors and a background
+          layer
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible, neutral NYC-metro coffee-shop chain scenario
+        comment: 'NYC-area coffee-shop chain with Flagship/Standard/Kiosk: plausible
+          and neutral'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 245 points, within the spec's 100-5000 point range
+        comment: ~245 stores within 100-5000; NYC-area coordinates plausible; spec
+          has no Check values
     code_quality:
       score: 10
       max: 10
@@ -203,51 +193,59 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No functions/classes, linear top-to-bottom script
+        comment: Linear script, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42) set
+        comment: np.random.seed(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: All imports (os, Counter, numpy, pygal, Style, DBSCAN) are used
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity for the clustering + coastline logic, no fake
-          UI
+        comment: Appropriate complexity; DBSCAN computes the clustering
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and plot-{THEME}.html correctly
+        comment: plot-{THEME}.png and .html, current API
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: Proper Style object usage, XY chart with theme-adaptive tokens
+        passed: false
+        comment: Per-point dicts (value, node r, label, tooltip) and a titleless fill
+          series are idiomatic pygal
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
         passed: false
-        comment: Uses pygal's per-node styling (node r, label, tooltip) and a titleless
-          fill series for the water band, but doesn't push further into pygal-specific
-          interactivity
+        comment: Per-node radius, label and tooltip dicts, surfaced in the HTML output
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-1cb5b1110b
+  last_kept:
+    pr: 22710
+    code: regression
+    note: '#22710 was kept because the review found it worse than the live version
+      here: In the light render the digits of the green ''42'' and blue ''51'' counts
+      that spill past their marker edge are now white ink on the off-white page and
+      nearly vanish (the predecessor''s dark ink stayed rea. Keep these as the live
+      version has them.'
 impl_tags:
   dependencies:
   - sklearn

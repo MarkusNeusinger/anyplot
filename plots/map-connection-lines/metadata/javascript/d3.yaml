@@ -2,137 +2,131 @@ library: d3
 language: javascript
 specification_id: map-connection-lines
 created: '2026-08-26T07:54:23Z'
-updated: '2026-08-26T08:17:46Z'
+updated: '2026-12-19T02:59:58Z'
 generated_by: claude-sonnet
-workflow_run: 32943936555
+workflow_run: 50434172776
 issue: 3746
-language_version: 22.23.2
-library_version: 7.9.0
+language_version: 22.24.0
+library_version: 7.9.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/map-connection-lines/javascript/d3/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/map-connection-lines/javascript/d3/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/map-connection-lines/javascript/d3/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/map-connection-lines/javascript/d3/plot-dark.html
-quality_score: 88
+quality_score: 89
 review:
   strengths:
-  - 'Map-interior theme bug from Attempt 1 is fully fixed: the ocean/globe area now
-    correctly shows the theme-adaptive page background in both renders, with continents
-    lightly tinted via t.inkSoft at 0.3 opacity on top of it — the winding-rule fix
-    (ring.reverse()) and the t.muted -> t.inkSoft token correction both verified visually.'
-  - 'Idiomatic, distinctive d3-geo usage: geoNaturalEarth1 + fitExtent for the projection,
-    and d3.geoPath adaptively resampling simple 2-point LineStrings into genuine great-circle-curved
-    routes — a technique unique to D3 among the catalog''s charting libraries.'
-  - Dual encoding of passenger volume via arc color (imprint_seq green->blue) and
-    arc stroke-width, plus hub markers sized by total connected traffic — clear data
-    storytelling beyond the spec's minimum ask.
-  - Arc opacity (0.3-0.6) and hub marker radius (5-12px) now match the spec's suggested
-    ranges exactly, addressing the Attempt 1 feedback on overlap and opacity.
-  - Fully deterministic, hardcoded flight-route dataset with realistic hub airports
-    and plausible passenger volumes (260k-1200k), well within the spec's 10-100 connection
-    guidance (22 routes, 16 hubs).
-  - Real interactive hover tooltips on both arcs and hub markers for the HTML export,
-    with no faked interactivity in the static PNG.
-  - 'First categorical series is the correct brand green #009E73; continuous route-value
-    encoding correctly uses imprint_seq (green -> blue), not a foreign colormap.'
+  - Great-circle routes come from d3.geoPath adaptively resampling 2-point LineStrings
+    on a geoNaturalEarth1 projection fitted to the Sphere, so long-haul arcs bow poleward
+    and the LAX-NRT and LAX-SYD routes split cleanly at the antimeridian.
+  - The base map is now recognisable coarse coastlines (Americas, Eurasia, Africa,
+    Australia, Japan, New Zealand, Maritime SE Asia) with a quiet fill and thin coastline
+    stroke; every hub sits on its land, and d3.geoArea picks each ring's winding so
+    no polygon inverts.
+  - Arc opacity falls from 1.0 at the lowest volume to 0.5 at the highest, so thin
+    low-value routes (GRU-JNB, NRT-SYD) keep their contrast in both themes while the
+    JFK-London/Paris/Frankfurt corridor still stacks up visibly.
+  - Passenger volume is double-encoded on the arcs (theme marks ramp t.seqMarks and
+    stroke width) with a colorbar built from the same scale, and hubs are sized by
+    total connected traffic, making the transatlantic corridor the focal point.
+  - 'Real hover tooltips on arcs and hubs in the HTML export; theme-adaptive chrome
+    reads cleanly on both #FAF8F1 and #1A1A17.'
   weaknesses:
-  - Hub markers still overlap slightly in the dense Europe cluster (LHR/CDG/FRA) —
-    the white stroke keeps them distinguishable, but a small additional offset or
-    radius trim would clean this up further.
-  - The abstract hand-drawn continent blobs (a reasonable workaround given D3's no-network/no-bundled-atlas
-    constraint) provide geographic context but not accurate coastlines/borders as
-    the spec's Notes section suggests — acceptable given the offline constraint, but
-    a lower-fidelity approximation than a real topojson atlas would give.
-  - The optional `label` field from the spec (route name/identifier) is unused; not
-    required, but tooltips could surface it for richer hover context.
+  - 'Suggestion: the hub-size key shows a single circle; two reference circles with
+    their totals would make the size encoding readable.'
+  - 'Suggestion: surface a route label (e.g. ''JFK → LHR'') as a direct label on the
+    two or three busiest corridors.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, matching #FAF8F1 — correct, not pure white, not dark.
-      Chrome: Title "map-connection-lines · javascript · d3 · anyplot.ai" and subtitle "International flight routes between major hub airports" render in dark ink and soft ink respectively, both clearly legible against the cream background. Right-side legend ("Passenger volume (000s/yr)" title, gradient bar, tick labels 400-1200, "Hub, sized by total traffic" note) is fully legible, positioned well inside the canvas with no clipping at the right edge. The Attempt-1 bug is fixed: the map interior (inside the Natural-Earth Sphere outline) now correctly shows the light page background instead of a near-solid dark fill; the abstract continent blobs read as a soft warm gray, clearly distinguishable from the ocean/background.
-      Data: Hub markers are brand green (#009E73) with cream strokes, sized by total connected traffic. Connection arcs use a green-to-blue sequential gradient (imprint_seq) with width and opacity scaled by passenger volume, alpha in the 0.3-0.6 range as the spec recommends — overlapping low-value routes stay unobtrusive while high-value routes (e.g. JFK-LHR) stand out as a thick blue arc.
-      Legibility verdict: PASS.
+      Background: warm off-white #FAF8F1; Natural Earth sphere outline in soft grey with a faint 10-degree graticule.
+      Chrome: title 'map-connection-lines · javascript · d3 · anyplot.ai' bold dark ink, subtitle 'International flight routes between major hub airports' in soft ink; right column legend 'Passenger volume' / '(000s/yr)' over a vertical colorbar 260-1200 with ticks 400-1200, and a 'Hub, sized by total traffic' key. All text readable.
+      Data: coarse but recognisable coastlines (North and South America, Greenland, Eurasia, Britain, Africa, Madagascar, Japan, Maritime SE Asia, Australia, New Zealand) in a light grey fill with a thin outline; 16 brand-green #009E73 hub markers with page-colored strokes, sized by traffic, all on land; 22 great-circle arcs on the light marks ramp (green -> teal -> deep blue), widths by volume; the JFK-LHR/CDG/FRA corridor thick and dark blue; low routes opaque green.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, matching #1A1A17 — correct, not pure black, not light.
-      Chrome: Title and subtitle render in light ink / soft ink, clearly legible with no dark-on-dark issues. Legend text (title, tick labels, hub-size note) is light-colored and fully legible against the dark background. Map interior correctly resolves to the dark page background (verified distinct from the light render's fill, confirming true theme-adaptation rather than a fill that merely "looks OK because everything is dark"); continent blobs are visible as a subtly lighter gray tint.
-      Data: Hub marker color, arc color/width/opacity scale, and legend gradient are pixel-identical to the light render — only chrome (background, text, grid, continents) flipped, as required.
-      Legibility verdict: PASS.
+      Background: warm near-black #1A1A17; sphere outline and graticule subtle.
+      Chrome: title, subtitle, legend title, unit and ticks in light ink; no dark-on-dark text.
+      Data: hub markers the same #009E73 as light; land in a dark grey fill with a lighter coastline; arcs on the dark marks ramp (olive -> green -> pale blue), the transatlantic corridor pale blue; low-value olive arcs (GRU-JNB, NRT-SYD) opaque and clearly visible; colorbar matches the arcs.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 27
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All titles/labels/ticks legible in both themes; explicit font sizes;
-          no dark-on-dark or light-on-light text.
+        comment: Explicit sizes (22 px title, 15 px subtitle, 16/14/13 px legend);
+          all text readable in both themes.
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: No text overlap; hub markers still overlap slightly in the dense
-          LHR/CDG/FRA Europe cluster, mitigated by white strokes.
+        comment: No text collisions; the LHR/CDG/FRA and DXB/DOH markers touch but
+          stay separable by their page-colored strokes.
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Arc width/opacity and hub radius scale with value; visible and appropriately
-          sized in both renders.
+        comment: Arcs opaque at the low end, so even GRU-JNB and NRT-SYD read clearly
+          in the dark render; hubs sized 5-12 px.
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: imprint_seq green-to-blue is CVD-safe; no red-green as sole signal.
+        comment: Green->blue (light) and olive->pale blue (dark) marks ramps are CVD-safe;
+          no red-green signal.
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Attempt-1 dark-fill bug fixed; canvas gate passed at exact 3200x1800;
-          legend and title well-proportioned, nothing cut off.
+        comment: Map fills the canvas with the legend in a right column; nothing clipped.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Title, subtitle, and legend units all present and descriptive.
+        comment: Descriptive subtitle; legend title with unit (000s/yr).
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Map interior now correctly theme-adapts (page background + t.inkSoft
-          continents); first series #009E73; imprint_seq used for continuous route
-          value; both renders theme-correct.'
+        comment: 'Arcs on t.seqMarks with opacity 1 at the low end falling to 0.5,
+          as the style guide asks for translucent ramp lines; hubs #009E73; theme
+          backgrounds correct.'
     design_excellence:
-      score: 15
+      score: 12
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: Thoughtful geo composition, legend, and hierarchy now that the background
-          bug is fixed.
+        comment: A subtitle under the mandated title and a stacked legend title/unit
+          hierarchy; quiet land fill with a thin coastline stroke beneath the routes.
       - id: DE-02
         name: Visual Refinement
-        score: 5
-        max: 6
-        passed: true
-        comment: Subtle graticule, correctly theme-adaptive continents, generous whitespace.
-      - id: DE-03
-        name: Data Storytelling
         score: 4
         max: 6
         passed: true
-        comment: Dual value encoding (color+width for arcs, size for hubs) gives clear
-          visual hierarchy and a focal point.
+        comment: Sphere silhouette plus a faint 10-degree graticule chosen for a world
+          map; page-colored strokes separating touching hubs; coastlines kept quieter
+          than the routes.
+      - id: DE-03
+        name: Data Storytelling
+        score: 3
+        max: 6
+        passed: true
+        comment: Hubs sized by total connected traffic plus width and color on the
+          arcs make the transatlantic corridor and the London/Dubai hubs the focal
+          point.
     spec_compliance:
       score: 15
       max: 15
@@ -142,88 +136,90 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct connection-lines map with curved geodesic routes.
+        comment: Origin-destination connection map with great-circle arcs.
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Curved lines, endpoint markers, value-encoded thickness/color, spec-matching
-          alpha, and a now-readable base map with geographic context all present.
+        comment: C1 great-circle arcs, C2 value by width and color with a colorbar,
+          C3 markers at every endpoint, C4 translucent high-end arcs, C5 coastline
+          base map in Natural Earth projection - all present.
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Lon/lat correctly projected via Natural Earth; all routes and hubs
-          mapped.
+        comment: Hubs projected at their true coordinates and now on their landmasses;
+          arcs from geoPath on the true endpoints; colorbar ticks readable.
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format matches spec exactly; legend labels are clear and units
-          are present.
+        comment: Title format correct; colorbar titled with units; hub-size key present.
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Value drives arc color, arc width, and hub size; optional label field
-          unused but not required.
+        comment: Hub corridors, long-haul poleward arcs, antimeridian-crossing routes
+          and the full value range shown.
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Real hub airports and plausible international routes, neutral topic.
+        comment: Real hub airports with plausible international routes; neutral topic.
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Passenger volumes (260k-1200k) are realistic for major international
-          routes.
+        comment: 'Checked: 22 routes (inside 10-100), volumes 260-1200k/yr plausible
+          for major long-haul routes; airport coordinates match the real airports.'
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: One small blobRing geometry helper; otherwise a flat, linear script.
+        comment: Flat top-to-bottom script; one short toLand geometry helper above
+          its use.
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic, hardcoded data.
+        comment: Hard-coded deterministic data.
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No unused imports; d3 is the only dependency.
+        comment: Only the d3 global.
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: No fake UI; real hover tooltips only in the HTML export.
+        comment: No hand-rolled algorithm a d3 call replaces (ring winding via d3.geoArea);
+          real hover only.
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Correct mount-node contract, no animation, current d3 API.
+        comment: Mount-node contract, no animation, current d3 7 API.
     library_mastery:
-      score: 8
+      score: 7
       max: 10
       items:
       - id: LM-01
@@ -231,26 +227,34 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Idiomatic geoNaturalEarth1/geoPath/fitExtent/scaleSequential/scaleSqrt
-          usage.
+        comment: d3.geoNaturalEarth1().fitExtent on the Sphere, geoPath on LineStrings
+          and Polygons, geoArea for winding, data joins, scaleSqrt, axisRight colorbar.
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 3
         max: 5
         passed: true
-        comment: Great-circle-via-adaptive-resampling and a hand-built gradient legend
-          are distinctive D3 techniques, now fully visible with the background bug
-          fixed.
+        comment: geoPath's adaptive resampling turns 2-point LineStrings into true
+          great-circle arcs with antimeridian clipping; geoGraticule10 - distinctive
+          to d3-geo.
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-1833aa32d7
+  rendered_at: '2026-12-19T02:56:22Z'
 impl_tags:
   dependencies: []
   techniques:
   - colorbar
-  - custom-legend
   - hover-tooltips
-  patterns: []
-  dataprep: []
+  - html-export
+  - custom-legend
+  - layer-composition
+  patterns:
+  - data-generation
+  - iteration-over-groups
+  dataprep:
+  - groupby-aggregation
   styling:
   - alpha-blending
-  - custom-colormap
+  - minimal-chrome
   - gradient-fill
