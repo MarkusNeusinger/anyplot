@@ -1,7 +1,7 @@
 """ anyplot.ai
 heatmap-clustered: Clustered Heatmap
 Library: altair 6.3.0 | Python 3.14.11
-Quality: 83/100 | Updated: 2026-12-19
+Quality: 85/100 | Updated: 2026-12-19
 """
 
 import os
@@ -45,8 +45,29 @@ matrix[15:20, 10:15] += 1.0
 df = (
     pd.DataFrame(
         matrix,
-        index=[f"Gene_{i + 1:02d}" for i in range(matrix.shape[0])],
-        columns=[f"Sample_{j + 1:02d}" for j in range(matrix.shape[1])],
+        index=[
+            "BRCA1",
+            "TP53",
+            "MYC",
+            "EGFR",
+            "KRAS",
+            "PTEN",
+            "CDK4",
+            "CCND1",
+            "RB1",
+            "AKT1",
+            "VEGFA",
+            "STAT3",
+            "JUN",
+            "FOS",
+            "IL6",
+            "TNF",
+            "CD8A",
+            "GZMB",
+            "PDCD1",
+            "CXCL9",
+        ],  # fmt: skip
+        columns=[f"{group}-{k}" for group in ("Ctrl", "Drug A", "Drug B") for k in range(1, 6)],
     )
     .rename_axis(index=GENE, columns=SAMPLE)
     .stack()
@@ -135,7 +156,7 @@ heatmap = (
             expr_f,
             type="quantitative",
             title=EXPRESSION,
-            scale=alt.Scale(range=IMPRINT_DIV, domainMid=0),
+            scale=alt.Scale(range=IMPRINT_DIV, domainMid=0, interpolate="rgb"),
             legend=alt.Legend(
                 titleFontSize=11,
                 labelFontSize=10,
