@@ -6,79 +6,103 @@
 //# anyplot-orientation: square
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic) ----------------------------------------
-// Pairwise correlations among wellness-tracking metrics from a fitness cohort.
-const variables = [
-  "Sleep Hours",
-  "Resting HR",
-  "Daily Steps",
-  "VO2 Max",
-  "Body Fat %",
-  "Stress Score",
-  "Hydration",
-];
+// Columns: set these to your data's column names
+const VARIABLES = ["Sleep Hours", "Resting HR", "Daily Steps", "VO2 Max", "Body Fat %", "Stress Score", "Hydration"]; // role: variable_
 
-const correlationMatrix = [
-  [1.0, -0.42, 0.18, 0.35, -0.28, -0.61, 0.22],
-  [-0.42, 1.0, -0.33, -0.71, 0.45, 0.39, -0.15],
-  [0.18, -0.33, 1.0, 0.58, -0.49, -0.24, 0.31],
-  [0.35, -0.71, 0.58, 1.0, -0.66, -0.3, 0.19],
-  [-0.28, 0.45, -0.49, -0.66, 1.0, 0.27, -0.2],
-  [-0.61, 0.39, -0.24, -0.3, 0.27, 1.0, -0.44],
-  [0.22, -0.15, 0.31, 0.19, -0.2, -0.44, 1.0],
+// Data: replace this block with your own records, one object per row (one observation each)
+// Observations of wellness-tracking metrics from a fitness cohort, drawn from a seeded
+// generator and mixed through a fixed lower-triangular factor so the metrics correlate.
+const makeLcg = (seed) => {
+  let s = seed;
+  return () => {
+    s = (s * 1664525 + 1013904223) % 4294967296;
+    return s / 4294967296;
+  };
+};
+const rand = makeLcg(42);
+const gauss = () => Math.sqrt(-2 * Math.log(1 - rand())) * Math.cos(2 * Math.PI * rand());
+const mixing = [
+  [1, 0, 0, 0, 0, 0, 0],
+  [-0.42, 0.908, 0, 0, 0, 0, 0],
+  [0.18, -0.28, 0.943, 0, 0, 0, 0],
+  [0.35, -0.62, 0.364, 0.6, 0, 0, 0],
+  [-0.28, 0.366, -0.357, -0.341, 0.737, 0, 0],
+  [-0.61, 0.147, -0.094, 0.065, 0.046, 0.769, 0],
+  [0.22, -0.063, 0.268, -0.04, -0.045, -0.347, 0.867],
 ];
+const data = Array.from({ length: 300 }, () => {
+  const z = VARIABLES.map(() => gauss());
+  return Object.fromEntries(VARIABLES.map((name, i) => [name, mixing[i].reduce((acc, w, k) => acc + w * z[k], 0)]));
+});
 
-// Per-cell label color: pick whichever ink anchor (dark vs light) wins more
-// WCAG contrast against the cell's interpolated imprint_div fill, since the
-// diverging colormap's red and blue endpoints have different luminance and a
-// single fixed text color can't stay legible across the whole range.
-const relLuminance = (r, g, b) => {
+// Plot: reads only data and the constants above
+// Pairwise Pearson correlations of the variable columns.
+const columns = VARIABLES.map((name) => data.map((d) => d[name]));
+const means = columns.map((c) => c.reduce((a, b) => a + b, 0) / c.length);
+const pearson = (i, j) => {
+  let sxy = 0;
+  let sxx = 0;
+  let syy = 0;
+  columns[i].forEach((x, r) => {
+    const dx = x - means[i];
+    const dy = columns[j][r] - means[j];
+    sxy += dx * dy;
+    sxx += dx * dx;
+    syy += dy * dy;
+  });
+  return sxy / Math.sqrt(sxx * syy);
+};
+
+// Diverging ramp: the fields stops sampled at 256 even steps (visualMap takes even colors only)
+const hexChannel = (c, k) => parseInt(c.slice(1 + 2 * k, 3 + 2 * k), 16);
+const rampAt = (stops, v) => {
+  const x = Math.min(1, Math.max(0, v));
+  const i = Math.max(1, stops.findIndex(([p]) => p >= x));
+  const [[p0, c0], [p1, c1]] = [stops[i - 1], stops[i]];
+  const f = (x - p0) / (p1 - p0);
+  return [0, 1, 2].map((k) => Math.round(hexChannel(c0, k) + (hexChannel(c1, k) - hexChannel(c0, k)) * f));
+};
+const toHex = (rgb) => "#" + rgb.map((v) => v.toString(16).padStart(2, "0")).join("");
+const divRamp = Array.from({ length: 256 }, (_, k) => toHex(rampAt(t.divFields, k / 255)));
+
+// Per-cell label color: whichever ink anchor wins more WCAG contrast against the cell's fill
+const relLuminance = ([r, g, b]) => {
   const chan = (v) => {
     const c = v / 255;
     return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
   };
   return 0.2126 * chan(r) + 0.7152 * chan(g) + 0.0722 * chan(b);
 };
-
-const [redRgb, midRgb, blueRgb] = t.div.map((hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)));
+const contrast = (a, b) => (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
 const DARK_TEXT = "#1A1A17";
 const LIGHT_TEXT = "#F0EFE8";
-const darkLum = relLuminance(26, 26, 23);
-const lightLum = relLuminance(240, 239, 232);
-
 const labelColorFor = (value) => {
-  const [from, to] = value <= 0 ? [midRgb, redRgb] : [midRgb, blueRgb];
-  const cellLum = relLuminance(...from.map((v, i) => v + (to[i] - v) * Math.abs(value)));
-  const darkContrast = (Math.max(cellLum, darkLum) + 0.05) / (Math.min(cellLum, darkLum) + 0.05);
-  const lightContrast = (Math.max(cellLum, lightLum) + 0.05) / (Math.min(cellLum, lightLum) + 0.05);
-  return darkContrast >= lightContrast ? DARK_TEXT : LIGHT_TEXT;
+  const cellLum = relLuminance(rampAt(t.divFields, (value + 1) / 2));
+  return contrast(cellLum, relLuminance([26, 26, 23])) >= contrast(cellLum, relLuminance([240, 239, 232]))
+    ? DARK_TEXT
+    : LIGHT_TEXT;
 };
 
-// Mask the upper triangle to remove the redundant mirrored half — only the
-// diagonal and lower triangle carry a cell, matching the row/column order.
-// Diagonal (self-correlation, always 1.00) is muted and unlabeled so focus
-// stays on the informative off-diagonal correlations.
+// Lower triangle only; the diagonal (always 1.00) is muted and unlabeled so the
+// off-diagonal correlations carry the focus.
 const heatmapData = [];
-for (let row = 0; row < variables.length; row++) {
+VARIABLES.forEach((_, row) => {
   for (let col = 0; col <= row; col++) {
-    const value = correlationMatrix[row][col];
     const isDiagonal = col === row;
+    const value = isDiagonal ? 1 : pearson(row, col);
     heatmapData.push({
       value: [col, row, value],
       label: isDiagonal ? { show: false } : { color: labelColorFor(value) },
       itemStyle: isDiagonal ? { opacity: 0.4 } : {},
     });
   }
-}
+});
 
-// --- Init --------------------------------------------------------------------
 const chart = echarts.init(document.getElementById("container"));
 
-// --- Title (scaled to length per anyplot title-fontsize rule) ---------------
 const title = "heatmap-correlation · javascript · echarts · anyplot.ai";
 const titleFontSize = Math.round(22 * Math.min(1, 67 / title.length));
 
-// --- Option -------------------------------------------------------------------
 chart.setOption({
   animation: false,
   backgroundColor: "transparent",
@@ -88,10 +112,11 @@ chart.setOption({
     top: 20,
     textStyle: { color: t.ink, fontSize: titleFontSize, fontWeight: 500 },
   },
-  grid: { left: 170, right: 60, top: 130, bottom: 170 },
+  // Equal width and height keep the cells square
+  grid: { left: 170, top: 100, width: 880, height: 880 },
   xAxis: {
     type: "category",
-    data: variables,
+    data: VARIABLES,
     splitArea: { show: false },
     axisLine: { lineStyle: { color: t.inkSoft } },
     axisTick: { show: false },
@@ -99,31 +124,37 @@ chart.setOption({
   },
   yAxis: {
     type: "category",
-    data: variables,
+    data: VARIABLES,
     inverse: true,
     splitArea: { show: false },
     axisLine: { lineStyle: { color: t.inkSoft } },
     axisTick: { show: false },
     axisLabel: { color: t.inkSoft, fontSize: 15 },
   },
-  // Placed inside the grid's own top-right column, which the triangle mask
-  // leaves blank for every row but the last — reuses that space instead of
-  // reserving a separate margin, so the matrix itself can fill more of the
-  // canvas.
+  // Sits in the blank upper-right wedge the triangle mask leaves behind
   visualMap: {
     type: "continuous",
     min: -1,
     max: 1,
     calculable: false,
     orient: "vertical",
-    right: 100,
-    top: 150,
-    itemHeight: 650,
+    right: 150,
+    top: 130,
+    itemHeight: 600,
     itemWidth: 24,
-    inRange: { color: t.div },
+    inRange: { color: divRamp },
     text: ["1.0", "-1.0"],
     textStyle: { color: t.inkSoft, fontSize: 15 },
   },
+  // Midpoint of the fixed -1..1 range, level with the middle of the color bar
+  graphic: [
+    {
+      type: "text",
+      left: 1042,
+      top: 459,
+      style: { text: "0", fill: t.inkSoft, fontSize: 15 },
+    },
+  ],
   series: [
     {
       type: "heatmap",
