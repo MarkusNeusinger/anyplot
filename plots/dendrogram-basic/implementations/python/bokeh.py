@@ -1,7 +1,7 @@
 """ anyplot.ai
 dendrogram-basic: Basic Dendrogram
-Library: bokeh 3.10.2 | Python 3.14.10
-Quality: 85/100 | Updated: 2026-12-01
+Library: bokeh 3.10.2 | Python 3.14.11
+Quality: 84/100 | Updated: 2026-12-19
 """
 
 import os
@@ -33,7 +33,8 @@ CUT_SHARE = 0.7  # merges above this share of the highest merge distance are col
 
 # Columns: set these to your table's column names
 SAMPLE = "Iris sample"  # role: labels
-DISTANCE = "Merge distance (Ward linkage)"  # role: linkage_matrix
+FEATURES = ["Sepal length (cm)", "Sepal width (cm)", "Petal length (cm)", "Petal width (cm)"]  # role: feature_
+DISTANCE = "Merge distance (Ward linkage)"  # role: extra
 
 # Data: replace this block with your own table, for example df = pd.read_csv("samples.csv")
 np.random.seed(42)
@@ -46,16 +47,19 @@ names, rows = [], []
 for name, (means, spreads) in species.items():
     rows.append(np.array(means) + np.random.randn(5, 4) * np.array(spreads))
     names += [f"{name}-{i + 1}" for i in range(5)]
-df = pd.DataFrame(
-    np.vstack(rows),
-    index=pd.Index(names, name=SAMPLE),
-    columns=["Sepal length (cm)", "Sepal width (cm)", "Petal length (cm)", "Petal width (cm)"],
-)
+df = pd.DataFrame(np.vstack(rows), columns=FEATURES)
+df.insert(0, SAMPLE, names)
 
 # Plot: reads only df and the constants above
-labels = df.index.tolist()
+# Items with a missing measurement are left out; features in different units are standardized
+table = df.dropna(subset=FEATURES).reset_index(drop=True)
+labels = table[SAMPLE].astype(str).tolist()
 n_samples = len(labels)
-linkage_matrix = linkage(df.to_numpy(), method="ward")
+features = table[FEATURES].to_numpy(dtype=float)
+units = {name.rsplit("(", 1)[-1] for name in FEATURES}
+if len(units) > 1:
+    features = (features - features.mean(axis=0)) / features.std(axis=0)
+linkage_matrix = linkage(features, method="ward")
 max_dist = linkage_matrix[:, 2].max()
 cut_height = CUT_SHARE * max_dist
 
