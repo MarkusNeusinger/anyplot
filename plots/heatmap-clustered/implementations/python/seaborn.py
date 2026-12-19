@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 heatmap-clustered: Clustered Heatmap
 Library: seaborn 0.13.2 | Python 3.14.10
 Quality: 88/100 | Updated: 2026-11-09
@@ -12,6 +12,7 @@ import pandas as pd
 import seaborn as sns
 from matplotlib.colors import LinearSegmentedColormap
 from matplotlib.patches import Patch
+from scipy.cluster.hierarchy import linkage
 
 
 # Theme tokens
@@ -46,14 +47,14 @@ sns.set_theme(
     },
 )
 
-# Columns: set these to your matrix's index and column level names and its value label
-GENE_GROUP = "Gene group"  # role: extra
-GENE = "Genes"  # role: row_labels
+# Columns: set these to your table's column names
+GENE = "Genes"  # role: y
+SAMPLE = "Samples"  # role: x
+EXPRESSION = "Expression (z-score)"  # role: value
+GENE_GROUP = "Gene group"  # role: row_group
 CONDITION = "Condition"  # role: extra
-SAMPLE = "Samples"  # role: column_labels
-EXPRESSION = "Expression (z-score)"  # role: matrix
 
-# Data: replace this block with your own labeled matrix, for example df = pd.read_csv("expr.csv", index_col=0)
+# Data: replace this block with your own long table, for example df = pd.read_csv("expr.csv")
 np.random.seed(42)
 gene_groups = np.repeat(["Immune", "Metabolic", "Signaling"], [10, 10, 10])
 sample_groups = np.repeat(["Control", "Treatment"], [10, 10])
@@ -74,37 +75,45 @@ gene_labels = [
 ]
 sample_labels = [f"{'Ctrl' if s == 'Control' else 'Trt'}-{i % 10 + 1}" for i, s in enumerate(sample_groups)]
 df = pd.DataFrame(
-    expression,
-    index=pd.MultiIndex.from_arrays([gene_groups, gene_labels], names=[GENE_GROUP, GENE]),
-    columns=pd.MultiIndex.from_arrays([sample_groups, sample_labels], names=[CONDITION, SAMPLE]),
+    {
+        GENE: np.repeat(gene_labels, len(sample_labels)),
+        SAMPLE: np.tile(sample_labels, len(gene_labels)),
+        EXPRESSION: expression.ravel(),
+        GENE_GROUP: np.repeat(gene_groups, len(sample_labels)),
+        CONDITION: np.tile(sample_groups, len(gene_labels)),
+    }
 )
 
 # Plot: reads only df and the constants above
-matrix = df.copy()
+matrix = df.pivot_table(index=GENE, columns=SAMPLE, values=EXPRESSION, sort=False, dropna=False)
+limit = np.nanmax(np.abs(matrix.to_numpy()))
+
+# Clustering order: missing cells are imputed with the row mean for the ordering only; the grid keeps them blank
+filled = matrix.T.fillna(matrix.mean(axis=1)).T.fillna(0).to_numpy()
+row_linkage = linkage(filled, method="ward", metric="euclidean")
+col_linkage = linkage(filled.T, method="ward", metric="euclidean")
+
+# Color strips: one hue per group, skipping the colormap's two end hues
 row_colors = col_colors = None
 legends = []
 used = 0
-for axis, title in ((0, GENE_GROUP), (1, CONDITION)):
-    index = matrix.axes[axis]
-    if index.nlevels < 2:
+for strip_title, key, labels in ((GENE_GROUP, GENE, matrix.index), (CONDITION, SAMPLE, matrix.columns)):
+    if strip_title not in df:
         continue
-    groups = pd.unique(index.get_level_values(0))
-    colors = dict(zip(groups, ANNOTATION_COLORS[used:], strict=False))
-    used += len(groups)
-    strip = pd.Series([colors[g] for g in index.get_level_values(0)], index=index.get_level_values(-1), name="")
-    legends.append((title, [Patch(facecolor=colors[g], edgecolor=INK_SOFT, label=g) for g in groups]))
-    if axis == 0:
+    groups = df.drop_duplicates(key).set_index(key)[strip_title].reindex(labels)
+    colors = dict(zip(pd.unique(groups), ANNOTATION_COLORS[used:], strict=False))
+    used += len(colors)
+    strip = groups.map(colors).rename("")
+    legends.append((strip_title, [Patch(facecolor=c, edgecolor=INK_SOFT, label=g) for g, c in colors.items()]))
+    if key == GENE:
         row_colors = strip
     else:
         col_colors = strip
-matrix.index = matrix.index.get_level_values(-1)
-matrix.columns = matrix.columns.get_level_values(-1)
-limit = np.nanmax(np.abs(matrix.to_numpy()))
 
 g = sns.clustermap(
     matrix,
-    method="ward",
-    metric="euclidean",
+    row_linkage=row_linkage,
+    col_linkage=col_linkage,
     cmap=imprint_div,
     center=0,
     vmin=-limit,
@@ -113,7 +122,7 @@ g = sns.clustermap(
     col_colors=col_colors,
     dendrogram_ratio=(0.14, 0.14),
     colors_ratio=0.025,
-    cbar_pos=(0.03, 0.86, 0.025, 0.1),
+    cbar_pos=(0.02, 0.87, 0.02, 0.1),
     figsize=(6, 6),
     linewidths=0.3,
     linecolor=PAGE_BG,
@@ -122,6 +131,8 @@ g = sns.clustermap(
     tree_kws={"linewidths": 0.9, "colors": INK_SOFT},
 )
 g.figure.subplots_adjust(left=0.02, right=0.88, top=0.9, bottom=0.17)
+# The grid adjustment moves the colorbar too: place it after, clear of the column dendrogram
+g.cax.set_position((0.02, 0.83, 0.1, 0.07))
 
 # Style
 g.ax_heatmap.set_xlabel(SAMPLE, fontsize=10, color=INK)
@@ -131,8 +142,8 @@ g.ax_heatmap.tick_params(axis="y", labelsize=7, rotation=0, colors=INK_SOFT, len
 for strip_ax in (g.ax_row_colors, g.ax_col_colors):
     if strip_ax is not None:
         strip_ax.tick_params(labelsize=6, colors=INK_SOFT, length=0)
-g.cax.set_title(EXPRESSION, fontsize=7, color=INK, loc="left", pad=4)
-g.cax.tick_params(labelsize=6, colors=INK_SOFT, length=2)
+g.cax.set_title(EXPRESSION, fontsize=9, color=INK, loc="left", pad=4)
+g.cax.tick_params(labelsize=8, colors=INK_SOFT, length=2)
 
 g.figure.suptitle(
     "heatmap-clustered · python · seaborn · anyplot.ai", fontsize=12, fontweight="medium", color=INK, y=0.97
