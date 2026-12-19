@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 dendrogram-basic: Basic Dendrogram
 Library: pygal 3.1.3 | Python 3.14.10
 Quality: 84/100 | Updated: 2026-12-01
@@ -32,10 +32,11 @@ IMPRINT_PALETTE = ("#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABC
 
 # Constants
 N_CLUSTERS = 3  # branches below the cut that gives three groups take one color each
+DISTANCE = "Ward's Distance"  # height-axis title
 
 # Columns: set these to your table's column names
 ITEM = "Sample"  # role: labels
-DISTANCE = "Ward's Distance"  # role: linkage_matrix
+FEATURES = ["Sepal length (cm)", "Sepal width (cm)", "Petal length (cm)", "Petal width (cm)"]  # role: feature_
 
 # Data: replace this block with your own table, for example df = pd.read_csv("measurements.csv")
 np.random.seed(42)
@@ -44,19 +45,21 @@ species_specs = {
     "Versicolor": ([5.9, 2.8, 4.3, 1.3], [0.5, 0.35, 0.5, 0.25]),
     "Virginica": ([6.6, 3.0, 5.5, 2.0], [0.55, 0.35, 0.55, 0.3]),
 }
-names = ["Sepal length (cm)", "Sepal width (cm)", "Petal length (cm)", "Petal width (cm)"]
 rows = []
 index = []
 for species, (means, spreads) in species_specs.items():
     for i in range(5):
         index.append(f"{species}-{i + 1}")
         rows.append(np.array(means) + np.random.randn(4) * np.array(spreads))
-df = pd.DataFrame(rows, index=pd.Index(index, name=ITEM), columns=names)
+df = pd.DataFrame(rows, columns=FEATURES)
+df.insert(0, ITEM, index)
 
 # Plot: reads only df and the constants above
-labels = df.index.tolist()
+# Items with a missing measurement are left out before the linkage; all features share one unit (cm), so no standardizing
+df = df.dropna().reset_index(drop=True)
+labels = df[ITEM].tolist()
 n = len(labels)
-linkage_matrix = linkage(df.to_numpy(dtype=float), method="ward")
+linkage_matrix = linkage(df.drop(columns=ITEM).to_numpy(dtype=float), method="ward")
 cluster_ids = fcluster(linkage_matrix, t=N_CLUSTERS, criterion="maxclust")
 
 # Leaf order and U-shaped links from scipy's own layout; leaf i sits at x = 10 * i + 5, shifted here to i + 0.5 so the y-axis clears the first leaf
@@ -72,7 +75,7 @@ cluster_names = {cid: f"Cluster {i + 1}" for i, cid in enumerate(cluster_order)}
 MIXED_COLOR = INK_MUTED  # theme-adaptive, for merges that join different clusters
 
 # Merges at or above the cut that leaves N_CLUSTERS groups join different clusters
-cut_distance = linkage_matrix[-(N_CLUSTERS - 1), 2]
+cut_distance = linkage_matrix[-max(1, min(N_CLUSTERS, n) - 1), 2]
 max_dist = linkage_matrix[:, 2].max()
 
 u_shapes = []
