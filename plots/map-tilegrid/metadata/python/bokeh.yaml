@@ -2,9 +2,9 @@ library: bokeh
 language: python
 specification_id: map-tilegrid
 created: '2026-08-24T21:46:05Z'
-updated: '2026-12-19T02:38:25Z'
+updated: '2026-12-19T02:51:42Z'
 generated_by: claude-sonnet
-workflow_run: 50432092009
+workflow_run: 50432938331
 issue: 5246
 language_version: 3.14.11
 library_version: 3.10.2
@@ -15,6 +15,8 @@ preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/map-tileg
 quality_score: 87
 review:
   strengths:
+  - Equal square tiles (182x182 px) with page-colored gutters form a recognisable
+    Europe outline with north at the top
   - Uses the imprint_seq field ramp with each theme's own stops, so value order reads
     by lightness in both renders
   - Tile label ink switches with tile luminance; every country code is legible on
@@ -24,26 +26,29 @@ review:
   - 'Idiomatic bokeh: ColumnDataSource + rect glyph with LinearColorMapper transform
     + ColorBar, text glyph colored from a column'
   - HoverTool on the tile renderer exposes country name and share in the HTML output
-  - Clean equal-tile grid with page-colored gutters and a recognisable European outline
   weaknesses:
-  - 'DQ-03 (both): Austria at 78 % sits above Norway at 71 %, which fits neither measure
-    of renewable share (gross final energy: AT about 34 %, NO about 75 %; electricity:
-    AT about 78 %, NO about 98 %) → values from one measure, for example AT about
-    34 % on the gross-final-energy scale (−44 points). Likely cause: the value list
-    in the countries data.'
-  - 'Suggestion: a slightly shorter colorbar matching the tile grid''s height would
-    align its ends with the first and last tile rows.'
+  - 'DQ-03 (both): the values mix two measures of renewable share: Germany 46 %, United
+    Kingdom 42 %, Netherlands 37 % and Ireland 36 % match electricity shares (gross
+    final energy is about 22, 15, 15 and 13 %), while Austria 34 %, Sweden 65 % and
+    Finland 47 % are gross-final-energy shares → values from one measure, for example
+    DE about 22 %, UK about 15 %, NL about 15 %, IE about 13 % on the gross-final-energy
+    scale (−24, −27, −22, −23 points). Likely cause: the value list in the countries
+    data.'
+  - 'Suggestion: anchoring the title block nearer the top edge would trade the empty
+    band above the title for a slightly larger grid.'
+  - 'Suggestion: a colorbar as tall as the tile grid would align its ends with the
+    first and last tile rows.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, no axes or outline.
-      Chrome: dark bold title 'Renewable Energy Share in Europe · map-tilegrid · python · bokeh · anyplot.ai' ~90 % width, italic soft-ink subtitle naming Iceland, Austria, Norway and Sweden; colorbar on the right in an elevated panel, title 'Renewable share (%)', ticks 20/40/60/80 — all readable.
-      Data: 29 equal square tiles in a Europe-like grid (IS/NO/SE/FI top, MT bottom), filled on the light imprint_seq field ramp from mint (#66E2B2, low) through #009E73 to navy/plum (#351E45, IS 85 %); codes in dark ink on light tiles and cream on dark tiles (IS, NO, SE, AT).
+      Background: warm off-white #FAF8F1, no axes or outline; an empty band of about 220 px above the title and about 240 px below the grid.
+      Chrome: dark bold title 'Renewable Energy Share in Europe · map-tilegrid · python · bokeh · anyplot.ai' at about 90 % width, italic soft-ink subtitle 'Iceland, Norway, Sweden and Finland lead Europe's renewable transition'; colorbar on the right in an elevated panel, title 'Renewable share (%)', ticks 20/40/60/80 — all readable.
+      Data: 29 equal square tiles (182x182 px) in a Europe-like grid (IS/NO/SE/FI top row, MT bottom), filled on the light imprint_seq field ramp from mint (#66E2B2, MT/HU low) through #009E73 to navy/plum (#351E45, IS 85 %); AT now mid-green. Codes in dark ink on light tiles, cream on dark tiles (IS, NO, SE).
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
       Chrome: title in cream, subtitle and colorbar ticks in soft light grey, colorbar panel #242420 — all readable, no dark-on-dark.
-      Data: same grid; the continuous ramp uses the dark field stops (olive #404C02 low → #009E73 → pale periwinkle #CDD9FF high), so IS/AT/NO/SE are pale with dark codes and low tiles are olive with cream codes; every code legible.
+      Data: same grid and tile sizes; the continuous ramp uses the dark field stops (olive #404C02 low → #009E73 → pale periwinkle #CDD9FF high), so IS/NO/SE are pale with dark codes and low tiles (MT, HU, IT, CZ) are olive with cream codes; every code legible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -55,9 +60,9 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 50pt-scaled, subtitle 26pt, tile codes 34pt bold, colorbar
-          34/30pt; every label readable in both themes, tile labels switch dark/light
-          with tile luminance
+        comment: Title 50pt-scaled, italic subtitle 26pt, bold 34pt tile codes, colorbar
+          34/30pt; every label readable in both themes, tile ink switches with tile
+          luminance
       - id: VQ-02
         name: No Overlap
         score: 6
@@ -70,36 +75,37 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 29 large equal tiles with page-color gaps; lightest mint tiles still
-          stand off the light page
+        comment: 29 large equal tiles with page-colored gutters; the lightest mint
+          tiles still stand off the light page
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Ramp runs light to dark (light) / dark to light (dark) so order reads
-          by lightness, not hue alone
+        comment: Ramp runs light to dark (light) and dark to light (dark), so value
+          order reads by lightness, not hue alone
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 2400x2400 square canvas well used; grid and colorbar fill it, nothing
+        comment: Square 2400x2400 canvas; the grid and colorbar span the width, the
+          vertical slack follows from square tiles in an 8-row, 9-column grid; nothing
           cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: No axes for a schematic grid (N/A); colorbar title 'Renewable share
-          (%)' gives the unit
+        comment: No axes on a schematic tile grid (N/A); colorbar title 'Renewable
+          share (%)' carries the unit
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
         comment: 'imprint_seq field stops per theme (light #66E2B2→#009E73→#024582→#351E45,
-          dark #404C02→#009E73→#CDD9FF); backgrounds #FAF8F1/#1A1A17'
+          dark #404C02→#009E73→#CDD9FF); backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
       score: 12
       max: 20
@@ -108,23 +114,23 @@ review:
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
+        passed: false
         comment: Luminance-switched tile label ink and an ELEVATED_BG colorbar panel
-          are decided beyond the baseline
+          are decisions beyond the baseline
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: true
+        passed: false
         comment: No axes or outline at all; page-colored tile borders form even gutters
           chosen for this grid
       - id: DE-03
         name: Data Storytelling
         score: 4
         max: 6
-        passed: true
-        comment: Subtitle computed from the data names the four leaders, giving a
-          focal point the spec does not prescribe
+        passed: false
+        comment: Subtitle computed from the data names the four leaders, a focal point
+          the spec does not prescribe
     spec_compliance:
       score: 15
       max: 15
@@ -134,14 +140,15 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Tile grid map with equal square tiles
+        comment: Tile grid map, one equal tile per region
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Abbreviations on every tile, sequential colormap, colorbar, consistent
-          tile size, recognisable Europe outline (C1–C4 met)
+        comment: Abbreviation on every tile, sequential ramp with colorbar, equal
+          square tiles (182x182 px), recognisable Europe outline with north at top
+          (C1–C4 met)
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -155,7 +162,7 @@ review:
         max: 3
         passed: true
         comment: Title 'Renewable Energy Share in Europe · map-tilegrid · python ·
-          bokeh · anyplot.ai'; colorbar titled
+          bokeh · anyplot.ai'; colorbar titled with unit
     data_quality:
       score: 14
       max: 15
@@ -165,8 +172,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 29 regions with gaps and a ragged outline show every facet of a tile
-          grid map
+        comment: 29 regions with holes and a ragged outline show every facet of a
+          tile grid map
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -177,9 +184,10 @@ review:
         name: Appropriate Scale
         score: 3
         max: 4
-        passed: true
-        comment: Range 13–85 % sensible overall, but Austria 78 % above Norway 71
-          % fits no single measure (defect line); no Check values in the spec
+        passed: false
+        comment: Range 13–85 % sensible and AT 34 now on the gross-final-energy scale,
+          but DE 46, UK 42, NL 37, IE 36 match electricity shares (defect line); no
+          Check values in the spec
     code_quality:
       score: 10
       max: 10
@@ -208,7 +216,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity; ramp sampling as the library prompt prescribes
+        comment: Appropriate complexity; ramp sampled at 256 steps as the bokeh library
+          prompt prescribes
       - id: CQ-05
         name: Output & API
         score: 1
@@ -224,7 +233,7 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
+        passed: false
         comment: ColumnDataSource + rect glyph with a LinearColorMapper field transform,
           ColorBar, and a text glyph whose color is a data column
       - id: LM-02
@@ -237,18 +246,18 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-d1e55bc6e3
-  rendered_at: '2026-12-19T02:34:37Z'
+  rendered_at: '2026-12-19T02:47:49Z'
 impl_tags:
   dependencies:
   - selenium
   techniques:
   - colorbar
-  - annotations
   - hover-tooltips
   - html-export
   patterns:
   - data-generation
-  - columndatasource
+  - iteration-over-groups
   dataprep: []
   styling:
   - publication-ready
+  - custom-colormap
