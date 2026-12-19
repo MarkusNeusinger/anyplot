@@ -107,7 +107,7 @@ const hasGroup = data.some((r) => r[PATHWAY] != null);
 const pathways = Array.from(new Set(data.filter((r) => r[PATHWAY] != null).map((r) => String(r[PATHWAY]))));
 
 // Group hues skip the two diverging poles so a strip never reads as a data value
-const poles = new Set<string>([t.div[0].toUpperCase(), t.div[2].toUpperCase()]);
+const poles = new Set<string>([t.divFields[0][1].toUpperCase(), t.divFields[2][1].toUpperCase()]);
 const groupColors = t.palette.filter((col) => !poles.has(col.toUpperCase()));
 const pathwayColorMap = new Map<string, string>();
 pathways.forEach((p, idx) => {
@@ -258,12 +258,16 @@ const colMaxHeight = clusterTargets[1].maxHeight;
 const orderedGeneLabels = rowOrder.map((i) => genes[i]);
 const orderedSampleLabels = colOrder.map((j) => samples[j]);
 
-const divStopInts = t.div.map((hex) => parseInt(hex.slice(1), 16));
-const divStopsRgb: [number, number, number][] = divStopInts.map((v) => [
-  (v >> 16) & 255,
-  (v >> 8) & 255,
-  v & 255,
-]);
+// Imprint diverging ramp (fields): [position, hex] stops, sampled at the value's share of the domain
+const rampAt = (stops: [number, string][], v: number) => {
+  if (!Number.isFinite(v)) return "transparent";
+  const x = Math.min(1, Math.max(0, v));
+  const k = Math.max(1, stops.findIndex(([p]) => p >= x));
+  const [[p0, c0], [p1, c1]] = [stops[k - 1], stops[k]];
+  const f = (x - p0) / (p1 - p0);
+  const ch = (c: string, n: number) => parseInt(c.slice(1 + 2 * n, 3 + 2 * n), 16);
+  return "#" + [0, 1, 2].map((n) => Math.round(ch(c0, n) + (ch(c1, n) - ch(c0, n)) * f).toString(16).padStart(2, "0")).join("");
+};
 
 const cells: { id: string; x: string; y: string; fill: string }[] = [];
 for (let pr = 0; pr < orderedGeneLabels.length; pr++) {
@@ -272,30 +276,18 @@ for (let pr = 0; pr < orderedGeneLabels.length; pr++) {
     const sLabel = orderedSampleLabels[pc];
     const value = valLookup.get(`${gLabel}|${sLabel}`);
     if (value === undefined) continue;
-    const pos = Math.min(1, Math.max(0, (value + colorDomain) / (2 * colorDomain)));
-    const isLowerHalf = pos < 0.5;
-    const start = isLowerHalf ? divStopsRgb[0] : divStopsRgb[1];
-    const end = isLowerHalf ? divStopsRgb[1] : divStopsRgb[2];
-    const localRatio = isLowerHalf ? pos / 0.5 : (pos - 0.5) / 0.5;
-    const r = Math.round(start[0] + (end[0] - start[0]) * localRatio);
-    const g = Math.round(start[1] + (end[1] - start[1]) * localRatio);
-    const b = Math.round(start[2] + (end[2] - start[2]) * localRatio);
+    const fill = rampAt(t.divFields, (value + colorDomain) / (2 * colorDomain));
     cells.push({
       id: `${gLabel}-${sLabel}`,
       x: sLabel,
       y: gLabel,
-      fill: `rgb(${r}, ${g}, ${b})`,
+      fill,
     });
   }
 }
 
-const colorbarTicks = [
-  -colorDomain,
-  Number((-colorDomain / 2).toFixed(1)),
-  0,
-  Number((colorDomain / 2).toFixed(1)),
-  colorDomain,
-];
+// Round tick values inside the symmetric domain
+const colorbarTicks = Array.from({ length: 2 * Math.floor(colorDomain) + 1 }, (_, k) => k - Math.floor(colorDomain));
 
 function ClusteredOverlay() {
   const xScale = useXScale() as unknown as ((v: string) => number) & { bandwidth: () => number };
@@ -329,9 +321,9 @@ function ClusteredOverlay() {
     <g>
       <defs>
         <linearGradient id="clusteredHeatmapDivGrad" x1="0" y1="1" x2="0" y2="0">
-          <stop offset="0%" stopColor={t.div[0]} />
-          <stop offset="50%" stopColor={t.div[1]} />
-          <stop offset="100%" stopColor={t.div[2]} />
+          {t.divFields.map(([pos, hex]) => (
+            <stop key={pos} offset={`${pos * 100}%`} stopColor={hex} />
+          ))}
         </linearGradient>
       </defs>
 
@@ -436,7 +428,7 @@ function ClusteredOverlay() {
               fill={t.inkSoft}
               dominantBaseline="central"
             >
-              {tick.toFixed(1)}
+              {tick}
             </text>
           </g>
         );
