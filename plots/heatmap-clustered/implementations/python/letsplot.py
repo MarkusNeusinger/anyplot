@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 heatmap-clustered: Clustered Heatmap
 Library: letsplot 4.11.0 | Python 3.14.10
 Quality: 80/100 | Updated: 2026-11-20
@@ -27,50 +27,63 @@ IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABC
 IMPRINT_DIV = (IMPRINT_PALETTE[4], PAGE_BG, IMPRINT_PALETTE[2])
 
 # Columns: set these to your table's labels
-GENE = "Genes"  # role: row_labels
-SAMPLE = "Samples"  # role: column_labels
-EXPRESSION = "Expression (z-score)"  # role: matrix
+GENE = "Genes"  # role: y
+SAMPLE = "Samples"  # role: x
+EXPRESSION = "Expression (z-score)"  # role: value
 
-# Data: replace this block with your own labeled matrix, for example df = pd.read_csv("expression.csv", index_col=0)
+# Data: replace this block with your own long table, one row per gene and sample cell, for example df = pd.read_csv("expression.csv")
 rng = np.random.default_rng(42)
-n_genes, n_samples = 20, 15
-values = rng.standard_normal((n_genes, n_samples))
+genes = [
+    "CD3E", "CD8A", "GZMB", "PRF1", "IFNG", "CCL5", "NKG7",
+    "COL1A1", "COL3A1", "FN1", "SPARC", "DCN", "LUM", "VIM",
+    "MKI67", "TOP2A", "CCNB1", "PCNA", "MYC", "CDK1",
+]  # fmt: skip
+samples = [f"Tumor_{i:02d}" for i in range(1, 6)] + [f"Stroma_{i:02d}" for i in range(1, 6)]
+samples += [f"Normal_{i:02d}" for i in range(1, 6)]
+values = rng.standard_normal((len(genes), len(samples)))
 values[0:7, 0:5] += 2.5
 values[0:7, 10:15] -= 1.5
 values[7:14, 5:10] += 2.5
 values[7:14, 0:5] -= 1.0
 values[14:20, 10:15] += 2.5
 values[14:20, 5:10] -= 1.5
-values += rng.standard_normal((n_genes, n_samples)) * 0.3
-df = pd.DataFrame(
-    values,
-    index=[f"Gene_{i + 1:02d}" for i in range(n_genes)],
-    columns=[f"Sample_{chr(65 + i)}" for i in range(n_samples)],
-)
+values += rng.standard_normal(values.shape) * 0.3
+df = pd.DataFrame(values, index=genes, columns=samples).rename_axis(index=GENE, columns=SAMPLE)
+df = df.reset_index().melt(id_vars=GENE, var_name=SAMPLE, value_name=EXPRESSION)
 
 # Plot: reads only df and the constants above
-row_dendro = dendrogram(linkage(df.to_numpy(), method="ward"), no_plot=True)
-col_dendro = dendrogram(linkage(df.to_numpy().T, method="ward"), no_plot=True)
-clustered = df.iloc[row_dendro["leaves"], col_dendro["leaves"]]
+matrix = df.pivot(index=GENE, columns=SAMPLE, values=EXPRESSION)
+ordering = matrix.fillna(
+    np.nanmean(matrix.to_numpy())
+)  # clustering distances only; a missing cell stays uncolored below
+row_dendro = dendrogram(linkage(ordering.to_numpy(), method="ward"), no_plot=True)
+col_dendro = dendrogram(linkage(ordering.to_numpy().T, method="ward"), no_plot=True)
+clustered = matrix.iloc[row_dendro["leaves"], col_dendro["leaves"]]
 n_rows, n_cols = clustered.shape
 
 # One shared coordinate system keeps every dendrogram leaf on its own row or column of cells
-tiles = clustered.reset_index(names=GENE).melt(id_vars=GENE, var_name=SAMPLE, value_name=EXPRESSION)
+tiles = clustered.reset_index().melt(id_vars=GENE, var_name=SAMPLE, value_name=EXPRESSION)
 tiles["x"] = tiles[SAMPLE].map({name: i for i, name in enumerate(clustered.columns)})
 tiles["y"] = tiles[GENE].map({name: n_rows - 1 - i for i, name in enumerate(clustered.index)})
 
-
-def dendro_segments(tree):
-    """Return the U-shaped links as segments: leaf positions 0..n-1, heights as merge distance."""
-    xs = [(np.array(x) - 5) / 10 for x in tree["icoord"]]
-    ys = [np.array(d) for d in tree["dcoord"]]
-    rows = [(x[k], y[k], x[k + 1], y[k + 1]) for x, y in zip(xs, ys, strict=True) for k in range(3)]
-    return pd.DataFrame(rows, columns=["pos", "height", "pos_end", "height_end"])
-
-
+# Each U-shaped link becomes three segments: leaf positions 0..n-1, heights as merge distance
+col_seg = pd.DataFrame(
+    [
+        (x[k] / 10 - 0.5, y[k], x[k + 1] / 10 - 0.5, y[k + 1])
+        for x, y in zip(col_dendro["icoord"], col_dendro["dcoord"], strict=True)
+        for k in range(3)
+    ],
+    columns=["pos", "height", "pos_end", "height_end"],
+)
+row_seg = pd.DataFrame(
+    [
+        (x[k] / 10 - 0.5, y[k], x[k + 1] / 10 - 0.5, y[k + 1])
+        for x, y in zip(row_dendro["icoord"], row_dendro["dcoord"], strict=True)
+        for k in range(3)
+    ],
+    columns=["pos", "height", "pos_end", "height_end"],
+)
 gap, share = 0.4, 0.22  # space between matrix and tree, tree depth as a share of the matrix side
-col_seg = dendro_segments(col_dendro)
-row_seg = dendro_segments(row_dendro)
 col_scale = share * n_rows / col_seg[["height", "height_end"]].to_numpy().max()
 row_scale = share * n_cols / row_seg[["height", "height_end"]].to_numpy().max()
 # Column tree grows upward from the top edge of the matrix
@@ -96,7 +109,7 @@ y_max = max(col_seg["y"].max(), col_seg["yend"].max())
 
 anyplot_theme = theme(
     plot_background=element_rect(fill=PAGE_BG, color=PAGE_BG),
-    panel_background=element_rect(fill=PAGE_BG),
+    panel_background=element_rect(fill=PAGE_BG, size=0),
     panel_grid=element_blank(),
     axis_title=element_text(color=INK, size=12),
     axis_text=element_text(color=INK_SOFT, size=10),
