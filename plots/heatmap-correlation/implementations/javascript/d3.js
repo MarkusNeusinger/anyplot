@@ -7,18 +7,15 @@
 const t = window.ANYPLOT_TOKENS;
 const { width, height } = window.ANYPLOT_SIZE;
 
-// Columns: one record per athlete and test metric
-const ATHLETE = "Athlete";  // role: extra
-const METRIC = "Test metric";  // role: variables
-const SCORE = "Score";  // role: extra
+// Columns: one column per test metric, one row per athlete
+const VARIABLES = [
+  "Sprint Speed", "Vertical Jump", "VO2 Max", "Body Fat %",
+  "Resting HR", "Reaction Time", "Agility Score", "Strength Index",
+];  // role: variable_
 
-// Data: 200 synthetic athletes, eight test metrics each. Two latent factors
+// Data: 200 synthetic athletes, one row each. Two latent factors
 // (explosive power, aerobic fitness) drive realistic cross-correlations.
 const data = (() => {
-  const metrics = [
-    "Sprint Speed", "Vertical Jump", "VO2 Max", "Body Fat %",
-    "Resting HR", "Reaction Time", "Agility Score", "Strength Index",
-  ];
   // A deterministic LCG stands in for a seeded RNG (the browser has none).
   let state = 42;
   const rand = () => {
@@ -30,45 +27,43 @@ const data = (() => {
     const u2 = rand();
     return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
   };
-  // Loadings [power, fitness, noise] in the order of metrics
+  // Loadings [power, fitness, noise] in the order of VARIABLES
   const loadings = [
     [0.7, 0, 0.5], [0.65, 0, 0.55], [0, 0.7, 0.5], [-0.3, -0.5, 0.55],
     [0, -0.6, 0.55], [-0.2, 0, 0.9], [0.6, 0.2, 0.5], [0.55, 0, 0.55],
   ];
   const rows = [];
-  for (let athlete = 1; athlete <= 200; athlete += 1) {
+  for (let athlete = 0; athlete < 200; athlete += 1) {
     const power = randNormal();
     const fitness = randNormal();
-    metrics.forEach((name, i) => {
-      rows.push({
-        [ATHLETE]: athlete,
-        [METRIC]: name,
-        [SCORE]: loadings[i][0] * power + loadings[i][1] * fitness + loadings[i][2] * randNormal(),
-      });
+    const row = {};
+    VARIABLES.forEach((name, i) => {
+      row[name] = loadings[i][0] * power + loadings[i][1] * fitness + loadings[i][2] * randNormal();
     });
+    rows.push(row);
   }
   return rows;
 })();
 
 // Plot: reads only data and the constants above
-const labels = Array.from(new Set(data.map((d) => d[METRIC])));
-const series = labels.map((name) => data.filter((d) => d[METRIC] === name).map((d) => d[SCORE]));
+// Absent values are skipped pairwise.
+const labels = VARIABLES;
 const n = labels.length;
-const mean = (a) => a.reduce((s, v) => s + v, 0) / a.length;
-const pearson = (a, b) => {
-  const ma = mean(a);
-  const mb = mean(b);
+const pearson = (x, y) => {
+  const pairs = data.filter((r) => r[x] != null && r[y] != null);
+  const mx = d3.mean(pairs, (r) => r[x]);
+  const my = d3.mean(pairs, (r) => r[y]);
   let num = 0;
-  let da = 0;
-  let db = 0;
-  for (let i = 0; i < a.length; i += 1) {
-    num += (a[i] - ma) * (b[i] - mb);
-    da += (a[i] - ma) ** 2;
-    db += (b[i] - mb) ** 2;
+  let dx = 0;
+  let dy = 0;
+  for (const r of pairs) {
+    num += (r[x] - mx) * (r[y] - my);
+    dx += (r[x] - mx) ** 2;
+    dy += (r[y] - my) ** 2;
   }
-  return num / Math.sqrt(da * db);
+  return x === y ? 1 : num / Math.sqrt(dx * dy);
 };
-const corr = series.map((a) => series.map((b) => pearson(a, b)));
+const corr = labels.map((x) => labels.map((y) => pearson(x, y)));
 
 // --- Layout -------------------------------------------------------------
 const margin = { top: 150, right: 200, bottom: 250, left: 200 };
