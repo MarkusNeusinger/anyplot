@@ -2,119 +2,115 @@ library: d3
 language: javascript
 specification_id: heatmap-clustered
 created: '2026-09-05T03:09:29Z'
-updated: '2026-09-05T03:20:28Z'
+updated: '2026-12-19T07:05:35Z'
 generated_by: claude-sonnet
-workflow_run: 33940760927
+workflow_run: 50457265063
 issue: 2021
-language_version: 22.23.2
-library_version: 7.9.0
+language_version: 22.24.0
+library_version: 7.9.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-clustered/javascript/d3/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-clustered/javascript/d3/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-clustered/javascript/d3/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-clustered/javascript/d3/plot-dark.html
-quality_score: 87
+quality_score: 83
 review:
   strengths:
-  - Implements full hierarchical clustering (average-linkage/UPGMA, Euclidean distance)
-    from scratch in vanilla D3 — a real engineering feat given JS has no scipy.cluster
-    equivalent — and correctly reorders both rows and columns by the clustering result.
-  - Both row and column dendrograms are rendered with correct elbow-style links derived
-    from actual merge heights, not decorative placeholders.
-  - 'Correct colormap choice: imprint_div for zero-centered z-score data, with the
-    theme-adaptive midpoint baked into window.ANYPLOT_TOKENS.div — data colors are
-    the same underlying scale in both themes.'
-  - Colorbar includes a proper d3.axisRight with tick values and a rotated 'Expression
-    (z-score)' label with units.
-  - Deterministic LCG-seeded PRNG substitutes for the lack of a native seeded RNG
-    in the browser, keeping the implementation reproducible.
-  - Theme-adaptive chrome (t.ink / t.inkSoft / t.grid) is threaded consistently through
-    title, dendrogram strokes, row/column labels, and colorbar axis — both renders
-    are legible.
-  - Title format exactly matches the mandated 'heatmap-clustered · javascript · d3
-    · anyplot.ai' convention.
+  - 'Clustering computed in the plot from a long y/x/value table: d3.index pivots
+    it, average-linkage on Euclidean distances reorders rows and columns, and both
+    dendrograms are drawn from the real merge heights with leaves aligned to cell
+    centres.'
+  - Diverging Imprint fields ramp from t.divFields with its page-colored midpoint
+    pinned on 0 via a three-stop scaleLinear, so near-zero cells merge with the page
+    in both themes.
+  - 'Missing cells handled as the spec asks: distances use only the values both vectors
+    have (rescaled), and a missing cell is not drawn.'
+  - Theme tokens threaded through title, labels, dendrogram strokes, frame and colorbar
+    axis; both renders fully legible.
+  - Colorbar built as an SVG linearGradient sampled from the same scale, with d3.axisRight
+    ticks and a titled unit, aligned to the matrix height.
+  - Real gene symbols grouped into biologically coherent modules (CDKN1A/MDM2/BAX
+    p53 targets, MYC/E2F1/MKI67 proliferation, HSPA1A/DNAJB1 heat shock, IL6/TNF/PTGS2
+    inflammation).
   weaknesses:
-  - Spec suggests (optional) row/column color bars for group annotations to mark cluster/dosage-group
-    membership at a glance — not implemented; would strengthen both visual storytelling
-    and feature coverage.
-  - Design is functionally correct but visually generic — a standard red/blue clustermap
-    look. Pushing further on Design Excellence would mean e.g. a subtle highlight
-    or annotation calling out the strongest co-expression block, or extra whitespace
-    between dendrograms and heatmap.
-  - Code relies on several helper functions (lcg, euclideanDistance, averageLinkageCluster,
-    assignPositions, collectSegments) rather than a flat top-to-bottom script — justified
-    here since D3 has no built-in agglomerative clustering, but still a KISS deviation
-    worth noting.
-  - Dendrogram stroke-width (1.5px) is a little thin relative to the large 2400px
-    canvas and the size of the heatmap cells; bumping to ~2px would give it more visual
-    weight.
-  - Manual u/v coordinate assignment for dendrogram layout duplicates functionality
-    that d3-hierarchy's cluster/tree layout partially offers — using it (even just
-    for the leaf-position math) would be a more idiomatic library showcase.
+  - 'CQ-04 (code): assignPositions and collectSegments (lines 114-138) hand-write
+    the leaf-order traversal and the elbow link list that d3.hierarchy computes (the
+    library prompt''s Computation line names it) → wrap the merge tree in d3.hierarchy(tree,
+    n => n.children), take the order from root.leaves(), set positions with root.eachAfter()
+    and the links from root.links(). Likely cause: the recursive helpers written instead
+    of d3.hierarchy.'
+  - 'Suggestion: close the ~130 px gap between the row dendrogram leaves and the right-aligned
+    gene labels so each leaf sits next to its label.'
+  - 'Suggestion: tick and label text at 13px sits just under the ~14px JavaScript
+    reference; 14px would match it exactly.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 — not pure white.
-      Chrome: Bold dark title "heatmap-clustered · javascript · d3 · anyplot.ai" centered at top, clearly readable against the light surface. Row labels (Gene-01..Gene-18) in dark gray, right-aligned to the left of the heatmap. Column labels (Control-1..Low-Dose-4) rotated ~-40°, dark gray, below the heatmap. Dendrogram lines (row: left of heatmap, column: above heatmap) rendered as thin dark-gray elbow links. Colorbar on the right with tick labels -3..3 and a rotated "Expression (z-score)" axis label.
-      Data: 18x12 grid of cells colored on a red (negative) - near-neutral - blue (positive) diverging scale, matching the Imprint imprint_div colormap. Rows and columns are visibly reordered into contiguous colored blocks (e.g. top rows solid red under Control columns, transitioning to blue under Low-Dose columns), showing genuine cluster structure.
-      Legibility verdict: PASS — all text (title, row/column labels, colorbar ticks and label) is clearly readable against the light background; no light-on-light issues.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: bold dark title 'heatmap-clustered · javascript · d3 · anyplot.ai' centered at top; gene labels (PCNA, MYC, MKI67, … GADD45A, MDM2) right-aligned left of the matrix; sample labels rotated -40° below; colorbar on the right with ticks -3…3 and the rotated title 'Expression (z-score)'. Dendrograms in dark-grey 2px elbow lines: rows on the left, columns above, leaves aligned with cell centres. All readable.
+      Data: 18x12 matrix on the diverging Imprint fields ramp (red negative, page-colored midpoint at 0, blue positive). Rows and columns reordered into clear blocks: Control / High-Dose / Low-Dose column clusters, four gene modules with opposite dose responses.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 — not pure black.
-      Chrome: Same title text now rendered in light/white, clearly legible. Row and column labels rendered in light gray, fully readable. Dendrogram lines rendered in light gray, clearly visible against the dark background. Colorbar ticks and axis label are light-colored and legible.
-      Data: Same 18x12 grid and same underlying diverging scale (red/blue hues at the same data values) as the light render — only the chrome (background, text, dendrogram strokes, colorbar frame) flipped to the dark-theme tokens. The theme-adaptive midpoint of imprint_div (near-black vs. near-white) is the only reason the blended mid-range cells look moderately different in tone between the two renders, which is expected/spec-compliant behavior, not a chrome/data-color violation.
-      Legibility verdict: PASS — no dark-on-dark text found; all title, tick, row/column label, and colorbar text is clearly visible against the near-black surface.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title in light ink, labels and colorbar ticks in light grey, dendrogram lines light grey and clearly visible; no dark-on-dark text.
+      Data: same cell order and same red/blue poles; the ramp uses the dark fields stops with the dark page color as midpoint, so near-zero cells sink into the page while the blocks stay distinct.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set (26px title, 13-14px labels/ticks),
-          readable in both themes, no overflow or clipping.
+        comment: Font sizes set explicitly (26px bold title, 13px gene/sample/colorbar
+          tick labels, 14px colorbar title); every text element reads clearly in both
+          themes.
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No overlapping text or labels in either render.
+        comment: No text collides with text or data; rotated sample labels sit clear
+          of each other.
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Cells are large and clearly visible; dendrogram stroke-width (1.5px)
-          is a little thin for the canvas scale.
+        comment: 18x12 cells fill the matrix; 2px inkSoft dendrogram elbows visible
+          on both backgrounds.
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Diverging red/blue Imprint scale is CVD-safe, not red-green.
+        comment: Red-blue diverging ramp, CVD-safe, no red-green signal.
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Heatmap + dendrograms + colorbar fill the square canvas well with
-          balanced margins.
+        comment: 'Square canvas used well: dendrograms, matrix and colorbar balanced,
+          nothing cut off.'
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Colorbar labeled 'Expression (z-score)' with units.
+        comment: Colorbar titled 'Expression (z-score)' with its unit; gene and sample
+          labels are self-explanatory.
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: imprint_div correctly used for zero-centered data; theme-adaptive
-          midpoint correctly implemented; backgrounds are theme-correct in both renders.
+        comment: 'Diverging Imprint fields ramp from t.divFields via a three-stop
+          scaleLinear with the midpoint on 0; backgrounds #FAF8F1/#1A1A17; both renders
+          theme-correct.'
     design_excellence:
-      score: 12
+      score: 10
       max: 20
       items:
       - id: DE-01
@@ -122,22 +118,23 @@ review:
         score: 4
         max: 8
         passed: false
-        comment: Well-configured, correct implementation but visually reads as a standard
-          clustermap default rather than a custom aesthetic.
+        comment: 'Style-guide baseline: clear title/label hierarchy with theme tokens,
+          nothing beyond it.'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
-        passed: true
-        comment: Border kept intentionally (enclosed heatmap exception), whitespace
-          generous, no bold grid — some refinement visible.
+        passed: false
+        comment: Colorbar sized and aligned to the matrix height, dendrogram leaves
+          aligned to cell centres, gap-free cells inside a thin frame.
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
-        passed: true
-        comment: Clustering itself creates clear visual hierarchy/block structure
-          guiding the reader, though no explicit annotation calls out the insight.
+        passed: false
+        comment: Example data designed as four co-expression modules with opposite
+          dose responses, so the reordered matrix shows a clear checkerboard of blocks
+          that the dendrograms explain.
     spec_compliance:
       score: 15
       max: 15
@@ -147,120 +144,124 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct clustered heatmap (clustermap-style) with both row and column
-          dendrograms.
+        comment: 'Correct clustermap: matrix with row and column dendrograms.'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Dendrograms on both axes, reordering, diverging colormap, and colorbar
-          all present; optional row/column group color bars omitted.
+        comment: Both dendrograms, clustering reorder, diverging ramp centred on zero,
+          colorbar; missing cells stay uncolored with distances from present values.
+          row_group is optional and absent, so no strip is required (C5 does not apply).
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Rows = genes, columns = dosage-group replicates, all data visible
-          after reordering.
+        comment: Rows = genes, columns = samples, every cell drawn at its own row/column;
+          colorbar ticks -3..3 read cleanly.
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title exactly matches mandated format; colorbar legend is correctly
-          labeled.
+        comment: Title matches 'heatmap-clustered · javascript · d3 · anyplot.ai';
+          colorbar is the only legend needed.
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Four distinct co-expression modules with both positive and negative
-          effects across dosage groups produce a genuine clustering pattern.
+        comment: Four modules give distinct clusters with positive and negative blocks
+          and clearly different merge heights.
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Gene-expression z-scores across dosage groups is a real, neutral,
-          comprehensible scenario.
+        comment: 'Gene expression of real gene modules (p53 targets, proliferation,
+          heat shock, inflammation) across control/low/high dose: plausible and neutral.'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Z-score range (~-3 to 3) is realistic for standardized expression
-          data.
+        comment: 'Z-scores within about ±3, realistic for standardized expression;
+          ramp domain symmetric about 0 (checked in code: domain [-maxAbs, 0, maxAbs]).'
     code_quality:
       score: 9
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: Uses several helper functions for the clustering algorithm; justified
-          (no JS equivalent to scipy.cluster) but not a flat script.
+        comment: Top-to-bottom script; the clustering and dendrogram-layout functions
+          are pure math/layout helpers (d3 has no clustering), the seeded generator
+          is allowed.
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fixed-seed LCG PRNG.
+        comment: Fixed-seed LCG.
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No import statements; only the provided d3 global is used.
+        comment: Only the d3 global and harness tokens are used.
       - id: CQ-04
         name: Code Elegance
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: Appropriate complexity for the algorithm, no fake functionality.
+        passed: false
+        comment: assignPositions/collectSegments write out a tree traversal and link
+          list that d3.hierarchy provides (defect line).
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'Correct mount-node contract; single svg appended to #container;
-          no animation.'
+        comment: 'Mounts a single svg into #container sized from ANYPLOT_SIZE; no
+          animation.'
     library_mastery:
-      score: 9
+      score: 4
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
+        score: 3
         max: 5
-        passed: true
-        comment: Idiomatic scaleBand/scaleLinear/scaleSequential and selection.data().join()
-          patterns throughout.
+        passed: false
+        comment: 'Default: d3.index pivot, scaleBand cells, selection.join, axisRight
+          colorbar; the dendrogram skips d3.hierarchy.'
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 1
         max: 5
-        passed: true
-        comment: Hand-rolled hierarchical clustering + dendrogram rendering is a distinctive,
-          hard-to-replicate-elsewhere feature; could lean on d3-hierarchy's layout
-          utilities a bit more.
+        passed: false
+        comment: 'Default: no feature beyond what the library prompt mandates.'
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-1833aa32d7
+  rendered_at: '2026-12-19T07:02:19Z'
 impl_tags:
   dependencies: []
   techniques:
   - colorbar
-  - dendrogram
+  - html-export
+  - layer-composition
   patterns:
   - data-generation
-  - matrix-construction
   - iteration-over-groups
   dataprep:
   - hierarchical-clustering
+  - pivot
   styling:
-  - custom-colormap
+  - publication-ready
