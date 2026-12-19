@@ -1,54 +1,81 @@
 // anyplot.ai
 // dendrogram-basic: Basic Dendrogram
-// Library: highcharts 13.1.1 | JavaScript 22.23.5
-// Quality: 83/100 | Updated: 2026-12-16
+// Library: highcharts 13.1.1 | JavaScript 22.24.0
+// Quality: 83/100 | Updated: 2026-12-19
 //# anyplot-orientation: landscape
 
 const t = window.ANYPLOT_TOKENS;
 
 // Columns: set these to your data's column names
-const MERGE = "Merge";  // role: labels
-const LEFT = "Left child";  // role: extra
-const RIGHT = "Right child";  // role: extra
-const DIST = "Linkage distance";  // role: linkage_matrix
+const LABEL = "Language";  // role: labels
+const FEATURES = ["Numeric focus (0-10)", "Static typing (0-10)", "Typical speed (x Python)", "Web usage (%)"];  // role: feature_
+const DIST = "Linkage distance";
 
-// Data: agglomerative clustering of programming languages by paradigm features,
-// one row per merge in merge order (the last row is the root merge); a child is a
-// leaf name or the name of an earlier merge
+// Data: programming languages described by paradigm features in different units,
+// one row per item; the clustering is computed below from the standardized features
 const data = [
-  { [MERGE]: "m0", [LEFT]: "Python",     [RIGHT]: "R",          [DIST]: 1.1 },
-  { [MERGE]: "m1", [LEFT]: "Julia",      [RIGHT]: "MATLAB",     [DIST]: 1.3 },
-  { [MERGE]: "m2", [LEFT]: "m0",         [RIGHT]: "m1",        [DIST]: 2.5 },
-  { [MERGE]: "m3", [LEFT]: "JavaScript", [RIGHT]: "TypeScript", [DIST]: 0.8 },
-  { [MERGE]: "m4", [LEFT]: "Java",       [RIGHT]: "C++",        [DIST]: 1.5 },
-  { [MERGE]: "m5", [LEFT]: "m3",         [RIGHT]: "m4",        [DIST]: 2.8 },
-  { [MERGE]: "m6", [LEFT]: "m2",         [RIGHT]: "m5",        [DIST]: 5.0 },
+  { [LABEL]: "Python",     ["Numeric focus (0-10)"]: 7,  ["Static typing (0-10)"]: 3, ["Typical speed (x Python)"]: 1,   ["Web usage (%)"]: 10 },
+  { [LABEL]: "R",          ["Numeric focus (0-10)"]: 9,  ["Static typing (0-10)"]: 2, ["Typical speed (x Python)"]: 1.2, ["Web usage (%)"]: 2 },
+  { [LABEL]: "Julia",      ["Numeric focus (0-10)"]: 9,  ["Static typing (0-10)"]: 5, ["Typical speed (x Python)"]: 30,  ["Web usage (%)"]: 1 },
+  { [LABEL]: "MATLAB",     ["Numeric focus (0-10)"]: 10, ["Static typing (0-10)"]: 2, ["Typical speed (x Python)"]: 6,   ["Web usage (%)"]: 1 },
+  { [LABEL]: "JavaScript", ["Numeric focus (0-10)"]: 2,  ["Static typing (0-10)"]: 1, ["Typical speed (x Python)"]: 15,  ["Web usage (%)"]: 95 },
+  { [LABEL]: "TypeScript", ["Numeric focus (0-10)"]: 2,  ["Static typing (0-10)"]: 8, ["Typical speed (x Python)"]: 14,  ["Web usage (%)"]: 85 },
+  { [LABEL]: "Java",       ["Numeric focus (0-10)"]: 3,  ["Static typing (0-10)"]: 9, ["Typical speed (x Python)"]: 40,  ["Web usage (%)"]: 30 },
+  { [LABEL]: "C++",        ["Numeric focus (0-10)"]: 4,  ["Static typing (0-10)"]: 9, ["Typical speed (x Python)"]: 70,  ["Web usage (%)"]: 8 },
 ];
 
-// Plot: the leaf order comes from the tree, walking left child before right child
-const row = new Map(data.map((d, i) => [d[MERGE], i]));
+// Plot: items with a missing measurement are left out, the rest are standardized to z-scores
+const items = data.filter((d) => FEATURES.every((f) => d[f] != null));
+const mean = (v) => v.reduce((a, b) => a + b, 0) / v.length;
+const scale = FEATURES.map((f) => {
+  const v = items.map((d) => d[f]);
+  const m = mean(v);
+  return { m, s: Math.sqrt(mean(v.map((x) => (x - m) ** 2))) || 1 };
+});
+const point = items.map((d) => FEATURES.map((f, k) => (d[f] - scale[k].m) / scale[k].s));
+
+// Average-linkage agglomerative clustering on Euclidean distance, one row per merge
+const gap = (a, b) => Math.hypot(...a.map((x, k) => x - b[k]));
+let open = items.map((d, i) => ({ id: d[LABEL], rows: [i] }));
+const linkage = [];
+while (open.length > 1) {
+  let best = { i: 0, j: 1, d: Infinity };
+  for (let i = 0; i < open.length; i++) {
+    for (let j = i + 1; j < open.length; j++) {
+      const pairs = open[i].rows.flatMap((p) => open[j].rows.map((q) => gap(point[p], point[q])));
+      const d = mean(pairs);
+      if (d < best.d) best = { i, j, d };
+    }
+  }
+  const id = `merge ${linkage.length}`;
+  linkage.push({ id, left: open[best.i].id, right: open[best.j].id, dist: best.d });
+  open = [...open.filter((_, k) => k !== best.i && k !== best.j), { id, rows: [...open[best.i].rows, ...open[best.j].rows] }];
+}
+
+// The leaf order comes from the tree, walking left child before right child
+const row = new Map(linkage.map((d, i) => [d.id, i]));
 const isLeaf = (c) => !row.has(c);
 const members = [];
-data.forEach((d) => {
-  members.push([d[LEFT], d[RIGHT]].flatMap((c) => (isLeaf(c) ? [c] : members[row.get(c)])));
+linkage.forEach((d) => {
+  members.push([d.left, d.right].flatMap((c) => (isLeaf(c) ? [c] : members[row.get(c)])));
 });
-const order = members[data.length - 1];
+const order = members[linkage.length - 1];
 
 // Position and height of every node: leaves sit at their index, merges above the mean of their children
 const node = (c, pos) => (isLeaf(c) ? { x: order.indexOf(c), y: 0 } : pos[row.get(c)]);
 const pos = [];
-data.forEach((d) => {
-  const l = node(d[LEFT], pos);
-  const r = node(d[RIGHT], pos);
-  pos.push({ x: (l.x + r.x) / 2, y: d[DIST] });
+linkage.forEach((d) => {
+  const l = node(d.left, pos);
+  const r = node(d.right, pos);
+  pos.push({ x: (l.x + r.x) / 2, y: d.dist });
 });
 
 // The two subtrees below the root are the clusters; the root link joins them
-const group = new Array(data.length).fill(-1);
+const group = new Array(linkage.length).fill(-1);
 const leafGroup = {};
-for (let i = data.length - 1; i >= 0; i--) {
-  [data[i][LEFT], data[i][RIGHT]].forEach((c, side) => {
-    const g = i === data.length - 1 ? side : group[i];
+for (let i = linkage.length - 1; i >= 0; i--) {
+  [linkage[i].left, linkage[i].right].forEach((c, side) => {
+    const g = i === linkage.length - 1 ? side : group[i];
     if (isLeaf(c)) leafGroup[c] = g;
     else group[row.get(c)] = g;
   });
@@ -59,10 +86,10 @@ const dot = (c, p) => ({ x: p.x, y: p.y, marker: isLeaf(c) ? { enabled: true, ra
 
 // One polyline series per cluster: left drop, crossbar, right drop, then a gap
 const paths = [[], [], []];
-data.forEach((d, i) => {
-  const l = node(d[LEFT], pos);
-  const r = node(d[RIGHT], pos);
-  paths[group[i] + 1].push(dot(d[LEFT], l), { x: l.x, y: pos[i].y }, { x: r.x, y: pos[i].y }, dot(d[RIGHT], r), null);
+linkage.forEach((d, i) => {
+  const l = node(d.left, pos);
+  const r = node(d.right, pos);
+  paths[group[i] + 1].push(dot(d.left, l), { x: l.x, y: pos[i].y }, { x: r.x, y: pos[i].y }, dot(d.right, r), null);
 });
 const clusterColors = [t.inkSoft, t.palette[0], t.palette[1]];
 
@@ -88,6 +115,7 @@ Highcharts.chart("container", {
   yAxis: {
     title: { text: DIST, style: { color: t.inkSoft, fontSize: "16px" } },
     min: 0,
+    tickInterval: 0.5,
     gridLineColor: t.grid,
     labels: { format: "{value:.1f}", style: { color: t.inkSoft, fontSize: "14px" } },
   },

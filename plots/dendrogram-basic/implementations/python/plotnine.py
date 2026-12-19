@@ -1,7 +1,7 @@
 """ anyplot.ai
 dendrogram-basic: Basic Dendrogram
 Library: plotnine 0.15.9 | Python 3.14.11
-Quality: 81/100 | Updated: 2026-12-19
+Quality: 82/100 | Updated: 2026-12-19
 """
 
 import os
@@ -133,7 +133,7 @@ plot = (
         angle=45,
         ha="right",
         va="top",
-        size=6.5,
+        size=8,
         nudge_y=-y_max * 0.02,
     )
     + scale_color_manual(values=color_map, name="Branches")
