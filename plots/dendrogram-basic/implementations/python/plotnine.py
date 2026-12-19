@@ -1,7 +1,7 @@
 """ anyplot.ai
 dendrogram-basic: Basic Dendrogram
-Library: plotnine 0.15.9 | Python 3.14.10
-Quality: 82/100 | Updated: 2026-12-01
+Library: plotnine 0.15.9 | Python 3.14.11
+Quality: 81/100 | Updated: 2026-12-19
 """
 
 import os
@@ -13,6 +13,7 @@ sys.path = [p for p in sys.path if os.path.abspath(p or ".") != os.path.dirname(
 
 import numpy as np
 import pandas as pd
+from mizani.breaks import breaks_extended
 from plotnine import (
     aes,
     coord_cartesian,
@@ -46,12 +47,8 @@ INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
 # Columns: set these to your table's column names
-SAMPLE = "Sample"  # role: labels
-SPECIES = "Species"  # role: extra
-SEPAL_LENGTH = "Sepal length (cm)"  # role: extra
-SEPAL_WIDTH = "Sepal width (cm)"  # role: extra
-PETAL_LENGTH = "Petal length (cm)"  # role: extra
-PETAL_WIDTH = "Petal width (cm)"  # role: extra
+LABEL = "Sample"  # role: labels
+FEATURES = ["Sepal length (cm)", "Sepal width (cm)", "Petal length (cm)", "Petal width (cm)"]  # role: feature_
 
 # Constants
 CUT_SHARE = 0.7  # clusters are the subtrees below this share of the root merge height (scipy default)
@@ -62,23 +59,21 @@ iris = load_iris()
 rng = np.random.default_rng(42)
 indices = np.concatenate([rng.choice(np.where(iris.target == i)[0], 5, replace=False) for i in range(3)])
 species = [iris.target_names[iris.target[i]].capitalize() for i in indices]
-df = pd.DataFrame(
-    {
-        SAMPLE: [f"{sp}-{(k % 5) + 1}" for k, sp in enumerate(species)],
-        SPECIES: species,
-        SEPAL_LENGTH: iris.data[indices, 0],
-        SEPAL_WIDTH: iris.data[indices, 1],
-        PETAL_LENGTH: iris.data[indices, 2],
-        PETAL_WIDTH: iris.data[indices, 3],
-    }
-)
+df = pd.DataFrame(iris.data[indices], columns=FEATURES)
+df.insert(0, LABEL, [f"{sp}-{(k % 5) + 1}" for k, sp in enumerate(species)])
+df = df.reset_index(drop=True)
 
 # Plot: reads only df and the constants above
-labels = df[SAMPLE].tolist()
+# An item with a missing measurement is left out before the linkage, never filled with zero
+items = df.dropna(subset=FEATURES)
+labels = items[LABEL].tolist()
 n = len(labels)
 
-# Hierarchical clustering with Ward's method on the numeric feature columns
-linkage_matrix = linkage(df.drop(columns=[SAMPLE, SPECIES]).to_numpy(), method="ward")
+# Hierarchical clustering with Ward's method on z-scored features, so no unit dominates the distances
+features = items[FEATURES].to_numpy(dtype=float)
+spread = features.std(axis=0)
+z_scores = (features - features.mean(axis=0)) / np.where(spread > 0, spread, 1.0)
+linkage_matrix = linkage(z_scores, method="ward")
 dend = dendrogram(linkage_matrix, labels=labels, no_plot=True)
 
 # Clusters: cut the tree at CUT_SHARE of the root merge height (no cut line is drawn);
@@ -143,13 +138,13 @@ plot = (
     )
     + scale_color_manual(values=color_map, name="Branches")
     + scale_x_continuous(breaks=[], expand=(0, 0))
-    + scale_y_continuous(breaks=np.arange(0, y_max, 2).tolist(), expand=(0, 0))
+    + scale_y_continuous(breaks=breaks_extended(n=6), expand=(0, 0))
     + coord_cartesian(xlim=(x_min, x_max), ylim=(-y_max * 0.19, y_max))
     + labs(
         x="",
-        y="Ward linkage distance",
+        y="Ward linkage distance (z-scored features)",
         title=title,
-        subtitle=f"Hierarchical clustering of {n} iris samples (Ward's method)",
+        subtitle=f"Hierarchical clustering of {n} iris samples (Ward's method, standardized features)",
     )
     + theme_minimal()
     + theme(
