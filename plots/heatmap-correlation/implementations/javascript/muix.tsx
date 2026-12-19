@@ -1,7 +1,7 @@
 // anyplot.ai
 // heatmap-correlation: Correlation Matrix Heatmap
 // Library: muix 9.17.0 | JavaScript 22.23.4
-// Quality: 88/100 | Updated: 2026-11-08
+// Quality: 88/100 | Updated: 2026-12-19
 //# anyplot-orientation: square
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
@@ -23,36 +23,61 @@ const X_AXIS_H = 48;
 const COLORBAR_AREA_W = 150;
 const DIV_RGB = t.div.map((hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)));
 
-// Columns: set these to your data's column names
-const ASSET = "Asset class"; // role: variables
-const CORRELATION = "Correlation (Pearson r)"; // role: correlation_matrix
+const CORRELATION = "Correlation (Pearson r)";
 
-// Data: replace this block with your own records, one row of the square matrix per object,
-// keyed by the row's name and one column per variable
-// Correlations of monthly returns across six asset classes in a diversified portfolio
-const data = [
-  { [ASSET]: "Equities", Equities: 1.0, Bonds: -0.35, "Real Estate": 0.55, Commodities: 0.2, Gold: -0.1, Cash: -0.05 },
-  { [ASSET]: "Bonds", Equities: -0.35, Bonds: 1.0, "Real Estate": 0.15, Commodities: -0.2, Gold: 0.3, Cash: 0.1 },
-  { [ASSET]: "Real Estate", Equities: 0.55, Bonds: 0.15, "Real Estate": 1.0, Commodities: 0.25, Gold: 0.05, Cash: -0.15 },
-  { [ASSET]: "Commodities", Equities: 0.2, Bonds: -0.2, "Real Estate": 0.25, Commodities: 1.0, Gold: 0.65, Cash: -0.1 },
-  { [ASSET]: "Gold", Equities: -0.1, Bonds: 0.3, "Real Estate": 0.05, Commodities: 0.65, Gold: 1.0, Cash: 0.2 },
-  { [ASSET]: "Cash", Equities: -0.05, Bonds: 0.1, "Real Estate": -0.15, Commodities: -0.1, Gold: 0.2, Cash: 1.0 },
+// Columns: set these to your data's column names (one column per variable, one row per observation)
+const VARIABLES = ["Equities", "Bonds", "Real Estate", "Commodities", "Gold", "Cash"]; // role: variable_
+
+// Data: replace this block with your own observations, one object per row, one numeric field per variable
+// 240 monthly return observations of six asset classes, drawn from a fixed-seed generator
+// whose underlying dependence structure is the matrix below (Cholesky-mixed standard normals)
+
+const DEPENDENCE = [
+  [1.0, -0.35, 0.55, 0.2, -0.1, -0.05],
+  [-0.35, 1.0, 0.15, -0.2, 0.3, 0.1],
+  [0.55, 0.15, 1.0, 0.25, 0.05, -0.15],
+  [0.2, -0.2, 0.25, 1.0, 0.65, -0.1],
+  [-0.1, 0.3, 0.05, 0.65, 1.0, 0.2],
+  [-0.05, 0.1, -0.15, -0.1, 0.2, 1.0],
 ];
+const makeLcg = (seed: number) => () => (seed = (seed * 1664525 + 1013904223) % 4294967296) / 4294967296;
+const uniform = makeLcg(42);
+const normal = () => Math.sqrt(-2 * Math.log(1 - uniform())) * Math.cos(2 * Math.PI * uniform());
+const chol = DEPENDENCE.map((row) => row.map(() => 0));
+DEPENDENCE.forEach((row, i) =>
+  row.forEach((v, j) => {
+    if (j > i) return;
+    const dot = chol[i].slice(0, j).reduce((acc, c, k) => acc + c * chol[j][k], 0);
+    chol[i][j] = i === j ? Math.sqrt(v - dot) : (v - dot) / chol[j][j];
+  }),
+);
+const data = Array.from({ length: 240 }, () => {
+  const z = VARIABLES.map(normal);
+  return Object.fromEntries(VARIABLES.map((name, i) => [name, chol[i].reduce((acc, c, k) => acc + c * z[k], 0)]));
+});
 
 // Plot: reads only data and the constants above
-// The variable list comes from the row labels and the column keys, in order of first appearance
-const variables = [
-  ...new Set([...data.map((d) => String(d[ASSET])), ...data.flatMap((d) => Object.keys(d).filter((k) => k !== ASSET))]),
-];
-const rowOf = new Map(data.map((d) => [String(d[ASSET]), d]));
+// The variables are the numeric fields of the observations, in order of first appearance
+const variables = VARIABLES.filter((name) => data.some((d) => d[name] != null));
+const columnOf = (name: string) => data.map((d) => Number(d[name])).filter((v) => Number.isFinite(v));
+const pearson = (a: string, b: string) => {
+  const xs = columnOf(a);
+  const ys = columnOf(b);
+  const mx = xs.reduce((s, v) => s + v, 0) / xs.length;
+  const my = ys.reduce((s, v) => s + v, 0) / ys.length;
+  const sxy = xs.reduce((s, v, i) => s + (v - mx) * (ys[i] - my), 0);
+  const sxx = xs.reduce((s, v) => s + (v - mx) ** 2, 0);
+  const syy = ys.reduce((s, v) => s + (v - my) ** 2, 0);
+  return sxy / Math.sqrt(sxx * syy);
+};
 
 // The matrix is symmetric: show the diagonal and the lower triangle, mask the mirrored upper triangle
 const cells = variables.flatMap((row, i) =>
-  variables.slice(0, i + 1).map((col) => ({ key: `${row}|${col}`, row, col, r: Number(rowOf.get(row)?.[col]) })),
+  variables.slice(0, i + 1).map((col) => ({ key: `${row}|${col}`, row, col, r: pearson(row, col) })),
 );
 const offDiagonal = cells.filter((c) => c.row !== c.col && Number.isFinite(c.r));
 const strongest = offDiagonal.reduce((best, c) => (Math.abs(c.r) > Math.abs(best.r) ? c : best), offDiagonal[0]);
-const subtitle = `${variables.length} × ${variables.length} matrix, lower triangle shown (the upper one mirrors it) · strongest pair: ${strongest.row} – ${strongest.col}, r = ${strongest.r.toFixed(2)}`;
+const subtitle = `${variables.length} variables, ${data.length} observations · lower triangle shown (the upper one mirrors it) · strongest pair: ${strongest.row} – ${strongest.col}, r = ${strongest.r.toFixed(2)}`;
 
 function CorrelationLayer() {
   const xScale = useXScale() as unknown as ((v: string) => number) & { bandwidth: () => number };
