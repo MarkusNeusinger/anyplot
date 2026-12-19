@@ -20,29 +20,53 @@ DIV_MID     <- ELEVATED_BG
 IMPRINT_PALETTE <- c("#009E73", "#C475FD", "#4467A3", "#BD8233",
                      "#AE3030", "#2ABCCD", "#954477", "#99B314")
 
-# --- Data: synthetic gene-expression matrix ----------------------------------
+# Columns: set these to your table's column names
+GENE   <- "Gene"                 # role: y
+SAMPLE <- "Sample"               # role: x
+EXPR   <- "Expression (z-score)" # role: value
+MODULE <- "Gene module"          # role: row_group
+
+# Data: replace this block with your own long table (one row per gene, sample cell),
+# for example df <- read.csv("expression.csv", check.names = FALSE)
 # 20 genes across 14 samples (7 control, 7 treatment); three latent gene
 # programs create block structure for clustering to recover.
-n_genes   <- 20
-n_samples <- 14
+set.seed(42)
 gene_module  <- rep(c("Up", "Down", "Stable"), c(8, 7, 5))
 sample_group <- rep(c("Control", "Treatment"), each = 7)
-gene_id      <- sprintf("Gene %02d", seq_len(n_genes))
+gene_id      <- sprintf("Gene %02d", seq_along(gene_module))
 sample_id    <- c(paste("Control", 1:7), paste("Treatment", 1:7))
-
-expr <- matrix(rnorm(n_genes * n_samples, mean = 0, sd = 0.45),
-               nrow = n_genes, ncol = n_samples,
-               dimnames = list(gene_id, sample_id))
+expr <- matrix(rnorm(length(gene_id) * length(sample_id), mean = 0, sd = 0.45),
+               nrow = length(gene_id), ncol = length(sample_id))
 treat_cols <- sample_group == "Treatment"
 expr[gene_module == "Up",   treat_cols] <- expr[gene_module == "Up",   treat_cols] + 2.3
 expr[gene_module == "Down", treat_cols] <- expr[gene_module == "Down", treat_cols] - 2.3
-
 # Per-gene z-score so every row is centered before clustering & coloring
 expr_z <- t(scale(t(expr)))
+df <- tibble::tibble(
+  !!GENE   := rep(gene_id, times = length(sample_id)),
+  !!SAMPLE := rep(sample_id, each = length(gene_id)),
+  !!EXPR   := as.vector(expr_z),
+  !!MODULE := rep(gene_module, times = length(sample_id))
+)
+
+# Plot: reads only df and the constants above
+genes   <- unique(df[[GENE]])
+samples <- unique(df[[SAMPLE]])
+n_genes   <- length(genes)
+n_samples <- length(samples)
+
+# Wide matrix from the long table; a missing cell stays NA (never zero)
+mat <- matrix(NA_real_, nrow = n_genes, ncol = n_samples)
+mat[cbind(match(df[[GENE]], genes), match(df[[SAMPLE]], samples))] <- df[[EXPR]]
 
 # --- Hierarchical clustering (Ward's linkage) --------------------------------
-row_hc <- hclust(dist(expr_z), method = "ward.D2")
-col_hc <- hclust(dist(t(expr_z)), method = "ward.D2")
+# Missing cells are imputed with their row mean for the ordering only
+mat_fit <- mat
+miss <- which(is.na(mat_fit), arr.ind = TRUE)
+row_means <- rowMeans(mat, na.rm = TRUE)
+mat_fit[miss] <- ifelse(is.nan(row_means[miss[, 1]]), 0, row_means[miss[, 1]])
+row_hc <- hclust(dist(mat_fit), method = "ward.D2")
+col_hc <- hclust(dist(t(mat_fit)), method = "ward.D2")
 
 # Heatmap coordinates: leaf order sets 1..n grid position along each axis.
 # Rows are flipped so the first leaf in clustering order sits at the top.
@@ -56,25 +80,27 @@ col_leaf_x <- col_rank
 
 # --- Heatmap tile data --------------------------------------------------------
 tile_df <- expand.grid(gene_i = seq_len(n_genes), sample_j = seq_len(n_samples))
-tile_df$value  <- expr_z[cbind(tile_df$gene_i, tile_df$sample_j)]
+tile_df$value  <- mat[cbind(tile_df$gene_i, tile_df$sample_j)]
 tile_df$x      <- col_leaf_x[tile_df$sample_j]
 tile_df$y      <- row_leaf_y[tile_df$gene_i]
 
-x_axis_labels <- sample_id[col_hc$order]
-y_axis_labels <- gene_id[rev(row_hc$order)]
+x_axis_labels <- samples[col_hc$order]
+y_axis_labels <- genes[rev(row_hc$order)]
 
 # --- Row group annotation strip (gene module) --------------------------------
+# Imprint slots 4, 6, 7, 8: slots 1-3 and 5 are spent on the diverging scale,
+# so the strip stays distinguishable from the heatmap cells.
 ROW_ANN_THICK <- 0.6
 ROW_ANN_X     <- -0.3
-row_color_map <- c(Up = IMPRINT_PALETTE[4], Down = IMPRINT_PALETTE[6], Stable = IMPRINT_PALETTE[7])
+row_group <- df[[MODULE]][match(genes, df[[GENE]])]
+groups    <- unique(row_group)
+strip_slots <- c(4, 6, 7, 8)
+strip_idx <- strip_slots[(seq_along(groups) - 1) %% length(strip_slots) + 1]
+row_color_map <- setNames(IMPRINT_PALETTE[strip_idx], groups)
 row_ann_df <- data.frame(
   y     = row_leaf_y,
-  group = gene_module,
-  color = row_color_map[gene_module]
-)
-row_ann_label_df <- data.frame(
-  y     = tapply(row_ann_df$y, row_ann_df$group, mean),
-  label = names(tapply(row_ann_df$y, row_ann_df$group, mean))
+  group = row_group,
+  color = unname(row_color_map[row_group])
 )
 ROW_LABEL_X <- ROW_ANN_X - ROW_ANN_THICK / 2 - 0.5
 
@@ -119,21 +145,8 @@ row_dend_df <- data.frame(
   yend = row_seg_yend
 )
 
-# --- Column group annotation strip (Control / Treatment) --------------------
-ANN_Y      <- n_genes + 0.5 + 0.5 + 0.3
-ANN_THICK  <- 0.6
-ann_df <- data.frame(
-  x     = col_leaf_x,
-  group = sample_group,
-  color = ifelse(sample_group == "Control", IMPRINT_PALETTE[1], IMPRINT_PALETTE[2])
-)
-ann_label_df <- data.frame(
-  x     = tapply(ann_df$x, ann_df$group, mean),
-  label = names(tapply(ann_df$x, ann_df$group, mean))
-)
-
 # --- Column dendrogram: standard orientation (leaf position -> x, height -> y)
-COL_LEAF_Y     <- ANN_Y + ANN_THICK / 2 + 1.1
+COL_LEAF_Y     <- n_genes + 1.2
 col_dend_height <- 5
 col_h_scale     <- col_dend_height / max(col_hc$height)
 
@@ -172,31 +185,26 @@ col_dend_df <- data.frame(
   yend = COL_LEAF_Y + col_seg_hend * col_h_scale
 )
 
-max_abs <- max(abs(range(expr_z)))
+max_abs <- max(abs(df[[EXPR]]), na.rm = TRUE)
 plot_title    <- "heatmap-clustered · r · ggplot2 · anyplot.ai"
 plot_subtitle <- "Synthetic gene expression, Ward's-linkage clustering on both axes"
 
-# --- Plot ---------------------------------------------------------------------
 p <- ggplot() +
   geom_tile(
     data = tile_df, aes(x = x, y = y, fill = value),
     color = PAGE_BG, linewidth = 0.5
   ) +
   geom_tile(
-    data = ann_df, aes(x = x, y = ANN_Y, fill = I(color)),
-    color = PAGE_BG, linewidth = 0.5, height = ANN_THICK
-  ) +
-  geom_text(
-    data = ann_label_df, aes(x = x, y = ANN_Y + ANN_THICK / 2 + 0.5, label = label),
-    color = INK_SOFT, size = 3.0
-  ) +
-  geom_tile(
     data = row_ann_df, aes(x = ROW_ANN_X, y = y, fill = I(color)),
     color = PAGE_BG, linewidth = 0.5, width = ROW_ANN_THICK
   ) +
-  geom_text(
-    data = row_ann_label_df, aes(x = ROW_LABEL_X, y = y, label = label),
-    color = INK_SOFT, size = 3.0, angle = 90
+  geom_point(
+    data = row_ann_df, aes(x = ROW_ANN_X, y = y, color = group), alpha = 0
+  ) +
+  scale_color_manual(values = row_color_map, name = MODULE) +
+  guides(
+    color = guide_legend(order = 1, title.position = "top", override.aes = list(alpha = 1, shape = 15, size = 4)),
+    fill  = guide_colorbar(order = 2, title.position = "top")
   ) +
   geom_segment(
     data = row_dend_df, aes(x = x, xend = xend, y = y, yend = yend),
@@ -208,7 +216,8 @@ p <- ggplot() +
   ) +
   scale_fill_gradient2(
     low = "#AE3030", mid = DIV_MID, high = "#4467A3",
-    midpoint = 0, limits = c(-max_abs, max_abs), name = "Z-score"
+    midpoint = 0, limits = c(-max_abs, max_abs), name = EXPR,
+    na.value = "transparent"
   ) +
   scale_x_continuous(breaks = seq_len(n_samples), labels = x_axis_labels,
                      expand = expansion(mult = 0.03)) +
@@ -231,6 +240,9 @@ p <- ggplot() +
     legend.text       = element_text(color = INK_SOFT, size = 8),
     legend.title      = element_text(color = INK, size = 9),
     legend.position   = "bottom",
+    legend.box        = "horizontal",
+    legend.box.just   = "top",
+    legend.spacing.x  = unit(0.8, "cm"),
     plot.margin       = margin(20, 30, 20, 20)
   )
 
