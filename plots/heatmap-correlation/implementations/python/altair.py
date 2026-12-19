@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 heatmap-correlation: Correlation Matrix Heatmap
 Library: altair 6.3.0 | Python 3.14.10
 Quality: 87/100 | Updated: 2026-12-03
@@ -20,20 +20,20 @@ INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
 # Constants
+CORRELATION = "Correlation"  # legend title and value field of the long table
 STRONG = 0.6  # |r| above this gets an ink outline
 DARK_CELL = 0.8  # |r| from here the cell is dark enough for inverted text
 
-# Columns: set these to your names
-VARIABLES = "Financial Metrics"  # role: variables
-CORRELATION = "Correlation"  # role: correlation_matrix
+# Columns: set these to your variable names, one column of df per variable
+METRICS = ["Revenue", "Profit", "Expenses", "Employees", "Market Cap", "Debt", "Assets", "R&D Spend"]  # role: variable_
+AXIS_TITLE = "Financial Metrics"
 
-# Data: replace this block with your own square matrix, for example df = pd.read_csv("corr.csv", index_col=0)
-# Latent-factor model ("company scale", "profitability", "leverage") so relationships
-# read as economically sensible: bigger companies have more Revenue/Expenses/Employees/
-# Assets (scale factor), Profit tracks Market Cap (profitability factor), and Debt scales
-# with leverage independent of profitability.
-np.random.seed(42)
-variables = ["Revenue", "Profit", "Expenses", "Employees", "Market Cap", "Debt", "Assets", "R&D Spend"]
+# Data: replace this block with your own observations, for example df = pd.read_csv("metrics.csv")
+# 400 quarterly observations from a latent-factor model ("company scale", "profitability",
+# "leverage") so relationships read as economically sensible: bigger companies have more
+# Revenue/Expenses/Employees/Assets (scale), Profit tracks Market Cap (profitability), and
+# Debt scales with leverage independent of profitability.
+rng = np.random.default_rng(42)
 loadings = np.array(
     [
         [0.82, 0.15, 0.00],  # Revenue
@@ -46,21 +46,24 @@ loadings = np.array(
         [0.42, 0.15, 0.00],  # R&D Spend
     ]
 )
-idiosyncratic = np.diag(0.30 + 0.15 * np.random.rand(len(variables)))
-covariance = loadings @ loadings.T + idiosyncratic
-D = np.sqrt(np.diag(covariance))
-correlation = covariance / np.outer(D, D)
-np.fill_diagonal(correlation, 1.0)
-df = pd.DataFrame(np.round(correlation, 2), index=variables, columns=variables)
+factors = rng.standard_normal((400, 3))
+noise = rng.standard_normal((400, len(METRICS))) * np.sqrt(0.30 + 0.15 * rng.random(len(METRICS)))
+df = pd.DataFrame(factors @ loadings.T + noise, columns=METRICS)
 
 # Plot: reads only df and the constants above
-labels = list(df.index)
+correlation = df.corr()  # pairwise Pearson, fixed -1..1 by construction
+labels = list(correlation.columns)
 n = len(labels)
 ROW, COL = "row", "column"
 
 # Long format for Altair, masking the upper triangle to avoid redundancy
 long = pd.DataFrame(
-    [{ROW: labels[i], COL: labels[j], CORRELATION: df.iloc[i, j]} for i in range(n) for j in range(n) if i >= j]
+    [
+        {ROW: labels[i], COL: labels[j], CORRELATION: round(correlation.iloc[i, j], 2)}
+        for i in range(n)
+        for j in range(n)
+        if i >= j
+    ]
 )
 
 # Highlight strong correlations with an ink outline for visual hierarchy
@@ -75,7 +78,7 @@ base = alt.Chart(long).encode(
     x=alt.X(
         COL,
         type="nominal",
-        title=VARIABLES,
+        title=AXIS_TITLE,
         sort=labels,
         axis=alt.Axis(
             labelAngle=-40,
@@ -90,7 +93,7 @@ base = alt.Chart(long).encode(
     y=alt.Y(
         ROW,
         type="nominal",
-        title=VARIABLES,
+        title=AXIS_TITLE,
         sort=labels,
         axis=alt.Axis(
             labelFontSize=12, labelColor=INK_SOFT, titleColor=INK, titleFontSize=13, titleFontWeight="bold", grid=False
