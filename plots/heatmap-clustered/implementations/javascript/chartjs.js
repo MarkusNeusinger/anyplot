@@ -1,7 +1,7 @@
 // anyplot.ai
 // heatmap-clustered: Clustered Heatmap
 // Library: chartjs 4.6.1 | JavaScript 22.24.0
-// Quality: 77/100 | Updated: 2026-12-19
+// Quality: 88/100 | Updated: 2026-12-19
 
 //# anyplot-orientation: square
 const t = window.ANYPLOT_TOKENS;
@@ -31,12 +31,17 @@ const data = (() => {
     B: { Control: 1.1, Treatment: -1.1 },
     C: { Control: 0, Treatment: 0 },
   };
+  const geneSymbols = {
+    A: ["IFNG", "GZMB", "CD8A", "PRF1"],
+    B: ["MKI67", "TOP2A", "CCNB1", "PCNA"],
+    C: ["GAPDH", "ACTB", "B2M", "RPL13A"],
+  };
   const geneCount = { A: 0, B: 0, C: 0 };
   const sampleCount = { Control: 0, Treatment: 0 };
   const sampleNames = sampleGroups.map((g) => `${g} ${++sampleCount[g]}`);
   const rows = [];
   geneClusters.forEach((cluster) => {
-    const gene = `Gene ${cluster}${++geneCount[cluster]}`;
+    const gene = geneSymbols[cluster][geneCount[cluster]++];
     const noise = cluster === "C" ? 0.9 : 0.45;
     const raw = sampleGroups.map((g) => pattern[cluster][g] + gauss() * noise);
     const mean = raw.reduce((s, v) => s + v, 0) / raw.length;
@@ -175,19 +180,19 @@ const ANNO_GAP = 0.15;
 const DENDRO_GAP = 0.2;
 const DENDRO_BAND = 3.5;
 const ROW_LABEL_GAP = 0.7;
-const ROW_LABEL_W = 2.6;
-const CBAR_GAP = 0.6;
+const ROW_LABEL_W = 1.3;
+const CBAR_GAP = 0.5;
 const CBAR_W = 0.6;
-const CBAR_LABEL_W = 1.4;
+const CBAR_LABEL_W = 1.1;
 const COL_LABEL_GAP = 0.7;
-const COL_LABEL_H = 2.8;
+const COL_LABEL_H = 1.5;
 const PAD = 0.3;
 
 const topRowY = N_ROWS - 1; // y-value of row 0 (top row of the heatmap)
-const rowAnnoLeft = -(ANNO_GAP + ANNO_W);
-const rowAnnoRight = -ANNO_GAP;
+const rowAnnoLeft = -0.5 - ANNO_GAP - ANNO_W;
+const rowAnnoRight = -0.5 - ANNO_GAP; // strips sit outside the cell edges at +-0.5
 const rowDendroLeafX = rowAnnoLeft - DENDRO_GAP;
-const colAnnoBottom = topRowY + ANNO_GAP;
+const colAnnoBottom = topRowY + 0.5 + ANNO_GAP;
 const colAnnoTop = colAnnoBottom + ANNO_W;
 const colDendroLeafY = colAnnoTop + DENDRO_GAP;
 
@@ -225,7 +230,7 @@ const rampAt = (stops, v) => {
 // red (low) <-> blue (high), page color at zero
 const divergingColor = (value) => (value == null ? "transparent" : rampAt(t.divFields, (value / maxAbs + 1) / 2));
 
-// --- Custom draw: heatmap cells, annotation bars, labels, colorbar, legend --
+// --- Custom draw: annotation bars, labels, colorbar, legend (cells are the scatter dataset) --
 const clusteredHeatmapPlugin = {
   id: "clusteredHeatmap",
   afterDatasetsDraw(chart) {
@@ -234,36 +239,6 @@ const clusteredHeatmapPlugin = {
     const py = (y) => scales.y.getPixelForValue(y);
 
     ctx.save();
-
-    // Heatmap cells
-    for (let i = 0; i < N_ROWS; i++) {
-      const yTop = py(topRowY - i + 0.5);
-      const yBottom = py(topRowY - i - 0.5);
-      for (let j = 0; j < N_COLS; j++) {
-        const xLeft = px(j - 0.5);
-        const xRight = px(j + 0.5);
-        ctx.fillStyle = divergingColor(matrix[i][j]);
-        ctx.fillRect(Math.min(xLeft, xRight), Math.min(yTop, yBottom), Math.abs(xRight - xLeft), Math.abs(yBottom - yTop));
-      }
-    }
-
-    // Cell separators (page-background gridlines)
-    ctx.strokeStyle = t.pageBg;
-    ctx.lineWidth = 2;
-    for (let i = 0; i <= N_ROWS; i++) {
-      const y = py(topRowY - i + 0.5);
-      ctx.beginPath();
-      ctx.moveTo(px(-0.5), y);
-      ctx.lineTo(px(N_COLS - 0.5), y);
-      ctx.stroke();
-    }
-    for (let j = 0; j <= N_COLS; j++) {
-      const x = px(j - 0.5);
-      ctx.beginPath();
-      ctx.moveTo(x, py(topRowY + 0.5));
-      ctx.lineTo(x, py(-0.5));
-      ctx.stroke();
-    }
 
     // Gene-group annotation strip (left of the heatmap)
     const rowAnnoX1 = px(rowAnnoLeft);
@@ -400,10 +375,25 @@ new Chart(canvas, {
       {
         label: "Expression",
         data: cellPoints,
-        pointRadius: 22,
-        pointHoverRadius: 22,
-        backgroundColor: "transparent",
-        borderWidth: 0,
+        pointStyle: "rect",
+        // a rect point has a side of radius * sqrt(2): size it to one cell of the axis units
+        pointRadius: (c) => {
+          const { x, y } = c.chart.scales;
+          if (!x || !y) return 20;
+          const cell = Math.min(Math.abs(x.getPixelForValue(1) - x.getPixelForValue(0)), Math.abs(y.getPixelForValue(1) - y.getPixelForValue(0)));
+          return cell / Math.SQRT2;
+        },
+        pointHoverRadius: (c) => {
+          const { x, y } = c.chart.scales;
+          if (!x || !y) return 20;
+          return Math.min(Math.abs(x.getPixelForValue(1) - x.getPixelForValue(0)), Math.abs(y.getPixelForValue(1) - y.getPixelForValue(0))) / Math.SQRT2;
+        },
+        backgroundColor: cellPoints.map((p) => divergingColor(p.v)),
+        borderColor: t.pageBg, // page-colored separators between cells
+        borderWidth: cellPoints.map((p) => (p.v == null ? 0 : 3)),
+        hoverBackgroundColor: cellPoints.map((p) => divergingColor(p.v)),
+        hoverBorderColor: t.pageBg,
+        hoverBorderWidth: 3,
       },
       {
         type: "line",
