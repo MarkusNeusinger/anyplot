@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 heatmap-correlation: Correlation Matrix Heatmap
 Library: seaborn 0.13.2 | Python 3.14.11
 Quality: 83/100 | Updated: 2026-12-19
@@ -102,5 +102,5 @@ cbar.set_label(CORR_LABEL, fontsize=9, color=INK)
 cbar.outline.set_edgecolor(INK_SOFT)
 cbar.ax.set_facecolor(PAGE_BG)
 
-fig.subplots_adjust(left=0.2, right=0.92, top=0.93, bottom=0.17)
+plt.tight_layout()
 plt.savefig(f"plot-{THEME}.png", dpi=400, facecolor=PAGE_BG)
