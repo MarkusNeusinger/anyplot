@@ -1,7 +1,7 @@
 // anyplot.ai
 // heatmap-clustered: Clustered Heatmap
 // Library: d3 7.9.2 | JavaScript 22.24.0
-// Quality: 84/100 | Updated: 2026-12-19
+// Quality: 83/100 | Updated: 2026-12-19
 
 //# anyplot-orientation: square
 const t = window.ANYPLOT_TOKENS;
@@ -25,16 +25,14 @@ const data = (() => {
   const groups = ["Control", "Low-Dose", "High-Dose"];
   const replicatesPerGroup = 4;
   const modules = [
-    { size: 5, effect: [1.8, -1.5, 0.2] },
-    { size: 5, effect: [-1.6, 1.7, 0.3] },
-    { size: 4, effect: [0.1, -1.8, 1.6] },
-    { size: 4, effect: [-1.9, -0.2, 1.8] },
+    { genes: ["CDKN1A", "GADD45A", "MDM2", "BAX", "SESN1"], effect: [1.8, -1.5, 0.2] },
+    { genes: ["MYC", "CCND1", "E2F1", "PCNA", "MKI67"], effect: [-1.6, 1.7, 0.3] },
+    { genes: ["HSPA1A", "DNAJB1", "HSPH1", "HMOX1"], effect: [0.1, -1.8, 1.6] },
+    { genes: ["IL6", "CXCL8", "TNF", "PTGS2"], effect: [-1.9, -0.2, 1.8] },
   ];
   const records = [];
-  let geneIndex = 1;
   modules.forEach((mod) => {
-    for (let i = 0; i < mod.size; i++) {
-      const gene = `Gene-${String(geneIndex++).padStart(2, "0")}`;
+    for (const gene of mod.genes) {
       groups.forEach((group, gi) => {
         for (let r = 1; r <= replicatesPerGroup; r++) {
           records.push({
