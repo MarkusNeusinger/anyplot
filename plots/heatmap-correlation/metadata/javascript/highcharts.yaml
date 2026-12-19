@@ -2,154 +2,132 @@ library: highcharts
 language: javascript
 specification_id: heatmap-correlation
 created: '2026-08-18T16:58:22Z'
-updated: '2026-08-18T17:30:30Z'
+updated: '2026-12-19T07:46:04Z'
 generated_by: claude-sonnet
-workflow_run: 32162335269
+workflow_run: 50460779756
 issue: 1948
-language_version: 22.23.2
-library_version: 12.6.0
+language_version: 22.24.0
+library_version: 13.1.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-correlation/javascript/highcharts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-correlation/javascript/highcharts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-correlation/javascript/highcharts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-correlation/javascript/highcharts/plot-dark.html
-quality_score: 75
+quality_score: 87
 review:
   strengths:
-  - Luminance-driven cell value color plus a light/dark weight hierarchy keeps the
-    18 off-diagonal values and the diagonal distinct in both themes
-  - imprint_div fields ramp with the page color as zero midpoint, fixed -1..1 colorbar
-    tucked into the masked upper triangle
-  - Native Highcharts tooltip on each cell in the HTML via a real scatter series with
-    a formatter (row × column, r)
-  - Realistic air-quality sensor scenario with plausible signs and a mix of positive,
-    negative and near-zero links
+  - 'The cells are a real Highcharts scatter series: one square marker per lower-triangle
+    cell, with a per-point fill from the Imprint diverging fields ramp (t.divFields)
+    and per-point dataLabels for the value, so the library draws the data.'
+  - Each value's color is chosen by WCAG contrast against its own fill. That gives
+    dark text on every light-render cell and light text on every dark-render cell,
+    and all 21 values stay legible at both ends of the ramp in both themes.
+  - 'Pearson correlations are computed from 200 seeded observations of six air-quality
+    readings. The result is a real mix: strong (0.73, 0.65, -0.63), moderate and near-zero
+    (0.03, -0.01), positive and negative.'
+  - The color key sits in the masked upper triangle, fixed at -1..+1 with a visible
+    page-colored midpoint labelled 0, and is drawn as a library series.
+  - Native tooltip in the HTML gives the row and column names and r for each cell;
+    the Highcharts 13 colorScheme is pinned to the theme.
   weaknesses:
-  - 'VQ-01 (light): the values on the 0.55, -0.50 and -0.60 cells are drawn in light
-    #F0EFE8 on mid-tone fills (#96A8C6, #D49490, #CC807D) at about 2.1-2.6:1 contrast
-    and read faint, while dark ink would give 5.8-7.2:1 → dark text on every light-render
-    off-diagonal cell, light text only below a relative luminance of about 0.18. Likely
-    cause: corrTextColor threshold luminance > 0.4.'
-  - 'SC-04 (both): the heavier ink border on the 0.55 and -0.60 cells is an encoding
-    nothing explains → name it, e.g. in the subtitle (''bold outline: strongest positive
-    and negative pair''). Likely cause: isStrongest emphasis added without a key.'
-  - 'DQ-01 (both): the strongest off-diagonal correlation is |r| = 0.60, so no cell
-    reaches the saturated ends of the ramp and the matrix shows no strong (|r| ≥ 0.8)
-    pair, which the spec''s ''mix of strong, weak and near-zero'' asks for → include
-    one or two strong pairs (e.g. PM2.5 vs a related particulate or CO₂ vs occupancy
-    at about 0.85). Likely cause: the hard-coded matrix values.'
-  - 'CQ-01 (code): lines 105-214 `function drawAll()`, passed as chart.events.load
-    and redraw, holds the whole visible chart (cells, values, row and column labels,
-    colorbar) → hand the cells to a series at the top level so Highcharts draws them
-    on its own. Likely cause: the renderer-drawn grid needs a load callback.'
-  - 'LM-01 (code): lines 114-142 draw every cell and value with chart.renderer.rect/text
-    while the only series (lines 273-279) is an invisible scatter, so the file draws
-    the data → a core `scatter` series with one point per cell, `marker: { symbol:
-    ''square'', radius }`, a per-point `color` from the ramp and `dataLabels` for
-    the value. Likely cause: the missing heatmap module led to a renderer grid.'
-  - 'CQ-05 (code): the chart options lack `palette: { colorScheme: t.theme }` and
-    the ramp reads the legacy `t.div` token (lines 57-59), both of which the library
-    prompt rules out for new code → pin the color scheme and read `t.divFields`. Likely
-    cause: written before the Highcharts 13 colorScheme rule.'
-  - 'Suggestion: label the colorbar at ±0.5 as well so intermediate shades can be
-    read off it.'
+  - 'Suggestion: the stepped key strip (about 25 segments) leaves a near-page-colored
+    segment at 0 that reads as a small gap in the light render; finer segments would
+    read as one continuous bar.'
+  - 'Suggestion: the generated PM2.5-Wind Speed relation comes out near zero (+0.13);
+    a stronger wind term in the PM2.5 column would give the dilution effect most sensor
+    data shows.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: title 'Air-Quality Sensor Correlations · heatmap-correlation · javascript · highcharts · anyplot.ai' in bold dark ink (~57% width), soft-ink subtitle, row labels right-aligned left of the grid, column labels rotated -40° below; colorbar 'Correlation (r)' with ticks -1 / 0 / 1 in the empty upper-right triangle. All readable.
-      Data: 6x6 lower-triangle grid of square rounded cells. Diagonal 1.00 on the elevated surface with thin ink outline. Off-diagonal cells in imprint_div fields (red #AE3030 → page → blue #4467A3); 0.55 and -0.60 carry a heavy ink border. Values at 2 decimals; most in dark ink, but 0.55, -0.50 and -0.60 are in light #F0EFE8 on mid-tone fills and read faint (~2.1-2.6:1). No categorical series (continuous ramp only).
-      Legibility verdict: PASS for chrome; three cell values faint (VQ-01 deduction)
+      Chrome: title 'Air-Quality Sensor Correlations · heatmap-correlation · javascript · highcharts · anyplot.ai' in bold dark ink (~67% of the width), soft-ink subtitle 'Pairwise Pearson correlation of 6 sensor readings over 200 observations (lower triangle shown)', row names right-aligned on the left, column names rotated -40° below, all six names complete. The color key 'Correlation (r)' sits in the empty upper-right triangle, with ticks −1 / 0 / +1. All readable.
+      Data: 6x6 lower triangle of square cells with 3 px gutters. Diagonal 1.00 on the elevated surface with a thin ink outline and lighter-weight text. Off-diagonal cells use imprint_div fields stops (red #AE3030 → page → blue #4467A3): -0.63 Temperature×Humidity is the strongest red, 0.73 CO₂×Noise the strongest blue, and 0.03 / -0.01 sit at the page color. Every value is at 2 decimals in bold dark ink, readable on every fill. No categorical series (continuous ramp only).
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
-      Chrome: title, subtitle, row/column labels and colorbar text in light ink, all readable; no dark-on-dark text.
-      Data: same grid and values; the ramp uses the dark midpoint (page #1A1A17), so near-zero cells fade into the page and ±0.5-0.6 cells are deep red/blue. All values in light ink, clearly readable. Diagonal on the dark elevated surface; strongest cells outlined in light ink.
+      Chrome: title, subtitle, row/column names and key labels in light ink, all readable; no dark-on-dark text.
+      Data: same grid, values and layout; the ramp uses the dark fields stops (page-dark midpoint), so near-zero cells merge with the page by design and the ±0.6–0.7 cells are deep red/blue. All values are in light ink and clearly readable; the diagonal sits on the dark elevated surface with a light outline. The key strip uses the same dark stops.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 6
+        score: 8
         max: 8
-        passed: false
-        comment: 'All sizes set explicitly (title 22px scaled, cell values 18px, labels
-          15px, colorbar 13-14px) and all chrome readable in both themes, but in the
-          light render the light #F0EFE8 values on the 0.55, -0.50 and -0.60 cells
-          sit at about 2.1-2.6:1 and read faint (defect line)'
+        passed: true
+        comment: Sizes set explicitly (title 19px, values 18px, names 15px, key 13-14px);
+          every value picks the higher-contrast text color, all readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; rotated column labels and the colorbar in the
-          empty upper triangle are clear of everything
+        comment: No collisions; rotated column names and the key in the masked triangle
+          are clear of everything
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 21 large square cells, values and diagonal clearly visible in both
+        comment: 21 large square cells and their values are clearly visible in both
           themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Red-blue diverging ramp with value labels in every cell; sign and
-          strength never rely on hue alone
+        comment: Red-blue diverging ramp plus a value in every cell; sign never relies
+          on hue alone
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square drawing on the square canvas, grid fills it; the masked triangle
-          is permitted and carries the colorbar
+        comment: Square grid on the square canvas, fills it; the masked triangle is
+          permitted and carries the key
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Variable names on both axes are the axis content; colorbar titled
-          'Correlation (r)'
+        comment: Variable names are the axis content; key titled 'Correlation (r)'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'imprint_div colors from the legacy t.div token, which carries the
-          fields stops (#AE3030 / page / #4467A3) and renders correctly; backgrounds
-          and chrome theme-correct'
+        comment: imprint_div with the theme's fields stops (t.divFields), page midpoint;
+          backgrounds and chrome theme-correct
     design_excellence:
-      score: 13
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: false
-        comment: 'Beyond baseline: weight hierarchy in the cell text (diagonal 500,
-          off-diagonal 600), luminance-switched value color, a soft-ink diagonal on
-          the elevated surface, a subtitle that states the method'
+        passed: true
+        comment: 'Beyond baseline: weight hierarchy (diagonal 500 vs values 600),
+          diagonal on the elevated surface in soft ink, WCAG-chosen value color, a
+          subtitle that states method and sample size'
       - id: DE-02
         name: Visual Refinement
         score: 4
         max: 6
-        passed: false
-        comment: 'Beyond baseline: 3px rounded cells with 1px page gutters, outlined
-          diagonal, colorbar placed in the masked triangle aligned with the grid,
-          no axes chrome'
+        passed: true
+        comment: 'Beyond baseline: 3px page gutters, no axis lines or ticks, the key
+          placed in the masked triangle aligned with the grid'
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        passed: false
-        comment: 'Focal points chosen by the file: the strongest positive (CO2xPM2.5)
-          and negative (PM2.5xWind) pairs carry a heavier ink border'
+        passed: true
+        comment: Data displayed and colored by value; no focal point chosen beyond
+          what the Notes ask for
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -163,36 +141,35 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Diverging map centred on zero, values at 2 decimals, same names in
-          same order on both axes (columns rotated), square cells, fixed -1..1 colorbar
-          with visible midpoint (C1, C3, C5 met; C4 switch present, contrast scored
-          in VQ-01)
+        comment: Pearson computed from the observations, diverging map centered on
+          0, 2-decimal values, same names in the same order on both axes (columns
+          rotated), square cells, fixed -1..1 key with visible midpoint (C1, C3, C4,
+          C5 met)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Cells at their row/column, colorbar spans -1..1 with ticks at -1,
-          0, 1
+        comment: Cells at their row and column; key spans -1..+1 with ticks at -1,
+          0, +1
       - id: SC-04
         name: Title & Legend
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Title format correct with descriptive prefix; the heavy cell outline
-          has no key (defect line)
+        passed: true
+        comment: Title format correct with descriptive prefix; the only encoding (fill)
+          has its key
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: Positive, negative, weak and near-zero correlations present, but
-          the strongest |r| is 0.60, so the saturated ends of the ramp and a strong
-          redundant pair never appear (defect line)
+        passed: true
+        comment: Strong (0.73, 0.65, -0.63), moderate and near-zero (0.03, -0.01)
+          correlations of both signs
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -204,85 +181,81 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: matrix symmetric, diagonal 1.00, signs plausible (temp-humidity
-          negative, wind-PM2.5 negative, CO2-PM2.5 positive); no check values in the
-          spec'
+        comment: 'Checked: values come out of the pearson() call over 200 generated
+          rows, diagonal 1.00, all within -1..1; temperature-humidity negative, CO2-noise
+          and CO2-PM2.5 positive as expected. No check values in the spec'
     code_quality:
-      score: 6
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 0
+        score: 3
         max: 3
-        passed: false
-        comment: The whole visible chart (cells, values, row/column labels, colorbar)
-          is drawn inside drawAll, the chart.events.load/redraw callback (defect line)
+        passed: true
+        comment: 'Top to bottom: columns, Data block, then short top-level helpers
+          (pearson, rampRgb, luminance, textFor), cells, key and one Highcharts.chart
+          call; makeLcg is the exempt seeded generator'
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Hard-coded deterministic matrix
+        comment: Seeded LCG (42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports; only globals used
+        comment: No imports; only harness globals
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate for the renderer approach; ramp interpolation written
-          out because core Highcharts has no colorAxis
+        comment: Pearson and ramp interpolation are written out because the core bundle
+          provides neither; nothing an available call replaces
       - id: CQ-05
         name: Output & API
-        score: 0
+        score: 1
         max: 1
-        passed: false
-        comment: 'Missing palette: { colorScheme: t.theme } pin the library prompt
-          requires, and uses the legacy t.div token (defect line)'
+        passed: true
+        comment: Mount-node contract, animation off, colorScheme pinned, current tokens
     library_mastery:
-      score: 0
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 0
+        score: 4
         max: 5
-        passed: false
-        comment: 'The file draws the data: chart.renderer rects/text in drawAll; the
-          only series is an invisible scatter (defect line)'
+        passed: true
+        comment: Cells handed to a core scatter series with per-point marker, color
+          and dataLabels options; axes from tickPositions plus label formatters and
+          a reversed yAxis instead of renderer text
       - id: LM-02
         name: Distinctive Features
-        score: 0
+        score: 2
         max: 5
-        passed: false
-        comment: 'The file draws the data: no Library Mastery points'
+        passed: true
+        comment: Per-point dataLabels style overrides and a tooltip formatter on point
+          fields (row × column, r) in the HTML
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-61624e3655
-  last_kept:
-    pr: 22657
-    code: no_visible_improvement
-    note: '#22657 was kept because the review saw no visible improvement over the
-      live version.'
-  drawn_by_file: file
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-61624e3655
+  rendered_at: '2026-12-19T07:41:45Z'
 impl_tags:
   dependencies: []
   techniques:
-  - colorbar
-  - annotations
+  - custom-colormap
   - manual-ticks
+  - html-export
   - hover-tooltips
   patterns:
   - data-generation
   - matrix-construction
-  - iteration-over-groups
   dataprep:
   - correlation-matrix
   styling:
-  - custom-colormap
   - publication-ready
+  - edge-highlighting
