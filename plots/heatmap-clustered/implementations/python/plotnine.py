@@ -1,7 +1,7 @@
 """ anyplot.ai
 heatmap-clustered: Clustered Heatmap
 Library: plotnine 0.15.9 | Python 3.14.11
-Quality: 85/100 | Updated: 2026-12-19
+Quality: 87/100 | Updated: 2026-12-19
 """
 
 import os
@@ -47,7 +47,7 @@ CLUSTER_METHOD = "ward"  # Ward linkage on Euclidean distance, the spec's common
 DEND_ROW_SHARE = 0.28  # row dendrogram width, as a share of the matrix width
 DEND_COL_SHARE = 0.22  # column dendrogram height, as a share of the matrix height
 GAP = 0.4  # space between a dendrogram and the matrix, in cell units
-LABEL_MARGIN = 6.2  # room below the matrix for the rotated column labels, in cell units
+LABEL_MARGIN = 7.6  # room below the matrix for the rotated column labels, in cell units
 
 # Columns: set these to your table's column names
 CUSTOMER = "Customer"  # role: y
@@ -139,9 +139,9 @@ plot = (
     + geom_tile(aes(x="x", y="y", fill="value"), data=tiles, width=0.96, height=0.96)
     + geom_segment(aes(x="x", xend="xend", y="y", yend="yend"), data=segments["row"], color=INK_SOFT, size=0.5)
     + geom_segment(aes(x="x", xend="xend", y="y", yend="yend"), data=segments["col"], color=INK_SOFT, size=0.5)
-    + geom_text(aes(x="x", y="y", label="label"), data=row_labels, ha="left", size=6.5, color=INK_SOFT)
+    + geom_text(aes(x="x", y="y", label="label"), data=row_labels, ha="left", size=8, color=INK_SOFT)
     + geom_text(
-        aes(x="x", y="y", label="label"), data=col_labels, ha="right", va="top", size=6.5, color=INK_SOFT, angle=45
+        aes(x="x", y="y", label="label"), data=col_labels, ha="right", va="top", size=8, color=INK_SOFT, angle=45
     )
     + scale_fill_gradient2(low=DIV_LOW, mid=DIV_MID, high=DIV_HIGH, midpoint=0, limits=(-limit, limit), name=VALUE)
     + guides(fill=guide_colorbar(nbin=64, theme=theme(legend_title_position="top")))
