@@ -2,127 +2,147 @@ library: chartjs
 language: javascript
 specification_id: heatmap-clustered
 created: '2026-09-05T03:13:19Z'
-updated: '2026-09-05T03:28:40Z'
+updated: '2026-12-19T06:55:12Z'
 generated_by: claude-sonnet
-workflow_run: 33940637617
+workflow_run: 50456271346
 issue: 2021
-language_version: 22.23.2
-library_version: 4.4.7
+language_version: 22.24.0
+library_version: 4.6.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-clustered/javascript/chartjs/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-clustered/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-clustered/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-clustered/javascript/chartjs/plot-dark.html
-quality_score: 90
+quality_score: 77
 review:
   strengths:
-  - 'Both attempt-1 weaknesses are resolved: rows are now genuinely z-score standardized
-    before clustering/plotting (matches the colorbar label), and the top-left group
-    legend is now a polished elevated panel with aligned swatch/label columns.'
-  - Fully hand-rolled hierarchical clustering (average-linkage/UPGMA, Euclidean) and
-    dendrogram line-segment generation, producing genuine clustermap-style row/column
-    reordering — technically sophisticated given Chart.js has no native heatmap/dendrogram
-    type and community matrix plugins are off-limits.
-  - Clean plugin architecture (afterDatasetsDraw) layers heatmap cells, gene/sample
-    annotation strips, rotated column labels, a diverging colorbar, and the custom
-    legend, all correctly positioned with no overlaps or edge clipping.
-  - 'Correct Imprint theming: identical categorical/endpoint colors between light/dark
-    renders, brand-green first series, theme-correct backgrounds, fully legible chrome
-    in both themes.'
-  - Deviation from the spec's suggested Ward's-method default is explicitly documented
-    in a code comment with a clear rationale.
+  - Hierarchical clustering (UPGMA, Euclidean) on both axes computed in the plot from
+    one long y/x/value table, with missing cells left out of the distances and drawn
+    uncolored
+  - Dendrogram branches are native Chart.js line datasets with null-separated segments,
+    leaves lined up with the cell centers and merge heights clearly distinguishable
+    in both themes
+  - Correct imprint_div fields ramp per theme with symmetric data-derived limits and
+    a matching gradient color bar
+  - Elevated legend panel with aligned swatch/label columns explains both group strips;
+    legend headers and colorbar title come from the column constants
+  - Native hover tooltip on a transparent scatter dataset reports gene x sample and
+    z-score in the HTML view
   weaknesses:
-  - At the ~400px thumbnail scale, row/column labels, dendrograms, and legend chips
-    remain hard to read given the inherent density of a 12x10 clustered heatmap with
-    dual dendrograms — a structural tradeoff of the plot type at small sizes rather
-    than a fixable styling issue.
-  - Core rendering still relies entirely on a custom canvas plugin rather than native
-    Chart.js dataset types (unavoidable given library constraints, but keeps LM-01
-    capped).
+  - 'VQ-02 (both): the gene-cluster strip spans x −0.55…−0.15 and the sample-group
+    strip y topRowY+0.15…+0.55, so they cover about 35 % of the first column''s and
+    the top row''s cells (Treatment 1 and Gene C2 are visibly narrower) → keep both
+    strips fully outside the grid, edge at ±0.5 plus the gap (shift by −0.5 data units).
+    Likely cause: rowAnnoRight = −ANNO_GAP and colAnnoBottom = topRowY + ANNO_GAP
+    measured from the cell centers instead of the cell edges.'
+  - 'VQ-05 (both): an empty band of about 12 % of the canvas height sits below the
+    rotated column labels and the color bar stands about 300 px right of the row labels
+    → bring yMin up to the label extent and the color bar to about 1 cell from the
+    labels (−1.5 data units at the bottom, about −1.5 units of ROW_LABEL_W/CBAR_GAP).
+    Likely cause: COL_LABEL_H = 2.8 and ROW_LABEL_W = 2.6 reserving more room than
+    the labels use.'
+  - 'DQ-02 (both): genes are labelled Gene A1…Gene C4, which reads generic → real-looking
+    gene symbols (e.g. CD8A, IFNG, MKI67) per cluster. Likely cause: the `Gene ${cluster}${n}`
+    label template in the data block.'
+  - 'LM-01 (code): the heatmap cells are painted by the afterDatasetsDraw plugin (fillRect
+    loop, lines 239–247) beside a transparent scatter dataset (lines 400–407), so
+    the file, not Chart.js, draws the main content → carry the cells in that scatter
+    dataset with pointStyle ''rect'', per-point backgroundColor from divergingColor
+    and a radius sized to the cell. Likely cause: the plugin-painted cell loop.'
+  - 'Suggestion: the Treatment strip in matte red and gene cluster C in blue share
+    hues with the diverging ramp''s poles; distinct palette positions or an ink outline
+    around the strips would separate the categorical keys from the value scale.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white, consistent with #FAF8F1, not pure white and not dark.
-      Chrome: bold dark title "heatmap-clustered · javascript · chartjs · anyplot.ai" centered at top; refined top-left legend panel (elevated background, rounded corners, aligned swatch/label columns) for "Gene cluster" (A/B/C) and "Sample group" (Control/Treatment); rotated column labels and horizontal row labels in soft dark ink; colorbar labeled "z-score" with +2.5/0/-2.5 ticks. All confirmed readable; verified no clipping at bottom or right edge via pixel crops.
-      Data: 12x10 grid using red<->blue diverging scale (imprint_div), first categorical series #009E73 (brand green) used for gene-cluster annotation; row/column order reflects hierarchical clustering.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: bold dark title "heatmap-clustered · javascript · chartjs · anyplot.ai" centered at top; elevated legend panel top-left (Gene cluster A/B/C, Sample group Control/Treatment); gene labels right of the matrix in soft dark ink; sample labels rotated 45° below, clear of the cells; vertical color bar far right titled z-score with +2.5 / 0 / -2.5. All text readable, nothing clipped.
+      Data: 12x10 grid in the imprint_div fields ramp (red low, page-colored zero, blue high) with page-colored separators; column dendrogram on top splits Treatment 1-5 from Control 1-5, row dendrogram left groups B, C and A genes; gene-cluster strip (#009E73 green A, lavender B, blue C) left of the rows and sample strip (red Treatment, ochre Control) above; both strips overlap about a third of the first column and top row.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black, consistent with #1A1A17, not pure black and not light.
-      Chrome: title, legend text, row/column labels, and colorbar labels all render in light ink, clearly visible; legend panel's elevated background is a lighter charcoal than the page for visible separation; dendrogram lines in light gray, legible against dark surface. No dark-on-dark text found anywhere.
-      Data: categorical annotation swatches (gene-cluster, sample-group) are identical hex values to the light render. Diverging heatmap cells share the same red/blue endpoint hues as the light render; only near-zero cells shift toward the theme-adaptive midpoint (near-black vs near-white on light), which is the documented correct behavior for imprint_div, not a bug.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title, legend, gene and sample labels and color-bar ticks in light ink, all readable; legend panel a slightly lighter charcoal; dendrogram lines light gray and clearly visible. No dark-on-dark text.
+      Data: categorical strip and legend colors identical to the light render; the diverging cells use the dark fields stops (near-black midpoint, deep red/blue poles), the documented behaviour for imprint_div on dark.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 27
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 6
+        score: 8
         max: 8
         passed: true
-        comment: Fully readable in both themes at full size; strains at ~400px thumbnail
-          given the dense 12x10 grid with dual dendrograms + stacked legend
+        comment: Title, row/column labels, colorbar ticks and legend text explicitly
+          sized and readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 6
+        score: 4
         max: 6
-        passed: true
-        comment: No collisions between text, data, or legend
+        passed: false
+        comment: Row and column labels now clear of the cells; the gene-cluster and
+          sample-group strips cover about 35 % of the first column's and the top row's
+          cells (defect line)
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Cells, annotation strips, dendrograms, colorbar all clearly visible
+        comment: Cells, strips, dendrogram lines and legend swatches clearly visible
+          in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Diverging red/blue scale, adequate contrast, no red-green-only signal
+        comment: Red/blue diverging ramp, CVD-safe, no red-green sole signal
       - id: VQ-05
         name: Layout & Canvas
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: 2400x2400 square canvas, no clipping at any edge (verified via crops)
+        passed: false
+        comment: Square canvas, nothing clipped; an empty band of about 12 % below
+          the column labels and a colorbar detached about 300 px from the matrix (defect
+          line)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive row/column labels and colorbar label with units (z-score)
+        comment: Gene/sample labels readable, colorbar titled z-score
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73, imprint_div diverging scale with theme-adaptive
-          midpoint only, theme-correct backgrounds'
+        comment: Gene clusters on Imprint positions 1-3 (#009E73 first), sample groups
+          on positions 4-5 in canonical order, imprint_div fields stops per theme,
+          theme-correct backgrounds
     design_excellence:
-      score: 16
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 7
+        score: 5
         max: 8
-        passed: true
-        comment: Legend rebuilt as elevated panel with aligned columns, directly fixing
-          attempt 1's feedback
+        passed: false
+        comment: Elevated rounded legend panel with aligned swatch/label columns and
+          a deliberate ink/inkSoft hierarchy, beyond the baseline
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
-        passed: true
-        comment: No default Chart.js chrome, subtle cell separators, deliberate whitespace
+        passed: false
+        comment: Page-colored cell separators and dendrogram leaves aligned to cell
+          centers
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
-        passed: true
-        comment: Dendrograms + group strips create a clear focal point revealing cluster
-          structure
+        passed: false
+        comment: Sample-group strip above the column dendrogram makes the Treatment/Control
+          split of the top-level branch the focal point
     spec_compliance:
       score: 15
       max: 15
@@ -132,28 +152,31 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct clustered heatmap / clustermap style
+        comment: 'Correct clustermap: heatmap with row and column dendrograms'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Dendrograms on both axes, reordering, diverging colormap, colorbar,
-          row/column group annotation bars
+        comment: Both dendrograms (C1), clustering order (C2), zero-centered diverging
+          ramp and color bar (C3), distinguishable merge heights (C4), row_group strip
+          with legend (C5)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Rows/columns correctly mapped, all data shown
+        comment: Cells at their row/column; symmetric color limits from the data;
+          missing cells left uncolored
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches required format; legend labels match data
+        comment: Title in the required format; legend headers come from the column
+          constants
     data_quality:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: DQ-01
@@ -161,88 +184,94 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Shows all aspects: matrix, dendrograms, annotations, colorbar'
+        comment: Matrix, both trees, group strip, colorbar and clear block structure
+          all shown
       - id: DQ-02
         name: Realistic Context
-        score: 5
+        score: 4
         max: 5
-        passed: true
-        comment: Plausible, neutral gene-expression control-vs-treatment scenario
+        passed: false
+        comment: Plausible gene-expression control-vs-treatment scenario, but labels
+          Gene A1..C4 read generic (defect line)
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Fixed from attempt 1: rows genuinely z-score standardized before
-          clustering/plotting'
+        comment: Rows z-scored in the data block; colorbar +/-2.5 matches the observed
+          range; 12x10 within the spec's size range
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: Multiple helpers, largely unavoidable for from-scratch clustering
+        comment: Data -> plot -> chart top to bottom; clustering helpers are math
+          helpers, the plugin is what the library asks for
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fixed-seed LCG, fully deterministic
+        comment: Fixed-seed LCG
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No unused imports
+        comment: No imports; only the Chart global used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: No fake UI/interactivity, appropriate complexity
+        comment: Clustering written out is allowed (no statistics helpers in Chart.js);
+          no dead code
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Correct mount-node contract, animation disabled
+        comment: 'Mount-node contract kept, animation: false, responsive with maintainAspectRatio:
+          false'
     library_mastery:
-      score: 7
+      score: 0
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 3
+        score: 0
         max: 5
-        passed: true
-        comment: Correct plugin/canvas workaround given no native heatmap/dendrogram
-          type, but not native dataset options
+        passed: false
+        comment: 'The file draws the data: the heatmap cells are painted by an afterDatasetsDraw
+          plugin beside a transparent scatter dataset (defect line)'
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 0
         max: 5
-        passed: true
-        comment: Creative afterDatasetsDraw plugin + invisible scatter dataset for
-          tooltips
+        passed: false
+        comment: The file draws the data, so no Library Mastery points
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-5ee43a5243
+  rendered_at: '2026-12-19T06:51:03Z'
+  drawn_by_file: file
 impl_tags:
   dependencies: []
   techniques:
+  - custom-plugin
+  - dendrogram
   - colorbar
-  - custom-legend
-  - manual-ticks
   - annotations
+  - hover-tooltips
   patterns:
   - data-generation
-  - matrix-construction
-  - iteration-over-groups
+  - long-to-wide
   dataprep:
   - hierarchical-clustering
   - normalization
   styling:
   - publication-ready
-  - custom-colormap
-  - grid-styling
