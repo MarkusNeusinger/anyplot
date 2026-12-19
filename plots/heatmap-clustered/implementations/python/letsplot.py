@@ -1,7 +1,7 @@
 """ anyplot.ai
 heatmap-clustered: Clustered Heatmap
 Library: letsplot 4.11.0 | Python 3.14.11
-Quality: 83/100 | Updated: 2026-12-19
+Quality: 84/100 | Updated: 2026-12-19
 """
 
 import os
@@ -38,8 +38,8 @@ genes = [
     "COL1A1", "COL3A1", "FN1", "SPARC", "DCN", "LUM", "VIM",
     "MKI67", "TOP2A", "CCNB1", "PCNA", "MYC", "CDK1",
 ]  # fmt: skip
-samples = [f"Tumor_{i:02d}" for i in range(1, 6)] + [f"Stroma_{i:02d}" for i in range(1, 6)]
-samples += [f"Normal_{i:02d}" for i in range(1, 6)]
+samples = [f"Lymph_{i:02d}" for i in range(1, 6)] + [f"Stroma_{i:02d}" for i in range(1, 6)]
+samples += [f"Tumor_{i:02d}" for i in range(1, 6)]
 values = rng.standard_normal((len(genes), len(samples)))
 values[0:7, 0:5] += 2.5
 values[0:7, 10:15] -= 1.5
