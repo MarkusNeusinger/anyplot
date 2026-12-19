@@ -1,7 +1,7 @@
 """anyplot.ai
 dendrogram-basic: Basic Dendrogram
 Library: plotnine 0.15.9 | Python 3.14.11
-Quality: 81/100 | Updated: 2026-12-19
+Quality: pending | Updated: 2026-12-19
 """
 
 import os
