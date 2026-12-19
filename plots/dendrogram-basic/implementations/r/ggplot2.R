@@ -1,7 +1,7 @@
 #' anyplot.ai
 #' dendrogram-basic: Basic Dendrogram
 #' Library: ggplot2 4.0.3 | R 4.6.1
-#' Quality: 84/100 | Updated: 2026-12-17
+#' Quality: pending | Updated: 2026-12-19
 
 library(ggplot2)
 library(dplyr)
@@ -19,24 +19,32 @@ IMPRINT_PALETTE <- c(
   "#AE3030", "#2ABCCD", "#954477", "#99B314"
 )
 
+# Columns: set these to your table's column names
+COUNTRY    <- "Country"                  # role: labels
+LIFE_EXP   <- "Life expectancy (years)"   # role: feature_
+GDP        <- "GDP per capita (USD)"      # role: feature_
+POPULATION <- "Population"                # role: feature_
+
 # Data: replace this block with your own table, for example df <- read.csv("countries.csv", check.names = FALSE)
 europe_2007 <- gapminder |>
   filter(continent == "Europe", year == 2007) |>
   arrange(country) |>
   slice(1:20)
-df <- data.frame(
-  `Life expectancy (years)` = europe_2007$lifeExp,
-  `GDP per capita (USD)`    = europe_2007$gdpPercap,
-  `Population`              = as.numeric(europe_2007$pop),
-  row.names                 = as.character(europe_2007$country),
-  check.names               = FALSE
+df <- tibble::tibble(
+  !!COUNTRY    := as.character(europe_2007$country),
+  !!LIFE_EXP   := europe_2007$lifeExp,
+  !!GDP        := europe_2007$gdpPercap,
+  !!POPULATION := as.numeric(europe_2007$pop)
 )
 
 # Plot: reads only df and the constants above
-# Hierarchical clustering with Ward's linkage on the standardized feature columns
-feat_mat <- scale(as.matrix(df))
-if (is.null(rownames(feat_mat))) rownames(feat_mat) <- as.character(seq_len(nrow(feat_mat)))
+# Items with a missing measurement are left out, then every feature is standardized (z-scores)
+feature_cols <- setdiff(names(df), COUNTRY)
+df           <- df[stats::complete.cases(df), ]
+feat_mat     <- scale(as.matrix(df[feature_cols]))
+rownames(feat_mat) <- df[[COUNTRY]]
 
+# Hierarchical clustering with Ward's linkage on the standardized features
 hc       <- hclust(dist(feat_mat), method = "ward.D2")
 n_leaves <- nrow(feat_mat)
 n_merges <- n_leaves - 1
@@ -121,7 +129,7 @@ p <- ggplot() +
   coord_flip() +
   labs(
     title    = "dendrogram-basic · r · ggplot2 · anyplot.ai",
-    subtitle = "European countries clustered by life expectancy, GDP per capita & population · gapminder 2007 · Ward's linkage",
+    subtitle = sprintf("European countries clustered by %s · gapminder 2007 · Ward's linkage", paste(feature_cols, collapse = ", ")),
     x        = NULL,
     y        = "Ward's Distance"
   ) +
