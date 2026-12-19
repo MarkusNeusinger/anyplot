@@ -2,11 +2,11 @@ library: matplotlib
 language: python
 specification_id: heatmap-correlation
 created: '2025-12-26T10:03:14Z'
-updated: '2026-12-03T06:11:06Z'
+updated: '2026-12-19T07:22:31Z'
 generated_by: claude-sonnet
-workflow_run: 47047456845
+workflow_run: 50458852935
 issue: 1948
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 3.11.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-correlation/python/matplotlib/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-correlation/python/matplotlib/plot-dark.png
@@ -18,6 +18,9 @@ review:
   - 'Diverging imprint_div colormap (#AE3030 through the theme''s page color to #4467A3)
     on ax.imshow with vmin=-1/vmax=1, so the color bar is fixed to the full correlation
     range and centered on zero in both themes'
+  - Correlations computed from a 240-row observation table with df[VARIABLES].corr(),
+    as the spec requires, with a weather scenario that yields strong, moderate and
+    near-zero values of both signs
   - Cell value color computed from the cell's luminance under the colormap, so the
     bold 2-decimal values stay legible at both ends of the ramp and at the midpoint
     in both themes
@@ -28,26 +31,24 @@ review:
     'outside lower center'
   - Cell-boundary grid drawn through minor ticks (set_xticks(..., minor=True) + ax.grid(which='minor')),
     an idiomatic matplotlib heatmap separator
-  - Weather-station scenario with a realistic mix of strong, moderate and near-zero
-    correlations of both signs
   weaknesses:
   - 'Suggestion: the cell grid continues across the masked upper triangle and draws
     empty boxes; limiting it to the drawn triangle would let the triangle read as
     the only figure.'
-  - 'Suggestion: the minus sign of the outlined negative values (-0.82, -0.84, -0.76,
-    -0.79) sits tight against the left edge of the halo; a slightly smaller outline
-    inset or value size would give it more air.'
+  - 'Suggestion: the minus sign of the outlined -0.79 value sits tight against the
+    left edge of its dashed halo; a slightly smaller outline inset would give it more
+    air.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 across the 2400×2400 square canvas, not pure white.
-      Chrome: Title "heatmap-correlation · python · matplotlib · anyplot.ai" centered on top in dark ink (~70 % of the width); "Weather Variables" on both axes in dark ink; y tick labels horizontal, x tick labels rotated 45°, all INK_SOFT gray and fully readable; color bar on the right from −1.00 to 1.00 in 0.25 steps labeled "Correlation Coefficient"; frameless two-entry legend at the bottom (solid green "Positive, r > 0.75", dashed red "Negative, r < -0.75").
-      Data: Lower-triangular 8×8 matrix (Temperature … Cloud Cover) with a blue 1.00 diagonal; cells run from red through the near-white page midpoint to blue. Every cell carries its bold 2-decimal value, white on saturated cells and dark gray on light ones. Cells with |r| > 0.75 are outlined: solid #009E73 for positive, dashed #AE3030 over a page-colored halo for negative, both clearly visible. Subtle gray cell grid, also drawn over the empty upper triangle.
+      Background: Warm off-white #FAF8F1 across the 2400x2400 square canvas, not pure white.
+      Chrome: Title "heatmap-correlation · python · matplotlib · anyplot.ai" centered on top in dark ink (~70 % of the width); "Weather Variables" on both axes in dark ink; y tick labels horizontal, x tick labels rotated 45°, INK_SOFT gray and fully readable; color bar on the right from -1.00 to 1.00 in 0.25 steps labeled "Correlation Coefficient"; frameless two-entry legend at the bottom (solid green "Positive, r > 0.75", dashed red "Negative, r < -0.75").
+      Data: Lower-triangular 8x8 matrix (Temperature … Cloud Cover) with a blue 1.00 diagonal; cells run from red through the near-white page midpoint to blue. Values range from -0.79 (Solar Radiation-Humidity) to 0.83 (UV Index-Solar Radiation), with near-zero cells (0.01, -0.01) and moderate ones of both signs. Every cell carries its bold 2-decimal value, white on saturated cells and dark gray on light ones. Three cells with |r| > 0.75 are outlined: 0.82 and 0.83 solid #009E73, -0.79 dashed #AE3030 over a page-colored halo. Subtle gray cell grid, also drawn over the empty upper triangle.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: Warm near-black #1A1A17, not pure black.
-      Chrome: Title and axis titles in light ink, tick labels, color-bar ticks and legend text in light gray; all readable, no dark-on-dark text.
-      Data: Same matrix; the diverging ramp uses the dark page midpoint, so weak correlations are dark cells while the red and blue ends keep their hues. All values switch to white and are readable on every cell. Green outlines identical to light; the dashed red outlines now sit on a near-black halo, so the dashes separate from their red cells.
+      Chrome: Title and axis titles in light ink; tick labels, color-bar ticks and legend text in light gray; all readable, no dark-on-dark text.
+      Data: Same matrix and values; the diverging ramp takes the dark page midpoint, so weak correlations are dark cells while the red and blue ends keep their hues. All values switch to white and read on every cell. Outline colors identical to light; the dashed red outline sits on a near-black halo.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -59,9 +60,9 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit sizes (11 pt title, 10 pt axis titles, 9 pt ticks and bold
-          cell values, 8 pt legend and color-bar ticks); every label readable in both
-          themes
+        comment: 'Explicit sizes: 11 pt title, 10 pt axis and color-bar titles, 9
+          pt ticks and bold cell values, 8 pt legend and color-bar ticks; every label
+          readable in both themes'
       - id: VQ-02
         name: No Overlap
         score: 6
@@ -74,21 +75,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Dashed red outlines now carry a page-colored halo and read clearly
-          on their red cells in both themes; green outlines, values and grid all visible
+        comment: Cells, values, sign-coded outlines (dashed red with a page-colored
+          halo) and the cell grid all clearly visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Red–blue diverging ramp, not red–green; every cell also carries its
+        comment: Red-blue diverging ramp, not red-green; every cell also carries its
           value; outline sign also encoded by solid vs dashed
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed (2400×2400); matrix, color bar and legend use
+        comment: Canvas gate passed (2400x2400); matrix, color bar and legend fill
           the square canvas, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
@@ -96,14 +97,15 @@ review:
         max: 2
         passed: true
         comment: '''Weather Variables'' on both axes, ''Correlation Coefficient''
-          on the color bar; unitless quantity'
+          on the color bar; correlation is unitless'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'imprint_div field ramp (#AE3030 → theme page midpoint → #4467A3);
-          outlines in Imprint #009E73 / #AE3030; correct backgrounds in both renders'
+        comment: 'imprint_div field ramp (#AE3030 -> theme page midpoint -> #4467A3)
+          in both themes; outlines in Imprint #009E73 / #AE3030; #FAF8F1 / #1A1A17
+          backgrounds'
     design_excellence:
       score: 12
       max: 20
@@ -113,22 +115,24 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Luminance-driven value color and bold cell values, an outline-free
-          color bar; otherwise baseline typography
+        comment: 'Beyond baseline: cell-value color chosen from the cell''s luminance
+          under the colormap, bold values, outline-free color bar, title centered
+          on the figure over matrix and color bar'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: Cell-boundary grid tuned to the matrix via minor ticks, frameless
-          legend; the grid also boxes the empty masked triangle
+        comment: 'Beyond baseline: cell grid tuned to the matrix via minor ticks,
+          frameless legend, page-colored halo under the dashed outlines; the grid
+          also boxes the empty masked triangle'
       - id: DE-03
         name: Data Storytelling
         score: 4
         max: 6
         passed: true
         comment: 'Self-chosen focal hierarchy: |r| > 0.75 cells outlined by sign (solid
-          green / dashed red), explained by a legend'
+          green / dashed red), keyed by a legend'
     spec_compliance:
       score: 15
       max: 15
@@ -144,15 +148,16 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Diverging map centered at zero, 2-decimal values, same names on both
-          axes, masked upper triangle, color bar fixed −1..1; C1, C3, C4, C5 all shown
+        comment: Pearson correlations computed from 240 observations with df.corr();
+          diverging map centered at zero, 2-decimal values, same names on both axes,
+          masked upper triangle, color bar fixed -1..1; C1, C3, C4, C5 shown
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
         comment: All 8 variables in the same order on both axes; cells at their matrix
-          positions; color bar −1..1 in 0.25 steps
+          positions; color bar fixed -1..1 in 0.25 steps
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -169,8 +174,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Strong, moderate and near-zero correlations of both signs; diagonal
-          and triangle mask shown
+        comment: Strong (0.83, -0.79), moderate and near-zero (0.01, -0.01) correlations
+          of both signs; diagonal and triangle mask shown
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -182,9 +187,9 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Values −0.84 to 0.88 with physically sensible signs (temperature–humidity
-          negative, solar–UV positive); no Check values in the spec; positive semidefiniteness
-          not checked
+        comment: Values -0.79 to 0.83 computed from the observations, with physically
+          sensible signs (solar-UV positive, solar-cloud negative); the spec has no
+          Check values
     code_quality:
       score: 10
       max: 10
@@ -200,7 +205,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Deterministic hard-coded matrix
+        comment: np.random.default_rng(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -218,7 +223,8 @@ review:
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png at dpi=400; current API
+        comment: Saves plot-{THEME}.png at dpi=400 without bbox_inches='tight'; current
+          API
     library_mastery:
       score: 6
       max: 10
@@ -236,23 +242,21 @@ review:
         max: 5
         passed: false
         comment: fig.legend(loc='outside lower center') under constrained layout with
-          Line2D proxy artists; LinearSegmentedColormap
+          Line2D proxy artists; nothing else distinctive
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9e27273498
-  rendered_at: '2026-12-03T06:08:09Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-9e27273498
+  rendered_at: '2026-12-19T07:19:16Z'
 impl_tags:
   dependencies: []
   techniques:
-  - annotations
   - colorbar
-  - manual-ticks
+  - annotations
   - custom-legend
   patterns:
-  - explicit-figure
-  - iteration-over-groups
+  - data-generation
   dataprep:
   - correlation-matrix
   styling:
   - custom-colormap
-  - grid-styling
+  - publication-ready

@@ -1,7 +1,7 @@
 """ anyplot.ai
 heatmap-correlation: Correlation Matrix Heatmap
-Library: matplotlib 3.11.2 | Python 3.14.10
-Quality: 88/100 | Updated: 2026-12-03
+Library: matplotlib 3.11.2 | Python 3.14.11
+Quality: 88/100 | Updated: 2026-12-19
 """
 
 import os
@@ -26,8 +26,8 @@ EMPHASIS_NEG = "#AE3030"  # Imprint palette position 5 — strong negative corre
 # Constants
 STRONG = 0.75  # |r| above this gets an outlined cell
 
-# Data: weather-station correlation matrix; replace with your own, for example df = data.corr()
-variables = [
+# Columns: set these to your table's column names (one numeric column per variable)
+VARIABLES = [
     "Temperature",
     "Humidity",
     "Wind Speed",
@@ -36,48 +36,31 @@ variables = [
     "Solar Radiation",
     "UV Index",
     "Cloud Cover",
-]
-corr = np.eye(len(variables))
-correlations = {
-    (0, 1): -0.82,  # Temperature - Humidity (strong negative)
-    (0, 2): 0.15,  # Temperature - Wind Speed (weak positive)
-    (0, 3): -0.48,  # Temperature - Precipitation (negative)
-    (0, 4): -0.71,  # Temperature - Air Pressure (strong negative)
-    (0, 5): 0.88,  # Temperature - Solar Radiation (strong positive)
-    (0, 6): 0.79,  # Temperature - UV Index (strong positive)
-    (0, 7): -0.65,  # Temperature - Cloud Cover (negative)
-    (1, 2): 0.35,  # Humidity - Wind Speed (weak positive)
-    (1, 3): 0.72,  # Humidity - Precipitation (strong positive)
-    (1, 4): 0.58,  # Humidity - Air Pressure (positive)
-    (1, 5): -0.84,  # Humidity - Solar Radiation (strong negative)
-    (1, 6): -0.76,  # Humidity - UV Index (strong negative)
-    (1, 7): 0.81,  # Humidity - Cloud Cover (strong positive)
-    (2, 3): 0.42,  # Wind Speed - Precipitation (positive)
-    (2, 4): -0.31,  # Wind Speed - Air Pressure (weak negative)
-    (2, 5): 0.09,  # Wind Speed - Solar Radiation (very weak)
-    (2, 6): -0.12,  # Wind Speed - UV Index (very weak negative)
-    (2, 7): 0.38,  # Wind Speed - Cloud Cover (weak positive)
-    (3, 4): -0.52,  # Precipitation - Air Pressure (negative)
-    (3, 5): -0.68,  # Precipitation - Solar Radiation (strong negative)
-    (3, 6): -0.61,  # Precipitation - UV Index (strong negative)
-    (3, 7): 0.74,  # Precipitation - Cloud Cover (strong positive)
-    (4, 5): 0.45,  # Air Pressure - Solar Radiation (positive)
-    (4, 6): 0.39,  # Air Pressure - UV Index (positive)
-    (4, 7): -0.43,  # Air Pressure - Cloud Cover (negative)
-    (5, 6): 0.85,  # Solar Radiation - UV Index (strong positive)
-    (5, 7): -0.79,  # Solar Radiation - Cloud Cover (strong negative)
-    (6, 7): -0.71,  # UV Index - Cloud Cover (strong negative)
-}
-for (i, j), value in correlations.items():
-    corr[i, j] = value
-    corr[j, i] = value
+]  # role: variable_
 
-df = pd.DataFrame(corr, index=variables, columns=variables)
+# Data: weather-station observations; replace with your own table, for example df = pd.read_csv("weather.csv")
+rng = np.random.default_rng(42)
+n_obs = 240
+sun, front, high, wind = rng.normal(size=(4, n_obs))
+noise = rng.normal(size=(len(VARIABLES), n_obs))
+df = pd.DataFrame(
+    {
+        "Temperature": 0.9 * sun - 0.3 * high + 0.1 * front + 0.35 * noise[0],
+        "Humidity": 0.55 * front - 0.7 * sun - 0.1 * high + 0.35 * noise[1],
+        "Wind Speed": 0.8 * wind + 0.3 * front + 0.5 * noise[2],
+        "Precipitation": 0.8 * front - 0.2 * sun - 0.3 * high + 0.2 * wind + 0.45 * noise[3],
+        "Air Pressure": 0.7 * high - 0.35 * front - 0.2 * wind + 0.4 * noise[4],
+        "Solar Radiation": 0.9 * sun - 0.3 * front + 0.3 * noise[5],
+        "UV Index": 0.85 * sun - 0.2 * front + 0.1 * high + 0.4 * noise[6],
+        "Cloud Cover": -0.5 * sun + 0.7 * front + 0.4 * noise[7],
+    }
+)
 
 # Plot
-variables = list(df.index)
+corr = df[VARIABLES].corr()
+variables = list(corr.columns)
 n_vars = len(variables)
-correlation_matrix = df.to_numpy()
+correlation_matrix = corr.to_numpy()
 
 # Mask the upper triangle so each pair is shown once
 mask = np.triu(np.ones_like(correlation_matrix, dtype=bool), k=1)
