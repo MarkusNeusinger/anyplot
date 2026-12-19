@@ -2,58 +2,53 @@ library: altair
 language: python
 specification_id: heatmap-clustered
 created: '2025-12-25T19:23:15Z'
-updated: '2026-11-20T01:38:57Z'
+updated: '2026-12-19T06:33:14Z'
 generated_by: claude-sonnet
-workflow_run: 44654204172
+workflow_run: 50454304686
 issue: 2021
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 6.3.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-clustered/python/altair/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-clustered/python/altair/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-clustered/python/altair/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-clustered/python/altair/plot-dark.html
-quality_score: 79
+quality_score: 83
 review:
   strengths:
-  - Row dendrogram leaves sit exactly on their gene rows (leaf y ≈ tick y within 2
-    px) and merge heights are readable in both themes
-  - Imprint diverging ramp centered on zero with domainMid=0 and a theme-adaptive
-    midpoint, plus a color bar titled with its unit, 'Expression (log2 ratio)'
+  - 'Both dendrograms line up leaf for leaf with their rows and columns: gene labels
+    moved to the right so the row tree sits flush against the cells and the column
+    tree spans exactly the matrix width'
+  - Imprint diverging stops centered on zero with domainMid=0 and a theme-adaptive
+    page midpoint, plus a color bar titled with its unit, 'Expression (log2 ratio)'
   - 'Idiomatic Altair dendrograms: mark_rule with x2/y2 segments from scipy''s icoord/dcoord
     and a reversed scale domain so the row tree grows left'
-  - 'Native Altair interactivity in the HTML output: tooltips with gene, sample, and
+  - Takes one long table and computes the clustered order in the plot, with missing
+    cells imputed for the ordering only and left uncolored in the grid
+  - 'Native Altair interactivity in the HTML output: tooltips with gene, sample and
     expression to two decimals, plus zoom and pan via .interactive()'
   weaknesses:
-  - 'SC-02 (both): the column dendrogram''s leaves stand about 256 px (≈3.2 columns)
-    left of their columns: leaves at x≈360–1462 while the cell centers run x≈615–1719,
-    so the leftmost leaves hang over the gene-label gutter and no leaf sits on its
-    own sample (spec C1) → each leaf centered over its column (+256 px). Likely cause:
-    hconcat(corner, col_dendro_chart) gives the corner only DENDRO=70 view px while
-    the heatmap''s y-axis labels and ''Genes'' title add about 64 view px left of
-    the cells; lay the four views out as one aligned grid (alt.concat(corner, col_dendro_chart,
-    row_dendro_chart, heatmap, columns=2)) or widen the corner by the y-axis extent.'
-  - 'VQ-01 (both): axis tick labels (Gene_xx, Sample_xx) at labelFontSize=9, below
-    the 10 px altair reference, read smaller than the 10 px color-bar labels → 10
-    px (+1). Likely cause: labelFontSize=9 in both alt.Axis calls.'
+  - 'VQ-07 (both): the diverging scale blends in Vega-Lite''s default HCL, so values
+    between 0 and the blue pole read sage-green and teal (e.g. +2 cells) instead of
+    the sRGB blend of page → #4467A3 → add interpolate="rgb" to the color scale, as
+    the altair prompt prescribes. Likely cause: alt.Scale(range=IMPRINT_DIV, domainMid=0)
+    without interpolate.'
   - 'DQ-02 (both): rows and columns are labelled Gene_01…Gene_20 and Sample_01…Sample_15,
     placeholders that read generic → real-looking gene symbols and sample or condition
     names. Likely cause: the f-string label lists in the DataFrame constructor.'
-  - 'CQ-01 (code): a branches() helper function (lines 68–76) breaks the Imports →
-    Data → Plot → Save, no-functions structure → build the two segment tables inline.
-    Likely cause: the helper wrapping the icoord/dcoord loop.'
-  - 'Suggestion: row or column color strips for the four gene groups, which the Notes
-    allow, would name the clusters the dendrograms reveal.'
+  - 'Suggestion: the color bar panel is much wider and taller than its thin gradient,
+    leaving the right column of the canvas mostly empty; a more compact legend (shorter
+    title wrap) would let the matrix grow.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 on a 2400x2400 square canvas, padded evenly; no pure white.
-      Chrome: bold title "heatmap-clustered · python · altair · anyplot.ai" in near-black at top center; axis titles "Genes" (rotated) and "Samples" in INK; gene and sample tick labels in dark grey INK_SOFT, sample labels rotated -45°; color bar on an elevated #FFFDF6 panel with a thin grey frame, title "Expression (log2 ratio)", ticks -4…6. All readable.
-      Data: 20x15 matrix of rect cells in the Imprint diverging ramp (matte red #AE3030 for negative values, off-white at 0, blue #4467A3 for positive values, with Vega's HCL interpolation giving tan and teal in between). Four co-expression blocks emerge after reordering. Row dendrogram on the left in INK_SOFT 1.5 px rules, leaves aligned with the gene rows. Column dendrogram on top, but its leaves sit about 3 columns left of the cells they belong to.
+      Background: warm off-white #FAF8F1 on a 2400x2400 square canvas; no pure white.
+      Chrome: bold title "heatmap-clustered · python · altair · anyplot.ai" in near-black at top center; axis titles "Samples" (bottom) and "Genes" (right, rotated) in INK; gene labels on the right of the matrix and sample labels below, rotated 45° downward, in INK_SOFT at 10 px; color bar on an elevated #FFFDF6 panel with a grey frame at top right, title "Expression (log2 ratio)", ticks -4…6. All readable.
+      Data: 20x15 matrix of rect cells in the Imprint diverging stops (matte red #AE3030 negative, page color at 0, blue #4467A3 positive); Vega's HCL blend gives tan on the negative side and sage-green/teal on the positive side. Four co-expression blocks emerge after reordering. Row dendrogram on the left and column dendrogram on top in INK_SOFT 1.5 px rules, both flush with the matrix and each leaf aligned with its row or column.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17; no pure black.
-      Chrome: title and axis titles in light #F0EFE8; tick labels in light grey #B8B7B0; color bar panel #242420 with a light frame, title and labels light. No dark-on-dark text.
-      Data: the same red and blue endpoints; the ramp's midpoint is the dark page color, so near-zero cells fade into the background and strong values read as teal or blue and orange or red. Dendrograms in light grey are clearly visible, with the same column-dendrogram offset as in the light render.
+      Chrome: title and axis titles in light #F0EFE8; tick labels light grey #B8B7B0; color bar panel #242420 with a light frame, title and labels light. No dark-on-dark text.
+      Data: the same red and blue poles with the page-colored dark midpoint, so near-zero cells fade into the page and strong values read as teal/blue and brown/red. Dendrograms in light grey clearly visible and aligned as in the light render.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -62,18 +57,18 @@ review:
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All text readable in both themes; axis tick labels at labelFontSize=9
-          sit below the 10 px altair reference (defect line)
+        comment: Tick labels at 10 px, axis titles 12 px, title 16 px as the altair
+          reference; all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Rotated sample labels clear each other; 'Genes' title clear of the
-          row dendrogram and the gene labels
+        comment: Rotated sample labels clear each other; gene labels, 'Genes' title
+          and color bar all clear
       - id: VQ-03
         name: Element Visibility
         score: 6
@@ -92,23 +87,23 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 2400x2400 square, title ~83% of plot width (expected for mandated
-          title), nothing cut off
+        comment: 2400x2400 square, nothing cut off; title ~58% of the width
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Genes, Samples, and color bar 'Expression (log2 ratio)' with unit
+        comment: Genes, Samples and color bar 'Expression (log2 ratio)' with unit
       - id: VQ-07
         name: Palette Compliance
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: 'imprint_div range #AE3030 / theme midpoint / #4467A3 with domainMid=0
-          as the altair prompt prescribes; backgrounds #FAF8F1 / #1A1A17'
+        passed: false
+        comment: 'Stops #AE3030 / page / #4467A3 with domainMid=0 and correct backgrounds,
+          but the scale blends in Vega''s default HCL, so positive values read sage-green
+          and teal (defect line)'
     design_excellence:
-      score: 8
+      score: 9
       max: 20
       items:
       - id: DE-01
@@ -119,11 +114,11 @@ review:
         comment: The style-guide baseline, nothing beyond it
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 3
         max: 6
         passed: false
-        comment: Axis-free dendrograms and a frameless view meet the baseline; nothing
-          beyond
+        comment: Gene labels moved to the right so both dendrograms sit flush against
+          the matrix with no label gutter between tree and cells
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -131,7 +126,7 @@ review:
         passed: false
         comment: Data displayed, no hierarchy chosen beyond the Notes
     spec_compliance:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -142,18 +137,20 @@ review:
         comment: 'Clustermap: heatmap with row and column dendrograms'
       - id: SC-02
         name: Required Features
-        score: 2
+        score: 4
         max: 4
-        passed: false
-        comment: 'C1 broken for columns: column dendrogram leaves sit ~3 columns left
-          of their cells (defect line). Row dendrogram aligned; C2 reorder, C3 diverging
-          + color bar, C4 distinguishable merge heights met; C5 not drawn (conditional)'
+        passed: true
+        comment: C1 both dendrograms' leaves line up with their rows/columns; C2 reordered,
+          blocks emerge; C3 diverging centered on 0 with color bar; C4 merge heights
+          distinct, trees smaller than the matrix; C5 not applicable (no row_group);
+          missing cells handled (imputed for ordering only, uncolored)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Samples on x, genes on y, expression on color, all 300 cells shown
+        comment: Samples on x, genes on y, expression on color; all 300 cells at their
+          values
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -170,15 +167,15 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Four planted co-expression blocks emerge after reordering; dendrograms
-          show distinct merge levels
+        comment: Four planted co-expression blocks emerge after reordering; distinct
+          merge levels
       - id: DQ-02
         name: Realistic Context
         score: 4
         max: 5
-        passed: true
-        comment: Gene expression is plausible and neutral, but Gene_01/Sample_01 placeholder
-          labels read generic (defect line)
+        passed: false
+        comment: Gene expression is plausible and neutral, but Gene_01…/Sample_01…
+          placeholder labels read generic (defect line)
       - id: DQ-03
         name: Appropriate Scale
         score: 4
@@ -187,15 +184,15 @@ review:
         comment: log2 ratios about -5 to +6, 20x15 inside the Data range; no Check
           values in the spec
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: branches() helper function at lines 68-76 (defect line)
+        comment: Top to bottom, no functions; segment tables built inline
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -213,14 +210,14 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: scipy linkage/dendrogram, DataFrame.stack for the long table
+        comment: scipy linkage/dendrogram, pivot_table for the matrix; no written-out
+          algorithm
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: plot-{THEME}.png padded to 2400x2400 and plot-{THEME}.html, Altair
-          6 API
+        comment: plot-{THEME}.png at 2400x2400 and plot-{THEME}.html, Altair 6 API
     library_mastery:
       score: 6
       max: 10
@@ -231,29 +228,32 @@ review:
         max: 5
         passed: true
         comment: mark_rule with x2/y2 for dendrogram segments, reversed scale domain
-          for the left-growing tree, sort= lists for the clustered order
+          for the left-growing tree, sort= lists for the clustered order, domainMid
+          for the diverging scale
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: Native hconcat/vconcat multi-view composition; little beyond that
+        comment: Native hconcat/vconcat composition and tooltips with .interactive()
+          in the HTML
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-7035e69ce9.aqr-beb4cae6a8.sg-90127758e8.lib-1bf36bc7d5
-  rendered_at: '2026-11-20T01:33:35Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-27200aa4e8
+  rendered_at: '2026-12-19T06:29:42Z'
 impl_tags:
   dependencies:
   - scipy
   - pillow
   techniques:
   - colorbar
+  - layer-composition
   - subplots
   - hover-tooltips
+  - html-export
   patterns:
   - data-generation
-  - matrix-construction
-  - wide-to-long
+  - long-to-wide
   dataprep:
   - hierarchical-clustering
   styling:

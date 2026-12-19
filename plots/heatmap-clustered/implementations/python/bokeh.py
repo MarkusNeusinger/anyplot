@@ -1,11 +1,12 @@
 """ anyplot.ai
 heatmap-clustered: Clustered Heatmap
-Library: bokeh 3.10.1 | Python 3.14.10
-Quality: 87/100 | Updated: 2026-11-09
+Library: bokeh 3.10.2 | Python 3.14.11
+Quality: 87/100 | Updated: 2026-12-19
 """
 
 import os
 import time
+from itertools import pairwise
 from pathlib import Path
 
 import numpy as np
@@ -25,7 +26,6 @@ from bokeh.models import (
 )
 from bokeh.plotting import figure
 from bokeh.resources import CDN
-from matplotlib.colors import LinearSegmentedColormap, to_hex
 from scipy.cluster.hierarchy import dendrogram, linkage
 from selenium import webdriver
 from selenium.webdriver.chrome.options import Options
@@ -39,15 +39,26 @@ INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
 
 # Imprint diverging ramp (imprint_div): matte red ↔ theme-adaptive midpoint ↔ blue, 256 stops
-IMPRINT_DIV = LinearSegmentedColormap.from_list("imprint_div", ["#AE3030", PAGE_BG, "#4467A3"])
-IMPRINT_DIV256 = [to_hex(IMPRINT_DIV(t)) for t in np.linspace(0, 1, 256)]
+DIV_FIELDS = [(0.0, "#AE3030"), (0.5, PAGE_BG), (1.0, "#4467A3")]
+
+
+def ramp_color(stops, t):
+    """The hex at t (0 to 1) along (position, hex) stops, blended linearly in sRGB."""
+    (p0, c0), (p1, c1) = next((a, b) for a, b in pairwise(stops) if t <= b[0])
+    share = (t - p0) / (p1 - p0)
+    return "#" + "".join(
+        f"{round(int(c0[i : i + 2], 16) * (1 - share) + int(c1[i : i + 2], 16) * share):02X}" for i in (1, 3, 5)
+    )
+
+
+IMPRINT_DIV256 = [ramp_color(DIV_FIELDS, k / 255) for k in range(256)]
 
 # Columns: set these to your table's labels
-GENE = "Gene"  # role: row_labels
-SAMPLE = "Sample"  # role: column_labels
-EXPRESSION = "Expression (z-score)"  # role: matrix
+GENE = "Gene"  # role: y
+SAMPLE = "Sample"  # role: x
+EXPRESSION = "Expression (z-score)"  # role: value
 
-# Data: replace this block with your own matrix, for example df = pd.read_csv("expression.csv", index_col=0)
+# Data: replace this block with your own long table, one row per gene and sample, for example pd.read_csv("expression.csv")
 np.random.seed(42)
 genes = ["CDK1", "CCNB1", "PLK1", "AURKA", "BUB1"]  # cell cycle
 genes += ["GAPDH", "LDHA", "PKM", "HK2", "ENO1"]  # metabolism
@@ -68,10 +79,13 @@ values[10:15, 12:15] -= 1.2
 values[15:20, 0:8] += 1.8  # cancer-related genes up in tumors
 values[15:20, 8:15] -= 1.0
 
-df = pd.DataFrame(values, index=pd.Index(genes, name=GENE), columns=pd.Index(samples, name=SAMPLE))
+wide = pd.DataFrame(values, index=pd.Index(genes, name=GENE), columns=pd.Index(samples, name=SAMPLE))
+df = wide.stack().rename(EXPRESSION).reset_index()
 
 # Plot: reads only df and the constants above
-matrix = df.to_numpy(dtype=float)
+wide = df.pivot(index=GENE, columns=SAMPLE, values=EXPRESSION)
+wide = wide.reindex(index=df[GENE].unique(), columns=df[SAMPLE].unique())
+matrix = wide.to_numpy(dtype=float)
 n_rows, n_cols = matrix.shape
 
 # Ward clustering with Euclidean distance; a missing cell is filled with its row mean for clustering only
@@ -80,10 +94,10 @@ row_dendro = dendrogram(linkage(filled, method="ward", metric="euclidean"), no_p
 col_dendro = dendrogram(linkage(filled.T, method="ward", metric="euclidean"), no_plot=True)
 row_order = row_dendro["leaves"]
 col_order = col_dendro["leaves"]
-ordered = df.iloc[row_order, col_order]
+ordered = wide.iloc[row_order, col_order]
 
 # First clustered row at the top: row leaf k sits at y = n_rows - 1 - k, column leaf k at x = k
-cells = ordered.stack(future_stack=True).rename(EXPRESSION).reset_index()
+cells = df.copy()
 cells["x"] = cells[SAMPLE].map({label: k for k, label in enumerate(ordered.columns)})
 cells["y"] = cells[GENE].map({label: n_rows - 1 - k for k, label in enumerate(ordered.index)})
 source = ColumnDataSource(cells)
@@ -243,13 +257,8 @@ title_fig.outline_line_color = None
 title_fig.background_fill_color = PAGE_BG
 title_fig.border_fill_color = PAGE_BG
 
-corner = Spacer(width=DENDRO, height=DENDRO, styles={"background-color": PAGE_BG})
-layout = column(
-    title_fig,
-    row(corner, col_dendro_fig, styles={"background-color": PAGE_BG}),
-    row(row_dendro_fig, heatmap, styles={"background-color": PAGE_BG}),
-    styles={"background-color": PAGE_BG},
-)
+corner = Spacer(width=DENDRO, height=DENDRO)
+layout = column(title_fig, row(corner, col_dendro_fig), row(row_dendro_fig, heatmap))
 
 # Save: interactive HTML, then a headless Chrome screenshot of it
 output_file(f"plot-{THEME}.html")
@@ -271,6 +280,9 @@ driver.set_window_size(W, H)
 driver.get(f"file://{Path(f'plot-{THEME}.html').resolve()}")
 driver.execute_cdp_cmd(
     "Emulation.setDeviceMetricsOverride", {"width": W, "height": H, "deviceScaleFactor": 1, "mobile": False}
+)
+driver.execute_script(
+    "document.documentElement.style.background = arguments[0]; document.body.style.background = arguments[0];", PAGE_BG
 )
 time.sleep(3)  # let bokeh's JS render the canvas
 driver.save_screenshot(f"plot-{THEME}.png")
