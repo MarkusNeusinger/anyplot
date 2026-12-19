@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 heatmap-correlation: Correlation Matrix Heatmap
 Library: pygal 3.1.3 | Python 3.14.10
 Quality: 80/100 | Updated: 2026-11-28
@@ -6,10 +6,12 @@ Quality: 80/100 | Updated: 2026-11-28
 
 import math
 import os
+import re
 from itertools import pairwise
 
+import numpy as np
 import pandas as pd
-from pygal.graph.graph import Graph
+import pygal
 from pygal.style import Style
 
 
@@ -27,14 +29,10 @@ IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABC
 # Imprint diverging ramp for fields: red (negative) -> page color (zero) -> blue (positive)
 DIV_FIELDS = [(0.0, "#AE3030"), (0.5, PAGE_BG), (1.0, "#4467A3")]
 CORRELATION_RANGE = (-1.0, 1.0)  # fixed color range, so the midpoint is always zero
+DARK_TEXT, LIGHT_TEXT = "#1A1A17", "#FAF8F1"  # cell values: whichever contrasts with the fill
 
-# Columns: the matrix is a labeled square, so the descriptor names are its index and columns
-DESCRIPTOR = "Molecular Descriptors"  # role: variables
-CORRELATION = "Correlation"  # role: correlation_matrix
-
-# Data: replace this block with your own labeled square matrix, e.g. df = pd.read_csv("corr.csv", index_col=0)
-# Correlation matrix of molecular descriptors (cheminformatics QSAR feature set)
-variables = [
+# Columns: one column per variable, one row per observation
+VARIABLES = [
     "Mol. Weight",
     "LogP",
     "TPSA",
@@ -43,8 +41,13 @@ variables = [
     "Rotatable Bonds",
     "Aromatic Rings",
     "LogS",
-]
-df = pd.DataFrame(
+]  # role: variable_
+DESCRIPTOR = "Molecular Descriptors"  # axis title for the variables
+CORRELATION = "Correlation"  # color bar title
+
+# Data: replace this block with your own observations, e.g. df = pd.read_csv("descriptors.csv")
+# 300 molecules described by 8 QSAR descriptors, drawn around a chemically plausible correlation structure
+target = np.array(
     [
         [1.00, 0.45, 0.55, 0.25, 0.60, 0.70, 0.50, -0.55],
         [0.45, 1.00, -0.75, -0.50, -0.35, 0.20, 0.40, -0.80],
@@ -54,13 +57,20 @@ df = pd.DataFrame(
         [0.70, 0.20, 0.15, 0.10, 0.25, 1.00, -0.20, -0.15],
         [0.50, 0.40, -0.10, -0.15, 0.05, -0.20, 1.00, -0.35],
         [-0.55, -0.80, 0.50, 0.40, 0.35, -0.15, -0.35, 1.00],
-    ],
-    index=variables,
-    columns=variables,
+    ]
 )
+eigenvalues, eigenvectors = np.linalg.eigh(target)  # clip the negative eigenvalues: a valid covariance
+covariance = eigenvectors @ np.diag(np.clip(eigenvalues, 1e-3, None)) @ eigenvectors.T
+covariance /= np.sqrt(np.outer(np.diag(covariance), np.diag(covariance)))  # back to unit diagonal
+rng = np.random.default_rng(42)
+df = pd.DataFrame(rng.multivariate_normal(np.zeros(len(VARIABLES)), covariance, size=300), columns=VARIABLES)
+
+# Plot: pygal has no heatmap type, so a stacked bar holds one cell per column and row, colored by value
+corr = df.corr()
+names = [str(name) for name in corr.columns]
+n = len(names)
 
 
-# Plot: reads only df and the constants above
 def ramp_color(stops, t):
     """The hex at t (0 to 1) along (position, hex) stops, blended linearly in sRGB."""
     if not math.isfinite(t):
@@ -79,124 +89,33 @@ def cell_color(value):
     return ramp_color(DIV_FIELDS, (value - lo) / (hi - lo))
 
 
-def text_color_on(bg_color):
-    """Dark or light text, whichever contrasts with the fill."""
-    if bg_color == "none":
-        return INK
-    r, g, b = (int(bg_color[i : i + 2], 16) for i in (1, 3, 5))
-    return "#FAF8F1" if (r * 299 + g * 587 + b * 114) / 1000 < 140 else "#1A1A17"
+def is_dark(color):
+    """True when a fill is dark enough to need light text."""
+    r, g, b = (int(color[i : i + 2], 16) for i in (1, 3, 5))
+    return (r * 299 + g * 587 + b * 114) / 1000 < 140
 
 
-class CorrelationHeatmap(Graph):
-    """Correlation matrix heatmap: pygal has no heatmap type, so the grid is drawn in the plot layer."""
+# Each matrix row is two series (dark-text cells, light-text cells) so the value color can switch per cell
+rows = list(reversed(range(n)))  # first variable on top
+series = []
+for i in rows:
+    dark_text_cells, light_text_cells = [], []
+    for j in range(n):
+        value = corr.iloc[i, j]
+        fill = cell_color(value)
+        cell = {
+            "value": 1,
+            "color": fill,
+            "formatter": lambda _, v=value: f"{v:.2f}",
+            "label": f"{names[i]} / {names[j]}",
+        }
+        empty = {"value": 0, "color": fill, "formatter": lambda _: ""}
+        light_text_cells.append(cell if is_dark(fill) else empty)
+        dark_text_cells.append(empty if is_dark(fill) else cell)
+    series.append((names[i], dark_text_cells, DARK_TEXT))
+    series.append((names[i], light_text_cells, LIGHT_TEXT))
 
-    def __init__(self, *args, **kwargs):
-        self.matrix = kwargs.pop("matrix")
-        self.labels = kwargs.pop("labels")
-        self.axis_title = kwargs.pop("axis_title")
-        self.bar_title = kwargs.pop("bar_title")
-        super().__init__(*args, **kwargs)
-
-    def _text(self, parent, x, y, text, size, fill, bold=False, anchor=None, rotate=None):
-        node = self.svg.node(parent, "text", x=x, y=y)
-        if anchor:
-            node.set("text-anchor", anchor)
-        node.set("fill", fill)
-        weight = "font-weight:bold;" if bold else ""
-        node.set("style", f"font-size:{size}px;{weight}font-family:sans-serif")
-        if rotate is not None:
-            node.set("transform", f"rotate({rotate}, {x}, {y})")
-        node.text = text
-
-    def _plot(self):
-        n = len(self.matrix)
-        longest = max(len(label) for label in self.labels)
-
-        # Label blocks scale with the longest name so nothing collides with the axis titles
-        row_label_width = longest * 54 * 0.64
-        col_label_drop = longest * 54 * 0.56 * 0.7071
-        title_block = 90
-        margin_left = row_label_width + title_block + 60
-        margin_bottom = 25 + col_label_drop + title_block + 40
-        margin_top = 20
-        margin_right = 340
-
-        available_width = self.view.width - margin_left - margin_right
-        available_height = self.view.height - margin_bottom - margin_top
-        cell = min(available_width, available_height) / n
-        gap = cell * 0.02
-        grid = n * (cell + gap) - gap
-
-        left = self.view.x(0)
-        x0 = left + margin_left + (available_width - grid) / 2
-        y0 = self.view.y(n) + margin_top + (available_height - grid) / 2
-        group = self.svg.node(self.nodes["plot"], class_="correlation-heatmap")
-
-        # Axis titles
-        y_title_x, y_title_y = left + title_block / 2, y0 + grid / 2
-        self._text(group, y_title_x, y_title_y, self.axis_title, 52, INK, True, "middle", -90)
-        label_size = min(54, int(cell * 0.55))
-        col_label_y = y0 + grid + 25
-        self._text(group, x0 + grid / 2, col_label_y + col_label_drop + 40, self.axis_title, 52, INK, True, "middle")
-
-        # Row labels and 45-degree column labels, same names in the same order
-        for i, label in enumerate(self.labels):
-            y = y0 + i * (cell + gap) + cell / 2
-            self._text(group, x0 - 25, y + label_size * 0.35, label, label_size, INK_SOFT, True, "end")
-            x = x0 + i * (cell + gap) + cell / 2
-            self._text(group, x, col_label_y, label, label_size, INK_SOFT, True, "start", 45)
-
-        # Cells with their values
-        value_size = min(46, int(cell * 0.33))
-        for i in range(n):
-            for j in range(n):
-                value = self.matrix[i][j]
-                fill = cell_color(value)
-                x, y = x0 + j * (cell + gap), y0 + i * (cell + gap)
-                rect = self.svg.node(group, "rect", x=x, y=y, width=cell, height=cell, rx=4, ry=4)
-                rect.set("fill", fill)
-                rect.set("stroke", PAGE_BG)
-                rect.set("stroke-width", "2")
-                if math.isfinite(value):
-                    label = f"{value:.2f}"
-                    self._text(
-                        group,
-                        x + cell / 2,
-                        y + cell / 2 + value_size * 0.35,
-                        label,
-                        value_size,
-                        text_color_on(fill),
-                        True,
-                        "middle",
-                    )
-
-        # Color bar fixed to the full -1..1 range, top = +1
-        bar_w, bar_h = 55, grid * 0.85
-        bar_x, bar_y = x0 + grid + 125, y0 + (grid - bar_h) / 2
-        segments = 60
-        for k in range(segments):
-            value = CORRELATION_RANGE[1] - (CORRELATION_RANGE[1] - CORRELATION_RANGE[0]) * k / (segments - 1)
-            self.svg.node(
-                group,
-                "rect",
-                x=bar_x,
-                y=bar_y + k * bar_h / segments,
-                width=bar_w,
-                height=bar_h / segments + 1,
-                fill=cell_color(value),
-            )
-        self.svg.node(group, "rect", x=bar_x, y=bar_y, width=bar_w, height=bar_h, fill="none", stroke=INK_SOFT)
-        tick_size = 42
-        for frac, tick in ((0.0, "+1.00"), (0.5, " 0.00"), (1.0, "-1.00")):
-            self._text(group, bar_x + bar_w + 18, bar_y + bar_h * frac + tick_size * 0.35, tick, tick_size, INK_SOFT)
-        self._text(group, bar_x + bar_w / 2, bar_y - 40, self.bar_title, 46, INK, True, "middle")
-
-    def _compute(self):
-        n = len(self.matrix)
-        self._box.xmin, self._box.xmax = 0, n
-        self._box.ymin, self._box.ymax = 0, n
-
-
+MARGIN_LEFT, MARGIN_RIGHT, MARGIN_TOP, MARGIN_BOTTOM = 20, 330, 20, 408
 custom_style = Style(
     background=PAGE_BG,
     plot_background=PAGE_BG,
@@ -204,37 +123,87 @@ custom_style = Style(
     foreground_strong=INK,
     foreground_subtle=INK_MUTED,
     colors=IMPRINT_PALETTE,
+    value_colors=tuple(color for _, _, color in series),
+    opacity="1",
+    opacity_hover="1",
     title_font_size=72,
-    legend_font_size=48,
-    guide_stroke_color=INK_MUTED,
-    major_guide_stroke_color=INK_MUTED,
     label_font_size=50,
     major_label_font_size=50,
-    value_font_size=44,
+    value_font_size=46,
+    value_label_font_size=46,
     font_family="sans-serif",
+    guide_stroke_color=PAGE_BG,
+    major_guide_stroke_color=PAGE_BG,
 )
 
-chart = CorrelationHeatmap(
+chart = pygal.StackedBar(
     width=2400,
     height=2400,
     style=custom_style,
     title="heatmap-correlation · python · pygal · anyplot.ai",
-    matrix=df.to_numpy().tolist(),
-    labels=[str(name) for name in df.index],
-    axis_title=DESCRIPTOR,
-    bar_title=CORRELATION,
+    x_title=DESCRIPTOR,
+    y_title=DESCRIPTOR,
     show_legend=False,
-    margin=120,
-    margin_top=60,
-    margin_bottom=100,
-    show_x_labels=False,
-    show_y_labels=False,
+    show_x_guides=False,
+    show_y_guides=False,
+    print_values=True,
+    print_values_position="center",
+    margin_left=MARGIN_LEFT,
+    margin_right=MARGIN_RIGHT,
+    margin_top=MARGIN_TOP,
+    margin_bottom=MARGIN_BOTTOM,
+    x_label_rotation=45,
+    range=(0, n),
+    include_x_axis=True,
+    truncate_label=-1,
+    spacing=0,
+    rounded_bars=0,
 )
-chart.add("", [0])
+chart.x_labels = names
+chart.y_labels = [k + 0.5 for k in range(n)]
+chart.value_formatter = lambda v: names[n - 1 - int(v)]  # y axis ticks only: cells carry their own formatter
+for name, cells, _ in series:
+    chart.add(name, cells)
+
+# Color bar: fixed -1..1 range, drawn into the right margin of the finished SVG, aligned to the plot area
+svg = chart.render(is_unicode=True)
+plot_x, plot_y = (
+    float(v) for v in re.search(r'<g transform="translate\(([\d.]+), ([\d.]+)\)" class="plot">', svg).groups()
+)
+plot_w, plot_h = (
+    float(v) for v in re.findall(r'<rect x="0" y="0" width="([\d.]+)" height="([\d.]+)" class="background"', svg)[-1]
+)
+bar_x, bar_w = plot_x + plot_w + 110, 60
+bar_h = plot_h * 0.84
+bar_y = plot_y + plot_h * 0.08
+segments = 60
+parts = []
+for k in range(segments):
+    value = CORRELATION_RANGE[1] - (CORRELATION_RANGE[1] - CORRELATION_RANGE[0]) * k / (segments - 1)
+    parts.append(
+        f'<rect x="{bar_x}" y="{bar_y + k * bar_h / segments:.1f}" width="{bar_w}" '
+        f'height="{bar_h / segments + 1:.1f}" fill="{cell_color(value)}"/>'
+    )
+parts.append(f'<rect x="{bar_x}" y="{bar_y}" width="{bar_w}" height="{bar_h}" fill="none" stroke="{INK_SOFT}"/>')
+text_style = "font-family:sans-serif;"
+for frac, tick in ((0.0, "+1.00"), (0.5, "0.00"), (1.0, "-1.00")):
+    parts.append(
+        f'<text x="{bar_x + bar_w + 18}" y="{bar_y + bar_h * frac + 15:.1f}" fill="{INK_SOFT}" '
+        f'style="{text_style}font-size:44px">{tick}</text>'
+    )
+parts.append(
+    f'<text x="{bar_x + bar_w / 2}" y="{bar_y - 40:.1f}" text-anchor="middle" fill="{INK}" '
+    f'style="{text_style}font-size:48px;font-weight:bold">{CORRELATION}</text>'
+)
+svg = svg.replace("</svg>", "<g>" + "".join(parts) + "</g></svg>")
 
 # Save
-chart.render_to_file(f"plot-{THEME}.svg")
-chart.render_to_png(f"plot-{THEME}.png")
+with open(f"plot-{THEME}.svg", "w", encoding="utf-8") as f:
+    f.write(svg)
+import cairosvg  # noqa: E402
+
+
+cairosvg.svg2png(bytestring=svg.encode("utf-8"), write_to=f"plot-{THEME}.png", output_width=2400, output_height=2400)
 
 html_content = f"""<!DOCTYPE html>
 <html>
@@ -248,7 +217,7 @@ html_content = f"""<!DOCTYPE html>
 </head>
 <body>
     <figure class="chart">
-        {chart.render(is_unicode=True)}
+        {svg}
     </figure>
 </body>
 </html>
