@@ -1,7 +1,7 @@
-""" anyplot.ai
+"""anyplot.ai
 heatmap-correlation: Correlation Matrix Heatmap
 Library: seaborn 0.13.2 | Python 3.14.10
-Quality: 87/100 | Updated: 2026-11-16
+Quality: 87/100 | Updated: 2026-12-19
 """
 
 import os
@@ -27,8 +27,21 @@ imprint_div = LinearSegmentedColormap.from_list("imprint_div", ["#AE3030", PAGE_
 # Constants
 CORR_LABEL = "Correlation coefficient"  # color bar title
 
-# Data: replace this block with your own correlation matrix, for example df = observations.corr()
-# Real estate features, 200 synthetic listings; df is the labeled square correlation matrix
+# Columns: set these to your table's column names, one per variable to correlate
+VARIABLES = [
+    "Price ($K)",
+    "Area (sq ft)",
+    "Bedrooms",
+    "Bathrooms",
+    "Age (years)",
+    "Garage spots",
+    "Lot (sq ft)",
+    "Distance (mi)",
+    "Crime index",
+]  # role: variable_
+
+# Data: replace this block with your own observations, for example df = pd.read_csv("listings.csv")
+# Real estate features, 200 synthetic listings; df holds one row per listing, one column per variable
 rng = np.random.default_rng(42)
 n_samples = 200
 sqft = rng.normal(2000, 500, n_samples)
@@ -41,26 +54,17 @@ lot_size = sqft * 2 + rng.normal(0, 1000, n_samples)
 distance = rng.exponential(10, n_samples).clip(1, 40)
 crime = distance * 0.3 + rng.normal(5, 2, n_samples)
 df = pd.DataFrame(
-    {
-        "Price ($K)": price / 1000,
-        "Area (sq ft)": sqft,
-        "Bedrooms": bedrooms,
-        "Bathrooms": bathrooms,
-        "Age (years)": age,
-        "Garage spots": garage,
-        "Lot (sq ft)": lot_size,
-        "Distance (mi)": distance,
-        "Crime index": crime,
-    }
-).corr()
+    dict(zip(VARIABLES, [price / 1000, sqft, bedrooms, bathrooms, age, garage, lot_size, distance, crime], strict=True))
+)
 
-# Plot
-mask = np.triu(np.ones(df.shape, dtype=bool), k=1)
+# Plot: pairwise Pearson correlations of the variable columns
+corr = df[VARIABLES].corr()
+mask = np.triu(np.ones(corr.shape, dtype=bool), k=1)
 
 fig, ax = plt.subplots(figsize=(6, 6), dpi=400, facecolor=PAGE_BG)
 ax.set_facecolor(PAGE_BG)
 sns.heatmap(
-    df,
+    corr,
     mask=mask,
     annot=True,
     fmt=".2f",
@@ -80,7 +84,7 @@ sns.heatmap(
 norm = plt.Normalize(-1, 1)
 for text in ax.texts:
     col, row = int(text.get_position()[0]), int(text.get_position()[1])
-    r, g, b = to_rgb(imprint_div(norm(df.iloc[row, col])))
+    r, g, b = to_rgb(imprint_div(norm(corr.iloc[row, col])))
     luminance = 0.2126 * r + 0.7152 * g + 0.0722 * b
     text.set_color(LIGHT_INK if luminance < 0.4 else DARK_INK)
 
