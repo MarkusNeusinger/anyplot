@@ -1,11 +1,12 @@
 """ anyplot.ai
 map-tilegrid: Tile Grid Map for Equal-Area Geographic Comparison
-Library: bokeh 3.10.0 | Python 3.13.15
-Quality: 95/100 | Created: 2026-08-24
+Library: bokeh 3.10.2 | Python 3.14.11
+Quality: 87/100 | Updated: 2026-12-19
 """
 
 import os
 import time
+from itertools import pairwise
 from pathlib import Path
 
 from bokeh.io import output_file, save
@@ -30,7 +31,8 @@ PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
-LABEL_LIGHT = "#F0EFE8"
+LABEL_LIGHT = "#F0EFE8"  # text on dark tiles, same in both themes
+LABEL_DARK = "#1A1A17"  # text on light tiles, same in both themes (tile colors do not flip)
 
 # Data — renewable energy share of European countries, tile positions
 # approximate each country's real-world location (row 0 = north, col 0 = west)
@@ -80,11 +82,14 @@ COUNTRY_NAMES = {
 }  # fmt: skip
 
 
-def _lerp_hex(c0, c1, t):
-    r0, g0, b0 = (int(c0[i : i + 2], 16) for i in (1, 3, 5))
-    r1, g1, b1 = (int(c1[i : i + 2], 16) for i in (1, 3, 5))
-    r, g, b = (int(round(a + (b - a) * t)) for a, b in ((r0, r1), (g0, g1), (b0, b1)))
-    return f"#{r:02X}{g:02X}{b:02X}"
+def ramp_color(stops, t):
+    """The hex at t (0 to 1) along (position, hex) stops, blended linearly in sRGB."""
+    t = min(max(t, 0.0), 1.0)
+    (p0, c0), (p1, c1) = next((a, b) for a, b in pairwise(stops) if t <= b[0])
+    share = (t - p0) / (p1 - p0)
+    return "#" + "".join(
+        f"{round(int(c0[i : i + 2], 16) * (1 - share) + int(c1[i : i + 2], 16) * share):02X}" for i in (1, 3, 5)
+    )
 
 
 def _luminance(hex_color):
@@ -92,10 +97,17 @@ def _luminance(hex_color):
     return 0.2126 * r + 0.7152 * g + 0.0722 * b
 
 
-# Continuous Imprint colormap — unipolar data (renewable share, no midpoint)
-ANYPLOT_SEQ256 = [_lerp_hex("#009E73", "#4467A3", t / 255.0) for t in range(256)]
+# Continuous Imprint ramp (fields: colored tiles fill the plot) — unipolar data, no midpoint
+SEQ_FIELDS = (
+    [(0.0, "#66E2B2"), (0.369, "#009E73"), (0.803, "#024582"), (1.0, "#351E45")]
+    if THEME == "light"
+    else [(0.0, "#404C02"), (0.487, "#009E73"), (1.0, "#CDD9FF")]
+)
+ANYPLOT_SEQ256 = [ramp_color(SEQ_FIELDS, k / 255) for k in range(256)]
 low = min(c["value"] for c in countries)
 high = max(c["value"] for c in countries)
+leaders = [COUNTRY_NAMES[c["code"]] for c in sorted(countries, key=lambda c: -c["value"])[:4]]
+subtitle = f"{', '.join(leaders[:-1])} and {leaders[-1]} lead Europe's renewable transition"
 
 xs, ys, values, codes, names, label_colors = [], [], [], [], [], []
 for c in countries:
@@ -106,7 +118,7 @@ for c in countries:
     names.append(COUNTRY_NAMES[c["code"]])
     t = (c["value"] - low) / (high - low)
     tile_color = ANYPLOT_SEQ256[min(255, int(round(t * 255)))]
-    label_colors.append(INK if _luminance(tile_color) > 0.55 else LABEL_LIGHT)
+    label_colors.append(LABEL_DARK if _luminance(tile_color) > 0.4 else LABEL_LIGHT)
 
 source = ColumnDataSource(
     data={"x": xs, "y": ys, "value": values, "code": codes, "name": names, "label_color": label_colors}
@@ -180,15 +192,7 @@ p.title.text_font_size = title_font_size
 p.title.text_color = INK
 
 # Subtitle callout — sharpens the color-gradient insight into an explicit takeaway
-p.add_layout(
-    Title(
-        text="Nordic and Alpine countries lead Europe's renewable transition",
-        text_font_size="26pt",
-        text_font_style="italic",
-        text_color=INK_SOFT,
-    ),
-    "above",
-)
+p.add_layout(Title(text=subtitle, text_font_size="26pt", text_font_style="italic", text_color=INK_SOFT), "above")
 
 p.background_fill_color = PAGE_BG
 p.border_fill_color = PAGE_BG
@@ -216,6 +220,9 @@ driver.set_window_size(W, H)
 driver.get(f"file://{Path(f'plot-{THEME}.html').resolve()}")
 driver.execute_cdp_cmd(
     "Emulation.setDeviceMetricsOverride", {"width": W, "height": H, "deviceScaleFactor": 1, "mobile": False}
+)
+driver.execute_script(
+    "document.documentElement.style.background = arguments[0]; document.body.style.background = arguments[0];", PAGE_BG
 )
 time.sleep(3)
 driver.save_screenshot(f"plot-{THEME}.png")
