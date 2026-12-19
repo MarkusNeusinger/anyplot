@@ -1,7 +1,7 @@
 // anyplot.ai
 // heatmap-clustered: Clustered Heatmap
 // Library: echarts 6.1.0 | JavaScript 22.23.2
-// Quality: 91/100 | Created: 2026-09-05
+// Quality: pending | Created: 2026-09-05
 
 //# anyplot-orientation: square
 // Columns: set these to your table's column names
