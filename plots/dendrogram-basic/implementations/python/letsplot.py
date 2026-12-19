@@ -1,7 +1,7 @@
 """ anyplot.ai
 dendrogram-basic: Basic Dendrogram
 Library: letsplot 4.11.0 | Python 3.14.11
-Quality: 84/100 | Updated: 2026-12-19
+Quality: 85/100 | Updated: 2026-12-19
 """
 
 import os
@@ -46,9 +46,9 @@ INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
 # Columns
-CROSS = "Cross-cluster"
+CROSS = "Mixed species"
 X, Y, X_END, Y_END = "x", "y", "xend", "yend"  # tree geometry derived from df
-CLUSTER = "Cluster"
+CLUSTER = "Species"
 LABEL = "Sample"  # role: labels
 FEATURES = ["sepal length (cm)", "sepal width (cm)", "petal length (cm)", "petal width (cm)"]  # role: feature_
 
