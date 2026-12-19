@@ -86,7 +86,8 @@ const colMean = colNames.map((_, c) => {
 const filled = matrix.map((row) => row.map((v, c) => (v == null ? colMean[c] : v)));
 
 // Ward's method (centroid form), Euclidean distance. Returns the leaf order
-// plus the dendrogram links, merge heights normalised to [0, 1].
+// plus the dendrogram links; merge heights are Ward distances (as scipy
+// reports them), normalised to [0, 1].
 function buildDendrogram(vectors) {
   let clusters = vectors.map((v, i) => ({ members: [i], minMember: i, size: 1, centroid: v.slice(), height: 0, left: null, right: null }));
   while (clusters.length > 1) {
@@ -114,7 +115,7 @@ function buildDendrogram(vectors) {
     const size = a.size + b.size;
     const centroid = a.centroid.map((v, k) => (v * a.size + b.centroid[k] * b.size) / size);
     // Clamp so a merge is never drawn lower than either child.
-    const height = Math.max(bestD, a.height, b.height);
+    const height = Math.max(Math.sqrt(2 * bestD), a.height, b.height);
     clusters = clusters.filter((_, idx) => idx !== bi && idx !== bj);
     clusters.push({ members: [...left.members, ...right.members], minMember: left.minMember, size, centroid, height, left, right });
   }
@@ -169,131 +170,121 @@ function textColorFor(color) {
 const TITLE_TEXT = 'Gene Expression Clustering · heatmap-clustered · javascript · highcharts · anyplot.ai';
 const TITLE_FS = Math.max(Math.round(22 * Math.min(1, 67 / TITLE_TEXT.length)), 14);
 
-// Geometry in CSS px of the 1600x900 mount.
-const CHART_MARGIN = [190, 200, 100, 220]; // top, right, bottom, left
-const cellW = (window.ANYPLOT_SIZE.width - CHART_MARGIN[1] - CHART_MARGIN[3]) / nCols;
-const cellH = (window.ANYPLOT_SIZE.height - CHART_MARGIN[0] - CHART_MARGIN[2]) / nRows;
-const MARKER_RADIUS = Math.max(Math.min(cellW, cellH) / 2 - 2, 3);
+// Geometry. One coordinate system holds everything: a cell is one unit wide
+// and tall, centred on its (column, row) index; the dendrograms, the strip,
+// the row labels and the colorbar sit beside the cells in the same units.
+// Pixel sizes (CSS px of the 1600x900 mount) are converted to units below.
+const MARGIN = { top: 80, right: 10, bottom: 95, left: 10 };
+const LABEL_W = 62; // row labels, left of the cells
+const STRIP_W = 22;
+const GAP = 6;
+const ROW_DENDRO_W = 90;
+const COL_DENDRO_H = 90;
+const RIGHT_W = 235; // colorbar, its labels and the legend
+const plotW = window.ANYPLOT_SIZE.width - MARGIN.left - MARGIN.right;
+const plotH = window.ANYPLOT_SIZE.height - MARGIN.top - MARGIN.bottom;
+const leftPx = LABEL_W + GAP + (hasGroup ? STRIP_W + GAP : 0) + ROW_DENDRO_W;
+const cellW = (plotW - leftPx - RIGHT_W) / nCols;
+const cellH = (plotH - COL_DENDRO_H - GAP) / nRows;
+// A pixel distance left of the cells / above the cells / right of the cells, in units.
+const xLeft = (px) => -0.5 - px / cellW;
+const xRight = (px) => nCols - 0.5 + px / cellW;
+const yUp = (px) => -0.5 - px / cellH;
 
-const ROW_DENDRO_ROOT_X = 8;
-const ROW_DENDRO_LEAF_X = 98;
-const ROW_GROUPBAR_X0 = ROW_DENDRO_LEAF_X + 4;
-const ROW_GROUPBAR_W = 20;
-const ROW_LABEL_X = CHART_MARGIN[3] - 10;
-const COL_DENDRO_LEAF_Y = CHART_MARGIN[0] - 8;
-const COL_DENDRO_ROOT_Y = COL_DENDRO_LEAF_Y - 90;
+const xStripCenter = xLeft(LABEL_W + GAP + STRIP_W / 2);
+const xRowLeaf = xLeft(LABEL_W + GAP + (hasGroup ? STRIP_W + GAP : 0));
+const xRowRoot = xLeft(leftPx);
+const yColLeaf = yUp(GAP);
+const yColRoot = yUp(GAP + COL_DENDRO_H);
+const rowHeightX = (h) => xRowLeaf + h * (xRowRoot - xRowLeaf);
+const colHeightY = (h) => yColLeaf + h * (yColRoot - yColLeaf);
 
-const rowHeightX = (h) => ROW_DENDRO_LEAF_X - h * (ROW_DENDRO_LEAF_X - ROW_DENDRO_ROOT_X);
-const colHeightY = (h) => COL_DENDRO_LEAF_Y - h * (COL_DENDRO_LEAF_Y - COL_DENDRO_ROOT_Y);
+// Dendrogram paths: one polyline per link, separated by null.
+const rowPath = rowDendro.links.flatMap((l) => [
+  [rowHeightX(l.h1), l.pos1],
+  [rowHeightX(l.hMerge), l.pos1],
+  [rowHeightX(l.hMerge), l.pos2],
+  [rowHeightX(l.h2), l.pos2],
+  null,
+]);
+const colPath = colDendro.links.flatMap((l) => [
+  [l.pos1, colHeightY(l.h1)],
+  [l.pos1, colHeightY(l.hMerge)],
+  [l.pos2, colHeightY(l.hMerge)],
+  [l.pos2, colHeightY(l.h2)],
+  null,
+]);
 
-const drawn = [];
-function drawAll() {
-  const chart = this;
-  drawn.forEach((el) => el.destroy());
-  drawn.length = 0;
-  const r = chart.renderer;
-  const cw = chart.plotWidth / nCols;
-  const ch = chart.plotHeight / nRows;
-  const add = (el) => drawn.push(el.add());
-
-  // Cells; a missing value stays an uncolored cell.
-  M.forEach((row, i) =>
-    row.forEach((v, j) => {
-      if (v == null) return;
-      add(r.rect(chart.plotLeft + j * cw + 0.5, chart.plotTop + i * ch + 0.5, cw - 1, ch - 1, 1).attr({ fill: valueFill(v), zIndex: 2 }));
-    })
-  );
-
-  rowLabels.forEach((lbl, i) => {
-    add(
-      r
-        .text(lbl, ROW_LABEL_X, chart.plotTop + (i + 0.5) * ch + 5)
-        .attr({ align: 'right', zIndex: 2 })
-        .css({ color: t.inkSoft, fontSize: '14px' })
-    );
-  });
-  colLabels.forEach((lbl, j) => {
-    add(
-      r
-        .text(lbl, chart.plotLeft + (j + 0.5) * cw, chart.plotTop + chart.plotHeight + 22)
-        .attr({ align: 'center', rotation: -35, zIndex: 2 })
-        .css({ color: t.inkSoft, fontSize: '14px' })
-    );
-  });
-
-  // Row-group strip with its label inside each segment that is tall enough.
-  if (hasGroup) {
-    rowRuns.forEach((run) => {
-      if (run.group == null) return;
-      const y0 = chart.plotTop + run.start * ch;
-      const h = (run.end - run.start + 1) * ch;
-      const color = groupColor(run.group);
-      add(r.rect(ROW_GROUPBAR_X0, y0 + 1, ROW_GROUPBAR_W, h - 2, 1).attr({ fill: color, zIndex: 2 }));
-      if (h - 2 > run.group.length * 6.5) {
-        add(
-          r
-            .text(run.group, ROW_GROUPBAR_X0 + ROW_GROUPBAR_W / 2 + 4, y0 + h / 2)
-            .attr({ align: 'center', rotation: -90, zIndex: 3 })
-            .css({ color: textColorFor(color), fontSize: '11px', fontWeight: '600' })
-        );
-      }
-    });
-  }
-
-  const link = (pts) => r.path(pts).attr({ stroke: t.inkSoft, 'stroke-width': 1.4, fill: 'none', zIndex: 2 });
-  rowDendro.links.forEach((l) => {
-    const y1 = chart.plotTop + (l.pos1 + 0.5) * ch;
-    const y2 = chart.plotTop + (l.pos2 + 0.5) * ch;
-    const xm = rowHeightX(l.hMerge);
-    add(link([['M', rowHeightX(l.h1), y1], ['L', xm, y1], ['L', xm, y2], ['L', rowHeightX(l.h2), y2]]));
-  });
-  colDendro.links.forEach((l) => {
-    const x1 = chart.plotLeft + (l.pos1 + 0.5) * cw;
-    const x2 = chart.plotLeft + (l.pos2 + 0.5) * cw;
-    const ym = colHeightY(l.hMerge);
-    add(link([['M', x1, colHeightY(l.h1)], ['L', x1, ym], ['L', x2, ym], ['L', x2, colHeightY(l.h2)]]));
-  });
-
-  // Diverging colorbar and group legend in the right margin.
-  const barLeft = chart.plotLeft + chart.plotWidth + 55;
-  const barTop = chart.plotTop + 10;
-  const barWidth = 26;
-  const barHeight = chart.plotHeight * 0.55;
-  const segments = 60;
-  const segH = barHeight / segments;
-  for (let i = 0; i < segments; i++) {
-    add(r.rect(barLeft, barTop + i * segH, barWidth, segH + 0.5).attr({ fill: valueFill(domain - (2 * domain * i) / (segments - 1)), zIndex: 2 }));
-  }
-  add(r.rect(barLeft, barTop, barWidth, barHeight).attr({ fill: 'none', stroke: t.inkSoft, 'stroke-width': 1, zIndex: 2 }));
-  [[domain, 0], [0, 0.5], [-domain, 1]].forEach(([v, frac]) => {
-    add(
-      r
-        .text(v.toFixed(1), barLeft + barWidth + 10, barTop + frac * barHeight + 5)
-        .attr({ align: 'left', zIndex: 2 })
-        .css({ color: t.inkSoft, fontSize: '14px' })
-    );
-  });
-  add(r.text(VALUE, barLeft, barTop - 16).attr({ align: 'left', zIndex: 2 }).css({ color: t.inkSoft, fontSize: '14px', fontWeight: '500' }));
-
-  if (hasGroup) {
-    const legTop = barTop + barHeight + 40;
-    add(r.text(ROW_GROUP, barLeft, legTop).attr({ align: 'left', zIndex: 2 }).css({ color: t.inkSoft, fontSize: '14px', fontWeight: '500' }));
-    groupNames.forEach((g, k) => {
-      const y = legTop + 14 + k * 26;
-      add(r.rect(barLeft, y, 18, 18, 2).attr({ fill: groupColor(g), zIndex: 2 }));
-      add(r.text(g, barLeft + 26, y + 14).attr({ align: 'left', zIndex: 2 }).css({ color: t.inkSoft, fontSize: '14px' }));
-    });
-  }
-}
-
-// Invisible scatter layer aligned to each cell: native Highcharts tooltips
-// for the hand-drawn grid (the core bundle has no heatmap module).
+// Cells; a missing value stays an uncolored cell (no point).
 const cellPoints = [];
 M.forEach((row, i) =>
   row.forEach((v, j) => {
-    if (v != null) cellPoints.push({ x: j, y: i, value: v, sample: rowLabels[i], group: rowGroups[i], gene: colLabels[j] });
+    if (v != null) cellPoints.push({ x: j, y: i, color: valueFill(v), value: v, sample: rowLabels[i], group: rowGroups[i], gene: colLabels[j] });
   })
 );
+
+// Diverging colorbar right of the cells: stacked squares plus round ticks.
+const BAR_STEPS = 60;
+const barTop = 0;
+const barRows = nRows * 0.55;
+const barX = xRight(48);
+const barY = (v) => barTop + ((domain - v) / (2 * domain)) * barRows;
+const barCells = Array.from({ length: BAR_STEPS }, (_, k) => {
+  const v = domain - ((2 * domain) / (BAR_STEPS - 1)) * k;
+  return { x: barX, y: barY(v), color: valueFill(v) };
+});
+const tickValues = [];
+// Round tick step (1, 2 or 5 times a power of ten) giving about 6 ticks.
+const rawStep = (2 * domain) / 6;
+const stepBase = 10 ** Math.floor(Math.log10(rawStep));
+const tickStep = [1, 2, 5, 10].map((m) => m * stepBase).find((s) => s >= rawStep);
+for (let v = Math.ceil(-domain / tickStep) * tickStep; v <= domain; v += tickStep) tickValues.push(Math.round(v / tickStep) * tickStep);
+const barTicks = tickValues.map((v) => ({ x: barX, y: barY(v), name: String(v) }));
+
+// The built-in square marker is always w = h, so each rectangle size gets its
+// own marker symbol: a rectangle of the given pixel size around the point.
+const defineRect = (name, w, h) => {
+  Highcharts.SVGRenderer.prototype.symbols[name] = (x, y, mw, mh) => {
+    const cx = x + mw / 2;
+    const cy = y + mh / 2;
+    return ['M', cx - w / 2, cy - h / 2, 'L', cx + w / 2, cy - h / 2, 'L', cx + w / 2, cy + h / 2, 'L', cx - w / 2, cy + h / 2, 'Z'];
+  };
+  return name;
+};
+const CELL_SYMBOL = defineRect('anyplotCell', cellW - 1, cellH - 1);
+const STRIP_SYMBOL = defineRect('anyplotStrip', STRIP_W, cellH - 2);
+const BAR_SYMBOL = defineRect('anyplotBar', 26, (barRows * cellH) / BAR_STEPS + 1);
+
+const labelStyle = { color: t.inkSoft, fontSize: '14px', fontWeight: '400', textOutline: 'none' };
+const noInteraction = { enableMouseTracking: false, showInLegend: false, marker: { enabled: false }, states: { inactive: { opacity: 1 } } };
+const labelSeries = (name, points, align, dx) => ({
+  ...noInteraction,
+  type: 'scatter',
+  name,
+  data: points,
+  dataLabels: { enabled: true, format: '{point.name}', align, verticalAlign: 'middle', x: dx, y: 0, allowOverlap: true, crop: false, overflow: 'allow', style: labelStyle },
+});
+
+const stripSeries = groupNames.map((g) => ({
+  type: 'scatter',
+  name: g,
+  color: groupColor(g),
+  legendSymbol: 'rectangle',
+  enableMouseTracking: false,
+  states: { inactive: { opacity: 1 } },
+  marker: { symbol: STRIP_SYMBOL, radius: 4, lineWidth: 0, states: { hover: { enabled: false } } },
+  data: rowGroups.map((rg, i) => (rg === g ? { x: xStripCenter, y: i } : null)).filter((p) => p != null),
+}));
+
+// In-segment labels on the strip, one per run that is tall enough.
+const stripLabelPoints = rowRuns
+  .filter((run) => run.group != null && (run.end - run.start + 1) * cellH - 2 > run.group.length * 6.5)
+  .map((run) => ({
+    x: xStripCenter,
+    y: (run.start + run.end) / 2,
+    name: run.group,
+    dataLabels: { style: { ...labelStyle, color: textColorFor(groupColor(run.group)), fontSize: '11px', fontWeight: '600' } },
+  }));
 
 Highcharts.chart('container', {
   palette: { colorScheme: t.theme },
@@ -301,8 +292,7 @@ Highcharts.chart('container', {
     backgroundColor: 'transparent',
     animation: false,
     style: { fontFamily: 'inherit' },
-    margin: CHART_MARGIN,
-    events: { load: drawAll, redraw: drawAll },
+    margin: [MARGIN.top, MARGIN.right, MARGIN.bottom, MARGIN.left],
   },
   credits: { enabled: false },
   colors: t.palette,
@@ -311,9 +301,42 @@ Highcharts.chart('container', {
     text: `Ward's-method clustering reorders ${nRows} ${Y.toLowerCase()}s × ${nCols} ${X.toLowerCase()}s from scrambled input`,
     style: { color: t.inkSoft, fontSize: '14px' },
   },
-  xAxis: { visible: false, min: -0.5, max: nCols - 0.5 },
-  yAxis: { visible: false, gridLineWidth: 0, min: -0.5, max: nRows - 0.5, reversed: true, startOnTick: false, endOnTick: false },
-  legend: { enabled: false },
+  xAxis: {
+    min: xLeft(leftPx),
+    max: xRight(RIGHT_W),
+    categories: colLabels,
+    tickPositions: colLabels.map((_, j) => j),
+    startOnTick: false,
+    endOnTick: false,
+    lineWidth: 0,
+    tickLength: 0,
+    gridLineWidth: 0,
+    labels: { rotation: -35, align: 'right', x: 8, y: 22, style: { color: t.inkSoft, fontSize: '14px' } },
+  },
+  yAxis: {
+    visible: false,
+    gridLineWidth: 0,
+    min: yUp(GAP + COL_DENDRO_H),
+    max: nRows - 0.5,
+    reversed: true,
+    startOnTick: false,
+    endOnTick: false,
+  },
+  legend: {
+    enabled: hasGroup,
+    floating: true,
+    layout: 'vertical',
+    align: 'right',
+    verticalAlign: 'bottom',
+    x: -MARGIN.right,
+    y: -MARGIN.bottom - 20,
+    itemStyle: { color: t.inkSoft, fontSize: '14px', fontWeight: '400' },
+    itemMarginBottom: 6,
+    symbolWidth: 18,
+    symbolHeight: 18,
+    symbolRadius: 2,
+    title: { text: ROW_GROUP, style: { color: t.inkSoft, fontSize: '14px', fontWeight: '500' } },
+  },
   tooltip: {
     backgroundColor: t.elevatedBg,
     borderColor: t.inkSoft,
@@ -326,11 +349,34 @@ Highcharts.chart('container', {
     },
   },
   plotOptions: {
-    series: { animation: false },
-    scatter: {
-      stickyTracking: false,
-      marker: { enabled: true, symbol: 'circle', radius: MARKER_RADIUS, fillColor: 'rgba(0,0,0,0.001)', lineWidth: 0, states: { hover: { enabled: false } } },
-    },
+    series: { animation: false, cropThreshold: Infinity },
+    scatter: { stickyTracking: false },
+    line: { ...noInteraction, lineWidth: 1.4, color: t.inkSoft },
   },
-  series: [{ type: 'scatter', name: VALUE, data: cellPoints }],
+  series: [
+    {
+      type: 'scatter',
+      name: VALUE,
+      showInLegend: false,
+      data: cellPoints,
+      marker: { symbol: CELL_SYMBOL, radius: 4, lineWidth: 0, states: { hover: { enabled: false } } },
+    },
+    { type: 'line', name: 'Row dendrogram', data: rowPath },
+    { type: 'line', name: 'Column dendrogram', data: colPath },
+    ...stripSeries,
+    labelSeries('Row labels', rowLabels.map((name, i) => ({ x: -0.5, y: i, name })), 'right', -6),
+    {
+      ...labelSeries('Strip labels', stripLabelPoints, 'center', 0),
+      dataLabels: { enabled: true, format: '{point.name}', rotation: -90, align: 'center', verticalAlign: 'middle', allowOverlap: true, crop: false, overflow: 'allow', style: labelStyle },
+    },
+    {
+      ...noInteraction,
+      type: 'scatter',
+      name: 'Colorbar',
+      data: barCells,
+      marker: { symbol: BAR_SYMBOL, radius: 4, lineWidth: 0, enabled: true },
+    },
+    labelSeries('Colorbar ticks', barTicks, 'left', 22),
+    labelSeries('Colorbar title', [{ x: barX, y: barTop - 1.0, name: VALUE }], 'left', -13),
+  ],
 });
