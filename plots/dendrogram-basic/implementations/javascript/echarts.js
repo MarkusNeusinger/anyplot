@@ -7,7 +7,7 @@ const t = window.ANYPLOT_TOKENS;
 
 // Columns: set these to your data's column names
 const CITY = "City";  // role: labels
-const FEATURES = ["Mean temperature (°C)", "Annual rainfall (cm)", "Sunshine (100 h/yr)"];  // role: features
+const FEATURES = ["Mean temperature (°C)", "Annual rainfall (cm)", "Sunshine (100 h/yr)"];  // role: feature_
 
 // Data: climate measurements of 12 world cities
 const data = [
