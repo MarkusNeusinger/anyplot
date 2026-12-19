@@ -1,280 +1,205 @@
 // anyplot.ai
 // heatmap-correlation: Correlation Matrix Heatmap
-// Library: highcharts 12.6.0 | JavaScript 22.23.2
-// Quality: 75/100 | Created: 2026-08-18
+// Library: Highcharts | Node
+// License: Highcharts — commercial license, free for non-commercial use (highcharts.com/license)
+// Quality: pending | Created: 2026-08-18
 //# anyplot-orientation: square
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data: correlation matrix across outdoor air-quality sensor readings ---
-// The core Highcharts bundle has no heatmap/colorAxis-mapping module loaded,
-// so the grid is drawn cell-by-cell with the SVG renderer instead.
-const LABELS = ['Temperature', 'Humidity', 'CO₂ Level', 'PM2.5', 'Noise Level', 'Wind Speed'];
-const N = LABELS.length;
+// Columns: set these to your data's column names (one numeric column per variable)
+const VARIABLES = ['Temperature', 'Humidity', 'CO₂ Level', 'PM2.5', 'Noise Level', 'Wind Speed']; // role: variable_
 
-// Fixed chart geometry (square canvas, harness-guaranteed 1200x1200 CSS px) —
-// a single source of truth for both the chart margin and the scatter-marker
-// radius below, so the invisible hover layer lines up with the drawn grid
-// without needing a runtime resync.
-const CHART_MARGIN = [100, 60, 145, 185]; // [top, right, bottom, left]
-const CELL_W = (window.ANYPLOT_SIZE.width - CHART_MARGIN[1] - CHART_MARGIN[3]) / N;
-const CELL_H = (window.ANYPLOT_SIZE.height - CHART_MARGIN[0] - CHART_MARGIN[2]) / N;
-const MARKER_RADIUS = Math.max(Math.min(CELL_W, CELL_H) / 2 - 3, 4);
-
-// Symmetric Pearson correlation matrix, diagonal = 1.00. Only the lower
-// triangle (col <= row) is drawn — masking the upper mirror image reduces
-// redundancy, per the spec's "consider masking upper or lower triangle" note.
-const CORR = [
-  [1.00, -0.45, 0.15, 0.30, 0.05, -0.25],
-  [-0.45, 1.00, 0.20, -0.35, -0.05, 0.10],
-  [0.15, 0.20, 1.00, 0.55, 0.40, -0.50],
-  [0.30, -0.35, 0.55, 1.00, 0.35, -0.60],
-  [0.05, -0.05, 0.40, 0.35, 1.00, -0.15],
-  [-0.25, 0.10, -0.50, -0.60, -0.15, 1.00],
-];
-
-// Strongest links (off-diagonal, lower triangle) — the most positive and most
-// negative correlations get a heavier border so the matrix has a point of
-// emphasis beyond the raw grid of numbers.
-let maxPos = { value: -Infinity, row: -1, col: -1 };
-let maxNeg = { value: Infinity, row: -1, col: -1 };
-for (let row = 0; row < N; row++) {
-  for (let col = 0; col < row; col++) {
-    const value = CORR[row][col];
-    if (value > maxPos.value) maxPos = { value, row, col };
-    if (value < maxNeg.value) maxNeg = { value, row, col };
-  }
-}
-function isStrongest(row, col) {
-  return (row === maxPos.row && col === maxPos.col) || (row === maxNeg.row && col === maxNeg.col);
-}
-
-// --- Color: imprint_div — negative -1 (red) .. 0 (page bg) .. +1 (blue) ----
-function hexToRgb(hex) {
-  return [parseInt(hex.slice(1, 3), 16), parseInt(hex.slice(3, 5), 16), parseInt(hex.slice(5, 7), 16)];
-}
-
-const DIV_NEG = hexToRgb(t.div[0]); // #AE3030
-const DIV_MID = hexToRgb(t.div[1]); // page bg, theme-adaptive
-const DIV_POS = hexToRgb(t.div[2]); // #4467A3
-
-function lerp(a, b, f) {
-  return a + (b - a) * f;
-}
-
-function corrRgb(value) {
-  const a = value <= 0 ? DIV_NEG : DIV_MID;
-  const b = value <= 0 ? DIV_MID : DIV_POS;
-  const f = value <= 0 ? value + 1 : value;
-  return [Math.round(lerp(a[0], b[0], f)), Math.round(lerp(a[1], b[1], f)), Math.round(lerp(a[2], b[2], f))];
-}
-
-function corrFill(value) {
-  const [red, green, blue] = corrRgb(value);
-  return `rgb(${red},${green},${blue})`;
-}
-
-// Relative luminance — pick text color for maximum contrast against the fill
-function corrTextColor(value) {
-  const [red, green, blue] = corrRgb(value);
-  const lin = (c) => {
-    const v = c / 255;
-    return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+// Seeded generator: the browser has no seeded RNG
+function makeLcg(seed) {
+  let s = seed;
+  return () => {
+    s = (s * 1664525 + 1013904223) % 4294967296;
+    return s / 4294967296;
   };
-  const luminance = 0.2126 * lin(red) + 0.7152 * lin(green) + 0.0722 * lin(blue);
-  return luminance > 0.4 ? '#1A1A17' : '#F0EFE8';
 }
 
-// --- Title (fontsize scaled off the 67-char baseline) ----------------------
-const TITLE_TEXT = 'Air-Quality Sensor Correlations · heatmap-correlation · javascript · highcharts · anyplot.ai';
-const TITLE_FS = Math.max(Math.round(22 * Math.min(1, 67 / TITLE_TEXT.length)), 14);
+// Data: outdoor air-quality sensors, one row per hourly observation
+const rand = makeLcg(42);
+const gauss = () => Math.sqrt(-2 * Math.log(1 - rand())) * Math.cos(2 * Math.PI * rand());
+const data = Array.from({ length: 200 }, () => {
+  const traffic = gauss();
+  const weather = gauss();
+  const co2 = 0.85 * traffic + 0.35 * gauss();
+  const values = [
+    18 + 5 * (0.9 * weather + 0.45 * gauss()),
+    60 - 12 * (0.65 * weather + 0.75 * gauss()),
+    420 + 60 * co2,
+    14 + 6 * (0.75 * traffic - 0.35 * weather + 0.5 * gauss()),
+    55 + 7 * (0.7 * co2 + 0.15 * weather + 0.65 * gauss()),
+    12 - 3 * (0.15 * traffic + 0.6 * weather - 0.75 * gauss()),
+  ];
+  return Object.fromEntries(VARIABLES.map((name, i) => [name, values[i]]));
+});
 
-const drawn = [];
+// Plot: Pearson correlations computed from the observations
+const variables = VARIABLES;
+const N = variables.length;
+const columns = variables.map((v) => data.map((d) => d[v]));
 
-function clearDrawn() {
-  drawn.forEach((el) => {
-    try {
-      el.destroy();
-    } catch (_err) {
-      // already removed
-    }
+function pearson(x, y) {
+  const mx = x.reduce((a, b) => a + b, 0) / x.length;
+  const my = y.reduce((a, b) => a + b, 0) / y.length;
+  let sxy = 0;
+  let sxx = 0;
+  let syy = 0;
+  x.forEach((xi, i) => {
+    sxy += (xi - mx) * (y[i] - my);
+    sxx += (xi - mx) ** 2;
+    syy += (y[i] - my) ** 2;
   });
-  drawn.length = 0;
+  return sxy / Math.sqrt(sxx * syy);
 }
 
-function drawAll() {
-  const chart = this;
-  clearDrawn();
-  const r = chart.renderer;
+// Imprint diverging fields ramp, interpolated between its stops (-1 .. +1)
+const stops = t.divFields.map(([pos, hex]) => [pos, [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16))]);
+function rampRgb(value) {
+  const pos = (value + 1) / 2;
+  const k = Math.max(stops.findIndex(([p]) => p >= pos), 1);
+  const [p0, c0] = stops[k - 1];
+  const [p1, c1] = stops[k];
+  const f = (pos - p0) / (p1 - p0);
+  return c0.map((c, i) => Math.round(c + (c1[i] - c) * f));
+}
+const rgb = (c) => `rgb(${c[0]},${c[1]},${c[2]})`;
 
-  const cellW = chart.plotWidth / N;
-  const cellH = chart.plotHeight / N;
-
-  // Lower-triangle + diagonal cells only.
-  for (let row = 0; row < N; row++) {
-    for (let col = 0; col <= row; col++) {
-      const value = CORR[row][col];
-      const x = chart.plotLeft + col * cellW;
-      const y = chart.plotTop + row * cellH;
-      const onDiagonal = row === col;
-      const emphasize = isStrongest(row, col);
-      const fill = onDiagonal ? t.elevatedBg : corrFill(value);
-      const textColor = onDiagonal ? t.inkSoft : corrTextColor(value);
-
-      drawn.push(
-        r
-          .rect(x + 1, y + 1, cellW - 2, cellH - 2, 3)
-          .attr({
-            fill,
-            stroke: emphasize ? t.ink : onDiagonal ? t.inkSoft : 'none',
-            'stroke-width': emphasize ? 2 : onDiagonal ? 1 : 0,
-            zIndex: 2,
-          })
-          .add()
-      );
-      drawn.push(
-        r
-          .text(value.toFixed(2), x + cellW / 2, y + cellH / 2 + 6)
-          .attr({ align: 'center', zIndex: 2 })
-          .css({ color: textColor, fontSize: '18px', fontWeight: onDiagonal ? '500' : '600' })
-          .add()
-      );
-    }
-  }
-
-  // Row labels (left, right-aligned against the grid).
-  LABELS.forEach((lbl, row) => {
-    const cy = chart.plotTop + (row + 0.5) * cellH + 5;
-    drawn.push(
-      r
-        .text(lbl, chart.plotLeft - 12, cy)
-        .attr({ align: 'right', zIndex: 2 })
-        .css({ color: t.inkSoft, fontSize: '15px' })
-        .add()
-    );
+// Text color with the higher WCAG contrast against the cell fill
+function luminance(c) {
+  const [r, g, b] = c.map((v) => {
+    const s = v / 255;
+    return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
   });
-
-  // Column labels (bottom, rotated) — every column keeps at least its
-  // diagonal cell, so all N labels stay anchored under real grid content.
-  LABELS.forEach((lbl, col) => {
-    const cx = chart.plotLeft + (col + 0.5) * cellW;
-    drawn.push(
-      r
-        .text(lbl, cx, chart.plotTop + chart.plotHeight + 16)
-        .attr({ align: 'right', rotation: -40, zIndex: 2 })
-        .css({ color: t.inkSoft, fontSize: '15px' })
-        .add()
-    );
-  });
-
-  // Diverging colorbar, placed inside the freed upper-triangle void. For
-  // N=6, rows {0,1} x cols {3,4,5} is always empty (minCol 3 > maxRow 1).
-  const barLeft = chart.plotLeft + 3 * cellW + cellW * 0.3;
-  const barWidth = 3 * cellW * 0.7;
-  const barTop = chart.plotTop + 0.55 * cellH;
-  const barHeight = 22;
-  const segments = 60;
-  const segW = barWidth / segments;
-
-  for (let i = 0; i < segments; i++) {
-    const value = -1 + (2 * i) / (segments - 1);
-    drawn.push(
-      r
-        .rect(barLeft + i * segW, barTop, segW + 0.5, barHeight)
-        .attr({ fill: corrFill(value), zIndex: 2 })
-        .add()
-    );
-  }
-  drawn.push(
-    r
-      .rect(barLeft, barTop, barWidth, barHeight)
-      .attr({ fill: 'none', stroke: t.inkSoft, 'stroke-width': 1, zIndex: 2 })
-      .add()
-  );
-  [
-    [-1, 0],
-    [0, 0.5],
-    [1, 1],
-  ].forEach(([value, frac]) => {
-    drawn.push(
-      r
-        .text(value.toFixed(0), barLeft + frac * barWidth, barTop + barHeight + 20)
-        .attr({ align: 'center', zIndex: 2 })
-        .css({ color: t.inkSoft, fontSize: '13px' })
-        .add()
-    );
-  });
-  drawn.push(
-    r
-      .text('Correlation (r)', barLeft + barWidth / 2, barTop - 12)
-      .attr({ align: 'center', zIndex: 2 })
-      .css({ color: t.inkSoft, fontSize: '14px', fontWeight: '500' })
-      .add()
-  );
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+const DARK_TEXT = [26, 26, 23];
+const LIGHT_TEXT = [240, 239, 232];
+function textFor(fill) {
+  const l = luminance(fill);
+  const contrast = (c) => (Math.max(l, luminance(c)) + 0.05) / (Math.min(l, luminance(c)) + 0.05);
+  return contrast(DARK_TEXT) >= contrast(LIGHT_TEXT) ? rgb(DARK_TEXT) : rgb(LIGHT_TEXT);
 }
 
-// Invisible scatter layer aligned to each drawn lower-triangle cell so
-// hovering exposes a real Highcharts tooltip — the core bundle has no
-// heatmap/colorAxis module, but a matched-axis scatter series recovers
-// native hover interactivity without disturbing the hand-drawn grid above it.
-const cellPoints = [];
-for (let row = 0; row < N; row++) {
+// Square plot area: the margins leave equal width and height on the square canvas
+const MARGIN = [100, 60, 145, 185]; // top, right, bottom, left
+const CELL_PX = (window.ANYPLOT_SIZE.width - MARGIN[1] - MARGIN[3]) / N;
+const GUTTER = 3;
+const CELL_RADIUS = CELL_PX / 2 - GUTTER / 2;
+
+// Lower triangle with the diagonal: one square point per cell
+const cells = [];
+variables.forEach((rowName, row) => {
   for (let col = 0; col <= row; col++) {
-    cellPoints.push({ x: col, y: row, corr: CORR[row][col], rowLabel: LABELS[row], colLabel: LABELS[col] });
+    const r = row === col ? 1 : pearson(columns[row], columns[col]);
+    const fill = row === col ? t.elevatedBg : rgb(rampRgb(r));
+    const text = row === col ? t.inkSoft : textFor(rampRgb(r));
+    cells.push({
+      x: col,
+      y: row,
+      r,
+      rowName,
+      colName: variables[col],
+      color: fill,
+      marker: { fillColor: fill, lineColor: t.inkSoft, lineWidth: row === col ? 1 : 0 },
+      dataLabels: { style: { color: text, fontSize: '18px', fontWeight: row === col ? '500' : '600', textOutline: 'none' } },
+    });
+  }
+});
+
+// Color key: a strip of small squares in the empty upper triangle
+const SEG_PX = 12;
+const BAR_ROWS = 3;
+const SEG_UNITS = SEG_PX / CELL_PX;
+const BAR_LEFT = N / 2 - 0.3;
+const BAR_SEGMENTS = Math.round(((N / 2 - 0.7) * CELL_PX) / SEG_PX);
+const BAR_TOP = 0.1;
+const bar = [];
+for (let row = 0; row < BAR_ROWS; row++) {
+  for (let i = 0; i < BAR_SEGMENTS; i++) {
+    const value = -1 + (2 * i) / (BAR_SEGMENTS - 1);
+    const point = { x: BAR_LEFT + i * SEG_UNITS, y: BAR_TOP + row * SEG_UNITS, color: rgb(rampRgb(value)) };
+    const keyLabel = (text, below) => ({
+      enabled: true,
+      format: text,
+      verticalAlign: below ? 'top' : 'bottom',
+      y: below ? 4 : -4,
+      style: { color: t.inkSoft, fontSize: below ? '13px' : '14px', fontWeight: below ? '400' : '500', textOutline: 'none' },
+    });
+    if (row === 0 && i === Math.round((BAR_SEGMENTS - 1) / 2)) point.dataLabels = keyLabel('Correlation (r)', false);
+    if (row === BAR_ROWS - 1 && i === 0) point.dataLabels = keyLabel('−1', true);
+    if (row === BAR_ROWS - 1 && i === Math.round((BAR_SEGMENTS - 1) / 2)) point.dataLabels = keyLabel('0', true);
+    if (row === BAR_ROWS - 1 && i === BAR_SEGMENTS - 1) point.dataLabels = keyLabel('+1', true);
+    bar.push(point);
   }
 }
 
 Highcharts.chart('container', {
-  chart: {
-    backgroundColor: 'transparent',
-    animation: false,
-    style: { fontFamily: 'inherit' },
-    margin: CHART_MARGIN,
-    events: { load: drawAll, redraw: drawAll },
-  },
+  palette: { colorScheme: t.theme },
+  chart: { backgroundColor: 'transparent', animation: false, style: { fontFamily: 'inherit' }, margin: MARGIN },
   credits: { enabled: false },
+  colors: t.palette,
   title: {
-    text: TITLE_TEXT,
-    style: { color: t.ink, fontSize: TITLE_FS + 'px', fontWeight: '600' },
+    text: 'Air-Quality Sensor Correlations · heatmap-correlation · javascript · highcharts · anyplot.ai',
+    style: { color: t.ink, fontSize: '19px', fontWeight: '600' },
   },
   subtitle: {
-    text: 'Pairwise Pearson correlation across 6 outdoor sensor readings (lower triangle shown)',
+    text: `Pairwise Pearson correlation of ${N} sensor readings over ${data.length} observations (lower triangle shown)`,
     style: { color: t.inkSoft, fontSize: '14px' },
   },
-  xAxis: { visible: false, min: -0.5, max: N - 0.5 },
-  yAxis: { visible: false, gridLineWidth: 0, min: -0.5, max: N - 0.5, reversed: true },
+  xAxis: {
+    min: -0.5,
+    max: N - 0.5,
+    tickPositions: variables.map((_, i) => i),
+    startOnTick: false,
+    endOnTick: false,
+    lineWidth: 0,
+    tickLength: 0,
+    labels: { formatter() { return variables[this.value]; }, rotation: -40, align: 'right', style: { color: t.inkSoft, fontSize: '15px' } },
+  },
+  yAxis: {
+    min: -0.5,
+    max: N - 0.5,
+    tickPositions: variables.map((_, i) => i),
+    reversed: true,
+    title: { text: null },
+    gridLineWidth: 0,
+    startOnTick: false,
+    endOnTick: false,
+    labels: { formatter() { return variables[this.value]; }, style: { color: t.inkSoft, fontSize: '15px' } },
+  },
   legend: { enabled: false },
   tooltip: {
-    enabled: true,
     backgroundColor: t.elevatedBg,
     borderColor: t.inkSoft,
     borderRadius: 6,
     style: { color: t.ink, fontSize: '13px' },
-    formatter: function () {
-      const p = this.point;
-      return `<b>${p.rowLabel} × ${p.colLabel}</b><br/>r = ${p.corr.toFixed(2)}`;
+    formatter() {
+      return `<b>${this.point.rowName} × ${this.point.colName}</b><br/>r = ${this.point.r.toFixed(2)}`;
     },
   },
   plotOptions: {
-    series: { animation: false },
-    scatter: {
-      enableMouseTracking: true,
-      stickyTracking: false,
-      marker: {
-        enabled: true,
-        symbol: 'circle',
-        radius: MARKER_RADIUS,
-        fillColor: 'rgba(0,0,0,0.001)',
-        lineWidth: 0,
-        states: { hover: { enabled: false } },
-      },
-    },
+    series: { animation: false, states: { hover: { enabled: false }, inactive: { enabled: false } } },
+    scatter: { marker: { enabled: true, symbol: 'square' } },
   },
   series: [
     {
       type: 'scatter',
       name: 'Correlation',
-      data: cellPoints,
+      data: cells,
+      marker: { radius: CELL_RADIUS },
+      dataLabels: { enabled: true, formatter() { return this.point.r.toFixed(2); } },
+    },
+    {
+      type: 'scatter',
+      name: 'Correlation key',
+      data: bar,
+      enableMouseTracking: false,
+      marker: { radius: SEG_PX / 2, lineWidth: 0 },
+      dataLabels: { enabled: false },
     },
   ],
 });
