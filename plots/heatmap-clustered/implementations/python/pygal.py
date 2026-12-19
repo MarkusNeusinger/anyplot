@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 heatmap-clustered: Clustered Heatmap
 Library: pygal 3.1.3 | Python 3.14.10
 Quality: 80/100 | Updated: 2026-11-28
@@ -10,7 +10,7 @@ from itertools import pairwise
 
 import numpy as np
 import pandas as pd
-from pygal.graph.graph import Graph
+import pygal
 from pygal.style import Style
 from scipy.cluster.hierarchy import dendrogram, linkage
 from scipy.spatial.distance import pdist
@@ -29,6 +29,16 @@ IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABC
 # Constants
 # Imprint diverging ramp for filled cells: the midpoint is the page color
 DIV_FIELDS = [(0.0, "#AE3030"), (0.5, PAGE_BG), (1.0, "#4467A3")]
+# Layout in the XY chart's 0-100 data units (both axes); pixels per unit follow from the 3200 x 1800 canvas
+PX_X, PX_Y = 29.27, 15.08
+# pygal prints point labels this far (in pixels) right of and above where the same point draws a line, so labels are moved back
+LABEL_SHIFT_PX = (-44, 43)
+ROW_DEND = (2, 14)  # x extent of the row dendrogram, leaves at the right edge
+MATRIX_X = (15, 72)  # x extent of the cells
+COL_DEND = (80, 98)  # y extent of the column dendrogram, leaves at the bottom edge
+MATRIX_Y = (20, 78)  # y extent of the cells
+CELL_GAP_PX = 4  # page-colored gap between cells
+BAR_X, BAR_Y, BAR_STEPS = (91, 94), (28, 70), 60  # colorbar extent and number of color steps
 
 
 def ramp_color(stops, t):
@@ -44,11 +54,11 @@ def ramp_color(stops, t):
 
 
 # Columns: set these to your table's labels
-DRUG = "Drug"  # role: row_labels
-CELL_LINE = "Cell line"  # role: column_labels
-SENSITIVITY = "Sensitivity (log IC50)"  # role: matrix
+DRUG = "Drug"  # role: y
+CELL_LINE = "Cell line"  # role: x
+SENSITIVITY = "Sensitivity (log IC50)"  # role: value
 
-# Data: replace this block with your own labeled matrix, for example df = pd.read_csv("ic50.csv", index_col=0)
+# Data: replace this block with your own long table, for example df = pd.read_csv("ic50.csv")
 np.random.seed(42)
 
 drugs = [
@@ -87,122 +97,91 @@ for i in [6, 7, 8, 9, 10, 11]:
     for j in [4, 5, 6, 7]:
         sensitivity[i, j] = np.random.randn() * 0.6
 
-df = pd.DataFrame(sensitivity, index=pd.Index(drugs, name=DRUG), columns=pd.Index(cell_lines, name=CELL_LINE))
+df = pd.DataFrame(
+    {
+        DRUG: np.repeat(drugs, len(cell_lines)),
+        CELL_LINE: np.tile(cell_lines, len(drugs)),
+        SENSITIVITY: sensitivity.ravel(),
+    }
+)
 
 # Plot: reads only df and the constants above
-row_dend = dendrogram(linkage(pdist(df.to_numpy()), method="ward"), no_plot=True)
-col_dend = dendrogram(linkage(pdist(df.to_numpy().T), method="ward"), no_plot=True)
-clustered = df.iloc[row_dend["leaves"], col_dend["leaves"]]
-abs_max = float(np.nanmax(np.abs(clustered.to_numpy())))
+table = df.pivot_table(index=DRUG, columns=CELL_LINE, values=SENSITIVITY, sort=False, dropna=False)
+# Clustering order only: a missing cell is imputed with its row mean for the distances
+filled = table.apply(lambda row: row.fillna(row.mean()), axis=1).fillna(0.0)
+row_dend = dendrogram(linkage(pdist(filled.to_numpy()), method="ward"), no_plot=True)
+col_dend = dendrogram(linkage(pdist(filled.to_numpy().T), method="ward"), no_plot=True)
+clustered = table.iloc[row_dend["leaves"], col_dend["leaves"]]
+values = clustered.to_numpy()
+n_rows, n_cols = values.shape
+limit = float(np.nanmax(np.abs(values)))
+
+cell_w = (MATRIX_X[1] - MATRIX_X[0]) / n_cols
+cell_h = (MATRIX_Y[1] - MATRIX_Y[0]) / n_rows
+cell_px = cell_h * PX_Y - CELL_GAP_PX  # stroke width of one cell, drawn as a thick horizontal segment
 
 
-class ClusteredHeatmap(Graph):
-    """Clustered heatmap drawn straight into pygal's SVG tree, so PNG and HTML share one drawing."""
+def dendrogram_links(dend):
+    """Dendrogram links as (position, depth) pairs in 0-1: leaves sit at the cell centres, depth 1 is the root."""
+    n_leaves = len(dend["leaves"])
+    top = max(max(d) for d in dend["dcoord"])
+    return [
+        list(zip([c / (n_leaves * 10) for c in ic], [d / top for d in dc], strict=True))
+        for ic, dc in zip(dend["icoord"], dend["dcoord"], strict=True)
+    ]
 
-    def __init__(self, *args, **kwargs):
-        self.table = kwargs.pop("table")
-        self.row_dend = kwargs.pop("row_dend")
-        self.col_dend = kwargs.pop("col_dend")
-        self.limit = kwargs.pop("limit")
-        self.row_title = kwargs.pop("row_title")
-        self.col_title = kwargs.pop("col_title")
-        self.bar_title = kwargs.pop("bar_title")
-        super().__init__(*args, **kwargs)
 
-    def _text(self, group, x, y, text, size, anchor="start", weight="normal", fill=INK, rotate=False):
-        node = self.svg.node(group, "text", x=x, y=y)
-        node.set("text-anchor", anchor)
-        node.set("style", f"fill:{fill};font-size:{size}px;font-weight:{weight};font-family:sans-serif")
-        if rotate:
-            node.set("transform", f"rotate(-90, {x}, {y})")
-        node.text = text
+def text_series(items):
+    """Invisible points that carry a label each: pygal prints the label centred on the point."""
+    corners = [{"value": (0, 0)}, {"value": (100, 100)}]  # pin the data extent to the 0-100 range the layout assumes
+    dx, dy = LABEL_SHIFT_PX[0] / PX_X, LABEL_SHIFT_PX[1] / PX_Y
+    return corners + [{"value": (x + dx, y + dy), "label": text} for x, y, text in items]
 
-    def _branches(self, group, dend, x0, y0, width, height, along):
-        """Draw dendrogram links; leaves sit at the cell centres, the root at the far side."""
-        n_leaves = len(dend["leaves"])
-        top = max(max(d) for d in dend["dcoord"])
-        for ic, dc in zip(dend["icoord"], dend["dcoord"], strict=True):
-            pos = [c / (n_leaves * 10) for c in ic]
-            dep = [d / top for d in dc]
-            if along == "rows":  # leaves at the right edge, root on the left
-                pts = [(x0 + width * (1 - d), y0 + height * p) for p, d in zip(pos, dep, strict=True)]
-            else:  # leaves at the bottom edge, root on top
-                pts = [(x0 + width * p, y0 + height * (1 - d)) for p, d in zip(pos, dep, strict=True)]
-            path = self.svg.node(group, "path")
-            path.set("d", "M " + " L ".join(f"{px:.1f} {py:.1f}" for px, py in pts))
-            path.set("style", f"fill:none;stroke:{INK_SOFT};stroke-width:4;stroke-linecap:round;stroke-linejoin:round")
 
-    def _plot(self):
-        values = self.table.to_numpy()
-        n_rows, n_cols = values.shape
-        group = self.svg.node(self.nodes["plot"], class_="clustered-heatmap")
+series = []  # (name, points, color, stroke width in px)
+for k, link in enumerate(dendrogram_links(row_dend)):  # leaves at the right edge, root on the left
+    points = [
+        (ROW_DEND[1] - (ROW_DEND[1] - ROW_DEND[0]) * d, MATRIX_Y[1] - (MATRIX_Y[1] - MATRIX_Y[0]) * p) for p, d in link
+    ]
+    series.append((f"Row link {k}", points, INK_SOFT, 4))
+for k, link in enumerate(dendrogram_links(col_dend)):  # leaves at the bottom edge, root on top
+    points = [
+        (MATRIX_X[0] + (MATRIX_X[1] - MATRIX_X[0]) * p, COL_DEND[0] + (COL_DEND[1] - COL_DEND[0]) * d) for p, d in link
+    ]
+    series.append((f"Column link {k}", points, INK_SOFT, 4))
 
-        full_w, full_h = self.view.width, self.view.height
-        left_title, row_dend_w, gap = 70, 260, 14
-        col_dend_h = 190
-        bottom = 190
-        right = 640
-        mx = left_title + row_dend_w + gap
-        my = col_dend_h + gap
-        mw = full_w - mx - right
-        mh = full_h - my - bottom
-        cw, ch = mw / n_cols, mh / n_rows
-
-        self._branches(group, self.row_dend, left_title, my, row_dend_w, mh, "rows")
-        self._branches(group, self.col_dend, mx, 0, mw, col_dend_h, "cols")
-
-        for i in range(n_rows):
-            for j in range(n_cols):
-                t = (values[i, j] + self.limit) / (2 * self.limit)
-                self.svg.node(
-                    group,
-                    "rect",
-                    x=mx + j * cw,
-                    y=my + i * ch,
-                    width=cw - 2,
-                    height=ch - 2,
-                    style=f"fill:{ramp_color(DIV_FIELDS, t)};stroke:{PAGE_BG};stroke-width:1",
-                )
-
-        for i, label in enumerate(self.table.index):
-            self._text(group, mx + mw + 24, my + (i + 0.5) * ch + 15, str(label), 44, weight="600")
-        for j, label in enumerate(self.table.columns):
-            self._text(group, mx + (j + 0.5) * cw, my + mh + 58, str(label), 40, anchor="middle", weight="600")
-
-        self._text(group, left_title - 20, my + mh / 2, self.row_title, 48, anchor="middle", weight="bold", rotate=True)
-        self._text(group, mx + mw / 2, my + mh + 142, self.col_title, 48, anchor="middle", weight="bold")
-
-        bar_x, bar_w, bar_h = mx + mw + 470, 52, mh * 0.8
-        bar_y = my + (mh - bar_h) / 2
-        n_seg = 80
-        for k in range(n_seg):
-            self.svg.node(
-                group,
-                "rect",
-                x=bar_x,
-                y=bar_y + k * bar_h / n_seg,
-                width=bar_w,
-                height=bar_h / n_seg + 1,
-                style=f"fill:{ramp_color(DIV_FIELDS, 1 - (k + 0.5) / n_seg)}",
-            )
-        self.svg.node(
-            group,
-            "rect",
-            x=bar_x,
-            y=bar_y,
-            width=bar_w,
-            height=bar_h,
-            style=f"fill:none;stroke:{INK_MUTED};stroke-width:2",
+# Cells: one thick segment per cell, colored by the diverging ramp, centred on zero
+cell_len = cell_w * PX_X - CELL_GAP_PX
+for i in range(n_rows):
+    y = MATRIX_Y[1] - (i + 0.5) * cell_h
+    for j in range(n_cols):
+        if math.isnan(values[i, j]):
+            continue  # a missing cell stays uncolored
+        x = MATRIX_X[0] + (j + 0.5) * cell_w
+        half = cell_len / PX_X / 2
+        color = ramp_color(DIV_FIELDS, (values[i, j] + limit) / (2 * limit))
+        series.append(
+            (f"{clustered.index[i]} / {clustered.columns[j]}", [(x - half, y), (x + half, y)], color, cell_px)
         )
-        for tick, y in [(self.limit, bar_y), (0.0, bar_y + bar_h / 2), (-self.limit, bar_y + bar_h)]:
-            self._text(group, bar_x + bar_w + 14, y + 14, f"{tick:+.1f}", 40)
-        self._text(group, bar_x - 130, bar_y - 90, self.bar_title[0], 40, weight="bold")
-        self._text(group, bar_x - 130, bar_y - 40, self.bar_title[1], 40, weight="bold")
 
-    def _compute(self):
-        self._box.xmin, self._box.xmax = 0, len(self.table.columns)
-        self._box.ymin, self._box.ymax = 0, len(self.table.index)
+# Colorbar: stacked thick segments from +limit (top) to -limit (bottom)
+bar_step_h = (BAR_Y[1] - BAR_Y[0]) / BAR_STEPS
+for k in range(BAR_STEPS):
+    y = BAR_Y[1] - (k + 0.5) * bar_step_h
+    color = ramp_color(DIV_FIELDS, 1 - (k + 0.5) / BAR_STEPS)
+    series.append((f"Color step {k}", [(BAR_X[0], y), (BAR_X[1], y)], color, bar_step_h * PX_Y + 1.5))
 
+row_labels = [(81.5, MATRIX_Y[1] - (i + 0.5) * cell_h, str(name)) for i, name in enumerate(clustered.index)]
+col_labels = [(MATRIX_X[0] + (j + 0.5) * cell_w, 14, str(name)) for j, name in enumerate(clustered.columns)]
+bar_mid = (BAR_X[0] + BAR_X[1]) / 2
+bar_labels = [
+    (97.6, BAR_Y[1], f"{limit:+.1f}"),
+    (97.6, (BAR_Y[0] + BAR_Y[1]) / 2, f"{0.0:+.1f}"),
+    (97.6, BAR_Y[0], f"{-limit:+.1f}"),
+    (bar_mid, BAR_Y[1] + 8, "Sensitivity"),
+    (bar_mid, BAR_Y[1] + 4, "(log IC50)"),
+]
+labels = row_labels + col_labels + bar_labels
 
 title = "heatmap-clustered · python · pygal · anyplot.ai"
 custom_style = Style(
@@ -213,33 +192,43 @@ custom_style = Style(
     foreground_subtle=INK_MUTED,
     guide_stroke_color=INK_MUTED,
     major_guide_stroke_color=INK_MUTED,
-    colors=IMPRINT_PALETTE,
+    colors=tuple([color for _, _, color, _ in series] + [INK]),
     title_font_size=66,
     label_font_size=44,
     major_label_font_size=44,
     legend_font_size=44,
-    value_font_size=36,
+    value_font_size=40,
     stroke_width=2.5,
+    opacity="1",
+    opacity_hover="1",
 )
+# pygal's .reactive rule sets one width and a stroke opacity of .8 on every path; let each series keep its own
+KEEP_SERIES_STROKE = "inline:.line.reactive{stroke-width:inherit !important;stroke-opacity:1 !important}"
+# pygal prints point labels at 10 px, left-aligned and colored by series: size, center and ink them as the tick labels
+LABEL_TEXT = f"inline:.text-overlay text.label{{font-size:40px !important;text-anchor:middle;fill:{INK} !important;font-weight:600}}"
 
-chart = ClusteredHeatmap(
+chart = pygal.XY(
     width=3200,
     height=1800,
     style=custom_style,
     title=title,
-    table=clustered,
-    row_dend=row_dend,
-    col_dend=col_dend,
-    limit=abs_max,
-    row_title=DRUG,
-    col_title=CELL_LINE,
-    bar_title=("Sensitivity", "(log IC50)"),
+    x_title=CELL_LINE,
+    y_title=DRUG,
     show_legend=False,
     margin=40,
     show_x_labels=False,
     show_y_labels=False,
+    show_x_guides=False,
+    show_y_guides=False,
+    show_dots=False,
+    range=(0, 100),
+    xrange=(0, 100),
+    print_labels=True,
+    css=["file://style.css", "file://graph.css", KEEP_SERIES_STROKE, LABEL_TEXT],
 )
-chart.add("", [0])
+for name, points, _, width in series:
+    chart.add(name, points, stroke_style={"width": width, "linecap": "butt", "linejoin": "round"})
+chart.add("Labels", text_series(labels), stroke=False, show_dots=True, dots_size=0.1)
 
 chart.render_to_png(f"plot-{THEME}.png")
 with open(f"plot-{THEME}.html", "wb") as f:
