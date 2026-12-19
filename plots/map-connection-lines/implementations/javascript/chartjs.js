@@ -1,7 +1,7 @@
 // anyplot.ai
 // map-connection-lines: Connection Lines Map (Origin-Destination)
-// Library: chartjs 4.4.7 | JavaScript 22.23.2
-// Quality: 92/100 | Created: 2026-08-26
+// Library: chartjs 4.6.1 | JavaScript 22.24.0
+// Quality: 79/100 | Updated: 2026-12-19
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -136,9 +136,13 @@ const worldMapPlugin = {
   },
 };
 
+// Translucent arcs (0.3-0.6 on the light page); the dark page needs a higher
+// floor so the thin arcs still stand out from it.
+const arcAlpha = (ratio) => (window.ANYPLOT_THEME === "dark" ? 0.55 : 0.3) + ratio * 0.3;
+
 const arcStyle = (route) => {
   const ratio = (route.passengers - minPassengers) / (maxPassengers - minPassengers);
-  return { lineWidth: 1.5 + ratio * 4.5, strokeStyle: hexToRgba(t.palette[0], 0.3 + ratio * 0.3) };
+  return { lineWidth: 1.5 + ratio * 4.5, strokeStyle: hexToRgba(t.palette[0], arcAlpha(ratio)) };
 };
 
 const drawArc = (ctx, p0, p1, style) => {
@@ -207,22 +211,22 @@ const arcLegendPlugin = {
     const { ctx, chartArea } = chart;
     ctx.save();
     ctx.textBaseline = "middle";
-    ctx.font = "12px sans-serif";
+    ctx.font = "14px sans-serif";
     const x0 = chartArea.left + 20;
-    let y = chartArea.bottom - 76;
+    let y = chartArea.bottom - 82;
     ctx.fillStyle = t.inkSoft;
     ctx.fillText("Passengers / route", x0, y - 16);
     legendStops.forEach((stop) => {
       ctx.lineCap = "round";
       ctx.lineWidth = 1.5 + stop.ratio * 4.5;
-      ctx.strokeStyle = hexToRgba(t.palette[0], 0.3 + stop.ratio * 0.3);
+      ctx.strokeStyle = hexToRgba(t.palette[0], arcAlpha(stop.ratio));
       ctx.beginPath();
       ctx.moveTo(x0, y);
       ctx.lineTo(x0 + 28, y);
       ctx.stroke();
       ctx.fillStyle = t.inkSoft;
       ctx.fillText(stop.label, x0 + 36, y);
-      y += 18;
+      y += 20;
     });
     ctx.restore();
   },

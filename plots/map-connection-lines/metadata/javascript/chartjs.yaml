@@ -2,61 +2,66 @@ library: chartjs
 language: javascript
 specification_id: map-connection-lines
 created: '2026-08-26T07:45:04Z'
-updated: '2026-08-26T08:01:33Z'
+updated: '2026-12-19T02:46:12Z'
 generated_by: claude-sonnet
-workflow_run: 32943732078
+workflow_run: 50432913720
 issue: 3746
-language_version: 22.23.2
-library_version: 4.4.7
+language_version: 22.24.0
+library_version: 4.6.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/map-connection-lines/javascript/chartjs/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/map-connection-lines/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/map-connection-lines/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/map-connection-lines/javascript/chartjs/plot-dark.html
-quality_score: 92
+quality_score: 79
 review:
   strengths:
-  - Antimeridian wraparound bug from attempt 1 is properly fixed — trans-Pacific routes
-    (LAX-HND, PEK-LAX, LAX-SYD) now split at the ±180° boundary and bulge toward the
-    true geodesic (Pacific) side instead of sweeping through Europe/Africa.
-  - New arc-thickness/opacity legend ('Passengers / route' with 150/465/780 samples)
-    clearly explains the value encoding, directly addressing the prior review's Design
-    Excellence feedback.
-  - Passenger-volume range widened from 280-620 to 150-780, giving clearer visual
-    contrast between major hub routes and minor single routes.
-  - Custom canvas-plugin world map (beforeDatasetsDraw continents, quadratic-bezier
-    connection arcs) remains a genuinely distinctive technique given Chart.js has
-    no native geo chart type — not a generic scatter chart in disguise.
-  - 'Theme-adaptive chrome and identical #009E73 data colors across light/dark renders
-    are correctly threaded through every custom-drawn element, not just the native
-    dataset.'
+  - Line thickness and opacity both follow passenger volume, with a stroke-sample
+    'Passengers / route' key that explains the encoding in both themes
+  - Antimeridian-crossing routes (LAX-HND, PEK-LAX, LAX-SYD) are split at +/-180 so
+    they leave across the Pacific instead of sweeping across Europe and Africa
+  - Theme-dependent arc alpha keeps every arc and legend stroke visible on the dark
+    page while the lines stay translucent
+  - Hub airports drawn as a real Chart.js scatter dataset with outlined markers sized
+    by route count and tooltips with the airport code in the HTML view
+  - Quiet continent silhouettes and the scales' own gridlines as graticule keep the
+    base map beneath the lines
   weaknesses:
-  - The LHR/CDG/FRA marker cluster in Europe still renders as nearly overlapping circles
-    — the prior review's suggestion of a small radial offset was not applied.
-  - Antimeridian-crossing arcs now terminate abruptly at the +-170 deg map edge with
-    no wraparound visual cue; correct geographically, but the hard line-ending can
-    read as a rendering artifact to a viewer unfamiliar with the antimeridian-split
-    technique.
-  - Title font (19px, auto-scaled down for the ~79-char title) is only marginally
-    larger than the axis titles (16px), understating the title's visual hierarchy
-    versus a typical publication-ready map.
-  - Custom legend text is hardcoded at a fixed 12px regardless of canvas size — legible
-    but noticeably smaller than the tick labels (14px), slightly undercutting its
-    own prominence.
+  - 'SC-02 (both): the connections are quadratic Bezier curves with a fixed 15 % bulge
+    whose side follows the route direction, so CDG-JFK, FRA-JFK and ORD-LHR bow toward
+    the equator while JFK-LHR bows north, instead of all following the poleward great-circle
+    path (C1) → sample the great circle (interpolate along the geodesic between origin
+    and destination) and draw the projected points. Likely cause: drawArc''s perpendicular
+    control point (-dy/dist, dx/dist) * bulge.'
+  - 'SC-03 (both): the x axis runs -170..170 but the antimeridian-split arcs are drawn
+    to +/-180, so LAX-HND, PEK-LAX and LAX-SYD leave the plot area and run through
+    the left and right margins to the canvas edge → set the x axis to -180..180 (+10
+    degrees each side) so every arc ends on the map frame. Likely cause: scales.x
+    min -170 / max 170 with originEdgeLon = +/-180.'
+  - 'LM-01 (code): the file draws the data: connectionArcsPlugin (lines 163-198) paints
+    every connection and its passenger value onto the canvas, while the only Chart.js
+    dataset holds the airport points → put each route into a Chart.js line dataset
+    (type ''line'', showLine, tension or sampled great-circle points as {x,y} data,
+    borderWidth from passengers) so the library draws the connections. Likely cause:
+    custom beforeDatasetsDraw plugin for the arcs.'
+  - 'Suggestion: a Robinson- or Natural-Earth-style projection of the base map, as
+    the Notes suggest, would read more like a world map than the equirectangular grid.'
+  - 'Suggestion: short airport-code labels next to the hub markers would make the
+    routes readable in the static PNG without the tooltip.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 — not pure white.
-      Chrome: Title "Global Flight Routes · map-connection-lines · javascript · chartjs · anyplot.ai" and "Longitude"/"Latitude" axis titles render in dark ink, fully legible. Degree-suffixed tick labels (-170° … 78°) are readable secondary gray. Subtle graticule grid and faint stylized continent silhouettes provide geographic context without competing with the data. Bottom-left legend ("Passengers / route" with 150/465/780 stroke samples) sits cleanly over open ocean with no overlap.
-      Data: Connection arcs and airport markers render in brand green #009E73, arc thickness/opacity scaling with passenger volume (150-780), marker size scaling with hub degree (route count). Trans-Pacific routes (LAX-HND, PEK-LAX, LAX-SYD) now correctly bulge across the Pacific/edges rather than through Europe/Africa.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: title 'Global Flight Routes · map-connection-lines · javascript · chartjs · anyplot.ai' in dark ink at top; Longitude/Latitude axis titles and degree tick labels (-170..170, -58..78) in soft gray, all readable; subtle gray graticule; faint gray continent silhouettes with thin outlines.
+      Data: 14 routes as translucent #009E73 curved arcs, thickness/opacity by passengers (150-780); 15 airport markers in #009E73 with page-colored outlines sized by route count. Trans-Pacific arcs run off the left/right map edge past the 170 degree tick to the canvas border. Bottom-left key 'Passengers / route' with 150/465/780 stroke samples at 14px.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 — not pure black.
-      Chrome: Title and axis titles render in light/off-white text, tick labels in a lighter secondary gray — all clearly legible, no dark-on-dark failures. Grid and continent silhouettes flip to light-on-dark equivalents. Legend text and swatches remain legible against the dark background.
-      Data: Connection arcs and markers are the identical #009E73 green as the light render — only chrome flipped, confirming palette consistency. Antimeridian-split arcs match the light render's geometry exactly.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title, axis titles and ticks in light ink, no dark-on-dark text; graticule and continents flip to light-on-dark tints.
+      Data: same #009E73 markers and arcs as light; arcs drawn with a higher alpha floor so even the thin GRU-CDG arc and the 150 legend stroke are clearly visible. Geometry identical to the light render.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -64,72 +69,80 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All text readable in both themes at full size
+        comment: 'Title ~19px (auto-scaled for the long title), axis titles 16px,
+          ticks 14px, passenger legend 14px: all at or above the Chart.js references
+          and readable in both themes'
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; legend cleanly placed over open ocean
+        comment: No text collisions; legend sits in the empty south-Pacific corner;
+          marker cluster LHR/CDG/FRA stays distinguishable by outlines
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: LHR/CDG/FRA cluster markers still nearly overlap (unaddressed from
-          attempt 1)
+        comment: Airport markers prominent with page-colored outlines; arcs visible
+          in both themes, the dark render uses a higher alpha floor so even the thinnest
+          150-passenger arc and its legend stroke stay visible
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Single-hue green with alpha variation, no red-green reliance
+        comment: Single hue, value carried by thickness as well as opacity; no red-green
+          signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed (3200x1800), good proportions, no text overflow
+        comment: Canvas gate passed (3200x1800); the map fills the plot area with
+          balanced margins
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive Longitude/Latitude labels with degree units
+        comment: Longitude/Latitude with degree-suffixed ticks; legend titled 'Passengers
+          / route'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73, correct light/dark backgrounds, identical
-          data colors'
+        comment: 'All data in #009E73 (Imprint position 1), identical in both themes;
+          #FAF8F1 / #1A1A17 backgrounds with theme-token chrome'
     design_excellence:
-      score: 15
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: Fully custom map plus new value legend lift it above attempt 1, still
-          short of maximal publication polish
+        comment: 'Beyond baseline: quiet translucent continent silhouettes under the
+          graticule, a purpose-built stroke-sample legend for the value encoding,
+          title weight 500'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Subtle graticule and generous padding, but overlapping cluster markers
-          and abrupt edge-terminated arcs cap refinement
+        comment: Legend placed in the empty south-Pacific corner, linear scales reused
+          as the map's graticule at 30/20 degree steps
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: Line weight/opacity plus marker size create a clear hub-and-spoke
-          hierarchy, now self-explained by the legend
+        comment: Marker size by route count makes the hubs (LHR, JFK, DXB, SIN, SYD)
+          the focal points alongside the heavy transatlantic corridor
     spec_compliance:
-      score: 15
+      score: 13
       max: 15
       items:
       - id: SC-01
@@ -137,27 +150,31 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Connection-lines map with curved arcs, correct type
+        comment: Origin-destination connection map with curved arcs over a base map
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
         passed: true
-        comment: Curved geodesic-style arcs, location markers, alpha 0.3-0.6, base
-          map, value legend — all present; antimeridian handling fixed
+        comment: 'Markers, value-weighted translucent lines, base map and key present;
+          C1 partly missed: the arcs are fixed-bulge Bezier curves whose side depends
+          on route direction, so CDG-JFK, FRA-JFK and ORD-LHR bow toward the equator
+          instead of along the great circle (defect line)'
       - id: SC-03
         name: Data Mapping
-        score: 3
+        score: 2
         max: 3
         passed: true
-        comment: X=Longitude, Y=Latitude, all routes/airports shown
+        comment: x range is -170..170 but the antimeridian-split arcs are drawn to
+          +/-180, so they run past the axes into the margins and out to the canvas
+          edge (defect line)
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches '{Descriptive} · spec-id · language · library · anyplot.ai'
-          format
+        comment: Title 'Global Flight Routes · map-connection-lines · javascript ·
+          chartjs · anyplot.ai'; the passenger key explains the line encoding
     data_quality:
       score: 15
       max: 15
@@ -167,21 +184,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Hub vs single-route airports shown, passenger range widened to 150-780
-          for clearer contrast
+        comment: Hubs with many connections, transoceanic long-haul and antimeridian-crossing
+          routes, a 150-780 value range
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Real named airports, plausible passenger volumes, neutral content
+        comment: Real airports with plausible route volumes, neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Trans-Pacific routes now geographically correct after antimeridian
-          fix
+        comment: 'Checked airport coordinates (JFK 40.64/-73.78, SYD -33.95/151.18,
+          HND 35.55/139.78) against the render: each marker sits at its coordinates'
     code_quality:
       score: 10
       max: 10
@@ -191,61 +208,66 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No unnecessary classes; plugin objects are the required Chart.js
-          pattern
+        comment: 'Top-to-bottom: data, short helpers, the Chart.js plugin objects
+          the library needs, mount, chart'
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic, hardcoded data, no RNG
+        comment: Hard-coded deterministic data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No unused imports; relies only on window.Chart
+        comment: Only the Chart global and harness tokens
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: No fake UI/interactivity; real Chart.js dataset plus documented custom
-          plugins
+        comment: No fake UI; helpers are short and used
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'Mounts to #container, animation:false, current Chart.js API'
+        comment: 'Mounts a canvas into #container, responsive, animation:false, Chart.js
+          4 API'
     library_mastery:
-      score: 8
+      score: 0
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 0
         max: 5
-        passed: true
-        comment: Correct linear-scale-as-projection + plugin pattern given Chart.js
-          has no native geo chart
+        passed: false
+        comment: 'The file draws the data: the connections (the plot''s main content,
+          with the passenger values) are painted by its own canvas plugin; Chart.js
+          only holds the airport scatter (defect line)'
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 0
         max: 5
-        passed: true
-        comment: beforeDatasetsDraw canvas plugins for map, weighted bezier arcs,
-          and antimeridian splitting go beyond generic usage
+        passed: false
+        comment: 0 because the file draws the main data itself
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-5ee43a5243
+  rendered_at: '2026-12-19T02:42:21Z'
+  drawn_by_file: file
 impl_tags:
   dependencies: []
   techniques:
-  - bezier-curves
   - custom-legend
+  - bezier-curves
+  - manual-ticks
   patterns:
   - data-generation
-  dataprep:
-  - normalization
+  - iteration-over-groups
+  dataprep: []
   styling:
   - alpha-blending
-  - grid-styling
+  - minimal-chrome

@@ -12,50 +12,54 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/map-conne
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/map-connection-lines/javascript/highcharts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/map-connection-lines/javascript/highcharts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/map-connection-lines/javascript/highcharts/plot-dark.html
-quality_score: 93
+quality_score: 82
 review:
   strengths:
-  - 'First categorical series is the correct brand green #009E73, and every chrome
-    element (background, title, axis labels, ticks, grid, legend text) flips correctly
-    between the #FAF8F1 light surface and #1A1A17 dark surface with no dark-on-dark
-    or light-on-light failures.'
-  - 'Genuinely creative workaround for the highcharts core bundle''s missing maps
-    module: a hand-drawn stylized coastline built from real lon/lat coordinates keeps
-    the axes geographically meaningful instead of faking a real basemap.'
-  - Route line width is proportionally encoded by cargo volume (1.5-6.5px) with alpha
-    0.45 to manage the 16 overlapping arcs, and a custom hand-drawn width legend (via
-    chart.renderer) explains the encoding clearly.
-  - 'Strong data storytelling: Nordhaven and Tidemark are labeled as hubs and rendered
-    with larger markers (radius scales with connection degree), so the hub-and-spoke
-    structure of the shipping network is immediately visible.'
-  - 'Idiomatic and distinctive Highcharts usage: correct series-type composition (area
-    for coastlines, line for arcs, scatter for ports) plus direct chart.renderer text/path
-    calls in the onLoad callback for custom annotations.'
-  - Clean, deterministic, dependency-free code with animation disabled on both chart
-    and series, credits removed, and no explicit width/height passed to Highcharts.chart.
+  - 'Library-drawn data: route lines, port scatter and landmass areas are all Highcharts
+    series, with per-series tooltip formatters reading the cargo value from series
+    options'
+  - Route width scales linearly with cargo volume (1.5-6.5 px) at alpha 0.45, so the
+    Nordhaven/Tidemark corridors build up visibly
+  - Hub ports enlarged by degree and named, making the hub-and-spoke structure the
+    focal point
+  - Theme tokens threaded through every chrome element; both renders read cleanly
   weaknesses:
-  - The 16 crossing arcs create a fairly dense web near Nordhaven/Tidemark; the hub-and-spoke
-    story reads clearly once the viewer notices the labeled hubs and larger markers,
-    but a first glance is busier than it needs to be — thinning the lowest-volume
-    routes' opacity slightly further would sharpen the focal point.
-  - The stylized land fill (a flat neutral-gray tint above/below the coastline curve)
-    reads as generic shading rather than a convincing landmass; a subtle secondary
-    texture or slightly stronger contrast against the water tint would sell the map
-    metaphor better within the library's constraints.
-  - MARGIN_BOTTOM (195px, ~22% of mount height) is dedicated to the custom width legend
-    — functional and not isolated from the plot, but leaves the bottom area feeling
-    a bit heavy compared to the tighter top/side margins.
+  - 'VQ-05 (both): empty band of about 120 px (3200-px canvas) between the subtitle
+    and the plot top and about 140 px below the width key → tighten so the map fills
+    more height (about −40 CSS px top, −40 CSS px bottom). Likely cause: MARGIN_TOP
+    = 110 and MARGIN_BOTTOM = 195.'
+  - 'SC-02 (both): C1 — arcs bow toward the ocean band''s mid-latitude (equatorward
+    for northern ports) with the bow capped at 8°, so the longest east-west routes
+    (Brightmoor → Suncastle, Ashcliff → Suncastle) read as near-straight segments
+    instead of poleward great-circle arcs → sample each route along the great circle
+    (spherical interpolation of origin and destination). Likely cause: arcPoints()
+    quadratic Bezier with controlLat toward LAT_MID and Math.min(8, …).'
+  - 'SC-04 (both): port marker radius encodes connection count (about 6 to 12 px)
+    but no key or label explains it → add a size entry to the key or state it in the
+    key text. Likely cause: marker.radius = 5 + degree * 1.1 without a legend entry.'
+  - 'DQ-03 (both): several shipping routes run across the northern landmass (Portavale
+    → Ashcliff/Brightmoor between −88° and −60°, Nordhaven → Saltmere/Palmcross over
+    the land bulge near −40° to −25°) → ports and arcs placed so sea routes stay over
+    water. Likely cause: ports inset into the land and the bow capped at 8°.'
+  - 'DQ-02 (both): invented port names (Portavale, Nordhaven, Tidemark …) on an invented
+    sine-wave coastline stand in for real geography → real ports at their real coordinates.
+    Likely cause: the stylized coastline functions and the fictional port list.'
+  - 'CQ-01 (code): line 210 `function drawWidthLegend(chart)` holds the whole width-key
+    drawing (about 25 lines) → move its body to the top level of the load callback
+    or shorten it. Likely cause: a drawing helper grown past a few lines.'
+  - 'Suggestion: label the remaining ports directly so the network can be read without
+    hovering.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, matches #FAF8F1 — not pure white.
-      Chrome: Title "map-connection-lines · javascript · highcharts · anyplot.ai" in bold dark ink, fully readable; subtitle in medium-gray, readable; "Longitude (°)" / "Latitude (°)" axis titles and numeric tick labels in soft dark gray, all clearly legible against the cream background; subtle light-gray gridlines visible but not competing with data; custom "Route width ∝ annual cargo volume" legend text and hub labels ("Nordhaven", "Tidemark", "Open ocean") all readable dark text.
-      Data: Route arcs and port markers render in the correct brand green #009E73 (translucent for arcs, solid for ports); land bands above/below the coastline are a soft neutral-gray tint; the plot area carries a faint blue (Imprint palette position 3, water semantic exception) tint standing in for open ocean.
+      Background: warm off-white page #FAF8F1; the plot area is the page tinted 7 % with Imprint blue (#4467A3) as water, with two neutral-grey stylized landmasses above and below a wavy ocean band.
+      Chrome: title 'map-connection-lines · javascript · highcharts · anyplot.ai' in dark ink, grey subtitle, 'Longitude (°)' / 'Latitude (°)' axis titles and tick labels in soft dark ink, subtle grid, bold 'Nordhaven' / 'Tidemark' hub labels, italic 'Open ocean' label and a 'Route width ∝ annual cargo volume' key below the plot — all readable.
+      Data: 16 translucent #009E73 route lines (alpha 0.45, 1.5-6.5 px by cargo volume) between 10 solid #009E73 port markers (radius by connection count, page-colored outline); long east-west routes look almost straight.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, matches #1A1A17 — not pure black.
-      Chrome: Title, subtitle, axis titles, tick labels, hub labels, and the custom width-legend text all render in light/soft-light tones, fully readable against the dark surface — no dark-on-dark text anywhere; gridlines are still subtle but visible.
-      Data: Route arcs and port markers are the identical #009E73 green as the light render (confirmed unchanged); land tint and water tint are still present, appropriately adjusted for the dark surface but not altering the data color.
+      Background: warm near-black page #1A1A17; ocean band slightly blue-tinted dark, landmasses a lighter neutral grey.
+      Chrome: title, subtitle, axis titles, ticks, hub labels and the width key all in light ink, clearly readable; no dark-on-dark text; grid subtle but visible.
+      Data: route lines and port markers in the same #009E73 as the light render; port outlines take the dark page color; width-key samples visible though the thin one is faint.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -67,77 +71,75 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All font sizes explicit (title 22px, axis titles 16px, ticks/labels
-          14px); readable in both themes; title occupies ~35% of width, well within
-          bounds; no clipping or overflow.
+        comment: All sizes set (title 22px, axis titles 16px, ticks 14px, labels 12-14px);
+          readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text-on-text or text-on-data collisions in either render.
+        comment: No text collisions; route crossings at hubs are permitted by the
+          spec
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Route widths (1.5-6.5px) and alpha 0.45 handle the 16-route density
-          well; ports scale by connection degree; slightly busy near the two hubs.
+        comment: Width range 1.5-6.5 px and alpha 0.45 suit 16 routes; ports clearly
+          visible; key samples visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Single-hue encoding with width/alpha redundancy, not color-alone;
-          good contrast on both surfaces.
+        comment: Single hue, value carried by width; good contrast on both surfaces
       - id: VQ-05
         name: Layout & Canvas
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: Plot area ~62% of canvas, balanced margins, custom legend sits directly
-          below the plot (not isolated).
+        passed: false
+        comment: Empty bands between the subtitle and the plot and below the width
+          key (defect line)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '"Longitude (°)" / "Latitude (°)" — descriptive with units.'
+        comment: Longitude (°) / Latitude (°) with units
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73, identical across themes; backgrounds correctly
-          #FAF8F1/#1A1A17; water tint uses palette[2] blue as a legitimate semantic
-          exception.'
+        comment: 'Routes and ports #009E73 in both themes; water tint from Imprint
+          blue as a semantic exception; page backgrounds correct'
     design_excellence:
-      score: 17
+      score: 12
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
-        passed: true
-        comment: Custom stylized basemap, semantic water tint, and hand-drawn legend
-          show clear design intent beyond library defaults.
+        passed: false
+        comment: 'Beyond baseline: semantic water tint against recessive neutral landmasses,
+          left-aligned title/subtitle hierarchy, bold hub labels vs italic ocean label'
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
-        passed: true
-        comment: Subtle grid, generous whitespace, polished custom overlays; land
-          fill could use more visual interest.
+        passed: false
+        comment: 'Beyond baseline: width key aligned to the plot''s left edge, round
+          line caps, page-colored marker outlines separating ports from lines'
       - id: DE-03
         name: Data Storytelling
-        score: 6
+        score: 4
         max: 6
-        passed: true
-        comment: Labeled, larger hub markers (Nordhaven, Tidemark) make the hub-and-spoke
-          network structure the clear focal point.
+        passed: false
+        comment: 'Chosen focal point: the two hub ports enlarged by degree and named,
+          so the hub-and-spoke structure reads at once'
     spec_compliance:
-      score: 15
+      score: 13
       max: 15
       items:
       - id: SC-01
@@ -145,29 +147,31 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct connection-lines (origin-destination arc) map.
+        comment: Connection-lines map with endpoint markers on a base map
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: Curved arcs, endpoint markers, value-encoded thickness, alpha transparency,
-          and base-map context all present.
+        passed: false
+        comment: 'C1: arcs bow toward the band''s mid-latitude, not poleward as great
+          circles do, and the longest east-west routes are nearly straight (defect
+          line); C2-C5 met'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X=longitude, Y=latitude, all connections visible within axis bounds.
+        comment: Ports at their coordinates, axes fitted to the map extent, round
+          ticks
       - id: SC-04
         name: Title & Legend
-        score: 3
+        score: 2
         max: 3
-        passed: true
-        comment: Title format exact match; custom legend labels correctly describe
-          the width encoding.
+        passed: false
+        comment: Title correct; width key present, but port marker size (connection
+          count) has no key (defect line)
     data_quality:
-      score: 14
+      score: 13
       max: 15
       items:
       - id: DQ-01
@@ -175,23 +179,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows varying route volumes, hub vs. spoke degree, bidirectional
-          pairs, and endpoint markers — full feature set for the plot type.
+        comment: Varying volumes, hubs vs spokes, short and long routes, curved and
+          near-straight lines
       - id: DQ-02
         name: Realistic Context
         score: 4
         max: 5
-        passed: true
-        comment: Fictional but neutral, comprehensible shipping-network scenario with
-          plausible port names and cargo units; not a real-world scenario so short
-          of full marks.
+        passed: false
+        comment: Plausible shipping network, but on invented ports and an invented
+          coastline (defect line)
       - id: DQ-03
         name: Appropriate Scale
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: Lat/lon values within valid geographic ranges; cargo volumes (45-310k
-          TEU/yr) plausible for regional ports.
+        passed: false
+        comment: 'Checked: coordinates within valid lat/lon, cargo 45-310k TEU plausible;
+          several shipping routes cross the northern landmass (defect line)'
     code_quality:
       score: 9
       max: 10
@@ -200,54 +203,61 @@ review:
         name: KISS Structure
         score: 2
         max: 3
-        passed: true
-        comment: Linear top-to-bottom script with no classes, but a fair number of
-          helper functions (justified by arc/coastline geometry).
+        passed: false
+        comment: drawWidthLegend (lines 210-235) holds the whole key drawing, a helper
+          well past a few lines (defect line)
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic, hard-coded data, no randomness.
+        comment: Hard-coded deterministic data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports beyond the global Highcharts object.
+        comment: Only the Highcharts global
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: No fake UI or simulated interactivity; complexity matches the geometry
-          the plot requires.
+        comment: Geometry helpers are short; nothing an available call replaces
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Correct Highcharts.chart("container", ...) mount-node contract, animation
-          disabled, credits removed.
+        comment: Highcharts.chart('container'), animation off, credits off, color
+          scheme pinned
     library_mastery:
-      score: 9
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: Correct series-type composition (area/line/scatter) plus renderer-based
-          custom overlays via the onLoad callback.
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
-        passed: true
-        comment: Direct chart.renderer.text/path calls for custom legend and annotations
-          — a Highcharts-specific low-level SVG technique.
+        passed: false
+        comment: 'Beyond default: area series with threshold at the axis limit to
+          fill landmasses, per-series tooltip.pointFormatter reading series.userOptions.custom,
+          per-point marker radius'
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: Highcharts-specific per-series custom options and tooltip formatters;
+          renderer key is a small extra earning nothing
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-61624e3655
+  last_kept:
+    pr: 22713
+    code: no_visible_improvement
+    note: '#22713 was kept because the review saw no visible improvement over the
+      live version.'
 impl_tags:
   dependencies: []
   techniques:
