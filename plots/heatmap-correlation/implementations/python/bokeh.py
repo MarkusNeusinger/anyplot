@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 heatmap-correlation: Correlation Matrix Heatmap
 Library: bokeh 3.10.2 | Python 3.14.10
 Quality: 89/100 | Updated: 2026-12-03
@@ -25,32 +25,48 @@ INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
 # Constants
-CORRELATION = "Correlation"  # role: correlation_matrix
+CORRELATION = "Correlation"  # label of the color bar
+VARIABLE_AXIS = "Economic Indicators"  # title of both axes
 N_HIGHLIGHT = 2  # strongest off-diagonal relationships to outline
 
-# Data: replace this block with your own labeled square matrix, for example df = pd.read_csv("corr.csv", index_col=0)
-# Realistic economic indicators with known relationships (GDP and stock index rise together,
-# unemployment moves against consumer confidence)
-variables = ["GDP", "Unemployment", "Inflation", "Interest Rate", "Stock Index", "Consumer Conf.", "Housing", "Exports"]
-df = pd.DataFrame(
+# Columns: set these to your table's column names, one per variable
+VARIABLES = [
+    "GDP",
+    "Unemployment",
+    "Inflation",
+    "Interest Rate",
+    "Stock Index",
+    "Consumer Conf.",
+    "Housing",
+    "Exports",
+]  # role: variable_
+
+# Data: replace this block with your own table of observations, for example df = pd.read_csv("indicators.csv")
+# 240 quarterly observations of economic indicators, drawn so that GDP and the stock index rise together
+# and unemployment moves against consumer confidence
+target = np.array(
     [
-        [1.00, -0.72, 0.35, 0.28, 0.85, 0.78, 0.65, 0.72],  # GDP
-        [-0.72, 1.00, -0.15, -0.22, -0.68, -0.82, -0.55, -0.48],  # Unemployment
-        [0.35, -0.15, 1.00, 0.65, 0.12, -0.25, -0.18, 0.22],  # Inflation
-        [0.28, -0.22, 0.65, 1.00, -0.08, -0.35, -0.42, 0.15],  # Interest Rate
-        [0.85, -0.68, 0.12, -0.08, 1.00, 0.72, 0.58, 0.62],  # Stock Index
-        [0.78, -0.82, -0.25, -0.35, 0.72, 1.00, 0.68, 0.55],  # Consumer Confidence
-        [0.65, -0.55, -0.18, -0.42, 0.58, 0.68, 1.00, 0.45],  # Housing
-        [0.72, -0.48, 0.22, 0.15, 0.62, 0.55, 0.45, 1.00],  # Exports
-    ],
-    index=variables,
-    columns=variables,
+        [1.00, -0.72, 0.35, 0.28, 0.85, 0.78, 0.65, 0.72],
+        [-0.72, 1.00, -0.15, -0.22, -0.68, -0.82, -0.55, -0.48],
+        [0.35, -0.15, 1.00, 0.65, 0.12, -0.25, -0.18, 0.22],
+        [0.28, -0.22, 0.65, 1.00, -0.08, -0.35, -0.42, 0.15],
+        [0.85, -0.68, 0.12, -0.08, 1.00, 0.72, 0.58, 0.62],
+        [0.78, -0.82, -0.25, -0.35, 0.72, 1.00, 0.68, 0.55],
+        [0.65, -0.55, -0.18, -0.42, 0.58, 0.68, 1.00, 0.45],
+        [0.72, -0.48, 0.22, 0.15, 0.62, 0.55, 0.45, 1.00],
+    ]
 )
-df.index.name = df.columns.name = "Economic Indicators"
+rng = np.random.default_rng(42)
+# The hand-set target is not a valid covariance, so clip its negative eigenvalues before factoring it
+eigvals, eigvecs = np.linalg.eigh(target)
+factor = eigvecs * np.sqrt(np.clip(eigvals, 1e-6, None))
+df = pd.DataFrame(rng.standard_normal((240, len(VARIABLES))) @ factor.T, columns=VARIABLES)
 
 # Plot
-variables = list(df.index)
-corr = df.to_numpy()
+# Pairwise Pearson correlations of the observations
+corr_matrix = df[VARIABLES].corr()
+variables = list(corr_matrix.columns)
+corr = corr_matrix.to_numpy()
 
 # Mask the upper triangle (above the diagonal) to avoid redundant mirrored cells
 lower = np.tril(np.ones_like(corr, dtype=bool))
@@ -193,8 +209,8 @@ p.title.align = "center"
 p.title.text_color = INK
 
 # Domain-specific axis labels
-p.xaxis.axis_label = df.columns.name
-p.yaxis.axis_label = df.index.name
+p.xaxis.axis_label = VARIABLE_AXIS
+p.yaxis.axis_label = VARIABLE_AXIS
 p.xaxis.axis_label_text_font_size = "42pt"
 p.yaxis.axis_label_text_font_size = "42pt"
 p.xaxis.axis_label_text_color = INK
