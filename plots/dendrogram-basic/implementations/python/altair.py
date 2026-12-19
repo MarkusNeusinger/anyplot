@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 dendrogram-basic: Basic Dendrogram
 Library: altair 6.3.0 | Python 3.14.10
 Quality: 85/100 | Updated: 2026-12-04
@@ -13,6 +13,7 @@ import sys
 sys.path = [p for p in sys.path if p != sys.path[0]] if len(sys.path) > 1 else sys.path
 
 import altair as alt
+import numpy as np
 import pandas as pd
 from PIL import Image
 from scipy.cluster.hierarchy import dendrogram, linkage
@@ -33,19 +34,24 @@ IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABC
 LINKAGE_METHOD = "ward"  # merge rule of the hierarchical clustering
 COLOR_CUT = 0.5  # branches below this share of the top merge distance take a cluster color
 
-# Data: replace this block with your own table (one row per item, the item names as index,
-# one numeric column per feature), for example df = pd.read_csv("samples.csv", index_col=0)
+# Columns: set these to your table's column names
+FLOWER = "Flower"  # role: labels
+FEATURES = ["Sepal length (cm)", "Sepal width (cm)", "Petal length (cm)", "Petal width (cm)"]  # role: feature_
+
+# Data: replace this block with your own table (one row per item), for example df = pd.read_csv("samples.csv")
 iris = load_iris()
 rows = list(range(0, 150, 10))
 species = [iris.target_names[iris.target[i]].capitalize() for i in rows]
-df = pd.DataFrame(
-    iris.data[rows],
-    index=[f"{name}-{i}" for name, i in zip(species, rows, strict=True)],
-    columns=["Sepal length (cm)", "Sepal width (cm)", "Petal length (cm)", "Petal width (cm)"],
-)
+df = pd.DataFrame(iris.data[rows], columns=FEATURES)
+df.insert(0, FLOWER, [f"{name}-{i}" for name, i in zip(species, rows, strict=True)])
 
 # Plot: reads only df and the constants above
-Z = linkage(df.to_numpy(), method=LINKAGE_METHOD)
+# Items with a missing measurement are left out; features are standardized so no unit dominates
+table = df.dropna(subset=FEATURES).reset_index(drop=True)
+features = table[FEATURES].to_numpy(dtype=float)
+spread = features.std(axis=0)
+features = (features - features.mean(axis=0)) / np.where(spread > 0, spread, 1.0)
+Z = linkage(features, method=LINKAGE_METHOD)
 tree = dendrogram(Z, no_plot=True, color_threshold=COLOR_CUT * Z[:, 2].max())
 
 # Branch colors: scipy names each link's cluster 'C1', 'C2', ...; links above the cut are 'C0'
@@ -71,7 +77,7 @@ segments = pd.DataFrame(segments)
 
 # Leaves sit at 5, 15, 25, ... in tree order; the x axis writes the sample name at each
 leaf_x = [5 + 10 * i for i in range(len(tree["leaves"]))]
-leaf_names = df.index[tree["leaves"]].tolist()
+leaf_names = table[FLOWER].iloc[tree["leaves"]].tolist()
 label_lookup = "{" + ",".join(f"'{x}':'{name}'" for x, name in zip(leaf_x, leaf_names, strict=True)) + "}"
 
 x_scale = alt.Scale(domain=[min(leaf_x) - 6, max(leaf_x) + 6], nice=False)
