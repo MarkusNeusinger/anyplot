@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 dendrogram-basic: Basic Dendrogram
 Library: matplotlib 3.11.2 | Python 3.14.10
 Quality: 87/100 | Updated: 2026-12-01
@@ -29,10 +29,11 @@ INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 # Imprint palette — categorical, first series always #009E73
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Columns: the axis title of the items (the row labels of the feature table are its index)
+# Columns: set these to your table's column names
 LABELS = "Iris Sample"  # role: labels
+FEATURES = ["Sepal length (cm)", "Sepal width (cm)", "Petal length (cm)", "Petal width (cm)"]  # role: feature_
 
-# Data: replace this block with your own table, for example df = pd.read_csv("iris.csv", index_col=0)
+# Data: replace this block with your own table, for example df = pd.read_csv("iris.csv")
 np.random.seed(42)
 species = [
     ("Setosa", [5.0, 3.4, 1.5, 0.3], [0.3, 0.3, 0.2, 0.1]),
@@ -46,12 +47,13 @@ for name, means, spreads in species:
     for i in range(samples_per_species):
         labels.append(f"{name}-{i + 1}")
         rows.append([m + np.random.randn() * sd for m, sd in zip(means, spreads, strict=True)])
-df = pd.DataFrame(
-    rows, index=labels, columns=["Sepal length (cm)", "Sepal width (cm)", "Petal length (cm)", "Petal width (cm)"]
-)
+df = pd.DataFrame(rows, columns=FEATURES)
+df.insert(0, LABELS, labels)
 
 # Plot
-linkage_matrix = linkage(df.to_numpy(), method="ward")
+# Items with a missing measurement are left out; the features share one unit (cm), so no standardizing
+items = df.dropna(subset=FEATURES)
+linkage_matrix = linkage(items[FEATURES].to_numpy(), method="ward")
 
 # Canvas — landscape 3200×1800 (figsize=(8, 4.5) × dpi=400)
 fig, ax = plt.subplots(figsize=(8, 4.5), dpi=400, facecolor=PAGE_BG)
@@ -61,12 +63,12 @@ ax.set_facecolor(PAGE_BG)
 set_link_color_palette(IMPRINT_PALETTE)
 
 # Color threshold splits the tree into 3 clusters
-sorted_distances = sorted(linkage_matrix[:, 2])
-color_threshold = (sorted_distances[-2] + sorted_distances[-3]) / 2
+cut_gap = np.sort(linkage_matrix[:, 2])[-3:-1]
+color_threshold = cut_gap.mean() if len(cut_gap) else 0
 
 dendrogram(
     linkage_matrix,
-    labels=list(df.index),
+    labels=items[LABELS].astype(str).tolist(),
     ax=ax,
     leaf_rotation=45,
     leaf_font_size=8,
