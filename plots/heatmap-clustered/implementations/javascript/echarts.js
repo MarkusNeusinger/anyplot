@@ -1,67 +1,82 @@
 // anyplot.ai
 // heatmap-clustered: Clustered Heatmap
-// Library: echarts 6.1.0 | JavaScript 22.23.2
-// Quality: 91/100 | Created: 2026-09-05
+// Library: echarts 6.1.0 | JavaScript 22.24.0
+// Quality: 86/100 | Updated: 2026-12-19
 
 //# anyplot-orientation: square
+// Columns: set these to your table's column names
+const CUSTOMER = "Customer";  // role: y
+const METRIC = "Metric";  // role: x
+const ZSCORE = "Z-score";  // role: value
+
+// Data: replace this block with your own records, one object per cell (y, x, value)
+// 24 customers profiled on 10 behavioral metrics, drawn from 4 latent segments
+// so the clustering has real structure to recover. Each metric is z-scored
+// across customers so the values center on zero. A fixed-seed LCG + Box-Muller
+// stands in for a seeded RNG (the browser has none).
+const data = (() => {
+  let state = 42;
+  const uniform = () => {
+    state = (state * 1664525 + 1013904223) % 4294967296;
+    return state / 4294967296;
+  };
+  const gaussian = () => Math.sqrt(-2 * Math.log(Math.max(uniform(), 1e-9))) * Math.cos(2 * Math.PI * uniform());
+  const metricNames = [
+    "Purchase Frequency",
+    "Avg Order Value",
+    "Cart Abandonment",
+    "Email Open Rate",
+    "Discount Usage",
+    "Return Rate",
+    "Session Duration",
+    "Referrals Made",
+    "Loyalty Points",
+    "Support Tickets",
+  ];
+  const profiles = [
+    [-0.5, -1.2, 1.5, 0.2, 1.8, 1.3, 0.3, -0.8, -0.9, 0.6],
+    [1.6, 0.8, -1.3, 1.2, -0.9, -1.0, 0.4, 1.5, 1.7, -0.6],
+    [-1.4, -0.9, 1.2, -0.3, 0.2, 0.4, 1.6, -1.1, -1.2, 0.9],
+    [1.1, 1.7, -1.0, -0.4, -1.1, -0.7, -0.6, 0.7, 0.8, -0.5],
+  ];
+  const raw = profiles.flatMap((profile) =>
+    Array.from({ length: 6 }, () => profile.map((mean) => mean + gaussian() * 0.35)),
+  );
+  const stats = metricNames.map((_, j) => {
+    const mean = raw.reduce((s, row) => s + row[j], 0) / raw.length;
+    const variance = raw.reduce((s, row) => s + (row[j] - mean) ** 2, 0) / raw.length;
+    return { mean, std: Math.sqrt(variance) || 1 };
+  });
+  return raw.flatMap((row, i) =>
+    metricNames.map((name, j) => ({
+      [CUSTOMER]: `Customer ${i + 1}`,
+      [METRIC]: name,
+      [ZSCORE]: (row[j] - stats[j].mean) / stats[j].std,
+    })),
+  );
+})();
+
+// Plot: reads only data and the constants above
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic) ----------------------------------------
-// 24 customers profiled on 10 behavioral metrics, drawn from 4 latent
-// segments so the clustering has real structure to recover. A small
-// fixed-seed LCG + Box-Muller stands in for a seeded RNG (the browser has
-// none).
-let lcgState = 42;
-const lcgUniform = () => {
-  lcgState = (lcgState * 1664525 + 1013904223) % 4294967296;
-  return lcgState / 4294967296;
-};
-const lcgGaussian = () => {
-  const u1 = Math.max(lcgUniform(), 1e-9);
-  const u2 = lcgUniform();
-  return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
-};
+// Pivot the long table: rows and columns in order of appearance, a missing
+// cell stays null (drawn uncolored, never zero).
+const customers = [...new Set(data.map((d) => d[CUSTOMER]))];
+const metrics = [...new Set(data.map((d) => d[METRIC]))];
+const cellValue = new Map(data.map((d) => [`${d[CUSTOMER]}\u0000${d[METRIC]}`, d[ZSCORE]]));
+const matrix = customers.map((c) =>
+  metrics.map((m) => {
+    const v = cellValue.get(`${c}\u0000${m}`);
+    return Number.isFinite(v) ? v : null;
+  }),
+);
 
-const metrics = [
-  "Purchase Frequency",
-  "Avg Order Value",
-  "Cart Abandonment",
-  "Email Open Rate",
-  "Discount Usage",
-  "Return Rate",
-  "Session Duration",
-  "Referrals Made",
-  "Loyalty Points",
-  "Support Tickets",
-];
-
-const segments = [
-  { name: "Bargain Hunters", profile: [-0.5, -1.2, 1.5, 0.2, 1.8, 1.3, 0.3, -0.8, -0.9, 0.6] },
-  { name: "Loyal Regulars", profile: [1.6, 0.8, -1.3, 1.2, -0.9, -1.0, 0.4, 1.5, 1.7, -0.6] },
-  { name: "Window Shoppers", profile: [-1.4, -0.9, 1.2, -0.3, 0.2, 0.4, 1.6, -1.1, -1.2, 0.9] },
-  { name: "Big Spenders", profile: [1.1, 1.7, -1.0, -0.4, -1.1, -0.7, -0.6, 0.7, 0.8, -0.5] },
-];
-
-const customers = [];
-const rawMatrix = [];
-segments.forEach((segment, s) => {
-  for (let k = 0; k < 6; k++) {
-    customers.push(`Customer ${s * 6 + k + 1}`);
-    rawMatrix.push(segment.profile.map((mean) => mean + lcgGaussian() * 0.35));
-  }
+// Ordering only: a missing cell takes its metric's mean over the cells present.
+const columnMean = metrics.map((_, j) => {
+  const present = matrix.map((row) => row[j]).filter((v) => v != null);
+  return present.length ? present.reduce((a, b) => a + b, 0) / present.length : 0;
 });
-
-// Z-score each metric column across all customers so the matrix is centered
-// on zero — required for the diverging colormap to read correctly.
-const nRows = rawMatrix.length;
-const matrix = rawMatrix.map((row) => row.slice());
-for (let col = 0; col < metrics.length; col++) {
-  const column = matrix.map((row) => row[col]);
-  const mean = column.reduce((a, b) => a + b, 0) / nRows;
-  const variance = column.reduce((a, v) => a + (v - mean) ** 2, 0) / nRows;
-  const std = Math.sqrt(variance) || 1;
-  for (let row = 0; row < nRows; row++) matrix[row][col] = (matrix[row][col] - mean) / std;
-}
+const filled = matrix.map((row) => row.map((v, j) => v ?? columnMean[j]));
 
 // --- Hierarchical clustering (Ward's method, Euclidean distance) ------------
 // Agglomerative clustering over arbitrary vectors. Ward's linkage distance
@@ -154,8 +169,8 @@ const wardCluster = (vectors) => {
   return { leafOrder, merges, maxHeight: height.get(root) };
 };
 
-const rowClusters = wardCluster(matrix);
-const colVectors = metrics.map((_, col) => matrix.map((row) => row[col]));
+const rowClusters = wardCluster(filled);
+const colVectors = metrics.map((_, col) => filled.map((row) => row[col]));
 const colClusters = wardCluster(colVectors);
 
 const orderedRows = rowClusters.leafOrder.map((i) => customers[i]);
@@ -168,10 +183,22 @@ let maxAbsValue = 0;
 for (let r = 0; r < orderedRows.length; r++) {
   for (let c = 0; c < orderedCols.length; c++) {
     const value = orderedMatrix[r][c];
+    if (value == null) continue;
     heatmapData.push([c, r, value]);
     maxAbsValue = Math.max(maxAbsValue, Math.abs(value));
   }
 }
+
+// Diverging ramp: the Imprint stops sampled at 256 even steps for visualMap
+const rampAt = (stops, v) => {
+  const x = Math.min(1, Math.max(0, v));
+  const i = Math.max(1, stops.findIndex(([p]) => p >= x));
+  const [[p0, c0], [p1, c1]] = [stops[i - 1], stops[i]];
+  const f = (x - p0) / (p1 - p0);
+  const ch = (c, k) => parseInt(c.slice(1 + 2 * k, 3 + 2 * k), 16);
+  return "#" + [0, 1, 2].map((k) => Math.round(ch(c0, k) + (ch(c1, k) - ch(c0, k)) * f).toString(16).padStart(2, "0")).join("");
+};
+const even = (stops) => Array.from({ length: 256 }, (_, k) => rampAt(stops, k / 255));
 
 // --- Dendrogram bracket data (one row per merge) -----------------------------
 const colDendroData = colClusters.merges.map((m) => [m.posA, m.heightA, m.posB, m.heightB, m.heightP]);
@@ -297,7 +324,7 @@ chart.setOption({
     top: GRID_TOP,
     itemHeight: 420,
     itemWidth: 22,
-    inRange: { color: t.div },
+    inRange: { color: even(t.divFields) },
     text: [`+${maxAbsValue.toFixed(1)}σ`, `-${maxAbsValue.toFixed(1)}σ`],
     textStyle: { color: t.inkSoft, fontSize: 13 },
   },
