@@ -248,6 +248,14 @@ review:
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-56c14fb5c8
   rendered_at: '2026-12-19T08:02:39Z'
   drawn_by_file: no_data
+  last_kept:
+    pr: 22764
+    code: regression
+    note: '#22764 was kept because the review found it worse than the live version
+      here: Cell gutters became uneven: columns now touch while rows keep a 10 px
+      gap, so cells are about 301 x 289 px instead of evenly spaced squares (matrix,
+      both renders); The color bar lost its tick marks; only the labels remain (color
+      bar, both renders). Keep these as the live version has them.'
 impl_tags:
   dependencies: []
   techniques:
