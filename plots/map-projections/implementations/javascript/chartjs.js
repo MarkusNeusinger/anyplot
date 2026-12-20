@@ -104,7 +104,20 @@ const MIDEAST_INDIA = [
 
 // Only continent-level silhouettes are modeled (no country borders) since
 // Chart.js ships no geo/GeoJSON plugin — see prompts/library/chartjs.md.
-const continents = [AFRICA, EUROPE, SOUTH_AMERICA, MIDEAST_INDIA].map((ring) => projectLine(densify(ring, 8)));
+const continentRings = [AFRICA, EUROPE, SOUTH_AMERICA, MIDEAST_INDIA].map((ring) => densify(ring, 8));
+const continents = continentRings.map(projectLine);
+
+// Fill outline: far-side vertices slide onto the horizon circle, so a land
+// polygon cut by the limb closes along the globe edge instead of a chord.
+function projectToLimb(lonDeg, latDeg) {
+  const lon = (lonDeg * Math.PI) / 180;
+  const lat = (latDeg * Math.PI) / 180;
+  const x = Math.cos(lat) * Math.sin(lon - LAMBDA0);
+  const y = Math.cos(PHI0) * Math.sin(lat) - Math.sin(PHI0) * Math.cos(lat) * Math.cos(lon - LAMBDA0);
+  const r = Math.hypot(x, y);
+  return project(lonDeg, latDeg) ?? { x: x / r, y: y / r };
+}
+const landFills = continentRings.map((ring) => ring.map(([lon, lat]) => projectToLimb(lon, lat)));
 
 // --- Tissot indicatrices: equal small circles on the globe rendered as
 // ellipses in the plane, showing exactly how orthographic distorts shape and
@@ -134,9 +147,7 @@ const landPlugin = {
     const { ctx, scales } = chart;
     ctx.save();
     ctx.fillStyle = hexToRgba(t.inkSoft, 0.12);
-    for (const ring of continents) {
-      const pts = ring.filter((p) => p.x !== null && p.y !== null);
-      if (pts.length < 3) continue;
+    for (const pts of landFills) {
       ctx.beginPath();
       pts.forEach((p, i) => {
         const px = scales.x.getPixelForValue(p.x);
