@@ -19,7 +19,7 @@ const AUSTRALIA = [
   [115, -31], [113.5, -26], [114.2, -22], [117, -20.5], [121, -19], [122.2, -18],
 ];
 const TASMANIA = [[144.7, -40.7], [148.3, -40.9], [148.3, -42.3], [147, -43.6], [145.9, -43.4], [144.7, -41.2]];
-const TILE_COLUMNS = 16;
+const TILE_COLUMNS = 40;
 
 // Columns: set these to your data's column names
 const SITE = "Wind farm"; // role: label
@@ -134,7 +134,7 @@ const attributionPlugin = {
     ctx.fillStyle = t.inkSoft;
     ctx.textAlign = "left";
     ctx.textBaseline = "bottom";
-    ctx.fillText("Basemap: stylized tile grid (offline render, no live tile provider)", chartArea.left + 8, chartArea.bottom - 8);
+    ctx.fillText("Basemap © anyplot stylized tile grid, generated offline (no live tile provider)", chartArea.left + 8, chartArea.bottom - 8);
     ctx.restore();
   },
 };
