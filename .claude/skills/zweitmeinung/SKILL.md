@@ -190,6 +190,15 @@ git worktree remove --force "$W"
   seconds, so a longer timeout doesn't help. The review that had failed three times then
   answered, its last turn after 489 seconds. A turn of ten minutes is therefore no hang. A
   `ReadTimeout` comes after 15 minutes and is a real one: say so and fall back to Argon.
+- **A large diff gets one question per run.** On 2026-11-02 Flash at thinking `high` gave
+  no output on an attached diff of about 75 KB, twice; `--no-flex --thinking medium
+  --max-turns 3` answered in about 3 minutes. On 2026-11-29, on a branch of 4,000 lines,
+  two whole-diff runs ended at the output limit, and one question per run with one or two
+  attached files, `--thinking low --max-turns 2`, and "no tool calls" in the briefing
+  finished five times out of five. Every finding of those five runs was wrong when checked
+  against the code, so check each claim before you act on it.
+- **All attachments follow one `--attach`.** The flag takes a list, and a second `--attach`
+  replaces the first list.
 - **Flash is on probation.** The owner's decision on 2026-10-22: measure it on real PRs,
   with no extra test runs. On every PR Flash reviewed, once Copilot's review is in, add
   `copilot_findings` (the real ones) and `matched_copilot` (how many of those Flash also
@@ -205,7 +214,10 @@ git worktree remove --force "$W"
 Fable (when step 2 calls for it): spawn a subagent with `model: "fable"` and the same
 briefing. It may also read the repository read-only, in a detached worktree it removes
 afterwards. Run it in parallel with the Gemini call, and note its token use from the
-completion notification for the ledger.
+completion notification for the ledger. A Fable subagent can finish without delivering its
+report, and its write of a report file can be refused, so ask for both in the brief: "write
+the complete report to <scratch path>; if that write is refused, put the complete report in
+your final message".
 
 ## 5. Report
 

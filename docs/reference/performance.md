@@ -182,6 +182,17 @@ Software optimization to eliminate periodic slow responses entirely.
 | Cold start (after deploy) | 3-4 parallel DB queries | 2 DB queries (lock), stats derived |
 | Normal request | 2-230ms | 2-230ms (unchanged) |
 
+## Cloud Run metric pitfalls
+
+Verified on 2026-09-10 on the anyplot services. Read these before you argue from a Cloud Run metric.
+
+- **`run.googleapis.com/request_latencies` excludes the wait for a starting instance.** A request that waited 6.97 s for a cold start entered the metric as about 95 ms. Only the request log field `httpRequest.latency` includes the wait, so the metric can't show that visitors did not notice a cold start.
+- **`run.googleapis.com/container/instance_count` is one sample per minute.** `MEAN`, `MIN`, and `MAX` over 60 s return the same sample. A start whose preceding minute shows 1.00 was a scale-out, not a scale from zero.
+- **The start reason `AUTOSCALING` also covers a scale from zero.** There is no separate reason to count. `MANUAL_OR_CUSTOMER_MIN_INSTANCE` is the platform replacing the warm instance, about once a day.
+- **`startup_latencies` buckets are about 1.1 s wide around 11 s.** Compare per `revision_name`, not per date.
+- **`memory/utilizations` samples once per instance-minute in 10 MiB buckets.** A quoted maximum is a lower bound. Cross-check with `container/memory/usage`, which is in bytes.
+- **Cloud Logging keeps 30 days** in the `_Default` bucket. A log-based analysis older than that can't be reproduced.
+
 ## How to reproduce these measurements
 
 ### Query slow requests (>500ms) for specific endpoints

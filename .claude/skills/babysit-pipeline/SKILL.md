@@ -320,6 +320,12 @@ nothing failed.
   put the spec on `rescue_specs.txt`: the driver's dispatch
   auto-closes every open PR of the pair, so a regeneration fired while
   a repair is mid-flight throws that work away.
+- **Never enable a disabled workflow to dispatch it once.** A workflow
+  that was disabled on purpose (a paused schedule such as
+  `daily-regen.yml`) fires on every cron tick from the moment `gh
+  workflow enable` runs. Dispatch the downstream workflow it would have
+  started instead (`bulk-generate.yml`, `impl-review.yml`,
+  `impl-repair.yml`), and leave the paused one to the owner.
 - **A `Review: PR #N` run failing at "Verify both theme renders exist"
   with staging complete is a lost download, not a missing render.** The
   PR keeps no verdict label, so no watchdog case matches and the driver

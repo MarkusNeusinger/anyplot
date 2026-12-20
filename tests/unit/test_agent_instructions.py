@@ -441,6 +441,16 @@ GUARDRAIL_SECTION_ANCHORS = {
         "never take a whole file from one side during a merge",
         "read its report before you push",
     ],
+    "Never use `git stash`": [
+        "never use `git stash`",
+        "the stash list belongs to the whole repository",
+        "merge a pr without `--delete-branch`",
+    ],
+    "A gate's own exit code decides": [
+        "a gate's own exit code decides",
+        "`set -o pipefail`",
+        "pin the old value in the tests written against it",
+    ],
 }
 
 
