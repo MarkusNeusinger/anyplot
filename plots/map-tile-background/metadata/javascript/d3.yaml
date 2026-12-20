@@ -2,9 +2,9 @@ library: d3
 language: javascript
 specification_id: map-tile-background
 created: '2026-08-26T08:35:38Z'
-updated: '2026-12-20T02:49:47Z'
+updated: '2026-12-20T02:58:00Z'
 generated_by: claude-sonnet
-workflow_run: 50571807572
+workflow_run: 50572462422
 issue: 3756
 language_version: 22.24.0
 library_version: 7.9.2
@@ -12,56 +12,41 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/map-tile-
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/map-tile-background/javascript/d3/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/map-tile-background/javascript/d3/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/map-tile-background/javascript/d3/plot-dark.html
-quality_score: 80
+quality_score: 88
 review:
   strengths:
-  - Markers and color bar use imprint_seq with the theme's marks stops (t.seqMarks),
-    so the ramp reads on both the light and the dark basemap.
-  - d3.zoom() with scaleExtent and translateExtent drives a transformed basemap and
-    marker layer inside a clipPath viewport, giving genuine pan and zoom in the HTML
-    output.
-  - Basemap tones are derived per theme from Imprint tokens blended toward the page
-    background, so the streets, parks and water flip cleanly between light and dark.
-  - Fit-to-bounds view with padding keeps all 14 stations inside the frame, and outlined
-    r=14 markers stand clear of every basemap tone in both themes.
-  - Station labels sit on halo boxes with explicit offsets for the dense centre, so
-    no text collides.
+  - Auto-fit view through d3.geoMercator().fitExtent() on the padded data bounds,
+    with projection.invert() deciding which basemap cells are sea or park, so the
+    synthetic tiles follow Barcelona's coastline, Diagonal and Montjuic.
+  - Markers and color bar use imprint_seq with the theme's marks stops (t.seqMarks);
+    the bar now carries 600-1400 ticks so a station's rides can be read off.
+  - 'd3.zoom() with scaleExtent and translateExtent drives a transformed basemap and
+    marker layer inside a clipPath viewport: genuine pan and zoom in the HTML output.'
+  - Basemap tones are derived per theme from Imprint tokens blended toward the page,
+    so streets, parks and water flip cleanly between light and dark.
+  - Outlined r=14 markers and halo-backed station labels stay legible on every basemap
+    tone in both themes; attribution sits in its own corner clear of the legend.
   weaknesses:
-  - 'VQ-01 (both): the color-bar value labels (420, 1450) and both corner footnotes,
-    including the basemap attribution, are 11 px and read small beside the 13 px station
-    labels and 14 px tick reference of the d3 prompt → 14 px (+3 px). Likely cause:
-    style(''font-size'',''11px'') on the legend value texts and in footnote().'
-  - 'SC-02 (both): the basemap is a uniform random block grid with a staircase water
-    band and no real streets, terrain or coastline, so it misses C1 (tile background
-    giving real-world context) → a procedurally drawn basemap that follows Barcelona''s
-    real geography (coastline, Diagonal, Montjuïc) or bundled real tile imagery. Likely
-    cause: blockHash grid with isWater = u*0.32 + v > 0.9.'
-  - 'SC-03 (both): the color bar shows only its two end values 420 and 1450, so a
-    station''s rides cannot be read off it → 4-5 ticks (e.g. 600, 800, 1000, 1200,
-    1400) along the bar. Likely cause: only rideExtent[0] and rideExtent[1] are written
-    as text.'
-  - 'DQ-02 (both): the real service brand ''Bicing'' carries invented per-station
-    ride counts → a generic ''Barcelona bike-share'' title prefix. Likely cause: the
-    title string.'
-  - 'CQ-04 (code): lines 50-76 write out the fit-bounds equirectangular projection
-    by hand → d3.geoEquirectangular().fitExtent([[mapX0,mapY0],[mapX1,mapY1]], geojson
-    of the padded bounds). Likely cause: projX/projY helpers.'
-  - 'Suggestion: short leader lines from each offset label to its marker in the dense
-    centre would make the label-to-station assignment unambiguous (e.g. ''Plaça Catalunya''
-    sits beside the Passeig de Gràcia marker).'
+  - 'VQ-01 (both): the Streets / Terrain / Satellite provider labels in the legend
+    card are 12 px, below the 14-16 px legend-text reference of the JavaScript family,
+    and read small beside the 14 px color-bar ticks → 14 px (+2 px). Likely cause:
+    style(''font-size'',''12px'') on the provider row labels.'
+  - 'Suggestion: short leader lines from the offset labels to their markers in the
+    dense centre would make the assignment unambiguous (''Placa Catalunya'' sits beside
+    the Passeig de Gracia marker).'
   - 'Suggestion: the legend card ends about 50 px below its last provider row; tightening
     it would balance the corner.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 page around a rounded map viewport filled with a grey block grid, pale lime park cells and a pale blue water band at the bottom right.
-      Chrome: title 'Barcelona Bicing Network · map-tile-background · javascript · d3 · anyplot.ai' and subtitle in dark ink, all readable; 14 station labels on light halo boxes; legend card 'Daily rides' with a vertical color bar (1450 top, 420 bottom, 11 px) and a Streets/Terrain/Satellite switcher (Streets active, green swatch); two 11 px footnotes in the bottom corners (auto-fit note, basemap attribution).
-      Data: 14 circles r=14 with dark ink outline, colored by imprint_seq marks stops from #009E73 (Montjuïc, Diagonal Mar) through navy to deep purple (Plaça Catalunya).
+      Background: warm off-white #FAF8F1 page around a rounded map viewport; synthetic tiles in grey blocks with pale lime park cells (Park Guell, Montjuic) and a pale blue sea filling the right and bottom-right behind a SW-NE stepped coastline; a grey Avinguda Diagonal stroke crosses the grid.
+      Chrome: title 'Barcelona Bike-Share Network · map-tile-background · javascript · d3 · anyplot.ai' and subtitle in dark ink; 14 station labels on light halo plates; legend card 'Daily rides' with a vertical color bar ticked 600-1400 and a Streets/Terrain/Satellite switcher (12 px labels); two 14 px footnotes in the bottom corners (auto-fit note, basemap attribution). All readable.
+      Data: 14 circles r=14 with dark ink outline, imprint_seq marks stops from #009E73 (Montjuic, Diagonal Mar) through navy to deep purple (Placa Catalunya).
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17 page; viewport basemap in dark grey blocks, dark olive parks and a dark navy water band.
-      Chrome: title, subtitle, station labels on dark halo boxes, legend and footnotes in light ink, all readable; no dark-on-dark text.
-      Data: same 14 circles with light outlines, colored by the dark marks stops (olive #6F7E20 at 420 through #009E73 to lavender #CDD9FF at 1450); a continuous ramp, so the dark stops differ from light as required.
+      Background: warm near-black #1A1A17 page; dark grey blocks, dark olive parks and a dark navy sea in the same geography.
+      Chrome: title, subtitle, station labels on dark halo plates, legend and footnotes in light ink; no dark-on-dark text.
+      Data: same 14 circles with light outlines, dark marks stops (olive at 420 through #009E73 to lavender at 1450); a continuous ramp, so the dark stops differ from light as required.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -73,55 +58,56 @@ review:
         score: 7
         max: 8
         passed: false
-        comment: Title 22 px, station labels 13 px and legend title readable in both
-          themes; the color-bar value labels (420/1450) and both corner footnotes,
-          including the basemap attribution, are 11 px and read small beside them
-          (defect line).
+        comment: 'Title 22 px, subtitle 15 px, color-bar ticks and both footnotes
+          14 px, station labels 13 px on halo plates: all readable in both themes.
+          The provider switcher labels are 12 px and read small (defect line).'
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collides with other text or with markers; station labels
-          sit on halo boxes clear of the circles in both renders.
+        comment: No text collides with text or markers; station labels sit on halo
+          plates clear of every circle; the Diagonal road under the Diagonal Mar label
+          is tile texture (C6).
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 14 sparse stations drawn as prominent r=14 circles with a 2 px ink
-          outline; visible on every basemap tone in both themes.
+        comment: 14 sparse stations as r=14 circles with a 2 px ink outline, visible
+          on grey blocks, parks and water in both themes; color-bar gradient matches
+          the marks.
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Single-hue-family sequential ramp, no red-green signal; neighbouring
+        comment: Single sequential Imprint ramp, no red-green signal; neighbouring
           values separate on both backgrounds.
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Rounded map viewport fills the canvas under the title block with
-          even 40 px margins; nothing cut off; canvas gate passed.
+        comment: Rounded map viewport fills the 3200x1800 canvas under the title block
+          with even margins; nothing cut off; canvas gate passed.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive title prefix and a subtitle that states the color encoding;
-          the legend names the variable 'Daily rides'.
+        comment: Descriptive title prefix, a subtitle stating the color encoding,
+          and the legend names 'Daily rides'.
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
         comment: 'Markers and color bar use imprint_seq with the theme''s marks stops
-          (t.seqMarks): green to navy to deep purple on light, olive to green to lavender
+          (t.seqMarks): green to navy to purple on light, olive to green to lavender
           on dark. Backgrounds #FAF8F1 / #1A1A17, chrome theme-correct.'
     design_excellence:
-      score: 10
+      score: 12
       max: 20
       items:
       - id: DE-01
@@ -129,25 +115,26 @@ review:
         score: 5
         max: 8
         passed: false
-        comment: 'Beyond the baseline: a basemap palette derived from Imprint tokens
-          blended toward the page per theme, a rounded clipped viewport, a subtitle
-          tier and halo-backed station labels.'
+        comment: 'Beyond the baseline: basemap tones derived per theme from Imprint
+          tokens blended toward the page, a rounded clipped viewport, a subtitle tier
+          and halo-backed station labels.'
       - id: DE-02
         name: Visual Refinement
+        score: 4
+        max: 6
+        passed: false
+        comment: Halo label plates and footnote plates keep text legible over the
+          texture; the legend card is framed and aligned to the viewport corner.
+      - id: DE-03
+        name: Data Storytelling
         score: 3
         max: 6
         passed: false
-        comment: Halo label boxes and footnote plates keep text legible over the texture;
-          the legend card is framed and aligned to the viewport corner.
-      - id: DE-03
-        name: Data Storytelling
-        score: 2
-        max: 6
-        passed: false
-        comment: The ramp shows busy central stations against quiet periphery, but
-          no hierarchy chosen beyond the color encoding itself.
+        comment: The ramp separates the busy Eixample core from quieter periphery,
+          and the Diagonal, coast and Montjuic give the viewer geographic anchors;
+          no hierarchy beyond that.
     spec_compliance:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -159,31 +146,31 @@ review:
           the right type.'
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: 'Fit-to-bounds view (C3), outlined markers (C2), attribution corner
-          text (C4), named color bar clear of the attribution (C5), d3.zoom pan/zoom
-          and a provider switcher are present. C1 is missed: the basemap is a uniform
-          random block grid with a staircase water band, so it gives no real-world
-          context of Barcelona (defect line).'
+        passed: true
+        comment: 'C1: an offline synthetic tile layer that now follows Barcelona''s
+          geography (SW-NE coastline from projection.invert, Avinguda Diagonal, Montjuic
+          and Park Guell green) and covers the whole viewport; C2 outlined markers
+          on top; C3 fit to bounds; C4 attribution in the bottom-right corner; C5
+          named color bar clear of it; d3.zoom pan/zoom and a provider switcher.'
       - id: SC-03
         name: Data Mapping
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: lat/lon projected correctly, all 14 stations inside the frame. The
-          color bar carries only its two end values (420, 1450), so a station's rides
-          cannot be read off it (defect line).
+        passed: true
+        comment: Stations projected through d3.geoMercator at their lat/lon, all 14
+          inside the frame; label offsets move labels only; color bar carries 600-1400
+          ticks to read values off.
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title follows '{prefix} · map-tile-background · javascript · d3 ·
-          anyplot.ai'; the color bar is titled with the variable.
+        comment: Title 'Barcelona Bike-Share Network · map-tile-background · javascript
+          · d3 · anyplot.ai'; color bar titled with the variable.
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -191,24 +178,24 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Dense centre, scattered periphery and a coastal band show tile-map
-          context, clustering-prone density and a value range 420 to 1450.
+        comment: Dense centre, scattered periphery and a coastal edge show tile-map
+          context, close-lying points and a value range 420-1450.
       - id: DQ-02
         name: Realistic Context
-        score: 4
+        score: 5
         max: 5
-        passed: false
-        comment: Plausible neutral scenario, but it names the real service brand 'Bicing'
-          and gives it invented per-station ride counts (defect line).
+        passed: true
+        comment: Neutral, plausible city bike-share scenario with real place names;
+          no brand carries invented numbers.
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Daily rides 420 to 1450 per station are plausible for a city bike-share;
-          no Check values in the spec Notes.
+        comment: 420-1450 daily rides per station is plausible; coordinates match
+          the named places; no Check values in the Notes.
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
@@ -216,8 +203,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top-to-bottom script; blockHash (pure), footnote (one small step
-          for two labels) and the setProvider click handler are short helpers.
+        comment: Top-to-bottom script; blockHash and footnote are short helpers, setProvider
+          is the switcher's click handler.
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -232,54 +219,53 @@ review:
         comment: Only the global d3 is used.
       - id: CQ-04
         name: Code Elegance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: The fit-bounds projection is written out by hand (lines 50-76) although
-          d3.geoEquirectangular().fitExtent() computes it (defect line).
+        passed: true
+        comment: The fit-bounds view uses d3.geoMercator().fitExtent() and projection.invert();
+          no hand-written algorithm a call computes.
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'Mounts into #container at ANYPLOT_SIZE; no animation; current d3
-          v7 API.'
+        comment: 'Mounts one svg into #container at ANYPLOT_SIZE; no transitions;
+          current d3 v7 API.'
     library_mastery:
-      score: 5
+      score: 7
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
+        score: 4
+        max: 5
+        passed: false
+        comment: 'Beyond default: d3.geoMercator().fitExtent() for the auto-fit, projection.invert()
+          to place the basemap geography, selection.join(), d3.ticks for the color
+          bar.'
+      - id: LM-02
+        name: Distinctive Features
         score: 3
         max: 5
         passed: false
-        comment: selection.data().join() for blocks, streets and markers and d3.scaleLinear
-          over the stops are idiomatic; the hand-rolled projection keeps it at the
-          default.
-      - id: LM-02
-        name: Distinctive Features
-        score: 2
-        max: 5
-        passed: false
-        comment: 'd3.zoom() with scaleExtent and translateExtent driving a transformed
-          layer under a clipPath viewport: genuine pan and zoom in the HTML output.'
+        comment: d3.zoom() with scaleExtent and translateExtent driving a transformed
+          layer under a clipPath viewport gives genuine pan and zoom in the HTML output.
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-1833aa32d7
-  rendered_at: '2026-12-20T02:45:51Z'
+  rendered_at: '2026-12-20T02:53:53Z'
 impl_tags:
   dependencies: []
   techniques:
   - colorbar
   - annotations
-  - custom-legend
   - layer-composition
+  - custom-legend
   - html-export
   patterns:
   - data-generation
   - iteration-over-groups
   dataprep: []
   styling:
-  - custom-colormap
-  - edge-highlighting
-  - gradient-fill
+  - publication-ready
+  - alpha-blending

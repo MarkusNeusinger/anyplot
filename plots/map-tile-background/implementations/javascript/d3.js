@@ -1,7 +1,7 @@
 // anyplot.ai
 // map-tile-background: Map with Tile Background
 // Library: d3 7.9.2 | JavaScript 22.24.0
-// Quality: 80/100 | Updated: 2026-12-20
+// Quality: 88/100 | Updated: 2026-12-20
 
 const t = window.ANYPLOT_TOKENS;
 const { width, height } = window.ANYPLOT_SIZE;
@@ -63,17 +63,15 @@ latMax += latPad;
 lonMin -= lonPad;
 lonMax += lonPad;
 
-const cosLat = Math.cos(((latMin + latMax) / 2) * (Math.PI / 180));
-const geoW = (lonMax - lonMin) * cosLat;
-const geoH = latMax - latMin;
-const fitScale = Math.min(mapW / geoW, mapH / geoH);
-const projW = geoW * fitScale;
-const projH = geoH * fitScale;
-const offX = mapX0 + (mapW - projW) / 2;
-const offY = mapY0 + (mapH - projH) / 2;
-
-const projX = (lon) => offX + (lon - lonMin) * cosLat * fitScale;
-const projY = (lat) => offY + (latMax - lat) * fitScale;
+const projection = d3.geoMercator().fitExtent(
+  [
+    [mapX0, mapY0],
+    [mapX1, mapY1],
+  ],
+  { type: "MultiPoint", coordinates: [[lonMin, latMin], [lonMax, latMax]] },
+);
+const projX = (lon) => projection([lon, 0])[0];
+const projY = (lat) => projection([0, lat])[1];
 
 const zoomLevel = Math.max(10, Math.min(18, Math.round(Math.log2((360 * mapW) / (256 * (lonMax - lonMin))))));
 
@@ -155,13 +153,16 @@ for (let j = 0; j < rows; j += 1) {
   for (let i = 0; i < cols; i += 1) {
     const gx = mapX0 + (i - bufferCells) * cell;
     const gy = mapY0 + (j - bufferCells) * cell;
-    const u = (gx - mapX0) / mapW;
-    const v = (gy - mapY0) / mapH;
-    const isWater = u * 0.32 + v > 0.9;
+    const [cLon, cLat] = projection.invert([gx + cell / 2, gy + cell / 2]);
+    // Mediterranean coast: a straight SW-NE line through Barcelona's waterfront.
+    const isWater = cLon > 2.164 + 1.2 * (cLat - 41.35);
+    // Montjuïc hill and Park Güell / Collserola foothills stay green.
+    const inPark =
+      Math.hypot((cLon - 2.16) * 0.75, cLat - 41.366) < 0.008 || Math.hypot((cLon - 2.1527) * 0.75, cLat - 41.4145) < 0.006;
     const h = blockHash(i, j);
     let kind = null;
     if (isWater) kind = "water";
-    else if (h > 0.94) kind = "park";
+    else if (inPark || h > 0.96) kind = "park";
     else if (h > 0.2) kind = "block";
     if (kind) blocks.push({ x: gx, y: gy, kind, isWater });
   }
@@ -188,6 +189,18 @@ for (let j = 0; j <= rows; j += 1) {
   const gy = mapY0 + (j - bufferCells) * cell;
   streetLines.push({ x1: mapX0 - bufferCells * cell, y1: gy, x2: mapX1 + bufferCells * cell, y2: gy });
 }
+
+// Avinguda Diagonal: the avenue cutting diagonally across the Eixample grid.
+zoomLayer
+  .append("line")
+  .attr("x1", projX(2.115))
+  .attr("y1", projY(41.395))
+  .attr("x2", projX(2.226))
+  .attr("y2", projY(41.4115))
+  .attr("stroke", t.inkSoft)
+  .attr("stroke-opacity", 0.5)
+  .attr("stroke-width", 6)
+  .attr("stroke-linecap", "round");
 
 zoomLayer
   .selectAll("line.street")
@@ -364,21 +377,18 @@ svg
   .attr("rx", 3)
   .attr("fill", "url(#rides-gradient)");
 
+const barScale = d3.scaleLinear().domain(rideExtent).range([legendBarY + legendBarH, legendBarY]);
 svg
-  .append("text")
+  .selectAll("text.bar-tick")
+  .data(d3.ticks(rideExtent[0], rideExtent[1], 4).filter((v) => v >= rideExtent[0] && v <= rideExtent[1]))
+  .join("text")
+  .attr("class", "bar-tick")
   .attr("x", legendX + 22)
-  .attr("y", legendBarY + 6)
-  .style("font-size", "11px")
+  .attr("y", (v) => barScale(v))
+  .attr("dominant-baseline", "middle")
+  .style("font-size", "14px")
   .attr("fill", t.inkSoft)
-  .text(rideExtent[1]);
-
-svg
-  .append("text")
-  .attr("x", legendX + 22)
-  .attr("y", legendBarY + legendBarH)
-  .style("font-size", "11px")
-  .attr("fill", t.inkSoft)
-  .text(rideExtent[0]);
+  .text((v) => v);
 
 // Tile-provider switcher — clicking a provider re-tints the basemap group
 // (bgRect + block fills) via the `tones` lookup; fully offline/deterministic,
@@ -429,7 +439,7 @@ function footnote(x, anchor, str) {
     .attr("x", x)
     .attr("y", mapY1 - 14)
     .attr("text-anchor", anchor)
-    .style("font-size", "11px")
+    .style("font-size", "14px")
     .attr("fill", t.inkSoft)
     .text(str);
   const bbox = text.node().getBBox();
@@ -447,7 +457,7 @@ footnote(mapX0 + 14, "start", `Auto-fit to data bounds · zoom ≈ ${zoomLevel} 
 footnote(mapX1 - 14, "end", "Basemap: anyplot synthetic street tiles (offline render)");
 
 // --- Title -------------------------------------------------------------
-const title = "Barcelona Bicing Network · map-tile-background · javascript · d3 · anyplot.ai";
+const title = "Barcelona Bike-Share Network · map-tile-background · javascript · d3 · anyplot.ai";
 const titleFontSize = Math.min(22, Math.round((22 * 67) / title.length));
 svg
   .append("text")
