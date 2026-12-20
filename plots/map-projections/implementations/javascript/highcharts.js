@@ -79,24 +79,133 @@ function orthoProject(lonDeg, latDeg) {
 
 // --- Data: simplified continent silhouettes (in-memory, deterministic) -----
 // Coarse landmass outlines for illustration, not survey-grade GIS boundaries.
-const CONTINENTS = [
-  { ring: [[-165, 68], [-140, 70], [-125, 49], [-124, 40], [-117, 32], [-105, 20], [-97, 16], [-90, 14],
-           [-81, 25], [-75, 35], [-70, 41], [-65, 45], [-60, 50], [-65, 60], [-80, 62], [-95, 68],
-           [-110, 70], [-130, 70], [-150, 70], [-165, 68]] }, // North America
-  { ring: [[-80, 10], [-77, 5], [-70, -5], [-70, -18], [-68, -30], [-70, -40], [-73, -50], [-68, -55],
-           [-65, -52], [-58, -38], [-48, -25], [-35, -8], [-50, 0], [-60, 5], [-70, 10], [-80, 10]] }, // South America
-  { ring: [[-17, 15], [-16, 20], [-10, 30], [0, 35], [10, 37], [20, 32], [32, 31], [35, 28], [43, 12],
-           [51, 12], [45, 0], [40, -10], [35, -22], [32, -28], [25, -34], [18, -34], [15, -25], [12, -18],
-           [9, 5], [-5, 5], [-17, 15]] }, // Africa
-  { ring: [[-9, 36], [-9, 44], [0, 49], [10, 54], [20, 60], [30, 68], [40, 70], [60, 72], [80, 75],
-           [100, 77], [120, 73], [140, 65], [150, 60], [145, 45], [140, 35], [130, 30], [122, 25],
-           [110, 20], [100, 10], [95, 5], [80, 8], [70, 20], [60, 25], [50, 25], [45, 15], [36, 20],
-           [30, 32], [26, 35], [20, 40], [10, 38], [0, 38], [-9, 36]] }, // Eurasia
-  { ring: [[113, -22], [115, -33], [118, -35], [130, -32], [137, -35], [145, -38], [150, -37], [153, -28],
-           [150, -22], [145, -16], [137, -12], [130, -12], [122, -18], [113, -22]] }, // Australia
-  { ring: [[-45, 60], [-55, 65], [-65, 70], [-60, 76], [-45, 82], [-30, 80], [-25, 72], [-30, 65],
-           [-40, 61], [-45, 60]] }, // Greenland
+
+// Columns: set these to your data's column names
+const REGION = "Landmass"; // role: group
+const LON = "Longitude (deg)"; // role: x
+const LAT = "Latitude (deg)"; // role: y
+
+// Data: one row per coastline vertex, in drawing order (each ring closes on its first vertex)
+const data = [
+  { [REGION]: "North America", [LON]: -165, [LAT]: 68 },
+  { [REGION]: "North America", [LON]: -140, [LAT]: 70 },
+  { [REGION]: "North America", [LON]: -125, [LAT]: 49 },
+  { [REGION]: "North America", [LON]: -124, [LAT]: 40 },
+  { [REGION]: "North America", [LON]: -117, [LAT]: 32 },
+  { [REGION]: "North America", [LON]: -105, [LAT]: 20 },
+  { [REGION]: "North America", [LON]: -97, [LAT]: 16 },
+  { [REGION]: "North America", [LON]: -90, [LAT]: 14 },
+  { [REGION]: "North America", [LON]: -81, [LAT]: 25 },
+  { [REGION]: "North America", [LON]: -75, [LAT]: 35 },
+  { [REGION]: "North America", [LON]: -70, [LAT]: 41 },
+  { [REGION]: "North America", [LON]: -65, [LAT]: 45 },
+  { [REGION]: "North America", [LON]: -60, [LAT]: 50 },
+  { [REGION]: "North America", [LON]: -65, [LAT]: 60 },
+  { [REGION]: "North America", [LON]: -80, [LAT]: 62 },
+  { [REGION]: "North America", [LON]: -95, [LAT]: 68 },
+  { [REGION]: "North America", [LON]: -110, [LAT]: 70 },
+  { [REGION]: "North America", [LON]: -130, [LAT]: 70 },
+  { [REGION]: "North America", [LON]: -150, [LAT]: 70 },
+  { [REGION]: "North America", [LON]: -165, [LAT]: 68 },
+  { [REGION]: "South America", [LON]: -80, [LAT]: 10 },
+  { [REGION]: "South America", [LON]: -77, [LAT]: 5 },
+  { [REGION]: "South America", [LON]: -70, [LAT]: -5 },
+  { [REGION]: "South America", [LON]: -70, [LAT]: -18 },
+  { [REGION]: "South America", [LON]: -68, [LAT]: -30 },
+  { [REGION]: "South America", [LON]: -70, [LAT]: -40 },
+  { [REGION]: "South America", [LON]: -73, [LAT]: -50 },
+  { [REGION]: "South America", [LON]: -68, [LAT]: -55 },
+  { [REGION]: "South America", [LON]: -65, [LAT]: -52 },
+  { [REGION]: "South America", [LON]: -58, [LAT]: -38 },
+  { [REGION]: "South America", [LON]: -48, [LAT]: -25 },
+  { [REGION]: "South America", [LON]: -35, [LAT]: -8 },
+  { [REGION]: "South America", [LON]: -50, [LAT]: 0 },
+  { [REGION]: "South America", [LON]: -60, [LAT]: 5 },
+  { [REGION]: "South America", [LON]: -70, [LAT]: 10 },
+  { [REGION]: "South America", [LON]: -80, [LAT]: 10 },
+  { [REGION]: "Africa", [LON]: -17, [LAT]: 15 },
+  { [REGION]: "Africa", [LON]: -16, [LAT]: 20 },
+  { [REGION]: "Africa", [LON]: -10, [LAT]: 30 },
+  { [REGION]: "Africa", [LON]: 0, [LAT]: 35 },
+  { [REGION]: "Africa", [LON]: 10, [LAT]: 37 },
+  { [REGION]: "Africa", [LON]: 20, [LAT]: 32 },
+  { [REGION]: "Africa", [LON]: 32, [LAT]: 31 },
+  { [REGION]: "Africa", [LON]: 35, [LAT]: 28 },
+  { [REGION]: "Africa", [LON]: 43, [LAT]: 12 },
+  { [REGION]: "Africa", [LON]: 51, [LAT]: 12 },
+  { [REGION]: "Africa", [LON]: 45, [LAT]: 0 },
+  { [REGION]: "Africa", [LON]: 40, [LAT]: -10 },
+  { [REGION]: "Africa", [LON]: 35, [LAT]: -22 },
+  { [REGION]: "Africa", [LON]: 32, [LAT]: -28 },
+  { [REGION]: "Africa", [LON]: 25, [LAT]: -34 },
+  { [REGION]: "Africa", [LON]: 18, [LAT]: -34 },
+  { [REGION]: "Africa", [LON]: 15, [LAT]: -25 },
+  { [REGION]: "Africa", [LON]: 12, [LAT]: -18 },
+  { [REGION]: "Africa", [LON]: 9, [LAT]: 5 },
+  { [REGION]: "Africa", [LON]: -5, [LAT]: 5 },
+  { [REGION]: "Africa", [LON]: -17, [LAT]: 15 },
+  { [REGION]: "Eurasia", [LON]: -9, [LAT]: 36 },
+  { [REGION]: "Eurasia", [LON]: -9, [LAT]: 44 },
+  { [REGION]: "Eurasia", [LON]: 0, [LAT]: 49 },
+  { [REGION]: "Eurasia", [LON]: 10, [LAT]: 54 },
+  { [REGION]: "Eurasia", [LON]: 20, [LAT]: 60 },
+  { [REGION]: "Eurasia", [LON]: 30, [LAT]: 68 },
+  { [REGION]: "Eurasia", [LON]: 40, [LAT]: 70 },
+  { [REGION]: "Eurasia", [LON]: 60, [LAT]: 72 },
+  { [REGION]: "Eurasia", [LON]: 80, [LAT]: 75 },
+  { [REGION]: "Eurasia", [LON]: 100, [LAT]: 77 },
+  { [REGION]: "Eurasia", [LON]: 120, [LAT]: 73 },
+  { [REGION]: "Eurasia", [LON]: 140, [LAT]: 65 },
+  { [REGION]: "Eurasia", [LON]: 150, [LAT]: 60 },
+  { [REGION]: "Eurasia", [LON]: 145, [LAT]: 45 },
+  { [REGION]: "Eurasia", [LON]: 140, [LAT]: 35 },
+  { [REGION]: "Eurasia", [LON]: 130, [LAT]: 30 },
+  { [REGION]: "Eurasia", [LON]: 122, [LAT]: 25 },
+  { [REGION]: "Eurasia", [LON]: 110, [LAT]: 20 },
+  { [REGION]: "Eurasia", [LON]: 100, [LAT]: 10 },
+  { [REGION]: "Eurasia", [LON]: 95, [LAT]: 5 },
+  { [REGION]: "Eurasia", [LON]: 80, [LAT]: 8 },
+  { [REGION]: "Eurasia", [LON]: 70, [LAT]: 20 },
+  { [REGION]: "Eurasia", [LON]: 60, [LAT]: 25 },
+  { [REGION]: "Eurasia", [LON]: 50, [LAT]: 25 },
+  { [REGION]: "Eurasia", [LON]: 45, [LAT]: 15 },
+  { [REGION]: "Eurasia", [LON]: 36, [LAT]: 20 },
+  { [REGION]: "Eurasia", [LON]: 30, [LAT]: 32 },
+  { [REGION]: "Eurasia", [LON]: 26, [LAT]: 35 },
+  { [REGION]: "Eurasia", [LON]: 20, [LAT]: 40 },
+  { [REGION]: "Eurasia", [LON]: 10, [LAT]: 38 },
+  { [REGION]: "Eurasia", [LON]: 0, [LAT]: 38 },
+  { [REGION]: "Eurasia", [LON]: -9, [LAT]: 36 },
+  { [REGION]: "Australia", [LON]: 113, [LAT]: -22 },
+  { [REGION]: "Australia", [LON]: 115, [LAT]: -33 },
+  { [REGION]: "Australia", [LON]: 118, [LAT]: -35 },
+  { [REGION]: "Australia", [LON]: 130, [LAT]: -32 },
+  { [REGION]: "Australia", [LON]: 137, [LAT]: -35 },
+  { [REGION]: "Australia", [LON]: 145, [LAT]: -38 },
+  { [REGION]: "Australia", [LON]: 150, [LAT]: -37 },
+  { [REGION]: "Australia", [LON]: 153, [LAT]: -28 },
+  { [REGION]: "Australia", [LON]: 150, [LAT]: -22 },
+  { [REGION]: "Australia", [LON]: 145, [LAT]: -16 },
+  { [REGION]: "Australia", [LON]: 137, [LAT]: -12 },
+  { [REGION]: "Australia", [LON]: 130, [LAT]: -12 },
+  { [REGION]: "Australia", [LON]: 122, [LAT]: -18 },
+  { [REGION]: "Australia", [LON]: 113, [LAT]: -22 },
+  { [REGION]: "Greenland", [LON]: -45, [LAT]: 60 },
+  { [REGION]: "Greenland", [LON]: -55, [LAT]: 65 },
+  { [REGION]: "Greenland", [LON]: -65, [LAT]: 70 },
+  { [REGION]: "Greenland", [LON]: -60, [LAT]: 76 },
+  { [REGION]: "Greenland", [LON]: -45, [LAT]: 82 },
+  { [REGION]: "Greenland", [LON]: -30, [LAT]: 80 },
+  { [REGION]: "Greenland", [LON]: -25, [LAT]: 72 },
+  { [REGION]: "Greenland", [LON]: -30, [LAT]: 65 },
+  { [REGION]: "Greenland", [LON]: -40, [LAT]: 61 },
+  { [REGION]: "Greenland", [LON]: -45, [LAT]: 60 },
 ];
+
+// Rings per landmass, grouped from the rows in order of appearance.
+const CONTINENTS = [...new Set(data.map((d) => d[REGION]))].map((name) => ({
+  ring: data.filter((d) => d[REGION] === name).map((d) => [d[LON], d[LAT]]),
+}));
 
 // Graticule — 30 deg meridians clipped at +/-85, 30 deg parallels, sampled
 // densely so curved meridians (Mollweide, Orthographic) render smoothly.
@@ -320,6 +429,7 @@ function drawLegend(chart) {
 
 // --- Chart -------------------------------------------------------------------
 Highcharts.chart("container", {
+  palette: { colorScheme: t.theme },
   chart: {
     type: "scatter",
     backgroundColor: "transparent",
