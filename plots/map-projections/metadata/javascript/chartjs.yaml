@@ -2,9 +2,9 @@ library: chartjs
 language: javascript
 specification_id: map-projections
 created: '2026-08-26T08:11:15Z'
-updated: '2026-12-20T02:36:42Z'
+updated: '2026-12-20T02:47:28Z'
 generated_by: claude-sonnet
-workflow_run: 50570645604
+workflow_run: 50571356294
 issue: 3771
 language_version: 22.24.0
 library_version: 4.6.1
@@ -12,50 +12,46 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/map-proje
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/map-projections/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/map-projections/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/map-projections/javascript/chartjs/plot-dark.html
-quality_score: 80
+quality_score: 84
 review:
   strengths:
   - Orthographic projection written out with correct spherical trig and horizon clipping;
-    graticule, dashed equator, coastlines and limb are Chart.js line datasets on hidden
-    linear scales, with null gaps breaking lines at the horizon
-  - Tissot indicatrices use Snyder's orthographic scale factors (radial cos c, tangential
-    1), so the ellipses are circles at the view center and flatten radially toward
-    the limb — the projection's distortion reads at a glance
-  - 'Clear stroke hierarchy: heavy ink limb, soft-ink coastlines, faint graticule,
-    translucent green indicatrices'
-  - Theme tokens threaded through both the dataset options and the plugin canvas drawing;
-    both renders theme-correct with identical Imprint green
-  - Land fills close along the globe's limb, so South America's partial outline fills
-    only land
+    graticule, equator, coastlines, borders and limb are Chart.js line datasets on
+    hidden linear scales, with null gaps breaking lines at the horizon
+  - 'Tissot indicatrices use the orthographic scale factors (radial cos c, tangential
+    1): circles at the view center that flatten radially toward the limb'
+  - 'Clear stroke hierarchy: heavy ink limb, solid soft-ink coastlines, dashed translucent
+    country borders, faint graticule, translucent green indicatrices'
+  - Recognisable geography across the visible hemisphere — Red Sea, Mediterranean,
+    Black and Caspian Seas knocked out, Scandinavia, British Isles, Madagascar, Greenland
+    cut at the limb
+  - Theme tokens threaded through dataset options and plugin canvas drawing; both
+    renders theme-correct with identical Imprint green
   weaknesses:
-  - 'SC-02 (both): coastlines are four hand-typed continent silhouettes (Africa, Europe,
-    Middle East/India, South America) and no country borders are drawn, which the
-    Notes and the first ''A good version shows'' bullet ask for → draw country borders
-    inside the land masses through the same projection. Likely cause: the AFRICA/EUROPE/SOUTH_AMERICA/MIDEAST_INDIA
-    ring arrays hold outlines only.'
-  - 'DQ-03 (both): the MIDEAST_INDIA ring runs [35,33] → [37,21] → [43,13], so the
-    Arabian outline cuts across Africa''s Red Sea coast over Egypt and Sudan, and
-    the EUROPE ring starts at [-9,37] but ends at [-9,43], leaving an unclosed stroke
-    dangling below Iberia → closed rings whose vertices follow the real coastline
-    (Arabia east of the Red Sea, Europe closed at Gibraltar). Likely cause: the MIDEAST_INDIA
-    and EUROPE vertex lists.'
-  - 'DQ-01 (both): landmasses inside the visible hemisphere are missing — Scandinavia,
-    Russia and Central Asia north of India, Madagascar — so the world reads as four
-    disconnected blobs → include every land area the orthographic view centered at
-    20°E/5°N shows. Likely cause: only four continent rings are defined.'
-  - 'Suggestion: show several projections side by side (e.g. orthographic next to
-    an equal-area one) to compare how the same indicatrices change, as the Notes allow.'
+  - 'DQ-03 (both): the country borders are 26 loose polylines, many ending mid-continent
+    (the Chad line stops in central Africa, the Kazakhstan line ends east of the Caspian,
+    Mali/Niger floats in the Sahel) and whole regions such as Scandinavia and the
+    Arabian Peninsula''s interior carry only one fragment; the Eurasia ring also self-crosses
+    at the Musandam tip beside the Persian Gulf → borders that run coast to coast
+    or border to border, and a ring that does not cross itself. Likely cause: the
+    BORDERS segment lists and the [57,25.5]/[56.5,27]/[52,24]/[56,26] vertices of
+    EURASIA.'
+  - 'Suggestion: the land and lake loops in landPlugin (lines 209–231) are the same
+    path-building code twice; one loop over [landFills, t-tinted] / [lakeFills, pageBg]
+    pairs would halve it.'
+  - 'Suggestion: Chart.js line datasets support fill: ''shape'', which could let the
+    limb-closed land rings be datasets instead of plugin canvas paths.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
       Chrome: bold dark title "Orthographic Projection · map-projections · javascript · chartjs · anyplot.ai" centered at top (~56 % of width); heavy dark-ink globe limb; faint grey graticule every 30°; dashed dark equator. No axes. All readable.
-      Data: Africa, Europe, Middle East/India and a South America sliver at the left limb, filled in a light neutral grey with dark soft-ink coastlines; the South America fill now closes along the limb with no wedge over the ocean. 20 Tissot ellipses in translucent #009E73 with thin outlines: circular at the center over Africa, flattening radially toward the limb. Europe's outline dangles open below Iberia; the Arabian outline crosses Africa's Red Sea coast. No country borders.
+      Data: orthographic globe centered on Africa: Africa, Eurasia (Iberia, Italy, Greece, Scandinavia, Arctic coast, Arabia, India), British Isles, Madagascar, a Greenland sliver and South America's edge cut at the limb, filled light neutral grey with dark soft-ink 3 px coastlines; Mediterranean, Red Sea, Persian Gulf, Black and Caspian Seas read as sea. Dashed translucent country borders across Africa, Europe and western Asia, several ending mid-continent. 20 Tissot ellipses in translucent #009E73 with thin outlines: circular at the center over Africa, flattening radially toward the limb.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
-      Chrome: title in off-white, limb in light ink, graticule faint grey, equator dashed light — all readable, no dark-on-dark.
-      Data: land filled a slightly lighter dark grey with light-grey coastlines; Tissot ellipses keep the identical #009E73 hue (translucent, so they read darker over the dark page) with light outlines. Same geometry as the light render.
+      Chrome: title off-white, limb light ink, graticule faint grey, equator dashed light — all readable, no dark-on-dark.
+      Data: land a slightly lighter dark grey with light-grey coastlines and dashed light borders; inland seas in page color; Tissot ellipses keep the identical #009E73 hue (translucent) with light outlines. Same geometry as the light render.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -67,49 +63,47 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title at an explicit 19 px bold, clearly readable in both themes;
-          no other text on the map
+        comment: Only text is the title, explicit 19 px bold, crisp in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; Tissot ellipses lying over coastlines are the
-          expected overlay of an indicatrix on a map
+        comment: No text collisions; Tissot ellipses over coastlines are the expected
+          indicatrix overlay
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Coastlines (3 px), globe limb, graticule and translucent ellipses
-          all visible in both themes
+        comment: Limb, 3 px coastlines, dashed borders, faint graticule and translucent
+          ellipses all visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Neutral land, single green accent, no red-green signal; good contrast
-          in both themes
+        comment: Neutral land, single green accent, no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Globe fills the square canvas with balanced margins; title well proportioned
+        comment: Globe fills the square canvas with balanced margins; title ~56 %
+          of width
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'N/A: no cartesian axes on a globe; the descriptive title names the
-          projection'
+        comment: 'N/A: no cartesian axes on a globe; the title names the projection'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Tissot fill is Imprint #009E73 in both renders; backgrounds #FAF8F1
-          / #1A1A17; chrome theme-correct'
+        comment: 'Tissot fill Imprint #009E73 identical in both renders; backgrounds
+          #FAF8F1 / #1A1A17; chrome theme-correct'
     design_excellence:
       score: 11
       max: 20
@@ -120,25 +114,26 @@ review:
         max: 8
         passed: false
         comment: 'Deliberate stroke hierarchy beyond the baseline: heavy ink limb,
-          mid-weight soft-ink coastlines, faint graticule, dashed equator, translucent
-          indicatrices'
+          solid soft-ink coastlines, dashed translucent borders, faint graticule,
+          dashed equator, translucent indicatrices'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: false
-        comment: Layering order (land fill under graticule under coastlines under
-          ellipses) and generous whitespace around the globe; dangling Iberian stroke
-          and crude coast vertices keep it from more
+        comment: Inland seas knocked out of the land fill, Greenland and Asia closed
+          cleanly along the limb, careful layer order; coarse polygonal coasts keep
+          it from more
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: false
-        comment: View centered on Africa/equator so the ellipses flatten symmetrically
-          toward the limb, making the distortion gradient the focal story
+        comment: View centered on Africa at the equator so the indicatrices flatten
+          symmetrically toward the limb, making the distortion gradient the focal
+          story
     spec_compliance:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -146,22 +141,22 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct: a world map in a named projection (orthographic) with graticule'
+        comment: World map in a named projection (orthographic) with graticule
       - id: SC-02
         name: Required Features
-        score: 2
+        score: 4
         max: 4
-        passed: false
-        comment: Graticule every 30°, neutral land, title naming the projection and
-          Tissot indicatrices present; country borders missing, coastlines reduced
-          to four continent silhouettes (defect line, C1)
+        passed: true
+        comment: Coastlines and country borders (C1), 30-degree graticule lighter
+          than coastlines (C2), title naming the projection (C3), Tissot indicatrices
+          circular at the center and flattening radially (C4), neutral land
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Lon/lat projected correctly; land fills close along the limb so no
-          fill spills over the ocean
+        comment: Lon/lat projected correctly; fills close along the limb, nothing
+          spills over the ocean
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -170,30 +165,31 @@ review:
         comment: Title format correct with descriptive prefix; no legend needed (single
           neutral land class)
     data_quality:
-      score: 12
+      score: 14
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: Orthographic hemisphere, graticule, equator and indicatrices shown;
-          several landmasses inside the visible hemisphere missing (defect line)
+        passed: true
+        comment: 'Whole visible hemisphere''s land: Africa, Eurasia incl. Scandinavia,
+          Arabia, India, British Isles, Madagascar, Greenland, South America edge;
+          borders, graticule, indicatrices'
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Real, neutral geographic/cartographic content
+        comment: Real, neutral geographic content
       - id: DQ-03
         name: Appropriate Scale
-        score: 2
+        score: 3
         max: 4
         passed: false
-        comment: 'Checked projection math: h = cos c, k = 1 for the indicatrices,
-          horizon at cos c = 0 — correct. Coastlines are inaccurate: Arabian outline
-          crosses Africa, Europe ring unclosed (defect line)'
+        comment: 'Checked projection math: h = cos c, k = 1, horizon at cos c = 0
+          — correct; coasts now follow real geography (Red Sea, Gibraltar). Borders
+          are fragmentary polylines that end mid-continent (defect line)'
     code_quality:
       score: 10
       max: 10
@@ -203,8 +199,9 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Reads top to bottom; project/densify/projectLine/projectToLimb are
-          short math helpers above first use; the two plugins are the library's mechanism
+        comment: Reads top to bottom; project/densify/projectLine/projectToLimb/hexToRgba
+          are short math helpers above first use; the two plugins are the library's
+          mechanism
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -216,7 +213,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: No imports; only the Chart globals
+        comment: No imports; only the Chart global
       - id: CQ-04
         name: Code Elegance
         score: 2
@@ -239,31 +236,27 @@ review:
         score: 3
         max: 5
         passed: false
-        comment: 'Graticule, equator, coastlines and limb are Chart.js line datasets
-          on hidden linear scales with null gaps (spanGaps: false) — the library draws
-          the main content; default'
+        comment: 'Graticule, equator, coastlines, borders and limb are Chart.js line
+          datasets on hidden linear scales with null gaps (spanGaps: false); default'
       - id: LM-02
         name: Distinctive Features
         score: 1
         max: 5
         passed: false
-        comment: Plugin lifecycle hooks paint fill and ellipses; nothing distinctive
+        comment: Plugin lifecycle hooks paint land fill and ellipses; nothing distinctive
           beyond the default
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-5ee43a5243
-  rendered_at: '2026-12-20T02:32:45Z'
+  rendered_at: '2026-12-20T02:42:44Z'
 impl_tags:
   dependencies: []
   techniques:
   - layer-composition
-  - patches
-  - html-export
   patterns:
+  - data-generation
   - iteration-over-groups
-  dataprep:
-  - interpolation
+  dataprep: []
   styling:
-  - minimal-chrome
   - alpha-blending
-  - edge-highlighting
+  - publication-ready
