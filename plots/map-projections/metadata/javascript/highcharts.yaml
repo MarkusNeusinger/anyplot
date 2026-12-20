@@ -12,121 +12,146 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/map-proje
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/map-projections/javascript/highcharts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/map-projections/javascript/highcharts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/map-projections/javascript/highcharts/plot-dark.html
-quality_score: 89
+quality_score: 75
 review:
   strengths:
-  - Added the third Orthographic panel requested in attempt-1 feedback, giving conformal
-    (Mercator), equal-area (Mollweide), and perspective/limb-distortion (Orthographic)
-    coverage in one comparison
-  - Landmass fill now uses a subtle top-to-bottom gradient instead of flat gray, adding
-    visual refinement without breaking the neutral-color requirement
-  - Tissot indicatrices remain mathematically correct and visually compelling in all
-    three panels, directly delivering the spec's core educational goal of showing
-    projection distortion
-  - Canvas is now used more fully — legend sits close to the bottom edge, reducing
-    the empty whitespace flagged in attempt 1
-  - Theme-adaptive chrome and Imprint palette remain correct and identical across
-    light/dark renders
+  - 'Projection math is correct in every panel: Mercator indicatrices stay circular
+    and double in radius at 60 deg, Mollweide ones keep their area and shear away
+    from the central meridian, Orthographic ones foreshorten toward the limb'
+  - Three projections of distinct classes (conformal, equal-area, perspective), each
+    labelled with the property it preserves
+  - Graticule drawn through each projection and lighter than the coastlines, so its
+    curvature reads at a glance
+  - 'Theme-adaptive chrome: all text, outlines, graticule and land fill flip correctly
+    while the Tissot green stays #009E73 in both themes'
   weaknesses:
-  - Landmasses are still only 6 simplified continent silhouettes rather than country-level
-    boundaries, so Spec Compliance / Feature Coverage remain slightly capped
-  - Implementation remains raw SVGRenderer path-drawing rather than Highcharts' high-level
-    chart/series API — a legitimate workaround given the missing highmaps module,
-    but it still limits Library Mastery (LM-01/LM-02)
-  - Orthographic panel sits alone in the second row with unused space to its left
-    and right; a short caption or a fourth panel could balance the layout further
+  - 'SC-02 (both): landmasses are six continent silhouettes with no country borders,
+    while the spec''s first characteristic asks for coastlines and country borders
+    → draw country-level boundary rings (about 200 countries, simplified). Likely
+    cause: the Data block holds only six continent rings.'
+  - 'SC-03 (both): in the Orthographic panel, land rings that cross the horizon are
+    closed with a straight chord (Eurasia''s northeast edge runs as a straight line
+    from the pole area to the right limb, cutting off Siberia; North America shows
+    as a thin sliver along the upper-left limb) → close a clipped ring along the limb
+    circle instead of a chord. Likely cause: visibleRuns() returns runs that drawShape
+    closes with "Z".'
+  - 'VQ-03 (both): the legend''s Tissot glyph is an opaque green disc, while the drawn
+    indicatrices are 0.32-opacity fills with a green outline → match the glyph to
+    the marks (fill-opacity 0.32). Likely cause: drawLegend''s renderer.circle attrs
+    omit fill-opacity.'
+  - 'VQ-05 (both): the maps use only about the middle 55% of the canvas width: the
+    Mercator square is 290 px wide and the Orthographic disc sits alone in the second
+    row with about 500 px of empty space on each side → enlarge the panels to fill
+    the width (a larger UNIT, or a single row of three). Likely cause: UNIT = 290
+    and the two-row LAYOUT.'
+  - 'CQ-01 (code): line 330 chart.events.load draws every data mark through drawPane
+    (lines 242-295, with pathFromXY and drawShape nested inside it) and drawLegend
+    → write the drawing at the top level, cell by cell, without the callback holding
+    the chart. Likely cause: a panel builder called from the load callback.'
+  - 'LM-01 (code): every mark (land, graticule, Tissot ellipses, outlines, legend)
+    is drawn by chart.renderer.path/circle/rect (lines 264, 269, 309, 311) beside
+    series: [{ data: [] }] on line 380 → let Highcharts series take the data (for
+    example line/polygon-like series on each pane''s axes with null-separated rings),
+    or return NOT_FEASIBLE. Likely cause: no Maps module, so the file draws the map
+    itself.'
+  - 'Suggestion: the legend label ''Tissot indicatrix — angular distortion'' could
+    also say area, since the Mercator panel shows area growth.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 — not pure white, not dark.
-      Chrome: Bold dark title "map-projections · javascript · highcharts · anyplot.ai" at top, gray-brown subtitle beneath, three dark-gray bold panel labels ("Mercator (conformal)", "Mollweide (equal-area)", "Orthographic (true at center)"), and a two-item legend at the bottom (landmass swatch + Tissot indicatrix circle). All text is dark-on-light and clearly readable, no clipping at any canvas edge.
-      Data: Top row shows Mercator (square grid, continents growing visually taller toward the poles) and Mollweide (curved-graticule ellipse, same continents); bottom row (centered) shows Orthographic (a globe disk showing only the visible hemisphere, curved graticule, limb distortion). Continents use a subtle gray gradient fill with a thin ink-soft outline. Tissot indicatrices are #009E73 green circles/ellipses at graticule intersections in all three panels — small and uniform in Mercator/Mollweide's low latitudes, growing near the poles/edges (Mercator, Mollweide) or near the limb (Orthographic), correctly visualizing each projection's distortion pattern.
-      Legibility verdict: PASS — no overlapping or clipped text, all labels legible against the light background.
+      Background: warm off-white, #FAF8F1, not pure white.
+      Chrome: dark bold title 'map-projections · javascript · highcharts · anyplot.ai' at the top, grey subtitle about Tissot indicatrices and simplified coastlines, bold grey panel labels 'Mercator (conformal)', 'Mollweide (equal-area)', 'Orthographic (true at center)', and a centered two-entry legend at the bottom (grey land swatch, green circle). All text dark on light and readable; nothing clipped.
+      Data: top row: a square Mercator panel with a rectangular frame, straight graticule and green Tissot circles that grow toward +/-60 deg; a Mollweide ellipse with curved meridians and indicatrices sheared toward the edges. Second row, centered alone: an Orthographic globe centered on Africa/Europe with foreshortened indicatrices at the limb; Eurasia's northeast edge is a straight chord and North America a thin sliver along the upper-left limb. Land is a light grey gradient with thin dark outlines; Tissot marks are #009E73 at 0.32 fill opacity, while the legend's circle is solid green. The maps occupy roughly the middle 55% of the width.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 — not pure black, not light.
-      Chrome: Title, subtitle, all three panel labels, and legend text switch to light gray/white and remain clearly legible; no dark-on-dark text anywhere. Landmass fill switches to a lighter translucent gray gradient appropriate for the dark theme, and graticule/boundary strokes brighten accordingly.
-      Data: Same three-panel layout (Mercator, Mollweide, Orthographic) with identical continent geometry and identical Tissot indicatrix placement/sizing as the light render. The Tissot circles remain the same #009E73 green in both themes — data colors are identical, only chrome (background, text, grid, land fill) flipped as required.
-      Legibility verdict: PASS — no dark-on-dark failures observed; all chrome elements are clearly visible against the near-black background.
+      Background: warm near-black, #1A1A17, not pure black.
+      Chrome: title, subtitle, panel labels and legend in light ink, all readable; no dark-on-dark text. Graticule and outlines lighten for the dark surface.
+      Data: identical geometry and layout to the light render; Tissot marks the same #009E73; land fill switches to a translucent light-grey gradient with light outlines.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 28
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: Explicit font sizes, all text readable in both themes, no clipping
-          at canvas edges
+        comment: Title 22px, subtitle and legend 14px, panel labels 15px semibold;
+          all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No collisions between panel titles, legend, or map elements
+        comment: No text collisions; Tissot ellipses over coastlines are expected
+          layering, not hidden information
       - id: VQ-03
         name: Element Visibility
-        score: 6
+        score: 5
         max: 6
-        passed: true
-        comment: Tissot circles and continents clearly visible and sized appropriately
-          for the sparse density
+        passed: false
+        comment: Land, graticule and Tissot ellipses visible in both themes, but the
+          legend's Tissot glyph is solid green while the marks are 0.32-opacity fills
+          (defect line)
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: CVD-safe; no red-green as sole signal, green Tissot circles read
-          against neutral gray land and background
+        comment: Green on neutral grey, no red-green signal; contrast adequate in
+          both themes
       - id: VQ-05
         name: Layout & Canvas
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: Third panel added, canvas better utilized, legend sits close to bottom
-          edge with minimal wasted whitespace
+        passed: false
+        comment: The three maps occupy roughly the middle 55% of the width; the Mercator
+          square is small and the Orthographic disc sits alone with wide empty margins
+          (defect line)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Panel titles + legend serve this role well for a projection-comparison
-          map plot
+        comment: No value axes on a map; panel labels name each projection and its
+          property
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Brand green #009E73 consistent across themes; correct light/dark
-          backgrounds'
+        comment: 'Tissot marks #009E73 in both themes, backgrounds #FAF8F1 / #1A1A17,
+          chrome from theme tokens'
     design_excellence:
-      score: 18
+      score: 12
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 7
+        score: 5
         max: 8
         passed: true
-        comment: Three custom-computed projections with gradient landmass fill shows
-          real design thought
+        comment: 'Beyond baseline: gradient land fill, each panel label names the
+          projection''s property (conformal / equal-area / true at center), a quiet
+          subtitle carrying the caveat'
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: Subtle strokes, clean unboxed legend, generous whitespace, minor
-          row-2 side imbalance
+        comment: 'Beyond baseline: each projection''s outline (rectangle, ellipse,
+          limb circle) drawn as a soft frame, unboxed centered legend'
       - id: DE-03
         name: Data Storytelling
-        score: 6
+        score: 4
         max: 6
         passed: true
-        comment: Three contrasting distortion behaviors (conformal, equal-area, perspective)
-          make the projection story immediately clear
+        comment: The trio conformal vs equal-area vs perspective is a chosen contrast,
+          labelled so the reader knows what to look for in the Tissot shapes
     spec_compliance:
-      score: 14
+      score: 13
       max: 15
       items:
       - id: SC-01
@@ -134,105 +159,116 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct multi-projection comparison
+        comment: Correct multi-projection world map comparison
       - id: SC-02
         name: Required Features
         score: 3
         max: 4
-        passed: true
-        comment: Graticule, neutral land color, and Tissot indicatrices present across
-          3 projections; landmasses remain simplified continents, not country-level
-          boundaries
+        passed: false
+        comment: Graticule, Tissot indicatrices and per-map labels present; country
+          borders (C1) missing, only six continent silhouettes (defect line)
       - id: SC-03
         name: Data Mapping
-        score: 3
+        score: 2
         max: 3
-        passed: true
-        comment: Correct per-panel projection math (Mercator, Mollweide, Orthographic)
+        passed: false
+        comment: Mercator and Mollweide geometry correct; in the Orthographic panel
+          land rings crossing the horizon are closed by straight chords, cutting off
+          Siberia and drawing a North America sliver along the limb (defect line)
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format exact, legend labels match
+        comment: Title format exact; two-entry legend explains land and Tissot marks
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Now 3 of the suggested projections shown (up from 2), still no country-level
-          detail
+        comment: Three projections of distinct classes, graticule, Tissot indicatrices
+          on a regular 30/60 deg grid in every panel
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible, neutral cartography/education context
+        comment: Real world geography, neutral educational context
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Projection math and panel aspect ratios are factually correct
+        comment: 'Checked: Mercator Tissot radius doubles at 60 deg (sec 60 = 2) and
+          is clamped at 85 deg; Mollweide ellipses keep area and shear away from the
+          central meridian; Orthographic foreshortens toward the limb'
     code_quality:
-      score: 9
+      score: 7
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 0
         max: 3
-        passed: true
-        comment: Several helper functions rather than a flat script, justified by
-          custom-geometry needs
+        passed: false
+        comment: 'The chart''s load callback draws every data mark: drawPane (with
+          nested pathFromXY and drawShape) for each pane, plus drawLegend (defect
+          line)'
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic, no RNG
+        comment: Fully deterministic hard-coded data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports beyond the provided global
+        comment: No imports; only the Highcharts global
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Complexity proportionate to the custom-projection requirement, no
-          fake interactivity
+        comment: Projection formulas written out of necessity (no Maps module loaded);
+          proportionate
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Correct mount-node contract, animation disabled
+        comment: Mount-node contract kept, animation disabled
     library_mastery:
-      score: 5
+      score: 0
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 3
+        score: 0
         max: 5
         passed: false
-        comment: Legitimate SVGRenderer public-API workaround given no highmaps module,
-          but bypasses Highcharts' standard chart/series patterns
+        comment: 'The file draws the data: every mark is chart.renderer.path/circle/rect
+          beside series data [] (defect line)'
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 0
         max: 5
         passed: false
-        comment: Direct renderer/path drawing is generic manual SVG work rather than
-          a feature unique to Highcharts
+        comment: The file draws the data, so no library feature carries the map
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-61624e3655
+  last_kept:
+    pr: 22789
+    code: no_visible_improvement
+    note: '#22789 was kept because the review saw no visible improvement over the
+      live version.'
+  drawn_by_file: file
 impl_tags:
   dependencies: []
   techniques:
