@@ -2,114 +2,147 @@ library: echarts
 language: javascript
 specification_id: map-projections
 created: '2026-08-26T08:07:05Z'
-updated: '2026-08-26T08:30:29Z'
+updated: '2026-12-20T02:42:10Z'
 generated_by: claude-sonnet
-workflow_run: 32945395681
+workflow_run: 50571198781
 issue: 3771
-language_version: 22.23.2
+language_version: 22.24.0
 library_version: 6.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/map-projections/javascript/echarts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/map-projections/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/map-projections/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/map-projections/javascript/echarts/plot-dark.html
-quality_score: 81
+quality_score: 80
 review:
-  strengths: []
-  weaknesses: []
+  strengths:
+  - Real Mercator and Mollweide math projects land, graticule and borders consistently;
+    meridians are sampled every 2° so they curve correctly in the Mollweide ellipse.
+  - 'Data drawn by ECharts series: custom series with renderItem/api.coord for land
+    polygons and polyline lines series for graticule and borders on per-panel cartesian2d
+    grids.'
+  - Panel labels name each projection and its property (conformal vs equal-area),
+    centred over their panels; the Antarctica inflation in Mercator against its thin
+    band in Mollweide tells the distortion story at a glance.
+  - 'Theme tokens throughout: graticule lighter than coastlines, ocean fill and frames
+    flip cleanly; land colour identical in both themes; tooltip names landmasses in
+    the HTML.'
+  weaknesses:
+  - 'SC-02 (both): no country borders — land is seven continent silhouettes with only
+    two illustrative dashed lines (Ural divide, Canada–US), against the spec''s C1
+    ''coastlines and country borders'' → draw country boundaries (or at least the
+    major national borders) inside each landmass. Likely cause: LANDMASSES holds continent
+    outlines only and INTERNAL_BORDERS has two entries.'
+  - 'SC-02 (both): land is filled in brand green #009E73 at 0.92 opacity, while the
+    spec''s Notes and C1 ask for a neutral land color when no values are mapped →
+    a neutral land fill (e.g. a warm grey from the ink tokens) on the sea tint. Likely
+    cause: itemStyle.color: t.palette[0] on the two custom series.'
+  - 'SC-03 (both): the illustrative Canada–US border starts at -140° (west of the
+    -125° coast) and ends at -70°,45° east of the coastline, so dashed border segments
+    lie in the open ocean in both panels → keep the border inside the North America
+    polygon. Likely cause: INTERNAL_BORDERS points [-140,49] and [-70,45].'
+  - 'DQ-01 (both): coastlines are 10–35-vertex continent blobs with no islands (British
+    Isles, Japan, Indonesia, Madagascar, New Zealand) and Eurasia as one shape, short
+    of ''clean coastlines'' → denser coastline vertices and the major islands as their
+    own polygons. Likely cause: the low-vertex LANDMASSES arrays.'
+  - 'Suggestion: Tissot indicatrices at a regular lon/lat grid would make the conformal
+    vs equal-area contrast the labels describe visible on the map itself.'
+  - 'Suggestion: ECharts'' geo component with a projection { project, unproject }
+    pair would let the library own the map coordinate system instead of hidden cartesian
+    grids.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 — not pure white.
-      Chrome: Title "map-projections · javascript · echarts · anyplot.ai" centered at top in dark ink, clearly readable. Two bold panel subtitles ("Mercator — conformal (shape-true, area-distorted)" and "Mollweide — equal-area (area-true, shape-distorted)") sit above each panel in dark ink, fully legible. Thin graticule lines (meridians/parallels every 30°) are subtle gray, visible without competing with the landmasses. The Mercator panel has a thin bordered square and the Mollweide panel a thin bordered ellipse, both filled with a barely-off-background "ocean" tint.
-      Data: All landmasses (Africa, Eurasia, North America, South America, Greenland, Australia, Antarctica) render in the brand green #009E73 with a subtle darker stroke. Antarctica is dramatically enlarged across the full width in the Mercator panel (correctly demonstrating polar-region area distortion) and appears as a curved band in the Mollweide panel.
+      Background: Warm off-white #FAF8F1 page; each map panel has a slightly lighter ocean fill inside a dark ink frame (square for Mercator, ellipse for Mollweide).
+      Chrome: Title 'map-projections · javascript · echarts · anyplot.ai' centred at top in dark ink; bold panel labels 'Mercator — conformal (shape-true, area-distorted)' and 'Mollweide — equal-area (area-true, shape-distorted)' centred above their panels; grey caption centred below the panels. All text readable.
+      Data: Seven continent silhouettes in #009E73 with thin ink outlines; light grey graticule every 30° (straight grid in Mercator, curved meridians in Mollweide); dashed illustrative borders (Ural, Canada–US). Antarctica fills the bottom quarter of the Mercator square; thin band at the bottom of the ellipse in Mollweide.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 — not pure black.
-      Chrome: Title and both panel subtitles switch to light ink and remain fully readable against the dark background — no dark-on-dark failures observed. Graticule lines are a lighter, still-subtle gray, visible against the dark panels. The ocean fill inside both panel borders is a slightly lighter dark gray than the page background, giving faint but sufficient panel definition.
-      Data: Landmass color is identical #009E73 green to the light render — confirmed unchanged, only chrome (background, text, grid, ocean tint) flipped for the dark theme.
+      Background: Warm near-black #1A1A17 page; ocean fill a slightly lighter dark grey inside light-grey frames.
+      Chrome: Title and panel labels in light ink, caption in soft light grey — all readable, no dark-on-dark text.
+      Data: Land colour identical #009E73 to the light render with light outlines; graticule a subtle grey, still visible; dashed borders visible but faint.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: Title and panel subtitles explicitly sized (22px / 16px CSS), fully
-          readable in both themes; no axis tick labels needed for this map layout.
+        comment: Title 22px, panel labels 20px bold, caption 17px — all explicitly
+          set and readable in both themes.
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text or element collisions in either render.
+        comment: No text collides with text or data in either render.
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Landmasses and graticule are clearly visible at both panel sizes.
+        comment: Landmasses, graticule, panel frames and dashed borders all visible
+          in both themes.
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Single land color against neutral ocean/background, no red-green
-          reliance.
+        comment: One land hue on a neutral sea; no red-green signal; strong contrast
+          in both themes.
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: Panels use ~53% of canvas area with balanced left/right margins,
-          but a large blank band above the panels (below the title) leaves some canvas
-          underused.
+        comment: Panels fill the width and sit vertically centred; panel labels and
+          caption centred on their panels and the canvas; nothing cut off.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: No literal x/y axis, but each panel carries a descriptive subtitle
-          explaining the projection's distortion property, and the title format is
-          exact.
+        comment: No axes on a map; each panel carries a descriptive projection label
+          naming its property.
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Land is Imprint #009E73 identically in both themes; background and
-          chrome match theme tokens exactly.'
+        comment: 'Land in Imprint #009E73 identical in both themes; page #FAF8F1 /
+          #1A1A17, chrome from theme tokens.'
     design_excellence:
-      score: 14
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
-        passed: true
-        comment: Above a plain default thanks to the side-by-side comparison and explanatory
-          subtitles, but execution is flat (no coastline texture, ocean fill barely
-          distinguishable from page background in light mode).
+        passed: false
+        comment: 'Style-guide baseline: explicit type sizes and theme tokens; bold
+          panel labels over a lighter caption, nothing beyond.'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
-        passed: true
-        comment: Subtle graticule and clean panel borders, but whitespace balance
-          above/below the panels could be tighter.
+        passed: false
+        comment: Panel labels centred over their frames, panels vertically balanced,
+          ocean fill inside framed rectangle/ellipse sets the map shapes apart from
+          the page.
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 3
         max: 6
-        passed: true
-        comment: Subtitles plus the correctly-exaggerated Antarctica in Mercator make
-          the projection-distortion story immediately clear.
+        passed: false
+        comment: Panel labels spell out each projection's trade-off (shape-true vs
+          area-true), steering the eye to the Antarctica/Greenland size contrast;
+          a hierarchy beyond what the Notes ask.
     spec_compliance:
-      score: 14
+      score: 12
       max: 15
       items:
       - id: SC-01
@@ -117,30 +150,31 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct: two map projections shown side-by-side, exactly one of
-          the spec''s suggested layouts.'
+        comment: 'Correct type: the same world under two projections side by side,
+          as the Notes allow.'
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 2
         max: 4
-        passed: true
-        comment: Graticule at the specified 30° interval and multi-projection comparison
-          are present; per-country boundaries called out in the spec are absent (continent-level
-          silhouettes only).
+        passed: false
+        comment: Graticule at 30°, two labelled projections present; country borders
+          missing (two illustrative lines only) and land is brand green rather than
+          neutral (defect lines).
       - id: SC-03
         name: Data Mapping
-        score: 3
+        score: 2
         max: 3
-        passed: true
-        comment: Lon/lat correctly projected to panel x/y for both projections; distortion
-          behavior is geographically faithful.
+        passed: false
+        comment: Lon/lat projected correctly by Mercator and Mollweide formulas; the
+          illustrative Canada–US border runs out into the ocean past both coasts (defect
+          line).
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches the exact mandated format; no legend needed for a single
-          land category.
+        comment: Title in the exact mandated format; single land category needs no
+          legend (N/A).
     data_quality:
       score: 13
       max: 15
@@ -149,92 +183,95 @@ review:
         name: Feature Coverage
         score: 4
         max: 6
-        passed: true
-        comment: Shows land/ocean plus graticule and two contrasting projections,
-          but no per-country distinction or Tissot indicatrices.
+        passed: false
+        comment: Land/sea, graticule and two contrasting projections shown, but coastlines
+          are crude continent silhouettes with no islands (UK, Japan, Indonesia, Madagascar,
+          NZ) and no country level (defect line).
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Real, neutral geographic subject matter.
+        comment: Real, neutral geographic subject.
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Distortion proportions are factually accurate (e.g. Mercator's extreme
-          high-latitude area inflation).
+        comment: 'Checked: Mercator clipped at ±85° with y=ln(tan(π/4+φ/2)); Mollweide
+          via Newton iteration of 2θ+sin2θ=π sinφ, bounds ±2√2 × ±√2. Antarctica inflation
+          in Mercator and Mollweide ellipse shape are correct.'
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: Several helper functions (projection math, panel layout) are justified
-          by the task's inherent complexity, but it is more structured than a typical
-          flat script.
+        comment: 'Top to bottom: data, short projection helpers, series builders,
+          setOption. renderItem factory is the library''s callback; panelGraphics
+          is a small repeated frame+label step.'
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic, hardcoded coordinate data.
+        comment: Fully deterministic hard-coded coordinates.
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports beyond the provided echarts global.
+        comment: No imports; uses only the echarts global and harness tokens.
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: No fake UI or interactivity; complexity is appropriate for implementing
-          real projection math.
+        comment: Projection math has no ECharts call to replace it; complexity proportionate;
+          no fake UI.
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Follows the mount-node contract, animation disabled, no explicit
-          size/devicePixelRatio passed to echarts.init.
+        comment: Mount-node contract followed, animation:false, no explicit size/devicePixelRatio.
     library_mastery:
-      score: 2
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 1
+        score: 3
         max: 5
         passed: false
-        comment: No `series` is used at all; the map is drawn entirely with the low-level
-          `graphic.elements` API instead of ECharts' `custom` series or `geo` component,
-          bypassing the library's charting model.
+        comment: 'Default: custom series with renderItem/api.coord and polyline lines
+          series on hidden cartesian grids, rather than ECharts'' geo component with
+          its projection option.'
       - id: LM-02
         name: Distinctive Features
-        score: 1
+        score: 2
         max: 5
         passed: false
-        comment: Uses only generic vector-drawing primitives (polygon/polyline/text)
-          that any canvas-capable library could replicate; no ECharts-specific series
-          feature is leveraged.
-  verdict: REJECTED
+        comment: custom-series renderItem with api.coord/api.style and lines series
+          in polyline mode on cartesian2d grids, beyond the library prompt's baseline.
+  verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-567e6a01f7
+  rendered_at: '2026-12-20T02:38:28Z'
 impl_tags:
   dependencies: []
   techniques:
-  - map-projection
-  - graticule
+  - subplots
   - layer-composition
+  - hover-tooltips
+  - html-export
   - annotations
   patterns:
   - data-generation
-  - iteration-over-groups
   dataprep: []
   styling:
   - minimal-chrome
-  - grid-styling
+  - edge-highlighting
