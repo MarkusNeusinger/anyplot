@@ -123,11 +123,11 @@ function parallel(lat) {
 }
 
 // --- Panel layout (CSS px, within the ANYPLOT_SIZE mount) -------------------
-const MARGIN_X = 45;
-const GAP_X = 55;
+const MARGIN_X = 40;
+const GAP_X = 50;
 // Mollweide panel is 2x as wide as the square Mercator panel — 3 width units total.
 const PANEL_H = Math.floor((SIZE.width - 2 * MARGIN_X - GAP_X) / 3);
-const PANEL_Y = 130;
+const PANEL_Y = Math.round((SIZE.height - PANEL_H) / 2) + 25;
 const MERC_RECT = { x: MARGIN_X, y: PANEL_Y, w: PANEL_H, h: PANEL_H };
 const MOLL_RECT = { x: MARGIN_X + PANEL_H + GAP_X, y: PANEL_Y, w: 2 * PANEL_H, h: PANEL_H };
 const CAPTION_Y = PANEL_Y + PANEL_H + 40;
@@ -178,9 +178,7 @@ function panelGraphics(rect, label) {
     },
     {
       type: "text",
-      left: rect.x + rect.w / 2,
-      top: rect.y - 34,
-      style: { text: label, fill: t.ink, font: "600 16px sans-serif", textAlign: "center" },
+      style: { text: label, x: rect.x + rect.w / 2, y: rect.y - 40, fill: t.ink, font: "600 20px sans-serif", textAlign: "center" },
     },
   ];
 }
@@ -190,12 +188,12 @@ const graphicElements = [
   ...panelGraphics(MOLL_RECT, "Mollweide — equal-area (area-true, shape-distorted)"),
   {
     type: "text",
-    left: SIZE.width / 2,
-    top: CAPTION_Y,
     style: {
+      x: SIZE.width / 2,
+      y: CAPTION_Y,
       text: "Continent-level silhouettes with illustrative internal borders — not authoritative country boundaries",
       fill: t.inkSoft,
-      font: "13px sans-serif",
+      font: "17px sans-serif",
       textAlign: "center",
       opacity: 0.85,
     },
