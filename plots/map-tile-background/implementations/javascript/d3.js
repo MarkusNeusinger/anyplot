@@ -6,29 +6,38 @@
 const t = window.ANYPLOT_TOKENS;
 const { width, height } = window.ANYPLOT_SIZE;
 
-// --- Data: Barcelona Bicing bike-share stations, daily rides ---------------
-// The runtime is offline (no fetch/CDN), so the "tile background" below is a
-// deterministic, procedurally generated street-grid basemap rather than a
-// fetched OSM/CartoDB raster — see the block-hash generator further down.
-// Pan/zoom (d3.zoom on the map group) and the provider switcher below are
-// genuine interactions in the exported HTML, not decorative placeholders.
-const stations = [
-  { label: "Plaça Catalunya", lat: 41.387, lon: 2.1701, rides: 1450 },
-  { label: "Passeig de Gràcia", lat: 41.3917, lon: 2.1649, rides: 1280 },
-  { label: "Rambla Catalunya", lat: 41.39, lon: 2.162, rides: 990 },
-  { label: "Sagrada Família", lat: 41.4036, lon: 2.1744, rides: 980 },
-  { label: "Barceloneta Beach", lat: 41.3784, lon: 2.1925, rides: 1120 },
-  { label: "Gòtic · Pl. Sant Jaume", lat: 41.3825, lon: 2.1769, rides: 860 },
-  { label: "Park Güell", lat: 41.4145, lon: 2.1527, rides: 640 },
-  { label: "El Born", lat: 41.385, lon: 2.1815, rides: 790 },
-  { label: "Montjuïc · Fundació Miró", lat: 41.369, lon: 2.159, rides: 420 },
-  { label: "Poble Sec", lat: 41.3735, lon: 2.162, rides: 560 },
-  { label: "Vila de Gràcia", lat: 41.402, lon: 2.156, rides: 710 },
-  { label: "Diagonal Mar", lat: 41.409, lon: 2.214, rides: 480 },
-  { label: "Port Vell", lat: 41.3755, lon: 2.183, rides: 870 },
-  { label: "Sant Antoni Market", lat: 41.3757, lon: 2.1636, rides: 730 },
+// Columns: set these to your data's column names
+const STATION = "Station"; // role: label
+const LAT = "Latitude (°N)"; // role: lat
+const LON = "Longitude (°E)"; // role: lon
+const RIDES = "Daily rides"; // role: value
+const LABEL_DX = "Label offset x (px)"; // role: extra
+const LABEL_DY = "Label offset y (px)"; // role: extra
+
+// Data: replace this block with your own records, one object per row.
+// Barcelona Bicing bike-share stations. The runtime is offline (no fetch/CDN),
+// so the tile background below is a deterministic, procedurally generated
+// street-grid basemap rather than a fetched OSM/CartoDB raster. The label
+// offsets spread the stations of the dense city centre apart; a row without
+// them gets a radial label placement.
+const data = [
+  { [STATION]: "Plaça Catalunya", [LAT]: 41.387, [LON]: 2.1701, [RIDES]: 1450, [LABEL_DX]: 0, [LABEL_DY]: -50 },
+  { [STATION]: "Passeig de Gràcia", [LAT]: 41.3917, [LON]: 2.1649, [RIDES]: 1280, [LABEL_DX]: 62, [LABEL_DY]: -20 },
+  { [STATION]: "Rambla Catalunya", [LAT]: 41.39, [LON]: 2.162, [RIDES]: 990, [LABEL_DX]: -62, [LABEL_DY]: 10 },
+  { [STATION]: "Sagrada Família", [LAT]: 41.4036, [LON]: 2.1744, [RIDES]: 980, [LABEL_DX]: null, [LABEL_DY]: null },
+  { [STATION]: "Barceloneta Beach", [LAT]: 41.3784, [LON]: 2.1925, [RIDES]: 1120, [LABEL_DX]: null, [LABEL_DY]: null },
+  { [STATION]: "Gòtic · Pl. Sant Jaume", [LAT]: 41.3825, [LON]: 2.1769, [RIDES]: 860, [LABEL_DX]: -62, [LABEL_DY]: 26 },
+  { [STATION]: "Park Güell", [LAT]: 41.4145, [LON]: 2.1527, [RIDES]: 640, [LABEL_DX]: null, [LABEL_DY]: null },
+  { [STATION]: "El Born", [LAT]: 41.385, [LON]: 2.1815, [RIDES]: 790, [LABEL_DX]: 55, [LABEL_DY]: -36 },
+  { [STATION]: "Montjuïc · Fundació Miró", [LAT]: 41.369, [LON]: 2.159, [RIDES]: 420, [LABEL_DX]: null, [LABEL_DY]: null },
+  { [STATION]: "Poble Sec", [LAT]: 41.3735, [LON]: 2.162, [RIDES]: 560, [LABEL_DX]: 58, [LABEL_DY]: 26 },
+  { [STATION]: "Vila de Gràcia", [LAT]: 41.402, [LON]: 2.156, [RIDES]: 710, [LABEL_DX]: null, [LABEL_DY]: null },
+  { [STATION]: "Diagonal Mar", [LAT]: 41.409, [LON]: 2.214, [RIDES]: 480, [LABEL_DX]: null, [LABEL_DY]: null },
+  { [STATION]: "Port Vell", [LAT]: 41.3755, [LON]: 2.183, [RIDES]: 870, [LABEL_DX]: null, [LABEL_DY]: null },
+  { [STATION]: "Sant Antoni Market", [LAT]: 41.3757, [LON]: 2.1636, [RIDES]: 730, [LABEL_DX]: -62, [LABEL_DY]: -7 },
 ];
 
+// Plot: reads only data and the constants above
 // --- Layout ------------------------------------------------------------
 const margin = { top: 96, right: 40, bottom: 40, left: 40 };
 const mapX0 = margin.left;
@@ -41,8 +50,8 @@ const mapH = mapY1 - mapY0;
 // --- Fit-bounds projection (equirectangular, latitude-corrected) -----------
 // Auto-fits the initial view to the padded data extent, the way a real tile
 // map's fitBounds() call would before picking a zoom level.
-const lats = stations.map((d) => d.lat);
-const lons = stations.map((d) => d.lon);
+const lats = data.map((d) => d[LAT]);
+const lons = data.map((d) => d[LON]);
 let latMin = d3.min(lats);
 let latMax = d3.max(lats);
 let lonMin = d3.min(lons);
@@ -193,53 +202,44 @@ zoomLayer
   .attr("stroke-width", 1);
 
 // --- Station markers: color-encode daily rides via imprint_seq -------------
-const rideExtent = d3.extent(stations, (d) => d.rides);
-const colorScale = d3.scaleSequential(d3.interpolateRgbBasis(t.seq)).domain(rideExtent);
+const rideExtent = d3.extent(data, (d) => d[RIDES]);
+const colorScale = d3
+  .scaleLinear()
+  .domain(t.seqMarks.map(([p]) => rideExtent[0] + p * (rideExtent[1] - rideExtent[0])))
+  .range(t.seqMarks.map(([, c]) => c))
+  .clamp(true);
 const markerR = 14;
 
 zoomLayer
   .selectAll("circle.station")
-  .data(stations)
+  .data(data)
   .join("circle")
   .attr("class", "station")
-  .attr("cx", (d) => projX(d.lon))
-  .attr("cy", (d) => projY(d.lat))
+  .attr("cx", (d) => projX(d[LON]))
+  .attr("cy", (d) => projY(d[LAT]))
   .attr("r", markerR)
-  .attr("fill", (d) => colorScale(d.rides))
+  .attr("fill", (d) => colorScale(d[RIDES]))
   .attr("stroke", t.ink)
   .attr("stroke-width", 2)
   .attr("fill-opacity", 0.92);
 
 // --- Station labels: radial placement + measured halo for legibility -------
-// The five stations in the dense central cluster (Plaça Catalunya, Passeig de
-// Gràcia, Rambla Catalunya, El Born, Gòtic) sit under 300m apart (real
-// Barcelona geography) and get explicit directional offsets, chosen to spread
-// them apart rather than relying on the generic radial push; two more crowded
-// stations (Sant Antoni Market, Poble Sec) get the same treatment.
-const manualOffsets = {
-  "Plaça Catalunya": [0, -50],
-  "Passeig de Gràcia": [62, -20],
-  "Rambla Catalunya": [-62, 10],
-  "El Born": [55, -36],
-  "Gòtic · Pl. Sant Jaume": [-62, 26],
-  "Sant Antoni Market": [-62, -7],
-  "Poble Sec": [58, 26],
-};
-
+// Stations with explicit offsets in the data (the dense city centre) use them;
+// every other station is pushed radially away from the map centre.
 const centerX = mapX0 + mapW / 2;
 const centerY = mapY0 + mapH / 2;
 const labelG = zoomLayer.append("g");
 
-for (const d of stations) {
-  const px = projX(d.lon);
-  const py = projY(d.lat);
+for (const d of data) {
+  const px = projX(d[LON]);
+  const py = projY(d[LAT]);
   let lx;
   let ly;
   let anchor;
-  if (manualOffsets[d.label]) {
-    const [ox, oy] = manualOffsets[d.label];
+  if (d[LABEL_DX] != null && d[LABEL_DY] != null) {
+    const ox = d[LABEL_DX];
     lx = px + ox;
-    ly = py + oy;
+    ly = py + d[LABEL_DY];
     anchor = ox >= 0 ? "start" : "end";
   } else {
     const dx = px - centerX;
@@ -260,7 +260,7 @@ for (const d of stations) {
     .style("font-size", "13px")
     .style("font-weight", "500")
     .attr("fill", t.ink)
-    .text(d.label);
+    .text(d[STATION]);
 
   const bbox = text.node().getBBox();
   grp
@@ -339,7 +339,7 @@ svg
   .style("font-size", "13px")
   .style("font-weight", "600")
   .attr("fill", t.ink)
-  .text("Daily Rides");
+  .text(RIDES);
 
 svg
   .append("defs")
@@ -350,10 +350,10 @@ svg
   .attr("x2", "0%")
   .attr("y2", "0%")
   .selectAll("stop")
-  .data([0, 1])
+  .data(t.seqMarks)
   .join("stop")
-  .attr("offset", (d) => `${d * 100}%`)
-  .attr("stop-color", (d) => t.seq[d]);
+  .attr("offset", (d) => `${d[0] * 100}%`)
+  .attr("stop-color", (d) => d[1]);
 
 svg
   .append("rect")
@@ -466,4 +466,4 @@ svg
   .attr("text-anchor", "middle")
   .attr("fill", t.inkSoft)
   .style("font-size", "15px")
-  .text("Bike-share stations sized on a tile-style basemap, colored by daily rides");
+  .text("Bike-share stations on a tile-style basemap, colored by " + RIDES.toLowerCase());
