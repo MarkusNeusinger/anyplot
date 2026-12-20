@@ -1,7 +1,7 @@
 // anyplot.ai
 // map-projections: World Map with Different Projections
-// Library: d3 7.9.0 | JavaScript 22.23.2
-// Quality: 88/100 | Created: 2026-08-26
+// Library: d3 7.9.2 | JavaScript 22.24.0
+// Quality: 85/100 | Updated: 2026-12-20
 
 const t = window.ANYPLOT_TOKENS;
 const { width, height } = window.ANYPLOT_SIZE;
@@ -136,7 +136,7 @@ const panels = [
 ];
 
 const marginTop = 96;
-const captionH = 62;
+const captionH = 70;
 const bottomPad = 18;
 const outerX = 46;
 const gap = 36;
@@ -198,12 +198,12 @@ panels.forEach((p, i) => {
   // Panel caption
   const cx = (x0 + x1) / 2;
   g.append("text")
-    .attr("x", cx).attr("y", panelAreaBottom + 26).attr("text-anchor", "middle")
-    .attr("fill", t.ink).style("font-size", "17px").style("font-weight", "700")
+    .attr("x", cx).attr("y", panelAreaBottom + 28).attr("text-anchor", "middle")
+    .attr("fill", t.ink).style("font-size", "20px").style("font-weight", "700")
     .text(p.name);
   g.append("text")
-    .attr("x", cx).attr("y", panelAreaBottom + 46).attr("text-anchor", "middle")
-    .attr("fill", t.inkSoft).style("font-size", "12px").style("font-style", "italic")
+    .attr("x", cx).attr("y", panelAreaBottom + 52).attr("text-anchor", "middle")
+    .attr("fill", t.inkSoft).style("font-size", "15px").style("font-style", "italic")
     .text(p.note);
 });
 
@@ -218,5 +218,5 @@ svg.append("text")
 
 svg.append("text")
   .attr("x", width / 2).attr("y", 66).attr("text-anchor", "middle")
-  .attr("fill", t.inkSoft).style("font-size", "14px")
+  .attr("fill", t.inkSoft).style("font-size", "16px")
   .text("Same-angular-radius circles (Tissot indicatrices) reveal how each projection distorts shape and area");
