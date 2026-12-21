@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 line-3d-trajectory: 3D Line Plot for Trajectory Visualization
 Library: plotnine 0.15.9 | Python 3.14.11
 Quality: 85/100 | Created: 2026-12-21
@@ -62,16 +62,20 @@ TIME = "Time (s)"  # role: color
 
 # Data: replace this block with your own table, for example df = pd.read_csv("trajectory.csv")
 sigma, rho, beta = 10.0, 28.0, 8.0 / 3.0
-t_eval = np.linspace(0, 20, 2000)
 solution = solve_ivp(
     lambda t, s: [sigma * (s[1] - s[0]), s[0] * (rho - s[2]) - s[1], s[0] * s[1] - beta * s[2]],
     (0, 20),
     [1.0, 1.0, 1.0],
-    t_eval=t_eval,
+    dense_output=True,
     rtol=1e-9,
     atol=1e-9,
 )
-df = pd.DataFrame({X_POS: solution.y[0], Y_POS: solution.y[1], Z_POS: solution.y[2], TIME: solution.t})
+# Sample 2000 points at equal arc length, so fast outer loops get as many points as slow inner spirals
+fine_t = np.linspace(0, 20, 40000)
+arc = np.concatenate([[0.0], np.cumsum(np.linalg.norm(np.diff(solution.sol(fine_t), axis=1), axis=0))])
+t_eval = np.interp(np.linspace(0, arc[-1], 2000), arc, fine_t)
+states = solution.sol(t_eval)
+df = pd.DataFrame({X_POS: states[0], Y_POS: states[1], Z_POS: states[2], TIME: t_eval})
 
 # Plot: reads only df and the constants above
 axes_cols = [X_POS, Y_POS, Z_POS]
