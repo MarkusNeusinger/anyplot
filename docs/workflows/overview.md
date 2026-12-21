@@ -695,7 +695,7 @@ A review that Claude stopped, at a spend or usage limit or on refused credential
 
 `impl-repair.yml` has the same one-retry rule for a repair run that crashes, recorded by a `<!-- repair-retry:{spec}:{library}:attempt-{n} -->` marker. It sums the marker count over all comment pages and treats a count it can't read as a spent retry. The watchdog's crashed-repair case takes over from there.
 
-The generation retry of `impl-generate.yml` and the post-score review retry run on the ref of the run that failed: a run dispatched from a feature branch retries on that branch, and a production run retries on `main`. The no-score review retry still goes through `repository_dispatch`, which always runs on `main`.
+The generation retry of `impl-generate.yml` and the post-score review retry run on the ref of the run that failed: a run dispatched from a feature branch retries on that branch, and a production run retries on `main`. Use such a branch run to smoke-test prompt changes only: on 2026-09-28, `claude-code-action` refused to start on a branch whose copy of the calling workflow file differed from the default branch's. The no-score review retry still goes through `repository_dispatch`, which always runs on `main`.
 
 ---
 
