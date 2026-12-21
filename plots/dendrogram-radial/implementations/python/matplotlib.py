@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 dendrogram-radial: Radial Dendrogram
 Library: matplotlib 3.11.2 | Python 3.14.10
 Quality: 84/100 | Updated: 2026-12-03
@@ -24,11 +24,12 @@ INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
 # Columns: set these to your table's column names
-SPECIES = "Species"  # role: labels
-FAMILY = "Family"  # role: clusters
+LABELS = "labels"  # role: labels
+CLUSTERS = "clusters"  # role: clusters
+FEATURE = "feature_"  # role: feature_
 
 # Data: replace this block with your own table, for example df = pd.read_csv("species_traits.csv")
-# Morphological trait measurements for 50 plant species across 5 families
+# One row per leaf: morphological trait measurements for 50 plant species across 5 families
 np.random.seed(42)
 families = ["Asteraceae", "Rosaceae", "Fabaceae", "Poaceae", "Lamiaceae"]
 prefixes = ["As", "Ro", "Fa", "Po", "La"]
@@ -38,20 +39,28 @@ family_centers = np.random.randn(len(families), n_traits) * 2.5
 measurements = np.vstack(
     [family_centers[f] + np.random.randn(species_per_family, n_traits) * 0.5 for f in range(len(families))]
 )
-df = pd.DataFrame(measurements, columns=[f"Trait {i + 1}" for i in range(n_traits)])
-df.insert(0, FAMILY, np.repeat(families, species_per_family))
-df.insert(0, SPECIES, [f"{prefixes[i // species_per_family]}{i % species_per_family + 1:02d}" for i in range(len(df))])
+df = pd.DataFrame(measurements, columns=[f"{FEATURE}{i + 1}" for i in range(n_traits)])
+df.insert(0, CLUSTERS, np.repeat(families, species_per_family))
+df.insert(0, LABELS, [f"{prefixes[i // species_per_family]}{i % species_per_family + 1:02d}" for i in range(len(df))])
 
 # Plot: reads only df and the constants above
+# Every numeric column is a feature (feature_1 ... feature_n)
+feature_cols = df.select_dtypes("number").columns.tolist()
+# A leaf with a missing measurement is left out, never filled with zero
+df = df.dropna(subset=feature_cols).reset_index(drop=True)
 n_leaves = len(df)
-k_clusters = df[FAMILY].nunique()
+k_clusters = df[CLUSTERS].nunique()
+
+# Standardize each feature (z-scores) so no single unit dominates the distances
+features = df[feature_cols].to_numpy(dtype=float)
+features = (features - features.mean(axis=0)) / features.std(axis=0)
 
 # Hierarchical clustering (Ward linkage) on the trait measurements
-Z = linkage(df.select_dtypes("number").to_numpy(), method="ward")
+Z = linkage(features, method="ward")
 cluster_labels = fcluster(Z, k_clusters, criterion="maxclust")
 
 # A cluster takes the name of the family most of its leaves belong to
-cluster_names = {c: df.loc[cluster_labels == c, FAMILY].mode().iloc[0] for c in range(1, k_clusters + 1)}
+cluster_names = {c: df.loc[cluster_labels == c, CLUSTERS].mode().iloc[0] for c in range(1, k_clusters + 1)}
 
 # Subtree cluster membership for branch coloring (-1 = merge across clusters)
 node_cluster = {i: cluster_labels[i] for i in range(n_leaves)}
@@ -101,7 +110,7 @@ for j, th in enumerate(leaf_theta):
     ax.text(
         label_r * np.cos(th),
         label_r * np.sin(th),
-        df[SPECIES].iloc[leaves[j]],
+        df[LABELS].iloc[leaves[j]],
         fontsize=8,
         color=INK_SOFT,
         rotation=np.degrees(th) - (0 if on_right else 180),
@@ -135,7 +144,7 @@ legend_elements = [
 ]
 leg = fig.legend(
     handles=legend_elements,
-    title=FAMILY,
+    title=CLUSTERS.capitalize(),
     loc="lower center",
     bbox_to_anchor=(0.5, 0.005),
     ncol=k_clusters,
