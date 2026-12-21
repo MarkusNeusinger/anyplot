@@ -1,7 +1,7 @@
 """ anyplot.ai
 dendrogram-radial: Radial Dendrogram
-Library: altair 6.3.0 | Python 3.14.10
-Quality: 79/100 | Updated: 2026-11-21
+Library: altair 6.3.0 | Python 3.14.11
+Quality: 84/100 | Updated: 2026-12-21
 """
 
 import importlib
@@ -33,7 +33,19 @@ IMPRINT = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#9
 
 TITLE = "dendrogram-radial · python · altair · anyplot.ai"
 
-# Column names (every other column of df is one numeric expression feature)
+# Column names
+FEATURES = [
+    "Condition 1",
+    "Condition 2",
+    "Condition 3",
+    "Condition 4",
+    "Condition 5",
+    "Condition 6",
+    "Condition 7",
+    "Condition 8",
+    "Condition 9",
+    "Condition 10",
+]  # role: feature_
 GENE = "Gene"  # role: labels
 CLUSTER = "Cluster"  # role: clusters
 
@@ -44,20 +56,34 @@ cluster_centers = np.random.randn(5, 10) * 2.5
 expression = np.zeros((30, 10))
 for idx, c in enumerate(cluster_ids):
     expression[idx] = cluster_centers[c] + np.random.randn(10) * 0.4
-df = pd.DataFrame(expression, columns=[f"Condition {j + 1}" for j in range(10)])
+df = pd.DataFrame(expression, columns=FEATURES)
 df.insert(0, CLUSTER, cluster_ids + 1)
-df.insert(0, GENE, [f"G{idx + 1:02d}" for idx in range(30)])
+df.insert(
+    0,
+    GENE,
+    [
+        # cell cycle, apoptosis, immune response, metabolism, stress response
+        *["CDK1", "CCNB1", "PLK1", "AURKB", "MCM2", "PCNA"],
+        *["TP53", "BAX", "CASP3", "BCL2", "FAS", "CYCS"],
+        *["IL6", "TNF", "CXCL8", "STAT1", "IFNG", "NFKB1"],
+        *["PKM", "LDHA", "HK2", "GAPDH", "ENO1", "PGK1"],
+        *["HSPA1A", "HSP90AA1", "DNAJB1", "ATF4", "HMOX1", "SOD2"],
+    ],
+)
 
 # Plot: reads only df and the constants above
 # Derived frame columns
 PX, PY, GRP, CLR, LBL, CLS, LX, LY, ROT, RIGHT = "x", "y", "g", "clr", "label", "cluster", "lx", "ly", "angle", "right"
 
+# A leaf with a missing measurement is left out before the linkage, never filled
+feature_cols = [c for c in df.columns if c not in (GENE, CLUSTER)]
+df = df.dropna(subset=feature_cols).reset_index(drop=True)
 genes = df[GENE].tolist()
 cluster_keys = sorted(df[CLUSTER].unique())
 cluster_names = [f"Cluster {k}" for k in cluster_keys]
 leaf_cluster = [cluster_keys.index(c) for c in df[CLUSTER]]
 cluster_colors = [IMPRINT[k % len(IMPRINT)] for k in range(len(cluster_names))]
-features = df.drop(columns=[GENE, CLUSTER]).apply(pd.to_numeric).to_numpy()
+features = df[feature_cols].apply(pd.to_numeric).to_numpy()
 Z = linkage(features, method="ward")
 
 n_leaves = len(df)
@@ -163,18 +189,19 @@ dots_layer = (
 )
 
 
-def label_layer(on_right):
-    return (
-        alt.Chart(leaves[leaves[RIGHT] == on_right])
-        .mark_text(fontSize=9, align="left" if on_right else "right", baseline="middle")
-        .encode(
-            x=lx_enc,
-            y=ly_enc,
-            text=alt.Text(LBL, type="nominal"),
-            angle=alt.Angle(ROT, type="quantitative", scale=None),
-            color=alt.value(INK_SOFT),
-        )
-    )
+label_enc = {
+    "x": lx_enc,
+    "y": ly_enc,
+    "text": alt.Text(LBL, type="nominal"),
+    "angle": alt.Angle(ROT, type="quantitative", scale=None),
+    "color": alt.value(INK_SOFT),
+}
+labels_right = (
+    alt.Chart(leaves[leaves[RIGHT]]).mark_text(fontSize=10, align="left", baseline="middle").encode(**label_enc)
+)
+labels_left = (
+    alt.Chart(leaves[~leaves[RIGHT]]).mark_text(fontSize=10, align="right", baseline="middle").encode(**label_enc)
+)
 
 
 legend_dots_layer = alt.Chart(legend_data).mark_circle(size=90).encode(x=x_enc, y=y_enc, color=color_enc)
@@ -186,8 +213,15 @@ legend_text_layer = (
 )
 
 chart = (
-    alt.layer(lines_layer, dots_layer, label_layer(True), label_layer(False), legend_dots_layer, legend_text_layer)
-    .properties(width=560, height=560, title=alt.Title(TITLE, fontSize=16), background=PAGE_BG)
+    alt.layer(lines_layer, dots_layer, labels_right, labels_left, legend_dots_layer, legend_text_layer)
+    .properties(
+        width=600,
+        height=600,
+        autosize=alt.AutoSizeParams(type="fit", contains="padding"),
+        padding=10,
+        title=alt.Title(TITLE, fontSize=16),
+        background=PAGE_BG,
+    )
     .configure_view(fill=PAGE_BG, strokeWidth=0)
     .configure_title(color=INK)
 )
