@@ -1,7 +1,7 @@
 """ anyplot.ai
 dendrogram-radial: Radial Dendrogram
-Library: bokeh 3.10.2 | Python 3.14.10
-Quality: 82/100 | Updated: 2026-11-21
+Library: bokeh 3.10.2 | Python 3.14.11
+Quality: 87/100 | Updated: 2026-12-21
 """
 
 import math
@@ -37,6 +37,7 @@ IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABC
 # Columns: set these to your table's column names
 GENE = "Gene"  # role: labels
 CLUSTER = "Cluster"  # role: clusters
+FEATURES = ["feature_1", "feature_2", "feature_3", "feature_4", "feature_5", "feature_6"]  # role: feature_
 
 # Data: replace this block with your own table, for example df = pd.read_csv("genes.csv")
 # Gene expression of 40 genes in 4 co-expressed groups under 6 conditions
@@ -50,13 +51,24 @@ centers = np.array(
     ]
 )
 expression = np.vstack([c + rng.normal(0, 0.3, (10, 6)) for c in centers])
-df = pd.DataFrame(expression, columns=[f"Condition {i + 1}" for i in range(6)])
-df[GENE] = [f"Gene-{i:02d}" for i in range(len(df))]
+gene_symbols = [
+    *["CDK1", "CCNB1", "CCNA2", "PLK1", "AURKB", "BUB1", "MKI67", "TOP2A", "CDC20", "E2F1"],  # cell cycle
+    *["IL6", "TNF", "CXCL8", "IL1B", "CCL2", "NFKB1", "STAT1", "IRF1", "CD69", "IFNG"],  # inflammation
+    *["HK2", "PFKP", "LDHA", "PKM", "GAPDH", "ENO1", "SLC2A1", "PGK1", "ALDOA", "TPI1"],  # glycolysis
+    *["TP53", "BAX", "CASP3", "CASP9", "BCL2", "CDKN1A", "GADD45A", "MDM2", "FAS", "BBC3"],  # apoptosis
+]
+df = pd.DataFrame(expression, columns=FEATURES)
+df[GENE] = gene_symbols
 df[CLUSTER] = [f"Cluster {c + 1}" for c in np.repeat(np.arange(len(centers)), 10)]
 
 # Plot: reads only df and the constants above
+# A leaf with a missing measurement is left out before the linkage; the features share one unit,
+# and z-scoring each column keeps any future mixed-unit table from being dominated by one feature
+df = df.dropna().reset_index(drop=True)
+features = df.drop(columns=[GENE, CLUSTER])
+features = (features - features.mean()) / features.std(ddof=0).replace(0, 1)
 n_leaves = len(df)
-Z = linkage(df.drop(columns=[GENE, CLUSTER]).to_numpy(), method="ward")
+Z = linkage(features.to_numpy(), method="ward")
 order = leaves_list(Z)
 cluster_names = list(df[CLUSTER].unique())
 leaf_cluster = df[CLUSTER].map({name: i for i, name in enumerate(cluster_names)}).to_numpy()
@@ -75,10 +87,6 @@ for k, (a, b, dist, _) in enumerate(Z):
     members[node] = members[a] | members[b]
 
 
-def branch_color(node):
-    return IMPRINT_PALETTE[next(iter(members[node]))] if len(members[node]) == 1 else INK_SOFT
-
-
 seg_xs, seg_ys, seg_colors = [], [], []
 for k, (a, b, _, _) in enumerate(Z):
     node = n_leaves + k
@@ -86,11 +94,11 @@ for k, (a, b, _, _) in enumerate(Z):
     for child in (a, b):
         seg_xs.append([radius[node] * math.cos(angle[child]), radius[child] * math.cos(angle[child])])
         seg_ys.append([radius[node] * math.sin(angle[child]), radius[child] * math.sin(angle[child])])
-        seg_colors.append(branch_color(child))
+        seg_colors.append(IMPRINT_PALETTE[next(iter(members[child]))] if len(members[child]) == 1 else INK_SOFT)
     arc = np.linspace(angle[a], angle[b], max(3, int(abs(angle[b] - angle[a]) / (2 * math.pi) * 90)))
     seg_xs.append(list(radius[node] * np.cos(arc)))
     seg_ys.append(list(radius[node] * np.sin(arc)))
-    seg_colors.append(branch_color(node))
+    seg_colors.append(IMPRINT_PALETTE[next(iter(members[node]))] if len(members[node]) == 1 else INK_SOFT)
 
 # Leaf labels rotated along their branches; left-half labels flip so text never reads upside down
 tips = pd.DataFrame(
@@ -98,6 +106,7 @@ tips = pd.DataFrame(
         "theta": [leaf_angle[int(leaf)] for leaf in order],
         "text": df[GENE].to_numpy()[order],
         "color": [IMPRINT_PALETTE[leaf_cluster[leaf]] for leaf in order],
+        "cluster": df[CLUSTER].to_numpy()[order],
     }
 )
 tips["x"] = 1.07 * np.cos(tips["theta"])
@@ -134,7 +143,19 @@ p.yaxis.visible = False
 for xs, ys, color in zip(seg_xs, seg_ys, seg_colors, strict=False):
     p.line(xs, ys, line_color=color, line_width=4, line_alpha=0.9)
 
-p.scatter(x="dot_x", y="dot_y", size=16, color="color", line_color=None, source=ColumnDataSource(tips))
+legend_items = []
+for name in cluster_names:
+    dots = p.scatter(
+        x="dot_x",
+        y="dot_y",
+        size=16,
+        color="color",
+        line_color=None,
+        source=ColumnDataSource(tips[tips["cluster"] == name]),
+    )
+    # Legend key: a larger marker at the cluster's first leaf, drawn beyond the visible range
+    key = p.scatter(x=[10], y=[10], size=40, color=IMPRINT_PALETTE[cluster_names.index(name)], line_color=None)
+    legend_items.append(LegendItem(label=name, renderers=[key]))
 
 for side, align in ((~on_left, "left"), (on_left, "right")):
     p.add_layout(
@@ -151,10 +172,6 @@ for side, align in ((~on_left, "left"), (on_left, "right")):
         )
     )
 
-legend_items = []
-for i, name in enumerate(cluster_names):
-    r = p.scatter([], [], size=26, color=IMPRINT_PALETTE[i], line_color=None)
-    legend_items.append(LegendItem(label=name, renderers=[r]))
 p.add_layout(
     Legend(
         items=legend_items,
@@ -166,8 +183,8 @@ p.add_layout(
         border_line_color=INK_SOFT,
         label_text_color=INK_SOFT,
         label_text_font_size="24pt",
-        glyph_width=30,
-        glyph_height=30,
+        glyph_width=40,
+        glyph_height=40,
     )
 )
 
@@ -195,6 +212,9 @@ driver.set_window_size(W, H)
 driver.get(f"file://{Path(f'plot-{THEME}.html').resolve()}")
 driver.execute_cdp_cmd(
     "Emulation.setDeviceMetricsOverride", {"width": W, "height": H, "deviceScaleFactor": 1, "mobile": False}
+)
+driver.execute_script(
+    "document.documentElement.style.background = arguments[0]; document.body.style.background = arguments[0];", PAGE_BG
 )
 time.sleep(3)
 driver.save_screenshot(f"plot-{THEME}.png")
