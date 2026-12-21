@@ -1,7 +1,7 @@
 """ anyplot.ai
 dendrogram-radial: Radial Dendrogram
-Library: plotly 7.1.0 | Python 3.14.10
-Quality: 83/100 | Updated: 2026-11-21
+Library: plotly 7.1.0 | Python 3.14.11
+Quality: 87/100 | Updated: 2026-12-21
 """
 
 import os
@@ -27,10 +27,10 @@ IMPRINT = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#9
 # Column constants
 LABEL = "Sample"  # role: labels
 CLUSTER = "Species"  # role: clusters
-SEPAL_LENGTH = "Sepal length (cm)"  # role: extra
-SEPAL_WIDTH = "Sepal width (cm)"  # role: extra
-PETAL_LENGTH = "Petal length (cm)"  # role: extra
-PETAL_WIDTH = "Petal width (cm)"  # role: extra
+FEATURE_1 = "Sepal length (cm)"  # role: feature_
+FEATURE_2 = "Sepal width (cm)"  # role: feature_
+FEATURE_3 = "Petal length (cm)"  # role: feature_
+FEATURE_4 = "Petal width (cm)"  # role: feature_
 
 # Data: replace this block with your own table, for example df = pd.read_csv("samples.csv")
 np.random.seed(42)
@@ -42,12 +42,14 @@ for cls in range(3):
 picks = np.array(picks)
 
 species_names = ["Setosa", "Versicolor", "Virginica"]
-df = pd.DataFrame(iris.data[picks], columns=[SEPAL_LENGTH, SEPAL_WIDTH, PETAL_LENGTH, PETAL_WIDTH])
+df = pd.DataFrame(iris.data[picks], columns=[FEATURE_1, FEATURE_2, FEATURE_3, FEATURE_4])
 df[CLUSTER] = [species_names[c] for c in iris.target[picks]]
 rank = df.groupby(CLUSTER, sort=False).cumcount() + 1
 df[LABEL] = df[CLUSTER].str[:2] + "-" + rank.astype(str).str.zfill(2)
 
 # Plot
+# A leaf with a missing measurement is left out before the linkage
+df = df.dropna(subset=df.select_dtypes("number").columns).reset_index(drop=True)
 SPECIES = list(dict.fromkeys(df[CLUSTER]))
 y = np.array([SPECIES.index(sp) for sp in df[CLUSTER]])
 labels = df[LABEL].tolist()
@@ -89,11 +91,7 @@ for i, row in enumerate(Z):
     node_species[node_id] = node_species[left] | node_species[right]
 
 
-def branch_color(node_id):
-    sp = node_species[node_id]
-    if len(sp) == 1:
-        return IMPRINT[next(iter(sp))]
-    return INK_SOFT
+node_color = [IMPRINT[next(iter(sp))] if len(sp) == 1 else INK_SOFT for sp in node_species]
 
 
 # Build traces: one radial segment per child + one arc per merge
@@ -111,7 +109,7 @@ for i, row in enumerate(Z):
             x=[radii[left] * np.cos(la), node_r * np.cos(la)],
             y=[radii[left] * np.sin(la), node_r * np.sin(la)],
             mode="lines",
-            line={"color": branch_color(left), "width": 1.5},
+            line={"color": node_color[left], "width": 1.5},
             showlegend=False,
             hoverinfo="skip",
         )
@@ -124,7 +122,7 @@ for i, row in enumerate(Z):
             x=[radii[right] * np.cos(ra), node_r * np.cos(ra)],
             y=[radii[right] * np.sin(ra), node_r * np.sin(ra)],
             mode="lines",
-            line={"color": branch_color(right), "width": 1.5},
+            line={"color": node_color[right], "width": 1.5},
             showlegend=False,
             hoverinfo="skip",
         )
@@ -139,7 +137,7 @@ for i, row in enumerate(Z):
             x=node_r * np.cos(arc_t),
             y=node_r * np.sin(arc_t),
             mode="lines",
-            line={"color": branch_color(node_id), "width": 1.5},
+            line={"color": node_color[node_id], "width": 1.5},
             showlegend=False,
             hoverinfo="skip",
         )
@@ -152,7 +150,11 @@ traces.append(
         x=np.cos(leaf_rad),
         y=np.sin(leaf_rad),
         mode="markers",
-        marker={"color": [IMPRINT[y[i]] for i in range(n_leaves)], "size": 6, "line": {"color": PAGE_BG, "width": 1.5}},
+        marker={
+            "color": [IMPRINT[y[i]] for i in range(n_leaves)],
+            "size": 10,
+            "line": {"color": PAGE_BG, "width": 1.5},
+        },
         showlegend=False,
         hovertext=[f"{labels[i]} · {SPECIES[y[i]]}" for i in range(n_leaves)],
         hoverinfo="text",
@@ -189,7 +191,7 @@ for leaf in range(n_leaves):
             "x": lx,
             "y": ly,
             "text": labels[leaf],
-            "font": {"size": 8, "color": IMPRINT[y[leaf]]},
+            "font": {"size": 10, "color": IMPRINT[y[leaf]]},
             "showarrow": False,
             "xanchor": xanchor,
             "yanchor": yanchor,
@@ -214,7 +216,7 @@ fig.update_layout(
         "bgcolor": ELEVATED_BG,
         "bordercolor": INK_SOFT,
         "borderwidth": 1,
-        "font": {"color": INK_SOFT, "size": 9},
+        "font": {"color": INK_SOFT, "size": 10},
     },
     xaxis={"visible": False, "scaleanchor": "y", "scaleratio": 1, "range": [-1.38, 1.38]},
     yaxis={"visible": False, "range": [-1.38, 1.38]},
