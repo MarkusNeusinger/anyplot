@@ -131,7 +131,7 @@ const sizeLegendPlugin = {
       ctx.stroke();
 
       ctx.fillStyle = t.ink;
-      ctx.font = "13px sans-serif";
+      ctx.font = "15px sans-serif";
       ctx.textAlign = "center";
       ctx.fillText(refLabels[i], cx, baseline + 18);
 
