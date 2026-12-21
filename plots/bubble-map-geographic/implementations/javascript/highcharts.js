@@ -103,17 +103,17 @@ const series = regions.map((region, i) => ({
 // has no map module, so the basemap is drawn with the renderer
 const CONTINENTS = [
   [[-170, 60], [-160, 58], [-145, 60], [-130, 55], [-125, 48], [-124, 40], [-117, 32], [-110, 31], [-105, 28], [-97, 26], [-90, 29], [-82, 24], [-80, 26], [-75, 35], [-67, 44], [-60, 46], [-65, 50], [-75, 50], [-80, 52], [-95, 52], [-110, 52], [-125, 55], [-135, 58], [-150, 58], [-170, 60]],
-  [[-105, 28], [-100, 20], [-95, 17], [-88, 15], [-82, 9], [-85, 12], [-90, 17], [-97, 22], [-105, 28]],
-  [[-81, 9], [-77, 4], [-70, -2], [-59, -3], [-50, -1], [-44, -3], [-35, -8], [-35, -15], [-40, -23], [-48, -26], [-53, -33], [-58, -38], [-68, -55], [-72, -50], [-75, -42], [-71, -30], [-70, -20], [-78, -6], [-81, 9]],
+  [[-117, 32], [-113, 28], [-110, 23], [-106, 21], [-102, 18], [-96, 15.8], [-92, 14.5], [-88, 13.3], [-85, 11], [-83, 8.5], [-80, 7.5], [-78, 9], [-80, 9.5], [-83, 10.5], [-84, 14], [-88, 15.8], [-87, 21], [-90, 21.5], [-91, 18.5], [-94, 18.3], [-97, 20], [-97, 26], [-105, 28], [-110, 31], [-117, 32]],
+  [[-81, 9], [-77, 4], [-70, -2], [-59, -3], [-50, -1], [-44, -3], [-35, -8], [-35, -15], [-40, -23], [-48, -26], [-53, -33], [-58, -38], [-68, -55], [-72, -50], [-75, -42], [-72, -34], [-71.5, -26], [-70.5, -18], [-76, -13.5], [-78, -9], [-81.5, -5], [-80, -1], [-78, 2], [-77, 8], [-81, 9]],
   [[-55, 60], [-45, 60], [-20, 70], [-20, 80], [-45, 83], [-65, 80], [-70, 72], [-55, 60]],
   [[-9, 43], [-5, 44], [2, 42], [3, 44], [7, 44], [10, 46], [13, 45], [13, 41], [16, 40], [20, 40], [24, 36], [27, 39], [29, 41], [35, 42], [41, 42], [45, 42], [41, 47], [35, 49], [30, 50], [24, 54], [19, 54], [14, 54], [9, 54], [5, 52], [3, 51], [1, 51], [-3, 50], [-6, 48], [-9, 43]],
   [[-6, 50], [-5, 54], [-4, 58], [-8, 58], [-6, 55], [-6, 50]],
   [[-24, 64], [-18, 66], [-14, 65], [-18, 63], [-24, 64]],
   [[-17, 15], [-16, 21], [-9, 32], [-1, 36], [10, 37], [20, 32], [30, 31], [33, 30], [36, 27], [43, 12], [51, 12], [51, 2], [42, -4], [40, -15], [35, -22], [32, -27], [27, -33], [20, -35], [14, -23], [12, -6], [9, 4], [2, 6], [-5, 5], [-11, 7], [-17, 15]],
-  [[27, 68], [45, 68], [60, 68], [75, 72], [95, 75], [120, 75], [140, 72], [160, 65], [170, 62], [165, 55], [150, 46], [140, 44], [135, 35], [128, 35], [122, 32], [110, 22], [104, 10], [100, 6], [96, 6], [92, 22], [88, 22], [80, 20], [76, 10], [70, 25], [60, 25], [50, 30], [43, 12], [36, 27], [33, 30], [30, 31], [27, 68]],
+  [[27, 68], [45, 68], [60, 68], [75, 72], [95, 75], [120, 75], [140, 72], [160, 65], [170, 62], [165, 55], [150, 46], [140, 44], [135, 35], [128, 35], [122, 32], [110, 22], [108, 15], [109, 11], [105, 8.6], [103.5, 5], [104.4, 1.1], [103, 1.1], [101, 3], [100, 6], [98.5, 9], [98.5, 15], [94, 17], [92, 22], [88, 22], [80, 20], [76, 10], [70, 25], [60, 25], [50, 30], [43, 12], [36, 27], [33, 30], [30, 31], [27, 68]],
   [[130, 32], [132, 34], [135, 35], [139, 36], [141, 40], [141, 45], [144, 44], [144, 38], [140, 36], [135, 35], [130, 32]],
-  [[95, 5], [106, -6], [103, -5], [98, 0], [95, 5]],
-  [[106, -6], [115, -8], [112, -7], [106, -6]],
+  [[95.3, 5.5], [98, 4], [103, -1], [106, -3], [106, -5.9], [104, -5.8], [101, -3], [98, 0.5], [95.3, 5.5]],
+  [[105.8, -5.9], [108, -6.2], [111, -6.5], [114.6, -7.6], [114, -8.8], [110, -8.3], [106, -7.8], [105.8, -5.9]],
   [[109, 1], [117, 7], [119, 1], [116, -4], [110, -3], [109, 1]],
   [[113, -22], [122, -18], [130, -12], [137, -16], [141, -13], [145, -16], [150, -23], [153, -28], [150, -38], [141, -38], [130, -32], [117, -35], [113, -25], [113, -22]],
   [[172, -34], [178, -38], [175, -41], [172, -34]],
@@ -161,48 +161,6 @@ const legendValues = [
   (Math.floor(maxSales / legendTop) * legendTop) / 10,
 ];
 
-function drawSizeLegend(chart) {
-  const boxX = chart.plotLeft + 20;
-  const boxW = 170;
-  const boxH = 200;
-  const boxY = chart.plotTop + chart.plotHeight - boxH - 16;
-
-  chart.renderer
-    .rect(boxX, boxY, boxW, boxH, 6)
-    .attr({ fill: t.elevatedBg, stroke: t.inkSoft, "stroke-width": 1, zIndex: 6, opacity: 0.94 })
-    .add();
-  chart.renderer
-    .text("Annual sales", boxX + boxW / 2, boxY + 22)
-    .attr({ align: "center", zIndex: 7 })
-    .css({ color: t.ink, fontSize: "14px", fontWeight: "600" })
-    .add();
-  chart.renderer
-    .text("(million USD)", boxX + boxW / 2, boxY + 40)
-    .attr({ align: "center", zIndex: 7 })
-    .css({ color: t.inkSoft, fontSize: "13px" })
-    .add();
-
-  let cursorY = boxY + 52;
-  legendValues.forEach((value) => {
-    const r = radiusFor(value);
-    chart.renderer
-      .circle(boxX + 20 + MAX_R, cursorY + r, r)
-      .attr({
-        fill: Highcharts.color(t.inkSoft).setOpacity(FILL_ALPHA).get(),
-        stroke: t.pageBg,
-        "stroke-width": 1.5,
-        zIndex: 7,
-      })
-      .add();
-    chart.renderer
-      .text(`$${value}M`, boxX + 20 + 2 * MAX_R + 14, cursorY + r + 5)
-      .attr({ zIndex: 7 })
-      .css({ color: t.inkSoft, fontSize: "14px" })
-      .add();
-    cursorY += 2 * r + 12;
-  });
-}
-
 Highcharts.chart("container", {
   palette: { colorScheme: t.theme },
   chart: {
@@ -213,7 +171,47 @@ Highcharts.chart("container", {
     events: {
       load: function () {
         drawContinents(this);
-        drawSizeLegend(this);
+
+        // Size legend box, bottom-left of the plot area
+        const boxX = this.plotLeft + 20;
+        const boxW = 170;
+        const boxH = 200;
+        const boxY = this.plotTop + this.plotHeight - boxH - 16;
+        this.renderer
+          .rect(boxX, boxY, boxW, boxH, 6)
+          .attr({ fill: t.elevatedBg, stroke: t.inkSoft, "stroke-width": 1, zIndex: 6, opacity: 0.94 })
+          .add();
+        this.renderer
+          .text("Annual sales", boxX + boxW / 2, boxY + 22)
+          .attr({ align: "center", zIndex: 7 })
+          .css({ color: t.ink, fontSize: "14px", fontWeight: "600" })
+          .add();
+        this.renderer
+          .text("(million USD)", boxX + boxW / 2, boxY + 40)
+          .attr({ align: "center", zIndex: 7 })
+          .css({ color: t.inkSoft, fontSize: "13px" })
+          .add();
+
+        // Reference bubbles share the data marks' radius scale, alpha and outline
+        let cursorY = boxY + 52;
+        for (const value of legendValues) {
+          const r = radiusFor(value);
+          this.renderer
+            .circle(boxX + 20 + MAX_R, cursorY + r, r)
+            .attr({
+              fill: Highcharts.color(t.inkSoft).setOpacity(FILL_ALPHA).get(),
+              stroke: t.pageBg,
+              "stroke-width": 1.5,
+              zIndex: 7,
+            })
+            .add();
+          this.renderer
+            .text(`$${value}M`, boxX + 20 + 2 * MAX_R + 14, cursorY + r + 5)
+            .attr({ zIndex: 7 })
+            .css({ color: t.inkSoft, fontSize: "14px" })
+            .add();
+          cursorY += 2 * r + 12;
+        }
       },
     },
   },
