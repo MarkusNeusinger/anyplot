@@ -2,56 +2,56 @@ library: bokeh
 language: python
 specification_id: dendrogram-radial
 created: '2026-05-14T09:09:16Z'
-updated: '2026-11-21T15:24:38Z'
+updated: '2026-12-21T21:44:41Z'
 generated_by: claude-sonnet
-workflow_run: 44918417272
+workflow_run: 50903505998
 issue: 5245
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 3.10.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/dendrogram-radial/python/bokeh/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/dendrogram-radial/python/bokeh/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/dendrogram-radial/python/bokeh/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/dendrogram-radial/python/bokeh/plot-dark.html
-quality_score: 82
+quality_score: 87
 review:
   strengths:
-  - Leaf labels rotated along their branches via a LabelSet angle column, flipped
-    on the left half so all 40 read upright and fan out without collisions
-  - Merge radii computed as 1 - d/max_d from the ward linkage, so radial distance
-    is the data and the long trunk vs tight rim junctions show real dissimilarity
-  - Branches entirely inside one cluster take that cluster's Imprint color while cross-cluster
-    merges stay neutral gray, so each cluster reads as one colored sector
-  - Theme tokens threaded through title, labels and legend; both renders readable
-  - 'Adaptable data block: tidy DataFrame with GENE / CLUSTER column constants feeding
-    the plot code'
+  - 'Merge radii computed as 1 - d/max_d from a scipy ward linkage on z-scored feature
+    columns, so radial distance is the data: long bare trunks toward the center and
+    tight junctions at the rim show real dissimilarity'
+  - Leaf labels drawn by two LabelSets with a per-row angle column, rotated along
+    their branches and flipped on the left half, so all 40 gene symbols read upright
+    and fan out without collisions
+  - Branches wholly inside one cluster take that cluster's Imprint color while cross-cluster
+    merges stay neutral INK_SOFT, so the four clusters read as four colored sectors
+    around a receding gray trunk
+  - The cluster legend now shows a filled Imprint dot per entry in both themes, so
+    every branch color has a key
+  - 'Flat adaptable data block: one row per gene with feature_1..feature_6, Gene and
+    Cluster columns, dropna before the linkage and per-column standardization, exactly
+    as the spec''s Data and Notes describe'
+  - Theme tokens threaded through title, labels and legend, and the page painted in
+    PAGE_BG before the screenshot, so the dark render has no stray edge line
   weaknesses:
-  - 'VQ-03, SC-04 (both): the legend lists Cluster 1-4 but draws no color swatch beside
-    any entry, so the colors are not explained → a visible 30 px swatch in each cluster''s
-    Imprint color. Likely cause: LegendItems point at p.scatter([], []) renderers
-    with no data; attach the legend to renderers that carry data (e.g. one leaf-dot
-    scatter per cluster with legend_label=).'
-  - 'DQ-02 (both): leaf names Gene-00 … Gene-39 read as placeholders → real-looking
-    gene symbols (e.g. MYC, CDK1, TP53-like names) per co-expression group. Likely
-    cause: df[GENE] = [f"Gene-{i:02d}" …].'
-  - 'CQ-01 (code): helper function branch_color() breaks the flat no-functions structure
-    → inline the color lookup in the segment loop. Likely cause: def branch_color(node).'
-  - 'Suggestion: the dark render shows a faint box around the plot frame; dropping
-    it would keep the chart frameless in both themes.'
+  - 'Suggestion: a HoverTool on the leaf dots (gene, cluster, merge height) would
+    make the HTML view more useful, as the Notes allow.'
+  - 'Suggestion: the legend key renderers drawn at x=10 outside the range could be
+    replaced by legend_label= on the per-cluster leaf-dot scatter, at the cost of
+    a smaller key glyph.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, 2400x2400 square canvas
-      Chrome: bold title 'dendrogram-radial · python · bokeh · anyplot.ai' centered in near-black INK; no axes or grid; 40 leaf labels Gene-00..Gene-39 in dark gray INK_SOFT, rotated along their branches and flipped on the left half; legend bottom-right with italic 'Cluster' title and entries Cluster 1-4 on an elevated frame, but no color swatches beside the entries
-      Data: radial dendrogram, root arc at center in gray, four colored sectors: Cluster 1 #009E73 green (right/upper right), Cluster 2 #C475FD purple (lower left), Cluster 3 #4467A3 blue (lower right), Cluster 4 #BD8233 ochre (upper left); leaf dots at the rim in cluster colors; merges at radii set by ward distance, long bare trunks inward, tight junctions near rim
-      Legibility verdict: PASS (all text readable; legend swatches missing is an element-visibility defect, not a legibility one)
+      Background: warm off-white #FAF8F1 across the full 2400x2400 square canvas, no frame
+      Chrome: bold centered title 'dendrogram-radial · python · bokeh · anyplot.ai' in near-black INK (~50% of width); no axes or grid; 40 gene-symbol leaf labels (CDK1, PLK1, IL6, TNF, HK2, LDHA, TP53, BAX, ...) in dark gray INK_SOFT, rotated along their branches and flipped on the left half; legend bottom-right with italic 'Cluster' title and Cluster 1-4 entries, each with a filled colored dot
+      Data: radial dendrogram with a small gray root arc at the center and four long trunks to four colored sectors: Cluster 1 #009E73 (right/upper right), Cluster 2 #C475FD (lower left), Cluster 3 #4467A3 (lower right), Cluster 4 #BD8233 (upper left); elbow branches with arcs at merge radii, leaf dots on the rim at equal angular spacing; first series is #009E73
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17
-      Chrome: title in light INK #F0EFE8, leaf labels in light gray #B8B7B0, legend on #242420 with light text; no dark-on-dark text; a faint gray box outlines the plot frame; legend again without swatches
-      Data: branch and dot colors identical to the light render; brand green clearly visible; gray trunk switched to the light INK_SOFT
+      Background: warm near-black #1A1A17, no frame or edge line
+      Chrome: title in light INK #F0EFE8, leaf labels in light gray #B8B7B0, legend on #242420 with light entries and colored dots; no dark-on-dark text
+      Data: branch and leaf-dot colors identical to the light render; the gray cross-cluster trunk switches to the light INK_SOFT; brand green clearly visible
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -60,7 +60,7 @@ review:
         max: 8
         passed: true
         comment: Title 40pt, leaf labels 18pt, legend 24-26pt; all text readable in
-          both themes on the 2400x2400 canvas
+          both themes
       - id: VQ-02
         name: No Overlap
         score: 6
@@ -70,25 +70,25 @@ review:
           of the tree
       - id: VQ-03
         name: Element Visibility
-        score: 4
+        score: 6
         max: 6
         passed: true
-        comment: Branches (4 px) and leaf dots (16 px) clearly visible, but the legend
-          shows no color swatches in either render (defect line)
+        comment: Branches 4 px and leaf dots 16 px clearly visible; legend dots visible
+          in both themes and match the leaf dots
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green, purple, blue and ochre differ in hue and lightness; gray trunk
-          is neutral; no red-green sole signal
+        comment: Green, purple, blue and ochre differ in hue and lightness; no red-green
+          sole signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square 2400x2400 canonical canvas; circle centered with balanced
-          margins; title ~50% of width; nothing overflows
+        comment: Square 2400x2400 canvas; circle centered and filling the canvas with
+          balanced margins; nothing overflows
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -100,8 +100,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Clusters 1-4 take Imprint positions 1-4 in order (#009E73 first);
-          cross-cluster trunk in INK_SOFT; backgrounds #FAF8F1 / #1A1A17'
+        comment: 'Clusters take Imprint positions 1-4 in order (#009E73 first); backgrounds
+          #FAF8F1 / #1A1A17'
     design_excellence:
       score: 11
       max: 20
@@ -110,26 +110,25 @@ review:
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
-        comment: 'Label typography decided beyond baseline: labels rotated with their
-          branches and flipped on the left half so none reads upside down, muted INK_SOFT
-          labels against saturated branches'
+        passed: false
+        comment: Labels rotated with their branches and flipped on the left half so
+          none reads upside down; muted INK_SOFT labels against saturated branches
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: true
-        comment: A deliberate gap between branch tips and leaf dots, then labels further
-          out, gives the rim a clean three-step rhythm
+        passed: false
+        comment: Deliberate gap between branch tips, leaf dots and labels gives the
+          rim a clean three-step rhythm
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
-        passed: true
+        passed: false
         comment: Neutral gray for every merge spanning clusters makes the four colored
-          sectors read as the focal structure, with the trunk receding
+          sectors the focal structure while the trunk recedes
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -137,33 +136,32 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct radial dendrogram: root at center, leaves on the circumference,
-          rectangular radial elbows with arcs'
+        comment: 'Radial dendrogram: root at center, leaves on the circumference,
+          radial elbows with arcs'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Equal angular spacing (C1), radii from merge distance 1 - d/max_d
-          (C2), branches colored by cluster (C3), rotated rim labels (C4); outer ring
-          not drawn (optional)
+        comment: Equal angular spacing (C1), radii from merge distance (C2), branches
+          colored by cluster (C3), rotated rim labels (C4); optional outer ring not
+          drawn
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
         comment: Leaf order from leaves_list, every merge at its distance-derived
-          radius; marks at their data values
+          radius; no displacement
       - id: SC-04
         name: Title & Legend
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: Title matches 'dendrogram-radial · python · bokeh · anyplot.ai';
-          legend lists Cluster 1-4 under the 'Cluster' title, but its entries have
-          no visible glyphs (defect line)
+        comment: Title matches the mandated format; legend 'Cluster' with Cluster
+          1-4 and a colored dot per entry
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -171,32 +169,32 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows nested merges at uneven radii, four well-separated clusters,
-          a long bare trunk and tight rim junctions
+        comment: Nested merges at uneven radii, four separated clusters, long bare
+          trunks and tight rim junctions
       - id: DQ-02
         name: Realistic Context
-        score: 4
+        score: 5
         max: 5
         passed: true
-        comment: Gene expression clustering under 6 conditions is a canonical use;
-          gene names Gene-00..Gene-39 read as placeholders (defect line)
+        comment: Gene expression of real-looking gene symbols grouped as cell cycle,
+          inflammation, glycolysis and apoptosis; plausible and neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 40 leaves within the 20-500 range; ward distances on z-scored-like
-          expression values are sensible
+        comment: 40 leaves inside the 20-500 range; ward distances on standardized
+          expression values are sensible; no Check values in the Notes
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: One helper function branch_color() (defect line)
+        comment: Flat Imports -> Data -> Plot -> Save; no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -214,15 +212,15 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Linkage and leaf order from scipy; geometry loop is compact; no fake
+        comment: Linkage and leaf order from scipy; compact geometry loop; no fake
           UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and plot-{THEME}.html with the CDP viewport
-          override; current Bokeh 3 API
+        comment: Saves plot-{THEME}.png and plot-{THEME}.html via Selenium with the
+          CDP viewport override; Bokeh 3 API
     library_mastery:
       score: 6
       max: 10
@@ -231,9 +229,9 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
+        passed: false
         comment: ColumnDataSource built from DataFrames feeds scatter and LabelSet;
-          LabelSet with a per-row angle column; Legend/LegendItem models
+          Legend/LegendItem models
       - id: LM-02
         name: Distinctive Features
         score: 2
@@ -243,21 +241,21 @@ review:
           interactive HTML artifact
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-7035e69ce9.aqr-b7df133281.sg-90127758e8.lib-3b9198ae16
-  rendered_at: '2026-11-21T15:20:44Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-d1e55bc6e3
+  rendered_at: '2026-12-21T21:40:54Z'
 impl_tags:
   dependencies:
   - scipy
   - selenium
   techniques:
-  - polar-projection
+  - annotations
   - custom-legend
   - html-export
-  - annotations
   patterns:
   - data-generation
+  - columndatasource
   - iteration-over-groups
   dataprep:
   - hierarchical-clustering
-  styling:
-  - publication-ready
+  - normalization
+  styling: []
