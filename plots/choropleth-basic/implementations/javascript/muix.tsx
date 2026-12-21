@@ -125,7 +125,16 @@ const valueOf = new Map(data.filter((d) => d[STATE] != null).map((d) => [String(
 const known = data.map((d) => d[RATE]).filter((v): v is number => Number.isFinite(v));
 const vMin = Math.min(...known);
 const vMax = Math.max(...known);
-const hasMissing = Object.keys(STATE_SHAPES).some((id) => !Number.isFinite(valueOf.get(id) as number));
+// Round ticks for the color bar (1, 2 or 5 × 10ⁿ steps, about four of them) so mid-range colors can be read off
+const rawStep = (vMax - vMin) / 4 || 1;
+const mag = 10 ** Math.floor(Math.log10(rawStep));
+const step = [1, 2, 5, 10].map((m) => m * mag).find((s) => s >= rawStep) ?? 10 * mag;
+const barTicks = Array.from({ length: Math.floor(vMax / step) - Math.ceil(vMin / step) + 1 }, (_, i) =>
+  Number(((Math.ceil(vMin / step) + i) * step).toFixed(6)),
+);
+const barH = 380;
+const barW = 22;
+const hasMissing =Object.keys(STATE_SHAPES).some((id) => !Number.isFinite(valueOf.get(id) as number));
 
 // Each state: its rings as point lists, plus the area-weighted centroid of its largest ring for the label
 const regions = Object.entries(STATE_SHAPES).map(([id, shape]) => {
@@ -226,16 +235,35 @@ export default function Chart() {
           </ChartsWrapper>
           <Box sx={{ display: "flex", flexDirection: "column", alignItems: "flex-start", gap: 2, width: legendBand - 40 }}>
             <Typography sx={{ fontSize: 17, fontWeight: 600, color: t.ink, lineHeight: 1.3 }}>{RATE}</Typography>
-            <ContinuousColorLegend
-              axisDirection="z"
-              axisId="rate"
-              direction="vertical"
-              thickness={22}
-              labelPosition="end"
-              minLabel={({ value }) => `${Number(value).toFixed(1)}`}
-              maxLabel={({ value }) => `${Number(value).toFixed(1)}`}
-              sx={{ height: 380, fontSize: 16, color: t.inkSoft }}
-            />
+            <Box sx={{ position: "relative", height: barH }}>
+              <ContinuousColorLegend
+                axisDirection="z"
+                axisId="rate"
+                direction="vertical"
+                thickness={barW}
+                labelPosition="end"
+                minLabel=""
+                maxLabel=""
+                sx={{ height: barH, width: barW, gap: 0, m: 0, p: 0 }}
+              />
+              {barTicks.map((v) => (
+                <Box
+                  key={v}
+                  sx={{
+                    position: "absolute",
+                    left: barW,
+                    bottom: `${((v - vMin) / (vMax - vMin || 1)) * 100}%`,
+                    transform: "translateY(50%)",
+                    display: "flex",
+                    alignItems: "center",
+                    gap: 0.75,
+                  }}
+                >
+                  <Box sx={{ width: 8, height: "1.5px", flexShrink: 0, bgcolor: t.inkSoft }} />
+                  <Typography sx={{ fontSize: 16, color: t.inkSoft, lineHeight: 1 }}>{v}</Typography>
+                </Box>
+              ))}
+            </Box>
             {hasMissing && (
               <Box sx={{ display: "flex", alignItems: "center", gap: 1.25, mt: 1 }}>
                 <Box sx={{ width: 22, height: 22, bgcolor: NO_DATA, border: `1px solid ${t.inkSoft}` }} />
