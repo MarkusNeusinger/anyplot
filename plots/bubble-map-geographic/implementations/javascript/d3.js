@@ -1,7 +1,7 @@
 // anyplot.ai
 // bubble-map-geographic: Bubble Map with Sized Geographic Markers
-// Library: d3 7.9.0 | JavaScript 22.23.2
-// Quality: 92/100 | Created: 2026-09-01
+// Library: d3 7.9.2 | JavaScript 22.24.0
+// Quality: 80/100 | Updated: 2026-12-21
 
 const t = window.ANYPLOT_TOKENS;
 const { width, height } = window.ANYPLOT_SIZE;
@@ -258,15 +258,18 @@ legendG
   .attr("y", 26)
   .attr("text-anchor", "middle")
   .attr("fill", t.ink)
-  .style("font-size", "14px")
+  .style("font-size", "16px")
   .style("font-weight", "600")
   .text("Population (millions)");
 
 const legendCx = 40;
 const legendBaseline = legendH - 16;
-legendValues.forEach((v) => {
+let lastLabelY = -Infinity; // labels run top-down; keep a minimum gap between them
+[...legendValues].reverse().forEach((v) => {
   const r = radius(v);
   const cy = legendBaseline - r;
+  const labelY = Math.max(cy - r + 4, lastLabelY + 20);
+  lastLabelY = labelY;
   legendG
     .append("circle")
     .attr("cx", legendCx)
@@ -279,22 +282,29 @@ legendValues.forEach((v) => {
     .append("line")
     .attr("x1", legendCx)
     .attr("y1", cy - r)
-    .attr("x2", legendCx + legendMaxR + 30)
+    .attr("x2", legendCx + legendMaxR + 14)
     .attr("y2", cy - r)
+    .attr("stroke", t.grid)
+    .attr("stroke-width", 1);
+  legendG
+    .append("line")
+    .attr("x1", legendCx + legendMaxR + 14)
+    .attr("y1", cy - r)
+    .attr("x2", legendCx + legendMaxR + 30)
+    .attr("y2", labelY - 4)
     .attr("stroke", t.grid)
     .attr("stroke-width", 1);
   legendG
     .append("text")
     .attr("x", legendCx + legendMaxR + 36)
-    .attr("y", cy - r + 4)
+    .attr("y", labelY)
     .attr("fill", t.inkSoft)
-    .style("font-size", "12px")
+    .style("font-size", "14px")
     .text(`${v}M`);
 });
 
 // --- Title + subtitle --------------------------------------------------
 const titleStr = "World Megacities by Population · bubble-map-geographic · javascript · d3 · anyplot.ai";
-const titleSize = Math.max(14, Math.round(22 * Math.min(1, 67 / titleStr.length)));
 
 svg
   .append("text")
@@ -302,7 +312,7 @@ svg
   .attr("y", 46)
   .attr("text-anchor", "middle")
   .attr("fill", t.ink)
-  .style("font-size", `${titleSize}px`)
+  .style("font-size", "22px")
   .style("font-weight", "600")
   .text(titleStr);
 
