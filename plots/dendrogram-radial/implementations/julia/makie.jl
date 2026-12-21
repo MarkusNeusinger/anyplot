@@ -1,11 +1,13 @@
 # anyplot.ai
 # dendrogram-radial: Radial Dendrogram
-# Library: makie 0.21.9 | Julia 1.11.9
-# Quality: 88/100 | Created: 2026-09-05
+# Library: makie 0.24.16 | Julia 1.13.5
+# Quality: 84/100 | Updated: 2026-12-21
 
 using CairoMakie
 using Colors
+using DataFrames
 using Random
+using Statistics
 
 # Theme tokens (see prompts/default-style-guide.md "Background" + "Theme-adaptive Chrome")
 THEME = get(ENV, "ANYPLOT_THEME", "light")
@@ -14,49 +16,57 @@ INK = THEME == "light" ? colorant"#1A1A17" : colorant"#F0EFE8"
 INK_SOFT = THEME == "light" ? colorant"#4A4A44" : colorant"#B8B7B0"
 
 IMPRINT_PALETTE = [
-    colorant"#009E73",  # 1 — brand green, Immune module
-    colorant"#C475FD",  # 2 — lavender, Metabolic module
-    colorant"#4467A3",  # 3 — blue, Neural module
-    colorant"#BD8233",  # 4 — ochre, Cardiac module
+    colorant"#009E73", colorant"#C475FD", colorant"#4467A3", colorant"#BD8233",
+    colorant"#AE3030", colorant"#2ABCCD", colorant"#954477", colorant"#99B314",
 ]
 
-# Data — synthetic gene-expression profiles for four functional modules,
-# clustered hierarchically from scratch (no Clustering.jl in the CI runtime).
-Random.seed!(42)
+# Columns: set these to your table's column names
+const LABEL = "Sample"  # role: labels
+const FEATURES = ["Feature 1", "Feature 2", "Feature 3", "Feature 4", "Feature 5", "Feature 6"]  # role: feature_
+const CLUSTER = "Module"  # role: clusters
 
-group_names = ["Immune", "Metabolic", "Neural", "Cardiac"]
-group_prefixes = ["IMM", "MET", "NEU", "CAR"]
-group_means = [
+# Data: replace this block with your own table, for example df = CSV.read("samples.csv", DataFrame)
+# One row per leaf: its name, its measurements and its cluster. Synthetic
+# gene-expression profiles for four functional modules.
+Random.seed!(42)
+module_names = ["Immune", "Metabolic", "Neural", "Cardiac"]
+module_prefixes = ["IMM", "MET", "NEU", "CAR"]
+module_means = [
     [3.0, 0.5, 0.2, 2.8, 0.4, 3.2],
     [0.3, 3.1, 2.9, 0.5, 3.0, 0.2],
     [2.9, 2.8, 0.3, 0.4, 0.3, 0.5],
     [0.4, 0.3, 3.0, 3.1, 2.9, 2.8],
 ]
-n_per_group = 20
-n = n_per_group * length(group_names)
+n_per_module = 20
+sample_module = repeat(1:length(module_names); inner = n_per_module)
+sample_features = reduce(vcat, [module_means[g]' .+ 0.7 .* randn(1, length(FEATURES)) for g in sample_module])
+df = DataFrame(sample_features, FEATURES)
+insertcols!(df, 1, LABEL => [module_prefixes[g] * "-" * lpad(k, 2, "0") for (g, k) in zip(sample_module, repeat(1:n_per_module, length(module_names)))])
+df[!, CLUSTER] = module_names[sample_module]
 
-features = Matrix{Float64}(undef, n, 6)
-leaf_group = Vector{Int}(undef, n)
-labels = Vector{String}(undef, n)
+# Plot: reads only df and the constants above
+# A leaf with a missing measurement is left out before the linkage.
+rows = dropmissing(df, FEATURES)
+labels = string.(rows[!, LABEL])
+group_names = unique(rows[!, CLUSTER])
+leaf_group = [findfirst(isequal(c), group_names) for c in rows[!, CLUSTER]]
+n = length(labels)
 
-for g in 1:length(group_names), k in 1:n_per_group
-    idx = (g - 1) * n_per_group + k
-    features[idx, :] = group_means[g] .+ 0.7 .* randn(6)
-    leaf_group[idx] = g
-    labels[idx] = group_prefixes[g] * "-" * lpad(k, 2, "0")
-end
+# Features may be in different units: standardise each column to z-scores.
+raw = Matrix{Float64}(rows[:, FEATURES])
+spread = vec(std(raw; dims = 1))
+spread[spread .== 0] .= 1.0
+features = (raw .- mean(raw; dims = 1)) ./ spread'
 
 # Agglomerative clustering (UPGMA / average linkage) via the Lance-Williams
 # update — produces a scipy-style merge sequence (id1, id2, distance, new_id)
 # without needing an external clustering package.
-distkey(a, b) = a < b ? (a, b) : (b, a)
-
-dist = Dict{Tuple{Int,Int},Float64}()
+dist = fill(Inf, 2n - 1, 2n - 1)
 for i in 1:n, j in (i + 1):n
-    dist[(i, j)] = sqrt(sum((features[i, :] .- features[j, :]) .^ 2))
+    dist[i, j] = dist[j, i] = sqrt(sum((features[i, :] .- features[j, :]) .^ 2))
 end
 
-sizes = Dict{Int,Int}(i => 1 for i in 1:n)
+sizes = ones(Int, 2n - 1)
 active = collect(1:n)
 next_id = n + 1
 merges = Tuple{Int,Int,Float64,Int}[]
@@ -67,7 +77,7 @@ while length(active) > 1
     best_j = 0
     for a in 1:(length(active) - 1), b in (a + 1):length(active)
         p, q = active[a], active[b]
-        d = dist[distkey(p, q)]
+        d = dist[p, q]
         if d < best_d
             best_d = d
             best_i = p
@@ -80,9 +90,7 @@ while length(active) > 1
         if k == best_i || k == best_j
             continue
         end
-        d_ik = dist[distkey(best_i, k)]
-        d_jk = dist[distkey(best_j, k)]
-        dist[distkey(nid, k)] = (ni * d_ik + nj * d_jk) / (ni + nj)
+        dist[nid, k] = dist[k, nid] = (ni * dist[best_i, k] + nj * dist[best_j, k]) / (ni + nj)
     end
     sizes[nid] = ni + nj
     push!(merges, (best_i, best_j, best_d, nid))
@@ -154,14 +162,14 @@ for (i, j, d, nid) in merges
         group_top_d[g] = max(get(group_top_d, g, -Inf), d)
     end
 end
-tightest_group = argmin(group_top_d)
-tightest_name = group_names[tightest_group]
+tightest_group = isempty(group_top_d) ? 0 : first(sort(collect(keys(group_top_d)); by = g -> (group_top_d[g], g)))
+tightest_name = tightest_group == 0 ? "" : group_names[tightest_group]
 
 # Plot — see default-style-guide.md "Visual Sizing Defaults" for the canvas + sizing values
 title_text = "dendrogram-radial · julia · makie · anyplot.ai"
 
 fig = Figure(
-    resolution = (1200, 1200),
+    size = (1200, 1200),
     fontsize = 14,
     backgroundcolor = PAGE_BG,
 )
@@ -231,17 +239,16 @@ for l in 1:n
     )
 end
 
-# Data-storytelling callout: the root's empty center has no branches to
-# collide with, so it doubles as free space for the tightest-module insight.
+# Data-storytelling callout in the empty lower-left corner, clear of the root merges.
 text!(
-    ax, 0, 0;
-    text = "Tightest cluster:\n$(tightest_name)", align = (:center, :center),
-    fontsize = 13, color = INK, justification = :center,
+    ax, -L + 0.04, -L + 0.04;
+    text = isempty(tightest_name) ? "" : "Tightest cluster:\n$(tightest_name)", align = (:left, :bottom),
+    fontsize = 14, color = INK, justification = :left,
 )
 
-legend_elements = [LineElement(color = IMPRINT_PALETTE[g], linewidth = 4) for g in 1:4]
+legend_elements = [LineElement(color = IMPRINT_PALETTE[g], linewidth = 4) for g in eachindex(group_names)]
 Legend(
-    fig[2, 1], legend_elements, group_names, "Module";
+    fig[2, 1], legend_elements, group_names, CLUSTER;
     orientation = :horizontal, framevisible = false, labelcolor = INK, titlecolor = INK,
     labelsize = 14, titlesize = 16,
 )
