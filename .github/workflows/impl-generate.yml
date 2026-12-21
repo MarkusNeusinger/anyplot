@@ -2473,8 +2473,10 @@ jobs:
         run: |
           # Pre-merge test hook: a dispatch from a feature branch reviews with
           # that branch's impl-review.yml (repository_dispatch always runs the
-          # default branch's copy), so workflow + prompt changes can be smoke-
-          # tested before they reach main.
+          # default branch's copy), so prompt changes can be smoke-tested before
+          # they reach main. Changes to a workflow that runs claude-code-action
+          # can't: the action refused to start when the workflow file differed
+          # from the default branch's copy (seen 2026-09-28).
           if [ "$EVENT_NAME" = "workflow_dispatch" ] && [ "$TRIGGER_REF" != "main" ]; then
             gh workflow run impl-review.yml --ref "$TRIGGER_REF" \
               -f pr_number="$PR_NUMBER" \
