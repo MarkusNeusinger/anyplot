@@ -54,23 +54,23 @@ const norm = (x, y, z) => [
   ((z - zMin) / zSpan) * Z_SCALE,
 ];
 
-// Camera: elevation / azimuth view with a mild perspective
-const ELEV = (27 * Math.PI) / 180;
-const AZIM = (-58 * Math.PI) / 180;
-const camDir = [Math.cos(ELEV) * Math.cos(AZIM), Math.cos(ELEV) * Math.sin(AZIM), Math.sin(ELEV)];
-const right = [-Math.sin(AZIM), Math.cos(AZIM), 0];
-const camUp = [
-  camDir[1] * right[2] - camDir[2] * right[1],
-  camDir[2] * right[0] - camDir[0] * right[2],
-  camDir[0] * right[1] - camDir[1] * right[0],
-];
+// Camera: elevation / azimuth view with a mild perspective; dragging the HTML view changes both
+let elev = (27 * Math.PI) / 180;
+let azim = (-58 * Math.PI) / 180;
 const CAM_DIST = 6;
+const cam = {};
+const aimCamera = () => {
+  const d = [Math.cos(elev) * Math.cos(azim), Math.cos(elev) * Math.sin(azim), Math.sin(elev)];
+  const r = [-Math.sin(azim), Math.cos(azim), 0];
+  Object.assign(cam, { dir: d, right: r, up: [d[1] * r[2] - d[2] * r[1], d[2] * r[0] - d[0] * r[2], d[0] * r[1] - d[1] * r[0]] });
+};
+aimCamera();
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const projectNorm = (p) => {
   const q = [p[0], p[1], p[2] - Z_SCALE / 2];
-  const depth = CAM_DIST - dot(q, camDir);
+  const depth = CAM_DIST - dot(q, cam.dir);
   const s = CAM_DIST / depth;
-  return { x: dot(q, right) * s, y: dot(q, camUp) * s, depth };
+  return { x: dot(q, cam.right) * s, y: dot(q, cam.up) * s, depth };
 };
 const project = (x, y, z) => projectNorm(norm(x, y, z));
 
@@ -85,33 +85,24 @@ const rampAt = (stops, v) => {
   return "#" + [0, 1, 2].map((k) => Math.round(ch(c0, k) + (ch(c1, k) - ch(c0, k)) * f).toString(16).padStart(2, "0")).join("");
 };
 
-// Facets: one quad per grid cell, colored by its mean height, farthest drawn first
-const facets = [];
+// Cells: one quad per grid cell, colored by its mean height
+const cells = [];
 for (let j = 0; j < ys.length - 1; j++) {
   for (let i = 0; i < xs.length - 1; i++) {
     const corners = [[i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]].map(([a, b]) => [xs[a], ys[b], zAt.get(`${xs[a]}|${ys[b]}`)]);
     if (!corners.every((c) => Number.isFinite(c[2]))) continue;
-    const pts = corners.map((c) => project(...c));
     const zMean = corners.reduce((s, c) => s + c[2], 0) / 4;
-    facets.push({
-      pts,
-      depth: pts.reduce((s, p) => s + p.depth, 0) / 4,
-      color: rampAt(t.seqFields, (zMean - zMin) / zSpan),
-    });
+    cells.push({ corners, color: rampAt(t.seqFields, (zMean - zMin) / zSpan) });
   }
 }
-// Chart.js paints the last dataset first, so the nearest facet goes first
-facets.sort((a, b) => a.depth - b.depth);
-
-// Axis box: X and Y along the bottom edges nearest the viewer, Z up the left corner
-const boxCorners = [];
-for (const sx of [-1, 1]) for (const sy of [-1, 1]) boxCorners.push({ sx, sy, p: projectNorm([sx, sy, 0]) });
-const frontCorner = boxCorners.reduce((a, b) => (b.p.depth < a.p.depth ? b : a));
-const leftCorner = boxCorners.reduce((a, b) => (b.p.x < a.p.x ? b : a));
-const xEdgeY = frontCorner.sy > 0 ? yHi : yLo;
-const yEdgeX = frontCorner.sx > 0 ? xHi : xLo;
-const zEdgeX = leftCorner.sx > 0 ? xHi : xLo;
-const zEdgeY = leftCorner.sy > 0 ? yHi : yLo;
+// Facets in view order: Chart.js paints the last dataset first, so the nearest facet goes first
+const viewFacets = () =>
+  cells
+    .map((c) => {
+      const pts = c.corners.map((p) => project(...p));
+      return { pts, depth: pts.reduce((s, p) => s + p.depth, 0) / 4, color: c.color };
+    })
+    .sort((a, b) => a.depth - b.depth);
 
 const niceTicks = (lo, hi, n) => {
   const raw = (hi - lo) / n;
@@ -122,29 +113,74 @@ const niceTicks = (lo, hi, n) => {
   return out;
 };
 const fmt = (v) => (Math.abs(v) >= 100 ? v.toLocaleString("en-US", { maximumFractionDigits: 0 }) : `${+v.toFixed(2)}`);
-const axisEdges = [
-  { from: [xLo, xEdgeY, zMin], to: [xHi, xEdgeY, zMin], lo: xLo, hi: xHi, ticks: niceTicks(xLo, xHi, 6), label: EASTING },
-  { from: [yEdgeX, yLo, zMin], to: [yEdgeX, yHi, zMin], lo: yLo, hi: yHi, ticks: niceTicks(yLo, yHi, 6), label: NORTHING },
-  { from: [zEdgeX, zEdgeY, zMin], to: [zEdgeX, zEdgeY, zMax], lo: zMin, hi: zMax, ticks: niceTicks(zMin, zMax, 5), label: ELEVATION, vertical: true },
-];
 
-// Fit the hidden chart scales to the projected surface and its box
-let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
-const consider = (p) => {
-  minX = Math.min(minX, p.x); maxX = Math.max(maxX, p.x);
-  minY = Math.min(minY, p.y); maxY = Math.max(maxY, p.y);
+// Axis box: X and Y along the bottom edges nearest the viewer, Z up the left corner
+const viewAxes = () => {
+  const corners = [];
+  for (const sx of [-1, 1]) for (const sy of [-1, 1]) corners.push({ sx, sy, p: projectNorm([sx, sy, 0]) });
+  const front = corners.reduce((a, b) => (b.p.depth < a.p.depth ? b : a));
+  const left = corners.reduce((a, b) => (b.p.x < a.p.x ? b : a));
+  const xEdgeY = front.sy > 0 ? yHi : yLo;
+  const yEdgeX = front.sx > 0 ? xHi : xLo;
+  const zEdgeX = left.sx > 0 ? xHi : xLo;
+  const zEdgeY = left.sy > 0 ? yHi : yLo;
+  return [
+    { from: [xLo, xEdgeY, zMin], to: [xHi, xEdgeY, zMin], lo: xLo, hi: xHi, ticks: niceTicks(xLo, xHi, 6), label: EASTING },
+    { from: [yEdgeX, yLo, zMin], to: [yEdgeX, yHi, zMin], lo: yLo, hi: yHi, ticks: niceTicks(yLo, yHi, 6), label: NORTHING },
+    { from: [zEdgeX, zEdgeY, zMin], to: [zEdgeX, zEdgeY, zMax], lo: zMin, hi: zMax, ticks: niceTicks(zMin, zMax, 5), label: ELEVATION, vertical: true },
+  ];
 };
-facets.forEach((f) => f.pts.forEach(consider));
-axisEdges.forEach((e) => { consider(project(...e.from)); consider(project(...e.to)); });
+
+// Same units per pixel on both hidden axes, so the projection is not stretched
+const PAD = { left: 150, right: 230, top: 10, bottom: 70 };
+const areaAspect = (window.ANYPLOT_SIZE.width - PAD.left - PAD.right) / (window.ANYPLOT_SIZE.height - PAD.top - PAD.bottom - 60);
+const fitScales = (facets, edges) => {
+  const px = [...facets.flatMap((f) => f.pts), ...edges.flatMap((e) => [project(...e.from), project(...e.to)])];
+  const [minX, maxX] = [Math.min(...px.map((p) => p.x)), Math.max(...px.map((p) => p.x))];
+  const [minY, maxY] = [Math.min(...px.map((p) => p.y)), Math.max(...px.map((p) => p.y))];
+  let halfX = ((maxX - minX) / 2) * 1.03;
+  let halfY = ((maxY - minY) / 2) * 1.04;
+  if (halfX / halfY < areaAspect) halfX = halfY * areaAspect; else halfY = halfX / areaAspect;
+  const midX = (minX + maxX) / 2, midY = (minY + maxY) / 2;
+  return { x: [midX - halfX, midX + halfX], y: [midY - halfY, midY + halfY] };
+};
+const facetData = (f) => [...f.pts, f.pts[0]].map((p) => ({ x: p.x, y: p.y }));
+
+let facets = viewFacets();
+let axisEdges = viewAxes();
+const fit = fitScales(facets, axisEdges);
 
 // Mount
 const canvas = document.createElement("canvas");
+canvas.style.cursor = "grab";
 document.getElementById("container").appendChild(canvas);
 
-// Plugin: axis box with ticks and titles, and the elevation color bar
+// Plugin: axis box with ticks and titles, the elevation color bar, and drag-to-rotate
 const BAR_W = 34;
+const drag = { from: null, queued: false };
 const surfaceAxes = {
   id: "surfaceAxes",
+  afterEvent(chart, { event }) {
+    if (event.type === "mousedown" || event.type === "touchstart") drag.from = [event.x, event.y];
+    if (event.type === "mouseup" || event.type === "mouseout" || event.type === "touchend") drag.from = null;
+    if (!drag.from || (event.type !== "mousemove" && event.type !== "touchmove")) return;
+    azim -= ((event.x - drag.from[0]) * 0.4 * Math.PI) / 180;
+    elev = Math.min(Math.PI * 0.47, Math.max(Math.PI * 0.03, elev + ((event.y - drag.from[1]) * 0.4 * Math.PI) / 180));
+    drag.from = [event.x, event.y];
+    if (drag.queued) return;
+    drag.queued = true;
+    requestAnimationFrame(() => {
+      drag.queued = false;
+      aimCamera();
+      facets = viewFacets();
+      axisEdges = viewAxes();
+      facets.forEach((f, k) => Object.assign(chart.data.datasets[k], { data: facetData(f), backgroundColor: f.color, borderColor: f.color }));
+      const view = fitScales(facets, axisEdges);
+      [chart.options.scales.x.min, chart.options.scales.x.max] = view.x;
+      [chart.options.scales.y.min, chart.options.scales.y.max] = view.y;
+      chart.update("none");
+    });
+  },
   afterDatasetsDraw(chart) {
     const { ctx, scales: { x, y } } = chart;
     const toPx = (p) => [x.getPixelForValue(p.x), y.getPixelForValue(p.y)];
@@ -231,20 +267,12 @@ const surfaceAxes = {
   },
 };
 
-// Same units per pixel on both hidden axes, so the projection is not stretched
-const PAD = { left: 150, right: 230, top: 10, bottom: 70 };
-const areaAspect = (window.ANYPLOT_SIZE.width - PAD.left - PAD.right) / (window.ANYPLOT_SIZE.height - PAD.top - PAD.bottom - 60);
-let halfX = ((maxX - minX) / 2) * 1.03;
-let halfY = ((maxY - minY) / 2) * 1.04;
-if (halfX / halfY < areaAspect) halfX = halfY * areaAspect; else halfY = halfX / areaAspect;
-const midX = (minX + maxX) / 2, midY = (minY + maxY) / 2;
-
 // Chart: every facet is a closed scatter line that Chart.js fills inside its own shape
 new Chart(canvas, {
   type: "scatter",
   data: {
     datasets: facets.map((f) => ({
-      data: [...f.pts, f.pts[0]].map((p) => ({ x: p.x, y: p.y })),
+      data: facetData(f),
       showLine: true,
       fill: "shape",
       backgroundColor: f.color,
@@ -260,6 +288,7 @@ new Chart(canvas, {
     responsive: true,
     maintainAspectRatio: false,
     animation: false,
+    events: ["mousedown", "mousemove", "mouseup", "mouseout", "touchstart", "touchmove", "touchend"],
     layout: { padding: PAD },
     plugins: {
       title: {
@@ -273,8 +302,8 @@ new Chart(canvas, {
       tooltip: { enabled: false },
     },
     scales: {
-      x: { type: "linear", min: midX - halfX, max: midX + halfX, display: false },
-      y: { type: "linear", min: midY - halfY, max: midY + halfY, display: false },
+      x: { type: "linear", min: fit.x[0], max: fit.x[1], display: false },
+      y: { type: "linear", min: fit.y[0], max: fit.y[1], display: false },
     },
   },
   plugins: [surfaceAxes],
