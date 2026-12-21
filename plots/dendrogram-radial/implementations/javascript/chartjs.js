@@ -1,49 +1,60 @@
 // anyplot.ai
 // dendrogram-radial: Radial Dendrogram
-// Library: chartjs 4.4.7 | JavaScript 22.23.2
-// Quality: 93/100 | Updated: 2026-09-05
+// Library: chartjs 4.6.1 | JavaScript 22.24.0
+// Quality: 85/100 | Updated: 2026-12-21
 //# anyplot-orientation: square
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data: synthetic marker-gene expression per immune cell subtype --------
-// Deterministic LCG so the "random" noise is reproducible without a browser RNG.
-function makeRng(seed) {
-  let state = seed >>> 0;
-  return function rng() {
+// Columns: set these to your table's column names
+const LEAF = "Sample";  // role: labels
+const FEATURES = ["CD3E", "CD19", "NKG7", "CD14", "CLEC9A"];  // role: feature_
+const CELL_TYPE = "Cell type";  // role: clusters
+
+// Data: replace this block with your own rows, one object per leaf
+// Synthetic marker-gene expression per immune cell subtype, drawn with a
+// fixed-seed LCG so the noise is reproducible without a browser RNG.
+const data = (() => {
+  let state = 42;
+  const rng = () => {
     state = (Math.imul(1664525, state) + 1013904223) >>> 0;
     return state / 4294967296;
   };
-}
-const rng = makeRng(42);
-function gaussian() {
-  const u1 = Math.max(rng(), 1e-9);
-  const u2 = rng();
-  return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
-}
+  const gaussian = () => {
+    const u1 = Math.max(rng(), 1e-9);
+    const u2 = rng();
+    return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
+  };
+  const types = [
+    { name: "T cells", prefix: "T", center: [8.5, 0.5, 0.8, 0.6, 0.4] },
+    { name: "B cells", prefix: "B", center: [0.6, 8.2, 0.5, 0.7, 0.9] },
+    { name: "NK cells", prefix: "NK", center: [0.9, 0.4, 8.0, 0.5, 0.6] },
+    { name: "Monocytes", prefix: "Mo", center: [0.5, 0.6, 0.4, 8.3, 1.2] },
+    { name: "Dendritic cells", prefix: "DC", center: [0.7, 0.8, 0.6, 1.5, 7.9] },
+  ];
+  const rows = [];
+  types.forEach((c) => {
+    for (let s = 1; s <= 6; s++) {
+      const row = { [LEAF]: `${c.prefix}-${String(s).padStart(2, "0")}`, [CELL_TYPE]: c.name };
+      FEATURES.forEach((f, k) => {
+        row[f] = c.center[k] + gaussian() * 0.8;
+      });
+      rows.push(row);
+    }
+  });
+  return rows;
+})();
 
-// Five marker genes, one diagnostic per cell type (diagonal-dominant profile).
-const CLUSTERS = [
-  { name: "T cells", prefix: "T", center: [8.5, 0.5, 0.8, 0.6, 0.4] },
-  { name: "B cells", prefix: "B", center: [0.6, 8.2, 0.5, 0.7, 0.9] },
-  { name: "NK cells", prefix: "NK", center: [0.9, 0.4, 8.0, 0.5, 0.6] },
-  { name: "Monocytes", prefix: "Mo", center: [0.5, 0.6, 0.4, 8.3, 1.2] },
-  { name: "Dendritic cells", prefix: "DC", center: [0.7, 0.8, 0.6, 1.5, 7.9] },
-];
-const SAMPLES_PER_CLUSTER = 6;
-const NOISE_SD = 0.8;
-
-const samples = [];
-CLUSTERS.forEach((c, clusterId) => {
-  for (let s = 0; s < SAMPLES_PER_CLUSTER; s++) {
-    samples.push({
-      id: samples.length,
-      name: `${c.prefix}-${String(s + 1).padStart(2, "0")}`,
-      cluster: clusterId,
-      vec: c.center.map((v) => v + gaussian() * NOISE_SD),
-    });
-  }
-});
+// Plot: reads only data and the constants above
+// A leaf with a missing measurement is left out before the linkage.
+const rows = data.filter((d) => FEATURES.every((f) => d[f] != null));
+const clusterNames = [...new Set(rows.map((d) => d[CELL_TYPE]))];
+const samples = rows.map((d, id) => ({
+  id,
+  name: d[LEAF],
+  cluster: clusterNames.indexOf(d[CELL_TYPE]),
+  vec: FEATURES.map((f) => d[f]),
+}));
 const n = samples.length;
 const nodeCount = 2 * n - 1;
 
@@ -124,23 +135,48 @@ for (let id = n; id < nodeCount; id++) {
 const canvas = document.createElement("canvas");
 document.getElementById("container").appendChild(canvas);
 
-// --- Datasets: one per cluster, purely for legend + tooltip + leaf markers --
-const datasets = CLUSTERS.map((c, clusterId) => ({
-  label: c.name,
-  data: samples
-    .filter((s) => s.cluster === clusterId)
-    .map((s) => ({
-      x: Math.cos(angleOf[s.id]),
-      y: Math.sin(angleOf[s.id]),
-      name: s.name,
-    })),
-  backgroundColor: t.palette[clusterId],
-  borderColor: t.pageBg,
-  borderWidth: 1.5,
-  pointRadius: 7,
-  pointHoverRadius: 9,
-  showLine: false,
-}));
+// --- Datasets: the tree itself, one line dataset per colour -----------------
+// Every merge arc and radial branch is a polyline of scatter points (null
+// points break the line between pieces); leaf points carry the markers.
+const ARC_STEPS = 24;
+const paths = clusterNames.map(() => []);
+const backbone = [];
+const pathOf = (cluster) => (cluster === null ? backbone : paths[cluster]);
+const at = (r, theta) => ({ x: r * Math.cos(theta), y: r * Math.sin(theta) });
+const GAP = { x: null, y: null };
+for (let id = n; id < nodeCount; id++) {
+  const [a, b] = linkage[id - n];
+  const arc = pathOf(clusterOf[id]);
+  for (let s = 0; s <= ARC_STEPS; s++) {
+    arc.push(at(radiusOf[id], angleOf[a] + ((angleOf[b] - angleOf[a]) * s) / ARC_STEPS));
+  }
+  arc.push(GAP);
+  [a, b].forEach((child) => {
+    const seg = pathOf(clusterOf[child]);
+    seg.push(at(radiusOf[id], angleOf[child]));
+    if (child < n) seg.push({ ...at(1, angleOf[child]), leaf: true, name: samples[child].name });
+    else seg.push(at(radiusOf[child], angleOf[child]));
+    seg.push(GAP);
+  });
+}
+const lineStyle = (color) => ({
+  showLine: true,
+  borderColor: color,
+  borderWidth: 2.5,
+  borderCapStyle: "round",
+  borderJoinStyle: "round",
+  backgroundColor: color,
+  pointBorderColor: t.pageBg,
+  pointBorderWidth: 1.5,
+  pointStyle: "circle",
+  pointRadius: (c) => (c.raw && c.raw.leaf ? 7 : 0),
+  pointHoverRadius: (c) => (c.raw && c.raw.leaf ? 9 : 0),
+  pointHitRadius: (c) => (c.raw && c.raw.leaf ? 8 : 0),
+});
+const datasets = [
+  ...clusterNames.map((name, i) => ({ label: name, data: paths[i], ...lineStyle(t.palette[i]) })),
+  { label: "Between clusters", data: backbone, ...lineStyle(t.inkSoft) },
+];
 
 // --- Plugin: force the x/y linear scales into an exact 1:1 pixel ratio ------
 // The title + bottom legend consume unequal vertical space, so the naive
@@ -164,7 +200,7 @@ const squareAxesPlugin = {
   },
 };
 
-// --- Plugin: draw the radial tree (rings behind, branches, tip labels) -----
+// --- Plugin: distance rings with their values, root dot, leaf labels -------
 const dendrogramPlugin = {
   id: "radialDendrogram",
   beforeDatasetsDraw(chart) {
@@ -173,10 +209,6 @@ const dendrogramPlugin = {
     const cx = xs.getPixelForValue(0);
     const cy = ys.getPixelForValue(0);
     const px = (r) => Math.abs(xs.getPixelForValue(r) - cx);
-    const point = (r, theta) => ({
-      x: xs.getPixelForValue(r * Math.cos(theta)),
-      y: ys.getPixelForValue(r * Math.sin(theta)),
-    });
 
     // Distance reference rings (subtle, matches the style guide's grid opacity).
     ctx.save();
@@ -189,35 +221,23 @@ const dendrogramPlugin = {
     });
     ctx.restore();
 
-    // Branches: an arc bridging the two children at the parent's radius, then
-    // a radial segment from that radius out to each child's own position.
+    // Ring values: merge distance = maxHeight * (1 - radius), set in the gap
+    // between the first two leaves where no branch runs.
     ctx.save();
-    ctx.lineCap = "round";
-    for (let id = n; id < nodeCount; id++) {
-      const [a, b] = linkage[id - n];
-      const rParent = radiusOf[id];
-      const rPxParent = px(rParent);
-      const cAngleA = -angleOf[a];
-      const cAngleB = -angleOf[b];
-      const arcColor = clusterOf[id] !== null ? t.palette[clusterOf[id]] : t.inkSoft;
-
-      ctx.strokeStyle = arcColor;
-      ctx.lineWidth = 2.5;
-      ctx.beginPath();
-      ctx.arc(cx, cy, rPxParent, Math.min(cAngleA, cAngleB), Math.max(cAngleA, cAngleB));
-      ctx.stroke();
-
-      [a, b].forEach((child) => {
-        const childColor = clusterOf[child] !== null ? t.palette[clusterOf[child]] : t.inkSoft;
-        const p1 = point(rParent, angleOf[child]);
-        const p2 = point(radiusOf[child], angleOf[child]);
-        ctx.strokeStyle = childColor;
-        ctx.beginPath();
-        ctx.moveTo(p1.x, p1.y);
-        ctx.lineTo(p2.x, p2.y);
-        ctx.stroke();
-      });
-    }
+    ctx.font = '12px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif';
+    ctx.fillStyle = t.inkSoft;
+    ctx.strokeStyle = t.pageBg;
+    ctx.lineWidth = 4;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    const gapAngle = Math.PI / 2 - Math.PI / n;
+    [0.25, 0.5, 0.75, 1.0].forEach((frac) => {
+      const label = (maxHeight * (1 - frac)).toFixed(1);
+      const x = cx + px(frac) * Math.cos(gapAngle);
+      const y = cy - px(frac) * Math.sin(gapAngle);
+      ctx.strokeText(label, x, y);
+      ctx.fillText(label, x, y);
+    });
     ctx.restore();
 
     // Root anchor.
@@ -270,6 +290,7 @@ new Chart(canvas, {
       x: { type: "linear", min: -1.42, max: 1.42, display: false, grid: { display: false } },
       y: { type: "linear", min: -1.42, max: 1.42, display: false, grid: { display: false } },
     },
+    interaction: { mode: "nearest", intersect: true },
     plugins: {
       title: {
         display: true,
@@ -281,7 +302,14 @@ new Chart(canvas, {
       legend: {
         display: true,
         position: "bottom",
-        labels: { color: t.ink, font: { size: 14 }, boxWidth: 14, usePointStyle: true, padding: 18 },
+        labels: {
+          color: t.ink,
+          font: { size: 14 },
+          boxWidth: 14,
+          usePointStyle: true,
+          padding: 18,
+          filter: (item) => item.text !== "Between clusters",
+        },
       },
       tooltip: {
         backgroundColor: t.elevatedBg,
@@ -289,6 +317,7 @@ new Chart(canvas, {
         bodyColor: t.inkSoft,
         borderColor: t.grid,
         borderWidth: 1,
+        filter: (item) => Boolean(item.raw && item.raw.leaf),
         callbacks: {
           title: (items) => (items[0] ? items[0].raw.name : ""),
           label: (item) => item.dataset.label,

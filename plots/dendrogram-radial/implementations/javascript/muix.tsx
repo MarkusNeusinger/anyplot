@@ -1,7 +1,7 @@
 // anyplot.ai
 // dendrogram-radial: Radial Dendrogram
-// Library: muix 9.16.0 | JavaScript 22.23.3
-// Quality: 88/100 | Updated: 2026-10-24
+// Library: muix 9.18.1 | JavaScript 22.24.0
+// Quality: 80/100 | Updated: 2026-12-21
 //# anyplot-orientation: square
 
 import { ChartsDataProvider } from "@mui/x-charts/ChartsDataProvider";
@@ -27,11 +27,11 @@ const ARC_STEPS = 14;
 // Columns: set these to your data's column names
 const SAMPLE_ID = "Sample ID"; // role: labels
 const REGION = "Origin region"; // role: clusters
-const ACIDITY = "Acidity"; // role: linkage_matrix
-const BODY = "Body"; // role: linkage_matrix
-const SWEETNESS = "Sweetness"; // role: linkage_matrix
-const FLORAL = "Floral aroma"; // role: linkage_matrix
-const EARTHINESS = "Earthiness"; // role: linkage_matrix
+const ACIDITY = "Acidity"; // role: feature_
+const BODY = "Body"; // role: feature_
+const SWEETNESS = "Sweetness"; // role: feature_
+const FLORAL = "Floral aroma"; // role: feature_
+const EARTHINESS = "Earthiness"; // role: feature_
 
 // Data: replace this block with your own records
 const data = (() => {
@@ -71,19 +71,28 @@ const data = (() => {
 
 // Plot: reads only data and the constants above
 const FEATURE_COLS = [ACIDITY, BODY, SWEETNESS, FLORAL, EARTHINESS];
-const n = data.length;
+const rows = data.filter((d) => FEATURE_COLS.every((c) => d[c] != null && Number.isFinite(Number(d[c]))));
+const n = rows.length;
 const nodeCount = 2 * n - 1;
-const REGION_NAMES = Array.from(new Set(data.map((d) => String(d[REGION]))));
+const REGION_NAMES = Array.from(new Set(rows.map((d) => String(d[REGION]))));
 const REGION_COLORS = Object.fromEntries(
   REGION_NAMES.map((reg, i) => [reg, t.palette[i]]),
 );
+
+// Standardise each feature to z-scores so no single unit dominates the distances
+const zScores = FEATURE_COLS.map((col) => {
+  const v = rows.map((d) => Number(d[col]));
+  const mean = v.reduce((a, b) => a + b, 0) / n;
+  const sd = Math.sqrt(v.reduce((a, b) => a + (b - mean) ** 2, 0) / n) || 1;
+  return v.map((x) => (x - mean) / sd);
+});
 
 const D = Array.from({ length: nodeCount }, () => new Array(nodeCount).fill(Infinity));
 for (let i = 0; i < n; i++) {
   for (let j = i + 1; j < n; j++) {
     let sumSq = 0;
-    for (const col of FEATURE_COLS) {
-      const diff = Number(data[i][col]) - Number(data[j][col]);
+    for (const z of zScores) {
+      const diff = z[i] - z[j];
       sumSq += diff * diff;
     }
     const dist = Math.sqrt(sumSq);
@@ -145,7 +154,7 @@ const regionOf: (string | null)[] = new Array(nodeCount).fill(null);
 order.forEach((leafId, idx) => {
   angleOf[leafId] = Math.PI / 2 - idx * ((2 * Math.PI) / n);
   radiusOf[leafId] = 1;
-  regionOf[leafId] = String(data[leafId][REGION]);
+  regionOf[leafId] = String(rows[leafId][REGION]);
 });
 
 for (let id = n; id < nodeCount; id++) {
@@ -156,12 +165,12 @@ for (let id = n; id < nodeCount; id++) {
     regionOf[a] !== null && regionOf[a] === regionOf[b] ? regionOf[a] : null;
 }
 
-const SUBTITLE = `${n} leaves across ${REGION_NAMES.length} ${REGION}s · complete-linkage clustering over ${FEATURE_COLS.length} features`;
+const SUBTITLE = `${n} leaves across ${REGION_NAMES.length} origin regions · complete-linkage on z-scored features over ${FEATURE_COLS.length} features · rings: distance`;
 
 const scatterSeries = REGION_NAMES.map((reg) => ({
   type: "scatter" as const,
   id: reg,
-  data: data
+  data: rows
     .map((row, i) => ({ row, i }))
     .filter(({ row }) => String(row[REGION]) === reg)
     .map(({ row, i }) => ({
@@ -249,7 +258,7 @@ function RadialDendrogram() {
         key={`ring-${leafId}`}
         d={dRing}
         fill="none"
-        stroke={REGION_COLORS[String(data[leafId][REGION])]}
+        stroke={REGION_COLORS[String(rows[leafId][REGION])]}
         strokeWidth={ringThickness}
         strokeLinecap="butt"
       />
@@ -275,7 +284,7 @@ function RadialDendrogram() {
         fontFamily={FONT}
         fill={t.inkSoft}
       >
-        {String(data[leafId][SAMPLE_ID])}
+        {String(rows[leafId][SAMPLE_ID])}
       </text>
     );
   });
@@ -295,6 +304,25 @@ function RadialDendrogram() {
       ))}
       {metadataRing}
       {branches}
+      {REF_RINGS.map((frac) => {
+        const dist = (1 - frac) * maxHeight;
+        const ly = ys(0) - unitPx * frac;
+        return (
+          <text
+            key={`reflabel-${frac}`}
+            x={cx + 6}
+            y={ly - 4}
+            fontSize={13}
+            fontFamily={FONT}
+            fill={t.inkSoft}
+            stroke={t.pageBg}
+            strokeWidth={4}
+            paintOrder="stroke"
+          >
+            {dist.toFixed(1)}
+          </text>
+        );
+      })}
       <circle cx={cx} cy={cy} r={5} fill={t.inkSoft} />
       {labels}
     </g>
