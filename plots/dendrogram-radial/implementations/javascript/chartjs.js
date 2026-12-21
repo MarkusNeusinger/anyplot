@@ -1,49 +1,60 @@
 // anyplot.ai
 // dendrogram-radial: Radial Dendrogram
-// Library: chartjs 4.4.7 | JavaScript 22.23.2
-// Quality: 93/100 | Updated: 2026-09-05
+// Library: chartjs 4.6.1 | JavaScript 22.24.0
+// Quality: 80/100 | Updated: 2026-12-21
 //# anyplot-orientation: square
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data: synthetic marker-gene expression per immune cell subtype --------
-// Deterministic LCG so the "random" noise is reproducible without a browser RNG.
-function makeRng(seed) {
-  let state = seed >>> 0;
-  return function rng() {
+// Columns: set these to your table's column names
+const LEAF = "Sample";  // role: labels
+const FEATURES = ["CD3E", "CD19", "NKG7", "CD14", "CLEC9A"];  // role: feature_
+const CELL_TYPE = "Cell type";  // role: clusters
+
+// Data: replace this block with your own rows, one object per leaf
+// Synthetic marker-gene expression per immune cell subtype, drawn with a
+// fixed-seed LCG so the noise is reproducible without a browser RNG.
+const data = (() => {
+  let state = 42;
+  const rng = () => {
     state = (Math.imul(1664525, state) + 1013904223) >>> 0;
     return state / 4294967296;
   };
-}
-const rng = makeRng(42);
-function gaussian() {
-  const u1 = Math.max(rng(), 1e-9);
-  const u2 = rng();
-  return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
-}
+  const gaussian = () => {
+    const u1 = Math.max(rng(), 1e-9);
+    const u2 = rng();
+    return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
+  };
+  const types = [
+    { name: "T cells", prefix: "T", center: [8.5, 0.5, 0.8, 0.6, 0.4] },
+    { name: "B cells", prefix: "B", center: [0.6, 8.2, 0.5, 0.7, 0.9] },
+    { name: "NK cells", prefix: "NK", center: [0.9, 0.4, 8.0, 0.5, 0.6] },
+    { name: "Monocytes", prefix: "Mo", center: [0.5, 0.6, 0.4, 8.3, 1.2] },
+    { name: "Dendritic cells", prefix: "DC", center: [0.7, 0.8, 0.6, 1.5, 7.9] },
+  ];
+  const rows = [];
+  types.forEach((c) => {
+    for (let s = 1; s <= 6; s++) {
+      const row = { [LEAF]: `${c.prefix}-${String(s).padStart(2, "0")}`, [CELL_TYPE]: c.name };
+      FEATURES.forEach((f, k) => {
+        row[f] = c.center[k] + gaussian() * 0.8;
+      });
+      rows.push(row);
+    }
+  });
+  return rows;
+})();
 
-// Five marker genes, one diagnostic per cell type (diagonal-dominant profile).
-const CLUSTERS = [
-  { name: "T cells", prefix: "T", center: [8.5, 0.5, 0.8, 0.6, 0.4] },
-  { name: "B cells", prefix: "B", center: [0.6, 8.2, 0.5, 0.7, 0.9] },
-  { name: "NK cells", prefix: "NK", center: [0.9, 0.4, 8.0, 0.5, 0.6] },
-  { name: "Monocytes", prefix: "Mo", center: [0.5, 0.6, 0.4, 8.3, 1.2] },
-  { name: "Dendritic cells", prefix: "DC", center: [0.7, 0.8, 0.6, 1.5, 7.9] },
-];
-const SAMPLES_PER_CLUSTER = 6;
-const NOISE_SD = 0.8;
-
-const samples = [];
-CLUSTERS.forEach((c, clusterId) => {
-  for (let s = 0; s < SAMPLES_PER_CLUSTER; s++) {
-    samples.push({
-      id: samples.length,
-      name: `${c.prefix}-${String(s + 1).padStart(2, "0")}`,
-      cluster: clusterId,
-      vec: c.center.map((v) => v + gaussian() * NOISE_SD),
-    });
-  }
-});
+// Plot: reads only data and the constants above
+// A leaf with a missing measurement is left out before the linkage.
+const rows = data.filter((d) => FEATURES.every((f) => d[f] != null));
+const clusterNames = [...new Set(rows.map((d) => d[CELL_TYPE]))];
+const samples = rows.map((d, id) => ({
+  id,
+  name: d[LEAF],
+  cluster: clusterNames.indexOf(d[CELL_TYPE]),
+  vec: FEATURES.map((f) => d[f]),
+}));
 const n = samples.length;
 const nodeCount = 2 * n - 1;
 
@@ -125,8 +136,8 @@ const canvas = document.createElement("canvas");
 document.getElementById("container").appendChild(canvas);
 
 // --- Datasets: one per cluster, purely for legend + tooltip + leaf markers --
-const datasets = CLUSTERS.map((c, clusterId) => ({
-  label: c.name,
+const datasets = clusterNames.map((name, clusterId) => ({
+  label: name,
   data: samples
     .filter((s) => s.cluster === clusterId)
     .map((s) => ({
