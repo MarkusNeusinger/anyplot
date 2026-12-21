@@ -2,7 +2,7 @@ library: chartjs
 language: javascript
 specification_id: surface-basic
 created: '2026-12-21T23:06:48Z'
-updated: '2026-12-21T23:10:57Z'
+updated: '2026-12-21T23:18:20Z'
 generated_by: claude-opus
 workflow_run: 50920751071
 issue: 1013
@@ -12,48 +12,46 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/surface-b
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/surface-basic/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/surface-basic/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/surface-basic/javascript/chartjs/plot-dark.html
-quality_score: 86
+quality_score: 87
 review:
   strengths:
-  - 'Chart.js draws the surface itself: each of the 39 x 39 grid cells is a closed
-    scatter dataset filled with fill: "shape", sorted far to near, so the library''s
-    own datasets carry the data'
-  - Continuous color correctly uses the Imprint sequential fields ramp (t.seqFields),
-    with light and dark stops, plus a ticked color bar titled Elevation (m)
-  - Oblique view (elevation 27°, azimuth -58°) shows the main summit, the shoulder
-    peak and the south-west basin together, with no holes or tears in the surface
-  - The X and Y axes sit on the two front edges of the base box and Z on the left
-    corner, with tick marks, rotated axis titles and ink tokens that read cleanly
-    in both themes
-  - Equal units per pixel on both hidden scales, so the projection is not stretched;
-    a realistic terrain scenario with plausible elevations from about 350 to 1,820
-    m
-  - Data block in the adaptable record form keyed by role constants, deterministic,
-    animation disabled
+  - 'The surface is drawn by Chart.js itself: one scatter dataset per grid cell with
+    showLine and fill: ''shape'', so every facet is a closed, filled polygon the library
+    paints, depth-sorted so nearer facets cover farther ones without holes or tears'
+  - Color follows height through the Imprint sequential ramp with the theme's field
+    stops (t.seqFields), and the color bar uses the same stops, titled 'Elevation
+    (m)' with readable ticks in both themes
+  - 'All three axes are drawn as a projected axis box: Easting and Northing along
+    the near base edges with outward tick marks and titles rotated to follow each
+    edge, Elevation up the left corner with 500/1,000/1,500 ticks'
+  - The oblique 27° elevation / -58° azimuth view shows the main summit, the shoulder
+    peak and the south-west basin together, and the terrain scenario (two summits,
+    a basin, a tilt) gives the surface a clear focal point
+  - Drag-to-rotate in the HTML view through the plugin's afterEvent hook and chart.update('none')
+    answers the spec's rotation note natively; animation is off and all chrome comes
+    from the theme tokens
   weaknesses:
-  - 'SC-02 (both): the Notes bullet ''For interactive libraries, enable rotation to
-    explore the surface from different angles'' is not met: the HTML view is a fixed
-    projection with tooltips disabled and no way to change the view angle → make AZIM/ELEV
-    changeable in the HTML (for example, re-project and chart.update() on a drag of
-    the canvas) while the PNG keeps today''s default view. Likely cause: the camera
-    is fixed constants evaluated once before new Chart().'
-  - 'Suggestion: faint sawtooth seams are visible along the facet rows on the steep
-    flanks of the main summit, where the 1.2 px same-color borders of overlapping
-    facets stack. A thinner border (about 0.6 px) or a slightly finer grid would make
-    the surface read smoother still.'
-  - 'Suggestion: the Easting ''12'' and Northing ''0'' tick labels meet at the front
-    corner; a little more offset would separate the two axes'' end labels.'
+  - 'SC-02 (both): each grid cell is filled with one flat color from its mean height,
+    and the 1.2 px facet borders in the same color overlap their neighbours, so the
+    summit slopes show stepped color bands and sawtooth seams (visible around the
+    main summit and the shoulder peak) and the surface reads faceted there rather
+    than smooth → a finer grid within the spec''s 50x50 limit (40 → 50 per side) so
+    neighbouring facets differ by smaller color steps. Likely cause: GRID_N = 40 with
+    per-cell flat color and borderWidth 1.2.'
+  - 'Suggestion: the Northing ''0'' tick sits close to the Easting ''12'' tick at
+    the shared front corner; a slightly larger tick offset on the Northing edge would
+    separate them more clearly.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 across the whole canvas, no white plot panel.
-      Chrome: the title "Mountain Terrain · surface-basic · javascript · chartjs · anyplot.ai" is bold, dark and centered at the top. The axis titles "Easting (km)" and "Northing (km)" are rotated along the two front base edges, and "Elevation (m)" runs vertically beside the left Z axis. The tick labels (0–12 km on both base axes, 500/1,000/1,500 m on Z) are in inkSoft with short tick marks. On the right, a color bar titled "Elevation (m)" is ticked 500–1,750. All text is dark and readable.
-      Data: one continuous 40x40 terrain surface seen obliquely, with a main summit (deep indigo/purple), a lower shoulder peak (blue-teal), a pale mint-green basin in the south-west and brand-green mid elevations. The Imprint seqFields ramp runs from light mint to deep indigo. No holes or gaps; faint row seams show on the steep flanks.
+      Background: warm off-white, matches #FAF8F1.
+      Chrome: title "Mountain Terrain · surface-basic · javascript · chartjs · anyplot.ai" in dark bold ink at the top center (~50 % of the width); projected axis box in INK_SOFT grey: Easting (km) 0–12 along the near-left base edge, Northing (km) 0–12 along the near-right base edge (titles rotated to follow each edge), Elevation (m) up the left corner with ticks 500 / 1,000 / 1,500; color bar on the right titled "Elevation (m)" with ticks 500–1,750. All text dark and readable.
+      Data: a continuous 40x40 terrain surface seen obliquely: a basin in the south-west in light mint, slopes in Imprint green (#009E73 region), a shoulder peak in teal/blue and the main summit in dark navy/purple at the top of the Imprint sequential ramp (field stops). No holes or gaps; some stepped color bands and sawtooth seams on the steep summit slopes.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17.
-      Chrome: the title, axis titles and tick labels are in light ink (#F0EFE8 / inkSoft), and the axis lines and tick marks are light grey. Everything reads clearly with no dark-on-dark text. The color bar has a light outline and light tick labels.
-      Data: the same surface and geometry. The continuous ramp takes the dark seqFields stops (dark olive at the basin → brand green → teal → pale lavender-white at the summit), as expected for a continuous ramp. The low olive basin is still distinguishable from the background and from the surrounding surface.
+      Background: warm near-black, matches #1A1A17.
+      Chrome: title, axis titles and color-bar title in light ink, tick labels and axis lines in light grey; no dark-on-dark text anywhere.
+      Data: the same surface and geometry; the continuous ramp uses the dark field stops (dark olive in the basin, green slopes, pale teal to lavender-white on the summits), as intended for continuous ramps. The color bar matches. The basin's dark olive still separates from the background.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -65,48 +63,47 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 26px, axis titles 21px, ticks 17px CSS — at or above the JS
-          references; readable in both themes
+        comment: Explicit sizes (26 px title, 21 px axis titles, 17 px ticks); all
+          text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; tick labels sit clear of the surface
+        comment: No text collides with text or the surface
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Surface, axes and color bar clearly visible in both renders
+        comment: Surface, axis box and color bar clearly visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Sequential ramp is ordered in lightness, so it is CVD-safe
+        comment: Sequential ramp is lightness-ordered and CVD-safe
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: The surface and its box fill the landscape canvas, the color bar
-          sits on the right, and nothing is clipped
+        comment: Surface, axes and color bar fill the landscape canvas with balanced
+          margins; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Easting (km), Northing (km), Elevation (m) — descriptive with units
+        comment: Easting (km), Northing (km), Elevation (m) with units
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: Imprint seqFields with each theme's stops; correct backgrounds and
-          theme chrome
+        comment: imprint_seq field stops from t.seqFields per theme; correct backgrounds
     design_excellence:
-      score: 12
+      score: 11
       max: 20
       items:
       - id: DE-01
@@ -114,23 +111,22 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Deliberate weight hierarchy (600 titles, 500 ticks), and the axis
-          titles are rotated to run along their 3D edges
+        comment: Clear weight hierarchy (600 title and axis titles, 500 ticks) and
+          edge-aligned rotated axis titles beyond the baseline
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Axes placed on the front edges with outward-facing tick marks computed
-          from the box centre; no back panes or grid clutter; equal-unit hidden scales
-          keep the projection undistorted
+        comment: Outward tick marks along each projected edge and a framed color bar;
+          facet seams on the summit slopes hold it back
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: The terrain is composed with a dominant summit, a secondary shoulder
-          and a basin, so the eye goes to the summit first
+        comment: Chosen terrain (main summit, shoulder peak, basin) and view angle
+          give a focal point on the summits
     spec_compliance:
       score: 14
       max: 15
@@ -140,29 +136,27 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: A single 3D surface; no contours, markers or extra layers
+        comment: A single 3D surface, no additions
       - id: SC-02
         name: Required Features
         score: 3
         max: 4
-        passed: false
-        comment: Smooth colormap, three labeled axes, color bar and oblique view are
-          all present; the Notes' rotation for interactive libraries is missing (defect
-          line)
+        passed: true
+        comment: Axis labels, color bar, rotation and oblique view present; summit
+          slopes read faceted (defect line)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Height and color both follow z; the axes span the full grid and the
-          ticks are readable
+        comment: Facets at their grid values; z ticks and color bar ticks readable
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Correct title format with a descriptive prefix; the color bar names
-          the quantity
+        comment: Title format correct with descriptive prefix; color bar titled Elevation
+          (m)
     data_quality:
       score: 15
       max: 15
@@ -172,21 +166,20 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Peaks, a saddle, a basin and a regional tilt show the full range
-          of surface features; 40x40 grid within 30–50
+        comment: Peaks, valley and slopes show the full surface behaviour
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Synthetic mountain terrain in km/m, neutral
+        comment: Neutral mountain terrain on a 12 km grid
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Elevations of about 350–1,820 m over a 12 x 12 km area are plausible;
-          no Check values in the spec
+        comment: Elevations about 340–1,820 m over 12 km are plausible; no Check values
+          in the spec
     code_quality:
       score: 10
       max: 10
@@ -196,69 +189,67 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top to bottom; short math helpers (norm, projectNorm, rampAt, niceTicks,
-          fmt) above their first use; the Chart.js plugin object is exempt
+        comment: Top to bottom; projection and fit helpers are short math/layout helpers;
+          drawing in the Chart.js plugin object
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic analytic terrain
+        comment: Deterministic
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports; uses the Chart global and the tokens
+        comment: No imports; only the harness globals
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Chart.js has no 3D, so the hand-written projection is necessary and
-          compact; no fake UI
+        comment: Painter's sort and projection are needed; rampAt follows the library
+          prompt
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'Mount-node contract followed, animation: false, Chart.js 4 API'
+        comment: Mount-node contract, animation false, Chart.js 4 API
     library_mastery:
-      score: 5
+      score: 7
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
+        score: 4
+        max: 5
+        passed: true
+        comment: 'Scatter datasets with showLine and fill: ''shape'' carry the facets;
+          hidden linear scales fitted by min/max'
+      - id: LM-02
+        name: Distinctive Features
         score: 3
         max: 5
         passed: true
-        comment: Datasets carry the facets, and the hidden linear scales do the pixel
-          mapping; axes and color bar drawn by a plugin
-      - id: LM-02
-        name: Distinctive Features
-        score: 2
-        max: 5
-        passed: true
-        comment: 'Uses Chart.js fill: "shape" on closed showLine scatter datasets
-          to turn polylines into filled polygons, and relies on its reverse dataset
-          paint order for the painter''s algorithm'
-  verdict: REJECTED
+        comment: Plugin lifecycle hooks (afterEvent, afterDatasetsDraw, afterDraw)
+          with chart.update('none') for drag rotation
+  verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-d5bdf09d92
-  rendered_at: '2026-12-21T23:07:36Z'
+  rendered_at: '2026-12-21T23:15:29Z'
 impl_tags:
   dependencies: []
   techniques:
-  - 3d-projection
   - colorbar
-  - manual-ticks
-  - patches
-  - html-export
+  - 3d-projection
+  - custom-plugin
+  - interactive-rotation
   patterns:
   - data-generation
-  - matrix-construction
+  - iteration-over-groups
   dataprep:
   - normalization
   styling:
-  - custom-colormap
-  - minimal-chrome
+  - publication-ready
+  - gradient-fill
