@@ -24,7 +24,7 @@ IMPRINT_PALETTE <- c(
 
 # Columns: set these to your table's column names
 GENE     <- "Gene"       # role: labels
-FEATURES <- c("Sample 1", "Sample 2", "Sample 3", "Sample 4", "Sample 5", "Sample 6", "Sample 7", "Sample 8")  # role: feature_
+FEATURES <- c("0 h", "2 h", "4 h", "8 h", "12 h", "24 h", "36 h", "48 h")  # role: feature_
 
 # Constants
 N_CLUSTERS <- 4  # the tree is cut into this many colored clusters (capped by the palette)
@@ -36,7 +36,13 @@ group_id    <- rep(1:4, length.out = n_genes)
 group_means <- matrix(rnorm(4 * length(FEATURES), mean = 0, sd = 4), nrow = 4)
 expr <- group_means[group_id, ] + matrix(rnorm(n_genes * length(FEATURES), mean = 0, sd = 1.3), nrow = n_genes)
 colnames(expr) <- FEATURES
-df <- tibble::tibble(!!GENE := sprintf("Gene_%02d", seq_len(n_genes)), as_tibble(expr))
+gene_symbols <- c(rbind(
+  c("CDK1", "MKI67", "CCNB1", "PLK1", "AURKB", "TOP2A", "CDC20", "BUB1"),
+  c("GAPDH", "ACTB", "PGK1", "LDHA", "ENO1", "PKM", "TPI1", "HK2"),
+  c("IL6", "TNF", "CXCL8", "IFNG", "CCL2", "STAT1", "IRF1", "NFKB1"),
+  c("TP53", "BAX", "CASP3", "HSPA1A", "HMOX1", "FOS", "JUN", "ATF3")
+))
+df <- tibble::tibble(!!GENE := gene_symbols, as_tibble(expr))
 
 # Plot: reads only df and the constants above
 # --- Linkage: leaves with a missing measurement are dropped, features standardized
