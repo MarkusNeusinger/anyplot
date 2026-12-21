@@ -9,4 +9,4 @@
   ("free and in the public domain") and NASA GIBS (open NASA data, with programmatic access documented). Natural Earth
   stays the source for boundaries. OpenStreetMap's own tile server, CARTO, and Esri are out, because their terms bar
   automated rendering or ask for a key or an account.
-- Where: #22799
+- Where: #22842
