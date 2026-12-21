@@ -2,144 +2,130 @@ library: ggplot2
 language: r
 specification_id: dendrogram-radial
 created: '2026-09-05T00:01:34Z'
-updated: '2026-09-05T00:16:42Z'
+updated: '2026-12-21T21:55:10Z'
 generated_by: claude-sonnet
-workflow_run: 33931070428
+workflow_run: 50906997893
 issue: 5245
-language_version: 4.4.1
-library_version: 3.5.1
+language_version: 4.6.1
+library_version: 4.0.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/dendrogram-radial/r/ggplot2/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/dendrogram-radial/r/ggplot2/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 89
+quality_score: 84
 review:
   strengths:
-  - Hand-built radial dendrogram (ggplot2 has no native geom for this) with concentric
-    distance rings labeled 5/10/15/20 giving a genuine quantitative read of merge
-    height, not just decoration
-  - Cluster branches colored in canonical Imprint order (green/lavender/blue/ochre)
-    with a distinct desaturated 'Mixed branch' treatment for ambiguous near-root merges
-    — clear visual hierarchy that a reader grasps at a glance
-  - Tangential leaf-label rotation correctly flips hjust/angle past the 180° mark
-    so labels on the left hemisphere read right-side-up instead of upside-down — an
-    easy-to-miss detail done right
-  - 'Theme-adaptive chrome is fully correct in both renders: identical data colors
-    between light/dark, backgrounds match #FAF8F1/#1A1A17, all text uses INK/INK_SOFT/INK_MUTED
-    tokens'
-  - Title format and legend exactly match spec requirements; legend labels ('Cluster
-    1'..'Cluster 4', 'Mixed branch') are self-explanatory
+  - 'Builds the radial dendrogram in ggplot2 grammar: geom_segment for radial branches
+    and geom_path for merge arcs over tidy tibbles, turned radial with coord_polar'
+  - Merge radii come straight from hclust heights, with labelled concentric distance
+    rings giving a quantitative reading of every merge
+  - Branches colored by cutree cluster in canonical Imprint order, with near-root
+    merges that join clusters in a neutral 'Mixed branch' tone
+  - Tangential leaf labels flip on the left half so all 32 read upright and fan out
+    around the rim
+  - 'Theme tokens thread through every text element: both renders are fully legible
+    with identical data colors'
+  - 'Flat one-row-per-leaf table: incomplete leaves dropped and features z-scored
+    before the linkage'
   weaknesses:
-  - At ~400px mobile scale the 32 leaf labels (Gene_01..Gene_32) become quite small
-    and tightly packed — still legible but tight; consider bumping geom_text size
-    slightly or trimming to ~24-28 leaves for more mobile breathing room
-  - Spec's optional outer metadata ring (e.g. species family / department color band)
-    is not implemented — a nice-to-have that would add a second data dimension, not
-    a required feature
-  - Manual tree-walk helper functions (get_x/get_height/get_cluster) plus a for-loop
-    over merges add moderate structural complexity versus a flatter KISS script —
-    justified since ggplot2 has no native radial-dendrogram geom, but it's the reason
-    CQ-01 isn't a perfect score
-  - Data storytelling relies solely on color-coded hierarchy; a small annotation or
-    emphasis on the tightest/most distinct cluster would push DE-03 further
+  - 'DQ-02 (both): the leaves are labelled Gene_01…Gene_32 and the features Sample
+    1…Sample 8, placeholders where real gene symbols would read naturally → real gene
+    symbols (for example CDK1, MKI67, GAPDH, ACTB…) and named conditions or time points.
+    Likely cause: sprintf("Gene_%02d", …) for the labels and the FEATURES vector.'
+  - 'Suggestion: the optional outer metadata ring the Notes allow (for example gene
+    family) would add a second data dimension.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 — not pure white.
-      Chrome: Title "dendrogram-radial · r · ggplot2 · anyplot.ai" in dark ink, clearly visible and centered; subtitle "Concentric rings mark merge distance (height); root at center" in muted gray below it, fully readable. Concentric ring labels (5, 10, 15, 20) in muted gray near the plot center are legible. Bottom legend ("Cluster 1"–"Cluster 4", "Mixed branch") in soft dark gray text, clearly readable.
-      Data: Root (gray "Mixed branch") sits at the exact center with two short gray branches splitting into two super-clusters, which further split into 4 colored quadrant clusters — green (Cluster 1, bottom-right), purple/lavender (Cluster 2, top-left), blue (Cluster 3, bottom-left), ochre (Cluster 4, top-right). First categorical series is #009E73 green as required. 32 "Gene_NN" leaf labels are arranged radially around the circumference, each tangentially rotated to follow the circle, with left-hemisphere labels correctly flipped right-side-up. All text is dark-on-light and clearly readable; no dark-on-light legibility failures observed.
+      Background: warm off-white, #FAF8F1; square 2400x2400 canvas.
+      Chrome: title 'dendrogram-radial · r · ggplot2 · anyplot.ai' in dark ink centered at top, muted subtitle 'Concentric rings mark merge distance (height); root at center'; four faint concentric rings labelled 1-4 in muted gray; legend at bottom (Cluster 1-4, Mixed branch). All readable.
+      Data: 32 leaves Gene_NN on the rim at equal spacing with tangential labels flipped upright on the left half; branches: green #009E73 cluster (upper left), lavender (lower right), blue (lower left), ochre (upper right); dark-gray mixed branches join them near the center. First series is #009E73.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 — not pure black.
-      Chrome: Title and subtitle now render in light ink/light-gray respectively, both clearly legible against the dark background. Ring labels and leaf labels render in light gray, fully readable. Legend text also switches to light gray and remains legible. The "Mixed branch" gray line is a lighter gray on this render than on the light render (it uses the theme-adaptive INK_MUTED token, which is appropriate for a neutral/chrome-like category rather than a data-identity color).
-      Data: All four cluster colors (green, lavender, blue, ochre) are pixel-identical to the light render — only chrome (background, text, the neutral "mixed" line) flips as expected. No dark-on-dark or light-on-light failures found anywhere — title, subtitle, ring numbers, leaf labels, and legend are all comfortably legible.
+      Background: warm near-black, #1A1A17.
+      Chrome: title in light ink, subtitle, ring numbers, leaf labels and legend text in light gray; rings faint but visible. No dark-on-dark text.
+      Data: green, lavender, blue and ochre cluster colors identical to the light render; only the neutral mixed-branch line lightens with the theme's muted ink.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set (title 12pt, subtitle 8pt, leaf/ring
-          geom_text ~2.6-2.7mm); fully readable at full size in both themes. At ~400px
-          mobile the 32 leaf labels get tight but stay legible — minor deduction.
+        comment: Title 12 pt, subtitle and legend 8 pt, leaf labels 2.7 mm (~7.7 pt)
+          and ring labels 2.6 mm; all readable at full size in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Verified via pixel-level crops of the densest label clusters (top-left
-          and bottom-left) — no text-on-text or text-on-branch overlap anywhere.
+        comment: No text collides with text or branches; ring labels sit in gaps between
+          branches
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Branch linewidth (0.7) and leaf-label size are well-matched to the
-          32-leaf density; nothing barely visible or overplotted.
+        comment: Branch linewidth 0.7 suits 32 leaves; legend line samples visible
+          in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: 4 categorical hues + 1 muted neutral, well-spaced Imprint hue families
-          (green/purple/blue/ochre); no red-green-only signal.
+        comment: Four well-separated Imprint hues plus a neutral mixed-branch tone;
+          no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Radial plot fills a large, balanced portion of the 2400x2400 square
-          canvas; legend sits directly beneath the plot; edge crops (top/bottom/left/right
-          strips) confirm no clipped title, labels, or legend.
+        comment: Square 2400x2400 canvas; the circle with its labels fills it well,
+          legend directly below, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: No conventional x/y axes (theme_void is correct for this plot type);
-          the radial scale is explicitly labeled via ring numbers plus a subtitle
-          stating they represent merge distance/height.
+        comment: No Cartesian axes (theme_void); the radial scale is labelled by ring
+          numbers 1-4 (standardized units) and the subtitle names it merge distance
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series is #009E73; clusters 2-4 follow canonical Imprint order
-          (#C475FD, #4467A3, #BD8233); ''Mixed branch'' correctly uses the theme-adaptive
-          muted anchor rather than a 5th categorical color; backgrounds and all chrome
-          are theme-correct in both renders; data colors identical across themes.'
+        comment: 'Clusters in canonical Imprint order starting #009E73; mixed branches
+          in the theme''s muted ink; backgrounds #FAF8F1 / #1A1A17; data colors identical
+          across themes'
     design_excellence:
-      score: 15
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: Custom-built radial layout (not a library default) with quantitative
-          distance rings and a deliberate mixed-branch color treatment — clearly above
-          a configured default, though not yet at full publication polish.
+        comment: 'Above baseline: labelled concentric distance rings at low alpha
+          and a muted subtitle form a deliberate hierarchy'
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: All spines removed (theme_void), rings kept at low alpha (0.18) so
-          they stay subtle, generous margins, careful label-angle flipping for readability.
+        comment: Tangential leaf labels flipped on the left half so none read upside-down;
+          rings at alpha 0.18 stay behind the data
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Color-coded clusters plus the desaturated mixed-branch treatment
-          create clear visual hierarchy — a viewer immediately sees the 4 clusters
-          and where clustering confidence breaks down near the root.
+        comment: The neutral 'Mixed branch' color separates the uncertain near-root
+          merges from the four colored cluster sectors
     spec_compliance:
       score: 15
       max: 15
@@ -149,126 +135,126 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct radial dendrogram: root at center, leaves at circumference,
-          coord_polar layout.'
+        comment: 'Radial dendrogram: root at center, leaves on the rim, coord_polar'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Linkage matrix (hclust), leaf labels, and cluster-colored branches
-          all present; optional outer metadata ring is explicitly optional in spec.
+        comment: Linkage computed with hclust from the feature columns after dropping
+          incomplete rows and z-scoring the features; equal angular leaf spacing in
+          tree order; radii set by merge height; branches colored by cluster; tangential
+          leaf labels (C1-C4); optional outer ring not drawn
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Angular position = leaf order, radial position = max_height - merge
-          height (root near center, leaves at edge) — correct and consistent.
+        comment: Angle = leaf order from hc$order, radius = max_height - merge height;
+          every merge at its distance
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title exactly matches 'dendrogram-radial · r · ggplot2 · anyplot.ai';
-          legend labels ('Cluster 1'-'Cluster 4', 'Mixed branch') correctly describe
-          the data.
+        comment: Title in the mandated format; legend Cluster 1-4 plus Mixed branch
+          matches the branch colors
     data_quality:
-      score: 14
+      score: 13
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Shows 4 distinct clusters plus ambiguous/mixed branches near the
-          root — good structural variety; optional metadata ring omitted.
+        comment: Four clusters of different tightness, uneven merge radii and ambiguous
+          near-root merges show the plot type fully
       - id: DQ-02
         name: Realistic Context
-        score: 5
+        score: 3
         max: 5
         passed: true
-        comment: Synthetic gene-expression-across-latent-groups scenario is a real,
-          neutral, comprehensible use case for hierarchical clustering.
+        comment: Gene-expression clustering is a plausible, neutral scenario, but
+          leaves Gene_01..Gene_32 and features Sample 1..8 read as placeholders (defect
+          line)
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Merge-height range (0-~20) and 4-group/32-gene/8-sample structure
-          are plausible for a small gene-expression clustering example.
+        comment: 'Checked: merge distances 1-4 (standardized units) are plausible
+          for the data; 32 leaves inside the 20-500 range'
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: A few small helper functions and a for-loop walk the merge tree —
-          necessary since ggplot2 has no native radial-dendrogram geom, but it departs
-          from pure imports->data->plot->save.
+        comment: Reads top to bottom; get_x/get_height/get_cluster and label_with_cluster
+          are short helpers above their first use
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: set.seed(42) present.
+        comment: set.seed(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: ggplot2, dplyr, tidyr, tibble, ragg all actually used.
+        comment: ggplot2, dplyr, tidyr (crossing), tibble, ragg all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Complexity is proportionate to the task (manual radial dendrogram
-          construction); no fake functionality.
+        comment: Complexity proportionate to building a radial dendrogram from hc$merge;
+          no fake functionality
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves via ggsave(..., device = ragg::agg_png) as plot-{THEME}.png;
-          no deprecated calls.
+        comment: ggsave with ragg::agg_png to plot-{THEME}.png
     library_mastery:
-      score: 7
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
-        max: 5
-        passed: true
-        comment: Solid grammar-of-graphics composition (geom_segment/geom_path/geom_text
-          layered via scale_color_manual + coord_polar); the manual tree-walk keeps
-          it from being fully 'expertly high-level'.
-      - id: LM-02
-        name: Distinctive Features
         score: 3
         max: 5
         passed: true
-        comment: Creative use of coord_polar to build a radial dendrogram ggplot2
-          doesn't support natively — a genuinely library-specific technique, not generic
-          scatter/line usage.
+        comment: 'Layered geom_segment/geom_path/geom_text over tidy tibbles with
+          scale_color_manual and theme_void: standard grammar-of-graphics usage'
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: coord_polar turns the rectangular dendrogram geometry into the radial
+          layout, a grammar-of-graphics transform specific to ggplot2
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-9011b9f6bb
+  rendered_at: '2026-12-21T21:51:36Z'
 impl_tags:
   dependencies: []
   techniques:
   - polar-projection
-  - annotations
   - layer-composition
+  - annotations
   patterns:
   - data-generation
-  - matrix-construction
   - iteration-over-groups
   dataprep:
   - hierarchical-clustering
+  - normalization
   styling:
   - minimal-chrome
-  - alpha-blending
+  - grid-styling
