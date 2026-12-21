@@ -2,68 +2,74 @@ library: echarts
 language: javascript
 specification_id: bubble-map-geographic
 created: '2026-09-01T18:51:31Z'
-updated: '2026-09-01T19:13:37Z'
+updated: '2026-12-21T02:43:42Z'
 generated_by: claude-sonnet
-workflow_run: 33544865410
+workflow_run: 50715467175
 issue: 3625
-language_version: 22.23.2
+language_version: 22.24.0
 library_version: 6.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bubble-map-geographic/javascript/echarts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bubble-map-geographic/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/bubble-map-geographic/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/bubble-map-geographic/javascript/echarts/plot-dark.html
-quality_score: 88
+quality_score: 79
 review:
   strengths:
-  - 'Directly addresses attempt 1''s core weakness: a hand-traced continent basemap
-    (5 custom `renderItem` polygon series projected via `api.coord`) now sits beneath
-    the bubbles, so the chart reads as a recognizable world map instead of an abstract
-    lon/lat scatter -- mirrors the precedent technique from hexbin-map-geographic.'
-  - Bubble diameter still scales via sqrt(value) so bubble AREA is proportional to
-    population; SIZE_MIN was raised from 16 to 24 CSS px, making the smallest bubbles
-    (Sydney/Melbourne ~5.2-5.3M) clearly visible against the sparse 23-point dataset.
-  - 'New per-bubble border (`borderColor: t.pageBg`) helps separate overlapping circles
-    in the dense Asia cluster without relying on the PNG-invisible tooltip.'
-  - First categorical series is Imprint brand green (#009E73), remaining five continents
-    follow canonical palette order; data colors are pixel-identical between renders
-    and only chrome (background, text, grid, basemap fill) flips theme-correctly (FAF8F1/1A1A17).
-  - Custom size-key legend (37M/15M/5M reference circles sized via the same bubbleSize()
-    function) accurately documents the size-to-value mapping.
-  - Realistic, neutral, roughly factually-correct metro population figures spanning
-    a wide range of city sizes across all six inhabited continents.
-  - 'Title format and legend labels correct; deterministic in-memory data; follows
-    the mount-node contract (no explicit width/height, animation: false).'
+  - Hand-traced continent basemap drawn through a custom series whose renderItem projects
+    lon/lat via api.coord, quieter than the bubbles in both themes.
+  - Bubbles sit exactly at their lon/lat with 0.58 opacity and a page-colored outline,
+    so every small bubble in the dense Asia and Europe clusters stays distinguishable.
+  - 'Imprint palette in canonical order with Asia in #009E73; data colors identical
+    across themes while chrome, grid and land fill flip correctly.'
+  - Degree tick formatter with N/S/E/W suffixes reads like a real map graticule.
+  - Native ECharts item tooltips with city name and population for the HTML view.
+  - Real, neutral and plausible metro population data across six continents.
   weaknesses:
-  - The 8-city Asia cluster (Tokyo, Delhi, Shanghai, Dhaka, Beijing, Mumbai, Osaka,
-    Karachi) still packs into a tight region where large bubbles heavily overlap;
-    the new page-background border helps separate them but several city pairs (Tokyo/Osaka,
-    Delhi/Mumbai, Shanghai/Beijing) still blend into a partially indistinct cluster
-    in the static PNG -- consider a touch more opacity contrast or slight positional
-    nudging to keep individual cities distinguishable.
-  - The chart grid (1300x560 CSS px within a 1600x900 mount) leaves a sizeable blank
-    band below the map (~20% of canvas height, roughly from the southern edge of the
-    plotted latitude range to the canvas bottom) -- likely a deliberate longitude/latitude
-    aspect-ratio trade-off, but tightening the y-axis domain further or centering
-    the grid vertically would reduce the wasted whitespace.
-  - No echarts geo component or visualMap is used; the basemap is a clever custom-series
-    workaround but doesn't yet showcase echarts' native geographic tooling -- fine
-    given no external map JSON is available, but worth noting for library-mastery
-    ceiling.
+  - 'VQ-01 (both): tick labels at 12, axis names and continent legend at 14 and title
+    at 18 sit below the library prompt''s references 14/16/22 and read small on the
+    3200x1800 canvas → ticks 14 (+2), axis names and legend 16 (+2), title 22 (+4).
+    Likely cause: the fontSize values of axisLabel, nameTextStyle, legend.textStyle
+    and title.textStyle.'
+  - 'VQ-03, SC-02 (both): the size-legend reference circles are unfilled inkSoft outlines
+    while the data bubbles are translucent filled discs, so the key is not drawn like
+    the marks (C3) → fill the reference circles like the bubbles (a neutral fill at
+    the bubbles'' 0.58 opacity with the same outline). Likely cause: the legend circle
+    style { fill: "none", stroke: t.inkSoft }.'
+  - 'SC-02 (both): the basemap is five crude hand-traced continent polygons with no
+    Japan, Britain, Indonesia or Philippines, so Tokyo, Osaka and London sit off any
+    drawn land (C1 asks for country boundaries or coastlines) → a coastline trace
+    that includes the main islands. Likely cause: the low-vertex NORTH_AMERICA…AUSTRALIA
+    arrays.'
+  - 'SC-03 (both): bubbleSize maps sqrt(value) linearly onto 24–78 px, so area is
+    not proportional to value: Tokyo 37.4M vs Sydney 5.2M gives an area ratio of about
+    10.6 for a value ratio of 7.2 (+47 %) → diameter = k·sqrt(value), with a floor
+    only for values that would fall below the minimum. Likely cause: the (sqrt(pop)
+    − s0)/(s1 − s0) offset in bubbleSize.'
+  - 'CQ-01 (code): makeLandRenderer defines renderLand inside itself, a nested function
+    outside the Data block → pass one top-level renderItem and read the polygon from
+    the data item (e.g. api.value index into CONTINENTS). Likely cause: the factory
+    at lines 110–120.'
+  - 'Suggestion: the latitude scale (about 4.6 px per degree) is stretched against
+    the longitude scale (about 3.6 px per degree); a closer match would keep the continent
+    shapes truer.'
+  - 'Suggestion: drawing the smaller bubbles of the Asia cluster explicitly above
+    the larger ones (sort by value within the series) would make the Osaka/Tokyo and
+    Mumbai/Delhi pairs read faster.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (~#FAF8F1), matches the required light-theme surface.
-      Chrome: Title "World City Populations · bubble-map-geographic · javascript · echarts · anyplot.ai" centered at top in dark ink; a 6-entry horizontal legend (Asia, Africa, Europe, N. America, S. America, Oceania) below it; "Longitude" axis name centered under the x-axis with tick labels every 30 degrees suffixed W/E; "Latitude" axis name at the top-left of the y-axis with tick labels every 30 degrees suffixed N/S; a right-side "Population (M)" size-key legend with 37M/15M/5M reference circles. A light-grey continent basemap (rough hand-traced outlines for North America, South America, Africa, Eurasia, and Australia) now sits beneath the bubbles, giving clear geographic context. All text renders in dark ink/soft-ink tones and is clearly legible against the light background; no clipping at any canvas edge.
-      Data: 23 bubbles positioned by real longitude/latitude on top of their correct continents, colored by continent (Asia = Imprint brand green #009E73, Africa = lavender, Europe = blue, N. America = ochre, S. America = matte red, Oceania = cyan), sized by sqrt(population) with ~0.58 fill opacity and a thin page-background-colored border separating overlapping circles. The Asia cluster (8 cities) still overlaps somewhat but individual bubble edges remain distinguishable thanks to the border.
-      Legibility verdict: PASS (all text readable, no dark-on-dark/light-on-light issues, no edge clipping).
+      Background: warm off-white #FAF8F1.
+      Chrome: centered title 'World City Populations · bubble-map-geographic · javascript · echarts · anyplot.ai' in dark ink; continent legend (Asia, Africa, Europe, N. America, S. America, Oceania) below it; 'Latitude' at top left of the y-axis with 80°N..60°S ticks every 30°; 'Longitude' under the x-axis with 180°W..180°E ticks; dashed equator and prime meridian; 'Population (M)' size key at the right with 37M/15M/5M outline circles. Map grid now reaches to about 88 % of the canvas height, leaving only a slim margin below the Longitude label. All text readable, dark on light; no clipping.
+      Data: 23 translucent bubbles at their city coordinates over light-grey hand-traced continent polygons; Asia #009E73, Africa lavender, Europe blue, N. America ochre, S. America matte red, Oceania cyan; thin page-colored outlines separate the overlapping Asia cluster.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (~#1A1A17), matches the required dark-theme surface.
-      Chrome: Identical layout to the light render -- title, legend, axis names/ticks, and size-key legend all re-rendered in light ink/soft-ink tones (white/light-gray text) against the dark background. The continent basemap fill/stroke also flips to a darker, still-visible grey tone appropriate for the dark surface. No dark-on-dark or light-on-light failures observed; every label is clearly legible; no edge clipping.
-      Data: Same 23 bubbles at the same lon/lat positions with identical fill colors and sizes as the light render (confirmed pixel-for-pixel color match across themes) -- only the chrome (background, text, grid, basemap fill) flipped tone.
-      Legibility verdict: PASS (all text readable, no dark-on-dark failures, brand green #009E73 reads clearly on the dark surface).
+      Background: warm near-black #1A1A17.
+      Chrome: same layout; title, legends, axis names and ticks in light ink/soft ink; grid lines subtle grey; continent fill a slightly lighter dark grey with a light outline. No dark-on-dark text anywhere.
+      Data: same bubbles with identical categorical colors and sizes as the light render; brand green reads clearly. Only chrome and the land fill flipped.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 27
+      score: 28
       max: 30
       items:
       - id: VQ-01
@@ -71,77 +77,81 @@ review:
         score: 7
         max: 8
         passed: true
-        comment: Explicit font sizes throughout; all text readable in both themes;
-          title fits comfortably.
+        comment: Font sizes set explicitly and every text readable in both themes,
+          but tick labels (12), axis names and legend (14) and title (18) sit below
+          the library prompt's references (14/16/22) and read small on the 3200x1800
+          canvas (defect line).
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text overlaps text or data; overlapping bubbles are a VQ-03 concern,
-          not a text-overlap issue.
+        comment: No text collides with text or data; bubble overlap in the Asia cluster
+          stays readable through alpha and outline and is permitted by the spec.
       - id: VQ-03
         name: Element Visibility
         score: 5
         max: 6
         passed: true
-        comment: SIZE_MIN raised to 24 and a page-background border now separates
-          overlapping bubbles; the 8-city Asia cluster still partially blends but
-          individual circles remain distinguishable.
+        comment: Bubbles clearly visible with a 24 px minimum; the size-legend reference
+          circles are unfilled outlines and do not match the translucent filled data
+          marks (defect line).
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Good contrast, CVD-safe Imprint palette, alpha + border applied for
-          overlap separation.
+        comment: Imprint palette, good contrast in both themes, no red-green-only
+          signal.
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: Well-balanced overall; grid + legend use a majority of the canvas,
-          but a sizeable blank band remains below the plotted latitude range.
+        comment: The map fills the canvas width and height with the title, legends
+          and axis labels in balanced margins; only a slim margin remains below the
+          Longitude label.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Longitude/Latitude labels with degree units (N/S/E/W suffixes).
+        comment: Longitude / Latitude with degree units in the N/S/E/W tick formatter;
+          legend title 'Population (M)' carries units.
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series is brand green #009E73, canonical order for the rest,
-          correct theme-adaptive backgrounds in both renders.'
+        comment: 'Asia (first series) is #009E73, the other continents follow Imprint
+          order; backgrounds #FAF8F1 / #1A1A17; data colors identical across themes.'
     design_excellence:
-      score: 14
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 4
         max: 8
         passed: true
-        comment: Hand-traced continent basemap plus custom size-key legend and border-separated
-          bubbles push this clearly above a configured default.
+        comment: Clean typographic hierarchy (ink title, inkSoft chrome) but essentially
+          the style-guide baseline; nothing beyond it.
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Subtle grid, thoughtful bubble borders, decent whitespace, though
-          the unused band below the map reduces polish.
+        comment: Degree-suffixed N/S/E/W tick formatter and a quiet translucent land
+          fill beneath the bubbles are refinements beyond the spine and grid rules.
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Geographic basemap plus continent color-coding and size hierarchy
-          now let the viewer immediately see 'where' and 'how much' at a glance.
+        passed: false
+        comment: Continent color (an optional spec channel) and size show the data;
+          no focal point chosen beyond that.
     spec_compliance:
-      score: 15
+      score: 12
       max: 15
       items:
       - id: SC-01
@@ -149,61 +159,70 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correctly implements an area-proportional bubble map with geographic
-          basemap framing.
+        comment: 'Correct type: geographic bubble map with size as the primary encoding.'
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 2
         max: 4
         passed: true
-        comment: Basemap, size legend, transparency, and minimum bubble size are all
-          present, resolving attempt 1's primary omission.
+        comment: Basemap, size legend, transparency, minimum size and tooltips are
+          present, but the basemap is a crude five-polygon continent trace without
+          Japan, Britain or the archipelagos (C1), and the size legend's reference
+          circles are not drawn like the data marks (C3) (defect lines).
       - id: SC-03
         name: Data Mapping
-        score: 3
+        score: 2
         max: 3
         passed: true
-        comment: Longitude/latitude correctly mapped to X/Y, value correctly mapped
-          to size.
+        comment: 'Lon/lat map correctly to x/y and marks sit at their locations, but
+          bubbleSize maps sqrt(value) linearly onto [24, 78] px, so area is not proportional
+          to value: 37.4M vs 5.2M gives an area ratio of about 10.6 for a value ratio
+          of 7.2 (defect line).'
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format correct; legend labels match continent names.
+        comment: Title follows '{Descriptive} · bubble-map-geographic · javascript
+          · echarts · anyplot.ai'; continent legend and size legend labeled for a
+          reader.
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Good range of population sizes and all six inhabited continents represented.
+        comment: 'Wide value range (5.2M to 37.4M), six categories, a dense cluster
+          and isolated bubbles: all aspects shown.'
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Real, neutral world-cities scenario.
+        comment: 'Real, neutral scenario: metro populations of real world cities.'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Population figures are realistic and roughly factually accurate for
-          each metro area.
+        comment: Populations are plausible and roughly current (Tokyo 37.4M, Delhi
+          32.9M, Sydney 5.3M); positions match real coordinates. No Check values in
+          the spec.
     code_quality:
-      score: 10
+      score: 9
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 3
+        score: 2
         max: 3
         passed: true
-        comment: Flat structure with small, purposeful helper functions.
+        comment: Reads top to bottom, but makeLandRenderer is a factory that defines
+          renderLand inside itself, a nested function outside the Data block (defect
+          line).
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -215,21 +234,22 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: No imports beyond the provided globals.
+        comment: No imports; only harness globals are used.
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean, no fake functionality.
+        comment: Appropriate complexity, no fake UI, nothing an available call computes.
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Follows the mount-node contract correctly, animation disabled.
+        comment: 'Mount-node contract followed: echarts.init on #container without
+          size, animation: false.'
     library_mastery:
-      score: 8
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -237,26 +257,32 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Correct scatter-series usage plus custom-series renderItem for the
-          basemap layer, following the repo's own echarts precedent.
+        comment: Idiomatic scatter series with a symbolSize callback, a custom series
+          with api.coord projection for the basemap, and graphic elements for the
+          size key.
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 2
         max: 5
-        passed: true
-        comment: Custom renderItem with api.coord projection for a hand-built basemap
-          is a genuinely echarts-distinctive technique.
+        passed: false
+        comment: Custom series renderItem projecting the polygons through api.coord
+          is an ECharts-distinctive technique; the geo component is not used.
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-567e6a01f7
+  rendered_at: '2026-12-21T02:39:36Z'
 impl_tags:
   dependencies: []
   techniques:
   - custom-legend
-  - annotations
-  - basemap-overlay
+  - layer-composition
+  - hover-tooltips
+  - html-export
+  - manual-ticks
   patterns:
-  - data-generation
   - iteration-over-groups
   dataprep:
   - normalization
   styling:
   - alpha-blending
+  - edge-highlighting
