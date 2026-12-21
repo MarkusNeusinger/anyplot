@@ -5,6 +5,7 @@
 
 using CairoMakie
 using Colors
+using DataFrames
 
 # --- Theme tokens ------------------------------------------------------------
 const THEME     = get(ENV, "ANYPLOT_THEME", "light")
@@ -23,64 +24,86 @@ const COAST_COLOR = THEME == "light" ?
 const GRAT_ALPHA = THEME == "light" ? 0.08f0 : 0.13f0
 const GRAT_COLOR = RGBAf(INK.r, INK.g, INK.b, GRAT_ALPHA)
 
-# Imprint categorical palette — 6 world regions, canonical order (abstract categories)
+# Imprint palette — canonical order, one colour per region group
 const IMPRINT_PALETTE = [
-    colorant"#009E73",  # 1 — Asia
-    colorant"#C475FD",  # 2 — Africa
-    colorant"#4467A3",  # 3 — Europe
-    colorant"#BD8233",  # 4 — North America
-    colorant"#AE3030",  # 5 — South America
-    colorant"#2ABCCD",  # 6 — Oceania
-]
-const REGION_NAMES = ["Asia", "Africa", "Europe", "North America", "South America", "Oceania"]
-
-# --- Data: major world cities by metro population (millions) -----------------
-# (name, latitude, longitude, population_millions, region_index)
-const cities = [
-    ("Tokyo", 35.68, 139.65, 37.4, 1), ("Delhi", 28.61, 77.23, 32.9, 1),
-    ("Shanghai", 31.23, 121.47, 29.9, 1), ("Dhaka", 23.81, 90.41, 22.4, 1),
-    ("Beijing", 39.90, 116.41, 21.9, 1), ("Mumbai", 19.08, 72.88, 21.3, 1),
-    ("Osaka", 34.69, 135.50, 19.1, 1), ("Karachi", 24.86, 67.01, 16.8, 1),
-    ("Istanbul", 41.01, 28.98, 15.5, 1), ("Manila", 14.60, 120.98, 14.4, 1),
-    ("Bangkok", 13.76, 100.50, 10.7, 1), ("Seoul", 37.57, 126.98, 9.8, 1),
-    ("Cairo", 30.04, 31.24, 21.3, 2), ("Lagos", 6.52, 3.38, 15.4, 2),
-    ("Kinshasa", -4.32, 15.31, 15.6, 2), ("Johannesburg", -26.20, 28.05, 6.2, 2),
-    ("Nairobi", -1.29, 36.82, 5.1, 2),
-    ("Moscow", 55.76, 37.62, 12.6, 3), ("Paris", 48.86, 2.35, 11.1, 3),
-    ("London", 51.51, -0.13, 9.5, 3), ("Madrid", 40.42, -3.70, 6.7, 3),
-    ("Berlin", 52.52, 13.40, 3.7, 3),
-    ("Mexico City", 19.43, -99.13, 22.1, 4), ("New York", 40.71, -74.01, 18.9, 4),
-    ("Los Angeles", 34.05, -118.24, 12.4, 4), ("Chicago", 41.88, -87.63, 8.9, 4),
-    ("Toronto", 43.65, -79.38, 6.3, 4),
-    ("Sao Paulo", -23.55, -46.63, 22.6, 5), ("Buenos Aires", -34.60, -58.38, 15.6, 5),
-    ("Rio de Janeiro", -22.91, -43.17, 13.7, 5), ("Bogota", 4.71, -74.07, 11.3, 5),
-    ("Lima", -12.05, -77.04, 11.0, 5),
-    ("Sydney", -33.87, 151.21, 5.4, 6), ("Melbourne", -37.81, 144.96, 5.2, 6),
-    ("Auckland", -36.85, 174.76, 1.7, 6),
+    colorant"#009E73", colorant"#C475FD", colorant"#4467A3", colorant"#BD8233",
+    colorant"#AE3030", colorant"#2ABCCD", colorant"#954477", colorant"#99B314",
 ]
 
-const lats   = Float64[c[2] for c in cities]
-const lons   = Float64[c[3] for c in cities]
-const pops   = Float64[c[4] for c in cities]
-const region = Int[c[5] for c in cities]
+# Columns: set these to your table's column names
+const CITY = "City"                  # role: label
+const LAT = "Latitude (°)"           # role: y
+const LON = "Longitude (°)"          # role: x
+const POP = "Population (millions)"  # role: value
+const REGION = "Region"              # role: group
+
+# Data: major world cities by metro population (millions); replace with your own table
+cities = [
+    ("Tokyo", 35.68, 139.65, 37.4, "Asia"), ("Delhi", 28.61, 77.23, 32.9, "Asia"),
+    ("Shanghai", 31.23, 121.47, 29.9, "Asia"), ("Dhaka", 23.81, 90.41, 22.4, "Asia"),
+    ("Beijing", 39.90, 116.41, 21.9, "Asia"), ("Mumbai", 19.08, 72.88, 21.3, "Asia"),
+    ("Osaka", 34.69, 135.50, 19.1, "Asia"), ("Karachi", 24.86, 67.01, 16.8, "Asia"),
+    ("Istanbul", 41.01, 28.98, 15.5, "Asia"), ("Manila", 14.60, 120.98, 14.4, "Asia"),
+    ("Bangkok", 13.76, 100.50, 10.7, "Asia"), ("Seoul", 37.57, 126.98, 9.8, "Asia"),
+    ("Cairo", 30.04, 31.24, 21.3, "Africa"), ("Lagos", 6.52, 3.38, 15.4, "Africa"),
+    ("Kinshasa", -4.32, 15.31, 15.6, "Africa"), ("Johannesburg", -26.20, 28.05, 6.2, "Africa"),
+    ("Nairobi", -1.29, 36.82, 5.1, "Africa"),
+    ("Moscow", 55.76, 37.62, 12.6, "Europe"), ("Paris", 48.86, 2.35, 11.1, "Europe"),
+    ("London", 51.51, -0.13, 9.5, "Europe"), ("Madrid", 40.42, -3.70, 6.7, "Europe"),
+    ("Berlin", 52.52, 13.40, 3.7, "Europe"),
+    ("Mexico City", 19.43, -99.13, 22.1, "North America"), ("New York", 40.71, -74.01, 18.9, "North America"),
+    ("Los Angeles", 34.05, -118.24, 12.4, "North America"), ("Chicago", 41.88, -87.63, 8.9, "North America"),
+    ("Toronto", 43.65, -79.38, 6.3, "North America"),
+    ("Sao Paulo", -23.55, -46.63, 22.6, "South America"), ("Buenos Aires", -34.60, -58.38, 15.6, "South America"),
+    ("Rio de Janeiro", -22.91, -43.17, 13.7, "South America"), ("Bogota", 4.71, -74.07, 11.3, "South America"),
+    ("Lima", -12.05, -77.04, 11.0, "South America"),
+    ("Sydney", -33.87, 151.21, 5.4, "Oceania"), ("Melbourne", -37.81, 144.96, 5.2, "Oceania"),
+    ("Auckland", -36.85, 174.76, 1.7, "Oceania"),
+]
+df = DataFrame(
+    CITY => [c[1] for c in cities],
+    LAT => [c[2] for c in cities],
+    LON => [c[3] for c in cities],
+    POP => [c[4] for c in cities],
+    REGION => [c[5] for c in cities],
+)
+
+# Plot: reads only df and the constants above
+regions = unique(df[!, REGION])
 
 # Area-proportional bubble size: markersize scales with sqrt(population), not
 # population itself, so visual AREA (not radius) tracks the data value.
-const POP_MIN, POP_MAX = minimum(pops), maximum(pops)
+pop_min = minimum(skipmissing(df[!, POP]))
+pop_max = maximum(skipmissing(df[!, POP]))
 const SIZE_MIN, SIZE_MAX = 15.0, 150.0
-const sizes = SIZE_MIN .+ (SIZE_MAX - SIZE_MIN) .*
-    (sqrt.(pops) .- sqrt(POP_MIN)) ./ (sqrt(POP_MAX) - sqrt(POP_MIN))
+bubble_size(p) = SIZE_MIN + (SIZE_MAX - SIZE_MIN) * (sqrt(p) - sqrt(pop_min)) / (sqrt(pop_max) - sqrt(pop_min))
 
 # --- Simplified continent basemap (own approximate coastlines) ---------------
 # poly! auto-closes each polygon (last point connects back to first).
 const _CONTINENTS_RAW = [
     # North America
-    [(-165,68),(-140,60),(-125,49),(-117,32),(-105,20),(-90,15),(-80,8),
-     (-77,25),(-75,45),(-65,45),(-55,50),(-65,60),(-80,62),(-95,55),
-     (-110,58),(-130,55),(-150,60),(-165,68)],
+    [(-168,65.5),(-162,70),(-156,71.3),(-141,69.6),(-128,70),(-115,68),(-95,68),
+     (-85,69.5),(-82,66),(-88,64),(-94,60),(-93,57),(-82,55),(-79,51.5),(-78,55),
+     (-77,60),(-70,59),(-65,60),(-62,57),(-56,52),(-60,50),(-66,50),(-64,47),
+     (-61,46),(-66,44),(-70,43),(-70,41.7),(-74,40.5),(-76,37),(-76,35),(-81,31.5),
+     (-80,27),(-80.3,25.2),(-82,26.5),(-83,29.5),(-86,30.3),(-89,30.2),(-90,29),
+     (-94,29.5),(-97,27.5),(-97.5,22),(-96,19),(-94.5,18.2),(-91,18.7),(-90.5,21),
+     (-87,21.5),(-88,16),(-84,15.8),(-83.3,11),(-81.5,9),(-79.5,9.5),(-77.3,8.5),
+     (-78,7.2),(-80,7.3),(-83,8.3),(-86,11),(-87.5,13),(-91,14),(-94,16),(-97,15.8),
+     (-101,17.3),(-105.5,20),(-105.5,22.5),(-109,25.5),(-112.5,29.5),(-114.7,31.7),
+     (-112.8,27.5),(-110.3,23.5),(-112,24.8),(-114.5,28.5),(-117,32.5),(-118.5,34),
+     (-121,35),(-122.5,37.5),(-124,40.5),(-124.5,46),(-124,48.3),(-127,50.5),
+     (-130,54.5),(-134,58),(-140,60),(-146,60.8),(-152,59.5),(-157,57),(-163,55),
+     (-158,58.5),(-162,60),(-165,62),(-165,64),(-168,65.5)],
     # South America
-    [(-79,9),(-77,1),(-50,0),(-35,-8),(-35,-23),(-48,-28),(-58,-35),
-     (-68,-55),(-75,-45),(-72,-20),(-70,-5),(-79,9)],
+    [(-77.5,8.5),(-75.5,10.8),(-72,12),(-71.5,10.5),(-68,10.6),(-64,10.6),(-61,10.5),
+     (-60,8.5),(-57,6),(-52,5),(-50,1.5),(-50,-0.5),(-44,-2.5),(-39,-3.5),(-35,-5.5),
+     (-35,-9),(-39,-13.5),(-39,-18),(-41,-22),(-45,-23.5),(-48.5,-26),(-48.7,-28.5),
+     (-52,-32),(-54,-34.5),(-57,-34.8),(-56.5,-36.5),(-57.5,-38),(-62,-39),(-65,-41),
+     (-63.5,-42.8),(-65.5,-45),(-67.5,-46.5),(-66,-48),(-69,-51),(-68.5,-52.5),
+     (-65,-55),(-70,-55),(-74,-52),(-75.5,-47),(-73.5,-42),(-73.5,-37),(-71.5,-31),
+     (-70.5,-23),(-70.3,-18.5),(-76,-14),(-78,-10),(-81,-6),(-80,-3),(-80.5,-1),
+     (-79.5,1.5),(-77.5,4),(-77.3,7),(-77.5,8.5)],
     # Europe (Iberia -> Atlantic coast -> Scandinavia -> European Russia -> Black Sea -> Balkans/Italy -> back)
     [(-9.5,36.5),(-9.5,41.5),(-8.5,43.5),(-2,43.5),(-1.5,46.2),(-4.5,48.5),
      (-1.5,49.6),(2,51.1),(4.3,51.3),(8.5,53.6),(8.5,55.7),(10.5,57.7),
@@ -130,8 +153,8 @@ ax = Axis(
     title             = title_str,
     titlesize         = title_sz,
     titlecolor        = INK,
-    xlabel            = "Longitude (°)",
-    ylabel            = "Latitude (°)",
+    xlabel            = LON,
+    ylabel            = LAT,
     xlabelsize        = 13,
     ylabelsize        = 13,
     xlabelcolor       = INK,
@@ -168,15 +191,15 @@ for lat in -60:30:60
 end
 
 # Bubbles, one scatter! call per region so each becomes a labeled legend entry
-for r in 1:length(REGION_NAMES)
-    mask = region .== r
-    scatter!(ax, lons[mask], lats[mask];
-        markersize  = sizes[mask],
-        color       = IMPRINT_PALETTE[r],
+for (i, name) in enumerate(regions)
+    rows = dropmissing(df[df[!, REGION] .== name, :], [LON, LAT, POP])
+    scatter!(ax, rows[!, LON], rows[!, LAT];
+        markersize  = bubble_size.(rows[!, POP]),
+        color       = IMPRINT_PALETTE[i],
         alpha       = 0.65,
         strokewidth = 1.0,
         strokecolor = PAGE_BG,
-        label       = REGION_NAMES[r],
+        label       = name,
     )
 end
 
@@ -184,7 +207,7 @@ end
 legend_col = fig[1, 2] = GridLayout()
 
 Legend(legend_col[1, 1], ax;
-    title          = "Region",
+    title          = REGION,
     titlesize      = 13,
     titlecolor     = INK,
     labelsize      = 11,
@@ -194,16 +217,15 @@ Legend(legend_col[1, 1], ax;
     rowgap         = 4,
 )
 
-const legend_pops  = [2.0, 15.0, 35.0]
-const legend_sizes = SIZE_MIN .+ (SIZE_MAX - SIZE_MIN) .*
-    (sqrt.(legend_pops) .- sqrt(POP_MIN)) ./ (sqrt(POP_MAX) - sqrt(POP_MIN))
-const size_elements = [
+# Reference bubbles span the data: smallest, middle and largest population
+legend_pops = round.([pop_min, (pop_min + pop_max) / 2, pop_max]; digits = 1)
+size_elements = [
     MarkerElement(color = RGBAf(INK_MUTED.r, INK_MUTED.g, INK_MUTED.b, 0.65f0),
-                  marker = :circle, markersize = s, strokewidth = 0)
-    for s in legend_sizes
+                  marker = :circle, markersize = bubble_size(p), strokewidth = 0)
+    for p in legend_pops
 ]
 
-Legend(legend_col[2, 1], size_elements, ["$(round(Int, p))M" for p in legend_pops];
+Legend(legend_col[2, 1], size_elements, ["$(p)M" for p in legend_pops];
     title        = "Population",
     titlesize    = 13,
     titlecolor   = INK,
