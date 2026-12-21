@@ -1,0 +1,267 @@
+library: muix
+language: javascript
+specification_id: map-tile-background
+created: '2026-12-21T23:18:59Z'
+updated: '2026-12-21T23:27:47Z'
+generated_by: claude-opus
+workflow_run: 50921840588
+issue: 3756
+language_version: 22.24.0
+library_version: 9.18.1
+preview_url_light: https://storage.googleapis.com/anyplot-images/plots/map-tile-background/javascript/muix/plot-light.png
+preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/map-tile-background/javascript/muix/plot-dark.png
+preview_html_light: https://storage.googleapis.com/anyplot-images/plots/map-tile-background/javascript/muix/plot-light.html
+preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/map-tile-background/javascript/muix/plot-dark.html
+quality_score: 87
+review:
+  strengths:
+  - Tile layer is drawn through the chart's own useXScale/useYScale inside ChartsSurface,
+    so markers and tiles share one Web Mercator coordinate system
+  - Auto-fit picks the largest integer zoom that holds every station with margin,
+    filling the map frame
+  - zAxis continuous colorMap with t.seqMarks drives both the markers and the ContinuousColorLegend,
+    with round 50-step ticks
+  - Theme-specific tile styles (light voyager-like, dark-matter-like) keep the basemap
+    in the page's tonal range while the page-colored marker outlines keep stations
+    readable
+  - Attribution sits in the lower-right corner on a translucent panel, clear of markers
+    and the key
+  - ChartsTooltip valueFormatter shows station, rentals and coordinates in the HTML
+  weaknesses:
+  - 'SC-02 (both): the tile background is a procedurally generated street grid, not
+    street, terrain or satellite imagery from a tile provider, so it gives no real-world
+    context for the Amsterdam coordinates the stations carry (a straight avenue and
+    a sine river that are not Amsterdam''s) → a tile layer whose streets and water
+    follow the data area''s real geography; keep the honest attribution. Likely cause:
+    TileLayer builds parkPath/buildingPath/riverPath from hash() and sin() because
+    the harness is offline.'
+  - 'DQ-02 (both): stations are labelled ''Station 01'' to ''Station 72'' (shown in
+    the tooltip) → plausible station names (street or square names). Likely cause:
+    the template `Station ${String(i + 1).padStart(2, "0")}` in the Data block.'
+  - 'Suggestion: a small scale bar (e.g. 500 m) in the free corner would make the
+    zoom-14 extent tangible.'
+  - 'Suggestion: the attribution could drop ''Stations: synthetic sample'' to keep
+    the corner text shorter.'
+  image_description: |-
+    Light render (plot-light.png):
+      Background: warm off-white #FAF8F1 page around a framed map panel.
+      Chrome: bold title "map-tile-background · javascript · muix · anyplot.ai" and grey subtitle "72 bike-share stations on zoom-14 street tiles · colour shows average daily rentals" centred on top; key on the right titled "Average daily rentals" with ticks 0-300 in steps of 50; attribution "Map tiles: anyplot synthetic street tiles, generated offline (no provider data) · Stations: synthetic sample" in the lower-right corner on a translucent panel. All readable.
+      Data: light street tiles (beige land and buildings, white minor streets, yellow major streets and a diagonal avenue, green parks, a pale-blue river). 72 opaque station dots with white outlines, coloured on imprint_seq marks stops: green at low values to dark navy at ~300; the dark stations cluster around the centre. No overlap problems, every point inside the frame.
+      Legibility verdict: PASS
+
+    Dark render (plot-dark.png):
+      Background: warm near-black #1A1A17 page around the framed map.
+      Chrome: title, subtitle, key title and ticks in light ink, attribution in soft light ink on a dark translucent panel; no dark-on-dark text.
+      Data: dark-matter-style tiles (charcoal land, grey-brown streets, dark green parks, navy river). Stations use the dark marks stops (olive/green at low values to pale lavender at high), dark outlines; low-value olive markers still read on the charcoal tiles. Same positions and same 72 stations as light.
+      Legibility verdict: PASS
+  criteria_checklist:
+    visual_quality:
+      score: 30
+      max: 30
+      items:
+      - id: VQ-01
+        name: Text Legibility
+        score: 8
+        max: 8
+        passed: true
+        comment: Explicit sizes (title 24, subtitle and key ticks 16, attribution
+          14 CSS px); all text readable in both themes, attribution sits on a translucent
+          page-colored panel
+      - id: VQ-02
+        name: No Overlap
+        score: 6
+        max: 6
+        passed: true
+        comment: No text collisions; the few close station pairs overlap but stay
+          distinguishable by their page-colored outline (permitted by the spec)
+      - id: VQ-03
+        name: Element Visibility
+        score: 6
+        max: 6
+        passed: true
+        comment: 72 opaque markers at a size suited to the density, page-colored outline
+          lifts them off the busy tiles in both themes
+      - id: VQ-04
+        name: Color Accessibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Sequential ramp varies in lightness and hue; low end stays visible
+          on both tile styles
+      - id: VQ-05
+        name: Layout & Canvas
+        score: 4
+        max: 4
+        passed: true
+        comment: Canvas gate passed (3200x1800); map fills the canvas, key sits in
+          its own band, nothing cut off
+      - id: VQ-06
+        name: Axis Labels & Title
+        score: 2
+        max: 2
+        passed: true
+        comment: No axes on a map (N/A); key titled 'Average daily rentals' in reader
+          text
+      - id: VQ-07
+        name: Palette Compliance
+        score: 2
+        max: 2
+        passed: true
+        comment: 'imprint_seq via t.seqMarks for point marks with each theme''s stops;
+          page #FAF8F1 / #1A1A17, theme-correct chrome'
+    design_excellence:
+      score: 12
+      max: 20
+      items:
+      - id: DE-01
+        name: Aesthetic Sophistication
+        score: 5
+        max: 8
+        passed: true
+        comment: A tile style designed per theme (voyager-like light, dark-matter-like
+          dark) so the map sits in the page's tonal range; clear title/subtitle/key
+          hierarchy
+      - id: DE-02
+        name: Visual Refinement
+        score: 4
+        max: 6
+        passed: true
+        comment: Translucent attribution panel in the corner, a hairline map frame,
+          page-colored marker outlines, key padded to round 50-step ticks
+      - id: DE-03
+        name: Data Storytelling
+        score: 3
+        max: 6
+        passed: true
+        comment: Demand hotspot at the centre fading outward reads at a glance; subtitle
+          states what the colour carries
+    spec_compliance:
+      score: 14
+      max: 15
+      items:
+      - id: SC-01
+        name: Plot Type
+        score: 5
+        max: 5
+        passed: true
+        comment: Points over a slippy-map tile background, Web Mercator projection
+      - id: SC-02
+        name: Required Features
+        score: 3
+        max: 4
+        passed: false
+        comment: Auto-fit, markers with outline, attribution and value key are present;
+          the tile background is synthetic, not imagery from a tile provider, so it
+          gives no real-world context for the Amsterdam coordinates (defect line).
+          Zoom/pan is MUI X Pro, out of scope for this library
+      - id: SC-03
+        name: Data Mapping
+        score: 3
+        max: 3
+        passed: true
+        comment: Lon on x, Mercator-projected lat on y, every station at its value,
+          view fitted to the data bounds
+      - id: SC-04
+        name: Title & Legend
+        score: 3
+        max: 3
+        passed: true
+        comment: Mandated title format; continuous key names the variable
+    data_quality:
+      score: 14
+      max: 15
+      items:
+      - id: DQ-01
+        name: Feature Coverage
+        score: 6
+        max: 6
+        passed: true
+        comment: Value-coloured points, tile context, attribution, fitted view all
+          shown
+      - id: DQ-02
+        name: Realistic Context
+        score: 4
+        max: 5
+        passed: false
+        comment: Bike-share stations in central Amsterdam is plausible and neutral,
+          but stations are labelled 'Station 01'..'Station 72' (defect line)
+      - id: DQ-03
+        name: Appropriate Scale
+        score: 4
+        max: 4
+        passed: true
+        comment: Coordinates span ~6 x 3.5 km around 52.37 N, 4.90 E; 0-300 daily
+          rentals per station is plausible. No Check values in the Notes
+    code_quality:
+      score: 10
+      max: 10
+      items:
+      - id: CQ-01
+        name: KISS Structure
+        score: 3
+        max: 3
+        passed: true
+        comment: Top-level data and tile-path construction; TileLayer is a hook-reading
+          layer component and rampAt/makeLcg are allowed helpers
+      - id: CQ-02
+        name: Reproducibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Seeded LCG and a deterministic hash for tiles
+      - id: CQ-03
+        name: Clean Imports
+        score: 2
+        max: 2
+        passed: true
+        comment: Every import is used
+      - id: CQ-04
+        name: Code Elegance
+        score: 2
+        max: 2
+        passed: true
+        comment: Complexity matches the offline tile need; no available call replaced
+      - id: CQ-05
+        name: Output & API
+        score: 1
+        max: 1
+        passed: true
+        comment: Default-exported component for the harness, skipAnimation, current
+          MUI X 9 composition API
+    library_mastery:
+      score: 7
+      max: 10
+      items:
+      - id: LM-01
+        name: Idiomatic Usage
+        score: 4
+        max: 5
+        passed: true
+        comment: ChartsDataProvider + ChartsSurface composition with ScatterPlot;
+          the tile layer reads useXScale/useYScale so it shares the chart's coordinate
+          system
+      - id: LM-02
+        name: Distinctive Features
+        score: 3
+        max: 5
+        passed: true
+        comment: zAxis continuous colorMap feeding both markers and ContinuousColorLegend,
+          ChartsTooltip with a valueFormatter that names station and coordinates
+  verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-39a4a3bc14
+  rendered_at: '2026-12-21T23:24:49Z'
+impl_tags:
+  dependencies: []
+  techniques:
+  - colorbar
+  - layer-composition
+  - hover-tooltips
+  - html-export
+  - patches
+  patterns:
+  - data-generation
+  dataprep: []
+  styling:
+  - custom-colormap
+  - edge-highlighting
