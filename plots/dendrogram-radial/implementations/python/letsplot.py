@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 dendrogram-radial: Radial Dendrogram
-Library: letsplot 4.11.0 | Python 3.14.10
-Quality: pending | Updated: 2026-11-26
+Library: letsplot 4.11.0 | Python 3.14.11
+Quality: 86/100 | Updated: 2026-12-21
 """
 
 import os
