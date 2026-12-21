@@ -2,9 +2,9 @@ library: d3
 language: javascript
 specification_id: bubble-map-geographic
 created: '2026-09-01T18:50:30Z'
-updated: '2026-12-21T02:55:04Z'
+updated: '2026-12-21T03:05:10Z'
 generated_by: claude-sonnet
-workflow_run: 50716676063
+workflow_run: 50717672254
 issue: 3625
 language_version: 22.24.0
 library_version: 7.9.2
@@ -12,64 +12,45 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bubble-ma
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bubble-map-geographic/javascript/d3/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/bubble-map-geographic/javascript/d3/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/bubble-map-geographic/javascript/d3/plot-dark.html
-quality_score: 80
+quality_score: 86
 review:
   strengths:
-  - 'Idiomatic d3-geo: geoEqualEarth with fitExtent and geoPath for the basemap, bubbles
-    joined to the data and placed by the projection at their exact lat/lon.'
+  - 'Idiomatic d3-geo: geoEqualEarth fitted to the land features with fitExtent and
+    drawn by geoPath; bubbles joined to the data and placed at their exact projected
+    lat/lon.'
+  - 'True area encoding: d3.scaleSqrt with domain and range from 0, and a size legend
+    whose 10M/20M/40M reference bubbles are filled and outlined exactly like the data
+    marks.'
+  - Translucent (0.6) brand-green bubbles with a page-colored halo, drawn largest
+    first, keep the Tokyo/Osaka, São Paulo/Rio and Paris/London clusters readable
+    in both themes.
   - d3.geoArea normalises the winding of hand-authored rings so d3-geo's spherical
     clipping fills the land, not its complement.
-  - Translucent (0.6) brand-green bubbles with a page-colored outline, drawn largest
-    first so smaller cities stay visible in the dense South/East Asia, Tokyo/Osaka
-    and São Paulo/Rio clusters.
-  - Real hover tooltip (name, population, coordinates) through d3 mouse events in
+  - Real hover tooltip (city, population, coordinates) through d3 mouse events in
     the HTML output.
-  - Theme-correct chrome in both renders with identical data color; neutral, realistic
-    metro-population data.
-  - Size legend in an elevated inset panel over open ocean, with staggered value labels
-    on elbow leaders, readable at 14 px.
+  - Theme-correct chrome in both renders from the tokens; identical data color; neutral,
+    realistic metro-population data.
   weaknesses:
-  - 'VQ-03, SC-02 (both): the size legend''s three reference circles are hollow ink-soft
-    outlines while the data bubbles are #009E73 at 0.6 opacity, so the legend is not
-    drawn like the marks (C3) → fill them with BRAND at fill-opacity 0.6 and the same
-    page-colored outline. Likely cause: legend circles use .attr("fill", "none") with
-    stroke t.inkSoft.'
-  - 'SC-03 (code): bubble area is not proportional to population — d3.scaleSqrt().domain([0,
-    maxPop]).range([6, 34]) adds a 6 px floor to every radius, so 20M has 1.67x the
-    area of 10M (target 2x) and 40M about 2.9x (target 4x) (C2) → range([0, 34]) so
-    area ∝ value, keeping a minimum only below the smallest value if needed. Likely
-    cause: the non-zero range start of the radius scale.'
-  - 'SC-02 (both): the hand-drawn coastline basemap distorts geography around the
-    bubbles (C1) — Mexico City sits on the Pacific shore, Greenland and Madagascar
-    are missing, the Mediterranean is a thin notch and there are no country boundaries
-    → denser, more faithful coastline rings (Gulf of Mexico, Mediterranean, Arabian
-    Sea, Greenland). Likely cause: the low-vertex NORTH_AMERICA, EURASIA and AFRICA
-    rings.'
-  - 'VQ-05 (both): an empty band of about 150 CSS px lies between the subtitle (y≈76)
-    and the top of the land (y≈240), and the map spans only ~68% of the canvas width
-    → fit the projection to the land features so the map grows toward the title and
-    the sides. Likely cause: fitExtent on mapBounds, whose rectangle edges are great-circle
-    arcs and whose 80°N top reaches above any land.'
-  - 'CQ-04 (code): lines 155-159 append a Sphere path with fill ''none'' and no stroke,
-    which draws nothing in either render → delete it. Likely cause: a leftover ocean
-    layer.'
+  - 'Suggestion: the coastline rings omit the Black Sea and the Caspian Sea, so Istanbul
+    and Moscow sit on an unbroken landmass; adding them would make the basemap more
+    recognisable.'
   - 'Suggestion: an optional category color (e.g. continent) with a separate legend
     would use the spec''s optional category channel.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: dark bold title 'World Megacities by Population · bubble-map-geographic · javascript · d3 · anyplot.ai' (~56% width) and a gray subtitle centered at the top; size legend panel bottom-left over the Pacific with 'Population (millions)' header and 40M/20M/10M labels staggered on elbow leaders, all readable.
-      Data: Equal Earth map with muted gray hand-drawn continents (no country borders); 24 brand-green #009E73 bubbles at 0.6 opacity with a light outline, Tokyo largest; legend circles are hollow gray outlines. Empty band between subtitle and map top.
+      Chrome: dark bold title 'World Megacities by Population · bubble-map-geographic · javascript · d3 · anyplot.ai' (~56% width) and a gray subtitle at the top; size legend panel bottom-left over the South Pacific with 'Population (millions)' header and 40M/20M/10M on leader lines, all readable.
+      Data: Equal Earth map with muted gray hand-authored coastlines (Greenland, Madagascar, Gulf of Mexico, Mediterranean, Japan, Indonesia, Australia, New Zealand) filling the canvas; 24 brand-green #009E73 bubbles at 0.6 opacity with a light halo outline, Tokyo largest; legend bubbles filled green like the marks.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
       Chrome: title and subtitle in light ink, legend panel on a dark elevated surface with light header and soft-ink labels; no dark-on-dark text.
-      Data: bubble green identical to the light render, outlines now dark (page color); continents a lighter warm gray than the page; legend circles light outlines.
+      Data: bubble green identical to the light render, outlines now the dark page color; continents a lighter warm gray than the page; legend bubbles filled green.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -77,51 +58,51 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 22px, subtitle 14px, legend title 16px, legend values 14px
-          — all at the JS references and readable in both themes; title spans ~56%
-          of the width.
+        comment: Title 22px, legend title 16px, subtitle and legend values 14px —
+          the d3 references; readable in both themes, title ~56% of width.
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; legend value labels staggered 20 px apart with
-          elbow leaders.
+        comment: No text collisions; legend labels staggered on leader lines; bubble
+          overlap in Tokyo/Osaka, São Paulo/Rio, Paris/London handled with alpha and
+          outline (C6).
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: Bubbles prominent with alpha 0.6 for 24 points; size-legend circles
-          lack the marks' green fill (defect line).
+        passed: true
+        comment: 24 bubbles at 0.6 alpha with page-colored outline; legend reference
+          bubbles filled like the marks in both themes.
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Single brand-green series with a page-colored outline; contrast against
-          land and ocean is good in both themes, no hue-only distinction.
+        comment: Single brand-green series, contrast against land and ocean good in
+          both themes; no hue-only distinction.
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: An empty band of ~150 CSS px between subtitle and map top, and the
-          map spans only ~68% of the width (defect line).
+        passed: true
+        comment: 'Projection fitted to the land features: map fills the canvas from
+          below the subtitle to the bottom edge, legend in the open South Pacific.'
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: No axes (map); legend title 'Population (millions)' is descriptive
-          with units, subtitle states the area encoding.
+        comment: Map without axes; legend title 'Population (millions)' carries units,
+          subtitle states the area encoding.
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Only series is #009E73 in both renders; backgrounds #FAF8F1 / #1A1A17;
-          land uses the theme-adaptive muted anchor; chrome theme-correct.'
+        comment: 'Only series #009E73 in both renders; backgrounds #FAF8F1/#1A1A17;
+          land in the theme-adaptive muted anchor; chrome from tokens.'
     design_excellence:
       score: 10
       max: 20
@@ -131,26 +112,26 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: '5: beyond baseline — elevated inset legend panel with bold header
-          and leader lines, page-colored halo outlines on bubbles, quiet muted landmasses
-          with a hairline coast.'
+        comment: 'Beyond baseline: elevated inset legend panel with bold header and
+          leader lines, page-colored halo outlines on bubbles, quiet translucent land
+          with hairline coast.'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: '3: legend placed in the open Pacific clear of land and bubbles,
-          labels staggered with elbow leaders; held back by the empty band above the
-          map.'
+        comment: Legend placed in empty ocean clear of land and bubbles, nested reference
+          bubbles on a shared baseline with staggered leaders; map fitted to the land,
+          no wasted band.
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
-        passed: false
-        comment: 'Default: data shown, largest-first draw order is the spec''s own
-          overlap advice; no hierarchy chosen beyond it.'
+        passed: true
+        comment: 'Default: data displayed; largest-first draw order is the spec''s
+          own overlap advice; no hierarchy chosen beyond it.'
     spec_compliance:
-      score: 12
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -158,33 +139,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct chart type: projected geographic bubble map with sized markers.'
+        comment: Projected geographic bubble map with size as primary encoding.
       - id: SC-02
         name: Required Features
-        score: 2
+        score: 4
         max: 4
-        passed: false
-        comment: 'Area scaling, alpha 0.6, outlines, minimum size and tooltips present;
-          missed: C3 (legend reference bubbles are hollow outlines, not drawn like
-          the green translucent data marks) and C1 only loosely met (hand-drawn coastlines
-          place Mexico City on the Pacific shore; no Greenland, Mediterranean barely
-          formed).'
+        passed: true
+        comment: Area scaling, size legend drawn like the marks (C3), alpha 0.6 +
+          outline (C4), coastline basemap incl. Greenland, Madagascar, Gulf of Mexico,
+          Mediterranean (C1), hover tooltips. C5 not applicable (no category).
       - id: SC-03
         name: Data Mapping
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Bubbles at their projected lat/lon, no displacement; but radius range
-          [6, 34] on scaleSqrt([0, max]) adds a 6 px floor to every radius, so area
-          is not proportional (20M has 1.67x the area of 10M, not 2x).
+        passed: true
+        comment: Bubbles at projected lat/lon, no displacement; scaleSqrt domain [0,max]
+          range [0,34] gives area ∝ value; smallest (9.5M) still ~17px radius.
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title 'World Megacities by Population · bubble-map-geographic · javascript
-          · d3 · anyplot.ai' matches the format with a descriptive prefix; legend
-          title and 10M/20M/40M labels are in reader units.
+        comment: '''World Megacities by Population · bubble-map-geographic · javascript
+          · d3 · anyplot.ai''; legend title and 10M/20M/40M in reader units.'
     data_quality:
       score: 15
       max: 15
@@ -194,25 +171,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 24 cities, 9.5M-37.4M (about 4x range), dense clusters (South/East
-          Asia, Tokyo/Osaka, São Paulo/Rio, Paris/London) and isolated points across
-          six continents.
+        comment: 24 cities, 9.5–37.4M, dense clusters and isolated points on six continents.
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Real, neutral world metro-area populations.
+        comment: Real, neutral world metro populations.
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: coordinates of Tokyo (139.69, 35.68), São Paulo (-46.63,
-          -23.55), London (-0.13, 51.51) are correct; populations track UN metro estimates
-          (Tokyo 37.4M largest, London 9.5M smallest). No check values in the spec.'
+        comment: Checked Tokyo (139.69, 35.68), São Paulo (-46.63, -23.55), London
+          (-0.13, 51.51) coordinates and their projected positions; populations track
+          UN metro estimates. No Check values in the spec.
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
@@ -220,34 +195,34 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top to bottom; poly() and densify() are short pure-geometry helpers
-          above their first use.
+        comment: 'Top to bottom: columns, data, basemap rings, projection, bubbles,
+          legend, title; poly() is a short geometry helper.'
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Hard-coded data, densify bulge is deterministic; no RNG.
+        comment: Hard-coded data, no RNG.
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports; uses the d3 global per the harness contract.
+        comment: No imports; d3 global per harness.
       - id: CQ-04
         name: Code Elegance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Lines 155-159 append a Sphere path with fill 'none' and no stroke,
-          which draws nothing (defect line).
+        passed: true
+        comment: No dead layers; the long coordinate arrays are the basemap data itself
+          (no world atlas in the bundle).
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'Mount-node contract followed: svg sized from ANYPLOT_SIZE inside
-          #container, no animation; harness writes PNG + HTML.'
+        comment: 'SVG in #container sized from ANYPLOT_SIZE, no animation; harness
+          writes PNG+HTML.'
     library_mastery:
       score: 6
       max: 10
@@ -257,20 +232,19 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: 'The library draws the data: circles via a d3 data join, land via
-          d3.geoPath + geoEqualEarth with fitExtent, sizes via d3.scaleSqrt — idiomatic
-          D3 above default.'
+        comment: 'Library draws the data: d3 data join of circles, d3.geoEqualEarth().fitExtent
+          on the land FeatureCollection, d3.geoPath, d3.scaleSqrt.'
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
-        passed: false
-        comment: d3.geoArea used to normalise ring winding for d3-geo's spherical
-          clipping, plus a real d3 event-driven tooltip in the HTML.
+        passed: true
+        comment: d3.geoArea to normalise ring winding for d3-geo spherical clipping;
+          real event-driven d3 tooltip in the HTML.
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-1833aa32d7
-  rendered_at: '2026-12-21T02:50:36Z'
+  rendered_at: '2026-12-21T03:01:30Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -278,8 +252,7 @@ impl_tags:
   - hover-tooltips
   - html-export
   - layer-composition
-  patterns:
-  - data-generation
+  patterns: []
   dataprep: []
   styling:
   - alpha-blending
