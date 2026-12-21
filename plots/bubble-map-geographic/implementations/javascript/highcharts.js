@@ -1,486 +1,127 @@
 // anyplot.ai
 // bubble-map-geographic: Bubble Map with Sized Geographic Markers
-// Library: highcharts 12.6.0 | JavaScript 22.23.2
-// Quality: 86/100 | Created: 2026-09-01
+// Library: Highcharts | Node
+// License: Highcharts — commercial license, free for non-commercial use (highcharts.com/license)
+// Quality: pending | Created: 2026-09-01
 
 const t = window.ANYPLOT_TOKENS;
-const THEME = window.ANYPLOT_THEME;
 
-// --- Basemap chrome (not data — Imprint palette only governs data colors) --
-const LAND = THEME === "light" ? "#E4E0D2" : "#33332C";
-const LAND_EDGE = THEME === "light" ? "#A79F8A" : "#4A4A40";
-const OCEAN = THEME === "light" ? "#CFE3EF" : "#16222E";
+// Basemap chrome (not data: the Imprint palette only governs data colors)
+const LAND = t.theme === "light" ? "#E4E0D2" : "#33332C";
+const LAND_EDGE = t.theme === "light" ? "#A79F8A" : "#4A4A40";
+const OCEAN = t.theme === "light" ? "#CFE3EF" : "#16222E";
 
-// --- Data: significant earthquakes, sized by magnitude, colored by the ------
-// --- tectonic boundary type that produced them ------------------------------
-const earthquakes = [
-  {
-    name: "San Francisco, USA (1906)",
-    lat: 37.77,
-    lon: -122.42,
-    magnitude: 7.9,
-    boundary: "Transform",
-  },
-  {
-    name: "Tokyo, Japan (1923)",
-    lat: 35.68,
-    lon: 139.69,
-    magnitude: 7.9,
-    boundary: "Convergent",
-  },
-  {
-    name: "Valdivia, Chile (1960)",
-    lat: -39.83,
-    lon: -73.05,
-    magnitude: 9.5,
-    boundary: "Convergent",
-  },
-  {
-    name: "Anchorage, USA (1964)",
-    lat: 61.02,
-    lon: -147.65,
-    magnitude: 9.2,
-    boundary: "Convergent",
-  },
-  {
-    name: "Aceh, Indonesia (2004)",
-    lat: 3.3,
-    lon: 95.98,
-    magnitude: 9.1,
-    boundary: "Convergent",
-  },
-  {
-    name: "Kashmir, Pakistan (2005)",
-    lat: 34.49,
-    lon: 73.63,
-    magnitude: 7.6,
-    boundary: "Convergent",
-  },
-  {
-    name: "Sichuan, China (2008)",
-    lat: 31.0,
-    lon: 103.32,
-    magnitude: 7.9,
-    boundary: "Convergent",
-  },
-  {
-    name: "Port-au-Prince, Haiti (2010)",
-    lat: 18.46,
-    lon: -72.53,
-    magnitude: 7.0,
-    boundary: "Transform",
-  },
-  {
-    name: "Maule, Chile (2010)",
-    lat: -35.85,
-    lon: -72.72,
-    magnitude: 8.8,
-    boundary: "Convergent",
-  },
-  {
-    name: "Christchurch, New Zealand (2011)",
-    lat: -43.53,
-    lon: 172.64,
-    magnitude: 6.3,
-    boundary: "Transform",
-  },
-  {
-    name: "Tohoku, Japan (2011)",
-    lat: 38.3,
-    lon: 142.37,
-    magnitude: 9.1,
-    boundary: "Convergent",
-  },
-  {
-    name: "Gorkha, Nepal (2015)",
-    lat: 28.23,
-    lon: 84.73,
-    magnitude: 7.8,
-    boundary: "Convergent",
-  },
-  {
-    name: "Muisne, Ecuador (2016)",
-    lat: 0.38,
-    lon: -79.94,
-    magnitude: 7.8,
-    boundary: "Convergent",
-  },
-  {
-    name: "Puebla, Mexico (2017)",
-    lat: 18.4,
-    lon: -98.72,
-    magnitude: 7.1,
-    boundary: "Convergent",
-  },
-  {
-    name: "Palu, Indonesia (2018)",
-    lat: -0.26,
-    lon: 119.85,
-    magnitude: 7.5,
-    boundary: "Transform",
-  },
-  {
-    name: "Ridgecrest, USA (2019)",
-    lat: 35.77,
-    lon: -117.6,
-    magnitude: 7.1,
-    boundary: "Transform",
-  },
-  {
-    name: "Kahramanmaraş, Turkey (2023)",
-    lat: 37.17,
-    lon: 37.03,
-    magnitude: 7.8,
-    boundary: "Transform",
-  },
-  {
-    name: "Al Haouz, Morocco (2023)",
-    lat: 31.06,
-    lon: -8.39,
-    magnitude: 6.8,
-    boundary: "Convergent",
-  },
-  {
-    name: "Reykjanes, Iceland (2021)",
-    lat: 63.9,
-    lon: -22.27,
-    magnitude: 5.0,
-    boundary: "Divergent",
-  },
-  {
-    name: "Lake Kivu, DR Congo (2008)",
-    lat: -1.6,
-    lon: 29.2,
-    magnitude: 6.0,
-    boundary: "Divergent",
-  },
-  {
-    name: "Azores, Portugal (1998)",
-    lat: 38.5,
-    lon: -28.5,
-    magnitude: 6.1,
-    boundary: "Divergent",
-  },
-  {
-    name: "El Mayor-Cucapah, Mexico (2010)",
-    lat: 32.29,
-    lon: -115.3,
-    magnitude: 7.2,
-    boundary: "Transform",
-  },
-  {
-    name: "Kobe, Japan (1995)",
-    lat: 34.69,
-    lon: 135.2,
-    magnitude: 6.9,
-    boundary: "Convergent",
-  },
-  {
-    name: "Northridge, USA (1994)",
-    lat: 34.21,
-    lon: -118.54,
-    magnitude: 6.7,
-    boundary: "Transform",
-  },
-  {
-    name: "Izmit, Turkey (1999)",
-    lat: 40.7,
-    lon: 29.91,
-    magnitude: 7.6,
-    boundary: "Transform",
-  },
-  {
-    name: "Bam, Iran (2003)",
-    lat: 29.11,
-    lon: 58.36,
-    magnitude: 6.6,
-    boundary: "Convergent",
-  },
-  {
-    name: "Pisco, Peru (2007)",
-    lat: -13.39,
-    lon: -76.6,
-    magnitude: 8.0,
-    boundary: "Convergent",
-  },
-  {
-    name: "Samoa Islands (2009)",
-    lat: -15.49,
-    lon: -172.1,
-    magnitude: 8.1,
-    boundary: "Convergent",
-  },
-  {
-    name: "Van, Turkey (2011)",
-    lat: 38.75,
-    lon: 43.44,
-    magnitude: 7.1,
-    boundary: "Transform",
-  },
-  {
-    name: "Papua New Guinea (2018)",
-    lat: -6.06,
-    lon: 143.42,
-    magnitude: 7.5,
-    boundary: "Convergent",
-  },
-  {
-    name: "Fiji (2018)",
-    lat: -18.11,
-    lon: 178.16,
-    magnitude: 8.2,
-    boundary: "Convergent",
-  },
-  {
-    name: "Alboran Sea, Spain (2016)",
-    lat: 35.62,
-    lon: -3.69,
-    magnitude: 6.4,
-    boundary: "Convergent",
-  },
+// Constants
+const MIN_R = 5; // smallest bubble radius in px, keeps small values visible
+const MAX_R = 30; // radius in px of the largest value
+const FILL_ALPHA = 0.62;
+
+// Columns: set these to your data's column names
+const CITY = "City"; // role: label
+const LAT = "Latitude (°)"; // role: latitude
+const LON = "Longitude (°)"; // role: longitude
+const SALES = "Annual sales (million USD)"; // role: value
+const REGION = "Region"; // role: category
+
+// Data: replace this block with your own records, one object per store city
+const data = [
+  { [CITY]: "New York", [LAT]: 40.71, [LON]: -74.01, [SALES]: 148, [REGION]: "Americas" },
+  { [CITY]: "Los Angeles", [LAT]: 34.05, [LON]: -118.24, [SALES]: 96, [REGION]: "Americas" },
+  { [CITY]: "Chicago", [LAT]: 41.88, [LON]: -87.63, [SALES]: 74, [REGION]: "Americas" },
+  { [CITY]: "Toronto", [LAT]: 43.65, [LON]: -79.38, [SALES]: 62, [REGION]: "Americas" },
+  { [CITY]: "Vancouver", [LAT]: 49.28, [LON]: -123.12, [SALES]: 38, [REGION]: "Americas" },
+  { [CITY]: "Miami", [LAT]: 25.76, [LON]: -80.19, [SALES]: 55, [REGION]: "Americas" },
+  { [CITY]: "Mexico City", [LAT]: 19.43, [LON]: -99.13, [SALES]: 88, [REGION]: "Americas" },
+  { [CITY]: "Bogotá", [LAT]: 4.71, [LON]: -74.07, [SALES]: 33, [REGION]: "Americas" },
+  { [CITY]: "Lima", [LAT]: -12.05, [LON]: -77.04, [SALES]: 29, [REGION]: "Americas" },
+  { [CITY]: "São Paulo", [LAT]: -23.55, [LON]: -46.63, [SALES]: 112, [REGION]: "Americas" },
+  { [CITY]: "Santiago", [LAT]: -33.45, [LON]: -70.67, [SALES]: 26, [REGION]: "Americas" },
+  { [CITY]: "Buenos Aires", [LAT]: -34.6, [LON]: -58.38, [SALES]: 47, [REGION]: "Americas" },
+  { [CITY]: "London", [LAT]: 51.51, [LON]: -0.13, [SALES]: 134, [REGION]: "Europe" },
+  { [CITY]: "Paris", [LAT]: 48.86, [LON]: 2.35, [SALES]: 105, [REGION]: "Europe" },
+  { [CITY]: "Berlin", [LAT]: 52.52, [LON]: 13.4, [SALES]: 71, [REGION]: "Europe" },
+  { [CITY]: "Madrid", [LAT]: 40.42, [LON]: -3.7, [SALES]: 58, [REGION]: "Europe" },
+  { [CITY]: "Rome", [LAT]: 41.9, [LON]: 12.5, [SALES]: 52, [REGION]: "Europe" },
+  { [CITY]: "Stockholm", [LAT]: 59.33, [LON]: 18.07, [SALES]: 31, [REGION]: "Europe" },
+  { [CITY]: "Reykjavik", [LAT]: 64.15, [LON]: -21.94, [SALES]: 9, [REGION]: "Europe" },
+  { [CITY]: "Istanbul", [LAT]: 41.01, [LON]: 28.98, [SALES]: 59, [REGION]: "Europe" },
+  { [CITY]: "Moscow", [LAT]: 55.76, [LON]: 37.62, [SALES]: 66, [REGION]: "Europe" },
+  { [CITY]: "Tokyo", [LAT]: 35.68, [LON]: 139.69, [SALES]: 171, [REGION]: "Asia-Pacific" },
+  { [CITY]: "Shanghai", [LAT]: 31.23, [LON]: 121.47, [SALES]: 158, [REGION]: "Asia-Pacific" },
+  { [CITY]: "Beijing", [LAT]: 39.9, [LON]: 116.41, [SALES]: 143, [REGION]: "Asia-Pacific" },
+  { [CITY]: "Seoul", [LAT]: 37.57, [LON]: 126.98, [SALES]: 101, [REGION]: "Asia-Pacific" },
+  { [CITY]: "Mumbai", [LAT]: 19.08, [LON]: 72.88, [SALES]: 92, [REGION]: "Asia-Pacific" },
+  { [CITY]: "Delhi", [LAT]: 28.61, [LON]: 77.21, [SALES]: 84, [REGION]: "Asia-Pacific" },
+  { [CITY]: "Bangkok", [LAT]: 13.76, [LON]: 100.5, [SALES]: 57, [REGION]: "Asia-Pacific" },
+  { [CITY]: "Singapore", [LAT]: 1.35, [LON]: 103.82, [SALES]: 79, [REGION]: "Asia-Pacific" },
+  { [CITY]: "Jakarta", [LAT]: -6.21, [LON]: 106.85, [SALES]: 61, [REGION]: "Asia-Pacific" },
+  { [CITY]: "Sydney", [LAT]: -33.87, [LON]: 151.21, [SALES]: 68, [REGION]: "Asia-Pacific" },
+  { [CITY]: "Melbourne", [LAT]: -37.81, [LON]: 144.96, [SALES]: 49, [REGION]: "Asia-Pacific" },
+  { [CITY]: "Auckland", [LAT]: -36.85, [LON]: 174.76, [SALES]: 22, [REGION]: "Asia-Pacific" },
+  { [CITY]: "Cairo", [LAT]: 30.04, [LON]: 31.24, [SALES]: 54, [REGION]: "Africa & Middle East" },
+  { [CITY]: "Casablanca", [LAT]: 33.57, [LON]: -7.59, [SALES]: 24, [REGION]: "Africa & Middle East" },
+  { [CITY]: "Lagos", [LAT]: 6.52, [LON]: 3.38, [SALES]: 46, [REGION]: "Africa & Middle East" },
+  { [CITY]: "Nairobi", [LAT]: -1.29, [LON]: 36.82, [SALES]: 19, [REGION]: "Africa & Middle East" },
+  { [CITY]: "Johannesburg", [LAT]: -26.2, [LON]: 28.05, [SALES]: 41, [REGION]: "Africa & Middle East" },
+  { [CITY]: "Cape Town", [LAT]: -33.92, [LON]: 18.42, [SALES]: 28, [REGION]: "Africa & Middle East" },
+  { [CITY]: "Dubai", [LAT]: 25.2, [LON]: 55.27, [SALES]: 87, [REGION]: "Africa & Middle East" },
+  { [CITY]: "Riyadh", [LAT]: 24.71, [LON]: 46.68, [SALES]: 51, [REGION]: "Africa & Middle East" },
 ];
 
-const BOUNDARY_ORDER = ["Convergent", "Transform", "Divergent"];
-const BOUNDARY_COLORS = {
-  Convergent: t.palette[0],
-  Transform: t.palette[1],
-  Divergent: t.palette[2],
-};
+// Plot: reads only data and the constants above
+const regions = [...new Set(data.map((d) => d[REGION]))];
+const maxSales = Math.max(...data.map((d) => d[SALES]));
 
-// --- Deterministic render-only jitter for the dense California/Baja --------
-// --- Transform cluster, which otherwise reads as a single blob at map ------
-// --- scale; underlying quake.lat/lon stay the true historical values -------
-const RENDER_JITTER = {
-  "San Francisco, USA (1906)": { dLon: -1.6, dLat: 1.3 },
-  "Ridgecrest, USA (2019)": { dLon: 1.6, dLat: 0.6 },
-  "Northridge, USA (1994)": { dLon: -1.6, dLat: -0.9 },
-  "El Mayor-Cucapah, Mexico (2010)": { dLon: 1.6, dLat: -1.5 },
-};
-
-// --- Bubble sizing: area (not radius) scales with magnitude -----------------
-const MIN_R = 6;
-const MAX_R = 30;
-const magnitudes = earthquakes.map((quake) => quake.magnitude);
-const magMin = Math.min(...magnitudes);
-const magMax = Math.max(...magnitudes);
-
-function radiusFor(magnitude) {
-  const normalized = (magnitude - magMin) / (magMax - magMin);
-  return MIN_R + (MAX_R - MIN_R) * Math.sqrt(normalized);
+// Bubble area (not radius) is proportional to the value, with a minimum radius
+function radiusFor(value) {
+  return Math.max(MIN_R, MAX_R * Math.sqrt(value / maxSales));
 }
 
-function hexToRgba(hex, alpha) {
-  const r = parseInt(hex.slice(1, 3), 16);
-  const g = parseInt(hex.slice(3, 5), 16);
-  const b = parseInt(hex.slice(5, 7), 16);
-  return `rgba(${r}, ${g}, ${b}, ${alpha})`;
-}
-
-const series = BOUNDARY_ORDER.map((boundary) => ({
-  name: `${boundary} boundary`,
-  color: BOUNDARY_COLORS[boundary],
+// Large bubbles first, so smaller ones are drawn on top and never hidden
+const series = regions.map((region, i) => ({
+  type: "scatter",
+  name: region,
+  color: t.palette[i],
   zIndex: 5,
-  data: earthquakes
-    .filter((quake) => quake.boundary === boundary)
-    .map((quake) => {
-      const jitter = RENDER_JITTER[quake.name];
-      return {
-        x: quake.lon + (jitter ? jitter.dLon : 0),
-        y: quake.lat + (jitter ? jitter.dLat : 0),
-        name: quake.name,
-        magnitude: quake.magnitude,
-        marker: {
-          radius: radiusFor(quake.magnitude),
-          fillColor: hexToRgba(BOUNDARY_COLORS[boundary], 0.62),
-          lineColor: t.pageBg,
-          lineWidth: 1.5,
-        },
-      };
-    }),
+  data: data
+    .filter((d) => d[REGION] === region)
+    .sort((a, b) => b[SALES] - a[SALES])
+    .map((d) => ({
+      x: d[LON],
+      y: d[LAT],
+      name: d[CITY],
+      sales: d[SALES],
+      marker: {
+        radius: radiusFor(d[SALES]),
+        fillColor: Highcharts.color(t.palette[i]).setOpacity(FILL_ALPHA).get(),
+        lineColor: t.pageBg,
+        lineWidth: 1.5,
+      },
+    })),
 }));
 
-// --- Simplified world coastlines (equirectangular lon/lat vertices) ---------
+// Simplified world coastlines as closed lon/lat polygons: core Highcharts
+// has no map module, so the basemap is drawn with the renderer
 const CONTINENTS = [
-  [
-    [-170, 60],
-    [-160, 58],
-    [-145, 60],
-    [-130, 55],
-    [-125, 48],
-    [-124, 40],
-    [-117, 32],
-    [-110, 31],
-    [-105, 28],
-    [-97, 26],
-    [-90, 29],
-    [-82, 24],
-    [-80, 26],
-    [-75, 35],
-    [-67, 44],
-    [-60, 46],
-    [-65, 50],
-    [-75, 50],
-    [-80, 52],
-    [-95, 52],
-    [-110, 52],
-    [-125, 55],
-    [-135, 58],
-    [-150, 58],
-    [-170, 60],
-  ],
-  [
-    [-81, 9],
-    [-77, 4],
-    [-70, -2],
-    [-59, -3],
-    [-50, -1],
-    [-44, -3],
-    [-35, -8],
-    [-35, -15],
-    [-40, -23],
-    [-48, -26],
-    [-53, -33],
-    [-58, -38],
-    [-68, -55],
-    [-72, -50],
-    [-75, -42],
-    [-71, -30],
-    [-70, -20],
-    [-78, -6],
-    [-81, 9],
-  ],
-  [
-    [-9, 43],
-    [-5, 44],
-    [2, 42],
-    [3, 44],
-    [7, 44],
-    [10, 46],
-    [13, 45],
-    [13, 41],
-    [16, 40],
-    [20, 40],
-    [24, 36],
-    [27, 39],
-    [29, 41],
-    [35, 42],
-    [41, 42],
-    [45, 42],
-    [41, 47],
-    [35, 49],
-    [30, 50],
-    [24, 54],
-    [19, 54],
-    [14, 54],
-    [9, 54],
-    [5, 52],
-    [3, 51],
-    [1, 51],
-    [-3, 50],
-    [-6, 48],
-    [-9, 43],
-  ],
-  [
-    [-6, 50],
-    [-5, 54],
-    [-4, 58],
-    [-8, 58],
-    [-6, 55],
-    [-6, 50],
-  ],
-  [
-    [-17, 15],
-    [-16, 21],
-    [-9, 32],
-    [-1, 36],
-    [10, 37],
-    [20, 32],
-    [30, 31],
-    [33, 30],
-    [36, 27],
-    [43, 12],
-    [51, 12],
-    [51, 2],
-    [42, -4],
-    [40, -15],
-    [35, -22],
-    [32, -27],
-    [27, -33],
-    [20, -35],
-    [14, -23],
-    [12, -6],
-    [9, 4],
-    [2, 6],
-    [-5, 5],
-    [-11, 7],
-    [-17, 15],
-  ],
-  [
-    [27, 68],
-    [45, 68],
-    [60, 68],
-    [75, 72],
-    [95, 75],
-    [120, 75],
-    [140, 72],
-    [160, 65],
-    [170, 62],
-    [165, 55],
-    [150, 46],
-    [140, 44],
-    [135, 35],
-    [128, 35],
-    [122, 32],
-    [110, 22],
-    [104, 10],
-    [100, 6],
-    [96, 6],
-    [92, 22],
-    [88, 22],
-    [80, 20],
-    [76, 10],
-    [70, 25],
-    [60, 25],
-    [50, 30],
-    [43, 12],
-    [36, 27],
-    [33, 30],
-    [30, 31],
-    [27, 68],
-  ],
-  [
-    [130, 32],
-    [132, 34],
-    [135, 35],
-    [139, 36],
-    [141, 40],
-    [141, 45],
-    [144, 44],
-    [144, 38],
-    [140, 36],
-    [135, 35],
-    [130, 32],
-  ],
-  [
-    [113, -22],
-    [122, -18],
-    [130, -12],
-    [137, -16],
-    [141, -13],
-    [145, -16],
-    [150, -23],
-    [153, -28],
-    [150, -38],
-    [141, -38],
-    [130, -32],
-    [117, -35],
-    [113, -25],
-    [113, -22],
-  ],
+  [[-170, 60], [-160, 58], [-145, 60], [-130, 55], [-125, 48], [-124, 40], [-117, 32], [-110, 31], [-105, 28], [-97, 26], [-90, 29], [-82, 24], [-80, 26], [-75, 35], [-67, 44], [-60, 46], [-65, 50], [-75, 50], [-80, 52], [-95, 52], [-110, 52], [-125, 55], [-135, 58], [-150, 58], [-170, 60]],
+  [[-105, 28], [-100, 20], [-95, 17], [-88, 15], [-82, 9], [-85, 12], [-90, 17], [-97, 22], [-105, 28]],
+  [[-81, 9], [-77, 4], [-70, -2], [-59, -3], [-50, -1], [-44, -3], [-35, -8], [-35, -15], [-40, -23], [-48, -26], [-53, -33], [-58, -38], [-68, -55], [-72, -50], [-75, -42], [-71, -30], [-70, -20], [-78, -6], [-81, 9]],
+  [[-55, 60], [-45, 60], [-20, 70], [-20, 80], [-45, 83], [-65, 80], [-70, 72], [-55, 60]],
+  [[-9, 43], [-5, 44], [2, 42], [3, 44], [7, 44], [10, 46], [13, 45], [13, 41], [16, 40], [20, 40], [24, 36], [27, 39], [29, 41], [35, 42], [41, 42], [45, 42], [41, 47], [35, 49], [30, 50], [24, 54], [19, 54], [14, 54], [9, 54], [5, 52], [3, 51], [1, 51], [-3, 50], [-6, 48], [-9, 43]],
+  [[-6, 50], [-5, 54], [-4, 58], [-8, 58], [-6, 55], [-6, 50]],
+  [[-24, 64], [-18, 66], [-14, 65], [-18, 63], [-24, 64]],
+  [[-17, 15], [-16, 21], [-9, 32], [-1, 36], [10, 37], [20, 32], [30, 31], [33, 30], [36, 27], [43, 12], [51, 12], [51, 2], [42, -4], [40, -15], [35, -22], [32, -27], [27, -33], [20, -35], [14, -23], [12, -6], [9, 4], [2, 6], [-5, 5], [-11, 7], [-17, 15]],
+  [[27, 68], [45, 68], [60, 68], [75, 72], [95, 75], [120, 75], [140, 72], [160, 65], [170, 62], [165, 55], [150, 46], [140, 44], [135, 35], [128, 35], [122, 32], [110, 22], [104, 10], [100, 6], [96, 6], [92, 22], [88, 22], [80, 20], [76, 10], [70, 25], [60, 25], [50, 30], [43, 12], [36, 27], [33, 30], [30, 31], [27, 68]],
+  [[130, 32], [132, 34], [135, 35], [139, 36], [141, 40], [141, 45], [144, 44], [144, 38], [140, 36], [135, 35], [130, 32]],
+  [[95, 5], [106, -6], [103, -5], [98, 0], [95, 5]],
+  [[106, -6], [115, -8], [112, -7], [106, -6]],
+  [[109, 1], [117, 7], [119, 1], [116, -4], [110, -3], [109, 1]],
+  [[113, -22], [122, -18], [130, -12], [137, -16], [141, -13], [145, -16], [150, -23], [153, -28], [150, -38], [141, -38], [130, -32], [117, -35], [113, -25], [113, -22]],
+  [[172, -34], [178, -38], [175, -41], [172, -34]],
+  [[172, -41], [174, -41], [170, -46], [167, -46], [172, -41]],
 ];
 
-// --- Corner-cutting refinement (2 Chaikin iterations) so the coastlines -----
-// --- read as smooth curves instead of the raw low-vertex source polygons ---
+// Two rounds of corner cutting turn the low-vertex polygons into smooth coasts
 function smoothPolygon(points, iterations) {
   let pts = points;
   for (let iter = 0; iter < iterations; iter++) {
@@ -498,14 +139,11 @@ function smoothPolygon(points, iterations) {
 }
 
 function drawContinents(chart) {
-  const xAxis = chart.xAxis[0];
-  const yAxis = chart.yAxis[0];
   CONTINENTS.forEach((polygon) => {
-    const smoothed = smoothPolygon(polygon, 2);
-    const path = smoothed.map((point, i) => [
+    const path = smoothPolygon(polygon, 2).map((p, i) => [
       i === 0 ? "M" : "L",
-      xAxis.toPixels(point[0], false),
-      yAxis.toPixels(point[1], false),
+      chart.xAxis[0].toPixels(p[0], false),
+      chart.yAxis[0].toPixels(p[1], false),
     ]);
     path.push(["Z"]);
     chart.renderer
@@ -515,67 +153,60 @@ function drawContinents(chart) {
   });
 }
 
-// --- Size legend (core Highcharts has no bubble legend — drawn manually) ----
-// Uses its own compact radius scale (independent of the map's marker radii)
-// so three reference circles fit comfortably inside the legend box.
-const LEGEND_MIN_R = 8;
-const LEGEND_MAX_R = 24;
-function legendRadiusFor(magnitude) {
-  const normalized = (magnitude - magMin) / (magMax - magMin);
-  return LEGEND_MIN_R + (LEGEND_MAX_R - LEGEND_MIN_R) * Math.sqrt(normalized);
-}
+// Size legend: reference bubbles use the same radius scale and fill style as
+// the data marks, at round values taken from the data's magnitude
+const legendTop = 10 ** Math.floor(Math.log10(maxSales));
+const legendValues = [
+  Math.floor(maxSales / legendTop) * legendTop,
+  (Math.floor(maxSales / legendTop) * legendTop) / 2,
+  (Math.floor(maxSales / legendTop) * legendTop) / 10,
+];
 
 function drawSizeLegend(chart) {
-  // Offset clears the Samoa Islands bubble, which sits near the antimeridian.
-  const boxX = chart.plotLeft + 170;
-  const boxW = 190;
-  const boxH = 220;
-  const boxY = chart.plotTop + chart.plotHeight - boxH - 24;
+  const boxX = chart.plotLeft + 20;
+  const boxW = 170;
+  const boxH = 200;
+  const boxY = chart.plotTop + chart.plotHeight - boxH - 16;
 
   chart.renderer
     .rect(boxX, boxY, boxW, boxH, 6)
-    .attr({
-      fill: t.elevatedBg,
-      stroke: t.inkSoft,
-      "stroke-width": 1,
-      zIndex: 6,
-      opacity: 0.94,
-    })
+    .attr({ fill: t.elevatedBg, stroke: t.inkSoft, "stroke-width": 1, zIndex: 6, opacity: 0.94 })
     .add();
-
   chart.renderer
-    .text("Magnitude", boxX + boxW / 2, boxY + 26)
+    .text("Annual sales", boxX + boxW / 2, boxY + 22)
     .attr({ align: "center", zIndex: 7 })
     .css({ color: t.ink, fontSize: "14px", fontWeight: "600" })
     .add();
+  chart.renderer
+    .text("(million USD)", boxX + boxW / 2, boxY + 40)
+    .attr({ align: "center", zIndex: 7 })
+    .css({ color: t.inkSoft, fontSize: "13px" })
+    .add();
 
-  let cursorY = boxY + 48;
-  [9.0, 7.5, 6.0].forEach((magnitude) => {
-    const r = legendRadiusFor(magnitude);
-    const cy = cursorY + r;
+  let cursorY = boxY + 52;
+  legendValues.forEach((value) => {
+    const r = radiusFor(value);
     chart.renderer
-      .circle(boxX + 46, cy, r)
+      .circle(boxX + 20 + MAX_R, cursorY + r, r)
       .attr({
-        fill: t.inkSoft,
-        opacity: 0.55,
+        fill: Highcharts.color(t.inkSoft).setOpacity(FILL_ALPHA).get(),
         stroke: t.pageBg,
-        "stroke-width": 1,
+        "stroke-width": 1.5,
         zIndex: 7,
       })
       .add();
     chart.renderer
-      .text(`M${magnitude.toFixed(1)}`, boxX + 46 + LEGEND_MAX_R + 16, cy + 5)
+      .text(`$${value}M`, boxX + 20 + 2 * MAX_R + 14, cursorY + r + 5)
       .attr({ zIndex: 7 })
-      .css({ color: t.inkSoft, fontSize: "13px" })
+      .css({ color: t.inkSoft, fontSize: "14px" })
       .add();
-    cursorY += 2 * r + 14;
+    cursorY += 2 * r + 12;
   });
 }
 
-// --- Chart --------------------------------------------------------------------
 Highcharts.chart("container", {
+  palette: { colorScheme: t.theme },
   chart: {
-    type: "scatter",
     backgroundColor: "transparent",
     plotBackgroundColor: OCEAN,
     animation: false,
@@ -588,22 +219,20 @@ Highcharts.chart("container", {
     },
   },
   credits: { enabled: false },
+  colors: t.palette,
   title: {
     text: "bubble-map-geographic · javascript · highcharts · anyplot.ai",
     style: { color: t.ink, fontSize: "22px", fontWeight: "600" },
   },
   subtitle: {
-    text: "Significant earthquakes, sized by magnitude and colored by tectonic boundary type — note the convergent-boundary clustering around the Pacific “Ring of Fire”",
+    text: "Flagship store sales by city: bubble area shows annual sales, color shows region",
     style: { color: t.inkSoft, fontSize: "14px" },
   },
   xAxis: {
     min: -180,
     max: 180,
     tickInterval: 30,
-    title: {
-      text: "Longitude (°)",
-      style: { color: t.inkSoft, fontSize: "16px" },
-    },
+    title: { text: LON, style: { color: t.inkSoft, fontSize: "16px" } },
     lineColor: t.inkSoft,
     tickColor: t.inkSoft,
     gridLineWidth: 1,
@@ -614,10 +243,9 @@ Highcharts.chart("container", {
     min: -60,
     max: 85,
     tickInterval: 30,
-    title: {
-      text: "Latitude (°)",
-      style: { color: t.inkSoft, fontSize: "16px" },
-    },
+    startOnTick: false,
+    endOnTick: false,
+    title: { text: LAT, style: { color: t.inkSoft, fontSize: "16px" } },
     lineColor: t.inkSoft,
     tickColor: t.inkSoft,
     gridLineWidth: 1,
@@ -625,13 +253,14 @@ Highcharts.chart("container", {
     labels: { style: { color: t.inkSoft, fontSize: "14px" } },
   },
   legend: {
+    title: { text: REGION, style: { color: t.inkSoft, fontSize: "14px" } },
     itemStyle: { color: t.inkSoft, fontSize: "14px" },
     itemHoverStyle: { color: t.ink },
   },
   tooltip: {
     headerFormat: "",
     pointFormatter: function () {
-      return `<b>${this.name}</b><br/>Magnitude M${this.magnitude.toFixed(1)}<br/>${this.series.name}`;
+      return `<b>${this.name}</b><br/>${SALES}: $${this.sales}M<br/>${this.series.name}`;
     },
   },
   plotOptions: {
