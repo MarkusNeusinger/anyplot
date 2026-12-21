@@ -7,193 +7,140 @@
 const t = window.ANYPLOT_TOKENS;
 const { width, height } = window.ANYPLOT_SIZE;
 
-// --- Data: a stylized programming-language family tree ---------------------
-// Leaves are languages; internal nodes are lineages. `cluster` tags the five
-// top-level lineages and is inherited down to every descendant so branches
-// and leaf labels can be colored by cluster, mirroring a clustering
-// dendrogram's color-coded cluster assignment. ~85 leaves showcases the
-// radial layout's space-efficiency advantage over a linear dendrogram.
-const familyTree = {
-  name: "root",
-  children: [
-    {
-      name: "Systems & Low-Level",
-      cluster: 0,
-      children: [
-        {
-          name: "C family",
-          children: [
-            { name: "C" },
-            { name: "C++" },
-            { name: "Objective-C" },
-            { name: "D" },
-            { name: "Cyclone" },
-          ],
-        },
-        { name: "Rust" },
-        { name: "Ada" },
-        { name: "Zig" },
-        { name: "Swift" },
-        { name: "Go" },
-        { name: "Nim" },
-        { name: "Forth" },
-        { name: "Assembly" },
-        { name: "Pascal" },
-        { name: "Modula-2" },
-        { name: "Vala" },
-        { name: "Odin" },
-        { name: "Crystal" },
-        { name: "V" },
-      ],
-    },
-    {
-      name: "Enterprise OOP",
-      cluster: 1,
-      children: [
-        {
-          name: "JVM family",
-          children: [
-            { name: "Java" },
-            { name: "Kotlin" },
-            { name: "Scala" },
-            { name: "Groovy" },
-            { name: "Xtend" },
-            { name: "Ceylon" },
-          ],
-        },
-        { name: "C#" },
-        { name: "VB.NET" },
-        { name: "Eiffel" },
-        { name: "Smalltalk" },
-        { name: "Dart" },
-        { name: "COBOL" },
-        { name: "Object Pascal" },
-        { name: "ABAP" },
-        { name: "PL/I" },
-      ],
-    },
-    {
-      name: "Functional",
-      cluster: 2,
-      children: [
-        {
-          name: "Lisp family",
-          children: [
-            { name: "Common Lisp" },
-            { name: "Scheme" },
-            { name: "Racket" },
-            { name: "Clojure" },
-            { name: "Hy" },
-          ],
-        },
-        {
-          name: "ML family",
-          children: [
-            { name: "OCaml" },
-            { name: "F#" },
-            { name: "Haskell" },
-            { name: "Elm" },
-            { name: "Standard ML" },
-            { name: "ReasonML" },
-            { name: "PureScript" },
-            { name: "Idris" },
-          ],
-        },
-        {
-          name: "BEAM family",
-          children: [{ name: "Erlang" }, { name: "Elixir" }, { name: "Gleam" }],
-        },
-        { name: "Agda" },
-        { name: "Lean" },
-        { name: "Miranda" },
-      ],
-    },
-    {
-      name: "Dynamic Scripting",
-      cluster: 3,
-      children: [
-        {
-          name: "Web family",
-          children: [{ name: "JavaScript" }, { name: "TypeScript" }, { name: "CoffeeScript" }],
-        },
-        { name: "Python" },
-        { name: "Ruby" },
-        { name: "PHP" },
-        { name: "Perl" },
-        { name: "Lua" },
-        { name: "Bash" },
-        { name: "PowerShell" },
-        { name: "Tcl" },
-        { name: "Raku" },
-        { name: "AWK" },
-        { name: "Io" },
-        { name: "Zsh" },
-        { name: "Fish" },
-      ],
-    },
-    {
-      name: "Data & Scientific",
-      cluster: 4,
-      children: [
-        { name: "R" },
-        { name: "Julia" },
-        { name: "MATLAB" },
-        { name: "Fortran" },
-        { name: "SQL" },
-        { name: "SAS" },
-        { name: "APL" },
-        { name: "Mathematica" },
-        { name: "Octave" },
-        { name: "Stata" },
-        { name: "J" },
-        { name: "K" },
-        { name: "SPSS" },
-        { name: "GAMS" },
-        { name: "AMPL" },
-        { name: "MiniZinc" },
-        { name: "Prolog" },
-      ],
-    },
-  ],
-};
+// Columns: set these to your table's column names
+const LANGUAGE = "Language"; // role: labels
+const FEATURES = [
+  "First release (year)",
+  "Typical program size (KLOC)",
+  "Compile-time checks (0-10)",
+  "Speed (relative to C)",
+  "Community (thousand developers)",
+  "Terseness (tokens per line)",
+]; // role: feature_
+const LINEAGE = "Lineage"; // role: clusters
 
-// Deterministic LCG so merge-distance gaps are reproducible without Math.random.
-let seed = 42;
-const nextRandom = () => {
-  seed = (seed * 1103515245 + 12345) & 0x7fffffff;
-  return seed / 0x7fffffff;
-};
+// Data: replace this block with your own table, one row per leaf
+// (a language, its measurements and its lineage). The sample is a stylized
+// programming-language collection: each language is a point in feature space
+// near its sub-family, and each sub-family near its lineage, so the clustering
+// below recovers the five lineages.
+const data = (() => {
+  const families = {
+    "Systems & Low-Level": [
+      ["C", "C++", "Objective-C", "D", "Cyclone"],
+      ["Rust"], ["Ada"], ["Zig"], ["Swift"], ["Go"], ["Nim"], ["Forth"], ["Assembly"],
+      ["Pascal"], ["Modula-2"], ["Vala"], ["Odin"], ["Crystal"], ["V"],
+    ],
+    "Enterprise OOP": [
+      ["Java", "Kotlin", "Scala", "Groovy", "Xtend", "Ceylon"],
+      ["C#"], ["VB.NET"], ["Eiffel"], ["Smalltalk"], ["Dart"], ["COBOL"], ["Object Pascal"], ["ABAP"], ["PL/I"],
+    ],
+    Functional: [
+      ["Common Lisp", "Scheme", "Racket", "Clojure", "Hy"],
+      ["OCaml", "F#", "Haskell", "Elm", "Standard ML", "ReasonML", "PureScript", "Idris"],
+      ["Erlang", "Elixir", "Gleam"],
+      ["Agda"], ["Lean"], ["Miranda"],
+    ],
+    "Dynamic Scripting": [
+      ["JavaScript", "TypeScript", "CoffeeScript"],
+      ["Python"], ["Ruby"], ["PHP"], ["Perl"], ["Lua"], ["Bash"], ["PowerShell"], ["Tcl"], ["Raku"],
+      ["AWK"], ["Io"], ["Zsh"], ["Fish"],
+    ],
+    "Data & Scientific": [
+      ["R"], ["Julia"], ["MATLAB"], ["Fortran"], ["SQL"], ["SAS"], ["APL"], ["Mathematica"], ["Octave"],
+      ["Stata"], ["J"], ["K"], ["SPSS"], ["GAMS"], ["AMPL"], ["MiniZinc"], ["Prolog"],
+    ],
+  };
+  // Typical value and spread of each feature, in its own unit and with its floor
+  const units = [
+    { mean: 1995, sd: 15, min: 1957, digits: 0 },
+    { mean: 40, sd: 25, min: 1, digits: 0 },
+    { mean: 5, sd: 2.5, min: 0, digits: 1 },
+    { mean: 0.8, sd: 0.5, min: 0.05, digits: 2 },
+    { mean: 300, sd: 250, min: 1, digits: 0 },
+    { mean: 7, sd: 3, min: 1, digits: 1 },
+  ];
+  // Deterministic LCG, so the sample is reproducible without Math.random
+  let seed = 42;
+  const nextRandom = () => {
+    seed = (seed * 1103515245 + 12345) & 0x7fffffff;
+    return seed / 0x7fffffff;
+  };
+  const gauss = () => (nextRandom() + nextRandom() + nextRandom() + nextRandom() - 2) * Math.sqrt(3);
+  const shift = (base, spread) => base.map((v) => v + gauss() * spread);
 
-// Bottom-up merge distance: leaves sit at distance 0, every internal node's
-// distance is the max of its children plus a random positive gap — the same
-// "later merges join at greater dissimilarity" property a linkage matrix encodes.
-const assignDistance = (node) => {
-  if (!node.children) {
-    node.distance = 0;
-    return 0;
+  const rows = [];
+  for (const [lineage, groups] of Object.entries(families)) {
+    const center = shift(units.map(() => 0), 2.2);
+    for (const names of groups) {
+      const groupCenter = shift(center, 0.9);
+      for (const name of names) {
+        const z = shift(groupCenter, 0.3);
+        const row = { [LANGUAGE]: name, [LINEAGE]: lineage };
+        FEATURES.forEach((f, k) => {
+          const u = units[k];
+          const v = Math.max(u.min, u.mean + u.sd * z[k]);
+          row[f] = Number(v.toFixed(u.digits));
+        });
+        rows.push(row);
+      }
+    }
   }
-  const maxChild = Math.max(...node.children.map(assignDistance));
-  node.distance = maxChild + 8 + nextRandom() * 12;
-  return node.distance;
-};
-assignDistance(familyTree);
-const maxDistance = familyTree.distance;
+  return rows;
+})();
 
-// Propagate each top-level lineage's cluster id down to its descendants.
-const propagateCluster = (node, inherited) => {
-  const cluster = node.cluster !== undefined ? node.cluster : inherited;
-  node.cluster = cluster;
-  if (node.children) node.children.forEach((child) => propagateCluster(child, cluster));
-};
-propagateCluster(familyTree, null);
+// Plot: reads only data and the constants above
+// --- Hierarchical clustering (average linkage) on standardized features ------
+// A leaf with a missing measurement is left out before the linkage.
+const leavesData = data.filter((d) => FEATURES.every((f) => d[f] != null));
+const zColumns = FEATURES.map((f) => {
+  const mean = d3.mean(leavesData, (d) => d[f]);
+  const sd = d3.deviation(leavesData, (d) => d[f]) || 1;
+  return leavesData.map((d) => (d[f] - mean) / sd);
+});
+const points = leavesData.map((_, i) => zColumns.map((col) => col[i]));
+const dist = points.map((a) => points.map((b) => Math.hypot(...a.map((v, k) => v - b[k]))));
+
+// One slot per live cluster; merging i and j keeps the result in slot i.
+const slots = leavesData.map((d, i) => ({ name: d[LANGUAGE], lineage: d[LINEAGE], size: 1, distance: 0, slot: i }));
+let live = slots.map((_, i) => i);
+while (live.length > 1) {
+  let best = { d: Infinity, i: -1, j: -1 };
+  for (const i of live) {
+    for (const j of live) {
+      if (i < j && dist[i][j] < best.d) best = { d: dist[i][j], i, j };
+    }
+  }
+  const { i, j } = best;
+  const a = slots[i];
+  const b = slots[j];
+  for (const k of live) {
+    if (k !== i && k !== j) {
+      dist[i][k] = dist[k][i] = (a.size * dist[i][k] + b.size * dist[j][k]) / (a.size + b.size);
+    }
+  }
+  slots[i] = {
+    children: [a, b],
+    lineage: a.lineage === b.lineage ? a.lineage : null,
+    size: a.size + b.size,
+    distance: best.d,
+    slot: i,
+  };
+  live = live.filter((k) => k !== j);
+}
+const tree = slots[live[0]];
+const maxDistance = tree.distance;
+const lineages = [...new Set(leavesData.map((d) => d[LINEAGE]))];
+const colorOf = (lineage) => (lineage == null ? t.inkSoft : t.palette[lineages.indexOf(lineage)]);
 
 // --- Layout ------------------------------------------------------------------
 const titleSpace = 90;
 const cx = width / 2;
-const outerRadius = Math.min(width, height - titleSpace) / 2 - 150;
+const outerRadius = Math.min(width, height - titleSpace) / 2 - 160;
 
-const root = d3.hierarchy(familyTree);
+const root = d3.hierarchy(tree);
 d3.cluster().size([2 * Math.PI, outerRadius])(root);
+// Radius is the merge distance: the root at the center, leaves at distance 0 on the rim.
 root.each((d) => {
   d.r = outerRadius * (1 - d.data.distance / maxDistance);
 });
@@ -204,7 +151,7 @@ const svg = d3.select("#container").append("svg").attr("width", width).attr("hei
 // radius — is centered in the space below the title.
 const g = svg.append("g");
 
-// --- Branches, colored by inherited cluster ----------------------------------
+// --- Branches, colored by the lineage all their leaves share -------------------
 g.append("g")
   .attr("fill", "none")
   .selectAll("path")
@@ -217,7 +164,7 @@ g.append("g")
       .angle((d) => d.x)
       .radius((d) => d.r),
   )
-  .attr("stroke", (d) => (d.target.data.cluster != null ? t.palette[d.target.data.cluster] : t.inkSoft))
+  .attr("stroke", (d) => colorOf(d.target.data.lineage))
   .attr("stroke-width", (d) => (d.target.children ? 2.2 : 1.6))
   .attr("stroke-opacity", 0.85);
 
@@ -229,7 +176,7 @@ g.append("g")
   .attr("transform", (d) => `rotate(${(d.x * 180) / Math.PI - 90}) translate(${d.r},0)`)
   .attr("r", (d) => (d.depth === 0 ? 0 : 3))
   .attr("fill", t.pageBg)
-  .attr("stroke", (d) => (d.data.cluster != null ? t.palette[d.data.cluster] : t.inkSoft))
+  .attr("stroke", (d) => colorOf(d.data.lineage))
   .attr("stroke-width", 1.6);
 
 // --- Leaf tips -----------------------------------------------------------------
@@ -239,7 +186,7 @@ g.append("g")
   .join("circle")
   .attr("transform", (d) => `rotate(${(d.x * 180) / Math.PI - 90}) translate(${d.r},0)`)
   .attr("r", 4)
-  .attr("fill", (d) => t.palette[d.data.cluster]);
+  .attr("fill", (d) => colorOf(d.data.lineage));
 
 // --- Leaf labels -----------------------------------------------------------------
 g.append("g")
@@ -253,44 +200,39 @@ g.append("g")
   )
   .attr("text-anchor", (d) => (d.x < Math.PI ? "start" : "end"))
   .attr("dy", "0.32em")
-  .attr("fill", (d) => t.palette[d.data.cluster])
-  .style("font-size", "13px")
+  .attr("fill", (d) => colorOf(d.data.lineage))
+  .style("font-size", "15px")
   .style("font-family", "sans-serif")
   .text((d) => d.data.name);
 
 // Balance the visual bounding box (branches + markers + label extents)
 // within the drawable band below the title, instead of only centering the
-// bare layout radius — leaf labels near the bottom of the circle otherwise
-// push further down than the top, leaving unequal whitespace.
+// bare layout radius.
 const bbox = g.node().getBBox();
 const cy = (height + titleSpace) / 2 - bbox.y - bbox.height / 2;
 g.attr("transform", `translate(${cx},${cy})`);
 
 // --- Legend --------------------------------------------------------------------
-const legendEntries = familyTree.children.map((node) => ({
-  name: node.name,
-  color: t.palette[node.cluster],
-}));
 const legend = svg.append("g").attr("transform", `translate(40, ${titleSpace + 10})`);
 legend
   .selectAll("g")
-  .data(legendEntries)
+  .data(lineages)
   .join("g")
-  .attr("transform", (_, i) => `translate(0, ${i * 28})`)
+  .attr("transform", (_, i) => `translate(0, ${i * 30})`)
   .call((sel) => {
     sel
       .append("rect")
-      .attr("width", 14)
-      .attr("height", 14)
-      .attr("y", -11)
-      .attr("fill", (d) => d.color);
+      .attr("width", 15)
+      .attr("height", 15)
+      .attr("y", -12)
+      .attr("fill", (d) => colorOf(d));
     sel
       .append("text")
-      .attr("x", 20)
+      .attr("x", 22)
       .attr("fill", t.inkSoft)
-      .style("font-size", "14px")
+      .style("font-size", "16px")
       .style("font-family", "sans-serif")
-      .text((d) => d.name);
+      .text((d) => d);
   });
 
 // --- Title -----------------------------------------------------------------
