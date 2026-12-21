@@ -7,12 +7,12 @@ changes its API between 0.x releases; write against this one.
 
 **If plotnine cannot implement a plot type natively, DO NOT use matplotlib as a workaround.**
 
-plotnine is a ggplot2-based grammar of graphics library. It does NOT support:
-- 3D plots (no wireframes, surfaces, 3D scatter)
+plotnine is a ggplot2-based grammar of graphics library. It has no ready-made geom for:
+- 3D plots (wireframes, surfaces, 3D scatter)
 - Network/graph visualizations
 - Geographic maps (without extensions)
 
-If the specification requires features not available in plotnine's grammar of graphics, the implementation should FAIL rather than fall back to matplotlib or other libraries. Each library implementation should use only that library's native capabilities.
+These are still drawn (`plot-generator.md` → "A missing chart type is no reason to stop"): compute the projection, the node positions or the outlines in the script, and draw them with `geom_polygon()`, `geom_segment()`, `geom_path()` or `geom_point()`, never with matplotlib or another library.
 
 ## Interactive Spec Handling
 
