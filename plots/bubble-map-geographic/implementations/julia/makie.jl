@@ -1,7 +1,7 @@
 # anyplot.ai
 # bubble-map-geographic: Bubble Map with Sized Geographic Markers
 # Library: makie 0.24.16 | Julia 1.13.5
-# Quality: pending | Updated: 2026-12-21
+# Quality: 83/100 | Updated: 2026-12-21
 
 using CairoMakie
 using Colors
