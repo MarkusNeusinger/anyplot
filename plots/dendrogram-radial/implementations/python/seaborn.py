@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 dendrogram-radial: Radial Dendrogram
 Library: seaborn 0.13.2 | Python 3.14.10
 Quality: 83/100 | Updated: 2026-11-21
@@ -41,9 +41,9 @@ sns.set_theme(
 INSTRUMENT = "Instrument"  # role: labels
 FAMILY = "Instrument family"  # role: clusters
 
-# Data: replace this block with your own table, for example df = pd.read_csv("instruments.csv");
+# Data: replace this block with your own table, one row per leaf, for example df = pd.read_csv("instruments.csv");
 # every column other than the two above is read as a numeric feature the tree is built from
-feature_names = [f"Acoustic feature {i}" for i in range(1, 13)]
+feature_names = [f"feature_{i}" for i in range(1, 13)]
 rng = np.random.default_rng(7)
 families = {
     "Strings": ["Violin", "Viola", "Cello", "Double Bass", "Harp", "Guitar"],
@@ -66,13 +66,15 @@ for center, (family, names) in zip(centers, families.items(), strict=False):
 df = pd.DataFrame(rows)
 
 # Plot: reads only df and the constants above
+# A leaf with a missing measurement is left out, then every feature is standardized to z-scores
+features = df.drop(columns=[INSTRUMENT, FAMILY]).dropna()
+df = df.loc[features.index].reset_index(drop=True)
+features = (features - features.mean()) / features.std(ddof=0).replace(0, 1)
 n_leaves = len(df)
 family_names = list(pd.unique(df[FAMILY]))
 family_code = df[FAMILY].map({name: i for i, name in enumerate(family_names)}).to_numpy()
-fam_colors = dict(zip(family_names, IMPRINT_PALETTE, strict=False)) if len(family_names) <= len(IMPRINT_PALETTE) else {}
-features = df.drop(columns=[INSTRUMENT, FAMILY]).apply(lambda col: col.fillna(col.mean()))
 
-# Ward linkage on the feature profiles; leaf order and U-shapes come from the tree
+# Ward linkage on the standardized feature profiles; leaf order and U-shapes come from the tree
 Z = linkage(pdist(features.to_numpy(), metric="euclidean"), method="ward")
 dend = dendrogram(Z, no_plot=True)
 icoord = np.array(dend["icoord"])
@@ -89,8 +91,6 @@ node_color = [IMPRINT_PALETTE[next(iter(m))] if len(m) == 1 else INK_SOFT for m 
 R_LEAF, R_ROOT = 0.74, 0.10
 x_max = 10.0 * n_leaves
 y_max = float(dcoord.max())
-theta_of = lambda x: x / x_max * 2 * np.pi  # noqa: E731
-radius_of = lambda y: R_LEAF - (y / y_max) * (R_LEAF - R_ROOT)  # noqa: E731
 
 fig = plt.figure(figsize=(6, 6), dpi=400, facecolor=PAGE_BG)
 ax = fig.add_subplot(111, projection="polar")
@@ -101,10 +101,10 @@ ax.set_theta_direction(-1)
 merge_row = np.argsort(np.argsort(dcoord[:, 1], kind="stable"), kind="stable")
 for (ic, dc), row in zip(zip(icoord, dcoord, strict=False), merge_row, strict=False):
     left, right = int(Z[row, 0]), int(Z[row, 1])
-    t_left, t_right = theta_of(ic[0]), theta_of(ic[3])
-    r_top = radius_of(dc[1])
-    ax.plot([t_left, t_left], [radius_of(dc[0]), r_top], color=node_color[left], lw=1.4, solid_capstyle="round")
-    ax.plot([t_right, t_right], [radius_of(dc[3]), r_top], color=node_color[right], lw=1.4, solid_capstyle="round")
+    t_left, t_right = ic[0] / x_max * 2 * np.pi, ic[3] / x_max * 2 * np.pi
+    r_bottom_left, r_top, r_bottom_right = R_LEAF - (dc[[0, 1, 3]] / y_max) * (R_LEAF - R_ROOT)
+    ax.plot([t_left, t_left], [r_bottom_left, r_top], color=node_color[left], lw=1.4, solid_capstyle="round")
+    ax.plot([t_right, t_right], [r_bottom_right, r_top], color=node_color[right], lw=1.4, solid_capstyle="round")
     n_pts = max(3, int(abs(t_right - t_left) * 40 / np.pi))
     ax.plot(
         np.linspace(t_left, t_right, n_pts),
@@ -115,7 +115,7 @@ for (ic, dc), row in zip(zip(icoord, dcoord, strict=False), merge_row, strict=Fa
     )
 
 # Leaf dots through seaborn, hue = instrument family
-leaf_angle = theta_of(10.0 * np.arange(n_leaves) + 5)
+leaf_angle = (10.0 * np.arange(n_leaves) + 5) / x_max * 2 * np.pi
 leaves = pd.DataFrame({"angle": leaf_angle, "radius": R_LEAF, FAMILY: df[FAMILY].to_numpy()[leaf_order]})
 sns.scatterplot(
     data=leaves,
@@ -150,11 +150,11 @@ for angle, leaf in zip(leaf_angle, leaf_order, strict=False):
 # Family names on the outer ring, at the angular centre of each family's leaves
 for code, name in enumerate(family_names):
     positions = np.flatnonzero(family_code[leaf_order] == code)
-    angle = theta_of(10.0 * positions.mean() + 5)
+    angle = (10.0 * positions.mean() + 5) / x_max * 2 * np.pi
     deg = np.degrees(angle) % 360
     ax.text(
         angle,
-        R_LEAF + 0.38,
+        R_LEAF + 0.47,
         name,
         ha="center",
         va="center",
@@ -166,7 +166,7 @@ for code, name in enumerate(family_names):
     )
 
 # Style
-ax.set_ylim(0, R_LEAF + 0.52)
+ax.set_ylim(0, R_LEAF + 0.6)
 ax.set_xlabel("")
 ax.set_ylabel("")
 ax.set_xticks([])
