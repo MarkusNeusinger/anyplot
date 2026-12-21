@@ -1,7 +1,7 @@
 """ anyplot.ai
 dendrogram-radial: Radial Dendrogram
-Library: letsplot 4.11.0 | Python 3.14.10
-Quality: 75/100 | Updated: 2026-11-26
+Library: letsplot 4.11.0 | Python 3.14.11
+Quality: 86/100 | Updated: 2026-12-21
 """
 
 import os
@@ -28,31 +28,41 @@ IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABC
 # Constants
 N_CLUSTERS = 4  # the tree is cut into this many clusters, colored as sectors
 STRUCTURAL = "Between clusters"  # merges that join two different clusters
+R_INNER = 0.46  # radius of the hub that holds the legend; the root sits on it
 
 # Columns: set these to your table's column names
 SAMPLE = "Sample"  # role: labels
+FEATURES = ["CD3E", "CD19", "CD14", "NKG7", "IL7R", "MS4A1"]  # role: feature_
 
 # Data: replace this block with your own table, for example
-# df = pd.read_csv("expression.csv", index_col=SAMPLE); the linkage matrix and
+# df = pd.read_csv("expression.csv"); the standardised features, the linkage and
 # the cluster assignment are derived from it below the block.
-# Synthetic marker-gene expression profiles for 32 tissue samples that form
-# 4 latent cell-type clusters
-np.random.seed(42)
-expression, _ = make_blobs(n_samples=32, centers=4, n_features=6, cluster_std=1.6, random_state=42)
-df = pd.DataFrame(
-    expression,
-    columns=[f"Gene {g}" for g in "ABCDEF"],
-    index=pd.Index([f"S{i + 1:02d}" for i in range(32)], name=SAMPLE),
-)
+# Synthetic marker-gene expression profiles for 32 samples that form 4 latent cell types
+expression, _ = make_blobs(n_samples=32, centers=4, n_features=len(FEATURES), cluster_std=1.6, random_state=42)
+df = pd.DataFrame(expression, columns=FEATURES)
+df.insert(0, SAMPLE, [f"S{i + 1:02d}" for i in range(len(df))])
 
 # Plot
-n_leaves = len(df)
-sample_labels = list(df.index)
-linkage_matrix = linkage(df.to_numpy(), method="average")
+features = df[FEATURES].dropna()  # a leaf with a missing measurement is left out
+sample_labels = list(df.loc[features.index, SAMPLE])
+n_leaves = len(features)
+z_scores = (features - features.mean()) / features.std(ddof=0).replace(0, 1)
+linkage_matrix = linkage(z_scores.to_numpy(), method="average")
 cluster_ids = fcluster(linkage_matrix, t=N_CLUSTERS, criterion="maxclust")
 
-cell_type_names = {cid: f"Cell type {chr(64 + cid)}" for cid in range(1, N_CLUSTERS + 1)}
-cluster_color = {cid: IMPRINT_PALETTE[cid - 1] for cid in cell_type_names}
+CELL_TYPES = [
+    "T cells",
+    "B cells",
+    "Monocytes",
+    "NK cells",
+    "Dendritic cells",
+    "Platelets",
+    "Neutrophils",
+    "Stem cells",
+]
+cell_type_names = {cid: CELL_TYPES[cid - 1] for cid in range(1, N_CLUSTERS + 1)}
+color_values = {name: IMPRINT_PALETTE[cid - 1] for cid, name in cell_type_names.items()}
+color_values[STRUCTURAL] = INK_MUTED  # merges joining two clusters
 
 # Propagate cluster identity bottom-up through the linkage tree; a merge keeps
 # its children's cluster label only while both sides still share one cluster,
@@ -63,17 +73,16 @@ for i, (left, right, *_rest) in enumerate(linkage_matrix):
     right_cluster = node_cluster[int(right)]
     node_cluster[n_leaves + i] = left_cluster if left_cluster == right_cluster else None
 
-link_labels = {}
-for i in range(len(linkage_matrix)):
-    node_id = n_leaves + i
-    cluster = node_cluster[node_id]
-    link_labels[node_id] = cell_type_names[cluster] if cluster is not None else STRUCTURAL
+link_labels = {
+    n_leaves + i: cell_type_names[node_cluster[n_leaves + i]] if node_cluster[n_leaves + i] is not None else STRUCTURAL
+    for i in range(len(linkage_matrix))
+}
 
 ddata = dendrogram(
     linkage_matrix, no_plot=True, labels=sample_labels, link_color_func=lambda node_id: link_labels[node_id]
 )
 
-leaf_order = ddata["leaves"]  # original sample indices, left-to-right
+leaf_order = ddata["leaves"]  # sample positions, in drawing order
 icoord = ddata["icoord"]
 dcoord = ddata["dcoord"]
 branch_labels = ddata["color_list"]
@@ -82,138 +91,72 @@ branch_labels = ddata["color_list"]
 X, Y, PATH, CLUSTER = "x", "y", "path_id", "cluster"
 X_IN, Y_IN, X_OUT, Y_OUT = "x_in", "y_in", "x_out", "y_out"
 X_LABEL, Y_LABEL, ROTATION, HJUST = "x_label", "y_label", "rotation", "hjust"
-X0, X1, X_TEXT, TEXT, RING = "x0", "x1", "x_text", "text", "ring_id"
+TEXT, RING = "text", "ring_id"
 
-# Radial layout — root at center, leaves on the circumference, radial
-# distance proportional to merge height (as in the linear dendrogram). The
-# center hole is sized to hold an in-panel legend (see "Legend" below) so the
-# figure never needs an external ggplot legend, which lets-plot's PNG
-# exporter fails to size correctly against a fixed square canvas.
+# Radial layout: root at the center, leaves on the circumference, radius
+# linear in merge height (angle clockwise from the top)
 R_OUTER = 1.0
-R_INNER = 0.32
 max_x = n_leaves * 10
 max_height = linkage_matrix[:, 2].max()
 
-
-def to_angle(x):
-    return (x / max_x) * 2 * np.pi
-
-
-def to_radius(height):
-    return R_OUTER - (height / max_height) * (R_OUTER - R_INNER)
-
-
-def polar_to_xy(angle, radius):
-    return radius * np.sin(angle), radius * np.cos(angle)
-
-
-# Branches — each scipy "U" shape (left riser, merge bar, right riser)
-# becomes a radial line, an arc sampled at the merge radius, and a radial
-# line back down, all pre-projected into Cartesian x/y
+# Branches: each scipy "U" shape (left riser, merge bar, right riser) becomes a
+# radial line, an arc sampled at the merge radius and a radial line back down
 branch_rows = []
 for path_id, ((xl, _x1, xr, _x3), (yl, ym, _y2, yr), branch_label) in enumerate(
     zip(icoord, dcoord, branch_labels, strict=True)
 ):
-    left_angle = to_angle(xl)
-    right_angle = to_angle(xr)
-    merge_radius = to_radius(ym)
-    left_child_radius = to_radius(yl)
-    right_child_radius = to_radius(yr)
-
+    left_angle = xl / max_x * 2 * np.pi
+    right_angle = xr / max_x * 2 * np.pi
     arc_points = max(2, round(abs(right_angle - left_angle) / (2 * np.pi) * n_leaves * 8))
     arc_angles = np.linspace(left_angle, right_angle, arc_points)
-
-    polar_points = [(left_angle, left_child_radius), (left_angle, merge_radius)]
-    polar_points += [(angle, merge_radius) for angle in arc_angles]
-    polar_points.append((right_angle, right_child_radius))
-
-    for order, (angle, radius) in enumerate(polar_points):
-        px, py = polar_to_xy(angle, radius)
-        branch_rows.append({PATH: path_id, "order": order, X: px, Y: py, CLUSTER: branch_label})
-
-branches_df = pd.DataFrame(branch_rows)
-
-# Leaves — an outer ring tick (redundant cluster encoding) plus a rotated
-# label that stays upright and reads outward on both halves of the circle
-leaf_rows = []
-for position, sample_index in enumerate(leaf_order):
-    angle = to_angle(5 + position * 10)
-    cluster = cell_type_names[cluster_ids[sample_index]]
-
-    x_in, y_in = polar_to_xy(angle, R_OUTER)
-    x_out, y_out = polar_to_xy(angle, R_OUTER + 0.035)
-    x_label, y_label = polar_to_xy(angle, R_OUTER + 0.075)
-
-    angle_deg = np.degrees(angle) % 360
-    if angle_deg < 180:
-        rotation = angle_deg - 90
-        hjust = 0
-    else:
-        rotation = angle_deg - 270
-        hjust = 1
-
-    leaf_rows.append(
-        {
-            SAMPLE: sample_labels[sample_index],
-            CLUSTER: cluster,
-            X_IN: x_in,
-            Y_IN: y_in,
-            X_OUT: x_out,
-            Y_OUT: y_out,
-            X_LABEL: x_label,
-            Y_LABEL: y_label,
-            ROTATION: rotation,
-            HJUST: hjust,
-        }
+    angles = np.concatenate([[left_angle, left_angle], arc_angles, [right_angle]])
+    heights = np.concatenate([[yl, ym], np.full(arc_points, ym), [yr]])
+    radii = R_OUTER - heights / max_height * (R_OUTER - R_INNER)
+    branch_rows.append(
+        pd.DataFrame({PATH: path_id, X: radii * np.sin(angles), Y: radii * np.cos(angles), CLUSTER: branch_label})
     )
 
-leaves_df = pd.DataFrame(leaf_rows)
+branches_df = pd.concat(branch_rows, ignore_index=True)
 
-# Radial reference guide — faint dashed rings at two intermediate merge-height
-# levels, so branch length has a scale anchor beyond eyeballing bare radius
-RING_FRACTIONS = [1 / 3, 2 / 3]
-ring_angles = np.linspace(0, 2 * np.pi, 120)
-ring_rows = []
-ring_label_rows = []
-for ring_id, fraction in enumerate(RING_FRACTIONS):
-    ring_height = fraction * max_height
-    ring_radius = to_radius(ring_height)
-    ring_rows += [{RING: ring_id, X: px, Y: py} for px, py in (polar_to_xy(a, ring_radius) for a in ring_angles)]
-    label_x, label_y = polar_to_xy(0.02, ring_radius)
-    ring_label_rows.append({X: label_x, Y: label_y, TEXT: f"h={ring_height:.1f}"})
-
-rings_df = pd.DataFrame(ring_rows)
-ring_labels_df = pd.DataFrame(ring_label_rows)
-
-# Colors — Imprint palette for the 4 clusters, muted ink for merges that join
-# two different clusters (the conventional "above cluster cut" styling)
-color_values = {name: cluster_color[cid] for cid, name in cell_type_names.items()}
-color_values[STRUCTURAL] = INK_MUTED
-
-# Legend — drawn manually inside the empty center hole (color swatch + label
-# per row) instead of a ggplot guide_legend(). lets-plot's PNG exporter (via
-# ggsave scale=) cannot size a side/bottom legend against a fixed square
-# canvas without leaving the panel letterboxed by transparent padding, so an
-# in-panel legend is the reliable way to label 5 categories on this layout.
-LEGEND_STEP = 0.13
-legend_entries = [(f"Type {name[-1]}", name) for name in cell_type_names.values()]
-legend_entries.insert(len(legend_entries) // 2, ("Mixed", STRUCTURAL))
-legend_df = pd.DataFrame(
-    [
-        {
-            Y: ((len(legend_entries) - 1) / 2 - i) * LEGEND_STEP,
-            X0: -0.22,
-            X1: -0.13,
-            X_TEXT: -0.10,
-            TEXT: text,
-            CLUSTER: cluster,
-        }
-        for i, (text, cluster) in enumerate(legend_entries)
-    ]
+# Leaves: an outer tick (redundant cluster encoding) plus a label that reads
+# outward and stays upright on both halves of the circle
+leaf_angles = (5 + np.arange(n_leaves) * 10) / max_x * 2 * np.pi
+angle_deg = np.degrees(leaf_angles)
+right_half = angle_deg < 180
+leaves_df = pd.DataFrame(
+    {
+        SAMPLE: [sample_labels[i] for i in leaf_order],
+        CLUSTER: [cell_type_names[cluster_ids[i]] for i in leaf_order],
+        X_IN: R_OUTER * np.sin(leaf_angles),
+        Y_IN: R_OUTER * np.cos(leaf_angles),
+        X_OUT: (R_OUTER + 0.035) * np.sin(leaf_angles),
+        Y_OUT: (R_OUTER + 0.035) * np.cos(leaf_angles),
+        X_LABEL: (R_OUTER + 0.075) * np.sin(leaf_angles),
+        Y_LABEL: (R_OUTER + 0.075) * np.cos(leaf_angles),
+        ROTATION: np.where(right_half, 90 - angle_deg, 270 - angle_deg),
+        HJUST: np.where(right_half, 0, 1),
+    }
 )
 
+# Faint dashed rings at thirds of the maximum merge distance give the radius a scale
+ring_angles = np.linspace(0, 2 * np.pi, 120)
+ring_rows = []
+ring_labels = []
+for ring_id, fraction in enumerate([1 / 3, 2 / 3]):
+    ring_height = fraction * max_height
+    ring_radius = R_OUTER - fraction * (R_OUTER - R_INNER)
+    ring_rows.append(
+        pd.DataFrame({RING: ring_id, X: ring_radius * np.sin(ring_angles), Y: ring_radius * np.cos(ring_angles)})
+    )
+    ring_labels.append(
+        {X: ring_radius * np.sin(0.02), Y: ring_radius * np.cos(0.02), TEXT: f"distance {ring_height:.1f}"}
+    )
+
+rings_df = pd.concat(ring_rows, ignore_index=True)
+ring_labels_df = pd.DataFrame(ring_labels)
+
 # Render
-VIEW = R_OUTER * 1.55  # half-width of the square view around the tree
+VIEW = R_OUTER * 1.3  # half-width of the square view around the tree
 title = "dendrogram-radial · python · letsplot · anyplot.ai"
 plot = (
     ggplot()
@@ -227,15 +170,9 @@ plot = (
         show_legend=False,
     )
     + geom_text(
-        aes(x=X, y=Y, label=TEXT),
-        data=ring_labels_df,
-        color=INK_MUTED,
-        size=3.5,
-        hjust=0,
-        vjust=-0.3,
-        show_legend=False,
+        aes(x=X, y=Y, label=TEXT), data=ring_labels_df, color=INK_MUTED, size=5, hjust=0, vjust=-0.3, show_legend=False
     )
-    + geom_path(aes(x=X, y=Y, group=PATH, color=CLUSTER), data=branches_df, size=1.1, show_legend=False)
+    + geom_path(aes(x=X, y=Y, group=PATH, color=CLUSTER), data=branches_df, size=1.1)
     + geom_segment(
         aes(x=X_IN, y=Y_IN, xend=X_OUT, yend=Y_OUT, color=CLUSTER),
         data=leaves_df,
@@ -251,11 +188,7 @@ plot = (
         vjust=0.5,
         show_legend=False,
     )
-    + geom_segment(aes(x=X0, y=Y, xend=X1, yend=Y, color=CLUSTER), data=legend_df, size=3, show_legend=False)
-    + geom_text(
-        aes(x=X_TEXT, y=Y, label=TEXT), data=legend_df, color=INK_SOFT, size=6, hjust=0, vjust=0.5, show_legend=False
-    )
-    + scale_color_manual(values=color_values)
+    + scale_color_manual(values=color_values, breaks=[*cell_type_names.values(), STRUCTURAL], name="")
     + coord_fixed(ratio=1, xlim=[-VIEW, VIEW], ylim=[-VIEW, VIEW])
     + labs(title=title)
     + theme(
@@ -268,6 +201,11 @@ plot = (
         axis_ticks=element_blank(),
         axis_line=element_blank(),
         plot_title=element_text(color=INK, size=16),
+        legend_position=[0.5, 0.5],
+        legend_justification=[0.5, 0.5],
+        legend_background=element_blank(),
+        legend_text=element_text(color=INK_SOFT, size=12),
+        legend_key=element_blank(),
     )
 )
 # A fixed aspect leaves the canvas edges transparent: the one-panel grid paints them
