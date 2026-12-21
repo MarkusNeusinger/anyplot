@@ -1,8 +1,7 @@
 // anyplot.ai
 // dendrogram-radial: Radial Dendrogram
-// Library: Highcharts | Node
-// License: Highcharts — commercial license, free for non-commercial use (highcharts.com/license)
-// Quality: pending | Created: 2026-09-05
+// Library: highcharts 13.1.1 | JavaScript 22.24.0
+// Quality: 80/100 | Updated: 2026-12-21
 //# anyplot-orientation: square
 
 const t = window.ANYPLOT_TOKENS;
