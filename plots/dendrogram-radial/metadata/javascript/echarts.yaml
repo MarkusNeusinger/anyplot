@@ -2,126 +2,128 @@ library: echarts
 language: javascript
 specification_id: dendrogram-radial
 created: '2026-09-05T00:10:21Z'
-updated: '2026-09-05T00:24:14Z'
+updated: '2026-12-21T22:06:52Z'
 generated_by: claude-sonnet
-workflow_run: 33931583936
+workflow_run: 50909255716
 issue: 5245
-language_version: 22.23.2
+language_version: 22.24.0
 library_version: 6.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/dendrogram-radial/javascript/echarts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/dendrogram-radial/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/dendrogram-radial/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/dendrogram-radial/javascript/echarts/plot-dark.html
-quality_score: 89
+quality_score: 85
 review:
   strengths:
-  - Fully custom radial dendrogram built from ECharts' custom series primitives (arc/line/group/text)
-    — a genuine from-scratch implementation since ECharts has no native dendrogram
-    type
-  - Color-coded outer metadata ring per leaf, exactly matching the spec's optional
-    'additional metadata ring' suggestion
-  - Radially-aligned leaf labels correctly flipped upright on the left hemisphere
-    so text never reads upside-down
-  - Deterministic in-browser data generation (seeded LCG) with a realistic gene-expression-by-tissue
-    scenario and average-linkage clustering that mirrors scipy.cluster.hierarchy.linkage
-  - Theme-adaptive chrome is fully correct in both renders — data colors identical,
-    backgrounds/ink correctly flipped, canonical Imprint palette order preserved
+  - ECharts custom series with renderItem draws each merge as an arc plus two radial
+    segments, the polar form of a dendrogram's elbows, with branch radius proportional
+    to merge distance
+  - Leaf labels rotate with their branches and flip upright on the left hemisphere,
+    so all 45 labels fan out without colliding
+  - Per-leaf ring segments aligned with the leaves and a legend that names the tissue
+    colors
+  - Cross-cluster merges in neutral ink let the five tissue sectors read as colored
+    sectors around a grey trunk
+  - Flat one-row-per-leaf data table with z-scored features, rows with missing values
+    dropped and average linkage computed in the plot
+  - Theme tokens threaded through all chrome; identical cluster colors in both renders
   weaknesses:
-  - With 45 leaves crammed onto the circumference, individual leaf labels are difficult
-    to read once the image is scaled down to a ~400px mobile thumbnail (title/legend
-    remain fine) — consider whether a slightly larger leaf font or a reduced default
-    leaf count would help mobile legibility, if practical
-  - Data storytelling stays at 'clear visual hierarchy via color' rather than adding
-    any explicit callout — acceptable since the spec doesn't request annotations,
-    but a small distance-scale reference near the root could push this further
+  - 'Suggestion: enable tooltips on the leaf series (drop silent: true and add a tooltip
+    formatter with the sample and tissue) so the HTML view adds hover detail.'
+  - 'Suggestion: a native ECharts legend (one named custom series per tissue) could
+    replace the graphic-built legend.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white, matches #FAF8F1
-      Chrome: title "dendrogram-radial · javascript · echarts · anyplot.ai" in dark ink at top, radially-aligned leaf labels (45 leaves) flipped upright on the left hemisphere, legend with 5 tissue swatches below the circle — all clearly readable
-      Data: root at center, branches colored by cluster in canonical Imprint order (Liver=#009E73 green, Heart=lavender, Kidney=blue, Lung=ochre, Brain=red), color-coded outer metadata ring per leaf
+      Background: warm off-white #FAF8F1, square 2400x2400 canvas
+      Chrome: title "dendrogram-radial · javascript · echarts · anyplot.ai" in dark ink at top; 45 bold leaf labels (Kidney-9, Heart-5, Liver-6, ...) rotated along their branches and flipped upright on the left half; legend of five tissue dots centered at the bottom — all readable
+      Data: root at the center with grey (inkSoft) cross-cluster arcs; five colored sectors clockwise from the top: Heart lavender #C475FD, Liver green #009E73, Brain red #AE3030, Lung ochre #BD8233, Kidney blue #4467A3; leaf dots on the rim and a gapped outer ring of per-leaf segments in the cluster colors
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black, matches #1A1A17
-      Chrome: title, leaf labels, and legend render in light ink and are clearly legible; root branch segments (inkSoft token) correctly flip from dark-grey to light-grey — no dark-on-dark failures
-      Data: colors identical to light render (Liver green, Heart lavender, Kidney blue, Lung ochre, Brain red) — only chrome flipped
+      Background: warm near-black #1A1A17
+      Chrome: title in light ink, leaf labels and legend text in light grey, cross-cluster trunk arcs in light grey — no dark-on-dark text
+      Data: cluster colors identical to the light render; only chrome flipped
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 6
+        score: 8
         max: 8
         passed: true
-        comment: Title/legend/leaf labels explicitly sized and readable in both themes;
-          45 leaf labels get hard to read at ~400px mobile scale (inherent to leaf
-          count, not a chrome bug)
+        comment: Title 22, leaf labels 15 (bold), legend 16 set explicitly at the
+          library prompt's sizes; all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No colliding text between labels, ring bands, or branches
+        comment: Radially rotated leaf labels fan out without collisions; ring, markers
+          and labels stay clear of each other
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 2.5px branch lines and 5px leaf markers well matched to 45-leaf density
+        comment: 2.5 px branches, 5 px leaf dots and 6 px ring segments suit 45 leaves;
+          legend dots match the cluster colors in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Good hue separation, no red-green-only encoding
+        comment: Five distinct Imprint hues; cluster is also readable from leaf labels,
+          so no color-only red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Dendrogram fills ~85% of the square canvas, legend close beneath,
-          balanced margins
+        comment: Circle with its labels fills the square canvas, legend centered beneath,
+          nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Mandated title format; leaf labels + ring serve as informative labeling
-          for this axis-less plot
+        comment: N/A for axes (axis-less radial layout); mandated title and readable
+          sample labels
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73, canonical Imprint order for remaining clusters,
-          theme-correct backgrounds in both renders'
+        comment: 'Liver = #009E73 first, Imprint canonical order for the other four;
+          cross-cluster trunk in the inkSoft token; #FAF8F1 / #1A1A17 backgrounds'
     design_excellence:
-      score: 15
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: Fully custom radial layout with metadata ring and upright-flipped
-          labels, clearly above configured defaults
+        comment: Bold rim labels flipped upright on the left half, rounded-cap ring
+          segments and one consistent stroke weight make a deliberate typographic
+          system beyond the baseline
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: Generous whitespace, rounded-cap ring bands, consistent stroke weights
+        comment: Ring split into per-leaf segments with small angular gaps and a clear
+          gutter between leaf dots, ring and labels
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
-        passed: false
-        comment: Cluster coloring plus outer ring gives immediate visual read of cluster
-          separation; no explicit annotations
+        passed: true
+        comment: Cross-cluster merges drawn in neutral ink so the five colored tissue
+          sectors stand out against a grey trunk — a hierarchy the Notes do not prescribe
     spec_compliance:
       score: 15
       max: 15
@@ -131,115 +133,123 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct radial dendrogram, root-centered, leaves on circumference
+        comment: 'Radial dendrogram: root at center, leaves on the circumference'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Branch length proportional to merge distance, cluster-colored branches,
-          optional metadata ring all implemented
+        comment: Equal angular spacing in tree order (C1), radius from merge distance
+          (C2), cluster-colored branches and ring (C3), rotated labels outside the
+          leaves (C4), aligned ring segments with a legend (C5); linkage computed
+          from z-scored features after dropping incomplete rows
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Radius encodes merge distance; angle preserves merge-tree leaf order
+        comment: Radius = maxRadius·(1 − height/rootHeight), so merges sit at their
+          average-linkage distances; leaf order from the tree, no crossings
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format correct; legend matches tissue names and swatch colors
+        comment: Title 'dendrogram-radial · javascript · echarts · anyplot.ai'; legend
+          names the five tissues with matching swatches
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Clear multi-depth hierarchy with varying cluster tightness across
-          five tissues
+        comment: Five clusters with varied internal tightness, multi-level merges
+          and long trunks to the root
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Gene-expression-by-tissue-type is a real, neutral scientific scenario
+        comment: Tissue samples (Liver, Heart, Kidney, Lung, Brain) clustered by measured
+          profiles — plausible and neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Euclidean distances over per-tissue Gaussian-like centers produce
-          plausible merge heights
+        comment: Euclidean distances on z-scores give sensible merge heights; no Check
+          values in the spec's Notes
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: No classes, but several small helper functions justified by from-scratch
-          clustering + radial-layout math
+        comment: Columns → Data → Plot → option; renderItem callbacks are the library's,
+          the rest are short math/layout helpers
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic Park-Miller LCG seed
+        comment: Seeded Park-Miller LCG
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Nothing beyond the echarts global
+        comment: Only the echarts global
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: No fake UI/interactivity; complexity matches the task
+        comment: ECharts has no clustering, so the short average-linkage loop is allowed;
+          no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: animation:false set; mount-node contract respected; current custom
-          series API
+        comment: Mount-node contract, animation:false, current custom-series API
     library_mastery:
-      score: 8
+      score: 4
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 3
         max: 5
         passed: true
-        comment: Uses ECharts' custom series renderItem, the recommended escape hatch
-          for unsupported chart types
+        comment: Custom series with renderItem per datum is the correct ECharts route;
+          correct usage at the default
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 1
         max: 5
         passed: true
-        comment: Hand-built arc/line/group/text graphics via renderItem is genuinely
-          distinctive to ECharts among the JS libraries
+        comment: 'Nothing beyond the custom series the plot needs; tooltips are switched
+          off (silent: true)'
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-567e6a01f7
+  rendered_at: '2026-12-21T22:02:53Z'
 impl_tags:
   dependencies: []
   techniques:
-  - polar-projection
   - custom-legend
+  - patches
+  - html-export
   patterns:
   - data-generation
-  - matrix-construction
-  - iteration-over-groups
   dataprep:
   - hierarchical-clustering
+  - normalization
   styling:
   - publication-ready
