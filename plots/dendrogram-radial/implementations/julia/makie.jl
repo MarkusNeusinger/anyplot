@@ -1,7 +1,7 @@
 # anyplot.ai
 # dendrogram-radial: Radial Dendrogram
 # Library: makie 0.24.16 | Julia 1.13.5
-# Quality: 84/100 | Updated: 2026-12-21
+# Quality: pending | Updated: 2026-12-21
 
 using CairoMakie
 using Colors
