@@ -7,7 +7,12 @@
 const t = window.ANYPLOT_TOKENS;
 const size = window.ANYPLOT_SIZE;
 
-// --- Data: synthetic gene-expression samples across 5 tissue types ---------
+// Columns: set these to your data's column names
+const SAMPLE = "Sample"; // role: labels
+const TISSUE = "Tissue"; // role: clusters
+const FEATURES = ["Feature 1", "Feature 2", "Feature 3", "Feature 4", "Feature 5"]; // role: feature_
+
+// Data: replace this block with your own records, one object per leaf (a sample)
 // A small Park-Miller LCG keeps the browser-side generation deterministic
 // (there is no seeded Math.random in the DOM).
 let seed = 20260905 % 2147483647;
@@ -19,22 +24,34 @@ function rand() {
 function noise(scale) {
   return ((rand() + rand() + rand() - 1.5) / 1.5) * scale;
 }
-
-const TISSUES = ["Liver", "Heart", "Kidney", "Lung", "Brain"];
-const SAMPLES_PER_TISSUE = 9;
-const FEATURE_DIMS = 5;
-
-const tissueCenters = TISSUES.map(() =>
-  Array.from({ length: FEATURE_DIMS }, () => rand() * 20 - 10),
+const tissueNames = ["Liver", "Heart", "Kidney", "Lung", "Brain"];
+const samplesPerTissue = 9;
+const tissueCenters = tissueNames.map(() => FEATURES.map(() => rand() * 20 - 10));
+const data = tissueNames.flatMap((tissue, tissueIndex) =>
+  Array.from({ length: samplesPerTissue }, (_, s) => ({
+    [SAMPLE]: `${tissue}-${s + 1}`,
+    [TISSUE]: tissue,
+    ...Object.fromEntries(FEATURES.map((name, k) => [name, tissueCenters[tissueIndex][k] + noise(3)])),
+  })),
 );
 
-const leaves = [];
-TISSUES.forEach((tissue, tissueIndex) => {
-  for (let s = 1; s <= SAMPLES_PER_TISSUE; s++) {
-    const features = tissueCenters[tissueIndex].map((c) => c + noise(3));
-    leaves.push({ label: `${tissue}-${s}`, cluster: tissueIndex, features });
-  }
+// Plot: reads only data and the constants above
+// Leaves with a missing measurement are left out before the linkage.
+const rows = data.filter((d) => FEATURES.every((f) => d[f] != null));
+const TISSUES = [...new Set(rows.map((d) => d[TISSUE]))];
+
+// Standardise every feature to z-scores so no single unit dominates the distances.
+const zScores = FEATURES.map((f) => {
+  const values = rows.map((d) => d[f]);
+  const mean = values.reduce((a, b) => a + b, 0) / values.length;
+  const sd = Math.sqrt(values.reduce((a, b) => a + (b - mean) ** 2, 0) / values.length) || 1;
+  return values.map((v) => (v - mean) / sd);
 });
+const leaves = rows.map((d, i) => ({
+  label: d[SAMPLE],
+  cluster: TISSUES.indexOf(d[TISSUE]),
+  features: zScores.map((col) => col[i]),
+}));
 
 function euclidean(a, b) {
   let sum = 0;
