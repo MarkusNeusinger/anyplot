@@ -492,7 +492,12 @@ A line exists only for a request that reached one of the two servers:
 - A read Cloudflare answers from its cache never reaches them. `/specs/*` answers `public, max-age=300`, and the
   og images answer `max-age` 3600 and 86400, so a repeat within that time is invisible. Cloudflare's AI Crawl
   Control is the only count at the edge.
-- A request the WAF, Super Bot Fight Mode, or the edge rate limit refused never reaches them.
+- A request that the edge's managed rules, custom rules, or rate limit challenged or refused never reaches them.
+- A crawler's read whose hop from nginx to the API the edge challenged has no line either: nginx leaves the line to
+  the API, which never saw the request. Until 2026-12-21 the managed rules challenged that hop for the user agents of
+  Yandex and Baidu ([Managed rules](../../infra/cloudflare/README.md#managed-rules-waf)), so these two vendors'
+  prerendered pages, sitemap, and `llms-full.txt` reads are very probably missing from the move to Pro on 2026-11-09
+  until that day.
 - By design, a line keeps no query string (filters), referer, size, or latency. The 30-day request log has those.
 
 Public copy therefore says "requests that reached the server", never "all fetches".

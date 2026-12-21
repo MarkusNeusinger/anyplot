@@ -375,7 +375,7 @@ Two consequences for anything that measures this path:
   repository secret, because it probes the Cloud Run origin on purpose
   (Cloudflare 403s runner IPs even for a UA-spoofed Googlebot). It reads the
   origin's `/_health` first and fails with a message naming the secret rather
-  than reporting ~36 403s as a broken crawler path.
+  than reporting ~42 403s as a broken crawler path.
 - **A manual crawler probe goes through the edge**, which it always should have:
   `curl -A "Googlebot" https://anyplot.ai/scatter-basic`. The same curl against
   the `run.app` URL now answers 403 by design.
@@ -813,10 +813,9 @@ the owner decided that every crawler is welcome. State after that change:
 | Blocked at the edge | none; blocking returns only on evidence from the request logs |
 | Passing | everyone, including `Bytespider`, `TikTok Spider`, `Anchor Browser`, `Novellum AI Crawl`, and `Timpibot`, which were blocked until 2026-11-09 |
 
-The `Bytespider` group in `robots.txt`, which the edge no longer enforces, goes
-in #12868. The zone's other security
-rules, and the principle that no rule hard-blocks traffic that could be a
-human, are in
+The `Bytespider` group in `robots.txt`, which the edge no longer enforced, went
+in #12868. The zone's other security rules, and the principle that no rule
+hard-blocks traffic that could be a human, are in
 [`infra/cloudflare/README.md`](../../infra/cloudflare/README.md#security-rules-pro-since-2026-11-09).
 
 Cloudflare is **not** prepending a managed robots.txt block: the live file is
@@ -824,8 +823,18 @@ byte-identical to this repo's, and since 2026-11-09 the edge blocks no crawler.
 That was different at the 2026-07-25 measurement, so re-check rather than
 assume.
 
-`bot-serving-check` deliberately tests the Cloud Run origin, not the edge, so it
-will never catch a dashboard change. Edge drift has to be checked by hand.
+A crawler that nobody blocks can still be challenged. nginx fetches the
+prerendered pages, `sitemap.xml`, and `llms-full.txt` from `api.anyplot.ai`
+through the edge, with the crawler's user agent but from a Google address, and
+until 2026-12-21 the managed rules took that hop for a forged crawler when the
+user agent was Yandex's or Baidu's. These paths are exempt now; the measurement
+and the rule are under
+[Managed rules (WAF)](../../infra/cloudflare/README.md#managed-rules-waf).
+
+`bot-serving-check` deliberately asks the Cloud Run origin, so it never sees a
+rule on `anyplot.ai` itself; drift there has to be checked by hand. It does see
+a rule that stops nginx's hop to `api.anyplot.ai`, and it takes that hop as
+Yandex and Baidu too.
 
 Verify afterwards:
 
@@ -837,8 +846,8 @@ curl -sA "Mozilla/5.0 (compatible; ClaudeBot/1.0; +claudebot@anthropic.com)" htt
 
 The last command is the part this repo owns: `app/nginx.conf` maps the AI UAs
 onto the seo-proxy path, and `.github/workflows/bot-serving-check.yml` guards it
-daily against the Cloud Run origin (origin, not edge — so it reports on the
-nginx map no matter what the zone policy is, and will never catch edge drift).
+daily against the Cloud Run origin. That covers the nginx map and its hop to the
+API, whatever the zone's policy for `anyplot.ai` is.
 
 ## IndexNow
 

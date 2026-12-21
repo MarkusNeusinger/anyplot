@@ -11,8 +11,9 @@ is in Python (`api/origin_gate.py`); the site's is in nginx
 verdicts, and one rollout procedure — the API's is done, the app's is
 [further down](#the-sites-own-origin-anyplot-app).
 
-The zone's security rules (WAF, Super Bot Fight Mode, and the transform and
-custom rules) have no file here; they are recorded in
+The zone's security rules (WAF, Super Bot Fight Mode, and the transform,
+custom, rate limiting, cache, configuration, and redirect rules) have no file
+here; they are recorded in
 [Security rules](#security-rules-pro-since-2026-11-09) at the end of this file.
 
 ## What is here
@@ -287,7 +288,7 @@ the visitors it was meant to protect.
 | Hostname | Reaches the container via | Transform Rule |
 |---|---|---|
 | `anyplot.ai` | Cloud Run domain mapping, proxied by Cloudflare | **required** |
-| `www.anyplot.ai` | Cloud Run domain mapping, proxied by Cloudflare — serves the site, it does not redirect | **required** |
+| `www.anyplot.ai` | Cloud Run domain mapping, proxied by Cloudflare. A redirect rule answers `301` to the apex at the edge, so no request arrives here while that rule stands (measured 2026-12-21) | **required**, for the day the redirect goes |
 | `anyplot.ai/api/event` | the apex Worker, `fetch(request)` to this origin | none: same-zone subrequest, the **Worker** stamps it |
 | `python.anyplot.ai` | nothing today — `server_name` in `app/nginx.conf`, but no DNS record and no domain mapping (checked 2026-09-04) | add it in the same breath as the DNS record |
 | `anyplot-app-r3tvmejsmq-ez.a.run.app` | direct | none — this is the door being closed |
@@ -305,7 +306,7 @@ carries the header itself.
 | Caller | What it now sends |
 |---|---|
 | `app/cloudbuild.yaml` pre-traffic smoke | reads `ORIGIN_SECRET` from Secret Manager **inside the step** (not `availableSecrets`, which resolves at build start) and sends `X-Origin-Secret` on every probe. The build service account `239660669828-compute@developer.gserviceaccount.com` already holds `roles/secretmanager.secretAccessor` on the secret — it is the same account both triggers run as, and the API build already reads it. |
-| `.github/workflows/bot-serving-check.yml` | sends the header from the `ORIGIN_SECRET` repository secret — the same one `sync-postgres.yml` already uses — and reads `/_health` first, so a missing or half-rotated secret fails with a message naming itself instead of reddening all ~36 crawler checks. |
+| `.github/workflows/bot-serving-check.yml` | sends the header from the `ORIGIN_SECRET` repository secret — the same one `sync-postgres.yml` already uses — and reads `/_health` first, so a missing or half-rotated secret fails with a message naming itself instead of reddening all ~42 checks. |
 | the apex Worker, `/api/event` | stamps from its own `ORIGIN_SECRET` binding (see above). |
 | Cloud Run startup probe | nothing, and needs nothing: it is a `tcpSocket` check on 8080, not an HTTP probe (verified 2026-09-04). |
 | IndexNow (`indexnow-submit.yml`, and Bing's verification fetch) | nothing, and needs nothing: both go to `https://anyplot.ai/<key>.txt`, i.e. through the edge. |
@@ -321,7 +322,7 @@ request it was asked with, never the value.
 
 ```bash
 curl -sI https://anyplot.ai/_health           | grep -i x-origin-gate   # edge, apex
-curl -sI https://www.anyplot.ai/_health       | grep -i x-origin-gate   # edge, www
+curl -sI https://www.anyplot.ai/_health       | grep -i ^location       # edge, www: the 301 to the apex
 curl -sI https://anyplot-app-r3tvmejsmq-ez.a.run.app/_health | grep -i x-origin-gate
 #   the last one must stay "off" and become "missing": it is the closed door
 ```
@@ -351,9 +352,9 @@ curl -sI https://anyplot.ai/_health | grep -i x-origin-gate     # expect: off
 # (b) widen the Transform Rule to the app hostnames (dashboard: Rules →
 #     Transform Rules → Modify Request Header), and redeploy the Worker so its
 #     /api/event branch stamps too (see "Deploying" above). Then measure EVERY
-#     path — each one must read off-seen before anything is armed:
+#     path — each one must read off-seen before anything is armed. www needs
+#     no line of its own: a redirect rule sends it to the apex at the edge.
 curl -sI https://anyplot.ai/_health                          | grep -i x-origin-gate
-curl -sI https://www.anyplot.ai/_health                      | grep -i x-origin-gate
 curl -si -X POST -A 'Googlebot' https://anyplot.ai/api/event -d '{}' | grep -i x-origin-gate
 curl -sI https://anyplot-app-r3tvmejsmq-ez.a.run.app/_health | grep -i x-origin-gate  # off
 
@@ -488,18 +489,20 @@ the documented safe state.
 
 ## Security rules (Pro, since 2026-11-09)
 
-> **Status (2026-11-13):** the managed rules, the transform rule, the smoke
-> bypass, and two Managed Challenges against the crawler farm are live: one for
-> four hosting-network ASNs (2026-11-09) and one for outdated desktop Chrome
-> (2026-11-13). The crawler block rule is deleted, so no crawler is blocked at
-> the edge. The nginx user-agent entry that #12860 added for the farm was
-> removed on 2026-11-09. Whether Super Bot Fight Mode challenges "definitely
-> automated" traffic is an open owner decision.
+> **Status (2026-12-21):** the Cloudflare Managed Ruleset, the transform rule,
+> the rate limit, and two Managed Challenges against the crawler farm are live:
+> one for four hosting-network ASNs (2026-11-09) and one for outdated desktop
+> Chrome (2026-11-13). No rule blocks a crawler. The OWASP Core Ruleset,
+> Precursor, Speed Brain, and JavaScript detections are off. Super Bot Fight
+> Mode allows everything and has to stay that way, because the rules that
+> exempted the API and the site smoke from it are deleted. The zone goes
+> [back to the Free plan on 2027-11-08](#the-booked-move-back-to-free-on-2027-11-08).
 
 On 2026-11-09 the `anyplot.ai` zone moved to the Cloudflare Pro plan, and the
-rules in this section were applied through the Cloudflare API with the scoped
-zone token, `CLOUDFLARE_API_TOKEN` in `.env.example`. Hand that token to `curl`
-through a `--config` file descriptor, as in [Deploying](#deploying). The rules live in
+first rules of this section were applied through the Cloudflare API with the
+scoped zone token, `CLOUDFLARE_API_TOKEN` in `.env.example`. Hand that token to
+`curl` through a `--config` file descriptor, as in [Deploying](#deploying). The
+changes of 2026-12-21 were made in the dashboard. The rules live in
 Cloudflare, not in this repository, so this section is their written record.
 The dashboard is the source of truth for their current state: when the two
 disagree, the dashboard is right and this section needs an update.
@@ -519,30 +522,54 @@ does: the person it catches sees the challenge and passes it.
 
 ### Managed rules (WAF)
 
-Both rules sit in a new zone entry-point ruleset for the phase
-`http_request_firewall_managed`, and both answer a match with a Managed
-Challenge, never a block.
+Both rules sit in the zone entry-point ruleset for the phase
+`http_request_firewall_managed`, and both are set to answer a match with a
+Managed Challenge, never a block. The OWASP Core Ruleset is disabled since
+2026-12-21; it had no event in the 30 days before.
 
 | | Cloudflare Managed Ruleset | OWASP Core Ruleset |
 |---|---|---|
+| State | active | disabled since 2026-12-21; the rows below are its settings from before |
 | Rule ID | `e07982f22bab4b0e9db17368b3337d8e` | `71ed4b6173954299bf5b8361e510db52` |
 | Executes ruleset | `efb7b8c949ac4650a09736fc376e9aee` | `4814384a9e5d4991b9815dcfc25d2f1f` |
-| Runs on | every host, minus the free-text routes (expression below) | the site hosts only: `(http.host in {"anyplot.ai" "www.anyplot.ai" "python.anyplot.ai"})` |
-| Overrides | action `managed_challenge` for all of its rules | categories `paranoia-level-2`, `paranoia-level-3`, and `paranoia-level-4` disabled, which leaves paranoia level 1; anomaly score rule `6179ae15870a4bb7b2d480d4843b323c` at `score_threshold` 40 (Medium in the dashboard) with action `managed_challenge` |
+| Runs on | every host, minus the free-text routes and nginx's hop (expression below) | the site hosts only: `(http.host in {"anyplot.ai" "www.anyplot.ai" "python.anyplot.ai"})` |
+| Overrides | action `managed_challenge` for all of its rules, status Default | categories `paranoia-level-2`, `paranoia-level-3`, and `paranoia-level-4` disabled, which leaves paranoia level 1; anomaly score rule `6179ae15870a4bb7b2d480d4843b323c` at `score_threshold` 40 (Medium in the dashboard) with action `managed_challenge` |
 | Since | 2026-11-09 | 2026-11-09 |
 
-The Cloudflare Managed Ruleset runs on this expression:
+The Cloudflare Managed Ruleset runs on this expression, since 2026-12-21:
 
 ```text
-not ((http.host eq "api.anyplot.ai" and (starts_with(http.request.uri.path, "/agent") or starts_with(http.request.uri.path, "/mcp") or starts_with(http.request.uri.path, "/feedback"))) or (http.host eq "anyplot.ai" and starts_with(http.request.uri.path, "/api/agent")))
+not ((http.host eq "api.anyplot.ai" and (starts_with(http.request.uri.path, "/agent") or starts_with(http.request.uri.path, "/mcp") or starts_with(http.request.uri.path, "/feedback") or starts_with(http.request.uri.path, "/seo-proxy") or http.request.uri.path in {"/sitemap.xml" "/llms-full.txt"})) or (http.host eq "anyplot.ai" and starts_with(http.request.uri.path, "/api/agent")))
 ```
 
-The excluded paths are the ones that carry free text: the public agent chat
-(`/agent` on the API host, and `/api/agent`, its path on the apex through the
-Worker), the MCP server (`/mcp`), and the site feedback (`/feedback`). Their
-requests carry pasted data, such as a CSV, code, or a chat message, and to a
-WAF that looks like injection. A challenge there would break these routes for
-the people and MCP clients using them.
+The excluded paths are of two kinds, and each is exempt for every client:
+
+- **Free text.** The public agent chat (`/agent` on the API host, and
+  `/api/agent`, its path on the apex through the Worker), the MCP server
+  (`/mcp`), and the site feedback (`/feedback`). Their requests carry pasted
+  data, such as a CSV, code, or a chat message, and to a WAF that looks like
+  injection. A challenge there would break these routes for the people and MCP
+  clients using them.
+- **nginx's hop.** `/seo-proxy`, `/sitemap.xml`, and `/llms-full.txt` on the
+  API host. The site's nginx fetches the prerendered pages, the sitemap, and
+  the catalogue index from there through the edge, with the crawler's user
+  agent but from a Google address. The rules "Anomaly:Header:User-Agent - Fake
+  Yandex Bot" and "Anomaly:Header:User-Agent - Fake Baidu Bot" took that hop
+  for a forged crawler and challenged it.
+
+What was measured on 2026-12-21, with the crawlers' user agents:
+
+| User agent | Path | Before | After |
+|---|---|---|---|
+| Yandex | `/seo-proxy/plots`, `/sitemap.xml`, `/llms-full.txt` on the API host | `403`, `cf-mitigated: challenge` | `200` |
+| Baidu | `/seo-proxy/plots` on the API host | `403` | `200` |
+| Google, Bing, DuckDuckGo, Apple, GPTBot, ClaudeBot, Facebook, Petal, Sogou, Seznam | the hop | `200` | not measured again |
+| Yandex | `anyplot.ai/plots`, `api.anyplot.ai/specs` | not recorded | `403`, as intended: a forged crawler |
+
+After the change, `200` also came back for YandexImages, and for Baidu on the
+other two paths. So the genuine Yandex and Baidu crawlers very probably got a
+challenge page instead of the prerendered pages from the move to Pro on
+2026-11-09 until 2026-12-21. That period is inferred, not measured.
 
 ### Transform rule: verified bot category
 
@@ -583,106 +610,110 @@ header:
 
 ### Custom rules
 
-The smoke bypass is the first rule of the custom ruleset.
-
 | Rule | ID | Action | Matches | State |
 |---|---|---|---|---|
-| Smoke bypass | `6a18892a4acf4461a38afe4e12ef6c00` | Skip, phase `http_request_sbfm` | the site hosts with the right `X-Smoke-Token` (see [The smoke bypass](#the-smoke-bypass)) | active since 2026-11-09 |
-| Skip Bot Fight Mode for api | `56271bc6b54d4e1897af4447c72e425f` | Skip, phase `http_request_sbfm` | `http.host eq "api.anyplot.ai"`, so Super Bot Fight Mode never challenges API and MCP clients | active |
 | Hosting-network challenge | `34be33ecb34f4c21935ca75e3f9c0d3a` | Managed Challenge | four hosting-network ASNs on the site hosts, verified bots excluded (see [A Managed Challenge for hosting-network ASNs](#a-managed-challenge-for-hosting-network-asns)) | active since 2026-11-09 |
 | Outdated desktop Chrome challenge | `7b86c77995c44d63b6bc681443b62322` | Managed Challenge | a desktop user agent with Chrome 151 or older on the site hosts, verified bots excluded (see [A Managed Challenge for outdated desktop Chrome](#a-managed-challenge-for-outdated-desktop-chrome)) | active since 2026-11-13 |
 | Block public agent chat | `56aee2fcb6b547bb914a59bbc4da5e12` | Block | the public agent chat | disabled |
 
+Two more rules were deleted on 2026-12-21. "Smoke bypass" let the site smoke
+past Super Bot Fight Mode when a request carried a secret header, and "Skip Bot
+Fight Mode for api" exempted every request to `api.anyplot.ai` from it. Both
+skipped nothing but Super Bot Fight Mode, which challenges nobody while it
+stands on Allow. What depends on that now is under
+[Super Bot Fight Mode](#super-bot-fight-mode).
+
 The AI Crawl Control block rule is gone. On 2026-11-09 it was first narrowed
 to the two ByteDance crawlers, Bytespider and TikTokSpider, and then deleted
 when the owner decided that every crawler is welcome. Blocking returns only on
-evidence from the request logs. `app/public/robots.txt` drops its Bytespider
+evidence from the request logs. `app/public/robots.txt` dropped its Bytespider
 group in #12868; the crawler policy is in
 [`docs/reference/seo.md`](../../docs/reference/seo.md#cloudflare-is-the-enforcement-layer).
 
-### Other rules kept from before the move
+### Rate limiting, cache, configuration, and redirect rules
 
-| Rule | Kind | What it does | State |
-|---|---|---|---|
-| Rate limit for `api.anyplot.ai` | rate limiting rule | 100 requests per 10 seconds per IP; `/health` is exempt | active |
-| Cache rule for `api.anyplot.ai` | cache rule | bypasses the cache by default | active |
+These rules are all active, as read on 2026-12-21.
+
+**Rate limiting rule.** 100 requests per 10 seconds per IP address, then Block
+for 10 seconds with the default response. It is one of the two rate limiting
+rules that Pro allows. It is also the one active rule that blocks, whoever
+sends the requests; the block ends by itself after 10 seconds. The API's
+`/health` is exempt:
+
+```text
+(http.host eq "api.anyplot.ai" and http.request.uri.path ne "/health")
+```
+
+**Cache rule** "Cache api.anyplot.ai public reads". Responses are eligible for
+the cache. The time at the edge comes from the origin's `Cache-Control` header,
+and a response without one bypasses the cache. The browser's time respects the
+origin too:
+
+```text
+(http.host eq "api.anyplot.ai")
+```
+
+**Configuration rule** "F16: full request body buffering for agent dataset
+uploads", since 2026-11-18. It sets Request Body Buffering to Full for the
+agent chat's dataset uploads, on both hosts:
+
+```text
+(http.host in {"api.anyplot.ai" "anyplot.ai"}) and (http.request.uri.path in {"/agent/session/dataset" "/agent/session/dataset/convert"} or ((starts_with(http.request.uri.path, "/debug/agent/sessions/") or starts_with(http.request.uri.path, "/api/debug/agent/sessions/")) and (ends_with(http.request.uri.path, "/dataset") or ends_with(http.request.uri.path, "/dataset/convert"))))
+```
+
+**Redirect rule.** `www.anyplot.ai` redirects to the apex. Its expression isn't
+recorded here; from outside, `/plots` and `/_health` on `www` answer `301` to
+the same path on `anyplot.ai` (measured on 2026-12-21).
+
+The zone has no page rules, snippets, origin rules, compression rules, custom
+error rules, health checks, or error pages of its own. Polish, HTTP/3, and real
+user measurements (RUM) are off.
 
 ### Super Bot Fight Mode
 
 On Pro, Super Bot Fight Mode has one group for unverified bots, "definitely
 automated". The "likely automated" group needs the Business plan or higher.
 
-| Setting | Value on 2026-11-09 |
+| Setting | Value on 2026-12-21 |
 |---|---|
 | Definitely automated | Allow |
 | Verified bots | Allow |
 | Static resource protection | Off |
-| JavaScript detections | On, carried over from the Bot Fight Mode era |
+| JavaScript detections | Off since 2026-12-19 |
 | Optimize for WordPress | Off |
 
-Switching "definitely automated" to Managed Challenge is an open owner
-decision. The recommendation is to stay on Allow while every crawler is
-welcome: verified bots are exempt either way, so a challenge would stop only
-unverified automation, and that includes self-hosted AI agents and agentic
-browsers that can't solve one. Revisit it at the Pro audit with the bot
-analysis data.
+**Keep "definitely automated" on Allow until the move back to Free.** A
+challenge would hit `api.anyplot.ai`, MCP clients, nginx's hop to the API, and
+the headless site smoke, because the rules that exempted them are deleted
+([Custom rules](#custom-rules)). It would gain little: verified bots are exempt
+either way, so it would stop only unverified automation, and that includes
+self-hosted AI agents and agentic browsers that can't solve a challenge, while
+every crawler is welcome here.
 
-If you switch it, verify the switch:
+### Precursor and Speed Brain
 
-1. In the dashboard, set **Definitely automated** to **Managed Challenge**.
-2. Run the post-merge smoke with the token, following the recipe in
-   `.claude/skills/open-pr/SKILL.md`, section 4. Every check must pass.
-3. Run the smoke once without the token, which is the recipe's last command
-   without its `SMOKE_TOKEN=` prefix. Every site page must come back as a
-   `SKIP` line marked `challenged by Cloudflare`, and the run exits 2. That
-   proves the bypass let the previous run through, not a gap in the rule.
-4. Watch Security → Analytics → Events for challenges on normal pages. A
-   solved challenge is a browser, usually a human, so many unsolved ones on
-   `/`, `/plots`, or a spec page mean the switch is catching visitors.
-5. Update the table above with the new value and its date.
+- **Precursor** is off since 2026-12-21; before, it stood on Monitor. In that
+  mode, every visitor got two cookies: `cf_clearance` on `.anyplot.ai` and
+  `__cf_ob` on `anyplot.ai` (measured on 2026-12-19 with a fresh headless
+  browser). The same measurement on 2026-12-21 with Precursor off found no
+  cookie, no JavaScript detections, and no real user measurements. The
+  [privacy policy](https://anyplot.ai/legal#privacy) promises a normal visit
+  without cookies, so change that text before you switch Precursor on again.
+- **Speed Brain** is off since 2026-12-21. Its prefetches can never be served
+  on this site, because the HTML is `no-store`.
+
+A visitor who solves a Managed Challenge still gets `cf_clearance`, which is
+Cloudflare's proof that the check was passed. The privacy policy names this one
+cookie.
 
 ### AI policies
 
 Nothing is blocked through the AI policies: `ai_bots_protection`,
 `ai_training`, `ai_search`, `ai_user`, and every `ai_agents` entry are
-disabled, and the managed robots.txt is off, so Cloudflare serves the
-repository's `robots.txt` unchanged. With the crawler block rule deleted, no
-crawler is blocked at the edge.
-
-### The smoke bypass
-
-`scripts/site-smoke.mjs`, the post-merge check that the site renders, loads
-the live site in headless Chromium, which Cloudflare classes as definitely
-automated. If that group is ever challenged, every run would meet a challenge
-page instead of the site and check nothing; the script marks such a page as a
-`SKIP` line and exits 2. The bypass lets the smoke through:
-
-- **The rule.** Custom rule `6a18892a4acf4461a38afe4e12ef6c00`, first in the
-  custom ruleset, created on 2026-11-09: a request to the site hosts that
-  carries the header `X-Smoke-Token` with the secret value skips the phase
-  `http_request_sbfm`. Its expression, with the value left out here:
-
-  ```text
-  (http.host in {"anyplot.ai" "www.anyplot.ai" "python.anyplot.ai"} and http.request.headers["x-smoke-token"][0] eq "<secret>")
-  ```
-
-- **What it skips.** Only the Super Bot Fight Mode phase. The managed rules and
-  the OWASP rules still apply.
-- **Where the value lives.** In the dev box's `.env` as `SMOKE_TOKEN` and in
-  that rule, nowhere else: not in the repository, CI, or Secret Manager. The
-  open-pr skill's recipe reads it from the shared checkout's `.env`.
-- **Where the header goes.** The script adds it only to https requests for
-  the site's own origin on one of the three site hosts, and never under
-  `/api`, because there [the Worker](#the-worker) forwards headers to the API
-  host and nginx forwards `/api/event` to Plausible. So neither `api.anyplot.ai`
-  nor a third party sees it, and the script never prints the value.
-  `api.anyplot.ai` needs no bypass, because the API skip rule above already
-  exempts it from Super Bot Fight Mode.
-- **CI never needs it.** The "Browser boot" step of `ci-image.yml` runs the
-  script against the container on localhost, with no Cloudflare in between.
-- **If the value leaks**, a client can skip Super Bot Fight Mode on the site
-  hosts and nothing more. To rotate it, change the rule's value and the `.env`
-  line together.
+disabled. In the dashboard, Search, Training, and Agent all stand on Allow
+(read on 2026-12-21). Bot Preference Sync, the managed robots.txt, is off, so
+Cloudflare serves the repository's `robots.txt` unchanged. With the crawler
+block rule deleted, no crawler is blocked at the edge.
 
 ### A Managed Challenge for hosting-network ASNs
 
@@ -772,11 +803,11 @@ other than plain Chrome.
   - Crawlers with a Chrome token in their user agent (`compatible;`, and no
     desktop system token), and verified bots.
   - `api.anyplot.ai`.
-- **The list is fixed.** The Pro plan has no regular expressions in rule
-  expressions, so the versions are `contains` terms: `Chrome/10` to
-  `Chrome/14` cover 100 to 149, and 150 and 151 are named. As Chrome moves on,
-  fewer people are left on these versions, so the rule gets laxer by itself
-  and never stricter. It needs a change only when the farm moves to newer
+- **The list is fixed.** Neither the Pro nor the Free plan has regular
+  expressions in rule expressions, so the versions are `contains` terms:
+  `Chrome/10` to `Chrome/14` cover 100 to 149, and 150 and 151 are named. As
+  Chrome moves on, fewer people are left on these versions, so the rule gets
+  laxer by itself and never stricter. It needs a change only when the farm moves to newer
   versions. Following Chrome's current version automatically would take a
   scheduled job with a token that can edit firewall rules, and no such job
   exists.
@@ -791,14 +822,83 @@ other than plain Chrome.
 ### Verify the rules
 
 - **Events.** Security → Analytics → Events lists every request a rule acted
-  on. Filter by service (managed rules, Super Bot Fight Mode, custom rules) or
-  by a rule ID from the tables above to see what it challenged and why. After
-  any change, look here first: a rise in challenges on the site hosts means a
-  rule is catching visitors.
+  on. Filter by service (managed rules, custom rules, rate limiting) or by a
+  rule ID from the tables above to see what it challenged and why. After any
+  change, look here first: a rise in challenges on the site hosts means a rule
+  is catching visitors.
+- **A baseline.** The dashboard counted these events in the 30 days before
+  2026-12-21: custom rules 482.71k, managed rules 12.53k, rate limiting 3.03k,
+  browser integrity check 20, and OWASP 0. The rule list showed a solved rate
+  of 0 % of 780 for the hosting-network challenge and 1.68 % of 1.9k for the
+  outdated-Chrome challenge, without naming the period.
 - **Bot analysis.** The bot analysis in the same Security analytics shows how
-  Cloudflare classes the traffic. Compare the definitely-automated share
-  before and after the switch above.
-- **The smoke.** With the token, every check passes. Without it, every check
-  passes too while "definitely automated" stays on Allow; once that group is
-  challenged, the site pages come back as `SKIP` lines marked `challenged by
-  Cloudflare`.
+  Cloudflare classes the traffic.
+- **nginx's hop.** Ask the three exempt paths as Yandex, then a page of the
+  site. The last request is a forged crawler, so the managed rules have to
+  challenge it:
+
+  ```bash
+  YANDEXBOT='Mozilla/5.0 (compatible; YandexBot/3.0; +http://yandex.com/bots)'
+  for path in seo-proxy/plots sitemap.xml llms-full.txt; do
+    curl -s -o /dev/null -w '%{http_code}\n' -A "$YANDEXBOT" "https://api.anyplot.ai/$path"   # 200
+  done
+  curl -s -o /dev/null -w '%{http_code}\n' -A "$YANDEXBOT" https://anyplot.ai/plots            # 403
+  ```
+
+  `.github/workflows/bot-serving-check.yml` takes the same hop every day with
+  a Yandex and a Baidu user agent and opens an issue when it fails.
+- **The smoke.** `scripts/site-smoke.mjs`, the post-merge check that the site
+  renders, loads the live site in headless Chromium, which Cloudflare classes
+  as definitely automated. Every check passes while that group stands on
+  Allow. A `SKIP` line marked `challenged by Cloudflare`, with exit code 2,
+  means that the edge answered with a challenge page and the site behind it was
+  never reached. Find the challenge under Events: its service and rule ID name
+  the setting to correct. CI's "Browser boot" step runs the script against the
+  container on localhost, with no Cloudflare in between.
+
+### The booked move back to Free on 2027-11-08
+
+The owner booked the downgrade on 2026-12-21
+([decision](../../docs/decisions/2026-12-21-back-to-cloudflare-free.md)). The
+Subscriptions page says "Plan changes on Nov 8, 2027". Pro stays usable until
+then, and Cloudflare gives no refund for the prepaid year. Up to that day,
+**Cancel Downgrade** undoes the booking.
+
+What the Free plan does was tested on 2026-12-21 on a zone that is already on
+it, `kurrentschrift.ink`, the sibling project's:
+
+| Feature | On Free |
+|---|---|
+| Cloudflare Managed Ruleset and OWASP Core Ruleset | Lost. Only the Free Managed Ruleset remains, and it can't be edited |
+| Overview of security events | Lost. Only sampled logs remain |
+| Super Bot Fight Mode | Lost. Free has Bot Fight Mode instead, which must stay off (see the next paragraph) |
+| Polish | Lost, and off today |
+| Custom rules | The hosting-network challenge and the outdated-Chrome challenge save unchanged, `cf.client.bot`, the ASN list, and the Managed Challenge included. Regular expressions are refused |
+| Rate limiting rules | One, where Pro allows two. A rule with a host condition is active there, although Cloudflare's documentation lists only the path and the verified bot as fields for Free. Whether a second one saves could not be tried |
+| Configuration rule | Request Body Buffering on Full saves |
+| `cf.verified_bot_category` | Filled with Cloudflare's own strings. Seen there: Search Engine Crawler (Google's search crawler included), AI Crawler, AI Search, AI Assistant, Page Preview, and Search Engine Optimization |
+
+**Bot Fight Mode must stay off on Free.** No custom rule can skip it, so it
+would challenge the API, MCP clients, and nginx's hop to the API. While it is
+on, it also forces JavaScript detections on.
+
+On the day of the change, check the following:
+
+1. In the dashboard, confirm that Bot Fight Mode and JavaScript detections are
+   off.
+2. Confirm that the custom rules, the rate limit, and the transform, cache,
+   configuration, and redirect rules still stand as this section records them.
+3. Run the commands for nginx's hop under
+   [Verify the rules](#verify-the-rules). The three exempt paths must answer
+   200. The test on the sibling zone didn't cover what the Free Managed Ruleset
+   does with a crawler's user agent on this hop, and it can't be given an
+   exemption. The last command, the forged crawler, may answer 200 from then
+   on.
+4. Dispatch `bot-serving-check.yml` and wait for a green run.
+5. Run the site smoke. No page may come back as `SKIP`.
+6. Load a page in a fresh browser profile and confirm that it sets no cookie,
+   because the [privacy policy](https://anyplot.ai/legal#privacy) says so.
+7. A day later, confirm that new machine-read lines still carry Cloudflare's
+   verdict, with the query in step 4 of
+   [Verify on day one](../../docs/reference/machine-readers.md#verify-on-day-one).
+8. Rewrite this section for the Free plan, its heading included.
