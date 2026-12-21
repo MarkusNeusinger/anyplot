@@ -11,17 +11,6 @@ const TILE = DARK
   ? { land: "#20201D", water: "#1E2B38", park: "#25301F", casing: "#2E2E2A", street: "#3B3B36" }
   : { land: "#EEEBE2", water: "#B7D0DD", park: "#D3E3C3", casing: "#D6D1C4", street: "#FFFFFF" };
 
-// Imprint sequential marks ramp: colour at position p in [0, 1] from the theme's [position, hex] stops
-const rampAt = (stops, p) => {
-  const i = Math.max(1, stops.findIndex(([pos]) => pos >= p));
-  const [p0, c0] = stops[i - 1];
-  const [p1, c1] = stops[Math.min(i, stops.length - 1)];
-  const f = p1 > p0 ? Math.min(Math.max((p - p0) / (p1 - p0), 0), 1) : 0;
-  const ch = (c, k) => parseInt(c.slice(1 + 2 * k, 3 + 2 * k), 16);
-  const mix = [0, 1, 2].map((k) => Math.round(ch(c0, k) + (ch(c1, k) - ch(c0, k)) * f));
-  return `#${mix.map((v) => v.toString(16).padStart(2, "0")).join("")}`;
-};
-
 // Web Mercator: lon/lat → world pixels at zoom 0 (256 px tiles, y grows southward)
 const mercX = (lon) => ((lon + 180) / 360) * 256;
 const mercY = (lat) => {
@@ -49,6 +38,13 @@ const PARKS = [
   [[48.8805, 2.3080], [48.8790, 2.3100]],
   [[48.8815, 2.3800], [48.8790, 2.3850]],
   [[48.8700, 2.2510], [48.8480, 2.2560]],
+  [[48.8236, 2.3360], [48.8205, 2.3395]],
+  [[48.8625, 2.3905], [48.8595, 2.3975]],
+  [[48.8395, 2.3245], [48.8375, 2.3290]],
+  [[48.8880, 2.3290], [48.8865, 2.3330]],
+  [[48.8670, 2.3110], [48.8660, 2.3190]],
+  [[48.8610, 2.3135], [48.8575, 2.3135]],
+  [[48.8405, 2.2780], [48.8385, 2.2830]],
 ];
 const STREETS = [
   [[48.8656, 2.3212], [48.8690, 2.3105], [48.8738, 2.2950], [48.8780, 2.2830], [48.8830, 2.2700]],
@@ -71,7 +67,51 @@ const STREETS = [
   [[48.8675, 2.3635], [48.8750, 2.3560], [48.8840, 2.3495]],
   [[48.8700, 2.3245], [48.8760, 2.3240], [48.8838, 2.3270]],
   [[48.8656, 2.3212], [48.8580, 2.3160], [48.8556, 2.3125]],
+  [[48.8738, 2.3110], [48.8735, 2.3260], [48.8720, 2.3380], [48.8715, 2.3440]],
+  [[48.8738, 2.2950], [48.8715, 2.2800], [48.8700, 2.2740]],
+  [[48.8738, 2.2950], [48.8650, 2.2900], [48.8630, 2.2875]],
+  [[48.8738, 2.2950], [48.8640, 2.2940], [48.8615, 2.2930]],
+  [[48.8738, 2.2950], [48.8800, 2.3000], [48.8840, 2.3020]],
+  [[48.8700, 2.3245], [48.8790, 2.3110], [48.8850, 2.3010]],
+  [[48.8760, 2.3240], [48.8840, 2.3170]],
+  [[48.8730, 2.3330], [48.8770, 2.3480], [48.8820, 2.3620], [48.8860, 2.3700]],
+  [[48.8840, 2.3495], [48.8910, 2.3490]],
+  [[48.8610, 2.3460], [48.8640, 2.3330], [48.8690, 2.3220], [48.8720, 2.3110]],
+  [[48.8690, 2.3105], [48.8660, 2.3050]],
+  [[48.8480, 2.3330], [48.8430, 2.3180], [48.8370, 2.3020], [48.8320, 2.2880]],
+  [[48.8500, 2.3270], [48.8400, 2.3310], [48.8340, 2.3320]],
+  [[48.8510, 2.3270], [48.8470, 2.3165]],
+  [[48.8556, 2.2876], [48.8500, 2.2950], [48.8470, 2.3065]],
+  [[48.8490, 2.2810], [48.8420, 2.2940], [48.8370, 2.3020], [48.8330, 2.3150]],
+  [[48.8310, 2.3555], [48.8220, 2.3580]],
+  [[48.8270, 2.3420], [48.8280, 2.3600], [48.8310, 2.3750]],
+  [[48.8460, 2.3720], [48.8410, 2.3850], [48.8370, 2.3990]],
+  [[48.8530, 2.3730], [48.8560, 2.3850], [48.8580, 2.3940]],
+  [[48.8640, 2.3660], [48.8665, 2.3780], [48.8690, 2.3870]],
+  [[48.8720, 2.3770], [48.8740, 2.3900]],
+  [[48.8720, 2.3770], [48.8640, 2.3830], [48.8600, 2.3880]],
+  [[48.8500, 2.3480], [48.8440, 2.3520], [48.8390, 2.3500]],
 ];
+
+// Minor streets: a deterministic block fabric of short, slightly jittered segments that fills the land between
+// the main streets, as a street tile shows at this zoom (water and parks are drawn over it)
+const seeded = (s) => () => ((s = (s * 16807) % 2147483647) / 2147483647);
+const rand = seeded(42);
+const FABRIC_LAT = [48.808, 48.912, 0.0024];
+const FABRIC_LON = [2.215, 2.445, 0.0036];
+const nodes = [];
+for (let lat = FABRIC_LAT[0]; lat <= FABRIC_LAT[1]; lat += FABRIC_LAT[2]) {
+  nodes.push([]);
+  for (let lon = FABRIC_LON[0]; lon <= FABRIC_LON[1]; lon += FABRIC_LON[2]) {
+    nodes.at(-1).push([lat + (rand() - 0.5) * FABRIC_LAT[2] * 0.25, lon + (rand() - 0.5) * FABRIC_LON[2] * 0.25]);
+  }
+}
+const MINOR = nodes.flatMap((row, r) =>
+  row.flatMap((node, c) => [
+    ...(c + 1 < row.length && rand() < 0.82 ? [[node, row[c + 1]]] : []),
+    ...(r + 1 < nodes.length && rand() < 0.82 ? [[node, nodes[r + 1][c]]] : []),
+  ]),
+);
 const ATTRIBUTION =
   "Tiles: offline street layer in the style of CARTO basemaps · Geography after © OpenStreetMap contributors";
 
@@ -121,11 +161,18 @@ const halfW = plotW / pxPerUnit / 2;
 const halfH = plotH / pxPerUnit / 2;
 const zoom = Math.log2(pxPerUnit);
 
-// Marker colour from the value, low → high on the Imprint marks ramp
+// Marker colour from the value, low → high on the Imprint marks ramp; colorAxis lives in a module the core
+// bundle lacks, so the ramp is tweened between the theme's stops with Highcharts' own Color class
 const values = points.map((d) => d[VISITORS]).filter((v) => v != null);
 const vMin = Math.min(...values);
 const vMax = Math.max(...values);
-const colorOf = (v) => (v == null ? t.inkSoft : rampAt(t.seqMarks, vMax > vMin ? (v - vMin) / (vMax - vMin) : 0.5));
+const colorOf = (v) => {
+  if (v == null) return t.inkSoft;
+  const p = vMax > vMin ? (v - vMin) / (vMax - vMin) : 0.5;
+  const i = Math.min(Math.max(t.seqMarks.findIndex(([pos]) => pos >= p), 1), t.seqMarks.length - 1);
+  const [[p0, c0], [p1, c1]] = [t.seqMarks[i - 1], t.seqMarks[i]];
+  return Highcharts.color(c0).tweenTo(Highcharts.color(c1), p1 > p0 ? (p - p0) / (p1 - p0) : 0);
+};
 
 // Label placement: try right, left, above, below; keep clear of every marker and every label already placed
 const LABEL_SPOTS = [
@@ -148,9 +195,6 @@ const labelOpts = new Array(points.length);
     labelOpts[i] = spot.opts;
   });
 
-// Legend keys: four values spread over the data range, each in its ramp colour
-const legendKeys = [0, 1, 2, 3].map((k) => vMin + ((vMax - vMin) * k) / 3);
-
 const tileLayer = (name, lines, color, width) => ({
   type: "line",
   name,
@@ -162,6 +206,7 @@ const tileLayer = (name, lines, color, width) => ({
   enableMouseTracking: false,
   showInLegend: false,
   cropThreshold: Infinity,
+  turboThreshold: 0,
   states: { inactive: { opacity: 1 } },
 });
 
@@ -237,6 +282,7 @@ Highcharts.chart("container", {
     series: { animation: false },
   },
   series: [
+    tileLayer("Minor streets", MINOR, TILE.street, 2),
     tileLayer("Parks", PARKS, TILE.park, 26),
     tileLayer("Water", SEINE, TILE.water, 18),
     tileLayer("Canal", CANAL, TILE.water, 5),
@@ -268,7 +314,8 @@ Highcharts.chart("container", {
       },
       zIndex: 5,
     },
-    ...legendKeys.map((v) => ({
+    // Legend keys: four values spread over the data range in their ramp colours (no colorAxis legend in core)
+    ...[0, 1, 2, 3].map((k) => vMin + ((vMax - vMin) * k) / 3).map((v) => ({
       type: "scatter",
       name: v.toFixed(1),
       data: [],
