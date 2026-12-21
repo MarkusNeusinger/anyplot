@@ -74,15 +74,18 @@ const REGIONS = [
 // --- Basemap: simplified world continent outlines (rough, low-vertex hand
 // trace -- geographic context only, not a precise survey boundary) ----------
 const NORTH_AMERICA = [
-  [-165, 68], [-150, 60], [-130, 55], [-125, 48], [-124, 40], [-118, 34],
-  [-108, 23], [-97, 16], [-90, 14], [-84, 9], [-77, 8], [-82, 22], [-80, 31],
-  [-75, 35], [-71, 41], [-66, 45], [-60, 48], [-55, 52], [-65, 58], [-80, 62],
-  [-95, 68], [-110, 72], [-130, 71], [-150, 71], [-165, 68],
+  [-165, 68], [-150, 60], [-130, 55], [-125, 48], [-124, 40], [-120.5, 34.5],
+  [-117.2, 32.6], [-108, 23], [-97, 16], [-90, 14], [-84, 9], [-77, 8],
+  [-82, 22], [-80, 31], [-75, 35], [-71, 41], [-66, 45], [-60, 48], [-55, 52],
+  [-65, 58], [-80, 62], [-95, 68], [-110, 72], [-130, 71], [-150, 71],
+  [-165, 68],
 ];
 const SOUTH_AMERICA = [
-  [-77, 8], [-79, 1], [-81, -5], [-81, -15], [-75, -20], [-71, -30],
-  [-71, -40], [-73, -50], [-68, -55], [-65, -52], [-62, -42], [-58, -34],
-  [-48, -25], [-40, -12], [-50, 0], [-60, 5], [-65, 8], [-77, 8],
+  [-77, 8], [-72, 12], [-62, 10], [-52, 5], [-50, 0], [-44, -2], [-35, -5],
+  [-39, -13], [-41, -22], [-44, -23.5], [-48, -26], [-53, -34], [-57, -36],
+  [-62, -39], [-65, -42], [-67, -46], [-69, -52], [-68, -55], [-72, -53],
+  [-74, -47], [-73, -40], [-71, -30], [-70, -18], [-76, -14], [-81, -5],
+  [-80, 0], [-77, 8],
 ];
 const AFRICA = [
   [-17, 15], [-16, 21], [-10, 30], [0, 37], [10, 37], [20, 32], [32, 31],
@@ -102,20 +105,38 @@ const AUSTRALIA = [
   [147, -38], [150, -37], [153, -28], [145, -17], [142, -11], [136, -12],
   [130, -12], [124, -15], [113, -22],
 ];
-const CONTINENTS = [NORTH_AMERICA, SOUTH_AMERICA, AFRICA, EURASIA, AUSTRALIA];
+// Main islands, so island cities sit on drawn land
+const BRITAIN = [[-5.5, 50], [1.5, 51], [1.7, 53], [-2, 56.5], [-2, 58.5], [-5, 58.6], [-6, 56], [-3, 54.5], [-4.5, 52], [-5.5, 50]];
+const IRELAND = [[-10, 51.5], [-6, 52], [-6, 55], [-8.5, 55], [-10, 53.5], [-10, 51.5]];
+const HONSHU = [[130.9, 34], [132.5, 35.5], [136, 36.2], [137, 37.4], [139.5, 38.5], [140, 40.5], [141.5, 41.3], [142, 39.5], [141, 37], [140.8, 35.7], [139.8, 34.9], [137, 34.6], [135.2, 33.6], [133, 33.9], [130.9, 34]];
+const HOKKAIDO = [[140, 42], [142, 45.4], [145, 43.3], [143, 42], [140, 42]];
+const KYUSHU = [[129.7, 33], [131.5, 33.8], [131.5, 31.5], [130.2, 31], [129.7, 33]];
+const SUMATRA = [[95.3, 5.6], [98, 4], [104, -1], [106, -5.8], [102, -4], [97, 1], [95.3, 5.6]];
+const JAVA = [[105.2, -6.8], [108, -6.1], [114.5, -7.8], [108, -7.9], [105.2, -6.8]];
+const BORNEO = [[109, 1.5], [111, 2], [117, 7], [119, 5], [118, 1], [116, -4], [111, -3], [109, 1.5]];
+const SULAWESI = [[119.5, -5], [120, 0.5], [125, 1.5], [121, -1], [123, -5], [119.5, -5]];
+const NEW_GUINEA = [[131, -1], [138, -2], [145, -5], [150, -10], [143, -9], [138, -8], [134, -4], [131, -1]];
+const LUZON = [[120, 18.5], [122.2, 18.5], [122, 14], [124, 13], [120.5, 14], [120, 18.5]];
+const MADAGASCAR = [[49.3, -12], [50.4, -15.5], [47.5, -25], [44, -24], [43.3, -17], [49.3, -12]];
+const NEW_ZEALAND = [[172.7, -34.5], [178.5, -37.7], [175, -41.5], [172.7, -34.5]];
+const GREENLAND = [[-55, 60], [-45, 60], [-22, 70], [-18, 78], [-40, 83], [-65, 80], [-58, 75], [-55, 60]];
+const CUBA = [[-85, 22], [-80, 23], [-74, 20], [-78, 20], [-85, 22]];
+const LAND = [
+  NORTH_AMERICA, SOUTH_AMERICA, AFRICA, EURASIA, AUSTRALIA, BRITAIN, IRELAND,
+  HONSHU, HOKKAIDO, KYUSHU, SUMATRA, JAVA, BORNEO, SULAWESI, NEW_GUINEA,
+  LUZON, MADAGASCAR, NEW_ZEALAND, GREENLAND, CUBA,
+];
 
-// Fills+outlines one continent polygon; coordinates are projected through the
-// chart's own lon/lat value axes via api.coord (same cartesian2d technique
-// used for the coastline/ocean layer in hexbin-map-geographic).
-function makeLandRenderer(coords) {
-  return function renderLand(params, api) {
-    const points = coords.map(([lon, lat]) => api.coord([lon, lat]));
-    return {
-      type: "polygon",
-      shape: { points },
-      style: { fill: t.grid, stroke: t.inkSoft, lineWidth: 1, opacity: 0.55 },
-      silent: true,
-    };
+// Fills + outlines one land polygon; each data item holds its index into LAND,
+// and coordinates are projected through the chart's own lon/lat value axes
+// via api.coord.
+function renderLand(params, api) {
+  const points = LAND[api.value(0)].map(([lon, lat]) => api.coord([lon, lat]));
+  return {
+    type: "polygon",
+    shape: { points },
+    style: { fill: t.grid, stroke: t.inkSoft, lineWidth: 1, opacity: 0.55 },
+    silent: true,
   };
 }
 
@@ -123,15 +144,13 @@ const ALL_POPS = REGIONS.flatMap((r) => r.cities.map((c) => c.pop));
 const POP_MIN = Math.min(...ALL_POPS);
 const POP_MAX = Math.max(...ALL_POPS);
 const SIZE_MIN = 24;
-const SIZE_MAX = 78;
+const SIZE_MAX = 78; // diameter in px of the largest bubble
 
-// Bubble diameter scales with sqrt(value) so bubble AREA — not radius — is
-// proportional to population, per anyplot's bubble-map perception rule.
+// Bubble diameter = k * sqrt(value), so bubble AREA is proportional to the
+// population; the floor only applies to values that would fall below the
+// minimum visible size.
 function bubbleSize(pop) {
-  const s0 = Math.sqrt(POP_MIN);
-  const s1 = Math.sqrt(POP_MAX);
-  const ratio = Math.max(0, Math.min(1, (Math.sqrt(pop) - s0) / (s1 - s0)));
-  return SIZE_MIN + ratio * (SIZE_MAX - SIZE_MIN);
+  return Math.max(SIZE_MIN, (SIZE_MAX / Math.sqrt(POP_MAX)) * Math.sqrt(pop));
 }
 
 // --- Init ---------------------------------------------------------------
@@ -139,13 +158,13 @@ const chart = echarts.init(document.getElementById("container"));
 
 // --- Size-key legend (fixed screen-space graphic, stacked top-to-bottom) ---
 const LEGEND_VALUES = [37, 15, 5];
-const LEGEND_X = 1480;
+const LEGEND_X = 1470;
 const legendGraphics = [
   {
     type: "text",
     left: LEGEND_X - 30,
-    top: 232,
-    style: { text: "Population (M)", fill: t.inkSoft, fontSize: 13, fontWeight: 500 },
+    top: 222,
+    style: { text: "Population (M)", fill: t.inkSoft, fontSize: 16, fontWeight: 500 },
   },
 ];
 let cy = 260;
@@ -155,13 +174,13 @@ for (const v of LEGEND_VALUES) {
   legendGraphics.push({
     type: "circle",
     shape: { cx: LEGEND_X, cy, r },
-    style: { fill: "none", stroke: t.inkSoft, lineWidth: 1.5 },
+    style: { fill: t.inkSoft, opacity: 0.58, stroke: t.pageBg, lineWidth: 1 },
   });
   legendGraphics.push({
     type: "text",
     left: LEGEND_X + r + 14,
-    top: cy - 7,
-    style: { text: `${v}M`, fill: t.inkSoft, fontSize: 13 },
+    top: cy - 9,
+    style: { text: `${v}M`, fill: t.inkSoft, fontSize: 16 },
   });
   cy += r + 24;
 }
@@ -176,32 +195,32 @@ chart.setOption({
     text: title,
     left: "center",
     top: 24,
-    textStyle: { color: t.ink, fontSize: 18, fontWeight: 500 },
+    textStyle: { color: t.ink, fontSize: 22, fontWeight: 500 },
   },
   legend: {
-    top: 74,
+    top: 76,
     data: REGIONS.map((r) => r.name),
-    textStyle: { color: t.inkSoft, fontSize: 14 },
-    itemWidth: 16,
-    itemHeight: 12,
+    textStyle: { color: t.inkSoft, fontSize: 16 },
+    itemWidth: 20,
+    itemHeight: 14,
   },
   tooltip: {
     trigger: "item",
     formatter: (p) => `${p.data.name}<br/>${p.data.value[2]}M metro population`,
   },
-  grid: { left: 90, top: 140, width: 1300, height: 650 },
+  grid: { left: 96, top: 150, width: 1290, height: 650 },
   xAxis: {
     type: "value",
     name: "Longitude",
     nameLocation: "middle",
-    nameGap: 34,
-    nameTextStyle: { color: t.inkSoft, fontSize: 14 },
+    nameGap: 40,
+    nameTextStyle: { color: t.inkSoft, fontSize: 16 },
     min: -180,
     max: 180,
     interval: 30,
     axisLabel: {
       color: t.inkSoft,
-      fontSize: 12,
+      fontSize: 14,
       formatter: (v) => `${Math.abs(v)}°${v < 0 ? "W" : v > 0 ? "E" : ""}`,
     },
     axisLine: { onZero: false, lineStyle: { color: t.inkSoft } },
@@ -211,13 +230,13 @@ chart.setOption({
   yAxis: {
     type: "value",
     name: "Latitude",
-    nameTextStyle: { color: t.inkSoft, fontSize: 14 },
+    nameTextStyle: { color: t.inkSoft, fontSize: 16 },
     min: -60,
     max: 80,
     interval: 30,
     axisLabel: {
       color: t.inkSoft,
-      fontSize: 12,
+      fontSize: 14,
       formatter: (v) => `${Math.abs(v)}°${v < 0 ? "S" : v > 0 ? "N" : ""}`,
     },
     axisLine: { onZero: false, lineStyle: { color: t.inkSoft } },
@@ -226,16 +245,16 @@ chart.setOption({
   },
   graphic: legendGraphics,
   series: [
-    ...CONTINENTS.map((coords, i) => ({
-      name: `Basemap ${i}`,
+    {
+      name: "Basemap",
       type: "custom",
       coordinateSystem: "cartesian2d",
-      renderItem: makeLandRenderer(coords),
-      data: [[0, 0]],
+      renderItem: renderLand,
+      data: LAND.map((_, i) => [i]),
       silent: true,
       tooltip: { show: false },
       z: 0,
-    })),
+    },
     ...REGIONS.map((region, i) => ({
       name: region.name,
       type: "scatter",
