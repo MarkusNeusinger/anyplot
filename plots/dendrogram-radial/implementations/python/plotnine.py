@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 dendrogram-radial: Radial Dendrogram
 Library: plotnine 0.15.9 | Python 3.14.10
 Quality: 83/100 | Updated: 2026-11-21
@@ -48,7 +48,8 @@ IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABC
 N_CLADES = 3  # the tree is cut into this many clusters when no cluster column is given
 
 # Columns: set these to your table's names
-SPECIES = "Species"  # role: labels
+SPECIES = "labels"  # role: labels
+FEATURE = "feature_"  # role: feature_
 
 # Data: replace this block with your own table, for example df = pd.read_csv("traits.csv")
 rng = np.random.default_rng(42)
@@ -58,15 +59,19 @@ centers = np.array(
 genera = ["Corvus", "Pica", "Garrulus"]
 epithets = ["alba", "major", "minor", "rufa", "nigra", "pallida", "borealis", "austral", "montana", "riparia"]
 df = pd.DataFrame(
-    np.vstack([rng.standard_normal((10, 6)) + c for c in centers]),
-    index=pd.Index([f"{g} {e}" for g in genera for e in epithets], name=SPECIES),
-    columns=[f"Trait {i}" for i in range(1, 7)],
+    np.vstack([rng.standard_normal((10, 6)) + c for c in centers]), columns=[f"{FEATURE}{i}" for i in range(1, 7)]
 )
+df.insert(0, SPECIES, [f"{g} {e}" for g in genera for e in epithets])
 
 # Plot: reads only df and the constants above
-Z = linkage(df.to_numpy(), method="ward")
-n_leaves = len(df)
-cut = (Z[-N_CLADES, 2] + Z[-N_CLADES + 1, 2]) / 2  # between the last two merges that separate the clades
+# Rows with a missing measurement are left out, and features are standardized so no unit dominates the distances
+FEATURES = [c for c in df.columns if c != SPECIES]  # every other column is a measurement
+table = df.dropna(subset=[SPECIES, *FEATURES]).reset_index(drop=True)
+z_scores = (table[FEATURES] - table[FEATURES].mean()) / table[FEATURES].std(ddof=0)
+Z = linkage(z_scores.to_numpy(), method="ward")
+n_leaves = len(table)
+k = min(N_CLADES, len(Z))
+cut = (Z[-k, 2] + Z[-k + 1, 2]) / 2  # between the last two merges that separate the clades
 dend = dendrogram(Z, no_plot=True, color_threshold=cut, above_threshold_color="k")
 icoord = np.array(dend["icoord"])
 dcoord = np.array(dend["dcoord"])
@@ -81,15 +86,14 @@ leaf_clades = [clade_names[cluster_assign[k]] for k in leaves_order]
 color_to_clade = dict(zip(dend["leaves_color_list"], leaf_clades, strict=True))
 
 # Radial transform: dendrogram x (leaf slots of width 10) -> angle, merge distance -> radius (root at 0, leaves at 1)
-max_dist = dcoord.max()
-theta = lambda x: (x - 5.0) / (10.0 * n_leaves) * 2.0 * np.pi - np.pi / 2.0  # noqa: E731
-radius = lambda y: 1.0 - y / max_dist  # noqa: E731
+angles = (icoord - 5.0) / (10.0 * n_leaves) * 2.0 * np.pi - np.pi / 2.0
+radii = 1.0 - dcoord / dcoord.max()
 
 seg_rows, arc_rows = [], []
-for i, (xs, ys, col) in enumerate(zip(icoord, dcoord, dend["color_list"], strict=True)):
+for i, (th, rr, col) in enumerate(zip(angles, radii, dend["color_list"], strict=True)):
     clade = color_to_clade.get(col, "Between clades")
-    th_l, th_r = theta(xs[0]), theta(xs[3])
-    r_l, r_u, r_r = radius(ys[0]), radius(ys[1]), radius(ys[3])
+    th_l, th_r = th[0], th[3]
+    r_l, r_u, r_r = rr[0], rr[1], rr[3]
     seg_rows.append((r_l * np.cos(th_l), r_l * np.sin(th_l), r_u * np.cos(th_l), r_u * np.sin(th_l), clade))
     seg_rows.append((r_r * np.cos(th_r), r_r * np.sin(th_r), r_u * np.cos(th_r), r_u * np.sin(th_r), clade))
     for t in np.linspace(th_l, th_r, max(12, int(abs(th_r - th_l) * 60))):
@@ -101,11 +105,11 @@ between_segs, clade_segs = segs[segs.clade == "Between clades"], segs[segs.clade
 between_arcs, clade_arcs = arcs[arcs.clade == "Between clades"], arcs[arcs.clade != "Between clades"]
 
 # Leaves: colored ring just outside the tips, species labels fanned along the radius
-leaf_theta = theta(5.0 + 10.0 * np.arange(n_leaves))
+leaf_theta = np.arange(n_leaves) / n_leaves * 2.0 * np.pi - np.pi / 2.0
 deg = np.degrees(leaf_theta)
 left = np.cos(leaf_theta) < 0
 # Rotated text is centered on its anchor, so push each label out by half its length
-labels = df.index.to_numpy()[leaves_order]
+labels = table[SPECIES].to_numpy()[leaves_order]
 text_r = 1.12 + 0.0185 * np.array([len(s) for s in labels]) + 0.01
 leaves = pd.DataFrame(
     {
@@ -152,20 +156,7 @@ plot = (
     + geom_point(data=leaves, mapping=aes("x", "y", color="clade"), size=1.5, show_legend=False)
     + geom_point(data=leaves, mapping=aes("rx", "ry", color="clade"), size=3, shape="s")
     + geom_text(
-        data=leaves[~leaves["left"]],
-        mapping=aes("tx", "ty", label="label", angle="angle"),
-        color=INK,
-        size=7,
-        ha="center",
-        va="center",
-    )
-    + geom_text(
-        data=leaves[leaves["left"]],
-        mapping=aes("tx", "ty", label="label", angle="angle"),
-        color=INK,
-        size=7,
-        ha="center",
-        va="center",
+        data=leaves, mapping=aes("tx", "ty", label="label", angle="angle"), color=INK, size=7, ha="center", va="center"
     )
     + scale_color_manual(name="Clade", values=clade_colors)
     + scale_x_continuous(limits=(-reach, reach))
