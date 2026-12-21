@@ -212,6 +212,27 @@ the brief's own words:
 Neither is new policy. Both are precedence a brief has to make explicit,
 because an agent cannot infer precedence from the order messages arrived in.
 
+**What else a brief says, from what went wrong without it.**
+
+- **Scratch files carry the agent's name.** Subagents of one session share one
+  scratchpad directory. On 2026-12-05 one agent's `check.sh` overwrote a
+  sibling's `check.sh` in the middle of a run, and a helper that a sibling
+  replaced runs against the wrong worktree with results that look plausible.
+  Prefix every scratch file with the package or agent name, and read a helper
+  again before you trust its output after a long run.
+- **Every owner decision known at spawn time goes into the brief.** On
+  2026-11-01 six follow-up messages reached a busy delegate only after it had
+  opened its PR on the old brief. For a later scope change, ask the delegate
+  to start its reply with "received", and before merging check the branch for
+  each added item instead of trusting the report.
+- **A delegate waits in the foreground.** Background watchers, monitors and
+  task notifications don't reliably wake an idle delegate: on 2026-11-02 four
+  agents sat idle for over 5 hours, and on 2026-11-09 one sat for two hours
+  while CI went green and the review arrived. Brief a delegate to wait with
+  bounded foreground loops (`gh pr checks <n> --watch`, polling an output
+  file) and to fetch the review itself. A wait on `pgrep -f <script>` never
+  ends, because the waiting shell's own command line carries the pattern.
+
 **One builder per scope, and one message per round** (2026-10-31 retro). The
 review-fix rounds of a change stay with the builder that wrote it: it already
 holds the context, and a fresh agent would spend its first hour rebuilding
@@ -435,3 +456,57 @@ The recipe:
 `--ours` and `--theirs` do nothing to a path that has no conflict, so they
 cannot be used to "take our side" of a cleanly merged file either; that is
 `git checkout HEAD -- <file>`, and the audit reports it.
+
+---
+
+## Never use `git stash`
+
+The stash list belongs to the repository, and every worktree reads and writes
+the same one. On 2026-11-18 a delegate ran `git stash push -- <file>` on a
+clean file in its own worktree. Nothing was stashed, so the `git stash pop`
+that followed applied the repository's old `stash@{0}`, a work-in-progress
+state on `main` from long before, into the delegate's worktree, with conflicts
+in 20 paths. The pop stopped at the conflicts, so the stash stayed in the list
+and nothing was lost. The same thing happened to another session the next day.
+
+What to do instead:
+
+- To read old code, use `git show <commit>:<path>`.
+- To run old code, export it: `git archive <commit> <paths> | tar -x -C <scratch dir>`.
+- After such an incident, check `git stash list`, the worktree's
+  `git status --porcelain`, and that its diff holds only its own files.
+
+A delegate's brief says this in its own words, like the two lines every brief
+carries.
+
+`gh pr merge --delete-branch` is the second trap of a worktree. Run from a
+worktree that has the PR's branch checked out, it deletes the local branch and
+checks out `main` there, and the next merge elsewhere fails with "'main' is
+already used by worktree". The repository deletes the remote branch itself, so
+merge without the flag and remove the merged worktree as `/open-pr` §4
+describes.
+
+---
+
+## A gate's own exit code decides
+
+On 2026-11-17, before #13145 merged, two things nearly let a red state
+through.
+
+`uv run pytest … | tail -3` exits with the status of `tail`. A background run
+reported "exit code 0" with "2 failed" in its last line. Nothing was pushed,
+because the line was read. Run a gate so that its own exit code decides: use
+`set -o pipefail`, or write the output to a file and exit with the gate's
+code. Read the count line as well.
+
+The second was a default that flipped. The reply figure check changed its
+default from `enforce` to `log`. With the test module on the new default, 16
+of its 57 tests failed, and 41 stayed green without testing `enforce` any
+more. Two tests in another file relied on the old default too, and only the
+whole suite showed them. So when a default changes:
+
+1. Pin the old value for the tests that were written against it (an autouse
+   fixture in the module).
+2. Add tests for the new default.
+3. Run the whole suite.
+4. Try the pin the other way round once, to see how many tests depend on it.
