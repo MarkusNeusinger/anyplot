@@ -1,7 +1,7 @@
 // anyplot.ai
 // surface-basic: Basic 3D Surface Plot
-// Library: chartjs | JavaScript
-// Quality: pending | Created: 2026-12-21
+// Library: chartjs 4.6.1 | JavaScript 22.24.0
+// Quality: 86/100 | Created: 2026-12-21
 //# anyplot-orientation: landscape
 
 const t = window.ANYPLOT_TOKENS;
