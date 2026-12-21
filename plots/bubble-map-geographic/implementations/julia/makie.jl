@@ -1,7 +1,7 @@
 # anyplot.ai
 # bubble-map-geographic: Bubble Map with Sized Geographic Markers
 # Library: makie 0.24.16 | Julia 1.13.5
-# Quality: 81/100 | Updated: 2026-12-21
+# Quality: 83/100 | Updated: 2026-12-21
 
 using CairoMakie
 using Colors
@@ -135,6 +135,27 @@ const _CONTINENTS_RAW = [
      (146,-19),(136,-12),(125,-15),(114,-22)],
     # New Zealand
     [(166,-46),(168,-44),(174,-41),(174,-38),(172,-40),(167,-45),(166,-46)],
+    # Japan: Honshu, Hokkaido, Kyushu, Shikoku
+    [(130.9,34),(132,35.5),(135.5,35.7),(136.8,37.3),(139,38),(140,40.5),(141.5,41.4),
+     (142,39.5),(141,38),(140.8,36),(140.8,35.2),(139.8,35),(138.8,34.6),(137,34.6),
+     (135.2,33.5),(135.1,34.5),(133,34.3),(131,33.9)],
+    [(140,41.5),(140.3,43),(141.5,45.4),(145.5,43.3),(143,42),(141,42.5)],
+    [(130,33.5),(131.5,33.7),(131.9,32.5),(131,31.2),(130.2,31.3),(129.8,32.7)],
+    [(132.5,33.8),(134.5,34.2),(134.2,33.4),(133,32.8),(132.3,33.2)],
+    # Great Britain and Ireland
+    [(-5.5,50),(1.4,51.2),(1.7,52.8),(0,53.5),(-1.5,55),(-2,57.5),(-3.5,58.6),(-5,58.6),
+     (-6,56.5),(-5,55),(-3,54.8),(-3,53.4),(-4.5,53.3),(-5,51.7),(-3,51.4)],
+    [(-10,51.7),(-6,52),(-6,54),(-7.5,55.3),(-9.5,54.2),(-10,53)],
+    # Philippines: Luzon, Visayas, Mindanao
+    [(120.5,18.5),(122.2,18.4),(121.8,16),(122,14.2),(124,13.2),(120.7,13.8),(120,16)],
+    [(122,11),(123.5,11.5),(125,11),(125,10),(123,9.5)],
+    [(122,7),(123.5,8.5),(126.5,9),(126.3,6.5),(125,5.8),(123.5,7)],
+    # Indonesia: Sumatra, Java, Borneo, Sulawesi, New Guinea
+    [(95.3,5.5),(98,4),(104,-1),(106,-3),(105.8,-5.8),(102,-4),(98.5,0),(95.3,3)],
+    [(105.2,-6.8),(108,-6.3),(114.5,-7.8),(114.5,-8.7),(106,-7.5)],
+    [(109,1.5),(111,1.8),(117,7),(119,5),(118,1),(116,-3.8),(114,-4),(110,-3),(109,-1)],
+    [(119.5,-5.5),(120.5,-2.5),(119.8,0.5),(124.8,1.5),(121,-1),(122.5,-4.8),(121,-3)],
+    [(131,-1),(135,-3.3),(138,-1.7),(145,-4.5),(150,-10.5),(143,-9),(141,-9),(138,-8),(134,-4)],
 ]
 const CONTINENTS = [[Point2f(p[1], p[2]) for p in c] for c in _CONTINENTS_RAW]
 
@@ -155,12 +176,12 @@ ax = Axis(
     titlecolor        = INK,
     xlabel            = LON,
     ylabel            = LAT,
-    xlabelsize        = 13,
-    ylabelsize        = 13,
+    xlabelsize        = 14,
+    ylabelsize        = 14,
     xlabelcolor       = INK,
     ylabelcolor       = INK,
-    xticklabelsize    = 10,
-    yticklabelsize    = 10,
+    xticklabelsize    = 12,
+    yticklabelsize    = 12,
     xticklabelcolor   = INK_SOFT,
     yticklabelcolor   = INK_SOFT,
     xtickcolor        = INK_SOFT,
@@ -206,11 +227,10 @@ end
 # --- Legends: region color key + bubble size key, stacked in a side column ---
 legend_col = fig[1, 2] = GridLayout()
 
-Legend(legend_col[1, 1], ax;
-    title          = REGION,
+Legend(legend_col[1, 1], ax, REGION;
     titlesize      = 13,
     titlecolor     = INK,
-    labelsize      = 11,
+    labelsize      = 12,
     labelcolor     = INK_SOFT,
     framevisible   = false,
     patchsize      = (14, 14),
@@ -225,11 +245,10 @@ size_elements = [
     for p in legend_pops
 ]
 
-Legend(legend_col[2, 1], size_elements, ["$(p)M" for p in legend_pops];
-    title        = "Population",
+Legend(legend_col[2, 1], size_elements, ["$(p)M" for p in legend_pops], "Population";
     titlesize    = 13,
     titlecolor   = INK,
-    labelsize    = 11,
+    labelsize    = 12,
     labelcolor   = INK_SOFT,
     framevisible = false,
     patchsize    = (160, 160),
