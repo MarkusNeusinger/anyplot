@@ -623,8 +623,9 @@ RULE_CLASSES: dict[str, RuleClass] = {
         RuleClass(
             "columns",
             2,
-            "one string constant per required column role above the Data block, each with a trailing "
-            "# role: <role> comment naming a spec role",
+            "one constant per required column role above the Data block, each with a trailing # role: <role> comment "
+            "naming a spec role: the column's name, or the list of all its columns' names for a role that stands for "
+            "several columns (feature_1, feature_2, ...)",
         ),
         RuleClass("interface", 3, "read only df below the Data block and derive everything else from it"),
         RuleClass("column-literal", 4, "use the column constant instead of the column name"),

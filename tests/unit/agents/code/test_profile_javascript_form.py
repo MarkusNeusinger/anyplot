@@ -1226,6 +1226,8 @@ class TestColumnsAndScopingRules:
         head_bad = head_ok.replace('const YS = ["Y1", "Y2"];', 'const YS = "Y1";')
         bad_rec = check_js(head_bad, library="highcharts", spec_id="line-multi", roles=roles)
         assert any("not an array of column-name strings" in f.observed for f in by_class(bad_rec, "columns"))
+        line = next(line for line in bad_rec.defect_lines() if "not an array of column-name strings" in line)
+        assert "the array of all its columns' names" in line and "one string constant" not in line
 
     def test_shadowed_library_name_passes_and_library_alias_fails_layout(self) -> None:
         # File defines its own `createRoot` helper -> calling it inside Data block is not ReactDOM's `createRoot`.
