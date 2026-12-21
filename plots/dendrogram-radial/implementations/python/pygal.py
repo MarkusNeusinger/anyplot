@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 dendrogram-radial: Radial Dendrogram
 Library: pygal 3.1.3 | Python 3.14.10
 Quality: 78/100 | Updated: 2026-11-21
@@ -7,9 +7,9 @@ Quality: 78/100 | Updated: 2026-11-21
 import importlib
 import math
 import os
+import re
 import sys
 
-import cairosvg
 import numpy as np
 import pandas as pd
 from scipy.cluster.hierarchy import leaves_list, linkage
@@ -17,13 +17,11 @@ from scipy.spatial.distance import pdist
 
 
 # Remove current directory from sys.path so loading 'pygal' finds the installed
-# package rather than this script (which is also named pygal.py), then use
-# importlib to avoid E402 import-not-at-top violations for the two pygal lines.
+# package rather than this script (which is also named pygal.py).
 _thisdir = os.path.dirname(os.path.abspath(__file__))
 sys.path = [p for p in sys.path if p not in ("", _thisdir)]
 pygal = importlib.import_module("pygal")
 Style = importlib.import_module("pygal.style").Style
-
 
 THEME = os.getenv("ANYPLOT_THEME", "light")
 PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
@@ -33,8 +31,117 @@ INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
 TITLE = "dendrogram-radial · python · pygal · anyplot.ai"
 
-# Imprint palette: all eight positions, one per group in order
+# Imprint palette: all eight positions
 IMPRINT_PALETTE = ("#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314")
+
+# Columns: set these to your table's column names
+LABEL = "Species"  # role: labels
+GROUP = "Taxonomic group"  # role: clusters
+FEATURES = [
+    "Body length (cm)",
+    "Top speed (km/h)",
+    "Lifespan (years)",
+    "Aquatic affinity (0-5)",
+    "Sociality (0-5)",
+]  # role: feature_
+MIXED = "Mixed-group merge"  # legend entry for branches that join different groups
+
+# Data: replace this block with your own table, for example df = pd.read_csv("traits.csv")
+# One row per leaf: a label, one numeric column per feature, and the cluster column.
+rows = [
+    ("Dolphin", "Marine Mammals", 250, 60, 40, 5, 5),
+    ("Whale", "Marine Mammals", 600, 40, 60, 5, 4),
+    ("Seal", "Marine Mammals", 180, 35, 30, 5, 4),
+    ("Sea Lion", "Marine Mammals", 220, 40, 25, 5, 5),
+    ("Wolf", "Canines", 120, 60, 12, 1, 5),
+    ("Fox", "Canines", 80, 50, 10, 1, 4),
+    ("Dog", "Canines", 90, 50, 13, 1, 5),
+    ("Coyote", "Canines", 90, 65, 13, 1, 4),
+    ("Lion", "Felines", 190, 80, 14, 1, 2),
+    ("Tiger", "Felines", 240, 65, 16, 1, 1),
+    ("Leopard", "Felines", 150, 58, 15, 1, 1),
+    ("Cheetah", "Felines", 130, 110, 12, 1, 1),
+    ("Eagle", "Raptors", 85, 160, 25, 1, 1),
+    ("Hawk", "Raptors", 55, 190, 20, 1, 1),
+    ("Falcon", "Raptors", 45, 320, 15, 1, 1),
+    ("Osprey", "Raptors", 58, 130, 20, 2, 1),
+    ("Frog", "Amphibians", 8, 6, 8, 3, 3),
+    ("Toad", "Amphibians", 10, 3, 10, 3, 3),
+    ("Salamander", "Amphibians", 15, 2, 12, 4, 2),
+    ("Newt", "Amphibians", 9, 2, 15, 4, 2),
+    ("Salmon", "Fish", 100, 60, 6, 5, 4),
+    ("Trout", "Fish", 70, 50, 6, 5, 3),
+    ("Bass", "Fish", 60, 45, 10, 5, 3),
+    ("Pike", "Fish", 110, 55, 15, 5, 2),
+]
+df = pd.DataFrame(rows, columns=[LABEL, GROUP, *FEATURES])
+
+# Plot: reads only df and the constants above
+feature_columns = df.select_dtypes("number").columns.tolist()
+df = df.dropna(subset=feature_columns).reset_index(drop=True)
+species = df[LABEL].tolist()
+leaf_group = df[GROUP].astype(object).fillna("Unassigned").tolist()
+group_names = list(dict.fromkeys(leaf_group))
+n = len(df)
+group_color = {g: IMPRINT_PALETTE[i % len(IMPRINT_PALETTE)] for i, g in enumerate(group_names)}
+
+# Features in different units are standardised to z-scores before the Ward linkage
+features = df[feature_columns].to_numpy(dtype=float)
+z_scores = (features - features.mean(axis=0)) / np.where(features.std(axis=0) == 0, 1, features.std(axis=0))
+Z = linkage(pdist(z_scores), method="ward")
+
+# Leaves at equal angular spacing in dendrogram order; merge radius = 1 - distance / max distance
+leaf_order = leaves_list(Z)
+node_angle = {int(leaf): 2 * math.pi * i / n for i, leaf in enumerate(leaf_order)}
+span = {leaf: (a, a) for leaf, a in node_angle.items()}
+node_radius = dict.fromkeys(range(n), 1.0)
+node_cluster = dict(enumerate(leaf_group))
+for i, (a, b, dist, _) in enumerate(Z):
+    a, b, nid = int(a), int(b), n + i
+    span[nid] = (min(span[a][0], span[b][0]), max(span[a][1], span[b][1]))
+    node_angle[nid] = sum(span[nid]) / 2
+    node_radius[nid] = 1.0 - dist / Z[-1][2]
+    node_cluster[nid] = node_cluster[a] if node_cluster[a] == node_cluster[b] else MIXED
+
+# pygal drops gaps in an XY series, so each cluster colour is one continuous polyline: a walk down its
+# subtree that retraces every edge on the way back (the retraced stretch lies exactly on the first pass).
+# Edge of a node = arc at the parent's radius to the node's angle, then the radial segment to the node.
+children = {n + i: (int(a), int(b)) for i, (a, b, _, _) in enumerate(Z)}
+root = n + len(Z) - 1
+edge = {root: [(0.0, 0.0)]}
+for nid, kids in children.items():
+    for child in kids:
+        r_par, r_child = node_radius[nid], node_radius[child]
+        theta_par, theta_child = node_angle[nid], node_angle[child]
+        arc_theta = np.linspace(theta_par, theta_child, int(abs(theta_child - theta_par) * 60) + 2)
+        edge[child] = [(r_par * math.sin(t), r_par * math.cos(t)) for t in arc_theta]
+        edge[child].append((r_child * math.sin(theta_child), r_child * math.cos(theta_child)))
+
+
+def walk(node, key):
+    """Points of the walk through `node` and its subtree of colour `key`, ending where it started."""
+    last = {"value": edge[node][-1]}
+    if node < n:
+        last["node"] = {"r": 11}
+    elif node == root:
+        last["node"] = {"r": 12}
+    points = [*edge[node][:-1], last]
+    for child in children.get(node, ()):
+        if node_cluster[child] == key:
+            points += walk(child, key)
+    return points + edge[node][-2::-1]
+
+
+strokes = {name: [] for name in (*group_names, MIXED)}
+for node in [root, *range(n + len(Z) - 1)]:
+    key = node_cluster[node]
+    parent_key = node_cluster[next((p for p, kids in children.items() if node in kids), node)]
+    if node == root or key != parent_key:
+        strokes[key] += walk(node, key)
+
+
+# Leaf labels are drawn by the filter below, outside the leaf dots and rotated along the branch
+label_theta = {species[i]: node_angle[i] for i in range(n)}
 
 custom_style = Style(
     background=PAGE_BG,
@@ -42,207 +149,87 @@ custom_style = Style(
     foreground=INK,
     foreground_strong=INK,
     foreground_subtle=INK_MUTED,
-    colors=IMPRINT_PALETTE,
-    title_font_size=48,
-    legend_font_size=36,
-    label_font_size=32,
+    colors=(*(group_color[g] for g in group_names), INK_SOFT),
+    title_font_size=60,
+    legend_font_size=44,
+    label_font_size=44,
+    major_label_font_size=44,
+    stroke_width=5,
+    opacity="1",
+    opacity_hover="1",
 )
 
-# Columns: set these to your table's column names
-GROUP = "Taxonomic group"  # role: clusters
-
-# Data: replace this block with your own table, for example df = pd.read_csv("traits.csv", index_col=0)
-# One row per leaf (the index holds the leaf labels), numeric trait columns, plus the cluster column.
-np.random.seed(42)
-groups_list = ["Marine Mammals", "Canines", "Felines", "Raptors", "Amphibians", "Fish"]
-traits = {
-    "Dolphin": [4, 5, 3, 4, 4],
-    "Whale": [5, 5, 2, 3, 4],
-    "Seal": [3, 4, 2, 2, 4],
-    "Sea Lion": [3, 4, 2, 3, 4],
-    "Wolf": [3, 1, 4, 5, 4],
-    "Fox": [2, 1, 4, 1, 4],
-    "Dog": [2, 1, 3, 3, 3],
-    "Coyote": [2, 1, 4, 1, 4],
-    "Lion": [4, 1, 4, 3, 5],
-    "Tiger": [4, 1, 4, 1, 5],
-    "Leopard": [3, 1, 4, 1, 5],
-    "Cheetah": [3, 1, 5, 1, 5],
-    "Eagle": [2, 2, 5, 1, 4],
-    "Hawk": [2, 2, 4, 1, 4],
-    "Falcon": [1, 2, 5, 1, 4],
-    "Osprey": [2, 2, 3, 1, 4],
-    "Frog": [1, 3, 2, 1, 3],
-    "Toad": [1, 3, 1, 1, 3],
-    "Salamander": [1, 3, 1, 1, 3],
-    "Newt": [1, 3, 1, 1, 3],
-    "Salmon": [2, 5, 4, 1, 3],
-    "Trout": [2, 5, 3, 1, 3],
-    "Bass": [2, 5, 2, 1, 3],
-    "Pike": [2, 4, 2, 1, 4],
-}
-df = pd.DataFrame.from_dict(
-    traits, orient="index", columns=["Body size", "Aquatic affinity", "Speed", "Sociality", "Carnivory"]
+W = H = 2400
+chart = pygal.XY(
+    style=custom_style,
+    width=W,
+    height=H,
+    title=TITLE,
+    show_x_labels=False,
+    show_y_labels=False,
+    show_x_guides=False,
+    show_y_guides=False,
+    show_legend=True,
+    legend_at_bottom=True,
+    legend_at_bottom_columns=4,
+    legend_box_size=28,
+    dots_size=0,
+    stroke_style={"width": 5, "linecap": "round", "linejoin": "round"},
+    include_x_axis=True,
+    margin=40,
+    margin_bottom=140,
 )
-df[GROUP] = [groups_list[i // 4] for i in range(len(df))]
-
-# Plot: reads only df and the constants above
-species = df.index.tolist()
-group_names = list(dict.fromkeys(df[GROUP]))
-group_color = {g: IMPRINT_PALETTE[i] for i, g in enumerate(group_names)}
-leaf_group = df[GROUP].tolist()
-
-# Hierarchical clustering via Ward linkage on the numeric trait columns
-Z = linkage(pdist(df.drop(columns=GROUP).to_numpy(dtype=float), metric="euclidean"), method="ward")
-n = len(species)
-
-# Assign angles to leaves using dendrogram leaf ordering
-leaf_order = leaves_list(Z)
-leaf_angles = {leaf_order[i]: 2 * math.pi * i / n for i in range(n)}
-
-# Radii: leaves at outer edge (1.0), internal nodes proportional to merge distance
-max_dist = Z[-1][2]
-node_radii = dict.fromkeys(range(n), 1.0)
-for i, row in enumerate(Z):
-    node_radii[n + i] = 1.0 - row[2] / max_dist
-
-# Angular positions: midpoint of each subtree's angular span
-node_min_ang = dict(leaf_angles)
-node_max_ang = dict(leaf_angles)
-node_angles = dict(leaf_angles)
-for i, row in enumerate(Z):
-    left, right = int(row[0]), int(row[1])
-    nid = n + i
-    node_min_ang[nid] = min(node_min_ang[left], node_min_ang[right])
-    node_max_ang[nid] = max(node_max_ang[left], node_max_ang[right])
-    node_angles[nid] = (node_min_ang[nid] + node_max_ang[nid]) / 2
-
-# Propagate cluster labels: a node gets a color only if all its leaves share one cluster
-node_cluster = dict(enumerate(leaf_group))
-for i, row in enumerate(Z):
-    left, right = int(row[0]), int(row[1])
-    cl, cr = node_cluster[left], node_cluster[right]
-    node_cluster[n + i] = cl if cl == cr else None
-
-# Canvas setup
-W, H = 2400, 2400
-cx, cy = W // 2, H // 2 + 40
-R = 800  # Dendrogram outer radius in pixels
-LABEL_R = R + 40  # Label placement radius
-
-
-def polar_xy(r, theta):
-    return (cx + r * math.cos(theta - math.pi / 2), cy + r * math.sin(theta - math.pi / 2))
-
-
-elems = []
-
-# Draw dendrogram branches (arcs + radial lines)
-for i, row in enumerate(Z):
-    left, right = int(row[0]), int(row[1])
-    nid = n + i
-    par_r = node_radii[nid] * R
-    par_theta = node_angles[nid]
-
-    for child in (left, right):
-        ch_r = node_radii[child] * R
-        ch_theta = node_angles[child]
-        color = group_color.get(node_cluster[child], INK_SOFT)
-        sw = 5 if child < n else 4
-
-        # Arc at par_r from par_theta to ch_theta
-        if par_r > 1:
-            x1, y1 = polar_xy(par_r, par_theta)
-            x2, y2 = polar_xy(par_r, ch_theta)
-            d_theta = ch_theta - par_theta
-            while d_theta > math.pi:
-                d_theta -= 2 * math.pi
-            while d_theta < -math.pi:
-                d_theta += 2 * math.pi
-            sweep = 1 if d_theta > 0 else 0
-            large = 1 if abs(d_theta) > math.pi else 0
-            elems.append(
-                f'<path d="M{x1:.1f},{y1:.1f} A{par_r:.1f},{par_r:.1f} 0 {large},{sweep} {x2:.1f},{y2:.1f}" '
-                f'stroke="{color}" stroke-width="{sw}" fill="none" stroke-linecap="round" opacity="0.88"/>'
-            )
-
-        # Radial line from (par_r, ch_theta) to (ch_r, ch_theta)
-        rx1, ry1 = polar_xy(max(par_r, 1), ch_theta)
-        rx2, ry2 = polar_xy(ch_r, ch_theta)
-        elems.append(
-            f'<line x1="{rx1:.1f}" y1="{ry1:.1f}" x2="{rx2:.1f}" y2="{ry2:.1f}" '
-            f'stroke="{color}" stroke-width="{sw}" stroke-linecap="round" opacity="0.88"/>'
-        )
-
-# Center root dot
-elems.append(f'<circle cx="{cx}" cy="{cy}" r="12" fill="{INK_SOFT}" opacity="0.55"/>')
-
-# Leaf dots and radially-oriented labels
-for i in range(n):
-    theta = leaf_angles[i]
-    lx, ly = polar_xy(R, theta)
-    color = group_color[leaf_group[i]]
-
-    elems.append(f'<circle cx="{lx:.1f}" cy="{ly:.1f}" r="11" fill="{color}" opacity="0.95"/>')
-
-    label_x, label_y = polar_xy(LABEL_R, theta)
-    svg_angle = math.degrees(theta - math.pi / 2) % 360
-    if svg_angle <= 90 or svg_angle >= 270:
-        anchor, rot = "start", svg_angle
-    else:
-        anchor, rot = "end", svg_angle + 180
-
-    elems.append(
-        f'<text x="{label_x:.1f}" y="{label_y:.1f}" '
-        f'transform="rotate({rot:.1f},{label_x:.1f},{label_y:.1f})" '
-        f'text-anchor="{anchor}" dominant-baseline="middle" '
-        f'font-family="sans-serif" font-size="32" fill="{color}" font-weight="500">'
-        f"{species[i]}</text>"
-    )
-
-# Legend
-lx0, ly0 = 70, 170
-elems.append(
-    f'<text x="{lx0}" y="{ly0}" font-family="sans-serif" font-size="36" fill="{INK}" font-weight="600">{GROUP}</text>'
-)
-for g, name in enumerate(group_names):
-    gy = ly0 + 55 + g * 56
-    elems.append(f'<circle cx="{lx0 + 14}" cy="{gy}" r="13" fill="{group_color[name]}"/>')
-    elems.append(
-        f'<text x="{lx0 + 42}" y="{gy}" font-family="sans-serif" font-size="32" '
-        f'fill="{INK}" dominant-baseline="middle">{name}</text>'
-    )
-
-# Title
-elems.append(
-    f'<text x="{W // 2}" y="80" text-anchor="middle" font-family="sans-serif" '
-    f'font-size="48" fill="{INK}" font-weight="600">{TITLE}</text>'
-)
-
-svg = (
-    '<?xml version="1.0" encoding="utf-8"?>\n'
-    f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}">\n'
-    f'  <rect width="{W}" height="{H}" fill="{PAGE_BG}"/>\n' + "\n".join(f"  {e}" for e in elems) + "\n</svg>\n"
-)
-
-# PNG via cairosvg (pygal's PNG rendering backend)
-cairosvg.svg2png(bytestring=svg.encode(), write_to=f"plot-{THEME}.png")
-
-# Interactive HTML via pygal's XY chart — leaf nodes plotted as interactive scatter
-# with hover tooltips (species name + group); uses pygal's JS rendering pipeline
-xy_chart = pygal.XY(
-    style=custom_style, width=W, height=H, title=TITLE, show_x_labels=False, show_y_labels=False, dots_size=6
-)
-
 for name in group_names:
-    group_pts = []
-    for i in range(n):
-        if leaf_group[i] == name:
-            theta = leaf_angles[i]
-            group_pts.append(
-                {"value": (R * math.cos(theta - math.pi / 2), R * math.sin(theta - math.pi / 2)), "label": species[i]}
-            )
-    xy_chart.add(name, group_pts)
+    chart.add(name, strokes[name], show_dots=True)
+chart.add(MIXED, strokes[MIXED], show_dots=True)
 
+# Equal units on both axes: size the data ranges from the measured plot area so circles stay round
+plot_area = re.findall(
+    r'<rect x="0" y="0" width="([\d.]+)" height="([\d.]+)" class="background"', chart.render().decode()
+)[-1]
+view_w, view_h = float(plot_area[0]), float(plot_area[1])
+half = 1.36
+chart.xrange = (-half * view_w / min(view_w, view_h), half * view_w / min(view_w, view_h))
+chart.range = (-half * view_h / min(view_w, view_h), half * view_h / min(view_w, view_h))
+
+
+def add_labels(svg):
+    """Rotated leaf labels outside the leaf dots, found from the pixel positions of the leaf dots."""
+    ns = svg.tag.split("}")[0] + "}" if svg.tag.startswith("{") else ""
+    parents = {child: parent for parent in svg.iter() for child in parent}
+    dots = [c for c in svg.iter(f"{ns}circle") if c.get("r") == "11"]
+    cx = sum(float(c.get("cx")) for c in dots) / len(dots)
+    cy = sum(float(c.get("cy")) for c in dots) / len(dots)
+    for dot in dots:
+        x, y = float(dot.get("cx")), float(dot.get("cy"))
+        # the leaf is the species whose angle (clockwise from the top) matches the dot
+        theta = math.atan2(x - cx, cy - y) % (2 * math.pi)
+        name = min(species, key=lambda s: abs((label_theta[s] - theta + math.pi) % (2 * math.pi) - math.pi))
+        angle = math.degrees(math.atan2(y - cy, x - cx)) % 360
+        flip = 90 < angle < 270
+        dx, dy = x - cx, y - cy
+        norm = math.hypot(dx, dy)
+        tx, ty = x + dx / norm * 36, y + dy / norm * 36
+        text = svg.makeelement(
+            f"{ns}text",
+            {
+                "x": f"{tx:.1f}",
+                "y": f"{ty:.1f}",
+                "transform": f"rotate({angle + 180 if flip else angle:.1f},{tx:.1f},{ty:.1f})",
+                "text-anchor": "end" if flip else "start",
+                "dominant-baseline": "middle",
+                "font-family": "sans-serif",
+                "font-size": "44",
+                "font-weight": "500",
+                "style": f"fill:{group_color[leaf_group[species.index(name)]]}",
+            },
+        )
+        text.text = name
+        parents[dot].append(text)  # same group as the dot, so the plot's translation applies
+    return svg
+
+
+chart.add_xml_filter(add_labels)
+chart.render_to_png(f"plot-{THEME}.png")
 with open(f"plot-{THEME}.html", "wb") as f:
-    f.write(xy_chart.render())
+    f.write(chart.render())
