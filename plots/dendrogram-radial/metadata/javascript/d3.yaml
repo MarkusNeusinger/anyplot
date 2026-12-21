@@ -12,93 +12,90 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/dendrogra
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/dendrogram-radial/javascript/d3/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/dendrogram-radial/javascript/d3/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/dendrogram-radial/javascript/d3/plot-dark.html
-quality_score: 87
+quality_score: 82
 review:
   strengths:
-  - Idiomatic D3 pipeline (d3.hierarchy -> d3.cluster -> d3.linkRadial) with a correct
-    distance-proportional radius remap (root at r=0, leaves at r=outerRadius)
-  - 'Both renders are pixel-identical on data colors and fully theme-correct on chrome
-    (no dark-on-dark or light-on-light issues); canonical Imprint order with #009E73
-    as the first cluster'
-  - Leaf count expanded to ~86 languages across 5 lineages (up from 40), genuinely
-    showcasing the radial layout's space-efficiency advantage, and the vertical centering
-    now balances the full visual bbox (branches + labels) instead of just the bare
-    layout radius
+  - 'Idiomatic d3-hierarchy pipeline: d3.hierarchy -> d3.cluster for equal angular
+    leaf spacing, with each node''s radius remapped to its merge distance'
+  - Both renders theme-correct with identical Imprint lineage colors; rotated leaf
+    labels fan out around the rim without collisions
   weaknesses:
-  - Leaf labels (13px) and legend text (14px) remain on the small side for a chart
-    with ~86 leaves - still borderline once scaled down to a ~400px thumbnail; consider
-    a modest size bump or alternating radial offsets
-  - Design Excellence still reads close to the standard d3-gallery radial dendrogram
-    look (curved links, hollow merge markers) - the optional outer metadata ring from
-    the spec, or a subtle merge-distance guide ring, would push the storytelling further
-  - A small residual vertical whitespace asymmetry remains even after the bbox-centering
-    fix - bottom of the canvas is still marginally emptier than the top
+  - 'DQ-01 (code): the tree is hand-built (familyTree, lines 16-158) with random merge
+    gaps (line 176), so no linkage is computed from measured features and lineages
+    fan out in 10-17-way merges a clustering never produces → one row per leaf with
+    feature columns, z-score standardize them, and compute an agglomerative linkage
+    whose binary merges set the tree and its distances. Likely cause: the data holds
+    a finished hierarchy instead of measurements.'
+  - 'SC-03 (both): the root links swing past the radii they connect; the red and ochre
+    links hook back past the center before turning outward → links whose radial part
+    stays between parent and child radius (an arc at the parent radius plus a radial
+    segment). Likely cause: d3.linkRadial() Bezier control points (lines 213-219).'
+  - 'Suggestion: leaf labels at 13px could move to 14-15px for a little more presence.'
+  - 'Suggestion: faint concentric guide rings labelled with merge distance would let
+    the reader read the radial values off the chart.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white, matches #FAF8F1
-      Chrome: bold dark-ink title "dendrogram-radial · javascript · d3 · anyplot.ai" at top center; top-left legend maps the 5 cluster colors (Systems & Low-Level, Enterprise OOP, Functional, Dynamic Scripting, Data & Scientific) to swatches; all clearly readable against the light background
-      Data: root sits near canvas center, curved (linkRadial) branches fan out to 5 colored lineages (green #009E73, lavender, blue, ochre, matte red - canonical Imprint order); hollow circles mark internal merge points, filled dots mark ~86 leaf tips, leaf labels colored to match their cluster
-      Legibility verdict: PASS - all chrome and data text is readable at full canvas size; leaf/legend text is on the smaller side and would benefit from a size bump for small-thumbnail contexts, but nothing is unreadable
+      Chrome: bold near-black title 'dendrogram-radial · javascript · d3 · anyplot.ai' at top center; top-left legend with the five lineages; all readable
+      Data: radial tree of ~86 languages, root at the center, five lineage branches (green #009E73, lavender, blue, ochre, red) each ending in one hollow merge point from which 10-17 leaves fan out at once; leaf dots on the rim with rotated labels in lineage color; the red and ochre root links hook past the center before turning out
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black, matches #1A1A17
-      Chrome: title and legend text switched to light ink, clearly readable against the dark background; internal merge-point circle fill switches from light page background to dark page background; no dark-on-dark issues found
-      Data: branch, leaf-tip, and leaf-label colors are pixel-identical to the light render (only chrome flipped), confirming theme-adaptive tokens are threaded correctly
-      Legibility verdict: PASS - same small-text caveat as the light render, no legibility failures
+      Chrome: title and legend in light ink, no dark-on-dark text
+      Data: branch, leaf and label colors identical to the light render; merge markers filled with the dark page color
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 26
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 6
+        score: 8
         max: 8
         passed: true
-        comment: Explicit font sizes (13px leaves, 14px legend, 22px title), readable
-          in both themes, but small given ~86 densely packed leaf labels
+        comment: Explicit px sizes (22px title, 14px legend, 13px leaf labels); readable
+          in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No label/label or label/data collisions despite the higher leaf count
+        comment: Rotated leaf labels fan out without collisions
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Leaf tips and merge-point markers appropriately sized for ~86 leaves,
-          not optimal (could be marginally larger)
+        comment: Leaf dots, hollow merge markers and branches clearly visible
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: 5 distinct hues plus spatial separation by sector; no red-green-only
-          encoding
+        comment: Five hues plus sector separation
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: bbox-based centering fix improved balance vs. the prior attempt,
-          but a small residual top/bottom whitespace asymmetry remains
+        comment: Circle fills the square canvas below the title; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Title format exact; legend descriptive; no axes needed for this layout
+        comment: N/A for axes; title and legend are reader text
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First cluster is Imprint #009E73, canonical order, correct theme
-          backgrounds, identical data colors across themes'
+        comment: 'First lineage #009E73, canonical Imprint order, identical across
+          themes, correct backgrounds'
     design_excellence:
-      score: 12
+      score: 10
       max: 20
       items:
       - id: DE-01
@@ -106,24 +103,23 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Curved linkRadial branches, hollow merge-point markers, clean legend
-          - solid but close to the standard d3-gallery radial dendrogram look
+        comment: Leaf labels inked in their lineage color, hollow merge markers vs
+          filled leaf tips
       - id: DE-02
         name: Visual Refinement
-        score: 4
-        max: 6
-        passed: true
-        comment: No chart junk, generous whitespace, subtle stroke opacity - refined
-          but not exceptional
-      - id: DE-03
-        name: Data Storytelling
         score: 3
         max: 6
+        passed: true
+        comment: Vertical placement balances the full visual bounding box including
+          label extents
+      - id: DE-03
+        name: Data Storytelling
+        score: 2
+        max: 6
         passed: false
-        comment: Cluster coloring conveys grouping but there's no additional hierarchy/emphasis
-          (e.g. merge-distance guide ring or outer metadata ring)
+        comment: Lineage coloring as the Notes ask, no hierarchy chosen beyond it
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -131,51 +127,51 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct radial dendrogram: root at center, leaves on circumference'
+        comment: Radial dendrogram, root at center, leaves on the rim
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Distance-proportional branch length, equal angular leaf spacing,
-          cluster coloring all present
+        comment: Equal angular spacing, distance-set radii, branch coloring by cluster,
+          no crossing branches
       - id: SC-03
         name: Data Mapping
-        score: 3
+        score: 2
         max: 3
         passed: true
-        comment: Distance-to-radius and hierarchy-to-angle mappings correct
+        comment: 'Root links overshoot: the red and ochre links hook past the center
+          before turning out (defect line)'
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title exactly matches required format; legend matches the 5 lineages
+        comment: Title exact; every branch color keyed in the legend
     data_quality:
-      score: 15
+      score: 12
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 6
+        score: 3
         max: 6
         passed: true
-        comment: ~86 leaves across 5 lineages with nested sub-families now clearly
-          demonstrates the radial layout's space-efficiency advantage
+        comment: 'No linkage computed: a hand-built tree with random merge gaps and
+          10-17-way fans instead of a clustering of measured features (defect line)'
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Real, comprehensible, neutral programming-language taxonomy standing
-          in for a real clustering dataset
+        comment: Programming-language lineages, neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Monotonic synthetic distances (children always < parent, deterministic
-          LCG) are logically consistent for the domain
+        comment: 'Checked: parent distance always exceeds its children (line 176),
+          root at radius 0 and leaves at the rim (line 198)'
     code_quality:
       score: 10
       max: 10
@@ -185,50 +181,60 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat top-level script; the only functions are small, necessary recursive
-          tree helpers
+        comment: Flat script; two short recursive helpers above their use
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic fixed-seed LCG
+        comment: Fixed-seed LCG
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Only the d3 global used, no extraneous imports
+        comment: Only the d3 global
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity, no fake interactivity
+        comment: Appropriate complexity
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Correct mount-node contract, no animations, sized from ANYPLOT_SIZE
+        comment: Mount-node contract, no animation
     library_mastery:
-      score: 9
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: Canonical d3.hierarchy + d3.cluster + d3.linkRadial pipeline
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
         passed: true
-        comment: Custom distance-proportional radius remap plus internal merge-point
-          markers - a feature combination distinctive to d3-hierarchy
+        comment: d3.hierarchy -> d3.cluster -> d3.linkRadial with selection.join
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: d3.cluster layout with radius remapped to merge distance
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-1833aa32d7
+  last_kept:
+    pr: 22832
+    code: regression
+    note: '#22832 was kept because the review found it worse than the live version
+      here: Branches now cross each other (C1 ''branches do not cross'' lost): linkRadial
+      Bezier curves between binary merges at different radii intersect (Functional
+      sector near Agda/Lean/Elixir and Data & Scienti; Grey mixed-lineage branches
+      have no legend key, where every branch color of the predecessor was keyed (grey
+      central branches vs top-left legend, both renders). Keep these as the live version
+      has them.'
 impl_tags:
   dependencies: []
   techniques:

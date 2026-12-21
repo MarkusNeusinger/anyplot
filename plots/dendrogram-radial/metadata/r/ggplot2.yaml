@@ -2,9 +2,9 @@ library: ggplot2
 language: r
 specification_id: dendrogram-radial
 created: '2026-09-05T00:01:34Z'
-updated: '2026-12-21T21:55:10Z'
+updated: '2026-12-21T22:03:07Z'
 generated_by: claude-sonnet
-workflow_run: 50906997893
+workflow_run: 50908621843
 issue: 5245
 language_version: 4.6.1
 library_version: 4.0.3
@@ -12,7 +12,7 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/dendrogra
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/dendrogram-radial/r/ggplot2/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 84
+quality_score: 88
 review:
   strengths:
   - 'Builds the radial dendrogram in ggplot2 grammar: geom_segment for radial branches
@@ -28,21 +28,18 @@ review:
   - 'Flat one-row-per-leaf table: incomplete leaves dropped and features z-scored
     before the linkage'
   weaknesses:
-  - 'DQ-02 (both): the leaves are labelled Gene_01…Gene_32 and the features Sample
-    1…Sample 8, placeholders where real gene symbols would read naturally → real gene
-    symbols (for example CDK1, MKI67, GAPDH, ACTB…) and named conditions or time points.
-    Likely cause: sprintf("Gene_%02d", …) for the labels and the FEATURES vector.'
-  - 'Suggestion: the optional outer metadata ring the Notes allow (for example gene
-    family) would add a second data dimension.'
+  - 'Suggestion: the optional outer metadata ring the Notes allow (for example the
+    gene''s pathway) would add a second data dimension and show how well the clusters
+    recover it.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white, #FAF8F1; square 2400x2400 canvas.
-      Chrome: title 'dendrogram-radial · r · ggplot2 · anyplot.ai' in dark ink centered at top, muted subtitle 'Concentric rings mark merge distance (height); root at center'; four faint concentric rings labelled 1-4 in muted gray; legend at bottom (Cluster 1-4, Mixed branch). All readable.
-      Data: 32 leaves Gene_NN on the rim at equal spacing with tangential labels flipped upright on the left half; branches: green #009E73 cluster (upper left), lavender (lower right), blue (lower left), ochre (upper right); dark-gray mixed branches join them near the center. First series is #009E73.
+      Background: warm off-white #FAF8F1; square 2400x2400 canvas.
+      Chrome: title 'dendrogram-radial · r · ggplot2 · anyplot.ai' in dark ink centered at top, muted subtitle 'Concentric rings mark merge distance (height); root at center'; four faint concentric rings labelled 1-4; legend at bottom (Cluster 1-4, Mixed branch). All readable.
+      Data: 32 leaves with gene symbols (CDK1, TOP2A, GAPDH, PKM, IL6, TNF, TP53, BAX ...) at equal spacing on the rim, tangential labels flipped upright on the left half; branches green #009E73 (cell-cycle genes, upper left), lavender (glycolysis, lower right), blue (immune, lower left), ochre (stress, upper right); dark-gray mixed branches join them near the center.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black, #1A1A17.
+      Background: warm near-black #1A1A17.
       Chrome: title in light ink, subtitle, ring numbers, leaf labels and legend text in light gray; rings faint but visible. No dark-on-dark text.
       Data: green, lavender, blue and ochre cluster colors identical to the light render; only the neutral mixed-branch line lightens with the theme's muted ink.
       Legibility verdict: PASS
@@ -56,8 +53,8 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 12 pt, subtitle and legend 8 pt, leaf labels 2.7 mm (~7.7 pt)
-          and ring labels 2.6 mm; all readable at full size in both themes
+        comment: Title 12 pt, subtitle and legend 8 pt, leaf labels 2.7 mm (~7.7 pt),
+          ring labels 2.6 mm; all readable at full size in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
@@ -84,15 +81,15 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Square 2400x2400 canvas; the circle with its labels fills it well,
-          legend directly below, nothing cut off
+        comment: Square 2400x2400 canvas; the circle with its labels sits centered
+          with the legend below, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
         comment: No Cartesian axes (theme_void); the radial scale is labelled by ring
-          numbers 1-4 (standardized units) and the subtitle names it merge distance
+          numbers 1-4 and the subtitle names it merge distance
       - id: VQ-07
         name: Palette Compliance
         score: 2
@@ -111,7 +108,7 @@ review:
         max: 8
         passed: true
         comment: 'Above baseline: labelled concentric distance rings at low alpha
-          and a muted subtitle form a deliberate hierarchy'
+          and a muted subtitle form a deliberate reading hierarchy'
       - id: DE-02
         name: Visual Refinement
         score: 3
@@ -124,8 +121,8 @@ review:
         score: 3
         max: 6
         passed: true
-        comment: The neutral 'Mixed branch' color separates the uncertain near-root
-          merges from the four colored cluster sectors
+        comment: The neutral 'Mixed branch' color separates the near-root merges that
+          join clusters from the four colored cluster sectors
     spec_compliance:
       score: 15
       max: 15
@@ -142,9 +139,9 @@ review:
         max: 4
         passed: true
         comment: Linkage computed with hclust from the feature columns after dropping
-          incomplete rows and z-scoring the features; equal angular leaf spacing in
-          tree order; radii set by merge height; branches colored by cluster; tangential
-          leaf labels (C1-C4); optional outer ring not drawn
+          incomplete rows and z-scoring; equal angular leaf spacing in tree order
+          (C1); radii set by merge height (C2); branches colored by cluster (C3);
+          tangential leaf labels (C4); optional outer ring not drawn
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -160,7 +157,7 @@ review:
         comment: Title in the mandated format; legend Cluster 1-4 plus Mixed branch
           matches the branch colors
     data_quality:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -168,23 +165,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Four clusters of different tightness, uneven merge radii and ambiguous
-          near-root merges show the plot type fully
+        comment: Four clusters of different tightness, uneven merge radii and near-root
+          merges joining clusters show the plot type fully
       - id: DQ-02
         name: Realistic Context
-        score: 3
+        score: 5
         max: 5
         passed: true
-        comment: Gene-expression clustering is a plausible, neutral scenario, but
-          leaves Gene_01..Gene_32 and features Sample 1..8 read as placeholders (defect
-          line)
+        comment: 'Gene-expression time course: real gene symbols from four pathways
+          (cell cycle, glycolysis, inflammation, stress) and time points 0-48 h; the
+          clusters recover the pathways'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: merge distances 1-4 (standardized units) are plausible
-          for the data; 32 leaves inside the 20-500 range'
+        comment: 'Checked: merge distances 1-4 on z-scored features are plausible;
+          32 leaves inside the 20-500 range; the spec carries no Check values'
     code_quality:
       score: 10
       max: 10
@@ -213,8 +210,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Complexity proportionate to building a radial dendrogram from hc$merge;
-          no fake functionality
+        comment: Complexity proportionate to building a radial dendrogram from hc$merge
+          (ggplot2 has no dendrogram geom); no fake functionality
       - id: CQ-05
         name: Output & API
         score: 1
@@ -222,27 +219,27 @@ review:
         passed: true
         comment: ggsave with ragg::agg_png to plot-{THEME}.png
     library_mastery:
-      score: 5
+      score: 7
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
+        score: 4
+        max: 5
+        passed: true
+        comment: 'Layered geom_segment/geom_path/geom_text over tidy tibbles, scale_color_manual
+          with a labels map, theme_void: idiomatic grammar-of-graphics usage'
+      - id: LM-02
+        name: Distinctive Features
         score: 3
         max: 5
         passed: true
-        comment: 'Layered geom_segment/geom_path/geom_text over tidy tibbles with
-          scale_color_manual and theme_void: standard grammar-of-graphics usage'
-      - id: LM-02
-        name: Distinctive Features
-        score: 2
-        max: 5
-        passed: false
         comment: coord_polar turns the rectangular dendrogram geometry into the radial
-          layout, a grammar-of-graphics transform specific to ggplot2
+          layout, a grammar-of-graphics coordinate transform specific to ggplot2
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-9011b9f6bb
-  rendered_at: '2026-12-21T21:51:36Z'
+  rendered_at: '2026-12-21T21:59:46Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -257,4 +254,4 @@ impl_tags:
   - normalization
   styling:
   - minimal-chrome
-  - grid-styling
+  - alpha-blending

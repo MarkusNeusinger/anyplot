@@ -1,7 +1,7 @@
 """ anyplot.ai
 dendrogram-radial: Radial Dendrogram
 Library: letsplot 4.11.0 | Python 3.14.11
-Quality: 86/100 | Updated: 2026-12-21
+Quality: 89/100 | Updated: 2026-12-21
 """
 
 import os
@@ -149,7 +149,7 @@ for ring_id, fraction in enumerate([1 / 3, 2 / 3]):
         pd.DataFrame({RING: ring_id, X: ring_radius * np.sin(ring_angles), Y: ring_radius * np.cos(ring_angles)})
     )
     ring_labels.append(
-        {X: ring_radius * np.sin(0.02), Y: ring_radius * np.cos(0.02), TEXT: f"distance {ring_height:.1f}"}
+        {X: ring_radius * np.sin(0.0), Y: ring_radius * np.cos(0.0), TEXT: f"distance {ring_height:.1f}"}
     )
 
 rings_df = pd.concat(ring_rows, ignore_index=True)
@@ -170,7 +170,13 @@ plot = (
         show_legend=False,
     )
     + geom_text(
-        aes(x=X, y=Y, label=TEXT), data=ring_labels_df, color=INK_MUTED, size=5, hjust=0, vjust=-0.3, show_legend=False
+        aes(x=X, y=Y, label=TEXT),
+        data=ring_labels_df,
+        color=INK_MUTED,
+        size=5,
+        hjust=0.5,
+        vjust=-0.3,
+        show_legend=False,
     )
     + geom_path(aes(x=X, y=Y, group=PATH, color=CLUSTER), data=branches_df, size=1.1)
     + geom_segment(

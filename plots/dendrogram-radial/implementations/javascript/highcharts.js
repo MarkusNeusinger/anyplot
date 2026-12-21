@@ -1,17 +1,16 @@
 // anyplot.ai
 // dendrogram-radial: Radial Dendrogram
 // Library: highcharts 13.1.1 | JavaScript 22.24.0
-// Quality: 80/100 | Updated: 2026-12-21
+// Quality: 84/100 | Updated: 2026-12-21
 //# anyplot-orientation: square
 
 const t = window.ANYPLOT_TOKENS;
 
 // Columns: set these to your data's column names
 const LABEL = "species";  // role: labels
-const WINGSPAN = "wingspan_cm";  // role: feature_
-const BEAK = "beak_length_mm";  // role: feature_
+const FEATURES = ["wingspan_cm", "beak_length_mm"];  // role: feature_
 const CLUSTER = "family";  // role: clusters
-const FEATURES = [WINGSPAN, BEAK];
+const [WINGSPAN, BEAK] = FEATURES;
 
 // Data: one row per leaf (bird species), measurements plus a cluster assignment
 const data = [
@@ -196,8 +195,14 @@ data.forEach((d, leafId) => {
   const fi = FAMILY_NAMES.indexOf(d[CLUSTER]);
   const { x, y } = toXY(leafId);
   const a = nodeAngleRad(leafId);
-  const leftHalf = Math.cos(a) < 0;
+  const leftHalf = Math.cos(a) < -1e-9;
   const deg = (a * 180) / Math.PI;
+  const rotation = leftHalf ? 180 - deg : -deg;
+  // The label is centered on its own middle, so its center sits half a text length
+  // (about 6.5 px per character at 13 px) plus a gap out along the outward direction
+  const reach = 10 + (name.length * 6.5) / 2;
+  const dx = reach * Math.cos(a);
+  const dy = -reach * Math.sin(a);
   leafSeriesByFamily[fi].data.push({
     x,
     y,
@@ -205,10 +210,12 @@ data.forEach((d, leafId) => {
     dataLabels: {
       enabled: true,
       format: "{point.name}",
-      rotation: leftHalf ? deg + 180 : deg,
-      align: leftHalf ? "right" : "left",
-      x: leftHalf ? -10 : 10,
-      y: 0,
+      // Highcharts rotates clockwise on screen while the layout angle is counter-clockwise (y up)
+      rotation,
+      align: "center",
+      verticalAlign: "middle",
+      x: dx,
+      y: dy,
       style: { color: t.ink, fontSize: "13px", fontWeight: "400", textOutline: "none" },
     },
   });

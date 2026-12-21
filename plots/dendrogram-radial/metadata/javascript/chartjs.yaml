@@ -2,135 +2,137 @@ library: chartjs
 language: javascript
 specification_id: dendrogram-radial
 created: '2026-09-04T23:57:14Z'
-updated: '2026-09-05T00:02:04Z'
+updated: '2026-12-21T22:00:12Z'
 generated_by: claude-sonnet
-workflow_run: 33930629442
+workflow_run: 50908134630
 issue: 5245
-language_version: 22.23.2
-library_version: 4.4.7
+language_version: 22.24.0
+library_version: 4.6.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/dendrogram-radial/javascript/chartjs/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/dendrogram-radial/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/dendrogram-radial/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/dendrogram-radial/javascript/chartjs/plot-dark.html
-quality_score: 93
+quality_score: 80
 review:
   strengths:
-  - 'Correct radial dendrogram math: root at center (radius = 1 - height/maxHeight),
-    leaves at the rim with equal angular spacing, and a recursive leaf-ordering traversal
-    that keeps every subtree in a contiguous angular span'
-  - Hand-rolled average-linkage (UPGMA) clustering that produces a genuine scipy-style
-    linkage matrix ([childA, childB, distance, size]), fully deterministic via a seeded
-    LCG
-  - Clever squareAxesPlugin corrects the post-layout aspect ratio in afterLayout so
-    the circle stays a true circle despite the title/legend consuming unequal vertical
-    space
-  - Leaf labels rotated and flipped around the full circumference for readability,
-    with tooltips wired to leaf sample names
-  - Correct Imprint palette usage (canonical order, first series brand green), theme-adaptive
-    chrome verified correct in both light and dark renders, mixed-cluster branches
-    rendered in ink-soft
+  - 'Correct radial geometry: root at center, radius = 1 - height/maxHeight so merges
+    sit at their merge distance, leaves at equal angular spacing in tree order so
+    no branches cross'
+  - Linkage computed from the flat feature table (average linkage), with leaves that
+    miss a measurement filtered out first
+  - Mixed-cluster backbone in neutral inkSoft against cluster-colored subtrees makes
+    the five cell types read as colored sectors
+  - Leaf labels rotated along their branches and flipped on the left half so all 30
+    read outward without collisions
+  - Native Chart.js tooltips name each leaf sample and its cell type in the HTML view
   weaknesses:
-  - At the ~400px mobile thumbnail size the 30 rotated leaf labels become illegible
-    (title and legend remain readable) — largely inherent to a 30-leaf radial layout,
-    but consider a slightly bolder/larger label font to help at small sizes
-  - The entire visual (rings, branches, labels) is drawn manually via raw canvas ctx
-    calls in a plugin rather than leaning on more of Chart.js's built-in primitives
-    — the correct extension path given Chart.js has no native dendrogram type, but
-    it leaves little idiomatic-Chart.js surface area
-  - No outer color-coded metadata ring is added (spec lists this as optional) — cluster
-    identity is only encoded via branch/point color, so DE-03 storytelling stays at
-    a conventional baseline rather than adding a second layer of information
+  - 'LM-01 (code): the tree itself, every merge arc and radial branch (lines 207-231),
+    is painted with raw ctx.arc/lineTo calls in dendrogramPlugin.beforeDatasetsDraw
+    while the scatter datasets hold only the 30 leaf markers, so the file draws the
+    data → hand the branches to Chart.js as scatter datasets with showLine: true (each
+    arc sampled as a short polyline), colored per cluster. Likely cause: the plugin-based
+    drawing route.'
+  - 'SC-03 (both): the four distance rings at 25/50/75/100 % of the maximum merge
+    height carry no values, so no merge distance can be read off the radius → label
+    each ring with its merge distance. Likely cause: the rings are stroked in beforeDatasetsDraw
+    without any fillText for their values.'
+  - 'Suggestion: the optional outer color ring the Data allows would give each cluster
+    a solid sector at the rim.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 — not pure white.
-      Chrome: Title "dendrogram-radial · javascript · chartjs · anyplot.ai" in dark ink at top, clearly readable. Rotated leaf-name tick labels (T-01..T-06, B-01..B-06, NK-01..NK-06, Mo-01..Mo-06, DC-01..DC-06) ring the circumference in dark ink, all legible. Four subtle concentric reference-distance rings in light gray. Bottom legend with 5 color-swatch entries (T cells, B cells, NK cells, Monocytes, Dendritic cells) in dark ink, clearly readable.
-      Data: Five color-coded radial arms (green/T cells, lavender/B cells, blue/NK cells, ochre/Monocytes, red/Dendritic cells) fan out from a dark root dot at the center to leaf markers at the rim; branch color matches the Imprint palette in canonical order with brand green (#009E73) as the first series.
-      Legibility verdict: PASS — all text (title, tick labels, legend) is clearly readable against the light background; no light-on-light issues.
+      Background: warm off-white, matching #FAF8F1, not pure white.
+      Chrome: title "dendrogram-radial · javascript · chartjs · anyplot.ai" in dark ink, centered at the top; 30 leaf labels (T-01..T-06, B-, NK-, Mo-, DC-) rotated along their branches and flipped on the left half, set just outside the rim in soft dark ink; four subtle gray concentric distance rings; bottom legend with five point-style swatches (T cells, B cells, NK cells, Monocytes, Dendritic cells) in dark ink. All readable.
+      Data: root dot at the center, gray (inkSoft) inter-cluster branches near the center, then five cluster-colored subtrees in Imprint order (#009E73 green T cells first, lavender B, blue NK, ochre Monocytes, red Dendritic cells) with elbow branches (arc at the merge radius plus radial segments) ending in 7 px leaf markers on the rim at equal angular spacing. Similar leaves merge close to the rim; long bare branches run from the center.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 — not pure black.
-      Chrome: Title in light/white ink, clearly readable. Rotated leaf-name tick labels in light gray ink around the circumference, all legible. Reference rings and root dot switched to light tones appropriate for the dark surface. Bottom legend text in light ink, clearly readable.
-      Data: Same five branch/marker colors as the light render (green, lavender, blue, ochre, red) — confirmed identical data-color values; only chrome (background, text, grid, root dot) flipped to the dark-theme tokens.
-      Legibility verdict: PASS — no dark-on-dark failures observed; all title, tick-label, and legend text stands out clearly against the near-black background.
+      Background: warm near-black, matching #1A1A17, not pure black.
+      Chrome: title in light ink, leaf labels in light gray, rings in a dim gray, legend text in light ink; root dot and inter-cluster branches flip to a light gray. No dark-on-dark text anywhere.
+      Data: the five cluster colors are identical to the light render; brand green stays clearly visible.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: Title/ticks/legend readable in both themes at full size; 30 rotated
-          leaf labels become illegible at ~400px mobile thumbnail
+        comment: Title 22, legend 14, leaf labels 13 (CSS px) all set explicitly and
+          read clearly at full size in both themes; rotated labels flip on the left
+          half so none is upside down
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text/data collisions at full size; label rotation+flip keeps names
-          clear of the rim
+        comment: No text collides with text or data; nearly coincident arcs near the
+          rim are the junction crowding the spec permits (C6)
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 7px leaf markers and 2.5px branch lines are prominent and appropriate
-          for a sparse 30-leaf tree
+        comment: 7 px leaf markers with a page-colored outline and 2.5 px branches
+          suit a 30-leaf tree; legend point glyphs match the markers in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint palette, good contrast, no red-green-only signal
+        comment: Imprint categorical hues plus branch position; cluster is never carried
+          by red/green alone
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 2400x2400 square canvas gate passed; squareAxesPlugin keeps the circle
-          proportional; nothing clipped
+        comment: 2400x2400 square canvas; squareAxesPlugin keeps the circle round;
+          tree, labels and legend fill the canvas with nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Cartesian axes intentionally hidden (radial plot); title fully descriptive
+        comment: Radial chart without Cartesian axes; title in the mandated form
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: Canonical Imprint order, brand green first series, correct theme
-          backgrounds in both renders
+        comment: 'Imprint in canonical order, first cluster #009E73, mixed branches
+          in inkSoft, theme backgrounds correct, categorical colors identical across
+          themes'
     design_excellence:
-      score: 15
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
-        passed: true
-        comment: Custom polar-coordinate rendering, subtle reference rings, coherent
-          cluster coloring — solid but conventional dendrogram treatment
+        passed: false
+        comment: 'Beyond the baseline: mixed-cluster backbone in neutral inkSoft against
+          cluster-colored subtrees, round line caps, leaf markers outlined in the
+          page color, labels rotated and flipped to read outward'
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
-        passed: true
-        comment: No cartesian frame/spines shown, subtle grid rings, generous padding
-          and label offset from the rim
+        passed: false
+        comment: Distance rings chosen as this chart's grid at quarter steps of the
+          maximum height, labels offset clear of the markers; otherwise baseline spacing
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
-        passed: true
-        comment: Cluster-colored branches give a clear focal hierarchy; no secondary
-          encoding layer (e.g. optional metadata ring) beyond baseline coloring
+        passed: false
+        comment: The gray backbone versus the colored clusters makes the five well-separated
+          cell types the focal point at a glance
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -138,28 +140,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Genuine radial dendrogram: root at center, leaves at rim'
+        comment: 'Genuine radial dendrogram: root at center, leaves on the rim'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Linkage matrix computed in scipy row format, labels around circumference,
-          cluster-colored branches, leaf tooltips; optional outer metadata ring omitted
-          (spec marks it optional)
+        comment: C1 equal angular spacing with tree order, C2 merge radius from merge
+          distance, C3 cluster-colored branches, C4 rotated labels outside the leaves;
+          linkage computed from the features, missing leaves filtered, features share
+          one unit so no standardization is needed; tooltips in the HTML
       - id: SC-03
         name: Data Mapping
-        score: 3
+        score: 2
         max: 3
-        passed: true
-        comment: Radius = 1 - height/maxHeight correctly places root at center and
-          leaves at rim, branch length proportional to merge distance
+        passed: false
+        comment: Radius = 1 - height/maxHeight is correct, but the distance rings
+          carry no values, so no merge distance can be read off (defect line)
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format exact; legend labels match the 5 cluster names
+        comment: Mandated title; legend entries are the readable cell-type names
     data_quality:
       score: 15
       max: 15
@@ -169,21 +172,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows hierarchy, branch coloring, leaf labels, root anchor, distance
-          encoding, and legend
+        comment: Shows hierarchy, very uneven merge radii, tight within-cluster merges
+          and long between-cluster branches, cluster coloring, labels
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible, neutral immune-cell marker-gene expression scenario (T/B/NK/Monocyte/Dendritic)
+        comment: Immune cell subtypes by real marker genes (CD3E, CD19, NKG7, CD14,
+          CLEC9A), neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Diagonal-dominant marker profiles with Gaussian noise give sensible,
-          well-separated cluster distances
+        comment: Log-expression-like values about 8 for the marker and below 1.5 elsewhere
+          with 0.8 noise; no Check values in the spec; checked that radii come from
+          the computed UPGMA heights (lines 127-131)
     code_quality:
       score: 10
       max: 10
@@ -193,61 +198,67 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Single top-to-bottom script; small helper functions are justified
-          by the from-scratch clustering + polar-layout math, no classes
+        comment: Top to bottom; the RNG closures live in the Data block, leafOrder
+          is a short recursive layout helper, the rest are Chart.js plugin objects
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Seeded LCG (seed=42), fully deterministic
+        comment: Seeded LCG (seed 42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports beyond the provided globals
+        comment: No imports beyond the harness globals
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: No fake UI/interactivity; complexity is appropriate to the custom
-          radial layout
+        comment: Average linkage written out because no JavaScript library here offers
+          clustering; no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'Correct mount-node contract, animation: false set'
+        comment: 'Mount-node contract kept, animation: false, Chart.js 4 API'
     library_mastery:
-      score: 9
+      score: 0
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 0
         max: 5
-        passed: true
-        comment: Correct plugin-based extension path for a type Chart.js lacks natively,
-          but relies heavily on raw canvas ctx calls rather than built-in primitives
+        passed: false
+        comment: 'The file draws the data: every branch of the tree is painted with
+          ctx calls in a plugin; the datasets hold only the leaf markers (defect line)'
       - id: LM-02
         name: Distinctive Features
-        score: 5
+        score: 0
         max: 5
-        passed: true
-        comment: squareAxesPlugin (afterLayout aspect-ratio correction) and a full
-          custom radialDendrogram draw plugin (beforeDatasetsDraw/afterDatasetsDraw)
-          demonstrate deep mastery of Chart.js's plugin lifecycle
+        passed: false
+        comment: 'The file draws the data: every branch of the tree is painted with
+          ctx calls in a plugin; the datasets hold only the leaf markers (defect line)'
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-5ee43a5243
+  rendered_at: '2026-12-21T21:56:22Z'
+  drawn_by_file: file
 impl_tags:
   dependencies: []
   techniques:
   - polar-projection
+  - annotations
+  - hover-tooltips
+  - html-export
   patterns:
   - data-generation
-  - matrix-construction
   - iteration-over-groups
+  - matrix-construction
   dataprep:
   - hierarchical-clustering
   styling:
