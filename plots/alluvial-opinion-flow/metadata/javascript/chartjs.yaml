@@ -2,7 +2,7 @@ library: chartjs
 language: javascript
 specification_id: alluvial-opinion-flow
 created: '2026-12-21T22:58:19Z'
-updated: '2026-12-21T23:01:41Z'
+updated: '2026-12-21T23:06:35Z'
 generated_by: claude-opus
 workflow_run: 50919159577
 issue: 4430
@@ -12,50 +12,44 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/alluvial-
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/alluvial-opinion-flow/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/alluvial-opinion-flow/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/alluvial-opinion-flow/javascript/chartjs/plot-dark.html
-quality_score: 88
+quality_score: 92
 review:
   strengths:
-  - 'Ribbons are real Chart.js scatter datasets with fill: "shape" and NaN breaks
-    (spanGaps: false), so the library rasterizes every flow and block from data the
-    file computes; dataset `order` layers stable, net and counter ribbons cleanly'
-  - Three opacity tiers (stable 0.78, net direction 0.42, counter-flow 0.14) set stable
-    respondents apart from changers and highlight the net flow of each category pair,
-    explained in a two-line subtitle
-  - Ordered satisfaction levels take five steps of the Imprint diverging marks ramp
-    (t.divMarks) with the grey midpoint on Neutral and the red pole on Very dissatisfied,
-    identical in both themes
-  - Node counts pick ink or page color by computed contrast against each block, so
-    every total reads in both themes
-  - Wave headers come from a top linear axis with afterBuildTicks and a tick callback
-    instead of drawn text; per-gap summaries (stayed %, changers, share at both extremes)
-    make the polarization drift readable
-  - Tooltip filter limits hover to flows, each labelled with waves, from/to level
-    and respondent count in the HTML view
+  - 'The diagram is built from the library''s own datasets. Ribbons and node blocks
+    are scatter datasets with fill: "shape", NaN breaks with spanGaps: false separate
+    the rectangles, and dataset order layers the stable, net and counter tiers.'
+  - 'Three opacity tiers set stable respondents apart from changers. Stable ribbons
+    are solid, the net direction is mid-tone and the counter-flow is faint, and the
+    dark theme gets a higher counter alpha so those ribbons stay traceable on #1A1A17.'
+  - Ordered satisfaction levels use steps of the Imprint diverging marks ramp, with
+    the grey midpoint for Neutral, and keep the same color in every wave and in the
+    legend in both themes.
+  - Node totals are written on every block. The ink is picked by WCAG contrast against
+    the fill, and every total matches the inflow and outflow sums, which add to 1,000
+    per wave.
+  - A summary under each gap (stayed %, changed count, share at both extremes 25%
+    → 32% → 38% → 45%) makes the polarization trend readable at a glance.
+  - Tooltips are limited to flow ribbons and name each transition with its respondent
+    count in the HTML view.
   weaknesses:
-  - 'VQ-03 (dark): the counter-flow ribbons at alpha 0.14 nearly vanish against #1A1A17
-    (e.g. the Satisfied → Very satisfied and Dissatisfied → Neutral back-flows between
-    Wave 1 and 2), so the smaller transitions can hardly be traced in the dark render
-    while they stay visible in light → raise the counter tier so it keeps visible
-    contrast on the dark page (about 0.22–0.28 on dark, +0.08 to +0.14). Likely cause:
-    ALPHA_COUNTER = 0.14 applied unchanged to both themes.'
-  - 'Suggestion: anchoring the good pole in brand green #009E73 (the semantic exception
-    for good/bad ordered levels) would make ''Very satisfied'' read as the positive
-    end at a glance.'
+  - 'Suggestion: the faint counter-flow tier (alpha 0.14 on the light page) is barely
+    distinguishable for the thinnest ribbons; a slightly higher light-theme alpha
+    would keep them traceable without competing with the net tier.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, no white plot area.
-      Chrome: title "alluvial-opinion-flow · javascript · chartjs · anyplot.ai" in dark ink, two-line subtitle in soft ink explaining ribbon width and the three opacity tiers, horizontal legend of the five satisfaction levels, bold wave headers "Wave 1 · Q1" … "Wave 4 · Q4" above the four columns, per-gap summaries along the bottom ("Stayed 66% · changed 345 · both extremes 25% → 32%" etc.). All readable, nothing clipped.
-      Data: four columns of five stacked blocks (blue Very satisfied, slate Satisfied, grey Neutral, brownish-red Dissatisfied, red Very dissatisfied) with white counts (140/260/300/190/110 → … → 245/240/116/198/201). Level stable ribbons dominate, mid-tone net ribbons and faint counter ribbons cross between columns. Ordered categories use the diverging marks ramp, not the categorical palette (ordered-category exception).
+      Background: warm off-white #FAF8F1 (sampled 250,248,241).
+      Chrome: The bold, centered title "alluvial-opinion-flow · javascript · chartjs · anyplot.ai" sits above a two-line subtitle that explains ribbon width and the three opacity tiers. Below it is a centered legend with five levels. The bold wave headers "Wave 1 · Q1" … "Wave 4 · Q4" sit above each column. A summary line for each transition runs along the bottom. All text is dark and readable.
+      Data: Four columns of five stacked blocks each, ordered from Very satisfied (Imprint diverging blue pole) through Satisfied (slate), Neutral (grey midpoint) and Dissatisfied (muted red) to Very dissatisfied (red pole). White totals sit on the blocks (140/260/300/190/110 → … → 245/240/116/198/201). Smooth S-curved ribbons connect neighboring waves: stable flows run nearly level at high opacity, net changers are mid-tone and counter-flows are faint. The extremes grow over the waves.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17.
-      Chrome: title, legend, wave headers in light ink, subtitle and gap summaries in light soft ink; no dark-on-dark text.
-      Data: same block layout and counts; the ramp steps take the dark stops of t.divMarks (same hues, the midpoint grey #686762) and node labels stay light. Stable and net ribbons readable; the faint counter-flow ribbons (alpha 0.14) almost disappear into the background.
-      Legibility verdict: PASS (text); counter-flow ribbons weak in dark
+      Background: warm near-black #1A1A17 (sampled 26,26,23).
+      Chrome: The title, subtitle, legend text, wave headers and summary lines use light ink, all readable, with no dark-on-dark text. The dark wedges between ribbons are the page background itself (sampled 26,26,23).
+      Data: The same layout and totals as the light render. The ordered-category steps take the dark theme's divMarks stops, which is expected for an ordered ramp. Ribbons read darker but stay distinguishable, and the counter tier uses a higher alpha (0.26) so it remains visible. White node totals are readable on every block.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -63,72 +57,73 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 22, subtitle 16, headers 16 bold, legend 15, node counts 14
-          bold, summaries 15; all readable in both themes
+        comment: Explicit sizes (title 22, ticks 16, node totals 14 bold, summaries
+          15 CSS px), readable in both themes; node ink chosen by contrast
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; crossing ribbons are permitted by the spec
+        comment: No text collisions; labels skipped on blocks under 16 px
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Counter-flow ribbons at alpha 0.14 nearly vanish on the dark page
-          (defect line)
+        comment: Ribbons and blocks clearly visible in both themes; hair-thin rare
+          flows are permitted by the spec
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Neighbouring ramp steps distinct in both themes; blue-red diverging
-          is CVD-safe
+        comment: Blue/red diverging ramp with a grey midpoint is CVD-safe; neighbouring
+          steps read as distinct colors
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Flows span the full width, balanced margins, nothing clipped
+        comment: Columns span the full width with balanced margins; nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Wave headers are descriptive; no value axis needed
+        comment: Wave headers serve as column headers; the subtitle names the unit
+          (respondents)
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: Ordered levels in steps of t.divMarks with grey midpoint and red
-          on the bad pole; correct theme backgrounds
+        comment: Ordered levels use steps of imprint_div marks with the theme's stops;
+          backgrounds are correct in both themes
     design_excellence:
-      score: 13
+      score: 15
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 6
         max: 8
         passed: true
-        comment: Clear typographic hierarchy with an explanatory subtitle; contrast-picked
-          node label ink; page-colored block outlines
+        comment: 'A hierarchy chosen beyond the baseline: bold wave headers, explanatory
+          two-line subtitle, contrast-chosen node ink, page-colored block outlines'
       - id: DE-02
         name: Visual Refinement
         score: 4
         max: 6
         passed: true
-        comment: Axes removed entirely, wave headers on a top axis, consistent node
-          gaps and smooth eased ribbons
+        comment: Smoothstep ribbon curves, consistent block order so stable flows
+          run level, theme-specific counter alpha, labels suppressed on tiny blocks
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 5
         max: 6
         passed: true
-        comment: Per-gap summaries quantify stability and the growing share at both
-          extremes, guiding the reader to the polarization trend
+        comment: Per-gap summaries (stayed %, changed, extreme share 25→32→38→45%)
+          make the polarization story the focal point
     spec_compliance:
       score: 15
       max: 15
@@ -138,27 +133,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Alluvial opinion flow
+        comment: Alluvial opinion-flow diagram
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Column headers, consistent colors, proportional flows, node totals,
-          stable vs changers by opacity, net flows highlighted - all present
+        comment: Consistent colors, proportional widths, node totals, stable vs changer
+          opacity, net flows highlighted, chronological columns with headers, transparency
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Block heights and ribbon widths equal counts; same order in every
-          wave
+        comment: Block heights and ribbon widths match the counts; totals verified
+          against the transition matrices
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title; legend lists the five levels in order
+        comment: Mandated title format; the legend lists the five levels in their
+          natural order
     data_quality:
       score: 15
       max: 15
@@ -168,21 +164,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Stable, net and counter flows, crossing transitions, growing and
-          shrinking blocks
+        comment: Stable, net and counter flows, growing and shrinking blocks, polarization
+          trend all shown
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Fitness app satisfaction panel of 1,000 members, neutral
+        comment: 'A 1,000-member panel rating a fitness app each quarter: plausible
+          and neutral'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Each wave sums to 1,000 respondents; 4 waves x 5 levels, 75 flows
-          within range; no Check values in the spec
+        comment: 'Each wave sums to 1,000; inflow equals outflow at the middle waves
+          (e.g. Very satisfied wave 2: 176 in, 176 out)'
     code_quality:
       score: 10
       max: 10
@@ -192,7 +189,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top-to-bottom; short helpers and a Chart.js plugin only
+        comment: Top-to-bottom flow; short helpers above first use; the Chart.js plugin
+          draws only labels
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -204,21 +202,21 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: No imports; uses globals
+        comment: No imports; uses the harness globals
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity for a computed layout
+        comment: Appropriate complexity; Chart.js has no Sankey or interpolation helpers
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'Mount-node contract, animation: false, Chart.js 4 API'
+        comment: 'Mount-node contract followed, animation: false, Chart.js 4 API'
     library_mastery:
-      score: 6
+      score: 7
       max: 10
       items:
       - id: LM-01
@@ -226,31 +224,34 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Datasets carry the marks; afterBuildTicks + tick callback for wave
-          headers, custom legend generateLabels, tooltip filter
+        comment: 'Scatter datasets with showLine plus fill: "shape", NaN gaps with
+          spanGaps: false and dataset order for layering carry the whole diagram through
+          the library'
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 3
         max: 5
-        passed: false
-        comment: 'fill: "shape" polygons with NaN breaks and dataset order for layering'
-  verdict: REJECTED
+        passed: true
+        comment: 'fill: "shape" polygons, a tooltip filter limited to flows, a custom
+          legend generateLabels and an afterDatasetsDraw plugin hook'
+  verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-d5bdf09d92
-  rendered_at: '2026-12-21T22:58:47Z'
+  rendered_at: '2026-12-21T23:03:26Z'
 impl_tags:
   dependencies: []
   techniques:
   - custom-legend
   - hover-tooltips
+  - html-export
   - annotations
-  - layer-composition
   patterns:
   - data-generation
-  - matrix-construction
   - iteration-over-groups
+  - matrix-construction
   dataprep:
   - aggregation
   styling:
   - alpha-blending
+  - custom-colormap
   - edge-highlighting
