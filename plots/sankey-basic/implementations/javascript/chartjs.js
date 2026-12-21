@@ -151,7 +151,37 @@ nodes.forEach((n) => {
   });
 });
 
-// Node names beside the bars: first stage on the left, the others on the right
+// The vertical span [bottom, top] a ribbon covers at x, or null where it does not pass
+const ribbonAt = (l, x) => {
+  const xa = nodes.get(l.source).x + NODE_WIDTH / 2;
+  const xb = nodes.get(l.target).x - NODE_WIDTH / 2;
+  if (x < xa || x > xb) return null;
+  const u = (x - xa) / (xb - xa);
+  const top = l.y0 + (l.y1 - l.y0) * u * u * (3 - 2 * u);
+  return [top - l.value * scale, top];
+};
+
+// A middle node's label goes above or below its bar, into the nearest gap no ribbon crosses
+const clearSlot = (n, x0, x1, h, pad) => {
+  const xs = [...Array(9)].map((_, k) => x0 + ((x1 - x0) * k) / 8);
+  const spans = xs.flatMap((x) => links.map((l) => ribbonAt(l, x)).filter(Boolean));
+  const hit = (lo, hi) => spans.filter(([b, tp]) => b < hi && tp > lo);
+  let below = n.bottom - pad;
+  for (let h0 = hit(below - h, below); h0.length && below > h; h0 = hit(below - h, below)) {
+    below = Math.min(...h0.map(([b]) => b)) - pad;
+  }
+  let above = n.top + pad;
+  for (let h0 = hit(above, above + h); h0.length && above + h < 1; h0 = hit(above, above + h)) {
+    above = Math.max(...h0.map(([, tp]) => tp)) + pad;
+  }
+  const options = [];
+  if (below - h >= 0) options.push({ mid: below - h / 2, dist: n.bottom - below });
+  if (above + h <= 1) options.push({ mid: above + h / 2, dist: above - n.top });
+  options.sort((a, b) => a.dist - b.dist);
+  return options.length ? options[0].mid : n.mid;
+};
+
+// Node names beside the bars: first stage on the left, pure sinks on the right, middle nodes in clear space
 const nodeLabels = {
   id: "nodeLabels",
   afterDatasetsDraw(chart) {
@@ -160,20 +190,19 @@ const nodeLabels = {
     ctx.textBaseline = "middle";
     nodes.forEach((n) => {
       const first = n.stage === 0;
-      const px = scales.x.getPixelForValue(first ? n.x - NODE_WIDTH / 2 : n.x + NODE_WIDTH / 2) + (first ? -10 : 10);
-      const py = scales.y.getPixelForValue(n.mid);
+      const middle = !first && n.outs.length > 0;
+      let px = scales.x.getPixelForValue(first ? n.x - NODE_WIDTH / 2 : n.x + NODE_WIDTH / 2) + (first ? -10 : 10);
+      let py = scales.y.getPixelForValue(n.mid);
       ctx.textAlign = first ? "right" : "left";
-      if (!first && n.outs.length > 0) {
-        // a middle node's label sits on its outgoing links, so it gets a card of its own
+      if (middle) {
         ctx.font = "600 17px sans-serif";
-        const boxWidth = Math.max(ctx.measureText(n.name).width, ctx.measureText(n.size.toFixed(1)).width) + 16;
-        ctx.fillStyle = t.elevatedBg;
-        ctx.strokeStyle = t.grid;
-        ctx.lineWidth = 1;
-        ctx.beginPath();
-        ctx.roundRect(px - 8, py - 24, boxWidth, 48, 6);
-        ctx.fill();
-        ctx.stroke();
+        const half = Math.max(ctx.measureText(n.name).width, ctx.measureText(n.size.toFixed(1)).width) / 2 + 6;
+        px = scales.x.getPixelForValue(n.x);
+        const unitsPerPx = 1 / Math.abs(scales.y.getPixelForValue(0) - scales.y.getPixelForValue(1));
+        const x0 = scales.x.getValueForPixel(px - half);
+        const x1 = scales.x.getValueForPixel(px + half);
+        py = scales.y.getPixelForValue(clearSlot(n, x0, x1, 44 * unitsPerPx, 6 * unitsPerPx));
+        ctx.textAlign = "center";
       }
       ctx.fillStyle = t.ink;
       ctx.font = "600 17px sans-serif";
