@@ -38,10 +38,10 @@ const points = cities.map(c => {
     isTop,
     itemStyle: {
       color: t.palette[0],
-      borderColor: isTop ? t.amber : t.pageBg,
-      borderWidth: isTop ? 3 : 2,
+      borderColor: isTop ? t.ink : t.pageBg,
+      borderWidth: isTop ? 4 : 2,
     },
-    label: isTop ? { fontWeight: 'bold', color: t.amber } : {},
+    label: isTop ? { fontWeight: 'bold', fontSize: 18 } : {},
   };
 });
 
