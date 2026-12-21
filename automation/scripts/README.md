@@ -179,6 +179,11 @@ holds; the tolerance applies, and the criterion floor applies without the lift
 an applied change request otherwise gives it. The merge carries the code
 `change_request_identity`, a repair code like `merge`. A listed visible
 improvement, or renders beyond the bound, still need a carrier.
+Before all of these, the score floor (`below_score_floor`): a predecessor
+re-scored below `SCORE_FLOOR` (50) loses to any new version that scores at
+least 50, with the code `score_floor`, also a repair code. No listed
+regression, missing carrier, criterion floor, or route, adapt, or readiness
+regression keeps it.
 With `--review-skipped` and no score, it merges on the route before the score
 checks. A merge whose predecessor passes and whose new source fails becomes keep
 with `adapt_regression`, and so does one whose predecessor passes the static

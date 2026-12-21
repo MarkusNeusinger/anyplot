@@ -116,6 +116,14 @@ change request otherwise gives the floor, and the merge carries the code
 renders beyond the bound, need a carrier as before. What remains is a visible
 change under the bound that the review does not list.
 
+The *score floor* (``below_score_floor``) comes before all of this: a live
+file re-scored below ``SCORE_FLOOR`` is not good enough to be protected, so a
+new version that scores at least ``SCORE_FLOOR`` replaces it, whatever the
+review lists as a regression and whatever the other rules and the three
+regressions below would keep. The merge carries the code ``score_floor``. The
+preconditions still hold: the canvas gate, a real score, the predecessor's
+renders and a valid ``review_regen.json``.
+
 The *readiness regression* (rule step P2b) turns a merge into keep the same
 way (``readiness_regression``): the agent chat's validator refuses the new
 source for something it did not refuse the predecessor for, so the chat could
@@ -283,6 +291,7 @@ REASON_CODES = (
     "adapt_identity",
     "adapt_form",
     "change_request_identity",
+    "score_floor",
     "script_crashed",
 )
 
@@ -981,6 +990,11 @@ ADAPT_FORM = "adapt_form"
 # The change-request path's merge (``change_request_problem``): a change a
 # change request asked for and only the code shows, on identical renders.
 CHANGE_REQUEST_IDENTITY = "change_request_identity"
+# The score floor's merge (``below_score_floor``): the live file scores below
+# the floor and the new one does not. 50 is also the score below which
+# impl-review rejects a first implementation after its last repair attempt.
+SCORE_FLOOR_MERGE = "score_floor"
+SCORE_FLOOR = 50
 ADAPT_REGRESSION = "adapt_regression"
 # ``v`` of the adapt records and of the pair record.
 ADAPT_RECORD_VERSION = 1
@@ -2480,7 +2494,8 @@ def decide(inp: GateInput) -> GateResult:
     assessment is on every result. Last, the route regression turns any merge
     into keep (``route_regression``), then the adapt regression does
     (``adapt_regression``), and then the readiness regression
-    (``readiness_regression``).
+    (``readiness_regression``). A merge on the score floor is exempt from all
+    three: they protect a live file worth keeping.
     """
     adapt = adapt_assess(inp, _adapt_review(inp))
     if inp.render_mismatch or inp.render_unverified:
@@ -2494,6 +2509,8 @@ def decide(inp: GateInput) -> GateResult:
     if inp.prev_source is not None and inp.new_source is not None:
         result.prev_lines = len(inp.prev_source.splitlines())
         result.new_lines = len(inp.new_source.splitlines())
+    if result.code == SCORE_FLOOR_MERGE:
+        return result
     # First of the overrides: never the other way round. The floor alone does
     # not hold it, because a file that uses its library clumsily can have the
     # same Library Mastery items as one that draws its data itself.
@@ -2914,6 +2931,15 @@ def fallen_criteria(new: Mapping[str, int], prev: Mapping[str, int]) -> list[tup
     return [(cid, new[cid], prev[cid]) for cid in CRITERIA if cid in new and cid in prev and new[cid] < prev[cid]]
 
 
+def below_score_floor(score: int | None, prev_rescored: int) -> bool:
+    """The live file is below ``SCORE_FLOOR`` and the new one reaches it.
+
+    Both scores come from the same review session, and both are without
+    Library Mastery points for a file that draws its data itself.
+    """
+    return score is not None and prev_rescored < SCORE_FLOOR <= score
+
+
 def _judge(inp: GateInput, regen: Any, adapt: AdaptAssessment | None = None) -> GateResult:
     errors = validate_regen(regen, inp.known_weakness_ids, inp.characteristic_count)
     if errors:
@@ -2947,6 +2973,17 @@ def _judge(inp: GateInput, regen: Any, adapt: AdaptAssessment | None = None) -> 
     if inp.prev_source is not None and inp.new_source is not None:
         result.prev_lines = len(inp.prev_source.splitlines())
         result.new_lines = len(inp.new_source.splitlines())
+
+    # Before the regressions: one listed loss must not keep a live file that
+    # is broken. The regressions stay on the result, so the comment lists them.
+    if below_score_floor(inp.score, prev_rescored):
+        result.verdict, result.code = MERGE, SCORE_FLOOR_MERGE
+        listed = f"; {len(regressions)} listed regression(s) do not hold it" if regressions else ""
+        result.reason = (
+            f"score floor: the live version is re-scored {prev_rescored}, below {SCORE_FLOOR}, "
+            f"and the new score {inp.score} is not{listed}"
+        )
+        return result
 
     if regressions:
         result.code = "regression"
@@ -3743,8 +3780,8 @@ WRITEBACK_CODES = ("opened", "unchanged", "no_rescore", "invalid", "stale", "fai
 # of the same pair may follow, judged by this same gate against the then-live
 # file:
 #
-# - ``repair`` -- the gate merged (``REPAIR_CODES``: ``merge``, ``adapt_identity``, ``adapt_form`` or
-#   ``change_request_identity``) and
+# - ``repair`` -- the gate merged (``REPAIR_CODES``: ``merge``, ``adapt_identity``, ``adapt_form``,
+#   ``change_request_identity`` or ``score_floor``) and
 #   the review that ran still names at least one defect line; impl-merge
 #   dispatches it once the winner is live, so the follow-up reads the winner's
 #   review the normal way. A merge without a review has no defect lines.
@@ -3762,7 +3799,7 @@ FOLLOW_UP_KINDS = (FOLLOW_UP_REPAIR, FOLLOW_UP_RETRY)
 FOLLOW_UP_NONE = "none"
 FOLLOW_UP_TRIGGERS = (*FOLLOW_UP_KINDS, FOLLOW_UP_NONE)
 # The merges a repair round may follow.
-REPAIR_CODES = frozenset({"merge", ADAPT_IDENTITY, ADAPT_FORM, CHANGE_REQUEST_IDENTITY})
+REPAIR_CODES = frozenset({"merge", ADAPT_IDENTITY, ADAPT_FORM, CHANGE_REQUEST_IDENTITY, SCORE_FLOOR_MERGE})
 # The regression note's limits: at most this many regressions, each cut to
 # NOTE_ITEM_LIMIT characters, the whole note to NOTE_LIMIT.
 NOTE_ITEMS = 3
@@ -3802,8 +3839,8 @@ def follow_up_trigger(verdict: Any, code: Any, defect_lines: Any, follow_up_of: 
     """The follow-up a gate decision triggers: ``repair``, ``retry`` or ``none``.
 
     A follow-up never triggers another. ``repair`` needs a merge
-    (``REPAIR_CODES``: the adapt route's ``adapt_identity``, the form path's ``adapt_form`` and the
-    change-request path's ``change_request_identity`` included) whose
+    (``REPAIR_CODES``: the adapt route's ``adapt_identity``, the form path's ``adapt_form``, the
+    change-request path's ``change_request_identity`` and ``score_floor`` included) whose
     review named at least one defect line, so a merge without a review, which
     has no defect lines, never triggers one; ``retry`` needs a keep for a
     regression (code ``regression``). Anything missing or malformed triggers

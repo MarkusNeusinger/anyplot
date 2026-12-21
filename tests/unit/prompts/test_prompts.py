@@ -280,6 +280,23 @@ class TestPromptStructure:
         assert "NOT_FEASIBLE" in content, f"{filename} missing NOT_FEASIBLE guidance"
         assert "AR-08" in content, f"{filename} missing AR-08 reference"
 
+    @pytest.mark.parametrize("filename", sorted(path.name for path in LIBRARY_PROMPTS_DIR.glob("*.md")))
+    def test_only_interaction_makes_a_plot_not_feasible(self, filename: str) -> None:
+        """No prompt tells the generator to give up on a plot its library has no chart type for."""
+        content = (LIBRARY_PROMPTS_DIR / filename).read_text()
+        assert "should FAIL" not in content
+        for match in re.finditer("NOT_FEASIBLE", content):
+            before = content[max(0, match.start() - 250) : match.start()]
+            assert "interactiv" in before, f"{filename}: NOT_FEASIBLE for something other than interaction: {before!r}"
+
+    @pytest.mark.parametrize(
+        "filename", ["chartjs.md", "ggplot2.md", "highcharts.md", "makie.md", "muix.md", "plotnine.md"]
+    )
+    def test_a_library_without_a_chart_type_points_to_the_shared_rule(self, filename: str) -> None:
+        heading = "A missing chart type is no reason to stop"
+        assert f"### {heading}\n" in (PROMPTS_DIR / "plot-generator.md").read_text()
+        assert heading in " ".join((LIBRARY_PROMPTS_DIR / filename).read_text().split())
+
     @pytest.mark.parametrize("filename", EXPECTED_LIBRARY_PROMPTS)
     def test_library_prompt_has_color_section(self, filename: str) -> None:
         """Each library prompt should have a Colors section with the anyplot brand color."""

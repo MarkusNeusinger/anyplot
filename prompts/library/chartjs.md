@@ -23,17 +23,17 @@ filesystem.
 **If Chart.js cannot implement a plot type natively, DO NOT shell out to D3,
 ECharts, a plugin, or any other library.** Chart.js ships eight core chart
 types (bar, line, scatter, bubble, pie, doughnut, radar, polarArea) plus mixed
-charts. If a spec genuinely cannot be expressed with core Chart.js, return
-`NOT_FEASIBLE` rather than reaching for a sibling library or an unpinned plugin.
-A chart your own inline plugin paints beside empty datasets is possible but
-gets no Library Mastery points (`plot-generator.md` → "Let the library draw the
-data"), so look for a form the datasets can carry first.
+charts. A plot outside them is still drawn (`plot-generator.md` → "A missing
+chart type is no reason to stop"): compute its shapes in the snippet and look
+for a form the datasets can carry first. A chart your own inline plugin paints
+beside empty datasets is possible too, but gets no Library Mastery points
+(`plot-generator.md` → "Let the library draw the data").
 
 Out of scope for this entry:
 - D3-style bespoke/low-level SVG layouts → that is the `d3` entry.
 - Chart types that only exist in `chartjs-chart-*` community plugins (sankey,
   treemap, matrix, etc.) — those plugins are **not** installed in the runtime.
-  Do not `import` them; return `NOT_FEASIBLE` if the spec's core value needs one.
+  Do not `import` them: compute the layout yourself and draw it as above.
 
 **Computation:** Chart.js has no statistics helpers, so short written-out
 binning, box statistics, densities or fits are fine.

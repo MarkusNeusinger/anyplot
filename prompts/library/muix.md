@@ -257,14 +257,13 @@ yourself: a plain render does not set it.
 
 MUI X community covers bar, line, area, pie, scatter, sparkline, gauge, radar,
 and composed/multi-axis combinations; Heatmap, Funnel and Sankey charts are
-Pro-only. If the spec's core value is a chart
-type the **community** surface genuinely can't express (and it isn't a Pro-only
-feature you're tempted to reach for), return **`NOT_FEASIBLE`** with a one-line
-reason — **do not** shell out to Recharts/D3/Chart.js or reach into
-`@mui/x-charts-pro`. A chart your own layer component draws beside `series={[]}`
-is possible but gets no Library Mastery points, also when it reads the chart's
-scales (`plot-generator.md` → "Let the library draw the data"), so look for a
-form the series can carry first.
+Pro-only. A plot outside the **community** surface is still drawn
+(`plot-generator.md` → "A missing chart type is no reason to stop"): compute its
+shapes in the snippet and look for a form the series can carry first. **Do not**
+shell out to Recharts/D3/Chart.js or reach into `@mui/x-charts-pro`. A chart
+your own layer component draws beside `series={[]}` is possible too, but gets no
+Library Mastery points, also when it reads the chart's scales
+(`plot-generator.md` → "Let the library draw the data").
 
 ## Output Files
 
@@ -337,7 +336,8 @@ export default function Chart() {
 - **No `@mui/x-charts-pro` / `@mui/x-charts-premium`** or any Pro/Premium-only
   feature — community `@mui/x-charts` only (see the hard rule at the top).
 - **No other charting libraries** — no Recharts, Nivo, Visx, Chart.js, D3,
-  ECharts. `muix` demonstrates MUI X only; fall back to `NOT_FEASIBLE` instead.
+  ECharts. `muix` demonstrates MUI X only; for a plot it has no chart for, see
+  "When MUI X can't express the spec".
 - **No manual mount / HTML** — no `ReactDOM.render`, no `createRoot`, no
   `document.body` plumbing, no inline `<html>`/screenshot code. Default-export a
   component; the harness mounts and screenshots it.
