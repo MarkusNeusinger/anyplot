@@ -495,9 +495,10 @@ A line exists only for a request that reached one of the two servers:
 - A request that the edge's managed rules, custom rules, or rate limit challenged or refused never reaches them.
 - A crawler's read whose hop from nginx to the API the edge challenged has no line either: nginx leaves the line to
   the API, which never saw the request. Until 2026-12-21 the managed rules challenged that hop for the user agents of
-  Yandex and Baidu ([Managed rules](../../infra/cloudflare/README.md#managed-rules-waf)), so these two vendors'
-  prerendered pages, sitemap, and `llms-full.txt` reads are very probably missing from the move to Pro on 2026-11-09
-  until that day.
+  Yandex and Baidu ([Managed rules](../../infra/cloudflare/README.md#managed-rules-waf)). That was measured for Yandex
+  on a prerendered page, the sitemap, and `llms-full.txt`, and for Baidu on a prerendered page only. So Yandex's reads
+  of all three, and Baidu's reads of at least the prerendered pages, are very probably missing from the move to Pro on
+  2026-11-09 until that day.
 - By design, a line keeps no query string (filters), referer, size, or latency. The 30-day request log has those.
 
 Public copy therefore says "requests that reached the server", never "all fetches".

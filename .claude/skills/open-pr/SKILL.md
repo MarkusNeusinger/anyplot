@@ -430,12 +430,13 @@ rather than passed.
   so, then load `/` and a spec page with the Playwright MCP and read
   its console errors instead.
 - **Exit 2 with a `SKIP` line** marked `challenged by Cloudflare` is not
-  an incident and not a pass, because Cloudflare answered that page with a
-  challenge and the site behind it was never reached. The zone lets the
-  headless run through, so a challenge means that a setting changed:
-  `infra/cloudflare/README.md`, "Verify the rules", says how to find it.
-  Tell the owner, load `/` and a spec page with the Playwright MCP as
-  above, and report the check as unconfirmed until a run passes.
+  an incident and not a pass, because Cloudflare answered that check, a
+  page or the API's `/health`, with a challenge and what stands behind it
+  was never reached. The zone lets the run through, so a challenge means
+  that a setting changed: `infra/cloudflare/README.md`, "Verify the
+  rules", says how to find it. Tell the owner, load the skipped addresses
+  with the Playwright MCP, and report the check as unconfirmed until a run
+  passes.
 
 **Finally, clean up without asking** (owner, 2026-10-22: a merge should
 take its branch with it). GitHub deletes the remote branch on merge

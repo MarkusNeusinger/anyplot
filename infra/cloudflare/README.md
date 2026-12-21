@@ -492,7 +492,8 @@ the documented safe state.
 > **Status (2026-12-21):** the Cloudflare Managed Ruleset, the transform rule,
 > the rate limit, and two Managed Challenges against the crawler farm are live:
 > one for four hosting-network ASNs (2026-11-09) and one for outdated desktop
-> Chrome (2026-11-13). No rule blocks a crawler. The OWASP Core Ruleset,
+> Chrome (2026-11-13). No rule blocks a crawler as such; only the API's rate
+> limit blocks, for 10 seconds, whoever exceeds it. The OWASP Core Ruleset,
 > Precursor, Speed Brain, and JavaScript detections are off. Super Bot Fight
 > Mode allows everything and has to stay that way, because the rules that
 > exempted the API and the site smoke from it are deleted. The zone goes
@@ -555,7 +556,8 @@ The excluded paths are of two kinds, and each is exempt for every client:
   the catalogue index from there through the edge, with the crawler's user
   agent but from a Google address. The rules "Anomaly:Header:User-Agent - Fake
   Yandex Bot" and "Anomaly:Header:User-Agent - Fake Baidu Bot" took that hop
-  for a forged crawler and challenged it.
+  for a forged crawler and challenged it. That was measured for Yandex on all
+  three paths and for Baidu on a prerendered page, as the table shows.
 
 What was measured on 2026-12-21, with the crawlers' user agents:
 
@@ -563,8 +565,8 @@ What was measured on 2026-12-21, with the crawlers' user agents:
 |---|---|---|---|
 | Yandex | `/seo-proxy/plots`, `/sitemap.xml`, `/llms-full.txt` on the API host | `403`, `cf-mitigated: challenge` | `200` |
 | Baidu | `/seo-proxy/plots` on the API host | `403` | `200` |
-| Google, Bing, DuckDuckGo, Apple, GPTBot, ClaudeBot, Facebook, Petal, Sogou, Seznam | the hop | `200` | not measured again |
-| Yandex | `anyplot.ai/plots`, `api.anyplot.ai/specs` | not recorded | `403`, as intended: a forged crawler |
+| Google, Bing, DuckDuckGo, Apple, GPTBot, ClaudeBot, Facebook, Petal, Sogou, Seznam | the hop | `200` | no value recorded |
+| Yandex | `anyplot.ai/plots`, `api.anyplot.ai/specs` | `403` | still `403`, as intended: a forged crawler |
 
 After the change, `200` also came back for YandexImages, and for Baidu on the
 other two paths. So the genuine Yandex and Baidu crawlers very probably got a
@@ -697,14 +699,16 @@ every crawler is welcome here.
   `__cf_ob` on `anyplot.ai` (measured on 2026-12-19 with a fresh headless
   browser). The same measurement on 2026-12-21 with Precursor off found no
   cookie, no JavaScript detections, and no real user measurements. The
-  [privacy policy](https://anyplot.ai/legal#privacy) promises a normal visit
-  without cookies, so change that text before you switch Precursor on again.
+  [privacy policy](https://anyplot.ai/legal#privacy) promises visitors no
+  cookies unless Cloudflare's bot check stops them first, so change that text
+  before you switch Precursor on again.
 - **Speed Brain** is off since 2026-12-21. Its prefetches can never be served
   on this site, because the HTML is `no-store`.
 
 A visitor who solves a Managed Challenge still gets `cf_clearance`, which is
-Cloudflare's proof that the check was passed. The privacy policy names this one
-cookie.
+Cloudflare's proof that the check was passed. The privacy policy names this
+cookie as an example and gives no count, because what else a challenge page
+sets was not measured.
 
 ### AI policies
 
@@ -713,7 +717,7 @@ Nothing is blocked through the AI policies: `ai_bots_protection`,
 disabled. In the dashboard, Search, Training, and Agent all stand on Allow
 (read on 2026-12-21). Bot Preference Sync, the managed robots.txt, is off, so
 Cloudflare serves the repository's `robots.txt` unchanged. With the crawler
-block rule deleted, no crawler is blocked at the edge.
+block rule deleted, nothing at the edge blocks a crawler as such.
 
 ### A Managed Challenge for hosting-network ASNs
 
@@ -849,12 +853,14 @@ other than plain Chrome.
   a Yandex and a Baidu user agent and opens an issue when it fails.
 - **The smoke.** `scripts/site-smoke.mjs`, the post-merge check that the site
   renders, loads the live site in headless Chromium, which Cloudflare classes
-  as definitely automated. Every check passes while that group stands on
-  Allow. A `SKIP` line marked `challenged by Cloudflare`, with exit code 2,
-  means that the edge answered with a challenge page and the site behind it was
-  never reached. Find the challenge under Events: its service and rule ID name
-  the setting to correct. CI's "Browser boot" step runs the script against the
-  container on localhost, with no Cloudflare in between.
+  as definitely automated, and asks the API's `/health` with a plain request.
+  Every check passes while that group stands on Allow. A `SKIP` line marked
+  `challenged by Cloudflare` means that the edge answered this check, a page or
+  `/health`, with a challenge and what stands behind it was never reached; the
+  exit code is 2 when nothing else failed. Find the challenge under Events: its
+  service and rule ID name the setting to correct. CI's "Browser boot" step
+  runs the script against the container on localhost, with no Cloudflare in
+  between.
 
 ### The booked move back to Free on 2027-11-08
 
@@ -895,9 +901,10 @@ On the day of the change, check the following:
    exemption. The last command, the forged crawler, may answer 200 from then
    on.
 4. Dispatch `bot-serving-check.yml` and wait for a green run.
-5. Run the site smoke. No page may come back as `SKIP`.
-6. Load a page in a fresh browser profile and confirm that it sets no cookie,
-   because the [privacy policy](https://anyplot.ai/legal#privacy) says so.
+5. Run the site smoke. No check may come back as `SKIP` or `FAIL`.
+6. Load a page in a fresh browser profile and confirm that a visit without a
+   challenge sets no cookie, because the
+   [privacy policy](https://anyplot.ai/legal#privacy) says so.
 7. A day later, confirm that new machine-read lines still carry Cloudflare's
    verdict, with the query in step 4 of
    [Verify on day one](../../docs/reference/machine-readers.md#verify-on-day-one).

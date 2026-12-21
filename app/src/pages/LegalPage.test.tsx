@@ -147,15 +147,16 @@ describe('LegalPage', () => {
     // Three short points and nothing else in them.
     const points = notDone.nextElementSibling as HTMLElement;
     expect(points).toHaveTextContent(
-      /^• no cookies for visitors on a normal visit\s*• no accounts, and no name or email unless you type one\s*• no ai training on what you send$/
+      /^• no cookies for visitors unless Cloudflare's bot check stops you first\s*• no accounts, and no name or email unless you type one\s*• no ai training on what you send$/
     );
-    // What the browser keeps and the two cookies there can be stand in a paragraph of their own
-    // below the points, every item of the storage list included. The visitor's one comes from a
-    // Cloudflare challenge (infra/cloudflare/README.md, "Precursor and Speed Brain"), which is
-    // why the first point says "on a normal visit".
+    // What the browser keeps and which cookies there can be stand in a paragraph of their own
+    // below the points, every item of the storage list included. A visitor's come from a
+    // Cloudflare challenge (infra/cloudflare/README.md, "Precursor and Speed Brain"), the
+    // exception the first point names. cf_clearance is an example and not a count, because
+    // what else a challenge page sets was not measured.
     const storage = points.nextElementSibling as HTMLElement;
     expect(storage).toHaveTextContent(
-      /^the browser's storage keeps UI settings, your plot votes, a release number, the random ids named here and Cloudflare Turnstile's own item\. if Cloudflare asks you to pass a bot check before a page opens, it sets one strictly necessary security cookie \(cf_clearance\), which remembers that you passed\. I sign in through Cloudflare Access, which sets its own login cookie\.$/
+      /^the browser's storage keeps UI settings, your plot votes, a release number, the random ids named here and Cloudflare Turnstile's own item\. if Cloudflare asks you to pass a bot check before a page opens, it sets its own strictly necessary security cookies, such as cf_clearance, which remembers that you passed\. I sign in through Cloudflare Access, which sets its own login cookie\.$/
     );
     expect(storage.nextElementSibling).toBe(screen.getByText('what is processed'));
     expect(document.getElementById('privacy')?.textContent).not.toMatch(/admins sign in/);
@@ -493,9 +494,11 @@ describe('LegalPage', () => {
     expect(caseRow).toHaveTextContent(
       /^feedback\s*only when you send feedback\. a private bucket then keeps the conversation, a profile of your data with its first 5 rows, and the plot.s code and images\. it keeps the whole data file only if you tick "# include data\.csv"; the box starts unticked, which leaves out that file only\. a triage row then keeps your reaction, message, hashes of your tab id and of the session id, and the run.s details\. I read the cases to fix what went wrong, also with ai coding assistants \(such as Claude Code by Anthropic\) and in test runs on other ai models: your reaction and message, the conversation, the data sample or file, the plot and its code, the run.s details and the two hashes\. those tools process a case under their providers. own terms, outside the EU route named above, with training on what I send switched off\./
     );
-    // "No cookies" holds for a visitor's normal visit; the one admin gets Cloudflare Access's login
-    // cookie.
-    expect(screen.getByText(/no cookies for visitors on a normal visit/)).toBeInTheDocument();
+    // "No cookies" names its one exception for a visitor, Cloudflare's bot check; the one admin gets
+    // Cloudflare Access's login cookie.
+    expect(
+      screen.getByText(/no cookies for visitors unless Cloudflare's bot check stops you first/)
+    ).toBeInTheDocument();
     expect(
       screen.getByText(/I sign in through Cloudflare Access, which sets its own login cookie\./)
     ).toBeInTheDocument();

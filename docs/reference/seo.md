@@ -827,8 +827,8 @@ A crawler that nobody blocks can still be challenged. nginx fetches the
 prerendered pages, `sitemap.xml`, and `llms-full.txt` from `api.anyplot.ai`
 through the edge, with the crawler's user agent but from a Google address, and
 until 2026-12-21 the managed rules took that hop for a forged crawler when the
-user agent was Yandex's or Baidu's. These paths are exempt now; the measurement
-and the rule are under
+user agent was Yandex's or, on the prerendered pages at least, Baidu's. These
+paths are exempt now; the measurement and the rule are under
 [Managed rules (WAF)](../../infra/cloudflare/README.md#managed-rules-waf).
 
 `bot-serving-check` deliberately asks the Cloud Run origin, so it never sees a
