@@ -9,4 +9,4 @@
   What goes with Pro is its managed rules, the overview of security events and Super Bot Fight Mode.
   He booked the downgrade himself. He also asked to switch off at once what is no loss anyway, and to
   let the crawlers of Yandex and Baidu through.
-- Where: `infra/cloudflare/README.md`
+- Where: #22854
