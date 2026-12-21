@@ -2,129 +2,122 @@ library: altair
 language: python
 specification_id: dendrogram-radial
 created: '2026-05-14T09:51:02Z'
-updated: '2026-11-21T15:43:42Z'
+updated: '2026-12-21T21:39:00Z'
 generated_by: claude-sonnet
-workflow_run: 44920046459
+workflow_run: 50904096185
 issue: 5245
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 6.3.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/dendrogram-radial/python/altair/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/dendrogram-radial/python/altair/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/dendrogram-radial/python/altair/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/dendrogram-radial/python/altair/plot-dark.html
-quality_score: 79
+quality_score: 84
 review:
   strengths:
   - 'Correct geometry from scipy linkage: leaves in leaves_list order at equal angles,
     merge radii proportional to Ward distance, arcs plus radial segments'
   - Leaf labels set outside the rim and rotated along their radius with side-dependent
-    alignment (alt.Angle with scale=None), so the 30 labels fan out without collisions
+    alignment (data-driven alt.Angle with scale=None), so the 30 gene symbols fan
+    out without collisions
   - Branches colored per pure cluster subtree with INK_SOFT for mixed merges, so each
     cluster reads as one colored sector
   - Theme tokens threaded through title, labels, legend text and mixed branches; both
     renders fully legible
   - Tooltips on leaf dots (gene, cluster) for the HTML view
   weaknesses:
-  - 'VQ-01 (both): leaf labels render at fontSize=9, below the style guide''s 10px
-    tick-label reference → 10px (+1px). Likely cause: mark_text(fontSize=9) in label_layer
-    (line 169).'
-  - 'DQ-02 (both): genes are labelled G01–G30, which read as generic placeholders
-    → plausible gene symbols (e.g. MYC, TP53, CDK1 …). Likely cause: the label list
-    f"G{idx + 1:02d}" (line 49).'
-  - 'CQ-01 (code): a label_layer() helper function (line 166) breaks the no-functions
-    rule → inline the two text layers or encode align from a column. Likely cause:
-    the two-sided label split wrapped in a function.'
   - 'Suggestion: the cluster legend is assembled from point and text layers; a native
-    Altair legend on a separate color scale for leaves would be more idiomatic.'
+    Altair legend (a color scale with the cluster names as domain) would be more idiomatic.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, square 2400x2400
-      Chrome: bold title "dendrogram-radial · python · altair · anyplot.ai" in dark ink at top, ~60% of width; 30 gene labels (G01–G30) in dark gray INK_SOFT, rotated along their radii outside the leaf dots; horizontal legend "Cluster 1…5" with colored dots below the circle; no axes or grid. All text readable
-      Data: radial dendrogram, root near center; five cluster sectors colored #009E73 (Cluster 1, bottom), #C475FD (2, left), #4467A3 (3, right), #BD8233 (4, lower right), #AE3030 (5, top); inter-cluster merges near the center drawn in dark gray; tight within-cluster merges crowd near the rim
+      Chrome: bold title "dendrogram-radial · python · altair · anyplot.ai" in dark ink at top, about 60% of the width; 30 gene symbols (CDK1, TP53, IL6, PKM, HSPA1A ...) in INK_SOFT, rotated along their radii outside the leaf dots; horizontal legend "Cluster 1..5" with colored dots below the circle; no axes or grid. All text readable
+      Data: radial dendrogram, root at the center; five cluster sectors colored #009E73 (Cluster 1, bottom), #C475FD (2, left), #4467A3 (3, right), #BD8233 (4, lower right), #AE3030 (5, top); inter-cluster merges near the center in dark gray; tight within-cluster merges crowd near the rim
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17
       Chrome: title in light #F0EFE8; leaf labels and legend text in light gray #B8B7B0, clearly readable; no dark-on-dark text
-      Data: cluster colors identical to the light render; mixed central branches flip to light gray for contrast; leaf dots slightly translucent so they read a touch darker
+      Data: cluster colors identical to the light render; mixed central branches flip to light gray; leaf dots slightly translucent so they read a touch darker on the dark page
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
-        passed: false
-        comment: Title 16px and legend 10px meet the style guide; leaf labels at fontSize=9
-          sit below the 10px tick-label reference (defect line). All text readable
-          in both themes
+        passed: true
+        comment: Title 16 px, leaf labels and legend text 10 px meet the style guide;
+          all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Rotated leaf labels fan out with no collisions; legend clear of the
-          tree
+        comment: Rotated leaf labels fan out around the rim without collisions; legend
+          clear of the tree; the tight near-rim merge bundles are permitted by C6
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
         comment: Branches at strokeWidth 1.6 and leaf dots size 40 suit 30 leaves;
-          legend dots match the leaf dots
+          legend dots match the leaf dots in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint colors distinct; cluster is also carried by sector position
+        comment: Imprint colors distinct; cluster also carried by sector position,
+          no red-green-only signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed (2400x2400); circle centered, title well proportioned,
-          nothing cut off
+        comment: Canvas gate passed (2400x2400); circle centered, labels and legend
+          inside the canvas, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: No axes needed for a radial dendrogram; legend labels descriptive
+        comment: 'N/A: no axes for a radial dendrogram; legend labels read as text'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
         comment: 'Cluster 1 = #009E73, Imprint canonical order, INK_SOFT for mixed
-          merges; correct #FAF8F1 / #1A1A17 surfaces, data colors identical across
-          themes'
+          merges; #FAF8F1 / #1A1A17 surfaces; data colors identical across themes'
     design_excellence:
-      score: 8
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 4
         max: 8
-        passed: true
+        passed: false
         comment: 'Style-guide baseline: theme tokens, Imprint, explicit sizes; nothing
           beyond it'
       - id: DE-02
         name: Visual Refinement
         score: 2
         max: 6
-        passed: true
-        comment: No axes or grid, as the baseline asks; nothing beyond
+        passed: false
+        comment: No axes or grid as the baseline asks; nothing beyond
       - id: DE-03
         name: Data Storytelling
-        score: 2
+        score: 3
         max: 6
-        passed: true
-        comment: Cluster sectors as the Notes ask; no further hierarchy chosen
+        passed: false
+        comment: Mixed inter-cluster merges drawn in neutral INK_SOFT so the five
+          pure cluster sectors stand out as the focal structure, a hierarchy the Notes
+          do not prescribe
     spec_compliance:
       score: 15
       max: 15
@@ -134,22 +127,22 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct radial dendrogram, root at center, leaves on the rim
+        comment: 'Correct radial dendrogram: root at center, leaves on the rim'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Equal angular spacing in tree order (C1), radius from merge distance
-          (C2), cluster colors on branches as sectors (C3), labels outside leaves
-          rotated along radii (C4); no outer ring drawn (optional)
+        comment: C1 equal angular spacing in leaves_list order, C2 radius from merge
+          distance, C3 cluster colors on branches as sectors, C4 labels outside leaves
+          rotated along radii; optional outer ring not drawn; tooltips present (Notes)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Radius = 1 - dist/max_dist from the scipy linkage; marks at their
-          computed positions
+        comment: Radius = 1 - dist/max_dist from the scipy Ward linkage; marks at
+          their computed positions
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -158,7 +151,7 @@ review:
         comment: Title 'dendrogram-radial · python · altair · anyplot.ai'; legend
           Cluster 1-5 matches branch colors
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -170,28 +163,29 @@ review:
           branches, mixed merges near the center
       - id: DQ-02
         name: Realistic Context
-        score: 4
+        score: 5
         max: 5
-        passed: false
-        comment: Gene-expression clustering is plausible, but genes are labelled G01-G30
-          (defect line)
+        passed: true
+        comment: Gene-expression clustering with real gene symbols grouped by pathway
+          (cell cycle, apoptosis, immune, metabolism, stress); neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 30 genes x 10 conditions, Ward linkage; radii normalized to the root
-          merge distance. No Check values in the spec
+        comment: 30 genes x 10 conditions in one unit (expression), so no standardization
+          is needed; Ward linkage computed from the features in the plot; no Check
+          values in the spec
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: label_layer() helper function (defect line)
+        passed: true
+        comment: 'Top to bottom: data, linkage geometry, layers, save; no functions'
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -203,14 +197,14 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: All imports used
+        comment: All imports used (importlib, os, sys, numpy, pandas, PIL, scipy)
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: scipy linkage/leaves_list used; geometry is necessary for a radial
-          layout; no fake UI
+        comment: scipy linkage / leaves_list used; the polar geometry is necessary
+          for the layout; no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
@@ -218,26 +212,28 @@ review:
         passed: true
         comment: plot-{THEME}.png + .html, pad-only to 2400x2400, Altair 6 API
     library_mastery:
-      score: 4
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 3
         max: 5
-        passed: true
-        comment: alt.layer, typed encodings, detail channel; legend hand-built from
-          layers
+        passed: false
+        comment: alt.layer, typed encodings, detail channel for line groups; legend
+          assembled from layers instead of a native legend, so no raise above the
+          default
       - id: LM-02
         name: Distinctive Features
-        score: 1
+        score: 2
         max: 5
-        passed: true
-        comment: Nothing beyond what the library prompt mandates
+        passed: false
+        comment: Data-driven alt.Angle(scale=None) rotates each leaf label from a
+          column; tooltips are suggested by the Notes and earn nothing extra
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-7035e69ce9.aqr-b7df133281.sg-90127758e8.lib-1bf36bc7d5
-  rendered_at: '2026-11-21T15:39:39Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-27200aa4e8
+  rendered_at: '2026-12-21T21:35:37Z'
 impl_tags:
   dependencies:
   - scipy
@@ -254,4 +250,4 @@ impl_tags:
   dataprep:
   - hierarchical-clustering
   styling:
-  - publication-ready
+  - minimal-chrome
