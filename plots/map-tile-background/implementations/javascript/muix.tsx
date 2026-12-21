@@ -69,8 +69,14 @@ const points = data.filter((d) => Number.isFinite(d[LAT]) && Number.isFinite(d[L
 const lons = points.map((d) => d[LON]);
 const mercs = points.map((d) => mercDeg(d[LAT]));
 const values = points.map((d) => d[RENTALS]).filter((v) => Number.isFinite(v));
-const vMin = Math.min(...values);
-const vMax = Math.max(...values);
+// Colour domain padded to round ticks (step 1/2/5 × 10^n) so the key can be read between its ends
+const rawSpan = Math.max(Math.max(...values) - Math.min(...values), 1e-9);
+const mag = 10 ** Math.floor(Math.log10(rawSpan / 5));
+const step = [1, 2, 5, 10].map((m) => m * mag).find((s) => rawSpan / s <= 6) as number;
+const vMin = Math.floor(Math.min(...values) / step) * step;
+const vMax = Math.ceil(Math.max(...values) / step) * step;
+const ticks = Array.from({ length: Math.round((vMax - vMin) / step) + 1 }, (_, i) => vMin + i * step);
+const keyH = 380;
 
 // Layout: title band on top, map on the left, colour key on the right
 const titleBand = 84;
@@ -211,14 +217,38 @@ export default function Chart() {
           </ChartsWrapper>
           <Box sx={{ display: "flex", flexDirection: "column", alignItems: "flex-start", gap: 2, width: legendBand - 40 }}>
             <Typography sx={{ fontSize: 17, fontWeight: 600, color: t.ink, lineHeight: 1.3 }}>{RENTALS}</Typography>
-            <ContinuousColorLegend
-              axisDirection="z"
-              axisId="rentals"
-              direction="vertical"
-              thickness={22}
-              labelPosition="end"
-              sx={{ height: 380, fontSize: 16, color: t.inkSoft }}
-            />
+            <Box sx={{ position: "relative" }}>
+              <ContinuousColorLegend
+                axisDirection="z"
+                axisId="rentals"
+                direction="vertical"
+                thickness={22}
+                labelPosition="end"
+                minLabel=""
+                maxLabel=""
+                sx={{ height: keyH, m: 0 }}
+              />
+              {ticks.map((v) => (
+                <Box
+                  key={v}
+                  sx={{
+                    position: "absolute",
+                    left: 22,
+                    top: keyH * (1 - (v - vMin) / (vMax - vMin)),
+                    transform: "translateY(-50%)",
+                    display: "flex",
+                    alignItems: "center",
+                    gap: 0.75,
+                    fontSize: 16,
+                    lineHeight: 1,
+                    color: t.inkSoft,
+                  }}
+                >
+                  <Box sx={{ width: 6, height: "1.5px", bgcolor: t.inkSoft }} />
+                  {v.toLocaleString()}
+                </Box>
+              ))}
+            </Box>
           </Box>
         </Box>
       </ChartsDataProvider>
