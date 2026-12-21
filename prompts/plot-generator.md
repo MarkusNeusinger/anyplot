@@ -70,7 +70,7 @@ What each runtime installs is what you compute with (see "Lean code" below). The
   | USGS The National Map, aerial imagery | `https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/tile/{z}/{y}/{x}` | aerial imagery in the US up to zoom 16 | `Basemap: USGS The National Map` |
   | NASA GIBS, Blue Marble | `https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/BlueMarble_ShadedRelief_Bathymetry/default/GoogleMapsCompatible_Level8/{z}/{y}/{x}.jpeg` | satellite view worldwide up to zoom 8 | `Imagery: NASA GIBS` |
 
-- A map that needs street detail takes example data in the US. The row comes before the column in all three URLs.
+- A map that needs street detail takes example data in the US; a regeneration may move the previous example there for that reason, with the same application, columns and encodings. The row comes before the column in all three URLs.
 - Never load tiles from OpenStreetMap, CARTO, Esri/ArcGIS Online, Stamen/Stadia, Mapbox or Google, also not through a library's built-in map style (`carto-positron`, `carto-darkmatter`, `open-street-map`) or its default tile set: their terms bar automated rendering or ask for a key or an account.
 - The tiles have no dark variant. Draw them translucent over the page background in both themes, so the map stays quieter than the data.
 
