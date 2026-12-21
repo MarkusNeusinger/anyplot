@@ -280,7 +280,7 @@ class TestPromptStructure:
         assert "NOT_FEASIBLE" in content, f"{filename} missing NOT_FEASIBLE guidance"
         assert "AR-08" in content, f"{filename} missing AR-08 reference"
 
-    @pytest.mark.parametrize("filename", EXPECTED_LIBRARY_PROMPTS)
+    @pytest.mark.parametrize("filename", sorted(path.name for path in LIBRARY_PROMPTS_DIR.glob("*.md")))
     def test_only_interaction_makes_a_plot_not_feasible(self, filename: str) -> None:
         """No prompt tells the generator to give up on a plot its library has no chart type for."""
         content = (LIBRARY_PROMPTS_DIR / filename).read_text()
