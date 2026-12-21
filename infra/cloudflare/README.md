@@ -875,7 +875,7 @@ it, `kurrentschrift.ink`, the sibling project's:
 
 | Feature | On Free |
 |---|---|
-| Cloudflare Managed Ruleset and OWASP Core Ruleset | Lost. Only the Free Managed Ruleset remains, and it can't be edited |
+| Cloudflare Managed Ruleset and OWASP Core Ruleset | Lost. Only the Free Managed Ruleset remains, and it can't be edited. It lets nginx's hop through: with it on, a Yandex and a Baidu user agent from a data center got `200` on the sibling's `/seo-proxy/` pages |
 | Overview of security events | Lost. Only sampled logs remain |
 | Super Bot Fight Mode | Lost. Free has Bot Fight Mode instead, which must stay off (see the next paragraph) |
 | Polish | Lost, and off today |
@@ -896,10 +896,9 @@ On the day of the change, check the following:
    configuration, and redirect rules still stand as this section records them.
 3. Run the commands for nginx's hop under
    [Verify the rules](#verify-the-rules). The three exempt paths must answer
-   200. The test on the sibling zone didn't cover what the Free Managed Ruleset
-   does with a crawler's user agent on this hop, and it can't be given an
-   exemption. The last command, the forged crawler, may answer 200 from then
-   on.
+   200, as the prerendered pages do on the sibling zone. The Free Managed
+   Ruleset can't be given an exemption, so a challenge here needs another way
+   out. The last command, the forged crawler, may answer 200 from then on.
 4. Dispatch `bot-serving-check.yml` and wait for a green run.
 5. Run the site smoke. No check may come back as `SKIP` or `FAIL`.
 6. Load a page in a fresh browser profile and confirm that a visit without a
