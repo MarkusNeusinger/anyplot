@@ -1,0 +1,248 @@
+library: plotnine
+language: python
+specification_id: surface-basic
+created: '2026-12-21T22:54:56Z'
+updated: '2026-12-21T22:58:36Z'
+generated_by: claude-opus
+workflow_run: 50918625737
+issue: 1013
+language_version: 3.14.11
+library_version: 0.15.9
+preview_url_light: https://storage.googleapis.com/anyplot-images/plots/surface-basic/python/plotnine/plot-light.png
+preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/surface-basic/python/plotnine/plot-dark.png
+preview_html_light: null
+preview_html_dark: null
+quality_score: 87
+review:
+  strengths:
+  - 'The 3D surface is built from plotnine''s own grammar: one geom_polygon facet
+    per grid cell with fill mapped to elevation, painted back to front by depth, so
+    the surface reads continuous with no holes or tears in both renders'
+  - scale_fill_gradientn takes the Imprint sequential fields stops for each theme,
+    with breaks and labels shared with the hand-built z axis, and guide_colorbar(nbin=200)
+    gives a smooth key titled Elevation (m)
+  - 'A full 3D box frame: subtle floor grid, front floor edges carrying the x and
+    y ticks, a z axis with tick marks at the leftmost corner, and axis titles rotated
+    to follow the floor edges'
+  - mizani's breaks_extended picks round tick values for all three projected axes,
+    so the axes read like native plotnine axes
+  - Page-colored facet edges at 0.08 width show the mesh curvature without hiding
+    the color, in both themes
+  - Plausible terrain scenario (two peaks and a basin over a 20 x 16 km area, 40 x
+    40 grid) with a clean, adaptable data block driven by the column-name constants
+  weaknesses:
+  - 'Suggestion: the oblique view hides part of the back slope of the tall peak behind
+    the front ridge line; a slightly higher elevation angle (about 30 to 32 degrees)
+    would show more of the far side while keeping peaks and valley together.'
+  image_description: |-
+    Light render (plot-light.png):
+      Background: warm off-white #FAF8F1 across the whole canvas; the colorbar sits on the slightly elevated #FFFDF6 shade.
+      Chrome: title "surface-basic · python · plotnine · anyplot.ai" centered at top in dark ink; a 3D box frame in INK_SOFT with a faint floor grid; x axis "Easting (km)" (0-20) and y axis "Northing (km)" (0-16) along the front floor edges with titles rotated to the edges; vertical z axis "Elevation (m)" with ticks 250-1,250 at the left corner. All text dark and clearly readable.
+      Data: a 40 x 40 terrain surface of quadrilateral facets with a thin page-colored mesh, colored by elevation with the Imprint sequential fields ramp: pale mint lowlands and basin, brand green #009E73 mid slopes, deep blue and dark violet at the tall peak. A second smaller peak in front and a basin on the right are visible from the oblique view. Colorbar "Elevation (m)" with ticks 250-1,250 on the right.
+      Legibility verdict: PASS
+
+    Dark render (plot-dark.png):
+      Background: warm near-black #1A1A17; the colorbar panel sits on the elevated #242420 shade.
+      Chrome: title, axis titles and tick labels in light ink (#F0EFE8 / #B8B7B0), box frame in light grey, floor grid faint; no dark-on-dark text anywhere.
+      Data: the same geometry with the dark fields stops of the Imprint sequential ramp: dark olive lowlands and basin, brand green mid slopes, pale blue at the peak; mesh lines in the page color. Continuous ramp uses the dark stops as required; there are no categorical colors.
+      Legibility verdict: PASS
+  criteria_checklist:
+    visual_quality:
+      score: 30
+      max: 30
+      items:
+      - id: VQ-01
+        name: Text Legibility
+        score: 8
+        max: 8
+        passed: true
+        comment: Title 12 pt, axis titles 10 pt, ticks 8 pt, all readable in both
+          themes
+      - id: VQ-02
+        name: No Overlap
+        score: 6
+        max: 6
+        passed: true
+        comment: Tick labels sit outside the box; the 0 easting and 250 elevation
+          labels at the corner stay apart
+      - id: VQ-03
+        name: Element Visibility
+        score: 6
+        max: 6
+        passed: true
+        comment: Surface, mesh, frame and colorbar all visible in both themes
+      - id: VQ-04
+        name: Color Accessibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Sequential ramp with monotonic lightness; height also carries the
+          value
+      - id: VQ-05
+        name: Layout & Canvas
+        score: 4
+        max: 4
+        passed: true
+        comment: Box and colorbar use the landscape canvas well; nothing cut off
+      - id: VQ-06
+        name: Axis Labels & Title
+        score: 2
+        max: 2
+        passed: true
+        comment: Easting (km), Northing (km), Elevation (m) with units
+      - id: VQ-07
+        name: Palette Compliance
+        score: 2
+        max: 2
+        passed: true
+        comment: Imprint sequential fields stops per theme; correct page backgrounds
+    design_excellence:
+      score: 11
+      max: 20
+      items:
+      - id: DE-01
+        name: Aesthetic Sophistication
+        score: 5
+        max: 8
+        passed: true
+        comment: 'Raised: axis titles rotated to follow the floor edges and an ink
+          hierarchy (INK titles, INK_SOFT frame and ticks) built for the 3D box'
+      - id: DE-02
+        name: Visual Refinement
+        score: 4
+        max: 6
+        passed: true
+        comment: 'Raised: faint floor grid at alpha 0.15, page-colored hairline facet
+          edges, z axis placed at the leftmost corner so it never crosses the surface'
+      - id: DE-03
+        name: Data Storytelling
+        score: 2
+        max: 6
+        passed: true
+        comment: 'Default: the data is displayed, no hierarchy chosen beyond the spec'
+    spec_compliance:
+      score: 15
+      max: 15
+      items:
+      - id: SC-01
+        name: Plot Type
+        score: 5
+        max: 5
+        passed: true
+        comment: Single 3D surface, no extra layers
+      - id: SC-02
+        name: Required Features
+        score: 4
+        max: 4
+        passed: true
+        comment: Smooth Imprint colormap, three labeled axes, colorbar naming the
+          quantity, oblique view, fine grid, no holes
+      - id: SC-03
+        name: Data Mapping
+        score: 3
+        max: 3
+        passed: true
+        comment: Facet heights and colors from z; ticks readable on all three axes
+      - id: SC-04
+        name: Title & Legend
+        score: 3
+        max: 3
+        passed: true
+        comment: Mandated title; colorbar titled Elevation (m)
+    data_quality:
+      score: 15
+      max: 15
+      items:
+      - id: DQ-01
+        name: Feature Coverage
+        score: 6
+        max: 6
+        passed: true
+        comment: Peaks, saddle and basin show height variation and occlusion
+      - id: DQ-02
+        name: Realistic Context
+        score: 5
+        max: 5
+        passed: true
+        comment: Terrain elevation over a 20 x 16 km area, neutral
+      - id: DQ-03
+        name: Appropriate Scale
+        score: 4
+        max: 4
+        passed: true
+        comment: Elevations about 190-1,300 m, 40 x 40 grid within the spec range;
+          no Check values in the spec
+    code_quality:
+      score: 10
+      max: 10
+      items:
+      - id: CQ-01
+        name: KISS Structure
+        score: 3
+        max: 3
+        passed: true
+        comment: Short projection and math helpers above first use; plot and save
+          at top level
+      - id: CQ-02
+        name: Reproducibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Deterministic analytic surface
+      - id: CQ-03
+        name: Clean Imports
+        score: 2
+        max: 2
+        passed: true
+        comment: All imports used
+      - id: CQ-04
+        name: Code Elegance
+        score: 2
+        max: 2
+        passed: true
+        comment: Projection is required since plotnine has no 3D; vectorized facet
+          building
+      - id: CQ-05
+        name: Output & API
+        score: 1
+        max: 1
+        passed: true
+        comment: plot-{THEME}.png at 3200x1800, current API
+    library_mastery:
+      score: 6
+      max: 10
+      items:
+      - id: LM-01
+        name: Idiomatic Usage
+        score: 4
+        max: 5
+        passed: true
+        comment: 'Raised: geom_polygon with group and fill aesthetics, layered geoms,
+          coord_fixed for the projection, theme_void plus theme overrides'
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: true
+        comment: 'Raised: mizani breaks_extended for projected axis ticks and guide_colorbar(nbin=200)'
+  verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-8828887121
+  rendered_at: '2026-12-21T22:55:31Z'
+impl_tags:
+  dependencies:
+  - mizani
+  techniques:
+  - 3d-projection
+  - colorbar
+  - manual-ticks
+  - layer-composition
+  patterns:
+  - data-generation
+  - matrix-construction
+  dataprep:
+  - projection
+  - painters-algorithm
+  styling:
+  - custom-colormap
+  - minimal-chrome
