@@ -2,139 +2,137 @@ library: highcharts
 language: javascript
 specification_id: bubble-map-geographic
 created: '2026-09-01T18:57:15Z'
-updated: '2026-09-01T19:14:43Z'
+updated: '2026-12-21T02:47:56Z'
 generated_by: claude-sonnet
-workflow_run: 33545116880
+workflow_run: 50715806956
 issue: 3625
-language_version: 22.23.2
-library_version: 12.6.0
+language_version: 22.24.0
+library_version: 13.1.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bubble-map-geographic/javascript/highcharts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bubble-map-geographic/javascript/highcharts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/bubble-map-geographic/javascript/highcharts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/bubble-map-geographic/javascript/highcharts/plot-dark.html
-quality_score: 86
+quality_score: 85
 review:
   strengths:
-  - 'Genuine geographic bubble map on core-only Highcharts: hand-built basemap via
-    chart.renderer paths with Chaikin corner-cutting to smooth the low-vertex coastline
-    source data into readable continent shapes.'
-  - Bubble area scales with magnitude via sqrt-normalized radius with an explicit
-    MIN_R floor, matching the spec's 'scale area not radius' and 'minimum bubble size'
-    notes.
-  - Real historical earthquake dataset (33 events, M5.0-M9.5) colored by tectonic
-    boundary type, with a subtitle that calls out the Ring of Fire clustering pattern
-    as a storytelling hook.
-  - Hand-built magnitude size legend (core Highcharts has no bubble legend) is deliberately
-    offset to clear the Samoa Islands bubble near the antimeridian, and alpha=0.62
-    fill handles the dense California/Chile clusters well.
-  - Deterministic render-only jitter for the overlapping California/Baja cluster is
-    clearly separated from and documented apart from the true historical lat/lon values.
-  - Theme chrome (title, axis, grid, land/ocean fill) correctly flips between light
-    and dark while all data colors (green/purple/blue-gray) stay identical.
+  - Bubble area is proportional to sales (radius = MAX_R * sqrt(value / max)) with
+    a MIN_R floor, and the size legend reuses the exact same radius function, alpha
+    and outline as the data marks.
+  - Every bubble sits exactly at its city's longitude/latitude; overlap is handled
+    with 0.62 alpha, page-colored outlines and a big-first draw order so small bubbles
+    stay on top.
+  - Basemap is projected through axis.toPixels and drawn with the SVG renderer at
+    zIndex 1, kept quieter than the bubbles with theme-specific land and ocean tones.
+  - Uses Highcharts.color().setOpacity() and per-point marker objects on scatter series;
+    tooltip pointFormatter shows city, sales and region in the HTML.
+  - Region legend (titled 'Region') is separate from the size legend, which carries
+    its units ('million USD', $100M/$50M/$10M).
   weaknesses:
-  - Simplified coastline polygons merge Europe, Africa, and Asia into one connected
-    blob with no strait/sea gaps (Gibraltar, Suez, Mediterranean) — reduces geographic
-    recognizability versus a real basemap; consider adding a couple of narrow sea
-    cuts.
-  - Dense clusters (California/Baja transform cluster, Chile convergent pair) still
-    show meaningful bubble-on-bubble occlusion even after jitter and alpha blending
-    — smaller bubbles in those clusters partially disappear under larger overlapping
-    ones.
-  - Size-legend circles are rendered in a flat neutral gray (t.inkSoft) rather than
-    referencing any data color, which is a reasonable choice for a magnitude-only
-    legend but could be mistaken for a fourth category at a glance; consider a one-line
-    legend caption clarifying it encodes magnitude only, independent of color.
+  - 'SC-02 (both): the hand-drawn coastline polygons are too coarse for the cities
+    they carry: Lima sits in open ocean west of the South American coast, Singapore
+    and Jakarta float off the Malay/Java slivers and Mexico is a thin strip → coastline
+    vertices that put every coastal city on or at its shore (add vertices along the
+    Pacific coast of South America, the Malay peninsula, Java and Mexico). Likely
+    cause: the low-vertex CONTINENTS polygons (lines 105-122).'
+  - 'CQ-01 (code): line 165 `function drawSizeLegend(chart)` holds the whole size
+    legend (box, title, units, three circles with labels) in ~40 lines → write the
+    legend drawing at the top level of the load callback, cell by cell, or reduce
+    it to one short per-circle helper. Likely cause: the legend wrapped in a builder
+    function.'
+  - 'Suggestion: a subtitle that points the reader to the strongest pattern (the East
+    Asian flagships outselling Europe) would give the map a focal point.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1) canvas around a light-blue ocean fill (#CFE3EF) with tan/beige continent shapes (#E4E0D2) outlined in a soft brown edge — matches the required light theme.
-      Chrome: Title "bubble-map-geographic · javascript · highcharts · anyplot.ai" in bold dark text is fully visible and unclipped at the top; the subtitle below it is legible gray-brown text; axis titles "Longitude (°)" / "Latitude (°)" and tick labels are dark and clearly readable against the light background; gridlines are subtle light-gray lines that don't compete with data; the bottom legend ("Convergent boundary" / "Transform boundary" / "Divergent boundary") is legible dark text with matching colored swatches.
-      Data: First/majority series (Convergent boundary) renders in Imprint green (#009E73, palette[0]), Transform boundary in a light purple, Divergent boundary in a muted blue-gray — all three are clearly distinguishable by hue, not just red/green. Bubbles are semi-transparent (alpha ~0.62) with a thin light-colored stroke, sized from ~6px (M5.0, Iceland) up to ~30px (M9.5, Valdivia). The hand-drawn "Magnitude" size legend (three reference circles M6.0/M7.5/M9.0 in neutral gray) sits in a bordered box in the lower-left, clear of any data bubble.
+      Background: warm off-white #FAF8F1 page around a light-blue ocean plot area with beige land polygons outlined in soft brown.
+      Chrome: title 'bubble-map-geographic · javascript · highcharts · anyplot.ai' bold dark, subtitle gray, axis titles 'Longitude (°)' / 'Latitude (°)', ticks -180..180 and -60..60, subtle grid; bottom 'Region' legend and lower-left 'Annual sales (million USD)' size legend with $100M/$50M/$10M circles; all readable.
+      Data: 40 translucent city bubbles: Americas #009E73, Europe lavender, Asia-Pacific blue, Africa & Middle East ochre; Tokyo/Shanghai/Beijing largest, Reykjavik smallest but visible; light outlines.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black canvas (#1A1A17) around a dark navy ocean fill (#16222E) with dark olive-brown continent shapes (#33332C) — matches the required dark theme, not pure black.
-      Chrome: Title and subtitle render in light/off-white text, fully visible and unclipped at the top; axis titles and tick labels are light gray, clearly readable against the dark background — no dark-on-dark failures observed; gridlines are subtle and visible without dominating; the legend at the bottom uses light text with the same colored swatches as the light render.
-      Data: Bubble colors are visually identical to the light render (green/purple/blue-gray, same hues and same series-to-boundary mapping) — only the chrome (background, land/ocean fill, text, gridlines) flips between themes, as required. The size-legend box uses the dark elevated-surface fill with light border/text, staying legible.
+      Background: warm near-black #1A1A17 page around a dark navy ocean with dark olive land.
+      Chrome: title, subtitle, axis titles, ticks and both legends in light text, no dark-on-dark; grid subtle but visible; size-legend box on the elevated dark surface.
+      Data: identical categorical colors to the light render; bubble outlines in the dark page color.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 27
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: Explicit font sizes (title 22px, axis titles 16px, labels 14px);
-          readable in both themes via theme tokens
+        comment: Explicit sizes (title 22px, axis titles 16px, ticks/legend 14px);
+          all text readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: No text collisions; some bubble-on-bubble occlusion in the CA/Chile
-          clusters despite jitter and alpha
+        comment: No text collisions; bubble overlap (London/Paris, Toronto/New York,
+          Beijing/Shanghai) stays readable via alpha and outlines, permitted by the
+          spec
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: MIN_R floor keeps small magnitudes visible; alpha 0.62 handles the
-          moderate point density (33 points) well
+        comment: MIN_R floor keeps Reykjavik ($9M) visible; size-legend circles drawn
+          with the marks' alpha and outline, visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green/purple/blue-gray categories, not red-green dependent
+        comment: Green/lavender/blue/ochre categories, not red-green dependent
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: No cutoff elements, well-proportioned title, legend box clears all
-          bubbles including near the antimeridian
+        comment: Map fills the canvas; nothing cut off; size legend sits in empty
+          Pacific
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive axis titles with units (°)
+        comment: Longitude (°) / Latitude (°) with units
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First/majority series = #009E73 (palette[0]); backgrounds match
-          #FAF8F1/#1A1A17; data colors identical across themes'
+        comment: 'Americas #009E73 first, then Imprint positions 2-4; #FAF8F1/#1A1A17
+          page; data colors identical across themes'
     design_excellence:
-      score: 14
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: Chaikin corner-cutting smooths the basemap, hand-built size legend,
-          documented render-only jitter — above-baseline sophistication
+        comment: Theme-specific land/ocean tones that keep the basemap quieter than
+          the bubbles, size-legend box with a units sub-caption
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Clean chrome, subtle grid, land/ocean fill adds polish; continents
-          remain visually crude at their coastline joins
+        comment: Page-colored bubble outlines separate overlapping bubbles; per-series
+          big-first draw order puts small bubbles on top
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
         passed: true
-        comment: Subtitle explicitly calls out the Ring of Fire clustering, colors
-          reinforce the geological narrative
+        comment: Data displayed with an explanatory subtitle; no focal point chosen
+          beyond the Notes
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -142,49 +140,51 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct geographic bubble map
+        comment: Geographic bubble map
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: Size legend, alpha transparency, basemap, min bubble size, hover
-          tooltips all present
+        passed: false
+        comment: Size legend, alpha, min size, tooltips, area-proportional sizing
+          present; the hand-drawn coastlines misplace coastal cities (defect line)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: lon/lat -> x/y, magnitude -> size, boundary -> color
+        comment: lon/lat to x/y with no displacement; area proportional to sales via
+          sqrt
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches required format; legend labels match category names
+        comment: Title in the required format; Region legend titled and separate from
+          the size legend
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Covers size, color-category, geographic placement, and tooltip label
+        comment: Size, category color, dense and sparse regions, small to large values
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Real historical earthquakes with real magnitudes and locations, neutral
-          subject matter
+        comment: Flagship store sales by real city, neutral business scenario
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Magnitudes 5.0-9.5 are realistic Richter-scale values
+        comment: $9M-$171M per flagship city is plausible; legend values 100/50/10
+          derived from the data maximum
     code_quality:
       score: 9
       max: 10
@@ -193,34 +193,34 @@ review:
         name: KISS Structure
         score: 2
         max: 3
-        passed: true
-        comment: Helper functions are justified by the custom-renderer basemap/legend
-          drawing needed on core-only Highcharts
+        passed: false
+        comment: drawSizeLegend (lines 165-205) holds the whole size legend in a ~40-line
+          function (defect line)
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic hardcoded dataset
+        comment: Deterministic hardcoded data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports; uses the global Highcharts
+        comment: No imports; global Highcharts
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: No fake UI; appropriate complexity for the ask
+        comment: Uses Highcharts.color().setOpacity(); Chaikin smoothing has no library
+          equivalent in core
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: No savefig call; harness owns output; animation disabled on chart
-          and series
+        comment: 'Renders into #container, animation disabled on chart and series'
     library_mastery:
       score: 7
       max: 10
@@ -230,27 +230,30 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Correct use of chart.renderer for basemap/legend given core bundle
-          has no map module
+        comment: Per-point marker objects on scatter series, Highcharts.color().setOpacity(),
+          axis.toPixels to project the basemap
       - id: LM-02
         name: Distinctive Features
         score: 3
         max: 5
         passed: true
-        comment: Custom renderer basemap, hand-built size legend, tooltip pointFormatter
-          go beyond generic scatter usage
+        comment: SVG renderer (path/rect/text with zIndex layering) in the load event
+          for basemap and size legend, pointFormatter tooltip
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-61624e3655
+  rendered_at: '2026-12-21T02:43:19Z'
 impl_tags:
   dependencies: []
   techniques:
   - custom-legend
-  - annotations
-  - alpha-blending
+  - patches
+  - layer-composition
+  - hover-tooltips
+  - html-export
   patterns:
-  - data-generation
   - iteration-over-groups
-  dataprep:
-  - normalization
+  dataprep: []
   styling:
   - alpha-blending
   - edge-highlighting

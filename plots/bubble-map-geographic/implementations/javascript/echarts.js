@@ -1,7 +1,7 @@
 // anyplot.ai
 // bubble-map-geographic: Bubble Map with Sized Geographic Markers
-// Library: echarts 6.1.0 | JavaScript 22.23.2
-// Quality: 88/100 | Created: 2026-09-01
+// Library: echarts 6.1.0 | JavaScript 22.24.0
+// Quality: 79/100 | Updated: 2026-12-21
 //# anyplot-orientation: landscape
 
 const t = window.ANYPLOT_TOKENS;
@@ -189,7 +189,7 @@ chart.setOption({
     trigger: "item",
     formatter: (p) => `${p.data.name}<br/>${p.data.value[2]}M metro population`,
   },
-  grid: { left: 90, top: 150, width: 1300, height: 560 },
+  grid: { left: 90, top: 140, width: 1300, height: 650 },
   xAxis: {
     type: "value",
     name: "Longitude",
