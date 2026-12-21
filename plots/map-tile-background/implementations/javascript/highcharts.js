@@ -1,7 +1,7 @@
 // anyplot.ai
 // map-tile-background: Map with Tile Background
 // Library: highcharts 13.1.1 | JavaScript 22.24.0
-// Quality: 85/100 | Created: 2026-12-21
+// Quality: 87/100 | Created: 2026-12-21
 //# anyplot-orientation: landscape
 const t = window.ANYPLOT_TOKENS;
 const DARK = t.theme === "dark";

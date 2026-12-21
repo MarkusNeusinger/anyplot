@@ -2,7 +2,7 @@ library: highcharts
 language: javascript
 specification_id: map-tile-background
 created: '2026-12-21T23:02:16Z'
-updated: '2026-12-21T23:05:49Z'
+updated: '2026-12-21T23:13:22Z'
 generated_by: claude-opus
 workflow_run: 50919695474
 issue: 3756
@@ -12,51 +12,50 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/map-tile-
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/map-tile-background/javascript/highcharts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/map-tile-background/javascript/highcharts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/map-tile-background/javascript/highcharts/plot-dark.html
-quality_score: 85
+quality_score: 87
 review:
   strengths:
-  - 'The theme-matched street layer (a light Positron-like style on the light page,
-    a Dark Matter-like style on the dark page) is built from native Highcharts line
-    series in Web Mercator coordinates, with null-separated paths and cropThreshold:
-    Infinity so no segment is dropped.'
-  - The view is fitted to the data bounds at equal scale on both axes, with every
-    landmark inside the frame and the equivalent zoom level stated in the subtitle.
-  - The landmark markers (radius 11 with a 2 px outline) stand out clearly against
-    the tiles in both themes, and their colors come from the Imprint marks ramp using
-    each theme's own stops.
-  - The direct labels are placed by visitor priority so that none collides with another
-    label or marker, and a text outline in the tile land color keeps them readable
-    over streets and water.
-  - The attribution is readable and honest, set in the bottom-right corner under the
-    map and clear of the legend and markers.
-  - 'Native interactivity in the HTML output: xy zooming, shift-drag panning and a
-    per-landmark tooltip with the visitor count.'
+  - 'Library-native drawing: the landmarks are one Highcharts scatter series with
+    per-point values, names and data labels, and the tile layer is a stack of null-separated
+    line series (cropThreshold: Infinity) over a reversed y axis in Web Mercator world
+    pixels, so the map keeps true geographic proportions'
+  - View auto-fitted to the data bounds with equal scale on both axes and the resulting
+    zoom level (13.4) stated in the subtitle; every landmark sits inside the frame
+  - Marker colour follows the Imprint seqMarks ramp of each theme, tweened with Highcharts.color().tweenTo,
+    and a four-key legend titled 'Annual visitors (millions)' sits clear of the attribution
+  - Markers have a white (light) / ink (dark) outline and labels a land-coloured halo,
+    so both stand out on the street fabric, water and parks
+  - Theme-paired tile styles (Positron-like on light, Dark Matter-like on dark) keep
+    the basemap subordinate to the data in each theme
+  - Collision-aware label placement keeps all 18 landmark names readable without moving
+    any marker off its coordinates
+  - Attribution set as a readable Highcharts caption at the bottom-right corner of
+    the map, and xy zooming plus shift-drag panning enabled for the HTML view as the
+    Notes ask
   weaknesses:
-  - 'SC-02 (both): the tile background is a sparse hand-drawn sketch (about 20 streets,
-    one Seine path, seven park strokes) with large empty land areas, not the dense
-    street-level detail that the spec''s tile-background bullet and zoom 13.4 call
-    for → add more street and block geometry to the offline layer so the map reads
-    as a street tile at this zoom. Likely cause: the STREETS/PARKS constants are too
-    few and too coarse.'
-  - 'CQ-04 (code): the hand-written rampAt interpolation (lines 16-24), colorOf (line
-    129) and the four empty proxy scatter series used as legend keys (lines 152-153
-    and 272-278) recompute what Highcharts'' colorAxis does natively → use colorAxis:
-    { stops: t.seqMarks, min, max } with colorKey: ''value'' on the landmark series,
-    and drop rampAt and the proxy series. Likely cause: the marker colors are mapped
-    by hand instead of through the axis.'
-  - 'Suggestion: a continuous colorAxis gradient legend would show the visitor scale
-    as continuous, matching the ramp, instead of four discrete keys.'
+  - 'DQ-02 (both): the minor-street layer is a regular, randomly jittered grid of
+    short segments (rand() over a 0.0024° × 0.0036° lattice) that covers all of Paris
+    uniformly, including the Bois de Boulogne strip, so the basemap reads as synthetic
+    rather than as the real street fabric of the city → drop the lattice or limit
+    it to fewer, irregular streets so the basemap shows only plausible Paris geography.
+    Likely cause: the FABRIC_LAT / FABRIC_LON node grid and the MINOR segment builder
+    (lines 96–114).'
+  - 'Suggestion: the Seine (#1E2B38) and especially the Canal Saint-Martin read faintly
+    against the #20201D land in the dark render; a slightly lighter water tone would
+    make the river a stronger orientation cue.'
+  - 'Suggestion: a size channel in addition to colour would let the top attractions
+    (Notre-Dame, Sacré-Cœur, Louvre) dominate the map more visibly.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white page (#FAF8F1); the map frame is filled with a light beige land tone (#EEEBE2) and has a thin grid-colored border.
-      Chrome: the title "map-tile-background · javascript · highcharts · anyplot.ai" sits top left in dark bold text, with the subtitle "Paris landmarks by annual visitors · street tiles at zoom 13.4" in soft ink below it. On the right is a legend titled "Annual visitors (millions)" with four keys (0.5, 4.3, 8.2, 12.0), and the attribution caption runs along the bottom right. All of this text is readable.
-      Data: the street layer shows white streets with light casings, the Seine and the Canal Saint-Martin in light blue, and parks as pale green strokes. On top sit 18 landmark circles with white outlines, colored on the Imprint marks ramp from #009E73 green (0.5M) through teal and blue to dark purple (Notre-Dame, 12M). Every landmark has a bold dark direct label with no collisions.
+      Background: warm off-white page (#FAF8F1); the map area is a Positron-like beige tile layer (#EEEBE2) with a thin grid-coloured border.
+      Chrome: title "map-tile-background · javascript · highcharts · anyplot.ai" top-left in dark ink, grey subtitle "Paris landmarks by annual visitors · street tiles at zoom 13.4", legend "Annual visitors (millions)" at the right with keys 0.5 / 4.3 / 8.2 / 12.0, attribution caption bottom-right in grey. All text readable.
+      Data: 18 circular landmark markers with white outlines on a basemap of white streets, light-blue Seine and canal, pale-green parks; colours from the Imprint marks ramp (green #009E73 for low, teal, blue, dark purple for Notre-Dame at 12.0). Every marker labelled in bold dark text with a land-coloured halo; no label collisions.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black page (#1A1A17); the map land is #20201D with dark grey streets, a dark navy Seine and canal, and dark green parks.
-      Chrome: the title, subtitle, legend title and items, and the attribution are all light text and clearly readable; there is no dark-on-dark text.
-      Data: the same 18 landmarks, colored with the dark theme's marks-ramp stops (olive for low values, through green, teal and light blue, to pale lavender for 12M), with light outlines. The ramp correctly flips per theme. The labels are light with a dark outline.
+      Background: warm near-black page (#1A1A17); the map area is a Dark Matter-like tile layer (#20201D) with grey streets, dark-blue Seine and dark-green parks.
+      Chrome: title, subtitle, legend title/entries and attribution in light ink tones; no dark-on-dark text.
+      Data: same 18 markers with light outlines; the continuous ramp uses the dark marks stops (olive for low, green, teal, light lavender for Notre-Dame), as expected for a continuous ramp. Labels in light ink, all readable. The river is visible but low-contrast; the canal is faint.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -68,79 +67,73 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Font sizes explicitly set (22/14/13/12 px). All text, including the
-          13 px bold labels with an outline, reads clearly in both themes.
+        comment: Title 22px, subtitle/legend 14px, labels 13px bold with halo, caption
+          12px; all readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Priority-ordered label placement keeps every label clear of the other
-          labels and markers. Labels crossing tile streets are permitted by the spec.
+        comment: Collision-aware label placement; no text collisions
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 18 sparse markers at radius 11 with outlines are prominent. The legend
-          glyphs match the markers in both themes.
+        comment: 18 sparse markers at radius 11 with outlines; legend keys match the
+          marks in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: The sequential ramp steps are distinguishable in both themes, and
-          the outlines separate the markers from the tiles.
+        comment: Single-polarity Imprint ramp with lightness change, CVD-safe
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: The map fills the canvas, the legend sits in the right margin, and
-          nothing is cut off.
+        comment: Map fills the canvas, legend and attribution placed beside it; 3200x1800
+          both renders
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: No axes, which is correct for a map. The legend title names the variable
-          with its unit (millions).
+        comment: N/A for axes on a map; legend title names the variable with units
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: Imprint seq marks ramp (t.seqMarks) with each theme's stops, and
-          correct page backgrounds. The tile colors follow a tile style, which the
-          spec permits.
+        comment: Continuous value on t.seqMarks with theme stops; page backgrounds
+          correct; tile colours are permitted
     design_excellence:
-      score: 12
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: false
-        comment: A tile style designed per theme (Positron and Dark Matter looks)
-          with the label text outline in the tile land color and a subtitle that carries
-          the zoom level, all beyond the baseline.
+        passed: true
+        comment: Theme-paired Positron/Dark Matter tile styles with street casings,
+          bold haloed labels and an informative subtitle with the fitted zoom level
       - id: DE-02
         name: Visual Refinement
         score: 4
         max: 6
-        passed: false
-        comment: Streets drawn as a double stroke (casing plus street), collision-aware
-          label placement and a framed map area.
+        passed: true
+        comment: Collision-aware label placement, land-coloured label halos, outlined
+          markers, legend title split over two lines
       - id: DE-03
         name: Data Storytelling
-        score: 3
+        score: 2
         max: 6
         passed: false
-        comment: Labels are placed in visitor priority, and the darkest marks (Notre-Dame,
-          Sacré-Cœur, Louvre) draw the eye to the most-visited sites.
+        comment: Data displayed with the value encoding; no further hierarchy chosen
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -148,30 +141,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: A point map on a tile-style background.
+        comment: Point map over a street-tile-style basemap
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: Auto-fit, outlined markers, attribution, zoom and pan, and a value
-          legend are all present. The tile background is a sparse sketch rather than
-          street-tile detail (defect line).
+        passed: true
+        comment: Basemap covers the whole map area, markers on top with outline, view
+          fitted to data bounds, attribution in the bottom-right corner, legend for
+          the value, zoom and pan enabled
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Web Mercator projection, every landmark at its latitude and longitude,
-          all points inside the frame. Only labels are moved.
+        comment: Web Mercator projection with equal scale; markers at their coordinates
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: The title format is correct, and the legend names the color variable.
+        comment: Correct title format; legend names the variable
     data_quality:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: DQ-01
@@ -179,23 +171,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows positions, a value encoding, labels, attribution and a fitted
-          view. Clustering is optional and is not needed for 18 points.
+        comment: Lat/lon, value and label all shown on the tile background
       - id: DQ-02
         name: Realistic Context
-        score: 5
+        score: 4
         max: 5
         passed: true
-        comment: Real Paris landmarks with approximate real annual visitor counts.
+        comment: Paris landmarks with plausible visitor counts; the jittered lattice
+          of minor streets reads as synthetic (defect line)
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: The visitor counts (0.5 to 12M) and the coordinates are plausible.
-          The landmark positions match real locations.
+        comment: Visitor counts 0.5–12 M plausible; coordinates match the real landmarks;
+          no Check values in the spec
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
@@ -203,69 +195,68 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Reads from top to bottom: constants, data, plot. Short helpers sit
-          above their first use.'
+        comment: Top-to-bottom; short helpers (mercX, mercY, toPath, colorOf, tileLayer)
+          above first use
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic data.
+        comment: Seeded LCG and hard-coded data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports, and only the globals the harness provides.
+        comment: No imports; Highcharts global only
       - id: CQ-04
         name: Code Elegance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: rampAt, colorOf and the proxy legend series hand-build what colorAxis
-          with t.seqMarks provides (defect line).
+        passed: true
+        comment: colorAxis is not in the core bundle, so the tween is justified; label
+          placement has no native equivalent
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Uses the mount-node contract, disables animation, and uses the current
-          zooming API.
+        comment: Mount-node contract, animation disabled, colorScheme pinned
     library_mastery:
-      score: 5
+      score: 7
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 3
+        score: 4
         max: 5
-        passed: false
-        comment: Line and scatter series carry the data, but the color mapping bypasses
-          colorAxis.
+        passed: true
+        comment: Scatter series with point-level options, null-separated line paths
+          with cropThreshold, reversed yAxis for Mercator
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 3
         max: 5
-        passed: false
-        comment: Native xy zooming with shift-drag panning, per-point dataLabels options
-          and null-separated line paths.
-  verdict: REJECTED
+        passed: true
+        comment: Highcharts.color().tweenTo, caption for attribution, chart.zooming
+          xy with shift-key panning, per-point dataLabels options
+  verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-f0395e86f6
-  rendered_at: '2026-12-21T23:02:36Z'
+  rendered_at: '2026-12-21T23:09:59Z'
 impl_tags:
   dependencies: []
   techniques:
-  - layer-composition
   - annotations
   - custom-legend
+  - layer-composition
   - hover-tooltips
   - html-export
   patterns:
-  - explicit-figure
+  - data-generation
+  - iteration-over-groups
   dataprep:
-  - normalization
   - interpolation
   styling:
-  - publication-ready
-  - theme-adaptive
+  - edge-highlighting
+  - custom-colormap
