@@ -1,7 +1,7 @@
 // anyplot.ai
 // dendrogram-radial: Radial Dendrogram
 // Library: muix 9.18.1 | JavaScript 22.24.0
-// Quality: 80/100 | Updated: 2026-12-21
+// Quality: 81/100 | Updated: 2026-12-21
 //# anyplot-orientation: square
 
 import { ChartsDataProvider } from "@mui/x-charts/ChartsDataProvider";
@@ -27,11 +27,7 @@ const ARC_STEPS = 14;
 // Columns: set these to your data's column names
 const SAMPLE_ID = "Sample ID"; // role: labels
 const REGION = "Origin region"; // role: clusters
-const ACIDITY = "Acidity"; // role: feature_
-const BODY = "Body"; // role: feature_
-const SWEETNESS = "Sweetness"; // role: feature_
-const FLORAL = "Floral aroma"; // role: feature_
-const EARTHINESS = "Earthiness"; // role: feature_
+const FEATURE_COLS = ["Acidity", "Body", "Sweetness", "Floral aroma", "Earthiness"]; // role: feature_
 
 // Data: replace this block with your own records
 const data = (() => {
@@ -58,11 +54,7 @@ const data = (() => {
       rows.push({
         [SAMPLE_ID]: `${reg.code}-${s + 1}`,
         [REGION]: reg.name,
-        [ACIDITY]: vals[0],
-        [BODY]: vals[1],
-        [SWEETNESS]: vals[2],
-        [FLORAL]: vals[3],
-        [EARTHINESS]: vals[4],
+        ...Object.fromEntries(FEATURE_COLS.map((col, d) => [col, vals[d]])),
       });
     }
   }
@@ -70,7 +62,6 @@ const data = (() => {
 })();
 
 // Plot: reads only data and the constants above
-const FEATURE_COLS = [ACIDITY, BODY, SWEETNESS, FLORAL, EARTHINESS];
 const rows = data.filter((d) => FEATURE_COLS.every((c) => d[c] != null && Number.isFinite(Number(d[c]))));
 const n = rows.length;
 const nodeCount = 2 * n - 1;
@@ -306,12 +297,15 @@ function RadialDendrogram() {
       {branches}
       {REF_RINGS.map((frac) => {
         const dist = (1 - frac) * maxHeight;
-        const ly = ys(0) - unitPx * frac;
+        // Midway between the first two leaves, so the label clears dots and spokes
+        const labelAngle = (angleOf[order[0]] + angleOf[order[1]]) / 2;
         return (
           <text
             key={`reflabel-${frac}`}
-            x={cx + 6}
-            y={ly - 4}
+            x={xs(frac * Math.cos(labelAngle))}
+            y={ys(frac * Math.sin(labelAngle))}
+            textAnchor="middle"
+            dominantBaseline="middle"
             fontSize={13}
             fontFamily={FONT}
             fill={t.inkSoft}
