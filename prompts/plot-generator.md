@@ -60,6 +60,20 @@ What each runtime installs is what you compute with (see "Lean code" below). The
 
 **JavaScript libraries** run in the browser render harness with the charting library pre-loaded as a global (no `import`/`require`/CDN; exception: `muix` is `.tsx` and imports from `@mui/x-charts` / `@mui/material`, which the harness bundles). There are no data packages — generate data inline, deterministically (hard-coded arrays or a tiny fixed-seed PRNG; the browser has no seeded RNG). Never `fetch()` — the runtime is offline. See `prompts/library/{library}.md`.
 
+**Map sources** (basemaps, tiles and boundaries; only where the library's runtime can load them, so never in JavaScript):
+- Boundaries, coastlines and land: Natural Earth (public domain), the default for world and country maps.
+- Map tiles, only from these public, keyless services of US agencies, both in Web Mercator:
+
+  | Source | URL template | Use it for | Credit on the plot |
+  |---|---|---|---|
+  | USGS The National Map, topographic | `https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/tile/{z}/{y}/{x}` | streets and terrain in the US up to zoom 16; terrain with country names worldwide up to zoom 8 | `Basemap: USGS The National Map` |
+  | USGS The National Map, aerial imagery | `https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/tile/{z}/{y}/{x}` | aerial imagery in the US up to zoom 16 | `Basemap: USGS The National Map` |
+  | NASA GIBS, Blue Marble | `https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/BlueMarble_ShadedRelief_Bathymetry/default/GoogleMapsCompatible_Level8/{z}/{y}/{x}.jpeg` | satellite view worldwide up to zoom 8 | `Imagery: NASA GIBS` |
+
+- A map that needs street detail takes example data in the US. The row comes before the column in all three URLs.
+- Never load tiles from OpenStreetMap, CARTO, Esri/ArcGIS Online, Stamen/Stadia, Mapbox or Google, also not through a library's built-in map style (`carto-positron`, `carto-darkmatter`, `open-street-map`) or its default tile set: their terms bar automated rendering or ask for a key or an account.
+- The tiles have no dark variant. Draw them translucent over the page background in both themes, so the map stays quieter than the data.
+
 **Usage guidelines:**
 - Python: `np.random.seed(42)` for reproducibility when using random data
 - R: `set.seed(42)` for reproducibility when using random data
