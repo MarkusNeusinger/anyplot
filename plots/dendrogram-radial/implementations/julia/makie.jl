@@ -30,7 +30,16 @@ const CLUSTER = "Module"  # role: clusters
 # gene-expression profiles for four functional modules.
 Random.seed!(42)
 module_names = ["Immune", "Metabolic", "Neural", "Cardiac"]
-module_prefixes = ["IMM", "MET", "NEU", "CAR"]
+module_genes = [
+    ["CD4", "CD8A", "CD19", "CD3E", "IL6", "IL2", "IL10", "TNF", "IFNG", "CXCL8",
+     "CCL2", "CD68", "PTPRC", "FOXP3", "CTLA4", "PDCD1", "GZMB", "LCK", "HLA-DRA", "CD14"],
+    ["PPARG", "INS", "GCK", "LDHA", "PKM", "HK2", "FASN", "ACACA", "SREBF1", "G6PC",
+     "PCK1", "CPT1A", "ADIPOQ", "LEP", "SLC2A4", "PFKFB3", "IDH1", "CS", "ACLY", "HMGCR"],
+    ["SNAP25", "SYP", "GFAP", "MAP2", "NEFL", "GRIN1", "GABRA1", "SLC17A7", "BDNF", "NRGN",
+     "STMN2", "TUBB3", "OLIG2", "MBP", "SOX2", "DLG4", "CAMK2A", "SYT1", "ELAVL4", "NEUROD1"],
+    ["MYH7", "TNNT2", "ACTC1", "MYL2", "NPPA", "NPPB", "RYR2", "ATP2A2", "GJA1", "SCN5A",
+     "KCNH2", "TTN", "MYBPC3", "PLN", "TNNI3", "MYH6", "CACNA1C", "HCN4", "DES", "CKM"],
+]
 module_means = [
     [3.0, 0.5, 0.2, 2.8, 0.4, 3.2],
     [0.3, 3.1, 2.9, 0.5, 3.0, 0.2],
@@ -41,7 +50,7 @@ n_per_module = 20
 sample_module = repeat(1:length(module_names); inner = n_per_module)
 sample_features = reduce(vcat, [module_means[g]' .+ 0.7 .* randn(1, length(FEATURES)) for g in sample_module])
 df = DataFrame(sample_features, FEATURES)
-insertcols!(df, 1, LABEL => [module_prefixes[g] * "-" * lpad(k, 2, "0") for (g, k) in zip(sample_module, repeat(1:n_per_module, length(module_names)))])
+insertcols!(df, 1, LABEL => reduce(vcat, module_genes))
 df[!, CLUSTER] = module_names[sample_module]
 
 # Plot: reads only df and the constants above
@@ -235,7 +244,7 @@ for l in 1:n
     text!(
         ax, label_r * cos(a), label_r * sin(a);
         text = labels[l], rotation = rot, align = (halign, :center),
-        fontsize = 10, color = INK_SOFT,
+        fontsize = 12, color = INK_SOFT,
     )
 end
 
