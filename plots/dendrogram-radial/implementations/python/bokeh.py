@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 dendrogram-radial: Radial Dendrogram
-Library: bokeh 3.10.2 | Python 3.14.10
-Quality: pending | Updated: 2026-11-21
+Library: bokeh 3.10.2 | Python 3.14.11
+Quality: 87/100 | Updated: 2026-12-21
 """
 
 import math
