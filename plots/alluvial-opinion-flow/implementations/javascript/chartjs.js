@@ -8,7 +8,7 @@ const t = window.ANYPLOT_TOKENS;
 // Constants: opacity tiers that set stable respondents apart from changers
 const ALPHA_STABLE = 0.78; // stayed in the same category
 const ALPHA_NET = 0.42; // changers in the dominant direction of a category pair
-const ALPHA_COUNTER = 0.14; // the smaller flow running back against it
+const ALPHA_COUNTER = t.theme === "dark" ? 0.26 : 0.14; // the smaller flow running back against it; the dark page needs more to stay traceable
 
 // Columns: set these to your data's column names
 const WAVE = "Survey wave"; // role: wave
