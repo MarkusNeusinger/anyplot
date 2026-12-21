@@ -1,0 +1,249 @@
+library: highcharts
+language: javascript
+specification_id: bar-3d-categorical
+created: '2026-12-21T22:51:27Z'
+updated: '2026-12-21T22:54:55Z'
+generated_by: claude-opus
+workflow_run: 50917543891
+issue: 5248
+language_version: 22.24.0
+library_version: 13.1.1
+preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bar-3d-categorical/javascript/highcharts/plot-light.png
+preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bar-3d-categorical/javascript/highcharts/plot-dark.png
+preview_html_light: https://storage.googleapis.com/anyplot-images/plots/bar-3d-categorical/javascript/highcharts/plot-light.html
+preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/bar-3d-categorical/javascript/highcharts/plot-dark.html
+quality_score: 86
+review:
+  strengths:
+  - Highcharts core has no 3D module, so the file projects the bars (azimuth 45°,
+    elevation 30° as the Notes suggest) and hands every face to stacked area series
+    with a transparent base, which the library draws; the drawing stays on the series
+    route
+  - Faces are shaded by orientation (side faces darkened by 10 % and 20 %), and the
+    back walls carry value gridlines tied to the 0–80 tick labels on the left edge,
+    so heights read against a zero-based axis
+  - Bars are drawn back to front with 62 % footprints, and the data are ordered so
+    the tallest bars stand at the rear; every bar top and its value label stays visible
+    in both themes
+  - Each value label's ink is chosen from the luminance of its bar's fill (dark ink
+    on light tops, light ink on dark tops), so all 20 labels read in both themes
+  - 'The value ramp uses the theme''s t.seqMarks stops, with a color bar titled ''Bar
+    color: revenue'' and a per-bar tooltip in the HTML (product · region · revenue)'
+  weaknesses:
+  - 'Suggestion: the descriptive title prefix ''Revenue by Region'' names only one
+    of the two categorical dimensions; ''Revenue by Product and Region'' would match
+    the chart'
+  - 'Suggestion: the 3D block sits slightly left of center, with about 25 % empty
+    page on its left; moving it a little to the right would balance the space against
+    the color bar'
+  image_description: |-
+    Light render (plot-light.png):
+      Background: warm off-white #FAF8F1, no pure white.
+      Chrome: dark-ink title "Revenue by Region · bar-3d-categorical · javascript · highcharts · anyplot.ai"; inkSoft axis titles "Sales region", "Product category", "Revenue (million USD)"; region labels (Asia Pacific … Latin America) and product labels (Accessories … Smartphones) along the two front base edges; value ticks 0–80 on the left wall edge; subtle grey base-plane grid and back-wall value gridlines. All text readable.
+      Data: 5 × 4 grid of 3D bars at about 45° azimuth and 30° elevation, colored by value with the light seqMarks ramp (brand green #009E73 at low values through teal and blue to deep navy at 68.9); side faces darkened for depth; value labels on every top (dark ink on light green tops, white on dark tops); color bar 0–80 titled "Bar color: revenue" on the right.
+      Legibility verdict: PASS
+
+    Dark render (plot-dark.png):
+      Background: warm near-black #1A1A17.
+      Chrome: light title, light-grey axis titles, category labels and ticks; gridlines are subtle but visible; no dark-on-dark text.
+      Data: same geometry and labels; the continuous ramp switches to its dark stops (olive at low values, then green #009E73, teal, and pale blue at the top), as a continuous ramp should. The color bar matches. Value labels switch ink by fill luminance (dark on most tops, light on the olive 3.2/4.1/6.3 tops) and all are readable.
+      Legibility verdict: PASS
+  criteria_checklist:
+    visual_quality:
+      score: 30
+      max: 30
+      items:
+      - id: VQ-01
+        name: Text Legibility
+        score: 8
+        max: 8
+        passed: true
+        comment: Explicit sizes (title 20px, axis titles 16px, ticks 14px, bar labels
+          13px); all text readable in both themes
+      - id: VQ-02
+        name: No Overlap
+        score: 6
+        max: 6
+        passed: true
+        comment: No text collisions; labels on covered tops would be suppressed, and
+          none is
+      - id: VQ-03
+        name: Element Visibility
+        score: 6
+        max: 6
+        passed: true
+        comment: 20 bars with clear faces and gaps; color bar visible in both themes
+      - id: VQ-04
+        name: Color Accessibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Value is encoded twice, by height and by a single-hue lightness ramp;
+          labels are contrast-checked
+      - id: VQ-05
+        name: Layout & Canvas
+        score: 4
+        max: 4
+        passed: true
+        comment: The 3D block fills the height; no overflow or clipping
+      - id: VQ-06
+        name: Axis Labels & Title
+        score: 2
+        max: 2
+        passed: true
+        comment: Revenue (million USD), Sales region, Product category
+      - id: VQ-07
+        name: Palette Compliance
+        score: 2
+        max: 2
+        passed: true
+        comment: Imprint seqMarks ramp with the theme's stops; correct page backgrounds
+    design_excellence:
+      score: 12
+      max: 20
+      items:
+      - id: DE-01
+        name: Aesthetic Sophistication
+        score: 5
+        max: 8
+        passed: true
+        comment: Orientation-based face shading and contrast-adaptive label ink, beyond
+          the baseline
+      - id: DE-02
+        name: Visual Refinement
+        score: 4
+        max: 6
+        passed: true
+        comment: Back walls with value gridlines, inkSoft wall edges, 62% footprints,
+          labels only on uncovered tops
+      - id: DE-03
+        name: Data Storytelling
+        score: 3
+        max: 6
+        passed: true
+        comment: Ascending data order sends the eye to the Smartphones/Asia Pacific
+          peak at the rear corner and keeps every top visible
+    spec_compliance:
+      score: 15
+      max: 15
+      items:
+      - id: SC-01
+        name: Plot Type
+        score: 5
+        max: 5
+        passed: true
+        comment: 3D categorical bar grid
+      - id: SC-02
+        name: Required Features
+        score: 4
+        max: 4
+        passed: true
+        comment: Spacing, 30°/45° view as constants, base-plane grid, value labels
+          on a 20-bar grid, color bar
+      - id: SC-03
+        name: Data Mapping
+        score: 3
+        max: 3
+        passed: true
+        comment: Heights proportional to value on a 0–80 axis that starts at zero
+      - id: SC-04
+        name: Title & Legend
+        score: 3
+        max: 3
+        passed: true
+        comment: Correct title format with a descriptive prefix; the color bar names
+          the encoding
+    data_quality:
+      score: 15
+      max: 15
+      items:
+      - id: DQ-01
+        name: Feature Coverage
+        score: 6
+        max: 6
+        passed: true
+        comment: Full grid with a wide value range and rear bars partly occluded
+      - id: DQ-02
+        name: Realistic Context
+        score: 5
+        max: 5
+        passed: true
+        comment: Product-category revenue by region, neutral
+      - id: DQ-03
+        name: Appropriate Scale
+        score: 4
+        max: 4
+        passed: true
+        comment: 'Checked: values 3.2–68.9 M USD are plausible, and the 68.9 bar reads
+          just under 70 on the wall ticks; the spec has no check values'
+    code_quality:
+      score: 10
+      max: 10
+      items:
+      - id: CQ-01
+        name: KISS Structure
+        score: 3
+        max: 3
+        passed: true
+        comment: Short top-level helpers (project, spanAt, faceSeries, lineSeries,
+          labelSeries); the bar loop sits at the top level
+      - id: CQ-02
+        name: Reproducibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Hard-coded data
+      - id: CQ-03
+        name: Clean Imports
+        score: 2
+        max: 2
+        passed: true
+        comment: No imports; Highcharts global only
+      - id: CQ-04
+        name: Code Elegance
+        score: 2
+        max: 2
+        passed: true
+        comment: Projection and face math are needed without the 3D module; rampAt
+          is the endorsed helper
+      - id: CQ-05
+        name: Output & API
+        score: 1
+        max: 1
+        passed: true
+        comment: Highcharts.chart('container'), animation off, colorScheme pinned
+    library_mastery:
+      score: 4
+      max: 10
+      items:
+      - id: LM-01
+        name: Idiomatic Usage
+        score: 3
+        max: 5
+        passed: true
+        comment: Library draws via series (stacked area faces); default
+      - id: LM-02
+        name: Distinctive Features
+        score: 1
+        max: 5
+        passed: true
+        comment: Nothing beyond the mandated idioms; the tooltip is standard
+  verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-f0395e86f6
+  rendered_at: '2026-12-21T22:52:01Z'
+impl_tags:
+  dependencies: []
+  techniques:
+  - 3d-projection
+  - colorbar
+  - annotations
+  - hover-tooltips
+  - html-export
+  patterns:
+  - data-generation
+  - iteration-over-groups
+  dataprep: []
+  styling:
+  - publication-ready
+  - gradient-fill
