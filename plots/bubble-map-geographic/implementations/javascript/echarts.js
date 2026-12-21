@@ -189,7 +189,7 @@ chart.setOption({
     trigger: "item",
     formatter: (p) => `${p.data.name}<br/>${p.data.value[2]}M metro population`,
   },
-  grid: { left: 90, top: 150, width: 1300, height: 560 },
+  grid: { left: 90, top: 140, width: 1300, height: 650 },
   xAxis: {
     type: "value",
     name: "Longitude",
