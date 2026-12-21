@@ -1,0 +1,253 @@
+library: plotnine
+language: python
+specification_id: contour-3d
+created: '2026-12-21T23:03:58Z'
+updated: '2026-12-21T23:07:17Z'
+generated_by: claude-opus
+workflow_run: 50920200426
+issue: 3230
+language_version: 3.14.11
+library_version: 0.15.9
+preview_url_light: https://storage.googleapis.com/anyplot-images/plots/contour-3d/python/plotnine/plot-light.png
+preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/contour-3d/python/plotnine/plot-dark.png
+preview_html_light: null
+preview_html_dark: null
+quality_score: 88
+review:
+  strengths:
+  - 'Level curves come from contourpy and are drawn twice with geom_path: thick lines
+    lifted to their true heights and thin repeats on the floor, so the relief and
+    the map read together'
+  - A clear line-weight hierarchy (thick lifted contours, thin floor contours, faint
+    wireframe at alpha 0.13, faint back-wall height gridlines) makes the 3D structure
+    legible without a filled surface
+  - Contour levels and all axis ticks are chosen with mizani's breaks_extended, so
+    contour intervals are round (100 m) and the colorbar breaks align with them
+  - Axis titles are rotated along their projected floor edges and tick labels sit
+    just outside the box edges, giving a real 3D-axes look in a library without 3D
+    support
+  - Imprint sequential ramp with the marks stops of each theme via scale_color_gradientn;
+    all chrome threads PAGE_BG/INK/INK_SOFT tokens and reads cleanly in both themes
+  - Data block is a tidy df with named column constants, and the plot reads only df,
+    so the script adapts to a user's own terrain table
+  weaknesses:
+  - 'Suggestion: draw the lifted level curves in back-to-front order (or break them
+    where nearer relief would hide them) so the low valley rings no longer read as
+    lying on top of the left peak''s higher rings.'
+  - 'Suggestion: a slightly steeper view tilt would separate the bunched upper rings
+    of the left summit a little more.'
+  image_description: |-
+    Light render (plot-light.png):
+      Background: warm off-white #FAF8F1 across the whole canvas; colorbar sits on a slightly lighter elevated panel.
+      Chrome: title "Alpine Terrain Elevation · contour-3d · python · plotnine · anyplot.ai" in dark ink at top; oblique 3D box with dark-grey floor edges and three vertical edges, faint back-wall height gridlines; tick labels 0–8 (Easting), 0–6 (Northing), 1200/1600/2000 (Elevation) in INK_SOFT; axis titles "Easting (km)" and "Northing (km)" angled along their floor edges, "Elevation (m)" vertical. All readable.
+      Data: two peaks and a small valley shown as thick lifted contour rings at their heights over a faint grey wireframe surface, plus thin projected contours on the floor directly below; colors run from #009E73 green (low) through deep blue to dark purple (high); colorbar "Elevation (m)" 800–2000.
+      Legibility verdict: PASS
+
+    Dark render (plot-dark.png):
+      Background: warm near-black #1A1A17; colorbar on a slightly lighter dark panel.
+      Chrome: title, axis titles in light ink, ticks in light grey, box edges light grey, back-wall gridlines subtle; no dark-on-dark text anywhere.
+      Data: same geometry; the continuous ramp uses the dark marks stops (olive #6F7E20 at the low end, #009E73, rising to pale periwinkle #CDD9FF at the summits); wireframe faint light grey; all lines clearly visible.
+      Legibility verdict: PASS
+  criteria_checklist:
+    visual_quality:
+      score: 30
+      max: 30
+      items:
+      - id: VQ-01
+        name: Text Legibility
+        score: 8
+        max: 8
+        passed: true
+        comment: Explicit sizes (title 11, axis titles 10, ticks 8); all text readable
+          in both themes
+      - id: VQ-02
+        name: No Overlap
+        score: 6
+        max: 6
+        passed: true
+        comment: No text collisions; tick labels clear of box edges and contours
+      - id: VQ-03
+        name: Element Visibility
+        score: 6
+        max: 6
+        passed: true
+        comment: Lifted contours thick, floor contours thin, wireframe faint but visible
+          in both themes
+      - id: VQ-04
+        name: Color Accessibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Single-hue-progression ramp, lightness-ordered, CVD-safe
+      - id: VQ-05
+        name: Layout & Canvas
+        score: 4
+        max: 4
+        passed: true
+        comment: Box and colorbar fill the landscape canvas sensibly; nothing cut
+          off
+      - id: VQ-06
+        name: Axis Labels & Title
+        score: 2
+        max: 2
+        passed: true
+        comment: Easting (km), Northing (km), Elevation (m)
+      - id: VQ-07
+        name: Palette Compliance
+        score: 2
+        max: 2
+        passed: true
+        comment: imprint_seq marks stops per theme; correct page backgrounds
+    design_excellence:
+      score: 12
+      max: 20
+      items:
+      - id: DE-01
+        name: Aesthetic Sophistication
+        score: 5
+        max: 8
+        passed: true
+        comment: Line-weight hierarchy (thick lifted vs thin floor vs faint mesh)
+          and edge-aligned rotated axis titles beyond the baseline
+      - id: DE-02
+        name: Visual Refinement
+        score: 4
+        max: 6
+        passed: true
+        comment: Back-wall height gridlines only at z ticks, tick labels offset outside
+          the box edges, title size scaled to its length
+      - id: DE-03
+        name: Data Storytelling
+        score: 3
+        max: 6
+        passed: true
+        comment: Lifted curves are the focal layer, floor contours a quiet reference;
+          two peaks and valley read immediately
+    spec_compliance:
+      score: 15
+      max: 15
+      items:
+      - id: SC-01
+        name: Plot Type
+        score: 5
+        max: 5
+        passed: true
+        comment: 3D contour plot with lifted level curves over a wireframe surface
+      - id: SC-02
+        name: Required Features
+        score: 4
+        max: 4
+        passed: true
+        comment: Sequential colormap, regular 100 m levels, base-plane projection,
+          colorbar; rotation N/A for static library
+      - id: SC-03
+        name: Data Mapping
+        score: 3
+        max: 3
+        passed: true
+        comment: Curves at their level heights; floor contours directly below; round
+          ticks
+      - id: SC-04
+        name: Title & Legend
+        score: 3
+        max: 3
+        passed: true
+        comment: Title format correct with descriptive prefix; colorbar titled Elevation
+          (m)
+    data_quality:
+      score: 15
+      max: 15
+      items:
+      - id: DQ-01
+        name: Feature Coverage
+        score: 6
+        max: 6
+        passed: true
+        comment: Two peaks, a saddle and a depression show tight and loose rings
+      - id: DQ-02
+        name: Realistic Context
+        score: 5
+        max: 5
+        passed: true
+        comment: Alpine terrain elevation, neutral and plausible
+      - id: DQ-03
+        name: Appropriate Scale
+        score: 4
+        max: 4
+        passed: true
+        comment: Elevations ~780–2100 m over an 8 x 6 km area are plausible; no Check
+          values in the spec
+    code_quality:
+      score: 10
+      max: 10
+      items:
+      - id: CQ-01
+        name: KISS Structure
+        score: 3
+        max: 3
+        passed: true
+        comment: Top to bottom; two short helpers (screen, rescale) above first use
+      - id: CQ-02
+        name: Reproducibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Deterministic analytic data
+      - id: CQ-03
+        name: Clean Imports
+        score: 2
+        max: 2
+        passed: true
+        comment: All imports used
+      - id: CQ-04
+        name: Code Elegance
+        score: 2
+        max: 2
+        passed: true
+        comment: contourpy computes the contours; projection is necessary in plotnine
+      - id: CQ-05
+        name: Output & API
+        score: 1
+        max: 1
+        passed: true
+        comment: Saves plot-{THEME}.png
+    library_mastery:
+      score: 6
+      max: 10
+      items:
+      - id: LM-01
+        name: Idiomatic Usage
+        score: 4
+        max: 5
+        passed: true
+        comment: Grammar-of-graphics layering of geom_path/geom_segment/geom_text
+          with aes mappings, scale_color_gradientn with values, guide_colorbar(nbin),
+          coord_fixed
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: mizani breaks_extended for round contour levels and ticks
+  verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-8828887121
+  rendered_at: '2026-12-21T23:04:24Z'
+impl_tags:
+  dependencies:
+  - contourpy
+  - mizani
+  techniques:
+  - 3d-projection
+  - colorbar
+  - wireframe
+  - layer-composition
+  patterns:
+  - data-generation
+  - iteration-over-groups
+  dataprep:
+  - contour-tracing
+  - projection
+  styling:
+  - publication-ready
+  - alpha-blending
