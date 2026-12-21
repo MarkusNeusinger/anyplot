@@ -12,111 +12,104 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/dendrogra
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/dendrogram-radial/python/pygal/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/dendrogram-radial/python/pygal/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/dendrogram-radial/python/pygal/plot-dark.html
-quality_score: 78
+quality_score: 74
 review:
   strengths:
   - Merge radii come straight from the Ward merge distances (1 - d/d_max), so long
-    bare inner branches and junctions crowding toward the rim read as real dissimilarity
+    bare inner branches read as real dissimilarity
   - Leaf angles follow scipy's leaves_list order, giving 24 equally spaced leaves
-    with no crossing branches
-  - Branches inherit their cluster color only below the merge where a cluster is pure,
-    so each taxonomic group reads as a colored sector and cross-group merges stay
-    neutral INK_SOFT
+  - Branches take their cluster color only below a pure merge, so cross-group merges
+    stay neutral INK_SOFT
   - Leaf labels are rotated along their branches and flipped on the left half, so
-    all 24 fan out around the rim without collisions
-  - 'Theme tokens carry through every SVG element: chrome flips cleanly while the
-    Imprint data colors are identical in both renders'
+    all 24 fan out without collisions
+  - Theme tokens carry through every element; the Imprint data colors are identical
+    in both renders
   weaknesses:
-  - 'DQ-01 (both): Canines do not read as one colored sector: Wolf and Dog sit at
+  - 'DQ-01 (both): Canines do not read as one colored sector: Dog and Wolf sit at
     the top next to Lion while Fox and Coyote sit between the raptors, because the
-    invented trait scores (Fox and Coyote with sociality 1, like the raptors) make
-    Ward split the group → trait rows where the four canines share their profile so
-    each group forms one contiguous sector. Likely cause: the traits dict values for
-    Fox, Coyote and Lion.'
+    trait scores (Fox and Coyote with sociality 1, like the raptors) make Ward split
+    the group → trait rows where the four canines share their profile so each group
+    forms one contiguous sector. Likely cause: the traits dict values for Fox, Coyote
+    and Lion.'
   - 'VQ-01 (both): leaf labels and legend entries at 32 px sit below the 44 px pygal
-    tick/legend reference, and the title at 48 px below 66 px; the leaf names are
-    the plot''s main content and read small beside the tree → leaf labels and legend
-    at 44 px (+12 px), title about 60-66 px (+12 to +18 px). Likely cause: font-size="32"
-    on the leaf and legend <text> elements and font-size="48" on the title.'
-  - 'CQ-01 (code): a polar_xy helper function is defined for the polar-to-pixel conversion
-    → compute the coordinates inline (for example with numpy cos/sin on arrays of
-    radii and angles) and keep the script function-free. Likely cause: the def polar_xy
-    block above the drawing loops.'
-  - 'LM-01 (code): the PNG is a hand-written SVG string rasterized with cairosvg,
-    and pygal only renders an HTML scatter of the 24 leaves without any branches,
-    so the HTML does not show the dendrogram → draw the branches as pygal.XY series
-    (each arc sampled as a stroke-only polyline, radial segments as two-point lines)
+    label/legend reference and the title at 48 px below about 60 px; the leaf names
+    are the main content and read small beside the tree → leaf labels and legend at
+    44 px (+12 px), title about 60 px (+12 px). Likely cause: font-size="32" on the
+    leaf and legend <text> elements and font-size="48" on the title.'
+  - 'DQ-02 (code): body size, speed and aquatic affinity are coarse 1-5 scores for
+    every species, which read as abstract → real measurements in their units (body
+    length in cm, top speed in km/h, lifespan in years), standardized before the linkage.
+    Likely cause: the integer lists in the traits dict.'
+  - 'LM-01, LM-02 (code): the file draws the data: the PNG is a hand-written SVG string
+    (paths, lines, circles, text in elems) rasterized with cairosvg, and pygal only
+    renders an HTML scatter of the 24 leaves without any branches → draw the branches
+    as pygal.XY series (each arc sampled as a polyline, radial segments as line points)
     and save the PNG with render_to_png from the same chart that writes the HTML.
-    Likely cause: the raw <path>/<line> elems list and cairosvg.svg2png call.'
+    Likely cause: the elems list and the cairosvg.svg2png call.'
   - 'Suggestion: the optional outer metadata ring the Notes allow could carry the
     taxonomic group outside the leaves.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 across the full 2400x2400 square canvas — correct.
-      Chrome: Title "dendrogram-radial · python · pygal · anyplot.ai" bold in near-black at the top center (~53% of width). Legend top-left: bold "Taxonomic group" header and six entries with colored dots (Marine Mammals, Canines, Felines, Raptors, Amphibians, Fish) in dark ink. All text readable.
-      Data: Radial dendrogram centered with a grey root dot; 24 leaves on a circle at equal angular spacing, each with a colored dot and a radially rotated, group-colored species label (left-half labels flipped to read outward). Branches are arcs plus radial segments, colored by group below pure-cluster merges (Marine Mammals #009E73, Canines #C475FD, Felines #4467A3, Raptors #BD8233, Amphibians #AE3030, Fish #2ABCCD) and dark grey INK_SOFT above cross-group merges. Merge radii vary strongly (long bare inner branches, junctions crowding near the rim). Canines appear in two sectors (Wolf/Dog at top beside Lion, Fox/Coyote among raptors). No overlap, no clipping.
+      Background: Warm off-white #FAF8F1 across the 2400x2400 square canvas.
+      Chrome: Bold sans-serif title 'dendrogram-radial · python · pygal · anyplot.ai' at the top center (~53% of width). Legend top-left with bold 'Taxonomic group' header and six dot entries in dark ink. Leaf labels and legend entries are small (32 px). All text readable.
+      Data: Radial dendrogram with a grey root dot; 24 leaves at equal spacing with colored dots and rotated group-colored labels. Branches are arcs plus radial segments, colored by group below pure merges and grey above cross-group merges. Canines are split: Dog and Wolf sit at the top beside Lion, Fox and Coyote among the raptors at the lower right. No overlap, no clipping.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17 — correct.
-      Chrome: Title and legend text in light #F0EFE8, clearly readable; no dark-on-dark text. Cross-group branches switch to light grey INK_SOFT and stay visible.
-      Data: Group colors for branches, leaf dots and labels are identical to the light render; only the chrome flips. Brand green #009E73 for Marine Mammals reads well; the Felines blue labels are the dimmest but still legible.
+      Background: Warm near-black #1A1A17.
+      Chrome: Title and legend text in light ink, readable; no dark-on-dark text. Cross-group branches light grey.
+      Data: Group colors identical to the light render; only chrome flips.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 28
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 6
         max: 8
+        comment: Readable in both themes, but leaf labels and legend entries at 32
+          px sit below the 44 px reference and the title at 48 px below 60-66 px (defect
+          line)
         passed: true
-        comment: All text readable in both themes and sizes set explicitly, but leaf
-          labels and legend entries sit at 32 px against the 44 px reference and the
-          title at 48 px against 66 px (defect line)
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
+        comment: Rotated labels fan out with no collisions; legend clear of the tree
         passed: true
-        comment: 24 radially rotated labels fan out with no collisions; legend clear
-          of the tree
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
+        comment: 4-5 px branches and 11 px leaf dots visible in both themes
         passed: true
-        comment: 4-5 px branches and 11 px leaf dots clearly visible in both themes;
-          legend dots match the leaf dots
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
+        comment: Imprint colors with labels as a second channel
         passed: true
-        comment: Imprint colors; every cluster also has its own angular sector and
-          labels, so color is never the sole signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
+        comment: Canonical 2400x2400; tree fills the canvas with balanced margins
         passed: true
-        comment: Canonical 2400x2400 square; tree plus labels fills roughly 75% of
-          the canvas with balanced margins
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
+        comment: N/A for axes; legend title 'Taxonomic group' is reader text
         passed: true
-        comment: N/A for axes in a radial layout; legend title 'Taxonomic group' is
-          reader text
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
+        comment: 'First group #009E73, canonical Imprint order, INK_SOFT cross-group
+          branches, correct backgrounds'
         passed: true
-        comment: 'First group #009E73, Imprint positions in canonical order, cross-cluster
-          branches in INK_SOFT, backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
       score: 9
       max: 20
@@ -125,21 +118,20 @@ review:
         name: Aesthetic Sophistication
         score: 4
         max: 8
-        passed: true
         comment: The style-guide baseline, nothing beyond it
+        passed: true
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
+        comment: Leaf labels colored by group and flipped on the left half
         passed: true
-        comment: Leaf labels colored by their group and flipped on the left half so
-          every label reads upright from its leaf outward
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
-        passed: true
         comment: Data displayed, no hierarchy chosen beyond the Notes
+        passed: false
     spec_compliance:
       score: 15
       max: 15
@@ -148,111 +140,111 @@ review:
         name: Plot Type
         score: 5
         max: 5
+        comment: Radial dendrogram with arcs and radial segments
         passed: true
-        comment: 'Radial dendrogram: root at center, leaves on the circumference,
-          arcs plus radial segments'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
+        comment: C1, C2, C4 met; C3's coloring by cluster is in the code (the split
+          sector is a data defect under DQ-01)
         passed: true
-        comment: C1 equal angular spacing in leaves_list order without crossings,
-          C2 radii from Ward merge distance, C3 branches colored by cluster in the
-          plotting code, C4 labels rotated outside their leaves; C5 ring not drawn
-          (optional)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
+        comment: Merge radius = 1 - d/d_max; no displacement
         passed: true
-        comment: Merge radius = 1 - d/d_max, leaves at R; no displacement
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
+        comment: Correct title; legend lists all six groups
         passed: true
-        comment: Title 'dendrogram-radial · python · pygal · anyplot.ai'; legend lists
-          all six groups
     data_quality:
-      score: 14
+      score: 12
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 4
         max: 6
+        comment: The trait data splits Canines into two sectors (defect line)
         passed: true
-        comment: Hierarchy, uneven merge radii and colored branches shown, but the
-          trait data splits Canines into two sectors (defect line)
       - id: DQ-02
         name: Realistic Context
-        score: 5
+        score: 4
         max: 5
+        comment: Real species, but body size, speed and aquatic affinity are coarse
+          1-5 scores that read as abstract (defect line)
         passed: true
-        comment: 24 real species clustered by ecological traits; neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
+        comment: 24 leaves within range; no Check values in the spec
         passed: true
-        comment: 24 leaves within the 20-500 range; 1-5 trait scores, Ward distances;
-          no Check values in the spec
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
+        comment: Top-to-bottom script; polar_xy is a short math helper and costs nothing
         passed: true
-        comment: Data and Plot blocks separated, but a polar_xy helper function is
-          defined (defect line)
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
+        comment: Deterministic data
         passed: true
-        comment: Deterministic data, seed set
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
+        comment: All imports used
         passed: true
-        comment: All imports used; importlib works around the pygal.py name clash
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
+        comment: Linkage and leaf order from scipy
         passed: true
-        comment: Linkage and leaf order from scipy; geometry is plot-specific
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
-        passed: true
         comment: Writes plot-{THEME}.png and plot-{THEME}.html
+        passed: true
     library_mastery:
-      score: 2
+      score: 0
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 1
+        score: 0
         max: 5
+        comment: 'The file draws the data: the PNG is a hand-written SVG rasterized
+          with cairosvg (defect line)'
         passed: false
-        comment: The PNG is a hand-written SVG string rasterized with cairosvg; pygal
-          only draws an HTML scatter of the leaves without branches (defect line)
       - id: LM-02
         name: Distinctive Features
-        score: 1
+        score: 0
         max: 5
+        comment: The file draws the data, so no LM points
         passed: false
-        comment: Nothing beyond what the library prompt mandates
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-7035e69ce9.aqr-b7df133281.sg-90127758e8.lib-9afec7eaef
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-1cb5b1110b
   rendered_at: '2026-11-21T15:32:22Z'
+  last_kept:
+    pr: 22822
+    code: readiness_regression
+    note: '#22822 was kept because the agent chat''s validator refused its source
+      for security:banned-attribute, which it does not refuse the live version for.'
+  drawn_by_file: file
 impl_tags:
   dependencies:
   - scipy
