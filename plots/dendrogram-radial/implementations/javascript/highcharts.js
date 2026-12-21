@@ -1,55 +1,66 @@
 // anyplot.ai
 // dendrogram-radial: Radial Dendrogram
-// Library: highcharts 12.6.0 | JavaScript 22.23.2
-// Quality: 83/100 | Created: 2026-09-05
+// Library: highcharts 13.1.1 | JavaScript 22.24.0
+// Quality: 80/100 | Updated: 2026-12-21
 //# anyplot-orientation: square
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data: bird species with wingspan / beak-length traits, grouped by family ----------
-// [name, wingspanCm, beakLengthMm, familyIndex]
-const SPECIES = [
-  ["Golden Eagle", 204, 48, 0],
-  ["Red-tailed Hawk", 127, 32, 0],
-  ["Peregrine Falcon", 104, 22, 0],
-  ["Barn Owl", 107, 22, 0],
-  ["Osprey", 168, 40, 0],
-  ["Kestrel", 71, 14, 0],
-  ["Mallard Duck", 89, 55, 1],
-  ["Canada Goose", 155, 50, 1],
-  ["Trumpeter Swan", 200, 70, 1],
-  ["Wood Duck", 74, 33, 1],
-  ["Northern Pintail", 88, 45, 1],
-  ["Green-winged Teal", 61, 28, 1],
-  ["House Sparrow", 24, 11, 2],
-  ["American Robin", 36, 17, 2],
-  ["Blue Jay", 41, 20, 2],
-  ["Northern Cardinal", 31, 14, 2],
-  ["Black-capped Chickadee", 19, 8, 2],
-  ["American Goldfinch", 22, 9, 2],
-  ["Spotted Sandpiper", 37, 22, 3],
-  ["Semipalmated Plover", 43, 13, 3],
-  ["American Avocet", 71, 40, 3],
-  ["Marbled Godwit", 76, 80, 3],
-  ["Long-billed Curlew", 91, 130, 3],
-  ["Dunlin", 38, 32, 3],
-];
-const FAMILY_NAMES = ["Raptors", "Waterfowl", "Songbirds", "Shorebirds"];
-const FAMILY_COLORS = [t.palette[0], t.palette[1], t.palette[2], t.palette[3]];
-const n = SPECIES.length;
+// Columns: set these to your data's column names
+const LABEL = "species";  // role: labels
+const WINGSPAN = "wingspan_cm";  // role: feature_
+const BEAK = "beak_length_mm";  // role: feature_
+const CLUSTER = "family";  // role: clusters
+const FEATURES = [WINGSPAN, BEAK];
 
+// Data: one row per leaf (bird species), measurements plus a cluster assignment
+const data = [
+  { [LABEL]: "Golden Eagle", [WINGSPAN]: 204, [BEAK]: 48, [CLUSTER]: "Raptors" },
+  { [LABEL]: "Red-tailed Hawk", [WINGSPAN]: 127, [BEAK]: 32, [CLUSTER]: "Raptors" },
+  { [LABEL]: "Peregrine Falcon", [WINGSPAN]: 104, [BEAK]: 22, [CLUSTER]: "Raptors" },
+  { [LABEL]: "Barn Owl", [WINGSPAN]: 107, [BEAK]: 22, [CLUSTER]: "Raptors" },
+  { [LABEL]: "Osprey", [WINGSPAN]: 168, [BEAK]: 40, [CLUSTER]: "Raptors" },
+  { [LABEL]: "Kestrel", [WINGSPAN]: 71, [BEAK]: 14, [CLUSTER]: "Raptors" },
+  { [LABEL]: "Mallard Duck", [WINGSPAN]: 89, [BEAK]: 55, [CLUSTER]: "Waterfowl" },
+  { [LABEL]: "Canada Goose", [WINGSPAN]: 155, [BEAK]: 50, [CLUSTER]: "Waterfowl" },
+  { [LABEL]: "Trumpeter Swan", [WINGSPAN]: 200, [BEAK]: 70, [CLUSTER]: "Waterfowl" },
+  { [LABEL]: "Wood Duck", [WINGSPAN]: 74, [BEAK]: 33, [CLUSTER]: "Waterfowl" },
+  { [LABEL]: "Northern Pintail", [WINGSPAN]: 88, [BEAK]: 45, [CLUSTER]: "Waterfowl" },
+  { [LABEL]: "Green-winged Teal", [WINGSPAN]: 61, [BEAK]: 28, [CLUSTER]: "Waterfowl" },
+  { [LABEL]: "House Sparrow", [WINGSPAN]: 24, [BEAK]: 11, [CLUSTER]: "Songbirds" },
+  { [LABEL]: "American Robin", [WINGSPAN]: 36, [BEAK]: 17, [CLUSTER]: "Songbirds" },
+  { [LABEL]: "Blue Jay", [WINGSPAN]: 41, [BEAK]: 20, [CLUSTER]: "Songbirds" },
+  { [LABEL]: "Northern Cardinal", [WINGSPAN]: 31, [BEAK]: 14, [CLUSTER]: "Songbirds" },
+  { [LABEL]: "Black-capped Chickadee", [WINGSPAN]: 19, [BEAK]: 8, [CLUSTER]: "Songbirds" },
+  { [LABEL]: "American Goldfinch", [WINGSPAN]: 22, [BEAK]: 9, [CLUSTER]: "Songbirds" },
+  { [LABEL]: "Spotted Sandpiper", [WINGSPAN]: 37, [BEAK]: 22, [CLUSTER]: "Shorebirds" },
+  { [LABEL]: "Semipalmated Plover", [WINGSPAN]: 43, [BEAK]: 13, [CLUSTER]: "Shorebirds" },
+  { [LABEL]: "American Avocet", [WINGSPAN]: 71, [BEAK]: 40, [CLUSTER]: "Shorebirds" },
+  { [LABEL]: "Marbled Godwit", [WINGSPAN]: 76, [BEAK]: 80, [CLUSTER]: "Shorebirds" },
+  { [LABEL]: "Long-billed Curlew", [WINGSPAN]: 91, [BEAK]: 130, [CLUSTER]: "Shorebirds" },
+  { [LABEL]: "Dunlin", [WINGSPAN]: 38, [BEAK]: 32, [CLUSTER]: "Shorebirds" },
+];
+
+// Plot: the linkage is computed from the feature columns, then drawn radially
 // --- Standardize traits, then average-linkage (UPGMA) agglomerative clustering --------
 const mean = (arr) => arr.reduce((sum, v) => sum + v, 0) / arr.length;
 const std = (arr) => {
   const m = mean(arr);
   return Math.sqrt(mean(arr.map((v) => (v - m) ** 2)));
 };
-const wingMean = mean(SPECIES.map((s) => s[1]));
-const wingStd = std(SPECIES.map((s) => s[1]));
-const beakMean = mean(SPECIES.map((s) => s[2]));
-const beakStd = std(SPECIES.map((s) => s[2]));
-const points = SPECIES.map((s) => [(s[1] - wingMean) / wingStd, (s[2] - beakMean) / beakStd]);
-const euclidean = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+// Clusters in order of appearance; the palette goes to them in Imprint order
+const FAMILY_NAMES = [...new Set(data.map((d) => d[CLUSTER]))];
+const FAMILY_COLORS = FAMILY_NAMES.map((_, i) => t.palette[i % t.palette.length]);
+const n = data.length;
+// Features in different units are standardized (z-scores) before the linkage
+const columns = FEATURES.map((f) => {
+  const values = data.map((d) => d[f]);
+  const m = mean(values);
+  const sd = std(values);
+  return values.map((v) => (v - m) / sd);
+});
+const points = data.map((_, i) => columns.map((col) => col[i]));
+const euclidean = (a, b) => Math.hypot(...a.map((v, k) => v - b[k]));
 
 // linkage rows in scipy format: [idA, idB, distance, mergedSize]
 const linkage = [];
@@ -84,7 +95,7 @@ const parent = new Map();
 const mergeDistance = new Map();
 const children = new Map();
 const family = new Map();
-SPECIES.forEach((s, leafId) => family.set(leafId, s[3]));
+data.forEach((d, leafId) => family.set(leafId, FAMILY_NAMES.indexOf(d[CLUSTER])));
 linkage.forEach((row, i) => {
   const nodeId = n + i;
   const [a, b, d] = row;
@@ -180,8 +191,9 @@ const leafSeriesByFamily = FAMILY_NAMES.map((fname, fi) => ({
   tooltip: { pointFormat: "<b>{point.name}</b>" },
   data: [],
 }));
-SPECIES.forEach((s, leafId) => {
-  const [name, , , fi] = s;
+data.forEach((d, leafId) => {
+  const name = d[LABEL];
+  const fi = FAMILY_NAMES.indexOf(d[CLUSTER]);
   const { x, y } = toXY(leafId);
   const a = nodeAngleRad(leafId);
   const leftHalf = Math.cos(a) < 0;
@@ -216,6 +228,7 @@ const rootSeries = {
 
 // --- Chart ----------------------------------------------------------------------------
 Highcharts.chart("container", {
+  palette: { colorScheme: t.theme },
   chart: {
     type: "scatter",
     backgroundColor: "transparent",

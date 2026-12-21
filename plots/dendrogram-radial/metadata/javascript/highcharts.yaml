@@ -2,114 +2,116 @@ library: highcharts
 language: javascript
 specification_id: dendrogram-radial
 created: '2026-09-05T00:09:51Z'
-updated: '2026-09-05T00:21:13Z'
+updated: '2026-12-21T21:49:39Z'
 generated_by: claude-sonnet
-workflow_run: 33931214999
+workflow_run: 50905838416
 issue: 5245
-language_version: 22.23.2
-library_version: 12.6.0
+language_version: 22.24.0
+library_version: 13.1.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/dendrogram-radial/javascript/highcharts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/dendrogram-radial/javascript/highcharts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/dendrogram-radial/javascript/highcharts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/dendrogram-radial/javascript/highcharts/plot-dark.html
-quality_score: 83
+quality_score: 80
 review:
   strengths:
-  - 'Radial dendrogram built faithfully from scratch: root at the center, leaves at
-    equal angular spacing, radial distance proportional to merge distance'
-  - Arc + radial 'elbow' branch geometry avoids the visual crossing that straight
-    point-to-point connectors would cause on wide subtrees, documented inline
-  - Branch color encodes cluster purity (colored while a subtree stays within one
-    family, gray once families merge) — a genuine analytical signal, not just decoration
-  - Correct Imprint canonical palette order (green/lavender/blue/ochre for Raptors/Waterfowl/Songbirds/Shorebirds),
-    identical data colors across light and dark, chrome correctly flips per theme
-  - 24 rotated leaf labels flip alignment/rotation on the left half of the circle
-    so text never reads upside-down, with allowOverlap justified in a comment
-  - Root and leaf markers use theme-aware outline colors matching the page background,
-    creating a subtle cutout ring where branches cross
+  - The UPGMA linkage is computed in the plot from z-scored feature columns of a flat
+    one-row-per-leaf table, as the Notes ask
+  - Arc-plus-radial elbow branches at radii proportional to merge distance, with leaves
+    at equal angular spacing in tree order
+  - Branches keep their family color while a subtree stays single-family and turn
+    gray and thinner where families merge
+  - Imprint palette in canonical order, identical in both themes, with chrome threaded
+    from the theme tokens and colorScheme pinned
+  - Leaf tooltips in the HTML output and one scatter series per family, so the native
+    legend reads as the cluster key
   weaknesses:
-  - 'The file header is duplicated: lines 1-5 are one header block (short form, missing
-    the required License line) immediately followed by lines 6-10, a second full header
-    block (with the License line and ''Quality: pending'') — a leftover artifact from
-    the header-rewrite step that was never cleaned up. Only one canonical header should
-    remain, in the format from prompts/library/highcharts.md, with the ''//# anyplot-orientation:
-    square'' directive on its own line right after it.'
-  - Library Mastery remains capped because the radial layout is a scatter/line workaround
-    rather than a native Highcharts graph module — expected, since add-on modules
-    (networkgraph, sunburst) are forbidden for this catalog entry
-  - Eight custom helper functions implement UPGMA clustering and polar geometry from
-    scratch — necessary given no math/clustering library is available in the browser
-    sandbox, but keeps KISS structure below a flat script
-  - Subtitle and gray inter-family branch lines in the dark render still use the comparatively
-    soft inkSoft tone flagged in the previous review — legible but could be marginally
-    brighter for small-thumbnail accessibility
+  - 'VQ-02 (both): the rotated ''American Avocet'' label runs across a gray and a
+    brown branch near the bottom-left rim, and ''Dunlin'' and ''Green-winged Teal''
+    touch end to start → every label clear of branches and of its neighbors by at
+    least 4 px. Likely cause: the dataLabels rotation uses the data-space angle `deg`
+    (y up) while Highcharts rotates clockwise on screen (y down), so lower-half labels
+    are mirrored and point inward.'
+  - 'SC-02 (both): C4 is partly missed: the labels of Marbled Godwit, Long-billed
+    Curlew, Osprey, Wood Duck and American Avocet sit inside the leaf circle beside
+    their own branches instead of outside their leaves → every label starts outside
+    its leaf and points away from the center. Likely cause: `rotation: leftHalf ?
+    deg + 180 : deg` with `x: ±10` — the rotation sign must be flipped (`-deg`) to
+    match the screen y axis.'
+  - 'SC-02 (both): C3 is partly missed: Raptors, Waterfowl and Shorebirds each appear
+    in two or three separate sectors (e.g. Golden Eagle and Osprey sit among Waterfowl
+    on the right), so no family reads as one colored sector → trait values that separate
+    the families in wingspan and beak length, or clusters cut from the tree. Likely
+    cause: the example measurements, where large raptors and waterfowl overlap.'
+  - 'Suggestion: a slightly darker ink for the mixed-family gray branches would lift
+    them in the dark render.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 — not pure white.
-      Chrome: Title "dendrogram-radial · javascript · highcharts · anyplot.ai" in bold dark text, clearly readable. Subtitle "Bird species clustered by wingspan and beak length (UPGMA linkage)" in soft gray, readable. 24 rotated leaf labels in dark text radiate around the circumference, each flipped/aligned so none read upside-down; none overlap each other or the branch lines. Legend at the bottom with 4 family swatches (Raptors, Waterfowl, Songbirds, Shorebirds) in dark text, readable.
-      Data: Root marker in dark ink at the center; branches drawn as arc+radial "elbow" connectors colored by family (green/purple/blue/ochre) while a subtree stays within one family, turning gray at merges spanning multiple families (e.g. the deep Marbled Godwit / Long-billed Curlew split near the root). First categorical color is #009E73 (Raptors), matching the Imprint brand-green-first rule.
+      Background: Warm off-white #FAF8F1, not pure white.
+      Chrome: Bold dark title "dendrogram-radial · javascript · highcharts · anyplot.ai" at top, gray subtitle "Bird species clustered by wingspan and beak length (UPGMA linkage)", legend at the bottom (Raptors, Waterfowl, Songbirds, Shorebirds) in dark gray. 24 rotated leaf labels in dark ink; all readable. The 'American Avocet' label crosses two branches, 'Dunlin' and 'Green-winged Teal' touch, and the bottom labels (Marbled Godwit, Long-billed Curlew, Osprey) sit inside the leaf circle beside their branches.
+      Data: Dark root dot at center; elbow branches (arc at parent radius + radial segment) colored by family where single-family (green #009E73 first, lavender, blue, ochre) and dark gray where families mix. Leaf dots on the outer circle at equal spacing. Families split into several sectors.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 — not pure black.
-      Chrome: Title and leaf labels render in light text, clearly readable against the dark background. Subtitle and gray impure-merge branch lines are dimmer (inkSoft) but still visible — no dark-on-dark failures. Legend text is light and readable.
-      Data: Family branch colors (green, purple, blue, ochre) and leaf marker colors are pixel-identical to the light render — only chrome (background, ink, gray branches) flipped, confirming theme-adaptive tokens were threaded through correctly. Root marker flips to a light dot, still a clear focal point at the center.
+      Background: Warm near-black #1A1A17, not pure black.
+      Chrome: Title, labels and legend in light ink, subtitle in soft gray; no dark-on-dark text. Same label collisions as in the light render.
+      Data: Family colors identical to the light render; mixed-family branches and the root dot flip to light gray/off-white. Brand green clearly visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 28
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: Title, subtitle, 24 leaf labels, and legend readable in both themes;
-          dark-theme subtitle/gray branches are comparatively soft but not a failure
+        comment: Title 22px, subtitle 14px, leaf labels 13px and legend 14px all set
+          explicitly and readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 6
+        score: 4
         max: 6
-        passed: true
-        comment: 24 rotated leaf labels correctly avoid overlapping each other, branches,
-          and the legend
+        passed: false
+        comment: The 'American Avocet' label runs across a gray and a brown branch;
+          'Dunlin' and 'Green-winged Teal' touch end to start (defect line)
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Markers appropriately sized for 24 sparse leaves; cutout-ring outline
-          keeps markers visible where branches cross
+        comment: 24 sparse leaves at radius 5 with page-colored outlines; branch widths
+          2.5/1.5 px clearly visible
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Four distinct hues (green/purple/blue/ochre), no red-green-only encoding
+        comment: Green, lavender, blue and ochre are distinct; no red-green sole signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed; title, subtitle, and legend fit comfortably with
-          no clipping or overflow
+        comment: Square canvas, circle centered with labels and legend inside; nothing
+          cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: No cartesian axes needed for a radial dendrogram; title and subtitle
-          are descriptive
+        comment: N/A for axes (hidden on a radial layout); subtitle names the features
+          and the linkage
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Canonical Imprint order (green/lavender/blue/ochre), correct #FAF8F1/#1A1A17
-          backgrounds, identical data colors across themes'
+        comment: 'Imprint in canonical order with #009E73 first; #FAF8F1 / #1A1A17
+          backgrounds; categorical colors identical across themes'
     design_excellence:
-      score: 12
+      score: 10
       max: 20
       items:
       - id: DE-01
@@ -117,24 +119,24 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Custom elbow-arc branch geometry and cluster-purity coloring beyond
-          generic defaults
+        comment: Line-weight hierarchy (2.5 px single-family branches vs 1.5 px mixed-family
+          ones) and page-colored cut-out rings on markers, beyond the baseline
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Axes hidden, generous whitespace, subtle background-matched marker
-          outlines; no distracting grid
+        passed: false
+        comment: Axes hidden and whitespace generous (baseline); label placement is
+          uneven around the circle
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: Gray-out-at-impure-merge is a real signal but subtle; root marker
-          gives a modest focal point
+        comment: Branches turn gray where families merge, showing where trait clusters
+          and families part ways
     spec_compliance:
-      score: 15
+      score: 13
       max: 15
       items:
       - id: SC-01
@@ -142,28 +144,27 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct radial dendrogram layout
+        comment: Radial dendrogram with root at center and elbow (arc + radial) branches
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 2
         max: 4
-        passed: true
-        comment: Root at center, equal angular leaf spacing, distance-proportional
-          radius, cluster-colored branches all present
+        passed: false
+        comment: 'C4 partly missed: bottom-half labels sit inside the leaf circle;
+          C3 partly missed: each family splits into two or three sectors (defect lines)'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Polar-to-cartesian mapping correct for all 24 leaves and 23 internal
-          nodes
+        comment: Merge radius = (max - d)/max from the UPGMA distance; leaves at equal
+          15 degree spacing in tree order
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches mandated format exactly; legend labels match family
-          names
+        comment: Title in mandated format; legend names the four families
     data_quality:
       score: 15
       max: 15
@@ -173,60 +174,58 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows full hierarchy, cluster colors, labels, and root — all core
-          radial-dendrogram aspects
+        comment: Full hierarchy, uneven merge radii, cluster colors, leaf labels,
+          root
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Real bird species with plausible wingspan/beak-length traits, neutral
-          subject
+        comment: 24 real bird species with wingspan and beak length, neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Wingspan 19-204cm and beak length 8-130mm are biologically sensible
+        comment: Wingspan 19-204 cm and beak 8-130 mm plausible; no Check values in
+          the Notes; z-score standardization in lines 57-62 checked
     code_quality:
-      score: 7
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 1
+        score: 3
         max: 3
-        passed: false
-        comment: Eight helper functions implement clustering/geometry from scratch
-          — necessary given no math library, but not a flat script
+        passed: true
+        comment: Top to bottom; only short helpers (mean, std, euclidean, toXY, arcPoints,
+          edgeColor) above their use
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic hardcoded data, no RNG
+        comment: Hard-coded deterministic data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports at all; only window globals
+        comment: No imports; only harness globals
       - id: CQ-04
         name: Code Elegance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Duplicated leading header comment block (two overlapping header sections,
-          one missing the License line) is a sloppy leftover that needs cleanup
+        passed: true
+        comment: 'Written-out UPGMA is fine: no linkage call is available in the browser'
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Highcharts.chart("container", …) with no explicit width/height; animation
-          disabled on chart and series
+        comment: Highcharts.chart('container'), animation off, colorScheme pinned
     library_mastery:
-      score: 5
+      score: 4
       max: 10
       items:
       - id: LM-01
@@ -234,25 +233,31 @@ review:
         score: 3
         max: 5
         passed: true
-        comment: Correct workaround using only core scatter/line series since add-on
-          graph modules are forbidden
+        comment: Core line and scatter series carry the branches and leaves; per-point
+          dataLabels with rotation
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 1
         max: 5
         passed: false
-        comment: Relies on generic scatter/line series rather than a distinctive native
-          Highcharts feature
+        comment: Nothing beyond what the library prompt mandates; tooltips are what
+          the Notes ask for
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-61624e3655
+  rendered_at: '2026-12-21T21:44:51Z'
 impl_tags:
   dependencies: []
   techniques:
+  - custom-layout
   - polar-projection
+  - annotations
+  - hover-tooltips
   patterns:
-  - data-generation
   - iteration-over-groups
+  - explicit-figure
   dataprep:
   - hierarchical-clustering
   - normalization
   styling:
-  - publication-ready
+  - minimal-chrome
