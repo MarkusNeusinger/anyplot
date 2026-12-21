@@ -9,8 +9,6 @@ library(tidyr)
 library(tibble)
 library(ragg)
 
-set.seed(42)
-
 # --- Theme tokens ------------------------------------------------------------
 THEME     <- Sys.getenv("ANYPLOT_THEME", "light")
 PAGE_BG   <- if (THEME == "light") "#FAF8F1" else "#1A1A17"
@@ -24,19 +22,32 @@ IMPRINT_PALETTE <- c(
   "#AE3030", "#2ABCCD", "#954477", "#99B314"
 )
 
-# --- Data: synthetic gene expression profiles across 4 latent groups --------
-n_genes   <- 32
-n_samples <- 8
-n_groups  <- 4
+# Columns: set these to your table's column names
+GENE     <- "Gene"       # role: labels
+FEATURES <- c("Sample 1", "Sample 2", "Sample 3", "Sample 4", "Sample 5", "Sample 6", "Sample 7", "Sample 8")  # role: feature_
 
-group_id     <- rep(1:n_groups, length.out = n_genes)
-group_means  <- matrix(rnorm(n_groups * n_samples, mean = 0, sd = 4), nrow = n_groups)
-expr <- group_means[group_id, ] + matrix(rnorm(n_genes * n_samples, mean = 0, sd = 1.3), nrow = n_genes)
-rownames(expr) <- sprintf("Gene_%02d", seq_len(n_genes))
+# Constants
+N_CLUSTERS <- 4  # the tree is cut into this many colored clusters (capped by the palette)
 
-hc           <- hclust(dist(expr), method = "average")
-leaf_cluster <- cutree(hc, k = n_groups)
-n            <- n_genes
+# Data: replace this block with your own table, for example df <- read.csv("genes.csv", check.names = FALSE)
+set.seed(42)
+n_genes     <- 32
+group_id    <- rep(1:4, length.out = n_genes)
+group_means <- matrix(rnorm(4 * length(FEATURES), mean = 0, sd = 4), nrow = 4)
+expr <- group_means[group_id, ] + matrix(rnorm(n_genes * length(FEATURES), mean = 0, sd = 1.3), nrow = n_genes)
+colnames(expr) <- FEATURES
+df <- tibble::tibble(!!GENE := sprintf("Gene_%02d", seq_len(n_genes)), as_tibble(expr))
+
+# Plot: reads only df and the constants above
+# --- Linkage: leaves with a missing measurement are dropped, features standardized
+df           <- df[stats::complete.cases(df[, FEATURES]), ]
+leaf_names   <- as.character(df[[GENE]])
+feature_mat  <- scale(as.matrix(df[, FEATURES]))
+feature_mat[is.na(feature_mat)] <- 0  # a constant feature has no spread: it adds no distance
+hc           <- hclust(dist(feature_mat), method = "average")
+n            <- length(leaf_names)
+k_clusters   <- min(N_CLUSTERS, length(IMPRINT_PALETTE), n - 1)
+leaf_cluster <- cutree(hc, k = k_clusters)
 max_height   <- max(hc$height)
 
 # --- Walk the merge tree: assign circumferential position + branch purity ---
@@ -88,7 +99,7 @@ radial_df <- label_with_cluster(bind_rows(radial_rows))
 arc_df    <- label_with_cluster(bind_rows(arc_rows))
 
 # --- Leaf labels, rotated tangentially around the circumference -------------
-leaf_labels <- tibble(x = leaf_pos, label = rownames(expr)) %>%
+leaf_labels <- tibble(x = leaf_pos, label = leaf_names) %>%
   mutate(
     r     = max_height * 1.06,
     angle = 90 - 360 * (x - 0.5) / n,
@@ -107,9 +118,9 @@ ring_labels <- tibble(h = ring_heights) %>%
   mutate(x = 0.85, r = max_height - h, label = sprintf("%.0f", h))
 
 # --- Colors -------------------------------------------------------------------
-cluster_levels <- c(as.character(seq_len(n_groups)), "mixed")
-CLUSTER_COLORS <- setNames(c(IMPRINT_PALETTE[seq_len(n_groups)], INK_MUTED), cluster_levels)
-CLUSTER_LABELS <- setNames(c(sprintf("Cluster %d", seq_len(n_groups)), "Mixed branch"), cluster_levels)
+cluster_levels <- c(as.character(seq_len(k_clusters)), "mixed")
+CLUSTER_COLORS <- setNames(c(IMPRINT_PALETTE[seq_len(k_clusters)], INK_MUTED), cluster_levels)
+CLUSTER_LABELS <- setNames(c(sprintf("Cluster %d", seq_len(k_clusters)), "Mixed branch"), cluster_levels)
 
 # --- Plot ---------------------------------------------------------------------
 p <- ggplot() +
