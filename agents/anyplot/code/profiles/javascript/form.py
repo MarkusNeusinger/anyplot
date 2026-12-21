@@ -481,8 +481,9 @@ JS_TARGETS: dict[str, str] = {
         "or theme token inside and no plotting call above it"
     ),
     "columns": (
-        "one string constant per required column role above the Data block, each with a trailing "
-        "// role: <role> comment naming a spec role"
+        "one constant per required column role above the Data block, each with a trailing // role: <role> comment "
+        "naming a spec role: the column's name, or the array of all its columns' names for a role that stands for "
+        "several columns (feature_1, feature_2, ...)"
     ),
     "interface": "read only data below the Data block and derive everything else from it",
     "column-literal": "use the column constant instead of the column name",

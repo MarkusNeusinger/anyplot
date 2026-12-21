@@ -199,6 +199,8 @@ If LIBRARY is **matplotlib**, **seaborn**, **plotnine**, **ggplot2**, or **makie
 2. If YES → Do NOT generate. Report: `NOT_FEASIBLE: {LIBRARY} cannot provide {required_feature} as static PNG.`
 3. If NO (static chart is still valuable) → Generate only the static-achievable features. Do NOT simulate interactive features.
 
+Interaction is the only reason to report `NOT_FEASIBLE`, for every library. A chart type or a dimension the library lacks is none: compute the shapes and draw them (`prompts/plot-generator.md` → "A missing chart type is no reason to stop").
+
 ## Step 2: CREATE THE FILE (MANDATORY)
 
 **You MUST use the Write tool to create:**

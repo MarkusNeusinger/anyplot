@@ -314,7 +314,11 @@ class TestColumns:
         block = '\n# Data\ndf = pd.DataFrame({TIME: [1, 2], "North": [3, 4], "South": [5, 6]})\n\n# Plot\n'
         assert found(check(source(head=head, block=block, plot=""), roles=roles), "columns") == []
         single = head.replace('["North", "South"]', '"North"')
-        assert found(check(source(head=single, block=block, plot=""), roles=roles), "columns")
+        record = check(source(head=single, block=block, plot=""), roles=roles)
+        assert found(record, "columns")
+        # The repair line asks for the list: "one string constant" sent the generator back to a string.
+        line = next(line for line in record.defect_lines() if "not a list of column-name strings" in line)
+        assert "the list of all its columns' names" in line and "one string constant" not in line
 
     def test_annotated_constants_and_palette(self) -> None:
         """`QUARTER: str = "Quarter"  # role: category` is a constant like the plain form (Gemini review)."""

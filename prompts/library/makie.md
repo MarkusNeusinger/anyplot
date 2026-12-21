@@ -16,18 +16,19 @@ PNG/SVG/PDF out of the box, no GPU or display server required. `GLMakie` and
 **If Makie cannot implement a plot type natively, DO NOT shell out to
 matplotlib, Python, R, or another backend.**
 
-Makie is a complete visualization grammar. If a spec genuinely cannot be
-expressed with Makie + the recipe ecosystem, the implementation should FAIL
-rather than fall back to another library.
+Makie is a complete visualization grammar. Where it has no recipe for a plot,
+compute the shapes in the script and draw them with `poly!`, `lines!`,
+`linesegments!`, `scatter!` or `mesh!` (`plot-generator.md` → "A missing chart
+type is no reason to stop"), never with another library.
 
 Out of native CairoMakie scope:
 - True interactivity (hover, zoom, brush, animation) — needs `GLMakie` /
   `WGLMakie`
 - WebGL-only effects
-- Embedded D3-style network layouts — `NetworkLayout.jl` is **not**
-  installed in the CI runtime, so do not `using NetworkLayout`. Network /
-  graph specs whose primary value is the layout itself should return
-  `NOT_FEASIBLE` rather than improvise.
+- Ready-made network layouts — `NetworkLayout.jl` is **not** installed in the
+  CI runtime, so do not `using NetworkLayout`. Compute the node positions in
+  the script (a short force simulation, a circle, layers) and draw the graph
+  with `linesegments!` and `scatter!`.
 
 ## Interactive Spec Handling
 

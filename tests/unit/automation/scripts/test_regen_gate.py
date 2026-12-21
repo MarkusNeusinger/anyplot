@@ -190,6 +190,81 @@ class TestScoreRule:
         assert decide(_inp(score=None)).verdict == KEEP
 
 
+class TestScoreFloor:
+    """A live file re-scored below 50 loses to every new version from 50 up."""
+
+    LOST = [{"what": "Two labels sit on the densest peaks", "where_visible": "map, both renders"}]
+
+    def test_a_listed_regression_does_not_keep_a_live_file_at_zero(self):
+        """heatmap-geographic/ggplot2 (#19539): the live title was clipped, and 87 lost to two label positions."""
+        result = decide(_inp(score=87, regen=_regen(prev_rescored=0, regressions=self.LOST)))
+        assert (result.verdict, result.code) == (MERGE, "score_floor")
+        assert result.reason == (
+            "score floor: the live version is re-scored 0, below 50, and the new score 87 is not; "
+            "1 listed regression(s) do not hold it"
+        )
+        assert [r["what"] for r in result.regressions] == ["Two labels sit on the densest peaks"]
+        assert "Two labels sit on the densest peaks" in render_summary(result, "87", 87)
+
+    @pytest.mark.parametrize(
+        ("prev", "new", "verdict"), [(49, 50, MERGE), (0, 50, MERGE), (50, 60, KEEP), (49, 49, KEEP), (0, 49, KEEP)]
+    )
+    def test_the_floor_is_fifty_on_both_sides(self, prev, new, verdict):
+        result = decide(_inp(score=new, regen=_regen(prev_rescored=prev, regressions=self.LOST)))
+        assert result.verdict == verdict
+        assert result.code == ("score_floor" if verdict == MERGE else "regression")
+
+    def test_it_needs_no_improvement_and_no_complete_checklist(self):
+        regen = _regen(prev_rescored=30, improvements=[], prev_checklist={})
+        assert decide(_inp(score=55, regen=regen, new_checklist={})).code == "score_floor"
+
+    def test_a_changed_scenario_on_a_basic_spec_does_not_hold_it(self):
+        regen = _regen(prev_rescored=30, scenario_changed=True, encodings_added=["size"])
+        assert decide(_inp(spec_id="scatter-basic", score=55, regen=regen)).code == "score_floor"
+
+    def test_the_three_regressions_of_the_new_file_do_not_hold_it(self):
+        painted = DrawRoute("read", "", "", 9, 0, "file", "library")
+        assert painted.regression
+        refused = gate_module.Readiness(status="regression", new="blocked", prev="coupled", added=("shape:network",))
+        assert refused.regression
+        regen = _regen(prev_rescored=30)
+        assert decide(_inp(score=55, regen=regen, draw_route=painted)).code == "score_floor"
+        assert decide(_inp(score=55, regen=regen, readiness=refused)).code == "score_floor"
+        lost_form = _adapt(prev="pass", new="fail")
+        assert decide(_adapt_inp(score=55, regen=regen, adapt=lost_form)).code == "score_floor"
+
+    def test_the_drawing_routes_points_come_off_before_the_floor(self):
+        """A live file that draws its data itself: 50 with 10 library-mastery points is 40 without them."""
+        items = {cid: 0 if cid[:2] in ("VQ", "DE") else top for cid, top in CRITERIA.items()}
+        assert sum(items.values()) == 50
+        regen = _regen(prev_rescored=50, prev_checklist=items, regressions=self.LOST)
+        assert decide(_inp(score=50, regen=regen)).code == "regression"
+        painted = DrawRoute("read", "no_data", "no_data", 9, 9, "file", "file")
+        result = decide(_inp(score=50, regen=regen, draw_route=painted))
+        assert (result.code, result.prev_rescored) == ("score_floor", 40)
+
+    @pytest.mark.parametrize(
+        ("overrides", "code"),
+        [
+            ({"canvas_failed": True}, "canvas_failed"),
+            ({"prev_renders": False}, "prev_renders_missing"),
+            ({"score": 0}, "score_zero"),
+            ({"score": None}, "no_score"),
+            ({"render_mismatch": True}, "render_mismatch"),
+        ],
+    )
+    def test_the_preconditions_still_hold(self, overrides, code):
+        result = decide(_inp(**{"score": 87, "regen": _regen(prev_rescored=0), **overrides}))
+        assert (result.verdict, result.code) == (KEEP, code)
+
+    def test_an_invalid_judgement_never_reaches_the_floor(self):
+        assert decide(_inp(score=87, regen=_regen(prev_rescored=-1))).code == "regen_json_invalid"
+
+    def test_a_repair_round_may_follow(self):
+        assert "score_floor" in REASON_CODES and "score_floor" in gate_module.REPAIR_CODES
+        assert gate_module.follow_up_trigger(MERGE, "score_floor", 1, None) == "repair"
+
+
 class TestImprovements:
     def test_no_improvements_keeps(self):
         result = decide(_inp(regen=_regen(improvements=[])))

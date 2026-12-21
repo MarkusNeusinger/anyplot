@@ -383,7 +383,7 @@ Must pass all code quality criteria (CQ-01 through CQ-05) from `prompts/quality-
 - Wrapping the plot creation in a custom function — keep it top-level top-down; a short helper above its first use, such as `skew_x <- function(t, p) ...`, is fine (CQ-01), and so are a `ggproto` object and a `function(x)` passed to `lapply` or `sapply`
 - Calling `print(p)` after `ggsave()` — `ggsave` already renders
 - Using a non-`ragg` device for PNG output (Cairo path is not installed in CI)
-- Falling back to base-R `plot()` / `barplot()` when ggplot2 can't express something — return NOT_FEASIBLE instead
+- Falling back to base-R `plot()` / `barplot()` when ggplot2 has no geom for something — compute the shapes and draw them with geoms instead ("A missing chart type is no reason to stop" below)
 - **Extra** roxygen blocks beyond the required 4-line header (see "Docstring Format" above). The R equivalent of the Python rule: the `#'`-prefixed header at the top of the file is **mandatory** (`impl-review.yml` rewrites it); don't add other `#'` blocks elsewhere.
 
 **Forbidden (Julia / Makie):**
@@ -392,7 +392,7 @@ Must pass all code quality criteria (CQ-01 through CQ-05) from `prompts/quality-
 - Using `GLMakie` or `WGLMakie` — interactive backends, out of scope. CairoMakie is the only allowed backend.
 - Wrapping the plot in a Julia function or module — keep it top-level, top-down, mirroring the Python/R rule. A short helper above its first use, such as `skew_x(t, p) = ...`, is fine (CQ-01).
 - Bare `@show` or expressions at script level that pollute stdout.
-- Falling back to shelling out to Python/R/matplotlib when CairoMakie can't express something — return NOT_FEASIBLE instead.
+- Falling back to shelling out to Python/R/matplotlib when CairoMakie has no recipe for something — compute the shapes and draw them with Makie's own plot calls instead ("A missing chart type is no reason to stop" below).
 - **Extra** `#`-comment blocks beyond the required 4-line header. The Julia equivalent of the Python/R rule: the leading `#` header is **mandatory** (`impl-review.yml` rewrites it); don't insert other multi-line `#` blocks at the top of the file.
 
 **Forbidden (JavaScript — Chart.js / D3 / ECharts / Highcharts / muix):**
@@ -417,6 +417,17 @@ Must pass all code quality criteria (CQ-01 through CQ-05) from `prompts/quality-
 - ✅ Using scipy/numpy functions for data preparation
 - ❌ Using matplotlib plotting functions in non-matplotlib libraries
 - ❌ Using seaborn plotting functions in non-seaborn libraries
+
+### A missing chart type is no reason to stop
+
+That the library has no chart type for the plot, no 3D, or no layout algorithm is never a reason to return `NOT_FEASIBLE`. Compute what is missing in the script (a projection and the order in depth, the positions of nodes and ribbons, the rectangles of a treemap) and draw the chart the spec asks for:
+
+1. Hand the computed shapes to the library as data, in any mark it has: polygons, segments, line, area or scatter series. The library then draws them, and the file can have every Library Mastery point.
+2. Only where none of its marks can carry the shapes, draw them with the file's own plugin, renderer or layer. That costs the Library Mastery points and nothing else.
+
+What stays forbidden is another library's plotting functions, an add-on that is not installed, and a different chart in place of the one asked for: a flat heatmap where the spec asks for a 3D surface scores 0 (AR-06).
+
+`NOT_FEASIBLE` has one meaning: the plot's primary value is interaction, and it has no static form. That a pair can't be drawn at all is never your call. The pipeline decides it after three failed attempts.
 
 ---
 

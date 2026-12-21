@@ -13,16 +13,17 @@ below, not 3.x habits.
 **If ggplot2 cannot implement a plot type natively, DO NOT shell out to
 matplotlib, Python, or another backend.**
 
-ggplot2 is a grammar-of-graphics library. It does NOT support out of the box:
+ggplot2 is a grammar-of-graphics library. It has no ready-made geom for:
 
-- 3D plots (no wireframes, surfaces, 3D scatter)
+- 3D plots (wireframes, surfaces, 3D scatter)
 - Network / graph visualizations (needs `ggraph` — out of scope here)
 - Geographic maps (needs `sf` / `ggmap` — out of scope here)
-- True interactivity (hover, zoom, brush, animation)
 
-If the specification requires features outside ggplot2's grammar, the
-implementation should FAIL rather than fall back to another library. Each
-library implementation must use only that library's native capabilities.
+These are still drawn (`plot-generator.md` → "A missing chart type is no reason
+to stop"): compute the projection, the node positions or the outlines in the
+script, and draw them with `geom_polygon()`, `geom_segment()`, `geom_path()` or
+`geom_point()`, never with another library. What a PNG can't have is true
+interactivity (hover, zoom, brush, animation), see below.
 
 ## Interactive Spec Handling
 
