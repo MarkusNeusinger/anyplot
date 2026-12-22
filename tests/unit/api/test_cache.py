@@ -155,7 +155,7 @@ class TestClearSpecCache:
         set_cache("spec:scatter-basic", "spec detail")
         set_cache("spec_images:scatter-basic", "spec images")
         set_cache("specs_list", "all specs")
-        set_cache("filter:lib=matplotlib", "filter result")
+        set_cache("filter:all", "filter result")
         set_cache("stats", "stats data")
         set_cache("sitemap_xml", "sitemap")
         set_cache("seo:scatter-basic", "seo overview")
@@ -171,7 +171,7 @@ class TestClearSpecCache:
         assert get_cache("spec:scatter-basic") is None
         assert get_cache("spec_images:scatter-basic") is None
         assert get_cache("specs_list") is None
-        assert get_cache("filter:lib=matplotlib") is None
+        assert get_cache("filter:all") is None
         assert get_cache("stats") is None
         assert get_cache("sitemap_xml") is None
         assert get_cache("seo:scatter-basic") is None
@@ -199,7 +199,7 @@ class TestClearLibraryCache:
         # Set various cache entries
         set_cache("lib_images:matplotlib", "lib images")
         set_cache("libraries", "all libraries")
-        set_cache("filter:lib=matplotlib", "filter result")
+        set_cache("filter:all", "filter result")
         set_cache("stats", "stats data")
         set_cache("sitemap_xml", "sitemap")
         set_cache("unrelated:key", "unrelated")
@@ -211,7 +211,7 @@ class TestClearLibraryCache:
         assert count > 0
         assert get_cache("lib_images:matplotlib") is None
         assert get_cache("libraries") is None
-        assert get_cache("filter:lib=matplotlib") is None
+        assert get_cache("filter:all") is None
         assert get_cache("stats") is None
         assert get_cache("sitemap_xml") is None
 
@@ -496,7 +496,7 @@ class TestPageCache:
     def test_a_sweep_over_the_catalogue_evicts_pages_and_no_api_answer(self) -> None:
         """What the cache is for: more pages than it holds leave every shared entry in place."""
         set_cache("sitemap", "<urlset/>")
-        set_cache("filter:lib=matplotlib", {"total": 3})
+        set_cache("filter:all", {"total": 3})
         pages_maxsize = get_cache_stats()["pages_maxsize"]
 
         for index in range(pages_maxsize + 50):
@@ -505,7 +505,7 @@ class TestPageCache:
         stats = get_cache_stats()
         assert stats["pages"] == pages_maxsize
         assert stats["size"] == 2
-        assert get_cache("sitemap") == "<urlset/>" and get_cache("filter:lib=matplotlib") == {"total": 3}
+        assert get_cache("sitemap") == "<urlset/>" and get_cache("filter:all") == {"total": 3}
         # The oldest pages went, the newest stayed.
         assert get_page_cache("seo:spec-0") is None
         assert get_page_cache(f"seo:spec-{pages_maxsize + 49}") == "<html/>"

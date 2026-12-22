@@ -194,9 +194,12 @@ The anyplot API is a **FastAPI-based REST API** serving plot data to the fronten
 
 **Query Parameters** (combinable):
 
-*Spec-level filters (WHAT is visualized):*
+*Implementation and spec:*
+- `lang` - Language filter (python, r, etc.)
 - `lib` - Library filter (matplotlib, seaborn, etc.)
 - `spec` - Spec ID filter
+
+*Spec-level filters (WHAT is visualized):*
 - `plot` - Plot type tag filter
 - `data` - Data type tag filter
 - `dom` - Domain tag filter
@@ -209,25 +212,40 @@ The anyplot API is a **FastAPI-based REST API** serving plot data to the fronten
 - `prep` - Dataprep filter (kde, binning, regression, etc.)
 - `style` - Styling filter (minimal-chrome, alpha-blending, etc.)
 
+*Paging:*
+- `limit` - Number of images to return, 1 or more (default: all)
+- `offset` - Number of images to skip (default: 0)
+
 **Filter Logic**:
 - Comma-separated values: OR (`lib=matplotlib,seaborn`)
 - Multiple params same name: AND (`lib=matplotlib&lib=seaborn`)
 - Different categories: AND (`lib=matplotlib&plot=scatter`)
+- A value that the catalogue doesn't know matches nothing, so `lib=unknown,seaborn` answers like `lib=seaborn`
+- Every filter parameter with a value is one group. A request with more than 30 groups gets a `400`
 
 **Response**:
 ```json
 {
   "total": 42,
+  "offset": 0,
+  "limit": null,
   "images": [
     {
       "spec_id": "scatter-basic",
       "library": "matplotlib",
+      "language": "python",
       "quality": 92,
-      "url": "https://storage.googleapis.com/.../plot.png",
-      "html": null
+      "url_light": "https://storage.googleapis.com/.../plot-light.png",
+      "url_dark": "https://storage.googleapis.com/.../plot-dark.png",
+      "html_light": null,
+      "html_dark": null,
+      "url": "https://storage.googleapis.com/.../plot-light.png",
+      "html": null,
+      "title": "Basic Scatter Plot"
     }
   ],
   "counts": {
+    "lang": {"python": 8},
     "lib": {"matplotlib": 5, "seaborn": 3},
     "spec": {"scatter-basic": 2},
     "plot": {"scatter": 10},
@@ -241,9 +259,19 @@ The anyplot API is a **FastAPI-based REST API** serving plot data to the fronten
     "style": {"alpha-blending": 4}
   },
   "globalCounts": {...},
-  "orCounts": [...]
+  "orCounts": [...],
+  "specTitles": {"scatter-basic": "Basic Scatter Plot"}
 }
 ```
+
+- `total` is the number of images that match the filter. `limit` and `offset` don't change it.
+- `counts` covers the images that match the filter, `globalCounts` the whole catalogue.
+- `orCounts` has one object per group, in the order of the request: what each value of the group's category would show
+  with only the other groups applied.
+- `url` and `html` are legacy single-theme fields that resolve to the light variant.
+
+The catalogue is cached once as an [in-memory index](#in-memory-cache) under a single key. Each request computes its
+filter from that index instead of loading the catalogue from the database, and no answer is cached per filter.
 
 ---
 
@@ -1898,24 +1926,26 @@ The body is always ASCII: any non-ASCII character in the echoed `input` is JSON-
 
 ### In-memory cache
 
-API uses in-memory caching with TTL:
-- Stats: 5 min
-- Specs list: 2 min
-- Individual specs: 2 min
-- Filter results: 30 sec
+Each API instance keeps the answers it computed from the database in memory (`api/cache.py`) for up to 24 hours. A
+database sync clears the cache.
+
+Most entries, such as the stats, the libraries, the specs, and the plots filter, also refresh in the background: when an
+entry is more than an hour old, the next request still gets it at once and starts the refresh.
+
+`/plots/filter` has one entry for all filters, the index of the catalogue.
 
 ### HTTP cache headers
 
 ```http
-Cache-Control: public, max-age=120, stale-while-revalidate=600
+Cache-Control: public, max-age=300, stale-while-revalidate=3600
 ```
 
-Applied to:
-- `/libraries` - 5 min
-- `/stats` - 5 min
-- `/specs` - 2 min
-- `/specs/{spec_id}` - 2 min
-- `/plots/filter` - 30 sec
+| Path | `max-age` | `stale-while-revalidate` |
+|------|-----------|--------------------------|
+| `/libraries`, `/languages`, `/stats` | 10 min | 1 hour |
+| `/specs`, `/specs/…` | 5 min | 1 hour |
+| `/insights/…` | 5 min | 1 hour |
+| `/plots/filter` | 1 min | 10 min |
 
 ---
 

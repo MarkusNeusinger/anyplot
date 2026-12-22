@@ -50,7 +50,7 @@ class _LockPruningTTLCache(TTLCache):
 # Global cache instance. Stores `(value, monotonic_set_at)` tuples — folding
 # the timestamp into the entry keeps cache age + payload on a single lifecycle
 # (was a separate _timestamps dict that grew unbounded under high-cardinality
-# traffic such as /plots/filter or /og/* keys).
+# traffic such as the /og/* keys).
 _cache: _LockPruningTTLCache = _LockPruningTTLCache(maxsize=settings.cache_maxsize, ttl=settings.cache_ttl)
 
 # The prerendered crawler pages (`/seo-proxy/{spec}` and its implementation
@@ -174,8 +174,8 @@ def clear_cache_by_pattern(pattern: str) -> int:
     Example:
         >>> clear_cache_by_pattern("spec:")  # Clears all spec-related cache
         15
-        >>> clear_cache_by_pattern("filter:")  # Clears all filter cache
-        42
+        >>> clear_cache_by_pattern("filter:")  # Clears the filter index
+        1
     """
     keys_to_delete = [key for key in _cache.keys() if pattern in key]
     # _LockPruningTTLCache.__delitem__ also prunes _locks[key].
