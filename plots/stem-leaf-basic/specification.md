@@ -36,5 +36,5 @@ A stem-and-leaf plot splits each number into a stem (its leading digits) and a l
 - A good version shows: leaves sorted outward from the stem, smallest first, set in digits of equal width and spacing so that each row's length reads as its frequency.
 - A good version shows: where a stem has no values, its row stays in place with no leaves, keeping the gaps of the distribution visible.
 - A good version shows: where the data has a group column, the two groups back to back on either side of the shared stem column, each side labeled with its group name.
-- A good version shows: the basic variant's stems, leaves and reading key such as 6 | 3 = 63, and nothing beyond them; no histogram bars, density curves, median or mean reference lines, highlights or callouts.
+- A good version shows: the basic variant's stems, dividing line, leaves, reading key such as 6 | 3 = 63 and, where the data has a group column, the two group names; no histogram bars, density curves, reference lines such as a median or mean, highlights or callouts.
 - Expected, not a defect: rows of very different length, empty stem rows, repeated leaf digits and the lack of a numeric frequency axis, which are inherent to the display.
