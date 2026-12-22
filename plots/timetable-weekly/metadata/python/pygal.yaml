@@ -1,0 +1,254 @@
+library: pygal
+language: python
+specification_id: timetable-weekly
+created: '2026-12-22T20:03:25Z'
+updated: '2026-12-22T20:13:47Z'
+generated_by: claude-opus
+workflow_run: 51155385657
+issue: 22876
+language_version: 3.14.11
+library_version: 3.1.3
+preview_url_light: https://storage.googleapis.com/anyplot-images/plots/timetable-weekly/python/pygal/plot-light.png
+preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/timetable-weekly/python/pygal/plot-dark.png
+preview_html_light: https://storage.googleapis.com/anyplot-images/plots/timetable-weekly/python/pygal/plot-light.html
+preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/timetable-weekly/python/pygal/plot-dark.html
+quality_score: 85
+review:
+  strengths:
+  - 'Every event is a pygal XY filled outline: one series per category, blocks separated
+    with allow_interruptions and None breaks, so pygal draws and colors the data and
+    the legend maps categories natively'
+  - 'Overlap lanes are computed from the data: Thursday Yoga flow/Aqua fit, Saturday
+    Bootcamp/Junior judo/Family swim, Monday Swim school/Junior judo and Tuesday Boxing/Masters
+    swim stand side by side, while touching events (Monday Karate→HIIT, Friday Kids
+    splash→Water polo) keep the full column width'
+  - Per-block text fitting wraps the title to the lane width, hyphenates long words
+    (Boot-camp) and adds the time range only where it fits whole, so every label stays
+    inside its block
+  - inverse_y_axis with y_labels dicts gives the earliest hour at the top and dashed
+    INK_MUTED hour lines across all seven columns; day headers sit in a band above
+    06:00
+  - Tinted fills (opacity 0.38) with full-opacity outlines keep INK labels readable
+    in both themes; Imprint colors identical in light and dark
+  - HTML output keeps pygal's hover tooltips for each block
+  weaknesses:
+  - 'VQ-05 (both): the three-word y-axis title ''Time of day'' renders at the 66 px
+    title size, about 1.5× the 44 px hour tick labels and twice the 34 px day headers,
+    so it dominates the left edge → about 44–48 px (−18 to −22 px). Likely cause:
+    pygal sizes axis titles from Style(title_font_size=66); set a smaller title_font_size
+    for the axis and keep the chart title large via a separate style knob, or shorten
+    the axis title.'
+  - 'Suggestion: the day headers at 34 px read smaller than the 44 px hour ticks;
+    matching them would balance the two axes.'
+  - 'Suggestion: a slightly darker fill opacity on the dark render would separate
+    the Kids blue blocks a little more from the page.'
+  image_description: |-
+    Light render (plot-light.png):
+      Background: warm off-white #FAF8F1 across canvas and plot area.
+      Chrome: title "timetable-weekly · python · pygal · anyplot.ai" in dark monospace, ~57% of width; y-axis title "Time of day" (large, rotated); hour ticks 06:00–21:00 down the left, earliest at top; day headers Monday–Sunday along the top band; dashed muted hour lines across all columns; legend at bottom (Fitness, Aquatics, Kids, Martial arts). All text readable.
+      Data: 31 events as tinted blocks with solid outlines — Fitness #009E73 (first series), Aquatics #C475FD, Kids #4467A3, Martial arts #BD8233. Overlapping events split into narrow side-by-side lanes (Mon 16–17:30, Tue 18–20, Thu 9:30–11, Sat 8–11:30); touching events keep full width (Mon Karate/HIIT, Fri Kids splash/Water polo). Labels show title plus time range, narrow blocks title only.
+      Legibility verdict: PASS
+
+    Dark render (plot-dark.png):
+      Background: warm near-black #1A1A17.
+      Chrome: title, axis title, hour ticks, day headers and legend in light ink; hour lines muted grey, visible; no dark-on-dark text.
+      Data: same four Imprint colors as the light render (fills appear deeper because the 0.38 opacity blends with the dark page), outlines identical; block labels in light ink are readable on every fill.
+      Legibility verdict: PASS
+  criteria_checklist:
+    visual_quality:
+      score: 29
+      max: 30
+      items:
+      - id: VQ-01
+        name: Text Legibility
+        score: 8
+        max: 8
+        passed: true
+        comment: Font sizes set explicitly; all labels readable in both themes, INK
+          labels on tinted fills
+      - id: VQ-02
+        name: No Overlap
+        score: 6
+        max: 6
+        passed: true
+        comment: No text collisions; overlapping events stand side by side
+      - id: VQ-03
+        name: Element Visibility
+        score: 6
+        max: 6
+        passed: true
+        comment: Blocks and legend swatches clearly visible in both themes
+      - id: VQ-04
+        name: Color Accessibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Distinct hues plus text labels in every block
+      - id: VQ-05
+        name: Layout & Canvas
+        score: 3
+        max: 4
+        passed: true
+        comment: Canvas well used; y-axis title 'Time of day' at title size dominates
+          the left edge (defect line)
+      - id: VQ-06
+        name: Axis Labels & Title
+        score: 2
+        max: 2
+        passed: true
+        comment: Time of day with HH:MM ticks; day names as headers
+      - id: VQ-07
+        name: Palette Compliance
+        score: 2
+        max: 2
+        passed: true
+        comment: 'Imprint in canonical order, first #009E73; correct theme backgrounds'
+    design_excellence:
+      score: 10
+      max: 20
+      items:
+      - id: DE-01
+        name: Aesthetic Sophistication
+        score: 5
+        max: 8
+        passed: true
+        comment: 'Per-block typographic fitting: wrapped titles, hyphenated long words,
+          time range shown only when whole; tinted fill with solid outline'
+      - id: DE-02
+        name: Visual Refinement
+        score: 3
+        max: 6
+        passed: true
+        comment: Column gutters and a hairline gap between lanes; day-name band above
+          the first hour
+      - id: DE-03
+        name: Data Storytelling
+        score: 2
+        max: 6
+        passed: false
+        comment: Data displayed as the spec asks; no hierarchy chosen beyond it
+    spec_compliance:
+      score: 15
+      max: 15
+      items:
+      - id: SC-01
+        name: Plot Type
+        score: 5
+        max: 5
+        passed: true
+        comment: Weekly timetable with event blocks
+      - id: SC-02
+        name: Required Features
+        score: 4
+        max: 4
+        passed: true
+        comment: Earliest time on top, shared hour lines, calendar order, side-by-side
+          overlaps, touching full width, title+time in blocks, category legend
+      - id: SC-03
+        name: Data Mapping
+        score: 3
+        max: 3
+        passed: true
+        comment: Block tops/bottoms at exact start/end times; axis 06:00–21:00 covers
+          all data
+      - id: SC-04
+        name: Title & Legend
+        score: 3
+        max: 3
+        passed: true
+        comment: Mandated title; legend names all four categories
+    data_quality:
+      score: 15
+      max: 15
+      items:
+      - id: DQ-01
+        name: Feature Coverage
+        score: 6
+        max: 6
+        passed: true
+        comment: Overlapping pairs and a triple cluster, touching events, empty stretches,
+          short and long blocks
+      - id: DQ-02
+        name: Realistic Context
+        score: 5
+        max: 5
+        passed: true
+        comment: Sports-center weekly program, neutral
+      - id: DQ-03
+        name: Appropriate Scale
+        score: 4
+        max: 4
+        passed: true
+        comment: 7 days, 31 events, 4 categories within spec range; plausible class
+          times
+    code_quality:
+      score: 10
+      max: 10
+      items:
+      - id: CQ-01
+        name: KISS Structure
+        score: 3
+        max: 3
+        passed: true
+        comment: Top to bottom, no functions
+      - id: CQ-02
+        name: Reproducibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Deterministic data
+      - id: CQ-03
+        name: Clean Imports
+        score: 2
+        max: 2
+        passed: true
+        comment: All imports used
+      - id: CQ-04
+        name: Code Elegance
+        score: 2
+        max: 2
+        passed: true
+        comment: Lane assignment and label fitting are needed; no available call replaces
+          them
+      - id: CQ-05
+        name: Output & API
+        score: 1
+        max: 1
+        passed: true
+        comment: plot-{THEME}.png and .html
+    library_mastery:
+      score: 6
+      max: 10
+      items:
+      - id: LM-01
+        name: Idiomatic Usage
+        score: 4
+        max: 5
+        passed: true
+        comment: XY with fill and allow_interruptions for closed blocks, value dicts
+          with labels, inverse_y_axis, y_labels dicts, legend_at_bottom_columns
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: true
+        comment: print_labels per-point labels and native SVG hover tooltips in the
+          HTML
+  verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-1cb5b1110b
+  rendered_at: '2026-12-22T20:10:35Z'
+impl_tags:
+  dependencies: []
+  techniques:
+  - manual-ticks
+  - annotations
+  - html-export
+  - hover-tooltips
+  patterns:
+  - iteration-over-groups
+  dataprep: []
+  styling:
+  - alpha-blending
+  - edge-highlighting
+  - grid-styling
