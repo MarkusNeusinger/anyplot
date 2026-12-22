@@ -1,0 +1,256 @@
+library: bokeh
+language: python
+specification_id: fishbone-basic
+created: '2026-12-22T18:38:56Z'
+updated: '2026-12-22T18:46:49Z'
+generated_by: claude-opus
+workflow_run: 51137618594
+issue: 22869
+language_version: 3.14.11
+library_version: 3.10.2
+preview_url_light: https://storage.googleapis.com/anyplot-images/plots/fishbone-basic/python/bokeh/plot-light.png
+preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/fishbone-basic/python/bokeh/plot-dark.png
+preview_html_light: https://storage.googleapis.com/anyplot-images/plots/fishbone-basic/python/bokeh/plot-light.html
+preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/fishbone-basic/python/bokeh/plot-dark.html
+quality_score: 89
+review:
+  strengths:
+  - Every bone, rib and sub-cause twig is a vectorized bokeh segment glyph fed from
+    ColumnDataSource dicts, with line_color and line_width read from columns, so one
+    call draws each layer
+  - Category names sit at the outer bone tips in bokeh 3 text boxes (background_fill_color/border_line_color
+    from the color column, border_radius, padding) tinted in the bone's Imprint hue,
+    so the color only repeats the category name and needs no legend
+  - 'Clear four-level type hierarchy: bold boxed problem at the head, bold category
+    boxes, regular cause labels, italic INK_SOFT sub-causes hung from their rib by
+    a bracket-shaped drop line'
+  - Bones alternate above and below the spine in opposite pairs at even spacing, all
+    leaning away from the head, and rows are spread evenly along each bone so the
+    5-row Code bone stays free of collisions
+  - Theme tokens thread through every text and chrome element; both renders are fully
+    legible and the categorical colors are identical across themes
+  - Plausible, neutral IT-operations incident scenario (checkout API latency) with
+    real technical causes and sub-causes
+  weaknesses:
+  - 'Suggestion: cat_txt carries a ''baseline'' list that no glyph reads (the category
+    text uses a fixed text_baseline=''baseline''); dropping it would trim dead data.'
+  - 'Suggestion: a HoverTool on the cause and sub-cause text glyphs would let the
+    HTML view show the category of each label on hover.'
+  image_description: |-
+    Light render (plot-light.png):
+      Background: warm off-white #FAF8F1 across the whole canvas, no white border.
+      Chrome: bold title "fishbone-basic · python · bokeh · anyplot.ai" centered at the top (~43 % of width); no axes, ticks or grid. All text is dark INK on the light page and readable.
+      Data: a dark-gray horizontal spine runs from the left edge into a boxed problem statement "Checkout API latency spikes above 2 s" at the right. Six bones in three opposite pairs lean away from the head: Infrastructure (#009E73), Configuration (#4467A3) and Monitoring (#AE3030) above; Code (#C475FD), Data (#BD8233) and People (#2ABCCD) below. Each category name sits in a tinted, color-bordered box at the bone's outer end. Causes are horizontal ribs with right-aligned labels; sub-causes (italic, softer ink) hang from their rib through a bracket drop line and a short twig. No label touches another label or a bone.
+      Legibility verdict: PASS
+
+    Dark render (plot-dark.png):
+      Background: warm near-black #1A1A17.
+      Chrome: title, cause labels, category labels and head text in light ink; sub-causes in the softer light gray; no dark-on-dark text anywhere. Head box fill is the elevated dark surface with a light outline.
+      Data: bone, rib and category-box colors are identical to the light render; only chrome, the spine tone and the box tints over the page flip.
+      Legibility verdict: PASS
+  criteria_checklist:
+    visual_quality:
+      score: 30
+      max: 30
+      items:
+      - id: VQ-01
+        name: Text Legibility
+        score: 8
+        max: 8
+        passed: true
+        comment: Explicit pt sizes for title, causes, sub-causes, categories and head;
+          all readable in both themes
+      - id: VQ-02
+        name: No Overlap
+        score: 6
+        max: 6
+        passed: true
+        comment: No label touches another label or a bone, including the 5-row Code
+          bone
+      - id: VQ-03
+        name: Element Visibility
+        score: 6
+        max: 6
+        passed: true
+        comment: Bones, ribs and twigs at graded widths, all clearly visible on both
+          pages
+      - id: VQ-04
+        name: Color Accessibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Color only repeats the category name printed at each bone; no color-only
+          signal
+      - id: VQ-05
+        name: Layout & Canvas
+        score: 4
+        max: 4
+        passed: true
+        comment: Diagram fills the 3200x1800 canvas with balanced margins; nothing
+          cut off
+      - id: VQ-06
+        name: Axis Labels & Title
+        score: 2
+        max: 2
+        passed: true
+        comment: N/A for axes (none by spec); category and problem texts are reader-facing
+      - id: VQ-07
+        name: Palette Compliance
+        score: 2
+        max: 2
+        passed: true
+        comment: 'Imprint in canonical order starting #009E73; correct page colors
+          in both themes'
+    design_excellence:
+      score: 13
+      max: 20
+      items:
+      - id: DE-01
+        name: Aesthetic Sophistication
+        score: 6
+        max: 8
+        passed: true
+        comment: Tinted, rounded category boxes in the bone hue and a deliberate four-level
+          type hierarchy (bold head, bold categories, regular causes, italic soft
+          sub-causes)
+      - id: DE-02
+        name: Visual Refinement
+        score: 4
+        max: 6
+        passed: true
+        comment: Graded line weights (spine 12, bones 9, ribs 5, twigs 3) and bracket-style
+          sub-cause connectors; rows spread evenly along each bone
+      - id: DE-03
+        name: Data Storytelling
+        score: 3
+        max: 6
+        passed: true
+        comment: Weight and type hierarchy lead the eye from the boxed effect along
+          the spine to categories, causes, then sub-causes
+    spec_compliance:
+      score: 15
+      max: 15
+      items:
+      - id: SC-01
+        name: Plot Type
+        score: 5
+        max: 5
+        passed: true
+        comment: True Ishikawa diagram; no unasked layers
+      - id: SC-02
+        name: Required Features
+        score: 4
+        max: 4
+        passed: true
+        comment: Spine into boxed head, alternating evenly spaced leaning bones, category
+          names at outer ends, causes on their bone, sub-causes on their cause, horizontal
+          text, no axes
+      - id: SC-03
+        name: Data Mapping
+        score: 3
+        max: 3
+        passed: true
+        comment: Every cause on its category's bone and every sub-cause on its rib;
+          positions carry no scale
+      - id: SC-04
+        name: Title & Legend
+        score: 3
+        max: 3
+        passed: true
+        comment: Mandated title format; no legend needed since color repeats the labeled
+          category
+    data_quality:
+      score: 15
+      max: 15
+      items:
+      - id: DQ-01
+        name: Feature Coverage
+        score: 6
+        max: 6
+        passed: true
+        comment: Six categories, 2-4 causes each, sub-causes on six causes
+      - id: DQ-02
+        name: Realistic Context
+        score: 5
+        max: 5
+        passed: true
+        comment: IT-operations latency incident, an application the spec names; neutral
+      - id: DQ-03
+        name: Appropriate Scale
+        score: 4
+        max: 4
+        passed: true
+        comment: 6 categories and 2-4 causes each, inside the spec's 4-8 / 2-4 ranges;
+          no Check values in the Notes
+    code_quality:
+      score: 10
+      max: 10
+      items:
+      - id: CQ-01
+        name: KISS Structure
+        score: 3
+        max: 3
+        passed: true
+        comment: Top to bottom, no functions
+      - id: CQ-02
+        name: Reproducibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Deterministic hard-coded data
+      - id: CQ-03
+        name: Clean Imports
+        score: 2
+        max: 2
+        passed: true
+        comment: All imports used
+      - id: CQ-04
+        name: Code Elegance
+        score: 2
+        max: 2
+        passed: true
+        comment: Layout loop is proportionate; one unused 'baseline' list is a suggestion
+          only
+      - id: CQ-05
+        name: Output & API
+        score: 1
+        max: 1
+        passed: true
+        comment: Saves plot-{THEME}.html and plot-{THEME}.png via the mandated Selenium
+          path
+    library_mastery:
+      score: 6
+      max: 10
+      items:
+      - id: LM-01
+        name: Idiomatic Usage
+        score: 4
+        max: 5
+        passed: true
+        comment: ColumnDataSource-driven segment and text glyphs with per-row color
+          and line_width columns instead of per-element calls
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: Bokeh 3 text-glyph boxes (background_fill_color/border_line_color
+          from a column, border_radius, padding) for the category labels
+  verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-d1e55bc6e3
+  rendered_at: '2026-12-22T18:44:01Z'
+impl_tags:
+  dependencies:
+  - selenium
+  techniques:
+  - annotations
+  - html-export
+  patterns:
+  - data-generation
+  - columndatasource
+  - iteration-over-groups
+  dataprep: []
+  styling:
+  - publication-ready
+  - minimal-chrome
