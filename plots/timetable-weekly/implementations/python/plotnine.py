@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 timetable-weekly: Weekly Timetable with Event Blocks
 Library: plotnine 0.15.9 | Python 3.14.11
 Quality: 84/100 | Created: 2026-12-22
@@ -24,6 +24,7 @@ from plotnine import (
     labs,
     scale_color_identity,
     scale_fill_manual,
+    scale_size_identity,
     scale_x_continuous,
     scale_y_reverse,
     theme,
@@ -44,7 +45,8 @@ IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABC
 # Constants
 WEEKDAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
 DARK_INK, LIGHT_INK = "#1A1A17", "#F0EFE8"  # text on a block takes whichever contrasts more with its fill
-BLOCK_TEXT_PT = 7.5  # font size of the text inside the blocks
+BLOCK_TEXT_PT = 7.5  # font size of the text inside full-width blocks
+HALF_TEXT_PT = 6.2  # slightly smaller type inside side-by-side blocks, so their titles fit whole
 GAP = 0.02  # share of a column left free between side-by-side blocks
 
 
@@ -67,7 +69,7 @@ programme = [
     ("Monday", "07:00", "08:00", "Sunrise spin", "Fitness"),
     ("Monday", "08:00", "09:00", "Morning stretch", "Mind & Body"),
     ("Monday", "12:15", "13:00", "Lunch lap swim", "Aquatics"),
-    ("Monday", "17:30", "19:00", "Bootcamp", "Fitness"),
+    ("Monday", "17:30", "19:00", "Boot camp", "Fitness"),
     ("Monday", "18:00", "19:30", "Aqua aerobics", "Aquatics"),
     ("Tuesday", "07:30", "08:30", "Pilates core", "Mind & Body"),
     ("Tuesday", "10:00", "11:30", "Toddler splash", "Kids"),
@@ -165,10 +167,12 @@ blocks["_ink"] = blocks[CATEGORY].map(ink_on).fillna(INK)
 first_hour = int(np.floor(blocks["_top"].min()))
 last_hour = int(np.ceil(blocks["_bottom"].max()))
 pt_per_hour = 4.5 * 72 * 0.75 / (last_hour - first_hour)  # panel height in points over the hours shown
-line_pt = BLOCK_TEXT_PT * 1.15
-chars_per_column = 8 * 72 * 0.88 / len(days) / (BLOCK_TEXT_PT * 0.56)
+blocks["_size"] = np.where(lanes > 1, HALF_TEXT_PT, BLOCK_TEXT_PT)
+columns_pt = 8 * 72 * 0.88 / len(days)  # width of one day column in points
 labels = []
 for _, row in blocks.iterrows():
+    line_pt = row["_size"] * 1.15
+    chars_per_column = columns_pt / (row["_size"] * 0.6)
     width_chars = max(4, int(chars_per_column * (row["_right"] - row["_left"] - 0.03)))
     title_lines = textwrap.wrap(row["_title"], width=width_chars, break_long_words=False) or [""]
     room_lines = max(1, int(((row["_bottom"] - row["_top"]) * pt_per_hour - 1) / line_pt))
@@ -190,15 +194,12 @@ plot = (
     ggplot(blocks)
     + geom_rect(aes(xmin="_left", xmax="_right", ymin="_top", ymax="_bottom", fill=CATEGORY), color=PAGE_BG, size=0.4)
     + geom_text(
-        aes(x="_text_x", y="_text_y", label="_label", color="_ink"),
-        ha="left",
-        va="top",
-        size=BLOCK_TEXT_PT,
-        lineheight=1.05,
+        aes(x="_text_x", y="_text_y", label="_label", color="_ink", size="_size"), ha="left", va="top", lineheight=1.05
     )
     + facet_grid(cols=DAY)
     + scale_fill_manual(values=category_colors, limits=categories, name=CATEGORY)
     + scale_color_identity()
+    + scale_size_identity()
     + scale_x_continuous(limits=(0, 1), expand=(0, 0))
     + scale_y_reverse(
         breaks=hours, labels=[f"{h:02d}:00" for h in hours], limits=(first_hour, last_hour), expand=(0, 0)
