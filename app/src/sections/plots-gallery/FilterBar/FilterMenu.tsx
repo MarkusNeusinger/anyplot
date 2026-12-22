@@ -255,10 +255,10 @@ export function FilterMenu({
                         fontFamily: typography.mono,
                         fontSize: fontSize.base,
                         color: semanticColors.mutedText,
-                        '& .subj': { opacity: 0.7 },
                       }}
                     >
-                      <span className="subj">results</span>.empty()
+                      {/* One tone: the line is in muted ink already, the subject's own. */}
+                      results.empty()
                     </Typography>
                   </MenuItem>,
                   ...(hiddenMatchCount > 0

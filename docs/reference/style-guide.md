@@ -851,7 +851,7 @@ Examples: `.copy()`, `.open()`, `.download()`, `.preview()`, `.share()`, `.fork(
 Two forms of the pseudo-function style, used in different contexts:
 
 1. **Implicit subject — `.verb()`** — when a card or surrounding surface visually provides the subject (plot card, detail pane). See the button examples above.
-2. **Explicit subject — `subject.verb()`** — when the action stands alone, detached from a carrier. Format follows `any.plot()`: the subject is the object/namespace (`--ink-muted`), `.verb()` is the method (`--ink`, or `--ink-soft` in the masthead and the hero's text links), and both turn green on hover.
+2. **Explicit subject — `subject.verb()`** — when the action stands alone, detached from a carrier. Format follows `any.plot()`: the subject is the object/namespace (`--ink-muted`), `.verb()` is the method (`--ink`, or `--ink-soft` where the action stays in the background, as in the masthead and beside the hero's button). A link turns green as a whole on hover. Where the line is in `--ink-muted` already (`github.open()` in the plot of the day, `results.empty()` in the filter menu), both parts share that one tone.
 
 Examples of the explicit form:
 
