@@ -52,14 +52,19 @@ def _spec_level(specs: Rows, filters: Filters) -> Rows:
     ]
 
 
+def _texts(tags: dict[str, Any] | None, category: str) -> set[str]:
+    values = (tags or {}).get(category)
+    return {value for value in values if isinstance(value, str)} if isinstance(values, list) else set()
+
+
 def _impl_level(specs: Rows, filters: Filters) -> Rows:
-    def values_of(impl: SimpleNamespace, category: str) -> list[str]:
-        return [impl.library_id] if category == "library" else (impl.impl_tags or {}).get(category) or []
+    def values_of(impl: SimpleNamespace, category: str) -> set[str]:
+        return {impl.library_id} if category == "library" else _texts(impl.impl_tags, category)
 
     return [
         spec
         for spec in specs
-        if any(all(set(values) & set(values_of(impl, c)) for c, values in filters.items()) for impl in _with_code(spec))
+        if any(all(set(values) & values_of(impl, c) for c, values in filters.items()) for impl in _with_code(spec))
     ]
 
 
@@ -67,8 +72,7 @@ def _tag_values(specs: Rows, category: str) -> list[dict[str, Any]]:
     rows = [spec.tags for spec in specs]
     if category in IMPL_TAGS:
         rows = [impl.impl_tags for spec in specs for impl in _with_code(spec)]
-    lists = [values for tags in rows if isinstance(values := (tags or {}).get(category), list)]
-    counts = Counter(value for values in lists for value in set(values))
+    counts = Counter(value for tags in rows for value in _texts(tags, category))
     return [{"value": value, "count": n} for value, n in sorted(counts.items(), key=lambda x: (-x[1], x[0]))]
 
 
@@ -77,8 +81,10 @@ def specs() -> Rows:
     rows = random_catalogue(random.Random(2))
     for spec in rows:
         spec.title = spec.title or "Untitled"  # the one gap the column does not allow
-    # The JSON column takes these too: a value listed twice counts once, and a category that is no list has no values.
+    # The JSON columns take these too: a value listed twice counts once, and what is no list or no text has no values.
     rows[0].tags = {"plot_type": ["a", "a"], "features": "ij"}
+    odd = next(impl for spec in rows for impl in _with_code(spec))
+    odd.impl_tags = {"techniques": ["o", {}, 3, "o"], "patterns": "st", "styling": 3}
     return rows
 
 

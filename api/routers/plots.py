@@ -35,21 +35,34 @@ router = APIRouter(tags=["plots"])
 
 FilterExtractor = Callable[[str, dict, dict], list[str]]
 
+
+def tag_values(tags: dict, category: str) -> list[str]:
+    """The text values of one tag category, each once.
+
+    The JSON column also takes a category that is null or no list, and a list that holds more than text. Whoever reads
+    the whole catalogue gets no values for these, because one such row must not fail the answer for everybody.
+    """
+    values = tags.get(category)
+    if not isinstance(values, list):
+        return []
+    return list(dict.fromkeys(value for value in values if isinstance(value, str)))
+
+
 # Spec-level category extractors (match against spec tags)
 _SPEC_EXTRACTORS: dict[str, Callable[[dict], list[str]]] = {
-    "plot": lambda tags: tags.get("plot_type", []),
-    "data": lambda tags: tags.get("data_type", []),
-    "dom": lambda tags: tags.get("domain", []),
-    "feat": lambda tags: tags.get("features", []),
+    "plot": lambda tags: tag_values(tags, "plot_type"),
+    "data": lambda tags: tag_values(tags, "data_type"),
+    "dom": lambda tags: tag_values(tags, "domain"),
+    "feat": lambda tags: tag_values(tags, "features"),
 }
 
 # Impl-level category extractors (match against impl tags)
 _IMPL_EXTRACTORS: dict[str, Callable[[dict], list[str]]] = {
-    "dep": lambda tags: tags.get("dependencies", []),
-    "tech": lambda tags: tags.get("techniques", []),
-    "pat": lambda tags: tags.get("patterns", []),
-    "prep": lambda tags: tags.get("dataprep", []),
-    "style": lambda tags: tags.get("styling", []),
+    "dep": lambda tags: tag_values(tags, "dependencies"),
+    "tech": lambda tags: tag_values(tags, "techniques"),
+    "pat": lambda tags: tag_values(tags, "patterns"),
+    "prep": lambda tags: tag_values(tags, "dataprep"),
+    "style": lambda tags: tag_values(tags, "styling"),
 }
 
 
@@ -193,14 +206,10 @@ def _build_index(all_specs: list[Spec], ids_with_code: set[str]) -> _PlotIndex:
             language = impl.library.language if impl.library else "python"
             bit = 1 << len(images)
             for category, by_value in members.items():
-                values = _get_category_values(
+                for value in _get_category_values(
                     category, spec_obj.id, impl.library_id, language, spec_tags, impl.impl_tags or {}
-                )
-                # The JSON column takes a category that is null or no list. It has no values then, as in the MCP
-                # tools: one such row must not fail the index for every reader.
-                if isinstance(values, list):
-                    for value in values:
-                        by_value[value] = by_value.get(value, 0) | bit
+                ):
+                    by_value[value] = by_value.get(value, 0) | bit
             images.append(
                 {
                     "spec_id": spec_obj.id,

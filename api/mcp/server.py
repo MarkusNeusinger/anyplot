@@ -17,7 +17,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_asyn
 from sqlalchemy.pool import NullPool
 
 from api.machine_reads import MachineReadMcpMiddleware
-from api.routers.plots import CatalogueImpl, CatalogueSpec, cached_index, catalogue_specs
+from api.routers.plots import CatalogueImpl, CatalogueSpec, cached_index, catalogue_specs, tag_values
 from api.schemas import ImplementationResponse, SpecDetailResponse, SpecListItem, SpecSources
 from api.version import APP_VERSION
 from core.database import ImplRepository, LibraryRepository, SpecRepository, is_db_configured
@@ -211,7 +211,7 @@ async def search_specs_by_tags(
         if library and impl.library_id not in library:
             return False
         return all(
-            any(value in (impl.tags.get(category) or []) for value in values)
+            any(value in tag_values(impl.tags, category) for value in values)
             for category, values in impl_filters.items()
             if values
         )
@@ -478,8 +478,6 @@ async def get_tag_values(category: str) -> list[dict[str, Any]]:
 
     counts: Counter[str] = Counter()
     for tags in all_tags:
-        tag_list = tags.get(category)
-        if isinstance(tag_list, list):
-            counts.update(set(tag_list))
+        counts.update(tag_values(tags, category))
 
     return [{"value": value, "count": count} for value, count in sorted(counts.items(), key=lambda kv: (-kv[1], kv[0]))]

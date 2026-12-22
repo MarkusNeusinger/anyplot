@@ -129,15 +129,26 @@ def test_filtered_view_equals_the_definition() -> None:
     assert vars(index) == vars(_build_index(specs, ids_with_code(specs)))
 
 
-@pytest.mark.parametrize("value", [1, True, "abc", {"a": 1}, None])
-def test_a_tag_category_that_is_no_list_has_no_values(value: object) -> None:
-    """The JSON column takes it, and the one row must not fail the index that every reader shares."""
+@pytest.mark.parametrize(
+    ("value", "counts_as"),
+    [
+        (1, []),
+        (True, []),
+        ("abc", []),
+        ({"a": 1}, []),
+        (None, []),
+        (["a", {}, ["b"], 3, None], ["a"]),
+        (["a", "b", "a"], ["a", "b"]),
+    ],
+)
+def test_a_tag_category_counts_each_of_its_texts_once_and_nothing_else(value: object, counts_as: list[str]) -> None:
+    """The JSON column takes them all, and the one row must not fail the index that every reader shares."""
     specs = random_catalogue(random.Random(3))
     with_preview = next(
         spec for spec in specs if spec.tags and any(i.preview_url_light and i.impl_tags for i in spec.impls)
     )
     implementation = next(i for i in with_preview.impls if i.preview_url_light and i.impl_tags)
-    with_preview.tags["features"] = implementation.impl_tags["dependencies"] = []
+    with_preview.tags["features"] = implementation.impl_tags["dependencies"] = counts_as
     expected = _build_index(specs, ids_with_code(specs))
 
     with_preview.tags["features"] = implementation.impl_tags["dependencies"] = value

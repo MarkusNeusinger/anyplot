@@ -1930,8 +1930,10 @@ Each API instance keeps the answers it computed from the database in memory (`ap
 database sync clears the cache.
 
 Most entries, such as the stats, the libraries, the specs, and the plots filter, also refresh in the background: when an
-entry is more than an hour old, the next request still gets it at once and starts the refresh. A refresh that is still
-running when a sync clears the cache doesn't store its result, because it may have read the data from before the sync.
+entry is more than an hour old, the next request still gets it at once and starts the refresh. In production the API gets
+CPU time only while it handles a request (`--cpu-throttling` in `api/cloudbuild.yaml`), so a refresh that outlasts its
+request goes on with the next ones. A refresh that is still running when a sync clears the cache doesn't store its
+result, because it may have read the data from before the sync.
 
 `/plots/filter` has one entry for all filters, the index of the catalogue. The [MCP tools](mcp.md#architecture) that read
 the whole catalogue answer from the same entry.
