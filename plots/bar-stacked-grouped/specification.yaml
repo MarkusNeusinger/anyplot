@@ -1,0 +1,30 @@
+# Specification-level metadata for bar-stacked-grouped
+# Auto-synced to PostgreSQL on push to main
+
+spec_id: bar-stacked-grouped
+title: Grouped Stacked Bar Chart (Clustered Stacked Bars)
+
+# Specification tracking
+created: 2026-12-22T13:14:20Z
+updated: null
+issue: 22894
+suggested: MarkusNeusinger
+
+# Classification tags (applies to all library implementations)
+# See docs/reference/tagging-system.md for detailed guidelines
+tags:
+  plot_type:
+    - bar
+  data_type:
+    - categorical
+    - numeric
+    - compositional
+  domain:
+    - general
+    - business
+    - energy
+  features:
+    - stacked
+    - grouped
+    - comparison
+    - part-to-whole
