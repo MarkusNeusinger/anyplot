@@ -1,0 +1,29 @@
+# Specification-level metadata for line-marey-timetable
+# Auto-synced to PostgreSQL on push to main
+
+spec_id: line-marey-timetable
+title: Marey Train Schedule (Time-Distance Diagram)
+
+# Specification tracking
+created: 2026-12-22T13:24:57Z
+updated: null
+issue: 22908
+suggested: MarkusNeusinger
+
+# Classification tags (applies to all library implementations)
+# See docs/reference/tagging-system.md for detailed guidelines
+tags:
+  plot_type:
+    - line
+  data_type:
+    - timeseries
+    - numeric
+    - categorical
+  domain:
+    - transportation
+    - logistics
+  features:
+    - multi
+    - temporal
+    - color-mapped
+    - scheduling
