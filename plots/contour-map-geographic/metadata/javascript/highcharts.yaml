@@ -2,61 +2,65 @@ library: highcharts
 language: javascript
 specification_id: contour-map-geographic
 created: '2026-09-01T23:28:47Z'
-updated: '2026-09-01T23:51:32Z'
+updated: '2026-12-22T02:45:53Z'
 generated_by: claude-sonnet
-workflow_run: 33570406383
+workflow_run: 50955830070
 issue: 3772
-language_version: 22.23.2
-library_version: 12.6.0
+language_version: 22.24.0
+library_version: 13.1.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/contour-map-geographic/javascript/highcharts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/contour-map-geographic/javascript/highcharts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/contour-map-geographic/javascript/highcharts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/contour-map-geographic/javascript/highcharts/plot-dark.html
-quality_score: 90
+quality_score: 82
 review:
   strengths:
-  - Creative use of Highcharts' SVGRenderer to draw a genuine data-colored elevation
-    raster (chart.renderer.rect) and a custom colorbar legend, since core Highcharts
-    ships no heatmap/colorAxis module — a technically sound workaround, not a fake
-    visual.
-  - From-scratch marching-squares implementation traces real isolines as genuine Highcharts
-    point-series data (hover-enabled), not decorative SVG paths, satisfying the requirement
-    for real library series.
-  - Correct imprint_seq sequential colormap (green to blue) for elevation; data colors
-    are identical between light and dark renders, and all chrome (title, axis, tick
-    labels, custom legend text, contour labels) is fully theme-adaptive and legible
-    in both themes.
-  - 'Clear focal point: the highest peak is called out with an amber-marked triangle
-    and label, and its isoline is rendered thicker and more prominent, creating a
-    strong data-storytelling hierarchy.'
-  - Realistic, geographically-plausible alpine elevation data (420-3597 m across a
-    real lon/lat bounding box) with four distinct peak massifs, giving good feature
-    coverage of contour density and elevation range.
+  - Field drawn with imprint_seq's fields stops (t.seqFields) opaque, with cells stroked
+    in their own color so the raster is seamless; correct per-theme ramps (mint→violet
+    light, olive→pale blue dark).
+  - Isolines take the light or dark surface ink by the field color under them, so
+    every level stays legible on both ramp ends in both renders.
+  - Isolines are genuine Highcharts spline series traced by marching squares, with
+    per-point data labels and hover tooltips naming the level in the HTML.
+  - Contour labels thinned to every other level on the longest line, in boxed elevated-surface
+    labels readable on the field.
+  - 'Clear focal point: the highest peak marked in amber with a callout, its top isoline
+    drawn heavier.'
   weaknesses:
-  - The hand-drawn 36x20 elevation raster is visibly coarse/blocky (individual rect
-    cell edges are noticeable, especially in the flat green low-elevation areas) —
-    increasing the grid resolution (e.g. 60x40) would give smoother-looking shading
-    without changing the marching-squares logic.
-  - Title occupies a noticeably smaller share of the canvas width than the ~70-85%
-    typical for the mandated title string at default fontsize — not a defect (still
-    fully legible, no overlap or clipping), but there is room to grow it slightly
-    for stronger visual hierarchy.
-  - Heavy reliance on custom chart.renderer drawing (raster fill + colorbar legend)
-    rather than Highcharts' native chart/legend primitives is a necessary workaround
-    given the missing colorAxis/heatmap module, but it means the implementation doesn't
-    showcase Highcharts' highest-level idiomatic API for this data type.
+  - 'SC-02 (both): the geographic context is an invented ''Survey area boundary''
+    polygon and a stylized ''Ridge crest (reference)'' polyline — no coastline, border
+    or terrain layer as the basemap the Notes and C1 ask for → hard-code a real border
+    trace for the region (e.g. the Swiss–Italian–French borders crossing 6.3–8.7°E,
+    45.2–46.5°N) as a line series. Likely cause: boundaryPoints / ridgelinePoints
+    are made-up coordinates.'
+  - 'SC-03 (both): the color bar is labelled at 439, 2020 and 3601 m (min, mid, max),
+    not at round values a reader can read a value off → round ticks such as 600, 1200
+    … 3600 m matching the contour levels. Likely cause: drawElevationLegend labels
+    [gridMax, mid, gridMin].'
+  - 'VQ-01 (both): color-bar tick labels at 12px read small beside the 14px axis tick
+    labels → 14px (+2px). Likely cause: fontSize: "12px" in drawElevationLegend.'
+  - 'CQ-01 (code): drawElevationRaster (line 360) and drawElevationLegend (line 380)
+    hide the field raster and the color bar inside functions called from chart.events.load
+    → write the drawing out at the load callback''s top level, cell by cell. Likely
+    cause: helper functions for renderer drawing.'
+  - 'CQ-04 (code): lines 76–96 parseColor/mixHex write out sRGB color interpolation
+    (≈20 lines) → `Highcharts.color(c0).tweenTo(Highcharts.color(c1), f)` (Highcharts
+    core). Likely cause: hand-rolled color parsing.'
+  - 'Suggestion: draw the field as a scatter series of square markers colored per
+    point instead of renderer rects, so the library holds the filled field as data
+    too.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 — not pure white, not dark.
-      Chrome: Title "contour-map-geographic · javascript · highcharts · anyplot.ai" and subtitle render in dark ink, clearly visible; longitude/latitude tick labels and axis titles are dark/soft-dark and fully legible; the "Elevation" colorbar card at top-right has a light card fill with dark text; contour-level labels ("900 m", "2100 m", "2700 m", "3300 m") and the "Highest peak · 3597 m" callout sit in light label boxes with dark text, fully readable against the underlying raster; bottom legend ("Survey area boundary", "Ridge crest (reference)", "Highest peak") is dark-on-light and legible.
-      Data: A green-to-blue sequential raster (imprint_seq) fills the whole survey grid, darkening toward the four peak massifs; isolines are a muted blue-gray tone blended toward ink for contrast against the raster; the highest-peak marker is an amber-filled triangle with a dark outline; boundary/ridge reference lines are dashed/dotted in a soft ink tone. First data-bearing element (the raster fill low end and gradient) begins at imprint_seq[0] = #009E73-family green, consistent with the sequential Imprint scale.
+      Background: warm off-white #FAF8F1 around a full-width plot; colour-bar card on the elevated surface at top right.
+      Chrome: bold dark title 'contour-map-geographic · javascript · highcharts · anyplot.ai' (~47% of width), grey subtitle, 'Longitude (°E)' / 'Latitude (°N)' axis titles and degree tick labels in dark soft ink, bottom legend (Survey area boundary dashed, Ridge crest dotted, Highest peak amber triangle) — all readable.
+      Data: opaque elevation field on imprint_seq fields stops — pale mint lowlands through brand green to deep blue and dark violet at the summits; four massifs; isolines every 300 m drawn near-black over the pale field and off-white over the dark summits; boxed labels 900, 1500, 2100, 2700, 3300 m; amber triangle with 'Highest peak · 3601 m' callout; colour bar 'Elevation (m)' 439–3601 m.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 — not pure black, not light.
-      Chrome: Title and subtitle render in light/off-white ink, clearly visible against the dark background; axis titles and tick labels are light soft-gray and fully legible; the "Elevation" colorbar card has a dark elevated-surface fill with light text; contour-level labels and the "Highest peak · 3597 m" callout use dark label boxes with light text (correctly inverted from the light render, not dark-on-dark); bottom legend text is light-on-dark and legible.
-      Data: The raster gradient (green to blue) is visually identical to the light render — same hues, same spatial pattern, confirming data colors do not shift with theme; isolines are the same blue-gray family but blended slightly more toward the light ink tone for contrast against the darker raster (a deliberate, theme-adaptive structural choice, not a change to the data-color mapping); the amber peak marker is identical to the light render; boundary/ridge reference lines are dashed/dotted in a lighter soft-ink tone appropriate for the dark surface.
-      Legibility verdict: PASS — no dark-on-dark or light-on-light failures observed; every text element sits on a background with adequate contrast in its own theme.
+      Background: warm near-black #1A1A17, card on the dark elevated surface.
+      Chrome: title, subtitle, axis titles, ticks and legend in light ink — no dark-on-dark text.
+      Data: same layout; field uses the dark fields stops — dark olive lowlands, brand green flanks, pale blue summits; isolines flip by field (off-white on olive/green, near-black on the pale summits); contour labels in dark boxes with light text; amber peak marker identical to light; colour bar olive→pale blue.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
       score: 29
@@ -64,79 +68,84 @@ review:
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 8
+        score: 7
         max: 8
-        passed: true
-        comment: All font sizes explicitly set; readable in both themes; title fits
-          without clipping.
+        passed: false
+        comment: Explicit sizes throughout (title 26px, axis titles 16px, ticks 14px),
+          all readable in both themes; the color-bar tick labels at 12px read small
+          beside the 14px axis ticks (defect line).
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No overlapping text or data elements observed.
+        comment: No text collides with other text; contour labels sit in boxes on
+          their lines, the peak callout sits inside the 3300 m loop.
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Isolines and the peak marker are well sized; the raster's grid cells
-          are visibly coarse/blocky.
+        comment: Isolines at 1.8px (focal 3.2px) take the light or dark surface color
+          by the field under them and stand out on every part of the ramp in both
+          renders; legend glyphs visible.
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Good contrast; amber peak marker and blue/green raster distinguishable
-          without relying on hue alone.
+        comment: Black/white isolines on the field give strong luminance contrast;
+          amber peak marker has an ink outline; nothing relies on hue alone.
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Plot area fills most of the canvas; colorbar legend sits adjacent
-          to the plot, not isolated.
+        comment: Plot fills the canvas; color-bar card sits beside the plot; balanced
+          margins, nothing cut off.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '"Longitude (°E)" / "Latitude (°N)" — descriptive with units.'
+        comment: Longitude (°E) / Latitude (°N) with units; color bar 'Elevation (m)'.
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: imprint_seq used correctly for single-polarity elevation data; theme-correct
-          chrome and backgrounds in both renders; data colors identical across themes.
+        comment: Field uses imprint_seq with the theme's fields stops (t.seqFields),
+          opaque cells; pale mint→violet on light, olive→pale blue on dark; chrome
+          theme-correct; amber anchor used for the focal peak only.
     design_excellence:
-      score: 15
+      score: 13
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: Thoughtful Imprint palette use and layered hierarchy (raster + isolines
-          + boundary + ridge + peak callout); raster blockiness holds back full publication
-          polish.
+        comment: 'Beyond baseline: per-level line ink chosen against the ramp so isolines
+          read on both ramp ends, boxed contour labels in the elevated surface, a
+          framed color-bar card with a bold variable title, descriptive subtitle.'
       - id: DE-02
         name: Visual Refinement
         score: 4
         max: 6
         passed: true
-        comment: No native grid/spines, subtle isoline styling, generous whitespace;
-          raster cell edges are a visible rough edge.
+        comment: 'Beyond baseline: no grid over the field, cells stroked in their
+          own color so the raster has no seams, line weights decided (1.8 vs 3.2 focal),
+          labels thinned to every other level on the longest line.'
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 4
         max: 6
         passed: true
-        comment: Highest-peak callout plus a thicker focal isoline create a clear
-          focal point and guide the viewer.
+        comment: 'Focal point chosen by the implementation: the highest peak marked
+          in amber with a callout and its top isoline drawn heavier.'
     spec_compliance:
-      score: 15
+      score: 13
       max: 15
       items:
       - id: SC-01
@@ -144,27 +153,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct contour/isoline map with both filled raster and line contours.
+        comment: 'Correct type: labelled isolines over a lon/lat field with filled
+          bands.'
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: Labeled isolines, filled + line contours, colorbar, and geographic
-          context (boundary/ridge proxy, since no maps module is available) all present.
+        passed: false
+        comment: Isolines, labels, filled field, color bar and 300 m interval are
+          present; the 'basemap' is an invented survey polygon and a stylized ridge,
+          no coastline, border or terrain layer (defect line).
       - id: SC-03
         name: Data Mapping
-        score: 3
+        score: 2
         max: 3
-        passed: true
-        comment: Longitude on X, latitude on Y; axes show the full data range.
+        passed: false
+        comment: Lon on x, lat on y, axes fitted to the grid; the color bar is labelled
+          at 439 / 2020 / 3601 m, not at round values (defect line).
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches the mandated format exactly; legend labels correctly
-          describe the boundary/ridge/peak series.
+        comment: Title in the mandated format; legend entries for boundary, ridge
+          crest and peak are reader text; contour values labelled directly.
     data_quality:
       score: 15
       max: 15
@@ -174,61 +186,64 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Four distinct peak massifs at different heights plus a valley floor,
-          with appropriately dense isoline spacing.
+        comment: Four massifs of different heights, saddles, closed loops around each
+          peak, lines bunching on steep flanks and leaving the edge.
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Realistic, neutral alpine-survey scenario anchored to a real-world
-          lon/lat region.
+        comment: Neutral, comprehensible alpine survey scenario on real Western-Alps
+          coordinates, clearly marked synthetic.
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Elevation range (420-3597 m) is plausible for the chosen Alps-region
-          bounding box.
+        comment: 'Checked: field 439–3601 m (gridMin/gridMax from the computation,
+          line 48–49), levels 600–3600 at 300 m (lines 68–71), plausible alpine elevations
+          for 45–46.5°N, 6.3–8.7°E.'
     code_quality:
-      score: 9
+      score: 8
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
         score: 2
         max: 3
-        passed: true
-        comment: Several helper functions (marching squares, stitching, raster/legend
-          drawing) are necessary for the from-scratch contour algorithm but depart
-          from strict KISS.
+        passed: false
+        comment: drawElevationRaster (lines 360–376) and drawElevationLegend (lines
+          380–418) hold the raster and the color bar and are called from chart.events.load
+          (defect line); marchingSquares/stitchPolylines are pure geometry helpers,
+          not deducted.
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic synthetic data, no RNG.
+        comment: Deterministic sum of Gaussians, no RNG.
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No unused imports; only the Highcharts global is used.
+        comment: No imports; only the Highcharts global and tokens.
       - id: CQ-04
         name: Code Elegance
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: Clean and well-organized, no fake UI or simulated interactivity.
+        passed: false
+        comment: parseColor/mixHex (lines 76–96) write out color interpolation that
+          Highcharts.color().tweenTo() computes (defect line).
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Uses Highcharts.chart('container', …) correctly; animation disabled;
-          no deprecated APIs.
+        comment: Highcharts.chart('container'), animation off, palette.colorScheme
+          pinned to t.theme, credits off.
     library_mastery:
-      score: 7
+      score: 4
       max: 10
       items:
       - id: LM-01
@@ -236,24 +251,29 @@ review:
         score: 3
         max: 5
         passed: true
-        comment: Correct chart construction and series config, but leans on manual
-          SVGRenderer drawing rather than Highcharts' highest-level primitives, forced
-          by the missing colorAxis/heatmap module.
+        comment: Isolines are real spline series with per-point dataLabels and tooltips;
+          the field and color bar are drawn with chart.renderer (core has no heatmap/colorAxis),
+          so the default holds.
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 1
         max: 5
         passed: true
-        comment: From-scratch marching-squares isoline tracing plus a hand-built raster/colorbar
-          via chart.renderer is a distinctive, hard-to-replicate-trivially use of
-          Highcharts' extensibility.
+        comment: 'Nothing beyond what the library prompt mandates: per-point data
+          labels and tooltips are standard Highcharts options.'
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-f0395e86f6
+  rendered_at: '2026-12-22T02:41:18Z'
 impl_tags:
   dependencies: []
   techniques:
   - colorbar
   - annotations
   - custom-legend
+  - hover-tooltips
+  - html-export
+  - layer-composition
   patterns:
   - data-generation
   - matrix-construction
@@ -262,5 +282,4 @@ impl_tags:
   - interpolation
   styling:
   - custom-colormap
-  - gradient-fill
-  - publication-ready
+  - edge-highlighting
