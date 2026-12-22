@@ -5,116 +5,123 @@
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Deterministic PRNG (LCG, seed 42) --------------------------------------
-let seed = 42;
-function rand() {
-  seed = (seed * 1103515245 + 12345) & 0x7fffffff;
-  return seed / 0x7fffffff;
-}
+// Columns: set these to your data's column names
+const ORIGIN = "Origin"; // role: origin_name
+const ORIGIN_LON = "Origin longitude (°)"; // role: origin_lon
+const ORIGIN_LAT = "Origin latitude (°)"; // role: origin_lat
+const DEST = "Destination"; // role: dest_name
+const DEST_LON = "Destination longitude (°)"; // role: dest_lon
+const DEST_LAT = "Destination latitude (°)"; // role: dest_lat
+const FLOW = "Flow (crates/week)"; // role: flow
 
-// --- Data: a logistics network — three US distribution hubs shipping crates
-// to regional retail centers. Flow (crates/week) sets arc thickness.
-const hubs = [
-  {
-    name: "Memphis Hub",
-    lon: -90.049,
-    lat: 35.1495,
-    color: t.palette[0],
-    destinations: [
-      { name: "Atlanta", lon: -84.388, lat: 33.749 },
-      { name: "Miami", lon: -80.1918, lat: 25.7617 },
-      { name: "Charlotte", lon: -80.8431, lat: 35.2271 },
-      { name: "Nashville", lon: -86.7816, lat: 36.1627 },
-      { name: "Dallas", lon: -96.797, lat: 32.7767 },
-      { name: "Houston", lon: -95.3698, lat: 29.7604 },
-      { name: "New Orleans", lon: -90.0715, lat: 29.9511 },
-      { name: "St. Louis", lon: -90.1994, lat: 38.627 },
+// Data: a logistics network — three US distribution hubs shipping crates to
+// regional retail centers, plus trunk flows between the hubs in both directions.
+// Replace this block with your own records, one object per flow.
+const data = (() => {
+  let seed = 42;
+  const rand = () => {
+    seed = (seed * 1103515245 + 12345) & 0x7fffffff;
+    return seed / 0x7fffffff;
+  };
+  const hubs = {
+    "Memphis Hub": [-90.049, 35.1495],
+    "Columbus Hub": [-82.9988, 39.9612],
+    "Reno Hub": [-119.8138, 39.5296],
+  };
+  const spokes = {
+    "Memphis Hub": [
+      ["Atlanta", -84.388, 33.749],
+      ["Miami", -80.1918, 25.7617],
+      ["Charlotte", -80.8431, 35.2271],
+      ["Nashville", -86.7816, 36.1627],
+      ["Dallas", -96.797, 32.7767],
+      ["Houston", -95.3698, 29.7604],
+      ["New Orleans", -90.0715, 29.9511],
+      ["St. Louis", -90.1994, 38.627],
     ],
-  },
-  {
-    name: "Columbus Hub",
-    lon: -82.9988,
-    lat: 39.9612,
-    color: t.palette[1],
-    destinations: [
-      { name: "Chicago", lon: -87.6298, lat: 41.8781 },
-      { name: "Detroit", lon: -83.0458, lat: 42.3314 },
-      { name: "Pittsburgh", lon: -79.9959, lat: 40.4406 },
-      { name: "Boston", lon: -71.0589, lat: 42.3601 },
-      { name: "New York", lon: -74.006, lat: 40.7128 },
-      { name: "Indianapolis", lon: -86.1581, lat: 39.7684 },
-      { name: "Cincinnati", lon: -84.512, lat: 39.1031 },
-      { name: "Cleveland", lon: -81.6944, lat: 41.4993 },
+    "Columbus Hub": [
+      ["Chicago", -87.6298, 41.8781],
+      ["Detroit", -83.0458, 42.3314],
+      ["Pittsburgh", -79.9959, 40.4406],
+      ["Boston", -71.0589, 42.3601],
+      ["New York", -74.006, 40.7128],
+      ["Indianapolis", -86.1581, 39.7684],
+      ["Cincinnati", -84.512, 39.1031],
+      ["Cleveland", -81.6944, 41.4993],
     ],
-  },
-  {
-    name: "Reno Hub",
-    lon: -119.8138,
-    lat: 39.5296,
-    color: t.palette[2],
-    destinations: [
-      { name: "Seattle", lon: -122.3321, lat: 47.6062 },
-      { name: "Portland", lon: -122.6765, lat: 45.5152 },
-      { name: "Sacramento", lon: -121.4944, lat: 38.5816 },
-      { name: "Los Angeles", lon: -118.2437, lat: 34.0522 },
-      { name: "Phoenix", lon: -112.074, lat: 33.4484 },
-      { name: "Denver", lon: -104.9903, lat: 39.7392 },
-      { name: "Salt Lake City", lon: -111.891, lat: 40.7608 },
-      { name: "San Diego", lon: -117.1611, lat: 32.7157 },
+    "Reno Hub": [
+      ["Seattle", -122.3321, 47.6062],
+      ["Portland", -122.6765, 45.5152],
+      ["Sacramento", -121.4944, 38.5816],
+      ["Los Angeles", -118.2437, 34.0522],
+      ["Phoenix", -112.074, 33.4484],
+      ["Denver", -104.9903, 39.7392],
+      ["Salt Lake City", -111.891, 40.7608],
+      ["San Diego", -117.1611, 32.7157],
     ],
-  },
-];
-
-// Deterministic shipment volumes and the flat flow list the arc plugin reads.
-const flows = [];
-hubs.forEach((hub) => {
-  hub.destinations.forEach((dest) => {
-    dest.flow = Math.round(80 + rand() * 420);
-    flows.push({
-      originLon: hub.lon,
-      originLat: hub.lat,
-      destLon: dest.lon,
-      destLat: dest.lat,
-      color: hub.color,
-      volume: dest.flow,
-      originName: hub.name,
-      destName: dest.name,
+  };
+  const rows = [];
+  Object.entries(spokes).forEach(([hub, cities]) => {
+    cities.forEach(([name, lon, lat]) => {
+      rows.push({
+        [ORIGIN]: hub,
+        [ORIGIN_LON]: hubs[hub][0],
+        [ORIGIN_LAT]: hubs[hub][1],
+        [DEST]: name,
+        [DEST_LON]: lon,
+        [DEST_LAT]: lat,
+        [FLOW]: Math.round(80 + rand() * 420),
+      });
     });
   });
-  hub.totalFlow = hub.destinations.reduce((sum, d) => sum + d.flow, 0);
-});
-
-// Hub-to-hub trunk flows (both directions per pair) — independently sampled
-// volumes naturally show the directional imbalance the spec calls out
-// (e.g. Memphis ships far more to Columbus than it receives back).
-const hubPairs = [
-  [0, 1],
-  [1, 0],
-  [1, 2],
-  [2, 1],
-  [2, 0],
-  [0, 2],
-];
-hubPairs.forEach(([i, j]) => {
-  const origin = hubs[i];
-  const dest = hubs[j];
-  const volume = Math.round(60 + rand() * 340);
-  flows.push({
-    originLon: origin.lon,
-    originLat: origin.lat,
-    destLon: dest.lon,
-    destLat: dest.lat,
-    color: origin.color,
-    volume,
-    originName: origin.name,
-    destName: dest.name,
+  // Independently sampled volumes per direction show the directional imbalance.
+  [["Memphis Hub", "Columbus Hub"], ["Columbus Hub", "Memphis Hub"], ["Columbus Hub", "Reno Hub"],
+    ["Reno Hub", "Columbus Hub"], ["Reno Hub", "Memphis Hub"], ["Memphis Hub", "Reno Hub"]].forEach(([o, d]) => {
+    rows.push({
+      [ORIGIN]: o,
+      [ORIGIN_LON]: hubs[o][0],
+      [ORIGIN_LAT]: hubs[o][1],
+      [DEST]: d,
+      [DEST_LON]: hubs[d][0],
+      [DEST_LAT]: hubs[d][1],
+      [FLOW]: Math.round(60 + rand() * 340),
+    });
   });
+  return rows;
+})();
+
+// Plot: reads only data and the constants above
+// Hubs are the origins, in order of appearance; each takes one Imprint position.
+const hubNames = [...new Set(data.map((d) => d[ORIGIN]))];
+const hubIndex = new Map(hubNames.map((n, i) => [n, i]));
+const hubs = hubNames.map((name, i) => {
+  const row = data.find((d) => d[ORIGIN] === name);
+  const out = data.filter((d) => d[ORIGIN] === name);
+  return {
+    name,
+    lon: row[ORIGIN_LON],
+    lat: row[ORIGIN_LAT],
+    color: t.palette[i],
+    // destinations that are not hubs themselves become city markers
+    cities: out.filter((d) => !hubIndex.has(d[DEST])),
+    totalFlow: out.reduce((sum, d) => sum + d[FLOW], 0),
+  };
 });
+const flows = data.map((d) => ({
+  originLon: d[ORIGIN_LON],
+  originLat: d[ORIGIN_LAT],
+  destLon: d[DEST_LON],
+  destLat: d[DEST_LAT],
+  color: t.palette[hubIndex.get(d[ORIGIN])],
+  volume: d[FLOW],
+  originName: d[ORIGIN],
+  destName: d[DEST],
+}));
 
 const flowValues = flows.map((f) => f.volume);
 const minFlow = Math.min(...flowValues);
 const maxFlow = Math.max(...flowValues);
-const widthFor = (v) => 1.5 + ((v - minFlow) / (maxFlow - minFlow)) * 7.5;
+const widthFor = (v) => 1.5 + ((v - minFlow) / (maxFlow - minFlow || 1)) * 7.5;
 const heaviestFlow = flows.reduce((max, f) => (f.volume > max.volume ? f : max), flows[0]);
 
 function withAlpha(hex, alpha) {
@@ -243,19 +250,27 @@ document.getElementById("container").appendChild(canvas);
 // cities (circles), sharing the hub's color so arcs and markers read as one group.
 const datasets = hubs.map((hub) => ({
   label: hub.name,
-  data: [{ x: hub.lon, y: hub.lat }, ...hub.destinations.map((d) => ({ x: d.lon, y: d.lat }))],
+  data: [{ x: hub.lon, y: hub.lat }, ...hub.cities.map((d) => ({ x: d[DEST_LON], y: d[DEST_LAT] }))],
   pointMeta: [
     { name: hub.name, detail: `${hub.totalFlow} crates/week outbound` },
-    ...hub.destinations.map((d) => ({ name: d.name, detail: `${d.flow} crates/week from ${hub.name}` })),
+    ...hub.cities.map((d) => ({ name: d[DEST], detail: `${d[FLOW]} crates/week from ${hub.name}` })),
   ],
   backgroundColor: hub.color,
   borderColor: t.pageBg,
   borderWidth: 1.5,
-  pointStyle: ["rectRot", ...hub.destinations.map(() => "circle")],
-  pointRadius: [15, ...hub.destinations.map(() => 7)],
-  pointHoverRadius: [17, ...hub.destinations.map(() => 9)],
+  pointStyle: ["rectRot", ...hub.cities.map(() => "circle")],
+  pointRadius: [15, ...hub.cities.map(() => 7)],
+  pointHoverRadius: [17, ...hub.cities.map(() => 9)],
   showLine: false,
 }));
+
+// Axis limits: the flows and the basemap outline, with one degree of margin.
+const lons = [...flows.flatMap((f) => [f.originLon, f.destLon]), ...usOutline.map((p) => p[0])];
+const lats = [...flows.flatMap((f) => [f.originLat, f.destLat]), ...usOutline.map((p) => p[1])];
+const lonMin = Math.floor(Math.min(...lons)) - 1;
+const lonMax = Math.ceil(Math.max(...lons)) + 1;
+const latMin = Math.floor(Math.min(...lats)) - 1;
+const latMax = Math.ceil(Math.max(...lats)) + 1;
 
 // --- Chart -------------------------------------------------------------------
 new Chart(canvas, {
@@ -294,15 +309,15 @@ new Chart(canvas, {
     },
     scales: {
       x: {
-        min: -126,
-        max: -68,
+        min: lonMin,
+        max: lonMax,
         title: { display: true, text: "Longitude (°)", color: t.ink, font: { size: 16 } },
         ticks: { color: t.inkSoft, font: { size: 14 }, stepSize: 10 },
         grid: { color: t.grid },
       },
       y: {
-        min: 24,
-        max: 49,
+        min: latMin,
+        max: latMax,
         title: { display: true, text: "Latitude (°)", color: t.ink, font: { size: 16 } },
         ticks: { color: t.inkSoft, font: { size: 14 }, stepSize: 5 },
         grid: { color: t.grid },
