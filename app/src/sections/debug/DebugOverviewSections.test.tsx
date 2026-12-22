@@ -7,7 +7,7 @@ import { LibraryCoverage } from 'src/sections/debug/LibraryCoverage';
 import { ProblemAreas } from 'src/sections/debug/ProblemAreas';
 import { RecentActivity } from 'src/sections/debug/RecentActivity';
 import { SystemHealthRow } from 'src/sections/debug/SystemHealthRow';
-import { render, screen, userEvent, within } from 'src/test-utils';
+import { render, screen, styleAt, userEvent, within } from 'src/test-utils';
 
 describe('SystemHealthRow', () => {
   afterEach(() => {
@@ -232,6 +232,13 @@ describe('CommonWeaknesses', () => {
     expect(screen.getByText('6')).toBeInTheDocument();
     expect(screen.getByText('clipped title')).toBeInTheDocument();
     expect(screen.getByText('2')).toBeInTheDocument();
+
+    // Size and weight carry the frequency; the rare ones are smaller, not faded.
+    const [frequent, rare] = ['overlapping labels', 'clipped title'].map(text =>
+      styleAt(screen.getByText(text))
+    );
+    expect(rare.fontSize).not.toBe(frequent.fontSize);
+    expect(rare.opacity).toBe('');
   });
 });
 

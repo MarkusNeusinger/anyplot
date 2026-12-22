@@ -757,7 +757,6 @@ export function StatsPage() {
                             ? fontSize.xxs
                             : fontSize.xxs;
                     const weight = count >= 50 ? 600 : count >= 10 ? 500 : 400;
-                    const opacity = count >= 100 ? 1 : count >= 50 ? 0.85 : count >= 10 ? 0.7 : 0.5;
                     return (
                       <Link
                         key={tag}
@@ -772,8 +771,7 @@ export function StatsPage() {
                           py: 0.25,
                           borderRadius: 0.5,
                           color: 'var(--ink-soft)',
-                          opacity: opacity,
-                          '&:hover': { color: colors.primaryDark, opacity: 1 },
+                          '&:hover': { color: statusInk.success },
                         }}
                       >
                         {tag}

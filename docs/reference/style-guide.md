@@ -434,6 +434,8 @@ All three text tokens pass **WCAG 2.1 AA contrast** (≥ 4.5:1 for normal text) 
 
 Computed on 2026-11-04 with the WCAG 2.1 contrast formula, the one the [WebAIM Contrast Checker](https://webaim.org/resources/contrastchecker/) uses, from the values in `app/src/styles/tokens.css`. Never use imprint palette colours as body-text colors — they are reserved for plot data marks (and a few documented chrome accents like `#009E73` in §4.4).
 
+A tag cloud (the tags on `/stats`, the common weaknesses on `/debug`) shows how often a word occurs by its size, its weight, and the count beside it, never by fading the word: `--ink-soft` at 50% opacity reads 2.4:1 in light and 3.2:1 in dark.
+
 **Status inks.** Words and glyphs that carry a status (a score, an error line, a warning under a field) take one of three inks, the palette's status hues shaded per theme. The last column is the lowest contrast on the three surfaces of §4.2, for light and then for dark:
 
 | Token           | Light     | Dark      | Role                    | Lowest contrast     |

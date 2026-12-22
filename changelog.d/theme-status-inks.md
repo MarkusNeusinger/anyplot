@@ -21,3 +21,6 @@
   set no color of its own came out near black on the dark page: the copy button of a spec's code tab, the close button
   and the disabled send button of the feedback form, and the hover of the filter menu. It now has a dark palette of the
   site's own colors and follows the site's theme switch, so a new control is right by default.
+- **Rare tags on the statistics page are readable.** The tag cloud faded a tag by how seldom it occurs, down to 2.4:1 on
+  the light page and 3.2:1 on the dark one. Its size, its weight, and the count beside it show that now, and the word
+  keeps the soft ink (8:1 and more). The common weaknesses on the admin page follow the same rule.

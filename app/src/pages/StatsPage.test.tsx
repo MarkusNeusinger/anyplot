@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ThemeContext, type ThemeContextValue } from 'src/hooks/useLayoutContext';
 import { StatsPage } from 'src/pages/StatsPage';
 import { STRIP_BAR } from 'src/sections/stats/stripGeometry';
-import { render, screen, userEvent, waitFor, within } from 'src/test-utils';
+import { render, screen, styleAt, userEvent, waitFor, within } from 'src/test-utils';
 
 const darkThemeValue: ThemeContextValue = {
   mode: 'dark',
@@ -461,6 +461,24 @@ describe('StatsPage', () => {
 
     expect(screen.getByText('data type')).toBeInTheDocument();
     expect(screen.getByText('scatter')).toBeInTheDocument();
+  });
+
+  it('sets a rare tag smaller and lighter than a frequent one, never faded', async () => {
+    mockFetchSuccess();
+
+    render(<StatsPage />);
+
+    // 80 and 12 implementations
+    const [frequent, rare] = [
+      await screen.findByRole('link', { name: /^numeric/ }),
+      screen.getByRole('link', { name: /^time series/ }),
+    ].map(link => styleAt(link));
+    expect(parseFloat(rare.fontSize)).toBeLessThan(parseFloat(frequent.fontSize));
+    expect(Number(rare.fontWeight)).toBeLessThan(Number(frequent.fontWeight));
+    for (const tag of [frequent, rare]) {
+      expect(tag.color).toBe('var(--ink-soft)');
+      expect(tag.opacity).toBe('');
+    }
   });
 
   it('renders timeline section', async () => {

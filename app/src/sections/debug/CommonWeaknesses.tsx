@@ -29,7 +29,6 @@ export function CommonWeaknesses({ weaknesses }: { weaknesses: WeaknessData[] })
                   ? fontSize.xs
                   : fontSize.xxs;
           const weight = ratio >= 0.5 ? 600 : 400;
-          const opacity = ratio >= 0.8 ? 1 : ratio >= 0.5 ? 0.85 : ratio >= 0.25 ? 0.7 : 0.55;
           return (
             <Box
               key={w.text}
@@ -38,7 +37,6 @@ export function CommonWeaknesses({ weaknesses }: { weaknesses: WeaknessData[] })
                 fontSize: size,
                 fontWeight: weight,
                 color: 'var(--ink-soft)',
-                opacity,
                 px: 0.75,
                 py: 0.25,
                 borderRadius: 0.5,
