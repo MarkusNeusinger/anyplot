@@ -12,123 +12,116 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/contour-m
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/contour-map-geographic/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/contour-map-geographic/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/contour-map-geographic/javascript/chartjs/plot-dark.html
-quality_score: 93
+quality_score: 75
 review:
   strengths:
-  - 'All three Attempt 1 weaknesses are fixed: the ''Summit'' legend swatch is now
-    a triangle matching the map marker, minor contour lines are more visible (alpha
-    0.25→0.38, width 0.8→1.1), and colorbar ticks are snapped to round 250 m values
-    (750/2250/3500) instead of raw min/mid/max'
-  - True marching-squares isolines computed from scratch via a contourOverlay afterDraw
-    plugin, since Chart.js has no native contour/geo chart type
-  - Both filled elevation bands and line-only isolines are present, satisfying the
-    spec's 'support both' requirement
-  - Index contours (every 1000 m) are bolder and carry elevation-value labels with
-    opaque background boxes, while minor contours (every 200 m) are visually subordinate
-    but now clearly legible
-  - Hand-drawn colorbar correctly uses the Imprint sequential colormap (green→blue)
-    instead of a generic/terrain colormap
-  - Full theme-adaptive chrome with no dark-on-dark or light-on-light failures in
-    either render; data colors identical across themes
-  - Wilderness-boundary polygon + summit marker overlay gives real geographic anchoring
-    beyond an abstract x/y contour plot
-  - Fully deterministic, in-memory synthetic elevation data with no RNG dependency
+  - Index contours every 1000 m are heavier and carry bold boxed labels, minor 200
+    m lines stay subordinate — a clear line hierarchy
+  - Filled bands blend smoothly under the isolines, so the fill and lines agree
+  - Custom generateLabels legend keys the dashed boundary and summit triangle with
+    glyphs matching the map marks
+  - Deterministic synthetic terrain with closed loops and varying line spacing showing
+    steep and flat slopes
   weaknesses:
-  - The script carries several small helper functions (hexToRgb, lerpColor, seqColor,
-    edgePx) alongside the marching-squares implementation — justified by the algorithm's
-    complexity, but denser than a typical anyplot KISS script
-  - Minor (200 m) contour lines, while improved, are still somewhat subtle against
-    the mid-tone elevation bands — acceptable but not a strength
+  - 'VQ-01, VQ-07 (dark): the legend labels ''Wilderness boundary'' and ''Summit''
+    render near-black on the #1A1A17 background and cannot be read → light text from
+    the ink token. Likely cause: generateLabels items without fontColor, so Chart.js
+    falls back to its default dark label color instead of labels.color.'
+  - 'VQ-07 (both): the filled bands and colorbar use the legacy two-stop t.seq ramp
+    (green → blue, same in both themes) instead of the theme''s fields stops of imprint_seq
+    → t.seqFields through rampAt. Likely cause: lerpColor(t.seq[0], t.seq[1], …) and
+    the two-stop colorbar gradient.'
+  - 'Suggestion: label more than one position per index contour so each line can be
+    read where the eye lands.'
+  - 'Suggestion: place colorbar ticks on the contour levels (e.g. every 500 m).'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 — not pure white.
-      Chrome: Title "Mount Rainier Foothills · contour-map-geographic · javascript · chartjs · anyplot.ai" in dark ink, clearly readable. Legend shows a dashed-line swatch for "Wilderness boundary" and a triangle swatch for "Summit" (now matching the actual map marker shape). Axis titles "Longitude"/"Latitude" and tick labels ("121.85°W" … "46.95°N") are legible. Colorbar title "Elevation (m)" and ticks (750/2250/3500 — round values) are legible.
-      Data: Filled elevation bands run brand green (#009E73, low) → blue (#4467A3, high, near the summit) — the Imprint sequential colormap, confirmed as first-series green. Isolines are dark, bold + labeled ("1000 m", "2000 m", "3000 m") every 1000 m, with visible minor lines every 200 m. Dashed wilderness-boundary polygon and filled triangular summit marker in dark ink.
+      Background: warm off-white #FAF8F1.
+      Chrome: title with 'Mount Rainier Foothills' prefix, legend (dashed 'Wilderness boundary', triangle 'Summit'), Longitude/Latitude titles, °W/°N ticks, colorbar 'Elevation (m)' 750/2250/3500 — all dark ink, readable.
+      Data: smoothly blended fill from brand green #009E73 (low) to blue #4467A3 (summit) — the legacy two-stop ramp; dark isolines every 200 m, heavier labeled index lines 1000/2000/3000 m; dashed boundary and summit triangle.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 — not pure black.
-      Chrome: All chrome (title, legend, axis titles, tick labels, colorbar title/ticks) flips to light ink and stays legible. Contour-value label boxes flip to dark opaque backgrounds with light text — no dark-on-dark failure since the box uses the page-background token. No dark-on-dark or light-on-light issues found anywhere, including in the zoomed crops of title, legend, and colorbar regions.
-      Data: Elevation bands (green→blue) and isolines confirmed identical in color to the light render — only chrome flipped. Isolines flip to light gray/white and remain visible against the mid-tone bands.
-      Legibility verdict: PASS
-
-    Zoomed-crop check (title bar, colorbar, all four canvas edges, both themes): no text/data overlap, no clipping at canvas borders, fill extends cleanly to axis bounds with no background gaps at the grid edges.
+      Background: warm near-black #1A1A17.
+      Chrome: title, axis titles, ticks and colorbar text light and readable, but the legend labels 'Wilderness boundary' and 'Summit' render near-black on the dark page and are essentially unreadable (dark-on-dark).
+      Data: same green → blue fill as the light render (the legacy ramp does not change per theme); isolines, boundary and summit flip to light ink.
+      Legibility verdict: FAIL (legend text dark-on-dark)
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 20
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 0
         max: 8
-        passed: true
-        comment: All text readable in both themes; colorbar ticks now round (750/2250/3500)
-          after fix
+        passed: false
+        comment: 'Dark render: legend text ''Wilderness boundary'' and ''Summit''
+          renders near-black on #1A1A17 and cannot be read (defect line)'
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text/data collisions in either render, confirmed via zoomed crops
+        comment: No text collisions; contour labels sit on opaque page-colored boxes
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Index contours, boundary, and summit clearly visible; minor contours
-          now legible after alpha/width bump
+        comment: Isolines, boundary and summit visible; legend glyphs visible in both
+          themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint sequential colormap, CVD-safe
+        comment: Imprint sequential ramp, lightness-ordered, CVD-safe
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Balanced composition, generous colorbar padding, nothing cut off,
-          canvas gate passed
+        comment: Square canvas well used; plot, colorbar and legend fit with nothing
+          cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive, unit-labeled (°W/°N, meters)
+        comment: Longitude/Latitude with °W/°N ticks; colorbar titled Elevation (m)
       - id: VQ-07
         name: Palette Compliance
-        score: 2
+        score: 0
         max: 2
-        passed: true
-        comment: imprint_seq used correctly for single-polarity elevation data; correct
-          theme backgrounds in both renders
+        passed: false
+        comment: Dark-render legend text is wrong-theme chrome, and the bands/colorbar
+          use the legacy two-stop t.seq instead of the fields ramp t.seqFields (defect
+          line)
     design_excellence:
-      score: 17
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: Custom filled bands + labeled isolines + boundary + summit + hand-built
-          colorbar, well beyond default styling
+        comment: Index/minor isoline weight hierarchy and boxed bold index labels
+          go beyond the baseline
       - id: DE-02
         name: Visual Refinement
-        score: 6
+        score: 3
         max: 6
         passed: true
-        comment: Clean chrome, subtle line-weight hierarchy; legend swatch now matches
-          marker shape
+        comment: Smooth band transitions under the isolines and a line-weight hierarchy
+          give refinement above the default
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: Clear focal point at the summit; color + contour density communicate
-          terrain shape
+        comment: Summit triangle gives a focal point within the boundary context
     spec_compliance:
       score: 15
       max: 15
@@ -138,26 +131,27 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct filled+line contour map anchored to real lat/lon
+        comment: Filled + line contour map on lat/lon axes
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Isolines, labels at meaningful intervals, both fill and line-only
-          variants, colorbar all present
+        comment: Isolines, labels, filled bands matching the lines, colorbar and boundary
+          all present
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: lon→x, lat→y correctly mapped, full grid range shown
+        comment: lon→x, lat→y; full grid shown; colorbar ticks readable
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format fully correct; legend swatch shapes now match map markers
+        comment: Title format correct with descriptive prefix; legend keys the boundary
+          and summit
     data_quality:
       score: 15
       max: 15
@@ -167,73 +161,85 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Covers every plot-type aspect from the spec notes
+        comment: Closed loops, steep vs flat spacing, lines off the map edge, filled
+          and line contours all shown
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible, neutral synthetic terrain near a real place name
+        comment: Plausible synthetic foothill terrain near Mount Rainier, neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 200 m contour interval / 1000 m index interval sensible for a ~700-3600
-          m elevation range
+        comment: Range ~700–3600 m with 200 m contours and 1000 m index lines; checked
+          from the code and labels (1000/2000/3000 m)
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: Several small helper functions, justified by the marching-squares
-          algorithm but denser than typical
+        comment: Top to bottom; rampAt/seqColor/edgePx are short helpers, plugin is
+          library-sanctioned
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic, no RNG
+        comment: Deterministic, no RNG
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports, only browser globals
+        comment: No imports; only globals
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Real computation throughout, no fake UI
+        comment: Marching squares is required (Chart.js has no contour computation);
+          nothing a library call replaces
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'Correct mount-node contract, animation: false, no filesystem calls'
+        comment: 'Mount-node contract, animation: false'
     library_mastery:
-      score: 8
+      score: 4
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 3
         max: 5
         passed: true
-        comment: Standard scatter type + afterDraw plugin hook, standard options config
+        comment: Scatter datasets for bands, afterDraw plugin and generateLabels legend;
+          default level
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 1
         max: 5
-        passed: true
-        comment: Custom contourOverlay plugin, custom generateLabels legend, and a
-          hand-built colorbar creatively extend Chart.js's plugin architecture
+        passed: false
+        comment: Nothing beyond what the library prompt mandates
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-d5bdf09d92
+  last_kept:
+    pr: 22855
+    code: regression
+    note: '#22855 was kept because the review found it worse than the live version
+      here: Filled band edges now show scalloped 18 px circle bumps that stray off
+      the smooth isolines, where the predecessor''s fill blended smoothly under the
+      lines (every band boundary, most visibly around the. Keep these as the live
+      version has them.'
 impl_tags:
   dependencies: []
   techniques:
