@@ -85,37 +85,45 @@ nine page-split variants kept their page unchanged. Flash beat Gemini 3 Pro on
 the same prompts, Pro opening an empty commit and committing helper scripts.
 The same day Google announced that Jules takes no new sessions after
 2026-11-11 and shuts down on 2026-12-31, and the owner removed the lane. Two
-things outlast it: the CI split below, and the checks that prove a refactor
+things outlast it: the CI rule below, and the checks that prove a refactor
 left behaviour unchanged, now in `/gemini-task`.
 
-**Jules PRs run CI without secrets or an OIDC token (2026-10-29).** The Fable second opinion
-on the lane found that `ci-tests.yml` logged in to GCP, started the Cloud SQL
-proxy, and put the database password into the environment for every PR author
-but Dependabot. A Jules PR therefore ran its tests with production database
-access the moment it opened, before Claude had read a line, and Jules reads a
-public repository where an issue can carry a prompt injection.
+**CI tests run without production credentials (2026-10-29, 2026-12-22).** The Fable
+second opinion on the lane found that `ci-tests.yml` logged in to GCP, started
+the Cloud SQL proxy, and put the database password into the environment for
+every PR author but Dependabot. A Jules PR therefore ran its tests with
+production database access the moment it opened, before Claude had read a line,
+and Jules reads a public repository where an issue can carry a prompt injection.
 
 Skipping the login steps was not enough, as Copilot's review of #12429
 pointed out: a job with `id-token: write` lets any code in it mint a GitHub
 OIDC token and trade it at the Workload Identity provider itself. So the fix
-moves the permission, not just the steps:
+has to move the permission, not just the steps. The first one put every GCP
+step into the `Run E2E Tests` job and skipped that job for a list of bot
+authors. A list has to be right for every author still to come, and the
+December audit found an author it lacked, so the credentials went instead:
 
-- `ci-tests.yml` runs unit and integration tests in `Run Tests`, which has no
-  `id-token` permission, for every author. Every GCP step (login, Cloud SQL
-  proxy, database password, e2e tests) sits in a separate `Run E2E Tests` job
-  that runs after it, and only when the PR author is neither Dependabot nor
-  Jules. The Codecov token is withheld from both untrusted authors too.
-- `ci-image.yml`'s `renderer-image`, the only other job with `id-token`, never
-  runs for a Jules PR, and its Artifact Registry login skips Dependabot PRs.
-- Jules opened PRs only into `feature/*`, which `ci-image.yml` does not cover.
-  The renderer guard protected against one landing on `main` by mistake.
+- No job in `ci-tests.yml` has `id-token`, a GCP login, or a database secret.
+  `Run E2E Tests` starts a throwaway `postgres:18` service container, as
+  `ci-migrations.yml` does, and runs for every author, so a Dependabot bump
+  that breaks PostgreSQL access now turns red before the merge. The author
+  list only withholds the Codecov token.
+- `ANYPLOT_REQUIRE_POSTGRES=1` fails that job when the container is missing.
+  Until then an unreachable database skipped every e2e test and the required
+  check stayed green.
+- `ci-image.yml`'s `renderer-image`, the only `ci-*.yml` job with `id-token`,
+  never runs for a PR by Google Jules or `claude[bot]`, and its Artifact
+  Registry login skips Dependabot PRs.
+- The price: CI no longer connects through the Cloud SQL proxy. The deploy
+  smoke in `api/cloudbuild.yaml` still tests that connection before a revision
+  gets traffic.
 
-Every condition uses the PR author, not `github.actor`: on Jules branches most
-runs showed the repository owner as the actor, and a re-run can change who
-triggered it. A Jules change got its e2e run on the PR into `main`, after the
-diff was read. The Jules conditions stay in the workflows until Jules stops
-taking sessions on 2026-11-11, because closing a Jules PR wakes its session,
-which can push again.
+`TestCiHoldsNoProductionCredential` in `tests/unit/workflows/test_workflows.py`
+pins all of this. Every author condition uses the PR author, not
+`github.actor`: on Jules branches most runs showed the repository owner as the
+actor, and a re-run can change who triggered it. Jules's name stays in the
+conditions until Jules shuts down on 2026-12-31, because closing a Jules PR
+wakes its session, which can push again.
 
 **No CI on pushes to `feature/**` (2026-10-29).** The PR-author conditions had
 a gap the first feature-branch run exposed within the hour. Jules names its
@@ -126,8 +134,8 @@ pusher is the repository owner, because Jules pushes with the owner's GitHub
 grant. The `renderer-image` job of that push run got its GCP login before
 Claude cancelled it; only code Jules had not touched ran with it. Since then
 `feature/**` is gone from every push trigger, so a feature branch and Jules's
-branches under it get CI only through pull requests, and `Run E2E Tests` and
-`renderer-image` also refuse any ref under refs/heads/feature at job level.
+branches under it get CI only through pull requests. Since 2026-12-22 a push
+starts `ci-tests` and `ci-image` on `main` only.
 
 **Why not headless Gemini implementation.** Measured on 2026-10-21:
 

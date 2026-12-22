@@ -76,7 +76,7 @@ uv run pytest tests/unit
 # Only integration tests (SQLite in-memory)
 uv run pytest tests/integration
 
-# Only E2E tests (requires DATABASE_URL)
+# Only E2E tests (requires TEST_DATABASE_URL or DATABASE_URL)
 uv run pytest tests/e2e
 
 # With coverage report (sources configured in pyproject.toml)
@@ -118,10 +118,29 @@ npm ci
 npx playwright install chromium
 ```
 
-The e2e tests run in a separate job, "Run E2E Tests", after it: that job is
-the only one that logs in to GCP and reaches the Cloud SQL `test` database,
-and it skips PRs by Dependabot and Google Jules, whose code nobody has read
-yet.
+The e2e tests run in a separate job, "Run E2E Tests", after it. The job starts
+a throwaway PostgreSQL 18 container, so it needs no secret and no GCP login,
+and it runs for every PR author. It sets `ANYPLOT_REQUIRE_POSTGRES=1`: on your
+machine the e2e tests skip without a database, and in CI they fail. To run them
+locally against a container of your own:
+
+1. Start the container:
+
+   ```bash
+   docker run --rm -d --name anyplot-e2e -e POSTGRES_USER=postgres \
+     -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=test -p 55433:5432 postgres:18
+   ```
+
+2. Run the tests. With the flag, a container that isn't ready yet fails the
+   run instead of skipping it:
+
+   ```bash
+   ANYPLOT_REQUIRE_POSTGRES=1 \
+     TEST_DATABASE_URL=postgresql+asyncpg://postgres:postgres@localhost:55433/test \
+     uv run pytest tests/e2e
+   ```
+
+3. Stop the container, which also deletes it: `docker stop anyplot-e2e`.
 
 `-n` is not in the pytest defaults, so a single file or test still runs in one
 process. For a full run, add `-n auto` (one worker per CPU): on four CPUs the
@@ -326,5 +345,5 @@ uv run alembic current
 
 ### Test failures
 - Unit/integration tests should work without DATABASE_URL
-- E2E tests are skipped if DATABASE_URL is not set
+- E2E tests are skipped if neither `TEST_DATABASE_URL` nor `DATABASE_URL` is set, or if the database can't be reached
 - Run `uv run pytest tests/unit -v` to isolate issues

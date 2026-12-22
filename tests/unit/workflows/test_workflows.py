@@ -18,6 +18,8 @@ from typing import Any
 import pytest
 import yaml
 
+from tests.e2e.conftest import skip_or_fail as skip_or_fail_postgres
+
 
 # Base paths
 WORKFLOWS_DIR = Path(__file__).parent.parent.parent.parent / ".github" / "workflows"
@@ -578,6 +580,101 @@ def test_run_tests_sets_up_and_requires_the_javascript_runtime() -> None:
     [pytest_step] = [i for i, step in enumerate(steps) if "uv run pytest" in step.get("run", "")]
     assert setup < pytest_step
     assert steps[setup]["if"] == "steps.check.outputs.should_test == 'true'"
+
+
+class TestCiHoldsNoProductionCredential:
+    """CI runs a pull request's code before anyone has read it, so what that code can reach is decided by what the jobs
+    hold, not by a list of authors: the database tests run against a throwaway PostgreSQL, and no job that runs them
+    can log in to GCP."""
+
+    TESTS = load_workflow("ci-tests.yml")
+    TESTS_TEXT = (WORKFLOWS_DIR / "ci-tests.yml").read_text(encoding="utf-8")
+
+    def _e2e(self) -> dict[str, Any]:
+        return self.TESTS["jobs"]["test-e2e"]
+
+    def test_the_test_jobs_can_only_read_the_repository(self) -> None:
+        """Without `id-token: write`, no code in a job can get a GitHub OIDC token. Every job names its permissions,
+        because one that names none takes the repository's default."""
+        assert "permissions" not in self.TESTS
+        for name, job in self.TESTS["jobs"].items():
+            assert job["permissions"] == {"contents": "read"}, name
+
+    def test_the_codecov_token_is_the_only_secret_and_unread_code_does_not_get_it(self) -> None:
+        assert set(re.findall(r"\bsecrets\.(\w+)", self.TESTS_TEXT)) == {"CODECOV_TOKEN"}
+        assert "google-github-actions/auth" not in self.TESTS_TEXT
+        for author in ("dependabot[bot]", "google-labs-jules[bot]", "claude[bot]"):
+            assert f'"{author}"' in self.TESTS["env"]["UNTRUSTED_AUTHOR"], author
+        uploads = [
+            step
+            for job in self.TESTS["jobs"].values()
+            for step in job["steps"]
+            if "secrets.CODECOV_TOKEN" in json.dumps(step)
+        ]
+        assert uploads
+        for step in uploads:
+            assert "env.UNTRUSTED_AUTHOR != 'true'" in step.get("if", ""), step["name"]
+
+    def test_only_the_sync_after_the_merge_names_the_database_secrets(self) -> None:
+        pattern = re.compile(r"\bsecrets\.(DB_\w+|INSTANCE_CONNECTION_NAME)")
+        users = {path.name for path in get_all_workflow_files() if pattern.search(path.read_text(encoding="utf-8"))}
+        assert users == {"sync-postgres.yml"}
+        trigger = get_workflow_trigger(load_workflow("sync-postgres.yml"))
+        assert isinstance(trigger, dict)
+        assert set(trigger) == {"push", "workflow_dispatch"}
+        assert trigger["push"]["branches"] == ["main"]
+
+    @pytest.mark.parametrize("filename", ["ci-tests.yml", "ci-image.yml"])
+    def test_a_push_starts_ci_on_main_only(self, filename: str) -> None:
+        """A push run has no pull request author, so the author conditions below cannot hold for another branch."""
+        trigger = get_workflow_trigger(load_workflow(filename))
+        assert isinstance(trigger, dict)
+        assert trigger["push"]["branches"] == ["main"]
+
+    def test_the_image_job_with_a_login_never_starts_for_unread_bot_code(self) -> None:
+        """The condition stands on the job: a skipped login step alone would leave the job its `id-token: write`."""
+        jobs = load_workflow("ci-image.yml")["jobs"]
+        with_token = {name: job for name, job in jobs.items() if "id-token" in job["permissions"]}
+        assert set(with_token) == {"renderer-image"}
+        condition = with_token["renderer-image"]["if"]
+        excluded = re.search(
+            r"!contains\(fromJSON\('(\[.*?\])'\), github\.event\.pull_request\.user\.login\)", condition
+        )
+        assert excluded, condition
+        assert set(json.loads(excluded.group(1))) == {"google-labs-jules[bot]", "claude[bot]"}
+        assert "||" not in condition
+
+    def test_the_e2e_check_keeps_its_name_and_runs_for_every_author(self) -> None:
+        """`Run E2E Tests` is a context the ruleset of main requires; a renamed job would leave every PR waiting."""
+        assert self._e2e()["name"] == "Run E2E Tests"
+        assert self._e2e()["if"] == "needs.test.outputs.should_test == 'true'"
+
+    def test_the_e2e_database_is_the_service_container(self) -> None:
+        job = self._e2e()
+        service = job["services"]["postgres"]
+        assert service["image"] == "postgres:18"  # production runs Cloud SQL POSTGRES_18
+        login = service["env"]
+        assert job["env"]["TEST_DATABASE_URL"] == (
+            f"postgresql+asyncpg://{login['POSTGRES_USER']}:{login['POSTGRES_PASSWORD']}"
+            f"@localhost:5432/{login['POSTGRES_DB']}"
+        )
+
+    def test_a_missing_e2e_database_fails_the_job_instead_of_skipping_its_tests(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """With every e2e test skipped, pytest exits 0, and the required check would pass without having run one.
+
+        Both outcomes are caught each time and then compared: a skip that `pytest.raises` does not expect would skip
+        this test too, and so hide the very thing it looks for."""
+        outcomes = (pytest.skip.Exception, pytest.fail.Exception)
+        monkeypatch.delenv("ANYPLOT_REQUIRE_POSTGRES", raising=False)
+        with pytest.raises(outcomes, match="no database") as on_a_developer_machine:
+            skip_or_fail_postgres("no database")
+        assert on_a_developer_machine.type is pytest.skip.Exception
+        monkeypatch.setenv("ANYPLOT_REQUIRE_POSTGRES", self._e2e()["env"]["ANYPLOT_REQUIRE_POSTGRES"])
+        with pytest.raises(outcomes, match="no database") as in_ci:
+            skip_or_fail_postgres("no database")
+        assert in_ci.type is pytest.fail.Exception
 
 
 class TestCiMigrationsWorkflow:

@@ -5,11 +5,8 @@ on:
   push:
     branches:
       - main
-      - develop
-      # No `feature/**` here: Google Jules pushes its own branches under the
-      # feature branch it works on (`feature/<slug>-<session id>`), and a push run
-      # has no PR author, so the e2e job would treat unread Jules code as trusted
-      # and give it the GCP login. Feature branches get CI through their PRs.
+      # Only `main`: a push run has no PR author for UNTRUSTED_AUTHOR below to
+      # check. Every other branch gets CI through its PR.
   pull_request:
     branches:
       - main
@@ -40,17 +37,16 @@ concurrency:
 
 env:
   # Authors whose code runs here before anyone has read it get no Codecov token,
-  # and the e2e job, the only one that can reach GCP, skips them: Dependabot, and
-  # Google Jules (`/jules-task`), whose PRs open straight from its cloud session.
-  # The PR author is the reliable signal: `github.actor` on a Jules branch is
-  # often the repository owner, and a re-run can change who triggered it.
-  # test-e2e repeats this expression, because a job-level `if` cannot read `env`.
-  UNTRUSTED_AUTHOR: ${{ github.actor == 'dependabot[bot]' || contains(fromJSON('["dependabot[bot]", "google-labs-jules[bot]"]'), github.event.pull_request.user.login) }}
+  # the only secret this workflow uses: Dependabot, Google Jules, and claude[bot],
+  # whose spec PRs a workflow session writes (spec-create.yml).
+  # The PR author is the reliable signal: a re-run or a later push can change
+  # `github.actor`, never who opened the PR.
+  UNTRUSTED_AUTHOR: ${{ github.actor == 'dependabot[bot]' || contains(fromJSON('["dependabot[bot]", "google-labs-jules[bot]", "claude[bot]"]'), github.event.pull_request.user.login) }}
 
 jobs:
-  # No `id-token: write` here: unread PR code runs in this job, and with that
-  # permission it could mint a GitHub OIDC token and trade it at the Workload
-  # Identity provider for GCP access. Everything that needs GCP is in test-e2e.
+  # No `id-token: write` and no GCP or database secret in this workflow: unread PR
+  # code runs in its jobs, and with that permission it could mint a GitHub OIDC token
+  # and trade it at the Workload Identity provider for GCP access.
   test:
     name: Run Tests
     runs-on: ubuntu-latest
@@ -270,30 +266,40 @@ jobs:
       if: steps.check.outputs.should_test == 'false'
       run: echo "::notice::Tests skipped - no testable Python changes (only plots/ or non-Python files); the spec characteristic-section check still ran"
 
-  # The only job that can reach GCP: it logs in through Workload Identity
-  # Federation, starts the Cloud SQL proxy, and runs the e2e tests against real
-  # PostgreSQL (a separate 'test' database). It runs after test, and only for
-  # authors whose code has been read (UNTRUSTED_AUTHOR at the top, repeated here
-  # because a job-level `if` cannot read `env`). It never runs for a feature
-  # branch, neither for a ref under it nor for a PR into it, so a Jules change
-  # gets it on the PR into main, after the diff was read.
+  # The API against real PostgreSQL, in a throwaway container that lives and dies
+  # with the job, so the job needs no GCP login and no database secret, and runs
+  # for every author. `Run E2E Tests` is a required check: a new name would leave
+  # every PR waiting for the old one.
   test-e2e:
     name: Run E2E Tests
     needs: test
-    if: >-
-      needs.test.outputs.should_test == 'true' &&
-      !startsWith(github.ref, 'refs/heads/feature/') &&
-      !startsWith(github.base_ref, 'feature/') &&
-      !startsWith(github.event.merge_group.base_ref, 'refs/heads/feature/') &&
-      github.actor != 'dependabot[bot]' &&
-      !contains(fromJSON('["dependabot[bot]", "google-labs-jules[bot]"]'), github.event.pull_request.user.login)
+    if: needs.test.outputs.should_test == 'true'
     runs-on: ubuntu-latest
     permissions:
       contents: read
-      id-token: write  # Required for Workload Identity Federation
+
+    services:
+      postgres:
+        # Production's major version, as in ci-migrations.yml.
+        image: postgres:18
+        env:
+          POSTGRES_USER: postgres
+          # Unquoted on purpose, as in ci-migrations.yml (the hardcoded-secret test).
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d test"
+          --health-interval 2s
+          --health-timeout 5s
+          --health-retries 30
 
     env:
       ENVIRONMENT: test
+      TEST_DATABASE_URL: postgresql+asyncpg://postgres:postgres@localhost:5432/test
+      # An unreachable database fails the tests here instead of skipping them (tests/e2e/conftest.py).
+      ANYPLOT_REQUIRE_POSTGRES: "1"
 
     steps:
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
@@ -304,35 +310,6 @@ jobs:
     - name: Install dependencies
       run: uv sync --extra test --extra agents
 
-    - name: Authenticate to GCP
-      uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093  # v3
-      with:
-        project_id: anyplot
-        workload_identity_provider: ${{ secrets.GCP_WORKLOAD_IDENTITY_PROVIDER }}
-
-    - name: Start Cloud SQL Proxy
-      run: |
-        # Download Cloud SQL Proxy
-        curl -o cloud-sql-proxy https://storage.googleapis.com/cloud-sql-connectors/cloud-sql-proxy/v2.14.3/cloud-sql-proxy.linux.amd64
-        chmod +x cloud-sql-proxy
-
-        # Start proxy in background (localhost:5432 -> Cloud SQL)
-        ./cloud-sql-proxy --port 5432 ${{ secrets.INSTANCE_CONNECTION_NAME }} &
-
-        # Wait for the proxy to accept connections: poll every 0.2 s, give up after 10 s
-        ready=false
-        for _ in $(seq 50); do
-          if (exec 3<>/dev/tcp/127.0.0.1/5432) 2>/dev/null; then ready=true; break; fi
-          sleep 0.2
-        done
-        if [[ "$ready" != true ]]; then
-          echo "::error::Cloud SQL Proxy did not open 127.0.0.1:5432 within 10 s"
-          exit 1
-        fi
-
-        # Set DATABASE_URL for tests
-        echo "DATABASE_URL=postgresql+asyncpg://${{ secrets.DB_USER }}:${{ secrets.DB_PASS }}@localhost:5432/${{ secrets.DB_NAME }}" >> $GITHUB_ENV
-
     - name: Run e2e tests with coverage
       run: |
         uv run pytest tests/e2e \
@@ -342,6 +319,7 @@ jobs:
           --cov-report=xml
 
     - name: Upload e2e coverage to Codecov
+      if: env.UNTRUSTED_AUTHOR != 'true'
       uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5  # v7.1.1
       with:
         token: ${{ secrets.CODECOV_TOKEN }}

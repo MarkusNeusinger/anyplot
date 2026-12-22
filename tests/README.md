@@ -143,10 +143,10 @@ async def async_client():
 
 GitHub Actions runs tests on every PR except the plot pipeline's own, which change only `plots/*/implementations/**` and `plots/*/metadata/**` and start no CI run (`paths-ignore`, #12499):
 
-- **ci-tests.yml**: Runs the unit, integration (SQLite), and E2E tests (PostgreSQL through the Cloud SQL proxy) on four pytest-xdist workers (`-n 4 --dist worksteal`)
+- **ci-tests.yml**: Runs the unit and integration (SQLite) tests on four pytest-xdist workers (`-n 4 --dist worksteal`), then the E2E tests in a job of their own against a throwaway PostgreSQL 18 container. `ANYPLOT_REQUIRE_POSTGRES=1` makes a missing database fail that job instead of skipping its tests; `docs/development.md` has the local recipe
 - **Coverage**: Reports code coverage to ensure >90% coverage
 
-**Note**: Integration tests work with SQLite thanks to custom database types that support both PostgreSQL and SQLite. Each E2E test creates its own schema, so the four workers never share tables.
+**Note**: Integration tests work with SQLite thanks to custom database types that support both PostgreSQL and SQLite. Each E2E test creates its own schema, so tests that run in parallel never share tables.
 
 Because those pipeline PRs run no tests, the unit tests read catalogue implementations and metadata as they were at one fixed commit (`tests/catalogue_pin.py`), never from the working tree. To move the pin, see [Re-pin the catalogue](../docs/development.md#re-pin-the-catalogue).
 

@@ -84,14 +84,18 @@ uv run pytest tests/unit tests/integration -n 4 --dist worksteal
 ```
 
 CI runs the suite on four pytest-xdist workers (`-n 4 --dist worksteal`,
-plus `tests/e2e` and the `--cov` flags); `-n auto` uses every local CPU.
+plus the `--cov` flags), then `tests/e2e` in a job of its own; `-n auto`
+uses every local CPU.
 A single file or test needs no `-n`.
 
 Safe anywhere: unit tests are mocked, integration tests run on
 SQLite in-memory (`core/database/types.py` makes the types
-dual-backend). E2E (`uv run pytest tests/e2e`) needs `DATABASE_URL`
-and uses a separate `test` database (auto-created/dropped) — skipped
-when unset. Lint gate before commit, both halves:
+dual-backend). E2E (`uv run pytest tests/e2e`) needs a PostgreSQL: point
+`TEST_DATABASE_URL` at a throwaway container, as CI does (recipe in
+`docs/development.md`, "Running tests"), rather than at the shared
+instance. Without it the tests use the `test` database next to
+`DATABASE_URL`'s, one schema per test; with neither set they are
+skipped. Lint gate before commit, both halves:
 
 ```bash
 uv run --extra dev ruff check . && uv run --extra dev ruff format --check .
