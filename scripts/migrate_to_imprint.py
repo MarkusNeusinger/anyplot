@@ -15,9 +15,8 @@ keeps only those whose metadata YAML has BOTH ``preview_url_light`` and
 a positional slot-to-slot mapping. Idempotent: files that already contain
 only imprint hex are left untouched.
 
-This is intentionally NOT integrated with the regen module — it's a
-self-contained one-time fix that bypasses the AI review cycle to unify
-the homepage palette quickly.
+This is a self-contained one-time fix that bypasses the AI review cycle to
+unify the homepage palette quickly.
 """
 
 from __future__ import annotations

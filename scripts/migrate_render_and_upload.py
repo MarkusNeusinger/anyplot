@@ -26,8 +26,7 @@ just landed on ``main``). For every (spec, language, library) target, this scrip
 Resumable via ``.migration-progress.json`` — Ctrl-C and re-run to continue from
 where you stopped. Skips items already marked ``done``.
 
-Self-contained: does NOT depend on the regen module, so it works for R and
-Julia impls too (the regen module is Python-only).
+Self-contained, and it works for Python, R, and Julia impls.
 """
 
 from __future__ import annotations

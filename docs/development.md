@@ -91,7 +91,7 @@ integration tests on the four CPUs of the hosted runner:
 
 ```bash
 uv run pytest tests/unit tests/integration -n 4 --dist worksteal --durations=25 \
-  --cov=core --cov=api --cov=automation --cov=agentic/workflows/modules --cov=agents
+  --cov=core --cov=api --cov=automation --cov=agents
 ```
 
 That job installs the eight `lib-*` extras the renderer image installs and
@@ -166,7 +166,7 @@ newer than the pin or after a large regeneration:
 Old `~/.cache/anyplot/catalogue-*` directories are not read again once the pin
 moves; you can delete them.
 
-**Coverage target**: 90%+ on tested modules (`core/`, `api/`, `automation/`, `agentic/workflows/modules/`, `agents/`).
+**Coverage target**: 90%+ on tested modules (`core/`, `api/`, `automation/`, `agents/`).
 Coverage config is in `pyproject.toml` (`[tool.coverage]`) and `codecov.yml`. Coverage
 measures through `sys.monitoring` (`core = "sysmon"`), coverage's default on
 Python 3.14; on Python 3.13 the C tracer made a serial run about 45 % slower.

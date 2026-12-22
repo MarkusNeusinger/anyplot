@@ -1,5 +1,14 @@
 ### Removed
 
+- **The local `/regen` command.** It uploaded its renders to staging and then
+  opened a pull request from the local checkout, which `impl-merge.yml`
+  refuses since it acts only on pull requests the pipeline itself opened. Its
+  helper `agentic/workflows/modules/regen/` and the tests go with it. To
+  replace an implementation without the regen gate, dispatch
+  `bulk-generate.yml` or `impl-generate.yml` with `regen_gate=false`, or adopt
+  a file from a branch with `source_ref` (`docs/workflows/overview.md`). A
+  `.regen-plan.md` or `.regen-history/` left in a checkout is no longer
+  ignored by git; delete it.
 - **The unused plan, build, test, review, and ship scripts.** The 17 files
   directly under `agentic/workflows/` and `agentic/workflows/modules/` were an
   early way to drive the repository through headless model CLIs; skills and

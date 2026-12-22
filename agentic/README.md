@@ -13,7 +13,6 @@ agentic/
 ├── specs/          # Plans of larger changes
 ├── context/        # Notes on finished features
 ├── audits/         # Reports of the /audit command
-├── workflows/      # modules/regen/: Python helper of the local /regen command
 └── runs/           # Local output of skills and scripts (in .gitignore)
 ```
 
