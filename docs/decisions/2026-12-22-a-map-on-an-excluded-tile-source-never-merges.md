@@ -7,4 +7,4 @@
   exception in the gate for a file that replaces an excluded source.
 - Decided: build both. A new file that loads tiles from an excluded source must be fixed or doesn't merge. When a new
   version replaces such a source, a listed regression no longer keeps the old one, as long as the score doesn't drop.
-- Where: #22931, #22933
+- Where: #22965; the two regenerations are #22933 and #22931
