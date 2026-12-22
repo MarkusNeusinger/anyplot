@@ -1,7 +1,7 @@
 #' anyplot.ai
 #' tree-classification: Fitted Classification Tree Diagram with Split Rules
-#' Library: ggplot2 | R 4.5
-#' Quality: pending | Created: 2026-12-22
+#' Library: ggplot2 4.0.3 | R 4.6.1
+#' Quality: 87/100 | Created: 2026-12-22
 
 library(ggplot2)
 library(dplyr)
