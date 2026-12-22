@@ -2,7 +2,7 @@ library: pygal
 language: python
 specification_id: tree-classification
 created: '2026-12-22T17:42:23Z'
-updated: '2026-12-22T17:46:04Z'
+updated: '2026-12-22T17:51:34Z'
 generated_by: claude-opus
 workflow_run: 51124554784
 issue: 22871
@@ -12,52 +12,44 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/tree-clas
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/tree-classification/python/pygal/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/tree-classification/python/pygal/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/tree-classification/python/pygal/plot-dark.html
-quality_score: 84
+quality_score: 86
 review:
   strengths:
-  - 'The tree is fitted with scikit-learn DecisionTreeClassifier (Gini, max_depth=3)
-    on the 150 Iris flowers, and every check value falls out of the fit: 50 setosa
-    isolated first, then petal width <= 1.75 cm splitting 100 into 54 versicolor (0.91)
+  - 'The tree is fitted in the file with scikit-learn DecisionTreeClassifier (Gini,
+    max_depth=3) and reproduces the spec''s check values exactly: 50 setosa isolated
+    first, then 100 flowers split at petal width 1.75 cm into 54 versicolor (0.91)
     and 46 virginica (0.98)'
-  - Yes child always on the left, and every edge is labeled yes/no beside its midpoint;
-    child counts sum to their parent's count throughout
-  - Purity tone is normalized against the chance level (1/number of classes), so the
-    mixed root (0.33) and the 0.50 node read pale while the pure leaves read at full
-    color
-  - Ink is picked per node by WCAG contrast (dark or light text), so every node's
-    text stays legible on its own fill in both themes
-  - 'pygal draws everything through chart.add on an XY chart: edges as None-interrupted
-    line series, boxes as wide butt-capped strokes, and node text as print_values
-    with per-value formatters; the HTML keeps pygal''s interactive legend'
+  - Every node shows sample count, predicted class and share; inner nodes carry their
+    split rule; yes children always on the left with every branch labeled yes/no
+  - 'Node fill encodes the predicted class in Imprint hues (#009E73, #C475FD, #4467A3)
+    blended toward the page by purity, so the 0.33 root and 0.67 leaves read as visibly
+    paler than the pure leaves in both themes'
+  - Text ink per box is chosen by a WCAG contrast test against its fill, so labels
+    stay legible on both pale and saturated boxes in both themes
+  - 'pygal draws everything as XY series: boxes as thick butt-capped strokes via per-series
+    stroke_style, text through print_values with per-value formatter dicts, and the
+    legend keyed to the purest node of each class'
   weaknesses:
-  - 'VQ-03 (both): the node boxes render visibly lighter in light mode and darker
-    in dark mode than their legend swatches (the setosa leaf at share 1.00 reads about
-    #33B08B in light against the #009E73 swatch; the versicolor 0.98 leaf reads about
-    #9F60CC in dark against #C475FD), so the key does not match the marks exactly
-    → boxes at full opacity matching the swatches. Likely cause: pygal''s default
-    stroke opacity on line-series paths, which the box strokes inherit while the legend
-    rects are opaque; set it to 1 through the inline css (e.g. `.series path { stroke-opacity:
-    1 }`).'
-  - 'Suggestion: the bottom legend''s three entries spread across wide empty columns
-    (legend_at_bottom_columns sized for every series); a tighter legend row would
-    read as one key.'
-  - 'Suggestion: the empty lower-left canvas below the setosa leaf could carry the
-    legend instead of the bottom row.'
+  - 'Suggestion: the class legend sits at the bottom-left corner while the tree is
+    centred; a legend closer to the empty space below the setosa leaf would tie it
+    to the diagram.'
+  - 'Suggestion: the edge labels yes/no could take a slightly lighter weight or smaller
+    size than node text to strengthen the hierarchy between rules and branches.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, no axes or grid (tree layout).
-      Chrome: title "Iris Species Rules · tree-classification · python · pygal · anyplot.ai" in dark ink at the top, about 83 % of the width; yes/no edge labels in soft grey ink; bottom-left legend "setosa / versicolor / virginica" with green, purple and blue swatches. All readable.
-      Data: 9 rectangular nodes on 4 levels joined by grey edges. Root "petal length <= 2.45 cm, n = 150, setosa · share 0.33" in pale green; yes leaf setosa n = 50 share 1.00 in full green (#009E73 family); no child "petal width <= 1.75 cm, n = 100, versicolor · share 0.50" pale lilac; below it versicolor n = 54 (0.91) purple and virginica n = 46 (0.98) blue, then leaves versicolor 48 (0.98), virginica 6 (0.67), virginica 3 (0.67), virginica 43 (1.00). Impure leaves read paler. Node text dark on light fills, light on the strong blue fills. Boxes render a little lighter than their legend swatches.
+      Background: warm off-white #FAF8F1, no axes, no grid (layout-positioned tree, as the spec asks).
+      Chrome: title "Iris Species Rules · tree-classification · python · pygal · anyplot.ai" in dark ink at top, ~83% of the width; legend at the bottom-left with setosa (green), versicolor (purple), virginica (blue) swatches; yes/no edge labels in soft grey ink beside each edge. All readable.
+      Data: 9 rectangular nodes over 4 levels joined by muted grey edges. Root "petal length <= 2.45 cm, n = 150, setosa · share 0.33" in pale green; yes-leaf setosa n=50 share 1.00 in full #009E73; no-child "petal width <= 1.75 cm, n = 100, versicolor · share 0.50" in pale lavender; below it versicolor n=54 0.91 (purple) and virginica n=46 0.98 (#4467A3); leaves versicolor 48/0.98, virginica 6/0.67, virginica 3/0.67 (greyish blue), virginica 43/1.00. Dark text on pale/medium fills, light text on the saturated blue fills. First class = #009E73.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17.
-      Chrome: title and legend text in light ink, edge labels in light grey; no dark-on-dark text.
-      Data: same layout and categorical hues (green, purple, blue) as the light render; the purity tone blends toward the dark page, so the mixed root is a deep green and the 0.50 node a dark plum with light text; pure leaves in strong color with dark or light text chosen by contrast. Boxes render a little darker than their legend swatches.
+      Background: warm near-black #1A1A17, no axes or grid.
+      Chrome: title and legend text in light ink, edge lines and yes/no labels in light grey; no dark-on-dark text anywhere.
+      Data: same layout and same Imprint class hues (setosa #009E73, versicolor #C475FD, virginica #4467A3 at full purity, identical to light); impure nodes now blend toward the dark page (dark green root, dark plum n=100 node, dark navy 0.67 leaves) and carry light text, while the saturated green and purple boxes carry dark text. All node text readable.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -65,48 +57,50 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 63 px, legend 44 px, node text 37 px (above pygal's 36 value
-          reference); per-node contrast-chosen ink keeps every node readable in both
-          themes
+        comment: Node text ~37 px (above the 36 px value reference), title 66 px,
+          legend 44 px; contrast-chosen ink keeps every label readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; yes/no labels sit beside their edges
+        comment: No box, edge label or text collisions; five leaf slots leave gaps
+          between all boxes
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Boxes and edges clear, but box fills do not match their opaque legend
-          swatches (defect line)
+        comment: Boxes, edges and legend swatches clearly visible in both themes;
+          swatches match the purest node of each class
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green/purple/blue distinct; the classes are also named in every node
+        comment: Imprint hues green/purple/blue are CVD-separable; text ink picked
+          by WCAG contrast
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Tree fills the canvas; empty lower-left space beside the shallow
-          setosa branch is permitted by the spec
+        comment: Tree spans the full width with balanced margins; empty space beside
+          the shallow setosa branch is permitted by the spec
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: N/A for axes (tree layout); rules read as plain text with units
+        comment: 'N/A for axes (spec: no axes); rules read as plain text ''petal length
+          <= 2.45 cm'' with units'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Imprint positions 1-3 in order, setosa #009E73 first; correct page
-          colors in both themes'
+        comment: 'First class #009E73, Imprint order, purity tones blended toward
+          the theme page; backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
       score: 10
       max: 20
@@ -116,22 +110,23 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Raised one: node ink chosen per fill by WCAG contrast, and a tone
-          floor so mixed nodes stay tinted rather than vanishing'
+        comment: 'Beyond baseline: per-box text ink chosen by WCAG contrast, consistent
+          three-line node typography with rule/count/class hierarchy'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: 'Raised one: boxes sized to equal leaf slots with even gaps, edges
-          ending at box edges, branch labels offset to the outside of each edge'
+        comment: 'Beyond baseline: yes/no labels offset to the outer side of each
+          edge, edges meet box edges exactly, box width and font fitted to the leaf
+          slot'
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
-        passed: true
-        comment: The tone encoding the spec asks for; no hierarchy chosen beyond the
-          Notes
+        passed: false
+        comment: Data displayed with the purity tones the spec prescribes; no further
+          focal choice
     spec_compliance:
       score: 15
       max: 15
@@ -147,21 +142,23 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Yes on the left, all branches labeled, rule/count/prediction/share
-          on every node, class-colored purity tone, legend
+        comment: 'All Notes and ''A good version shows'' bullets met: yes-left, labeled
+          branches, rule/count/class/share on every node, class color with purity
+          tone, legend, spacing'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Layout-positioned type; parents centered over children, no axes
+        comment: Layout positions from the tree structure; child counts sum to parents
+          (150=50+100, 100=54+46, 54=48+6, 46=3+43)
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Correct title format with descriptive prefix; legend names the three
-          species
+        comment: Title in mandated format with descriptive prefix; legend names each
+          class
     data_quality:
       score: 15
       max: 15
@@ -171,21 +168,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 3 classes, 9 nodes, pure and mixed nodes, leaves at different depths
+        comment: Three classes, inner and leaf nodes, pure and mixed nodes, leaves
+          at different depths
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Real Iris data fitted in the file
+        comment: Real Iris dataset, neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: setosa 50 isolated first (petal length <= 2.45), then petal
-          width <= 1.75 -> 54 versicolor 0.91 and 46 virginica 0.98, all computed
-          by DecisionTreeClassifier, not placed; children sum to parents'
+        comment: 'Checked the spec''s check values in the render and code: setosa
+          50 isolated first; petal width 1.75 cm split into 54 versicolor 0.91 and
+          46 virginica 0.98, all computed by the fitted model'
     code_quality:
       score: 10
       max: 10
@@ -195,13 +193,14 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top to bottom; two short color helpers above first use
+        comment: Top-to-bottom script; two short color helpers above their first use;
+          lambdas only as pygal formatters/sort keys
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic fit with random_state=42
+        comment: Deterministic dataset, random_state=42
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -213,45 +212,46 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Tree layout and contrast pick have no library call to replace them
-          in pygal
+        comment: Layout logic proportionate to a tree with no pygal tree type; no
+          fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: plot-{THEME}.png and .html, pygal 3 API
+        comment: plot-{THEME}.png and plot-{THEME}.html, current pygal 3 API
     library_mastery:
-      score: 5
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 3
+        score: 4
         max: 5
         passed: true
-        comment: 'Default: XY series through chart.add; boxes as wide strokes are
-          a workaround rather than an idiom'
+        comment: Data goes through chart.add on an XY chart; per-series stroke_style,
+          value dicts with formatter, print_values, legend_at_bottom_columns
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
-        passed: true
-        comment: 'Raised one: per-value dict formatters with print_values for node
-          text, allow_interruptions for one edge series, value_colors per series'
-  verdict: REJECTED
+        passed: false
+        comment: Per-value formatter dicts and inline CSS overlay for centred value
+          text, interactive HTML output
+  verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-1cb5b1110b
-  rendered_at: '2026-12-22T17:43:04Z'
+  rendered_at: '2026-12-22T17:48:45Z'
 impl_tags:
   dependencies:
-  - scikit-learn
+  - sklearn
   techniques:
   - annotations
-  - html-export
   - custom-legend
+  - html-export
+  - hover-tooltips
   patterns:
-  - iteration-over-groups
   - dataset-loading
   dataprep: []
-  styling: []
+  styling:
+  - minimal-chrome

@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 tree-classification: Fitted Classification Tree Diagram with Split Rules
 Library: pygal 3.1.3 | Python 3.14.11
-Quality: 84/100 | Created: 2026-12-22
+Quality: 86/100 | Created: 2026-12-22
 """
 
 import os
