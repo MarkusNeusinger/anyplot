@@ -1,0 +1,257 @@
+library: pygal
+language: python
+specification_id: tree-classification
+created: '2026-12-22T17:42:23Z'
+updated: '2026-12-22T17:51:34Z'
+generated_by: claude-opus
+workflow_run: 51124554784
+issue: 22871
+language_version: 3.14.11
+library_version: 3.1.3
+preview_url_light: https://storage.googleapis.com/anyplot-images/plots/tree-classification/python/pygal/plot-light.png
+preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/tree-classification/python/pygal/plot-dark.png
+preview_html_light: https://storage.googleapis.com/anyplot-images/plots/tree-classification/python/pygal/plot-light.html
+preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/tree-classification/python/pygal/plot-dark.html
+quality_score: 86
+review:
+  strengths:
+  - 'The tree is fitted in the file with scikit-learn DecisionTreeClassifier (Gini,
+    max_depth=3) and reproduces the spec''s check values exactly: 50 setosa isolated
+    first, then 100 flowers split at petal width 1.75 cm into 54 versicolor (0.91)
+    and 46 virginica (0.98)'
+  - Every node shows sample count, predicted class and share; inner nodes carry their
+    split rule; yes children always on the left with every branch labeled yes/no
+  - 'Node fill encodes the predicted class in Imprint hues (#009E73, #C475FD, #4467A3)
+    blended toward the page by purity, so the 0.33 root and 0.67 leaves read as visibly
+    paler than the pure leaves in both themes'
+  - Text ink per box is chosen by a WCAG contrast test against its fill, so labels
+    stay legible on both pale and saturated boxes in both themes
+  - 'pygal draws everything as XY series: boxes as thick butt-capped strokes via per-series
+    stroke_style, text through print_values with per-value formatter dicts, and the
+    legend keyed to the purest node of each class'
+  weaknesses:
+  - 'Suggestion: the class legend sits at the bottom-left corner while the tree is
+    centred; a legend closer to the empty space below the setosa leaf would tie it
+    to the diagram.'
+  - 'Suggestion: the edge labels yes/no could take a slightly lighter weight or smaller
+    size than node text to strengthen the hierarchy between rules and branches.'
+  image_description: |-
+    Light render (plot-light.png):
+      Background: warm off-white #FAF8F1, no axes, no grid (layout-positioned tree, as the spec asks).
+      Chrome: title "Iris Species Rules · tree-classification · python · pygal · anyplot.ai" in dark ink at top, ~83% of the width; legend at the bottom-left with setosa (green), versicolor (purple), virginica (blue) swatches; yes/no edge labels in soft grey ink beside each edge. All readable.
+      Data: 9 rectangular nodes over 4 levels joined by muted grey edges. Root "petal length <= 2.45 cm, n = 150, setosa · share 0.33" in pale green; yes-leaf setosa n=50 share 1.00 in full #009E73; no-child "petal width <= 1.75 cm, n = 100, versicolor · share 0.50" in pale lavender; below it versicolor n=54 0.91 (purple) and virginica n=46 0.98 (#4467A3); leaves versicolor 48/0.98, virginica 6/0.67, virginica 3/0.67 (greyish blue), virginica 43/1.00. Dark text on pale/medium fills, light text on the saturated blue fills. First class = #009E73.
+      Legibility verdict: PASS
+
+    Dark render (plot-dark.png):
+      Background: warm near-black #1A1A17, no axes or grid.
+      Chrome: title and legend text in light ink, edge lines and yes/no labels in light grey; no dark-on-dark text anywhere.
+      Data: same layout and same Imprint class hues (setosa #009E73, versicolor #C475FD, virginica #4467A3 at full purity, identical to light); impure nodes now blend toward the dark page (dark green root, dark plum n=100 node, dark navy 0.67 leaves) and carry light text, while the saturated green and purple boxes carry dark text. All node text readable.
+      Legibility verdict: PASS
+  criteria_checklist:
+    visual_quality:
+      score: 30
+      max: 30
+      items:
+      - id: VQ-01
+        name: Text Legibility
+        score: 8
+        max: 8
+        passed: true
+        comment: Node text ~37 px (above the 36 px value reference), title 66 px,
+          legend 44 px; contrast-chosen ink keeps every label readable in both themes
+      - id: VQ-02
+        name: No Overlap
+        score: 6
+        max: 6
+        passed: true
+        comment: No box, edge label or text collisions; five leaf slots leave gaps
+          between all boxes
+      - id: VQ-03
+        name: Element Visibility
+        score: 6
+        max: 6
+        passed: true
+        comment: Boxes, edges and legend swatches clearly visible in both themes;
+          swatches match the purest node of each class
+      - id: VQ-04
+        name: Color Accessibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Imprint hues green/purple/blue are CVD-separable; text ink picked
+          by WCAG contrast
+      - id: VQ-05
+        name: Layout & Canvas
+        score: 4
+        max: 4
+        passed: true
+        comment: Tree spans the full width with balanced margins; empty space beside
+          the shallow setosa branch is permitted by the spec
+      - id: VQ-06
+        name: Axis Labels & Title
+        score: 2
+        max: 2
+        passed: true
+        comment: 'N/A for axes (spec: no axes); rules read as plain text ''petal length
+          <= 2.45 cm'' with units'
+      - id: VQ-07
+        name: Palette Compliance
+        score: 2
+        max: 2
+        passed: true
+        comment: 'First class #009E73, Imprint order, purity tones blended toward
+          the theme page; backgrounds #FAF8F1 / #1A1A17'
+    design_excellence:
+      score: 10
+      max: 20
+      items:
+      - id: DE-01
+        name: Aesthetic Sophistication
+        score: 5
+        max: 8
+        passed: true
+        comment: 'Beyond baseline: per-box text ink chosen by WCAG contrast, consistent
+          three-line node typography with rule/count/class hierarchy'
+      - id: DE-02
+        name: Visual Refinement
+        score: 3
+        max: 6
+        passed: true
+        comment: 'Beyond baseline: yes/no labels offset to the outer side of each
+          edge, edges meet box edges exactly, box width and font fitted to the leaf
+          slot'
+      - id: DE-03
+        name: Data Storytelling
+        score: 2
+        max: 6
+        passed: false
+        comment: Data displayed with the purity tones the spec prescribes; no further
+          focal choice
+    spec_compliance:
+      score: 15
+      max: 15
+      items:
+      - id: SC-01
+        name: Plot Type
+        score: 5
+        max: 5
+        passed: true
+        comment: Top-down classification tree with split rules
+      - id: SC-02
+        name: Required Features
+        score: 4
+        max: 4
+        passed: true
+        comment: 'All Notes and ''A good version shows'' bullets met: yes-left, labeled
+          branches, rule/count/class/share on every node, class color with purity
+          tone, legend, spacing'
+      - id: SC-03
+        name: Data Mapping
+        score: 3
+        max: 3
+        passed: true
+        comment: Layout positions from the tree structure; child counts sum to parents
+          (150=50+100, 100=54+46, 54=48+6, 46=3+43)
+      - id: SC-04
+        name: Title & Legend
+        score: 3
+        max: 3
+        passed: true
+        comment: Title in mandated format with descriptive prefix; legend names each
+          class
+    data_quality:
+      score: 15
+      max: 15
+      items:
+      - id: DQ-01
+        name: Feature Coverage
+        score: 6
+        max: 6
+        passed: true
+        comment: Three classes, inner and leaf nodes, pure and mixed nodes, leaves
+          at different depths
+      - id: DQ-02
+        name: Realistic Context
+        score: 5
+        max: 5
+        passed: true
+        comment: Real Iris dataset, neutral
+      - id: DQ-03
+        name: Appropriate Scale
+        score: 4
+        max: 4
+        passed: true
+        comment: 'Checked the spec''s check values in the render and code: setosa
+          50 isolated first; petal width 1.75 cm split into 54 versicolor 0.91 and
+          46 virginica 0.98, all computed by the fitted model'
+    code_quality:
+      score: 10
+      max: 10
+      items:
+      - id: CQ-01
+        name: KISS Structure
+        score: 3
+        max: 3
+        passed: true
+        comment: Top-to-bottom script; two short color helpers above their first use;
+          lambdas only as pygal formatters/sort keys
+      - id: CQ-02
+        name: Reproducibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Deterministic dataset, random_state=42
+      - id: CQ-03
+        name: Clean Imports
+        score: 2
+        max: 2
+        passed: true
+        comment: All imports used
+      - id: CQ-04
+        name: Code Elegance
+        score: 2
+        max: 2
+        passed: true
+        comment: Layout logic proportionate to a tree with no pygal tree type; no
+          fake UI
+      - id: CQ-05
+        name: Output & API
+        score: 1
+        max: 1
+        passed: true
+        comment: plot-{THEME}.png and plot-{THEME}.html, current pygal 3 API
+    library_mastery:
+      score: 6
+      max: 10
+      items:
+      - id: LM-01
+        name: Idiomatic Usage
+        score: 4
+        max: 5
+        passed: true
+        comment: Data goes through chart.add on an XY chart; per-series stroke_style,
+          value dicts with formatter, print_values, legend_at_bottom_columns
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: Per-value formatter dicts and inline CSS overlay for centred value
+          text, interactive HTML output
+  verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-1cb5b1110b
+  rendered_at: '2026-12-22T17:48:45Z'
+impl_tags:
+  dependencies:
+  - sklearn
+  techniques:
+  - annotations
+  - custom-legend
+  - html-export
+  - hover-tooltips
+  patterns:
+  - dataset-loading
+  dataprep: []
+  styling:
+  - minimal-chrome
