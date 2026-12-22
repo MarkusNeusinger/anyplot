@@ -2,7 +2,7 @@ library: ggplot2
 language: r
 specification_id: timetable-weekly
 created: '2026-12-22T21:20:39Z'
-updated: '2026-12-22T21:24:01Z'
+updated: '2026-12-22T21:30:40Z'
 generated_by: claude-opus
 workflow_run: 51171554229
 issue: 22876
@@ -12,126 +12,129 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/timetable
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/timetable-weekly/r/ggplot2/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 85
+quality_score: 84
 review:
   strengths:
-  - Overlapping events in a column stand side by side in lanes computed per overlap
-    cluster, while touching events (Monday Power Circuit → Yoga for Climbers at 19:00,
-    Thursday Kids Club → Power Circuit at 18:00) keep the full column width, exactly
-    as the spec asks
-  - One shared scale drives fill and outline at once (scale_fill_manual(aesthetics
-    = c("fill", "colour"))), giving translucent blocks with a full-strength category
-    outline that read in both themes
-  - Day headers sit along the top (scale_x_continuous(position = "top")) and scale_y_reverse
-    puts 07:00 at the top with light hour lines across all columns, matching the LaTeX
-    schedule reference
-  - Block titles wrap to the block width and the time range appears only where the
-    block is tall enough, so no text spills out of its block
-  - Climbing-gym program with 30 events, 5 categories and several overlaps on Monday,
-    Wednesday and Saturday is plausible and exercises every feature of the plot type
+  - 'Overlap handling is exact: on Monday, Wednesday and Saturday, overlapping events
+    stand side by side in lanes at reduced width, while events that only touch (Power
+    Circuit/Yoga on Monday, Kids Club/Power Circuit on Thursday) keep the full column
+    width'
+  - Day names sit along the top through scale_x_continuous(position = "top") and the
+    earliest hour is at the top through scale_y_reverse(), as in the LaTeX schedule
+    reference
+  - One scale_fill_manual(aesthetics = c("fill", "colour")) colors both the translucent
+    fill and the category outline of each block, which gives a single clean legend
+  - 'In-block text is two-tone: the bold title in INK and the time range in INK_SOFT,
+    readable on every fill in both themes'
+  - Realistic, neutral climbing-gym week with 30 events in 5 categories, an uneven
+    load across days and a long Saturday crag trip
   weaknesses:
-  - 'VQ-01 (both): the time ranges and the titles of side-by-side blocks are drawn
-    at 1.95 mm (about 5.5 pt), below the ~2.5 mm minimum the ggplot2 prompt gives
-    for geom_text, and read small beside the 8 pt tick labels → about 2.5 mm (+0.55
-    mm). Likely cause: TEXT_SHARED = 1.95 and the time geom_text(size = 1.95).'
-  - 'VQ-02 (both): the titles "Core Blast" (Wednesday) and "Stretch & Recover" (Sunday)
-    run right up to the block''s right outline with no clearance → keep about 1 mm
-    inside the outline. Likely cause: PANEL_CHARS = 140 lets the wrap width reach
-    the full block width.'
-  - 'Suggestion: a slightly heavier fill alpha in the dark render would make the categories
-    easier to tell apart at a glance.'
-  - 'Suggestion: the legend could sit at the top next to the day headers to shorten
-    the eye path.'
+  - 'SC-02 (both): only 8 of 30 blocks show their time range, and tall blocks are
+    among those that don''t: Crag Trip (08:00–16:00, 8 h), Lead Course on Saturday
+    (2 h), and Route Setting Night, Parent & Toddler and Technique Clinic on Sunday
+    (1.5 h each) carry only their title, although the spec asks for the time range
+    wherever the block is tall enough → give every block that has room for a further
+    line its time range, and wrap the range onto two lines ("08:00 –" / "16:00") in
+    narrow lanes. Likely cause: show_time requires nchar(time_txt) <= chars + 2 on
+    one line, and a LINE_H_FRAC of 0.031 overestimates the line height, so 1.5 h blocks
+    with two-line titles fail the height test.'
+  - 'CQ-01 (code): line 48 defines `hyphenate` inside `wrap_label` (a nested, recursive
+    function) → move it to the top level above wrap_label, or hyphenate in a loop
+    inside wrap_label. Likely cause: the recursive hyphenation written as a closure.'
+  - 'Suggestion: break words at syllables rather than at a fixed character count;
+    "Techni-que" reads awkwardly in the narrow Wednesday lane.'
+  - 'Suggestion: a slightly higher fill alpha in the dark theme would separate the
+    Fitness blue blocks more clearly from the page.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1; legend on a slightly lighter elevated box.
-      Chrome: bold title "Climbing Gym Weekly Program · timetable-weekly · r · ggplot2 · anyplot.ai" (~80% width), bold day headers Monday–Sunday along the top, hour ticks 07:00–22:00 down the left with "Time of day" axis title, light hour lines and column separators; all dark text clearly readable.
-      Data: 30 translucent blocks with full-color outlines, Training #009E73 first, then Course #C475FD, Fitness #4467A3, Kids #BD8233, Community #AE3030. Overlaps (Monday 17–19, Wednesday 17–19:30, Saturday Crag Trip vs. kids/course blocks) drawn side by side at half width; touching events keep full width. Bold titles inside blocks, time ranges under titles in taller blocks. Legend "Session type" at the bottom.
-      Legibility verdict: PASS (time ranges and half-width titles are small, ~5.5 pt)
+      Background: warm off-white #FAF8F1 over the whole canvas; the legend sits on a slightly lighter elevated box.
+      Chrome: the bold title "Climbing Gym Weekly Program · timetable-weekly · r · ggplot2 · anyplot.ai" spans about 80 % of the width; bold day names Monday–Sunday head the columns along the top; hour labels 07:00–22:00 run down the left with the earliest at the top; y title "Time of day". Light hour lines and column separators. All text is dark on light and readable.
+      Data: 30 events as translucent filled blocks with a solid outline in the category color: Training #009E73 (first), Course #C475FD, Fitness #4467A3, Kids #BD8233, Community #AE3030. Overlapping events (Monday 17–19, Wednesday 17–19:30, Saturday Crag Trip against three Kids/Course events) stand side by side in lanes; touching events keep the full width. Each block has a bold title, and 8 blocks also show a time range. The legend "Session type" is at the bottom.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17; legend box #242420.
-      Chrome: title, day headers, tick labels and axis title in light ink, all readable; no dark-on-dark text. Grid and column lines subtle but visible.
-      Data: identical category outline colors to the light render; the translucent fills read darker over the dark page. Block titles in light ink, time ranges in soft light ink, readable.
+      Background: warm near-black #1A1A17; the legend box is in the elevated #242420.
+      Chrome: title, day headers, hour labels and axis title in light ink, all readable; grid lines subtle but visible; no dark-on-dark text.
+      Data: the same five category outline colors as the light render; the translucent fills read as dark tints of them, with light-ink titles and soft-ink time ranges readable on every block. Brand green outlines on the Training blocks are clearly visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
-        passed: false
-        comment: Theme text at style-guide sizes; time ranges and half-width block
-          titles at 1.95 mm read small (defect line)
+        passed: true
+        comment: Explicit sizes at the style-guide values (title 12, axis title 10,
+          ticks 8, block text 2.5 mm); everything readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: No block covers another; 'Core Blast' and 'Stretch & Recover' touch
-          their block outline (defect line)
+        passed: true
+        comment: No text collides; block titles wrap inside their lanes
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Blocks and legend keys visible in both themes, keys match fill+outline
+        comment: Blocks clearly visible with fill and outline; legend swatches match
+          the blocks in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Five Imprint hues, every block also titled; red/green never the sole
-          signal
+        comment: Five distinct Imprint hues plus direct titles in every block; no
+          red-green sole signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800, drawing fills the canvas, nothing cut off
+        comment: Canvas gate passed; the grid fills the canvas with balanced margins
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Time of day'', day headers, descriptive legend title'
+        comment: '"Time of day" with HH:MM ticks; day names as column headers'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Imprint in canonical order, first = #009E73, correct backgrounds
-          both themes'
+        comment: 'Imprint in canonical order with Training = #009E73; correct page
+          colors in both themes'
     design_excellence:
-      score: 11
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: false
-        comment: 'Typographic hierarchy: bold titles over soft-ink time ranges, bold
-          top day headers, elevated legend box'
+        passed: true
+        comment: Raised above the default for the translucent fills with a saturated
+          category outline and the two-tone bold title / soft time-range hierarchy
+          inside blocks
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: false
-        comment: Column separators plus hour lines, translucent fill with full-strength
-          outlines, width-aware title wrapping
+        passed: true
+        comment: Raised for the column separators with small lane gaps and the zero-expand
+          panel, which makes the grid read as a printed timetable
       - id: DE-03
         name: Data Storytelling
-        score: 3
+        score: 2
         max: 6
-        passed: false
-        comment: Time range shown only where it fits, so tall blocks carry more detail
-          and the weekly rhythm reads at once
+        passed: true
+        comment: Data displayed; no focal point chosen beyond the Notes
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -139,27 +142,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Weekly timetable with event blocks
+        comment: A weekly timetable with day columns and a shared time axis
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: Earliest at top, shared hour lines, calendar order, side-by-side
-          overlaps, full width on touch, titles and times inside, legend
+        passed: false
+        comment: Calendar order, top-down hours, hour lines, lanes for overlaps, full
+          width for touching events and the legend are all met; time ranges are missing
+          from tall blocks such as the 8 h Crag Trip (defect line)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Block tops/bottoms at start/end; lanes are the spec's required side-by-side
-          layout
+        comment: Block tops and bottoms sit exactly at start and end times; the axis
+          spans 07:00–22:00
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Prefixed mandated title; legend 'Session type' with category names
+        comment: Correct title with a descriptive prefix; the legend "Session type"
+          names all five categories
     data_quality:
       score: 15
       max: 15
@@ -169,56 +174,57 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 7 days, 30 events, 5 categories, overlaps and touching pairs, uneven
-          days
+        comment: Overlaps of two and three events, touching events, long and short
+          blocks, and an uneven week
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Climbing-gym weekly program, neutral and plausible
+        comment: A plausible climbing-gym program, neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 07:00–22:00 day, 1–8 h events; checked Crag Trip 08:00–16:00 and
-          Bouldering Social 19:00–22:00 against the axis
+        comment: 7 days, 30 events and 5 categories, inside the spec's Data range;
+          checked the block positions for Monday and Saturday against the data; durations
+          are plausible
     code_quality:
-      score: 10
+      score: 9
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 3
+        score: 2
         max: 3
-        passed: true
-        comment: Imports → helpers → columns → Data → Plot → Save; short helpers above
-          first use
+        passed: false
+        comment: A small nested function (`hyphenate` inside `wrap_label`, line 48)
+          (defect line); the other helpers are pure layout and time helpers
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic table
+        comment: Deterministic data table
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: ggplot2, dplyr, ragg all used
+        comment: ggplot2, dplyr and ragg are all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Lane assignment has no library equivalent; no fake UI
+        comment: Lane and cluster assignment has no available call; no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: ggsave plot-{THEME}.png with agg_png, current API
+        comment: Saves plot-{THEME}.png via ragg at 8×4.5 in, 400 dpi; current API
     library_mastery:
       score: 6
       max: 10
@@ -227,20 +233,21 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: false
-        comment: geom_rect/geom_text on a data frame, .data[[...]] pronoun, scale_y_reverse,
-          top-positioned x axis
+        passed: true
+        comment: 'Raised for the grammar-of-graphics build: geom_rect from a data
+          frame with .data[[...]] mappings, scale_y_reverse for time and a top-positioned
+          continuous x axis'
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
-        passed: false
-        comment: One scale over fill and colour via aesthetics = c('fill','colour');
-          scale_size_identity for per-row text size
-  verdict: REJECTED
+        passed: true
+        comment: Raised for scale_fill_manual(aesthetics = c("fill", "colour")), one
+          scale and one legend for two aesthetics
+  verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-f78179d69b
-  rendered_at: '2026-12-22T21:21:09Z'
+  rendered_at: '2026-12-22T21:27:48Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -253,4 +260,5 @@ impl_tags:
   - time-series
   styling:
   - alpha-blending
-  - publication-ready
+  - edge-highlighting
+  - grid-styling
