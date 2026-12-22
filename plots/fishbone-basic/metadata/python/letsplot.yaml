@@ -1,0 +1,265 @@
+library: letsplot
+language: python
+specification_id: fishbone-basic
+created: '2026-12-22T18:54:15Z'
+updated: '2026-12-22T18:57:31Z'
+generated_by: claude-opus
+workflow_run: 51140857201
+issue: 22869
+language_version: 3.14.11
+library_version: 4.11.0
+preview_url_light: https://storage.googleapis.com/anyplot-images/plots/fishbone-basic/python/letsplot/plot-light.png
+preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/fishbone-basic/python/letsplot/plot-dark.png
+preview_html_light: https://storage.googleapis.com/anyplot-images/plots/fishbone-basic/python/letsplot/plot-light.html
+preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/fishbone-basic/python/letsplot/plot-dark.html
+quality_score: 89
+review:
+  strengths:
+  - 'The fishbone is built entirely from lets-plot geoms: geom_segment for spine,
+    bones, ribs and sub-cause hooks, geom_polygon for the arrow-shaped head, geom_text/geom_label
+    for every label — no axes, ticks or gridlines remain (theme with element_blank).'
+  - Bones alternate above and below the spine in evenly spaced opposite pairs and
+    lean away from the head, with bone length computed from the number of causes,
+    so the layout holds for any table of 4 to 8 categories.
+  - Clear line-weight hierarchy (spine 2.4 > bones 1.8 > ribs 0.9 > hooks 0.6) and
+    a text hierarchy of bold tinted category boxes, regular cause labels and smaller
+    italic INK_SOFT sub-causes make the levels readable at a glance.
+  - Category label boxes use geom_label with label_r rounded corners, label_size=0
+    and an alpha-tinted fill of the category color, which repeats the bone color without
+    needing a legend.
+  - Theme tokens are threaded through every text and chrome element; both renders
+    are fully readable and the six categories take the first six Imprint positions
+    in canonical order.
+  - Realistic manufacturing scenario (scrap rate on a stamping line) with the 6M categories,
+    three causes each and sub-causes on a few causes, exactly as the spec's example
+    asks.
+  weaknesses:
+  - 'Suggestion: the sub-cause labels sit only a few pixels below the next cause label
+    on the upper bones (e.g. ''missed lubrication'' above ''Die misalignment''); a
+    slightly larger CAUSE_STEP would give the ribs more air.'
+  - 'Suggestion: lets-plot tooltips on the rib segments (cause and sub-cause text)
+    would add value in the HTML view.'
+  image_description: |-
+    Light render (plot-light.png):
+      Background: warm off-white #FAF8F1 across the full 3200x1800 canvas, no panel box.
+      Chrome: title "fishbone-basic · python · letsplot · anyplot.ai" centered in dark ink at the top (~44 % of the width); no axes, ticks or gridlines. All cause labels dark ink, sub-cause labels smaller italic in soft grey ink, category names bold dark ink on alpha-tinted rounded boxes; the problem "High scrap rate / on line 3" bold inside an arrow-shaped head with an elevated off-white fill and dark outline at the right end of a thick dark spine. All text readable.
+      Data: six bones in three opposite pairs leaning left (away from the head): Machine #009E73 (top-left), Method #C475FD (bottom-left), Material #4467A3, Man #BD8233, Measurement #AE3030, Environment #2ABCCD. Three ribs per bone with horizontal labels; seven sub-causes hang from their ribs on L-shaped hooks in the bone's color. No label touches another label or a bone.
+      Legibility verdict: PASS
+
+    Dark render (plot-dark.png):
+      Background: warm near-black #1A1A17, no pure black.
+      Chrome: title, cause labels and category names in light ink, sub-causes in soft light grey italic; spine flips to light ink; head box filled with the dark elevated tone #242420 and outlined in light ink, problem text light. Category boxes are darker tints of the category color with light text, readable. No dark-on-dark text anywhere.
+      Data: bone, rib and hook colors identical to the light render (same six Imprint positions); only chrome flips.
+      Legibility verdict: PASS
+  criteria_checklist:
+    visual_quality:
+      score: 30
+      max: 30
+      items:
+      - id: VQ-01
+        name: Text Legibility
+        score: 8
+        max: 8
+        passed: true
+        comment: Causes at geom_text size 5.4 (~11 px), sub-causes 4.8 (~10 px), category
+          labels 6.6 bold, title 16; all readable in both themes
+      - id: VQ-02
+        name: No Overlap
+        score: 6
+        max: 6
+        passed: true
+        comment: No label touches another label or a bone; sub-cause labels sit tight
+          under the next cause but do not collide
+      - id: VQ-03
+        name: Element Visibility
+        score: 6
+        max: 6
+        passed: true
+        comment: Spine, bones, ribs and hooks in a clear weight hierarchy, all visible
+          on both backgrounds; no legend (N/A)
+      - id: VQ-04
+        name: Color Accessibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Color only repeats the category name printed at each bone; no color-only
+          signal
+      - id: VQ-05
+        name: Layout & Canvas
+        score: 4
+        max: 4
+        passed: true
+        comment: Canvas gate passed (3200x1800); the diagram fills the canvas edge
+          to edge with balanced margins, nothing cut off
+      - id: VQ-06
+        name: Axis Labels & Title
+        score: 2
+        max: 2
+        passed: true
+        comment: N/A for axes (the spec forbids them); category names and problem
+          text are reader text
+      - id: VQ-07
+        name: Palette Compliance
+        score: 2
+        max: 2
+        passed: true
+        comment: 'Six Imprint positions in canonical order, first #009E73; backgrounds
+          #FAF8F1/#1A1A17; both renders theme-correct'
+    design_excellence:
+      score: 13
+      max: 20
+      items:
+      - id: DE-01
+        name: Aesthetic Sophistication
+        score: 6
+        max: 8
+        passed: true
+        comment: 'Typographic tiers chosen beyond the baseline: bold category names
+          on alpha-tinted rounded boxes, regular causes, smaller italic INK_SOFT sub-causes,
+          arrow-shaped elevated head'
+      - id: DE-02
+        name: Visual Refinement
+        score: 4
+        max: 6
+        passed: true
+        comment: Line-weight hierarchy spine > bone > rib > hook; label offsets computed
+          from the lean so text clears the bones; L-shaped sub-cause hooks; frame-free
+          category boxes
+      - id: DE-03
+        name: Data Storytelling
+        score: 3
+        max: 6
+        passed: true
+        comment: The weight hierarchy and the bold head lead the eye from causes along
+          the bones to the effect; no further focal choice
+    spec_compliance:
+      score: 15
+      max: 15
+      items:
+      - id: SC-01
+        name: Plot Type
+        score: 5
+        max: 5
+        passed: true
+        comment: A true fishbone; only spine, head, bones, ribs and sub-causes, color
+          repeating the category only — no additions
+      - id: SC-02
+        name: Required Features
+        score: 4
+        max: 4
+        passed: true
+        comment: 'All Notes and A-good-version bullets met: alternating evenly spaced
+          bones leaning away from the head, category name at each outer end, boxed
+          head, horizontal labels, no axes/grid, sub-causes on their causes'
+      - id: SC-03
+        name: Data Mapping
+        score: 3
+        max: 3
+        passed: true
+        comment: Layout-positioned type; every cause on its own category's bone and
+          every sub-cause on its cause
+      - id: SC-04
+        name: Title & Legend
+        score: 3
+        max: 3
+        passed: true
+        comment: Title in the mandated format; no legend needed since colors are directly
+          labeled by the category names
+    data_quality:
+      score: 15
+      max: 15
+      items:
+      - id: DQ-01
+        name: Feature Coverage
+        score: 6
+        max: 6
+        passed: true
+        comment: Six categories, three causes each, seven sub-causes spread across
+          bones above and below the spine
+      - id: DQ-02
+        name: Realistic Context
+        score: 5
+        max: 5
+        passed: true
+        comment: Plausible, neutral stamping-line scrap analysis with concrete causes
+          (worn spindle bearing, coil thickness variation, gauge out of calibration)
+      - id: DQ-03
+        name: Appropriate Scale
+        score: 4
+        max: 4
+        passed: true
+        comment: Within the spec's 4-8 categories and 2-4 causes; no Check values
+          in the Notes
+    code_quality:
+      score: 10
+      max: 10
+      items:
+      - id: CQ-01
+        name: KISS Structure
+        score: 3
+        max: 3
+        passed: true
+        comment: Imports -> constants -> data -> one layout loop -> plot -> save;
+          no functions or classes
+      - id: CQ-02
+        name: Reproducibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Fully deterministic, no random data
+      - id: CQ-03
+        name: Clean Imports
+        score: 2
+        max: 2
+        passed: true
+        comment: Every import is used
+      - id: CQ-04
+        name: Code Elegance
+        score: 2
+        max: 2
+        passed: true
+        comment: Layout geometry computed once into data frames; no fake UI, no dead
+          code
+      - id: CQ-05
+        name: Output & API
+        score: 1
+        max: 1
+        passed: true
+        comment: Saves plot-{THEME}.png (scale=4) and plot-{THEME}.html with current
+          ggsave API
+    library_mastery:
+      score: 6
+      max: 10
+      items:
+      - id: LM-01
+        name: Idiomatic Usage
+        score: 4
+        max: 5
+        passed: true
+        comment: Grammar-of-graphics layering with tidy data frames per layer, color
+          mapped through aes + scale_color_manual/scale_fill_manual, theme() with
+          element_blank to drop axes
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: true
+        comment: lets-plot geom_label options label_r, label_padding and label_size=0
+          for frameless rounded category tags; HTML export
+  verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-e104a1cb1d
+  rendered_at: '2026-12-22T18:54:35Z'
+impl_tags:
+  dependencies: []
+  techniques:
+  - layer-composition
+  - annotations
+  - html-export
+  patterns:
+  - iteration-over-groups
+  - columns-to-variables
+  dataprep: []
+  styling:
+  - publication-ready
+  - alpha-blending
