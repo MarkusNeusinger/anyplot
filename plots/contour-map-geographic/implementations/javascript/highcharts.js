@@ -1,6 +1,7 @@
 // anyplot.ai
 // contour-map-geographic: Contour Lines on Geographic Map
 // Library: highcharts 12.6.0 | JavaScript 22.23.2
+// License: Highcharts — commercial license, free for non-commercial use (highcharts.com/license)
 // Quality: 90/100 | Created: 2026-09-01
 
 //# anyplot-orientation: landscape
@@ -12,8 +13,8 @@ const LON_MIN = 6.3;
 const LON_MAX = 8.7;
 const LAT_MIN = 45.15;
 const LAT_MAX = 46.5;
-const NX = 36;
-const NY = 20;
+const NX = 64;
+const NY = 44;
 
 const PEAKS = [
   { lon: 7.05, lat: 45.55, height: 3100, sigma: 0.32 },
@@ -70,8 +71,8 @@ const levels = [];
 for (let lvl = firstLevel; lvl < gridMax; lvl += LEVEL_STEP) levels.push(lvl);
 
 // --- Imprint sequential color scale (single-polarity: low -> high) ---------
-// Parses both "#RRGGBB" and "rgb(r, g, b)" so mixHex() results can be re-mixed
-// (e.g. blending an already-mixed isoline color further toward t.ink).
+// The fields ramp (t.seqFields) is interpolated between its [position, hex]
+// stops; colored cells that fill the plot use it opaque.
 function parseColor(color) {
   if (color.startsWith("#")) {
     return {
@@ -92,6 +93,21 @@ function mixHex(colorLow, colorHigh, frac) {
   const g = Math.round(a.g + (b.g - a.g) * f);
   const bl = Math.round(a.b + (b.b - a.b) * f);
   return `rgb(${r}, ${g}, ${bl})`;
+}
+
+function seqColor(frac) {
+  const stops = t.seqFields;
+  const f = Math.max(0, Math.min(1, frac));
+  let k = 1;
+  while (k < stops.length - 1 && f > stops[k][0]) k++;
+  const [p0, c0] = stops[k - 1];
+  const [p1, c1] = stops[k];
+  return mixHex(c0, c1, (f - p0) / (p1 - p0));
+}
+
+function isDark(color) {
+  const { r, g, b } = parseColor(color);
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b < 140;
 }
 
 // --- Marching squares: trace one level's isolines as lon/lat segments ------
@@ -207,10 +223,9 @@ function stitchPolylines(segments) {
 
 // --- Build one real Highcharts series per traced polyline -------------------
 // Each isoline is genuine point data (hover works), not a decorative overlay.
-// Lines are blended toward t.ink (more so on dark theme, where both ends of
-// the seq gradient sit close in lightness to the near-black page) so isolines
-// stay legible against the raster without changing the raster's own colors.
-const ISOLINE_INK_BLEND = t.theme === "dark" ? 0.34 : 0.12;
+// Each isoline takes the page's light or dark surface color, whichever
+// contrasts with the raster color at its level, so it stays legible on the
+// ramp's pale and dark ends alike without changing the raster's colors.
 const topLevel = levels[levels.length - 1];
 const contourSeries = [];
 levels.forEach((level, levelIdx) => {
@@ -220,8 +235,8 @@ levels.forEach((level, levelIdx) => {
   if (polylines.length === 0) return;
 
   const isFocalLevel = level === topLevel;
-  const baseColor = mixHex(t.seq[0], t.seq[1], (level - gridMin) / (gridMax - gridMin));
-  const lineColor = mixHex(baseColor, t.ink, ISOLINE_INK_BLEND);
+  const baseColor = seqColor((level - gridMin) / (gridMax - gridMin));
+  const lineColor = isDark(baseColor) ? "#FAF8F1" : "#1A1A17";
   const longest = polylines.reduce((a, b) => (b.length > a.length ? b : a));
 
   polylines.forEach((line) => {
@@ -231,7 +246,7 @@ levels.forEach((level, levelIdx) => {
       name: `${level} m`,
       type: "spline",
       color: lineColor,
-      lineWidth: isFocalLevel ? 3.2 : 2.2,
+      lineWidth: isFocalLevel ? 3.2 : 1.8,
       marker: { enabled: false },
       showInLegend: false,
       zIndex: isFocalLevel ? 5 : 4,
@@ -354,7 +369,7 @@ function drawElevationRaster(chart) {
       const y1 = yAxis.toPixels(lats[j] + halfDLat, false);
       chart.renderer
         .rect(Math.min(x0, x1), Math.min(y0, y1), Math.abs(x1 - x0), Math.abs(y0 - y1))
-        .attr({ fill: mixHex(t.seq[0], t.seq[1], frac), opacity: 0.85, zIndex: 0 })
+        .attr({ fill: seqColor(frac), stroke: seqColor(frac), "stroke-width": 0.6, zIndex: 0 })
         .add();
     });
   });
@@ -374,7 +389,7 @@ function drawElevationLegend(chart) {
     .add();
 
   chart.renderer
-    .text("Elevation", barX + 38, barY - 10)
+    .text("Elevation (m)", barX + 38, barY - 10)
     .attr({ align: "center", zIndex: 7 })
     .css({ color: t.ink, fontSize: "14px", fontWeight: "600" })
     .add();
@@ -384,10 +399,7 @@ function drawElevationLegend(chart) {
     .attr({
       fill: {
         linearGradient: { x1: 0, y1: 1, x2: 0, y2: 0 },
-        stops: [
-          [0, t.seq[0]],
-          [1, t.seq[1]],
-        ],
+        stops: t.seqFields,
       },
       stroke: t.inkSoft,
       "stroke-width": 1,
@@ -407,6 +419,7 @@ function drawElevationLegend(chart) {
 
 // --- Chart -------------------------------------------------------------------
 Highcharts.chart("container", {
+  palette: { colorScheme: t.theme },
   chart: {
     type: "scatter",
     backgroundColor: "transparent",
@@ -423,7 +436,7 @@ Highcharts.chart("container", {
   credits: { enabled: false },
   title: {
     text: "contour-map-geographic · javascript · highcharts · anyplot.ai",
-    style: { color: t.ink, fontSize: "22px", fontWeight: "600" },
+    style: { color: t.ink, fontSize: "26px", fontWeight: "600" },
   },
   subtitle: {
     text: "Synthetic alpine survey grid — elevation isolines every 300 m across four peak massifs",
