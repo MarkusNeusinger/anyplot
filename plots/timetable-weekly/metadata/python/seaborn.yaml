@@ -2,7 +2,7 @@ library: seaborn
 language: python
 specification_id: timetable-weekly
 created: '2026-12-22T19:50:29Z'
-updated: '2026-12-22T19:53:56Z'
+updated: '2026-12-22T20:01:50Z'
 generated_by: claude-opus
 workflow_run: 51152232319
 issue: 22876
@@ -15,104 +15,99 @@ preview_html_dark: null
 quality_score: 87
 review:
   strengths:
-  - 'Uses seaborn.objects throughout: so.Plot with so.Bar(baseline=''top'') draws
-    each event as a floating block between its start and end, and so.Text maps the
-    block labels with a per-row fontsize property, so the library itself draws every
-    data mark'
-  - Lane packing in the Plot block puts overlapping events side by side at reduced
-    width (Monday Pilates/Aqua fit, Saturday Family swim/Yoga flow, Thursday Spin
-    class/Masters swim) while touching events (Monday Kids swim → Spin class → Yoga
-    flow, Saturday Trail run → Family swim) keep the full column width, exactly as
-    the spec asks
-  - Label ink follows each fill by WCAG luminance (light text on the Kids blue, dark
-    text on green, purple and ochre), so every in-block label reads in both themes
-  - 'Labels adapt to block size: wrapped title plus time range where the block is
-    tall and wide enough, title alone on short or narrow blocks'
-  - Day headers along the top in calendar order, hour labels down the left with the
-    earliest hour at the top, light hour lines and column separators across all days,
-    a page-colored gutter between blocks; the chart reads like the LaTeX schedule
-    reference
-  - 'Realistic sports-center week: 32 events over 7 days in 4 categories, with overlaps,
-    touching events, short and long blocks and empty afternoons'
+  - 'Every spec rule of the timetable holds in both renders: seven day columns in
+    calendar order with headers along the top, 07:00 at the top of one shared hour
+    axis, block tops and bottoms on their start and end times, overlapping events
+    (Monday Pilates/Aqua fit, Thursday Spin class/Masters swim, Saturday Family swim/Yoga
+    flow, Sunday Stretch & relax/Family swim) in lanes side by side, and touching
+    events (Monday Kids swim → Spin class → Yoga flow, Saturday Trail run → Family
+    swim) at full width'
+  - 'Uses the seaborn.objects interface idiomatically: so.Bar with a mapped baseline
+    draws each event as a floating block from start to end, and so.Text with a mapped
+    fontsize places the labels, both from the data frame'
+  - 'Labels fit their block: the title wraps to the block width, shrinks only as far
+    as it must, and gains its time range where the block is tall enough; the label
+    ink is picked per fill for contrast (light on Kids blue, dark on green, purple
+    and amber)'
+  - Page-colored block outlines separate touching blocks, a gutter separates the days,
+    and hour and day lines stay faint behind the blocks in both themes
+  - 'Plausible, neutral sports-center week with 32 events in 4 categories; the Imprint
+    colors are identical in both renders and Aquatics takes #009E73'
   weaknesses:
-  - 'VQ-01 (both): the in-block labels, the plot''s main content, are set at 6.5 pt
-    (full-width blocks) and 5.5 pt (lane-shared blocks), below the 8 pt tick-label
-    reference; the narrow-block titles such as Monday ''Pilates'', Saturday ''Family
-    swim'' and Thursday ''Spin class'' read small beside the 8 pt hour labels and
-    9 pt day headers → about 7.5–8 pt for full-width and at least 6.5–7 pt for narrow
-    blocks (+1 to +1.5 pt), letting the existing wrap logic drop the time range where
-    it no longer fits. Likely cause: LABEL_SIZE = 6.5 and NARROW_LABEL_SIZE = 5.5.'
-  - 'Suggestion: the empty 20:30–21:00 band at the bottom could be trimmed by limiting
-    the axis to the last event''s end rounded to the half hour.'
+  - 'Suggestion: the 1.5 pt label inset sets titles almost on the block''s left edge
+    (Early swim, Bootcamp); a slightly larger inset would give the text more air.'
+  - 'Suggestion: seaborn.utils.relative_luminance could replace the five-line luminance()
+    helper.'
+  - 'Suggestion: the category legend could come from so.Plot''s own legend instead
+    of hand-built matplotlib Patch handles.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 across figure and axes.
-      Chrome: title "timetable-weekly · python · seaborn · anyplot.ai" centered above the grid in dark ink; day headers Monday–Sunday along the top in calendar order; hour labels 07:00–21:00 down the left, earliest at the top; light hour lines and column separators; no spines; legend "Course type" at the right in an elevated off-white frame. All readable.
-      Data: 32 filled blocks in four Imprint colors — Aquatics #009E73 (first), Mind & Body #C475FD, Kids #4467A3, Fitness #BD8233. Overlapping events sit side by side at half width (Mon Pilates/Aqua fit, Tue Junior climbing/Swim lessons, Wed Kids judo/Aqua fit, Thu Spin class/Masters swim, Sat Family swim/Yoga flow, Sun Stretch & relax/Family swim); touching events keep full width. Titles plus time ranges on tall full-width blocks, titles alone on narrow ones; dark label ink on green/purple/ochre, light ink on blue. Narrow-block labels are small (5.5 pt).
+      Background: warm off-white #FAF8F1 across canvas and plot area.
+      Chrome: title "timetable-weekly · python · seaborn · anyplot.ai" in dark ink at the top, about 50% of the width; day headers Monday–Sunday along the top in dark ink; hour labels 07:00–21:00 down the left in soft dark ink; faint hour lines and day separators; legend "Course type" (Aquatics, Mind & Body, Kids, Fitness) centered below the grid. All readable.
+      Data: 32 filled blocks in four Imprint colors: Aquatics #009E73, Mind & Body #C475FD, Kids #4467A3, Fitness #BD8233. Overlapping events stand side by side in narrower lanes; touching events keep full width. Titles inside every block, time ranges in the 1.5 h and 2 h blocks; dark ink on green, purple and amber, light ink on blue.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, day headers and hour labels in light ink, legend in an elevated #242420 frame with light text and a soft outline; hour lines and separators subtle but visible. No dark-on-dark text.
-      Data: block colors identical to the light render; label inks unchanged per fill (dark on green/purple/ochre, light on blue), readable; block edge gutters now in the dark page color.
+      Chrome: title, day headers, hour labels and legend text in light ink, clearly readable; no dark-on-dark text; hour lines and day separators subtle but visible.
+      Data: block colors identical to the light render; in-block label inks unchanged (they are chosen against the fill, not the page) and readable.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All chrome sizes explicit and readable in both themes; in-block labels
-          at 6.5/5.5 pt sit below the 8 pt reference and the narrow ones read small
-          (defect line)
+        comment: Title 12 pt, day headers 9 pt, hour ticks and legend 8 pt; in-block
+          labels 6.5–8 pt fitted to their blocks, all readable at full size in both
+          themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; overlapping events stand side by side, labels
-          wrap inside their blocks
+        comment: No label collides with another label or leaves its block; overlapping
+          events sit side by side
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: All blocks clearly visible with page-colored gutters; legend swatches
-          match the fills in both themes
+        comment: Blocks fully opaque with page-colored outlines; legend swatches match
+          the fills in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Four distinct Imprint hues, each block also carries its title; no
-          red-green reliance
+        comment: Green, purple, blue and amber stay distinct; per-fill label ink keeps
+          contrast; titles carry the identity too
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Grid fills the canvas, legend fits at the right, nothing cut off;
-          title proportion fine
+        comment: Grid fills the canvas, legend below, title above; nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Day headers and HH:00 hour labels are self-describing, as in the
-          spec's reference; no axis titles needed
+        comment: 'N/A for axis titles: day headers and HH:00 ticks are self-explanatory;
+          legend titled ''Course type'''
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Imprint in canonical order, first category #009E73; correct backgrounds
-          and theme-adaptive chrome in both renders'
+        comment: 'Imprint in canonical order, first category #009E73, backgrounds
+          #FAF8F1/#1A1A17, colors identical across themes'
     design_excellence:
-      score: 11
+      score: 10
       max: 20
       items:
       - id: DE-01
@@ -120,23 +115,22 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Day headers moved to the top in medium-weight ink, hour labels in
-          soft ink, luminance-driven label ink per fill: a deliberate typographic
-          hierarchy beyond the baseline'
+        comment: 'Beyond baseline: per-fill contrast-chosen label ink, medium-weight
+          day headers set apart from the softer hour labels, label size fitted per
+          block'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Column gutters (COLUMN_FILL 0.92), page-colored block edges, zero-length
-          ticks, hour lines plus day separators chosen for this chart
+        comment: 'Beyond baseline: page-colored block outlines separating touching
+          events, a gutter between day columns, all spines off with faint day separators'
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
-        passed: true
-        comment: The week is displayed cleanly; no hierarchy or focal point chosen
-          beyond the Notes
+        passed: false
+        comment: Data displayed clearly; no focal point chosen beyond the spec
     spec_compliance:
       score: 15
       max: 15
@@ -146,29 +140,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Weekly timetable with days as columns and a shared time-of-day axis;
-          no unasked layers
+        comment: Weekly timetable with day columns and a shared hour axis; no unasked
+          layers
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'Earliest hour at top, height proportional to duration, light hour
-          lines, calendar order, overlaps side by side, touching events full width,
-          title and time inside blocks, category legend: all present'
+        comment: 'Earliest at top, shared light hour lines, calendar order, side-by-side
+          overlaps, full-width touching events, title and time range inside, category
+          legend: all met'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Block tops and bottoms sit at start/end times (checked e.g. Sat Kids
-          party 15:00–17:00, Mon Yoga flow 19:30–20:30); axis covers 07:00–21:00
+        comment: Block tops and bottoms at start and end times; axis 07:00–21:00 covers
+          all events
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title format; legend 'Course type' names all four categories
+        comment: Mandated title format; legend 'Course type' with readable category
+          names
     data_quality:
       score: 15
       max: 15
@@ -178,22 +173,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Overlaps in six days, touching chains, 1–2 h durations, uneven columns
-          and empty stretches
+        comment: Overlapping pairs, touching chains, short and long blocks, uneven
+          days all shown
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible sports-center weekly program (Early swim, Pilates, Kids
-          judo, HIIT); neutral
+        comment: Sports-center weekly class program, plausible and neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 7 days, 32 events, 4 categories within the spec's ranges; 07:00–20:30
-          sensible opening hours; no Check values in the Notes
+        comment: 'Checked: 07:00–20:30 events, durations 1–2 h, all end after start
+          on the same day; no Check values in the Notes'
     code_quality:
       score: 10
       max: 10
@@ -203,13 +197,14 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top to bottom; only a short luminance helper above its use
+        comment: Top to bottom; one short luminance() helper above its use; lane assignment
+          inline
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic data table
+        comment: Deterministic literal data
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -221,15 +216,14 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Lane packing and label fitting are proportionate to the spec's overlap
-          and in-block text rules
+        comment: Appropriate complexity; five-line luminance helper is a suggestion
+          only
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png at 3200x1800 without bbox_inches; current
-          seaborn 0.13 objects API
+        comment: Saves plot-{THEME}.png at 3200×1800 with tight_layout, no bbox_inches
     library_mastery:
       score: 7
       max: 10
@@ -239,33 +233,30 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: 'seaborn.objects pipeline: so.Plot(...).add(...).scale(so.Nominal,
-          so.Continuous().tick().label()).limit().theme().on(ax)'
+        comment: so.Plot from the tidy frame with so.Bar mapping baseline to the start
+          time and so.Nominal color scale; legend and chrome finished in matplotlib
       - id: LM-02
         name: Distinctive Features
         score: 3
         max: 5
         passed: true
-        comment: 'so.Bar with a mapped baseline property for floating blocks and so.Text
-          with a mapped fontsize and identity scales (baseline=None, fontsize=None):
-          objects-interface features unique to seaborn'
-  verdict: REJECTED
+        comment: 'seaborn.objects interface beyond the library prompt: baseline-mapped
+          so.Bar as floating blocks, so.Text with a mapped fontsize, .on(ax) composition'
+  verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-b9b18037ad
-  rendered_at: '2026-12-22T19:51:10Z'
+  rendered_at: '2026-12-22T19:58:37Z'
 impl_tags:
   dependencies: []
   techniques:
-  - layer-composition
-  - manual-ticks
   - custom-legend
   - annotations
+  - manual-ticks
   patterns:
-  - explicit-figure
   - iteration-over-groups
+  - explicit-figure
   dataprep:
-  - time-series
+  - interval-layout
   styling:
-  - edge-highlighting
-  - grid-styling
   - minimal-chrome
+  - publication-ready

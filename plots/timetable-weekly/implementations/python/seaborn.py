@@ -1,4 +1,4 @@
-"""anyplot.ai
+""" anyplot.ai
 timetable-weekly: Weekly Timetable with Event Blocks
 Library: seaborn 0.13.2 | Python 3.14.11
 Quality: 87/100 | Created: 2026-12-22
