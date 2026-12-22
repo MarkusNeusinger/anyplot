@@ -1,0 +1,30 @@
+# Specification-level metadata for timetable-weekly
+# Auto-synced to PostgreSQL on push to main
+
+spec_id: timetable-weekly
+title: Weekly Timetable with Event Blocks
+
+# Specification tracking
+created: 2026-12-22T13:00:30Z
+updated: null
+issue: 22876
+suggested: MarkusNeusinger
+
+# Classification tags (applies to all library implementations)
+# See docs/reference/tagging-system.md for detailed guidelines
+tags:
+  plot_type:
+    - gantt
+    - bar
+  data_type:
+    - datetime
+    - categorical
+  domain:
+    - general
+    - business
+    - education
+  features:
+    - scheduling
+    - color-mapped
+    - temporal
+    - faceted
