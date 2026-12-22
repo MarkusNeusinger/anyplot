@@ -583,14 +583,24 @@ def test_run_tests_sets_up_and_requires_the_javascript_runtime() -> None:
 
 
 class TestCiHoldsNoProductionCredential:
-    """CI runs a pull request's code before anyone has read it, so what that code can reach is decided by what the jobs
-    hold, not by a list of authors: the database tests run against a throwaway PostgreSQL, and no job that runs them
-    can log in to GCP."""
+    """CI runs a pull request's code before anyone has read it. What that code can reach in the test jobs is decided by
+    what they hold, not by a list of authors: the database tests run against a throwaway PostgreSQL, and no job in
+    ci-tests.yml can log in to GCP. The one CI job that does log in, in ci-image.yml, has its own author conditions."""
 
     TESTS = load_workflow("ci-tests.yml")
 
     def _e2e(self) -> dict[str, Any]:
         return self.TESTS["jobs"]["test-e2e"]
+
+    @staticmethod
+    def _excluded_pr_authors(condition: str) -> set[str]:
+        """The PR authors that an `if` shuts out. An `||` in it could let one of them in again."""
+        assert "||" not in condition
+        excluded = re.search(
+            r"!contains\(fromJSON\('(\[.*?\])'\), github\.event\.pull_request\.user\.login\)", condition
+        )
+        assert excluded, condition
+        return set(json.loads(excluded.group(1)))
 
     def test_the_test_jobs_can_only_read_the_repository(self) -> None:
         """Without `id-token: write`, no code in a job can get a GitHub OIDC token. Every job names its permissions,
@@ -632,8 +642,9 @@ class TestCiHoldsNoProductionCredential:
         assert isinstance(trigger, dict)
         assert trigger["push"]["branches"] == ["main"]
 
-    def test_the_only_ci_job_with_a_login_never_starts_for_unread_bot_code(self) -> None:
-        """The condition stands on the job: a skipped login step alone would leave the job its `id-token: write`."""
+    def test_the_only_ci_job_with_a_login_never_starts_for_jules_or_claude_bot(self) -> None:
+        """The condition stands on the job: a skipped login step alone would leave the job its `id-token: write`. The
+        two are the least it has to name, so a longer list passes."""
         with_token = {
             (path.name, name): job
             for path in WORKFLOWS_DIR.glob("ci-*.yml")
@@ -641,13 +652,20 @@ class TestCiHoldsNoProductionCredential:
             if job["permissions"].get("id-token") == "write"
         }
         assert set(with_token) == {("ci-image.yml", "renderer-image")}
-        condition = with_token["ci-image.yml", "renderer-image"]["if"]
-        excluded = re.search(
-            r"!contains\(fromJSON\('(\[.*?\])'\), github\.event\.pull_request\.user\.login\)", condition
-        )
-        assert excluded, condition
-        assert set(json.loads(excluded.group(1))) == {"google-labs-jules[bot]", "claude[bot]"}
-        assert "||" not in condition
+        excluded = self._excluded_pr_authors(with_token["ci-image.yml", "renderer-image"]["if"])
+        assert excluded >= {"google-labs-jules[bot]", "claude[bot]"}
+
+    def test_the_only_ci_login_step_skips_a_dependabot_pr(self) -> None:
+        """CLAUDE.md promises it by the PR author, because `github.actor` is whoever pushed last."""
+        logins = [
+            (path.name, name, step["if"])
+            for path in WORKFLOWS_DIR.glob("ci-*.yml")
+            for name, job in load_workflow(path.name)["jobs"].items()
+            for step in job["steps"]
+            if step.get("uses", "").startswith("google-github-actions/auth@")
+        ]
+        assert [login[:2] for login in logins] == [("ci-image.yml", "renderer-image")]
+        assert "dependabot[bot]" in self._excluded_pr_authors(logins[0][2])
 
     def test_the_e2e_check_keeps_its_name_and_runs_for_every_author(self) -> None:
         """`Run E2E Tests` is a context the ruleset of main requires; a renamed job would leave every PR waiting."""

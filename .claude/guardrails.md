@@ -135,8 +135,10 @@ pusher is the repository owner, because Jules pushes with the owner's GitHub
 grant. The `renderer-image` job of that push run got its GCP login before
 Claude cancelled it; only code Jules had not touched ran with it. Since then
 `feature/**` is gone from every push trigger, so a feature branch and Jules's
-branches under it get CI only through pull requests. Since 2026-12-22 a push
-starts `ci-tests` and `ci-image` on `main` only.
+branches under it get CI only through pull requests, or from a run that
+someone starts by hand. Such a run has no PR author either, so read the branch
+before you start `ci-image` on it. Since 2026-12-22 a push starts `ci-tests`
+and `ci-image` on `main` only.
 
 **Why not headless Gemini implementation.** Measured on 2026-10-21:
 
