@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 fishbone-basic: Fishbone Diagram for Root Cause Analysis (Ishikawa)
 Library: bokeh 3.10.2 | Python 3.14.11
 Quality: 88/100 | Created: 2026-12-22
@@ -81,7 +81,7 @@ spine_y = frame_h / 2
 bone_h = spine_y - 170
 lean = 0.45  # horizontal run per unit of bone height, leaning away from the head
 rib_len = 170
-cause_pt, sub_pt, cat_pt, head_pt = 30, 25, 36, 36
+cause_pt, sub_pt, cat_pt, head_pt = 30, 30, 36, 36
 max_label = max(len(t) * (cause_pt if not s else sub_pt) for r in bone_rows.values() for t, s in r) * 1.333 * 0.53
 
 head_lines = textwrap.wrap(PROBLEM, 16)
