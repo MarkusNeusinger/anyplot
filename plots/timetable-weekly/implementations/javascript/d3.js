@@ -17,6 +17,23 @@ const toMinutes = (s) => {
 };
 const clock = (m) => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
 
+// Greedy word wrap: the probe tspan measures each candidate line
+const wrapLines = (probe, words, boxW) => {
+  const lines = [];
+  let line = "";
+  for (const w of words) {
+    const next = line ? `${line} ${w}` : w;
+    if (line && probe.text(next).node().getComputedTextLength() > boxW) {
+      lines.push(line);
+      line = w;
+    } else {
+      line = next;
+    }
+  }
+  if (line) lines.push(line);
+  return lines;
+};
+
 // Columns: set these to your data's column names
 const DAY = "Day";  // role: day
 const START = "Start";  // role: start
@@ -144,48 +161,52 @@ blocks.append("rect")
   .attr("fill", (d) => color(d[CATEGORY] ?? "Other"))
   .attr("stroke", t.pageBg).attr("stroke-width", 1);
 
-// Title and time range inside each block, wrapped to the block's width
-const labels = blocks.append("text").attr("x", 9)
+// Title and time range inside each block, fitted to the block's width and height
+const labels = blocks.append("text")
   .attr("fill", (d) => (d3.lab(color(d[CATEGORY] ?? "Other")).l > 50 ? "#1A1A17" : "#FAF8F1"));
 labels.each(function (d) {
   const node = d3.select(this);
-  const boxW = x.bandwidth() / d.lanes - gap - 16;
+  const padX = 8;
+  const boxW = x.bandwidth() / d.lanes - gap - 2 * padX;
   const boxH = y(d.e) - y(d.s) - gap;
   const words = String(d[TITLE] ?? "").split(/\s+/);
-  const lines = [];
-  let line = "";
-  const probe = node.append("tspan").style("font-size", "14px").style("font-weight", "600");
-  for (const w of words) {
-    const next = line ? `${line} ${w}` : w;
-    probe.text(next);
-    if (probe.node().getComputedTextLength() > boxW && line) {
-      lines.push(line);
-      line = w;
-    } else {
-      line = next;
-    }
-  }
-  if (line) lines.push(line);
-  // A word wider than a narrow block is shortened with an ellipsis instead of spilling out
-  for (let i = 0; i < lines.length; i++) {
-    probe.text(lines[i]);
-    while (probe.node().getComputedTextLength() > boxW && lines[i].length > 1) {
-      lines[i] = `${lines[i].replace(/…$/, "").slice(0, -1)}…`;
-      probe.text(lines[i]);
-    }
+  const probe = node.append("tspan").style("font-weight", "600");
+  // The largest title size at which the whole title wraps into the block, never shortened
+  let size = 14;
+  let lines = [];
+  for (const s of [14, 13, 12, 11]) {
+    size = s;
+    probe.style("font-size", `${s}px`);
+    lines = wrapLines(probe, words, boxW);
+    if (lines.length * (s + 3) + 10 <= boxH) break;
   }
   probe.remove();
-  const lineH = 17;
-  const fitTitle = Math.max(1, Math.min(lines.length, Math.floor((boxH - 8) / lineH)));
-  lines.slice(0, fitTitle).forEach((l, i) => {
-    node.append("tspan").attr("x", 9).attr("y", 20 + i * lineH)
-      .style("font-size", "14px").style("font-weight", "600").text(l);
+  const lineH = size + 3;
+  lines.forEach((l, i) => {
+    node.append("tspan").attr("x", padX).attr("y", 7 + size + i * lineH)
+      .style("font-size", `${size}px`).style("font-weight", "600").text(l);
   });
-  if (boxH >= (fitTitle + 1) * lineH + 10) {
-    const time = node.append("tspan").attr("x", 9).attr("y", 20 + fitTitle * lineH + 2)
-      .style("font-size", "13px").attr("fill-opacity", 0.9).style("font-variant-numeric", "tabular-nums")
-      .text(`${clock(d.s)}–${clock(d.e)}`);
-    if (time.node().getComputedTextLength() > boxW) time.remove();
+  // Time range under the title: one line when it fits the width, otherwise two smaller lines
+  const free = boxH - (7 + size + (lines.length - 1) * lineH) - 6;
+  const range = [clock(d.s), clock(d.e)];
+  const timeY = 7 + size + (lines.length - 1) * lineH;
+  for (const [s, parts] of [[13, [`${range[0]}–${range[1]}`]], [12, [`${range[0]}–${range[1]}`]], [11, [`${range[0]}–${range[1]}`]], [12, [`${range[0]}–`, range[1]]], [11, [`${range[0]}–`, range[1]]]]) {
+    const need = parts.length * (s + 2) + 2;
+    if (need > free) continue;
+    const time = node.append("tspan").style("font-size", `${s}px`).attr("fill-opacity", 0.9)
+      .style("font-variant-numeric", "tabular-nums");
+    const widest = d3.max(parts, (p) => time.text(p).node().getComputedTextLength());
+    if (widest > boxW) {
+      time.remove();
+      continue;
+    }
+    time.remove();
+    parts.forEach((p, i) => {
+      node.append("tspan").attr("x", padX).attr("y", timeY + 3 + (i + 1) * (s + 2) - 2)
+        .style("font-size", `${s}px`).attr("fill-opacity", 0.9)
+        .style("font-variant-numeric", "tabular-nums").text(p);
+    });
+    break;
   }
 });
 
