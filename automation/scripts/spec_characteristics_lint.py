@@ -421,7 +421,7 @@ def _content_words_after(text: str, end: int, window: int = 3) -> list[str]:
     return [w for w in words if w.lower() not in STOPWORDS and len(w) > 2]
 
 
-def _contradictions(text: str, lines: list[str], bullets: list[tuple[int, str]]) -> list[Finding]:
+def _contradictions(lines: list[str], bullets: list[tuple[int, str]]) -> list[Finding]:
     """Heuristic: a section statement that may contradict a Notes or Data line."""
     notes = _section_lines(lines, "Notes")
     notes_and_data = notes + _section_lines(lines, "Data")
@@ -614,7 +614,7 @@ def check_style(text: str, spec_id: str, strict: bool = False) -> list[Finding]:
                 )
             )
 
-    findings += _contradictions(text, lines, bullets)
+    findings += _contradictions(lines, bullets)
     return findings
 
 

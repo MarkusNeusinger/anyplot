@@ -954,8 +954,7 @@ Required in `.env` for local development:
 # Database (Cloud SQL via public IP for local dev)
 DATABASE_URL=postgresql+asyncpg://user:password@CLOUD_SQL_IP:5432/anyplot
 
-# Google Cloud Storage
-GCS_BUCKET=anyplot-images
+# Google Cloud
 GOOGLE_APPLICATION_CREDENTIALS=/path/to/service-account.json
 
 # Environment

@@ -25,9 +25,7 @@ router = APIRouter(tags=["plots"])
 # Filter Category Extractors - Unified dispatch pattern for filter logic
 # =============================================================================
 # These extractors define how to get filter-matching values for each category.
-# Each extractor takes (library, spec_tags, impl_tags) and returns a list of values.
-
-FilterExtractor = Callable[[str, dict, dict], list[str]]
+# Each extractor takes the tags of one level and returns a list of values.
 
 # Spec-level category extractors (match against spec tags)
 _SPEC_EXTRACTORS: dict[str, Callable[[dict], list[str]]] = {

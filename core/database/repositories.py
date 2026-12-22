@@ -222,11 +222,6 @@ class SpecRepository(BaseRepository[Spec]):
         result = await self.session.execute(select(Spec).options(impls_loader.selectinload(Impl.library)))
         return list(result.scalars().all())
 
-    async def get_ids(self) -> list[str]:
-        """Get all spec IDs."""
-        result = await self.session.execute(select(Spec.id).order_by(Spec.id))
-        return [row[0] for row in result.fetchall()]
-
     async def count_with_impls(self) -> int:
         """Count specs that have at least one implementation.
 
@@ -376,20 +371,6 @@ class ImplRepository(BaseRepository[Impl]):
         loc_expr = func.length(Impl.code) - func.length(func.replace(Impl.code, "\n", "")) + 1
         result = await self.session.execute(select(Impl.library_id, loc_expr).where(Impl.code.isnot(None)))
         return [(row[0], row[1]) for row in result.all()]
-
-    async def get_by_spec(self, spec_id: str) -> list[Impl]:
-        """Get all implementations for a spec."""
-        result = await self.session.execute(
-            select(Impl).where(Impl.spec_id == spec_id).options(selectinload(Impl.library)).order_by(Impl.library_id)
-        )
-        return list(result.scalars().all())
-
-    async def get_by_library(self, library_id: str) -> list[Impl]:
-        """Get all implementations for a library."""
-        result = await self.session.execute(
-            select(Impl).where(Impl.library_id == library_id).options(selectinload(Impl.spec)).order_by(Impl.spec_id)
-        )
-        return list(result.scalars().all())
 
     async def get_by_library_with_code(self, library_id: str) -> list[Impl]:
         """Get all implementations for one library with `code` undeferred.
@@ -578,11 +559,6 @@ class FeedbackRepository(BaseRepository[Feedback]):
         for row in result.all():
             counts[row.reaction] = row.count
         return counts
-
-    async def list_recent(self, limit: int = 100) -> list[Feedback]:
-        """List most recent entries first — for admin/triage tooling."""
-        result = await self.session.execute(select(Feedback).order_by(Feedback.created_at.desc()).limit(limit))
-        return list(result.scalars().all())
 
     async def vote_counts_by_implementation(self, sort: str = "thumbs_down", limit: int = 25) -> list[dict]:
         """The plots with the most 👍/👎, one entry per implementation (spec × language × library).

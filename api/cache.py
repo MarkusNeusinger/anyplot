@@ -220,30 +220,6 @@ def clear_spec_cache(spec_id: str) -> int:
     return count
 
 
-def clear_library_cache(library_id: str) -> int:
-    """
-    Clear all cache entries for a specific library.
-
-    Args:
-        library_id: The library ID
-
-    Returns:
-        Number of cache entries cleared
-
-    Example:
-        >>> clear_library_cache("matplotlib")
-        3
-    """
-    # Clear library images and lists
-    count = 0
-    count += clear_cache_by_pattern(f"lib_images:{library_id}")
-    count += clear_cache_by_pattern("libraries")  # List might have changed
-    count += clear_cache_by_pattern("filter:")  # Filters might be affected
-    count += clear_cache_by_pattern("stats")  # Stats might have changed
-    count += clear_cache_by_pattern("sitemap")  # Sitemap includes library URLs
-    return count
-
-
 def get_cache_stats() -> dict:
     """
     Get cache statistics.

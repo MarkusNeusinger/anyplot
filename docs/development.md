@@ -263,7 +263,6 @@ Copy `.env.example` and configure:
 | Variable | Required | Description |
 |----------|----------|-------------|
 | `DATABASE_URL` | Yes | PostgreSQL connection string |
-| `GCS_BUCKET` | No | GCS bucket for images (default: anyplot-images) |
 | `GOOGLE_APPLICATION_CREDENTIALS` | No | Path to service account JSON |
 | `ENVIRONMENT` | No | `development` or `production` |
 | `ORIGIN_SECRET` | No | Production only — leave unset locally and in tests. Arms the [origin gate](reference/api.md#origin-gate), which refuses every request that did not come through Cloudflare |

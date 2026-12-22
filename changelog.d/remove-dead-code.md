@@ -16,3 +16,8 @@
   Two still ran, the one-time recoloring to the imprint palette and a catalog generator, but nothing called them.
   `docs/reference/repository.md` now lists what is there and names the two scripts that CI and the deploys run. Git
   history keeps the deleted ones.
+- **Settings nobody reads, and Python code that only its own tests called.** `core/config.py` loses 15 settings,
+  among them a second copy of the database variables, which `core/database/connection.py` reads itself; `GCS_BUCKET`
+  goes from the deploy, the sync workflow, and `.env.example`, because no code ever read it. Response models, cache
+  and repository helpers, a header strip and layout constants in `core/images.py`, one of the two PNG checks in
+  `core/canvas.py`, eight unread names, and nine unused parameters go too. No request, page, or render changes.

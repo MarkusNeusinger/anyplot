@@ -11,7 +11,6 @@ from api.cache import (
     cache_key,
     clear_cache,
     clear_cache_by_pattern,
-    clear_library_cache,
     clear_spec_cache,
     get_cache,
     get_cache_stats,
@@ -189,43 +188,6 @@ class TestClearSpecCache:
         count = clear_spec_cache("scatter-basic")
         assert isinstance(count, int)
         assert count >= 2  # At least the 2 we set
-
-
-class TestClearLibraryCache:
-    """Tests for clear_library_cache function."""
-
-    def test_clear_library_entries(self) -> None:
-        """Should clear all library-related cache entries."""
-        # Set various cache entries
-        set_cache("lib_images:matplotlib", "lib images")
-        set_cache("libraries", "all libraries")
-        set_cache("filter:lib=matplotlib", "filter result")
-        set_cache("stats", "stats data")
-        set_cache("sitemap_xml", "sitemap")
-        set_cache("unrelated:key", "unrelated")
-
-        # Clear library cache
-        count = clear_library_cache("matplotlib")
-
-        # Should have cleared library-related entries
-        assert count > 0
-        assert get_cache("lib_images:matplotlib") is None
-        assert get_cache("libraries") is None
-        assert get_cache("filter:lib=matplotlib") is None
-        assert get_cache("stats") is None
-        assert get_cache("sitemap_xml") is None
-
-        # Unrelated should still be there
-        assert get_cache("unrelated:key") is not None
-
-    def test_clear_library_returns_count(self) -> None:
-        """Should return number of cleared entries."""
-        set_cache("lib_images:matplotlib", "value")
-        set_cache("libraries", "value")
-
-        count = clear_library_cache("matplotlib")
-        assert isinstance(count, int)
-        assert count >= 2
 
 
 class TestGetCacheStats:

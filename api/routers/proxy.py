@@ -75,9 +75,6 @@ def get_size_reporter_script(target_origin: str) -> str:
 """
 
 
-# Legacy constant for backwards compatibility with tests
-SIZE_REPORTER_SCRIPT = get_size_reporter_script("https://anyplot.ai")
-
 # Allowed GCS bucket for security
 ALLOWED_HOST = "storage.googleapis.com"
 ALLOWED_BUCKET = "anyplot-images"

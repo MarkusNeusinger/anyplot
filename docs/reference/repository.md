@@ -583,7 +583,7 @@ plt.savefig(f'plot-{THEME}.png', dpi=200)
 - `database/connection.py` - Async database connection
 - `database/models.py` - SQLAlchemy ORM models
 - `database/repositories.py` - Repository pattern for data access
-- `canvas.py` - Canvas gate (3200×1800 or 2400×2400 within ±16 px, the VQ-05 defect line) and the PNG auto-reject checks AR-04 and AR-07; `python -m core.canvas <png>` runs the gate
+- `canvas.py` - Canvas gate (3200×1800 or 2400×2400 within ±16 px, the VQ-05 defect line) and the auto-reject check for a blank image, AR-04; `python -m core.canvas <png>` runs the gate
 - `defects.py` - Review feedback grammar: defect and suggestion lines, the criterion IDs, spec characteristics, and `format_defect`; `automation/scripts/regen_gate.py` keeps a parity-tested copy
 - `spec_roles.py` - Data roles from a spec's `## Data` bullets, the data shape (table, matrix, network, generated, excluded) and the color-driving role; shared by the agent and the adaptability checker
 - `library_names.py` - The names people write for each catalogue library (any case, with or without `.js` or `.jl`, any separator, the short forms such as `ggplot` and `mui x`) and for the tools outside the catalogue; the agent chat's scope guard and its `switch_plot` tool read library names through it

@@ -45,7 +45,6 @@ from typing import Literal
 
 
 FigureKind = Literal["plotly", "bokeh"]
-FIGURE_KINDS: tuple[FigureKind, ...] = ("plotly", "bokeh")
 JSON_SUFFIX = ".json"
 FIGURE_TARGET = 'f"plot-{THEME}.json"'
 """The figure's file in the run form; the plot step may write nothing else (`harness.FIGURE_FILE`)."""
