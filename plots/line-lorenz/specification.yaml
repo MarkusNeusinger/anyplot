@@ -1,0 +1,31 @@
+# Specification-level metadata for line-lorenz
+# Auto-synced to PostgreSQL on push to main
+
+spec_id: line-lorenz
+title: Lorenz Curve with Gini Coefficient
+
+# Specification tracking
+created: "2026-12-22T13:26:27Z"
+updated: null
+issue: 22910
+suggested: MarkusNeusinger
+
+# Classification tags (applies to all library implementations)
+# See docs/reference/tagging-system.md for detailed guidelines
+tags:
+  plot_type:
+    - line
+    - area
+  data_type:
+    - numeric
+    - continuous
+    - categorical
+  domain:
+    - economics
+    - statistics
+    - demographics
+  features:
+    - cumulative
+    - comparison
+    - multi
+    - annotated
