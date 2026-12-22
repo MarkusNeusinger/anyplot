@@ -1,0 +1,28 @@
+# Specification-level metadata for area-daylight-twilight
+# Auto-synced to PostgreSQL on push to main
+
+spec_id: area-daylight-twilight
+title: Daylight and Twilight Chart over the Year
+
+# Specification tracking
+created: "2026-12-22T13:02:17Z"
+updated: null
+issue: 22879
+suggested: MarkusNeusinger
+
+# Classification tags (applies to all library implementations)
+# See docs/reference/tagging-system.md for detailed guidelines
+tags:
+  plot_type:
+    - area
+  data_type:
+    - timeseries
+    - datetime
+  domain:
+    - science
+    - environment
+    - general
+  features:
+    - stacked
+    - temporal
+    - color-mapped
