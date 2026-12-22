@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 tree-classification: Fitted Classification Tree Diagram with Split Rules
 Library: pygal 3.1.3 | Python 3.14.11
 Quality: 84/100 | Created: 2026-12-22
@@ -196,6 +196,8 @@ style = Style(
     stroke_width_hover="inherit",
     opacity="1",
     opacity_hover="1",
+    stroke_opacity="1",  # boxes are strokes: full opacity keeps them the color of their legend swatches
+    stroke_opacity_hover="1",
 )
 
 chart = pygal.XY(
