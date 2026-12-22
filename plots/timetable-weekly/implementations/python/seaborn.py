@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 timetable-weekly: Weekly Timetable with Event Blocks
 Library: seaborn 0.13.2 | Python 3.14.11
 Quality: 87/100 | Created: 2026-12-22
@@ -19,7 +19,6 @@ from matplotlib.patches import Patch
 # Theme tokens (see prompts/default-style-guide.md "Background" + "Theme-adaptive Chrome")
 THEME = os.getenv("ANYPLOT_THEME", "light")
 PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
-ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
@@ -44,10 +43,15 @@ sns.set_theme(style=THEME_STYLE)
 # Constants
 WEEKDAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
 COLUMN_FILL = 0.92  # share of a day column the blocks occupy, leaving a gutter between days
-LABEL_SIZE = 6.5  # pt, text inside full-width blocks
-NARROW_LABEL_SIZE = 5.5  # pt, text inside blocks that share their column
-CHARS_PER_COLUMN = 17.5  # characters at LABEL_SIZE that fit across one full day column
-AXES_HEIGHT_PT = 262  # approximate plot-area height, used to decide which blocks show their times
+LABEL_SIZE = 8  # pt, preferred text size inside full-width blocks
+NARROW_LABEL_SIZE = 7  # pt, preferred text size inside blocks that share their column
+MIN_LABEL_SIZE = 6.5  # pt, smallest size a label shrinks to so it fits its block
+CHAR_WIDTH = 0.56  # average character width as a share of the font size
+LINE_HEIGHT = 1.2  # line spacing as a share of the font size
+LABEL_PAD = 1.5  # pt, inset of the label from the block's top-left corner
+BLOCK_EDGE = 1.2  # pt, page-colored outline that separates touching blocks
+AXES_WIDTH_PT = 535  # approximate plot-area width, used to fit labels across a block
+AXES_HEIGHT_PT = 251  # approximate plot-area height, used to fit labels down a block
 
 
 def luminance(hex_color):
@@ -137,27 +141,35 @@ blocks["left"] = blocks["x"] - blocks["w"] / 2
 # Block labels: the title wrapped to the block width, plus the time range where the block is tall enough
 first_hour = np.floor(blocks["top"].min())
 last_hour = np.ceil(blocks["bottom"].max())
-blocks["size"] = np.where(blocks["lanes"] > 1, NARROW_LABEL_SIZE, LABEL_SIZE)
-blocks["chars"] = ((CHARS_PER_COLUMN * blocks["w"] - 1) * LABEL_SIZE / blocks["size"]).astype(int).clip(lower=4)
-blocks["line_capacity"] = (
-    (blocks["bottom"] - blocks["top"]) * AXES_HEIGHT_PT / (last_hour - first_hour) / (blocks["size"] * 1.25)
+blocks["room_w"] = blocks["w"] * AXES_WIDTH_PT / len(days) - 2 * LABEL_PAD
+blocks["room_h"] = (
+    (blocks["bottom"] - blocks["top"]) * AXES_HEIGHT_PT / (last_hour - first_hour) - LABEL_PAD - BLOCK_EDGE / 2
 )
-labels = []
-for title, start, end, chars, capacity in zip(
-    blocks[TITLE], blocks[START], blocks[END], blocks["chars"], blocks["line_capacity"], strict=True
+blocks["preferred"] = np.where(blocks["lanes"] > 1, NARROW_LABEL_SIZE, LABEL_SIZE)
+labels, sizes = [], []
+for title, start, end, room_w, room_h, preferred in zip(
+    blocks[TITLE], blocks[START], blocks[END], blocks["room_w"], blocks["room_h"], blocks["preferred"], strict=True
 ):
-    lines = textwrap.wrap(str(title), chars, break_long_words=False)
+    # Largest size, from the preferred one down, at which the wrapped title fits inside the block
+    for size in np.arange(preferred, MIN_LABEL_SIZE - 0.01, -0.5):
+        chars = int(room_w / (CHAR_WIDTH * size))
+        lines = textwrap.wrap(str(title), max(chars, 1), break_long_words=False)
+        if max(map(len, lines)) <= chars and len(lines) * size * LINE_HEIGHT <= room_h:
+            break
     time_range = f"{start:%H:%M}–{end:%H:%M}"
-    fits = len(time_range) <= chars and capacity >= len(lines) + 1.25
-    labels.append("\n".join(lines + [time_range] if fits else lines))
+    if len(time_range) <= chars and (len(lines) + 1) * size * LINE_HEIGHT <= room_h:
+        lines.append(time_range)
+    labels.append("\n".join(lines))
+    sizes.append(size)
 blocks["label"] = labels
+blocks["size"] = sizes
 
 categories = list(pd.unique(blocks[CATEGORY]))
 category_colors = dict(zip(categories, sns.color_palette(IMPRINT_PALETTE, len(categories)), strict=False))
 on_dark = blocks[CATEGORY].map(lambda c: luminance(category_colors[c]) < 0.2)
 
 timetable = so.Plot(blocks, x="x", y="bottom").add(
-    so.Bar(alpha=1, edgecolor=PAGE_BG, edgewidth=1.2),
+    so.Bar(alpha=1, edgecolor=PAGE_BG, edgewidth=BLOCK_EDGE),
     color=CATEGORY,
     baseline="top",
     # so.Bar widths are fractions of the smallest gap between x positions
@@ -167,7 +179,7 @@ timetable = so.Plot(blocks, x="x", y="bottom").add(
 # Each label takes the theme ink that contrasts more with its block's fill
 for ink, mask in (("#1A1A17", ~on_dark), ("#F0EFE8", on_dark)):
     timetable = timetable.add(
-        so.Text(color=ink, halign="left", valign="top", offset=2.5),
+        so.Text(color=ink, halign="left", valign="top", offset=LABEL_PAD),
         data=blocks[mask],
         x="left",
         y="top",
@@ -209,16 +221,18 @@ ax.set_title("timetable-weekly · python · seaborn · anyplot.ai", fontsize=12,
 ax.legend(
     handles=[Patch(facecolor=category_colors[c], edgecolor=PAGE_BG, label=c) for c in categories],
     title=CATEGORY,
-    loc="upper left",
-    bbox_to_anchor=(1.01, 1.0),
+    loc="upper center",
+    bbox_to_anchor=(0.5, 0.0),
+    ncol=len(categories),
     fontsize=8,
     title_fontsize=8,
-    frameon=True,
-    facecolor=ELEVATED_BG,
-    edgecolor=INK_SOFT,
+    frameon=False,
+    borderaxespad=0.3,
+    labelspacing=0.3,
+    handlelength=1.4,
     labelcolor=INK_SOFT,
 )
 
 # Save
-plt.tight_layout()
+plt.tight_layout(pad=0.6)
 plt.savefig(f"plot-{THEME}.png", dpi=400, facecolor=PAGE_BG)
