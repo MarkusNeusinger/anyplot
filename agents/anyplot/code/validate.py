@@ -173,12 +173,22 @@ Decisions this module takes where the design leaves room:
   parameter): each would hand the theme block another object's `getenv`. Note `__file__`
   is a dunder, so the catalogue's `sys.path` guard fails twice (`sys` and `__file__`); the
   normaliser strips that guard before eligibility.
-* **Dunders and strings.** Every identifier matching `^__\\w+__$` (names, attributes,
-  keywords, parameters, function names) and every string or bytes literal containing a
-  dunder identifier is a finding; `__name__ == "__main__"` guards therefore fail, which
-  is intended (no catalogue file uses one). Strings built at runtime (`"__cla" + "ss__"`)
-  pass this check but have no consumer: `getattr`, `eval`, `exec`, `vars`, `__import__`
-  and `.format` are all banned.
+* **Identifiers.** Python's syntax tree keeps many identifiers as plain strings on a node: an
+  imported name and its alias, an `except` name, a capture, a type parameter, the keyword of
+  a class pattern. The name rules read them all. `IDENTIFIER_FIELDS` lists every such field
+  of every node class, derived from the grammar, so a field that a new Python version adds is
+  checked until someone reviews it as text (`TEXT_FIELDS`); a test pins the list. An
+  identifier matching `^__\\w+__$` is a finding in every field, and a name of `BANNED_NAMES`
+  in every field that binds or reads a name (`from PIL.Image import open`, `def input()`); an
+  attribute, a keyword (`f(id=1)`) and a pattern's keyword name a member of another object,
+  which has its own rules. A class pattern (`case P(width=w)`) reads attributes by name off a
+  receiver no rule can judge, so it is a `banned-statement`; `match` over literals and
+  captures stays.
+* **Dunders in strings.** Every string or bytes literal containing a dunder identifier is a
+  finding too; `__name__ == "__main__"` guards therefore fail, which is intended (no
+  catalogue file uses one). Strings built at runtime (`"__cla" + "ss__"`) pass this check
+  but have no consumer: `getattr`, `eval`, `exec`, `vars`, `__import__` and `.format` are
+  all banned.
 * **URL literals** match `http://`, `https://`, `ftp://`, and `file:`/`data:` followed
   by a non-space character, case-insensitively and at a word boundary, so a subtitle
   "Source data: 2024 survey" or the word "profile:" passes while `data:image/png;...`
@@ -240,12 +250,17 @@ Decisions this module takes where the design leaves room:
   strings, numbers, lists of them, a call of another expression function, a name bound
   once at module level to a string literal, and `**` from a dict literal; a variable, a
   concatenation or `aes(**mapping)` is a finding, because plotnine would evaluate a string
-  the walk never saw. `qplot`, which evaluates its aesthetics next to `data=` and labels,
-  is banned by name. A `formula=` keyword (`stat_smooth`, `stat_quantile`) is a
-  `banned-keyword` everywhere, and `from_formula` a banned name: statsmodels hands the
-  string to patsy, which `exec`s Python while it parses, and the render guard refuses
-  that. The guard lets plotnine's `Environment.eval` run the walked strings
-  (`harness.CODE_BUILDERS`); what they reach stays under the guard.
+  the walk never saw. The walk finds the calls by their spelling, so they keep their own name
+  and are only ever called: `from plotnine import aes as a`, `a = aes` and `partial(aes, ...)`
+  are `banned-call` findings, while `aes = p9.aes` and a loop variable `stage` pass, because
+  the rule goes by the import origin (`SPELLED_CALLS`, `_check_spelled_calls`). The settings
+  calls (`rc`, `rc_context`, `theme_matplotlib`, and `rcParams` as an import) and plotly's
+  image calls have the same rule for the same reason. `qplot`, which evaluates its aesthetics
+  next to `data=` and labels, is banned by name. A `formula=` keyword (`stat_smooth`,
+  `stat_quantile`) is a `banned-keyword` everywhere, and `from_formula` a banned name:
+  statsmodels hands the string to patsy, which `exec`s Python while it parses, and the
+  render guard refuses that. The guard lets plotnine's `Environment.eval` run the walked
+  strings (`harness.CODE_BUILDERS`); what they reach stays under the guard.
 * **pygal's config.** A `css` or `js` entry that starts with `file://` is read from any
   path and inlined into the SVG, any other entry but `inline:...` becomes a stylesheet or
   script the HTML fetches, `defs` is raw SVG markup, and a `googlefont:` font makes the
@@ -1818,6 +1833,13 @@ LETSPLOT_BUILDER_METHODS = frozenset(
 _LETSPLOT_OBJECT = "lets_plot.LetsPlot"
 _DIRECT_CALL_ONLY = SAVE_NAMES | {"open"}
 """Attributes that may only be called where they are named, so the save rule sees their target."""
+SPELLED_CALLS: dict[str, frozenset[str]] = {
+    "": frozenset({"rc", "rc_context", "theme_matplotlib"}),
+    "plotnine": EXPRESSION_CALLS,
+    "plotly": PLOTLY_IMAGE_CALLS,
+}
+"""Calls whose rule finds them by the callee's spelling, by profile (`""`: every profile). They keep their own name and
+are only ever called (`_check_spelled_calls`), so an alias or a value never carries one past its rule."""
 # Methods that return text without a target and write to one given as `buf`, with the position of
 # `buf` among their positional parameters (`DataFrame.info(verbose, buf, …)`).
 _BUFFER_WRITERS: dict[str, int] = {"to_string": 0, "info": 1}
@@ -1845,6 +1867,48 @@ _BANNED_STATEMENTS: dict[type[ast.AST], str] = {
     ast.YieldFrom: "yield from",
     ast.Global: "global",
     ast.Nonlocal: "nonlocal",
+    ast.MatchClass: "a class pattern, which reads attributes by name,",
+}
+
+TEXT_FIELDS: frozenset[tuple[str, str]] = frozenset(
+    {
+        ("Constant", "value"),
+        ("Constant", "kind"),
+        ("MatchSingleton", "value"),
+        ("Interpolation", "str"),
+        ("TypeIgnore", "tag"),
+        *((node, "type_comment") for node in ("Assign", "For", "AsyncFor", "With", "AsyncWith", "arg")),
+        *((node, "type_comment") for node in ("FunctionDef", "AsyncFunctionDef")),
+    }
+)
+"""The string fields of AST nodes that hold text, not an identifier."""
+
+
+def _identifier_fields() -> dict[type[ast.AST], tuple[str, ...]]:
+    """Every node class with a field that holds an identifier, and those fields, read from the grammar itself: every
+    field typed as a string that `TEXT_FIELDS` does not list, so one that a new Python version adds is checked until
+    someone reviews it. `object` is the type of `MatchSingleton.value` and `Constant.value`."""
+    found: dict[type[ast.AST], tuple[str, ...]] = {}
+    for node_type in vars(ast).values():
+        if not (isinstance(node_type, type) and issubclass(node_type, ast.AST)):
+            continue
+        fields = tuple(
+            name
+            for name, kind in getattr(node_type, "_field_types", {}).items()
+            if kind in (str, str | None, list[str], object) and (node_type.__name__, name) not in TEXT_FIELDS
+        )
+        if fields:
+            found[node_type] = fields
+    return found
+
+
+IDENTIFIER_FIELDS = _identifier_fields()
+_MEMBER_NODES: tuple[type[ast.AST], ...] = (ast.Attribute, ast.keyword, ast.MatchClass)
+_IDENTIFIER_KINDS: dict[type[ast.AST], str] = {
+    ast.Attribute: "attribute",
+    ast.arg: "parameter",
+    ast.FunctionDef: "function name",
+    ast.keyword: "keyword",
 }
 
 _RNG_FACTORY = "numpy.random.default_rng"
@@ -2815,29 +2879,28 @@ class _Scan:
         return isinstance(key, ast.Constant) and key.value == THEME_VARIABLE
 
     def _check_names(self) -> None:
-        for name in self.of(ast.Name):
-            if name.id in BANNED_NAMES:
-                hint = f" → {DATA_IO_MESSAGE}" if self.data_profile and name.id in ("open", "input") else ""
-                self.add("banned-name", f"'{name.id}' is not allowed{hint}", name)
-            if _DUNDER_NAME.match(name.id):
-                self.add("dunder", f"dunder name '{name.id}' is not allowed", name)
-        for parameter in self.of(ast.arg):
-            if parameter.arg in BANNED_NAMES:
-                self.add("banned-name", f"parameter '{parameter.arg}' is not allowed", parameter)
-            if _DUNDER_NAME.match(parameter.arg):
-                self.add("dunder", f"dunder parameter '{parameter.arg}' is not allowed", parameter)
-        for function in self.of(ast.FunctionDef):
-            if _DUNDER_NAME.match(function.name):
-                self.add("dunder", f"dunder function name '{function.name}' is not allowed", function)
-        for keyword in self.of(ast.keyword):
-            if keyword.arg is not None and _DUNDER_NAME.match(keyword.arg):
-                self.add("dunder", f"dunder keyword '{keyword.arg}' is not allowed", keyword)
+        """Every identifier field of the tree (`IDENTIFIER_FIELDS`): no dunder in any of them, and no builtin of
+        `BANNED_NAMES` where the field binds or reads a name. An attribute, a keyword and a class pattern's keyword name
+        a member of another object, which has its own rules."""
+        for node_type, fields in IDENTIFIER_FIELDS.items():
+            kind = _IDENTIFIER_KINDS.get(node_type, "name")
+            for node in self.by_type.get(node_type, ()):
+                for field in fields:
+                    value = getattr(node, field, None)
+                    for name in [value] if isinstance(value, str) else value or ():
+                        if _DUNDER_NAME.match(name):
+                            dot = "." if node_type is ast.Attribute else ""
+                            self.add("dunder", f"dunder {kind} '{dot}{name}' is not allowed", node)
+                        if name in BANNED_NAMES and node_type not in _MEMBER_NODES:
+                            hint = f" → {DATA_IO_MESSAGE}" if self.data_profile and name in ("open", "input") else ""
+                            prefix = "parameter " if node_type is ast.arg else ""
+                            self.add("banned-name", f"{prefix}'{name}' is not allowed{hint}", node)
 
     def _check_attributes(self) -> None:
         for attribute in self.of(ast.Attribute):
             if _DUNDER_NAME.match(attribute.attr):
-                self.add("dunder", f"dunder attribute '.{attribute.attr}' is not allowed", attribute)
-            elif attribute.attr == "format" and self.library == "letsplot" and self._is_builder_format(attribute):
+                continue  # `_check_names` reports it, like a dunder in any other identifier field
+            if attribute.attr == "format" and self.library == "letsplot" and self._is_builder_format(attribute):
                 continue  # lets-plot's tooltip and label builders (module docstring, "lets-plot")
             elif (
                 attribute.attr in BANNED_ATTRIBUTES
@@ -3253,6 +3316,42 @@ class _Scan:
                 parent = self.parents.get(name)
                 if not (isinstance(parent, ast.Call) and parent.func is name):
                     self.add("banned-call", f"'{name.id}' may only be called directly", name)
+        self._check_spelled_calls()
+
+    def _check_spelled_calls(self) -> None:
+        """`SPELLED_CALLS` and `RC_NAMES` keep their names, because their rules find them by spelling.
+
+        A name counts by its import origin, not by its spelling: `stage` is a common loop variable, and only the one
+        imported from plotnine is the call. An attribute without an origin (`[p9.mapping][0].aes`) counts by its
+        spelling, except `rc`, a plausible column.
+        """
+        ruled = SPELLED_CALLS[""] | SPELLED_CALLS.get(self.library, frozenset())
+        for from_node in self.of(ast.ImportFrom):
+            for alias in from_node.names:
+                if alias.asname not in (None, alias.name) and {alias.name, alias.asname} & (ruled | RC_NAMES):
+                    self.add("banned-call", f"'{alias.name}' may only be imported under its own name", alias)
+        nodes: list[ast.Name | ast.Attribute] = [*self.of(ast.Name), *self.of(ast.Attribute)]
+        for node in nodes:
+            spelled = node.id if isinstance(node, ast.Name) else node.attr
+            origin = self.resolve(node)
+            if origin is not None:
+                called = origin.rpartition(".")[2]
+            elif isinstance(node, ast.Attribute) and spelled != "rc":
+                called = spelled
+            else:
+                continue
+            if called not in ruled or not isinstance(node.ctx, ast.Load):
+                continue
+            parent = self.parents.get(node)
+            if isinstance(parent, ast.Attribute):
+                continue
+            if isinstance(parent, ast.Call) and parent.func is node and spelled == called:
+                continue
+            target = None if parent is None else _single_name_target(parent)
+            if target is not None and target.id == called:
+                continue  # `aes = p9.aes`: still its own name
+            hint = "; a column of that name must be subscripted" if origin is None and called == "stage" else ""
+            self.add("banned-call", f"'{called}' may only be called directly, under its own name{hint}", node)
 
     def _check_theme_bindings(self) -> None:
         """`THEME` keeps the value of the theme block (module docstring, "The save").
@@ -3411,6 +3510,7 @@ class _Scan:
             except SyntaxError, ValueError:
                 continue  # plotnine can only evaluate what compiles: this is a column name such as "True Label"
             inner = _Scan(ast.Module(body=[ast.Expr(expression)], type_ignores=[]))
+            inner.library = self.library
             inner.aliases = self.aliases
             inner.import_bindings = self.import_bindings
             inner.allowed_imports = self.allowed_imports

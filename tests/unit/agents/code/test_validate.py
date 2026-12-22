@@ -14,6 +14,7 @@ import time
 import types
 import warnings
 from collections import Counter
+from collections.abc import Callable
 from pathlib import Path
 from typing import get_args
 
@@ -693,6 +694,97 @@ class TestDunders:
         assert security_rules(body) == set()
 
 
+# Every field of Python's syntax tree that holds an identifier, with a snippet whose dunder sits in that field alone.
+IDENTIFIER_FIELD_BODIES: dict[tuple[str, str], str] = {
+    ("FunctionDef", "name"): "def __x__():\n    pass\n",
+    ("AsyncFunctionDef", "name"): "async def __x__():\n    pass\n",
+    ("ClassDef", "name"): "class __x__:\n    pass\n",
+    ("ImportFrom", "module"): "from __x__ import a\n",
+    ("Global", "names"): "def f():\n    global a, __x__\n",
+    ("Nonlocal", "names"): "def f():\n    __x__ = 1\n\n    def g():\n        nonlocal __x__\n",
+    ("Attribute", "attr"): "a = df.__x__\n",
+    ("Name", "id"): "a = __x__\n",
+    ("ExceptHandler", "name"): "try:\n    pass\nexcept ValueError as __x__:\n    pass\n",
+    ("arg", "arg"): "def f(__x__):\n    pass\n",
+    ("keyword", "arg"): "a = dict(__x__=1)\n",
+    ("alias", "name"): "from statistics import __x__ as a\n",
+    ("alias", "asname"): "from statistics import mean as __x__\n",
+    ("MatchMapping", "rest"): "match {}:\n    case {**__x__}:\n        pass\n",
+    ("MatchClass", "kwd_attrs"): "match 1:\n    case int(real=1, __x__=a):\n        pass\n",
+    ("MatchStar", "name"): "match [1]:\n    case [*__x__]:\n        pass\n",
+    ("MatchAs", "name"): "match 1:\n    case __x__:\n        pass\n",
+    ("TypeVar", "name"): "def f[__x__]():\n    pass\n",
+    ("ParamSpec", "name"): "def f[**__x__]():\n    pass\n",
+    ("TypeVarTuple", "name"): "def f[*__x__]():\n    pass\n",
+}
+BANNED_NAME_BINDINGS = [
+    pytest.param("import calendar as id\n", id="import alias"),
+    pytest.param("from statistics import mean as open\n", id="from-import alias"),
+    pytest.param("from statistics import eval as e\n", id="imported name"),
+    pytest.param("def input():\n    pass\n", id="def"),
+    pytest.param("try:\n    pass\nexcept ValueError as vars:\n    pass\n", id="except"),
+    pytest.param("match 1:\n    case open:\n        pass\n", id="match capture"),
+    pytest.param("match [1]:\n    case [*open]:\n        pass\n", id="match star"),
+    pytest.param("match {}:\n    case {**open}:\n        pass\n", id="match rest"),
+    pytest.param("def f[open]():\n    pass\n", id="type parameter"),
+]
+IDENTIFIER_NEAR_MISSES = [
+    pytest.param("import calendar\nn = calendar.month_abbr[1]\n", id="import"),
+    pytest.param("from statistics import mean as average\n", id="alias"),
+    pytest.param("try:\n    a = 1 / 2\nexcept ZeroDivisionError as err:\n    a = 0\n", id="except"),
+    pytest.param("match 2:\n    case 1:\n        a = 1\n    case _:\n        a = 0\n", id="match over literals"),
+    pytest.param("match [1, 2]:\n    case [first, *rest]:\n        a = first\n", id="match captures"),
+    pytest.param("a = df.id\n", id="a column named like a builtin"),
+    pytest.param("a = dict(id=1, open=2)\n", id="keywords named like builtins"),
+]
+
+
+def data_rules(body: str) -> set[str]:
+    """The DATA profile's rules for `body` after a minimal valid snippet."""
+    return {
+        finding.rule for finding in validate_data_code("import pandas as pd\ndf = pd.DataFrame({'a': [1]})\n" + body)
+    }
+
+
+class TestIdentifierFields:
+    """A name counts wherever the syntax tree keeps it, not only where it is a node of its own."""
+
+    def test_every_identifier_field_is_reviewed(self) -> None:
+        """A Python version that adds a node class or a string field fails here until someone adds a snippet for it
+        above, or lists the field as text (`TEXT_FIELDS`). It fails too if the grammar stopped describing its field
+        types, so the rule can never check nothing unnoticed."""
+        fields = {(node.__name__, field) for node, names in validate.IDENTIFIER_FIELDS.items() for field in names}
+        assert fields == set(IDENTIFIER_FIELD_BODIES)
+
+    @pytest.mark.parametrize("profile", [security_rules, data_rules])
+    @pytest.mark.parametrize(
+        "body", IDENTIFIER_FIELD_BODIES.values(), ids=[".".join(f) for f in IDENTIFIER_FIELD_BODIES]
+    )
+    def test_a_dunder_is_a_finding_in_every_field(self, body: str, profile: Callable[[str], set[str]]) -> None:
+        assert "dunder" in profile(body)
+
+    @pytest.mark.parametrize("profile", [security_rules, data_rules])
+    @pytest.mark.parametrize("body", BANNED_NAME_BINDINGS)
+    def test_a_banned_builtin_is_a_finding_in_every_binding(
+        self, body: str, profile: Callable[[str], set[str]]
+    ) -> None:
+        assert "banned-name" in profile(body)
+
+    @pytest.mark.parametrize("profile", [security_rules, data_rules])
+    @pytest.mark.parametrize("body", IDENTIFIER_NEAR_MISSES)
+    def test_the_nearest_ordinary_names_pass(self, body: str, profile: Callable[[str], set[str]]) -> None:
+        assert profile(body) == set()
+
+    @pytest.mark.parametrize("attribute", ["width", "query", "to_csv", "_mgr"])
+    def test_a_class_pattern_is_refused_whatever_it_reads(self, attribute: str) -> None:
+        body = f"match df:\n    case pd.DataFrame({attribute}=a):\n        pass\n"
+        assert security_rules(body) == data_rules(body) == {"banned-statement"}
+
+    def test_a_name_is_reported_once(self) -> None:
+        findings = validate_security(plot("c = df.__class__\n"), library="matplotlib")
+        assert [(f.rule, f.message) for f in findings] == [("dunder", "dunder attribute '.__class__' is not allowed")]
+
+
 BANNED_ATTRIBUTE_BODIES = [
     "s = '{}'.format(THEME)\n",
     "s = 'x'.format_map({})\n",
@@ -1009,6 +1101,13 @@ BYPASSES = [
     pytest.param("df.agg('to_csv', 'out.csv')\n", {"banned-call"}, id="method name as a string"),
     pytest.param("x = df\nv = x.eval('a')\n", {"banned-attribute"}, id="frame.eval via a variable"),
     pytest.param("s = df.__class__.__subclasses__()\n", {"dunder"}, id="subclasses walk"),
+    pytest.param("from statistics import __builtins__\n", {"dunder"}, id="__builtins__ as a from import"),
+    pytest.param("from statistics import __builtins__ as b\n", {"dunder"}, id="__builtins__ under an alias"),
+    pytest.param(
+        "match df:\n    case pd.DataFrame(__class__=c):\n        pass\n",
+        {"banned-statement", "dunder"},
+        id="an attribute read by a class pattern",
+    ),
     pytest.param("import os.path\n", {"banned-import"}, id="os.path import"),
     pytest.param(
         "import pandas.io.common as common\nh = common.get_handle('/etc/passwd', 'r')\n",
@@ -3333,6 +3432,71 @@ def test_a_save_reached_under_another_name_is_refused(
 )
 def test_a_save_name_under_its_own_name_passes(library: str, body: str) -> None:
     assert rules_of(library_plot(library, body), library) == set()
+
+
+# Other rules find their calls by the callee's name too (`SPELLED_CALLS`): one call per rule and profile, its module.
+SPELLED_CALL_CASES = [
+    *(("plotnine", "plotnine", name) for name in sorted(validate.EXPRESSION_CALLS)),
+    ("plotnine", "plotnine", "theme_matplotlib"),
+    ("plotly", "plotly.graph_objects", "Image"),
+    ("matplotlib", "matplotlib", "rc_context"),
+    ("matplotlib", "matplotlib.pyplot", "rc"),
+]
+SPELLED_CALL_ROUTES = [
+    pytest.param("from {module} import {name} as f\n", id="imported as"),
+    pytest.param("from textwrap import dedent as {name}\n", id="another import under the name"),
+    pytest.param("from {module} import {name}\nf = {name}\n", id="assigned"),
+    pytest.param("from {module} import {name}\nf = [{name}][0]\n", id="in a list"),
+    pytest.param("from {module} import {name}\nfrom functools import partial\nf = partial({name})\n", id="partial"),
+    pytest.param("import {module} as m\nf = m.{name}\n", id="held from its module"),
+]
+
+
+@pytest.mark.parametrize(("library", "module", "name"), SPELLED_CALL_CASES)
+@pytest.mark.parametrize("route", SPELLED_CALL_ROUTES)
+def test_a_call_found_by_its_spelling_keeps_its_name(library: str, module: str, name: str, route: str) -> None:
+    assert "banned-call" in rules_of(library_plot(library, route.format(module=module, name=name)), library)
+
+
+@pytest.mark.parametrize(
+    ("library", "body"),
+    [
+        pytest.param("plotnine", "import plotnine as p9\naes = p9.aes\nm = aes(x='a')\n", id="a plain alias"),
+        pytest.param("plotnine", "from plotnine import after_stat as after_stat\n", id="imported as itself"),
+        pytest.param("plotnine", "for stage in ['a', 'b']:\n    label = stage\n", id="a loop variable named stage"),
+        pytest.param("plotnine", "s = df['stage']\nm = aes(x='stage')\n", id="a column named stage"),
+        pytest.param("matplotlib", "with plt.rc_context({'font.size': 8}):\n    pass\n", id="rc_context called"),
+        pytest.param("matplotlib", "plt.rc('font', size=8)\nr = df.rc\n", id="rc called, a column named rc"),
+        pytest.param("plotly", "t = go.Image(z=[[[1, 2, 3]]])\n", id="an image trace"),
+    ],
+)
+def test_a_call_found_by_its_spelling_passes_under_its_own_name(library: str, body: str) -> None:
+    assert rules_of(library_plot(library, body), library) == set()
+
+
+def test_settings_are_imported_under_their_own_name() -> None:
+    """The settings rules look for `rcParams` by its spelling, so an alias would write a key they never read."""
+    body = "from matplotlib import rcParams as r\nkey = 'font' + '.size'\nr[key] = 8\n"
+    assert security_rules(body) == {"banned-call"}
+
+
+def test_a_column_named_like_a_plotnine_call_is_subscripted() -> None:
+    findings = validate_security(plotnine_plot("s = df.stage\n"), library="plotnine")
+    assert [f.rule for f in findings] == ["banned-call"]
+    assert findings[0].message.endswith("a column of that name must be subscripted")
+
+
+def test_a_plotnine_call_as_a_value_in_an_expression_string_is_refused() -> None:
+    findings = validate_security(plotnine_plot('m = aes(x="(lambda f: f)(aes)")\n'), library="plotnine")
+    assert [(f.rule, f.message) for f in findings] == [
+        ("banned-call", "in the aes expression: 'aes' may only be called directly, under its own name")
+    ]
+
+
+@pytest.mark.parametrize("alias", ["", " as reader"])
+def test_a_reader_named_like_a_banned_builtin_is_refused_as_an_import(alias: str) -> None:
+    """PIL's `open` reads any image file; the save rule knows it only as `Image.open`."""
+    assert "banned-name" in rules_of(altair_plot(f"from PIL.Image import open{alias}\n"), "altair")
 
 
 CONTOURPY_LIBRARIES = ("plotnine", "altair", "pygal", "bokeh")
