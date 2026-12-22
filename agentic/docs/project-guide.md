@@ -1009,8 +1009,8 @@ The project runs on **Google Cloud Platform**:
 
 | Service | Component | Purpose |
 |---------|-----------|---------|
-| **Cloud Run** | `anyplot-backend` | FastAPI API (auto-scaling, serverless) |
-| **Cloud Run** | `anyplot-frontend` | React SPA served via nginx |
+| **Cloud Run** | `anyplot-api` | FastAPI API (serverless, one instance: `api/cloudbuild.yaml`) |
+| **Cloud Run** | `anyplot-app` | React SPA served via nginx |
 | **Cloud SQL** | PostgreSQL | Database (connected via Unix socket) |
 | **Cloud Storage** | `anyplot-images` | Preview images (GCS bucket) |
 | **Secret Manager** | `DATABASE_URL` | Secure credential storage |
