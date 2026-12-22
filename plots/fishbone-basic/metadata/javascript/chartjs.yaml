@@ -1,0 +1,256 @@
+library: chartjs
+language: javascript
+specification_id: fishbone-basic
+created: '2026-12-22T19:04:06Z'
+updated: '2026-12-22T19:07:05Z'
+generated_by: claude-opus
+workflow_run: 51142811975
+issue: 22869
+language_version: 22.24.0
+library_version: 4.6.1
+preview_url_light: https://storage.googleapis.com/anyplot-images/plots/fishbone-basic/javascript/chartjs/plot-light.png
+preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/fishbone-basic/javascript/chartjs/plot-dark.png
+preview_html_light: https://storage.googleapis.com/anyplot-images/plots/fishbone-basic/javascript/chartjs/plot-light.html
+preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/fishbone-basic/javascript/chartjs/plot-dark.html
+quality_score: 86
+review:
+  strengths:
+  - 'Every bone, rib and sub-cause fork is a Chart.js line dataset on hidden linear
+    scales, with NaN gap points and spanGaps: false drawing all ribs of one category
+    as a single dataset, and the head box as a closed polyline with fill: "shape"'
+  - Rib lengths come from measured text widths (textWidth/ribLength), so every cause
+    and sub-cause label fits its rib and no label touches another label or a bone
+    in either render
+  - 'Clear typographic hierarchy: bold category names at the outer bone ends, regular
+    cause labels, italic inkSoft sub-causes, and stroke weights stepping from spine
+    (6) to bone (5) to rib (2.5)'
+  - Bones in opposite pairs at even spacing, leaning away from the boxed problem head,
+    colored by Imprint category order with no redundant legend
+  - 'Theme tokens throughout (ink, inkSoft, elevatedBg, palette): both renders read
+    cleanly, data colors identical across themes'
+  - Realistic manufacturing scrap scenario with six 6M categories, three causes each
+    and sub-causes on a few, matching the spec example
+  weaknesses:
+  - 'Suggestion: cause labels end within about 8 px of their bone (e.g. ''Worn spindle
+    bearing'', ''Sampling too infrequent''); a few more pixels of rib padding would
+    give them more breathing room.'
+  - 'Suggestion: the sub-cause fork could start a little further from the rib''s end
+    so the italic sub-cause reads more clearly as hanging off its cause.'
+  image_description: |-
+    Light render (plot-light.png):
+      Background: warm off-white #FAF8F1, no axes, ticks or gridlines.
+      Chrome: title "fishbone-basic · javascript · chartjs · anyplot.ai" centered in dark bold text; problem "High scrap rate on line 3" in bold dark text, wrapped on two lines inside an ink-outlined box at the right end of a thick dark spine; all readable.
+      Data: six bones in three opposite pairs leaning left (away from the head): Machine #009E73 (top-left), Method purple (bottom-left), Material blue, Man ochre, Measurement red, Environment cyan; bold category names at the outer bone ends; three horizontal cause ribs per bone with labels above them; italic grey sub-causes (Clogged filter, Missed lubrication, No incoming inspection, Calibration overdue, Recipe not updated, No mentoring plan, HVAC fault) on short forks off their ribs. No overlaps.
+      Legibility verdict: PASS
+
+    Dark render (plot-dark.png):
+      Background: warm near-black #1A1A17.
+      Chrome: title, cause labels, category names and problem text in light ink; sub-causes in lighter grey italic; head box filled with the elevated dark surface and outlined in light ink; spine drawn in light ink. No dark-on-dark text.
+      Data: bone and rib colors identical to the light render (Imprint positions 1-6); green bone clearly visible.
+      Legibility verdict: PASS
+  criteria_checklist:
+    visual_quality:
+      score: 30
+      max: 30
+      items:
+      - id: VQ-01
+        name: Text Legibility
+        score: 8
+        max: 8
+        passed: true
+        comment: Explicit font sizes (17 px causes, 15 px italic sub-causes, 19 px
+          bold categories, 20 px problem, 22 px title); all readable in both themes
+      - id: VQ-02
+        name: No Overlap
+        score: 6
+        max: 6
+        passed: true
+        comment: No label touches another label or a bone; rib lengths are fitted
+          to measured text widths
+      - id: VQ-03
+        name: Element Visibility
+        score: 6
+        max: 6
+        passed: true
+        comment: Spine, bones, ribs and sub-cause forks clearly visible in both themes
+      - id: VQ-04
+        name: Color Accessibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Color only repeats the category name, which is printed at every bone
+          end
+      - id: VQ-05
+        name: Layout & Canvas
+        score: 4
+        max: 4
+        passed: true
+        comment: Diagram fills the landscape canvas with balanced margins; nothing
+          cut off
+      - id: VQ-06
+        name: Axis Labels & Title
+        score: 2
+        max: 2
+        passed: true
+        comment: 'N/A: no axes by spec; title in mandated format'
+      - id: VQ-07
+        name: Palette Compliance
+        score: 2
+        max: 2
+        passed: true
+        comment: 'Imprint palette in canonical order from t.palette, first bone #009E73;
+          correct theme backgrounds'
+    design_excellence:
+      score: 11
+      max: 20
+      items:
+      - id: DE-01
+        name: Aesthetic Sophistication
+        score: 5
+        max: 8
+        passed: true
+        comment: 'Typographic hierarchy beyond the baseline: bold categories, italic
+          inkSoft sub-causes, stroke weights stepping spine 6 > bone 5 > rib 2.5'
+      - id: DE-02
+        name: Visual Refinement
+        score: 4
+        max: 6
+        passed: true
+        comment: Rib lengths computed from measured label widths, wrapped problem
+          text sized to its box, consistent label alignment along each rib
+      - id: DE-03
+        name: Data Storytelling
+        score: 2
+        max: 6
+        passed: false
+        comment: Data displayed as the spec asks; no hierarchy chosen beyond the Notes
+    spec_compliance:
+      score: 15
+      max: 15
+      items:
+      - id: SC-01
+        name: Plot Type
+        score: 5
+        max: 5
+        passed: true
+        comment: Correct Ishikawa form, no unasked additions
+      - id: SC-02
+        name: Required Features
+        score: 4
+        max: 4
+        passed: true
+        comment: 'Spine, boxed head, alternating opposite-pair bones leaning away
+          from the head, category names at outer ends, cause ribs, sub-causes on their
+          causes, horizontal text, no axes: all present'
+      - id: SC-03
+        name: Data Mapping
+        score: 3
+        max: 3
+        passed: true
+        comment: Every cause on its category's bone, every sub-cause on its cause;
+          positions carry no scale
+      - id: SC-04
+        name: Title & Legend
+        score: 3
+        max: 3
+        passed: true
+        comment: Mandated title; no legend needed since category names label every
+          bone
+    data_quality:
+      score: 15
+      max: 15
+      items:
+      - id: DQ-01
+        name: Feature Coverage
+        score: 6
+        max: 6
+        passed: true
+        comment: 'Six categories, three causes each, sub-causes on seven causes: shows
+          all aspects'
+      - id: DQ-02
+        name: Realistic Context
+        score: 5
+        max: 5
+        passed: true
+        comment: Plausible, neutral manufacturing scrap analysis with concrete 6M
+          causes
+      - id: DQ-03
+        name: Appropriate Scale
+        score: 4
+        max: 4
+        passed: true
+        comment: Size within 4-8 categories and 2-4 causes; no Check values in the
+          Notes
+    code_quality:
+      score: 10
+      max: 10
+      items:
+      - id: CQ-01
+        name: KISS Structure
+        score: 3
+        max: 3
+        passed: true
+        comment: Top to bottom; only short helpers (textWidth, ribLength, boneX);
+          the text plugin is what Chart.js needs for labels
+      - id: CQ-02
+        name: Reproducibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Deterministic inline data
+      - id: CQ-03
+        name: Clean Imports
+        score: 2
+        max: 2
+        passed: true
+        comment: No imports; uses harness globals
+      - id: CQ-04
+        name: Code Elegance
+        score: 2
+        max: 2
+        passed: true
+        comment: Appropriate complexity; one dataset per category's ribs via NaN gaps
+      - id: CQ-05
+        name: Output & API
+        score: 1
+        max: 1
+        passed: true
+        comment: Mount-node contract respected, animation disabled, current Chart.js
+          API
+    library_mastery:
+      score: 5
+      max: 10
+      items:
+      - id: LM-01
+        name: Idiomatic Usage
+        score: 4
+        max: 5
+        passed: true
+        comment: 'Line datasets on scatter with showLine, NaN gap points with spanGaps:
+          false to draw many segments per dataset, fill: "shape" for the head box,
+          hidden linear scales as a coordinate frame'
+      - id: LM-02
+        name: Distinctive Features
+        score: 1
+        max: 5
+        passed: false
+        comment: Inline plugin hook afterDatasetsDraw for labels is the documented
+          route for text; nothing distinctive beyond that
+  verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-d5bdf09d92
+  rendered_at: '2026-12-22T19:04:29Z'
+impl_tags:
+  dependencies: []
+  techniques:
+  - custom-plugin
+  - manual-layout
+  - text-measurement
+  patterns:
+  - data-generation
+  - iteration-over-groups
+  dataprep:
+  - hierarchical-data
+  styling:
+  - minimal-chrome
+  - publication-ready
