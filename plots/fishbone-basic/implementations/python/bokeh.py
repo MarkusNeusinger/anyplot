@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 fishbone-basic: Fishbone Diagram for Root Cause Analysis (Ishikawa)
 Library: bokeh 3.10.2 | Python 3.14.11
-Quality: 88/100 | Created: 2026-12-22
+Quality: 89/100 | Created: 2026-12-22
 """
 
 import math
