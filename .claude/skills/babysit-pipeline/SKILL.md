@@ -308,7 +308,10 @@ ends with a check, and the next spec waits for it.
 3. **Run the check** with the Workflow tool: `scriptPath` is the absolute
    path of `.claude/skills/audit-catalogue/check_spec.js`, `args` is
    `{"spec": "<spec>", "dir": "<absolute DIR>"}`. Five agents take about
-   six minutes. Save the result as `$DIR/result.json`.
+   six minutes. Save the result as `$DIR/result.json`. With
+   `complete: false` a reviewer or the skeptic still owes an answer
+   (`unchecked`, `unverified`): resume the run with `resumeFromRunId`
+   before you read anything into an empty `confirmed`.
 4. **Sort the confirmed findings by `rule`:**
    - A high or medium finding with a rubric item or a spec line: one
      targeted `impl-generate` run for that library, with all its fixes in
