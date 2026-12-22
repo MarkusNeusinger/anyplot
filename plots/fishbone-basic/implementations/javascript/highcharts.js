@@ -101,7 +101,7 @@ categories.forEach((category, i) => {
         dataLabels: {
           align: "right",
           verticalAlign: "middle",
-          style: { color: t.inkSoft, fontSize: "13px", fontStyle: "italic", fontWeight: "400" },
+          style: { color: t.inkSoft, fontSize: "14px", fontStyle: "italic", fontWeight: "400" },
         },
       });
     });
