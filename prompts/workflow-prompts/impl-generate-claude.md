@@ -244,6 +244,7 @@ It prints one line per rule the file breaks: what it found and, after `→`, the
 - **On a regeneration, also fix the lines the previous file already broke.** "Base style wins on everything else" makes each of them a named item of this regeneration, like a CQ-04 weakness.
 - **On a regeneration, a `data-block` line is not fixed here** (R, Julia and JavaScript): the check marks it `(advisory on a regeneration)`, because the form check of Step 3c says what the data code must become.
 - **The `palette (advisory)` line** lists colours outside the style guide's palette. Keep one only for a reason that holds, such as a semantic exception of the style guide or a colour the spec names, and name the colour and the reason in the commit line; replace the others with Imprint colours or theme tokens.
+- **A `tile-source` line keeps the file out of the catalogue,** whatever the review scores: `impl-review.yml` checks it again and never merges such a file. Move to a source from the table in `prompts/plot-generator.md` → "Map sources", with its credit, and move the example to a place that source covers when it has to, on a regeneration too.
 - **Never trade a defect in the render for a clean check,** and never remove an element the spec asks for to silence a line.
 - If the command cannot run (exit 2, or a runner error), say so in the commit line and go on; it never blocks the implementation. `impl-review.yml` runs the same check on the committed file again, record-only.
 

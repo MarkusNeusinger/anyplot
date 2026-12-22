@@ -586,6 +586,7 @@ class TestWiring:
             "Record review start time",
             "Record rules version",
             "Restore the stored review",
+            "Tile source check",
         ]
 
     @pytest.mark.parametrize("name", SWITCHED_ON)

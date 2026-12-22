@@ -121,7 +121,8 @@ KEPT_LABEL = "regen:kept"
 # regeneration beat the live implementation except for a regression.
 # `readiness_regression`: it would have merged but for a construct the agent
 # chat's validator refuses, which most regenerations do not add (3 of the
-# first 24 scanned ones did). The rest are technical: the gate kept because
+# first 24 scanned ones did). `tile_source`: the same, but for map tiles from
+# an excluded provider. The rest are technical: the gate kept because
 # something failed (the staged renders' tie to their code, the canvas gate,
 # the score, the predecessor's renders, the gate's context, review_regen.json,
 # the gate script), not because it judged the new render worse.
@@ -131,6 +132,7 @@ RETURN_CODES = frozenset(
     {
         "regression",
         "readiness_regression",
+        "tile_source",
         "render_mismatch",
         "render_unverified",
         "canvas_failed",

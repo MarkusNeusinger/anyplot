@@ -194,7 +194,13 @@ every other status changes nothing. `readiness-hold --readiness FILE` asks the
 same verdict for the path without a gate (a fresh generation, a forced
 regeneration): it prints `true` only for a `regression` from a served file
 (`clean`, `coupled`) to `blocked`, and impl-review then rejects the review
-whatever its score; `--keys-out` gets the added refusal keys. Two sources say who draws each side's data:
+whatever its score; `--keys-out` gets the added refusal keys.
+With `--tile-source`, the verdict of `contract_check.py tile-source`, every
+merge of a file on an excluded tile provider becomes keep (`tile_source`), and
+a file that leaves one merges despite listed regressions, no carrier, or a
+criterion below its re-score when its score is at least the re-score
+(`tile_source_swap`). `tile-source-hold --tile-source FILE` prints the
+providers for the path without a gate, and nothing for none. Two sources say who draws each side's data:
 `--draw-route`, the record of `draw_route.py`, and the review's answer in
 `review_route.json`, next to `--regen-json`. A `prev_rescored` of a live file
 that draws its data itself loses its library-mastery points, and a chart the
@@ -355,7 +361,8 @@ a `draw_route` notice and always exits 0. See
 Checks the static contract of one implementation file (stdlib only): the
 mandated title tail, the theme read, the themed save target, no legacy brand
 colour, no stop of a replaced continuous ramp, no named library colormap,
-and no hex outside the style guide's palette. It also checks the settings a library prompt states as mandatory,
+no hex outside the style guide's palette, and no map tiles from an excluded
+provider. It also checks the settings a library prompt states as mandatory,
 as a hard rule or as forbidden, where the source shows them (`MANDATES`): the
 bokeh page paint and toolbar, equal pygal tick sizes and both pygal guide
 colours, altair's `autosize` fit, no plotly `autosize=True`, the lets-plot
@@ -379,6 +386,12 @@ prints a `contract_check` notice, and writes a job-summary line
 (`impl-review.yml`, "Contract check (record-only)", from a copy at the
 workflow's ref). It always exits 0. See
 [Contract check](../../docs/workflows/overview.md#contract-check-record-only).
+
+`tile-source --source NEW --prev PREV --language L --out VERDICT.json` writes
+which excluded providers both files load map tiles from, for `regen_gate.py
+decide --tile-source` and `tile-source-hold` (`impl-review.yml`, "Tile source
+check"). It exits 1 without a verdict when it can't read the new file. See
+[Tile source check](../../docs/workflows/overview.md#tile-source-check).
 
 `selfcheck FILE --spec-id S --language L --library B --regeneration true|false`
 is the generator's own run on the file it wrote (Step 2b of the generate

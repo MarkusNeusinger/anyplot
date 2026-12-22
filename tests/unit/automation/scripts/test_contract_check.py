@@ -18,7 +18,7 @@ from pathlib import Path
 
 import pytest
 
-from automation.scripts import contract_check
+from automation.scripts import contract_check, regen_gate
 from automation.scripts.contract_check import (
     ADVISORY,
     BASE_REASONS,
@@ -36,6 +36,7 @@ from automation.scripts.contract_check import (
     strip_comments,
     strip_header,
     summary_line,
+    tile_source_verdict,
     violations,
 )
 from core import palette
@@ -440,7 +441,7 @@ def test_check_records_and_never_fails(tmp_path):
         "**Contract check (record-only):** title, colormap (new in this version: title, colormap)\n"
     )
     record = json.loads((tmp_path / "record.json").read_text(encoding="utf-8"))
-    assert record["version"] == 3 and record["new_only"] == ["title", "colormap"]
+    assert record["version"] == 4 and record["new_only"] == ["title", "colormap"]
     assert record["shape"] is None  # a lone copy: no mirror and no spec beside it
 
 
@@ -1639,6 +1640,91 @@ def test_both_entry_points_read_the_shape_from_the_working_directory(tmp_path, m
         assert review.stdout.strip().endswith("status=clean violations=none prev=n/a new_only=none shape=unknown")
         assert (generator.returncode, generator.stdout) == (0, "contract: pass\n")
         assert (regenerator.returncode, regenerator.stdout) == (0, "contract: pass\n")
+
+
+# --- the tile sources ----------------------------------------------------------------------------
+# Spellings of real files on main at 7c3c5496 first, then each library's other ways to name a provider.
+
+
+@pytest.mark.parametrize(
+    ("code", "providers"),
+    [
+        ('url = "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/x/MapServer/tile/{z}/{y}/{x}"', ["Esri"]),
+        ('tile_base_url = "https://tile.openstreetmap.org"', ["OpenStreetMap"]),
+        ('MAP_STYLE = "open-street-map" if THEME == "light" else "carto-darkmatter"', ["OpenStreetMap", "CARTO"]),
+        ("tiles = tilesets.LETS_PLOT_DARK if dark else tilesets.CARTO_POSITRON", ["CARTO", "lets-plot"]),
+        ("p = ggplot() + geom_livemap(location=[1, 2])", ["lets-plot"]),
+        ('url = "https://a.basemaps.cartocdn.com/light_all/{z}/{x}/{y}.png"', ["CARTO"]),
+        ('p.add_tile("CartoDB Positron")', ["CARTO"]),
+        ("p.add_tile(xyz.providers.Esri.WorldImagery)", ["Esri"]),
+        ("cx.add_basemap(ax, source=ctx.providers.OpenStreetMap.Mapnik)", ["OpenStreetMap"]),
+        ("ax.add_image(cimgt.OSM(), 12)", ["OpenStreetMap"]),
+        ("ax.add_image(cimgt.GoogleTiles(), 12)", ["Google"]),
+        ('url = "https://tiles.stadiamaps.com/tiles/stamen_toner/{z}/{x}/{y}.png"', ["Stamen-Stadia"]),
+        ('url = "https://api.mapbox.com/styles/v1/mapbox/light-v10/tiles/{z}/{x}/{y}"', ["Mapbox"]),
+        ('fig.update_layout(map_style="satellite-streets")', ["Esri"]),
+        ('fig.update_layout(map=dict(zoom=4, style="basic"))', ["CARTO"]),
+    ],
+)
+def test_an_excluded_tile_provider_is_found(code, providers):
+    assert tile_source_verdict(code + "\n", None, language="python") == {"version": 1, "new": providers, "prev": None}
+
+
+def test_the_other_languages_name_their_providers_too():
+    julia = 'const TILE_URL = "https://tile.openstreetmap.org/{z}/{x}/{y}.png"\n'
+    assert tile_source_verdict(julia, None, language="julia")["new"] == ["OpenStreetMap"]
+    assert tile_source_verdict(
+        "m = Tyler.Map(r; provider=TileProviders.Esri(:WorldImagery))\n", None, language="julia"
+    )["new"] == ["Esri"]
+    assert tile_source_verdict('t <- get_tiles(box, provider = "CartoDB.Positron")\n', None, language="r")["new"] == [
+        "CARTO"
+    ]
+
+
+@pytest.mark.parametrize(
+    "code",
+    [
+        # The allowed sources, among them GIBS layers named after OSM and Natural Earth from a CDN.
+        'U = "https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/tile/{z}/{y}/{x}"',
+        'U = "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/OSM_Land_Mask/default/x/{z}/{y}/{x}.png"',
+        "geom_livemap(tiles=maptiles_zxy(url=USGS, attribution=CREDIT))",
+        "geom_livemap(tiles=tilesets.NASA_BLUEMARBLE)",
+        'fig.update_layout(map=dict(style="white-bg", layers=[layer]))',
+        # Names that load nothing: credits, labels, a comment, a statistic, another library's style.
+        'CAPTION = "HTML version: © OpenStreetMap contributors, © CARTO"',
+        'apps = ["Google Maps", "Mapbox", "Esri"]',
+        "x = 1  # tiles from https://tile.openstreetmap.org are not allowed",
+        "osm, osr = stats.probplot(resid)",
+        'STYLE = "dark"',
+    ],
+)
+def test_an_allowed_source_or_a_bare_name_is_no_tile_source(code):
+    assert tile_source_verdict(code + "\n", None, language="python")["new"] == []
+
+
+def test_the_tile_source_rule_must_be_fixed_on_a_regeneration_too():
+    source = PYTHON + 'URL = "https://server.arcgisonline.com/ArcGIS/rest/{z}/{y}/{x}"\n'
+    kwargs = {"spec_id": SPEC, "language": "python", "library": "matplotlib"}
+    lines, code = selfcheck_lines(source, **kwargs, regeneration=True)
+    assert code == 1 and lines[-1] == "contract: fix (tile-source)"
+    assert "Esri" in lines[0] and "prompts/plot-generator.md" in lines[0]
+
+
+def test_the_tile_source_command_writes_the_verdict(tmp_path):
+    new, prev, out = (tmp_path / name for name in ("new.py", "prev.py", "tiles.json"))
+    new.write_text("x = 1\n", encoding="utf-8")
+    prev.write_text('u = "https://tile.openstreetmap.org"\n', encoding="utf-8")
+    argv = ["tile-source", "--source", str(new), "--prev", str(prev), "--language", "python", "--out", str(out)]
+    assert contract_check.main(argv) == 0
+    assert json.loads(out.read_text(encoding="utf-8")) == {"version": 1, "new": [], "prev": ["OpenStreetMap"]}
+    out.unlink()
+    new.unlink()
+    assert contract_check.main(argv) == 1 and not out.exists()
+
+
+def test_the_gate_reads_the_names_this_script_writes():
+    assert tuple(contract_check.TILE_SOURCES) == regen_gate.TILE_PROVIDERS
+    assert contract_check.TILE_VERDICT_VERSION == regen_gate.TILE_VERDICT_VERSION
 
 
 def test_the_selfcheck_needs_the_sessions_regeneration_flag(tmp_path):

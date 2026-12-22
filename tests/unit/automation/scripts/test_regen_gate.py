@@ -160,6 +160,114 @@ def _checklist_json(scores: dict[str, int]) -> dict:
     return out
 
 
+class TestTileSource:
+    """A map on an excluded tile provider never merges, and one that leaves it needs only the score."""
+
+    LOST = [{"what": "The map is smaller: 60 % of the canvas height instead of 75 %", "where_visible": "map, both"}]
+    SWAP = gate_module.TileSources("read", prev=("OpenStreetMap", "Esri"))
+    STILL = gate_module.TileSources("read", new=("Esri",), prev=("Esri",))
+
+    def test_a_listed_regression_does_not_hold_the_swap(self):
+        """map-tile-background/matplotlib (#22931): 85 against 78 lost to a slightly smaller map."""
+        inp = _inp(score=85, regen=_regen(prev_rescored=78, regressions=self.LOST), tile_source=self.SWAP)
+        result = decide(inp)
+        assert (result.verdict, result.code) == (MERGE, "tile_source_swap")
+        assert "OpenStreetMap, Esri" in result.reason and "(without it: regression)" in result.reason
+        summary = render_summary(result, "77", 85)
+        assert self.LOST[0]["what"] in summary
+        assert "**Excluded tile sources:** live OpenStreetMap, Esri, new none" in summary
+        assert gate_module.follow_up_trigger(MERGE, result.code, 1, None) == "repair"
+
+    @pytest.mark.parametrize(("score", "verdict"), [(86, MERGE), (85, MERGE), (84, KEEP)])
+    def test_the_score_must_not_drop(self, score, verdict):
+        """85 is the re-score; the one point of tolerance is not for a swap that has a regression."""
+        result = decide(_inp(score=score, regen=_regen(regressions=self.LOST), tile_source=self.SWAP))
+        assert (result.verdict, result.code) == (verdict, "tile_source_swap" if verdict == MERGE else "regression")
+
+    def test_no_carrier_and_a_lower_criterion_do_not_hold_it(self):
+        assert decide(_inp(regen=_regen(improvements=[]), tile_source=self.SWAP)).code == "tile_source_swap"
+        lower = {**NEW_CHECKLIST, "DE-01": NEW_CHECKLIST["DE-01"] - 1}
+        assert decide(_inp(new_checklist=lower)).code == "criterion_below"
+        assert decide(_inp(new_checklist=lower, tile_source=self.SWAP)).code == "tile_source_swap"
+
+    def test_an_ordinary_merge_keeps_its_code(self):
+        assert decide(_inp(tile_source=self.SWAP)).code == "merge"
+
+    def test_the_other_three_regressions_still_keep(self):
+        regen = _regen(regressions=self.LOST)
+        painted = DrawRoute("read", "", "", 9, 0, "file", "library")
+        refused = gate_module.Readiness(status="regression", new="blocked", prev="coupled", added=("banned-call",))
+        assert decide(_inp(regen=regen, tile_source=self.SWAP, draw_route=painted)).code == "route_regression"
+        assert decide(_inp(regen=regen, tile_source=self.SWAP, readiness=refused)).code == "readiness_regression"
+        lost_form = _adapt(prev="pass", new="fail")
+        assert decide(_adapt_inp(regen=regen, tile_source=self.SWAP, adapt=lost_form)).code == "adapt_regression"
+
+    @pytest.mark.parametrize(
+        ("overrides", "code"),
+        [
+            ({"canvas_failed": True}, "canvas_failed"),
+            ({"score": None}, "no_score"),
+            ({"prev_renders": False}, "prev_renders_missing"),
+            ({"regen": {"prev_rescored": -1}}, "regen_json_invalid"),
+        ],
+    )
+    def test_the_preconditions_still_hold(self, overrides, code):
+        assert decide(_inp(**overrides, tile_source=self.SWAP)).code == code
+
+    def test_a_new_file_on_an_excluded_provider_never_merges(self):
+        """bubble-map-geographic/bokeh (#22933) merged with Esri's tiles; the score floor is no way in either."""
+        for regen in (_regen(), _regen(prev_rescored=0)):
+            result = decide(_inp(score=88, regen=regen, tile_source=self.STILL))
+            assert (result.verdict, result.code) == (KEEP, "tile_source")
+        assert "score_floor" in result.reason and "Esri" in result.reason
+
+    def test_a_merge_without_a_review_is_no_way_in_either(self):
+        adapt = _adapt(review_skipped=True)
+        assert decide(_adapt_inp(score=None, regen=None, adapt=adapt)).code == "adapt_identity"
+        kept = decide(_adapt_inp(score=None, regen=None, adapt=adapt, tile_source=self.STILL))
+        assert (kept.verdict, kept.code) == (KEEP, "tile_source")
+
+    def test_the_record_and_the_keep_note_name_the_provider(self):
+        result = decide(_inp(tile_source=self.STILL))
+        record = build_record(result, spec_id="s", library="bokeh", score=85, prev_stored=80, pr=7)
+        assert record["tile_source"] == {"status": "read", "new": "Esri", "prev": "Esri"}
+        assert validate_record(record) == []
+        note = gate_module.keep_note(record)
+        assert note.startswith("#7 was kept because its file loads map tiles from Esri")
+        assert gate_module.note_problem(note) is None
+        for block in ({"status": "read", "new": "Elsewhere", "prev": ""}, {"status": "missing", "new": "Esri"}, "x"):
+            assert validate_record({**record, "tile_source": block})
+
+    @pytest.mark.parametrize(
+        ("text", "status"),
+        [
+            ('{"version": 1, "new": [], "prev": ["Esri"]}', "read"),
+            ('{"version": 1, "new": ["Esri"], "prev": null}', "read"),
+            ('{"version": 2, "new": [], "prev": []}', "invalid"),
+            ('{"version": 1, "new": ["Elsewhere"], "prev": []}', "invalid"),
+            ('{"version": 1, "prev": []}', "invalid"),
+            ("[1]", "invalid"),
+            ("{", "invalid"),
+            (None, "missing"),
+        ],
+    )
+    def test_only_a_well_formed_verdict_counts(self, tmp_path, text, status):
+        path = tmp_path / "tile-source.json"
+        if text is not None:
+            path.write_text(text, encoding="utf-8")
+        loaded = gate_module.load_tile_sources(str(path))
+        assert loaded.status == status
+        if status != "read":
+            assert not loaded.new and not loaded.prev
+
+    @pytest.mark.parametrize(("new", "printed"), [(["Esri", "CARTO"], "Esri, CARTO\n"), ([], ""), (["Elsewhere"], "")])
+    def test_the_hold_prints_the_providers(self, tmp_path, capsys, new, printed):
+        path = tmp_path / "tile-source.json"
+        path.write_text(json.dumps({"version": 1, "new": new, "prev": None}), encoding="utf-8")
+        assert main(["tile-source-hold", "--tile-source", str(path)]) == 0
+        assert capsys.readouterr().out == printed
+
+
 class TestScoreRule:
     """new_score >= prev_rescored - 1, against the RE-SCORED predecessor."""
 
@@ -2410,6 +2518,7 @@ class TestRecordCounts:
                 "adapt",
                 "readiness",
                 "draw_route",
+                "tile_source",
                 "defect_lines",
                 "follow_up_trigger",
                 "follow_up_of",

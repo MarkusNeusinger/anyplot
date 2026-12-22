@@ -133,6 +133,17 @@ the verdict of impl-review's "Readiness check" step (``--readiness``;
 sources. Only the status ``regression`` keeps. A missing, stale or malformed
 record never does, and without the flag the check is off.
 
+The *tile source* (``--tile-source``, the verdict of ``contract_check.py
+tile-source``) works both ways. A new file that loads map tiles from an
+excluded provider (``prompts/plot-generator.md``, "Map sources") never
+merges, on the score floor neither (``tile_source``). A new file that leaves
+such a provider behind replaces the live one although the review lists a
+regression, names no defect it fixes, or scores one criterion lower
+(``TileSources.swap``, ``tile_source_swap``), because the live file may not
+load its tiles at all. The score is the bar: it must be at least the
+re-score, without the tolerance. The route, adapt and readiness regressions
+still keep. Without a verdict both are off.
+
 A *render-hash stop* (rule step P2b) keeps before anything else is read:
 impl-review's render-hash check stopped the review (``render_hash.py``), so
 there is no score to judge. ``--render-mismatch`` says the staged renders
@@ -210,6 +221,7 @@ Subcommands::
         [--adapt-new /tmp/anyplot-adapt-new.json --adapt-prev /tmp/anyplot-adapt-prev.json \
          --adapt-pair $RUNNER_TEMP/adapt/pair.json] [--review-skipped] \
         [--readiness $RUNNER_TEMP/readiness-verdict.json] [--draw-route $RUNNER_TEMP/draw-route.json] \
+        [--tile-source $RUNNER_TEMP/tile-source.json] \
         [--follow-up-of N --follow-up-kind repair|retry]
 
     regen_gate.py retry-note --regen-json review_regen.json --spec-id S [--pr N] [--change-request-present]
@@ -226,6 +238,8 @@ Subcommands::
         [--weaknesses review_weaknesses.json]
 
     regen_gate.py readiness-hold --readiness $RUNNER_TEMP/readiness-verdict.json [--keys-out FILE]
+
+    regen_gate.py tile-source-hold --tile-source $RUNNER_TEMP/tile-source.json
 
     regen_gate.py route-score --score N [--checklist review_checklist.json] [--route review_route.json] \
         [--draw-route $RUNNER_TEMP/draw-route.json]
@@ -287,11 +301,13 @@ REASON_CODES = (
     "route_regression",
     "adapt_regression",
     "readiness_regression",
+    "tile_source",
     "merge",
     "adapt_identity",
     "adapt_form",
     "change_request_identity",
     "score_floor",
+    "tile_source_swap",
     "script_crashed",
 )
 
@@ -1846,6 +1862,74 @@ def readiness_regression_text(readiness: Readiness) -> str:
     return f"the agent chat's validator refuses the new source for {keys}, which it did not refuse the predecessor for"
 
 
+# The verdict of ``contract_check.py tile-source``: the excluded providers each
+# side loads map tiles from. The names are ``contract_check.TILE_SOURCES``,
+# kept here as well because this file runs alone; a unit test keeps the two
+# equal.
+TILE_VERDICT_VERSION = 1
+TILE_PROVIDERS = ("OpenStreetMap", "CARTO", "Esri", "Stamen-Stadia", "Mapbox", "Google", "lets-plot")
+TILE_READ, TILE_MISSING, TILE_INVALID = "read", "missing", "invalid"
+TILE_RECORD_KEYS = ("status", "new", "prev")
+TILE_SOURCE = "tile_source"
+TILE_SOURCE_SWAP = "tile_source_swap"
+
+
+@dataclass(frozen=True)
+class TileSources:
+    """The excluded tile providers of both files. The default is a gate that was given no verdict."""
+
+    status: str = TILE_MISSING
+    new: tuple[str, ...] = ()
+    prev: tuple[str, ...] = ()
+
+    @property
+    def swap(self) -> bool:
+        """The live file loads tiles from an excluded provider and the new one from none."""
+        return bool(self.prev) and not self.new
+
+    def to_record(self) -> dict[str, str]:
+        """The gate record's ``tile_source`` block: the providers of each side joined by ``/``."""
+        return {"status": self.status, "new": "/".join(self.new), "prev": "/".join(self.prev)}
+
+
+def load_tile_sources(path_text: str | None) -> TileSources:
+    """The verdict impl-review's "Tile source check" wrote, ``missing`` without one, ``invalid`` for anything else.
+
+    Neither of the last two keeps or merges anything: the gate then decides
+    as if there were no tiles.
+    """
+    data, problem = load_adapt_file(path_text)
+    if problem in (ABSENT, MISSING):
+        return TileSources()
+    invalid = TileSources(status=TILE_INVALID)
+    if problem or not isinstance(data, dict) or not _is_int(data.get("version")):
+        return invalid
+    new, prev = data.get("new"), data.get("prev")
+    sides = [new, [] if prev is None else prev]
+    if data["version"] != TILE_VERDICT_VERSION or not all(
+        isinstance(side, list) and all(isinstance(name, str) and name in TILE_PROVIDERS for name in side)
+        for side in sides
+    ):
+        return invalid
+    return TileSources(TILE_READ, tuple(sides[0]), tuple(sides[1]))
+
+
+def tile_source_record_errors(block: Any) -> list[str]:
+    """Schema check for a record's ``tile_source`` block (``TileSources.to_record``)."""
+    if not isinstance(block, dict) or set(block) != set(TILE_RECORD_KEYS):
+        return [f"record.tile_source must be an object with {', '.join(TILE_RECORD_KEYS)}"]
+    errors = []
+    if block["status"] not in (TILE_READ, TILE_MISSING, TILE_INVALID):
+        errors.append("record.tile_source.status is not a known status")
+    for side in ("new", "prev"):
+        value = block[side]
+        if not isinstance(value, str) or (value and not set(value.split("/")) <= set(TILE_PROVIDERS)):
+            errors.append(f"record.tile_source.{side} must name excluded providers joined by '/'")
+        elif value and block["status"] != TILE_READ:
+            errors.append(f"record.tile_source.{side} is set only on a verdict that was read")
+    return errors
+
+
 # The side statuses of a file the agent chat can serve: ``coupled`` is served
 # too, with its data coupled to the drawing.
 READY_SIDES = ("clean", "coupled")
@@ -2288,6 +2372,9 @@ class GateInput:
     # The drawing route's record (``--draw-route``). The default is
     # ``missing``: neither side has the signal.
     draw_route: DrawRoute = field(default_factory=DrawRoute)
+    # The tile source verdict (``--tile-source``). The default is ``missing``,
+    # which neither keeps nor merges.
+    tile_source: TileSources = field(default_factory=TileSources)
 
 
 @dataclass
@@ -2318,6 +2405,8 @@ class GateResult:
     readiness: Readiness = field(default_factory=Readiness)
     # The drawing route's record (``decide`` copies it onto every result).
     draw_route: DrawRoute = field(default_factory=DrawRoute)
+    # The tile source verdict (``decide`` copies it onto every result).
+    tile_source: TileSources = field(default_factory=TileSources)
 
 
 def _is_int(value: Any) -> TypeGuard[int]:
@@ -2495,7 +2584,9 @@ def decide(inp: GateInput) -> GateResult:
     into keep (``route_regression``), then the adapt regression does
     (``adapt_regression``), and then the readiness regression
     (``readiness_regression``). A merge on the score floor is exempt from all
-    three: they protect a live file worth keeping.
+    three: they protect a live file worth keeping. It is not exempt from the
+    tile source, which comes first and turns every merge of a file on an
+    excluded provider into keep (``tile_source``).
     """
     adapt = adapt_assess(inp, _adapt_review(inp))
     if inp.render_mismatch or inp.render_unverified:
@@ -2509,6 +2600,13 @@ def decide(inp: GateInput) -> GateResult:
     if inp.prev_source is not None and inp.new_source is not None:
         result.prev_lines = len(inp.prev_source.splitlines())
         result.new_lines = len(inp.new_source.splitlines())
+    result.tile_source = inp.tile_source
+    if result.verdict == MERGE and inp.tile_source.new:
+        result.reason = (
+            f"tile source: the new file loads map tiles from {', '.join(inp.tile_source.new)}, which the map sources "
+            f"exclude, so the live implementation stays (without it: {result.code})"
+        )
+        result.verdict, result.code = KEEP, TILE_SOURCE
     if result.code == SCORE_FLOOR_MERGE:
         return result
     # First of the overrides: never the other way round. The floor alone does
@@ -2566,7 +2664,7 @@ def _decide(inp: GateInput, adapt: AdaptAssessment | None = None) -> GateResult:
         return GateResult(KEEP, f"review_regen.json {error}", code)
 
     regen, coerced = normalize_regen(inp.regen)
-    result = _judge(inp, regen, adapt)
+    result = _tile_swap_instead(_judge(inp, regen, adapt), inp)
     if coerced:
         result.reason += f" (coerced: {'; '.join(coerced)})"
         result.coerced = True
@@ -2887,6 +2985,35 @@ def _adapt_instead(result: GateResult, adapt: AdaptAssessment | None) -> GateRes
     floor = "no technical item below its re-score"
     result.reason = f"adapt route: {adapt_route_text(adapt)}; {floor} (without the route: {result.code})"
     result.verdict, result.code = MERGE, ADAPT_IDENTITY
+    return result
+
+
+# The keeps a tile source swap overrides: what the review lists or misses, never
+# a precondition. ``below_tolerance`` needs no entry, because the swap's own
+# bar is higher.
+_SWAP_OVERRIDES = frozenset({"regression", "no_visible_improvement", "no_defect_improvement", "criterion_below"})
+
+
+def _tile_swap_instead(result: GateResult, inp: GateInput) -> GateResult:
+    """A keep becomes a merge when the new file leaves an excluded tile provider and scores no lower than the live one.
+
+    The regressions stay on the result, so the comment lists them.
+    """
+    rescored = result.prev_rescored
+    if result.verdict != KEEP or result.code not in _SWAP_OVERRIDES or not inp.tile_source.swap:
+        return result
+    if inp.score is None or rescored is None or inp.score < rescored:
+        result.reason += (
+            f" (tile source swap: not counted — new score {_score_text(inp.score)} < re-scored {_score_text(rescored)})"
+        )
+        return result
+    listed = f"; {len(result.regressions)} listed regression(s) do not hold it" if result.regressions else ""
+    result.reason = (
+        f"tile source swap: the live file loads map tiles from {', '.join(inp.tile_source.prev)}, which the map "
+        f"sources exclude, and the new one does not; new score {inp.score} >= re-scored predecessor {rescored}"
+        f"{listed} (without it: {result.code})"
+    )
+    result.verdict, result.code = MERGE, TILE_SOURCE_SWAP
     return result
 
 
@@ -3705,6 +3832,10 @@ def render_summary(result: GateResult, prev_stored: str, score: int | None) -> s
     # Only when a side draws its data itself: the line says nothing about any other pair.
     if result.draw_route.new_by_file or result.draw_route.prev_by_file:
         lines += ["", draw_route_summary_line(result.draw_route)]
+    # Only for a pair with an excluded provider on either side, for the same reason.
+    if result.tile_source.new or result.tile_source.prev:
+        live, new = (", ".join(side) or "none" for side in (result.tile_source.prev, result.tile_source.new))
+        lines += ["", f"**Excluded tile sources:** live {live}, new {new}"]
     lines += ["", "**Regressions**"]
     if result.regressions:
         for item in result.regressions:
@@ -3755,6 +3886,7 @@ RECORD_KEYS = frozenset(
         "adapt",
         "readiness",
         "draw_route",
+        "tile_source",
         "defect_lines",
         "follow_up_trigger",
         "follow_up_of",
@@ -3781,7 +3913,7 @@ WRITEBACK_CODES = ("opened", "unchanged", "no_rescore", "invalid", "stale", "fai
 # file:
 #
 # - ``repair`` -- the gate merged (``REPAIR_CODES``: ``merge``, ``adapt_identity``, ``adapt_form``,
-#   ``change_request_identity`` or ``score_floor``) and
+#   ``change_request_identity``, ``score_floor`` or ``tile_source_swap``) and
 #   the review that ran still names at least one defect line; impl-merge
 #   dispatches it once the winner is live, so the follow-up reads the winner's
 #   review the normal way. A merge without a review has no defect lines.
@@ -3799,7 +3931,9 @@ FOLLOW_UP_KINDS = (FOLLOW_UP_REPAIR, FOLLOW_UP_RETRY)
 FOLLOW_UP_NONE = "none"
 FOLLOW_UP_TRIGGERS = (*FOLLOW_UP_KINDS, FOLLOW_UP_NONE)
 # The merges a repair round may follow.
-REPAIR_CODES = frozenset({"merge", ADAPT_IDENTITY, ADAPT_FORM, CHANGE_REQUEST_IDENTITY, SCORE_FLOOR_MERGE})
+REPAIR_CODES = frozenset(
+    {"merge", ADAPT_IDENTITY, ADAPT_FORM, CHANGE_REQUEST_IDENTITY, SCORE_FLOOR_MERGE, TILE_SOURCE_SWAP}
+)
 # The regression note's limits: at most this many regressions, each cut to
 # NOTE_ITEM_LIMIT characters, the whole note to NOTE_LIMIT.
 NOTE_ITEMS = 3
@@ -3840,7 +3974,7 @@ def follow_up_trigger(verdict: Any, code: Any, defect_lines: Any, follow_up_of: 
 
     A follow-up never triggers another. ``repair`` needs a merge
     (``REPAIR_CODES``: the adapt route's ``adapt_identity``, the form path's ``adapt_form``, the
-    change-request path's ``change_request_identity`` and ``score_floor`` included) whose
+    change-request path's ``change_request_identity``, ``score_floor`` and ``tile_source_swap`` included) whose
     review named at least one defect line, so a merge without a review, which
     has no defect lines, never triggers one; ``retry`` needs a keep for a
     regression (code ``regression``). Anything missing or malformed triggers
@@ -3914,6 +4048,7 @@ KEEP_NOTE_CODES = (
     ADAPT_REGRESSION,
     READINESS_REGRESSION,
     ROUTE_REGRESSION,
+    TILE_SOURCE,
 )
 # A stored note's ``review.last_kept`` keys (``last_kept_entry``).
 LAST_KEPT_KEYS = ("pr", "code", "note")
@@ -3997,6 +4132,7 @@ def keep_note(
     - ``adapt_regression``: the two sources' adaptability statuses.
     - ``readiness_regression``: the refusal keys only the attempt had.
     - ``route_regression``: one sentence that asks to let the library draw.
+    - ``tile_source``: the excluded providers the attempt loaded tiles from.
 
     Merges and every other code return "". Text from the review goes
     through ``_note_text``, and the whole note through ``_finished_note``.
@@ -4058,6 +4194,13 @@ def keep_note(
             f"{of} was kept because its file draws the data itself, which the review did not find in the live version. "
             "Hand the values to the library and let it draw the marks."
         )
+    elif code == TILE_SOURCE:
+        block = record.get(TILE_SOURCE)
+        if not tile_source_record_errors(block) and isinstance(block, Mapping) and block["new"]:
+            note = (
+                f"{of} was kept because its file loads map tiles from {block['new'].replace('/', ', ')}, which "
+                "prompts/plot-generator.md, Map sources, excludes. Take a source from the table there."
+            )
     return _finished_note(note) if note else ""
 
 
@@ -4277,6 +4420,7 @@ def build_record(
         "adapt": (result.adapt or AdaptAssessment(why="no_record")).to_record(),
         "readiness": result.readiness.to_record(),
         "draw_route": result.draw_route.to_record(),
+        "tile_source": result.tile_source.to_record(),
         **follow_up,
     }
 
@@ -4436,6 +4580,8 @@ def validate_record(record: Any) -> list[str]:
         errors += readiness_record_errors(record["readiness"])
     if "draw_route" in record:
         errors += draw_route_record_errors(record["draw_route"])
+    if "tile_source" in record:
+        errors += tile_source_record_errors(record["tile_source"])
     errors += follow_up_record_errors(record)
     if "keep_note" in record:
         why = note_problem(record["keep_note"])
@@ -4657,6 +4803,8 @@ def cmd_decide(args: argparse.Namespace) -> int:
         # And this: without it no file has the signal. The review's word lies
         # next to review_regen.json, so it has no flag of its own.
         draw_route=load_route(args.draw_route, Path(args.regen_json).parent / ROUTE_FILE),
+        # Optional as well: without it no file has an excluded tile provider.
+        tile_source=load_tile_sources(args.tile_source),
     )
     result = decide(inp)
     adapt = result.adapt or AdaptAssessment(why="no_record")
@@ -4906,6 +5054,18 @@ def cmd_readiness_hold(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_tile_source_hold(args: argparse.Namespace) -> int:
+    """Print the excluded providers the new file loads map tiles from, ``", "``-joined; nothing when there are none.
+
+    The path without a gate has no other place that holds such a file, whether
+    or not a predecessor loads from one as well.
+    """
+    providers = load_tile_sources(args.tile_source).new
+    if providers:
+        print(", ".join(providers))
+    return 0
+
+
 def cmd_route_score(args: argparse.Namespace) -> int:
     """Print the review's score, without Library Mastery points when the file draws its data itself.
 
@@ -4959,6 +5119,13 @@ def build_parser() -> argparse.ArgumentParser:
     hold.add_argument("--readiness", required=True, help="the verdict impl-review's readiness check wrote")
     hold.add_argument("--keys-out", default=None, help="write the added refusal keys here, one per line")
     hold.set_defaults(func=cmd_readiness_hold)
+
+    tiles = sub.add_parser(
+        "tile-source-hold",
+        help="The excluded providers for which a first-generation-path review must not approve; prints nothing for none",
+    )
+    tiles.add_argument("--tile-source", required=True, help="the verdict impl-review's tile source check wrote")
+    tiles.set_defaults(func=cmd_tile_source_hold)
 
     points = sub.add_parser(
         "route-score", help="The review's score, without Library Mastery points when the file draws its data"
@@ -5076,6 +5243,10 @@ def build_parser() -> argparse.ArgumentParser:
     )
     # The drawing route's record; without it neither source has the signal.
     dec.add_argument("--draw-route", default="", help="the record draw_route.py wrote ($RUNNER_TEMP/draw-route.json)")
+    # The tile source verdict; without it neither the keep nor the swap applies.
+    dec.add_argument(
+        "--tile-source", default="", help="what contract_check.py tile-source wrote ($RUNNER_TEMP/tile-source.json)"
+    )
     # A follow-up regeneration names its predecessor; both or neither. Without
     # them the record carries the trigger keys only (older callers unchanged).
     dec.add_argument("--follow-up-of", default="", help="the predecessor PR of a follow-up regeneration")

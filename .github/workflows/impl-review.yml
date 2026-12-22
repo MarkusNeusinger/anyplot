@@ -1324,6 +1324,39 @@ jobs:
             || echo "::warning::contract check did not run"
           rm -f "$NEW" "$PREV"
 
+      # Which excluded providers the file at the PR head, and its predecessor on
+      # main, load map tiles from (contract_check.py tile-source, the
+      # workflow-ref copy; prompts/plot-generator.md, "Map sources"). Not
+      # record-only: the regen gate keeps a file that loads from one and lets a
+      # file that leaves one replace the live version, and "Add preliminary
+      # verdict label (early)" holds a first implementation. The sources are
+      # read, never run. Without a verdict both decide as if there were no
+      # tiles.
+      - name: Tile source check
+        continue-on-error: true
+        timeout-minutes: 2
+        env:
+          HEAD_SHA: ${{ steps.pr.outputs.head_sha }}
+          SPEC_ID: ${{ steps.pr.outputs.specification_id }}
+          LIBRARY: ${{ steps.pr.outputs.library }}
+          LANGUAGE: ${{ steps.lang.outputs.language }}
+          EXT: ${{ steps.lang.outputs.ext }}
+        run: |
+          NEW="$RUNNER_TEMP/tiles-new-source"
+          PREV="$RUNNER_TEMP/tiles-prev-source"
+          VERDICT="$RUNNER_TEMP/tile-source.json"
+          # A file of an earlier run must never stand in for this one's.
+          rm -f "$NEW" "$PREV" "$VERDICT"
+          IMPL="plots/${SPEC_ID}/implementations/${LANGUAGE}/${LIBRARY}${EXT}"
+          git show "${HEAD_SHA}:${IMPL}" > "$NEW" 2>/dev/null || rm -f "$NEW"
+          git show "origin/main:${IMPL}" > "$PREV" 2>/dev/null || rm -f "$PREV"
+          if ! python3 -I "$RUNNER_TEMP/regen-tools/contract_check.py" tile-source --source "$NEW" --prev "$PREV" \
+               --language "$LANGUAGE" --out "$VERDICT"; then
+            echo "::warning::tile sources not read; nothing holds this file for its map tiles"
+            rm -f "$VERDICT"
+          fi
+          rm -f "$NEW" "$PREV"
+
       # By which route the file at the PR head, and its predecessor on main,
       # draw their charts (automation/scripts/draw_route.py, the workflow-ref
       # copy): the facts the reviewer weighs, and the signal nobody judges (the
@@ -2328,6 +2361,10 @@ jobs:
           # The record of "Drawing route": with the review's word, it says which
           # side draws its data itself. No file, no signal.
           [ -s "$RUNNER_TEMP/draw-route.json" ] && ADAPT+=(--draw-route "$RUNNER_TEMP/draw-route.json")
+          # The verdict of "Tile source check": a new file on an excluded
+          # provider is kept out, and one that leaves such a provider replaces
+          # the live file when its score is no lower. No file, no check.
+          [ -s "$RUNNER_TEMP/tile-source.json" ] && ADAPT+=(--tile-source "$RUNNER_TEMP/tile-source.json")
           # A follow-up's record names its predecessor, and its decision
           # triggers no further follow-up (follow_up_trigger).
           if [ -n "$FOLLOW_UP_OF" ] && [ -n "$FOLLOW_UP_KIND" ]; then
@@ -2644,7 +2681,43 @@ jobs:
             echo "::notice::Readiness hold: the agent chat serves main's file and refuses this one (${KEYS})"
           fi
 
-          if [ "$READINESS_HOLD" != "true" ] && { [ "$SCORE" -ge "$THRESHOLD" ] || [ "$NOTHING_TO_REPAIR" = "true" ]; }; then
+          # Tile source hold: the file loads map tiles from a provider the map
+          # sources exclude ("Tile source check"). This path has no regen gate
+          # to keep it out, so the hold turns the approval into a repair the
+          # same way, whether or not main's file loads from one as well. Any
+          # unreadable verdict holds nothing.
+          TILE_PROVIDERS=""
+          if [ -s "$RUNNER_TEMP/tile-source.json" ]; then
+            TILE_PROVIDERS=$(python3 "$RUNNER_TEMP/regen-tools/regen_gate.py" tile-source-hold \
+              --tile-source "$RUNNER_TEMP/tile-source.json" 2>/dev/null) || TILE_PROVIDERS=""
+          fi
+          TILE_HOLD=false
+          [ -z "$TILE_PROVIDERS" ] || TILE_HOLD=true
+
+          if [ "$TILE_HOLD" = "true" ]; then
+            {
+              echo "## Tile source hold"
+              echo ""
+              echo "<!-- tile-source-hold:v1 -->"
+              echo "This file loads map tiles from: ${TILE_PROVIDERS}. The map sources in prompts/plot-generator.md exclude"
+              echo "that, so this review does not approve it, whatever its score. Take a source from the table there, with"
+              echo "its credit, and move the example data to a place it covers if it has to; this comes before every"
+              echo "weakness line above."
+            } > "$RUNNER_TEMP/tile-source-hold.md"
+            POSTED=0
+            for attempt in 1 2 3; do
+              if gh pr comment "$PR_NUM" --body-file "$RUNNER_TEMP/tile-source-hold.md" 2> /tmp/hold-comment.err; then
+                POSTED=1; break
+              fi
+              [ "$attempt" -lt 3 ] && sleep $((attempt * 10))
+            done
+            [ "$POSTED" = "1" ] \
+              || echo "::warning::the tile source hold comment was not posted; the repair does not learn why it runs"
+            echo "::notice::Tile source hold: this file loads map tiles from ${TILE_PROVIDERS}"
+          fi
+
+          if [ "$READINESS_HOLD" != "true" ] && [ "$TILE_HOLD" != "true" ] \
+            && { [ "$SCORE" -ge "$THRESHOLD" ] || [ "$NOTHING_TO_REPAIR" = "true" ]; }; then
             echo "approved=true" >> "$GITHUB_OUTPUT"
             if [ "$NOTHING_TO_REPAIR" = "true" ]; then
               echo "::notice::Adding ai-approved label (score $SCORE < $THRESHOLD, but no defect line and every technical item at its maximum: nothing to repair)"
@@ -2656,6 +2729,8 @@ jobs:
             echo "approved=false" >> "$GITHUB_OUTPUT"
             if [ "$READINESS_HOLD" = "true" ]; then
               echo "::notice::Adding ai-rejected label (readiness hold; score $SCORE, threshold $THRESHOLD)"
+            elif [ "$TILE_HOLD" = "true" ]; then
+              echo "::notice::Adding ai-rejected label (tile source hold; score $SCORE, threshold $THRESHOLD)"
             else
               echo "::notice::Adding ai-rejected label (score $SCORE < $THRESHOLD)"
             fi
