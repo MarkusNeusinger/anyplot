@@ -17,3 +17,8 @@
 - **Requests that find the same stale answer at the same moment start one refresh together.** The API cache noticed a
   running refresh only once its task had started, so each of these requests scheduled a refresh of its own, and all of
   them ran one after another. `api/cache.py` now marks the refresh when it is scheduled.
+- **The MCP tools that list the catalogue no longer load it from the database for every call.** `list_specs`,
+  `get_tag_values`, and a `search_specs_by_tags` call without a spec-level filter now answer from the same cached index
+  as `/plots/filter`. The answers are the same: 236 calls to all six tools over the whole catalogue gave byte-equal
+  bodies before and after. Ten of these calls at once took 0.1 instead of 4.2 seconds of CPU time in a local
+  measurement.

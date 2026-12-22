@@ -1949,6 +1949,13 @@ class TestOgImagesRouter:
 class TestPlotsRouter:
     """Tests for plots filter router."""
 
+    @pytest.fixture(autouse=True)
+    def _no_code(self):
+        """The route never reads which implementations have code; the index asks for it on behalf of the MCP tools."""
+        impl_repo = MagicMock(get_ids_with_code=AsyncMock(return_value=set()))
+        with patch("api.routers.plots.ImplRepository", return_value=impl_repo):
+            yield
+
     def test_filter_without_db(self, client: TestClient) -> None:
         """Filter should return 503 when DB not configured."""
         with patch(DB_CONFIG_PATCH, return_value=False):
@@ -2044,7 +2051,7 @@ class TestPlotsRouter:
     async def test_a_stale_index_answers_while_the_next_one_loads(self, mock_spec) -> None:
         """The refresh loads the catalogue through a session of its own: the request's session closes with the
         answer, before the refresh is done."""
-        set_cache("filter:all", _build_index([]))
+        set_cache("filter:all", _build_index([], set()))
         repo = MagicMock()
         repo.get_all = AsyncMock(return_value=[mock_spec])
         with (

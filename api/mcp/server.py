@@ -17,6 +17,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_asyn
 from sqlalchemy.pool import NullPool
 
 from api.machine_reads import MachineReadMcpMiddleware
+from api.routers.plots import CatalogueImpl, CatalogueSpec, cached_index, catalogue_specs
 from api.schemas import ImplementationResponse, SpecDetailResponse, SpecListItem, SpecSources
 from api.version import APP_VERSION
 from core.database import ImplRepository, LibraryRepository, SpecRepository, is_db_configured
@@ -27,7 +28,8 @@ from core.utils import strip_noqa_comments
 # Website URL for linking to anyplot.ai
 ANYPLOT_WEBSITE_URL = "https://anyplot.ai"
 
-# MCP-specific database engine (created lazily)
+# MCP-specific database engine (created lazily), for the tools that query the database themselves. A tool that needs
+# the whole catalogue reads the API's cached index instead (`api/routers/plots.py` `cached_index`).
 # This is separate from FastAPI's engine to avoid greenlet context issues
 _mcp_engine = None
 _mcp_session_factory = None
@@ -88,6 +90,14 @@ mcp_server = FastMCP("anyplot", version=APP_VERSION)
 mcp_server.add_middleware(MachineReadMcpMiddleware())
 
 
+def _spec_summary(spec: CatalogueSpec) -> dict[str, Any]:
+    """One spec as `list_specs` and `search_specs_by_tags` return it."""
+    item = SpecListItem(
+        id=spec.id, title=spec.title, description=spec.description, tags=spec.tags, library_count=len(spec.impls)
+    )
+    return {**item.model_dump(), "website_url": f"{ANYPLOT_WEBSITE_URL}/{spec.id}"}
+
+
 @mcp_server.tool()
 async def list_specs(limit: int = 100, offset: int = 0) -> list[dict[str, Any]]:
     """
@@ -103,29 +113,8 @@ async def list_specs(limit: int = 100, offset: int = 0) -> list[dict[str, Any]]:
     if not is_db_configured():
         raise ValueError("Database not configured. Check DATABASE_URL or INSTANCE_CONNECTION_NAME.")
 
-    session = await get_mcp_db_session()
-    try:
-        repo = SpecRepository(session)
-        specs = await repo.get_all()
-        # `code` is deferred (multi-MB across the catalog); library_count only
-        # needs code *presence*, so probe the non-NULL ids instead of loading blobs.
-        ids_with_code = await ImplRepository(session).get_ids_with_code()
-
-        # Apply pagination
-        paginated_specs = specs[offset : offset + limit]
-
-        # Convert to SpecListItem format
-        result = []
-        for spec in paginated_specs:
-            impl_count = len([impl for impl in spec.impls if impl.id in ids_with_code])
-            item = SpecListItem(
-                id=spec.id, title=spec.title, description=spec.description, tags=spec.tags, library_count=impl_count
-            )
-            result.append({**item.model_dump(), "website_url": f"{ANYPLOT_WEBSITE_URL}/{spec.id}"})
-
-        return result
-    finally:
-        await session.close()
+    specs = (await cached_index()).specs
+    return [_spec_summary(spec) for spec in specs[offset : offset + limit]]
 
 
 @mcp_server.tool()
@@ -185,82 +174,52 @@ async def search_specs_by_tags(
     if not is_db_configured():
         raise ValueError("Database not configured. Check DATABASE_URL or INSTANCE_CONNECTION_NAME.")
 
-    session = await get_mcp_db_session()
-    try:
-        repo = SpecRepository(session)
+    # Spec-level filters, passed per category: OR within one, AND across
+    # them. The previous flatten-and-OR matched any value in any category,
+    # so plot_type=["scatter"] + domain=["finance"] returned the union of
+    # both and plot_type=["finance"] matched finance *domains*.
+    filters: dict[str, list[str]] = {}
+    if plot_type:
+        filters["plot_type"] = plot_type
+    if data_type:
+        filters["data_type"] = data_type
+    if domain:
+        filters["domain"] = domain
+    if features:
+        filters["features"] = features
 
-        # Spec-level filters, passed per category: OR within one, AND across
-        # them. The previous flatten-and-OR matched any value in any category,
-        # so plot_type=["scatter"] + domain=["finance"] returned the union of
-        # both and plot_type=["finance"] matched finance *domains*. `code`
-        # stays deferred on both paths — the
-        # loops below only need code *presence*, probed via non-NULL ids.
-        filters: dict[str, list[str]] = {}
-        if plot_type:
-            filters["plot_type"] = plot_type
-        if data_type:
-            filters["data_type"] = data_type
-        if domain:
-            filters["domain"] = domain
-        if features:
-            filters["features"] = features
+    if filters:
+        session = await get_mcp_db_session()
+        try:
+            matching_specs = await SpecRepository(session).search_by_tag_filters(filters)
+            specs = catalogue_specs(matching_specs, await ImplRepository(session).get_ids_with_code())
+        finally:
+            await session.close()
+    else:
+        specs = (await cached_index()).specs
 
-        specs = await repo.search_by_tag_filters(filters) if filters else await repo.get_all()
-        ids_with_code = await ImplRepository(session).get_ids_with_code()
+    # Impl-level filters: a spec stays when one of its implementations satisfies all of them.
+    impl_filters = {
+        "dependencies": dependencies,
+        "techniques": techniques,
+        "patterns": patterns,
+        "dataprep": dataprep,
+        "styling": styling,
+    }
 
-        # Apply impl-level filtering if needed
-        if library or dependencies or techniques or patterns or dataprep or styling:
-            filtered_specs = []
-            for spec in specs:
-                # Check if spec has implementations matching impl-level filters
-                matching_impls = []
-                for impl in spec.impls:
-                    if impl.id not in ids_with_code:
-                        continue
+    def satisfies_all(impl: CatalogueImpl) -> bool:
+        if library and impl.library_id not in library:
+            return False
+        return all(
+            any(value in (impl.tags.get(category) or []) for value in values)
+            for category, values in impl_filters.items()
+            if values
+        )
 
-                    # Filter by library
-                    if library and impl.library.id not in library:
-                        continue
+    if library or any(impl_filters.values()):
+        specs = [spec for spec in specs if any(satisfies_all(impl) for impl in spec.impls)]
 
-                    # Filter by impl tags. impl_tags itself may be NULL (impls
-                    # that predate tagging or whose review produced no tags).
-                    impl_tags = impl.impl_tags or {}
-                    if dependencies and not any(
-                        dep in (impl_tags.get("dependencies", []) or []) for dep in dependencies
-                    ):
-                        continue
-                    if techniques and not any(tech in (impl_tags.get("techniques", []) or []) for tech in techniques):
-                        continue
-                    if patterns and not any(pat in (impl_tags.get("patterns", []) or []) for pat in patterns):
-                        continue
-                    if dataprep and not any(dp in (impl_tags.get("dataprep", []) or []) for dp in dataprep):
-                        continue
-                    if styling and not any(style in (impl_tags.get("styling", []) or []) for style in styling):
-                        continue
-
-                    matching_impls.append(impl)
-
-                # Include spec if it has matching implementations
-                if matching_impls:
-                    filtered_specs.append(spec)
-
-            specs = filtered_specs
-
-        # Apply limit
-        specs = specs[:limit]
-
-        # Convert to SpecListItem format
-        result = []
-        for spec in specs:
-            impl_count = len([impl for impl in spec.impls if impl.id in ids_with_code])
-            item = SpecListItem(
-                id=spec.id, title=spec.title, description=spec.description, tags=spec.tags, library_count=impl_count
-            )
-            result.append({**item.model_dump(), "website_url": f"{ANYPLOT_WEBSITE_URL}/{spec.id}"})
-
-        return result
-    finally:
-        await session.close()
+    return [_spec_summary(spec) for spec in specs[:limit]]
 
 
 # Fields of ImplementationResponse the MCP tools leave out: the legacy
@@ -510,30 +469,17 @@ async def get_tag_values(category: str) -> list[dict[str, Any]]:
     if not is_db_configured():
         raise ValueError("Database not configured. Check DATABASE_URL or INSTANCE_CONNECTION_NAME.")
 
-    session = await get_mcp_db_session()
-    try:
-        repo = SpecRepository(session)
-        specs = await repo.get_all()
+    specs = (await cached_index()).specs
+    if category in spec_categories:
+        all_tags = [spec.tags or {} for spec in specs]
+    else:
+        # Only implementations with code count, like library_count elsewhere.
+        all_tags = [impl.tags for spec in specs for impl in spec.impls]
 
-        counts: Counter[str] = Counter()
-        if category in spec_categories:
-            for spec in specs:
-                tag_list = (spec.tags or {}).get(category)
-                if isinstance(tag_list, list):
-                    counts.update(set(tag_list))
-        else:
-            # Only implementations with code count, like library_count elsewhere.
-            ids_with_code = await ImplRepository(session).get_ids_with_code()
-            for spec in specs:
-                for impl in spec.impls:
-                    if impl.id not in ids_with_code:
-                        continue
-                    tag_list = (impl.impl_tags or {}).get(category)
-                    if isinstance(tag_list, list):
-                        counts.update(set(tag_list))
+    counts: Counter[str] = Counter()
+    for tags in all_tags:
+        tag_list = tags.get(category)
+        if isinstance(tag_list, list):
+            counts.update(set(tag_list))
 
-        return [
-            {"value": value, "count": count} for value, count in sorted(counts.items(), key=lambda kv: (-kv[1], kv[0]))
-        ]
-    finally:
-        await session.close()
+    return [{"value": value, "count": count} for value, count in sorted(counts.items(), key=lambda kv: (-kv[1], kv[0]))]

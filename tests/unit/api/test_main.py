@@ -506,7 +506,7 @@ class TestPrewarmCache:
     def test_the_filter_endpoint_reads_the_prewarmed_key(self) -> None:
         """The prewarm must write the exact key /plots/filter reads: a drifted key would turn the prewarm
         into dead work and send the first filter to the database."""
-        set_cache("filter:all", _build_index([]))
+        set_cache("filter:all", _build_index([], set()))
         with (
             patch("api.dependencies.is_db_configured", return_value=True),
             patch("api.routers.plots.SpecRepository", side_effect=AssertionError("missed the prewarmed key")),

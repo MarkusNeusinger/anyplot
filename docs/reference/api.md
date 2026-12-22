@@ -1932,7 +1932,8 @@ database sync clears the cache.
 Most entries, such as the stats, the libraries, the specs, and the plots filter, also refresh in the background: when an
 entry is more than an hour old, the next request still gets it at once and starts the refresh.
 
-`/plots/filter` has one entry for all filters, the index of the catalogue.
+`/plots/filter` has one entry for all filters, the index of the catalogue. The [MCP tools](mcp.md#architecture) that read
+the whole catalogue answer from the same entry.
 
 ### HTTP cache headers
 

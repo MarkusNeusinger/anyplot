@@ -18,14 +18,15 @@ IMPL_TAGS = {"dependencies": "mn", "techniques": "opqr", "patterns": "st", "data
 LIBRARIES = {"matplotlib": "python", "seaborn": "python", "ggplot2": "r", "makie": "julia"}
 
 
-def _catalogue(rng: random.Random) -> list[SimpleNamespace]:
-    """25 specs with random tags; some without tags, implementations or a title, or without one of the previews."""
+def random_catalogue(rng: random.Random) -> list[SimpleNamespace]:
+    """25 specs with random tags; some without tags, one tag category, implementations, a title, a description, code,
+    or one of the previews."""
 
     def maybe[T](value: T) -> T | None:
         return None if rng.random() < 0.1 else value
 
-    def tags(kinds: dict[str, str]) -> dict[str, list[str]] | None:
-        return maybe({kind: rng.sample(values, rng.randint(0, len(values))) for kind, values in kinds.items()})
+    def tags(kinds: dict[str, str]) -> dict[str, list[str] | None] | None:
+        return maybe({kind: maybe(rng.sample(values, rng.randint(0, len(values)))) for kind, values in kinds.items()})
 
     def impl(n: int, library: str, language: str) -> SimpleNamespace:
         light, dark, html_light, html_dark = (
@@ -33,6 +34,8 @@ def _catalogue(rng: random.Random) -> list[SimpleNamespace]:
             for name in ("light.png", "dark.png", "light.html", "dark.html")
         )
         return SimpleNamespace(
+            id=f"{n}-{library}",
+            code=maybe("code"),
             library_id=library,
             library=maybe(SimpleNamespace(language=language)),
             quality_score=rng.randint(50, 100),
@@ -49,11 +52,16 @@ def _catalogue(rng: random.Random) -> list[SimpleNamespace]:
         SimpleNamespace(
             id=f"spec-{n}",
             title=maybe(f"Spec {n}"),
+            description=maybe(f"What spec {n} shows"),
             tags=tags(SPEC_TAGS),
             impls=maybe([impl(n, *item) for item in LIBRARIES.items() if rng.random() < 0.8]) or [],
         )
         for n in range(25)
     ]
+
+
+def ids_with_code(specs: list[SimpleNamespace]) -> set[str]:
+    return {impl.id for spec in specs for impl in spec.impls if impl.code is not None}
 
 
 def _reference(specs: list[SimpleNamespace], groups: list[dict]) -> tuple[list[dict], dict, list[list]]:
@@ -77,7 +85,7 @@ def _reference(specs: list[SimpleNamespace], groups: list[dict]) -> tuple[list[d
                 "title": spec.title,
             }
             own = (spec.id, impl.library_id, language, spec.tags or {}, impl.impl_tags or {})
-            rows.append((image, {c: _get_category_values(c, *own) for c in _CATEGORIES}))
+            rows.append((image, {c: _get_category_values(c, *own) or [] for c in _CATEGORIES}))
 
     def passing(some_groups: list[dict]) -> list[tuple[dict, dict]]:
         return [row for row in rows if all(set(g["values"]) & set(row[1][g["category"]]) for g in some_groups)]
@@ -93,8 +101,8 @@ def _reference(specs: list[SimpleNamespace], groups: list[dict]) -> tuple[list[d
 
 def test_filtered_view_equals_the_definition() -> None:
     rng = random.Random(1)
-    specs = _catalogue(rng)
-    index = _build_index(specs)
+    specs = random_catalogue(rng)
+    index = _build_index(specs, ids_with_code(specs))
     vocabulary = {category: [*values, "no-such-value"] for category, values in index.members.items()}
     titles = {spec.id: spec.title for spec in specs if spec.impls and spec.title}
     assert len(titles) < len(specs)
@@ -116,4 +124,4 @@ def test_filtered_view_equals_the_definition() -> None:
         empty += not images
     assert 0 < empty < 200  # both kinds of answer were compared
     # Every request reads the same index, so a view that changed it would change the answers after it.
-    assert vars(index) == vars(_build_index(specs))
+    assert vars(index) == vars(_build_index(specs, ids_with_code(specs)))

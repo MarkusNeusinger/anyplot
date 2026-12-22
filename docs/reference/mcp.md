@@ -420,14 +420,17 @@ api.anyplot.ai
 ├── /plots          (REST API for web app)
 │
 └── /mcp            (MCP Server for AI assistants)
-    └── Uses: SpecRepository → PostgreSQL
+    ├── Whole catalogue: the catalogue index in the API's cache
+    └── Single specs, spec-level filters, libraries: repositories → PostgreSQL
 ```
+
+`list_specs`, `get_tag_values`, and a `search_specs_by_tags` call without a spec-level filter answer from the index that the API keeps in memory for [`/plots/filter`](api.md#in-memory-cache). They see a change to the catalogue as soon as the database sync clears the cache, like the REST API does. The other calls read the rows they need from the database.
 
 ### Benefits of integration
 
 - Zero additional infrastructure costs
 - Direct database access (no network hop)
-- Shared connection pooling
+- Shared in-memory cache
 - Single deployment pipeline
 
 ### Transport

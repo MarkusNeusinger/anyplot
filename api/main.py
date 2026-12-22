@@ -109,8 +109,9 @@ async def _prewarm_cache() -> None:
     page load: the four AppDataProvider metadata calls (/stats, /libraries,
     /languages, /specs) plus the two heaviest user-facing payloads — the
     gallery (/plots/filter → `filter:all`, the index every filter is computed
-    from) and the /map page (/specs/map) — which would otherwise take the
-    full cold-cache DB roundtrip for the first visitor of every new instance.
+    from; the MCP tools read it too) and the /map page (/specs/map) — which
+    would otherwise take the full cold-cache DB roundtrip for the first visitor
+    of every new instance.
 
     The cache lives per Cloud Run instance, so every new instance that comes
     up from autoscale or a cold start would otherwise force its first user

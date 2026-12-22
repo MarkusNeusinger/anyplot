@@ -1,10 +1,11 @@
 """Filter endpoint for plots."""
 
 import logging
-from collections.abc import Callable
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from functools import reduce
 from operator import or_
+from typing import Any
 
 from fastapi import APIRouter, Depends, Query, Request
 from sqlalchemy.exc import SQLAlchemyError
@@ -15,7 +16,7 @@ from api.dependencies import require_db
 from api.exceptions import DatabaseQueryError, raise_validation_error
 from api.schemas import FilteredPlotsResponse
 from core.config import settings
-from core.database import SpecRepository
+from core.database import ImplRepository, SpecRepository
 from core.database.connection import get_db_context
 from core.database.models import Spec
 
@@ -113,19 +114,42 @@ def _parse_filter_groups(request: Request) -> list[dict]:
     return filter_groups
 
 
+@dataclass(frozen=True, slots=True)
+class CatalogueImpl:
+    """The library and the tags of one implementation with code."""
+
+    library_id: str
+    tags: dict[str, Any]
+
+
+@dataclass(frozen=True, slots=True)
+class CatalogueSpec:
+    """One spec as the MCP tools list, search, and count it; `impls` holds only the implementations with code."""
+
+    id: str
+    title: str
+    description: str | None
+    tags: dict[str, Any] | None
+    impls: list[CatalogueImpl]
+
+
 @dataclass(frozen=True, eq=False)
 class _PlotIndex:
-    """The catalogue as the filter reads it: plain values, no ORM objects.
+    """The catalogue as the filter and the MCP tools read it: plain values, no ORM objects.
 
     `members[category][value]` is a bitmask over `images`: bit n is set when image n
     carries the value. A filter is then an AND of ORs over integers and a count is a
     `bit_count()`, so a filtered view costs about a millisecond and needs no cache.
+
+    `specs` holds every spec, also one without an implementation. `images` can't stand in
+    for it: it knows a spec only by its previews.
     """
 
     images: list[dict]
     members: dict[str, dict[str, int]]
     global_counts: dict[str, dict[str, int]]
     spec_titles: dict[str, str]
+    specs: list[CatalogueSpec]
 
 
 def _count(members: dict[str, int], mask: int) -> dict[str, int]:
@@ -134,7 +158,29 @@ def _count(members: dict[str, int], mask: int) -> dict[str, int]:
     return dict(sorted(counts, key=lambda x: (-x[1], x[0])))
 
 
-def _build_index(all_specs: list[Spec]) -> _PlotIndex:
+def catalogue_specs(specs: list[Spec], ids_with_code: set[str]) -> list[CatalogueSpec]:
+    """The loaded specs as plain values, in the same order.
+
+    `Impl.code` is deferred because it adds up to megabytes, so the ids of the implementations
+    that have code come from a query of their own (`ImplRepository.get_ids_with_code`).
+    """
+    return [
+        CatalogueSpec(
+            id=spec.id,
+            title=spec.title,
+            description=spec.description,
+            tags=spec.tags,
+            impls=[
+                CatalogueImpl(library_id=impl.library_id, tags=impl.impl_tags or {})
+                for impl in spec.impls
+                if impl.id in ids_with_code
+            ],
+        )
+        for spec in specs
+    ]
+
+
+def _build_index(all_specs: list[Spec], ids_with_code: set[str]) -> _PlotIndex:
     """Turn the loaded specs into the index: one image row per implementation with a preview."""
     images: list[dict] = []
     members: dict[str, dict[str, int]] = {category: {} for category in _CATEGORIES}
@@ -147,9 +193,11 @@ def _build_index(all_specs: list[Spec]) -> _PlotIndex:
             language = impl.library.language if impl.library else "python"
             bit = 1 << len(images)
             for category, by_value in members.items():
-                for value in _get_category_values(
+                values = _get_category_values(
                     category, spec_obj.id, impl.library_id, language, spec_tags, impl.impl_tags or {}
-                ):
+                )
+                # A category can be stored as null. One such row must not fail the index for every reader.
+                for value in values or []:
                     by_value[value] = by_value.get(value, 0) | bit
             images.append(
                 {
@@ -175,26 +223,40 @@ def _build_index(all_specs: list[Spec]) -> _PlotIndex:
         members=members,
         global_counts={category: _count(by_value, everything) for category, by_value in members.items()},
         spec_titles={spec_obj.id: spec_obj.title for spec_obj in all_specs if spec_obj.impls and spec_obj.title},
+        specs=catalogue_specs(all_specs, ids_with_code),
     )
 
 
 async def _load_index(db: AsyncSession) -> _PlotIndex:
     try:
         all_specs = await SpecRepository(db).get_all()
+        ids_with_code = await ImplRepository(db).get_ids_with_code()
     except SQLAlchemyError as e:
         logger.error("Database query failed while building the /plots/filter index: %s", e)
         raise DatabaseQueryError("fetch_specs", str(e)) from e
-    return _build_index(all_specs)
+    return _build_index(all_specs, ids_with_code)
 
 
 async def _refresh_filter_all() -> _PlotIndex:
-    """Standalone factory for the startup prewarm and the background refresh of the index.
+    """Standalone factory for the startup prewarm, the background refresh of the index, and the MCP tools.
 
     Creates its own DB session so it can be invoked outside the request
     cycle (e.g. by the lifespan prewarm hook in api/main.py).
     """
     async with get_db_context() as fresh_db:
         return await _load_index(fresh_db)
+
+
+async def cached_index(factory: Callable[[], Awaitable[_PlotIndex]] = _refresh_filter_all) -> _PlotIndex:
+    """The index from the API cache; `factory` loads it when the cache is empty.
+
+    One entry for the whole catalogue, whatever is asked of it. An answer cached per filter would
+    load all specs again for every new filter, and two orders of the same filter need different
+    `orCounts`.
+    """
+    return await get_or_set_cache(
+        "filter:all", factory, refresh_after=settings.cache_refresh_after, refresh_factory=_refresh_filter_all
+    )
 
 
 def _filtered_view(
@@ -268,14 +330,5 @@ async def get_filtered_plots(
         FilteredPlotsResponse with images, counts, and orCounts per group
     """
     filter_groups = _parse_filter_groups(request)
-
-    # One entry for the whole catalogue, whatever the filters are. An answer cached per filter would
-    # load all specs again for every new filter, and two orders of the same filter need different
-    # `orCounts`.
-    index = await get_or_set_cache(
-        "filter:all",
-        lambda: _load_index(db),
-        refresh_after=settings.cache_refresh_after,
-        refresh_factory=_refresh_filter_all,
-    )
+    index = await cached_index(lambda: _load_index(db))
     return _filtered_view(index, filter_groups, offset, limit)
