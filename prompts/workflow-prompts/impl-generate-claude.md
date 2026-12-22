@@ -40,7 +40,7 @@ The `{EXT}` value depends on `{LANGUAGE}`:
 - LIBRARY: {LIBRARY}
 - SPEC_ID: {SPEC_ID}
 - Regeneration: {IS_REGENERATION}
-- Example letter: {EXAMPLE_LETTER} (the subject of the example data starts with it; see "Your example subject" in Step 1)
+- Example field: {EXAMPLE_FIELD} (the subject of the example data comes from it; see "Your example subject" in Step 1)
 - Change request: {CHANGE_REQUEST} (see "Change Request" in Step 1)
 
 ## Step 0: Canvas dimensions (HARD CONTRACT — applies before anything else)
@@ -108,25 +108,27 @@ with the catalog". Each library is an independent interpretation of the spec;
 identical charts rendered by different engines defeat the catalog's purpose.
 
 **Your example subject.** In a new implementation (`IS_REGENERATION=false`) the
-subject of the example data starts with the letter `{EXAMPLE_LETTER}`: its main
-word in English does (for B a bakery, for M a museum). Every library has another
-letter, so the examples of a plot type stay apart although no run sees another
-one.
+subject of the example data comes from the field `{EXAMPLE_FIELD}`. Every library
+has another field, so the examples of a plot type stay apart although no run
+sees another one.
 
-- Choose a subject that a reader of its field would recognize as a real use of
-  this plot and that can carry every column and note of the spec. When none
-  starts with your letter, take the next letter of the alphabet.
-- Where the plot type has one natural subject, the letter chooses the case
-  instead (another piece of music, another city).
+- Choose a subject that a reader of this field would recognize as a real use of
+  this plot and that can carry every column and note of the spec.
+- Where the plot type belongs to one field of its own (a stock chart, a piece of
+  music, a map), stay there and choose a case that fits your field as closely as
+  it can, and not the best-known case. Never bend the plot type to the field.
 - The spec's `Example:` line shows the shape and the size of the data, not the
   subject.
-- The letter stays out of the plot, the code and the commit message.
+- Made-up numbers never describe a real event or person: take an invented case,
+  or values you can source. "Real names" in `prompts/plot-generator.md` has the
+  rule for brands, teams and companies.
+- The name of the field stays out of the plot, the code and the commit message.
 - When the Notes give `Check values:` for a configuration your subject does not
   use, run your computation once on that configuration and compare; that run
   stays out of the file.
 
-A regeneration keeps the subject of the previous file, and its letter is `none`.
-A change request (below) outranks the letter.
+A regeneration keeps the subject of the previous file, and its field is `none`.
+A change request (below) outranks the field.
 
 Pick your own valid visual variant, your own aspect ratio within the spec's
 range, and your own idiomatic API. The shared anchors are only the spec, the library

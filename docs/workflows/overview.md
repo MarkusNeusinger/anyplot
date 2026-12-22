@@ -123,8 +123,8 @@ Issue + [generate:{library}] label  OR  workflow_dispatch
        v
 impl-generate.yml
   |-- Creates branch: implementation/{spec-id}/{library}
-  |-- First implementation: picks the library's example letter (core/example_letter.py); the subject of the
-  |     example data starts with it, so the libraries of a plot type show different examples
+  |-- First implementation: picks the library's example field (core/example_field.py), such as transport or
+  |     health; the example data comes from it, so the libraries of a plot type show different examples
   |-- R: prepares the R checks (venv, grammars, launcher) for the session's Step 3c
   |-- Python: copies the agent chat's validator for the session's readiness self-check
   |-- AI generates code (every language: contract self-check of the source, Step 2b;
