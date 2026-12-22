@@ -32,10 +32,9 @@ A Marey train schedule, also called a graphic timetable or stringline chart, plo
 
 ## What a good version looks like
 
-- A good version shows: every station on the vertical axis at its real distance, labeled with its name, with uneven gaps between stations, and time of day running left to right with hour labels.
+- A good version shows: every station on the vertical axis at its real distance, labeled with its name, with uneven gaps between stations, and time of day running left to right with hour labels, and light grid lines at every station and hour kept behind the trip lines.
 - A good version shows: each trip as one connected line that only moves forward in time, sloping steeper where the train runs faster and flat where it stops at a station.
 - A good version shows: the two directions sloping opposite ways in two distinct colors, both named in a legend, with express and stopping trips distinguishable by their slope and number of flat segments.
 - A good version shows: same-direction lines crossing only at a station row, where the overtaken train has a flat waiting segment, while opposite-direction lines may cross anywhere between stations.
-- A good version shows: light grid lines at every station and every hour that stay behind the trip lines and do not compete with them in either theme.
 - A good version shows: where many lines crowd together, thin lines that keep each trip traceable from end to end, with every line still at its stations and times.
 - Expected, not a defect: a dense web of crossing lines, many nearly parallel lines in each direction, and short flat stop segments that are only a few pixels wide.
