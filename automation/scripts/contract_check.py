@@ -282,7 +282,13 @@ COLORMAP_RES: dict[str, tuple[re.Pattern[str], ...]] = {
 # CARTO" and a data label "Google Maps" load nothing. The names are the ones the gate record and the comments carry.
 _PROVIDERS = r"\b(?:providers|TileProviders)\."
 _NAMED_TILES = r"(?:\badd_tile|\bget_provider|\bget_tiles|\bProvider)\(\s*(?:[^()\"':]*\bprovider\s*=\s*)?(?:[\"']|:)"
-_PLOTLY_STYLE = r"\b(?:map|mapbox)(?:_style\s*=|\s*=\s*(?:dict\(|\{)[^(){}]*?\bstyle[\"']?\s*[=:])\s*[\"']"
+# The style of a plotly map: `map_style=`, `.map.style =`, or `style` in `map=dict(…)`, `map={…}` or `update_maps(…)`,
+# past one level of nested values such as the centre.
+_NESTED = r"(?:[^(){}]|\([^(){}]*\)|\{[^(){}]*\})*?"
+_PLOTLY_STYLE = (
+    r"(?:\b(?:map|mapbox)(?:_style\s*=|\.style\s*=|[\"']?\s*[=:]\s*(?:dict\(|\{)" + _NESTED + r"\bstyle[\"']?\s*[=:])"
+    r"|\bupdate_map(?:s|boxes)\(" + _NESTED + r"\bstyle\s*=)\s*[\"']"
+)
 TILE_SOURCES: dict[str, re.Pattern[str]] = {
     "OpenStreetMap": re.compile(
         r"\btiles?\.openstreetmap\.|[\"']open-street-map[\"']|\btilesets\.OSM\b|\bcimgt\.OSM\(|\bget_openstreetmap\("
@@ -314,11 +320,22 @@ TILE_SOURCES: dict[str, re.Pattern[str]] = {
         re.IGNORECASE,
     ),
     # Every lets-plot tile set but NASA's draws OpenStreetMap data from a commercial server (CARTO's and OSM's own
-    # are named above), and so does a live map without a `tiles` argument.
-    "lets-plot": re.compile(r"\btilesets\.(?!NASA_|CARTO_|OSM\b)[A-Z]"),
+    # are named above), its own vector tiles included.
+    "lets-plot": re.compile(r"\btilesets\.(?!NASA_|CARTO_|OSM\b)[A-Z]|\bmaptiles_lets_plot\("),
 }
-_LIVEMAP_RE = re.compile(r"\bgeom_livemap\(")
-_LIVEMAP_TILES_RE = re.compile(r"\btiles\s*=|\bmaptiles_(?:zxy|lets_plot)\(")
+# What a library loads when the code names no tiles: the provider, the call that draws the map, and what naming the
+# tiles looks like. A plotly tile map without a style is `basic`, which is CARTO's; contextily starts with OpenStreetMap.
+_DEFAULT_TILES = (
+    (
+        "CARTO",
+        re.compile(
+            r"\b(?:Scatter|Density|Choropleth)map(?:box)?\(|\b(?:scatter|line|density|choropleth)_map(?:box)?\("
+        ),
+        re.compile(r"(?:\b|_)style[\"']?\s*[=:]"),
+    ),
+    ("OpenStreetMap", re.compile(r"\b(?:cx|ctx|contextily)\.add_basemap\("), re.compile(r"\bsource\s*=")),
+    ("lets-plot", re.compile(r"\bgeom_livemap\("), re.compile(r"\btiles\s*=|\bmaptiles_zxy\(")),
+)
 
 THEME_RES = {
     "python": re.compile(r"[\"']ANYPLOT_THEME[\"']"),
@@ -1130,10 +1147,8 @@ def custom_hexes(code: str) -> list[str]:
 
 def tile_sources(code: str) -> list[str]:
     """The excluded providers ``code`` (without its comments) loads map tiles from, in ``TILE_SOURCES`` order."""
-    found = [name for name, pattern in TILE_SOURCES.items() if pattern.search(code)]
-    if "lets-plot" not in found and _LIVEMAP_RE.search(code) and not _LIVEMAP_TILES_RE.search(code):
-        found.append("lets-plot")
-    return found
+    defaults = {name for name, draws, names in _DEFAULT_TILES if draws.search(code) and not names.search(code)}
+    return [name for name, pattern in TILE_SOURCES.items() if name in defaults or pattern.search(code)]
 
 
 def tile_source_verdict(new: str, prev: str | None, *, language: str) -> dict:

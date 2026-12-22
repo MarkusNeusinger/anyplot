@@ -1664,6 +1664,16 @@ def test_both_entry_points_read_the_shape_from_the_working_directory(tmp_path, m
         ('url = "https://api.mapbox.com/styles/v1/mapbox/light-v10/tiles/{z}/{x}/{y}"', ["Mapbox"]),
         ('fig.update_layout(map_style="satellite-streets")', ["Esri"]),
         ('fig.update_layout(map=dict(zoom=4, style="basic"))', ["CARTO"]),
+        # The style behind a nested value, and plotly's other ways to set it.
+        ('fig.update_layout(map=dict(center=dict(lat=1, lon=2), zoom=3, style="light"))', ["CARTO"]),
+        ('fig.update_layout({"map": {"center": {"lat": 1}, "style": "satellite"}})', ["Esri"]),
+        ('fig.update_maps(center=dict(lat=1, lon=2), style="dark")', ["CARTO"]),
+        ('fig.layout.map.style = "streets"', ["CARTO"]),
+        # No tiles named: the library's default loads.
+        ("fig = go.Figure(go.Scattermap(lat=lat, lon=lon))\nfig.update_layout(map=dict(zoom=3))", ["CARTO"]),
+        ('fig = px.scatter_map(df, lat="lat", lon="lon")', ["CARTO"]),
+        ("cx.add_basemap(ax, zoom=4)", ["OpenStreetMap"]),
+        ("p = ggplot() + geom_livemap(tiles=maptiles_lets_plot(theme='dark'))", ["lets-plot"]),
     ],
 )
 def test_an_excluded_tile_provider_is_found(code, providers):
@@ -1690,6 +1700,9 @@ def test_the_other_languages_name_their_providers_too():
         "geom_livemap(tiles=maptiles_zxy(url=USGS, attribution=CREDIT))",
         "geom_livemap(tiles=tilesets.NASA_BLUEMARBLE)",
         'fig.update_layout(map=dict(style="white-bg", layers=[layer]))',
+        'fig = go.Figure(go.Scattermap(lat=lat, lon=lon))\nfig.update_layout(map={"style": "white-bg"})',
+        'fig = px.scatter_map(df, lat="lat", lon="lon", map_style="white-bg")',
+        "cx.add_basemap(ax, source=USGS_TOPO, attribution=CREDIT)",
         # Names that load nothing: credits, labels, a comment, a statistic, another library's style.
         'CAPTION = "HTML version: © OpenStreetMap contributors, © CARTO"',
         'apps = ["Google Maps", "Mapbox", "Esri"]',
