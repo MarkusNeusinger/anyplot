@@ -1,0 +1,28 @@
+# Specification-level metadata for heatmap-missingness
+# Auto-synced to PostgreSQL on push to main
+
+spec_id: heatmap-missingness
+title: Missing Data Matrix (Nullity Matrix)
+
+# Specification tracking
+created: 2026-12-22T13:21:59Z
+updated: null
+issue: 22904
+suggested: MarkusNeusinger
+
+# Classification tags (applies to all library implementations)
+tags:
+  plot_type:
+    - heatmap
+  data_type:
+    - multivariate
+    - binary
+    - matrix
+  domain:
+    - data-science
+    - statistics
+    - healthcare
+  features:
+    - diagnostic
+    - annotated
+    - data-quality
