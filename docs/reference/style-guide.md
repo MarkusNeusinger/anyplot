@@ -848,7 +848,7 @@ Examples: `.copy()`, `.open()`, `.download()`, `.preview()`, `.share()`, `.fork(
 Two forms of the pseudo-function style, used in different contexts:
 
 1. **Implicit subject — `.verb()`** — when a card or surrounding surface visually provides the subject (plot card, detail pane). See the button examples above.
-2. **Explicit subject — `subject.verb()`** — when the action stands alone, detached from a carrier. Format follows `any.plot()`: the subject is the object/namespace (`--ink-muted`), `.verb()` is the method (`--ink`, green on hover).
+2. **Explicit subject — `subject.verb()`** — when the action stands alone, detached from a carrier. Format follows `any.plot()`: the subject is the object/namespace (`--ink-muted`), `.verb()` is the method (`--ink`, or `--ink-soft` in the masthead and the hero's text links), and both turn green on hover.
 
 Examples of the explicit form:
 
@@ -858,6 +858,8 @@ Examples of the explicit form:
 - Page-level fallbacks: `page.miss()`, `results.empty()`
 
 Pluralisation: prefer the natural plural for collections (`plots.browse()`, `libs.list()`) and the singular for a specific item (`plot.open()`, `spec.copy()`). Keep everything lowercase — the wordmark-style capitalisation stops at the logo.
+
+**The subject steps back by its ink, never by `opacity`.** Soft ink faded to 55 or 70% reads 2.7 to 3.8:1 in light; `--ink-muted` reads 4.9:1 and more. The sx object is `methodLinkStyle` in `app/src/theme/tokens.ts`. The exception is the filled hero CTA below: no muted ink reads on `--ink`, so its subject is the button's own text at 65% (`filledSubjectOpacity`), 7.2:1 in light and 5.5:1 in dark.
 
 **Accessibility**: the pseudo-function style is a *visual* convention — it belongs on visible labels, tooltip titles, and placeholder text. `aria-label` and any hidden `<label>` fallback for assistive tech must stay in readable human language (`"Copy code"`, `"Browse plots"`, `"Zoom in"`), because screen readers announce punctuation literally (`.copy()` → "dot copy open close paren"). Icon-only controls should always carry a descriptive `aria-label` even when their tooltip uses the method-call style.
 
@@ -875,7 +877,7 @@ Pluralisation: prefer the natural plural for collections (`plots.browse()`, `lib
   padding: 10px 16px;
   transition: background 0.2s, color 0.2s;
 }
-.btn-cta::before { content: "."; opacity: 0.6; }
+.btn-cta::before { content: "."; opacity: 0.65; }
 .btn-cta:hover {
   background: var(--imprint-green);
   color: #FFF;

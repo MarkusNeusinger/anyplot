@@ -5,7 +5,7 @@ import { Link as RouterLink, useLocation, useNavigate } from 'react-router-dom';
 import Box from '@mui/material/Box';
 
 import { paths } from 'src/routes/paths';
-import { colors, typography } from 'src/theme';
+import { colors, methodLinkStyle, typography } from 'src/theme';
 
 const DEBUG_CLICK_COUNT = 5;
 const DEBUG_CLICK_WINDOW_MS = 800;
@@ -236,9 +236,7 @@ export function NavBar() {
           // margin compensates so the masthead layout doesn't shift.
           padding: { xs: '14px 8px', sm: 0 },
           margin: { xs: '-14px -8px', sm: 0 },
-          '& .subj': { opacity: 0.55, transition: 'opacity 0.2s' },
-          '&:hover': { color: colors.primary },
-          '&:hover .subj': { opacity: 0.8 },
+          ...methodLinkStyle,
           // `all: unset` strips the UA focus ring — restore a visible one
           '&:focus-visible': {
             outline: `2px solid ${colors.primary}`,

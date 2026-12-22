@@ -1,5 +1,10 @@
 ### Fixed
 
+- **The first word of a method-call link is readable.** In `plots.search()` at the top of every page, `mcp.connect()`,
+  and `github.clone()`, the word before the dot was faded by opacity, down to 2.67:1 on the light page and 3.6:1 on the
+  dark one. It now takes the muted ink that the style guide names for it, at 4.89:1 or more, from one shared style. The
+  first word on the landing page's filled button is a little less faded (5.5:1 in dark mode instead of 4.0:1), and the
+  plot of the day's `github.open()` and `// plot of the day` are no longer faded.
 - **Status text is readable in both themes.** A warning, an error, a success word, or a score was set in the palette's
   fixed amber, red, and green, which are made for dots, bars, and borders: amber text read 1.46:1 on the light page and
   red text 2.4 to 2.9:1 in dark mode. Words and icons now take three status inks with a shade per theme

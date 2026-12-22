@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import tokensCss from 'src/styles/tokens.css?raw';
 import { theme } from 'src/theme';
 import { darkPalette, lightPalette } from 'src/theme/palette';
+import { filledSubjectOpacity } from 'src/theme/tokens';
 
 const THEMES = { light: ':root', dark: "[data-theme='dark']" } as const;
 type SiteTheme = keyof typeof THEMES;
@@ -53,6 +54,16 @@ describe.each(['light', 'dark'] as const)('the %s theme', mode => {
     expect(palette.text.primary.toLowerCase()).toBe(token(mode, '--ink'));
     expect(palette.text.secondary.toLowerCase()).toBe(token(mode, '--ink-soft'));
     expect(palette.background.default.toLowerCase()).toBe(token(mode, '--bg-page'));
+  });
+
+  it('keeps the faded subject on the filled button at 4.5:1 or more', () => {
+    const [text, button] = [token(mode, '--bg-page'), token(mode, '--ink')];
+    const faded = text.replace(/[\da-f]{2}/g, (part, at: number) => {
+      const below = parseInt(button.slice(at, at + 2), 16);
+      const channel = below + (parseInt(part, 16) - below) * filledSubjectOpacity;
+      return Math.round(channel).toString(16).padStart(2, '0');
+    });
+    expect(contrast(faded, button)).toBeGreaterThanOrEqual(4.5);
   });
 });
 

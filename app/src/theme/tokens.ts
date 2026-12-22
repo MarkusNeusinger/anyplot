@@ -184,6 +184,18 @@ export const proseLinkStyle = {
   },
 } as const;
 
+// The two tones of a `subject.verb()` link: `.subj` steps back behind the verb's ink and turns green
+// with it on hover. It steps back by an ink of its own: fading the verb's ink by opacity left it at
+// 2.7 to 3.8:1 in light.
+export const methodLinkStyle = {
+  '& .subj': { color: 'var(--ink-muted)', transition: 'color 0.2s' },
+  '&:hover, &:hover .subj': { color: colors.primary },
+} as const;
+
+// The subject on the filled button, whose text is the page color on ink. `--ink-muted` is too close
+// to ink there (3.2:1 in light, 2.1:1 in dark), so this one does fade the button's own text.
+export const filledSubjectOpacity = 0.65;
+
 // Overlay controls (copy/download/open/report buttons, loading pills) sit on
 // top of preview images or fixed above the page. In dark mode those surfaces
 // are dark, so a bright white control clashes — adapt the surface and icon ink

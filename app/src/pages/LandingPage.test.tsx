@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { render, screen, userEvent } from 'src/test-utils';
+import { render, screen, styleAt, userEvent } from 'src/test-utils';
 
 const trackEvent = vi.fn();
 const navigate = vi.fn();
@@ -168,6 +168,17 @@ describe('LandingPage', () => {
       source: 'specs_more_link',
       target: '/specs',
     });
+  });
+
+  it('sets the subject of its method-call links in muted ink, not faded', () => {
+    const { container } = render(<LandingPage />);
+
+    const subjects = Array.from(container.querySelectorAll('.subj'));
+    expect(subjects.length).toBeGreaterThan(0);
+    for (const subject of subjects) {
+      expect(styleAt(subject).color).toBe('var(--ink-muted)');
+      expect(styleAt(subject).opacity).toBe('');
+    }
   });
 
   it('tracks the suggest_spec link', async () => {

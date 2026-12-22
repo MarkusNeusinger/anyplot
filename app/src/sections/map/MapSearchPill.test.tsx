@@ -3,7 +3,7 @@ import { useRef, useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import type { SpecMapItem } from 'src/pages/MapPage.helpers';
-import { act, fireEvent, render, screen } from 'src/test-utils';
+import { act, fireEvent, render, screen, styleAt } from 'src/test-utils';
 
 import { MapSearchPill } from './MapSearchPill';
 
@@ -106,6 +106,9 @@ describe('MapSearchPill', () => {
     render(<SearchPillHarness initialQuery="nonexistent" initialOpen={true} matches={[]} />);
 
     expect(screen.getByLabelText('No matches')).toHaveTextContent('results.empty()');
+    const subject = styleAt(screen.getByText('results'));
+    expect(subject.color).toBe('var(--ink-muted)');
+    expect(subject.opacity).toBe('');
   });
 
   it('navigates results with ArrowDown/ArrowUp, selects with Enter, and clears with Escape', () => {

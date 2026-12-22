@@ -161,9 +161,7 @@ function StatusFooter({ title, library }: { title?: string; library?: string }) 
       )}
       {library && <Box component="span">{library}</Box>}
       <Box sx={{ flex: 1 }} />
-      <Box component="span" sx={{ opacity: 0.8 }}>
-        // plot of the day
-      </Box>
+      <Box component="span">// plot of the day</Box>
     </Box>
   );
 }
@@ -404,15 +402,11 @@ export function PlotOfTheDayTerminal({
               color: 'inherit',
               textDecoration: 'none',
               transition: 'color 0.2s',
-              '& .gh-subject': { opacity: 0.7, transition: 'opacity 0.2s' },
               '&:hover': { color: colors.primary },
-              '&:hover .gh-subject': { opacity: 1 },
             }}
           >
-            <Box component="span" className="gh-subject">
-              github
-            </Box>
-            .open()
+            {/* One tone: the header is in muted ink already, the subject's own. */}
+            github.open()
           </Box>
         </Box>
       </Box>

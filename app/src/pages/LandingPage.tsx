@@ -14,7 +14,7 @@ import { paths, specPath } from 'src/routes/paths';
 import { HeroSection } from 'src/sections/landing/HeroSection';
 import { LibrariesSection } from 'src/sections/landing/LibrariesSection';
 import { NumbersStrip } from 'src/sections/landing/NumbersStrip';
-import { colors, semanticColors, typography } from 'src/theme';
+import { colors, methodLinkStyle, semanticColors, typography } from 'src/theme';
 import { buildSrcSet, getFallbackSrc } from 'src/utils/responsiveImage';
 import { selectPreviewUrl } from 'src/utils/themedPreview';
 
@@ -566,9 +566,9 @@ interface MethodLinkProps {
 }
 
 /**
- * Two-tone subject.verb() link — matches HeroSection.SecondaryLink: subject
- * rendered muted (opacity 0.7), `.verb()` at the link's current colour.
- * Whole element turns primary-green on hover; subject brightens to full.
+ * Two-tone subject.verb() link — matches HeroSection.SecondaryLink: subject in
+ * muted ink, `.verb()` in soft ink, the whole link green on hover
+ * (`methodLinkStyle`).
  */
 function MethodLink({ to, href, subject, verb, external, source }: MethodLinkProps) {
   const { trackEvent } = useAnalytics();
@@ -583,9 +583,7 @@ function MethodLink({ to, href, subject, verb, external, source }: MethodLinkPro
     display: 'inline-flex',
     alignItems: 'baseline',
     transition: 'color 0.2s',
-    '& .subj': { opacity: 0.7, transition: 'opacity 0.2s' },
-    '&:hover': { color: colors.primary },
-    '&:hover .subj': { opacity: 1 },
+    ...methodLinkStyle,
     '&:focus-visible': {
       outline: `2px solid ${colors.primary}`,
       outlineOffset: 2,

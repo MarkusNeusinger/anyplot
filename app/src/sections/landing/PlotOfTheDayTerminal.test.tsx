@@ -186,6 +186,19 @@ describe('PlotOfTheDayTerminal', () => {
     expect(footer).not.toHaveAttribute('aria-hidden');
   });
 
+  it('sets the header link and the footer tag in the muted ink of their rows, not faded', () => {
+    render(<PlotOfTheDayTerminal potd={potd} status="ready" />);
+
+    for (const words of ['github.open()', '// plot of the day']) {
+      const text = screen.getByText(words);
+      expect(styleAt(text).opacity).toBe('');
+      expect(['', 'inherit']).toContain(styleAt(text).color);
+    }
+    const header = screen.getByTestId('potd-terminal-actions').parentElement!;
+    for (const row of [header, screen.getByTestId('potd-terminal-footer')])
+      expect(styleAt(row).color).toBe('var(--ink-muted)');
+  });
+
   it('renders no card when the API answered without a plot of the day', () => {
     const { container } = render(<PlotOfTheDayTerminal potd={null} status="none" />);
     expect(container).toBeEmptyDOMElement();
