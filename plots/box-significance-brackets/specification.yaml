@@ -1,0 +1,31 @@
+# Specification-level metadata for box-significance-brackets
+# Auto-synced to PostgreSQL on push to main
+
+spec_id: box-significance-brackets
+title: Box Plot with Significance Brackets for Pairwise Comparisons
+
+# Specification tracking
+created: 2026-12-22T13:05:37Z
+updated: null
+issue: 22883
+suggested: MarkusNeusinger
+
+# Classification tags (applies to all library implementations)
+# See docs/reference/tagging-system.md for detailed guidelines
+tags:
+  plot_type:
+    - box
+  data_type:
+    - categorical
+    - numeric
+  domain:
+    - statistics
+    - research
+    - biology
+    - healthcare
+  features:
+    - comparison
+    - annotated
+    - distribution
+    - quartiles
+    - significance
