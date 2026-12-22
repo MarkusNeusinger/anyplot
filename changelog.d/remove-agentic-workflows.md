@@ -18,7 +18,9 @@
   which nothing else read. A `CLI_MODEL_*` line left in a local `.env` is
   ignored. `agentic/README.md` now describes what the directory holds.
 - **Seven slash commands that only those scripts used.** `/bug`, `/chore`,
-  `/refactor`, `/classify`, `/implement`, `/review`, and `/document` were the
-  scripts' prompt templates, and no other command, skill, or document sends
-  you to them. `/feature` stays, because the plan for the chat's 15 libraries
-  (`agentic/specs/261024-agent-all-libraries.md`) follows its template.
+  `/refactor`, `/classify`, `/implement`, `/review`, and `/document` were
+  prompt templates of the scripts, and no other command, skill, or document
+  sends you to them. Four more templates stay: `/pull_request`, which other
+  commands and skills use, `/feature`, whose template the plan for the chat's
+  15 libraries follows (`agentic/specs/261024-agent-all-libraries.md`), and
+  `/commit` and `/test`.
