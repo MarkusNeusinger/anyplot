@@ -10,7 +10,7 @@
   itself, because one line said to use the spec's example and another to pick a
   subject freely; the spec's example now only shows the shape and the size of
   the data. A first version of the rule gave each library an initial letter,
-  which changed the name but not the field: five of the first six weekly
+  which changed the name but not the field: five of the first eight weekly
   timetables showed sports venues. Existing implementations keep their subject,
   and no spec needs a list of topics. (#22964)
 

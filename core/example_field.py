@@ -29,7 +29,7 @@ FIELDS = (
     "retail and trade",
     "city life and public services",
     "physics and astronomy",
-    "history and archaeology",
+    "archaeology and museums",
     "weather and oceans",
     "home and hobbies",
 )
