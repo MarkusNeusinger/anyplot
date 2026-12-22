@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { SpecTab } from 'src/sections/spec-detail/SpecTabs/SpecTab';
-import { render, screen } from 'src/test-utils';
+import { render, screen, styleAt } from 'src/test-utils';
 
 const baseProps = {
   title: 'Basic Scatter Plot',
@@ -20,6 +20,7 @@ describe('SpecTab', () => {
     render(<SpecTab {...baseProps} description="Uses `numpy` arrays" />);
     const code = screen.getByText('numpy');
     expect(code.tagName).toBe('CODE');
+    expect(styleAt(code).color).toBe('var(--ink-success)');
   });
 
   it('renders applications, data, and notes lists when provided', () => {

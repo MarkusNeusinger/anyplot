@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import tokensCss from 'src/styles/tokens.css?raw';
-import { theme } from 'src/theme';
+import { colors, theme } from 'src/theme';
 import { darkPalette, lightPalette } from 'src/theme/palette';
 import { filledSubjectOpacity } from 'src/theme/tokens';
 
@@ -47,6 +47,20 @@ describe.each(['light', 'dark'] as const)('the %s theme', mode => {
           contrast(token(mode, ink), token(mode, surface)),
           `${ink} on ${surface}`
         ).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it('keeps the words of a selected chip at 4.5:1 or more on its tint', () => {
+    const tint = /^color-mix\(in srgb, (#\w{6}) (\d+)%, var\((--[\w-]+)\)\)$/.exec(
+      colors.highlight.bg
+    )!;
+    const [green, surface] = [tint[1], token(mode, tint[3])];
+    const mixed = [1, 3, 5].map(at => {
+      const [over, under] = [green, surface].map(hex => parseInt(hex.slice(at, at + 2), 16));
+      const channel = under + ((over - under) * Number(tint[2])) / 100;
+      return Math.round(channel).toString(16).padStart(2, '0');
+    });
+    const ink = token(mode, /^var\((.+)\)$/.exec(colors.highlight.text)![1]);
+    expect(contrast(ink, `#${mixed.join('')}`)).toBeGreaterThanOrEqual(4.5);
   });
 
   it('gives MUI the values of tokens.css', () => {

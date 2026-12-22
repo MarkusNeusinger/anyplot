@@ -1,6 +1,6 @@
 import type { ThemeOptions } from '@mui/material/styles';
 
-import { fontSize, typography } from 'src/theme/tokens';
+import { fontSize, statusInk, typography } from 'src/theme/tokens';
 
 export const components: ThemeOptions['components'] = {
   MuiCssBaseline: {
@@ -15,10 +15,23 @@ export const components: ThemeOptions['components'] = {
   // A stock component takes its colors from the theme's palette, which has both themes
   // (palette.ts). The overrides below only name what differs from it: a softer ink, the site's rule,
   // a hairline on dark popups.
+  // The primary color is the brand green, for fills: as words it reads 3.1:1 in light. A text or
+  // outlined button and a selected tab are words in it, so they take the ink.
+  MuiButton: {
+    styleOverrides: {
+      root: {
+        variants: (['text', 'outlined'] as const).map(variant => ({
+          props: { variant, color: 'primary' as const },
+          style: { color: statusInk.success },
+        })),
+      },
+    },
+  },
   MuiTab: {
     styleOverrides: {
       root: {
         color: 'var(--ink-soft)',
+        '&.Mui-selected': { color: statusInk.success },
       },
     },
   },

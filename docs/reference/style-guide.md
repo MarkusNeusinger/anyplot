@@ -438,7 +438,7 @@ Computed on 2026-11-04 with the WCAG 2.1 contrast formula, the one the [WebAIM C
 
 | Token           | Light     | Dark      | Role                    | Lowest contrast     |
 |-----------------|-----------|-----------|-------------------------|---------------------|
-| `--ink-success` | `#007A59` | `#009E73` | Success, a high score   | 4.82 : 1 · 4.55 : 1 |
+| `--ink-success` | `#007A59` | `#009E73` | Success, a high score, and the green words of §4.4, item 11 | 4.82 : 1 · 4.55 : 1 |
 | `--ink-warning` | `#7A5C10` | `#DDCC77` | Warning, a middle score | 5.62 : 1 · 9.63 : 1 |
 | `--ink-error`   | `#AE3030` | `#E57373` | Error, a low score      | 5.79 : 1 · 5.22 : 1 |
 
@@ -462,6 +462,7 @@ There is one brand green, `#009E73`, in both themes. `#007A59` (`colors.primaryD
 8. Small status indicators (pulsing dot in plot-card header), and words that say that something succeeded, in `--ink-success` (§4.3)
 9. Terminal prompt glyphs: `$` and `>>>` in the plot-of-the-day terminal, and `>>>` in the agent chat window's status line (§7.9). They always stand beside words, which carry the meaning.
 10. The builder's own steps in the pipeline figure of the about page (`I approve`, `I set and change them`), as text in the helper shade `--code-comment` (`#007A59` on cream, `#009E73` on dark), since `#009E73` reads only 3.08:1 as text on cream. They are labels in a figure, not emphasis in running text, and the "I" says whose step it is; the green repeats it.
+11. Words that mark a choice or stand for code, at rest in `--ink-success` (§4.3): the selected tab, filter, or sort, a highlighted tag, the name whose tooltip is open, inline code in a spec, the framework badge of a library card, a stock text or outlined button, and a link that stands alone (`page.home()`, the spec links on the admin pages). A line or border beside them stays `#009E73`. A selected chip or filter stands on `colors.highlight`, a tint of 8% green: on 12% the ink reads only 4.2:1 in light. A selected control keeps its ink when it is hovered.
 
 It does **not** appear in:
 
@@ -1294,7 +1295,7 @@ For CSS:
 ### 10.3 Color
 
 - **Lavender (`#C475FD`), cyan (`#2ABCCD`), rose (`#954477`), or lime (`#99B314`) in UI chrome.** These are plot-only colors. Using them in navigation or buttons breaks the color hierarchy.
-- **Brand green in backgrounds, body text emphasis, or non-logo icons.** Reserve `#009E73` for the seven approved contexts (§4.4).
+- **Brand green in backgrounds, body text emphasis, or non-logo icons.** Reserve the green for the approved contexts (§4.4).
 - **Categorical palettes on continuous data.** Use `imprint_seq` (single-polarity) or `imprint_div` (diverging) instead — see §9.2.
 
 ---

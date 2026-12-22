@@ -188,13 +188,8 @@ export function SpecTabs({
               minHeight: 48,
               transition: 'background-color 0.15s ease, color 0.15s ease',
               borderRadius: '4px 4px 0 0',
-              '&:hover': {
-                backgroundColor: 'var(--bg-surface)',
-                color: colors.primary,
-              },
-            },
-            '& .Mui-selected': {
-              color: colors.primary,
+              '&:hover': { backgroundColor: 'var(--bg-surface)' },
+              '&:hover:not(.Mui-selected)': { color: colors.primary },
             },
             '& .MuiTabs-indicator': {
               backgroundColor: colors.primary,
@@ -259,7 +254,7 @@ export function SpecTabs({
                 <StarIcon
                   sx={{
                     fontSize: '1.1rem',
-                    color: tabIndex === 3 ? colors.primary : statusInk.warning,
+                    color: tabIndex === 3 ? 'inherit' : statusInk.warning,
                   }}
                 />
               }

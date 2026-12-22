@@ -3,7 +3,7 @@ import { ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ErrorBoundary } from 'src/components/ErrorBoundary';
-import { render, screen } from 'src/test-utils';
+import { render, screen, styleAt } from 'src/test-utils';
 
 // Component that throws on render
 function ThrowingComponent({ message }: { message: string }): ReactNode {
@@ -54,6 +54,18 @@ describe('ErrorBoundary', () => {
     expect(screen.getByRole('button', { name: /try again/i })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /reload page/i })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /go home/i })).toBeInTheDocument();
+  });
+
+  it('gives a stock text or outlined button the green ink, and a filled one its own text', () => {
+    render(
+      <ErrorBoundary>
+        <ThrowingComponent message="test error" />
+      </ErrorBoundary>
+    );
+    const color = (name: RegExp) => styleAt(screen.getByRole('button', { name })).color;
+    expect(color(/show technical details/i)).toBe('var(--ink-success)');
+    expect(color(/go home/i)).toBe('var(--ink-success)');
+    expect(color(/try again/i)).not.toBe('var(--ink-success)');
   });
 
   it('toggles technical details disclosure', async () => {

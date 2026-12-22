@@ -6,7 +6,8 @@ import { LIBRARIES } from 'src/constants';
 import { HeaderCell } from 'src/sections/debug/HeaderCell';
 import { SortableHeader } from 'src/sections/debug/SortableHeader';
 import { SpecMatrix, type SpecStatus } from 'src/sections/debug/SpecMatrix';
-import { render, screen, userEvent } from 'src/test-utils';
+import { render, screen, styleAt, userEvent } from 'src/test-utils';
+import { colors } from 'src/theme';
 
 function makeSpec(overrides: Partial<SpecStatus> & { id: string; title: string }): SpecStatus {
   return {
@@ -145,6 +146,18 @@ describe('SpecMatrix', () => {
 
     const implLinks = screen.getAllByRole('link', { name: '78' });
     expect(implLinks[0]).toHaveAttribute('href', '/bar-grouped/python/seaborn');
+  });
+
+  it('sets spec links, the sorted column and a pressed filter in the green ink', () => {
+    render(<SpecMatrix {...makeMatrixProps({ showLowScores: true })} />);
+
+    const color = (role: string, name: string | RegExp) =>
+      styleAt(screen.getByRole(role, { name })).color;
+    expect(color('link', 'scatter-basic')).toBe('var(--ink-success)');
+    expect(color('button', /^updated/)).toBe('var(--ink-success)');
+    expect(color('button', /^title/)).toBe('var(--ink-soft)');
+    expect(color('button', /^low scores/)).toBe(colors.highlight.text);
+    expect(color('button', /^incomplete/)).toBe('var(--ink-soft)');
   });
 
   it('shows the direction arrow only on the active sortable header and calls handleSort for each column', async () => {

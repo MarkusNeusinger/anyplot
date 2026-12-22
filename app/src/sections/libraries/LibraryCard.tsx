@@ -1,7 +1,7 @@
 import Box from '@mui/material/Box';
 
 import { LANG_DISPLAY, LIB_TO_FRAMEWORK } from 'src/constants';
-import { colors, typography } from 'src/theme';
+import { colors, statusInk, typography } from 'src/theme';
 
 const DESCRIPTIONS: Record<string, string> = {
   matplotlib: 'The foundation. Publication-ready figures with total control.',
@@ -143,7 +143,7 @@ export function LibraryCard({ name, language, count, onClick }: LibraryCardProps
                 fontFamily: typography.mono,
                 fontSize: '9px',
                 fontWeight: 600,
-                color: colors.primary,
+                color: statusInk.success,
                 bgcolor: 'var(--bg-elevated)',
                 border: `1px solid ${colors.primary}`,
                 borderRadius: '4px',

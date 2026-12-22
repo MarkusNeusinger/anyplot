@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 
 import { SpecOverview } from 'src/sections/spec-detail/SpecOverview';
-import { render, screen, userEvent } from 'src/test-utils';
+import { render, screen, styleAt, userEvent } from 'src/test-utils';
 import type { Implementation } from 'src/types';
 
 vi.mock('src/utils/responsiveImage', () => ({
@@ -88,6 +88,12 @@ describe('SpecOverview', () => {
     expect(screen.getByText('altair')).toBeInTheDocument();
     expect(screen.getByText('matplotlib')).toBeInTheDocument();
     expect(screen.getByText('plotly')).toBeInTheDocument();
+  });
+
+  it('sets the library name whose tooltip is open in the green ink', () => {
+    render(<SpecOverview {...defaultProps} openTooltip="lib-altair" />);
+    expect(styleAt(screen.getByText('altair')).color).toBe('var(--ink-success)');
+    expect(styleAt(screen.getByText('plotly')).color).toBe('var(--ink-soft)');
   });
 
   it('calls onImplClick when a card is clicked', async () => {

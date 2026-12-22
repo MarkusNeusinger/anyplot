@@ -68,10 +68,11 @@ export const colors = {
   primaryDark: '#007A59', // Darker green — hover accents
   accentBg: '#FAF8F1', // Surface background
 
-  // Highlights
+  // A selected chip or filter. The tint is as strong as the ink allows: on 12% it reads 4.2:1 in
+  // light. It is mixed into the surface, so the page behind it does not change the contrast.
   highlight: {
-    bg: 'rgba(0, 158, 115, 0.12)', // Green-tinted highlight bg
-    text: '#007A59', // Dark green text for highlighted chips
+    bg: 'color-mix(in srgb, #009E73 8%, var(--bg-surface))',
+    text: 'var(--ink-success)',
   },
   tooltipLight: '#2ABCCD', // Cyan on dark tooltip backgrounds
 

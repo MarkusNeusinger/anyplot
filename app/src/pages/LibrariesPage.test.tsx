@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { render, screen, userEvent } from 'src/test-utils';
+import { render, screen, styleAt, userEvent } from 'src/test-utils';
+import { colors } from 'src/theme';
 
 const trackEvent = vi.fn();
 const navigate = vi.fn();
@@ -72,7 +73,24 @@ describe('LibrariesPage', () => {
 
   it('shows a React framework badge on the muix card', () => {
     render(<LibrariesPage />);
-    expect(screen.getByLabelText('Framework: React')).toBeInTheDocument();
+    const badge = screen.getByLabelText('Framework: React');
+    expect(badge).toBeInTheDocument();
+    expect(styleAt(badge).color).toBe('var(--ink-success)');
+  });
+
+  it('sets the active filter in the green ink on the tint', async () => {
+    const user = userEvent.setup();
+    render(<LibrariesPage />);
+
+    const [all, react] = ['all libraries', 'React-compatible'].map(name =>
+      screen.getByRole('button', { name })
+    );
+    expect(styleAt(all).color).toBe(colors.highlight.text);
+    expect(styleAt(react).color).toBe('var(--ink-muted)');
+    await user.click(react);
+    expect(styleAt(all).color).toBe('var(--ink-muted)');
+    expect(styleAt(react).color).toBe(colors.highlight.text);
+    expect(styleAt(react).backgroundColor).toBe(colors.highlight.bg);
   });
 
   it('filters to React-compatible libraries only (built generically off LIB_TO_FRAMEWORK)', async () => {

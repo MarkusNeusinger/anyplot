@@ -29,7 +29,7 @@ import { fetchWithAuth } from 'src/lib/api';
 import { AgentDailyTable, AgentTodayLine } from 'src/sections/debug/AgentDailyUsage';
 import { timeAgo } from 'src/sections/debug/format';
 import { debugControlSx, listMutedSx, listTextSx } from 'src/sections/debug/styles';
-import { colors, fontSize, semanticColors, typography } from 'src/theme';
+import { colors, fontSize, semanticColors, statusInk, typography } from 'src/theme';
 
 /** The windows the endpoint takes, in days. */
 const USAGE_WINDOWS = [7, 30] as const;
@@ -328,7 +328,7 @@ function UsageTopList({ title, items }: { title: string; items: UsageCount[] }) 
                 sx={{
                   fontFamily: typography.fontFamily,
                   fontSize: fontSize.xxs,
-                  color: colors.primary,
+                  color: statusInk.success,
                   fontWeight: 600,
                   textAlign: 'right',
                 }}

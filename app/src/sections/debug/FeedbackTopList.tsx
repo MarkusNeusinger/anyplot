@@ -143,7 +143,7 @@ export function FeedbackTopList({
                 sx={{
                   fontFamily: typography.fontFamily,
                   fontSize: fontSize.xs,
-                  color: colors.primary,
+                  color: statusInk.success,
                   textDecoration: 'none',
                   // On a phone the path wraps, so the library at its end stays readable.
                   overflow: 'hidden',

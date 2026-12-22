@@ -16,7 +16,7 @@ import {
 } from 'src/sections/debug/FeedbackTopList';
 import { timeAgo } from 'src/sections/debug/format';
 import { debugControlSx } from 'src/sections/debug/styles';
-import { colors, fontSize, semanticColors, typography } from 'src/theme';
+import { fontSize, semanticColors, statusInk, typography } from 'src/theme';
 
 export interface FeedbackMessage {
   contact: string | null;
@@ -144,7 +144,7 @@ export function FeedbackSection({
                     sx={{
                       fontFamily: typography.fontFamily,
                       fontSize: fontSize.xxs,
-                      color: colors.primary,
+                      color: statusInk.success,
                       textDecoration: 'none',
                       overflow: 'hidden',
                       textOverflow: 'ellipsis',

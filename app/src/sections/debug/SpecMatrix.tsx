@@ -224,7 +224,7 @@ export function SpecMatrix({
                   sx={{
                     fontFamily: typography.fontFamily,
                     fontSize: fontSize.xs,
-                    color: colors.primary,
+                    color: statusInk.success,
                     textDecoration: 'none',
                     overflow: 'hidden',
                     textOverflow: 'ellipsis',
@@ -421,7 +421,7 @@ export function SpecMatrix({
                 color: semanticColors.mutedText,
               }}
             >
-              <Box component="span" sx={{ color: colors.primary }}>
+              <Box component="span" sx={{ color: statusInk.success }}>
                 {spec.id}
               </Box>
               <Box component="span">·</Box>

@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { RelatedSpecs } from 'src/sections/spec-detail/RelatedSpecs';
-import { render, screen, waitFor } from 'src/test-utils';
+import { render, screen, styleAt, userEvent, waitFor } from 'src/test-utils';
 
 describe('RelatedSpecs', () => {
   let fetchMock: ReturnType<typeof vi.fn>;
@@ -60,6 +60,21 @@ describe('RelatedSpecs', () => {
 
     expect(screen.getByText('Basic Bar Chart')).toBeInTheDocument();
     expect(screen.getByText('Similar')).toBeInTheDocument();
+  });
+
+  it('sets its tab in the green ink once it is open', async () => {
+    fetchMock.mockResolvedValueOnce({
+      ok: true,
+      json: () => Promise.resolve({ related: mockRelated }),
+    });
+    const user = userEvent.setup();
+
+    render(<RelatedSpecs specId="scatter-basic" />);
+
+    const tab = await screen.findByRole('tab', { name: 'Similar' });
+    expect(styleAt(tab).color).toBe('var(--ink-soft)');
+    await user.click(tab);
+    expect(styleAt(tab).color).toBe('var(--ink-success)');
   });
 
   it('shows shared tags count for each card', async () => {

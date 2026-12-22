@@ -12,6 +12,11 @@
   which a test holds. You see it on the agent chat's data card and rounds, on a spec's quality tab, in the filter menu,
   in the contrast table of the palette page, and on the admin pages. A lint rule refuses the fill colors as a text
   color.
+- **Green words at rest are readable on the light page.** The selected tab and the inline code of a spec page, the
+  active filter and the React badge of the libraries page, the way home from a missing page, and the links and sorted
+  columns of the admin pages were set in the brand green, 2.8 to 3.4:1 on the light page and its panels. They take
+  the green ink now, at 4.6:1 or more there; lines, borders, and the hover keep the brand green. A tag that a similar
+  spec highlights missed 4.5:1 in both themes (3.1:1 in dark mode), so its tint is lighter too.
 - **Stock controls are legible in dark mode.** The component library knew only the light theme, so every control that
   set no color of its own came out near black on the dark page: the copy button of a spec's code tab, the close button
   and the disabled send button of the feedback form, and the hover of the filter menu. It now has a dark palette of the
