@@ -107,22 +107,12 @@ const hubs = hubNames.map((name, i) => {
     totalFlow: out.reduce((sum, d) => sum + d[FLOW], 0),
   };
 });
-const flows = data.map((d) => ({
-  originLon: d[ORIGIN_LON],
-  originLat: d[ORIGIN_LAT],
-  destLon: d[DEST_LON],
-  destLat: d[DEST_LAT],
-  color: t.palette[hubIndex.get(d[ORIGIN])],
-  volume: d[FLOW],
-  originName: d[ORIGIN],
-  destName: d[DEST],
-}));
 
-const flowValues = flows.map((f) => f.volume);
+const flowValues = data.map((d) => d[FLOW]);
 const minFlow = Math.min(...flowValues);
 const maxFlow = Math.max(...flowValues);
 const widthFor = (v) => 1.5 + ((v - minFlow) / (maxFlow - minFlow || 1)) * 7.5;
-const heaviestFlow = flows.reduce((max, f) => (f.volume > max.volume ? f : max), flows[0]);
+const heaviest = data.reduce((max, d) => (d[FLOW] > max[FLOW] ? d : max), data[0]);
 
 function withAlpha(hex, alpha) {
   const r = parseInt(hex.slice(1, 3), 16);
@@ -131,9 +121,26 @@ function withAlpha(hex, alpha) {
   return `rgba(${r}, ${g}, ${b}, ${alpha})`;
 }
 
-// --- Simplified contiguous-US border (static, hand-digitized low-res
-// coastline/border vertices) — a light geographic reference frame drawn with
-// the same canvas-plugin technique, since chartjs.md forbids a geo plugin.
+// Quadratic Bezier from origin to destination, sampled as points of a line
+// dataset; both ends sit exactly on the two coordinates.
+function arcPoints(d, steps = 40) {
+  const x0 = d[ORIGIN_LON];
+  const y0 = d[ORIGIN_LAT];
+  const x1 = d[DEST_LON];
+  const y1 = d[DEST_LAT];
+  const cx = (x0 + x1) / 2 + (y1 - y0) * 0.16;
+  const cy = (y0 + y1) / 2 - (x1 - x0) * 0.16;
+  return Array.from({ length: steps + 1 }, (_, k) => {
+    const s = k / steps;
+    return {
+      x: (1 - s) ** 2 * x0 + 2 * (1 - s) * s * cx + s ** 2 * x1,
+      y: (1 - s) ** 2 * y0 + 2 * (1 - s) * s * cy + s ** 2 * y1,
+    };
+  });
+}
+
+// Simplified contiguous-US border (static, hand-digitized low-res
+// coastline/border vertices) — a light geographic reference frame.
 const usOutline = [
   [-124.7, 48.4], [-124.1, 46.9], [-124.1, 44.0], [-124.4, 42.0], [-124.4, 40.8],
   [-123.8, 39.0], [-122.4, 37.8], [-121.9, 36.6], [-120.5, 34.5], [-119.7, 34.4],
@@ -155,89 +162,41 @@ const usOutline = [
   [-117.0, 49.0], [-122.8, 49.0], [-123.2, 48.5], [-124.7, 48.4],
 ];
 
-const basemapPlugin = {
-  id: "basemap",
-  beforeDatasetsDraw(chart) {
-    const { ctx, scales } = chart;
-    const { x, y } = scales;
-    ctx.save();
-    ctx.beginPath();
-    usOutline.forEach(([lon, lat], i) => {
-      const px = x.getPixelForValue(lon);
-      const py = y.getPixelForValue(lat);
-      if (i === 0) ctx.moveTo(px, py);
-      else ctx.lineTo(px, py);
-    });
-    ctx.closePath();
-    ctx.lineWidth = 1.25;
-    ctx.strokeStyle = withAlpha(t.inkSoft, 0.3);
-    ctx.stroke();
-    ctx.restore();
-  },
-};
+// Axis limits: the flows and the basemap outline, rounded outward to whole
+// multiples of the tick steps (10° longitude, 5° latitude) so the ticks are round.
+const lons = [...data.flatMap((d) => [d[ORIGIN_LON], d[DEST_LON]]), ...usOutline.map((p) => p[0])];
+const lats = [...data.flatMap((d) => [d[ORIGIN_LAT], d[DEST_LAT]]), ...usOutline.map((p) => p[1])];
+const lonMin = Math.floor(Math.min(...lons) / 10) * 10;
+const lonMax = Math.ceil(Math.max(...lons) / 10) * 10;
+const latMin = Math.floor(Math.min(...lats) / 5) * 5;
+const latMax = Math.ceil(Math.max(...lats) / 5) * 5;
 
-// --- Custom plugin: draw curved flow arcs beneath the city markers ---------
-// Uses only the chart's own scales + canvas context (core Chart.js plugin
-// hooks), not a community geo/flow chart-type plugin.
-const flowArcsPlugin = {
-  id: "flowArcs",
-  beforeDatasetsDraw(chart) {
-    const { ctx, scales } = chart;
-    const { x, y } = scales;
-    ctx.save();
-    flows.forEach((f) => {
-      const x0 = x.getPixelForValue(f.originLon);
-      const y0 = y.getPixelForValue(f.originLat);
-      const x1 = x.getPixelForValue(f.destLon);
-      const y1 = y.getPixelForValue(f.destLat);
-      const dx = x1 - x0;
-      const dy = y1 - y0;
-      const dist = Math.hypot(dx, dy) || 1;
-      const bow = dist * 0.16;
-      const cx = (x0 + x1) / 2 - (dy / dist) * bow;
-      const cy = (y0 + y1) / 2 + (dx / dist) * bow;
-      ctx.beginPath();
-      ctx.moveTo(x0, y0);
-      ctx.quadraticCurveTo(cx, cy, x1, y1);
-      ctx.lineWidth = widthFor(f.volume);
-      ctx.lineCap = "round";
-      ctx.strokeStyle = withAlpha(f.color, 0.5);
-      ctx.stroke();
-      // Cache the arc's midpoint (t=0.5 on the quadratic Bezier) so the
-      // callout plugin can label the heaviest corridor without recomputing.
-      f.midX = 0.25 * x0 + 0.5 * cx + 0.25 * x1;
-      f.midY = 0.25 * y0 + 0.5 * cy + 0.25 * y1;
-    });
-    ctx.restore();
-  },
-};
-
-// --- Custom plugin: callout label on the single heaviest corridor ----------
+// Callout for the heaviest corridor: a card in the empty Atlantic corner of
+// the plot area, clear of every marker and arc.
 const calloutPlugin = {
   id: "flowCallout",
   afterDatasetsDraw(chart) {
-    const { ctx } = chart;
-    const label = `Heaviest: ${heaviestFlow.originName} → ${heaviestFlow.destName} (${heaviestFlow.volume}/wk)`;
+    const { ctx, scales, chartArea } = chart;
+    const label = `Heaviest: ${heaviest[ORIGIN]} → ${heaviest[DEST]} (${heaviest[FLOW]}/wk)`;
     ctx.save();
-    ctx.font = "bold 13px sans-serif";
+    ctx.font = "bold 14px sans-serif";
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    const metrics = ctx.measureText(label);
-    const padX = 8;
-    const padY = 5;
-    const boxW = metrics.width + padX * 2;
-    const boxH = 13 + padY * 2;
-    const bx = heaviestFlow.midX - boxW / 2;
-    const by = heaviestFlow.midY - boxH / 2;
+    const padX = 10;
+    const padY = 7;
+    const boxW = ctx.measureText(label).width + padX * 2;
+    const boxH = 14 + padY * 2;
+    const bx = chartArea.right - boxW - 12;
+    const cy = scales.y.getPixelForValue(latMin + (latMax - latMin) * 0.3);
     ctx.fillStyle = t.elevatedBg;
     ctx.strokeStyle = t.grid;
     ctx.lineWidth = 1;
     ctx.beginPath();
-    ctx.roundRect(bx, by, boxW, boxH, 5);
+    ctx.roundRect(bx, cy - boxH / 2, boxW, boxH, 5);
     ctx.fill();
     ctx.stroke();
     ctx.fillStyle = t.ink;
-    ctx.fillText(label, heaviestFlow.midX, heaviestFlow.midY);
+    ctx.fillText(label, bx + boxW / 2, cy);
     ctx.restore();
   },
 };
@@ -246,10 +205,12 @@ const calloutPlugin = {
 const canvas = document.createElement("canvas");
 document.getElementById("container").appendChild(canvas);
 
-// --- Datasets: one per hub — the hub itself (diamond) plus its destination
-// cities (circles), sharing the hub's color so arcs and markers read as one group.
-const datasets = hubs.map((hub) => ({
+// Hub datasets: the hub itself (diamond) plus its destination cities (circles),
+// sharing the hub's color so arcs and markers read as one group. They draw on top.
+const hubDatasets = hubs.map((hub) => ({
   label: hub.name,
+  isHub: true,
+  order: 0,
   data: [{ x: hub.lon, y: hub.lat }, ...hub.cities.map((d) => ({ x: d[DEST_LON], y: d[DEST_LAT] }))],
   pointMeta: [
     { name: hub.name, detail: `${hub.totalFlow} crates/week outbound` },
@@ -264,19 +225,46 @@ const datasets = hubs.map((hub) => ({
   showLine: false,
 }));
 
-// Axis limits: the flows and the basemap outline, with one degree of margin.
-const lons = [...flows.flatMap((f) => [f.originLon, f.destLon]), ...usOutline.map((p) => p[0])];
-const lats = [...flows.flatMap((f) => [f.originLat, f.destLat]), ...usOutline.map((p) => p[1])];
-const lonMin = Math.floor(Math.min(...lons)) - 1;
-const lonMax = Math.ceil(Math.max(...lons)) + 1;
-const latMin = Math.floor(Math.min(...lats)) - 1;
-const latMax = Math.ceil(Math.max(...lats)) + 1;
+// One line dataset per flow: width scales with the flow, alpha 0.5 keeps thin
+// arcs visible under thick ones.
+const arcDatasets = data.map((d) => {
+  const meta = { name: `${d[ORIGIN]} → ${d[DEST]}`, detail: `${d[FLOW]} crates/week` };
+  const points = arcPoints(d);
+  return {
+    label: meta.name,
+    order: 1,
+    data: points,
+    pointMeta: points.map(() => meta),
+    showLine: true,
+    borderColor: withAlpha(t.palette[hubIndex.get(d[ORIGIN])], 0.5),
+    borderWidth: widthFor(d[FLOW]),
+    borderCapStyle: "round",
+    pointRadius: 0,
+    pointHoverRadius: 0,
+    pointHitRadius: 5,
+    tension: 0,
+  };
+});
+
+// Quiet basemap: the contiguous-US outline as a closed, faint line dataset.
+const basemapDataset = {
+  label: "Contiguous US outline",
+  order: 2,
+  data: usOutline.map(([x, y]) => ({ x, y })),
+  showLine: true,
+  borderColor: withAlpha(t.inkSoft, 0.3),
+  borderWidth: 1.25,
+  pointRadius: 0,
+  pointHoverRadius: 0,
+  pointHitRadius: 0,
+  tension: 0,
+};
 
 // --- Chart -------------------------------------------------------------------
 new Chart(canvas, {
   type: "scatter",
-  data: { datasets },
-  plugins: [basemapPlugin, flowArcsPlugin, calloutPlugin],
+  data: { datasets: [...hubDatasets, ...arcDatasets, basemapDataset] },
+  plugins: [calloutPlugin],
   options: {
     responsive: true,
     maintainAspectRatio: false,
@@ -293,9 +281,15 @@ new Chart(canvas, {
       legend: {
         position: "top",
         align: "end",
-        labels: { color: t.ink, font: { size: 16 }, usePointStyle: true },
+        labels: {
+          color: t.ink,
+          font: { size: 16 },
+          usePointStyle: true,
+          filter: (item, chartData) => chartData.datasets[item.datasetIndex].isHub,
+        },
       },
       tooltip: {
+        filter: (item) => item.dataset.pointMeta !== undefined,
         backgroundColor: t.elevatedBg,
         titleColor: t.ink,
         bodyColor: t.inkSoft,
