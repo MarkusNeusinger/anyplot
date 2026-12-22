@@ -2,7 +2,7 @@ library: letsplot
 language: python
 specification_id: timetable-weekly
 created: '2026-12-22T21:19:07Z'
-updated: '2026-12-22T21:23:00Z'
+updated: '2026-12-22T21:29:12Z'
 generated_by: claude-opus
 workflow_run: 51170918590
 issue: 22876
@@ -15,95 +15,97 @@ preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/timetable
 quality_score: 85
 review:
   strengths:
-  - 'Overlap layout computed from the data: a sweep over each day''s blocks assigns
-    lanes, so Wednesday''s three overlapping events stand at one-third width, Saturday''s
-    trail ride sits beside two stacked pony-club blocks, and touching events (Tuesday
-    08:30–10:00 / 10:00–11:00) keep the full column width'
-  - Day headers along the top (scale_x_continuous(position='top')) and a reversed
-    07:00–22:00 hour axis with light hour lines, matching the LaTeX schedule reference
-  - Block label ink follows the fill's WCAG luminance (dark on green, purple and ochre;
-    light on blue and red), mapped through scale_color_identity, so every title reads
-    in both themes
-  - Page-colored block outlines and a small lane gap keep touching and adjacent blocks
-    visibly separate without extra chrome
-  - 'Plausible equestrian-centre week: 31 events over 7 days in 5 categories, with
-    uneven columns, short title-only blocks and long multi-hour rides'
+  - 'Correct timetable form: seven day columns in calendar order with bold day headers
+    along the top (scale_x_continuous position=''top''), a reversed shared time axis
+    07:00–22:00 down the left and light hour lines across every column, matching the
+    LaTeX schedule reference'
+  - 'Overlap handling is exact: an interval-partitioning lane pass puts overlapping
+    events side by side (Wednesday''s three-lane 09:00–12:30 cluster, Monday, Tuesday
+    afternoon, Friday, Saturday) while touching events (Tuesday Dressage clinic →
+    Grooming workshop, Saturday Lead-rein rides → Pony grooming) keep the full column
+    width and a shared lane'
+  - Block tops and bottoms sit exactly at start and end times via geom_rect(ymin=start,
+    ymax=end), so heights read as durations against the hour lines
+  - Label ink is chosen per fill by WCAG relative luminance (dark ink on green, purple
+    and ochre, light ink on blue and red), so every title and time range is readable
+    in both themes; the page-colored block outline keeps touching blocks visibly separate
+  - 'Plausible, well-shaped example: an equestrian centre''s week with 31 events in
+    5 activity categories, Imprint colors in canonical order starting with #009E73,
+    legend at the bottom titled from the column'
+  - Theme tokens threaded through every chrome element; categorical fills identical
+    in both renders
   weaknesses:
-  - 'VQ-01 (both): the block labels of Wednesday''s three-lane overlap (''Lake trail
-    ride 09:00–12:30'', ''Lunge lesson'', ''Pony club'') are set at geom_text size
-    3.7, about 7.4 px against the 10 px tick reference, and read visibly smaller than
-    every other block label → at least size 4.4 (about +1.5 px), wrapping per word
-    as already done. Likely cause: ev[''text_size''] = np.where(ev[''lanes''] >= 3,
-    3.7, 4.4).'
-  - 'Suggestion: a layer_tooltips() on geom_rect listing title, time range and category
-    would add useful hover detail to the HTML instead of tooltips=''none''.'
-  - 'Suggestion: block labels at geom_text size 4.4 sit slightly below the 10 px tick
-    labels; size 5 would give the event titles, the plot''s main content, a little
-    more weight where the blocks allow it.'
+  - 'CQ-04 (code): ELEVATED_BG is defined on line 38 and never used, a dead theme
+    token with no effect on either render → delete the line. Likely cause: a theme-token
+    block copied whole from the template.'
+  - 'Suggestion: geom_rect(tooltips=''none'') switches off hover in the HTML output;
+    a layer_tooltips() showing title, day and time range would make the interactive
+    view more useful for the narrow title-only blocks.'
+  - 'Suggestion: block labels at geom_text size 4.4 (about 9 px) sit slightly under
+    the 10 px tick labels; the full-width blocks have room for size 5.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 across the whole 3200x1800 canvas.
-      Chrome: bold title "Equestrian Centre Week · timetable-weekly · python · letsplot · anyplot.ai" top-left (~74 % width); bold day headers Monday–Sunday above seven columns; hour ticks 07:00–22:00 down the left in INK_SOFT, earliest at top; rotated "Time of day" axis title; light horizontal hour lines and thin vertical column dividers; legend "Activity" at bottom. All text dark and readable.
-      Data: 31 filled blocks — Horse care #009E73 (first category), Riding lessons #C475FD, Trail rides #4467A3, Pony club #BD8233, Evening #AE3030. Overlaps stand side by side (Mon, Tue afternoon, Wed three lanes, Fri, Sat); touching blocks (Tue 08:30–10:00/10:00–11:00, Sat 10–11/11–12) keep their width. Labels dark on green/purple/ochre, light on blue/red; tall blocks show the time range. Wednesday's three-lane labels are noticeably smaller.
+      Chrome: bold title "Equestrian Centre Week · timetable-weekly · python · letsplot · anyplot.ai" in near-black at the top left (~80% of width); bold day headers Monday–Sunday along the top; hour labels 07:00–22:00 in soft dark grey down the left with the y title "Time of day"; light hour lines across all columns and subtle vertical column dividers; legend "Activity" at the bottom with Horse care, Riding lessons, Trail rides, Pony club, Evening. All text readable.
+      Data: 31 filled blocks, Horse care #009E73 (first series), Riding lessons #C475FD, Trail rides #4467A3, Pony club #BD8233, Evening #AE3030. Overlapping events stand side by side (Wednesday in three lanes, Monday, Tuesday afternoon, Friday afternoon, Saturday morning); touching events keep full width. Titles inside every block, time ranges on the taller full-width blocks, dark ink on green/purple/ochre, light ink on blue/red.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, day headers and axis title in light ink; hour tick labels light grey; hour lines and dividers subtle but visible; legend text light. No dark-on-dark text.
-      Data: block colors identical to the light render; in-block label inks unchanged and readable on their fills; layout identical.
+      Chrome: title, day headers and y title in light ink, hour labels in light grey, hour lines and column dividers subtle but visible; legend text light. No dark-on-dark text.
+      Data: block fills identical to the light render; block label ink identical per fill (chosen by fill luminance), all readable. Green #009E73 reads well.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All sizes set explicitly and readable in both themes; label ink follows
-          each fill. Wednesday's three-lane labels at size 3.7 (~7.4 px) read small
-          (defect line)
+        comment: Explicit sizes; title, headers, ticks and block labels readable in
+          both themes; label ink chosen per fill
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; every label fits its block, blocks never cover
-          each other
+        comment: No text collisions; narrow-lane titles wrap one word per line and
+          stay inside their blocks
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Blocks clearly visible, page-colored outlines separate touching blocks;
-          legend swatches match fills in both themes
+        comment: All blocks clearly visible, legend swatches match the fills in both
+          themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Five Imprint hues well separated; text contrast handled per fill
+        comment: Five Imprint hues plus legend; color is not the only signal (titles
+          in blocks)
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Grid fills the landscape canvas; legend close below, balanced margins
+        comment: Grid fills the landscape canvas; title, headers and legend balanced
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Time of day'' with HH:MM ticks; day names as column headers'
+        comment: '''Time of day'' with HH:MM ticks; day headers name the columns'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Imprint in canonical order, first category #009E73, identical across
-          themes; backgrounds #FAF8F1 / #1A1A17'
+        comment: 'Imprint in canonical order, first #009E73; backgrounds #FAF8F1/#1A1A17'
     design_excellence:
       score: 11
       max: 20
@@ -113,22 +115,22 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Beyond baseline: luminance-driven label ink per fill, word-wrapped
-          titles in narrow lanes, bold day headers on top with no tick marks or axis
-          lines'
+        comment: Day headers set bold along the top like a printed schedule; label
+          ink picked per fill by WCAG luminance
       - id: DE-02
         name: Visual Refinement
         score: 4
         max: 6
         passed: true
-        comment: Column dividers instead of an x grid, page-colored block strokes
-          and a lane gap, tuned y expand so 07:00 and 22:00 sit just inside the panel
+        comment: Page-colored block outlines separate touching blocks, a small lane
+          gap between side-by-side blocks, subtle column dividers, adaptive wrapping
+          in narrow lanes
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
-        passed: true
-        comment: Data displayed clearly; no hierarchy chosen beyond the spec
+        passed: false
+        comment: Data displayed clearly; no hierarchy chosen beyond the Notes
     spec_compliance:
       score: 15
       max: 15
@@ -138,29 +140,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Weekly timetable with day columns and a shared time axis
+        comment: Weekly timetable with event blocks
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Earliest time top, hour lines, calendar order, side-by-side overlaps,
-          touching blocks full width, titles + time ranges in tall blocks, category
-          legend — all present
+        comment: Calendar-ordered day columns with headers, earliest hour on top,
+          shared hour lines, side-by-side overlaps, touching blocks full width, titles
+          in blocks with times where tall, category legend
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Block tops/bottoms at start/end (e.g. Saturday trail ride 09:00–13:00);
-          axis 07:00–22:00 fits the data
+        comment: Blocks at exact start/end; axis spans 07:00–22:00 covering all events
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format correct with descriptive prefix; legend 'Activity' names
-          all five categories
+        comment: Descriptive prefix + mandated title; legend 'Activity' with readable
+          entries
     data_quality:
       score: 15
       max: 15
@@ -170,24 +171,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Two- and three-way overlaps, touching pairs, short and long blocks,
-          uneven columns
+        comment: Two- and three-lane overlaps, touching pairs, long and short blocks,
+          empty stretches
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Equestrian centre activity week, neutral and concrete
+        comment: Equestrian centre weekly program, neutral and plausible
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: 7 days, 31 events, 5 categories within the Data ranges;
-          plausible times (feeding 07:00, campfire 20:00–21:30); block extents read
-          off the axis match the data'
+        comment: 7 days, 31 events, 5 categories within spec ranges; durations 1–4
+          h; checked block positions against the data (e.g. Wed Lake trail ride 09:00–12:30)
     code_quality:
-      score: 10
+      score: 9
       max: 10
       items:
       - id: CQ-01
@@ -195,13 +195,13 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top to bottom; one short helper relative_luminance above its use
+        comment: Linear zones; one short luminance helper above use
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic hard-coded data
+        comment: Deterministic data
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -210,17 +210,16 @@ review:
         comment: All imports used
       - id: CQ-04
         name: Code Elegance
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: Lane assignment has no available library call; pandas groupby/cummax
-          for overlap groups
+        passed: false
+        comment: Unused ELEVATED_BG token on line 38 (defect line)
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: ggsave plot-{THEME}.png at scale 4 and plot-{THEME}.html
+        comment: plot-{THEME}.png at scale 4 and plot-{THEME}.html
     library_mastery:
       score: 5
       max: 10
@@ -230,29 +229,29 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: 'Grammar-of-graphics layering: geom_rect with aes extents, scale_color_identity/scale_size_identity
-          for per-row ink and size, scale_y_reverse with formatted breaks, axis position=''top'''
+        comment: 'Grammar-of-graphics layering: geom_rect with mapped bounds, scale_y_reverse,
+          scale_x_continuous(position=''top''), scale_color_identity for computed
+          ink'
       - id: LM-02
         name: Distinctive Features
         score: 1
         max: 5
-        passed: true
-        comment: Generic ggplot-style usage; nothing specific to lets-plot
-  verdict: REJECTED
+        passed: false
+        comment: Nothing beyond what the library prompt mandates; hover is switched
+          off
+  verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-e104a1cb1d
-  rendered_at: '2026-12-22T21:20:00Z'
+  rendered_at: '2026-12-22T21:26:09Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
-  - custom-legend
   - manual-ticks
   patterns:
+  - data-generation
   - iteration-over-groups
-  - explicit-data
-  dataprep:
-  - time-conversion
+  dataprep: []
   styling:
-  - publication-ready
   - minimal-chrome
+  - publication-ready
