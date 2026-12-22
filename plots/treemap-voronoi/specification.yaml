@@ -1,0 +1,29 @@
+# Specification-level metadata for treemap-voronoi
+# Auto-synced to PostgreSQL on push to main
+
+spec_id: treemap-voronoi
+title: Voronoi Treemap with Area-Proportional Cells
+
+# Specification tracking
+created: 2026-12-22T13:15:47Z
+updated: null
+issue: 22896
+suggested: MarkusNeusinger
+
+# Classification tags (applies to all library implementations)
+tags:
+  plot_type:
+    - treemap
+  data_type:
+    - hierarchical
+    - categorical
+    - numeric
+    - compositional
+  domain:
+    - statistics
+    - business
+    - biology
+  features:
+    - proportional
+    - circular
+    - advanced
