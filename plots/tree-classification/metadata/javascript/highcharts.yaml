@@ -2,7 +2,7 @@ library: highcharts
 language: javascript
 specification_id: tree-classification
 created: '2026-12-22T17:43:14Z'
-updated: '2026-12-22T17:46:43Z'
+updated: '2026-12-22T17:52:13Z'
 generated_by: claude-opus
 workflow_run: 51125227027
 issue: 22871
@@ -12,46 +12,52 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/tree-clas
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/tree-classification/javascript/highcharts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/tree-classification/javascript/highcharts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/tree-classification/javascript/highcharts/plot-dark.html
-quality_score: 89
+quality_score: 87
 review:
   strengths:
-  - 'The library draws every mark: nodes are Highcharts scatter points (one series
-    per predicted class, so the legend names each class natively) and the elbow connectors
-    are one line series broken by null gaps'
-  - Registers a custom `nodeBox` marker symbol on `Highcharts.SVGRenderer.prototype.symbols`,
-    turning scatter markers into rounded rule boxes sized from the text — a distinctive
-    Highcharts extension point used instead of a renderer layer
-  - Purity is scaled from the uniform-guess floor (1/number of classes) to 1, so a
-    0.42 node in a three-class tree reads pale and a 0.95 leaf reads saturated in
-    both themes; text color switches by fill luminance so every box stays readable
-  - 'Data is internally consistent: every pair of child counts sums to its parent
-    (2000 = 1240 + 760, 1240 = 880 + 360, 760 = 430 + 330, 880 = 610 + 270, 430 =
-    260 + 170), and the approve and manual-review shares reconcile across levels'
-  - 'Clear text hierarchy: bold split rule over count and class line, italic yes/no
-    labels on page-colored halos at every branch, a subtitle that explains the box
-    contents and the tone encoding'
-  - Tooltip pointFormatter repeats rule, count, class and share in the HTML view
+  - 'The data is drawn by Highcharts itself: one scatter series per predicted class
+    carries the nodes, and a custom `nodeBox` marker symbol registered on `Highcharts.SVGRenderer.prototype.symbols`
+    turns each point into a wide rounded box sized from the text.'
+  - 'Elbow edges are one null-separated `line` series with `cropThreshold: Infinity`,
+    and the yes/no edge labels are a marker-less scatter series whose data labels
+    carry a page-coloured knockout background, so every branch label stays readable
+    where it crosses its edge.'
+  - The purity tone is computed from the class share against a uniform-guess floor
+    (1/number of classes) with `Highcharts.color().tweenTo`, so 0.95 approve reads
+    clearly stronger than 0.42 approve in both themes, as the spec asks.
+  - 'The data is internally consistent: every pair of child counts sums to its parent''s
+    count (1240+760=2000, 880+360=1240, 430+330=760, 610+270=880, 260+170=430), and
+    the approve counts implied by the shares add up through the tree (940 = 790 +
+    150, 790 = 580 + 210).'
+  - The yes child is always on the left (sorted by branch), every branch is labelled,
+    the root is at the top, and the tree layout centres each parent over its children.
+    No axes or grid are drawn.
+  - The subtitle names what each box holds and explains the tone encoding, and a titled
+    legend ('Predicted class:') names all three classes.
+  - The HTML output has a tooltip (`pointFormatter`) that repeats the node's rule,
+    count, class and share for inspection.
   weaknesses:
-  - 'CQ-04 (code): lines 90–92 hand-write hex parsing and linear color mixing (`hexRgb`,
-    `mix`) that the core bundle computes with `Highcharts.color(t.pageBg).tweenTo(Highcharts.color(classColor.get(cls)),
-    w)` → use that call and delete the two helpers. Likely cause: color blending written
-    out instead of using Highcharts.Color.'
-  - 'Suggestion: the comment on line 13 (''node text size; box sizes are derived from
-    it'') sits on `NO_BRANCH` instead of `FONT_PX`; move it back to the constant it
-    describes.'
-  - 'Suggestion: the bottom row leaves about 70 px of empty canvas below it; a slightly
-    smaller bottom margin or level spacing could give the boxes a little more height.'
+  - 'CQ-04 (code): the hand-written WCAG `luminance()` helper (about 8 lines) and
+    the hard-coded `#1A1A17` / `#F0EFE8` text colours pick the label ink per fill,
+    which Highcharts computes natively → use `dataLabels.style.color: "contrast"`
+    (or tokens `t.ink`/`t.pageBg` chosen by `Highcharts.color(fill)` brightness) and
+    delete the helper. Likely cause: the `luminance` function and the `textColor`
+    line in the node series map.'
+  - 'Suggestion: the comment for `FONT_PX` (''node text size; box sizes are derived
+    from it'') ended up on the `NO_BRANCH` line; move it back to its constant.'
+  - 'Suggestion: the vertical gap between the legend and the root box (about 80 px)
+    could be trimmed to give the four levels a little more height.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, no axes or grid (as the spec asks).
-      Chrome: title "tree-classification · javascript · highcharts · anyplot.ai" in dark ink, bold, centered (~35% width); grey subtitle explaining box contents and "stronger tone = purer node"; legend "Predicted class:" with approve (#009E73), manual review (purple), decline (blue) swatches. All readable.
-      Data: 11 rounded boxes in a 5-level top-down tree with grey elbow connectors; root debt_to_income <= 0.36 (n = 2,000, approve 0.55). Every branch labeled yes (left) / no (right) in italic bold. Inner nodes show bold split rule + n + class · share; leaves show n + class · share. Fill tone tracks purity: the 0.95 approve leaf is full green, the 0.42 approve leaf pale mint; manual review nodes pale lilac; decline leaf muted blue. Dark text on every fill, readable. No overlaps, nothing clipped.
+      Background: warm off-white #FAF8F1, no axes or grid.
+      Chrome: title "tree-classification · javascript · highcharts · anyplot.ai" in dark bold ink at the top centre, a grey subtitle explaining the box contents and "stronger tone = purer node", and a legend titled "Predicted class:" with approve (green), manual review (purple), decline (blue). All readable.
+      Data: an 11-node credit-scoring tree with 4 levels. The root "debt_to_income <= 0.36, n = 2,000, approve · share 0.55" is at the top and splits yes (left) into "credit_score >= 680" and no (right) into "missed_payments_12m <= 1". There are 6 leaves at depths 2 and 3. Boxes are rounded and outlined in their class colour, and the fill tone grows with purity (the 0.95 approve leaf is a saturated #009E73, the 0.42 approve leaf a pale mint). Dark-grey elbow edges carry italic bold yes/no labels on every branch. The first class is #009E73. No boxes or labels overlap.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, subtitle, legend title and items in light ink; connectors light grey; yes/no labels light on dark halos. No dark-on-dark text.
-      Data: same layout and same class colors (green/purple/blue outlines and legend swatches identical); the purity tone now blends from the dark page, so low-purity nodes are dark-tinted and pure nodes bright — the 0.95 and 0.90 approve boxes are bright green with dark text (readable), all others carry light text. Brand green clearly visible.
+      Chrome: title, subtitle and legend switch to light ink and are all readable, with no dark-on-dark text. Edges are light grey and the yes/no labels are light on a dark knockout.
+      Data: same layout and the same categorical class colours (#009E73 green, purple, blue) for outlines and legend. The fills blend from the dark page toward the class colour, so purer nodes are brighter. Text is light on the darker fills and near-black on the two most saturated green nodes (0.90, 0.95), and both are readable (about 5:1 contrast).
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -63,69 +69,76 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 22px, node text 15px, legend 15px; readable in both themes,
-          text color adapts to fill luminance
+        comment: Explicit sizes (22/15/15/14 px). Node text is readable on every fill
+          in both themes.
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No box, edge or label collisions
+        comment: No boxes, edge labels or edges collide. The yes/no labels have a
+          page-coloured knockout.
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Boxes, connectors and legend swatches clearly visible in both themes
+        comment: Boxes, 2.5 px outlines and 2 px edges are clear. Legend swatches
+          match the class colours.
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green/purple/blue distinct; class name also printed in every box
+        comment: Green/purple/blue are CVD-distinguishable, and the class is also
+          written in each box.
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Tree fills the canvas width and height; nothing clipped
+        comment: The tree spans the full width and four evenly spaced levels with
+          nothing cut off.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: N/A axes (spec forbids); descriptive subtitle and legend title
+        comment: N/A for axes (layout-positioned). The subtitle explains the box contents
+          in plain words.
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First class #009E73, Imprint order, correct theme backgrounds'
+        comment: 'Imprint palette in canonical order with first class #009E73. Correct
+          backgrounds in both themes, and only chrome and fill blending flip.'
     design_excellence:
-      score: 13
+      score: 12
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
-        passed: false
-        comment: Bold rule over count/class lines, italic branch labels on halos,
-          outlined rounded boxes in class color, explanatory subtitle
+        passed: true
+        comment: A typographic hierarchy inside the boxes (bold rule line over count
+          and class), rounded boxes outlined in their class colour, and a titled legend.
       - id: DE-02
         name: Visual Refinement
         score: 4
         max: 6
-        passed: false
-        comment: Elbow connectors, equal box widths derived from the longest line,
-          luminance-switched text color, legend placed above the root
+        passed: true
+        comment: Orthogonal elbow connectors and branch labels knocked out of the
+          edges at a consistent mid-height; box widths derived from the text.
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
-        passed: false
-        comment: Purity scaled from the uniform-guess floor so mixed nodes read visibly
-          pale against confident leaves
+        passed: true
+        comment: The subtitle tells the reader how to read tone as confidence, and
+          the scenario contrasts a confident approve path with a mixed manual-review
+          branch.
     spec_compliance:
       score: 15
       max: 15
@@ -135,26 +148,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Top-down binary classification tree
+        comment: A top-down fitted classification tree with split rules.
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Rules on inner nodes; n, class, share on all; yes left with every
-          branch labeled; class color with purity tone; legend
+        comment: 'All Notes and ''A good version shows'' bullets are met: binary splits
+          with yes on the left, every branch labelled, rules/n/class/share in each
+          node, purity tone, legend, consistent counts, and spacing without overlap.'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Layout-positioned; every edge traceable to its parent
+        comment: Layout-positioned. Parents are centred over their children, and the
+          depth maps to rows.
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title; legend names all three classes
+        comment: The title format is exact, and the legend names each class.
     data_quality:
       score: 15
       max: 15
@@ -164,21 +179,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 11 nodes, 3 classes, leaves at different depths, pure and mixed nodes
+        comment: 3 classes, leaves at depths 2 and 3, and both pure and mixed nodes
+          show the full tone range.
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Invented credit scoring tree with plausible features and thresholds
+        comment: Invented credit-scoring tree with plausible features (debt_to_income,
+          credit_score, missed_payments_12m).
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: all child counts sum to parents; approve and manual-review
-          counts reconcile across levels. Iris check values do not apply (credit data
-          chosen)'
+        comment: Checked the child sums at all 5 splits and the share-implied class
+          counts (approve 1100 → 940+≤160, 940 = 790+150, 790 = 580+210; manual review
+          220 = 140+80). The Iris check values do not apply to this scenario.
     code_quality:
       score: 9
       max: 10
@@ -188,65 +205,69 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Constants, Data, Plot top to bottom; short layout/color helpers;
-          custom symbol is library extension
+        comment: Reads top to bottom. `place` is a layout helper; `nodeBox` and `pointFormatter`
+          are library hooks.
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Hard-coded data
+        comment: Hard-coded data.
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports; globals only
+        comment: No imports, only globals.
       - id: CQ-04
         name: Code Elegance
         score: 1
         max: 2
         passed: false
-        comment: hexRgb/mix (lines 90–92) re-implement Highcharts.color().tweenTo()
-          (defect line)
+        comment: Hand-written luminance helper where Highcharts' `contrast` label
+          colour exists (defect line).
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Highcharts.chart('container'), animation disabled, current API
+        comment: Mount-node contract, animation off, colorScheme pinned, Highcharts
+          13 API.
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: false
-        comment: Per-class scatter series feeding the native legend, one line series
-          with null breaks for all edges, per-point dataLabels format
+        passed: true
+        comment: Data held in scatter series per class, a null-separated line series
+          for edges, and per-point marker/dataLabel options.
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
-        passed: false
-        comment: Custom SVGRenderer marker symbol (nodeBox via roundedRect), legendSymbol
-          rectangle, tooltip pointFormatter
-  verdict: REJECTED
+        passed: true
+        comment: Registers a custom marker symbol on SVGRenderer.symbols and uses
+          Highcharts.color().tweenTo for the purity blend.
+  verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-f0395e86f6
-  rendered_at: '2026-12-22T17:43:44Z'
+  rendered_at: '2026-12-22T17:48:59Z'
 impl_tags:
   dependencies: []
   techniques:
+  - custom-markers
+  - annotations
+  - custom-legend
   - hover-tooltips
   - html-export
   patterns:
-  - data-generation
+  - explicit-figure
   - iteration-over-groups
   dataprep:
-  - normalization
+  - hierarchical-layout
   styling:
-  - minimal-chrome
-  - edge-highlighting
+  - publication-ready
+  - custom-colormap

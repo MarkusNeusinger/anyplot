@@ -1,7 +1,7 @@
 // anyplot.ai
 // tree-classification: Fitted Classification Tree Diagram with Split Rules
 // Library: highcharts 13.1.1 | JavaScript 22.24.0
-// Quality: 89/100 | Created: 2026-12-22
+// Quality: 87/100 | Created: 2026-12-22
 //# anyplot-orientation: landscape
 const t = window.ANYPLOT_TOKENS;
 const SIZE = window.ANYPLOT_SIZE;
