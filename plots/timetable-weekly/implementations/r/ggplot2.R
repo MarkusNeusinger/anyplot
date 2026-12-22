@@ -23,10 +23,9 @@ IMPRINT_PALETTE <- c("#009E73", "#C475FD", "#4467A3", "#BD8233",
 WEEKDAYS    <- c("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
 COL_GAP     <- 0.03   # share of a column left empty at each side
 LANE_GAP    <- 0.012  # gap between side-by-side blocks, in column units
-LINE_H_FRAC <- 0.032  # height of one text line as a share of the time span
-PANEL_CHARS <- 140    # bold block-title characters at TEXT_FULL that fit across the panel
-TEXT_FULL   <- 2.25   # block title size in a full-width block (mm)
-TEXT_SHARED <- 1.95   # block title size where blocks share a column side by side (mm)
+LINE_H_FRAC <- 0.031  # height of one text line as a share of the time span
+PANEL_CHARS <- 112    # bold block-title characters that fit across the panel, keeping ~1 mm clear of the outline
+TEXT_BLOCK  <- 2.5    # block title and time-range size (mm)
 
 # Time of day in hours from a date-time, an "HH:MM" text or a number of hours
 to_hours <- function(x) {
@@ -42,6 +41,17 @@ duration_hours <- function(start, end) {
 fmt_hm <- function(h) {
   m <- round(h * 60)
   sprintf("%02d:%02d", (m %/% 60) %% 24, m %% 60)
+}
+# Wrap a title to w characters per line, hyphenating words longer than a line
+wrap_label <- function(txt, w) {
+  words <- strsplit(txt, " ", fixed = TRUE)[[1]]
+  hyphenate <- \(wd) {
+    if (nchar(wd) <= w) return(wd)
+    k <- max(2, min(w - 1, nchar(wd) - 3))  # leave at least three letters after the break
+    c(paste0(substr(wd, 1, k), "-"), hyphenate(substring(wd, k + 1)))
+  }
+  words <- unlist(lapply(words, hyphenate))
+  paste(strwrap(paste(words, collapse = " "), width = w + 1), collapse = "\n")
 }
 cluster_id <- function(start, end) {
   o <- order(start, end)
@@ -136,7 +146,7 @@ y_lo   <- floor(min(blocks$s))
 y_hi   <- ceiling(max(blocks$e))
 span   <- y_hi - y_lo
 line_h <- LINE_H_FRAC * span
-pad    <- 0.25 * line_h
+pad    <- 0.15 * line_h
 n_days <- length(day_levels)
 inner  <- 1 - 2 * COL_GAP
 
@@ -146,9 +156,8 @@ blocks <- blocks |>
     width = inner / n_lanes,
     xmin  = x_col - 0.5 + COL_GAP + (lane - 1) * width + LANE_GAP / 2,
     xmax  = xmin + width - LANE_GAP,
-    text_size = ifelse(n_lanes > 1, TEXT_SHARED, TEXT_FULL),
-    chars = pmax(floor(PANEL_CHARS / n_days * width * TEXT_FULL / text_size), 4),
-    label = mapply(\(txt, w) paste(strwrap(txt, width = w + 1), collapse = "\n"), title_txt, chars, USE.NAMES = FALSE),
+    chars = pmax(floor(PANEL_CHARS / n_days * width), 4),
+    label = mapply(wrap_label, title_txt, chars, USE.NAMES = FALSE),
     n_lines   = nchar(gsub("[^\n]", "", label)) + 1,
     time_txt  = paste(fmt_hm(s), "–", fmt_hm(e)),
     show_time = (e - s) >= (n_lines + 1) * line_h + 2 * pad &
@@ -170,16 +179,15 @@ p <- ggplot(blocks) +
     alpha = 0.32, linewidth = 0.45
   ) +
   geom_text(
-    aes(x = text_x, y = title_y, label = label, size = text_size),
-    hjust = 0, vjust = 1, fontface = "bold", lineheight = 0.9, color = INK
+    aes(x = text_x, y = title_y, label = label),
+    hjust = 0, vjust = 1, size = TEXT_BLOCK, fontface = "bold", lineheight = 0.85, color = INK
   ) +
   geom_text(
     data = filter(blocks, show_time),
     aes(x = text_x, y = time_y, label = time_txt),
-    hjust = 0, vjust = 1, size = 1.95, color = INK_SOFT
+    hjust = 0, vjust = 1, size = TEXT_BLOCK, color = INK_SOFT
   ) +
   scale_fill_manual(values = IMPRINT_PALETTE, aesthetics = c("fill", "colour"), name = CATEGORY, drop = FALSE) +
-  scale_size_identity() +
   scale_x_continuous(
     breaks = seq_len(n_days), labels = day_levels, position = "top",
     limits = c(0.5, n_days + 0.5), expand = c(0, 0)
