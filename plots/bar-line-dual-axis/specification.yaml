@@ -1,0 +1,29 @@
+# Specification-level metadata for bar-line-dual-axis
+# Auto-synced to PostgreSQL on push to main
+
+spec_id: bar-line-dual-axis
+title: Combo Chart with Bars and a Line on Two Y Axes
+
+# Specification tracking
+created: "2026-12-22T13:08:14Z"
+updated: null
+issue: 22886
+suggested: MarkusNeusinger
+
+# Classification tags (applies to all library implementations)
+# See docs/reference/tagging-system.md for detailed guidelines
+tags:
+  plot_type:
+    - bar
+    - line
+  data_type:
+    - timeseries
+    - numeric
+  domain:
+    - business
+    - finance
+  features:
+    - combined
+    - dual-axis
+    - comparison
+    - temporal
