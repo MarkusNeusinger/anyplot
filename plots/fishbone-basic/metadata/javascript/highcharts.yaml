@@ -1,0 +1,260 @@
+library: highcharts
+language: javascript
+specification_id: fishbone-basic
+created: '2026-12-22T18:50:39Z'
+updated: '2026-12-22T18:58:32Z'
+generated_by: claude-opus
+workflow_run: 51140213862
+issue: 22869
+language_version: 22.24.0
+library_version: 13.1.1
+preview_url_light: https://storage.googleapis.com/anyplot-images/plots/fishbone-basic/javascript/highcharts/plot-light.png
+preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/fishbone-basic/javascript/highcharts/plot-dark.png
+preview_html_light: https://storage.googleapis.com/anyplot-images/plots/fishbone-basic/javascript/highcharts/plot-light.html
+preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/fishbone-basic/javascript/highcharts/plot-dark.html
+quality_score: 88
+review:
+  strengths:
+  - 'Every bone, rib and sub-cause stub is a Highcharts line series built from the
+    records, one null-separated series per category, so the library draws all of the
+    structure and the colors come straight from t.palette in Imprint order (Infrastructure
+    in #009E73)'
+  - 'Three-level text hierarchy decided beyond the style guide: category names bold
+    in boxes outlined in their bone''s color, causes in regular ink at 16 px, sub-causes
+    italic in inkSoft at 14 px, which makes the cause-to-sub-cause nesting readable
+    at a glance'
+  - Line-weight hierarchy (spine 6 px, bones 5 px, ribs 2.5 px, round caps) and elbow
+    stubs for sub-causes keep the diagram tidy; cause labels right-align at a constant
+    gap from their rib ends
+  - The problem statement sits at the head in a boxed elevatedBg label with a wrapped
+    width, and the spine ends exactly at its left edge
+  - Labels are scatter-point dataLabels carrying point.name, so the HTML version shows
+    every cause in a tooltip on hover (library-native interactivity)
+  - Six categories with 2 to 4 causes each and sub-causes on a few, in a realistic
+    IT incident scenario; positions derive from the records (pair spacing from the
+    category count, rib spacing from the cause count)
+  weaknesses:
+  - 'Suggestion: in the Application code bone the sub-cause ''ORM lazy loading'' sits
+    midway between ''Blocking payment call'' and ''N+1 query in cart''; a little more
+    rib spacing on bones with four causes would make clearer which rib it belongs
+    to.'
+  - 'Suggestion: keep the library prompt''s ''// License:'' header line for Highcharts
+    in the generated file.'
+  image_description: |-
+    Light render (plot-light.png):
+      Background: warm off-white #FAF8F1 across the whole 3200x1800 canvas; no axes, ticks or gridlines.
+      Chrome: title "fishbone-basic · javascript · highcharts · anyplot.ai" centered at the top in dark ink, about a third of the width; all labels are dark ink on the light surface and readable; sub-causes in italic inkSoft grey.
+      Data: a thick near-black horizontal spine runs from the left edge to a boxed problem statement on the right ("Checkout requests time out after release 4.2", wrapped on two lines). Six bones join the spine at three evenly spaced joints, in opposite pairs, three above and three below, each leaning left (away from the head). Category names sit in rounded boxes at the outer bone ends: Infrastructure (#009E73 green), Database (blue), People (red) above; Application code (purple), Process (ochre), Monitoring (cyan) below. Each cause is a short horizontal rib in the bone's color with a right-aligned label; sub-causes hang off elbow stubs toward the spine (Default config kept, Migration skipped, No ownership docs, No backoff jitter, ORM lazy loading, Staging data too small, Cost cap on tracing). No label touches another label or a bone.
+      Legibility verdict: PASS
+
+    Dark render (plot-dark.png):
+      Background: warm near-black #1A1A17.
+      Chrome: title, cause and category labels in light ink, sub-causes in a lighter grey italic; the spine flips to light ink; the problem box uses a dark elevated fill with a light border and light text. No dark-on-dark text anywhere.
+      Data: the six category colors are identical to the light render (green, blue, red, purple, ochre, cyan); layout identical.
+      Legibility verdict: PASS
+  criteria_checklist:
+    visual_quality:
+      score: 30
+      max: 30
+      items:
+      - id: VQ-01
+        name: Text Legibility
+        score: 8
+        max: 8
+        passed: true
+        comment: Fonts set explicitly (title 22 px, categories 18 px bold, causes
+          16 px, sub-causes 14 px italic, problem 19 px bold); all readable in both
+          themes
+      - id: VQ-02
+        name: No Overlap
+        score: 6
+        max: 6
+        passed: true
+        comment: No label touches another label or a bone; problem box clear of the
+          spine end
+      - id: VQ-03
+        name: Element Visibility
+        score: 6
+        max: 6
+        passed: true
+        comment: Spine, bones and ribs at 6/5/2.5 px are clearly visible on both backgrounds
+      - id: VQ-04
+        name: Color Accessibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Every category also carries its name; colors only repeat it, good
+          contrast in both themes
+      - id: VQ-05
+        name: Layout & Canvas
+        score: 4
+        max: 4
+        passed: true
+        comment: Diagram fills the landscape canvas with balanced margins; nothing
+          cut off
+      - id: VQ-06
+        name: Axis Labels & Title
+        score: 2
+        max: 2
+        passed: true
+        comment: N/A for axes (none by spec); category and cause texts are reader
+          text
+      - id: VQ-07
+        name: Palette Compliance
+        score: 2
+        max: 2
+        passed: true
+        comment: 'Categories in Imprint order from t.palette, first #009E73; theme-correct
+          backgrounds and chrome in both renders'
+    design_excellence:
+      score: 12
+      max: 20
+      items:
+      - id: DE-01
+        name: Aesthetic Sophistication
+        score: 6
+        max: 8
+        passed: true
+        comment: Three-level type hierarchy (boxed bold category names outlined in
+          their bone color, regular causes, italic inkSoft sub-causes) and a boxed
+          elevatedBg head, beyond the baseline
+      - id: DE-02
+        name: Visual Refinement
+        score: 4
+        max: 6
+        passed: true
+        comment: Line-weight hierarchy spine/bone/rib with round caps, elbow stubs
+          for sub-causes, labels right-aligned at a constant gap from the rib ends
+      - id: DE-03
+        name: Data Storytelling
+        score: 2
+        max: 6
+        passed: false
+        comment: Displays the structure the spec asks for; no hierarchy chosen beyond
+          it
+    spec_compliance:
+      score: 15
+      max: 15
+      items:
+      - id: SC-01
+        name: Plot Type
+        score: 5
+        max: 5
+        passed: true
+        comment: Correct fishbone; no unasked additions
+      - id: SC-02
+        name: Required Features
+        score: 4
+        max: 4
+        passed: true
+        comment: Spine to boxed head, bones in opposite pairs at even spacing leaning
+          away from the head, category names at outer ends, ribs and sub-causes attached,
+          horizontal text, no axes; all characteristic bullets met
+      - id: SC-03
+        name: Data Mapping
+        score: 3
+        max: 3
+        passed: true
+        comment: Every cause on its category's bone and every sub-cause on its cause;
+          layout-positioned type
+      - id: SC-04
+        name: Title & Legend
+        score: 3
+        max: 3
+        passed: true
+        comment: Mandated title; no legend needed since color repeats the category
+          name per spec
+    data_quality:
+      score: 15
+      max: 15
+      items:
+      - id: DQ-01
+        name: Feature Coverage
+        score: 6
+        max: 6
+        passed: true
+        comment: Six categories, 2-4 causes each, sub-causes on several causes, uneven
+          cause counts
+      - id: DQ-02
+        name: Realistic Context
+        score: 5
+        max: 5
+        passed: true
+        comment: Plausible, neutral IT incident root cause analysis
+      - id: DQ-03
+        name: Appropriate Scale
+        score: 4
+        max: 4
+        passed: true
+        comment: Within the spec's 4-8 categories and 2-4 causes; no Check values
+          in the Notes
+    code_quality:
+      score: 10
+      max: 10
+      items:
+      - id: CQ-01
+        name: KISS Structure
+        score: 3
+        max: 3
+        passed: true
+        comment: Constants, data block, plot code top to bottom; only a short boneX
+          helper and forEach lambdas
+      - id: CQ-02
+        name: Reproducibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Hard-coded deterministic data
+      - id: CQ-03
+        name: Clean Imports
+        score: 2
+        max: 2
+        passed: true
+        comment: No imports; uses the Highcharts global
+      - id: CQ-04
+        name: Code Elegance
+        score: 2
+        max: 2
+        passed: true
+        comment: Compact geometry, null-separated paths instead of one series per
+          rib
+      - id: CQ-05
+        name: Output & API
+        score: 1
+        max: 1
+        passed: true
+        comment: Highcharts.chart('container'), animations off, colorScheme pinned,
+          credits off
+    library_mastery:
+      score: 6
+      max: 10
+      items:
+      - id: LM-01
+        name: Idiomatic Usage
+        score: 4
+        max: 5
+        passed: true
+        comment: 'Null-separated line series per category with cropThreshold: Infinity,
+          hidden axes with fixed extents, scatter dataLabels as text marks'
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: dataLabels shape 'rect' with per-point borderColor/borderRadius for
+          the category and head boxes, point.name tooltips in the HTML
+  verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-f0395e86f6
+  rendered_at: '2026-12-22T18:55:47Z'
+impl_tags:
+  dependencies: []
+  techniques:
+  - annotations
+  - hover-tooltips
+  - html-export
+  patterns:
+  - iteration-over-groups
+  dataprep: []
+  styling:
+  - minimal-chrome
