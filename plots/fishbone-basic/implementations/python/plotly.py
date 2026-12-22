@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 fishbone-basic: Fishbone Diagram for Root Cause Analysis (Ishikawa)
-Library: plotly | Python 3.14
-Quality: pending | Created: 2026-12-22
+Library: plotly 7.1.0 | Python 3.14.11
+Quality: 89/100 | Created: 2026-12-22
 """
 
 import os
