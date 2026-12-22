@@ -1,0 +1,30 @@
+# Specification-level metadata for tree-classification
+# Auto-synced to PostgreSQL on push to main
+
+spec_id: tree-classification
+title: Fitted Classification Tree Diagram with Split Rules
+
+# Specification tracking
+created: "2026-12-22T12:55:53Z"
+updated: "2026-12-22T12:55:53Z"
+issue: 22871
+suggested: MarkusNeusinger
+
+# Classification tags (applies to all library implementations)
+# See docs/reference/tagging-system.md for detailed guidelines
+tags:
+  plot_type:
+    - dendrogram
+  data_type:
+    - hierarchical
+    - categorical
+    - numeric
+  domain:
+    - machine-learning
+    - statistics
+    - marketing
+    - healthcare
+  features:
+    - classification
+    - annotated
+    - color-mapped
