@@ -1,0 +1,253 @@
+library: bokeh
+language: python
+specification_id: tree-classification
+created: '2026-12-22T17:33:11Z'
+updated: '2026-12-22T17:37:22Z'
+generated_by: claude-opus
+workflow_run: 51122538875
+issue: 22871
+language_version: 3.14.11
+library_version: 3.10.2
+preview_url_light: https://storage.googleapis.com/anyplot-images/plots/tree-classification/python/bokeh/plot-light.png
+preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/tree-classification/python/bokeh/plot-dark.png
+preview_html_light: https://storage.googleapis.com/anyplot-images/plots/tree-classification/python/bokeh/plot-light.html
+preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/tree-classification/python/bokeh/plot-dark.html
+quality_score: 88
+review:
+  strengths:
+  - 'Iris tree fitted in code with DecisionTreeClassifier(criterion=''gini''); every
+    Check value reads off the render: 50 setosa isolated first at petal length ≤ 2.45
+    cm, then petal width ≤ 1.75 cm splits 100 into 54 versicolor (0.91) and 46 virginica
+    (0.98)'
+  - Node fill blends from a pale tint at chance level to the full Imprint hue for
+    a pure node, so purity is readable at a glance, and the legend title states the
+    rule ('stronger tone = purer node')
+  - Label ink picked per node by WCAG contrast against the fill, so rule and detail
+    text stays legible on pale and saturated boxes in both themes
+  - Elbow edges with yes/no labels knocked out on a page-colored background; yes child
+    always on the left, every edge traceable to its parent
+  - 'Idiomatic bokeh: rect glyphs driven by ColumnDataSource fill/line columns, LabelSet
+    for edge labels, LegendItem with index pointing at the purest node so the swatch
+    shows the full hue, HoverTool on the boxes for the HTML view'
+  weaknesses:
+  - 'Suggestion: the root''s ''setosa · 0.33'' comes from a three-way tie; a short
+    note or a ''tie'' marker on the root would spare a reader wondering why setosa
+    is predicted there.'
+  image_description: |-
+    Light render (plot-light.png):
+      Background: warm off-white #FAF8F1, no axes or grid (layout-positioned tree).
+      Chrome: centered bold title "tree-classification · python · bokeh · anyplot.ai"; legend top right on an elevated card titled "Predicted species (stronger tone = purer node)" with setosa/versicolor/virginica swatches; italic yes/no edge labels in dark ink. All text readable.
+      Data: 9 boxes over four levels, root at top; root pale green (setosa 0.33, n=150), setosa leaf full #009E73 (n=50), petal width ≤ 1.75 node pale purple (versicolor 0.50, n=100), its children versicolor 0.91 n=54 (purple #C475FD) and virginica 0.98 n=46 (blue #4467A3), four leaves 48/6/3/43. First class is #009E73. Bold split rules above detail lines inside each inner box; elbow edges in soft ink.
+      Legibility verdict: PASS
+
+    Dark render (plot-dark.png):
+      Background: warm near-black #1A1A17.
+      Chrome: title, legend title/labels and yes/no edge labels in light ink; legend card on #242420. No dark-on-dark text.
+      Data: same class hues and border colors as light; tints of low-purity nodes blend toward the dark page (dark green root, dark purple n=100 node, dark blue 0.67 leaves) with light label ink, saturated nodes keep dark ink. All text readable.
+      Legibility verdict: PASS
+  criteria_checklist:
+    visual_quality:
+      score: 30
+      max: 30
+      items:
+      - id: VQ-01
+        name: Text Legibility
+        score: 8
+        max: 8
+        passed: true
+        comment: Explicit sizes (title 50pt, rules 30pt bold, details 28pt, legend
+          34pt); contrast-picked label ink keeps every box readable in both themes
+      - id: VQ-02
+        name: No Overlap
+        score: 6
+        max: 6
+        passed: true
+        comment: No box, edge label or legend collisions; legend sits in empty space
+          top right
+      - id: VQ-03
+        name: Element Visibility
+        score: 6
+        max: 6
+        passed: true
+        comment: Boxes, 5px edges and legend swatches clearly visible in both themes
+      - id: VQ-04
+        name: Color Accessibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Green/purple/blue classes are CVD-distinct and every node is also
+          labeled with its class
+      - id: VQ-05
+        name: Layout & Canvas
+        score: 4
+        max: 4
+        passed: true
+        comment: Tree fills the landscape canvas; empty space below the setosa leaf
+          is permitted by the spec
+      - id: VQ-06
+        name: Axis Labels & Title
+        score: 2
+        max: 2
+        passed: true
+        comment: N/A for axes (spec requires none); rules carry units (cm)
+      - id: VQ-07
+        name: Palette Compliance
+        score: 2
+        max: 2
+        passed: true
+        comment: 'Imprint in canonical order starting #009E73; tints blend toward
+          the theme page; backgrounds correct in both themes'
+    design_excellence:
+      score: 11
+      max: 20
+      items:
+      - id: DE-01
+        name: Aesthetic Sophistication
+        score: 5
+        max: 8
+        passed: true
+        comment: Typographic hierarchy inside nodes (bold rule over regular details)
+          and per-node contrast-chosen ink
+      - id: DE-02
+        name: Visual Refinement
+        score: 4
+        max: 6
+        passed: true
+        comment: Elbow connectors with page-knocked-out branch labels offset toward
+          the child, colored box borders on tinted fills
+      - id: DE-03
+        name: Data Storytelling
+        score: 2
+        max: 6
+        passed: true
+        comment: Purity tone is spec-required; no further focal hierarchy chosen
+    spec_compliance:
+      score: 15
+      max: 15
+      items:
+      - id: SC-01
+        name: Plot Type
+        score: 5
+        max: 5
+        passed: true
+        comment: Top-down fitted classification tree
+      - id: SC-02
+        name: Required Features
+        score: 4
+        max: 4
+        passed: true
+        comment: Yes on the left, all branches labeled yes/no, rules on inner nodes,
+          count/prediction/share on every node, purity tone, class key
+      - id: SC-03
+        name: Data Mapping
+        score: 3
+        max: 3
+        passed: true
+        comment: Layout-positioned; child counts sum to parents (150=50+100, 100=54+46,
+          54=48+6, 46=3+43)
+      - id: SC-04
+        name: Title & Legend
+        score: 3
+        max: 3
+        passed: true
+        comment: Correct title format; legend names each class and explains the tone
+    data_quality:
+      score: 15
+      max: 15
+      items:
+      - id: DQ-01
+        name: Feature Coverage
+        score: 6
+        max: 6
+        passed: true
+        comment: Leaves at mixed purity (0.67 to 1.00), inner nodes, three classes,
+          depth 3
+      - id: DQ-02
+        name: Realistic Context
+        score: 5
+        max: 5
+        passed: true
+        comment: Iris fitted by the code itself
+      - id: DQ-03
+        name: Appropriate Scale
+        score: 4
+        max: 4
+        passed: true
+        comment: 'Checked: 50 setosa isolated first; petal width ≤ 1.75 cm splits
+          100 into 54 versicolor 0.91 and 46 virginica 0.98 — all computed by DecisionTreeClassifier,
+          not placed'
+    code_quality:
+      score: 10
+      max: 10
+      items:
+      - id: CQ-01
+        name: KISS Structure
+        score: 3
+        max: 3
+        passed: true
+        comment: Top to bottom; two short helpers (blend, luminance) above first use
+      - id: CQ-02
+        name: Reproducibility
+        score: 2
+        max: 2
+        passed: true
+        comment: random_state=42, deterministic data
+      - id: CQ-03
+        name: Clean Imports
+        score: 2
+        max: 2
+        passed: true
+        comment: All imports used
+      - id: CQ-04
+        name: Code Elegance
+        score: 2
+        max: 2
+        passed: true
+        comment: Tree layout has no bokeh call; compact layout pass
+      - id: CQ-05
+        name: Output & API
+        score: 1
+        max: 1
+        passed: true
+        comment: plot-{THEME}.html via save + Selenium PNG as the library prompt prescribes
+    library_mastery:
+      score: 7
+      max: 10
+      items:
+      - id: LM-01
+        name: Idiomatic Usage
+        score: 4
+        max: 5
+        passed: true
+        comment: ColumnDataSource-driven rect fill/line columns, multi_line edges,
+          p.text glyphs
+      - id: LM-02
+        name: Distinctive Features
+        score: 3
+        max: 5
+        passed: true
+        comment: LabelSet with background fill, LegendItem(index=purest) to pick the
+          swatch's glyph, HoverTool on boxes
+  verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-d1e55bc6e3
+  rendered_at: '2026-12-22T17:34:35Z'
+impl_tags:
+  dependencies:
+  - scikit-learn
+  - selenium
+  techniques:
+  - hover-tooltips
+  - custom-legend
+  - annotations
+  - html-export
+  patterns:
+  - data-generation
+  - iteration-over-groups
+  - columndatasource
+  dataprep:
+  - model-fitting
+  - hierarchical-layout
+  styling:
+  - publication-ready
+  - theme-adaptive
