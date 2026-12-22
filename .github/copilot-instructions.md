@@ -137,7 +137,7 @@ Examples: `scatter-basic`, `scatter-color-mapped`, `bar-grouped-horizontal`, `he
 - **`api/`**: FastAPI backend (routers, schemas, dependencies, cache, analytics, MCP server)
 - **`app/`**: React frontend (React 19 + TypeScript 6 + Vite 8 + MUI 9)
 - **`agentic/`**: AI workflow layer (composable phases, prompt templates, runtime state)
-- **`automation/`**: CI/CD helper scripts (workflow_cli, label_manager, sync_to_postgres)
+- **`automation/`**: Scripts that the workflows run (regen_gate, pr_guard, sync_to_postgres, and more)
 - **`tests/unit/`**: Unit tests with mocked dependencies
 - **`tests/integration/`**: Integration tests with SQLite in-memory database
 - **`tests/e2e/`**: End-to-end tests with full FastAPI stack

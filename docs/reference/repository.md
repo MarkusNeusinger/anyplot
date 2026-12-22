@@ -168,9 +168,8 @@ anyplot/
 │   ├── gcp/budget-guard/              # Cloud Run function: disables Vertex AI at its budget
 │   └── scripts/                       # Workflow-specific utilities
 │       ├── sync_to_postgres.py        # Sync plots/ to database
-│       ├── workflow_utils.py          # Utilities for GitHub Actions
-│       ├── label_manager.py           # Label operations
-│       └── workflow_cli.py            # CLI for workflows
+│       ├── regen_gate.py              # Keeps or replaces a regeneration
+│       └── ...
 │
 ├── tests/                             # Test suite
 │   ├── conftest.py                    # Shared fixtures
@@ -605,9 +604,6 @@ plt.savefig(f'plot-{THEME}.png', dpi=200)
 
 **Key Components**:
 - `scripts/sync_to_postgres.py` - Database sync (used by sync-postgres.yml)
-- `scripts/workflow_utils.py` - Parsing and utilities for workflows
-- `scripts/label_manager.py` - Label operations and transitions
-- `scripts/workflow_cli.py` - CLI interface for workflow steps
 - `scripts/regen_gate.py` - Regen gate: keeps or replaces a regeneration (used by impl-review.yml)
 - `scripts/adaptability_check.py` - The adaptability checker as one generated standard-library file for the workflow runner (impl-review.yml, "Adaptability check (record-only)")
 - `scripts/adapt_record.py` - Combines the checker mirror's record and the staged smoke run into one adapt record per source (used by impl-review.yml)
