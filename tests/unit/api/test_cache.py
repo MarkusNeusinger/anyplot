@@ -449,6 +449,41 @@ class TestGetOrSetCache:
         assert get_cache(key) is None
         assert await get_or_set_cache(key, load) == get_cache(key) == "after the sync"
 
+    async def test_a_refresh_from_before_a_clear_leaves_the_next_one_marked(self) -> None:
+        """Its cleanup must not free the slot of the refresh that runs now, or a third one would start beside it."""
+        from api.cache import _background_tasks
+
+        clear_cache()
+        key = "test_clear_during_refresh"
+        started: list[asyncio.Event] = []
+
+        async def load() -> str:
+            release = asyncio.Event()
+            started.append(release)
+            await release.wait()
+            return "loaded"
+
+        async def request_on_a_stale_entry() -> None:
+            await get_or_set_cache(key, load, refresh_after=-1)
+            await asyncio.sleep(0)
+
+        set_cache(key, "stale")
+        await request_on_a_stale_entry()
+        (before_the_clear,) = _background_tasks
+        clear_cache()
+        set_cache(key, "stale again")
+        await request_on_a_stale_entry()
+        assert len(started) == 2
+
+        started[0].set()
+        await before_the_clear
+        await request_on_a_stale_entry()
+        assert len(started) == 2
+
+        started[1].set()
+        await asyncio.gather(*_background_tasks)
+        assert get_cache(key) == "loaded"
+
     async def test_background_refresh_task_strongly_referenced(self) -> None:
         """The scheduled refresh task must be held in _background_tasks until done
         (asyncio only keeps weak refs — a GC'd task would jam refresh for the key)."""

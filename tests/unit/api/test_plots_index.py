@@ -10,6 +10,8 @@ import random
 from collections import Counter
 from types import SimpleNamespace
 
+import pytest
+
 from api.routers.plots import _CATEGORIES, _build_index, _filtered_view, _get_category_values
 
 
@@ -125,3 +127,21 @@ def test_filtered_view_equals_the_definition() -> None:
     assert 0 < empty < 200  # both kinds of answer were compared
     # Every request reads the same index, so a view that changed it would change the answers after it.
     assert vars(index) == vars(_build_index(specs, ids_with_code(specs)))
+
+
+@pytest.mark.parametrize("value", [1, True, "abc", {"a": 1}, None])
+def test_a_tag_category_that_is_no_list_has_no_values(value: object) -> None:
+    """The JSON column takes it, and the one row must not fail the index that every reader shares."""
+    specs = random_catalogue(random.Random(3))
+    with_preview = next(
+        spec for spec in specs if spec.tags and any(i.preview_url_light and i.impl_tags for i in spec.impls)
+    )
+    implementation = next(i for i in with_preview.impls if i.preview_url_light and i.impl_tags)
+    with_preview.tags["features"] = implementation.impl_tags["dependencies"] = []
+    expected = _build_index(specs, ids_with_code(specs))
+
+    with_preview.tags["features"] = implementation.impl_tags["dependencies"] = value
+    index = _build_index(specs, ids_with_code(specs))
+
+    assert (index.members, index.global_counts) == (expected.members, expected.global_counts)
+    assert next(spec for spec in index.specs if spec.id == with_preview.id).tags["features"] == value

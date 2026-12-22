@@ -196,9 +196,11 @@ def _build_index(all_specs: list[Spec], ids_with_code: set[str]) -> _PlotIndex:
                 values = _get_category_values(
                     category, spec_obj.id, impl.library_id, language, spec_tags, impl.impl_tags or {}
                 )
-                # A category can be stored as null. One such row must not fail the index for every reader.
-                for value in values or []:
-                    by_value[value] = by_value.get(value, 0) | bit
+                # The JSON column takes a category that is null or no list. It has no values then, as in the MCP
+                # tools: one such row must not fail the index for every reader.
+                if isinstance(values, list):
+                    for value in values:
+                        by_value[value] = by_value.get(value, 0) | bit
             images.append(
                 {
                     "spec_id": spec_obj.id,

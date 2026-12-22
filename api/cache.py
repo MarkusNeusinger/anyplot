@@ -358,7 +358,8 @@ async def _background_refresh(
     `_locks` growth and, because the entry marks a refresh as scheduled or
     running, to let the next one start. `clear_cache` drops the entry early: a
     second refresh can then overlap the first, which only costs duplicated
-    factory work, because a refresh from before the clear stores nothing.
+    factory work, because a refresh from before the clear stores nothing. The
+    entry then belongs to the second refresh, so the first one leaves it alone.
     """
     try:
         async with lock:
@@ -370,4 +371,5 @@ async def _background_refresh(
             except Exception:
                 logger.warning("Background cache refresh failed for key: %s", key, exc_info=True)
     finally:
-        _locks.pop(refresh_key, None)
+        if _locks.get(refresh_key) is lock:
+            del _locks[refresh_key]
