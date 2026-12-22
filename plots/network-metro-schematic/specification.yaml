@@ -1,0 +1,32 @@
+# Specification-level metadata for network-metro-schematic
+# Auto-synced to PostgreSQL on push to main
+
+spec_id: network-metro-schematic
+title: Schematic Metro Map with Lines and Interchanges
+
+# Specification tracking
+created: 2026-12-22T12:58:57Z
+updated: null
+issue: 22874
+suggested: MarkusNeusinger
+
+# Classification tags (applies to all library implementations)
+# See docs/reference/tagging-system.md for detailed guidelines
+tags:
+  plot_type:
+    - network
+    - line
+  data_type:
+    - network
+    - spatial
+    - categorical
+    - ordinal
+  domain:
+    - transportation
+    - infrastructure
+    - general
+  features:
+    - multi
+    - annotated
+    - color-mapped
+    - static
