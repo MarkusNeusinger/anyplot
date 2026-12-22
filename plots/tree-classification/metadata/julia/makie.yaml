@@ -1,0 +1,247 @@
+library: makie
+language: julia
+specification_id: tree-classification
+created: '2026-12-22T18:00:34Z'
+updated: '2026-12-22T18:04:31Z'
+generated_by: claude-opus
+workflow_run: 51127216146
+issue: 22871
+language_version: 1.13.5
+library_version: 0.24.16
+preview_url_light: https://storage.googleapis.com/anyplot-images/plots/tree-classification/julia/makie/plot-light.png
+preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/tree-classification/julia/makie/plot-dark.png
+preview_html_light: null
+preview_html_dark: null
+quality_score: 87
+review:
+  strengths:
+  - Child counts add up at every split (620+380=1000, 410+210=620, 150+230=380, 352+58=410,
+    124+86=210, 96+134=230), and the class shares are consistent across levels (e.g.
+    410×0.82 + 210×0.44 ≈ 620×0.69 online purchasers)
+  - Yes children are always on the left (the children are sorted by branch answer)
+    and every edge is labeled yes/no in bold beside its midpoint, so every root-to-leaf
+    rule reads in plain words
+  - Fill strength scales with chance-normalized purity, mixed into the page color,
+    so the tone logic holds in both themes; the outline keeps the full class hue,
+    so even the palest node names its class
+  - Label ink is picked from the fill's lightness (Lab L > 58), so the text stays
+    readable on every node in both themes
+  - 'Idiomatic Makie: one vectorized poly! over Rect2f boxes, linesegments! for edges,
+    text! with per-element align/offset/color, and a grouped Legend of PolyElements
+    with left-positioned group titles'
+  weaknesses:
+  - 'Suggestion: the class-share key uses neutral gray steps; three small steps in
+    one class hue would tie the tone scale more directly to the node fills.'
+  - 'Suggestion: in the dark render the 0.33 tone swatch sits close to the page color;
+    a thin outline matching the node strokes would make it easier to see.'
+  image_description: |-
+    Light render (plot-light.png):
+      Background: warm off-white #FAF8F1, no axes, spines or grid (layout-positioned tree).
+      Chrome: bold title "Customer Purchase Model · tree-classification · julia · makie · anyplot.ai" centered at the top at ~38% of width; bold dark yes/no edge labels; a bottom key with "Predicted outcome" (3 swatches) and "Class share (stronger tone = purer node)" (0.33/0.67/1.00 gray steps). All text is dark and readable.
+      Data: a 13-node tree on 4 levels. Root "days since last visit ≤ 45" (1000, online purchase 0.49) at the top; 6 inner nodes in wide boxes with a bold rule line and count/prediction/share lines; 7 leaves in narrower boxes at the bottom (one leaf at level 2). Online purchase = #009E73, no purchase = #C475FD, in-store purchase = #4467A3; pale tones for mixed nodes (root 0.49, n5 0.44), strong tones for pure ones (352 leaf at 0.91, 134 leaf at 0.84). No overlaps; every edge can be traced to its parent.
+      Legibility verdict: PASS
+
+    Dark render (plot-dark.png):
+      Background: warm near-black #1A1A17.
+      Chrome: title, edge labels and key text in light ink, all readable; no dark-on-dark text.
+      Data: same layout and the same class hues as outlines and swatches. The fills mix toward the dark page, so mixed nodes are deep and dim and pure nodes are bright. Node text switches to light ink on all fills and stays readable. The 0.33 gray key swatch is close to the background but still visible.
+      Legibility verdict: PASS
+  criteria_checklist:
+    visual_quality:
+      score: 30
+      max: 30
+      items:
+      - id: VQ-01
+        name: Text Legibility
+        score: 8
+        max: 8
+        passed: true
+        comment: Explicit sizes (title ~17, rules 17 bold, stats 15, edge labels 16,
+          key 14); all readable in both themes, ink chosen per fill
+      - id: VQ-02
+        name: No Overlap
+        score: 6
+        max: 6
+        passed: true
+        comment: No text or box collisions; edge labels sit beside the edges
+      - id: VQ-03
+        name: Element Visibility
+        score: 6
+        max: 6
+        passed: true
+        comment: Boxes, outlines and edges clearly visible; legend swatches match
+          the marks
+      - id: VQ-04
+        name: Color Accessibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Green/purple/blue are CVD-distinguishable and the classes are also
+          named in text
+      - id: VQ-05
+        name: Layout & Canvas
+        score: 4
+        max: 4
+        passed: true
+        comment: The tree fills the canvas, limits are fitted to the boxes, and nothing
+          is clipped
+      - id: VQ-06
+        name: Axis Labels & Title
+        score: 2
+        max: 2
+        passed: true
+        comment: No axes by design; the key titles are reader text
+      - id: VQ-07
+        name: Palette Compliance
+        score: 2
+        max: 2
+        passed: true
+        comment: 'First class #009E73, then Imprint positions 2 and 3; backgrounds
+          are correct in both themes'
+    design_excellence:
+      score: 11
+      max: 20
+      items:
+      - id: DE-01
+        name: Aesthetic Sophistication
+        score: 5
+        max: 8
+        passed: true
+        comment: 'Typographic hierarchy: bold rule header over regular stats; full-hue
+          outlines on toned fills; luminance-picked ink'
+      - id: DE-02
+        name: Visual Refinement
+        score: 3
+        max: 6
+        passed: true
+        comment: Leaf and inner boxes sized differently, edges anchored at box edges,
+          edge labels offset beside each edge, limits fitted tightly
+      - id: DE-03
+        name: Data Storytelling
+        score: 3
+        max: 6
+        passed: true
+        comment: Purity normalized against chance, so a mixed node looks mixed; the
+          key explains the tone scale
+    spec_compliance:
+      score: 15
+      max: 15
+      items:
+      - id: SC-01
+        name: Plot Type
+        score: 5
+        max: 5
+        passed: true
+        comment: Top-down classification tree with split rules
+      - id: SC-02
+        name: Required Features
+        score: 4
+        max: 4
+        passed: true
+        comment: Yes on the left, all branches labeled, every node with count/prediction/share,
+          inner nodes with rules, class-colored fill with purity tone, and a key
+      - id: SC-03
+        name: Data Mapping
+        score: 3
+        max: 3
+        passed: true
+        comment: Tree layout positions; counts add up
+      - id: SC-04
+        name: Title & Legend
+        score: 3
+        max: 3
+        passed: true
+        comment: Correct title format with a descriptive prefix; the key names each
+          class
+    data_quality:
+      score: 15
+      max: 15
+      items:
+      - id: DQ-01
+        name: Feature Coverage
+        score: 6
+        max: 6
+        passed: true
+        comment: 3 classes, 13 nodes, leaves at different depths, pure and mixed nodes
+      - id: DQ-02
+        name: Realistic Context
+        score: 5
+        max: 5
+        passed: true
+        comment: Plausible retail purchase model with concrete feature names
+      - id: DQ-03
+        name: Appropriate Scale
+        score: 4
+        max: 4
+        passed: true
+        comment: Checked that child counts sum to the parent at all 6 splits and that
+          the class shares are consistent across levels; the Iris check values do
+          not apply (customer data)
+    code_quality:
+      score: 10
+      max: 10
+      items:
+      - id: CQ-01
+        name: KISS Structure
+        score: 3
+        max: 3
+        passed: true
+        comment: Top to bottom, only small helpers (tone, label_ink)
+      - id: CQ-02
+        name: Reproducibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Deterministic data
+      - id: CQ-03
+        name: Clean Imports
+        score: 2
+        max: 2
+        passed: true
+        comment: CairoMakie, Colors, DataFrames, Printf all used
+      - id: CQ-04
+        name: Code Elegance
+        score: 2
+        max: 2
+        passed: true
+        comment: A compact tidy-tree layout; no layout package available in the runtime
+      - id: CQ-05
+        name: Output & API
+        score: 1
+        max: 1
+        passed: true
+        comment: Saves plot-$(THEME).png at the canonical size
+    library_mastery:
+      score: 6
+      max: 10
+      items:
+      - id: LM-01
+        name: Idiomatic Usage
+        score: 4
+        max: 5
+        passed: true
+        comment: Vectorized poly! of Rect2f, linesegments!, text! with per-element
+          attributes, hidedecorations!/hidespines!
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: A grouped Legend with PolyElement groups, titleposition=:left, groupgap
+  verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-088727901d
+  rendered_at: '2026-12-22T18:01:42Z'
+impl_tags:
+  dependencies: []
+  techniques:
+  - custom-legend
+  - manual-layout
+  patterns:
+  - data-generation
+  - columns-as-constants
+  dataprep:
+  - hierarchical-layout
+  styling:
+  - publication-ready
+  - minimal-chrome
