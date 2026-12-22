@@ -50,17 +50,17 @@ for (let i = 0; i < N; i++) {
 }
 
 // --- Imprint sequential colormap (elevation is single-polarity magnitude) ---
-function hexToRgb(hex) {
-  return [parseInt(hex.slice(1, 3), 16), parseInt(hex.slice(3, 5), 16), parseInt(hex.slice(5, 7), 16)];
-}
-function lerpColor(h1, h2, frac) {
-  const [r1, g1, b1] = hexToRgb(h1);
-  const [r2, g2, b2] = hexToRgb(h2);
-  return `rgb(${Math.round(r1 + (r2 - r1) * frac)},${Math.round(g1 + (g2 - g1) * frac)},${Math.round(b1 + (b2 - b1) * frac)})`;
+// Colored bands fill the plot, so the ramp is the theme's fields stops.
+function rampAt(stops, v) {
+  const x = Math.min(1, Math.max(0, v));
+  const i = Math.max(1, stops.findIndex(([p]) => p >= x));
+  const [[p0, c0], [p1, c1]] = [stops[i - 1], stops[i]];
+  const f = (x - p0) / (p1 - p0);
+  const ch = (c, k) => parseInt(c.slice(1 + 2 * k, 3 + 2 * k), 16);
+  return `rgb(${[0, 1, 2].map((k) => Math.round(ch(c0, k) + (ch(c1, k) - ch(c0, k)) * f)).join(',')})`;
 }
 function seqColor(z) {
-  const frac = Math.max(0, Math.min(1, (z - Z_MIN) / (Z_MAX - Z_MIN)));
-  return lerpColor(t.seq[0], t.seq[1], frac);
+  return rampAt(t.seqFields, (z - Z_MIN) / (Z_MAX - Z_MIN));
 }
 
 // --- Contour levels: 200 m spacing, index (bold+labeled) lines every 1000 m ---
@@ -255,8 +255,7 @@ const contourPlugin = {
     const barH = ca.bottom - ca.top;
 
     const grad = ctx.createLinearGradient(0, ca.bottom, 0, ca.top);
-    grad.addColorStop(0, t.seq[0]);
-    grad.addColorStop(1, t.seq[1]);
+    for (const [pos, hex] of t.seqFields) grad.addColorStop(pos, hex);
     ctx.fillStyle = grad;
     ctx.fillRect(barX, ca.top, barW, barH);
 
@@ -331,8 +330,15 @@ new Chart(canvas, {
           font: { size: 14 },
           usePointStyle: true,
           generateLabels: () => [
-            { text: 'Wilderness boundary', pointStyle: 'line', strokeStyle: t.ink, lineWidth: 2, lineDash: [8, 5] },
-            { text: 'Summit', pointStyle: 'triangle', fillStyle: t.ink, strokeStyle: t.pageBg, lineWidth: 2 },
+            {
+              text: 'Wilderness boundary',
+              pointStyle: 'line',
+              strokeStyle: t.ink,
+              fontColor: t.ink,
+              lineWidth: 2,
+              lineDash: [8, 5],
+            },
+            { text: 'Summit', pointStyle: 'triangle', fillStyle: t.ink, strokeStyle: t.pageBg, fontColor: t.ink, lineWidth: 2 },
           ],
         },
       },
