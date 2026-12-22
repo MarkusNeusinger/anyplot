@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 fishbone-basic: Fishbone Diagram for Root Cause Analysis (Ishikawa)
 Library: letsplot 4.11.0 | Python 3.14.11
 Quality: 89/100 | Created: 2026-12-22
@@ -43,10 +43,10 @@ INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
 # Constants: layout of the diagram in plot units, true for any table
-BONE_SPACING = 40.0  # horizontal distance between neighbouring bone pairs on the spine
+BONE_SPACING = 56.0  # horizontal distance between neighbouring bone pairs on the spine
 CAUSE_STEP = 3.2  # vertical distance between two ribs on one bone
 LEAN = 1.4  # horizontal run of a bone per unit of its height, away from the head
-CHAR_WIDTH = 0.95  # approximate width of one label character in x units
+CHAR_WIDTH = 1.5  # approximate width of one label character in x units
 
 # Columns: set these to your table's column names
 CATEGORY = "Category"  # role: category
