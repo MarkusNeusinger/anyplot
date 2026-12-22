@@ -14,7 +14,7 @@ from core.example_letter import LETTERS, example_letter
 
 
 ROOT = Path(__file__).resolve().parents[3]
-SPEC_IDS = sorted(path.parent.name for path in (ROOT / "plots").glob("*/specification.md"))
+SPEC_IDS = [f"spec-{number}" for number in range(300)]
 GENERATE_PROMPT = ROOT / "prompts" / "workflow-prompts" / "impl-generate-claude.md"
 PLOT_GENERATOR = ROOT / "prompts" / "plot-generator.md"
 
@@ -26,7 +26,6 @@ def generate_steps() -> list[dict]:
 
 class TestTheLetter:
     def test_every_library_of_a_spec_has_its_own(self) -> None:
-        assert SPEC_IDS
         for spec_id in SPEC_IDS:
             letters = {example_letter(spec_id, library) for library in SUPPORTED_LIBRARIES}
             assert len(letters) == len(SUPPORTED_LIBRARIES), spec_id
