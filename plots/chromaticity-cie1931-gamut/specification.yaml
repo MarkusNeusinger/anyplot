@@ -1,0 +1,44 @@
+# Specification-level metadata for chromaticity-cie1931-gamut
+# Auto-synced to PostgreSQL on push to main
+
+spec_id: chromaticity-cie1931-gamut
+title: CIE 1931 Chromaticity Diagram with Color Gamuts
+
+# Specification tracking
+created: "2026-12-22T13:28:09Z"
+updated: "2026-12-22T13:28:09Z"
+issue: 22912
+suggested: MarkusNeusinger
+
+# Where the idea came from, and the literature the values follow
+sources:
+  data: computed
+  references:
+    - title: "CIE 1931 colour-matching functions, 2 degree observer (CIE dataset, CC BY-SA 4.0)"
+      url: "https://doi.org/10.25039/CIE.DS.xvudnb9b"
+      doi: "10.25039/CIE.DS.xvudnb9b"
+    - title: "CIE 1931 color space"
+      url: "https://en.wikipedia.org/wiki/CIE_1931_color_space"
+    - title: "Rec. 2020"
+      url: "https://en.wikipedia.org/wiki/Rec._2020"
+
+# Classification tags (applies to all library implementations)
+# See docs/reference/tagging-system.md for detailed guidelines
+tags:
+  plot_type:
+    - line
+    - scatter
+  data_type:
+    - numeric
+    - continuous
+    - categorical
+  domain:
+    - physics
+    - engineering
+    - technology
+    - education
+  features:
+    - annotated
+    - color-mapped
+    - comparison
+    - overlay
