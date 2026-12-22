@@ -2,7 +2,7 @@ library: matplotlib
 language: python
 specification_id: timetable-weekly
 created: '2026-12-22T19:45:38Z'
-updated: '2026-12-22T19:48:58Z'
+updated: '2026-12-22T19:55:17Z'
 generated_by: claude-opus
 workflow_run: 51151584268
 issue: 22876
@@ -15,46 +15,46 @@ preview_html_dark: null
 quality_score: 87
 review:
   strengths:
-  - Events are ax.bar blocks with bottom= start and height = duration on an inverted
-    hour axis, so every block's top and bottom sit exactly on its start and end time
-    against the light hour lines
-  - 'Overlap handling is correct: overlapping events split the column into lanes (Monday
-    hike and Kids club, Thursday Summit hike beside Pony rides then Aqua fitness),
-    while touching events such as Tuesday''s Sunrise walk and Pilates keep the full
-    column width'
-  - Label ink is chosen per block fill by luminance (dark on green, purple and ochre,
-    light on blue), so every title reads on its fill in both themes
-  - Block labels are fitted by measuring them with the renderer (get_window_extent)
-    and fall back from title plus time range to the title alone, clipped to their
-    bar with set_clip_path
-  - Day headers along the top via xaxis.tick_top, HH:MM hour labels down the left
-    and faint day separators reproduce the printed timetable layout of the spec's
-    reference
-  - 'Theme tokens carry all chrome: day names, hour labels, axis title, legend frame
-    and text read cleanly on #FAF8F1 and #1A1A17, with identical Imprint category
-    colors in both renders'
+  - Overlap lanes are computed per day cluster, so overlapping events stand side by
+    side (Monday Guided hike / Kids club, Thursday Summit hike / Pony rides / Aqua
+    fitness) while touching events keep the full column width (Tuesday Sunrise walk
+    → Pilates)
+  - Blocks are drawn as one ax.bar call with bottom= on an inverted hour axis, so
+    every block's top and bottom sit exactly at its start and end against the light
+    hour lines
+  - Label ink is chosen per block fill by WCAG luminance (dark ink on green, purple
+    and amber, light ink on blue), so every title reads on its fill in both themes
+  - Block labels are measured against each bar with the renderer's get_window_extent
+    and clipped to the bar with set_clip_path, so title and time range always fit
+    inside the block
+  - Day headers along the top with tick_top(), hour labels down the left and faint
+    column separators follow the LaTeX schedule reference layout
+  - Page-colored 1.2 pt block edges keep adjacent blocks (Thursday Pony rides / Aqua
+    fitness) visibly separate
+  - 'Theme tokens thread through all chrome: title, day headers, hour ticks, axis
+    label and the elevated legend frame are readable on both #FAF8F1 and #1A1A17'
   weaknesses:
-  - 'VQ-01 (both): block titles and time ranges, the plot''s main content, are set
-    at 6.5 pt and drop to 5.5 pt in narrow lanes (Craft workshop on Wednesday, Pony
-    rides on Thursday), below the 8 pt tick-label reference, and read small beside
-    the 9 pt day headers → about 7.5 pt for the regular blocks (+1 pt), with narrow
-    lanes not below 6.5 pt (+1 pt). Likely cause: the candidate sizes (6.5, 6.0, 5.5)
-    in the label-fitting loop.'
-  - 'Suggestion: drop the legend''s box frame and set it frameless, as the style guide''s
-    decoration checklist proposes, so the legend sits as lightly as the day headers.'
-  - 'Suggestion: a small gap between a block''s top edge and its title (Sunrise walk,
-    Lake paddling) would give the labels a little more breathing room.'
+  - 'VQ-01 (both): the block-label fitter falls back to 6.5 pt, and for Wednesday''s
+    narrow ''Craft workshop'' block to 6.5 pt normal weight, which reads visibly thin
+    and small beside the 7.5 pt bold labels and below the style guide''s 8 pt text
+    reference → keep narrow-block titles at 7 pt or more in bold (+0.5 pt or more),
+    wrapping the title onto more lines instead. Likely cause: the (6.5, ''normal'',
+    False) last-resort candidate and the 6.5 pt sizes in the candidates list.'
+  - 'Suggestion: a slightly larger inner padding (2–3 pt instead of 1.2 pt) would
+    give the block labels more breathing room from the block edges.'
+  - 'Suggestion: the legend frame could be dropped, matching the frameless day headers
+    and hour axis.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 across the canvas; the legend box uses the elevated #FFFDF6 fill with a thin INK_SOFT frame.
-      Chrome: title "Mountain Hotel Week Program · timetable-weekly · python · matplotlib · anyplot.ai" in dark ink, about 72 % of the width; day headers Monday–Sunday along the top in calendar order; hour labels 07:00–22:00 down the left in soft dark grey, earliest at the top; y title "Time of day"; faint hour lines and day separators. All text readable.
-      Data: 32 event blocks in four categories: Outdoor #009E73 (first category, brand green), Wellness #C475FD, Kids #4467A3, Evening #BD8233. Overlapping events stand side by side in narrower lanes (Monday, Wednesday, Thursday, Friday, Saturday); touching events keep full width. Each block carries its bold title and time range, or the title alone where short (Saturday Pilates, Wednesday Craft workshop, Friday Stretch & breathe); dark ink on green/purple/ochre, light ink on blue. Legend "Category" at the bottom center.
-      Legibility verdict: PASS (block labels at 5.5–6.5 pt read somewhat small, VQ-01 deduction)
+      Background: warm off-white #FAF8F1 across the canvas, no pure white.
+      Chrome: title "Mountain Hotel Week Program · timetable-weekly · python · matplotlib · anyplot.ai" in dark ink at the top; day names Monday–Sunday as column headers along the top; hour labels 07:00–22:00 down the left in soft ink; "Time of day" axis title; faint horizontal hour lines and faint vertical column separators; framed "Category" legend centered at the bottom. All readable.
+      Data: 32 event blocks in four Imprint colors — Outdoor #009E73 (first series), Wellness #C475FD, Kids #4467A3, Evening #BD8233. Overlapping events stand side by side at half width (Monday Guided hike/Kids club, Wednesday E-bike tour/Craft workshop, Thursday Summit hike with Pony rides and Aqua fitness, Friday Glacier trek/Kids club, Saturday Treasure hunt/Pilates); touching events (Tuesday Sunrise walk → Pilates) keep full width. Labels in bold title + time range, dark ink on green/purple/amber, light ink on blue; a few short or narrow blocks carry the title alone (Saturday Pilates, Friday Stretch & breathe, Thursday Pony rides).
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17; legend box in #242420 with a light grey frame.
-      Chrome: title, day headers and y title in light ink, hour labels in light grey; hour lines and separators subtle but visible. No dark-on-dark text anywhere.
-      Data: the four category colors are identical to the light render; block label inks are the same per fill and read on each fill. Layout identical to the light render.
+      Background: warm near-black #1A1A17, no pure black.
+      Chrome: title, day headers and axis title in light ink, hour ticks in soft light grey, subtle grid and column separators, legend on an elevated dark frame with light text. No dark-on-dark text anywhere.
+      Data: block colors identical to the light render (same four Imprint hexes); block label inks are the same as in light since they are chosen per fill, and readable on each fill.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -66,48 +66,50 @@ review:
         score: 7
         max: 8
         passed: true
-        comment: All sizes set and all text readable in both themes; block labels
-          at 6.5/5.5 pt sit below the 8 pt reference and read small (defect line)
+        comment: Chrome text at style-guide sizes in both themes; block labels mostly
+          7.5 pt bold, but the fitter's 6.5 pt fallback (normal weight on Wednesday
+          'Craft workshop') reads thin and small (defect line)
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collides; labels are fitted and clipped to their blocks,
-          overlapping events stand side by side
+        comment: Labels clipped to their blocks; no text collisions; overlapping events
+          are laned, never covered
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Filled blocks with page-colored edges separate cleanly, legend swatches
-          match the blocks in both themes
+        comment: All blocks clearly visible, page-colored edges separate neighbours;
+          legend swatches match fills in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Four distinct Imprint hues, per-fill label ink keeps contrast
+        comment: Four distinct Imprint hue families, CVD-safe; label ink chosen per
+          fill for contrast
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Grid fills the 3200x1800 canvas, title and legend balanced, nothing
-          cut off
+        comment: Grid of days fills the canvas; title, headers and legend fit with
+          balanced margins
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Time of day'' with HH:MM ticks, day names as column headers'
+        comment: '''Time of day'' axis title, HH:00 hour ticks, day-name headers'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Imprint positions 1-4 in order, Outdoor #009E73 first, correct backgrounds
-          in both themes'
+        comment: 'Imprint positions 1–4 in order, first #009E73; correct backgrounds
+          and theme chrome'
     design_excellence:
       score: 11
       max: 20
@@ -117,22 +119,21 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Calendar-style day headers on top, bold in-block labels with ink
-          chosen per fill luminance, a hierarchy from title to headers to blocks
+        comment: Per-fill label ink chosen by luminance and a bold title/time hierarchy
+          inside blocks go beyond the baseline
       - id: DE-02
         name: Visual Refinement
         score: 4
         max: 6
         passed: true
-        comment: Page-colored gaps between blocks and lanes, tick marks removed, faint
-          day separators and hour lines chosen for this grid, labels sized to fit
-          each block
+        comment: Page-colored block edges, faint column separators, zero-length ticks
+          and top day headers chosen for this timetable
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
-        passed: false
-        comment: Data displayed clearly, no focal point chosen beyond the spec
+        passed: true
+        comment: Data displayed faithfully; no focal point chosen beyond the spec
     spec_compliance:
       score: 15
       max: 15
@@ -142,29 +143,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Weekly timetable with event blocks
+        comment: Weekly timetable with day columns and a shared time axis; no unasked
+          layers
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'Calendar-ordered day columns, shared hour axis earliest at top with
-          light hour lines, side-by-side overlaps, full width for touching events,
-          title and time in block, category legend: all present'
+        comment: Earliest hour at top, heights proportional, light hour lines, calendar
+          order, overlap lanes with touching events full width, title + time inside
+          blocks, category legend — all present
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Block tops and bottoms at start and end times, 07:00-22:00 covers
-          all events
+        comment: Block tops/bottoms at exact start/end; axis 07:00–22:00 covers all
+          events
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Descriptive prefix plus mandated title; legend 'Category' names all
-          four categories
+        comment: Descriptive prefix + mandated title; 'Category' legend with readable
+          entries
     data_quality:
       score: 15
       max: 15
@@ -175,20 +177,20 @@ review:
         max: 6
         passed: true
         comment: 7 days, 32 events, 4 categories, several overlaps, touching events,
-          short title-only blocks
+          short and long blocks
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Mountain hotel activity program, neutral and plausible
+        comment: Mountain hotel activity program with plausible events, neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Plausible event durations and times between 07:00 and 22:00; no Check
-          values in the spec
+        comment: Plausible times and durations (yoga 1 h, glacier trek 7.5 h); every
+          end later than start checked in the data block
     code_quality:
       score: 10
       max: 10
@@ -198,7 +200,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top to bottom; one short luminance helper above its use
+        comment: Top-to-bottom; only a short luminance() helper
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -216,13 +218,14 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Lane assignment and label fitting are purposeful, no fake UI
+        comment: Lane assignment and label fitting have no library equivalent; complexity
+          matches the task
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png at dpi=400 without bbox_inches
+        comment: Saves plot-{THEME}.png without bbox_inches='tight'
     library_mastery:
       score: 7
       max: 10
@@ -232,33 +235,30 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: ax.bar with bottom= and per-bar widths for blocks, fig.legend with
-          Patch handles, xaxis.tick_top for day headers
+        comment: Single ax.bar with bottom= on an inverted y range, tick_top() headers,
+          fig.legend with Patch handles
       - id: LM-02
         name: Distinctive Features
         score: 3
         max: 5
         passed: true
-        comment: Renderer-based text measurement (get_window_extent) to fit labels
-          and set_clip_path to clip each label to its bar artist
-  verdict: REJECTED
+        comment: Renderer-based get_window_extent text fitting and set_clip_path(bar)
+          per label
+  verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-9e27273498
-  rendered_at: '2026-12-22T19:46:13Z'
+  rendered_at: '2026-12-22T19:52:25Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
   - custom-legend
   - manual-ticks
-  - patches
   patterns:
   - data-generation
   - iteration-over-groups
-  - explicit-figure
   dataprep:
   - time-series
   styling:
-  - publication-ready
   - minimal-chrome
-  - grid-styling
+  - publication-ready
