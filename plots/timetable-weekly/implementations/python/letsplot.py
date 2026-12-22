@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 timetable-weekly: Weekly Timetable with Event Blocks
-Library: letsplot | Python 3.14
-Quality: pending | Created: 2026-12-22
+Library: letsplot 4.11.0 | Python 3.14.11
+Quality: 85/100 | Created: 2026-12-22
 """
 
 import os
