@@ -68,8 +68,8 @@ export const colors = {
   primaryDark: '#007A59', // Darker green — hover accents
   accentBg: '#FAF8F1', // Surface background
 
-  // A selected chip or filter. The tint is as strong as the ink allows: on 12% it reads 4.2:1 in
-  // light. It is mixed into the surface, so the page behind it does not change the contrast.
+  // A selected chip or filter. The tint is about as strong as the ink allows: at 10% it misses 4.5:1
+  // in light. It is mixed into the surface, so the page behind it does not change the contrast.
   highlight: {
     bg: 'color-mix(in srgb, #009E73 8%, var(--bg-surface))',
     text: 'var(--ink-success)',
