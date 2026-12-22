@@ -1,0 +1,258 @@
+library: matplotlib
+language: python
+specification_id: fishbone-basic
+created: '2026-12-22T18:29:27Z'
+updated: '2026-12-22T18:32:36Z'
+generated_by: claude-opus
+workflow_run: 51135622377
+issue: 22869
+language_version: 3.14.11
+library_version: 3.11.2
+preview_url_light: https://storage.googleapis.com/anyplot-images/plots/fishbone-basic/python/matplotlib/plot-light.png
+preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/fishbone-basic/python/matplotlib/plot-dark.png
+preview_html_light: null
+preview_html_dark: null
+quality_score: 88
+review:
+  strengths:
+  - 'Faithful Ishikawa layout: one horizontal spine ending in an arrowhead into the
+    boxed problem statement, six category bones in opposite pairs at even spacing,
+    every bone leaning away from the head, and no axes, ticks or gridlines (ax.axis(''off''))'
+  - 'Rib lengths are measured, not guessed: fig.draw_without_rendering() plus get_window_extent()
+    size each rib to its label and place the spine end at the head box''s real left
+    edge, so every label sits on its rib with no collision in either render'
+  - 'Clear typographic hierarchy: bold boxed head, bold category names in boxes outlined
+    in the bone''s Imprint color, regular cause labels, italic INK_SOFT sub-causes
+    on short hanging ticks'
+  - Bone height follows the number of causes (Software with four causes is longer,
+    Vendors with two is shorter), matching the spec's property for crowded bones
+  - Theme tokens threaded through every text, box fill and the spine; the eight Imprint
+    colors in canonical order, identical in both renders
+  - Realistic, neutral incident scenario (checkout API outage) with 2-4 causes per
+    category and sub-causes on several causes; the column roles are named constants
+    so the code adapts to another table
+  weaknesses:
+  - 'Suggestion: the italic sub-cause labels sit only a few pixels above the next
+    cause label on the upper bones (for example ''sampling too coarse'' above ''Dashboards
+    lag 5 min''); a little more rib_step would give them more air.'
+  - 'Suggestion: the band between the title and the upper category boxes is empty;
+    a slightly larger BONE_ROOM would let the diagram fill more of the canvas height.'
+  image_description: |-
+    Light render (plot-light.png):
+      Background: warm off-white #FAF8F1, no axes, no frame, no grid.
+      Chrome: title "fishbone-basic · python · matplotlib · anyplot.ai" centred at the top in dark ink at about 50 % of the width; the problem "Checkout API outage during peak sale" in bold dark ink in a rounded box with a thick dark outline at the right end of the spine; all cause labels dark ink, sub-cause labels italic dark grey; all readable.
+      Data: a thick dark horizontal spine with an arrowhead into the head box; six bones in opposite pairs leaning left away from the head: Infrastructure (#009E73, up), Software (#C475FD, down), Process (#4467A3, up), People (#BD8233, down), Monitoring (#AE3030, up), Vendors (#2ABCCD, down). Each bone ends in its bold category name in a box outlined in the bone's color. Causes are horizontal colored ribs with their labels on top; sub-causes hang from their rib on a short slanted tick with an italic label. Software (4 causes) is the longest bone, Vendors (2) the shortest. No overlaps.
+      Legibility verdict: PASS
+
+    Dark render (plot-dark.png):
+      Background: warm near-black #1A1A17.
+      Chrome: title, cause labels and category names in light ink; sub-causes in light grey italic; the head box filled #242420 with a light outline and light bold text; the spine is light. No dark-on-dark text anywhere.
+      Data: bone and rib colors identical to the light render (Imprint positions 1-6); category boxes filled with the elevated dark surface; layout identical.
+      Legibility verdict: PASS
+  criteria_checklist:
+    visual_quality:
+      score: 30
+      max: 30
+      items:
+      - id: VQ-01
+        name: Text Legibility
+        score: 8
+        max: 8
+        passed: true
+        comment: All sizes explicit (title 12, head 11, categories 10, causes 8, sub-causes
+          7 italic); every label reads clearly at full size in both themes
+      - id: VQ-02
+        name: No Overlap
+        score: 6
+        max: 6
+        passed: true
+        comment: No text touches another text, a rib or a bone; rib ends are measured
+          from the label extents
+      - id: VQ-03
+        name: Element Visibility
+        score: 6
+        max: 6
+        passed: true
+        comment: Bones at 3 pt, ribs 1.6 pt, sub-cause ticks 1.2 pt; all visible on
+          both backgrounds
+      - id: VQ-04
+        name: Color Accessibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Color only repeats the category name, which is printed on every bone;
+          no color-only signal
+      - id: VQ-05
+        name: Layout & Canvas
+        score: 4
+        max: 4
+        passed: true
+        comment: Diagram spans the full width and most of the height; nothing cut
+          off; canvas 3200x1800
+      - id: VQ-06
+        name: Axis Labels & Title
+        score: 2
+        max: 2
+        passed: true
+        comment: N/A for axes (none by spec); category names and the problem statement
+          are readable text
+      - id: VQ-07
+        name: Palette Compliance
+        score: 2
+        max: 2
+        passed: true
+        comment: 'Imprint positions 1-6 in canonical order, first bone #009E73; backgrounds
+          #FAF8F1 / #1A1A17; chrome theme-correct'
+    design_excellence:
+      score: 11
+      max: 20
+      items:
+      - id: DE-01
+        name: Aesthetic Sophistication
+        score: 5
+        max: 8
+        passed: true
+        comment: 'A deliberate type hierarchy beyond the baseline: bold boxed head,
+          bold category boxes outlined in the bone color on the elevated surface,
+          italic INK_SOFT sub-causes'
+      - id: DE-02
+        name: Visual Refinement
+        score: 4
+        max: 6
+        passed: true
+        comment: Rib lengths fitted to the measured label extents, labels sitting
+          exactly on their ribs, spine end placed at the measured head-box edge, bone
+          height scaled to the cause count
+      - id: DE-03
+        name: Data Storytelling
+        score: 2
+        max: 6
+        passed: false
+        comment: Shows the causes as the spec asks; no hierarchy chosen beyond the
+          Notes
+    spec_compliance:
+      score: 15
+      max: 15
+      items:
+      - id: SC-01
+        name: Plot Type
+        score: 5
+        max: 5
+        passed: true
+        comment: Fishbone with spine, head box, category bones, cause ribs and sub-causes
+          only; no extra layers
+      - id: SC-02
+        name: Required Features
+        score: 4
+        max: 4
+        passed: true
+        comment: 'All Notes and ''A good version shows'' bullets met: alternating
+          opposite pairs at even spacing, leaning away from the head, category names
+          at outer ends, horizontal text, boxed head, no axes'
+      - id: SC-03
+        name: Data Mapping
+        score: 3
+        max: 3
+        passed: true
+        comment: Every cause on its own category's bone, every sub-cause on its cause;
+          positions carry no scale
+      - id: SC-04
+        name: Title & Legend
+        score: 3
+        max: 3
+        passed: true
+        comment: Title in the mandated format; no legend needed, the color only repeats
+          the printed category names
+    data_quality:
+      score: 15
+      max: 15
+      items:
+      - id: DQ-01
+        name: Feature Coverage
+        score: 6
+        max: 6
+        passed: true
+        comment: Six categories with 2-4 causes, sub-causes on several causes and
+          none on others, unequal bone lengths
+      - id: DQ-02
+        name: Realistic Context
+        score: 5
+        max: 5
+        passed: true
+        comment: Plausible, neutral IT incident review (checkout outage), an application
+          the spec names
+      - id: DQ-03
+        name: Appropriate Scale
+        score: 4
+        max: 4
+        passed: true
+        comment: 'Checked: 6 categories (range 4-8), 2-4 causes each (range 2-4);
+          no Check values in the Notes'
+    code_quality:
+      score: 10
+      max: 10
+      items:
+      - id: CQ-01
+        name: KISS Structure
+        score: 3
+        max: 3
+        passed: true
+        comment: Imports, tokens, data, plot, save top to bottom; no functions
+      - id: CQ-02
+        name: Reproducibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Fully deterministic, no randomness
+      - id: CQ-03
+        name: Clean Imports
+        score: 2
+        max: 2
+        passed: true
+        comment: os, textwrap, matplotlib, numpy, pandas all used
+      - id: CQ-04
+        name: Code Elegance
+        score: 2
+        max: 2
+        passed: true
+        comment: No fishbone call exists in matplotlib; the geometry is short and
+          computed from the data
+      - id: CQ-05
+        name: Output & API
+        score: 1
+        max: 1
+        passed: true
+        comment: Saves plot-{THEME}.png at dpi 400; current API
+    library_mastery:
+      score: 7
+      max: 10
+      items:
+      - id: LM-01
+        name: Idiomatic Usage
+        score: 4
+        max: 5
+        passed: true
+        comment: Object-oriented Axes API, ax.annotate with an arrowstyle for the
+          spine, text bbox styles for the head and category boxes
+      - id: LM-02
+        name: Distinctive Features
+        score: 3
+        max: 5
+        passed: true
+        comment: 'Uses matplotlib''s renderer: fig.draw_without_rendering() and get_window_extent().transformed(transData.inverted())
+          to lay out ribs from measured text extents'
+  verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-9e27273498
+  rendered_at: '2026-12-22T18:29:51Z'
+impl_tags:
+  dependencies: []
+  techniques:
+  - annotations
+  patterns:
+  - iteration-over-groups
+  - groupby-aggregation
+  - explicit-figure
+  dataprep: []
+  styling:
+  - minimal-chrome

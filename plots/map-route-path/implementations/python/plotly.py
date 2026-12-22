@@ -1,7 +1,7 @@
 """ anyplot.ai
 map-route-path: Route Path Map
 Library: plotly 7.1.0 | Python 3.14.11
-Quality: 86/100 | Updated: 2026-12-22
+Quality: 89/100 | Updated: 2026-12-22
 """
 
 import os
@@ -53,13 +53,14 @@ n_points = 301
 t = np.linspace(0, 1, n_points)
 
 # The track winds northeast with undulations typical of ridge trails
-lat_drift = 0.15 * t + 0.018 * np.sin(12 * np.pi * t) + 0.009 * np.sin(5 * np.pi * t)
-lon_drift = 0.20 * t + 0.022 * np.sin(8 * np.pi * t) + 0.012 * np.cos(4 * np.pi * t)
+# (about 23 km in 6 h, a hiking pace of roughly 3.8 km/h)
+lat_drift = 0.07 * t + 0.012 * np.sin(6 * np.pi * t) + 0.006 * np.sin(3 * np.pi * t)
+lon_drift = 0.09 * t + 0.014 * np.sin(4 * np.pi * t) + 0.007 * np.cos(2 * np.pi * t)
 
 df = pd.DataFrame(
     {
-        LAT: 35.6127 + lat_drift + np.cumsum(np.random.randn(n_points) * 0.0002),
-        LON: -83.4254 + lon_drift + np.cumsum(np.random.randn(n_points) * 0.0002),
+        LAT: 35.6127 + lat_drift + np.cumsum(np.random.randn(n_points) * 0.0001),
+        LON: -83.4254 + lon_drift + np.cumsum(np.random.randn(n_points) * 0.0001),
         SEQUENCE: np.arange(n_points),
         TIMESTAMP: pd.date_range("2024-09-14 07:30", periods=n_points, freq="72s"),
     }
@@ -156,13 +157,25 @@ fig.add_trace(
     )
 )
 
+# Page-colored halo under the checkpoints separates them from the navy middle of the ramp
+fig.add_trace(
+    go.Scattermap(
+        lat=checkpoints[LAT],
+        lon=checkpoints[LON],
+        mode="markers",
+        marker={"size": 20, "color": PAGE_BG},
+        hoverinfo="skip",
+        showlegend=False,
+    )
+)
+
 # Checkpoints (Imprint 3)
 fig.add_trace(
     go.Scattermap(
         lat=checkpoints[LAT],
         lon=checkpoints[LON],
         mode="markers",
-        marker={"size": 10, "color": IMPRINT_PALETTE[2], "opacity": 0.9},
+        marker={"size": 14, "color": IMPRINT_PALETTE[2]},
         name="Checkpoints",
         text=checkpoints[TIMESTAMP].dt.strftime("%H:%M"),
         hovertemplate="<b>Checkpoint at %{text}</b><br>Lat: %{lat:.4f}<br>Lon: %{lon:.4f}<extra></extra>",
