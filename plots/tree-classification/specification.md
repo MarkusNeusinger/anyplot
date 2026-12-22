@@ -20,7 +20,7 @@ A top-down tree diagram of a fitted classification model. Every inner node shows
 - `prediction` (string) - the most frequent class in the node
 - `class_share` (numeric, 0 to 1) - share of the predicted class among the node's samples
 - Size: 7 to 15 nodes, 2 or 3 classes
-- Example: invented customers, rows `n1,,,recency_days <= 45,1000,no purchase,0.66`; `n2,n1,yes,visits_90d >= 3,412,purchase,0.64`; `n3,n1,no,,588,no purchase,0.87`; or a tree the code fits itself to the 150 Iris flowers
+- Example: invented customers, rows `n1,,,recency_days <= 45,1000,no purchase,0.66`; `n2,n1,yes,visits_90d >= 3,412,purchase,0.64`; `n3,n1,no,,588,no purchase,0.87`; or a tree the code fits itself to the 150 Iris flowers, limited to three levels of splits
 
 ## Notes
 
