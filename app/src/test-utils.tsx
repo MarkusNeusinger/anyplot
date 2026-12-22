@@ -7,6 +7,11 @@ import { ThemeProvider } from '@mui/material/styles';
 
 import { theme } from 'src/theme';
 
+/**
+ * The provider of `app.tsx`, minus what only a browser needs: MUI's sheet of theme variables, which
+ * breaks in a test that rebuilds `<head>` and adds timers to one that counts them, and the second
+ * render at mount that MUI does for hydration.
+ */
 function AllProviders({ children }: { children: ReactNode }) {
   return (
     <ThemeProvider

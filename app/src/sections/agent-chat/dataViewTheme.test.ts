@@ -18,6 +18,8 @@ describe('dataViewTheme', () => {
     for (const [name, value] of Object.entries(SITE_TOKENS[mode])) {
       expect(tokenIn(selector, name), name).toBe(value);
     }
+    const error = dataViewTheme(mode).palette.error.main;
+    expect(error.toLowerCase()).toBe(tokenIn(selector, '--ink-error'));
   });
 
   it('builds one theme per site theme, in its mode and on its surfaces', () => {

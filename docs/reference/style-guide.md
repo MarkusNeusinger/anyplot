@@ -436,11 +436,11 @@ Computed on 2026-11-04 with the WCAG 2.1 contrast formula, the one the [WebAIM C
 
 **Status inks.** Words and glyphs that carry a status (a score, an error line, a warning under a field) take one of three inks, the palette's status hues shaded per theme. The last column is the lowest contrast on the three surfaces of §4.2, for light and then for dark:
 
-| Token           | Light     | Dark      | Role                         | Lowest contrast   |
-|-----------------|-----------|-----------|------------------------------|-------------------|
-| `--ink-success` | `#007A59` | `#009E73` | Success, a high score        | 4.82 : 1 · 4.55 : 1 |
-| `--ink-warning` | `#7A5C10` | `#DDCC77` | Warning, a middle score      | 5.62 : 1 · 9.63 : 1 |
-| `--ink-error`   | `#AE3030` | `#E57373` | Error, a low score           | 5.79 : 1 · 5.22 : 1 |
+| Token           | Light     | Dark      | Role                    | Lowest contrast     |
+|-----------------|-----------|-----------|-------------------------|---------------------|
+| `--ink-success` | `#007A59` | `#009E73` | Success, a high score   | 4.82 : 1 · 4.55 : 1 |
+| `--ink-warning` | `#7A5C10` | `#DDCC77` | Warning, a middle score | 5.62 : 1 · 9.63 : 1 |
+| `--ink-error`   | `#AE3030` | `#E57373` | Error, a low score      | 5.79 : 1 · 5.22 : 1 |
 
 In code, they are `statusInk.success`, `statusInk.warning`, and `statusInk.error` from `src/theme`. ESLint refuses `colors.success`, `colors.warning`, and `colors.error` as a `color`, and `app/src/theme/palette.test.ts` holds every ink of this section at 4.5:1 or more on every surface.
 
@@ -1302,7 +1302,7 @@ For CSS:
 The design system is implemented across:
 
 - **HTML reference (full mockup)**: `mockups/landing.html` — single-file reference with all sections, SVG plots, and animations
-- **Theme tokens (frontend)**: `app/src/theme/tokens.ts` (design tokens: colors, typography, spacing, headingStyle, subheadingStyle, textStyle, tableStyle, codeBlockStyle) and `app/src/theme/create-theme.ts` (MUI theme composition); both re-exported via `src/theme`
+- **Theme tokens (frontend)**: `app/src/theme/tokens.ts` (design tokens: colors, statusInk, typography, spacing, headingStyle, subheadingStyle, textStyle, tableStyle, codeBlockStyle) and `app/src/theme/create-theme.ts` (MUI theme composition), both re-exported via `src/theme`; `app/src/theme/palette.ts` (MUI's light and dark palette)
 - **Palette (Python library)**: `anyplot.palette` — see §9.5
 
 **Reference CSS skeleton:**
