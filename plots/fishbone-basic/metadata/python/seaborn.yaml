@@ -2,9 +2,9 @@ library: seaborn
 language: python
 specification_id: fishbone-basic
 created: '2026-12-22T18:33:00Z'
-updated: '2026-12-22T18:41:22Z'
-generated_by: claude-opus
-workflow_run: 51136278469
+updated: '2026-12-22T19:34:04Z'
+generated_by: claude-sonnet
+workflow_run: 51149268409
 issue: 22869
 language_version: 3.14.11
 library_version: 0.13.2
@@ -12,7 +12,7 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/fishbone-
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/fishbone-basic/python/seaborn/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 88
+quality_score: 87
 review:
   strengths:
   - All bones, ribs and sub-cause branches are drawn by one sns.lineplot call over
@@ -20,7 +20,7 @@ review:
     keeping each segment separate, hue mapping the category to its Imprint color and
     size mapping the segment kind (bone 3.2, rib 1.8, sub 1.2) to a visible line-weight
     hierarchy
-  - 'Faithful Ishikawa layout: one heavy spine ending in a boxed problem statement,
+  - 'Faithful Ishikawa layout: one heavy spine running into the boxed problem statement,
     six bones in opposite pairs at even spacing, all leaning away from the head, category
     names boxed at the outer bone ends'
   - 'Adaptive vertical budget: rows are spread per bone so a bone with fewer causes
@@ -30,7 +30,7 @@ review:
     outlines, upright INK cause labels, italic INK_SOFT sub-cause labels, bold head
     box on the elevated surface'
   - Plausible, neutral IT-incident scenario (checkout errors after a Friday release)
-    with three causes per category and a sub-cause on several causes
+    with 2-3 causes per category and a sub-cause on several causes
   - Theme tokens threaded through every text, the spine and the box fills; both renders
     are fully readable
   weaknesses:
@@ -42,13 +42,13 @@ review:
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, no axes, ticks or grid.
-      Chrome: title "fishbone-basic · python · seaborn · anyplot.ai" centered at top in dark ink; bold category names in elevated boxes with category-colored outlines; cause labels in dark ink, sub-cause labels in italic soft gray; the problem "Checkout errors after the Friday release" in a bold dark-outlined box at the right end of the spine. All text horizontal and readable.
-      Data: a thick dark spine; six bones in opposite pairs (People #009E73 / Process #C475FD nearest the head, Code #4467A3 / Infrastructure #BD8233, Monitoring #AE3030 / Third parties #2ABCCD), each leaning left away from the head; three cause ribs per bone (two on Infrastructure), five thinner sub-cause branches with italic labels. No overlaps.
+      Chrome: title "fishbone-basic · python · seaborn · anyplot.ai" centered at the top in dark ink; bold category names in elevated boxes with category-colored outlines; cause labels in dark ink, sub-cause labels in italic soft gray; the problem "Checkout errors after the Friday release" in a bold dark-outlined rounded box at the right. The spine runs straight into the left edge of the head box with no gap. All text horizontal and readable.
+      Data: a thick dark spine; six bones in opposite pairs (People #009E73 / Process #C475FD nearest the head, Code #4467A3 / Infrastructure #BD8233, Monitoring #AE3030 / Third parties #2ABCCD), each leaning left away from the head; three cause ribs per bone (two on Infrastructure) and five thinner sub-cause branches with italic labels. No overlaps.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, cause labels and category names in light ink; sub-cause labels in a lighter soft gray; spine flips to light ink; head box and category boxes on the dark elevated surface. No dark-on-dark text.
+      Chrome: title, cause labels and category names in light ink; sub-cause labels in a lighter soft gray; the spine flips to light ink; head box and category boxes on the dark elevated surface. The spine meets the head box without a gap. No dark-on-dark text.
       Data: category colors identical to the light render; layout identical.
       Legibility verdict: PASS
   criteria_checklist:
@@ -61,9 +61,9 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: 'Explicit sizes: title 12 pt, category 9 pt bold, causes and sub-causes
-          8 pt, head 10 pt; all at or above the style-guide references and readable
-          in both themes'
+        comment: 'Explicit sizes: title 12 pt, category names 9 pt bold, head 10 pt
+          bold, causes and sub-causes 8 pt; all at or above the style-guide references
+          and readable in both themes'
       - id: VQ-02
         name: No Overlap
         score: 6
@@ -75,8 +75,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Spine, bones, ribs and sub-branches clearly visible with a line-weight
-          hierarchy
+        comment: Spine, bones, ribs and sub-cause branches clearly visible with a
+          spine > bone > rib > sub-branch line-weight hierarchy
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -103,26 +103,27 @@ review:
         max: 2
         passed: true
         comment: 'Imprint positions 1-6 in canonical order, first category #009E73;
-          correct backgrounds in both themes'
+          #FAF8F1 / #1A1A17 backgrounds; both renders theme-correct'
     design_excellence:
-      score: 12
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: 'Typographic hierarchy beyond the baseline: bold boxed category names
-          with colored outlines, italic soft sub-causes, bold head box on the elevated
-          surface'
+        comment: 'Typographic hierarchy beyond the baseline: bold category names in
+          elevated boxes outlined in the category color, italic INK_SOFT sub-causes
+          against upright INK causes, bold head box on the elevated surface'
       - id: DE-02
         name: Visual Refinement
         score: 4
         max: 6
         passed: true
-        comment: Per-bone row spreading so sparse bones use wider spacing, line-weight
-          hierarchy spine > bone > rib > sub-branch, consistent label gaps
+        comment: Per-bone row spreading so sparse bones use wider spacing and every
+          category name sits on one outer row; line-weight hierarchy spine > bone
+          > rib > sub-branch; consistent label gaps
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -145,23 +146,24 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Spine into boxed head, alternating bones in opposite pairs leaning
-          away, category names at outer ends, ribs and attached sub-causes, horizontal
-          text, no axes; all A good version shows bullets met
+        comment: Spine runs into the boxed head without a gap, bones alternate in
+          opposite pairs at even spacing leaning away from the head, category names
+          at the outer ends, ribs and attached sub-causes, horizontal text, no axes;
+          all A good version shows bullets (C1-C4, C6) met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
         comment: Every cause on its own category's bone, every sub-cause attached
-          to its cause
+          to its cause; layout-positioned type
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
         comment: Mandated title; color only repeats the boxed category name, so no
-          legend is needed
+          legend is needed (N/A)
     data_quality:
       score: 15
       max: 15
@@ -171,20 +173,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Six categories, 2-3 causes each, sub-causes on several causes
+        comment: 'Six categories, 2-3 causes each, sub-causes on five causes: every
+          aspect of the form shown'
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible, neutral IT incident review with concrete causes
+        comment: Plausible, neutral IT incident review (checkout errors after a Friday
+          release) with concrete causes
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Size within spec range (6 categories, 2-3 causes); no Check values
-          in the Notes
+        comment: Size within the spec range (6 categories, 2-3 causes); the Notes
+          carry no Check values
     code_quality:
       score: 10
       max: 10
@@ -194,7 +198,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Imports -> data -> geometry -> plot -> save, no functions
+        comment: Imports -> tokens -> data -> geometry -> plot -> save, top to bottom,
+          no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -206,14 +211,14 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: All imports used
+        comment: All imports used (os, textwrap, plt, np, pd, sns)
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Geometry built once into a long-form table; no available call replaces
-          it
+        comment: Geometry built once into a long-form segment table; no available
+          call computes a fishbone layout
       - id: CQ-05
         name: Output & API
         score: 1
@@ -229,30 +234,30 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: One sns.lineplot over long-form data with units/estimator=None/sort=False
-          to draw independent segments, hue and size semantic mappings
+        comment: All bones, ribs and sub-branches in one sns.lineplot over long-form
+          data with units='segment', estimator=None and sort=False, hue and size semantic
+          mappings
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: Seaborn's size semantic with a sizes dict maps segment kind to line
-          weight
+        comment: Seaborn's size semantic with a sizes dict maps the segment kind to
+          line weight; nothing further distinctive
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-b9b18037ad
-  rendered_at: '2026-12-22T18:38:43Z'
+  rendered_at: '2026-12-22T19:30:48Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
-  - custom-layout
+  - layer-composition
   patterns:
-  - data-generation
   - explicit-figure
   - iteration-over-groups
-  dataprep:
   - groupby-aggregation
+  dataprep: []
   styling:
-  - publication-ready
   - minimal-chrome
+  - publication-ready
