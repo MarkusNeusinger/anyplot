@@ -1,0 +1,31 @@
+# Specification-level metadata for density-normal-shaded
+# Auto-synced to PostgreSQL on push to main
+
+spec_id: density-normal-shaded
+title: Normal Distribution Curve with Shaded Probability Region
+
+# Specification tracking
+created: "2026-12-22T13:18:51Z"
+updated: null
+issue: 22900
+suggested: MarkusNeusinger
+
+# Classification tags (applies to all library implementations)
+# See docs/reference/tagging-system.md for detailed guidelines
+tags:
+  plot_type:
+    - density
+    - area
+  data_type:
+    - numeric
+    - continuous
+    - probability
+  domain:
+    - statistics
+    - education
+    - engineering
+  features:
+    - annotated
+    - distribution
+    - threshold
+    - highlighted
