@@ -18,7 +18,7 @@ import { SharedLinksTile } from 'src/sections/stats/SharedLinksTile';
 import { CHART_PX, columnPx, STRIP_BAR } from 'src/sections/stats/stripGeometry';
 import { readVisitors, type VisitorsAnswer } from 'src/sections/stats/visitors';
 import { VisitorsTile } from 'src/sections/stats/VisitorsTile';
-import { colors, fontSize, semanticColors, typography } from 'src/theme';
+import { colors, fontSize, semanticColors, statusInk, typography } from 'src/theme';
 import { buildSrcSet, getFallbackSrc } from 'src/utils/responsiveImage';
 import { selectPreviewUrl } from 'src/utils/themedPreview';
 
@@ -195,7 +195,7 @@ export function StatsPage() {
   if (error || !data)
     return (
       <Box sx={{ py: 4, textAlign: 'center' }}>
-        <Typography sx={{ fontFamily: typography.fontFamily, color: colors.error }}>
+        <Typography sx={{ fontFamily: typography.fontFamily, color: statusInk.error }}>
           failed to load stats{error ? `: ${error}` : ''}
         </Typography>
       </Box>
@@ -700,7 +700,8 @@ export function StatsPage() {
                         sx={{
                           fontFamily: typography.fontFamily,
                           fontSize: fontSize.xxs,
-                          color: scoreColor(impl.quality_score),
+                          // The API lists only scores of 95 and more here.
+                          color: statusInk.success,
                           fontWeight: 600,
                         }}
                       >

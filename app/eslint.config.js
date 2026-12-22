@@ -64,6 +64,15 @@ export default [
           ],
         },
       ],
+      // Words and glyphs take the theme-adaptive inks. The plain hexes are fills.
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector:
+            "Property[key.name='color'] MemberExpression[object.name='colors'][property.name=/^(success|warning|error)$/]",
+          message: 'Use statusInk.* for text and icons: colors.success/warning/error are fills.',
+        },
+      ],
       'perfectionist/sort-named-imports': ['error', { type: 'natural' }],
     },
   },

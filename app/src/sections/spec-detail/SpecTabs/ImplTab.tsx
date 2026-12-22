@@ -3,7 +3,7 @@ import Typography from '@mui/material/Typography';
 
 import { MdHeading } from 'src/sections/spec-detail/SpecTabs/md';
 import { formatDate } from 'src/sections/spec-detail/SpecTabs/utils';
-import { colors, fontSize, semanticColors, typography } from 'src/theme';
+import { fontSize, semanticColors, statusInk, typography } from 'src/theme';
 
 interface ImplTabProps {
   imageDescription?: string;
@@ -68,7 +68,7 @@ export function ImplTab({
                   lineHeight: 1.7,
                   ml: 2,
                   mb: 0.25,
-                  '&::marker': { color: colors.success },
+                  '&::marker': { color: statusInk.success },
                 }}
               >
                 {s}
@@ -94,7 +94,7 @@ export function ImplTab({
                   lineHeight: 1.7,
                   ml: 2,
                   mb: 0.25,
-                  '&::marker': { color: colors.error },
+                  '&::marker': { color: statusInk.error },
                 }}
               >
                 {w}

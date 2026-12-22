@@ -44,14 +44,14 @@ import {
   smallText,
   visuallyHiddenSx,
 } from 'src/sections/agent-chat/styles';
-import { colors, fontSize, typography } from 'src/theme';
+import { colors, fontSize, statusInk, typography } from 'src/theme';
 
 /** In place of the full view when its chunk does not load (`lazyOrFallback`): a line in the card. */
 export function DataViewUnavailable({ onClose }: Pick<DataViewProps, 'onClose'>) {
   return (
     <Box
       role="alert"
-      sx={{ ...bodyTextSx, fontSize: smallText, color: colors.error, mt: 0.5, display: 'flex' }}
+      sx={{ ...bodyTextSx, fontSize: smallText, color: statusInk.error, mt: 0.5, display: 'flex' }}
     >
       <Box sx={{ flex: '1 1 auto' }}>
         the table view did not load; reload the page to open it (your session ends with the page)
@@ -399,7 +399,7 @@ export function ChangeBlock({ change, first, canUndo, undoBusy, error, onUndo }:
         </Box>
       )}
       {error && (
-        <Box role="alert" sx={{ ...bodyTextSx, color: colors.error }}>
+        <Box role="alert" sx={{ ...bodyTextSx, color: statusInk.error }}>
           {describeDataFailure(error.code, error.ref)}
         </Box>
       )}
@@ -458,7 +458,7 @@ export function LongHint({ suggestion, canApply, busy, error, onApply }: LongHin
           {suggestion.rows.toLocaleString('en-US')} rows{kept}
         </Box>
         {error && (
-          <Box role="alert" sx={{ ...bodyTextSx, fontSize: smallText, color: colors.error }}>
+          <Box role="alert" sx={{ ...bodyTextSx, fontSize: smallText, color: statusInk.error }}>
             could not change the table ({error.code})
           </Box>
         )}
@@ -528,7 +528,7 @@ const removeSx = {
   borderRadius: '50%',
   cursor: 'pointer',
   color: 'var(--ink-soft)',
-  '&:hover:not(:disabled)': { color: colors.error },
+  '&:hover:not(:disabled)': { color: statusInk.error },
   '&:focus-visible': { outline: `2px solid ${colors.primary}`, outlineOffset: -2 },
   '&:disabled': { cursor: 'default', opacity: 0.6 },
 } as const;
@@ -689,7 +689,7 @@ function FamilyChips({
             <Box
               key={hint.member}
               data-testid="sign-hint"
-              sx={{ ...labelSx, fontSize: smallText, color: colors.warning, mt: 0.25 }}
+              sx={{ ...labelSx, fontSize: smallText, color: statusInk.warning, mt: 0.25 }}
             >
               {hint.text}
             </Box>
@@ -916,7 +916,7 @@ export function BindingsBlock({
                 sx={{
                   fontFamily: typography.mono,
                   fontSize: fontSize.md,
-                  color: missing ? colors.error : 'var(--ink)',
+                  color: missing ? statusInk.error : 'var(--ink)',
                   overflowWrap: 'anywhere',
                   // The kinds line wraps instead of squeezing the dropdowns.
                   maxWidth: { xs: '13ch', sm: '16ch' },
@@ -969,7 +969,7 @@ export function BindingsBlock({
                     <Box
                       id={`${id}-sign`}
                       data-testid="sign-hint"
-                      sx={{ ...labelSx, fontSize: smallText, color: colors.warning, mt: 0.25 }}
+                      sx={{ ...labelSx, fontSize: smallText, color: statusInk.warning, mt: 0.25 }}
                     >
                       {sign}
                     </Box>
@@ -986,7 +986,7 @@ export function BindingsBlock({
         </Box>
       )}
       {bindingsError && (
-        <Box role="alert" sx={{ ...bodyTextSx, color: colors.error, mt: 1 }}>
+        <Box role="alert" sx={{ ...bodyTextSx, color: statusInk.error, mt: 1 }}>
           {describeDataFailure(bindingsError.code, bindingsError.ref)}
           {bindingsError.errors && bindingsError.errors.length > 0 && (
             <Box component="ul" sx={{ m: 0, mt: 0.5, pl: 2.5, fontSize: smallText }}>

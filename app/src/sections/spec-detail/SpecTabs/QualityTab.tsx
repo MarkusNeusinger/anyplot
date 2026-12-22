@@ -6,7 +6,7 @@ import Collapse from '@mui/material/Collapse';
 import Typography from '@mui/material/Typography';
 
 import { MdHeading } from 'src/sections/spec-detail/SpecTabs/md';
-import { colors, semanticColors, typography } from 'src/theme';
+import { colors, semanticColors, statusInk, typography } from 'src/theme';
 
 interface QualityTabProps {
   qualityScore: number | null;
@@ -85,10 +85,10 @@ export function QualityTab({
           fontWeight: 700,
           color:
             qualityScore !== null && qualityScore >= 90
-              ? colors.success
+              ? statusInk.success
               : qualityScore !== null && qualityScore >= 70
-                ? colors.warning
-                : colors.error,
+                ? statusInk.warning
+                : statusInk.error,
         }}
       >
         {qualityScore !== null ? `${Math.round(qualityScore)}/100` : 'N/A'}

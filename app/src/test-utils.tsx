@@ -9,7 +9,13 @@ import { theme } from 'src/theme';
 
 function AllProviders({ children }: { children: ReactNode }) {
   return (
-    <ThemeProvider theme={theme}>
+    <ThemeProvider
+      theme={theme}
+      colorSchemeNode={null}
+      storageManager={null}
+      disableStyleSheetGeneration
+      noSsr
+    >
       <MemoryRouter>{children}</MemoryRouter>
     </ThemeProvider>
   );

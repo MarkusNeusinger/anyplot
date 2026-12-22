@@ -9,7 +9,7 @@ import {
   textOn,
   tooltipSlotProps,
 } from 'src/sections/palette/paletteHelpers';
-import { colors, fontSize, typography } from 'src/theme';
+import { colors, fontSize, statusInk, typography } from 'src/theme';
 
 const HYBRID_V3_CVD: number[] = [36.19, 16.34, 13.98, 13.98, 13.7, 10.7, 8.81];
 const PURE_CVD_GREEDY: number[] = [36.19, 21.45, 19.81, 15.2, 13.7, 10.7, 8.81];
@@ -153,7 +153,7 @@ export function PaletteGridSection({
                         <td
                           style={{
                             textAlign: 'right',
-                            color: gain > 0 ? '#007A59' : 'var(--ink-muted)',
+                            color: gain > 0 ? statusInk.success : 'var(--ink-muted)',
                             fontWeight: gain > 0 ? 600 : 400,
                           }}
                         >

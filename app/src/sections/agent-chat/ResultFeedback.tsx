@@ -51,7 +51,7 @@ import {
   smallText,
   visuallyHiddenSx,
 } from 'src/sections/agent-chat/styles';
-import { colors, typography } from 'src/theme';
+import { colors, statusInk, typography } from 'src/theme';
 
 /** Failures only a feedback send meets; any other code reads as the page's turn errors do. */
 const FEEDBACK_FAILURE: Record<string, string> = {
@@ -209,7 +209,7 @@ export function ResultFeedback({
       sx={{
         fontFamily: typography.mono,
         fontSize: smallText,
-        color: colors.error,
+        color: statusInk.error,
         overflowWrap: 'anywhere',
       }}
     >

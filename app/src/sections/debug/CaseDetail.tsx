@@ -36,7 +36,7 @@ import {
 } from 'src/sections/debug/styles';
 import { TagsEditor } from 'src/sections/debug/TagsEditor';
 import { UnifiedDiff } from 'src/sections/debug/UnifiedDiff';
-import { colors, semanticColors, typography } from 'src/theme';
+import { colors, semanticColors, statusInk, typography } from 'src/theme';
 
 const CodeHighlighter = lazy(() => import('src/components/CodeHighlighter'));
 
@@ -389,7 +389,7 @@ export function CaseDetail({
           {patchError && (
             <Box
               role="alert"
-              sx={{ ...detailTextSx, color: colors.error, overflowWrap: 'anywhere' }}
+              sx={{ ...detailTextSx, color: statusInk.error, overflowWrap: 'anywhere' }}
             >
               {patchError}
             </Box>

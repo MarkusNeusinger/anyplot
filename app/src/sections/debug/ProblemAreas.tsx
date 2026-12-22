@@ -5,7 +5,7 @@ import Link from '@mui/material/Link';
 
 import { SectionHeader } from 'src/components/SectionHeader';
 import { specPath } from 'src/routes/paths';
-import { colors, fontSize, semanticColors, typography } from 'src/theme';
+import { colors, fontSize, semanticColors, statusInk, typography } from 'src/theme';
 
 export interface ProblemSpec {
   id: string;
@@ -127,7 +127,7 @@ export function ProblemAreas({
                     {item.value && (
                       <Box
                         component="span"
-                        sx={{ color: colors.error, whiteSpace: 'nowrap', textAlign: 'right' }}
+                        sx={{ color: statusInk.error, whiteSpace: 'nowrap', textAlign: 'right' }}
                       >
                         {item.value}
                       </Box>

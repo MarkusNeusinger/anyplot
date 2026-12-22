@@ -17,7 +17,7 @@ import ThumbUpIcon from '@mui/icons-material/ThumbUp';
 import ThumbUpOutlinedIcon from '@mui/icons-material/ThumbUpOutlined';
 
 import type { FeedbackReaction } from 'src/lib/agent';
-import { colors } from 'src/theme';
+import { colors, statusInk } from 'src/theme';
 
 export interface ReactionOption {
   value: FeedbackReaction;
@@ -44,7 +44,7 @@ export const REACTIONS: readonly ReactionOption[] = [
     value: 'thumbs_down',
     label: 'Thumbs down',
     verb: '.dislike()',
-    color: colors.error,
+    color: statusInk.error,
     Outlined: ThumbDownOutlinedIcon,
     Filled: ThumbDownIcon,
   },
@@ -60,7 +60,7 @@ export const REACTIONS: readonly ReactionOption[] = [
     value: 'bug',
     label: 'Bug',
     verb: '.bug()',
-    color: colors.error,
+    color: statusInk.error,
     Outlined: BugReportOutlinedIcon,
     Filled: BugReportIcon,
   },

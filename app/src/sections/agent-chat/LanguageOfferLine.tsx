@@ -30,7 +30,7 @@ import {
 } from 'src/sections/agent-chat/messages';
 import { ReloadHint } from 'src/sections/agent-chat/ReloadHint';
 import { labelSx, readableSx, smallText, statusActionSx } from 'src/sections/agent-chat/styles';
-import { colors, typography } from 'src/theme';
+import { colors, statusInk, typography } from 'src/theme';
 
 type OfferItem = Extract<ChatItem, { kind: 'language_offer' }>;
 
@@ -162,7 +162,7 @@ export function LanguageOfferLine({ item, current, busy, onAccept }: LanguageOff
           sx={{
             fontFamily: typography.mono,
             fontSize: smallText,
-            color: colors.error,
+            color: statusInk.error,
             overflowWrap: 'anywhere',
             mt: 0.5,
           }}

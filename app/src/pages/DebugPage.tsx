@@ -25,7 +25,7 @@ import type { SortDir } from 'src/sections/debug/SortableHeader';
 import { SpecMatrix, SpecStatus } from 'src/sections/debug/SpecMatrix';
 import { debugControlSx } from 'src/sections/debug/styles';
 import { SystemHealthRow } from 'src/sections/debug/SystemHealthRow';
-import { colors, fontSize, semanticColors, typography } from 'src/theme';
+import { colors, fontSize, semanticColors, statusInk, typography } from 'src/theme';
 import {
   clearAccessReloadGuard,
   clearAdminToken,
@@ -432,7 +432,7 @@ export function DebugPage() {
     return (
       <Box sx={{ py: 4, textAlign: 'center' }}>
         <title>debug | anyplot.ai</title>
-        <Typography sx={{ fontFamily: typography.fontFamily, color: colors.error }}>
+        <Typography sx={{ fontFamily: typography.fontFamily, color: statusInk.error }}>
           failed to load{error ? `: ${error}` : ''}
         </Typography>
       </Box>

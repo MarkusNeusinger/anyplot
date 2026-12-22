@@ -434,9 +434,21 @@ All three text tokens pass **WCAG 2.1 AA contrast** (≥ 4.5:1 for normal text) 
 
 Computed on 2026-11-04 with the WCAG 2.1 contrast formula, the one the [WebAIM Contrast Checker](https://webaim.org/resources/contrastchecker/) uses, from the values in `app/src/styles/tokens.css`. Never use imprint palette colours as body-text colors — they are reserved for plot data marks (and a few documented chrome accents like `#009E73` in §4.4).
 
+**Status inks.** Words and glyphs that carry a status (a score, an error line, a warning under a field) take one of three inks, the palette's status hues shaded per theme. The last column is the lowest contrast on the three surfaces of §4.2, for light and then for dark:
+
+| Token           | Light     | Dark      | Role                         | Lowest contrast   |
+|-----------------|-----------|-----------|------------------------------|-------------------|
+| `--ink-success` | `#007A59` | `#009E73` | Success, a high score        | 4.82 : 1 · 4.55 : 1 |
+| `--ink-warning` | `#7A5C10` | `#DDCC77` | Warning, a middle score      | 5.62 : 1 · 9.63 : 1 |
+| `--ink-error`   | `#AE3030` | `#E57373` | Error, a low score           | 5.79 : 1 · 5.22 : 1 |
+
+In code, they are `statusInk.success`, `statusInk.warning`, and `statusInk.error` from `src/theme`. ESLint refuses `colors.success`, `colors.warning`, and `colors.error` as a `color`, and `app/src/theme/palette.test.ts` holds every ink of this section at 4.5:1 or more on every surface.
+
+**Stock MUI controls** take both themes from `app/src/theme/palette.ts`: a light and a dark palette in raw hexes, because MUI computes its hover and disabled shades from them. An icon button, a menu row, a text field, or a disabled button is legible in both themes without an `sx` for its color.
+
 ### 4.4 UI Color Application
 
-There is one brand green, `#009E73`, in both themes. `#007A59` (`colors.primaryDark`, and `--code-comment` on the cream page) is a helper shade only: for green text that must reach 4.5:1 on cream, and for hover accents. It is never a second brand colour, and never the light theme's green.
+There is one brand green, `#009E73`, in both themes. `#007A59` (`colors.primaryDark`, and `--code-comment` and `--ink-success` on the cream page) is a helper shade only: for green text that must reach 4.5:1 on cream, and for hover accents. It is never a second brand color, and never the light theme's green.
 
 `#009E73` (brand green) appears in the UI **only** in these contexts:
 
@@ -447,7 +459,7 @@ There is one brand green, `#009E73`, in both themes. `#007A59` (`colors.primaryD
 5. Code-style action button hover (`.copy()` → green on hover) and CTA hover (filled background swap)
 6. Code block syntax highlighting (comments — italic, signals editorial commentary inside code)
 7. Palette strip and any deliberate palette display
-8. Small status indicators (pulsing dot in plot-card header)
+8. Small status indicators (pulsing dot in plot-card header), and words that say that something succeeded, in `--ink-success` (§4.3)
 9. Terminal prompt glyphs: `$` and `>>>` in the plot-of-the-day terminal, and `>>>` in the agent chat window's status line (§7.9). They always stand beside words, which carry the meaning.
 10. The builder's own steps in the pipeline figure of the about page (`I approve`, `I set and change them`), as text in the helper shade `--code-comment` (`#007A59` on cream, `#009E73` on dark), since `#009E73` reads only 3.08:1 as text on cream. They are labels in a figure, not emphasis in running text, and the "I" says whose step it is; the green repeats it.
 
@@ -477,6 +489,8 @@ The imprint palette and its semantic anchors map onto UI status roles:
 - `#DDCC77` (amber anchor) — "new" badges, warning highlights
 - `#4467A3` (blue, slot 2) — informational links in prose, footnotes
 - `#BD8233` (ochre, slot 3) — accent for hover highlights on secondary elements
+
+`#AE3030` and `#DDCC77` are fills: for dots, bars, borders, and backgrounds. As text, amber reads 1.46:1 on the light page and matte red 2.42 to 2.92:1 in dark mode, so the words beside them take `--ink-error` and `--ink-warning` (§4.3).
 
 ### 4.6 Plot-only Colors
 
@@ -1327,6 +1341,10 @@ The design system is implemented across:
       --ink:         #1A1A17;
       --ink-soft:    #4A4A44;
       --ink-muted:   #6B6A63;
+      /* Status inks: words and glyphs. The palette hexes are fills. */
+      --ink-success: #007A59;
+      --ink-warning: #7A5C10;
+      --ink-error:   #AE3030;
       --rule:        rgba(26, 26, 23, 0.15);
 
       /* Typography — MonoLisa Code only. serif/sans aliased for compatibility. */
@@ -1347,6 +1365,9 @@ The design system is implemented across:
       --ink:         #F0EFE8;
       --ink-soft:    #B8B7B0;
       --ink-muted:   #A8A79F;
+      --ink-success: #009E73;
+      --ink-warning: #DDCC77;
+      --ink-error:   #E57373;
       --rule:        rgba(240, 239, 232, 0.15);
     }
 

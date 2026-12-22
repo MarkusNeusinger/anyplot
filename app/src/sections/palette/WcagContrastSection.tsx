@@ -2,7 +2,7 @@ import Box from '@mui/material/Box';
 
 import { SectionHeader } from 'src/components/SectionHeader';
 import { proseColumnSx, sectionSx } from 'src/sections/palette/paletteHelpers';
-import { textStyle, typography } from 'src/theme';
+import { statusInk, textStyle, typography } from 'src/theme';
 
 const WCAG_TABLE: { hex: string; name: string; light: number; dark: number }[] = [
   { hex: '#009E73', name: 'brand-green', light: 3.08, dark: 5.48 },
@@ -91,7 +91,7 @@ export function WcagContrastSection({ isDark }: WcagContrastSectionProps) {
                     <td
                       style={{
                         textAlign: 'right',
-                        color: row.light < 3 ? '#b62d2d' : '#007A59',
+                        color: row.light < 3 ? statusInk.error : statusInk.success,
                         fontWeight: 600,
                       }}
                     >
@@ -100,7 +100,7 @@ export function WcagContrastSection({ isDark }: WcagContrastSectionProps) {
                     <td
                       style={{
                         textAlign: 'right',
-                        color: row.dark < 3 ? '#b62d2d' : '#007A59',
+                        color: row.dark < 3 ? statusInk.error : statusInk.success,
                         fontWeight: 600,
                       }}
                     >

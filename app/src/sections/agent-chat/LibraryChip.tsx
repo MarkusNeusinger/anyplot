@@ -47,7 +47,7 @@ import {
   smallText,
   visuallyHiddenSx,
 } from 'src/sections/agent-chat/styles';
-import { colors, typography } from 'src/theme';
+import { statusInk, typography } from 'src/theme';
 
 export interface LibraryChipProps {
   /** The library the session plots in. */
@@ -196,7 +196,7 @@ export function LibraryChip({
           sx={{
             fontFamily: typography.mono,
             fontSize: smallText,
-            color: colors.error,
+            color: statusInk.error,
             maxWidth: 360,
             overflowWrap: 'anywhere',
             mt: 0.5,

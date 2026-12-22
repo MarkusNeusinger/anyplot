@@ -90,6 +90,14 @@ export const semanticColors = {
   mutedText: 'var(--ink-muted)', // decorative/less critical text
 } as const;
 
+// Status words and glyphs. `colors.success/warning/error` are the palette's fixed hexes, for fills,
+// dots and borders; as text amber reads 1.46:1 on the light page and the red 2.4 to 2.9:1 in dark.
+export const statusInk = {
+  success: 'var(--ink-success)',
+  warning: 'var(--ink-warning)',
+  error: 'var(--ink-error)',
+} as const;
+
 export const fontSize = {
   micro: '0.5rem', // 8px — decorative axis/legend labels only
   xxs: '0.625rem', // 10px — data-dense dashboards (stats, debug)

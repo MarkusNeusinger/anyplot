@@ -13,7 +13,7 @@ import { attachmentLabel, attachmentLine } from 'src/sections/agent-chat/attachm
 import { ATTACHMENT_OVER_CAP_TEXT } from 'src/sections/agent-chat/messages';
 import { actionButtonSx, bodyTextSx, labelSx, smallText } from 'src/sections/agent-chat/styles';
 import type { Attachment } from 'src/sections/agent-chat/useChatAttachment';
-import { colors } from 'src/theme';
+import { colors, statusInk } from 'src/theme';
 
 export function AttachmentChip({
   attachment,
@@ -49,7 +49,7 @@ export function AttachmentChip({
           sx={{
             ...labelSx,
             fontSize: smallText,
-            color: red ? colors.error : 'var(--ink)',
+            color: red ? statusInk.error : 'var(--ink)',
             overflowWrap: 'anywhere',
             py: 0.5,
           }}
@@ -78,7 +78,7 @@ export function AttachmentChip({
         <Box
           role="alert"
           data-testid="attachment-error"
-          sx={{ ...bodyTextSx, color: colors.error, mt: 0.5, overflowWrap: 'anywhere' }}
+          sx={{ ...bodyTextSx, color: statusInk.error, mt: 0.5, overflowWrap: 'anywhere' }}
         >
           {problem}
         </Box>

@@ -41,7 +41,7 @@ import {
   filtersToQuery,
   triageOf,
 } from 'src/sections/debug/triage';
-import { colors } from 'src/theme';
+import { statusInk } from 'src/theme';
 
 export interface AgentCasesSectionProps {
   /** The admin token of the page (`X-Admin-Token`), or `''` behind Cloudflare Access. */
@@ -246,7 +246,7 @@ export function AgentCasesSection({ token, reloadCounter }: AgentCasesSectionPro
     body = <Box sx={{ ...listMutedSx, py: 2 }}>agent chat is not enabled on this server</Box>;
   } else if (current.failed) {
     body = (
-      <Box role="alert" sx={{ ...listTextSx, color: colors.error, py: 2 }}>
+      <Box role="alert" sx={{ ...listTextSx, color: statusInk.error, py: 2 }}>
         {describeCaseError(failure, 'failed to load cases')}
       </Box>
     );
@@ -281,7 +281,7 @@ export function AgentCasesSection({ token, reloadCounter }: AgentCasesSectionPro
               </Box>
             )}
             {current.moreFailure && (
-              <Box role="alert" sx={{ ...listTextSx, color: colors.error }}>
+              <Box role="alert" sx={{ ...listTextSx, color: statusInk.error }}>
                 {current.moreFailure}
               </Box>
             )}
@@ -314,7 +314,7 @@ export function AgentCasesSection({ token, reloadCounter }: AgentCasesSectionPro
             />
           ) : opened?.failure ? (
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, flexWrap: 'wrap' }}>
-              <Box role="alert" sx={{ ...detailMutedSx, color: colors.error }}>
+              <Box role="alert" sx={{ ...detailMutedSx, color: statusInk.error }}>
                 {opened.failure}
               </Box>
               <Box

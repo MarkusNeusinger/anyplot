@@ -27,7 +27,7 @@ import {
   SPEC_TAG_PARAM_MAP,
   type TrackEventFn,
 } from 'src/sections/spec-detail/SpecTabs/utils';
-import { colors, fontSize, semanticColors, typography } from 'src/theme';
+import { colors, fontSize, semanticColors, statusInk, typography } from 'src/theme';
 import type { SpecSources } from 'src/types';
 
 interface SpecTabsProps {
@@ -259,7 +259,7 @@ export function SpecTabs({
                 <StarIcon
                   sx={{
                     fontSize: '1.1rem',
-                    color: tabIndex === 3 ? colors.primary : colors.warning,
+                    color: tabIndex === 3 ? colors.primary : statusInk.warning,
                   }}
                 />
               }

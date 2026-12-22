@@ -14,7 +14,7 @@ import IconButton from '@mui/material/IconButton';
 import { MAX_TAGS, TAG_PATTERN } from 'src/lib/agent';
 import { smallText } from 'src/sections/agent-chat/styles';
 import { chipSx, detailControlSx, detailMutedSx } from 'src/sections/debug/styles';
-import { colors, typography } from 'src/theme';
+import { colors, statusInk, typography } from 'src/theme';
 
 export interface TagsEditorProps {
   tags: string[];
@@ -88,7 +88,7 @@ export function TagsEditor({ tags, disabled, onChange }: TagsEditorProps) {
               sx={{
                 p: 0.5,
                 color: 'var(--ink-muted)',
-                '&:hover': { color: colors.error },
+                '&:hover': { color: statusInk.error },
                 '&:focus-visible': { outline: `2px solid ${colors.primary}`, outlineOffset: 1 },
               }}
             >
@@ -127,7 +127,7 @@ export function TagsEditor({ tags, disabled, onChange }: TagsEditorProps) {
         />
       </Box>
       {problem && (
-        <Box role="alert" sx={{ ...detailMutedSx, color: colors.error }}>
+        <Box role="alert" sx={{ ...detailMutedSx, color: statusInk.error }}>
           {problem}
         </Box>
       )}

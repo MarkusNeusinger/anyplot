@@ -62,7 +62,7 @@ import {
   smallText,
 } from 'src/sections/agent-chat/styles';
 import { type ViewTable, viewTable } from 'src/sections/agent-chat/viewTable';
-import { colors, fontSize } from 'src/theme';
+import { fontSize, statusInk } from 'src/theme';
 
 export interface DataViewProps {
   /** The profile of the version the panel shows; a new one (a new version) reads the data again. */
@@ -346,7 +346,7 @@ export default function DataView({ profile, version, load, onClose, onShown }: D
             />
           ) : current?.error ? (
             <Box sx={{ px: { xs: 1.5, sm: 0 }, display: 'flex', flexDirection: 'column', gap: 1 }}>
-              <Box role="alert" sx={{ ...bodyTextSx, color: colors.error }}>
+              <Box role="alert" sx={{ ...bodyTextSx, color: statusInk.error }}>
                 {current.error}
               </Box>
               <Box>

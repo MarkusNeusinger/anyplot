@@ -65,7 +65,7 @@ import {
   smallText,
   visuallyHiddenSx,
 } from 'src/sections/agent-chat/styles';
-import { colors } from 'src/theme';
+import { statusInk } from 'src/theme';
 
 /** The dropdowns' block, which `.change()` controls; the thread has one live data card. */
 const BINDINGS_EDITOR_ID = 'agent-bindings-editor';
@@ -368,7 +368,7 @@ export function DataCard(props: DataCardProps) {
             <Box
               role="alert"
               data-testid="sheet-error"
-              sx={{ ...bodyTextSx, color: colors.error, overflowWrap: 'anywhere' }}
+              sx={{ ...bodyTextSx, color: statusInk.error, overflowWrap: 'anywhere' }}
             >
               {sheetError}
             </Box>
@@ -438,7 +438,7 @@ export function DataCard(props: DataCardProps) {
               <Box
                 key={hint}
                 data-testid="sign-hint"
-                sx={{ ...labelSx, fontSize: smallText, color: colors.warning }}
+                sx={{ ...labelSx, fontSize: smallText, color: statusInk.warning }}
               >
                 {hint}
               </Box>
@@ -453,7 +453,7 @@ export function DataCard(props: DataCardProps) {
                 sx={{
                   ...labelSx,
                   fontSize: smallText,
-                  color: colors.warning,
+                  color: statusInk.warning,
                   overflowWrap: 'anywhere',
                 }}
               >

@@ -12,10 +12,9 @@ export const components: ThemeOptions['components'] = {
       },
     },
   },
-  // Stock MUI components fall back to the light-mode palette hexes (the MUI
-  // palette can't hold var(...) tokens — see palette.ts). Wire the handful of
-  // stock components we render to the CSS-var system so they adapt to
-  // [data-theme='dark'] like everything else.
+  // A stock component takes its colors from the theme's palette, which has both themes
+  // (palette.ts). The overrides below only name what differs from it: a softer ink, the site's rule,
+  // a hairline on dark popups.
   MuiTab: {
     styleOverrides: {
       root: {
@@ -36,10 +35,14 @@ export const components: ThemeOptions['components'] = {
       },
     },
   },
-  // Menu/Popover paper falls back to the stock light palette (#fff) and stays
-  // white in dark mode. Wire the dropdown surface to the CSS-var tokens; the
-  // default elevation shadow is kept, plus a hairline border in dark mode
-  // where black shadows barely separate the surface from the page.
+  // MUI lightens a raised surface on dark with a white overlay; the site's surfaces are --bg-*.
+  MuiPaper: {
+    styleOverrides: { root: { backgroundImage: 'none' } },
+  },
+  // Menu and Popover paper take the elevated surface: the light palette's own
+  // paper is pure white. The default elevation shadow is kept, plus a hairline
+  // border in dark mode where black shadows barely separate the surface from
+  // the page.
   MuiMenu: {
     styleOverrides: {
       paper: {

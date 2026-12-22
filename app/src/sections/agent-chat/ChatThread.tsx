@@ -108,7 +108,7 @@ import {
 } from 'src/sections/agent-chat/styles';
 import { plotSummaries, questionDomId, threadModel } from 'src/sections/agent-chat/threadModel';
 import { WorkingLine } from 'src/sections/agent-chat/WorkingLine';
-import { colors, typography } from 'src/theme';
+import { colors, statusInk, typography } from 'src/theme';
 
 /** A passage of a reply in backticks, on one line: code, a column or a button the reply names. */
 const INLINE_CODE = /`([^`\n]+)`/g;
@@ -413,7 +413,7 @@ function Item({
     case 'error':
       return (
         <Box role="alert" sx={{ ...textSx, borderLeft: `2px solid ${colors.error}`, pl: 1.5 }}>
-          <Box sx={{ ...labelSx, color: colors.error }}>
+          <Box sx={{ ...labelSx, color: statusInk.error }}>
             error · {item.code}
             {item.ref ? ` · ref ${item.ref}` : ''}
           </Box>
@@ -450,7 +450,7 @@ function Item({
     case 'plot_failed':
       return (
         <Box sx={{ ...textSx, borderLeft: `2px solid ${colors.error}`, pl: 1.5 }}>
-          <Box sx={{ ...labelSx, color: colors.error }}>
+          <Box sx={{ ...labelSx, color: statusInk.error }}>
             plot · {item.result.status === 'not_ready' ? 'not ready' : 'failed'}
             {item.result.reason ? ` · ${item.result.reason}` : ''}
           </Box>

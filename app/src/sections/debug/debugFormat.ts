@@ -1,15 +1,15 @@
 import { LIBRARIES } from 'src/constants';
 import type { SpecStatus } from 'src/sections/debug/SpecMatrix';
-import { colors } from 'src/theme';
+import { statusInk } from 'src/theme';
 
 export const countImpls = (spec: SpecStatus): number =>
   LIBRARIES.filter(lib => spec[lib as keyof SpecStatus] !== null).length;
 
 export function scoreColor(score: number | null): string {
   if (score === null) return 'var(--ink-muted)';
-  if (score >= 90) return colors.success;
-  if (score >= 75) return colors.warning;
-  return colors.error;
+  if (score >= 90) return statusInk.success;
+  if (score >= 75) return statusInk.warning;
+  return statusInk.error;
 }
 
 export function formatNum(n: number): string {
@@ -25,7 +25,7 @@ export function formatDateShort(iso: string): string {
 }
 
 export function pingColor(ms: number): string {
-  if (ms < 75) return colors.success;
-  if (ms < 200) return colors.warning;
-  return colors.error;
+  if (ms < 75) return statusInk.success;
+  if (ms < 200) return statusInk.warning;
+  return statusInk.error;
 }
